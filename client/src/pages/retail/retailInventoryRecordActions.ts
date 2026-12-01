@@ -26,18 +26,55 @@ export interface RetailRecordActionsContext {
   toast: RetailInventoryToast;
 }
 
+const VARIANT_DELETE_ROLES = ["Admin", "Owner", "Developer"];
+
+async function deleteRetailVariant(ctx: RetailRecordActionsContext, product: RetailProduct, variant: RetailVariant) {
+  const { recordChanges, companyRole, toast } = ctx;
+  const { setSelected, deletingVariants, selectionCache } = ctx.state;
+  if (!recordChanges.allowed || !VARIANT_DELETE_ROLES.includes(companyRole ?? "")) return;
+  if (deletingVariants.current.has(variant.id)) return;
+  deletingVariants.current.add(variant.id);
+  try {
+    const deleted = await deleteVariantWithSupplierCredit(product, variant);
+    if (!deleted) return;
+    selectionCache.current.delete(variant.id);
+    setSelected((previous) => {
+      const next = new Set(previous);
+      next.delete(variant.id);
+      return next;
+    });
+    await refreshRetailCatalog();
+    await queryClient.invalidateQueries();
+    toast({
+      title: "Item deleted",
+      description: "Supplier balance reduced by " + deleted.credit + " · Original invoice #" + deleted.voucherId,
+    });
+  } catch (error) {
+    toast({ title: "Could not delete item", description: (error as Error).message, variant: "destructive" });
+  } finally {
+    deletingVariants.current.delete(variant.id);
+  }
+}
+
+async function setRetailVariantActive(ctx: RetailRecordActionsContext, variant: RetailVariant, active: boolean) {
+  const { recordChanges, toast } = ctx;
+  if (!recordChanges.allowed) return;
+  try {
+    await apiRequest("PATCH", `/api/retail/variants/${variant.id}/active`, { active });
+    await refreshRetailCatalog();
+    toast({
+      title: active ? "Variant restored" : "Variant archived",
+      description: `${variant.color} / ${variant.size}`,
+    });
+  } catch (error) {
+    toast({ title: "Could not update variant", description: (error as Error).message, variant: "destructive" });
+  }
+}
+
 /** Edit, archive/restore and delete handlers for retail styles and variants. */
 export function createRetailRecordActions(ctx: RetailRecordActionsContext) {
-  const { recordChanges, companyRole, labelItemFor, toast } = ctx;
-  const {
-    setEditingProduct,
-    setEditorOpen,
-    setLabelItems,
-    setLabelOpen,
-    setSelected,
-    deletingVariants,
-    selectionCache,
-  } = ctx.state;
+  const { recordChanges, labelItemFor, toast } = ctx;
+  const { setEditingProduct, setEditorOpen, setLabelItems, setLabelOpen } = ctx.state;
   const openEditor = (product: RetailProduct) => {
     if (!recordChanges.allowed) return;
     setEditingProduct(product);
@@ -61,42 +98,9 @@ export function createRetailRecordActions(ctx: RetailRecordActionsContext) {
       setLabelItems([labelItemFor(product, variant)]);
       setLabelOpen(true);
     } else if (action === "delete") {
-      if (!recordChanges.allowed || !["Admin", "Owner", "Developer"].includes(companyRole ?? "")) return;
-      if (deletingVariants.current.has(variant.id)) return;
-      deletingVariants.current.add(variant.id);
-      try {
-        const deleted = await deleteVariantWithSupplierCredit(product, variant);
-        if (!deleted) return;
-        selectionCache.current.delete(variant.id);
-        setSelected((previous) => {
-          const next = new Set(previous);
-          next.delete(variant.id);
-          return next;
-        });
-        await refreshCatalog();
-        await queryClient.invalidateQueries();
-        toast({
-          title: "Item deleted",
-          description: "Supplier balance reduced by " + deleted.credit + " · Original invoice #" + deleted.voucherId,
-        });
-      } catch (error) {
-        toast({ title: "Could not delete item", description: (error as Error).message, variant: "destructive" });
-      } finally {
-        deletingVariants.current.delete(variant.id);
-      }
+      await deleteRetailVariant(ctx, product, variant);
     } else {
-      if (!recordChanges.allowed) return;
-      const active = action === "restore";
-      try {
-        await apiRequest("PATCH", `/api/retail/variants/${variant.id}/active`, { active });
-        await refreshCatalog();
-        toast({
-          title: active ? "Variant restored" : "Variant archived",
-          description: `${variant.color} / ${variant.size}`,
-        });
-      } catch (error) {
-        toast({ title: "Could not update variant", description: (error as Error).message, variant: "destructive" });
-      }
+      await setRetailVariantActive(ctx, variant, action === "restore");
     }
   };
   return { openEditor, setProductActive, handleVariantAction };

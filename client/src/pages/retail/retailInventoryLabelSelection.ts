@@ -2,7 +2,8 @@
 import type { useToast } from "@/hooks/use-toast";
 import { visibleVariants, variantQuantity, type RetailCatalogFilters } from "./RetailCatalogList";
 import type { RetailLabelRequestItem } from "./retailLabels";
-import { getJson, type RetailCatalogPage, type RetailProduct, type RetailVariant } from "./retailInventoryTypes";
+import type { RetailProduct, RetailVariant } from "./retailInventoryTypes";
+import { selectAllMatchingLabels } from "./retailInventoryBulkLabelSelection";
 import type { RetailInventoryViewState } from "./useRetailInventoryViewState";
 
 export type RetailInventoryToast = ReturnType<typeof useToast>["toast"];
@@ -28,22 +29,31 @@ export interface RetailLabelSelectionContext {
   toast: RetailInventoryToast;
 }
 
-/** Barcode label selection and printing handlers for the retail inventory workspace. */
-export function createRetailLabelSelection(ctx: RetailLabelSelectionContext) {
-  const { products, detailProduct, detailMatch, locationId, catalogFilters, catalogPending, catalogParams } = ctx;
-  const { selected, setSelected, setLabelItems, setLabelOpen, setBulkSelecting, selectionCache, selectionLoad } =
-    ctx.state;
-  const { toast } = ctx;
+function indexKnownVariants(products: RetailProduct[], detailProduct: RetailProduct | undefined) {
   const knownVariants = new Map<number, { product: RetailProduct; variant: RetailVariant }>();
   for (const product of [...products, ...(detailProduct ? [detailProduct] : [])]) {
     for (const variant of product.variants) knownVariants.set(variant.id, { product, variant });
   }
-  const labelItemFor = (product: RetailProduct, variant: RetailVariant): RetailLabelRequestItem => ({
+  return knownVariants;
+}
+
+function createLabelItemFor(stockLocationId: string) {
+  return (product: RetailProduct, variant: RetailVariant): RetailLabelRequestItem => ({
     variantId: variant.id,
     title: [product.brand.name, product.category, variant.color, variant.size].filter(Boolean).join(" · "),
     barcode: variant.barcode,
-    stockQuantity: variantQuantity(variant, detailMatch ? "" : locationId),
+    stockQuantity: variantQuantity(variant, stockLocationId),
   });
+}
+
+/** Barcode label selection and printing handlers for the retail inventory workspace. */
+export function createRetailLabelSelection(ctx: RetailLabelSelectionContext) {
+  const { products, detailProduct, detailMatch, locationId, catalogFilters, catalogPending } = ctx;
+  const { selected, setSelected, setLabelItems, setLabelOpen, setBulkSelecting, selectionCache, selectionLoad } =
+    ctx.state;
+  const { toast } = ctx;
+  const knownVariants = indexKnownVariants(products, detailProduct);
+  const labelItemFor = createLabelItemFor(detailMatch ? "" : locationId);
   const reprintProductLabels = (product: RetailProduct) => {
     if (catalogPending) return;
     const matches = visibleVariants(product, catalogFilters);
@@ -82,50 +92,7 @@ export function createRetailLabelSelection(ctx: RetailLabelSelectionContext) {
     setSelected(next);
   };
   const toggleVariant = (variantId: number) => toggleVariants([variantId], !selected.has(variantId));
-  const selectAllMatching = async () => {
-    if (catalogPending || selectionLoad.current) return;
-    const controller = new AbortController();
-    selectionLoad.current = controller;
-    setBulkSelecting(true);
-    try {
-      const params = new URLSearchParams(catalogParams);
-      const matches = new Map<number, RetailLabelRequestItem>();
-      let totalPages = 1;
-      for (let index = 1; index <= totalPages; index += 1) {
-        params.set("page", String(index));
-        const result = await getJson<RetailCatalogPage>(`/api/retail/products-page?${params}`, controller.signal);
-        if (controller.signal.aborted) return;
-        if (index === 1) totalPages = result.totalPages;
-        if (result.page !== index || result.totalPages !== totalPages) {
-          throw new Error("Inventory changed during selection. Please try again.");
-        }
-        for (const product of result.items) {
-          for (const variant of visibleVariants(product, catalogFilters)) {
-            matches.set(variant.id, labelItemFor(product, variant));
-          }
-          if (matches.size > 500)
-            throw new Error("More than 500 variants match. Narrow the filters or select smaller batches.");
-        }
-      }
-      if (controller.signal.aborted) return;
-      selectionCache.current = matches;
-      setSelected(new Set(matches.keys()));
-      if (!matches.size) toast({ title: "No matching barcode variants" });
-    } catch (error) {
-      if (!controller.signal.aborted) {
-        toast({
-          title: "Could not select all barcodes",
-          description: (error as Error).message,
-          variant: "destructive",
-        });
-      }
-    } finally {
-      if (selectionLoad.current === controller) {
-        selectionLoad.current = null;
-        setBulkSelecting(false);
-      }
-    }
-  };
+  const selectAllMatching = () => selectAllMatchingLabels(ctx, labelItemFor);
   const printSelected = () => {
     const items = [...selected].map((id) => {
       const entry = knownVariants.get(id);
