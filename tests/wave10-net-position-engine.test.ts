@@ -285,6 +285,8 @@ beforeAll(async () => {
   // ── Supplier partner: a customer with a balance stays out by design ──
   const spCash = await ledger(sp, "SPCASH", "Cash");
   const spCustLedger = await ledger(sp, "SPCUST", "Asset");
+  // Partner capital: a supplier partner folds its equity into Net Position.
+  await ledger(sp, "SPEQ", "Equity", "40", "Cr");
   const spCustomer = await insertId(
     `INSERT INTO customers (company_id, code, legal_name, opening_balance, opening_balance_side, ledger_account_id)
      VALUES ($1, $2, $3, 70, 'Dr', $4) RETURNING id`,
@@ -381,6 +383,29 @@ describe("net position party lines equal the engine", () => {
       false
     );
     expect(snapshot.forUsLines.some((line) => line.label.includes("SPCUST"))).toBe(false);
+    expect(snapshot.netPosition).toBeCloseTo(snapshot.forUsTotal - snapshot.onUsTotal - 40, 2);
+
+    // The live dashboard and the Excel figures leave the customer out the same
+    // way, while the cash it paid out is still counted.
+    _invalidateCachedWhere((key) => key.startsWith(`net-profit:${sp}:`));
+    const dashboard = await call("GET /api/stats/net-profit", { session: { currentCompanyId: sp }, query: {} });
+    expect(dashboard.statusCode).toBe(200);
+    const excel = await computeNetPositionFigures(
+      { session: { currentCompanyId: sp }, query: { toDate: AS_OF } } as Parameters<
+        typeof computeNetPositionFigures
+      >[0],
+      {} as Parameters<typeof computeNetPositionFigures>[1]
+    );
+    expect(dashboard.body.equity).toMatchObject({ includedInNetPosition: true, total: -40 });
+    expect(dashboard.body.netPosition).toBeCloseTo(dashboard.body.forUsTotal - dashboard.body.onUsTotal - 40, 2);
+    expect(excel.done).toBe(false);
+    if (!excel.done) expect(excel.equityContribution).toBe(-40);
+    for (const report of [dashboard.body, excel]) {
+      const text = JSON.stringify(report);
+      expect(text).not.toContain("sp customer");
+      expect(text).not.toContain("SPCUST");
+      expect(text).toContain(`${PREFIX} SPCASH`);
+    }
   });
 });
 
