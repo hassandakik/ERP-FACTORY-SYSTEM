@@ -30,7 +30,18 @@ export function rentalPaymentGroupIdentity(input: {
   return { prefix, groupId: prefix + payloadDigest };
 }
 
-/** Keep older voucher numbers (and their deletion lookups) byte-for-byte stable. */
-export function rentalPaymentVoucherSuffix(groupId: string): string {
+/** Historical PG2 numbers used only the payload digest. Read these only for existing vouchers. */
+export function legacyRentalPaymentVoucherSuffix(groupId: string): string {
   return groupId.startsWith("PG2-") ? groupId.slice(-20) : groupId.slice(-6);
+}
+
+/**
+ * A financial payload can be identical for distinct contracts, companies or
+ * request IDs. Include the complete scoped PG2 identity in new voucher numbers.
+ * The 53-character suffix fits the 100-character voucher-number column and is
+ * distinguishable from historical 20-character PG2 and six-character PG suffixes.
+ * Existing posted vouchers are never renumbered.
+ */
+export function rentalPaymentVoucherSuffix(groupId: string): string {
+  return groupId.startsWith("PG2-") ? groupId.slice(4) : legacyRentalPaymentVoucherSuffix(groupId);
 }

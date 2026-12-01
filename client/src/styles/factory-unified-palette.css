@@ -153,10 +153,18 @@
   --sidebar-border: var(--factory-hue) 13% 22%;
   --muted: var(--factory-hue) 16% 18%;
   --accent: var(--factory-hue) 19% 20%;
-  --primary: var(--factory-hue) 79% 59%;
-  --primary-border: var(--factory-hue) 74% 48%;
+  /* --primary is both a text colour (text-primary) and a button fill. One shade can't
+     carry white button labels (needs <=50% lightness) and blue text on dark surfaces
+     (needs >=60%), so the primary stays light for text and filled controls get a
+     near-black label: 64% clears 4.5:1 as text on card, background, popover and muted,
+     and the dark label on the fill measures 6:1. At 59% with white labels the axe
+     browser scan measured 3.54:1 on buttons and 4.42:1 for text on cards. */
+  --primary: var(--factory-hue) 79% 64%;
+  --primary-foreground: var(--factory-hue) 45% 8%;
+  --primary-border: var(--factory-hue) 74% 54%;
   --ring: var(--factory-hue) 88% 70%;
-  --sidebar-primary: var(--factory-hue) 79% 59%;
+  --sidebar-primary: var(--factory-hue) 79% 64%;
+  --sidebar-primary-foreground: var(--factory-hue) 45% 8%;
   --sidebar-ring: var(--factory-hue) 88% 70%;
   --module-factory: var(--factory-hue) 88% 70%;
 

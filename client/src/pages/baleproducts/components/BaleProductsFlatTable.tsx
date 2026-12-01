@@ -46,6 +46,7 @@ export function BaleProductsFlatTable({
             <Checkbox
               checked={activeProducts.length > 0 && activeProducts.every((p) => selectedIds.has(p.id))}
               onCheckedChange={() => toggleSelectAll(activeProducts)}
+              aria-label="Select all"
               data-testid="checkbox-select-all"
             />
           </TableHead>

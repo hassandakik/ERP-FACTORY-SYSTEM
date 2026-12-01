@@ -115,6 +115,7 @@ export default function BarcodeManager() {
                       <Checkbox
                         checked={selectedIds.length === unusedBarcodes.length && unusedBarcodes.length > 0}
                         onCheckedChange={(checked) => handleSelectAll(checked === true)}
+                        aria-label="Select all"
                         data-testid="checkbox-select-all"
                       />
                     </TableHead>

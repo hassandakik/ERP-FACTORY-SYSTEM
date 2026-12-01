@@ -72,10 +72,11 @@ export function buildFxWalletReportLedgerBases<T extends WalletLedgerLine>(
  */
 export function reconcileFxWalletReport(
   basis: FxWalletReportLedgerBasis,
-  snapshot: Pick<FxAgentWalletSnapshot, "synchronized" | "state" | "currentUsd">
+  snapshot: Pick<FxAgentWalletSnapshot, "synchronized" | "state" | "currentUsd" | "postedRevaluationUsd">
 ): { matching: boolean; change: Decimal | null } {
-  const preciseMatches = basis.preciseUsd.minus(snapshot.state.totalBookUsd).abs().lte("0.01");
-  const postedMatches = basis.postedUsd.minus(snapshot.state.totalBookUsd).abs().lte("0.01");
+  const revaluation = toMoney(snapshot.postedRevaluationUsd);
+  const preciseMatches = basis.preciseUsd.minus(revaluation).minus(snapshot.state.totalBookUsd).abs().lte("0.01");
+  const postedMatches = basis.postedUsd.minus(revaluation).minus(snapshot.state.totalBookUsd).abs().lte("0.01");
   const matching = snapshot.synchronized && preciseMatches && (postedMatches || basis.roundingOnly);
   const change = matching && snapshot.currentUsd !== null ? toMoney(snapshot.currentUsd).minus(basis.postedUsd) : null;
   return { matching, change };

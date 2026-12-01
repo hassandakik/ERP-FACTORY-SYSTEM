@@ -142,7 +142,7 @@ export function useSupplierProfitCheckState() {
   useEffect(() => {
     if (sellPriceSource === "location_group" && locationGroups.length > 0 && !selectedLocationId)
       setSelectedLocationId(String(locationGroups[0].id));
-  }, [locationGroups, sellPriceSource]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [locationGroups, sellPriceSource, selectedLocationId, setSelectedLocationId]);
 
   const saveOverrideMutation = useMutation({
     mutationFn: async (payload: { supplierId: number; stockItemId: number; poPrice?: number; avgPrice?: number }) => {

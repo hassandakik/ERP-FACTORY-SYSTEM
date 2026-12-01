@@ -5,7 +5,10 @@
 // `/* Extracted from ./<original file> */`). Static contract checks
 // that assert a safeguard exists "in the service" must keep finding it after the
 // split, so they read the original module together with every sibling extracted
-// from it (recursively). For an unsplit module this returns the file unchanged.
+// from it (recursively). A stylesheet's family also includes the files it pulls in
+// with a relative `@import` (recursively), so parts may live in another folder,
+// e.g. `client/src/index.css` imports its parts from `client/src/styles/foundation/`.
+// For an unsplit module this returns the file unchanged.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -59,6 +62,22 @@ function directoryIndex(dir) {
   return index;
 }
 
+const CSS_IMPORT_PATTERN = /@import\s+(?:url\()?["'](\.{1,2}\/[^"']+\.css)["']/g;
+
+/** Local stylesheets a CSS file pulls in with a relative `@import`. */
+function cssImports(file) {
+  if (path.extname(file) !== ".css") return [];
+  let source = "";
+  try {
+    source = fs.readFileSync(file, "utf8");
+  } catch {
+    return [];
+  }
+  return [...source.matchAll(CSS_IMPORT_PATTERN)]
+    .map((match) => path.join(path.dirname(file), match[1]))
+    .filter((target) => fs.existsSync(target));
+}
+
 function extractedSiblings(file) {
   return (directoryIndex(path.dirname(file)).get(path.basename(file)) ?? []).filter((candidate) => candidate !== file);
 }
@@ -74,6 +93,7 @@ export function moduleFamilyFiles(fileOrUrl) {
     seen.add(key);
     ordered.push(current);
     for (const sibling of extractedSiblings(current)) visit(sibling);
+    for (const imported of cssImports(current)) visit(imported);
   };
   visit(file);
   return ordered;
@@ -86,7 +106,7 @@ export function readModuleFamily(fileOrUrl) {
     .join("\n");
 }
 
-const ORIGIN_PATTERN = /Extracted from \.\/([\w.@-]+\.(?:ts|tsx|js|mjs|jsx|css))\b/;
+const ORIGIN_PATTERN = /Extracted from (\.{1,2}\/[\w./@-]+\.(?:ts|tsx|js|mjs|jsx|css))\b/;
 
 /**
  * Original module a file was extracted from (one hop), or null for a module

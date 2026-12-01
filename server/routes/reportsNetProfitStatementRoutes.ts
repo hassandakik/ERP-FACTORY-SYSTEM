@@ -19,6 +19,11 @@ import { netProfitSection, type NetProfitSection } from "./netProfitExcelSheets"
 import { voucherBookedOnSql } from "../services/accounting/balances/partyLineRules";
 import { notFiscalClosingVoucherSql } from "../services/accounting/balances/periodReportRules";
 import { MoneyDecimal, toMoney } from "../lib/money";
+import { readStockMixingPeriod } from "./stats/stockMixingPeriod";
+import { readErpInventoryCostBasis } from "./stats/erpInventoryCostBasis";
+import { readJnahPendingSupplierOpening } from "./stats/jnahPendingSupplierOpening";
+import { getCompanyBusinessDate } from "../lib/dateUtils";
+import { getInventoryCutover } from "../services/accounting/perpetualInventory/cutover";
 
 type BreakdownAccount = { id: number; code: string | null; name: string };
 
@@ -146,10 +151,40 @@ function drillDownHandler(
       }
       const startDate = queryDate(req.query.startDate);
       const endDate = queryDate(req.query.endDate);
+      const includeMixing = context === "erp" && section === "indirectExpense" && req.query.includeStockMixing === "1";
       const cacheKey = `${cacheName}:${companyId}:${startDate ?? ""}:${endDate ?? ""}`;
       const cached = _npsCached(cacheKey);
-      if (cached) return res.json(cached);
+      if (cached && !includeMixing) return res.json(cached);
       const { accounts, total } = await loadNetProfitDrillDown(companyId, section, normal, startDate, endDate);
+      // Only the management expense view requests this supplemental amount.
+      // Leave the underlying financial-statement totals and classification intact.
+      if (includeMixing) {
+        const company = await storage.getCompanyById(companyId);
+        const cutover = company?.companyType === "erp" ? await getInventoryCutover(db, companyId) : null;
+        if (company?.companyType === "erp" && (!cutover || (endDate && endDate < cutover.effectiveFrom))) {
+          res.setHeader("Cache-Control", "private, no-store");
+          const stockMixing = await readStockMixingPeriod(companyId, startDate, endDate);
+          // These are live all-time management adjustments, never ledger postings.
+          // A historical period cannot use today's closing stock or supplier opening.
+          const allTime = !startDate && !endDate;
+          const [costBasis, pendingSupplier] = allTime
+            ? await Promise.all([
+                readErpInventoryCostBasis(companyId, getCompanyBusinessDate("Asia/Beirut")),
+                readJnahPendingSupplierOpening(companyId),
+              ])
+            : [null, null] as const;
+          return res.json({
+            accounts,
+            total,
+            stockMixing,
+            ...(costBasis ? {
+              inventoryCostBasisExpense: costBasis.inventoryCostBasisDifference == null
+                ? null : -costBasis.inventoryCostBasisDifference,
+            } : {}),
+            ...(pendingSupplier != null ? { pendingSupplierSettlementExpense: -pendingSupplier } : {}),
+          });
+        }
+      }
       const result = { accounts, total };
       _npsSetCache(cacheKey, result);
       res.json(result);

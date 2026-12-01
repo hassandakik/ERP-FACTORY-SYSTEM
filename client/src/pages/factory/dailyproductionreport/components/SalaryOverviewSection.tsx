@@ -46,7 +46,17 @@ export function SalaryOverviewSection({ report }: { report: DailyProductionRepor
               <Collapsible open={workerPayrollOpen} onOpenChange={setWorkerPayrollOpen}>
                 <Card data-testid="card-worker-expected-salary">
                   <CollapsibleTrigger asChild>
-                    <div className="py-3 px-4 cursor-pointer select-none" data-testid="trigger-worker-payroll">
+                    <div
+                      role="button"
+                      tabIndex={0}
+                      onKeyDown={(event) => {
+                        if (event.key !== "Enter" && event.key !== " ") return;
+                        event.preventDefault();
+                        setWorkerPayrollOpen((open) => !open);
+                      }}
+                      className="py-3 px-4 cursor-pointer select-none rounded-[inherit] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                      data-testid="trigger-worker-payroll"
+                    >
                       <div className="flex items-center justify-between gap-2 flex-wrap">
                         <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                           Workers + Transport
@@ -206,7 +216,17 @@ export function SalaryOverviewSection({ report }: { report: DailyProductionRepor
               <Collapsible open={empPayrollOpen} onOpenChange={setEmpPayrollOpen}>
                 <Card data-testid="card-employee-expected-salary">
                   <CollapsibleTrigger asChild>
-                    <div className="py-3 px-4 cursor-pointer select-none" data-testid="trigger-employee-payroll">
+                    <div
+                      role="button"
+                      tabIndex={0}
+                      onKeyDown={(event) => {
+                        if (event.key !== "Enter" && event.key !== " ") return;
+                        event.preventDefault();
+                        setEmpPayrollOpen((open) => !open);
+                      }}
+                      className="py-3 px-4 cursor-pointer select-none rounded-[inherit] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                      data-testid="trigger-employee-payroll"
+                    >
                       <div className="flex items-center justify-between gap-2 flex-wrap">
                         <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                           Employee Expected

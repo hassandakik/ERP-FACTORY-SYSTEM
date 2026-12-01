@@ -2,7 +2,7 @@ import * as React from "react";
 
 import { useAppMode } from "@/contexts/AppModeContext";
 import { useErpPhoneLayout } from "@/hooks/use-erp-phone-layout";
-import "@/mobile-card-table.css";
+import "@/styles/mobile/mobile-card-table.css";
 
 /**
  * ERP phone card layout for record tables.

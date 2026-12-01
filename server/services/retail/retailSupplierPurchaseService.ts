@@ -58,7 +58,7 @@ export async function postRetailSupplierPurchase(
       const totalQty = beforeQty.plus(addedQty),
         basis = Decimal.max(0, beforeQty);
       const nextAverage =
-        basis.lte(0) || beforeAvg.lte(0)
+        basis.lte(0)
           ? unitCost
           : basis.times(beforeAvg).plus(addedQty.times(unitCost)).div(basis.plus(addedQty));
       const avgStored = nextAverage.toDecimalPlaces(6, Decimal.ROUND_HALF_UP);
@@ -99,6 +99,7 @@ export async function postRetailSupplierPurchase(
         quantity: line.quantity,
         name: line.name,
         brand: line.brand,
+        category: line.category,
         color: line.color,
         size: line.size,
         unitCost: new Decimal(line.costPrice).toFixed(4),
@@ -108,50 +109,55 @@ export async function postRetailSupplierPurchase(
     // Reconcile what this receipt adds, not the whole stock value change: a
     // receipt into oversold (negative) stock resets the average to the receipt
     // cost, which also revalues the oversold units and could never match.
-    const bookedCost = new Decimal(debit.baseDebitAmount);
+    const baseTotal = debit?.baseDebitAmount ?? "0.000000";
+    const bookedCost = new Decimal(baseTotal);
     if (!receivedValue.toDecimalPlaces(2).eq(bookedCost.toDecimalPlaces(2))) {
       throw new Error("Inventory valuation does not reconcile to supplier invoice; check stock cost/FX rate");
     }
 
-    const settings = await ensureRetailAccountingSettingsTx(tx, companyId, input.locationId);
-    const posting = await postBalancedVoucherTx(
-      tx,
-      {
-        voucher: {
-          companyId,
-          locationId: input.locationId,
-          voucherNumber: `RETAIL-SUP-${operation.id}`,
-          voucherType: "Journal",
-          voucherDate: input.invoiceDate,
-          totalAmount: debit.debitAmount,
-          optional: false,
-          currency,
-          exchangeRate: rateString,
-          sourceModule: "Retail",
-          description: `Supplier purchase ${input.invoiceReference}`,
-        },
-        entries: [
-          {
-            ledgerAccountId: settings.inventoryAssetLedgerAccountId,
-            ...debit,
-            narration: `Retail stock received · ${input.invoiceReference}`,
+    let voucherId = 0;
+    if (debit && credit) {
+      const settings = await ensureRetailAccountingSettingsTx(tx, companyId, input.locationId);
+      const posting = await postBalancedVoucherTx(
+        tx,
+        {
+          voucher: {
+            companyId,
+            locationId: input.locationId,
+            voucherNumber: `RETAIL-SUP-${operation.id}`,
+            voucherType: "Journal",
+            voucherDate: input.invoiceDate,
+            totalAmount: debit.debitAmount,
+            optional: false,
+            currency,
+            exchangeRate: rateString,
+            sourceModule: "Retail",
+            description: `Supplier purchase ${input.invoiceReference}`,
           },
-          {
-            supplierId: input.supplierId,
-            ...credit,
-            narration: `Supplier credit for stock · ${input.invoiceReference}`,
+          entries: [
+            {
+              ledgerAccountId: settings.inventoryAssetLedgerAccountId,
+              ...debit,
+              narration: `Retail stock received · ${input.invoiceReference}`,
+            },
+            {
+              supplierId: input.supplierId,
+              ...credit,
+              narration: `Supplier credit for stock · ${input.invoiceReference}`,
+            },
+          ],
+          source: {
+            sourceType: "retail-supplier-purchase",
+            sourceId: String(operation.id),
+            idempotencyKey: `retail-supplier-purchase:${companyId}:${operation.id}`,
           },
-        ],
-        source: {
-          sourceType: "retail-supplier-purchase",
-          sourceId: String(operation.id),
-          idempotencyKey: `retail-supplier-purchase:${companyId}:${operation.id}`,
+          actor: { userId: actor.userId, username: actor.username ?? null, reason: "Retail supplier stock purchase" },
         },
-        actor: { userId: actor.userId, username: actor.username ?? null, reason: "Retail supplier stock purchase" },
-      },
-      postingDependencies
-    );
-    if (posting.replayed) throw new Error("Unexpected accounting replay; receipt not applied");
+        postingDependencies
+      );
+      if (posting.replayed) throw new Error("Unexpected accounting replay; receipt not applied");
+      voucherId = posting.voucher.id;
+    }
     const responseMeta = {
       operationType: "supplier_purchase",
       operationId: operation.id,
@@ -167,9 +173,10 @@ export async function postRetailSupplierPurchase(
       invoiceFileId: input.invoiceFileId ?? null,
       currency,
       exchangeRate: rateString,
-      voucherId: posting.voucher.id,
+      voucherId,
+      zeroValueUnposted: transactionTotal.isZero(),
       purchaseTotal: transactionTotal.toFixed(6),
-      baseTotal: debit.baseDebitAmount,
+      baseTotal,
       variantCount: new Set(items.map((line) => line.variantId)).size,
       unitsReceived: items.reduce((total, line) => total + line.quantity, 0),
       items,

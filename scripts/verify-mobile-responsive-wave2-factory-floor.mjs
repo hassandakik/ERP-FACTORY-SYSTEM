@@ -27,7 +27,7 @@ const sources = {
     "client/src/pages/factory/factorystockallocationv5/components/FactoryStockAllocationV5MobileList.tsx"
   ),
   locationProduct: await read("client/src/pages/factory/FactoryLocationInventoryProductView.tsx"),
-  mobileCompat: await read("client/src/mobile-browser-compat.css"),
+  mobileCompat: await read("client/src/styles/mobile/mobile-browser-compat.css"),
 };
 
 function requireTokens(name, source, tokens) {

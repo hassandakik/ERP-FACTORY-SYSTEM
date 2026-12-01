@@ -93,17 +93,18 @@ export function parseRetailSupplierPurchase(raw: unknown) {
   const transactionTotal = input.lines
     .reduce((sum, line) => sum.plus(new Decimal(line.quantity).times(line.costPrice)), new Decimal(0))
     .toDecimalPlaces(6, Decimal.ROUND_HALF_UP);
-  if (transactionTotal.lte(0) || transactionTotal.gte("100000000000000")) {
-    throw new Error("Supplier purchase amount must be positive and fit the accounting ledger precision");
+  if (transactionTotal.lt(0) || transactionTotal.gte("100000000000000") ||
+    (transactionTotal.isZero() && input.lines.some(line => line.costPrice > 0))) {
+    throw new Error("Supplier purchase amount must be non-negative and fit the accounting ledger precision");
   }
-  const debit = normalizeVoucherEntryAmounts({
+  const debit = transactionTotal.isZero() ? null : normalizeVoucherEntryAmounts({
     transactionCurrency: currency,
     baseCurrency: "USD",
     transactionDebitAmount: transactionTotal.toFixed(6),
     transactionCreditAmount: "0",
     historicalRate: rateString,
   });
-  const credit = normalizeVoucherEntryAmounts({
+  const credit = transactionTotal.isZero() ? null : normalizeVoucherEntryAmounts({
     transactionCurrency: currency,
     baseCurrency: "USD",
     transactionDebitAmount: "0",
