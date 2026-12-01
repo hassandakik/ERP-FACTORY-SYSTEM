@@ -18,7 +18,7 @@
     color-mix(in srgb, hsl(var(--primary)) 11%, transparent),
     var(--pos-sidebar-card)
   );
-  box-shadow: 0 10px 28px rgb(0 0 0 / 0.12);
+  box-shadow: 0 10px 28px var(--pos-000000-a120);
 }
 
 [data-pos-sidebar="modern"] [data-sidebar="menu"] {
@@ -40,7 +40,7 @@
 [data-pos-sidebar="modern"] [data-sidebar="menu-button"]:hover {
   transform: translateX(2px);
   background: color-mix(in srgb, hsl(var(--sidebar-accent)) 88%, hsl(var(--primary)) 12%);
-  box-shadow: 0 6px 18px rgb(0 0 0 / 0.08);
+  box-shadow: 0 6px 18px var(--pos-000000-a080);
 }
 
 [dir="rtl"] [data-pos-sidebar="modern"] [data-sidebar="menu-button"]:hover {
@@ -66,8 +66,8 @@
 }
 
 [data-pos-sidebar="modern"] [data-sidebar="menu-button"][data-active="true"] [data-pos-nav-icon] {
-  background: rgb(255 255 255 / 0.16);
-  border-color: rgb(255 255 255 / 0.14);
+  background: var(--pos-ffffff-a160);
+  border-color: var(--pos-ffffff-a140);
 }
 
 [data-pos-sidebar="modern"] [data-pos-sidebar-footer-card] {
@@ -76,7 +76,7 @@
   border-radius: 1rem;
   border: 1px solid var(--pos-sidebar-border);
   background: var(--pos-sidebar-card);
-  box-shadow: 0 8px 22px rgb(0 0 0 / 0.08);
+  box-shadow: 0 8px 22px var(--pos-000000-a080);
 }
 
 /* Premium POS shell refinement — keeps primary controls and scanner hit targets unchanged. */
@@ -87,12 +87,12 @@
     hsl(var(--background))
   );
   border-color: hsl(var(--border) / 0.75);
-  box-shadow: 0 1px 10px rgb(15 23 42 / 0.025);
+  box-shadow: 0 1px 10px var(--pos-0f172a-a025);
   z-index: 10;
 }
 .dark [data-pos-shell="true"] [data-slot="pos-top-bar"] {
   background: linear-gradient(105deg, color-mix(in srgb, hsl(var(--background)) 90%, #20366a), hsl(var(--background)));
-  box-shadow: 0 2px 14px rgb(0 0 0 / 0.12);
+  box-shadow: 0 2px 14px var(--pos-000000-a120);
 }
 [data-pos-sidebar="modern"] [data-pos-sidebar-header] {
   background: linear-gradient(
@@ -108,7 +108,7 @@
 [data-pos-sidebar="modern"] [data-sidebar="menu-button"][data-active="true"] {
   box-shadow:
     0 9px 20px color-mix(in srgb, hsl(var(--primary)) 26%, transparent),
-    inset 0 1px 0 rgb(255 255 255 / 0.13);
+    inset 0 1px 0 var(--pos-ffffff-a130);
 }
 [data-pos-sidebar="modern"] [data-pos-sidebar-footer-card] {
   background: linear-gradient(
@@ -137,27 +137,27 @@
   background: hsl(var(--background) / 0.8);
 }
 html[data-christmas-mode="on"] [data-pos-shell="true"] .pos-seasonal-status[data-pos-seasonal-status="on"] {
-  border-color: rgb(43 156 100 / 0.25);
-  color: #13643e;
-  background: #e5f6ec;
+  border-color: var(--pos-2b9c64-a250);
+  color: var(--pos-13643e);
+  background: var(--pos-e5f6ec);
 }
 html[data-christmas-mode="on"]
   [data-pos-shell="true"]
   .pos-seasonal-status[data-pos-seasonal-status="on"]
   .pos-seasonal-status-value {
-  background: #b9ecd0;
-  color: #0f6238;
+  background: var(--pos-b9ecd0);
+  color: var(--pos-0f6238);
 }
 html.dark[data-christmas-mode="on"] [data-pos-shell="true"] .pos-seasonal-status[data-pos-seasonal-status="on"] {
-  color: #b2e8c9;
-  background: rgb(38 112 73 / 0.22);
+  color: var(--pos-b2e8c9);
+  background: var(--pos-267049-a220);
 }
 html.dark[data-christmas-mode="on"]
   [data-pos-shell="true"]
   .pos-seasonal-status[data-pos-seasonal-status="on"]
   .pos-seasonal-status-value {
-  color: #b7f5d0;
-  background: rgb(33 121 71 / 0.32);
+  color: var(--pos-b7f5d0);
+  background: var(--pos-217947-a320);
 }
 @media (prefers-reduced-motion: reduce) {
   [data-pos-sidebar="modern"] [data-sidebar="menu-button"],

@@ -5,6 +5,7 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { useSeasonalMotionRestricted } from "@/hooks/useSeasonalMotionRestricted";
+import "@/styles/palette/christmas.css";
 import "@/styles/christmas-sleigh.css";
 
 const FLIGHT_INTERVAL_MS = 5 * 60 * 1000;
