@@ -271,6 +271,26 @@ describe("Phase 33D bilingual factory document routes", () => {
     expect(res.ended).toEqual(Buffer.from("%PDF-canonical"));
   });
 
+  it("passes the no-charges choice through and registers only read routes", async () => {
+    await routes.get("GET /api/factory/customer-orders/:id/export-excel")!(
+      req({ path: "/api/factory/customer-orders/12/export-excel", query: { lang: "ar", noCharges: "1" } }),
+      resHarness(),
+      vi.fn()
+    );
+    expect(harness.buildCanonicalInvoiceExcel).toHaveBeenCalledWith(
+      canonicalDocument,
+      expect.objectContaining({ language: "ar", noCharges: true })
+    );
+    // Language-aware documents are exports only; nothing here can change business data.
+    expect([...routes.keys()].filter((key) => !key.startsWith("GET "))).toEqual([]);
+    expect([...routes.keys()]).toEqual(
+      expect.arrayContaining([
+        "GET /api/factory/customer-orders/:id/pending-export",
+        "GET /api/factory/customer-orders/:id/loading-list",
+      ])
+    );
+  });
+
   it("keeps the bilingual loading-list export independent from invoice rendering", async () => {
     harness.selectResults.push(
       [order],
