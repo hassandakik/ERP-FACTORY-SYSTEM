@@ -37,7 +37,7 @@ afterEach(() => {
   process.env = { ...saved };
 });
 
-describe("operational health evaluation", () => {
+describe("Phase 11 operational monitoring contracts: health evaluation", () => {
   it("is ok below every threshold", () => {
     expect(evaluateOperationalHealth(metrics({}))).toMatchObject({ status: "ok", alerts: [] });
   });
