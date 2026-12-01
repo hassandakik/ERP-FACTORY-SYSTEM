@@ -1,21 +1,21 @@
-import { and, eq, inArray, isNull, like, notInArray, or, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { autoTransferCounterpartiesForPaymentGroup, runWithAutoTransferCounterparties } from "./autoTransferScope";
-import { retireVouchersTx } from "../accounting/voucherRetirement";
-import { db } from "../../db";
-import {
-  interCompanyTransfers,
-  propertyContracts,
-  propertyMonthlyLedger,
-  propertyPayments,
-  vouchers,
-} from "@shared/schema";
-import { removeFactoryDaybookMirrorTx } from "../accounting/factoryDaybookMirrorRemoval";
+import { db, type DbTransaction } from "../../db";
+import { propertyPayments } from "@shared/schema";
 import {
   hashPaymentGroupId,
-  recognitionVoucherNumber,
   type DeleteRentalPaymentInput,
   type DeleteRentalPaymentResult,
 } from "./rentalPaymentDeletionServiceHelpers";
+import {
+  recomputeLedgerPaidTotalsTx,
+  resetGuaranteeContractsTx,
+  retireAdvanceRecognitionTx,
+  retireLegacyPrepaidRepairsTx,
+  retireLinkedTransfersTx,
+  retirePaymentVouchersTx,
+  type RentalPaymentRow,
+} from "./rentalPaymentDeletionVoucherSteps";
 export type {
   RentalModule,
   DeleteRentalPaymentInput,
@@ -25,319 +25,89 @@ export type {
 export async function deleteRentalPaymentGroup(input: DeleteRentalPaymentInput): Promise<DeleteRentalPaymentResult> {
   return runWithAutoTransferCounterparties(
     await autoTransferCounterpartiesForPaymentGroup(input.companyId, input.paymentId),
-    () =>
-      db.transaction(async (tx) => {
-        const [initialSeed] = await tx
-          .select()
-          .from(propertyPayments)
-          .where(
-            and(
-              eq(propertyPayments.id, input.paymentId),
-              eq(propertyPayments.companyId, input.companyId),
-              eq(propertyPayments.module, input.module)
-            )
-          );
-
-        if (!initialSeed) {
-          return {
-            found: false,
-            paymentGroupId: null,
-            deletedPaymentIds: [],
-            deletedCount: 0,
-          };
-        }
-
-        const lifecycleKey =
-          initialSeed.paymentGroupId ?? `legacy-rental-payment:${input.companyId}:${input.module}:${input.paymentId}`;
-        await tx.execute(sql`SELECT pg_advisory_xact_lock(${hashPaymentGroupId(lifecycleKey)})`);
-
-        const [seed] = await tx
-          .select()
-          .from(propertyPayments)
-          .where(
-            and(
-              eq(propertyPayments.id, input.paymentId),
-              eq(propertyPayments.companyId, input.companyId),
-              eq(propertyPayments.module, input.module)
-            )
-          )
-          .for("update");
-
-        if (!seed) {
-          return {
-            found: false,
-            paymentGroupId: initialSeed.paymentGroupId ?? null,
-            deletedPaymentIds: [],
-            deletedCount: 0,
-          };
-        }
-
-        const groupRows = seed.paymentGroupId
-          ? await tx
-              .select()
-              .from(propertyPayments)
-              .where(
-                and(
-                  eq(propertyPayments.companyId, input.companyId),
-                  eq(propertyPayments.module, input.module),
-                  eq(propertyPayments.paymentGroupId, seed.paymentGroupId)
-                )
-              )
-              .orderBy(propertyPayments.id)
-              .for("update")
-          : [seed];
-
-        if (groupRows.some(row => row.postingStatus === "HISTORICAL")) {
-          throw Object.assign(new Error("Inherited rental history is read-only."), { status: 409 });
-        }
-        const paymentIds = groupRows.map((row) => row.id);
-        const ledgerRowIds = [...new Set(groupRows.map((row) => row.ledgerRowId).filter((id): id is number => !!id))];
-        const voucherIds = [...new Set(groupRows.map((row) => row.voucherId).filter((id): id is number => !!id))];
-
-        const linkedTransfers = await tx
-          .select()
-          .from(interCompanyTransfers)
-          .where(inArray(interCompanyTransfers.sourcePaymentId, paymentIds));
-
-        for (const transfer of linkedTransfers) {
-          const fromVoucherId = transfer.fromVoucherId;
-          const toVoucherId = transfer.toVoucherId;
-          await tx.delete(interCompanyTransfers).where(eq(interCompanyTransfers.id, transfer.id));
-          // Phase 21 (B): each leg is retired (soft delete with its lines, number
-          // released, one audit row with the actor, in this transaction) instead
-          // of a plain unaudited soft delete.
-          if (fromVoucherId) {
-            await retireVouchersTx(tx, {
-              companyId: transfer.fromCompanyId,
-              voucherIds: [fromVoucherId],
-              reason: "rental-payment-delete-transfer-leg",
-              actor: input.actor,
-            });
-            await removeFactoryDaybookMirrorTx({ tx, voucherId: fromVoucherId });
-          }
-          if (toVoucherId) {
-            await retireVouchersTx(tx, {
-              companyId: transfer.toCompanyId,
-              voucherIds: [toVoucherId],
-              reason: "rental-payment-delete-transfer-leg",
-              actor: input.actor,
-            });
-            await removeFactoryDaybookMirrorTx({ tx, voucherId: toVoucherId });
-          }
-        }
-
-        const recognitionNumbers = new Set<string>();
-        for (const voucherId of voucherIds) {
-          const [outsideReference] = await tx
-            .select({ id: propertyPayments.id })
-            .from(propertyPayments)
-            .where(and(eq(propertyPayments.voucherId, voucherId), notInArray(propertyPayments.id, paymentIds)))
-            .limit(1);
-
-          if (!outsideReference) {
-            // Capture the exact linked cash voucher number before retirement changes it.
-            // Only posted payment vouchers can own an advance-recognition journal.
-            if (
-              seed.paymentGroupId &&
-              groupRows.some((row) => row.postingStatus === "POSTED" && row.voucherId === voucherId)
-            ) {
-              const [paymentVoucher] = await tx
-                .select({ voucherNumber: vouchers.voucherNumber })
-                .from(vouchers)
-                .where(
-                  and(
-                    eq(vouchers.id, voucherId),
-                    eq(vouchers.companyId, input.companyId),
-                    eq(vouchers.voucherType, "Payment"),
-                    isNull(vouchers.deletedAt)
-                  )
-                )
-                .for("update");
-              if (paymentVoucher) {
-                const number = recognitionVoucherNumber(
-                  String(seed.paymentDate),
-                  seed.paymentGroupId,
-                  paymentVoucher.voucherNumber
-                );
-                if (number) recognitionNumbers.add(number);
-              }
-            }
-            // Retire, do not merely set deleted_at: the source must be able to
-            // post again without an old voucher number or idempotency marker
-            // claiming the replacement. All effects stay in this transaction.
-            await retireVouchersTx(tx, {
-              companyId: input.companyId,
-              voucherIds: [voucherId],
-              reason: "rental-payment-delete",
-              actor: input.actor,
-            });
-            await removeFactoryDaybookMirrorTx({ tx, companyId: input.companyId, voucherId });
-            const clearing = await tx
-              .select({ id: vouchers.id })
-              .from(vouchers)
-              .where(
-                and(
-                  eq(vouchers.companyId, input.companyId),
-                  eq(vouchers.voucherNumber, `AP-CLEAR-${voucherId}`),
-                  isNull(vouchers.deletedAt)
-                )
-              )
-              .for("update");
-            if (clearing.length > 0) {
-              await retireVouchersTx(tx, {
-                companyId: input.companyId,
-                voucherIds: clearing.map((row) => row.id),
-                reason: "rental-payment-delete-advance-clearing",
-                actor: input.actor,
-              });
-              for (const row of clearing) {
-                await removeFactoryDaybookMirrorTx({ tx, companyId: input.companyId, voucherId: row.id });
-              }
-            }
-          }
-        }
-
-        if (seed.paymentGroupId && recognitionNumbers.size > 0) {
-          const recognitionSourceId = `${input.companyId}:${seed.paymentGroupId}:advance-recognition`;
-          const recognitionRows = await tx
-            .select({ id: vouchers.id })
-            .from(vouchers)
-            .where(
-              and(
-                eq(vouchers.companyId, input.companyId),
-                inArray(vouchers.voucherNumber, [...recognitionNumbers]),
-                eq(vouchers.voucherType, "Journal"),
-                isNull(vouchers.deletedAt),
-                // Prefer the exact source identity. Legacy journals without an engine
-                // identity must still be linked to this payment's monthly rows.
-                or(
-                  sql`EXISTS (SELECT 1 FROM accounting_posting_requests apr
-                    WHERE apr.company_id=${input.companyId} AND apr.voucher_id=${vouchers.id}
-                      AND apr.source_type='rental-payment' AND apr.source_id=${recognitionSourceId})`,
-                  ledgerRowIds.length > 0
-                    ? sql`NOT EXISTS (SELECT 1 FROM accounting_posting_requests apr
-                        WHERE apr.company_id=${input.companyId} AND apr.voucher_id=${vouchers.id})
-                        AND EXISTS (SELECT 1 FROM property_monthly_ledger ml
-                          WHERE ml.accrual_voucher_id=${vouchers.id}
-                            AND ml.id IN (${sql.join(ledgerRowIds.map((id) => sql`${id}`), sql`, `)}))`
-                    : undefined
-                )
-              )
-            )
-            .for("update");
-
-          for (const recognition of recognitionRows) {
-            await retireVouchersTx(tx, {
-              companyId: input.companyId,
-              voucherIds: [recognition.id],
-              reason: "rental-payment-delete-advance-recognition",
-              actor: input.actor,
-            });
-            await removeFactoryDaybookMirrorTx({ tx, companyId: input.companyId, voucherId: recognition.id });
-            if (ledgerRowIds.length > 0) {
-              await tx
-                .update(propertyMonthlyLedger)
-                .set({ accrualVoucherId: null, usedAdvanceAccount: false })
-                .where(
-                  and(
-                    inArray(propertyMonthlyLedger.id, ledgerRowIds),
-                    eq(propertyMonthlyLedger.accrualVoucherId, recognition.id)
-                  )
-                );
-            }
-          }
-        }
-
-        const guaranteeContractIds = [
-          ...new Set(
-            groupRows
-              .filter((row) => row.notes?.includes("[Guarantee release]"))
-              .map((row) => row.contractId)
-              .filter((id): id is number => !!id)
-          ),
-        ];
-        if (guaranteeContractIds.length > 0) {
-          await tx
-            .update(propertyContracts)
-            .set({ guaranteePostedToStatement: false })
-            .where(inArray(propertyContracts.id, guaranteeContractIds));
-        }
-
-        // Legacy prepaid repair vouchers are derived from the exact payment set for a
-        // ledger row. Deleting any contributing payment invalidates those derived
-        // postings, so clear them atomically and let the normal daily accrual/repair
-        // pass rebuild the correct state from the remaining posted payments.
-        for (const ledgerRowId of ledgerRowIds) {
-          const legacyRepairVouchers = await tx
-            .select({ id: vouchers.id })
-            .from(vouchers)
-            .where(
-              and(
-                eq(vouchers.companyId, input.companyId),
-                isNull(vouchers.deletedAt),
-                or(
-                  eq(vouchers.voucherNumber, `LEGACY-PREPAID-REC-${input.companyId}-${ledgerRowId}`),
-                  like(vouchers.voucherNumber, `LEGACY-PREPAID-RECLASS-${input.companyId}-${ledgerRowId}%`)
-                )
-              )
-            )
-            .for("update");
-
-          const legacyVoucherIds = legacyRepairVouchers.map((voucher) => voucher.id);
-          for (const legacyVoucherId of legacyVoucherIds) {
-            await retireVouchersTx(tx, {
-              companyId: input.companyId,
-              voucherIds: [legacyVoucherId],
-              reason: "rental-payment-delete-prepaid-repair",
-              actor: input.actor,
-            });
-            await removeFactoryDaybookMirrorTx({ tx, companyId: input.companyId, voucherId: legacyVoucherId });
-          }
-
-          if (legacyVoucherIds.length > 0) {
-            await tx
-              .update(propertyMonthlyLedger)
-              .set({ accrualVoucherId: null, usedPrepaidAccount: false, usedAdvanceAccount: false })
-              .where(
-                and(
-                  eq(propertyMonthlyLedger.id, ledgerRowId),
-                  inArray(propertyMonthlyLedger.accrualVoucherId, legacyVoucherIds)
-                )
-              );
-          }
-        }
-
-        await tx.delete(propertyPayments).where(inArray(propertyPayments.id, paymentIds));
-
-        for (const ledgerRowId of ledgerRowIds) {
-          await tx.execute(sql`
-        WITH remaining AS (
-          SELECT COALESCE(SUM(pp.amount::numeric), 0) AS posted_total
-          FROM property_payments pp
-          WHERE pp.ledger_row_id = ${ledgerRowId}
-            AND pp.posting_status IN ('POSTED','HISTORICAL')
-        )
-        UPDATE property_monthly_ledger ml
-        SET paid_amount = remaining.posted_total,
-            used_prepaid_account = CASE
-              WHEN remaining.posted_total = 0 THEN false
-              ELSE ml.used_prepaid_account
-            END,
-            used_advance_account = CASE
-              WHEN remaining.posted_total = 0 THEN false
-              ELSE ml.used_advance_account
-            END
-        FROM remaining
-        WHERE ml.id = ${ledgerRowId}
-      `);
-        }
-
-        return {
-          found: true,
-          paymentGroupId: seed.paymentGroupId ?? null,
-          deletedPaymentIds: paymentIds,
-          deletedCount: paymentIds.length,
-        };
-      })
+    () => db.transaction((tx) => deleteRentalPaymentGroupTx(tx, input))
   );
+}
+
+function seedPaymentFilter(input: DeleteRentalPaymentInput) {
+  return and(
+    eq(propertyPayments.id, input.paymentId),
+    eq(propertyPayments.companyId, input.companyId),
+    eq(propertyPayments.module, input.module)
+  );
+}
+
+function notFound(paymentGroupId: string | null): DeleteRentalPaymentResult {
+  return {
+    found: false,
+    paymentGroupId,
+    deletedPaymentIds: [],
+    deletedCount: 0,
+  };
+}
+
+async function deleteRentalPaymentGroupTx(
+  tx: DbTransaction,
+  input: DeleteRentalPaymentInput
+): Promise<DeleteRentalPaymentResult> {
+  const [initialSeed] = await tx.select().from(propertyPayments).where(seedPaymentFilter(input));
+
+  if (!initialSeed) return notFound(null);
+
+  const lifecycleKey =
+    initialSeed.paymentGroupId ?? `legacy-rental-payment:${input.companyId}:${input.module}:${input.paymentId}`;
+  await tx.execute(sql`SELECT pg_advisory_xact_lock(${hashPaymentGroupId(lifecycleKey)})`);
+
+  const [seed] = await tx.select().from(propertyPayments).where(seedPaymentFilter(input)).for("update");
+
+  if (!seed) return notFound(initialSeed.paymentGroupId ?? null);
+  return deleteLockedPaymentGroupTx(tx, input, seed);
+}
+
+async function lockPaymentGroupRowsTx(tx: DbTransaction, input: DeleteRentalPaymentInput, seed: RentalPaymentRow) {
+  if (!seed.paymentGroupId) return [seed];
+  return tx
+    .select()
+    .from(propertyPayments)
+    .where(
+      and(
+        eq(propertyPayments.companyId, input.companyId),
+        eq(propertyPayments.module, input.module),
+        eq(propertyPayments.paymentGroupId, seed.paymentGroupId)
+      )
+    )
+    .orderBy(propertyPayments.id)
+    .for("update");
+}
+
+async function deleteLockedPaymentGroupTx(
+  tx: DbTransaction,
+  input: DeleteRentalPaymentInput,
+  seed: RentalPaymentRow
+): Promise<DeleteRentalPaymentResult> {
+  const groupRows = await lockPaymentGroupRowsTx(tx, input, seed);
+
+  if (groupRows.some((row) => row.postingStatus === "HISTORICAL")) {
+    throw Object.assign(new Error("Inherited rental history is read-only."), { status: 409 });
+  }
+  const paymentIds = groupRows.map((row) => row.id);
+  const ledgerRowIds = [...new Set(groupRows.map((row) => row.ledgerRowId).filter((id): id is number => !!id))];
+  const voucherIds = [...new Set(groupRows.map((row) => row.voucherId).filter((id): id is number => !!id))];
+  const ctx = { tx, input, seed, groupRows, paymentIds, ledgerRowIds };
+
+  await retireLinkedTransfersTx(tx, paymentIds, input.actor);
+  const recognitionNumbers = await retirePaymentVouchersTx(ctx, voucherIds);
+  await retireAdvanceRecognitionTx(ctx, recognitionNumbers);
+  await resetGuaranteeContractsTx(tx, groupRows);
+  await retireLegacyPrepaidRepairsTx(ctx);
+
+  await tx.delete(propertyPayments).where(inArray(propertyPayments.id, paymentIds));
+  await recomputeLedgerPaidTotalsTx(tx, ledgerRowIds);
+
+  return {
+    found: true,
+    paymentGroupId: seed.paymentGroupId ?? null,
+    deletedPaymentIds: paymentIds,
+    deletedCount: paymentIds.length,
+  };
 }

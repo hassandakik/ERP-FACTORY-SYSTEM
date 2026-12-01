@@ -70,6 +70,7 @@
     "cap:android": "npm run cap:sync && npx cap open android",
     "cap:ios": "npm run cap:sync && npx cap open ios",
     "test": "node node_modules/vitest/vitest.mjs run && node node_modules/vitest/vitest.mjs run --config vitest.config.frontend.ts",
+    "ci:local": "bash scripts/run-local-pr-checks.sh",
     "test:a11y": "node node_modules/vitest/vitest.mjs run --config vitest.config.frontend.ts tests/ui/axe-accessibility-scan.test.tsx tests/ui/axe-login-page-scan.test.tsx",
     "test:a11y:browser": "node scripts/verify-axe-browser-scan.mjs",
     "test:offline:browser": "node scripts/verify-offline-read-browser.mjs",
@@ -276,7 +277,8 @@
       "esbuild": "^0.28.2"
     },
     "minimatch@>=7.0.0 <11.0.1": "^11.0.1",
-    "glob@>=9.0.0 <14.0.2": "^14.0.2",
+    "glob@>=9.0.0 <14.0.6": "14.0.6",
+    "cross-spawn@>=7.0.0 <7.1.0": "7.1.2",
     "deepmerge": "file:vendor/secure-deepmerge",
     "typed-rest-client": {
       "qs": "6.16.1"
