@@ -175,6 +175,81 @@ describe("Phase 33B account migration accounting routes", () => {
     expect(await voucherCompany(sourceVoucherId)).toBe(ctx.companyId);
   }, 60_000);
 
+  it("detaches source-company POS cash-account mappings on execute and restores them on undo", async () => {
+    const cashAccountId = await makeAccount(ctx.companyId, "POS-CASH");
+    await pool.query(`UPDATE user_company_roles SET cash_account_id = $1 WHERE user_id = $2 AND company_id = $3`, [
+      cashAccountId,
+      ctx.userId,
+      ctx.companyId,
+    ]);
+    await pool.query(
+      `INSERT INTO user_location_cash_accounts (user_id, company_id, location_id, cash_account_id) VALUES ($1, $2, $3, $4)`,
+      [ctx.userId, ctx.companyId, ctx.locationId, cashAccountId]
+    );
+    const controls = async () => ({
+      role: (
+        await pool.query(`SELECT cash_account_id FROM user_company_roles WHERE user_id = $1 AND company_id = $2`, [
+          ctx.userId,
+          ctx.companyId,
+        ])
+      ).rows[0].cash_account_id,
+      locations: (
+        await pool.query(
+          `SELECT location_id FROM user_location_cash_accounts WHERE company_id = $1 AND cash_account_id = $2`,
+          [ctx.companyId, cashAccountId]
+        )
+      ).rows.map((row) => row.location_id),
+    });
+
+    const execute = await agent.post("/api/admin/account-migration/execute").send({
+      accountIds: [cashAccountId],
+      srcCompanyId: ctx.companyId,
+      destCompanyId: destinationCompanyId,
+    });
+    expect(execute.status, execute.text).toBe(200);
+    expect(await accountCompany(cashAccountId)).toBe(destinationCompanyId);
+    expect(await controls()).toEqual({ role: null, locations: [] });
+
+    const undo = await agent.post("/api/admin/account-migration/undo").send({
+      accounts: execute.body.accounts,
+      movedVoucherIds: execute.body.movedVoucherIds,
+      srcCompanyId: ctx.companyId,
+      destCompanyId: destinationCompanyId,
+    });
+    expect(undo.status, undo.text).toBe(200);
+    expect(await accountCompany(cashAccountId)).toBe(ctx.companyId);
+    expect(await controls()).toEqual({ role: cashAccountId, locations: [ctx.locationId] });
+    await pool.query(`UPDATE user_company_roles SET cash_account_id = NULL WHERE user_id = $1 AND company_id = $2`, [
+      ctx.userId,
+      ctx.companyId,
+    ]);
+    await pool.query(`DELETE FROM user_location_cash_accounts WHERE cash_account_id = $1`, [cashAccountId]);
+  }, 60_000);
+
+  it("refuses a destination company the user cannot access with the canonical access error", async () => {
+    const [foreign] = await db
+      .insert(schema.companies)
+      .values({
+        code: "P33BFRGN",
+        name: `${TEST_PREFIX}_Foreign`,
+        companyType: "erp",
+        active: true,
+        baseCurrency: "USD",
+      })
+      .returning();
+    const accountId = await makeAccount(ctx.companyId, "NO-ACCESS");
+    const refused = await agent.post("/api/admin/account-migration/execute").send({
+      accountIds: [accountId],
+      srcCompanyId: ctx.companyId,
+      destCompanyId: foreign.id,
+    });
+    expect(refused.status).toBe(403);
+    expect(refused.body.code).toBeTruthy();
+    expect(JSON.stringify(refused.body)).not.toMatch(/row-level security|violates/i);
+    expect(await accountCompany(accountId)).toBe(ctx.companyId);
+    await db.delete(schema.companies).where(eq(schema.companies.id, foreign.id));
+  }, 60_000);
+
   it("splits shared history on execute and restores it exactly on ordinary undo", async () => {
     const migratedAccountId = await makeAccount(ctx.companyId, "SPLIT");
     const sourceVoucherId = await makeVoucher(
@@ -277,6 +352,46 @@ describe("Phase 33B account migration accounting routes", () => {
     });
     expect(await accountCompany(migratedAccountId)).toBe(ctx.companyId);
     expect(await voucherCompany(postMigrationVoucherId)).toBe(ctx.companyId);
+  }, 60_000);
+
+  it("moves an account back even while the destination company uses it as a POS cash account", async () => {
+    const migratedAccountId = await makeAccount(ctx.companyId, "ROUND-POS");
+    const execute = await agent.post("/api/admin/account-migration/execute").send({
+      accountIds: [migratedAccountId],
+      srcCompanyId: ctx.companyId,
+      destCompanyId: destinationCompanyId,
+    });
+    expect(execute.status, execute.text).toBe(200);
+    await makeVoucher(
+      destinationCompanyId,
+      [
+        { accountId: migratedAccountId, debit: "50.00", credit: "0" },
+        { accountId: migratedAccountId, debit: "0", credit: "50.00" },
+      ],
+      "post-migration-pos"
+    );
+    await pool.query(`UPDATE user_company_roles SET cash_account_id = $1 WHERE user_id = $2 AND company_id = $3`, [
+      migratedAccountId,
+      ctx.userId,
+      destinationCompanyId,
+    ]);
+
+    const undo = await agent.post("/api/admin/account-migration/undo").send({
+      accounts: execute.body.accounts,
+      movedVoucherIds: execute.body.movedVoucherIds,
+      srcCompanyId: ctx.companyId,
+      destCompanyId: destinationCompanyId,
+    });
+    expect(undo.status, undo.text).toBe(200);
+    expect(undo.body).toMatchObject({ success: true, roundTrip: true });
+    expect(await accountCompany(migratedAccountId)).toBe(ctx.companyId);
+    const [role] = (
+      await pool.query(`SELECT cash_account_id FROM user_company_roles WHERE user_id = $1 AND company_id = $2`, [
+        ctx.userId,
+        destinationCompanyId,
+      ])
+    ).rows;
+    expect(role.cash_account_id).toBeNull();
   }, 60_000);
 
   it("splits shared post-migration activity when moving the account back", async () => {

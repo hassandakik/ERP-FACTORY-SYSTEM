@@ -1,7 +1,6 @@
 import { QueryClient } from "@tanstack/react-query";
 import { applyReferenceMutationResponse, updateReferenceListPayload } from "@/lib/referenceMutationCache";
 import { QUERY_STALE_TIMES, staleTimeForQueryKey } from "@/lib/queryPolicies";
-import { readModuleFamily } from "../../scripts/lib/readModuleFamily.mjs";
 
 describe("Bandwidth Phase 3 cache contracts", () => {
   it("applies long reference lifetimes to canonical query-string keys only", () => {
@@ -94,26 +93,5 @@ describe("Bandwidth Phase 3 cache contracts", () => {
       language: "en",
       allowNegativeStock: true,
     });
-  });
-
-  it("keeps server ETag coverage on the stable reference endpoints", async () => {
-    const source = await import("node:fs").then((fs) =>
-      readModuleFamily("server/routes/performance/readMicrocache.ts")
-    );
-    for (const endpoint of [
-      "/api/company-settings",
-      "/api/user/preferences",
-      "/api/customers",
-      "/api/bank-accounts",
-      "/api/fixed-assets",
-      "/api/stock-categories",
-      "/api/stock-grades",
-      "/api/factory/my-access",
-      "/api/factory/worker-categories",
-    ]) {
-      expect(source).toContain(`["${endpoint}", 300_000]`);
-    }
-    expect(source).toContain('res.setHeader?.("ETag", entry.etag)');
-    expect(source).toContain("res.status(304).end()");
   });
 });

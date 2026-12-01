@@ -9,7 +9,7 @@
   --pos-panel-edge: color-mix(in srgb, hsl(var(--border)) 80%, transparent);
   --pos-soft-blue: color-mix(in srgb, hsl(var(--primary)) 7%, hsl(var(--card)));
   --pos-soft-ink: color-mix(in srgb, hsl(var(--foreground)) 8%, hsl(var(--card)));
-  --pos-panel-shadow: 0 12px 34px rgb(24 53 91 / 0.075);
+  --pos-panel-shadow: 0 12px 34px var(--pos-18355b-a075);
   background:
     radial-gradient(ellipse at 55% -16%, color-mix(in srgb, hsl(var(--primary)) 8%, transparent), transparent 53%),
     hsl(var(--background));
@@ -19,7 +19,7 @@
   --pos-panel-edge: color-mix(in srgb, hsl(var(--border)) 89%, transparent);
   --pos-soft-blue: color-mix(in srgb, hsl(var(--primary)) 12%, hsl(var(--card)));
   --pos-soft-ink: color-mix(in srgb, hsl(var(--foreground)) 7%, hsl(var(--card)));
-  --pos-panel-shadow: 0 15px 44px rgb(0 0 0 / 0.23);
+  --pos-panel-shadow: 0 15px 44px var(--pos-000000-a230);
 }
 
 [data-pos-modern-workspace] [data-pos-desktop-header] {
@@ -106,18 +106,18 @@ html[data-christmas-mode="on"] [data-pos-modern-workspace] [data-pos-seasonal-ba
   z-index: 1;
   pointer-events: none;
   opacity: 0.85;
-  color: #2d9678;
-  background: radial-gradient(ellipse at bottom, rgb(141 181 219 / 0.25), transparent 71%);
+  color: var(--pos-2d9678);
+  background: radial-gradient(ellipse at bottom, var(--pos-8db5db-a250), transparent 71%);
 }
 
 html.dark[data-christmas-mode="on"] [data-pos-modern-workspace] [data-pos-seasonal-banner] {
-  color: #79caa9;
+  color: var(--pos-79caa9);
   opacity: 0.65;
 }
 
 html[data-christmas-mode="on"] [data-pos-modern-workspace] [data-pos-seasonal-banner] svg:last-child {
-  color: #d98449;
-  filter: drop-shadow(0 4px 5px rgb(0 0 0 / 0.08));
+  color: var(--pos-d98449);
+  filter: drop-shadow(0 4px 5px var(--pos-000000-a080));
 }
 
 [data-pos-modern-workspace] [data-pos-checkout-strip] {
@@ -140,11 +140,11 @@ html[data-christmas-mode="on"] [data-pos-modern-workspace] [data-pos-seasonal-ba
   border: 1px solid var(--pos-panel-edge);
   border-radius: 1rem;
   background: var(--pos-panel-bg);
-  box-shadow: 0 5px 17px rgb(24 53 91 / 0.055);
+  box-shadow: 0 5px 17px var(--pos-18355b-a055);
 }
 
 .dark [data-pos-modern-workspace] .pos-checkout-field {
-  box-shadow: 0 5px 17px rgb(0 0 0 / 0.13);
+  box-shadow: 0 5px 17px var(--pos-000000-a130);
 }
 
 [data-pos-modern-workspace] .pos-checkout-field-label {

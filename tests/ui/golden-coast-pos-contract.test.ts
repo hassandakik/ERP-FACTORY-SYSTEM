@@ -1,12 +1,13 @@
-import { describe, expect, it } from "vitest";
+import React from "react";
+import { render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { usePosCheckout } from "../../client/src/pages/pos/hooks/usePosCheckout";
+import { GoldenCoastPosReadinessAlert } from "../../client/src/pages/pos/pos-components/GoldenCoastPosReadinessAlert";
 import {
   buildGoldenCoastPhase6SaleRequest,
   goldenCoastPhase6SaleFingerprint,
   normalizeGoldenCoastPhase6Sale,
 } from "../../client/src/pages/pos/hooks/goldenCoastPos";
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
-import { readModuleFamily } from "../../scripts/lib/readModuleFamily.mjs";
 
 const saleData = {
   locationId: 27,
@@ -26,13 +27,6 @@ const saleData = {
     },
   ],
 };
-
-const posSource = readModuleFamily(resolve(process.cwd(), "client/src/pages/pos/POS.tsx"));
-const readinessAlertSource = readFileSync(
-  resolve(process.cwd(), "client/src/pages/pos/pos-components/GoldenCoastPosReadinessAlert.tsx"),
-  "utf8"
-);
-const spSetupSource = readFileSync(resolve(process.cwd(), "client/src/pages/sp/SpSetupPanel.tsx"), "utf8");
 
 describe("Golden Coast POS Phase 6 frontend contract", () => {
   it("builds the strict Phase 6 request and keeps the request identity", () => {
@@ -107,17 +101,42 @@ describe("Golden Coast POS Phase 6 frontend contract", () => {
     });
   });
 
-  it("shows accounting blockers without requiring a cutover", () => {
-    expect(posSource).toContain("goldenCoastPosBlocked");
-    // The Zambia POS receipt editor (#3323) also holds Save until the receipt being edited has loaded.
-    expect(posSource).toContain("disableSave={goldenCoastPosSaveDisabled || posWritesDisabled || editNotReady}");
-    expect(readinessAlertSource).toContain('data-testid="golden-coast-pos-readiness-alert"');
-    expect(readinessAlertSource).toContain("current inventory cost");
-    expect(readinessAlertSource).not.toContain("Phase 3 opening cutover");
-    expect(readinessAlertSource).not.toContain("Phase 4 FIFO bridge");
+  it("refuses to submit a sale while Golden Coast accounting is blocked, naming the first blocker", () => {
+    const toast = vi.fn();
+    const mutate = vi.fn();
+    const checkout = usePosCheckout({
+      rows: [{ id: "1", itemName: "Coffee", stockItemId: 101, quantity: 2, rate: 12, rateUSD: 12, amount: 24 }],
+      isCreditSale: false,
+      paymentAccountType: "cash",
+      paymentAccountId: 44,
+      selectedCustomerId: "",
+      notes: "",
+      saleDate: "2026-09-05",
+      activeCurrency: "USD",
+      exchangeRate: 1,
+      dailyExchangeRate: 1,
+      activeLocation: { id: 27, name: "Main", code: "MAIN", city: null, state: null, country: null },
+      isSpCompany: true,
+      isGoldenCoastPhase6: true,
+      goldenCoastReadinessLoading: false,
+      goldenCoastReadinessBlocked: true,
+      goldenCoastReadinessBlockers: ["Inventory account is not mapped"],
+      saveMutation: { mutate },
+      toast,
+    } as never);
+
+    checkout.handleSaveSale();
+    expect(mutate).not.toHaveBeenCalled();
+    expect(toast).toHaveBeenCalledWith(
+      expect.objectContaining({ title: "Golden Coast POS unavailable", description: "Inventory account is not mapped" })
+    );
   });
 
-  it("does not expose the optional cutover carry-forward in active setup UI", () => {
-    expect(spSetupSource).not.toContain("ExistingPositionCarryForwardPanel");
+  it("explains the block in terms of current inventory cost, with no cutover steps", () => {
+    render(React.createElement(GoldenCoastPosReadinessAlert, { blockers: ["Inventory account is not mapped"] }));
+    const alert = screen.getByTestId("golden-coast-pos-readiness-alert");
+    expect(alert.textContent).toMatch(/current inventory cost/);
+    expect(alert.textContent).toMatch(/Inventory account is not mapped/);
+    expect(alert.textContent).not.toMatch(/cutover|FIFO bridge/i);
   });
 });

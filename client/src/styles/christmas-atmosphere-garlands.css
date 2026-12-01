@@ -1,7 +1,7 @@
 /* Extracted from ./christmas-decorations.css */
 
 html.dark .seasonal-atmosphere-flurry {
-  color: #d1ebfa;
+  color: var(--christmas-d1ebfa);
 }
 
 @media (max-width: 767px) {
@@ -58,19 +58,19 @@ html[data-christmas-mode="on"][data-christmas-garlands="off"] [data-seasonal-bra
 /* Frost along the top edge only: no covered labels or expanded layout heights. */
 html[data-christmas-mode="on"][data-christmas-snowcaps="on"] [data-slot="app-top-bar"],
 html[data-christmas-mode="on"][data-christmas-snowcaps="on"] [data-slot="pos-top-bar"] {
-  box-shadow: inset 0 3px 0 rgb(228 242 253 / 0.72);
+  box-shadow: inset 0 3px 0 var(--christmas-e4f2fd-a720);
 }
 html.dark[data-christmas-mode="on"][data-christmas-snowcaps="on"] [data-slot="app-top-bar"],
 html.dark[data-christmas-mode="on"][data-christmas-snowcaps="on"] [data-slot="pos-top-bar"] {
-  box-shadow: inset 0 3px 0 rgb(203 230 246 / 0.36);
+  box-shadow: inset 0 3px 0 var(--christmas-cbe6f6-a360);
 }
 html[data-christmas-mode="on"][data-christmas-snowcaps="on"] .premium-nav-brand {
   box-shadow:
-    inset 0 3px 0 rgb(228 242 253 / 0.75),
-    inset 0 -2px 0 rgb(70 144 101 / 0.2);
+    inset 0 3px 0 var(--christmas-e4f2fd-a750),
+    inset 0 -2px 0 var(--christmas-469065-a200);
 }
 html[data-christmas-mode="on"][data-christmas-snowcaps="on"] [data-testid="page-header"] {
-  border-top: 2px solid rgb(226 244 255 / 0.67);
+  border-top: 2px solid var(--christmas-e2f4ff-a670);
 }
 .seasonal-garland-band {
   position: absolute;
@@ -79,10 +79,17 @@ html[data-christmas-mode="on"][data-christmas-snowcaps="on"] [data-testid="page-
   height: 13px;
   pointer-events: none !important;
   background:
-    radial-gradient(ellipse 13px 6px at 10px 0, rgb(34 112 74 / 0.95) 20%, transparent 90%) 0 0 / 27px 11px repeat-x,
-    radial-gradient(ellipse 13px 6px at 18px 0, rgb(49 142 93 / 0.78) 20%, transparent 90%) 0 0 / 32px 11px repeat-x,
-    repeating-linear-gradient(to right, transparent 0 19px, rgb(232 199 120 / 0.65) 19px 21px, transparent 21px 43px);
-  filter: drop-shadow(0 1px 3px rgb(28 68 48 / 0.25));
+    radial-gradient(ellipse 13px 6px at 10px 0, var(--christmas-22704a-a950) 20%, transparent 90%) 0 0 / 27px 11px
+      repeat-x,
+    radial-gradient(ellipse 13px 6px at 18px 0, var(--christmas-318e5d-a780) 20%, transparent 90%) 0 0 / 32px 11px
+      repeat-x,
+    repeating-linear-gradient(
+      to right,
+      transparent 0 19px,
+      var(--christmas-e8c778-a650) 19px 21px,
+      transparent 21px 43px
+    );
+  filter: drop-shadow(0 1px 3px var(--christmas-1c4430-a250));
   opacity: 0.92;
 }
 .seasonal-garland-bow {
@@ -92,22 +99,22 @@ html[data-christmas-mode="on"][data-christmas-snowcaps="on"] [data-testid="page-
   width: 12px;
   height: 9px;
   border-radius: 3px 8px 3px 8px;
-  background: linear-gradient(130deg, #ee4a59, #a92b4b);
+  background: linear-gradient(130deg, var(--christmas-ee4a59), var(--christmas-a92b4b));
   transform: rotate(-32deg);
   box-shadow:
-    8px 4px 0 -1px #bf2545,
-    5px 3px 1px 0 #f4bf92;
+    8px 4px 0 -1px var(--christmas-bf2545),
+    5px 3px 1px 0 var(--christmas-f4bf92);
 }
 .seasonal-garland-ornament {
   position: absolute;
   top: 11px;
   width: 8px;
   height: 8px;
-  border: 1px solid rgb(255 231 172 / 0.78);
+  border: 1px solid var(--christmas-ffe7ac-a780);
   border-radius: 50%;
   box-shadow:
-    0 1px 4px rgb(28 29 51 / 0.25),
-    inset 1px 1px 2px rgb(255 255 255 / 0.54);
+    0 1px 4px var(--christmas-1c1d33-a250),
+    inset 1px 1px 2px var(--christmas-ffffff-a540);
 }
 .seasonal-garland-ornament::before {
   content: "";
@@ -116,19 +123,19 @@ html[data-christmas-mode="on"][data-christmas-snowcaps="on"] [data-testid="page-
   bottom: 7px;
   width: 1px;
   height: 6px;
-  background: rgb(252 226 163 / 0.7);
+  background: var(--christmas-fce2a3-a700);
 }
 .seasonal-ornament-red {
   left: 29%;
-  background: #da5767;
+  background: var(--christmas-da5767);
 }
 .seasonal-ornament-gold {
   left: 54%;
-  background: #e0b865;
+  background: var(--christmas-e0b865);
 }
 .seasonal-ornament-green {
   left: 81%;
-  background: #50b286;
+  background: var(--christmas-50b286);
 }
 html[data-christmas-intensity="subtle"] .seasonal-atmosphere,
 html[data-christmas-intensity="subtle"] [data-seasonal-brand-accent] {
@@ -167,14 +174,14 @@ html[data-christmas-mode="on"] .seasonal-atmosphere-sprig {
   top: 82px;
   width: 46px;
   height: 46px;
-  border: 1px solid rgb(237 201 128 / 0.6);
+  border: 1px solid var(--christmas-edc980-a600);
   border-radius: 15px;
   background:
-    radial-gradient(circle at 24% 18%, rgb(255 255 255 / 0.95), transparent 64%),
-    linear-gradient(140deg, #f2fff8, #dbeee7);
+    radial-gradient(circle at 24% 18%, var(--christmas-ffffff-a950), transparent 64%),
+    linear-gradient(140deg, var(--christmas-f2fff8), var(--christmas-dbeee7));
   box-shadow:
-    0 6px 15px rgb(45 90 72 / 0.12),
-    inset 0 1px 0 #fff;
+    0 6px 15px var(--christmas-2d5a48-a120),
+    inset 0 1px 0 var(--christmas-ffffff);
   opacity: 0.95;
   filter: none;
 }
@@ -184,11 +191,11 @@ html[data-christmas-mode="on"] .seasonal-atmosphere-sprig-left {
 html[data-christmas-mode="on"] .seasonal-atmosphere-sprig-right {
   inset-inline-end: 10px;
   background:
-    radial-gradient(circle at 24% 18%, rgb(255 255 255 / 0.96), transparent 62%),
-    linear-gradient(140deg, #fff6ec, #ffe2d4);
+    radial-gradient(circle at 24% 18%, var(--christmas-ffffff-a960), transparent 62%),
+    linear-gradient(140deg, var(--christmas-fff6ec), var(--christmas-ffe2d4));
   box-shadow:
-    0 6px 15px rgb(142 72 56 / 0.12),
-    inset 0 1px 0 #fff;
+    0 6px 15px var(--christmas-8e4838-a120),
+    inset 0 1px 0 var(--christmas-ffffff);
 }
 html[data-christmas-mode="on"] .seasonal-atmosphere-tree,
 html[data-christmas-mode="on"] .seasonal-atmosphere-gift {
@@ -197,23 +204,23 @@ html[data-christmas-mode="on"] .seasonal-atmosphere-gift {
   stroke-width: 1.8;
 }
 html[data-christmas-mode="on"] .seasonal-atmosphere-tree {
-  color: #18714d;
-  fill: rgb(52 166 109 / 0.19);
-  filter: drop-shadow(0 2px 1px rgb(26 101 71 / 0.12));
+  color: var(--christmas-18714d);
+  fill: var(--christmas-34a66d-a190);
+  filter: drop-shadow(0 2px 1px var(--christmas-1a6547-a120));
 }
 html[data-christmas-mode="on"] .seasonal-atmosphere-gift {
-  color: #b5415c;
-  fill: rgb(238 120 117 / 0.26);
-  filter: drop-shadow(0 2px 1px rgb(152 65 84 / 0.12));
+  color: var(--christmas-b5415c);
+  fill: var(--christmas-ee7875-a260);
+  filter: drop-shadow(0 2px 1px var(--christmas-984154-a120));
 }
 html[data-christmas-mode="on"] .seasonal-atmosphere-star {
   top: -5px;
   inset-inline-end: -5px;
   width: 14px;
   height: 14px;
-  color: #d59f3a;
-  fill: #ffe6a0;
-  filter: drop-shadow(0 1px 3px rgb(204 150 49 / 0.3));
+  color: var(--christmas-d59f3a);
+  fill: var(--christmas-ffe6a0);
+  filter: drop-shadow(0 1px 3px var(--christmas-cc9631-a300));
 }
 html[data-christmas-mode="on"] .seasonal-atmosphere-berry {
   bottom: 5px;
@@ -222,20 +229,20 @@ html[data-christmas-mode="on"] .seasonal-atmosphere-berry {
   height: 6px;
 }
 html.dark[data-christmas-mode="on"] .seasonal-atmosphere-sprig {
-  border-color: rgb(224 187 114 / 0.37);
-  background: linear-gradient(140deg, #315544, #213e35);
-  box-shadow: 0 5px 15px rgb(0 0 0 / 0.21);
+  border-color: var(--christmas-e0bb72-a370);
+  background: linear-gradient(140deg, var(--christmas-315544), var(--christmas-213e35));
+  box-shadow: 0 5px 15px var(--christmas-000000-a210);
 }
 html.dark[data-christmas-mode="on"] .seasonal-atmosphere-sprig-right {
-  background: linear-gradient(140deg, #613448, #42283a);
+  background: linear-gradient(140deg, var(--christmas-613448), var(--christmas-42283a));
 }
 html.dark[data-christmas-mode="on"] .seasonal-atmosphere-tree {
-  color: #97e5b8;
-  fill: rgb(75 188 120 / 0.28);
+  color: var(--christmas-97e5b8);
+  fill: var(--christmas-4bbc78-a280);
 }
 html.dark[data-christmas-mode="on"] .seasonal-atmosphere-gift {
-  color: #ffc0b3;
-  fill: rgb(243 110 134 / 0.25);
+  color: var(--christmas-ffc0b3);
+  fill: var(--christmas-f36e86-a250);
 }
 @media (max-width: 767px) {
   html[data-christmas-mode="on"] .seasonal-atmosphere-sprig {

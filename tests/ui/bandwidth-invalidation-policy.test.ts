@@ -1,12 +1,10 @@
 // Regression contract for the production bandwidth hotspots observed on August 5, 2026.
-import { resolve } from "node:path";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import {
   getBandwidthInvalidationScope,
   invalidateBandwidthReadCaches,
   shouldClearBandwidthEntry,
 } from "../../client/src/lib/bandwidthInvalidationPolicy";
-import { readModuleFamily } from "../../scripts/lib/readModuleFamily.mjs";
 
 describe("Bandwidth Phase 1 invalidation policy", () => {
   it("preserves reference snapshots for ordinary live workflow writes", () => {
@@ -46,42 +44,9 @@ describe("Bandwidth Phase 1 invalidation policy", () => {
     expect(getBandwidthInvalidationScope("/api/factory/daily-bale-scans")).toBe("live");
   });
 
-  it("contains the canonical production hotspots identified in the August bandwidth snapshots", () => {
-    const source = readModuleFamily(resolve("client/src/lib/bandwidthHotspotGuard.ts"));
-    const requiredRoutes = [
-      "shipping-container-rows",
-      "invoice-container-tracking",
-      "customer-orders\\/\\d+\\/verification-summary",
-      "audit-log",
-      "vouchers\\/\\d+",
-      "locations",
-      "factory\\/bale-products",
-    ];
-
-    for (const route of requiredRoutes) {
-      expect(source, route).toContain(route);
-    }
-    expect(source).not.toContain("factory\\/api\\/factory\\/bale-products");
-    expect(source).toContain("BANDWIDTH_INVALIDATION_CHANNEL");
-    expect(source).toContain('scope: "reference"');
-  });
-
-  it("keeps reference generations reusable across ordinary live writes", () => {
-    const requestGuard = readModuleFamily(resolve("client/src/lib/requestStormGuard.ts"));
-    const hotspotGuard = readModuleFamily(resolve("client/src/lib/bandwidthHotspotGuard.ts"));
-
-    for (const source of [requestGuard, hotspotGuard]) {
-      expect(source).toContain("generationForScope");
-      expect(source).toContain("bumpWriteGeneration");
-      expect(source).toContain("referenceWriteGeneration");
-      expect(source).toContain("getBandwidthInvalidationScope(url.pathname)");
-      expect(source).toContain("BANDWIDTH_INVALIDATION_CHANNEL");
-      expect(source).toContain("factoryCatalogLanguageCacheVariant(url, headers)");
-    }
-
-    expect(requestGuard).toMatch(/customer-proformas\$\/,[\s\S]*scope: "live"/);
-    expect(requestGuard).toMatch(/factory\\\/bale-products\$\/,[\s\S]*scope: "reference"/);
-  });
+  // Which hotspots are snapshotted, their live/reference scopes and the language
+  // variant are exercised in tests/ui/bandwidth-hotspot-guard-behavior.test.ts and
+  // tests/ui/request-storm-guard-behavior.test.ts.
 
   // A sale made by another user in another session never passes through this
   // tab's fetch wrapper, so only the realtime path can drop the snapshot it

@@ -24,6 +24,7 @@ Required producer workflows must run on every PR targeting `main`. They cannot u
 | `domain-contracts.yml` | Relevant PR changes | `only: all`, `offline`, `stock-transfer`, `intercompany`, `engineering`, or `posting-postgres` |
 | `e2e.yml` | Relevant PR changes; main business journeys and post-merge validation | `all`, `business-journeys`, `realtime-verification`, `browser-e2e`, `query-safety`, or `factory-blue-theme-phase5`; `all` also includes source-size and migrations |
 | `native-builds.yml` | Relevant PR/main shell checks; weekly Gradle integrity; `desktop-v*` tags build the MSIX | `all`, `desktop-shell`, `mobile-shell`, `gradle-wrapper-integrity`, or `desktop-release` (with a `version` input; not part of `all`) |
+| `nightly-training-audit.yml` | 02:15 UTC schedule, main push of training/audit files, PRs touching the recorder | `audit` (plan, record, publish, fake transactions, whole-system regression), `record` (with `topic`), `publish` (one `topic` from `source_run_id`), or `system-regression` |
 | `nightly.yml` | Relevant PR mutation checks; daily mutation schedule; Sunday 03:17 UTC disposable backup/restore rehearsal | `all`, `mutation-testing`, or `resilience-rehearsal` |
 | `bots.yml` | Dependabot PR events | No manual entry point |
 | `main-certification.yml` | Main push | Certifies current main only; its exact-SHA guard and parallel job graph are unchanged |
@@ -31,9 +32,9 @@ Required producer workflows must run on every PR targeting `main`. They cannot u
 | `repair-intake.yml` | Completed Security runs originating from a main push | Evidence intake with summary, HTTPS evidence URL, and validated main base |
 | `repo-maintenance.yml` | Main push, canary/janitor/drift/governance schedules | One former workflow per run, including `source-line-report` (informational full source line-count report) |
 
-Other entry points keep their existing contracts: `release.yml`, `training-videos.yml`, `nightly-training-audit.yml`, `nightly-system-regression.yml`, and `publish-training-video.yml`. Existing disabled workflows and protected publication environments are not enabled or modified by this cleanup. The live-backup workflow remains separate from the disposable rehearsal.
+`release.yml` keeps its existing contract. Existing disabled workflows and protected publication environments are not enabled or modified by this cleanup. The live-backup workflow remains separate from the disposable rehearsal.
 
-These files stay standalone on purpose. The training upload gateway pins `nightly-training-audit.yml` and `publish-training-video.yml` by OIDC `workflow_ref`, and the audit calls `training-videos.yml` and `nightly-system-regression.yml` as reusable workflows. `security-maintenance.yml` keeps Scorecards as the single OIDC writer, and `repair-intake.yml` keeps its `workflow_run` trigger away from PR workflows.
+These files stay standalone on purpose. The training upload gateway pins `nightly-training-audit.yml` by OIDC `workflow_ref`, so that file keeps its name; on 2026-12-01 it absorbed the former `training-videos.yml`, `publish-training-video.yml` and `nightly-system-regression.yml`. Manual runs other than `audit` get their own run name, so the planner's last-successful-nightly lookup ignores them. `security-maintenance.yml` keeps Scorecards as the single OIDC writer, and `repair-intake.yml` keeps its `workflow_run` trigger away from PR workflows.
 
 ## Removed disabled workflows
 

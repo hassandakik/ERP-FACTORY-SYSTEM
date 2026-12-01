@@ -1,16 +1,9 @@
 import { normalizeSearchText } from "@shared/searchNormalization";
 import type { Express, Request, Response } from "express";
-import { and, eq } from "drizzle-orm";
 import { requireAuth } from "../auth";
-import { db, pool } from "../db";
-import {
-  ContinuousCursorError,
-  continuousCursorScope,
-  decodeContinuousCursor,
-  encodeContinuousCursor,
-} from "../lib/continuousCursor";
+import { pool } from "../db";
+import { ContinuousCursorError } from "../lib/continuousCursor";
 import { getErrorMessage } from "../lib/httpHandlers";
-import { userLocations } from "@shared/schema";
 import { parseMoneyInput } from "../lib/money";
 import { parsePositiveInt } from "../lib/listPagination";
 import {
@@ -21,18 +14,23 @@ import { operationalHistoricalSupplierExclusionSql } from "../services/accountin
 import {
   DEFAULT_PAGE_SIZE,
   MAX_PAGE_SIZE,
-  type DaybookCursor,
-  isDaybookCursor,
-  isDaybookSortCursor,
-  normalizeDate,
   parsePagination,
   wantsContinuousChunk,
 } from "./daybookPaginationRoutesHelpers";
+import {
+  costCenterFilterId,
+  daybookChunkScope,
+  daybookDateRange,
+  decodeDaybookCursor,
+  posAssignedLocationIds,
+  queryText,
+  sendDaybookChunk,
+  sendDaybookPage,
+} from "./daybookPaginationRoutesRequest";
 import { daybookBaseCtes } from "./daybookPaginationRoutesSql";
 import { retailTransferDaybookCteForUser } from "./retailTransferDaybookSql";
 import { retailSupplierReceiptDaybookCteForUser } from "./retailSupplierReceiptDaybookSql";
 import { getActiveCompanyPermissionContext } from "../services/security/activeCompanyPermissionContext";
-import { hasCostCenterErpPageAccess } from "../middleware/costCenterErpPageAccess";
 
 export function registerDaybookPaginationRoutes(app: Express): void {
   app.get("/api/daybook", requireAuth, async (req: Request, res: Response) => {
@@ -40,15 +38,7 @@ export function registerDaybookPaginationRoutes(app: Express): void {
       const companyId = req.session.currentCompanyId;
       if (!companyId) return res.status(400).json({ message: "No company selected" });
 
-      let startDate = normalizeDate(req.query.startDate);
-      let endDate = normalizeDate(req.query.endDate);
-      if (!startDate || !endDate) {
-        const end = new Date();
-        const start = new Date();
-        start.setDate(start.getDate() - 90);
-        startDate = start.toISOString().slice(0, 10);
-        endDate = end.toISOString().slice(0, 10);
-      }
+      const { startDate, endDate } = daybookDateRange(req);
 
       const values: unknown[] = [companyId, startDate, endDate];
       const bind = (value: unknown): string => {
@@ -76,7 +66,7 @@ export function registerDaybookPaginationRoutes(app: Express): void {
         "co.offloaded_at < ($3::date + INTERVAL '1 day')",
       ];
 
-      const voucherType = typeof req.query.voucherType === "string" ? req.query.voucherType.trim() : "";
+      const voucherType = queryText(req.query.voucherType);
       if (voucherType && voucherType !== "all") {
         if (voucherType === "Stock Transfer" || voucherType === "StockTransfer") {
           voucherConditions.push("v.voucher_type IN ('Stock Transfer', 'StockTransfer', 'Transfer')");
@@ -87,7 +77,7 @@ export function registerDaybookPaginationRoutes(app: Express): void {
       if (statusFilter === "active") voucherConditions.push("v.optional = false");
       else if (statusFilter === "optional") voucherConditions.push("v.optional = true");
 
-      const search = typeof req.query.search === "string" ? req.query.search.trim() : "";
+      const search = queryText(req.query.search);
       if (search) {
         const param = bind(`%${search}%`);
         const compactParam = bind(`%${normalizeSearchText(search)}%`);
@@ -117,17 +107,8 @@ export function registerDaybookPaginationRoutes(app: Express): void {
       const isPos = (current?.role ?? req.session.currentRole) === "POS";
       const ccRaw = req.query.costCenterId;
       if (ccRaw !== undefined && ccRaw !== "all") {
-        const context = current ?? (await getActiveCompanyPermissionContext(req));
-        if (
-          !["Admin", "Owner", "Developer", "Manager"].includes(context.role) ||
-          !(await hasCostCenterErpPageAccess(context.companyId, context.userId, context.role))
-        ) {
-          return res.status(403).json({ message: "Cost center access required" });
-        }
-        const ccId = Number(ccRaw);
-        if (typeof ccRaw !== "string" || !Number.isSafeInteger(ccId) || ccId < 1) {
-          return res.status(400).json({ message: "Invalid cost center filter" });
-        }
+        const ccId = await costCenterFilterId(req, res, ccRaw, current);
+        if (ccId === null) return;
         voucherConditions.push(`EXISTS (SELECT 1 FROM voucher_entries ve_cc
           JOIN cost_center_allocations cca ON cca.voucher_entry_id = ve_cc.id
           WHERE ve_cc.voucher_id = v.id AND cca.company_id = $1 AND cca.cost_center_id = ${bind(ccId)})`);
@@ -135,11 +116,7 @@ export function registerDaybookPaginationRoutes(app: Express): void {
       if (retailDocuments) offloadConditions.push("FALSE");
       let locationIds: number[] = [];
       if (isPos && req.user?.id) {
-        const assignedLocations = await db
-          .select({ locationId: userLocations.locationId })
-          .from(userLocations)
-          .where(and(eq(userLocations.userId, req.user.id), eq(userLocations.companyId, companyId)));
-        locationIds = assignedLocations.map((row) => row.locationId);
+        locationIds = await posAssignedLocationIds(req.user.id, companyId);
         if (locationIds.length > 0) {
           voucherConditions.push(`(v.location_id IS NULL OR v.location_id = ANY(${bind(locationIds)}::int[]))`);
         }
@@ -152,39 +129,40 @@ export function registerDaybookPaginationRoutes(app: Express): void {
         retailDocuments && current && !isPos && (ccRaw === undefined || ccRaw === "all")
           ? retailTransferDaybookCteForUser(voucherConditions, current, bind)
           : undefined;
-      const receiptCte = retailDocuments && current && !isPos && (ccRaw === undefined || ccRaw === "all")
-        ? retailSupplierReceiptDaybookCteForUser(voucherConditions, current, bind) : undefined;
-      const baseCtes = daybookBaseCtes(voucherConditions, offloadConditions, hideStockTransferAmountsParam, retailCte, receiptCte);
+      const receiptCte =
+        retailDocuments && current && !isPos && (ccRaw === undefined || ccRaw === "all")
+          ? retailSupplierReceiptDaybookCteForUser(voucherConditions, current, bind)
+          : undefined;
+      const baseCtes = daybookBaseCtes(
+        voucherConditions,
+        offloadConditions,
+        hideStockTransferAmountsParam,
+        retailCte,
+        receiptCte
+      );
 
       if (wantsContinuousChunk(req)) {
         const limit = Math.min(
           MAX_PAGE_SIZE,
           parsePositiveInt(req.query.limit ?? req.query.pageSize, DEFAULT_PAGE_SIZE)
         );
-        const scope = continuousCursorScope("erp-daybook", {
+        const scope = daybookChunkScope({
           companyId,
           retailDocuments,
-          costCenterId: typeof ccRaw === "string" ? ccRaw : null,
-          transferUser: current?.userId ?? null,
-          transferRole: current?.role ?? null,
+          ccRaw,
+          current,
           startDate,
           endDate,
           voucherType,
           statusFilter,
           search,
-          minAmount: Number.isFinite(minAmount) ? minAmount : null,
-          maxAmount: Number.isFinite(maxAmount) ? maxAmount : null,
+          minAmount,
+          maxAmount,
           isPos,
-          locationIds: [...locationIds].sort((a, b) => a - b),
+          locationIds,
           direction,
         });
-
-        let cursor: DaybookCursor | null = null;
-        if (typeof req.query.cursor === "string" && req.query.cursor.trim()) {
-          const decoded = decodeContinuousCursor<unknown>(scope, req.query.cursor.trim());
-          if (!isDaybookCursor(decoded)) throw new ContinuousCursorError();
-          cursor = decoded;
-        }
+        const cursor = decodeDaybookCursor(scope, req);
 
         let cursorCondition = "TRUE";
         if (cursor) {
@@ -239,27 +217,7 @@ export function registerDaybookPaginationRoutes(app: Express): void {
             ) AS last_cursor
         `;
         const result = await pool.query(query, values);
-        const row = result.rows[0] ?? {};
-        const total = cursor?.total ?? Number(row.total || 0);
-        const items = Array.isArray(row.items) ? row.items : [];
-        const hasMore = row.has_more === true;
-        const lastCursor = row.last_cursor;
-        const nextCursor =
-          hasMore && isDaybookSortCursor(lastCursor)
-            ? encodeContinuousCursor(scope, { ...lastCursor, total } satisfies DaybookCursor)
-            : null;
-
-        res.setHeader("X-Total-Count", String(total));
-        res.setHeader("Access-Control-Expose-Headers", "X-Total-Count");
-        return res.json({
-          items,
-          total,
-          limit,
-          hasMore,
-          nextCursor,
-          asOf: new Date().toISOString(),
-          routineViewFiltered: filterRoutineCorrection(companyId, req.session.currentRole),
-        });
+        return sendDaybookChunk(req, res, { companyId, scope, cursor, limit, row: result.rows[0] ?? {} });
       }
 
       const { page, limit, offset } = parsePagination(req);
@@ -288,24 +246,7 @@ export function registerDaybookPaginationRoutes(app: Express): void {
       `;
 
       const result = await pool.query(query, values);
-      const total = Number(result.rows[0]?.total || 0);
-      const totalPages = total === 0 ? 0 : Math.ceil(total / limit);
-      const items = Array.isArray(result.rows[0]?.items) ? result.rows[0].items : [];
-      res.setHeader("X-Total-Count", String(total));
-      res.setHeader("X-Page", String(page));
-      res.setHeader("X-Page-Size", String(limit));
-      res.setHeader("X-Total-Pages", String(totalPages));
-      res.setHeader("Access-Control-Expose-Headers", "X-Total-Count, X-Page, X-Page-Size, X-Total-Pages");
-      return res.json({
-        items,
-        total,
-        page,
-        limit,
-        totalPages,
-        hasNextPage: page < totalPages,
-        hasPreviousPage: page > 1 && totalPages > 0,
-        routineViewFiltered: filterRoutineCorrection(companyId, req.session.currentRole),
-      });
+      return sendDaybookPage(req, res, { companyId, page, limit, row: result.rows[0] });
     } catch (error: unknown) {
       if (error instanceof ContinuousCursorError) {
         return res.status(400).json({ message: error.message, code: error.code });

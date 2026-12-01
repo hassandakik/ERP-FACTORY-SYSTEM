@@ -1,4 +1,4 @@
-# Hash-pinned Piper TTS for .github/workflows/training-videos.yml (OpenSSF Scorecard
+# Hash-pinned Piper TTS for .github/workflows/nightly-training-audit.yml (record-training job) (OpenSSF Scorecard
 # Pinned-Dependencies). Regenerate with:
 #   echo 'piper-tts==1.8.0' > requirements.in
 #   pip-compile --generate-hashes --allow-unsafe --output-file training-voice.txt requirements.in

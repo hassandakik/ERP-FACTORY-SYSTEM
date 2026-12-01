@@ -1,22 +1,17 @@
 import { isRecord } from "@shared/typeGuards";
-import { captureWorkspaceScroll, type ScrollRegionSnapshot } from "./workspace-scroll-snapshot";
-
-type WorkspaceMode = "erp" | "factory" | "properties";
-
-type ErpHistoryMeta = {
-  version: 1;
-  mode: WorkspaceMode;
-  scope?: string;
-  from: string | null;
-  entryUrl: string;
-  scrollTop: number;
-  entryId?: string;
-  regions?: ScrollRegionSnapshot[];
-};
-
-const ERP_HISTORY_STATE_KEY = "__erpNavigation";
-const ERP_BACK_CONTROL_SELECTOR =
-  '[data-testid="button-back"], [data-testid^="button-back-to-"], [data-testid^="button-"][data-testid$="-back"]';
+import type { ScrollRegionSnapshot } from "./workspace-scroll-snapshot";
+import {
+  captureRegions,
+  currentRelativeUrl,
+  ERP_BACK_CONTROL_SELECTOR,
+  ERP_HISTORY_STATE_KEY,
+  type ErpHistoryMeta,
+  getMainScrollTop,
+  modeForUrl,
+  resolveRelativeUrl,
+  type WorkspaceMode,
+  withMeta,
+} from "./erp-navigation-history-meta";
 
 let installCount = 0;
 let workspaceScope: string | undefined;
@@ -29,16 +24,6 @@ let pendingScrollRestore: number | null = null;
 let pendingRegions: ScrollRegionSnapshot[] | null = null;
 let popstateHandler: ((event: PopStateEvent) => void) | null = null;
 let legacyBackClickHandler: ((event: MouseEvent) => void) | null = null;
-
-function currentRelativeUrl(): string {
-  return `${window.location.pathname}${window.location.search}${window.location.hash}`;
-}
-
-function resolveRelativeUrl(url?: string | URL | null): string {
-  if (url === undefined || url === null) return currentRelativeUrl();
-  const resolved = new URL(String(url), window.location.href);
-  return `${resolved.pathname}${resolved.search}${resolved.hash}`;
-}
 
 const WORKSPACE_MODES: readonly unknown[] = ["erp", "factory", "properties"];
 
@@ -59,36 +44,12 @@ function readMeta(state: unknown = window.history.state): ErpHistoryMeta | null 
   return hasValidHeader(candidate) && hasValidLocation(candidate) ? (candidate as ErpHistoryMeta) : null;
 }
 
-function withMeta(state: unknown, meta: ErpHistoryMeta): Record<string, unknown> {
-  return {
-    ...(isRecord(state) ? state : {}),
-    [ERP_HISTORY_STATE_KEY]: meta,
-  };
-}
-
-function getMainScrollTop(): number {
-  const main = document.getElementById("main-content");
-  return main instanceof HTMLElement ? main.scrollTop : 0;
-}
-
-function modeForUrl(url: string): WorkspaceMode {
-  const path = url.split(/[?#]/)[0];
-  if (/^\/factory(?:\/|$)/.test(path)) return "factory";
-  if (/^\/properties(?:\/|$)/.test(path)) return "properties";
-  return "erp";
-}
-
 function isTrackedMode(mode: WorkspaceMode): boolean {
   return mode === "erp" || (trackFactory && mode === "factory");
 }
 
 function currentMode(): WorkspaceMode {
   return modeForUrl(currentRelativeUrl());
-}
-
-function captureRegions(): ScrollRegionSnapshot[] | undefined {
-  const main = document.getElementById("main-content");
-  return main ? captureWorkspaceScroll(main) : undefined;
 }
 
 function persistCurrentEntryScroll(): void {

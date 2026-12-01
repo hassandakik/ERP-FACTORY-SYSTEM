@@ -22,25 +22,47 @@ describe("Historical Replay authoritative digest", () => {
 
   it("changes the replay fingerprint when the authoritative digest changes", () => {
     const base: any = {
-      summary: {}, supplierRows: [], containerRows: [], sourceRows: [], batchRows: [],
-      authoritativeInputDigest: "a", authoritativeInputCounts: {},
+      summary: {},
+      supplierRows: [],
+      containerRows: [],
+      sourceRows: [],
+      batchRows: [],
+      authoritativeInputDigest: "a",
+      authoritativeInputCounts: {},
     };
     const scope: any = {
-      supplierIds: [1], containerIdsToUpdate: [], rawStockIdsToUpdate: [],
-      sourceIdsToUpdate: [], batchIdsToUpdate: [], availableBaleIdsToUpdate: [],
-      finalizedBaleIdsToUpdate: [], blockedBatches: [],
+      supplierIds: [1],
+      containerIdsToUpdate: [],
+      rawStockIdsToUpdate: [],
+      sourceIdsToUpdate: [],
+      batchIdsToUpdate: [],
+      availableBaleIdsToUpdate: [],
+      finalizedBaleIdsToUpdate: [],
+      blockedBatches: [],
     };
-    const first = computeReplayFingerprint(7, [1], base, {
-      includeCompletedBatches: false,
-      includeFinalizedBales: false,
-    }, scope);
-    const second = computeReplayFingerprint(7, [1], {
-      ...base,
-      authoritativeInputDigest: "b",
-    }, {
-      includeCompletedBatches: false,
-      includeFinalizedBales: false,
-    }, scope);
+    const first = computeReplayFingerprint(
+      7,
+      [1],
+      base,
+      {
+        includeCompletedBatches: false,
+        includeFinalizedBales: false,
+      },
+      scope
+    );
+    const second = computeReplayFingerprint(
+      7,
+      [1],
+      {
+        ...base,
+        authoritativeInputDigest: "b",
+      },
+      {
+        includeCompletedBatches: false,
+        includeFinalizedBales: false,
+      },
+      scope
+    );
     expect(first).not.toBe(second);
   });
 });

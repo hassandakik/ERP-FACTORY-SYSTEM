@@ -1,15 +1,12 @@
 // Extracted from ./useFactoryPosModel.ts to keep that module under the source-size cap.
-import type { ClientErrorLike } from "@/lib/clientError";
-import { useMutation } from "@tanstack/react-query";
 import { useReactToPrint } from "react-to-print";
-import { apiRequest, queryClient } from "@/lib/queryClient";
 import type { ExpenseRow } from "./types";
-import { emptyRow, formatNum } from "./utils";
+import { emptyRow } from "./utils";
 import { useFactoryPosProductEntry } from "./useFactoryPosProductEntry";
 import { isKnownOffline } from "@/lib/offline/connectivityState";
 import { coldStartReadOnlyActive } from "@/lib/offline/coldStartState";
 import { MAX_REF_SACS_PER_SALE } from "@shared/factoryRefSacPos";
-import { invalidateRefSacReports } from "../invalidateRefSacReports";
+import { useFactoryPosSaleMutations } from "./useFactoryPosSaleMutations";
 
 export function useFactoryPosSaleActions({
   cashAccountId,
@@ -152,96 +149,46 @@ export function useFactoryPosSaleActions({
     onAfterPrint: () => setShowPrintDialog(false),
   });
 
-  const invalidateRefSacStock = () => void queryClient.invalidateQueries({
-    predicate: (query) => typeof query.queryKey[0] === "string" && query.queryKey[0].startsWith("/api/factory/master-bales"),
-  });
-
   // ---- Mutations ----
-  const saleMutation = useMutation({
-    onSettled: () => refSacCheckoutGate.finishCheckout(),
-    mutationFn: (data: unknown) => apiRequest("POST", "/api/factory/pos/sale", data),
-    onSuccess: async (res) => {
-      const data = await res.json();
-      if (data.hasRefSacs) { invalidateRefSacStock(); void invalidateRefSacReports(); }
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/pos/sales"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/location-inventory", locationId] });
-      const snapshotExpenses = expenseRows
-        .map((e) => ({
-          ...e,
-          accountName: (ledgerAccounts || []).find((a) => String(a.id) === e.accountId)?.name || e.accountId,
-        }))
-        .filter((e) => parseFloat(e.amount) > 0 && e.accountId);
-      setSavedSale({
-        ...data,
-        cartRows: validRows,
-        customerName,
-        notes,
-        currencyCode,
-        total,
-        totalWeight,
-        expenses: snapshotExpenses,
-        netTotal: total - snapshotExpenses.reduce((s, e) => s + (parseFloat(e.amount) || 0), 0),
-        txDate,
-        companyName: selectedCompany?.name || "",
-        paymentType: data.paymentType || "CASH",
-        depositAmount: data.depositAmount || "0",
-      });
-      setRows([emptyRow()]);
-      setExpenseRows([]);
-      setCustomerName("");
-      setPaymentType("CASH");
-      setSelectedCustomerId("");
-      setNotes("");
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/customers"] });
-      toast({ title: "Sale recorded", description: `${data.saleNumber} – ${ccPrefix}${formatNum(total)}` });
-      setShowPrintDialog(true);
-    },
-    onError: (err: ClientErrorLike) => {
-      toast({ title: "Sale failed", description: err.message || "Failed to create sale", variant: "destructive" });
-    },
-  });
-
-  const editMutation = useMutation({
-    onSettled: () => refSacCheckoutGate.finishCheckout(),
-    mutationFn: (data: unknown) => apiRequest("PUT", `/api/factory/pos/sales/${editSaleId}`, data),
-    onSuccess: async (res) => {
-      const data = await res.json();
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/pos/sales"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/pos/sales", editSaleId] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/location-inventory", locationId] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/daybook"] });
-      toast({ title: "Sale updated", description: `${data.saleNumber || editSaleData?.saleNumber} saved` });
-      navigate("/factory/daybook");
-    },
-    onError: (err: ClientErrorLike) => {
-      toast({ title: "Update failed", description: err.message || "Failed to update sale", variant: "destructive" });
-    },
-  });
-
-  const voidMutation = useMutation({
-    mutationFn: (id: number) => {
-      if (sales?.find((sale) => sale.id === id)?.hasRefSacs && (isKnownOffline() || coldStartReadOnlyActive())) {
-        throw new Error("REF SAC sale reversals require the online factory database.");
-      }
-      return apiRequest("DELETE", `/api/factory/pos/sales/${id}`);
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/pos/sales"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/location-inventory", locationId] });
-      invalidateRefSacStock();
-      void invalidateRefSacReports();
-      setVoidId(null);
-      toast({ title: "Sale voided" });
-    },
-    onError: (err: ClientErrorLike) => {
-      toast({ title: "Void failed", description: err.message, variant: "destructive" });
-    },
+  const { saleMutation, editMutation, voidMutation } = useFactoryPosSaleMutations({
+    ccPrefix,
+    currencyCode,
+    customerName,
+    editSaleData,
+    editSaleId,
+    expenseRows,
+    ledgerAccounts,
+    locationId,
+    navigate,
+    notes,
+    refSacCheckoutGate,
+    sales,
+    selectedCompany,
+    setCustomerName,
+    setExpenseRows,
+    setNotes,
+    setPaymentType,
+    setRows,
+    setSavedSale,
+    setSelectedCustomerId,
+    setShowPrintDialog,
+    setVoidId,
+    toast,
+    total,
+    totalWeight,
+    txDate,
+    validRows,
   });
 
   const handleSubmit = () => {
-    if (refSacCheckoutGate.pending) return toast({ title: "Wait for the REF SAC barcode lookup to finish.", variant: "destructive" });
+    if (refSacCheckoutGate.pending)
+      return toast({ title: "Wait for the REF SAC barcode lookup to finish.", variant: "destructive" });
     if (refSacCheckoutGate.checkoutLocked || saleMutation.isPending || editMutation.isPending) return;
-    if (editSaleData?.hasRefSacs) return toast({ title: "Reverse this REF SAC sale and create a new one instead of editing.", variant: "destructive" });
+    if (editSaleData?.hasRefSacs)
+      return toast({
+        title: "Reverse this REF SAC sale and create a new one instead of editing.",
+        variant: "destructive",
+      });
     if (!locationId) return toast({ title: "Select a location", variant: "destructive" });
     if (validRows.length === 0) return toast({ title: "No items in sale", variant: "destructive" });
     const refRows = validRows.filter((row) => row.refSacReference);
@@ -249,8 +196,16 @@ export function useFactoryPosSaleActions({
       if (editSaleId || currencyCode !== "USD" || isKnownOffline() || coldStartReadOnlyActive()) {
         return toast({ title: "REF SACs require a new online USD sale.", variant: "destructive" });
       }
-      if (refRows.length > MAX_REF_SACS_PER_SALE || refRows.some((row) => row.refSacCompanyId !== selectedCompany?.id || String(row.refSacLocationId) !== locationId)) {
-        return toast({ title: "Remove and rescan REF SACs for this location, or split the sale.", variant: "destructive" });
+      if (
+        refRows.length > MAX_REF_SACS_PER_SALE ||
+        refRows.some(
+          (row) => row.refSacCompanyId !== selectedCompany?.id || String(row.refSacLocationId) !== locationId
+        )
+      ) {
+        return toast({
+          title: "Remove and rescan REF SACs for this location, or split the sale.",
+          variant: "destructive",
+        });
       }
     }
     const validExpenses = expenseRows.filter((e) => parseFloat(e.amount) > 0 && e.accountId);

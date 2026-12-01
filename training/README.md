@@ -39,7 +39,7 @@ The **Nightly ERP Training Audit** publishes by itself. After the `record` job u
 
 The ERP picks the new manifest up within about a minute; no pull request, merge or deploy is involved. Playback still goes through the authenticated `/api/training/media/:topic` routes, which check the active company and page permission before signing a short-lived read.
 
-**Rolling back or publishing one topic by hand:** run **Approve & Publish ERP Training Video** with the recording run ID and one topic. It validates the same way, then uploads that topic and updates the manifest. The `training-publication` environment must have `TRAINING_PUBLICATION_APPROVAL_ENABLED=true`, a `main` branch restriction, and **no required reviewers**, otherwise the nightly publish job waits for a click that never comes.
+**Rolling back or publishing one topic by hand:** run **Nightly ERP Training Audit** with `only: publish`, the recording run ID in `source_run_id` and one `topic`. It validates the same way, then uploads that topic and updates the manifest. The `training-publication` environment must have `TRAINING_PUBLICATION_APPROVAL_ENABLED=true`, a `main` branch restriction, and **no required reviewers**, otherwise the nightly publish job waits for a click that never comes.
 
 The build-time file `shared/publishedTrainingMedia.json` is only the fallback used when `TRAINING_MEDIA_PROVIDER` is not `vercel`.
 
@@ -80,7 +80,7 @@ Safety conditions enforced by the reconciler: `NODE_ENV=test`, `ERP_E2E_DISPOSAB
 
 ## Expanded nightly ERP / Factory system regression (PR #2811)
 
-The nightly audit also invokes `.github/workflows/nightly-system-regression.yml` with **four independent test areas** plus a separate coverage comparison:
+The nightly audit (`.github/workflows/nightly-training-audit.yml`) also runs the whole-system regression jobs, **four independent test areas** plus a separate coverage comparison:
 
 1. **Backend and database:** runs every test file selected by the repository's backend Vitest configuration, including real PostgreSQL integration scenarios for ERP, Factory and connected business modules, with existing coverage thresholds.
 2. **Frontend:** runs all registered frontend Vitest suites and browser offline/IndexedDB isolation checks, including UI and mobile component tests.

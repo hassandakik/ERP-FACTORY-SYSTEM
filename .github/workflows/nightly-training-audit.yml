@@ -1,5 +1,20 @@
 name: Nightly ERP Training Audit
+# Manual runs other than the audit get their own title so the planner's
+# "last successful nightly" lookup never compares against them.
+run-name: >-
+  ${{ github.event_name == 'pull_request' && 'Training recorder PR smoke'
+  || (github.event_name == 'workflow_dispatch' && inputs.only != 'audit' && format('Training {0} (manual)', inputs.only))
+  || 'Nightly ERP Training Audit' }}
 
+# One file for every training and nightly whole-system job. Its path is pinned
+# by the training upload gateway (training/gateway/api/upload-url.js) through the
+# OIDC workflow_ref, so it must keep this name.
+#   audit             nightly plan -> record -> publish, fake transactions and
+#                     the whole-system regression (schedule, push, dispatch)
+#   record            record the tours named in `topic` (disposable data only)
+#   publish           re-publish ONE `topic` from the earlier run `source_run_id`
+#   system-regression only the whole-system regression jobs
+# Recorder pull requests run a two-topic recording smoke with no credentials.
 on:
   # Rerun the disposable audit when its implementation or CI harness changes.
   # Ordinary ERP application commits still do not trigger this heavyweight audit.
@@ -7,8 +22,6 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/nightly-training-audit.yml"
-      - ".github/workflows/nightly-system-regression.yml"
-      - ".github/workflows/training-videos.yml"
       - "scripts/record-training-guides.mjs"
       - "scripts/training-narration.mjs"
       - "scripts/training-narration-tts.py"
@@ -21,21 +34,61 @@ on:
       - "scripts/generate-program6c-inventory-classifications.test.mjs"
       - "client/src/styles/mobile/factory-mobile-touch-targets.css"
       - "client/src/main.tsx"
+  # Exercise one real disposable browser tour on recorder changes BEFORE merge.
+  # No production connection or publication credentials are present in this job.
+  pull_request:
+    paths:
+      - "scripts/record-training-guides.mjs"
+      - "scripts/training-screen.mjs"
+      - "scripts/seed-training-demo-data.mjs"
+      - "scripts/training-narration.mjs"
+      - "scripts/training-narration-tts.py"
+      - "scripts/nightly-system-regression.test.mjs"
+      - ".github/workflows/nightly-training-audit.yml"
   schedule:
     # 02:15 UTC: 04:15 in Beirut winter / 05:15 summer. Cron runs in UTC.
     - cron: "15 2 * * *"
   workflow_dispatch:
+    inputs:
+      only:
+        description: Select what to run
+        required: true
+        default: audit
+        type: choice
+        options:
+          - audit
+          - record
+          - publish
+          - system-regression
+      topic:
+        description: >-
+          record: comma-separated tour IDs, or all / all-pages
+          (factory-overview, factory-stock-entry, factory-raw-materials, factory-bale-explorer, factory-containers, factory-stock-allocation, factory-invoicing, factory-payroll, factory-accounts, factory-analytics, erp-tracking, erp-inventory, erp-pos, erp-vouchers, erp-daybook, erp-reports).
+          publish: ONE topic ID.
+        required: false
+        default: ""
+        type: string
+      source_run_id:
+        description: "publish: successful nightly or manual recording run ID"
+        required: false
+        default: ""
+        type: string
 
-permissions:
-  contents: read
-  actions: read
+permissions: {}
 
 concurrency:
-  group: nightly-erp-training-main
-  cancel-in-progress: false
+  group: >-
+    nightly-erp-training-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number)
+    || (github.event_name == 'workflow_dispatch' && inputs.only != 'audit' && format('{0}-{1}', inputs.only, github.run_id))
+    || 'main' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   plan:
+    if: github.event_name != 'pull_request' && (github.event_name != 'workflow_dispatch' || inputs.only == 'audit')
+    permissions:
+      contents: read
+      actions: read
     runs-on: ubuntu-26.04
     timeout-minutes: 7
     outputs:
@@ -55,10 +108,11 @@ jobs:
         run: |
           set -euo pipefail
           # Nightly must compare against the most recent successful NIGHTLY run,
-          # never against an unrelated manual recording or a failed capture.
+          # never against an unrelated manual recording or a failed capture. Manual
+          # record/publish/regression runs of this file carry a different run-name.
           prior=$(gh run list --workflow nightly-training-audit.yml --branch main \
-            --status success --limit 30 --json headSha,event,databaseId \
-            --jq '[.[] | select(.event == "schedule" or .event == "workflow_dispatch")][0].headSha // ""')
+            --status success --limit 30 --json headSha,event,databaseId,displayTitle \
+            --jq '[.[] | select((.event == "schedule" or .event == "workflow_dispatch") and .displayTitle == "Nightly ERP Training Audit")][0].headSha // ""')
           echo "TRAINING_BASELINE_SHA=$prior" >> "$GITHUB_ENV"
       - id: classify
         name: Identify new or outdated tutorials
@@ -73,17 +127,163 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-  record:
+  record-training:
+    # Runs on recorder pull requests (two-topic smoke), on a manual `record`
+    # dispatch, and inside the nightly audit when the plan found outdated tours.
     needs: plan
-    if: needs.plan.outputs.record == 'true'
-    uses: $/.github/workflows/training-videos.yml
-    with:
-      topic: ${{ needs.plan.outputs.topics }}
+    if: >-
+      !cancelled() && (github.event_name == 'pull_request'
+      || (github.event_name == 'workflow_dispatch' && inputs.only == 'record')
+      || (needs.plan.result == 'success' && needs.plan.outputs.record == 'true'))
+    runs-on: ubuntu-26.04
     permissions:
       contents: read
+    # "all-pages" records every page the sample users can open (about 60), so it is
+    # split across eight parallel shards; a short topic list records in one job.
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(((needs.plan.outputs.topics || inputs.topic || 'factory-overview,erp-tracking') == 'all-pages' || (needs.plan.outputs.topics || inputs.topic || 'factory-overview,erp-tracking') == 'all') && '[0,1,2,3,4,5,6,7]' || '[0]') }}
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: heliumdb
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 10s --health-timeout 5s --health-retries 5
+    env:
+      DATABASE_URL: postgresql://postgres@localhost:5432/heliumdb
+      PGSSLMODE: disable
+      NODE_ENV: test
+      ERP_E2E_DISPOSABLE_DB: "1"
+      TRAINING_SANDBOX_VERIFIED: "1"
+      TRAINING_BASE_URL: http://127.0.0.1:5000
+      TRAINING_TOPIC: ${{ (needs.plan.outputs.topics || inputs.topic || 'factory-overview,erp-tracking') }}
+      TRAINING_SHARD: ${{ matrix.shard }}/${{ ((needs.plan.outputs.topics || inputs.topic || 'factory-overview,erp-tracking') == 'all-pages' || (needs.plan.outputs.topics || inputs.topic || 'factory-overview,erp-tracking') == 'all') && 8 || 1 }}
+      # A full-system run publishes every page that recorded cleanly; a page that
+      # fails is reported and keeps its previous video. Short runs must all pass.
+      TRAINING_ALLOW_PARTIAL: ${{ ((needs.plan.outputs.topics || inputs.topic || 'factory-overview,erp-tracking') == 'all-pages' || (needs.plan.outputs.topics || inputs.topic || 'factory-overview,erp-tracking') == 'all') && '1' || '0' }}
+      # Full-system runs keep each page to ten minutes so the published set stays small.
+      TRAINING_MAX_SECONDS: ${{ ((needs.plan.outputs.topics || inputs.topic || 'factory-overview,erp-tracking') == 'all-pages' || (needs.plan.outputs.topics || inputs.topic || 'factory-overview,erp-tracking') == 'all') && '600' || '1200' }}
+      CSRF_ENFORCE: "0"
+      ENABLE_SCHEDULERS: "false"
+      PORT: "5000"
+      API_RATE_LIMIT_MAX: "100000"
+      API_RATE_LIMIT_ANON_MAX: "100000"
+      ERP_E2E_USERNAME: training_ci_${{ github.run_id }}
+      ERP_E2E_POS_USERNAME: training_pos_${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: "24.22.2"
+          cache: npm
+      - name: Generate disposable user and session secrets
+        shell: bash
+        run: |
+          node <<'NODE'
+          const crypto = require("node:crypto");
+          const fs = require("node:fs");
+          const lines = ["SESSION_SECRET", "ERP_E2E_PASSWORD", "ERP_E2E_POS_PASSWORD"].map((key) => key + "=" + crypto.randomBytes(48).toString("hex"));
+          fs.appendFileSync(process.env.GITHUB_ENV, lines.join("\n") + "\n");
+          NODE
+      - run: npm ci --ignore-scripts
+      - name: Install browser and encoder
+        timeout-minutes: 35
+        run: |
+          # The runner's apt mirror is sometimes very slow (one install took 30
+          # minutes). Give each attempt 15 minutes, skip optional packages, and
+          # retry once against the main Ubuntu archive instead of the mirror.
+          apt_opts=(-o Acquire::Retries=3 -o Acquire::http::Timeout=60)
+          for attempt in 1 2; do
+            if [ "$attempt" = 2 ]; then
+              echo "ffmpeg install attempt 1 failed; retrying against archive.ubuntu.com"
+              sudo sed -i 's#http://azure.archive.ubuntu.com#http://archive.ubuntu.com#g' \
+                /etc/apt/sources.list /etc/apt/sources.list.d/*.sources /etc/apt/sources.list.d/*.list 2>/dev/null || true
+            fi
+            if timeout 900 sudo apt-get "${apt_opts[@]}" update -qq &&
+               timeout 900 sudo DEBIAN_FRONTEND=noninteractive apt-get "${apt_opts[@]}" install -y -q --no-install-recommends ffmpeg; then
+              break
+            fi
+            if [ "$attempt" = 2 ]; then echo "::error::ffmpeg could not be installed"; exit 1; fi
+          done
+          node node_modules/puppeteer/lib/puppeteer/node/cli.js browsers install chrome
+      - name: Install the offline narration voice (Piper, verified checksums)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m pip install --user --quiet --require-hashes -r .github/requirements/training-voice.txt
+          voice="$RUNNER_TEMP/training-voice"
+          mkdir -p "$voice"
+          # The en_US-lessac-medium voice is published by the Piper project. The
+          # sherpa-onnx release mirror and the original Hugging Face repository
+          # carry byte-identical model files; either source must match the pins.
+          if curl -fsSL --retry 3 -o "$voice/voice.tar.bz2" \
+               https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-en_US-lessac-medium.tar.bz2; then
+            tar -xjf "$voice/voice.tar.bz2" -C "$voice" --strip-components=1 \
+              vits-piper-en_US-lessac-medium/en_US-lessac-medium.onnx \
+              vits-piper-en_US-lessac-medium/en_US-lessac-medium.onnx.json
+          else
+            echo "Release mirror unavailable, using the Piper voice repository"
+            curl -fsSL --retry 3 -o "$voice/en_US-lessac-medium.onnx" \
+              https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/en/en_US/lessac/medium/en_US-lessac-medium.onnx
+            curl -fsSL --retry 3 -o "$voice/en_US-lessac-medium.onnx.json" \
+              https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/en/en_US/lessac/medium/en_US-lessac-medium.onnx.json
+          fi
+          printf '%s\n' \
+            "4ba07d8549906668ee855fd9abf9faf66c5db74742712ff026a159f7277fca9f  $voice/en_US-lessac-medium.onnx" \
+            "efe19c417bed055f2d69908248c6ba650fa135bc868b0e6abb3da181dab690a0  $voice/en_US-lessac-medium.onnx.json" \
+            | sha256sum -c -
+          echo "TRAINING_TTS_MODEL=$voice/en_US-lessac-medium.onnx" >> "$GITHUB_ENV"
+          # Prove the voice synthesizes before spending an hour on browser capture.
+          printf '[{"id":"check","text":"Narration voice ready."}]' > "$voice/check.json"
+          python3 scripts/training-narration-tts.py --model "$voice/en_US-lessac-medium.onnx" \
+            --input "$voice/check.json" --output-dir "$voice/check-out" > /dev/null
+      - name: Build actual ERP / Factory application
+        run: |
+          npm run prebuild
+          node --max-old-space-size=4096 node_modules/vite/bin/vite.js build
+          node scripts/build-server.mjs
+          node scripts/verify-server-bundle.mjs
+          node scripts/verify-runtime-dependencies.mjs
+      - name: Prepare isolated sample companies
+        run: |
+          MIGRATION_CONFIRMATION=APPLY_SCHEMA_MIGRATIONS node scripts/db/migrate.mjs apply
+          node scripts/prepare-browser-e2e-fixture.mjs
+      - name: Capture actual working screens with read-only browser automation
+        run: |
+          mkdir -p artifacts/training-videos
+          npm start > artifacts/training-videos/server.log 2>&1 &
+          app_pid=$!
+          trap 'kill "$app_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 180); do
+            if curl -fsS http://127.0.0.1:5000/api/health/db >/dev/null 2>&1; then break; fi
+            if ! kill -0 "$app_pid" 2>/dev/null; then cat artifacts/training-videos/server.log; exit 1; fi
+            if [ "$attempt" = 180 ]; then cat artifacts/training-videos/server.log; exit 1; fi
+            sleep 1
+          done
+          # Fill the disposable companies through the app's own endpoints so the
+          # recordings show real records, then refuse to record empty pages.
+          node scripts/seed-training-demo-data.mjs
+          cp artifacts/training-demo-data/report.json artifacts/training-videos/demo-data-report.json
+          TRAINING_REQUIRE_DATA=1 node scripts/record-training-guides.mjs
+      - name: Upload review-only video and guide artifacts
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: real-erp-training-${{ github.run_id }}-shard-${{ matrix.shard }}
+          path: artifacts/training-videos
+          if-no-files-found: warn
+          retention-days: 30
 
   transactions:
     name: Exercise fake transactions and reconcile financial / stock totals
+    if: github.event_name != 'pull_request' && (github.event_name != 'workflow_dispatch' || inputs.only == 'audit')
     runs-on: ubuntu-26.04
     timeout-minutes: 45
     permissions:
@@ -180,18 +380,313 @@ jobs:
           if-no-files-found: warn
           retention-days: 30
 
-  whole-system:
-    name: All backend / frontend / security / accounting coverage
-    uses: $/.github/workflows/nightly-system-regression.yml
+  backend:
+    name: All backend, database, accounting and factory tests
+    if: github.event_name != 'pull_request' && (github.event_name != 'workflow_dispatch' || inputs.only == 'audit' || inputs.only == 'system-regression')
+    runs-on: ubuntu-26.04
     permissions:
       contents: read
+    timeout-minutes: 90
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: heliumdb
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d heliumdb"
+          --health-interval 10s --health-timeout 5s --health-retries 5
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/heliumdb
+      PGSSLMODE: disable
+      NODE_ENV: test
+      ERP_E2E_DISPOSABLE_DB: "1"
+      TRAINING_SANDBOX_VERIFIED: "1"
+      PORT: "5000"
+      ENABLE_SCHEDULERS: "false"
+      CSRF_ENFORCE: "0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: "24.22.2"
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Build and validate actual application
+        run: |
+          npm run prebuild
+          node --max-old-space-size=4096 node_modules/vite/bin/vite.js build
+          node scripts/build-server.mjs
+          node scripts/verify-server-bundle.mjs
+          node scripts/verify-runtime-dependencies.mjs
+      - name: Set up isolated database
+        run: MIGRATION_CONFIRMATION=APPLY_SCHEMA_MIGRATIONS node scripts/db/migrate.mjs apply
+      - name: Boot the server against the migrated throwaway database
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --import ./server/startupPreload.mjs dist/index.js > "$RUNNER_TEMP/nightly-startup.log" 2>&1 &
+          app_pid=$!
+          trap 'kill "$app_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 180); do
+            if curl -fsS http://127.0.0.1:5000/api/health/db > "$RUNNER_TEMP/nightly-health.json" 2>/dev/null; then break; fi
+            if ! kill -0 "$app_pid" 2>/dev/null; then cat "$RUNNER_TEMP/nightly-startup.log"; exit 1; fi
+            if [ "$attempt" = 180 ]; then cat "$RUNNER_TEMP/nightly-startup.log"; exit 1; fi
+            sleep 1
+          done
+      - name: Keep Postgres container logs readable
+        # Negative-path suites deliberately provoke constraint errors. Without
+        # this, tens of thousands of ERROR lines bury the vitest summary at the
+        # end of the job log. The statements still fail the same way.
+        shell: bash
+        run: |
+          PGPASSWORD=postgres psql -h localhost -U postgres -d heliumdb \
+            -c "ALTER SYSTEM SET log_min_messages = 'fatal'" \
+            -c "ALTER SYSTEM SET log_min_error_statement = 'panic'" \
+            -c "SELECT pg_reload_conf()" || echo "::warning::Could not quiet Postgres logging"
+      - name: Run EVERY registered backend suite with actual Postgres and coverage thresholds
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p artifacts/nightly-whole-system
+          npm run test:backend:coverage -- --maxWorkers=2 2>&1 | tee artifacts/nightly-whole-system/backend-tests.log
+      - name: Summarize failing suites and coverage gates
+        if: failure()
+        shell: bash
+        run: |
+          log=artifacts/nightly-whole-system/backend-tests.log
+          {
+            echo "## Backend suite failures"
+            echo
+            echo '```'
+            sed -E 's/\x1b\[[0-9;]*m//g' "$log" | grep -E "^ (FAIL|×|✗)|^ *(×|✗) |Test Files|Tests  |ERROR: Coverage|does not meet|threshold" | head -120
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          sed -E 's/\x1b\[[0-9;]*m//g' "$log" | grep -E "^ FAIL " | sort -u | head -40 | while read -r line; do echo "::error::$line"; done
+      - name: Preserve result and coverage evidence even when a suite fails
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: nightly-backend-regression
+          path: |
+            artifacts/nightly-whole-system
+            coverage/backend/coverage-summary.json
+          if-no-files-found: warn
+          retention-days: 30
+
+  frontend:
+    name: All frontend, mobile and role-view unit tests
+    if: github.event_name != 'pull_request' && (github.event_name != 'workflow_dispatch' || inputs.only == 'audit' || inputs.only == 'system-regression')
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: "24.22.2"
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Run ALL registered frontend suites with coverage thresholds
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p artifacts/nightly-whole-system
+          npm run test:frontend:coverage 2>&1 | tee artifacts/nightly-whole-system/frontend-tests.log
+      - name: Verify browser offline snapshot and IndexedDB isolation
+        run: npm run test:offline:browser
+      - name: Preserve frontend evidence even on failures
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: nightly-frontend-regression
+          path: |
+            artifacts/nightly-whole-system
+            coverage/frontend/coverage-summary.json
+          if-no-files-found: warn
+          retention-days: 30
+
+  audits:
+    name: Registry, company scope, write safety and testing gaps
+    if: github.event_name != 'pull_request' && (github.event_name != 'workflow_dispatch' || inputs.only == 'audit' || inputs.only == 'system-regression')
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: "24.22.2"
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Enforce nightly workflow and production-isolation contracts
+        run: node --test scripts/nightly-system-regression.test.mjs
+      - name: Test deterministic training narration and audio assembly
+        run: node --test scripts/training-narration.test.mjs scripts/plan-nightly-training.test.mjs scripts/upload-reviewed-training-vercel.test.mjs
+      - name: Test Program 6C duplicate-reference handling
+        run: node --test scripts/generate-program6c-inventory-classifications.test.mjs
+      - name: Generate a test inventory showing coverage and known gaps
+        run: node scripts/report-nightly-system-coverage.mjs
+      - name: Validate write routes and tenant/company isolation inventory
+        run: |
+          npm run audit:write-routes
+          npm run audit:write-evidence
+          npm run audit:company-scope
+          # The classification validator requires a human-reviewed JSON document.
+          # Generate real audit evidence and a pending review worksheet; do not
+          # falsely treat an unreviewed template as validated classifications.
+          node scripts/run-program6c-inventory-review.mjs --report=artifacts/nightly-system-coverage/program6c-inventory-report.json
+          node scripts/generate-program6c-inventory-classifications.mjs --report=artifacts/nightly-system-coverage/program6c-inventory-report.json --output=artifacts/nightly-system-coverage/program6c-review-worksheet.json
+          npm run db:migrate:plan
+      - name: Preserve test coverage inventory even on failures
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: nightly-system-coverage-inventory
+          path: artifacts/nightly-system-coverage
+          if-no-files-found: warn
+          retention-days: 30
+
+  coverage-ratchet:
+    name: Compare measured backend and frontend coverage
+    needs: [backend, frontend]
+    if: >-
+      (github.event_name != 'pull_request' && (github.event_name != 'workflow_dispatch' || inputs.only == 'audit' || inputs.only == 'system-regression'))
+      && needs.backend.result == 'success' && needs.frontend.result == 'success'
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: "24.22.2"
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Download full backend coverage evidence
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: nightly-backend-regression
+          path: artifacts/combined-backend
+      - name: Download full frontend coverage evidence
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: nightly-frontend-regression
+          path: artifacts/combined-frontend
+      - name: Place measured coverage summaries at canonical paths
+        run: |
+          mkdir -p coverage/backend coverage/frontend
+          cp artifacts/combined-backend/coverage/backend/coverage-summary.json coverage/backend/coverage-summary.json
+          cp artifacts/combined-frontend/coverage/frontend/coverage-summary.json coverage/frontend/coverage-summary.json
+      - name: Enforce shared coverage ratchet
+        run: npm run audit:coverage-ratchet
+
+  rendered-pages:
+    name: Render real ERP / Factory screens on phones and desktops
+    if: github.event_name != 'pull_request' && (github.event_name != 'workflow_dispatch' || inputs.only == 'audit' || inputs.only == 'system-regression')
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+    timeout-minutes: 90
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: heliumdb
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 10s
+          --health-timeout 5s --health-retries 5
+    env:
+      DATABASE_URL: postgresql://postgres@localhost:5432/heliumdb
+      PGSSLMODE: disable
+      NODE_ENV: test
+      ERP_E2E_DISPOSABLE_DB: "1"
+      TRAINING_SANDBOX_VERIFIED: "1"
+      CSRF_ENFORCE: "0"
+      ENABLE_SCHEDULERS: "false"
+      PORT: "5000"
+      API_RATE_LIMIT_MAX: "100000"
+      API_RATE_LIMIT_ANON_MAX: "100000"
+      LOGIN_RATE_LIMIT_MAX: "100000"
+      ERP_SMOKE_BASE_URL: http://127.0.0.1:5000
+      ERP_SMOKE_USERNAME: system_pages_${{ github.run_id }}
+      ERP_SMOKE_REQUIRE_AUTHENTICATED: "1"
+      ERP_SMOKE_REQUIRE_EXACT_ROUTES: "1"
+      ERP_MOBILE_PROGRAM_OUTPUT_DIR: artifacts/nightly-rendered-pages/erp
+      ERP_FACTORY_MOBILE_OUTPUT_DIR: artifacts/nightly-rendered-pages/factory
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: "24.22.2"
+          cache: npm
+      - name: Generate throwaway credentials
+        shell: bash
+        run: |
+          node <<'NODE'
+          const crypto = require("node:crypto");
+          const fs = require("node:fs");
+          for (const key of ["SESSION_SECRET", "ERP_SMOKE_PASSWORD"]) {
+            fs.appendFileSync(process.env.GITHUB_ENV, key + "=" + crypto.randomBytes(48).toString("hex") + "\n");
+          }
+          NODE
+      - run: npm ci --ignore-scripts
+      - name: Install Chrome and build real application
+        run: |
+          node node_modules/puppeteer/lib/puppeteer/node/cli.js browsers install chrome
+          npm run build
+      - name: Seed fabricated ERP / Factory company with drill-down records
+        run: |
+          MIGRATION_CONFIRMATION=APPLY_SCHEMA_MIGRATIONS node scripts/db/migrate.mjs apply
+          node scripts/prepare-browser-smoke-fixture.mjs
+      - name: Visit ERP / Factory registered routes and inspect real layouts
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/nightly-rendered-pages
+          npm start > artifacts/nightly-rendered-pages/server.log 2>&1 &
+          app_pid=$!
+          trap 'kill "$app_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 180); do
+            if curl -fsS http://127.0.0.1:5000/api/health/db >/dev/null 2>&1; then break; fi
+            if ! kill -0 "$app_pid" 2>/dev/null; then cat artifacts/nightly-rendered-pages/server.log; exit 1; fi
+            if [ "$attempt" = 180 ]; then cat artifacts/nightly-rendered-pages/server.log; exit 1; fi
+            sleep 1
+          done
+          node scripts/run-language-browser-smoke.mjs
+          node scripts/verify-erp-mobile-program.mjs --viewports=phone-393,desktop-1440 --languages=en
+          export ERP_FACTORY_MOBILE_CREATE_SEEDS=1
+          export ERP_FACTORY_MOBILE_REQUIRE_SEEDS=1
+          export ERP_FACTORY_MOBILE_STRICT_TABLES=1
+          export ERP_FACTORY_MOBILE_VIEWPORTS=phone-390,desktop-1440
+          node scripts/verify-factory-mobile-browser.mjs
+      - name: Upload full browser route reports and screenshots
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: nightly-rendered-system-pages
+          path: |
+            artifacts/nightly-rendered-pages
+            artifacts/ux-regression-browser
+          if-no-files-found: warn
+          retention-days: 30
 
   publish:
     name: Publish validated recordings to private training storage
-    needs: [plan, record]
+    needs: [plan, record-training]
     # Nightly publication is automatic: a captured, fully decoded recording of
     # this exact main commit replaces the topic's previous video in the ERP.
-    if: needs.plan.outputs.record == 'true' && needs.record.result == 'success' && github.ref == 'refs/heads/main'
+    if: needs.plan.outputs.record == 'true' && needs.record-training.result == 'success' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-26.04
     timeout-minutes: 60
     environment: training-publication
@@ -270,7 +765,7 @@ jobs:
           retention-days: 30
 
   notify:
-    needs: [plan, record, publish]
+    needs: [plan, record-training, publish]
     if: always() && needs.plan.result == 'success' && needs.plan.outputs.record == 'true'
     permissions:
       issues: write
@@ -281,7 +776,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TOPICS: ${{ needs.plan.outputs.topics }}
-          RECORD_RESULT: ${{ needs.record.result }}
+          RECORD_RESULT: ${{ needs.record-training.result }}
           PUBLISH_RESULT: ${{ needs.publish.result }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         shell: bash
@@ -294,11 +789,11 @@ jobs:
             echo
             if [ "$PUBLISH_RESULT" = "success" ]; then
               echo "Every validated recording above is now live in Help & Training, replacing that topic's previous video."
-              echo "The previous files remain in private storage; to roll one back, run 'Approve & Publish ERP Training Video'"
+              echo "The previous files remain in private storage; to roll one back, run this workflow with only=publish"
               echo "with the earlier recording run ID and that topic."
             else
               echo "Nothing was published. Inspect the recorder and publication logs, then re-run the workflow or publish"
-              echo "one topic manually with 'Approve & Publish ERP Training Video'."
+              echo "one topic manually by running this workflow with only=publish."
             fi
             echo
             echo "Videos, screenshots, VTT captions, written guides and the publication receipt:"
@@ -309,8 +804,10 @@ jobs:
             --body-file "$RUNNER_TEMP/training-review-body.md"
 
   notify-transaction-failure:
-    needs: [transactions, whole-system]
-    if: always() && (needs.transactions.result != 'success' || needs.whole-system.result != 'success')
+    needs: [transactions, backend, frontend, audits, coverage-ratchet, rendered-pages]
+    if: >-
+      always() && github.event_name != 'pull_request' && (github.event_name != 'workflow_dispatch' || inputs.only == 'audit')
+      && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled'))
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
@@ -327,15 +824,20 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           TRANSACTIONS_RESULT: ${{ needs.transactions.result }}
-          WHOLE_SYSTEM_RESULT: ${{ needs.whole-system.result }}
+          WHOLE_SYSTEM_RESULTS: >-
+            backend=${{ needs.backend.result }} frontend=${{ needs.frontend.result }}
+            audits=${{ needs.audits.result }} coverage-ratchet=${{ needs.coverage-ratchet.result }}
+            rendered-pages=${{ needs.rendered-pages.result }}
         shell: bash
         run: |
           set -euo pipefail
+          WHOLE_SYSTEM_RESULT=success
+          case " $WHOLE_SYSTEM_RESULTS " in *=failure*|*=cancelled*) WHOLE_SYSTEM_RESULT=failure ;; esac
           {
             echo "The nightly disposable ERP/Factory transaction suite, its reconciliation, or the full system regression suite failed."
             echo
             echo "- Fake transactions and reconciliation: **$TRANSACTIONS_RESULT**"
-            echo "- Whole-system regression: **$WHOLE_SYSTEM_RESULT**"
+            echo "- Whole-system regression: **$WHOLE_SYSTEM_RESULT** ($WHOLE_SYSTEM_RESULTS)"
             echo
             echo "Inspect browser screenshots, the reconciliation JSON report and server logs:"
             echo "$RUN_URL"
@@ -354,3 +856,168 @@ jobs:
           gh issue create --repo "$GITHUB_REPOSITORY" \
             --title "Nightly ERP/Factory system audit failed – run $GITHUB_RUN_ID" \
             --body-file "$RUNNER_TEMP/nightly-reconciliation-failure.md"
+
+  verify-recording:
+    # Manual re-publication of ONE topic from an earlier recording run, for
+    # example to roll a topic back to a previous night's video. A source
+    # recorder is read and vetted without any repository write token.
+    name: Validate training recording without publication privileges
+    if: github.event_name == 'workflow_dispatch' && inputs.only == 'publish'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 45
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      source_sha: ${{ steps.source.outputs.source_sha }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SOURCE_RUN: ${{ inputs.source_run_id }}
+      TOPIC: ${{ inputs.topic }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: "24.22.2"
+      - name: Reject malformed source identifiers before calling GitHub API
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE_RUN" =~ ^[0-9]{1,15}$ ]] || exit 1
+          [[ "$TOPIC" =~ ^[a-z0-9-]{1,80}$ ]] || exit 1
+      - name: Fetch vetted completed recorder job (independent of unrelated audit failures)
+        id: source
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN" > "$RUNNER_TEMP/source-run.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN/jobs?per_page=100" > "$RUNNER_TEMP/source-jobs.json"
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          const root = process.env.RUNNER_TEMP;
+          const run = JSON.parse(fs.readFileSync(root + "/source-run.json", "utf8"));
+          if (run.status !== "completed" || !["success", "failure"].includes(run.conclusion) ||
+              run.head_branch !== "main" || run.repository?.full_name !== process.env.GITHUB_REPOSITORY ||
+              !["push", "schedule", "workflow_dispatch"].includes(run.event)) {
+            throw new Error("Not an eligible completed main-branch recording run");
+          }
+          if (!/^[0-9a-f]{40}$/.test(run.head_sha)) throw new Error("Missing recording source commit");
+          const allowed = ["nightly-training-audit.yml", "training-videos.yml"];
+          if (!allowed.some((value) => String(run.path || "").includes(".github/workflows/" + value))) {
+            throw new Error("Not an approved training recording workflow");
+          }
+          // A nightly audit can fail an unrelated payroll/security/backend test.
+          // Require the actual recording job to have completed successfully, and
+          // separately validate its specific artifact, codec, SHA and duration.
+          const data = JSON.parse(fs.readFileSync(root + "/source-jobs.json", "utf8"));
+          // A full-system recording runs as parallel shards ("record-training (3)").
+          const recorder = (data.jobs || []).filter((job) =>
+            /^(record \/ )?record-training( \(\d+\))?$/.test(String(job.name)));
+          if (!recorder.length || recorder.some((job) => job.status !== "completed" || job.conclusion !== "success")) {
+            throw new Error("The requested run has no successful training recording job");
+          }
+          fs.appendFileSync(process.env.GITHUB_ENV, "TRAINING_SOURCE_SHA=" + run.head_sha + "\n");
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, "source_sha=" + run.head_sha + "\n");
+          NODE
+          # Each shard is its own artifact; merge them (older runs have a single one).
+          gh run download "$SOURCE_RUN" --repo "$GITHUB_REPOSITORY" -p "real-erp-training-$SOURCE_RUN*" -D "$RUNNER_TEMP/shards"
+          mkdir -p "$GITHUB_WORKSPACE/.training-review"
+          for part in "$RUNNER_TEMP"/shards/*/; do cp -R "$part". "$GITHUB_WORKSPACE/.training-review/"; done
+      - name: Install the decoder used to re-verify the recording
+        timeout-minutes: 35
+        run: |
+          # The runner's apt mirror is sometimes very slow (one install took 30
+          # minutes). Give each attempt 15 minutes, skip optional packages, and
+          # retry once against the main Ubuntu archive instead of the mirror.
+          apt_opts=(-o Acquire::Retries=3 -o Acquire::http::Timeout=60)
+          for attempt in 1 2; do
+            if [ "$attempt" = 2 ]; then
+              echo "ffmpeg install attempt 1 failed; retrying against archive.ubuntu.com"
+              sudo sed -i 's#http://azure.archive.ubuntu.com#http://archive.ubuntu.com#g' \
+                /etc/apt/sources.list /etc/apt/sources.list.d/*.sources /etc/apt/sources.list.d/*.list 2>/dev/null || true
+            fi
+            if timeout 900 sudo apt-get "${apt_opts[@]}" update -qq &&
+               timeout 900 sudo DEBIAN_FRONTEND=noninteractive apt-get "${apt_opts[@]}" install -y -q --no-install-recommends ffmpeg; then
+              break
+            fi
+            if [ "$attempt" = 2 ]; then echo "::error::ffmpeg could not be installed"; exit 1; fi
+          done
+      - name: Verify the H.264 + AAC narrated recording, captions, guide and 1-20 minute duration
+        env:
+          TRAINING_REVIEW_DIR: ${{ github.workspace }}/.training-review
+          TRAINING_TOPICS: ${{ inputs.topic }}
+          TRAINING_VALIDATION_OUTPUT: ${{ github.workspace }}/.training-review/validated-recordings.json
+        run: node scripts/validate-training-recording.mjs
+      - name: Transfer immutable validated candidate to protected publisher
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: vetted-training-publication
+          path: ${{ github.workspace }}/.training-review/
+          if-no-files-found: error
+          retention-days: 1
+
+  republish:
+    name: Protected publication after successful validation
+    needs: verify-recording
+    if: github.event_name == 'workflow_dispatch' && inputs.only == 'publish'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    concurrency:
+      group: training-publisher
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    # This job alone has both the publication environment and the OIDC identity
+    # the storage gateway trusts. It never runs unless verify-recording passed.
+    environment: training-publication
+    env:
+      TRAINING_PUBLICATION_APPROVAL_ENABLED: ${{ vars.TRAINING_PUBLICATION_APPROVAL_ENABLED }}
+      SOURCE_RUN: ${{ inputs.source_run_id }}
+      TOPIC: ${{ inputs.topic }}
+      TRAINING_SOURCE_SHA: ${{ needs.verify-recording.outputs.source_sha }}
+      TRAINING_REVIEW_DIR: ${{ github.workspace }}/.training-review
+      TRAINING_VALIDATION: ${{ github.workspace }}/.training-review/validated-recordings.json
+      TRAINING_PUBLISHED_BY: ${{ github.actor }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: "24.22.2"
+      - name: Fail closed unless protected approval and storage are configured
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$TRAINING_PUBLICATION_APPROVAL_ENABLED" = "true" || {
+            echo "::error::Protected training publication approval is not configured"; exit 1;
+          }
+          [[ "$SOURCE_RUN" =~ ^[0-9]{1,15}$ ]] || exit 1
+          [[ "$TOPIC" =~ ^[a-z0-9-]{1,80}$ ]] || exit 1
+          [[ "$TRAINING_SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]] || exit 1
+          [[ -n "${ACTIONS_ID_TOKEN_REQUEST_URL:-}" && -n "${ACTIONS_ID_TOKEN_REQUEST_TOKEN:-}" ]] || {
+            echo "::error::Protected GitHub OIDC identity is unavailable"; exit 1;
+          }
+      - name: Download exact validated recording (not arbitrary run input)
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: vetted-training-publication
+          path: ${{ github.workspace }}/.training-review/
+      - name: Upload the validated video, captions and screenshot to PRIVATE Vercel Blob and update the runtime manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/upload-reviewed-training-vercel.mjs
+          echo "Published $TOPIC from $TRAINING_SOURCE_SHA; it is live in Help & Training as soon as the ERP refreshes its manifest (about one minute)."
+      - name: Keep the publication receipt
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: manual-training-publication-${{ inputs.topic }}
+          path: ${{ github.workspace }}/.training-review/published-upload-report.json
+          if-no-files-found: warn
+          retention-days: 30

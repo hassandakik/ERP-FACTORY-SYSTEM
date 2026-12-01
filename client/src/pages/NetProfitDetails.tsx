@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import { ErpOperatingReconciliation } from "./netprofitdetails/ErpOperatingReconciliation";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -33,6 +34,10 @@ export default function NetProfitDetails() {
     setFxHistorySide,
     toDate,
   } = useNetProfitDetailsState();
+  const { data: currentUser } = useQuery<{ role?: string; currentRole?: string; id: string }>({
+    queryKey: ["/api/auth/me"],
+  });
+  const isDeveloperMode = (currentUser?.currentRole ?? selectedCompany?.role ?? currentUser?.role ?? "") === "Developer";
 
   if (isLoading) {
     return (
@@ -143,7 +148,7 @@ export default function NetProfitDetails() {
         assetPct={assetPct}
       />
 
-      {data && <ErpOperatingReconciliation data={data} formatAmount={formatAmount} />}
+      {isDeveloperMode && data && <ErpOperatingReconciliation data={data} formatAmount={formatAmount} />}
 
       {/* ── Assets + Liabilities side by side ── */}
       {accountOrder.canArrange && (

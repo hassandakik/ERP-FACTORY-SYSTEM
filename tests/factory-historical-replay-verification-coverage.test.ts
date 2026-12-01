@@ -8,6 +8,7 @@
  */
 import { describe, expect, it } from "vitest";
 
+import { businessWrites, recordWorldQueries } from "./helpers/recordWorldQueries";
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 import {
   REPLAYED_COSTS,
@@ -182,6 +183,31 @@ describe("historical replay verification against live rows", () => {
       expect(drift.status).toBe(409);
       expect(drift.body).toMatchObject({ verified: false, readOnly: true });
       expect(["HISTORICAL_REPLAY_UNDO_STALE", "HISTORICAL_REPLAY_INVARIANT_VIOLATION"]).toContain(drift.body.code);
+    });
+  });
+
+  it("reads inside one read-only repeatable-read snapshot and writes nothing", async () => {
+    await withFactoryWorld(async (w) => {
+      const { seeded } = await appliedReplay(w);
+      const issued = await recordWorldQueries(w.client, async () => {
+        expect((await w.agent.get(URL)).status).toBe(200);
+      });
+      const snapshot = issued.indexOf("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY");
+      expect(snapshot).toBeGreaterThanOrEqual(0);
+      expect(issued.slice(snapshot + 1).some((sql) => sql.includes("factory_recalc_undo_log"))).toBe(true);
+      expect(issued.slice(snapshot + 1).some((sql) => sql.includes("factory_bales"))).toBe(true);
+      expect(businessWrites(issued)).toEqual([]);
+      expect(await readStaleReplayCosts(w.client, seeded)).toEqual(REPLAYED_COSTS);
+    });
+  });
+
+  it("reports a 409 when a non-cost field drifts even though every cost still matches", async () => {
+    await withFactoryWorld(async (w) => {
+      const { seeded } = await appliedReplay(w);
+      await w.q(`UPDATE factory_bales SET weight_kg = weight_kg + 1 WHERE id = $1`, [seeded.baleId]);
+      const res = await w.agent.get(URL);
+      expect(res.status).toBe(409);
+      expect(res.body).toMatchObject({ verified: false, code: "HISTORICAL_REPLAY_INVARIANT_VIOLATION" });
     });
   });
 

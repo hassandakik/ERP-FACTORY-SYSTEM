@@ -14,14 +14,14 @@
   padding: 2px 9px 3px;
   min-height: 18px;
   max-width: 140px;
-  border: 1px solid rgb(232 182 91 / 0.52);
+  border: 1px solid var(--christmas-e8b65b-a520);
   border-top: 0;
   border-radius: 0 0 9px 9px;
-  background: linear-gradient(115deg, rgb(108 32 49 / 0.95), rgb(140 45 64 / 0.91));
+  background: linear-gradient(115deg, var(--christmas-6c2031-a950), var(--christmas-8c2d40-a910));
   box-shadow:
-    0 2px 10px rgb(112 38 45 / 0.22),
-    inset 0 -1px rgb(255 246 215 / 0.12);
-  color: #fff0c7;
+    0 2px 10px var(--christmas-70262d-a220),
+    inset 0 -1px var(--christmas-fff6d7-a120);
+  color: var(--christmas-fff0c7);
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.01em;
@@ -64,14 +64,19 @@
   height: 43px;
   display: grid;
   place-items: center;
-  border: 1px solid rgb(251 214 142 / 0.8);
+  border: 1px solid var(--christmas-fbd68e-a800);
   border-radius: 15px;
-  background: radial-gradient(circle at 30% 22%, #fa8a7d, #bb284a 68%, #76213f);
-  color: #ffe9a8;
+  background: radial-gradient(
+    circle at 30% 22%,
+    var(--christmas-fa8a7d),
+    var(--christmas-bb284a) 68%,
+    var(--christmas-76213f)
+  );
+  color: var(--christmas-ffe9a8);
   box-shadow:
-    0 0 0 5px rgb(218 153 89 / 0.09),
-    0 6px 20px rgb(126 47 37 / 0.26),
-    inset 0 1px rgb(255 251 236 / 0.25);
+    0 0 0 5px var(--christmas-da9959-a090),
+    0 6px 20px var(--christmas-7e2f25-a260),
+    inset 0 1px var(--christmas-fffbec-a250);
   cursor: pointer;
   animation:
     christmas-gift-arrive 0.8s ease-out both,
@@ -81,7 +86,7 @@
   filter: brightness(1.13);
 }
 .christmas-gift-surprise:focus-visible {
-  outline: 3px solid #eec06f;
+  outline: 3px solid var(--christmas-eec06f);
   outline-offset: 4px;
 }
 .christmas-gift-surprise > svg:first-child {
@@ -95,7 +100,7 @@
   right: -7px;
   width: 16px;
   height: 16px;
-  filter: drop-shadow(0 0 5px #ffe6a1);
+  filter: drop-shadow(0 0 5px var(--christmas-ffe6a1));
   animation: christmas-gift-twinkle 1.9s alternate infinite;
 }
 .christmas-gift-message {
@@ -108,11 +113,11 @@
   gap: 8px;
   max-width: min(300px, calc(100vw - 24px));
   padding: 13px 16px;
-  border: 1px solid rgb(228 183 95 / 0.6);
+  border: 1px solid var(--christmas-e4b75f-a600);
   border-radius: 13px;
-  color: #fff0c5;
-  background: linear-gradient(120deg, #521d54, #1d4754);
-  box-shadow: 0 8px 24px rgb(31 33 61 / 0.3);
+  color: var(--christmas-fff0c5);
+  background: linear-gradient(120deg, var(--christmas-521d54), var(--christmas-1d4754));
+  box-shadow: 0 8px 24px var(--christmas-1f213d-a300);
   font-size: 12px;
   font-weight: 600;
   pointer-events: none;
@@ -121,7 +126,7 @@
 .christmas-gift-message svg {
   width: 18px;
   height: 18px;
-  color: #f4d67b;
+  color: var(--christmas-f4d67b);
   flex: none;
 }
 @keyframes christmas-gift-arrive {
@@ -163,7 +168,7 @@
   height: 115px;
   pointer-events: none;
   user-select: none;
-  filter: drop-shadow(0 5px 13px rgb(12 24 37 / 0.2));
+  filter: drop-shadow(0 5px 13px var(--christmas-0c1825-a200));
 }
 .christmas-ambient-control {
   position: absolute;
@@ -174,10 +179,10 @@
   height: 21px;
   display: grid;
   place-items: center;
-  border: 1px solid rgb(229 197 123 / 0.6);
+  border: 1px solid var(--christmas-e5c57b-a600);
   border-radius: 9px;
-  background: rgb(30 43 67 / 0.87);
-  color: #f4d99b;
+  background: var(--christmas-1e2b43-a870);
+  color: var(--christmas-f4d99b);
   cursor: pointer;
   pointer-events: auto;
 }
@@ -186,7 +191,7 @@
   height: 12px;
 }
 .christmas-ambient-control:focus-visible {
-  outline: 2px solid #cda863;
+  outline: 2px solid var(--christmas-cda863);
   outline-offset: 2px;
 }
 .christmas-ambient-art {

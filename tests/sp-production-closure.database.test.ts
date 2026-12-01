@@ -1,8 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { sql } from "drizzle-orm";
 import { db } from "../server/db";
 import { buildSpProductionClosureStatus } from "../server/routes/sp/spProductionClosureRoutes";
 import { hasTable, tableConstraints } from "./helpers/schemaManifest";
+import { withFactoryWorld } from "./helpers/rolledBackFactoryApp";
 
 const hasDatabase = Boolean(process.env.DATABASE_URL);
 const databaseDescribe = hasDatabase ? describe : describe.skip;
@@ -140,23 +141,48 @@ databaseDescribe("Supplier Partner production closure database", () => {
   });
 });
 
-describe("Supplier Partner production closure Phase 7 contract", () => {
-  it("registers all routes behind the centralized migration safeguards", async () => {
-    const fs = await import("node:fs/promises");
-    const routeSource = await fs.readFile("server/routes/sp/spProductionClosureRoutes.ts", "utf8");
-    const accessSource = await fs.readFile("server/routes/sp/spAccessControl.ts", "utf8");
+describe("Supplier Partner production closure safeguards over HTTP", () => {
+  // Route registration and requireAuth are pinned by tests/route-manifest.test.ts.
+  it("demands the exact phrase, a reason and an idempotency key, and audits under sp_migration", async () => {
+    await withFactoryWorld(async (world) => {
+      await world.q(`UPDATE companies SET company_type = 'supplier_partner' WHERE id = $1`, [world.companyId]);
+      const evidence = (body: Record<string, unknown>) => world.agent.post("/api/sp/production/evidence").send(body);
 
-    expect(routeSource).toContain('app.get("/api/sp/production/closure-status", requireAuth');
-    const compactRouteSource = routeSource.replace(/\s+/g, "");
-    expect(compactRouteSource).toContain('app.post("/api/sp/production/evidence",requireAuth');
-    expect(compactRouteSource).toContain('app.post("/api/sp/production/close-rollback-window",requireAuth');
-    expect(routeSource).toContain("target_company_id = ${companyId}");
+      const refusals: Array<[Record<string, unknown>, string]> = [
+        [{}, "SP_EXACT_CONFIRMATION_REQUIRED"],
+        [{ confirmation: "CLOSE SP ROLLBACK WINDOW", reason: "wrong phrase" }, "SP_EXACT_CONFIRMATION_REQUIRED"],
+        [{ confirmation: "RECORD SP PRODUCTION EVIDENCE", reason: "no" }, "SP_REASON_REQUIRED"],
+        [{ confirmation: "RECORD SP PRODUCTION EVIDENCE", reason: "Weekly evidence" }, "SP_IDEMPOTENCY_KEY_REQUIRED"],
+      ];
+      for (const [body, code] of refusals) {
+        const res = await evidence(body);
+        expect([res.status, res.body.code], code).toEqual([400, code]);
+      }
+      const rollback = await world.agent
+        .post("/api/sp/production/close-rollback-window")
+        .send({ confirmation: "RECORD SP PRODUCTION EVIDENCE", reason: "wrong phrase" });
+      expect(rollback.body).toMatchObject({ code: "SP_EXACT_CONFIRMATION_REQUIRED" });
+      expect(rollback.body.message).toMatch(/CLOSE SP ROLLBACK WINDOW/);
 
-    expect(accessSource).toContain('path.startsWith("/production/")');
-    expect(accessSource).toContain('return "sp_migration"');
-    expect(accessSource).toContain("RECORD SP PRODUCTION EVIDENCE");
-    expect(accessSource).toContain("CLOSE SP ROLLBACK WINDOW");
-    expect(accessSource).toContain("sp_idempotency_keys");
-    expect(accessSource).toContain("sp_audit_events");
+      await evidence({
+        confirmation: "RECORD SP PRODUCTION EVIDENCE",
+        reason: "Weekly evidence",
+        idempotencyKey: `evidence-${world.tag}`,
+      });
+      await vi.waitFor(async () => {
+        const audits = await world.q(
+          `SELECT permission, confirmation, idempotency_key FROM sp_audit_events
+            WHERE company_id = $1 AND path = '/api/sp/production/evidence' AND idempotency_key IS NOT NULL`,
+          [world.companyId]
+        );
+        expect(audits).toEqual([
+          {
+            permission: "sp_migration",
+            confirmation: "RECORD SP PRODUCTION EVIDENCE",
+            idempotency_key: `evidence-${world.tag}`,
+          },
+        ]);
+      });
+    });
   });
 });

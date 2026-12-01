@@ -3,8 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { columnDefinition, functionDefinition, indexDefinition, triggerDefinition } from "./helpers/schemaManifest";
-
-const read = (relativePath: string) => fs.readFileSync(path.resolve(process.cwd(), relativePath), "utf8");
+import { withFactoryWorld } from "./helpers/rolledBackFactoryApp";
 
 describe("startup warning repairs", () => {
   it("migrations define the exchange-rate pair unique index", () => {
@@ -16,8 +15,6 @@ describe("startup warning repairs", () => {
   });
 
   it("no longer loads a schema repair before the production server entrypoint", () => {
-    const runtimeGuard = read("server/runtimeMemoryGuard.mjs");
-    expect(runtimeGuard).not.toContain("startupWarningRepair");
     expect(fs.existsSync(path.resolve(process.cwd(), "server/startupWarningRepair.mjs"))).toBe(false);
   });
 
@@ -44,26 +41,35 @@ describe("startup warning repairs", () => {
       "AFTER INSERT OR UPDATE OF supplier_id, goods_otw_voucher_id ON public.sp_containers FOR EACH ROW EXECUTE FUNCTION sync_sp_container_supplier_to_voucher()"
     );
 
-    const source = read("server/routes/sp/spSupplierVoucherSync.ts");
-    // The reviewed, company-scoped link repair replaces the v1 global repair.
-    expect(source).toContain("sp-supplier-voucher-link-repair-v2");
-    expect(source).not.toContain("WITH candidates AS");
-    expect(source).not.toMatch(/ALTER TABLE|CREATE (OR REPLACE )?(FUNCTION|TRIGGER)|DROP TRIGGER/);
+    // The reviewed, audited link repair is exercised by tests/boot-repairs-hard-deletes.test.ts;
+    // runtime DDL anywhere under server/ is refused by `npm run audit:runtime-ddl`.
   });
 
-  it("keeps the admin schema diagnostic aligned with SP synchronization", () => {
-    const source = read("server/routes/admin/schemaDiagnosticRoutes.ts");
-
-    for (const [table, column] of [
+  it("reports a missing SP synchronization column in the admin schema diagnostic", async () => {
+    const required = [
       ["vouchers", "supplier_id"],
       ["voucher_entries", "supplier_id"],
       ["sp_containers", "supplier_id"],
       ["sp_containers", "goods_otw_voucher_id"],
       ["ledger_accounts", "sub_type"],
-    ]) {
-      const required = `{ table: "${table}", column: "${column}" }`;
-      expect(columnDefinition(table, column), `${table}.${column}`).toBeDefined();
-      expect(source).toContain(required);
-    }
+    ] as const;
+    await withFactoryWorld(async (world) => {
+      const developer = await world.agentFor("Developer");
+      const healthy = await developer.get("/api/admin/schema-check");
+      expect(healthy.status, healthy.text).toBe(200);
+      for (const [table, column] of required) {
+        expect(healthy.body.missingColumns, `${table}.${column}`).not.toContain(`${table}.${column}`);
+      }
+
+      // Inside the rolled-back world only: hide each column and ask again.
+      for (const [table, column] of required) {
+        await world.q(`ALTER TABLE ${table} RENAME COLUMN ${column} TO ${column}_hidden_by_test`);
+      }
+      const broken = await developer.get("/api/admin/schema-check");
+      expect(broken.body.ok).toBe(false);
+      expect(broken.body.missingColumns).toEqual(
+        expect.arrayContaining(required.map(([table, column]) => `${table}.${column}`))
+      );
+    });
   });
 });

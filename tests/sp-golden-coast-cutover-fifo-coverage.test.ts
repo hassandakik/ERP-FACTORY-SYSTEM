@@ -151,8 +151,22 @@ describe("cutover FIFO planning and posting", () => {
       expect(status.body).toMatchObject({ phase3Posted: true, canPost: true, blockers: [] });
       expect(status.body.plan).toMatchObject({ rowCount: 2, totalValueUsd: "62.50" });
 
+      const unconfirmed = await w.agent.post(CUTOVER).send({ reason: "no confirmation" });
+      expect(unconfirmed.body.code).toBe("SP_EXACT_CONFIRMATION_REQUIRED");
+      expect(unconfirmed.body.message).toMatch(/RUN SP MIGRATION/);
+
+      const ledgerAndStock = () =>
+        w.q(
+          `SELECT (SELECT count(*) FROM vouchers WHERE company_id = $1)::int AS vouchers,
+                  (SELECT count(*) FROM voucher_entries ve JOIN vouchers v ON v.id = ve.voucher_id WHERE v.company_id = $1)::int AS entries,
+                  (SELECT string_agg(quantity::text, ',' ORDER BY id) FROM inventory WHERE company_id = $1) AS inventory`,
+          [w.companyId]
+        );
+      const before = await ledgerAndStock();
       const first = await cutover(w);
       expect(first.status, first.text).toBe(200);
+      // The bridge only records FIFO lots: no accounting and no ERP inventory change.
+      expect(await ledgerAndStock()).toEqual(before);
       expect(first.body).toMatchObject({ replayed: false, posted: true });
       expect(first.body.inserted).toHaveLength(2);
       expect((await movements(w)).map((m) => Number(m.qty)).sort()).toEqual([10, 5].sort());
@@ -182,6 +196,23 @@ describe("retired legacy Golden Coast mutations", () => {
       expect(retired.body.code).toBe("GC_LEGACY_POSTING_RETIRED");
       const patch = await w.agent.patch("/api/sp/containers/123").send({});
       expect(patch.status).toBe(410);
+      // Sensitive paths carry their Supplier Partner confirmation so the request
+      // reaches the retirement guard rather than stopping at the safeguard.
+      const retiredPaths: Array<[string, string | null]> = [
+        ["/api/sp/opening-stock", "POST SP OPENING STOCK"],
+        ["/api/sp/sales/12/reverse", "REVERSE SP SALE"],
+        ["/api/sp/offload", null],
+        ["/api/sp/prepaid", null],
+        ["/api/sp/containers", null],
+        ["/api/sp/containers/12/cancel", "CANCEL SP CONTAINER"],
+      ];
+      for (const [path, confirmation] of retiredPaths) {
+        const body = confirmation
+          ? { confirmation, reason: "Retirement check", idempotencyKey: `${w.tag}-${nextSeq()}` }
+          : {};
+        const retiredPost = await w.agent.post(path).send(body);
+        expect([retiredPost.status, retiredPost.body.code], path).toEqual([410, "GC_LEGACY_POSTING_RETIRED"]);
+      }
       // A read is never intercepted.
       expect((await w.agent.get("/api/sp/containers")).status).not.toBe(410);
     }));

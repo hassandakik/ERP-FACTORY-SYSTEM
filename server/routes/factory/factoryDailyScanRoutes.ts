@@ -7,6 +7,7 @@ import { DAILY_SCAN_VISIBLE_PRODUCT_SQL } from "./factoryDailyScanPolicy";
 import { parseListPagination, setListPaginationHeaders } from "../../lib/listPagination";
 import { validateRequest } from "../../lib/validateRequest";
 import { createDailyScanInput, deleteDailyScanInput, readAfterId } from "./factoryDailyScanRoutesHelpers";
+import { respondToRejectedDailyScan } from "./factoryDailyScanRejection";
 
 export function registerFactoryDailyScanRoutes(app: Express) {
   app.get(
@@ -20,11 +21,7 @@ export function registerFactoryDailyScanRoutes(app: Express) {
         if (!date) return res.status(400).json({ message: "date query param required (YYYY-MM-DD)" });
         const pagination = parseListPagination(req.query, { defaultPageSize: 500, maxPageSize: 1000, force: true });
         const params: unknown[] = [companyId, date];
-        const clauses = [
-          "fb.company_id = $1",
-          "fb.stock_entry_date = $2",
-          DAILY_SCAN_VISIBLE_PRODUCT_SQL,
-        ];
+        const clauses = ["fb.company_id = $1", "fb.stock_entry_date = $2", DAILY_SCAN_VISIBLE_PRODUCT_SQL];
         if (req.query.status) {
           params.push(String(req.query.status));
           clauses.push(`fb.status = $${params.length}`);
@@ -235,24 +232,7 @@ export function registerFactoryDailyScanRoutes(app: Express) {
         );
 
         if (!result.rowCount) {
-          const baleCheck = await pool.query(
-            `SELECT stock_entry_date::text AS stock_entry_date
-           FROM factory_bales
-           WHERE company_id = $1
-             AND ($2::date IS NULL OR stock_entry_date = $2::date)
-             AND reference_number = $3
-             AND deleted_at IS NULL
-           LIMIT 1`,
-            [companyId, requestedScanDate, reference]
-          );
-          if (!baleCheck.rowCount) {
-            return res.status(422).json({
-              message: requestedScanDate
-                ? `Bale ${reference} was not produced on ${requestedScanDate}`
-                : `Bale ${reference} was not found in production`,
-            });
-          }
-          return res.status(409).json({ message: "This bale has already been scanned for this day" });
+          return await respondToRejectedDailyScan(res, companyId, requestedScanDate, reference);
         }
 
         logger.info("Factory bale scan succeeded", {
