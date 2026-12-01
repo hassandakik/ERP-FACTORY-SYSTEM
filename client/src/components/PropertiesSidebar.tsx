@@ -170,7 +170,7 @@ export function PropertiesSidebar({ user, onLogout }: { user?: ShellUser; onLogo
 
         {recentItems.length > 0 && (
           <div className="mt-3">
-            <p className="mb-1 px-2.5 text-[11px] font-semibold uppercase tracking-widest text-muted-foreground/50">
+            <p className="mb-1 px-2.5 text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
               Recent
             </p>
             <div className="space-y-0.5">

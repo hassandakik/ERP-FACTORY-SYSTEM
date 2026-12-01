@@ -11715,64 +11715,64 @@
       "path": "server/routes/factory/factoryDailyScanRoutes.ts",
       "kind": "query-text",
       "context": "registerFactoryDailyScanRoutes",
-      "classification": "trusted-sql-fragment",
-      "userControlled": "indirect-validated",
+      "classification": "placeholder-text",
+      "userControlled": "no",
       "dynamicInputs": [
         {
           "expression": "whereSql",
-          "source": "server/routes/factory/factoryDailyScanRoutes.ts:23-37 clauses = literal fb.company_id/fb.stock_entry_date predicates, DAILY_SCAN_VISIBLE_PRODUCT_SQL, and optional fb.status/fb.id predicates",
-          "validation": "Optional clauses only add $${params.length} placeholders; status and afterId values are pushed to params and bound, never spliced into text"
+          "source": "server/routes/factory/factoryDailyScanRoutes.ts:22-36 clauses[] for GET /api/factory/daily-bale-scans/produced: literal fb.company_id = $1, fb.stock_entry_date = $2, DAILY_SCAN_VISIBLE_PRODUCT_SQL, optional fb.status = $n and fb.id > $n, joined with \" AND \"",
+          "validation": "every element is a string literal; request values (company id, date, status, afterId, dateFrom/dateTo) are only params.push()ed and referenced as $${params.length} placeholders; afterId is parsed to an integer by readAfterId"
         }
       ],
-      "reason": "Produced-bale list: whereSql joins code-owned predicates and the policy constant; status/afterId/company/date and LIMIT/OFFSET are bound parameters, so request data never becomes SQL syntax."
+      "reason": "Count query for produced bales: whereSql is literal predicates plus the code-owned visibility constant; company, date, status and afterId are bound parameters."
     },
     {
       "id": "30c60b78d00deb897c62",
       "path": "server/routes/factory/factoryDailyScanRoutes.ts",
       "kind": "query-text",
       "context": "registerFactoryDailyScanRoutes",
-      "classification": "trusted-sql-fragment",
-      "userControlled": "indirect-validated",
+      "classification": "placeholder-text",
+      "userControlled": "no",
       "dynamicInputs": [
         {
           "expression": "whereSql",
-          "source": "server/routes/factory/factoryDailyScanRoutes.ts:23-37 clauses = literal fb.company_id/fb.stock_entry_date predicates, DAILY_SCAN_VISIBLE_PRODUCT_SQL, and optional fb.status/fb.id predicates",
-          "validation": "Optional clauses only add $${params.length} placeholders; status and afterId values are pushed to params and bound, never spliced into text"
+          "source": "server/routes/factory/factoryDailyScanRoutes.ts:22-36 clauses[] for GET /api/factory/daily-bale-scans/produced: literal fb.company_id = $1, fb.stock_entry_date = $2, DAILY_SCAN_VISIBLE_PRODUCT_SQL, optional fb.status = $n and fb.id > $n, joined with \" AND \"",
+          "validation": "every element is a string literal; request values (company id, date, status, afterId, dateFrom/dateTo) are only params.push()ed and referenced as $${params.length} placeholders; afterId is parsed to an integer by readAfterId"
         }
       ],
-      "reason": "Produced-bale list: whereSql joins code-owned predicates and the policy constant; status/afterId/company/date and LIMIT/OFFSET are bound parameters, so request data never becomes SQL syntax."
+      "reason": "Paged produced-bale list: same literal whereSql as the count query; LIMIT/OFFSET use numeric placeholder indexes and pageSize/offset from parseListPagination are bound."
     },
     {
       "id": "520f6e4fa3f41b896354",
       "path": "server/routes/factory/factoryDailyScanRoutes.ts",
       "kind": "query-text",
       "context": "registerFactoryDailyScanRoutes",
-      "classification": "trusted-sql-fragment",
-      "userControlled": "indirect-validated",
+      "classification": "placeholder-text",
+      "userControlled": "no",
       "dynamicInputs": [
         {
           "expression": "whereSql",
-          "source": "server/routes/factory/factoryDailyScanRoutes.ts:80-89 clauses = literal company_id predicate plus optional scan_date >=/<= predicates",
-          "validation": "dateFrom/dateTo are pushed to params and referenced only by $${params.length} placeholders; joined with literal AND"
+          "source": "server/routes/factory/factoryDailyScanRoutes.ts:77-86 clauses[] for GET /api/factory/daily-bale-scans/dates: literal company_id = $1, optional scan_date >= $n / scan_date <= $n, joined with \" AND \"",
+          "validation": "every element is a string literal; request values (company id, date, status, afterId, dateFrom/dateTo) are only params.push()ed and referenced as $${params.length} placeholders; afterId is parsed to an integer by readAfterId"
         }
       ],
-      "reason": "Scan-dates list: whereSql joins a literal company predicate and optional scan_date range predicates whose values are bound as $n parameters; LIMIT/OFFSET are bound too."
+      "reason": "Count of scan dates: whereSql holds literal predicates only; dateFrom/dateTo strings are bound parameters, never concatenated."
     },
     {
       "id": "f2df2739348e4dd85f93",
       "path": "server/routes/factory/factoryDailyScanRoutes.ts",
       "kind": "query-text",
       "context": "registerFactoryDailyScanRoutes",
-      "classification": "trusted-sql-fragment",
-      "userControlled": "indirect-validated",
+      "classification": "placeholder-text",
+      "userControlled": "no",
       "dynamicInputs": [
         {
           "expression": "whereSql",
-          "source": "server/routes/factory/factoryDailyScanRoutes.ts:80-89 clauses = literal company_id predicate plus optional scan_date >=/<= predicates",
-          "validation": "dateFrom/dateTo are pushed to params and referenced only by $${params.length} placeholders; joined with literal AND"
+          "source": "server/routes/factory/factoryDailyScanRoutes.ts:77-86 clauses[] for GET /api/factory/daily-bale-scans/dates: literal company_id = $1, optional scan_date >= $n / scan_date <= $n, joined with \" AND \"",
+          "validation": "every element is a string literal; request values (company id, date, status, afterId, dateFrom/dateTo) are only params.push()ed and referenced as $${params.length} placeholders; afterId is parsed to an integer by readAfterId"
         }
       ],
-      "reason": "Scan-dates list: whereSql joins a literal company predicate and optional scan_date range predicates whose values are bound as $n parameters; LIMIT/OFFSET are bound too."
+      "reason": "Paged scan-date summary: literal whereSql; LIMIT/OFFSET placeholders are computed integers and pageSize/offset are bound values."
     },
     {
       "id": "4d5c06e43932eaa82a17",
@@ -11780,47 +11780,47 @@
       "kind": "query-text",
       "context": "registerFactoryDailyScanRoutes",
       "classification": "trusted-sql-fragment",
-      "userControlled": "indirect-validated",
+      "userControlled": "no",
       "dynamicInputs": [
         {
           "expression": "DAILY_SCAN_VISIBLE_PRODUCT_SQL",
-          "source": "server/routes/factory/factoryDailyScanPolicy.ts:8-21 exported module-level template literal composed only of AUTO_DAILY_SCAN_PRODUCT_SQL and literal SQL",
-          "validation": "Both constants are fixed string literals with no interpolated runtime values; they reference only fb/fs columns and literal patterns"
+          "source": "server/routes/factory/factoryDailyScanPolicy.ts:14-21 exported module constant (embeds AUTO_DAILY_SCAN_PRODUCT_SQL, :8-11), used at server/routes/factory/factoryDailyScanRoutes.ts:147",
+          "validation": "code-owned constant string with no interpolated runtime values; it only references fb.* and factory_settings columns"
         }
       ],
-      "reason": "Only interpolation is the code-owned DAILY_SCAN_VISIBLE_PRODUCT_SQL constant (fixed literal policy SQL); company, date and reference values are passed as bound $n parameters."
+      "reason": "Day-profile Daily Scan read: the only interpolation is the code-owned bag/toy visibility constant; company id and date are bound as $1/$2."
     },
     {
       "id": "7956292bc256f3052805",
       "path": "server/routes/factory/factoryDailyScanRoutes.ts",
       "kind": "query-text",
       "context": "registerFactoryDailyScanRoutes",
-      "classification": "trusted-sql-fragment",
-      "userControlled": "indirect-validated",
+      "classification": "placeholder-text",
+      "userControlled": "no",
       "dynamicInputs": [
         {
           "expression": "whereSql",
-          "source": "server/routes/factory/factoryDailyScanRoutes.ts:166-173 clauses = literal company_id/scan_date predicates plus optional id > predicate",
-          "validation": "afterId is parsed by readAfterId and pushed to params; text only gains a $${params.length} placeholder"
+          "source": "server/routes/factory/factoryDailyScanRoutes.ts:162-171 clauses[] for GET /api/factory/daily-bale-scans (scan log): literal company_id = $1, scan_date = $2, optional id > $n, joined with \" AND \"",
+          "validation": "every element is a string literal; request values (company id, date, status, afterId, dateFrom/dateTo) are only params.push()ed and referenced as $${params.length} placeholders; afterId is parsed to an integer by readAfterId"
         }
       ],
-      "reason": "Day scan list: whereSql joins literal company_id/scan_date predicates and an optional id > $n keyset predicate; all request values are bound parameters."
+      "reason": "Count of the day's scan-log rows: literal whereSql; company id, date and integer afterId are bound parameters."
     },
     {
       "id": "524dd475d53c6dd8bbd0",
       "path": "server/routes/factory/factoryDailyScanRoutes.ts",
       "kind": "query-text",
       "context": "registerFactoryDailyScanRoutes",
-      "classification": "trusted-sql-fragment",
-      "userControlled": "indirect-validated",
+      "classification": "placeholder-text",
+      "userControlled": "no",
       "dynamicInputs": [
         {
           "expression": "whereSql",
-          "source": "server/routes/factory/factoryDailyScanRoutes.ts:166-173 clauses = literal company_id/scan_date predicates plus optional id > predicate",
-          "validation": "afterId is parsed by readAfterId and pushed to params; text only gains a $${params.length} placeholder"
+          "source": "server/routes/factory/factoryDailyScanRoutes.ts:162-171 clauses[] for GET /api/factory/daily-bale-scans (scan log): literal company_id = $1, scan_date = $2, optional id > $n, joined with \" AND \"",
+          "validation": "every element is a string literal; request values (company id, date, status, afterId, dateFrom/dateTo) are only params.push()ed and referenced as $${params.length} placeholders; afterId is parsed to an integer by readAfterId"
         }
       ],
-      "reason": "Day scan list: whereSql joins literal company_id/scan_date predicates and an optional id > $n keyset predicate; all request values are bound parameters."
+      "reason": "Paged scan-log list: literal whereSql; LIMIT/OFFSET placeholders are computed integers and pageSize/offset are bound."
     },
     {
       "id": "527b95fe4e647255c951",
@@ -11828,15 +11828,15 @@
       "kind": "query-text",
       "context": "registerFactoryDailyScanRoutes",
       "classification": "trusted-sql-fragment",
-      "userControlled": "indirect-validated",
+      "userControlled": "no",
       "dynamicInputs": [
         {
           "expression": "DAILY_SCAN_VISIBLE_PRODUCT_SQL",
-          "source": "server/routes/factory/factoryDailyScanPolicy.ts:8-21 exported module-level template literal composed only of AUTO_DAILY_SCAN_PRODUCT_SQL and literal SQL",
-          "validation": "Both constants are fixed string literals with no interpolated runtime values; they reference only fb/fs columns and literal patterns"
+          "source": "server/routes/factory/factoryDailyScanPolicy.ts:14-21 exported module constant (embeds AUTO_DAILY_SCAN_PRODUCT_SQL, :8-11), used at server/routes/factory/factoryDailyScanRoutes.ts:232",
+          "validation": "code-owned constant string with no interpolated runtime values; it only references fb.* and factory_settings columns"
         }
       ],
-      "reason": "Only interpolation is the code-owned DAILY_SCAN_VISIBLE_PRODUCT_SQL constant (fixed literal policy SQL); company, date and reference values are passed as bound $n parameters."
+      "reason": "Manual Daily Scan insert: the only interpolation is the code-owned visibility constant; company, scan date, reference and user are bound $1-$5."
     }
   ]
 }

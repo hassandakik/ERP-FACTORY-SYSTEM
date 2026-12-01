@@ -76,6 +76,8 @@ export interface Voucher {
   id: number;
   /** Source-backed operational transfer; display ID is never a ledger voucher ID. */
   retailTransferId?: number;
+  /** Zero-cost supplier receipt: operational document, never a ledger voucher ID. */
+  retailPurchaseId?: number;
   retailTransferRevision?: number;
   retailTransferStatus?: string;
   voucherNumber: string;

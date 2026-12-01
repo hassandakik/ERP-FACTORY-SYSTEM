@@ -28,6 +28,7 @@ export function CompanyAvatar({ name, type, size = "sm" }: { name: string; type:
       : "h-5 w-5 rounded-md text-[11px]";
   return (
     <span
+      aria-hidden="true"
       className={`${dim} relative flex shrink-0 items-center justify-center overflow-hidden font-bold text-white shadow-inner`}
       style={{ background: `linear-gradient(145deg, ${color}, ${color}c9)` }}
     >

@@ -1,3 +1,4 @@
+import { retailSupplierReceiptDaybookCteForUser } from "../server/routes/retailSupplierReceiptDaybookSql";
 import type { PoolClient } from "pg";
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
@@ -195,6 +196,17 @@ describe("Retail supplier original voucher correction", () => {
       expect(zero.meta.items[0].unitCost).toBe("0.0000");
       expect(zero.stock).toEqual([{ location_id: w.locationId, quantity: 3, cost: 0 }]);
       expect(zero.journals).toHaveLength(0);
+      const receiptCte = retailSupplierReceiptDaybookCteForUser(
+        ["v.company_id = $1", "v.deleted_at IS NULL"],
+        { role: "Admin", userId: w.actor.userId }, () => { throw new Error("Unexpected bind"); },
+      );
+      const listZeroReceipts = async () => (await client.query(
+        `WITH ${receiptCte} SELECT payload FROM retail_receipt_rows`, [w.companyId]
+      )).rows;
+      expect(await listZeroReceipts()).toEqual([{ payload: expect.objectContaining({
+        retailPurchaseId: w.receipt.operationId, voucherType: "Stock Receipt", totalAmount: "0",
+        voucherNumber: originalNumber,
+      }) }]);
       expect(await activePurchase()).toEqual([]);
       expect(await supplierPayable()).toBe(0);
       expect(await retailInventoryReconciliationTx(db, w.companyId)).toMatchObject({ difference: "0.00" });
@@ -205,6 +217,7 @@ describe("Retail supplier original voucher correction", () => {
       const repriced = await purchaseState(client, w);
       expect(repriced.meta).toMatchObject({ purchaseTotal: "6.000000", baseTotal: "6.000000", zeroValuePosting: null });
       expect(repriced.meta.voucherId).not.toBe(originalId);
+      expect(await listZeroReceipts()).toEqual([]);
       expect(await activePurchase()).toEqual([{ id: repriced.meta.voucherId, amount: 6 }]);
       expect(repriced.stock).toEqual([{ location_id: w.locationId, quantity: 3, cost: 2 }]);
       expect(repriced.journals).toHaveLength(0);

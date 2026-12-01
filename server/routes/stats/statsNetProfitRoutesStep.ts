@@ -44,7 +44,8 @@ export async function statsNetProfitRoutesStep({ req, res }: { req: Request; res
   }).formatToParts(new Date());
   const localPart = (key: string) => localDateParts.find((part) => part.type === key)?.value || "";
   const businessToday = `${localPart("year")}-${localPart("month")}-${localPart("day")}`;
-  const _cacheKey = `net-profit:${companyId}:${toDate || ""}:${toDate ? "historical" : businessToday.slice(0, 7)}`;
+  const reconciliationCacheSuffix = req.query.reconcile === "1" ? ":reconciliation" : "";
+  const _cacheKey = `net-profit:${companyId}:${toDate || ""}:${toDate ? "historical" : businessToday.slice(0, 7)}${reconciliationCacheSuffix}`;
   // Live financial USD presentation depends on a company-specific dated
   // rate that may have been saved on another Render worker. A process-
   // local TTL is not a reliable rate revision fence; rebuild live reads.

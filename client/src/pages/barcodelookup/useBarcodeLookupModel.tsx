@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useEffectEvent } from "react";
 import { useMutation } from "@tanstack/react-query";
 import type { ReferenceLookupResult, ReturnToStockResult, SwapResult } from "./types";
 import { isGloballyHandledError, readError } from "./useBarcodeLookupScanActions";
@@ -188,14 +188,15 @@ export function useBarcodeLookupModel() {
     else if (value.length > 0) setSearchMode("article");
   }, [searchValue, setSearchMode]);
 
+  const lookupReferenceFromUrl = useEffectEvent((ref: string) => referenceLookup.mutate(ref));
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const ref = params.get("ref");
     if (ref) {
       setSearchValue(ref);
-      setTimeout(() => referenceLookup.mutate(ref), 0);
+      setTimeout(() => lookupReferenceFromUrl(ref), 0);
     }
-  }, [setSearchValue]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [setSearchValue]);
 
   const handleSearch = (code = searchValue) => {
     const value = code.trim();

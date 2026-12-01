@@ -152,7 +152,7 @@ export function buildDaybookMobileItems({
       );
     } else {
       const voucher = row.data as Voucher;
-      const isDvPendingSync = voucher.id < 0 && !voucher.retailTransferId;
+      const isDvPendingSync = voucher.id < 0 && !voucher.retailTransferId && !voucher.retailPurchaseId;
       const dvid = `voucher-${voucher.id}`;
       const isDvHidden = hiddenRowIds.has(dvid);
       const isLockedType = voucher.voucherType === "Sales" || voucher.voucherType === "Purchase";
@@ -243,7 +243,7 @@ export function buildDaybookMobileItems({
                     <Pencil className="w-3.5 h-3.5" />
                   </Button>
                 ) : null}
-                {(voucher.retailTransferId ? canEdit(voucher) && voucher.retailTransferStatus === "received" : canDelete() && (!voucherLocked || linkedVoucherIds.has(voucher.id))) && (
+                {!voucher.retailPurchaseId && (voucher.retailTransferId ? canEdit(voucher) && voucher.retailTransferStatus === "received" : canDelete() && (!voucherLocked || linkedVoucherIds.has(voucher.id))) && (
                   <Button
                     variant="ghost"
                     size="icon"

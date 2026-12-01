@@ -18,6 +18,7 @@ import {
   Package,
   ShoppingCart,
   TrendingDown,
+  Truck,
   Wallet,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
@@ -92,6 +93,7 @@ export function useAnalyticsLegacyFilters() {
         { key: "liabilities", label: "Liabilities", icon: FileText },
         { key: "cash", label: "Cash", icon: Wallet },
         { key: "loans-banks", label: "Loans / Banks", icon: Landmark },
+        { key: "suppliers", label: "Suppliers", icon: Truck },
       ],
     },
     {

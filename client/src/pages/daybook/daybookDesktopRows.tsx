@@ -102,7 +102,7 @@ export function buildDaybookDesktopRows({
       );
     } else {
       const voucher = row.data as Voucher;
-      const isDvPendingSync = voucher.id < 0 && !voucher.retailTransferId;
+      const isDvPendingSync = voucher.id < 0 && !voucher.retailTransferId && !voucher.retailPurchaseId;
       const dvid = `voucher-${voucher.id}`;
       const isDvHidden = hiddenRowIds.has(dvid);
       const isExpanded = expandedVoucherId === voucher.id;
@@ -125,7 +125,7 @@ export function buildDaybookDesktopRows({
           )}
           onClick={() => {
             if (isDvPendingSync) return;
-            if (voucher.retailTransferId) return handleView(voucher);
+            if (voucher.retailTransferId || voucher.retailPurchaseId || /^RETAIL-SUP-[1-9]\d*$/.test(voucher.voucherNumber)) return handleView(voucher);
             setSelectedRowId(dvid);
             setExpandedVoucherId(isExpanded ? null : voucher.id);
           }}
@@ -252,7 +252,7 @@ export function buildDaybookDesktopRows({
                     <EyeOff className="w-4 h-4 text-muted-foreground" />
                   )}
                 </Button>
-                {(voucher.retailTransferId ? canEdit(voucher) && voucher.retailTransferStatus === "received" : canDelete() && (!voucherLocked || linkedVoucherIds.has(voucher.id))) && (
+                {!voucher.retailPurchaseId && (voucher.retailTransferId ? canEdit(voucher) && voucher.retailTransferStatus === "received" : canDelete() && (!voucherLocked || linkedVoucherIds.has(voucher.id))) && (
                   <Button
                     variant="ghost"
                     size="icon"

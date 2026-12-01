@@ -435,3 +435,53 @@ describe("rental units GET only reads; post due accruals now posts and audits", 
     }
   });
 });
+
+describe("Properties scheduled receipts", () => {
+  it("posts a due receipt once with its original date and respects closed periods", async () => {
+    const { rows: [unit] } = await pool.query<{ id: number }>(
+      `INSERT INTO property_units (company_id, module, unit_type, unit_number, location_group, active)
+       VALUES ($1, 'PROPERTIES', 'WAREHOUSE', 'W18-PR1', 'W18', true) RETURNING id`,
+      [ctx.companyId]
+    );
+    unitIds.push(unit.id);
+    const { rows: [contract] } = await pool.query<{ id: number }>(
+      `INSERT INTO property_contracts (company_id, module, unit_id, tenant_name, rental_amount, start_date, status, currency)
+       VALUES ($1, 'PROPERTIES', $2, 'W18 Tenant', '500.00', $3, 'ACTIVE', 'USD') RETURNING id`,
+      [ctx.companyId, unit.id, today]
+    );
+    contractIds.push(contract.id);
+    const [year, month] = today.split("-").map(Number);
+    const { rows: [ledger] } = await pool.query<{ id: number }>(
+      `INSERT INTO property_monthly_ledger (company_id, module, contract_id, unit_id, year, month, expected_amount, paid_amount)
+       VALUES ($1, 'PROPERTIES', $2, $3, $4, $5, '500.00', 0) RETURNING id`,
+      [ctx.companyId, contract.id, unit.id, year, month]
+    );
+    const group = "PG-W18-PROPERTIES";
+    await pool.query(
+      `INSERT INTO property_payments (company_id, module, contract_id, unit_id, amount, payment_date, for_year, for_month,
+         posting_status, payment_group_id, cash_account_id, ledger_row_id)
+       VALUES ($1, 'PROPERTIES', $2, $3, '500.00', $4, $5, $6, 'SCHEDULED', $7, $8, $9)`,
+      [ctx.companyId, contract.id, unit.id, today, year, month, group, ctx.cashAccountId, ledger.id]
+    );
+    const { postDueRentalForCompany } = await import("../server/services/rental/dueRentalPosting");
+    const run = () => asScheduler(() => postDueRentalForCompany(ctx.companyId, "PROPERTIES", { trigger: "scheduler" }));
+    await closeBooksThrough(today);
+    try {
+      const blocked = await run();
+      expect(blocked.scheduledPaymentsPosted).toBe(0);
+      expect(blocked.skipped).toContainEqual(expect.objectContaining({ reference: `rental-scheduled-payment:${group}`, reason: "PERIOD_CLOSED" }));
+    } finally {
+      await reopenBooks();
+    }
+    expect(await run()).toMatchObject({ scheduledPaymentsPosted: 1, scheduledPaymentsFailed: 0 });
+    expect(await run()).toMatchObject({ scheduledPaymentsPosted: 0, scheduledPaymentsFailed: 0 });
+    const { rows } = await pool.query(
+      `SELECT p.posting_status, v.voucher_type, v.voucher_date::text, m.paid_amount
+       FROM property_payments p JOIN vouchers v ON v.id=p.voucher_id
+       JOIN property_monthly_ledger m ON m.id=p.ledger_row_id
+       WHERE p.company_id=$1 AND p.payment_group_id=$2 AND v.deleted_at IS NULL`,
+      [ctx.companyId, group]
+    );
+    expect(rows).toEqual([{ posting_status: "POSTED", voucher_type: "Receipt", voucher_date: today, paid_amount: "500.00" }]);
+  });
+});

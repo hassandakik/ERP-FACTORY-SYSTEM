@@ -1,4 +1,4 @@
-import { Plus, X } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -144,7 +144,8 @@ export function ProductEditor(props: {
                       type="button"
                       size="icon"
                       variant="destructive"
-                      className="absolute right-1 top-1 h-7 w-7"
+                      className="no-default-hover-elevate no-default-active-elevate absolute right-1 top-1 z-10 h-9 w-9 shadow-sm hover:brightness-110"
+                      title="Delete photo"
                       onClick={() =>
                         setDraft((current) => ({
                           ...current,
@@ -153,7 +154,7 @@ export function ProductEditor(props: {
                       }
                       aria-label={`Remove product photo ${index + 1}`}
                     >
-                      <X className="h-4 w-4" />
+                      <Trash2 className="h-4 w-4" aria-hidden="true" />
                     </Button>
                     {index === 0 ? (
                       <span className="absolute bottom-1 left-1 rounded bg-primary px-1.5 py-0.5 text-[10px] font-semibold text-primary-foreground">

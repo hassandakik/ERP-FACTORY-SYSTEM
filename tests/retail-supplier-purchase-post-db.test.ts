@@ -1,3 +1,4 @@
+import { retailSupplierReceiptDaybookCteForUser } from "../server/routes/retailSupplierReceiptDaybookSql";
 /**
  * Retail supplier purchase receipts against PostgreSQL: catalog rows,
  * inventory, the supplier payable journal and the durable request key are
@@ -300,14 +301,37 @@ describe("postRetailSupplierPurchase", () => {
     await withRolledBackPool(async (client) => {
       const w = await seed(client);
       await expect(purchase(w, { lines: [line({ quantity: 100000, costPrice: 1_000_000_000 })] })).rejects.toThrow(
-        "Supplier purchase amount must be positive and fit the accounting ledger precision"
-      );
-      await expect(purchase(w, { lines: [line({ costPrice: 0 })] })).rejects.toThrow(
-        "Supplier purchase amount must be positive and fit the accounting ledger precision"
+        "Supplier purchase amount must be non-negative and fit the accounting ledger precision"
       );
       await expect(purchase(w, { currency: "CDF", exchangeRate: "0.0000001" })).rejects.toThrow(
         "Supplier exchange rate is outside the supported accounting voucher precision"
       );
+    });
+  });
+
+  it("records a zero-cost supplier receipt without posting money or duplicating stock", async () => {
+    await withRolledBackPool(async (client) => {
+      const w = await seed(client);
+      const input = {
+        idempotencyKey: w.tag + "-zero-cost-000000", supplierId: w.supplierId, locationId: w.locationId,
+        invoiceReference: "ZERO-RECEIPT", invoiceDate: w.today, currency: "USD",
+        lines: [line({ quantity: 3, costPrice: 0 })],
+      };
+      const receipt = await postRetailSupplierPurchase(w.companyId, w.actor, input);
+      expect(receipt).toMatchObject({ voucherId: 0, purchaseTotal: "0.000000", baseTotal: "0.000000" });
+      expect(await stock(client, w, receipt.items[0].variantId)).toEqual({ quantity: "3", average_cost: "0.000000" });
+      expect((await client.query("SELECT id FROM vouchers WHERE company_id=$1 AND voucher_number=$2", [w.companyId, "RETAIL-SUP-" + receipt.operationId])).rowCount).toBe(0);
+      const receiptCte = retailSupplierReceiptDaybookCteForUser(
+        ["v.company_id = $1", "v.deleted_at IS NULL", "v.voucher_date >= $2::date", "v.voucher_date <= $3::date"],
+        { role: "Admin", userId: w.actor.userId }, () => { throw new Error("Unexpected bind"); },
+      );
+      const listed = await client.query(`WITH ${receiptCte} SELECT payload FROM retail_receipt_rows`, [w.companyId, w.today, w.today]);
+      expect(listed.rows).toEqual([{ payload: expect.objectContaining({
+        retailPurchaseId: receipt.operationId, voucherType: "Stock Receipt", totalAmount: "0",
+        voucherDate: w.today, voucherNumber: "RETAIL-SUP-" + receipt.operationId,
+      }) }]);
+      expect(await postRetailSupplierPurchase(w.companyId, w.actor, input)).toEqual({ ...receipt, replayed: true });
+      expect(await stock(client, w, receipt.items[0].variantId)).toEqual({ quantity: "3", average_cost: "0.000000" });
     });
   });
 

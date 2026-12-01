@@ -6,9 +6,11 @@ import configPrettier from "eslint-config-prettier";
 
 export default tseslint.config(
   {
-    // Warnings are not a separate tier here: every rule is an error, and an
-    // eslint-disable comment that suppresses nothing is an error too.
-    linterOptions: { reportUnusedDisableDirectives: "error" },
+    // Warnings are not a separate tier here: every rule is an error. Inline
+    // configuration is off entirely: an eslint-disable (or any other
+    // /* eslint */) comment has no effect and is itself reported, so a rule
+    // cannot be suppressed at a call site — fix the code instead.
+    linterOptions: { noInlineConfig: true, reportUnusedDisableDirectives: "error" },
   },
   {
     ignores: [

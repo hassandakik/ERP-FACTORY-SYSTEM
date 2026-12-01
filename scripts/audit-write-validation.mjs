@@ -31,7 +31,7 @@ import { fileURLToPath } from "node:url";
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const manifestPath = path.join(projectRoot, "config/route-manifest.json");
-const configPath = path.join(projectRoot, "config/write-validation-tiers.json");
+const configPath = path.join(projectRoot, "scripts/write-validation-tiers.json");
 
 const WRITE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 export const VALIDATOR_NAME = "validateRequest";

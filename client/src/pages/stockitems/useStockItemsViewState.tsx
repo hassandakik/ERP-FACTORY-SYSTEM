@@ -86,7 +86,7 @@ export function useStockItemsViewState({ stockItems }: { stockItems: StockItemsM
         value={selectedGroupFilter === null ? "all" : String(selectedGroupFilter)}
         onValueChange={(value) => setSelectedGroupFilter(value === "all" ? null : parseInt(value))}
       >
-        <SelectTrigger className="stock-items-select w-40" data-testid="select-stock-group">
+        <SelectTrigger className="stock-items-select w-40" aria-label="Stock group" data-testid="select-stock-group">
           <SelectValue placeholder="All Groups" />
         </SelectTrigger>
         <SelectContent>

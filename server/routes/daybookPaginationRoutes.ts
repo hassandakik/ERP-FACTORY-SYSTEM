@@ -30,6 +30,7 @@ import {
 } from "./daybookPaginationRoutesHelpers";
 import { daybookBaseCtes } from "./daybookPaginationRoutesSql";
 import { retailTransferDaybookCteForUser } from "./retailTransferDaybookSql";
+import { retailSupplierReceiptDaybookCteForUser } from "./retailSupplierReceiptDaybookSql";
 import { getActiveCompanyPermissionContext } from "../services/security/activeCompanyPermissionContext";
 import { hasCostCenterErpPageAccess } from "../middleware/costCenterErpPageAccess";
 
@@ -151,7 +152,9 @@ export function registerDaybookPaginationRoutes(app: Express): void {
         retailDocuments && current && !isPos && (ccRaw === undefined || ccRaw === "all")
           ? retailTransferDaybookCteForUser(voucherConditions, current, bind)
           : undefined;
-      const baseCtes = daybookBaseCtes(voucherConditions, offloadConditions, hideStockTransferAmountsParam, retailCte);
+      const receiptCte = retailDocuments && current && !isPos && (ccRaw === undefined || ccRaw === "all")
+        ? retailSupplierReceiptDaybookCteForUser(voucherConditions, current, bind) : undefined;
+      const baseCtes = daybookBaseCtes(voucherConditions, offloadConditions, hideStockTransferAmountsParam, retailCte, receiptCte);
 
       if (wantsContinuousChunk(req)) {
         const limit = Math.min(

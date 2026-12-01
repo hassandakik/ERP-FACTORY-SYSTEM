@@ -73,26 +73,24 @@ export function postDueRentalForCompany(
     // Monthly rent rows (no voucher) up to the business date.
     await ensureMonthlyForCompany(companyId, module, asOfDate);
 
-    let scheduledPaymentsPosted = 0;
-    let scheduledPaymentsFailed = 0;
-    // Scheduled payments post in the owned-shop modules, as the units page did.
-    if (module === "ERP" || module === "FACTORY") {
-      const payments = await postDueScheduledRentalPaymentsDetailed(companyId, module, asOfDate, expense, income, {
-        closedThrough,
-        actor,
-        trigger: options.trigger,
+    // All rental modules support scheduled groups, including Properties receipts.
+    // The existing posting service validates each group's company, contract,
+    // cash account, due date, closed period and current allocation under locks.
+    const payments = await postDueScheduledRentalPaymentsDetailed(companyId, module, asOfDate, expense, income, {
+      closedThrough,
+      actor,
+      trigger: options.trigger,
+    });
+    const scheduledPaymentsPosted = payments.posted;
+    const scheduledPaymentsFailed = payments.failed;
+    for (const skip of payments.skipped) {
+      skipped.push({
+        companyId,
+        reference: `rental-scheduled-payment:${skip.paymentGroupId}`,
+        date: skip.paymentDate,
+        reason: "PERIOD_CLOSED",
+        closedThrough: skip.closedThrough,
       });
-      scheduledPaymentsPosted = payments.posted;
-      scheduledPaymentsFailed = payments.failed;
-      for (const skip of payments.skipped) {
-        skipped.push({
-          companyId,
-          reference: `rental-scheduled-payment:${skip.paymentGroupId}`,
-          date: skip.paymentDate,
-          reason: "PERIOD_CLOSED",
-          closedThrough: skip.closedThrough,
-        });
-      }
     }
 
     let accrued = 0;

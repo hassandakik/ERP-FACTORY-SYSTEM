@@ -210,3 +210,9 @@ test("exceptions must be exact, justified, independently reviewed and expiring",
   assert.deepEqual(remaining, [{ file: "server/a.ts", metric: "lines:total" }]);
   assert.deepEqual(unused, []);
 });
+
+test("the architecture-exceptions section of config/ratchets.json is valid today", async () => {
+  const { validateExceptions } = await import("../scripts/lib/architecture-ratchet.mjs");
+  const { readRatchet } = await import("../scripts/lib/ratchets.mjs");
+  assert.deepEqual(validateExceptions(readRatchet("architecture-exceptions")).errors, []);
+});

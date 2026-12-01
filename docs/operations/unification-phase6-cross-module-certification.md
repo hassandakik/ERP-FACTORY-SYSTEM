@@ -11,7 +11,7 @@ Prove that the same customer, supplier, stock, voucher, dispatch, Retail and doc
 
 ## Executable source inventory
 
-`config/unification-phase6-certification.json` enumerates seven independent certification domains, their authoritative source files, existing tests and required runtime checks:
+`scripts/unification-phase6-certification.json` enumerates seven independent certification domains, their authoritative source files, existing tests and required runtime checks:
 
 1. Tenant isolation and access permissions.
 2. Customers/suppliers, company ownership, historical ledgers and PC offline replay.

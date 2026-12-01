@@ -114,7 +114,7 @@ it("registers each job once, on its schedule", () => {
     [
       "0 7 1 * *",
       "20 * * * *",
-      "0 6 * * *",
+      "35 * * * *",
       "0 * * * *",
       "5 * * * *",
       "10,25,40,55 * * * *",
@@ -364,7 +364,7 @@ describe("scheduled daily export", () => {
   });
 });
 
-describe("daily rental catch-up", () => {
+describe("hourly rental catch-up", () => {
   it("posts every module of every company and adds up the results, counting a failure without stopping", async () => {
     settings("companies", [{ id: 1 }, { id: 2 }]);
     jobs.postDueRental.mockImplementation(async (companyId: number, module: string) => {
@@ -390,11 +390,30 @@ describe("daily rental catch-up", () => {
     expect(await runDailyRentalAccrual()).toEqual({ accrued: 0, scheduledPaymentsPosted: 0, skipped: 0, failed: 0 });
   });
 
-  it("runs from its daily tick", async () => {
-    settings("companies", []);
-    await tick("0 6 * * *");
+  it("registers an hourly UTC tick rather than waiting for New York morning", () => {
+    expect(cron.schedule).toHaveBeenCalledWith("35 * * * *", expect.any(Function), { timezone: "UTC" });
+  });
+
+  it("retries all company modules on successive hourly ticks", async () => {
+    settings("companies", [{ id: 17 }]);
+    jobs.postDueRental.mockResolvedValue({
+      accrued: 0,
+      scheduledPaymentsPosted: 0,
+      scheduledPaymentsFailed: 0,
+      skipped: [],
+    });
+    jobs.postDueRental.mockRejectedValueOnce(new Error("temporary posting failure"));
+
+    vi.setSystemTime(new Date("2026-12-01T00:35:00Z"));
+    await tick("35 * * * *");
+    vi.setSystemTime(new Date("2026-12-01T01:35:00Z"));
+    await tick("35 * * * *");
+
+    expect(jobs.postDueRental).toHaveBeenCalledTimes(6);
+    expect(jobs.postDueRental).toHaveBeenNthCalledWith(1, 17, "ERP", { trigger: "scheduler" });
+    expect(jobs.postDueRental).toHaveBeenNthCalledWith(4, 17, "ERP", { trigger: "scheduler" });
     expect(logger.info).toHaveBeenCalledWith(
-      expect.stringContaining("[RentalAccrual] Daily billing-date catch-up complete")
+      expect.stringContaining("[RentalAccrual] Billing-date catch-up complete")
     );
   });
 });

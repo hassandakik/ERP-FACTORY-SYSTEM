@@ -56,6 +56,19 @@ describe("Factory Net Position wallet reconciliation precision", () => {
     expect(basis.postedUsd.plus(result.change!).toFixed(2)).toBe("97528.48");
   });
 
+  it("reconciles the original wallet separately from the posted revaluation", () => {
+    const basis = reportBasis();
+    const booked = {
+      ...basis,
+      postedUsd: basis.postedUsd.plus("392.52"),
+      preciseUsd: basis.preciseUsd.plus("392.52"),
+    };
+    const result = reconcileFxWalletReport(booked, { ...snapshot(), postedRevaluationUsd: "392.52" });
+    expect(result.matching).toBe(true);
+    expect(result.change?.toFixed(2)).toBe("0.00");
+    expect(reconcileFxWalletReport(booked, snapshot()).matching).toBe(false);
+  });
+
   it("uses a different saved EUR rate without changing the wallet's historical basis", () => {
     const basis = reportBasis();
     const result = reconcileFxWalletReport(basis, snapshot("1.10"));
@@ -80,7 +93,12 @@ describe("Factory Net Position wallet reconciliation precision", () => {
       accounts,
       new Set([walletId]),
       [
-        { ledgerAccountId: walletId, debitAmount: "97000", creditAmount: "0", baseDebitAmount: walletState.totalBookUsd },
+        {
+          ledgerAccountId: walletId,
+          debitAmount: "97000",
+          creditAmount: "0",
+          baseDebitAmount: walletState.totalBookUsd,
+        },
       ],
       () => true
     ).get(walletId)!;

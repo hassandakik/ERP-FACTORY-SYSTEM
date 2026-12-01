@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { initialsBadgeBackground } from "@/lib/accessibleColor";
 import { ChevronDown, Languages, LogOut, NotebookPen } from "lucide-react";
 import { parseApplicationLanguage, type ApplicationLanguage } from "@shared/applicationLanguageContract";
 import { Button } from "@/components/ui/button";
@@ -52,12 +53,14 @@ export function UserMenu({ accentColor, user, onLogout }: UserMenuProps) {
           variant="ghost"
           size="sm"
           data-testid="button-user-menu"
-          aria-label={t("user.menu")}
           className="h-8 max-w-60 gap-2 rounded-full border border-border/40 bg-muted/30 px-1.5 md:px-2.5"
         >
+          {/* Name from content, not aria-label, so the visible username and role stay part of
+              the accessible name (WCAG 2.5.3, axe label-content-name-mismatch). */}
+          <span className="sr-only">{t("user.menu")}</span>
           <span
             className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold text-white"
-            style={{ backgroundColor: accentColor }}
+            style={{ backgroundColor: initialsBadgeBackground(accentColor) }}
             aria-hidden="true"
           >
             {getInitials(user.username)}

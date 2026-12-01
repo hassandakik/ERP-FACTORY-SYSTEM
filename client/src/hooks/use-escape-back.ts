@@ -110,13 +110,16 @@ export function useEscapeBack(onBack: (() => void) | null, options: { priority?:
   const callbackRef = useRef(onBack);
   callbackRef.current = onBack;
   const priority = options.priority ?? "page";
+  // A new callback must not change priority or mount order; only the
+  // enabled/disabled state does, so the effect keys on this boolean.
+  const enabled = Boolean(onBack);
 
   const stableHandler = useCallback(() => {
     callbackRef.current?.();
   }, []);
 
   useEffect(() => {
-    if (!onBack) return;
+    if (!enabled) return;
     const registration: RegisteredHandler = {
       callback: stableHandler,
       priority,
@@ -129,9 +132,7 @@ export function useEscapeBack(onBack: (() => void) | null, options: { priority?:
       if (index >= 0) escapeHandlers.splice(index, 1);
       detachListenerWhenUnused();
     };
-    // A new callback must not change priority; only enabled/disabled state does.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [Boolean(onBack), priority, stableHandler]);
+  }, [enabled, priority, stableHandler]);
 }
 
 export { hasAnyOpenDialog };
