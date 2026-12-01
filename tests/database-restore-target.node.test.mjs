@@ -43,7 +43,7 @@ test("disguised same endpoint via IP alias is rejected", () => {
 });
 
 test("the recovery rehearsal refuses nonempty restore destinations", () => {
-  const disposable = readFileSync(path.join(root, ".github/workflows/nightly.yml"), "utf8");
+  const disposable = readFileSync(path.join(root, ".github/workflows/nightly-training-audit.yml"), "utf8");
   assert.match(disposable, /node scripts\/verify-restore-target\.mjs/);
   assert.match(disposable, /RESTORE_TARGET_CONFIRMATION=ISOLATED_EMPTY_RESTORE/);
 });

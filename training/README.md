@@ -30,7 +30,7 @@ Each completed topic output includes:
 
 ### Automatic nightly publication
 
-The **Nightly ERP Training Audit** publishes by itself. After the `record` job uploads its artifact, the `publish` job in the same run:
+The nightly audit (**Nightly** workflow) publishes by itself. After the `record` job uploads its artifact, the `publish` job in the same run:
 
 1. Downloads that run's own artifact and re-validates every topic captured from the audited `main` commit with `scripts/validate-training-recording.mjs`: report status, source commit, the four files, WebVTT captions, numbered guide steps, and a full decode of the MP4 as H.264/yuv420p with an AAC narration track between 1 and 20 minutes.
 2. Obtains a GitHub OIDC identity in the `training-publication` environment and asks the Vercel gateway for one signed PUT per immutable object (`training/videos/{topic}/{commit}.mp4|.vtt|.png`). No storage token exists in GitHub.
@@ -39,7 +39,7 @@ The **Nightly ERP Training Audit** publishes by itself. After the `record` job u
 
 The ERP picks the new manifest up within about a minute; no pull request, merge or deploy is involved. Playback still goes through the authenticated `/api/training/media/:topic` routes, which check the active company and page permission before signing a short-lived read.
 
-**Rolling back or publishing one topic by hand:** run **Nightly ERP Training Audit** with `only: publish`, the recording run ID in `source_run_id` and one `topic`. It validates the same way, then uploads that topic and updates the manifest. The `training-publication` environment must have `TRAINING_PUBLICATION_APPROVAL_ENABLED=true`, a `main` branch restriction, and **no required reviewers**, otherwise the nightly publish job waits for a click that never comes.
+**Rolling back or publishing one topic by hand:** run the **Nightly** workflow with `only: publish`, the recording run ID in `source_run_id` and one `topic`. It validates the same way, then uploads that topic and updates the manifest. The `training-publication` environment must have `TRAINING_PUBLICATION_APPROVAL_ENABLED=true`, a `main` branch restriction, and **no required reviewers**, otherwise the nightly publish job waits for a click that never comes.
 
 The build-time file `shared/publishedTrainingMedia.json` is only the fallback used when `TRAINING_MEDIA_PROVIDER` is not `vercel`.
 
@@ -54,7 +54,7 @@ The build-time file `shared/publishedTrainingMedia.json` is only the fallback us
 
 ## Nightly disposable transactions and reconciliation
 
-The **Nightly ERP Training Audit** workflow now runs a separate `transactions` job **every night**, even when no application pages changed. This job is independent of video recording and performs the existing actual application transaction tests, not mocked calculations. A temporary PostgreSQL 18 service is initialized with a fabricated dataset and unique test credentials; it is not connected to Render or a production company.
+The nightly audit (**Nightly** workflow) now runs a separate `transactions` job **every night**, even when no application pages changed. This job is independent of video recording and performs the existing actual application transaction tests, not mocked calculations. A temporary PostgreSQL 18 service is initialized with a fabricated dataset and unique test credentials; it is not connected to Render or a production company.
 
 The fixture generator is `scripts/prepare-phase7-browser-e2e-fixture.mjs`. It creates three fake companies (ERP, Factory, Supplier Partner), synthetic inventory, accounts, a supplier and a container. **You do not need to supply any real records.** Developers can change or expand the fake-only fixture and expected assertions through reviewed code changes; the current workflow does **not** accept user-uploaded datasets or import live company data.
 
@@ -74,7 +74,7 @@ GitHub Actions uploads `nightly-fake-company-reconciliation`, containing the bro
 
 ### Run manually
 
-GitHub → Actions → **Nightly ERP Training Audit** → **Run workflow**, choose the implementation branch for an initial test or `main` after merging the PR. The schedule runs from `main` at 02:15 UTC (04:15 Beirut standard time / 05:15 daylight time).
+GitHub → Actions → **Nightly** → **Run workflow** (`only: audit`), choose the implementation branch for an initial test or `main` after merging the PR. The schedule runs from `main` at 02:15 UTC (04:15 Beirut standard time / 05:15 daylight time).
 
 Safety conditions enforced by the reconciler: `NODE_ENV=test`, `ERP_E2E_DISPOSABLE_DB=1`, `TRAINING_SANDBOX_VERIFIED=1`, a loopback PostgreSQL host and the exact dedicated `/heliumdb` fixture database. Never connect this job to live databases, real company data or user credentials.
 
