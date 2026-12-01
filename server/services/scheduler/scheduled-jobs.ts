@@ -50,10 +50,10 @@ async function importWithSchedulerDeadline<T>(label: string, operation: Promise<
 }
 
 /**
- * Daily rental catch-up for every active contract across all modules/companies.
- * Contracts can bill on any day of the month, so a once-a-month cron cannot
- * reliably recognise prepaid rent on the correct billing date. This job is
- * idempotent: already-recognised/accrued rows are skipped.
+ * Rental catch-up for every active contract across all modules/companies.
+ * Companies have their own business dates. An hourly tick avoids delaying
+ * a due recognition until the morning in New York and retries after missed
+ * ticks or restarts. Already-recognised/accrued rows are skipped.
  *
  * Wave 18 A: the companies are listed from the scheduler's maintenance scope,
  * but each company posts in its own tenant scope (closed-period guard and
@@ -68,7 +68,7 @@ export async function runDailyRentalAccrual(): Promise<{
   skipped: number;
   failed: number;
 }> {
-  logger.info("[RentalAccrual] Daily billing-date catch-up started.");
+  logger.info("[RentalAccrual] Billing-date catch-up started.");
   const totals = { accrued: 0, scheduledPaymentsPosted: 0, skipped: 0, failed: 0 };
   try {
     const { postDueRentalForCompany } = await import("../rental/dueRentalPosting");
@@ -90,7 +90,7 @@ export async function runDailyRentalAccrual(): Promise<{
       }
     }
     logger.info(
-      `[RentalAccrual] Daily billing-date catch-up complete — ${totals.scheduledPaymentsPosted} scheduled payment group(s) posted, ${totals.accrued} row(s) accrued/recognised, ${totals.skipped} posting(s) skipped (closed period), ${totals.failed} failure(s).`
+      `[RentalAccrual] Billing-date catch-up complete — ${totals.scheduledPaymentsPosted} scheduled payment group(s) posted, ${totals.accrued} row(s) accrued/recognised, ${totals.skipped} posting(s) skipped (closed period), ${totals.failed} failure(s).`
     );
   } catch (err: unknown) {
     logger.error("[RentalAccrual] Fatal error:", { error: getErrorMessage(err) });
@@ -127,17 +127,15 @@ export function startScheduler() {
     { timezone: "UTC" }
   );
 
-  // Run every day at 6:00 AM ET. Rental contracts can bill on the 1st, 20th,
-  // or any other day, so daily catch-up is required for correct monthly expense
-  // recognition. The posting functions are idempotent and skip completed rows.
+  // Every company has its own business date. Check hourly rather than
+  // waiting for 06:00 New York time, and retry safely after downtime.
+  // Keep the existing posting scope, closed-period and idempotency guards.
   cron.schedule(
-    "0 6 * * *",
-    createSchedulerTick("dailyRentalAccrual", async () => {
+    "35 * * * *",
+    createSchedulerTick("hourlyRentalAccrual", async () => {
       await runDailyRentalAccrual();
     }),
-    {
-      timezone: "America/New_York",
-    }
+    { timezone: "UTC" }
   );
 
   // Keep the hourly maintenance checks isolated. A slow WhatsApp upload/export
@@ -247,7 +245,7 @@ export function startScheduler() {
     action: "start",
     jobs: [
       "monthlyNetPositionWhatsApp(1st 07:00 EST)",
-      "dailyRentalAccrual(daily 06:00 ET)",
+      "hourlyRentalAccrual(hourly :35 UTC; per-company business date)",
       "recurringJournals(hourly :20 UTC; per-template timezone)",
       "hourlyStockReport(hourly :00 ET)",
       "hourlyNetPositionExport(hourly :05 ET)",
