@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { db } from "../../db";
-import { roundCents } from "../../lib/money";
+import { roundCents, toMoney } from "../../lib/money";
 
 /** Shared by Net Position and management expense analytics. The posted CTE
  * must contain only the active company and the requested period.
@@ -66,8 +66,8 @@ export async function readStockMixingPeriod(
   const row = result.rows[0];
   if (!row) throw new Error("Stock mixing reconciliation source unavailable");
   return {
-    netExpense: roundCents(-Number(row.value)),
-    postedNetExpense: roundCents(-Number(row.posted_value)),
+    netExpense: roundCents(toMoney(String(row.value)).negated()),
+    postedNetExpense: roundCents(toMoney(String(row.posted_value)).negated()),
     voucherCount: Number(row.voucher_count),
     legacyLineCount: Number(row.legacy_count),
     missingDocumentCount: Number(row.missing_count),
