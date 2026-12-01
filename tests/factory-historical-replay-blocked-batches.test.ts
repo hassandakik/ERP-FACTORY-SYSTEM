@@ -4,8 +4,12 @@ import { normalizeReplayWriteScope } from "../server/services/factory/historical
 describe("Historical Replay blocked batches", () => {
   it("keeps deterministic blocked reasons in exact scope", () => {
     const scope: any = {
-      supplierIds: [1], containerIdsToUpdate: [], rawStockIdsToUpdate: [],
-      sourceIdsToUpdate: [], batchIdsToUpdate: [], availableBaleIdsToUpdate: [],
+      supplierIds: [1],
+      containerIdsToUpdate: [],
+      rawStockIdsToUpdate: [],
+      sourceIdsToUpdate: [],
+      batchIdsToUpdate: [],
+      availableBaleIdsToUpdate: [],
       finalizedBaleIdsToUpdate: [],
       blockedBatches: [{ batchId: 2, batchCode: "B2", reasons: ["Z", "A", "A"] }],
     };

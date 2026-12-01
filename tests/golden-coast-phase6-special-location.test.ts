@@ -269,4 +269,60 @@ describe("Golden Coast Phase 6 special-location allocation", () => {
     );
     expect(rows).toHaveLength(0);
   });
+
+  it("refuses a sale while two active locations carry a positive deduction", async () => {
+    await clearLots(fixture.ctx.companyId);
+    await setDeduction(fixture.ctx.locationId, "2.5000");
+    await setDeduction(fixture.ctx.location2Id, "1.0000");
+    const lotId = await seedLot();
+    try {
+      const res = await postSale(saleBody());
+      expect(res.status).toBeGreaterThanOrEqual(400);
+      expect(res.body.code).toBe("GC_PHASE6_SPECIAL_LOCATION_AMBIGUOUS");
+      expect(await lotRemaining(lotId)).toBeCloseTo(100, 4);
+    } finally {
+      await setDeduction(fixture.ctx.location2Id, "0");
+    }
+  });
+
+  it("rounds revenue per line to the cent before totalling", async () => {
+    await clearLots(fixture.ctx.companyId);
+    await setDeduction(fixture.ctx.locationId, "0");
+    await seedLot();
+    await seedCutoverLot({
+      prefix: TEST_PREFIX,
+      companyId: fixture.ctx.companyId,
+      locationId: fixture.ctx.locationId,
+      stockItemId: fixture.secondStockItemId,
+      qty: "100",
+      unitCost: "0.01",
+    });
+    const res = await postSale(
+      saleBody({
+        lines: [
+          { stockItemId: fixture.goldenCoastStockItemId, qty: "1.5", unitPriceUsd: "0.05" },
+          { stockItemId: fixture.secondStockItemId, qty: "1.5", unitPriceUsd: "0.05" },
+        ],
+      })
+    );
+    expect(res.status, res.text).toBe(200);
+    // Each line is 1.5 × 0.05 = 0.075 → 0.08, so 0.16 rather than the rounded raw sum 0.15.
+    expect(res.body.revenueUsd).toBe("0.16");
+  });
+
+  it("refuses a sale-side account override and posts to canonical GC Sales Cash only", async () => {
+    await clearLots(fixture.ctx.companyId);
+    await setDeduction(fixture.ctx.locationId, "0");
+    const lotId = await seedLot();
+    const overridden = await postSale(saleBody({ saleSideAccount: { kind: "ledger", id: fixture.salesAccountId } }));
+    expect(overridden.status).toBeGreaterThanOrEqual(400);
+    expect(overridden.body.code).toBe("GC_PHASE6_SALE_SIDE_OVERRIDE_RETIRED");
+    expect(await lotRemaining(lotId)).toBeCloseTo(100, 4);
+
+    const res = await postSale(saleBody());
+    expect(res.status, res.text).toBe(200);
+    const revenue = res.body.postings.find((posting: { role: string }) => posting.role === "revenue");
+    const entries = await voucherEntriesFor(revenue.voucher.id);
+    expect(entries.some((entry) => entry.ledgerAccountId === fixture.saleSideAccountId)).toBe(true);
+  });
 });

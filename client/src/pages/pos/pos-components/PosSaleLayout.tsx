@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { NotebookPen } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
+import "@/styles/palette/pos.css";
 import "@/styles/pos-workspace-premium.css";
 import "@/styles/pos-workspace-sale-grid.css";
 

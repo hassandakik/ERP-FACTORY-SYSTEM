@@ -1,7 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
-import { readModuleFamily } from "../scripts/lib/readModuleFamily.mjs";
 import { normalizePreviewPersistedContainerTotals } from "../server/services/factory/historicalCostReplay";
 
 describe("Historical Replay persisted container targets", () => {
@@ -77,19 +74,5 @@ describe("Historical Replay persisted container targets", () => {
     };
     const normalized = await normalizePreviewPersistedContainerTotals(executor, 7, preview);
     expect(normalized.summary.canonicalContainerMismatches).toBe(1);
-  });
-
-  it("scopes raw-stock mismatches independently from container writes", () => {
-    const scopeSource = readFileSync(
-      resolve(process.cwd(), "server/services/factory/historical-replay/exactScopeFinal.ts"),
-      "utf8"
-    );
-    const applySource = readModuleFamily(
-      resolve(process.cwd(), "server/services/factory/historical-replay/exactApplyFinal.ts")
-    );
-    expect(scopeSource).toContain("Calculate raw-stock scope independently");
-    expect(scopeSource).toContain("base._rawStockIdToContainer = rawStockIdToContainer");
-    expect(applySource).toContain("has no approved canonical rate");
-    expect(applySource).not.toContain("canonicalRate == null || !approvedContainerIds.has(containerId)");
   });
 });

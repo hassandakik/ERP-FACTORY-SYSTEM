@@ -20,6 +20,11 @@ describe("application interface translator runtime behavior", () => {
     expect(surface.textContent).toContain("Imprimer le reçu");
     expect(surface.querySelector("button")?.getAttribute("title")).toBe("Imprimer le reçu");
     expect(surface.querySelector("input")?.getAttribute("placeholder")).toBe("Rechercher clients");
+    const labelled = document.createElement("button");
+    labelled.setAttribute("aria-label", "Print Receipt");
+    surface.appendChild(labelled);
+    translateInterfaceTree(surface, "fr");
+    expect(labelled.getAttribute("aria-label")).toBe("Imprimer le reçu");
 
     translateInterfaceTree(surface, "ar");
     expect(surface.textContent).toContain("إتمام البيع");
@@ -46,6 +51,9 @@ describe("application interface translator runtime behavior", () => {
     surface.innerHTML = `
       <button data-stock-name>Sales</button>
       <button data-account-name>Reports</button>
+      <button data-account-code>Sales</button>
+      <button data-stock-group>Customers</button>
+      <button data-container-number>Suppliers</button>
       <button data-article-code>Checkout</button>
       <button data-voucher-number>Print Receipt</button>
       <button data-business-value>Dashboard</button>
@@ -55,6 +63,9 @@ describe("application interface translator runtime behavior", () => {
     translateInterfaceTree(surface, "fr");
     expect(surface.querySelector("[data-stock-name]")?.textContent).toBe("Sales");
     expect(surface.querySelector("[data-account-name]")?.textContent).toBe("Reports");
+    expect(surface.querySelector("[data-account-code]")?.textContent).toBe("Sales");
+    expect(surface.querySelector("[data-stock-group]")?.textContent).toBe("Customers");
+    expect(surface.querySelector("[data-container-number]")?.textContent).toBe("Suppliers");
     expect(surface.querySelector("[data-article-code]")?.textContent).toBe("Checkout");
     expect(surface.querySelector("[data-voucher-number]")?.textContent).toBe("Print Receipt");
     expect(surface.querySelector("[data-business-value]")?.textContent).toBe("Dashboard");

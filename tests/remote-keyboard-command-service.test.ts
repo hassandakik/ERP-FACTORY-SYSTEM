@@ -6,6 +6,7 @@ import {
 import {
   authorizeRemoteKeyboardControl,
   getRemoteKeyboardAuthorization,
+  installRemoteKeyboardSessionStopCleanup,
   publishRemoteKeyboardCommand,
   publishRemoteKeyboardCommandResult,
   resetRemoteKeyboardCommandStateForTests,
@@ -18,6 +19,7 @@ import {
   registerRemoteControlTab,
   resetRemoteControlSessionStateForTests,
   startRemoteControlSession,
+  stopRemoteControlSession,
 } from "../server/services/remoteControlSessionService";
 import { restoreRemoteSupportBootDefaults, updateRemoteSupportFlags } from "../server/services/remoteSupportRuntime";
 import { resetRemoteSupportRolloutForTests, updateRemoteSupportRollout } from "../server/services/remoteSupportRollout";
@@ -115,6 +117,41 @@ describe("remote keyboard command safety", () => {
     expect(getRemoteKeyboardAuthorization(session.id, "1", now + 1000)?.sessionId).toBe(session.id);
     expect(getRemoteKeyboardAuthorization(session.id, "1", authorization.expiresAt + 1)).toBeNull();
     expect(getRemoteControlSession(session.id)?.capabilities.keyboard).toBe(false);
+  });
+
+  it("refuses keyboard authorization and command results once the session stops", () => {
+    installRemoteKeyboardSessionStopCleanup();
+    const session = buildSession();
+    const now = Date.now();
+    authorizeMouse(session.id, now);
+    authorizeRemoteKeyboardControl({ sessionId: session.id, controllerUserId: "1", passwordConfirmedAt: now, now });
+    subscribeRemoteKeyboardCommands({
+      sessionId: session.id,
+      targetUserId: "22",
+      targetTabId: "erp-tab-1",
+      listener: vi.fn(),
+    });
+    const command = publishRemoteKeyboardCommand({
+      sessionId: session.id,
+      controllerUserId: "1",
+      type: "insert-text",
+      text: "secret value",
+      now: now + 1,
+    });
+
+    stopRemoteControlSession(session.id, "test stop", now + 2);
+
+    expect(getRemoteKeyboardAuthorization(session.id, "1", now + 3)).toBeNull();
+    expect(() =>
+      publishRemoteKeyboardCommandResult({
+        sessionId: session.id,
+        commandId: command.id,
+        targetUserId: "22",
+        targetTabId: "erp-tab-1",
+        status: "executed",
+        now: now + 3,
+      })
+    ).toThrow();
   });
 
   it("accepts bounded text and only explicitly allowed keys", () => {

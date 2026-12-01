@@ -117,9 +117,14 @@ describe("formatting gate parity", () => {
   });
 
   it("keeps CircleCI as a formatting-free compatibility bridge", () => {
-    const circle = read(".circleci/config.yml");
-    expect(circle).toContain("github-ci-gate");
-    expect(circle).not.toContain("--diff-filter=ACMR");
-    expect(circle).not.toContain("prettier");
+    const circle = parse(read(".circleci/config.yml")) as {
+      jobs: Record<string, { steps?: Array<{ run?: string | { command?: string } }> }>;
+    };
+    expect(circle.jobs["github-ci-gate"]).toBeDefined();
+    const commands = Object.values(circle.jobs).flatMap((job) =>
+      (job.steps ?? []).map((step) => (typeof step.run === "string" ? step.run : (step.run?.command ?? "")))
+    );
+    expect(commands.length).toBeGreaterThan(0);
+    expect(commands.filter((command) => /prettier|--diff-filter=ACMR/.test(command))).toEqual([]);
   });
 });

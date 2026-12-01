@@ -73,6 +73,8 @@ export const ENVIRONMENT_DEPENDENT = {
     "Drives a real browser against a running deployment \u2014 requires ERP_SMOKE_USERNAME/ERP_SMOKE_PASSWORD and a reachable ERP_SMOKE_BASE_URL.",
   "verify-mobile-responsive-wave2-browser.mjs":
     "Drives a real browser against a running deployment \u2014 requires ERP_SMOKE_USERNAME/ERP_SMOKE_PASSWORD and a reachable ERP_SMOKE_BASE_URL.",
+  "verify-erp-mobile-program.mjs":
+    "Drives a real browser against a running test server \u2014 requires ERP_SMOKE_USERNAME/ERP_SMOKE_PASSWORD and a reachable ERP_SMOKE_BASE_URL; runs in the nightly audit's rendered-pages job.",
   "verify-factory-mobile-browser.mjs":
     "Drives a real browser against a running deployment \u2014 requires ERP_SMOKE_USERNAME/ERP_SMOKE_PASSWORD and a reachable ERP_SMOKE_BASE_URL.",
   "verify-factory-blue-theme-browser.mjs":

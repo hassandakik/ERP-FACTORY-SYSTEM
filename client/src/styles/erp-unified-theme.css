@@ -143,8 +143,8 @@
   --pnav-raised: hsl(var(--card));
   --pnav-text: hsl(var(--foreground));
   --pnav-muted: hsl(var(--muted-foreground));
-  --pnav-border: hsl(var(--erp-brand) / .17);
-  --pnav-hover: hsl(var(--erp-brand) / .075);
+  --pnav-border: hsl(var(--erp-brand) / 0.17);
+  --pnav-hover: hsl(var(--erp-brand) / 0.075);
   --pnav-active: linear-gradient(100deg, var(--erp-color-100), hsl(var(--background)));
   --pnav-brand: linear-gradient(120deg, var(--erp-color-100), hsl(var(--card)));
   --pnav-top: linear-gradient(105deg, hsl(var(--card)), var(--erp-color-100));
@@ -196,9 +196,9 @@
   --pnav-raised: hsl(var(--card));
   --pnav-text: hsl(var(--foreground));
   --pnav-muted: hsl(var(--muted-foreground));
-  --pnav-border: hsl(var(--erp-brand) / .25);
-  --pnav-hover: hsl(var(--erp-brand) / .16);
-  --pnav-active: linear-gradient(105deg, hsl(var(--erp-brand-strong) / .72), hsl(var(--erp-brand-soft)));
+  --pnav-border: hsl(var(--erp-brand) / 0.25);
+  --pnav-hover: hsl(var(--erp-brand) / 0.16);
+  --pnav-active: linear-gradient(105deg, hsl(var(--erp-brand-strong) / 0.72), hsl(var(--erp-brand-soft)));
   --pnav-brand: linear-gradient(120deg, hsl(var(--erp-brand-soft)), hsl(var(--sidebar)));
   --pnav-top: linear-gradient(105deg, hsl(var(--sidebar)), hsl(var(--erp-brand-soft)));
 }
@@ -217,7 +217,9 @@
   border-color: hsl(var(--erp-brand-border));
   color: hsl(var(--erp-brand-ink));
 }
-:root[data-app-shell="erp"] .erp-brand-text { color: hsl(var(--erp-brand-ink)); }
+:root[data-app-shell="erp"] .erp-brand-text {
+  color: hsl(var(--erp-brand-ink));
+}
 
 /* Account ledger is a shared component. Only this mode is recolored. */
 :root[data-app-shell="erp"] .account-ledger-modern .account-ledger-heading-icon {
@@ -232,23 +234,23 @@
 
 /* ERP Daybook had its own hard-coded purple background and action buttons. */
 :root[data-app-shell="erp"] .daybook-premium {
-  --daybook-stroke: hsl(var(--erp-brand) / .23);
-  --daybook-panel: hsl(var(--card) / .87);
-  --daybook-soft: hsl(var(--erp-brand-soft) / .85);
+  --daybook-stroke: hsl(var(--erp-brand) / 0.23);
+  --daybook-panel: hsl(var(--card) / 0.87);
+  --daybook-soft: hsl(var(--erp-brand-soft) / 0.85);
   --daybook-table-head: var(--erp-color-100);
-  background: radial-gradient(ellipse 65% 27% at 84% 3%, hsl(var(--erp-brand) / .09), transparent 70%);
+  background: radial-gradient(ellipse 65% 27% at 84% 3%, hsl(var(--erp-brand) / 0.09), transparent 70%);
 }
 :root[data-app-shell="erp"] .daybook-hero {
   background: linear-gradient(115deg, var(--erp-color-50), var(--erp-color-100) 68%, hsl(var(--card)));
-  box-shadow: 0 12px 35px -27px hsl(var(--erp-brand) / .28);
+  box-shadow: 0 12px 35px -27px hsl(var(--erp-brand) / 0.28);
 }
 :root[data-app-shell="erp"] .daybook-hero::before {
-  border-color: hsl(var(--erp-brand) / .20);
-  background: linear-gradient(145deg, hsl(var(--erp-brand) / .14), transparent 70%);
+  border-color: hsl(var(--erp-brand) / 0.2);
+  background: linear-gradient(145deg, hsl(var(--erp-brand) / 0.14), transparent 70%);
 }
 :root[data-app-shell="erp"] .daybook-hero::after {
-  background: linear-gradient(90deg, transparent, hsl(var(--erp-brand) / .55), transparent);
-  box-shadow: 0 0 22px hsl(var(--erp-brand) / .2);
+  background: linear-gradient(90deg, transparent, hsl(var(--erp-brand) / 0.55), transparent);
+  box-shadow: 0 0 22px hsl(var(--erp-brand) / 0.2);
 }
 :root[data-app-shell="erp"] .daybook-hero [data-testid="page-header"] > div[class*="border-l"] {
   border-left-color: hsl(var(--erp-brand));
@@ -264,12 +266,12 @@
   color: white;
 }
 :root.dark[data-app-shell="erp"] .daybook-premium {
-  --daybook-stroke: hsl(var(--erp-brand) / .29);
-  --daybook-panel: hsl(var(--card) / .88);
-  --daybook-soft: hsl(var(--erp-brand-soft) / .75);
+  --daybook-stroke: hsl(var(--erp-brand) / 0.29);
+  --daybook-panel: hsl(var(--card) / 0.88);
+  --daybook-soft: hsl(var(--erp-brand-soft) / 0.75);
   --daybook-table-head: hsl(var(--erp-brand-soft));
-  background: radial-gradient(ellipse 64% 32% at 85% 3%, hsl(var(--erp-brand) / .15), transparent 74%);
+  background: radial-gradient(ellipse 64% 32% at 85% 3%, hsl(var(--erp-brand) / 0.15), transparent 74%);
 }
 :root.dark[data-app-shell="erp"] .daybook-hero {
-  background: linear-gradient(112deg, #101c32, #162443 54%, #1d3355);
+  background: linear-gradient(112deg, var(--shell-101c32), var(--shell-162443) 54%, var(--shell-1d3355));
 }

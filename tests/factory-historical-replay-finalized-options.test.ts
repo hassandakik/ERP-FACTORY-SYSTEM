@@ -3,9 +3,14 @@ import { replayBaleIdsForScope } from "../server/services/factory/historicalCost
 
 describe("Historical Replay finalized bale option", () => {
   const scope: any = {
-    supplierIds: [1], containerIdsToUpdate: [], rawStockIdsToUpdate: [],
-    sourceIdsToUpdate: [], batchIdsToUpdate: [40],
-    availableBaleIdsToUpdate: [50], finalizedBaleIdsToUpdate: [51], blockedBatches: [],
+    supplierIds: [1],
+    containerIdsToUpdate: [],
+    rawStockIdsToUpdate: [],
+    sourceIdsToUpdate: [],
+    batchIdsToUpdate: [40],
+    availableBaleIdsToUpdate: [50],
+    finalizedBaleIdsToUpdate: [51],
+    blockedBatches: [],
   };
 
   it("excludes finalized bales unless the prepared option authorizes them", () => {

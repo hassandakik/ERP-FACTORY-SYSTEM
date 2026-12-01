@@ -15,7 +15,7 @@
  *    access is pending, and a recovery state when it failed to load
  */
 import React, { Suspense } from "react";
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Router } from "wouter";
 import { memoryLocation } from "wouter/memory-location";
@@ -116,6 +116,14 @@ describe("ErpRoutes access guard", () => {
     expect(screen.queryByTestId("page-POSPage")).not.toBeInTheDocument();
   });
 
+  it("lands the /sp namespace URL on SP Reports", async () => {
+    const { ErpRoutes } = await import("@/routes/ErpRoutes");
+    const { memory } = mountAt("/sp", <ErpRoutes user={{ role: "Admin" }} />);
+
+    expect(await screen.findByTestId("page-SpReports")).toBeInTheDocument();
+    expect(memory.history.at(-1)).toBe("/sp/reports");
+  });
+
   it("admits an Owner to ERP Analytics when Analytics is granted", async () => {
     const { ErpRoutes } = await import("@/routes/ErpRoutes");
     mountAt("/analytics", <ErpRoutes user={{ role: "Owner" }} />, [
@@ -130,6 +138,48 @@ describe("ErpRoutes access guard", () => {
     mountAt("/properties/analytics", <PropertiesRoutes user={{ role: "Owner" } as any} />);
 
     expect(await screen.findByTestId("page-PropertiesAnalytics")).toBeInTheDocument();
+  });
+
+  it("mounts Properties personal Settings for an Owner but not for ERP Tester", async () => {
+    const { PropertiesRoutes } = await import("@/app/PropertiesRoutes");
+    const previous = companyState.current;
+    try {
+      // Properties reads the role from the selected company.
+      companyState.current = { selectedCompany: { id: 9, companyType: "properties", role: "Owner" }, isLoading: false };
+      const owner = mountAt("/properties/my-settings", <PropertiesRoutes user={{ role: "Owner" } as any} />);
+      expect(await screen.findByTestId("page-MySettings")).toBeInTheDocument();
+      owner.unmount();
+
+      companyState.current = {
+        selectedCompany: { id: 9, companyType: "properties", role: "ERP Tester" },
+        isLoading: false,
+      };
+      mountAt("/properties/my-settings", <PropertiesRoutes user={{ role: "ERP Tester" } as any} />);
+      await waitFor(() => expect(screen.queryByTestId("suspense-fallback")).not.toBeInTheDocument());
+      expect(screen.queryByTestId("page-MySettings")).not.toBeInTheDocument();
+    } finally {
+      companyState.current = previous;
+    }
+  });
+
+  it("keeps Properties pages in the /properties namespace and sends unknown paths to the daybook", async () => {
+    const { PropertiesRoutes } = await import("@/app/PropertiesRoutes");
+    const previous = companyState.current;
+    try {
+      companyState.current = { selectedCompany: { id: 9, companyType: "properties", role: "Admin" }, isLoading: false };
+      const repair = mountAt("/properties/balance-repair", <PropertiesRoutes user={{ role: "Admin" } as any} />);
+      expect(await screen.findByTestId("page-BalanceRepair")).toBeInTheDocument();
+      repair.unmount();
+
+      for (const legacy of ["/my-settings", "/balance-repair", "/properties/no-such-page"]) {
+        const { memory, unmount } = mountAt(legacy, <PropertiesRoutes user={{ role: "Admin" } as any} />);
+        expect(await screen.findByTestId("page-PropertiesDaybook")).toBeInTheDocument();
+        expect(memory.history.at(-1), legacy).toBe("/properties/daybook");
+        unmount();
+      }
+    } finally {
+      companyState.current = previous;
+    }
   });
 
   it("admits /pos when the page keys include pos", async () => {
@@ -199,6 +249,23 @@ describe("FactoryRoutes with mocked user/access props", () => {
     );
 
     expect(await screen.findByTestId("page-FactoryContainersHub")).toBeInTheDocument();
+  });
+
+  it("mounts Factory personal Settings for an Admin but not for ERP Tester", async () => {
+    const { FactoryRoutes } = await import("@/components/FactoryRoutes");
+    const admin = mountAt(
+      "/my-settings",
+      <FactoryRoutes user={{ role: "Admin" } as any} myAccess={access} factoryDefaultPage="/factory/dashboard" />
+    );
+    expect(await screen.findByTestId("page-MySettings")).toBeInTheDocument();
+    admin.unmount();
+
+    mountAt(
+      "/my-settings",
+      <FactoryRoutes user={{ role: "ERP Tester" } as any} myAccess={access} factoryDefaultPage="/factory/dashboard" />
+    );
+    await waitFor(() => expect(screen.queryByTestId("suspense-fallback")).not.toBeInTheDocument());
+    expect(screen.queryByTestId("page-MySettings")).not.toBeInTheDocument();
   });
 
   it("follows a legacy factory redirect", async () => {
@@ -367,6 +434,21 @@ describe("AuthenticatedApp route gate", () => {
     mountAt("/", <AuthenticatedApp user={user} handleLogout={vi.fn()} />);
 
     expect(screen.getByText("Loading application")).toBeInTheDocument();
+  });
+
+  it("holds a hard-refreshed Factory URL on the loading UI while the company is still restoring", async () => {
+    companyState.current = {
+      selectedCompany: { id: 3, name: "ERP Co", companyType: "erp" },
+      isLoading: true,
+      isCheckingCompanySession: false,
+    } as typeof companyState.current;
+    appData.current = { ...appData.current, myAccessLoading: false };
+    const { AuthenticatedApp } = await import("@/app/AuthenticatedApp");
+    const { memory } = mountAt("/factory/daybook", <AuthenticatedApp user={user} handleLogout={vi.fn()} />);
+
+    expect(screen.getByText("Loading application")).toBeInTheDocument();
+    expect(screen.queryByTestId("shell-erp")).not.toBeInTheDocument();
+    expect(memory.history.at(-1)).toBe("/factory/daybook");
   });
 
   it("redirects an ERP company away from a /factory route", async () => {

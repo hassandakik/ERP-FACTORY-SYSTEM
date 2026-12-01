@@ -9,10 +9,9 @@ const manifestKey = "training/manifest/current.json";
 const manifestLimit = 256 * 1024;
 const jwks = createRemoteJWKSet(new URL("https://token.actions.githubusercontent.com/.well-known/jwks"));
 const workflows = {
-  // Nightly audit: records, validates and publishes without a human step.
+  // Nightly audit: records, validates and publishes without a human step. Its
+  // `only: publish` dispatch also re-publishes one topic from an earlier run.
   "Hassan-Merhi/ERP-FACTORY-SYSTEM/.github/workflows/nightly-training-audit.yml@refs/heads/main": ["schedule", "workflow_dispatch", "push"],
-  // Manual re-publication of one topic from an earlier recording run.
-  "Hassan-Merhi/ERP-FACTORY-SYSTEM/.github/workflows/publish-training-video.yml@refs/heads/main": ["workflow_dispatch"],
 };
 const host = "txyfgtsysrceqhoj.private.blob.vercel-storage.com";
 // Superseded recordings are removed after each publication so the store only

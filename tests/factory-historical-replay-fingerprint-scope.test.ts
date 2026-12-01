@@ -4,20 +4,44 @@ import { computeReplayFingerprint } from "../server/services/factory/historicalC
 describe("Historical Replay fingerprint scope binding", () => {
   it("changes when an exact source ID changes", () => {
     const preview: any = {
-      summary: {}, supplierRows: [], containerRows: [], sourceRows: [], batchRows: [],
-      authoritativeInputDigest: "digest", authoritativeInputCounts: {},
+      summary: {},
+      supplierRows: [],
+      containerRows: [],
+      sourceRows: [],
+      batchRows: [],
+      authoritativeInputDigest: "digest",
+      authoritativeInputCounts: {},
     };
     const scope: any = {
-      supplierIds: [1], containerIdsToUpdate: [], rawStockIdsToUpdate: [],
-      sourceIdsToUpdate: [30], batchIdsToUpdate: [], availableBaleIdsToUpdate: [],
-      finalizedBaleIdsToUpdate: [], blockedBatches: [],
+      supplierIds: [1],
+      containerIdsToUpdate: [],
+      rawStockIdsToUpdate: [],
+      sourceIdsToUpdate: [30],
+      batchIdsToUpdate: [],
+      availableBaleIdsToUpdate: [],
+      finalizedBaleIdsToUpdate: [],
+      blockedBatches: [],
     };
-    const first = computeReplayFingerprint(7, [1], preview, {
-      includeCompletedBatches: false, includeFinalizedBales: false,
-    }, scope);
-    const second = computeReplayFingerprint(7, [1], preview, {
-      includeCompletedBatches: false, includeFinalizedBales: false,
-    }, { ...scope, sourceIdsToUpdate: [31] });
+    const first = computeReplayFingerprint(
+      7,
+      [1],
+      preview,
+      {
+        includeCompletedBatches: false,
+        includeFinalizedBales: false,
+      },
+      scope
+    );
+    const second = computeReplayFingerprint(
+      7,
+      [1],
+      preview,
+      {
+        includeCompletedBatches: false,
+        includeFinalizedBales: false,
+      },
+      { ...scope, sourceIdsToUpdate: [31] }
+    );
     expect(first).not.toBe(second);
   });
 });

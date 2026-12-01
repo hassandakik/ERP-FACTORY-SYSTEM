@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import { readModuleFamily } from "../../scripts/lib/readModuleFamily.mjs";
 import { describe, expect, it } from "vitest";
 import { resolveAuthenticatedAppRoute } from "@/app/authenticatedAppRouteGuard";
 import { isFactoryAccessDenied, shouldRetryFactoryAccess } from "@/app/factoryAccessBootstrap";
@@ -60,17 +58,8 @@ describe("Phase 3 factory bootstrap isolation", () => {
   });
 
   it("keeps Factory and Properties personal Settings hidden in the navigation and route tree", () => {
-    const factoryNav = readFileSync("client/src/components/FactorySidebar.tsx", "utf8");
-    const factoryRoutes = readModuleFamily("client/src/components/FactoryRoutes.tsx");
-    const propertiesNav = readFileSync("client/src/components/PropertiesSidebar.tsx", "utf8");
-    const propertiesRoutes = readFileSync("client/src/app/PropertiesRoutes.tsx", "utf8");
-    expect(factoryNav).toContain('"Developer", "ERP Tester"');
-    expect(factoryRoutes).toContain('user?.role !== "ERP Tester" && <Route path="/my-settings"');
-    // Properties gates personal Settings through the shared capability
-    // manifest: the sidebar reads the gate and the route tree mounts behind it.
-    const personalGate = 'canOpenPersonalSettings = canUsePropertiesCapability("personal", user, selectedCompany)';
-    expect(propertiesNav).toContain(personalGate);
-    expect(propertiesRoutes).toContain('{canOpenPersonalSettings && <Route path="/properties/my-settings"');
+    // Which route trees mount personal Settings for ERP Tester is rendered in
+    // tests/ui/route-guards-render.test.tsx; this pins the shared capability gate.
     for (const role of ["Admin", "Developer", "User"]) {
       expect(canUsePropertiesCapability("personal", null, { companyType: "properties", role })).toBe(true);
     }
@@ -230,19 +219,6 @@ describe("Phase 3 factory bootstrap isolation", () => {
     expect(result.decision).toEqual({ kind: "redirect", to: "/" });
   });
 
-  it("only enables Factory bootstrap queries for Factory companies", () => {
-    const hook = readFileSync("client/src/app/useAuthenticatedAppData.ts", "utf8");
-    const app = readFileSync("client/src/app/AuthenticatedApp.tsx", "utf8");
-    const loadingState = readFileSync("client/src/app/AppLoadingState.tsx", "utf8");
-
-    expect(hook).toContain('const isFactoryCompany = companyType === "factory" || companyType === "factory_v2";');
-    expect(hook).toContain(
-      "const factoryBootstrapEnabled = userPresent && !isPOS && !!selectedCompanyId && isFactoryCompany;"
-    );
-    expect(hook.match(/enabled: factoryBootstrapEnabled/g)).toHaveLength(3);
-    expect(app).toContain("companyType: selectedCompany?.companyType");
-    expect(app).toContain('routeState.decision.kind === "bootstrap-error"');
-    expect(loadingState).toContain("showRecovery");
-    expect(loadingState).toContain('secondaryActionLabel="Go to sign in"');
-  });
+  // Which bootstrap queries run for which company is exercised in
+  // tests/ui/authenticated-app-factory-bootstrap.test.tsx.
 });

@@ -8,6 +8,7 @@ import { createPortal } from "react-dom";
 import { CalendarDays, Flame, Gift, Minus, Sparkles, Star, TreePine } from "lucide-react";
 import type { ChristmasIntensity } from "@/hooks/useChristmasMode";
 import { useSeasonalMotionRestricted } from "@/hooks/useSeasonalMotionRestricted";
+import "@/styles/palette/christmas.css";
 import "@/styles/christmas-visual-extras.css";
 import "@/styles/christmas-ambient-scene.css";
 

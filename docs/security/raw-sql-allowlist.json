@@ -11927,6 +11927,27 @@
         }
       ],
       "reason": "Exercises the zero-value supplier receipt daybook CTE with literal conditions and bound company/date values. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
+    },
+    {
+      "id": "c344043908865fdd5e95",
+      "path": "tests/startup-warning-repairs.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "table",
+          "source": "the literal required [table, column] list declared in the same test (tests/startup-warning-repairs.test.ts)",
+          "validation": "Literal table name from the constant list; never derived from data or input."
+        },
+        {
+          "expression": "column",
+          "source": "the same literal required [table, column] list",
+          "validation": "Literal column name from the constant list; the renamed name only appends a fixed suffix."
+        }
+      ],
+      "reason": "Renames five literal SP synchronization columns inside a rolled-back test transaction so the admin schema diagnostic can be shown to report them missing. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches these identifiers."
     }
   ]
 }
