@@ -77,6 +77,8 @@ export const ENVIRONMENT_DEPENDENT = {
     "Drives a real browser against a running deployment \u2014 requires ERP_SMOKE_USERNAME/ERP_SMOKE_PASSWORD and a reachable ERP_SMOKE_BASE_URL.",
   "verify-factory-blue-theme-browser.mjs":
     "Renders production CSS in Chromium; requires npm run build to generate dist/public/assets and a working Puppeteer browser.",
+  "verify-axe-browser-scan.mjs":
+    "Runs axe-core in a real browser against a built running test server \u2014 requires the disposable Phase 9 PostgreSQL fixture, ERP_SMOKE_USERNAME/ERP_SMOKE_PASSWORD and a reachable ERP_SMOKE_BASE_URL.",
   "verify-factory-blue-theme-auth-browser.mjs":
     "Renders authenticated Factory pages; requires a built running test server, disposable PostgreSQL fixture, test company, and ERP_SMOKE_USERNAME/ERP_SMOKE_PASSWORD.",
   "verify-iphone-duo-phase1-browser.mjs":

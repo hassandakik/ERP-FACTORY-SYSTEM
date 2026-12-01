@@ -12,7 +12,13 @@ import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { erpPageAccessQueryOptions } from "@/app/erpAccessQuery";
-import { effectiveErpRole, ERP_PERSONAL_SETTINGS_HIDDEN_ROLES, ERP_RETAIL_HIDDEN_ROUTES, isErpNavigationItemVisible, isErpRetailHiddenPath } from "@shared/erpNavigationPolicy";
+import {
+  effectiveErpRole,
+  ERP_PERSONAL_SETTINGS_HIDDEN_ROLES,
+  ERP_RETAIL_HIDDEN_ROUTES,
+  isErpNavigationItemVisible,
+  isErpRetailHiddenPath,
+} from "@shared/erpNavigationPolicy";
 import { liveCountQueryPolicy, stableSettingsQueryPolicy } from "@/lib/queryPolicies";
 import { SUPPLIER_PARTNER_RECENT_ITEMS, SUPPLIER_PARTNER_SECTIONS } from "@/lib/supplier-partner-navigation";
 import {
@@ -32,7 +38,6 @@ export { ERP_NAV_SECTIONS, ERP_PINNED_ITEMS, ERP_UTILITY_ITEMS } from "@/app/erp
 const defaultPinnedItems = ERP_PINNED_ITEMS;
 const utilityItems = ERP_UTILITY_ITEMS;
 
-
 export const SETTINGS_HIDDEN_ROLES = ERP_PERSONAL_SETTINGS_HIDDEN_ROLES;
 
 export const RETAIL_HIDDEN_ERP_ROUTES = ERP_RETAIL_HIDDEN_ROUTES;
@@ -41,7 +46,6 @@ export const RETAIL_HIDDEN_ERP_ROUTES = ERP_RETAIL_HIDDEN_ROUTES;
 export function isRetailHiddenErpPath(path: string): boolean {
   return isErpRetailHiddenPath(path);
 }
-
 
 interface SidebarUser {
   username?: string | null;
@@ -182,7 +186,7 @@ export function AppSidebar({ user, onLogout }: { user?: SidebarUser; onLogout: (
 
         {recentItems.length > 0 && (
           <div className="mt-3">
-            <p className="mb-1 px-2.5 text-[11px] font-semibold uppercase tracking-widest text-muted-foreground/50">
+            <p className="mb-1 px-2.5 text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
               Recent
             </p>
             <div className="space-y-0.5">
@@ -201,7 +205,7 @@ export function AppSidebar({ user, onLogout }: { user?: SidebarUser; onLogout: (
 
         {utilityItems.filter(isItemVisible).length > 0 && (
           <div className="mt-4">
-            <p className="mb-1 px-2.5 text-[11px] font-semibold uppercase tracking-widest text-muted-foreground/50">
+            <p className="mb-1 px-2.5 text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
               Tools
             </p>
             <div className="space-y-0.5">

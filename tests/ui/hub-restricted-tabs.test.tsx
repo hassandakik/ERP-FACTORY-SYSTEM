@@ -7,7 +7,13 @@ vi.mock("@/contexts/CompanyContext", () => ({
 vi.mock("@/pages/StockItems", () => ({ default: () => <div>Stock items content</div> }));
 vi.mock("@/pages/StockQuery", () => ({ default: () => <div>Stock query content</div> }));
 vi.mock("@/pages/OffloadItemSearch", () => ({ default: () => <div>Offload content</div> }));
-vi.mock("@/pages/LocationInventory", () => ({ default: () => <div>Location inventory content</div> }));
+vi.mock("@/pages/LocationInventory", () => ({
+  default: ({ stockQueryEnabled }: { stockQueryEnabled?: boolean }) => (
+    <div data-testid="location-inventory-content" data-stock-query-enabled={String(stockQueryEnabled)}>
+      Location inventory content
+    </div>
+  ),
+}));
 vi.mock("@/pages/StockOTW", () => ({ default: () => <div>On the way content</div> }));
 vi.mock("@/pages/ContainersPage", () => ({ default: () => <div>Containers content</div> }));
 vi.mock("@/contexts/ApplicationLanguageContext", () => ({
@@ -88,6 +94,15 @@ describe("hub tabs restricted by ERP page access", () => {
     window.history.replaceState({}, "", "/inventory?tab=on-the-way");
     render(<InventoryHub access={access(["stock_query", "stock_otw"])} />);
     expect(screen.getByTestId("link-inventory-stock-hub")).toHaveAttribute("href", "/stock?tab=query");
+  });
+
+  it.each([true, false])("passes Stock Query access to By Location (%s)", (allowed) => {
+    window.history.replaceState({}, "", "/inventory?tab=by-location");
+    render(<InventoryHub access={access(allowed ? ["location_inventory", "stock_query"] : ["location_inventory"])} />);
+    expect(screen.getByTestId("location-inventory-content")).toHaveAttribute(
+      "data-stock-query-enabled",
+      String(allowed)
+    );
   });
 
   it("shows the restricted state when no InventoryHub tab is permitted", () => {

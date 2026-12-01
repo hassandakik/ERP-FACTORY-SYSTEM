@@ -67,7 +67,9 @@ export default function InventoryHub({ access }: { access?: ErpFeatureAccess }) 
         </nav>
       )}
       <TabsContent value="by-location" className="m-0">
-        {visibleValues.includes("by-location") && <LocationInventory />}
+        {visibleValues.includes("by-location") && (
+          <LocationInventory stockQueryEnabled={canAccessErpFeature(access, "stock_query")} />
+        )}
       </TabsContent>
       <TabsContent value="on-the-way" className="m-0">
         {visibleValues.includes("on-the-way") && <StockOTW />}

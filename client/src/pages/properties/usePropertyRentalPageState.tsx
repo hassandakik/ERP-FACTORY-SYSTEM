@@ -105,14 +105,22 @@ export function usePropertyRentalPageState({ rentalModule, unitType, testIdPrefi
   const postDue = useMutation({
     mutationFn: async () => {
       const res = await apiRequest("POST", apiBase + "/accruals/post-due");
-      return (await res.json()) as { accrued: number; scheduledPaymentsPosted: number; skipped: unknown[] };
+      return (await res.json()) as {
+        accrued: number;
+        scheduledPaymentsPosted: number;
+        scheduledPaymentsFailed: number;
+        skipped: unknown[];
+      };
     },
     onSuccess: (result) => {
+      const hasFailures = result.scheduledPaymentsFailed > 0;
       toast({
-        title: "Due rent posted",
-        description: `Rows accrued: ${result.accrued}; scheduled payments posted: ${result.scheduledPaymentsPosted}; skipped (closed period): ${result.skipped.length}`,
+        title: hasFailures ? "Some scheduled rent payments failed" : "Due rent posting completed",
+        description: `Rows accrued: ${result.accrued}; scheduled payments posted: ${result.scheduledPaymentsPosted}; failed: ${result.scheduledPaymentsFailed}; skipped (closed period): ${result.skipped.length}`,
+        variant: hasFailures ? "destructive" : "default",
       });
       queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
+      queryClient.invalidateQueries({ queryKey: [apiBase + "/payments/scheduled"] });
     },
     onError: (e: ClientErrorLike) => {
       toast({ title: "Could not post due accruals", description: e.message, variant: "destructive" });

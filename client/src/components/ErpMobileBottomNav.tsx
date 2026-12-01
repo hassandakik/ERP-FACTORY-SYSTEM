@@ -135,7 +135,9 @@ export function ErpMobileBottomNav({ user, onMore, moreOpen = false }: ErpMobile
               aria-label={t(section.labelKey)}
               data-testid={`mobile-nav-${section.id}`}
               className={`${mobileNavButtonClassName} ${
-                active ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+                active
+                  ? "bg-primary/10 text-primary dark:bg-primary/20 dark:text-foreground"
+                  : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
               }`}
             >
               <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -154,7 +156,7 @@ export function ErpMobileBottomNav({ user, onMore, moreOpen = false }: ErpMobile
           className={`${mobileNavButtonClassName} ${
             hasPrimaryMatch && !moreOpen
               ? "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
-              : "bg-primary/10 text-primary"
+              : "bg-primary/10 text-primary dark:bg-primary/20 dark:text-foreground"
           }`}
         >
           <MoreHorizontal className="h-4 w-4 shrink-0" aria-hidden="true" />

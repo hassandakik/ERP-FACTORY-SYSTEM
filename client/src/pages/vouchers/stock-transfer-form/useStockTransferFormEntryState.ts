@@ -131,7 +131,7 @@ export function useStockTransferFormEntryState(
       });
       setTransferInventorySource(posSelectedSourceId);
     }
-  }, [isPOS, posSelectedSourceId, posSelectedSourceName]); // eslint-disable-line
+  }, [isPOS, posSelectedSourceId, posSelectedSourceName, stockTransferForm]);
   return {
     stableTransferId,
     transferRevisions,

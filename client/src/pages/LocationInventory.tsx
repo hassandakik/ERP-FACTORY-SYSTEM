@@ -6,7 +6,10 @@ import { LocationInventoryPageDialogs } from "./LocationInventoryPageDialogs";
 import { LocationInventoryLocationDialogsHost } from "./LocationInventoryLocationDialogsHost";
 import { useLocationInventoryModel } from "./useLocationInventoryModel";
 
-export default function LocationInventory({ posUser }: { posUser?: AuthMe } = {}) {
+export default function LocationInventory({
+  posUser,
+  stockQueryEnabled = false,
+}: { posUser?: AuthMe; stockQueryEnabled?: boolean } = {}) {
   const locationInventoryModel = useLocationInventoryModel(posUser);
   const {
     navigate,
@@ -157,6 +160,7 @@ export default function LocationInventory({ posUser }: { posUser?: AuthMe } = {}
       />
 
       <LocationInventoryContent
+        stockQueryEnabled={!posUser && stockQueryEnabled}
         showAllStock={showAllStock}
         setShowAllStock={setShowAllStock}
         allInventoryLoading={allInventoryLoading}

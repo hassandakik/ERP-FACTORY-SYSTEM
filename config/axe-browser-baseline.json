@@ -1,0 +1,4 @@
+{
+  "description": "Known axe-core violations in the real-browser scan (scripts/verify-axe-browser-scan.mjs). Ratchet: entries may only be removed. Each entry is 'rule | route | selector'. Empty: the scanned app has no known violations, so any violation fails.",
+  "violations": []
+}

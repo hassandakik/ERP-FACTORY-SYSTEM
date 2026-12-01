@@ -136,6 +136,7 @@ export function ContainerListView({
                       if (checked) setSelectedIds(() => new Set(filteredContainers.map((c) => c.id)));
                       else setSelectedIds(() => new Set());
                     }}
+                    aria-label="Select all"
                     data-testid="checkbox-select-all"
                   />
                 </TableHead>

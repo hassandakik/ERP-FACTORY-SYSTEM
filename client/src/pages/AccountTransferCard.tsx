@@ -92,6 +92,7 @@ export function AccountTransferCard({
                     <Checkbox
                       checked={allChecked}
                       onCheckedChange={toggleAll}
+                      aria-label="Select all"
                       data-testid="checkbox-select-all"
                       ref={(el) => {
                         if (el)

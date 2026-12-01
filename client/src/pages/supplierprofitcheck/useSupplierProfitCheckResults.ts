@@ -1,5 +1,5 @@
 // Extracted from ./useSupplierProfitCheckModel.tsx to keep that module under the source-size cap.
-import { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo } from "react";
 import { apiRequest } from "@/lib/queryClient";
 import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
 import type { ColKey, ComputedRow } from "./types";
@@ -108,8 +108,10 @@ export function useSupplierProfitCheckResults({
     });
   }, [rows, importedRows, extraCostPerBale, manualPoPrices, manualAvgPrices, sellPriceSource]);
 
-  useEffect(() => {
-    if (qtyVersion === 0 || !recordChanges.allowed) return;
+  // Autosave is scheduled only by a quantity edit (qtyVersion); the rest of
+  // the state is read at that moment through this effect event.
+  const scheduleQtyAutosave = useEffectEvent(() => {
+    if (!recordChanges.allowed) return;
     const targetId = sourceType === "proforma" && proformaId ? Number(proformaId) : (savedProforma?.id ?? null);
     if (!targetId) return;
     if (autosaveTimerRef.current) clearTimeout(autosaveTimerRef.current);
@@ -138,7 +140,11 @@ export function useSupplierProfitCheckResults({
         setTimeout(() => setAutosaveStatus("idle"), 3000);
       }
     }, 1200);
-  }, [qtyVersion]); // eslint-disable-line react-hooks/exhaustive-deps
+  });
+  useEffect(() => {
+    if (qtyVersion === 0) return;
+    scheduleQtyAutosave();
+  }, [qtyVersion]);
 
   const statusFilter = useSupplierProfitCheckStatusFilter(
     setActiveStatuses,

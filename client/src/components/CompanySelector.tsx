@@ -119,12 +119,16 @@ export function CompanySelector({ showMobileName = false }: { showMobileName?: b
         size="sm"
         disabled
         data-testid="button-company-selector"
-        aria-label={[t("company.current"), selectedCompany.name].join(": ")}
         title={selectedCompany.name}
         className="h-10 gap-1.5 px-2 sm:h-8"
       >
+        {/* Name from content, not aria-label: the visible initials and company name must be
+            part of the accessible name (WCAG 2.5.3, axe label-content-name-mismatch). */}
+        <span className="sr-only">{[t("company.current"), selectedCompany.name].join(": ")}</span>
         <CompanyAvatar name={selectedCompany.name} type={activeType} />
-        <span className={singleCompanyLabelClassName}>{selectedCompany.name}</span>
+        <span className={singleCompanyLabelClassName} aria-hidden="true">
+          {selectedCompany.name}
+        </span>
       </Button>
     );
   }
@@ -141,16 +145,20 @@ export function CompanySelector({ showMobileName = false }: { showMobileName?: b
           variant="outline"
           size="sm"
           data-testid="button-company-selector"
-          aria-label={[[t("company.current"), selectedCompany.name].join(": "), t("company.openSwitcher")].join(". ")}
           title={selectedCompany.name}
           className={selectorClassName}
         >
+          <span className="sr-only">
+            {[[t("company.current"), selectedCompany.name].join(": "), t("company.openSwitcher")].join(". ")}
+          </span>
           {isOnline ? (
             <CompanyAvatar name={selectedCompany.name} type={activeType} />
           ) : (
             <WifiOff className="h-4 w-4 shrink-0 text-muted-foreground" />
           )}
-          <span className={selectorLabelClassName}>{selectedCompany.name}</span>
+          <span className={selectorLabelClassName} aria-hidden="true">
+            {selectedCompany.name}
+          </span>
           <ChevronDown className="h-3 w-3 shrink-0 text-muted-foreground" />
         </Button>
       </DropdownMenuTrigger>

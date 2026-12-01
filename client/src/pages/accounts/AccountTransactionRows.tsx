@@ -60,6 +60,7 @@ export function AccountTransactionRows({
               <Checkbox
                 checked={allSelectableSelected}
                 onCheckedChange={handleSelectAllRows}
+                aria-label="Select all"
                 data-testid="checkbox-select-all"
               />
             </TableHead>
