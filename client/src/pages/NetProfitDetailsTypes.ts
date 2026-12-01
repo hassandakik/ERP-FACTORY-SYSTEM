@@ -12,7 +12,7 @@ export interface NetProfitData {
   spPosProfitAsOfDate?: string | null;
   forUs: { total: number; breakdown: BreakdownItem[]; accounts: AccountItem[] };
   onUs: { total: number; breakdown: BreakdownItem[]; accounts: AccountItem[] };
-  equity?: { total: number; accounts: AccountItem[] };
+  equity?: { total: number; accounts: AccountItem[]; includedInNetPosition?: boolean };
   income: { total: number; breakdown: BreakdownItem[]; accounts: AccountItem[] };
   expenses: { total: number; breakdown: BreakdownItem[]; accounts: AccountItem[] };
   netPosition: number;

@@ -178,6 +178,7 @@ export async function getRetailSupplierPurchaseDetail(companyId: number, operati
   if (!op) return null;
   const data = metadata(op);
   const items = savedRetailSupplierPurchaseItems(data);
+  const removedItems = savedRetailSupplierPurchaseItems({ items: data.removedItems });
   const fileId = numericId(data.invoiceFileId);
   const [invoiceFile] = fileId ? await db.select({
     id: storedFiles.id, fileName: storedFiles.fileName,
@@ -207,18 +208,23 @@ export async function getRetailSupplierPurchaseDetail(companyId: number, operati
     variantId: retailStockMovements.variantId,
     quantityDelta: retailStockMovements.quantityDelta,
     barcode: sql<string>`${retailStockMovements.metadata}->>'barcode'`,
+    removedBy: sql<string | null>`${retailStockMovements.metadata}->>'removedFromPurchaseByOperationId'`,
   }).from(retailStockMovements).where(and(
     eq(retailStockMovements.companyId, companyId),
     eq(retailStockMovements.referenceType, "supplier_purchase"),
     eq(retailStockMovements.referenceId, String(op.id)),
   ));
   const movementByRow = new Map(movements.map(row => [row.eventKey, row]));
-  const movementsMatch = items.every(item => {
+  const allReceiptItems = [...items, ...removedItems];
+  const removedRows = new Set(removedItems.map(item => item.rowNumber));
+  const movementsMatch = new Set(allReceiptItems.map(item => item.rowNumber)).size === allReceiptItems.length
+    && allReceiptItems.every(item => {
     const matched = movementByRow.get(`supplier-purchase:${op.id}:${item.rowNumber}`);
     return matched && matched.variantId === item.variantId &&
       Number(matched.quantityDelta) === item.quantity &&
-      (matched.barcode == null || matched.barcode === item.barcode);
-  }) && movements.length === items.length;
+      (matched.barcode == null || matched.barcode === item.barcode) &&
+      (removedRows.has(item.rowNumber) ? numericId(matched.removedBy) > 0 : matched.removedBy == null);
+  }) && movements.length === allReceiptItems.length;
   const supplierId = numericId(data.supplierId);
   const locationId = numericId(data.locationId);
   const [[supplier], [location]] = await Promise.all([

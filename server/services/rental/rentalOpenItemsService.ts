@@ -5,6 +5,7 @@
  */
 import Decimal from "decimal.js";
 import { sql } from "drizzle-orm";
+import { approvedDetachedHadiSourcePayment } from "./hadiRentalUnlinkPolicy";
 import type { DbTransaction } from "../../db";
 import { resultRows } from "../../lib/queryResult";
 import { getDuePeriods, getRentalBillingDay, getRentalPeriodDueDate } from "./rentalPeriodService";
@@ -88,9 +89,9 @@ export async function loadRentalOpenItemsTx(
   const payments = resultRows<RentPayment>(
     await tx.execute(sql`
     SELECT id,for_year,for_month,amount::text,payment_date::text,currency
-    FROM property_payments
-    WHERE company_id=${input.companyId} AND module=${input.module}
-      AND contract_id=${input.contractId} AND posting_status='POSTED'
+    FROM property_payments p
+    WHERE p.company_id=${input.companyId} AND (p.module=${input.module} OR (${input.module}='PROPERTIES' AND (${approvedDetachedHadiSourcePayment})))
+      AND contract_id=${input.contractId} AND posting_status IN ('POSTED','HISTORICAL')
       AND payment_date<=${input.asOfDate}::date
     ORDER BY payment_date,id
   `)

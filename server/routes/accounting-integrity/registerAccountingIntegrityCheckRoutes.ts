@@ -1,5 +1,5 @@
 // Extracted from ./index.ts
-import type { Express } from "express";
+import type { Express, Request, Response } from "express";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { ledgerAccounts } from "@shared/schema";
@@ -15,6 +15,7 @@ import {
   ensureSystemAccounts,
 } from "../../services/accounting/systemAccounts";
 import { runAccountingIntegrityDiagnostic } from "../../services/accounting/integrity/accountingIntegrityDiagnostic";
+import { buildAccountingIntegritySummary } from "../../services/accounting/integrity/accountingIntegritySummary";
 import { buildTrialBalance } from "../../services/accounting/integrity/trialBalance";
 import { planFactoryFxLegacyRepair } from "../../services/factory/factoryFxLegacyRepair";
 
@@ -47,16 +48,26 @@ const confirmInput = {
   body: z.strictObject({ confirm: z.boolean().optional() }),
 } satisfies RequestSchemas;
 
-export function registerAccountingIntegrityCheckRoutes(app: Express) {
-  app.get("/api/accounting/integrity", requireAuth, requireRole("Admin", "Owner"), async (req, res) => {
-    try {
-      const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
-      res.json(await runAccountingIntegrityDiagnostic(companyId));
-    } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+/** Full integrity report, or its bounded summary with `?format=diagnostic`. */
+async function accountingIntegrityHandler(req: Request, res: Response) {
+  try {
+    const companyId = req.session.currentCompanyId;
+    if (!companyId) return res.status(400).json({ message: "No company selected" });
+    const report = await runAccountingIntegrityDiagnostic(companyId);
+    if (req.query?.format === "diagnostic") {
+      res.setHeader("Cache-Control", "private, no-store");
+      return res.json({ integritySummary: buildAccountingIntegritySummary(report) });
     }
-  });
+    res.json(report);
+  } catch (error: unknown) {
+    res.status(500).json({ message: getErrorMessage(error) });
+  }
+}
+
+export function registerAccountingIntegrityCheckRoutes(app: Express) {
+  app.get("/api/accounting/integrity", requireAuth, requireRole("Admin", "Owner"), (req, res) =>
+    accountingIntegrityHandler(req, res)
+  );
 
   app.get("/api/accounting/trial-balance", requireAuth, requireRole("Admin", "Owner"), async (req, res) => {
     try {

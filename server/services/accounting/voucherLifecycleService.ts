@@ -1,5 +1,15 @@
 import Decimal from "decimal.js";
 import type { PostingActor, PostingSourceIdentity } from "./centralPostingEngine";
+import {
+  assertCreatedVoucher,
+  assertPosted,
+  assertReplayTarget,
+  positiveId,
+  required,
+  VoucherLifecycleError,
+} from "./voucherLifecycleEvidence";
+
+export { VoucherLifecycleError } from "./voucherLifecycleEvidence";
 
 export type VoucherLifecycleState = "POSTED" | "REVERSED" | "REPLACED";
 
@@ -30,6 +40,7 @@ export interface LifecycleVoucherSnapshot {
   }>;
 }
 
+/** All methods must participate in the caller's same rollback-capable company transaction. */
 export interface VoucherLifecycleAdapter {
   lockVoucher(input: { tx: unknown; companyId: number; voucherId: number }): Promise<LifecycleVoucherSnapshot | null>;
   findOperation(input: { tx: unknown; companyId: number; idempotencyKey: string }): Promise<LifecycleResult | null>;
@@ -95,33 +106,20 @@ export interface LifecycleResult {
   idempotent: boolean;
 }
 
-export class VoucherLifecycleError extends Error {
-  constructor(readonly code: string, message: string) {
-    super(message);
-    this.name = "VoucherLifecycleError";
+function reversalAmount(value: string | null | undefined, index: number): Decimal {
+  try {
+    const amount = new Decimal(value ?? "0");
+    if (amount.isFinite() && !amount.isNegative()) return amount;
+  } catch {
+    // Invalid stored decimal text must produce the same stable refusal.
   }
-}
-
-function required(value: unknown, field: string): string {
-  const text = String(value ?? "").trim();
-  if (!text) throw new VoucherLifecycleError("VOUCHER_LIFECYCLE_INPUT_REQUIRED", `${field} is required`);
-  return text;
-}
-
-function assertPosted(snapshot: LifecycleVoucherSnapshot): void {
-  const state = snapshot.voucher.lifecycleState ?? "POSTED";
-  if (state !== "POSTED" || snapshot.voucher.reversalVoucherId) {
-    throw new VoucherLifecycleError("VOUCHER_ALREADY_REVERSED", "Voucher has already been reversed or replaced");
-  }
+  throw new VoucherLifecycleError("VOUCHER_REVERSAL_AMOUNT_INVALID", `Entry ${index + 1} has an invalid amount`);
 }
 
 function reversalEntries(snapshot: LifecycleVoucherSnapshot): LifecycleVoucherSnapshot["entries"] {
   return snapshot.entries.map((entry, index) => {
-    const debit = new Decimal(entry.debitAmount ?? "0");
-    const credit = new Decimal(entry.creditAmount ?? "0");
-    if (!debit.isFinite() || !credit.isFinite() || debit.isNegative() || credit.isNegative()) {
-      throw new VoucherLifecycleError("VOUCHER_REVERSAL_AMOUNT_INVALID", `Entry ${index + 1} has an invalid amount`);
-    }
+    const debit = reversalAmount(entry.debitAmount, index);
+    const credit = reversalAmount(entry.creditAmount, index);
     return {
       ...entry,
       debitAmount: credit.toFixed(),
@@ -133,12 +131,13 @@ function reversalEntries(snapshot: LifecycleVoucherSnapshot): LifecycleVoucherSn
 
 async function beginOperation(
   adapter: VoucherLifecycleAdapter,
-  request: ReverseVoucherRequest
+  request: ReverseVoucherRequest,
+  state: LifecycleResult["state"]
 ): Promise<{ existing: LifecycleResult | null; original?: LifecycleVoucherSnapshot }> {
   required(request.reason, "reason");
   required(request.reversalDate, "reversalDate");
   required(request.idempotencyKey, "idempotencyKey");
-  if (!Number.isInteger(request.companyId) || request.companyId <= 0 || !Number.isInteger(request.voucherId)) {
+  if (!positiveId(request.companyId) || !positiveId(request.voucherId)) {
     throw new VoucherLifecycleError("VOUCHER_LIFECYCLE_TARGET_INVALID", "Valid companyId and voucherId are required");
   }
   const existing = await adapter.findOperation({
@@ -146,25 +145,32 @@ async function beginOperation(
     companyId: request.companyId,
     idempotencyKey: request.idempotencyKey,
   });
-  if (existing) return { existing: { ...existing, idempotent: true } };
+  if (existing) {
+    assertReplayTarget(existing, request.voucherId, state);
+    return { existing: { ...existing, idempotent: true } };
+  }
   const original = await adapter.lockVoucher({
     tx: request.tx,
     companyId: request.companyId,
     voucherId: request.voucherId,
   });
   if (!original) throw new VoucherLifecycleError("VOUCHER_NOT_FOUND", "Voucher was not found in the requested company");
+  if (original.voucher.companyId !== request.companyId || original.voucher.id !== request.voucherId) {
+    throw new VoucherLifecycleError(
+      "VOUCHER_LIFECYCLE_ORIGINAL_MISMATCH",
+      "Locked voucher does not match the requested company and voucher"
+    );
+  }
   assertPosted(original);
   return { existing: null, original };
 }
 
-export async function reverseVoucherTx(
+async function createLifecycleReversal(
   adapter: VoucherLifecycleAdapter,
-  request: ReverseVoucherRequest
-): Promise<LifecycleResult> {
-  const started = await beginOperation(adapter, request);
-  if (started.existing) return started.existing;
-  const original = started.original!;
-  const actor = request.actor ?? {};
+  request: ReverseVoucherRequest,
+  original: LifecycleVoucherSnapshot,
+  actor: PostingActor
+): Promise<LifecycleVoucherSnapshot> {
   const reversal = await adapter.createReversal({
     tx: request.tx,
     original,
@@ -174,7 +180,20 @@ export async function reverseVoucherTx(
     source: request.source,
     entries: reversalEntries(original),
   });
+  assertCreatedVoucher(reversal, request.companyId, [original.voucher.id]);
   await adapter.reverseLinkedEffects({ tx: request.tx, original, reversal, actor, reason: request.reason });
+  return reversal;
+}
+
+export async function reverseVoucherTx(
+  adapter: VoucherLifecycleAdapter,
+  request: ReverseVoucherRequest
+): Promise<LifecycleResult> {
+  const started = await beginOperation(adapter, request, "REVERSED");
+  if (started.existing) return started.existing;
+  const original = started.original!;
+  const actor = request.actor ?? {};
+  const reversal = await createLifecycleReversal(adapter, request, original, actor);
   await adapter.markReversed({
     tx: request.tx,
     originalVoucherId: original.voucher.id,
@@ -206,21 +225,13 @@ export async function replaceVoucherTx(
   if (!adapter.createReplacement) {
     throw new VoucherLifecycleError("VOUCHER_REPLACEMENT_UNSUPPORTED", "Replacement adapter is not configured");
   }
-  const started = await beginOperation(adapter, request);
+  const started = await beginOperation(adapter, request, "REPLACED");
   if (started.existing) return started.existing;
   const original = started.original!;
   const actor = request.actor ?? {};
-  const reversal = await adapter.createReversal({
-    tx: request.tx,
-    original,
-    reversalDate: request.reversalDate,
-    reason: request.reason,
-    actor,
-    source: request.source,
-    entries: reversalEntries(original),
-  });
-  await adapter.reverseLinkedEffects({ tx: request.tx, original, reversal, actor, reason: request.reason });
+  const reversal = await createLifecycleReversal(adapter, request, original, actor);
   const replacement = await adapter.createReplacement({ tx: request.tx, original, reversal, request });
+  assertCreatedVoucher(replacement, request.companyId, [original.voucher.id, reversal.voucher.id]);
   await adapter.markReversed({
     tx: request.tx,
     originalVoucherId: original.voucher.id,

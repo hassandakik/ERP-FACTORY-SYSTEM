@@ -3,6 +3,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Minus, TrendingUp, Wallet, Scale } from "lucide-react";
 import type { NetProfitData } from "@/pages/NetProfitDetailsTypes";
+import { NetPositionCalculationEvidence } from "./netprofitdetails/NetPositionCalculationEvidence";
 
 export function NetProfitFormulaCard({
   formatAmount,
@@ -83,20 +84,26 @@ export function NetProfitFormulaCard({
           </div>
         </div>
 
-        {/* Ratio bar */}
-        <div className="px-5 pb-4 pt-1">
-          <div className="flex items-center justify-between text-xs text-muted-foreground mb-1.5">
-            <span>Assets {assetPct.toFixed(0)}%</span>
-            <span>Liabilities {(100 - assetPct).toFixed(0)}%</span>
-          </div>
-          <div className="h-1.5 rounded-full bg-rose-200 dark:bg-rose-900/60 overflow-hidden">
-            <div
-              className="h-full rounded-full bg-emerald-500 dark:bg-emerald-500 transition-all duration-500"
-              style={{ width: `${Math.min(100, Math.max(0, assetPct))}%` }}
-            />
-          </div>
-        </div>
+        <NetPositionRatioBar assetPct={assetPct} />
+        {data && <NetPositionCalculationEvidence data={data} formatAmount={formatAmount} />}
       </CardContent>
     </Card>
+  );
+}
+
+function NetPositionRatioBar({ assetPct }: { assetPct: number }) {
+  return (
+    <div className="px-5 pb-4 pt-1">
+      <div className="flex items-center justify-between text-xs text-muted-foreground mb-1.5">
+        <span>Assets {assetPct.toFixed(0)}%</span>
+        <span>Liabilities {(100 - assetPct).toFixed(0)}%</span>
+      </div>
+      <div className="h-1.5 rounded-full bg-rose-200 dark:bg-rose-900/60 overflow-hidden">
+        <div
+          className="h-full rounded-full bg-emerald-500 dark:bg-emerald-500 transition-all duration-500"
+          style={{ width: `${Math.min(100, Math.max(0, assetPct))}%` }}
+        />
+      </div>
+    </div>
   );
 }

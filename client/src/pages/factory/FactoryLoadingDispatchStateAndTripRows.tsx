@@ -1,7 +1,7 @@
 // Extracted from ./useFactoryLoadingDispatchState.tsx
 import { useMemo, useState } from "react";
 import { useLocation, useParams } from "wouter";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { skipToken, useMutation, useQuery } from "@tanstack/react-query";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
@@ -66,11 +66,15 @@ export function useFactoryLoadingDispatchState() {
     enabled: validOrder && Boolean(companyId),
     refetchInterval: 15000,
   });
+  // An inactive detail observer must not replace the list query's fetch function.
+  // In overview mode there is no detail URL, so give it a separate disabled key.
   const selectedQuery = useQuery<DispatchTrip>({
-    queryKey: companyQueryKey(selectedUrl ?? listUrl, companyId),
-    queryFn: () => getJson<DispatchTrip>(selectedUrl!),
+    queryKey: selectedUrl
+      ? companyQueryKey(selectedUrl, companyId)
+      : companyQueryKey(listUrl, companyId, "no-selected-dispatch"),
+    queryFn: selectedUrl ? () => getJson<DispatchTrip>(selectedUrl) : skipToken,
     enabled: validOrder && validDispatch && Boolean(selectedUrl) && Boolean(companyId),
-    refetchInterval: 15000,
+    refetchInterval: selectedUrl ? 15000 : false,
   });
 
   const role = (user?.currentRole ?? user?.role ?? "").toLowerCase();

@@ -9,6 +9,7 @@ import { emptyBody, stringParam, validateRequest, type RequestSchemas } from "..
 import { propertyMonthlyLedger, propertyContracts, propertyPayments } from "../../../shared/schema";
 import { eq, and, sql } from "drizzle-orm";
 import { parseNum } from "./_helpers";
+import { HADI_UNLINK_CONTRACT_IDS } from "../../services/rental/hadiRentalUnlinkPolicy";
 
 // The handler's parseInt check stays, so the contract id is kept as a string.
 // client/src/pages/properties/property-rental/components/useLedgerViewState.tsx posts {}.
@@ -43,6 +44,11 @@ export function registerPaymentReallocationRoutes(app: Express) {
           .where(and(eq(propertyContracts.id, contractId), eq(propertyContracts.companyId, companyId)));
         if (!contract) return res.status(404).json({ message: "Contract not found" });
 
+        const [inherited] = await db.select({ id: propertyPayments.id }).from(propertyPayments)
+          .where(and(eq(propertyPayments.contractId, contractId), eq(propertyPayments.companyId, companyId), eq(propertyPayments.postingStatus, "HISTORICAL"))).limit(1);
+        if (inherited || (companyId === 13 && contract.linkedCompanyId === null && HADI_UNLINK_CONTRACT_IDS.some(id => id === contractId))) {
+          return res.status(409).json({ message: "Detached rental history cannot be reallocated." });
+        }
         // ── Phase A: SQL sync — ALWAYS runs first ────────────────────────────
         // Sets each ledger row's paid_amount to the exact sum of property_payments
         // that point to it (ledger_row_id = id).  Payments with ledger_row_id

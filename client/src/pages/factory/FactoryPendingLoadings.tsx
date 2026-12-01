@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Play, Trash2, X, Undo2, Truck, Search } from "lucide-react";
+import { Plus, Trash2, X, Undo2, Truck, Search } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -21,7 +21,7 @@ import { ErrorState } from "@/components/ui/page-state";
 import { FactoryPendingLoadingsSummary } from "./FactoryPendingLoadingsSummary";
 import { FactoryPendingLoadingsToolbar } from "./FactoryPendingLoadingsToolbar";
 
-export default function FactoryPendingLoadings() {
+export default function FactoryPendingLoadings({ allowNewLoading = true }: { allowNewLoading?: boolean } = {}) {
   const {
     refetchLoads,
     loadsError,
@@ -118,6 +118,19 @@ export default function FactoryPendingLoadings() {
         </div>
       )}
 
+      {allowNewLoading && canStartLoading && (
+        <div className="flex justify-end">
+          <Button
+            className="w-full rounded-xl sm:w-auto"
+            onClick={() => navigate("/factory/sales/loading/new")}
+            data-testid="button-start-new"
+          >
+            <Plus className="mr-2 h-4 w-4" />
+            Create New Loading
+          </Button>
+        </div>
+      )}
+
       <FactoryPendingLoadingsSummary
         loads={loads}
         totalBales={totalBales}
@@ -155,16 +168,6 @@ export default function FactoryPendingLoadings() {
           <Truck className="mb-4 h-14 w-14 opacity-30" />
           <p className="text-lg font-semibold">No pending loads</p>
           <p className="mt-1 max-w-md text-sm">All container loadings are either complete or not yet started.</p>
-          {canStartLoading && (
-            <Button
-              className="mt-5 rounded-xl"
-              onClick={() => navigate("/factory/sales/loading/new")}
-              data-testid="button-start-new"
-            >
-              <Play className="mr-2 h-4 w-4" />
-              Start New Loading
-            </Button>
-          )}
         </div>
       ) : visibleLoads.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-border bg-background/70 px-6 py-12 text-center">

@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import "./shared-engine-candidates.node.test.mjs";
+import "./shared-engine-adoption.node.test.mjs";
 import { measureSource, findCycles } from "../scripts/lib/architecture-metrics.mjs";
 import { graphReport, rankFiles } from "../scripts/lib/architecture-ranking.mjs";
 import { readSourceLinePolicy } from "../scripts/audit-file-lines.mjs";

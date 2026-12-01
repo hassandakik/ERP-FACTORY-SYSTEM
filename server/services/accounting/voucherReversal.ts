@@ -1,4 +1,5 @@
 import type { VoucherEntryInsertFields, VoucherInsertFields } from "./accountingTypes";
+import { EXACT_VOUCHER_REVERSAL_SOURCE, exactVoucherReversalKey } from "./exactVoucherReversalIdentity";
 import {
   PostingValidationError,
   postBalancedVoucherTx,
@@ -190,9 +191,9 @@ export async function reverseVoucherExactlyTx<TTransaction extends CompanyScoped
     {
       ...reversal,
       source: {
-        sourceType: "voucher-reversal",
+        sourceType: EXACT_VOUCHER_REVERSAL_SOURCE,
         sourceId: String(originalVoucherId),
-        idempotencyKey: `voucher-reversal:${companyId}:${originalVoucherId}`,
+        idempotencyKey: exactVoucherReversalKey(companyId, originalVoucherId),
       },
       actor: request.actor,
     },

@@ -1,0 +1,38 @@
+import { describe, expect, it } from "vitest";
+import {
+  calculateErpRentalPositions,
+  expectedTenantRentByContract,
+} from "../server/services/rental/erpRentalPositionMath";
+
+const contracts = [
+  { id: 1, currency: "USD", startDate: "2026-01-20" },
+  { id: 2, currency: "CFA", startDate: "2026-01-31" },
+];
+
+describe("ERP rental position projection", () => {
+  it("includes only due billing periods, clamps month-end and ignores unrelated contracts", () => {
+    const rows = [
+      { contractId: 1, year: 2026, month: 2, expectedAmount: "100" },
+      { contractId: 2, year: 2026, month: 2, expectedAmount: "60000" },
+      { contractId: 2, year: 2026, month: 3, expectedAmount: "60000" },
+      { contractId: 99, year: 2026, month: 1, expectedAmount: "5000" },
+    ];
+    const before = expectedTenantRentByContract(contracts, rows, "2026-02-27");
+    expect(before.get(1)?.toString()).toBe("100");
+    expect(before.has(2)).toBe(false);
+    const after = expectedTenantRentByContract(contracts, rows, "2026-02-28");
+    expect(after.get(2)?.toString()).toBe("60000");
+    expect(after.has(99)).toBe(false);
+  });
+
+  it("keeps prepaid and payable positions gross and uses the supplied report CFA rate", () => {
+    const due = new Map([
+      [1, "100.00"],
+      [2, "60000"],
+    ]);
+    expect(calculateErpRentalPositions(contracts, due, [{ contractId: 1, paid: "125.01" }], 600)).toEqual({
+      prepaidRent: 25.01,
+      rentPayable: 100,
+    });
+  });
+});

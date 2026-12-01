@@ -3,18 +3,17 @@ import { and, desc, eq } from "drizzle-orm";
 import { retailStockMovements, retailStockOperations } from "@shared/schema";
 import { requireAuth } from "../../auth";
 import { db } from "../../db";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getErrorMessage, errorStatus } from "../../lib/httpHandlers";
 import { retailLocationRefusal } from "./retailLocationAccess";
 import { currentUserId, ensureCompanyLocation, requireRetailCompany, toNumber } from "./retailPosContext";
 import {
   addMovement,
   lockInventoryRow,
-  nextAverageCost,
   setInventoryQuantity,
 } from "../../services/retail/retailStockLedger";
 import { trackRetailStockValueTx } from "../../services/retail/retailInventoryJournal";
 import { ensureRetailVariant } from "../../services/retail/retailSaleService";
-import { nextRetailTransferQuantities } from "../../services/retail/retailStockMath";
+import { createRetailTransferDocumentTx } from "../../services/retail/retailTransferDocuments";
 import { registerRetailPosCancellationRoute } from "./retailPosCancellationRoutes";
 import { validateRequest, validatedInput } from "../../lib/validateRequest";
 import { adjustmentInput, registerRetailCartRoutes, transferInput } from "./registerRetailCartRoutes";
@@ -42,104 +41,15 @@ function registerRetailSaleCreateRoutes(app: Express) {
       await Promise.all([
         ensureCompanyLocation(companyId, body.fromLocationId),
         ensureCompanyLocation(companyId, body.toLocationId),
-        ensureRetailVariant(db, companyId, body.variantId),
       ]);
-      const userId = currentUserId(req);
-      const canSellNegativeStock = Boolean(req.user?.canSellNegativeStock);
-
-      const result = await db.transaction(async (tx) => {
-        const [operation] = await tx
-          .insert(retailStockOperations)
-          .values({
-            companyId,
-            operationType: "transfer",
-            idempotencyKey: body.idempotencyKey,
-            createdBy: userId,
-            metadata: {
-              fromLocationId: body.fromLocationId,
-              toLocationId: body.toLocationId,
-              notes: body.notes ?? null,
-            },
-          })
-          .onConflictDoNothing({ target: [retailStockOperations.companyId, retailStockOperations.idempotencyKey] })
-          .returning({ id: retailStockOperations.id });
-        if (!operation) return { replayed: true };
-
-        const orderedLocationIds = [body.fromLocationId, body.toLocationId].sort((a, b) => a - b);
-        for (const locationId of orderedLocationIds) await lockInventoryRow(tx, companyId, body.variantId, locationId);
-        const source = await lockInventoryRow(tx, companyId, body.variantId, body.fromLocationId);
-        const destination = await lockInventoryRow(tx, companyId, body.variantId, body.toLocationId);
-        const stockValue = await trackRetailStockValueTx(tx, companyId, [
-          { variantId: body.variantId, locationId: body.fromLocationId },
-          { variantId: body.variantId, locationId: body.toLocationId },
-        ]);
-        let sourceAfter: number;
-        let destinationAfter: number;
-        try {
-          ({ sourceAfter, destinationAfter } = nextRetailTransferQuantities(
-            source.quantity,
-            destination.quantity,
-            body.quantity,
-            canSellNegativeStock
-          ));
-        } catch {
-          throw new Error(`Insufficient stock for transfer. Available: ${source.quantity}`);
-        }
-        await setInventoryQuantity(tx, companyId, body.variantId, body.fromLocationId, sourceAfter);
-        // Wave 17 (D): the destination takes the units at the source's cost (value-exact), blended into its average.
-        await setInventoryQuantity(
-          tx,
-          companyId,
-          body.variantId,
-          body.toLocationId,
-          destinationAfter,
-          nextAverageCost(destination.quantity, destination.averageCost, body.quantity, source.averageCost)
-        );
-        await addMovement(tx, {
-          companyId,
-          variantId: body.variantId,
-          locationId: body.fromLocationId,
-          movementType: "transfer_out",
-          quantityDelta: -body.quantity,
-          before: source.quantity,
-          after: sourceAfter,
-          eventKey: `transfer:${operation.id}:out`,
-          referenceType: "retail_transfer",
-          referenceId: operation.id,
-          createdBy: userId,
-          metadata: { toLocationId: body.toLocationId },
-        });
-        await addMovement(tx, {
-          companyId,
-          variantId: body.variantId,
-          locationId: body.toLocationId,
-          movementType: "transfer_in",
-          quantityDelta: body.quantity,
-          before: destination.quantity,
-          after: destinationAfter,
-          eventKey: `transfer:${operation.id}:in`,
-          referenceType: "retail_transfer",
-          referenceId: operation.id,
-          createdBy: userId,
-          metadata: { fromLocationId: body.fromLocationId },
-        });
-        await stockValue.post({
-          kind: "transfer",
-          sourceId: operation.id,
-          description: `Retail stock transfer #${operation.id}`,
-          actor: { userId, username: req.user?.username ?? null },
-        });
-        return {
-          replayed: false,
-          operationId: operation.id,
-          sourceQuantity: sourceAfter,
-          destinationQuantity: destinationAfter,
-        };
-      });
+      const items = "items" in body ? body.items : [{ variantId: body.variantId, quantity: body.quantity }];
+      const result = await db.transaction(tx => createRetailTransferDocumentTx(tx, companyId,
+        { ...body, items }, { userId: currentUserId(req), username: req.user?.username ?? null },
+        Boolean(req.user?.canSellNegativeStock)));
       res.status(result.replayed ? 200 : 201).json(result);
     } catch (error) {
       const message = getErrorMessage(error);
-      res.status(message.includes("Insufficient stock") ? 409 : 400).json({ message });
+      res.status(errorStatus(error, 400)).json({ message });
     }
   });
 

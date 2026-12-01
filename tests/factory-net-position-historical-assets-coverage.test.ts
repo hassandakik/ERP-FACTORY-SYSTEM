@@ -57,7 +57,7 @@ async function seedAdvances(
   const cash = await advance(a, "100", "2026-03-01", "cash");
   await advance(a, "50", "2026-03-05", "salary_deduction");
   await advance(b, "80", "2026-03-02", "cash");
-  await advance(b, "999", "2026-12-01", "cash"); // after every as-of date used here
+  await advance(b, "999", "2099-12-01", "cash"); // after every as-of date used here, including today
   const payroll = (workerId: number, deduction: string) =>
     one(
       `INSERT INTO factory_payrolls (company_id, worker_id, period_start, period_end, advances, created_at)

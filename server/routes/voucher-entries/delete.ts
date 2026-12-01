@@ -8,6 +8,8 @@ import {
   phase9PaymentVoucherRefTx,
 } from "../../edge/phase9PaymentOutbox";
 import { sessionRetirementActor } from "../../services/accounting/voucherRetirement";
+import { isRetailReversibleVoucher } from "../../services/retail/retailVoucherDeletionPolicy";
+import { deleteRetailSystemVoucherTx } from "../../services/retail/retailVoucherDeletion";
 import { isPhase9LanPrimary } from "../../edge/phase9PosOutbox";
 import { capturePosSaleCancelOfflineTx } from "../../services/pos/posSaleCancelOfflineCapture";
 import { getClientDate } from "../../lib/dateUtils";
@@ -59,6 +61,12 @@ export {
 export async function deleteVoucherTx(tx: DbTransaction, input: DeleteVoucherInput): Promise<void> {
   const { companyId, voucher, occurredAt } = input;
   const id = voucher.id;
+  if (isRetailReversibleVoucher(voucher)) {
+    await deleteRetailSystemVoucherTx(tx, companyId, id, input.retirementActor ?? {
+      userId: input.actor.userId ?? "unknown", username: input.actor.username ?? "unknown",
+    });
+    return;
+  }
   if (
     await cancelFxAgentSettlementVoucherTx({
       tx,

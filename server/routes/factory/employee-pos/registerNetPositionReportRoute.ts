@@ -139,6 +139,7 @@ export function registerNetPositionReportRoute(app: Express) {
       const {
         valuationMode,
         inventorySellingValue,
+        refSacStock,
         historicalPipeline,
         stockOtwValue,
         inventorySellValue,
@@ -256,10 +257,10 @@ export function registerNetPositionReportRoute(app: Express) {
       const finished = await finishFactoryNetPosition({
         companyId,
         scope: asOfContext,
-        body: responseBody,
+        body: { ...responseBody, ...(refSacStock ? { refSacStock } : {}) },
         valuationMode,
         historyCoverage,
-        pipelineWarnings: historicalPipeline?.warnings ?? [],
+        pipelineWarnings: [...(historicalPipeline?.warnings ?? []), ...(refSacStock?.basis === "historical-unavailable" ? ["Independent master bale / REF SAC historical valuation is unavailable; no current stock or prices were substituted."] : [])],
         assetWarnings: historicalAssets?.warnings ?? [],
       });
 

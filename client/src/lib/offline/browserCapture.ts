@@ -56,7 +56,14 @@ export async function captureOfflineWrite(
   url: string,
   data: unknown
 ): Promise<never> {
-  const write: SupportedOfflineWrite | null = supportedOfflineWrite(method, pathOf(url));
+  const path = pathOf(url);
+  if (method.toUpperCase() === "POST" && path === "/api/factory/pos/sale") {
+    const items = (data as { items?: unknown } | null)?.items;
+    if (Array.isArray(items) && items.some((item: unknown) => item && typeof item === "object" && "refSacReference" in item)) {
+      throw offlineUnavailableError(method, url);
+    }
+  }
+  const write: SupportedOfflineWrite | null = supportedOfflineWrite(method, path);
   if (!write) throw offlineUnavailableError(method, url);
   if (!actor) throw offlineError("OFFLINE_ACTOR_NOT_PREPARED");
   const saved = await saveBrowserOperation(actor, write.kind, data);

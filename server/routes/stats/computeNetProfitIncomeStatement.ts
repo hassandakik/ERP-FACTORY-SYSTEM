@@ -1,6 +1,6 @@
 // Extracted from ./statsNetProfitRoutes.ts
 import { getAccountNetBalance, type NetPositionAccount } from "../../netPositionHelper";
-import { computeStockInHand } from "./netProfitStockSection";
+import { resolveErpNetPositionStock } from "../../services/accounting/erpNetPositionStockSource";
 import {
   classifyAccountType,
   expenseCategory,
@@ -125,7 +125,7 @@ export async function computeNetProfitIncomeStatement(req: Request, res: Respons
 
   // ERP Stock In Hand - location inventory at weighted-average cost,
   // computed in ./netProfitStockSection.
-  const stockOnFloor = snp1.retailStock?.value ?? (ledgerStock ? 0 : await computeStockInHand(companyId, toDate));
+  const { value: stockOnFloor } = await resolveErpNetPositionStock(companyId, toDate, ledgerStock, snp1.retailStock);
   if (snp1.retailStock ? stockOnFloor !== 0 : stockOnFloor > 0) {
     snp1.forUsTotal = plusMoney(snp1.forUsTotal, stockOnFloor);
     categoryTotals["asset_Stock In Hand"] = stockOnFloor;

@@ -1,10 +1,8 @@
 // Extracted from ./statsNetProfitRoutes.ts
-import { db } from "../../db";
-import { containers } from "@shared/schema";
-import { eq, and, or, sql, lte } from "drizzle-orm";
+import { readErpNetPositionOtw } from "../../services/accounting/erpNetPositionOtw";
 import { computeRentalOutstanding } from "./netProfitRentalSection";
 import { type NetPositionPartyLine } from "../../services/accounting/balances/netPositionParties";
-import { plusMoney, sumMoney, toMoney } from "../../lib/money";
+import { plusMoney } from "../../lib/money";
 import type { computeNetProfitIncomeStatement } from "./computeNetProfitIncomeStatement";
 
 export async function computeNetProfitBalances({
@@ -88,53 +86,23 @@ export async function computeNetProfitBalances({
   // of the containers table, so skip the container-based calculation to avoid double-counting.
   const isSpCompany = companyRecord?.companyType === "supplier_partner";
   // From the cut-over, Goods in Transit in the ledger carries the containers on the way.
-  if (!isSpCompany && !ledgerStock) {
-    // Rule: a container was OTW as of toDate if it was imported by then AND either
-    //   (a) it is still OTW (never formally offloaded via the offload workflow), OR
-    //   (b) it was formally offloaded AFTER toDate (so it was still in transit as of toDate).
-    // A manually-entered tracking offloadDate does NOT indicate a formal offload — only
-    // status='OFFLOADED' (set by the offload workflow) is authoritative. This keeps the
-    // date-filtered result consistent with the no-filter query (status = 'OTW').
-    const otwContainersQuery = toDate
-      ? and(
-          eq(containers.companyId, companyId),
-          lte(containers.importDate, toDate),
-          or(
-            eq(containers.status, "OTW"),
-            and(eq(containers.status, "OFFLOADED"), sql`${containers.offloadDate} > ${toDate}`)
-          )
-        )
-      : and(eq(containers.companyId, companyId), eq(containers.status, "OTW"));
-    // Select only the columns needed for OTW value calculation — avoids schema-mismatch
-    // 500s when new columns (e.g. locked_rate, fx_rate_confirmed) are in the Drizzle
-    // schema but haven't been migrated to production yet.
-    const otwContainers = await db
-      .select({
-        grandTotal: containers.grandTotal,
-        itemsTotal: containers.itemsTotal,
-      })
-      .from(containers)
-      .where(otwContainersQuery)
-      .execute();
+  const { value: stockOtwValue } = await readErpNetPositionOtw({
+    companyId,
+    asOf: toDate,
+    report: "live",
+    ledgerStock,
+    isSupplierPartner: isSpCompany,
+  });
 
-    // A zero grandTotal (the DB default) falls through to itemsTotal.
-    const stockOtwValue = sumMoney(
-      otwContainers.map((container) => {
-        const gTotal = toMoney(container.grandTotal);
-        return gTotal.isZero() ? toMoney(container.itemsTotal) : gTotal;
-      })
-    ).toNumber();
-
-    if (stockOtwValue > 0) {
-      snp1.forUsTotal = plusMoney(snp1.forUsTotal, stockOtwValue);
-      categoryTotals["asset_Stock OTW"] = stockOtwValue;
-      forUsAccounts.push({
-        name: "Stock On The Way",
-        code: "STOCK_OTW",
-        value: stockOtwValue,
-        category: "Stock OTW",
-      });
-    }
+  if (stockOtwValue > 0) {
+    snp1.forUsTotal = plusMoney(snp1.forUsTotal, stockOtwValue);
+    categoryTotals["asset_Stock OTW"] = stockOtwValue;
+    forUsAccounts.push({
+      name: "Stock On The Way",
+      code: "STOCK_OTW",
+      value: stockOtwValue,
+      category: "Stock OTW",
+    });
   }
 
   // Rental Outstanding (Tenant Receivables) is computed in

@@ -1,0 +1,50 @@
+name: Engineering Phase 4 Frontend Safety
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "client/src/lib/queryKeys.ts"
+      - "tests/ui/queryKeys.test.ts"
+      - "artifacts/engineering/phase-4-*"
+      - ".github/workflows/engineering-phase4.yml"
+  push:
+    branches: [audit/phase-1-engineering-baseline-20261123]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  frontend-query-keys:
+    name: Verify scoped frontend query keys
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: "24.22.2"
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci --ignore-scripts
+      - name: Query key regression tests
+        run: npx --no-install vitest run tests/ui/queryKeys.test.ts --config vitest.config.frontend.ts
+      - name: Type check application sources
+        run: npx --no-install tsc --noEmit
+      - name: Validate frontend census syntax
+        run: node --check scripts/audit-frontend-surface.mjs
+      - name: Measure frontend code surfaces
+        run: node scripts/audit-frontend-surface.mjs --output artifacts/engineering/phase-4-frontend-static-metrics.json
+      - name: Upload frontend baseline
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: engineering-phase-4-frontend-baseline
+          path: artifacts/engineering/phase-4-frontend-static-metrics.json
+          if-no-files-found: warn
+          retention-days: 30

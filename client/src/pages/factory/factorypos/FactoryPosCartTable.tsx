@@ -186,7 +186,7 @@ function CartRows({ model }: { model: FactoryPosModel }) {
                   onChange={(e) =>
                     row.productId && model.updateRow(idx, col.key as "quantity" | "unitPrice", e.target.value)
                   }
-                  readOnly={!row.productId}
+                  readOnly={!row.productId || !!row.refSacReference}
                   className={`w-full h-full px-3 bg-transparent outline-hidden focus:bg-accent/20 text-sm font-mono text-right ${!row.productId ? "cursor-default" : ""}`}
                   data-testid={`input-${col.key}-${idx}`}
                 />

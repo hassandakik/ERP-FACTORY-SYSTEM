@@ -303,7 +303,7 @@ describe("analysis and plain extraction branches", () => {
       destinationLocationId: 9,
       items: [{ stockItemId: 5, quantity: 2 }, { quantity: 1 }],
     });
-    h.db.execute.mockResolvedValueOnce({ rows: [{ qty: "14.5" }] });
+    h.db.execute.mockResolvedValueOnce({ rows: [{ stockItemId: 5, qty: "14.5" }] });
     const result = await run("transfer 2 Bale from Hadi 1 to Kolwezi");
     expect(h.db.execute).toHaveBeenCalledTimes(1);
     expect(result.stockTransferDraft?.items?.[0].currentStock).toBe(14.5);

@@ -182,9 +182,9 @@ describe("rental re-accrue", () => {
     });
   });
 
-  // One accrual voucher covers every month of a run. While a paid month still
-  // references it, the unpaid-month reset must not retire it.
-  it("keeps a combined accrual voucher that a paid month references, and re-accrues again", async () => {
+  // Factory rent posts one accrual voucher per calendar month (#3543). A month
+  // that has been paid keeps its voucher; only unpaid months are re-accrued.
+  it("keeps the accrual voucher a paid month references and re-accrues only unpaid months", async () => {
     await withFactoryWorld(async (w) => {
       const contract = await shopContract(w);
       const { ap } = await rentAccounts(w);
@@ -196,30 +196,28 @@ describe("rental re-accrue", () => {
       );
       const accrued = (await rows(w, contract.contractId)).filter((r) => r.accrual_voucher_id != null);
       expect(accrued.length).toBeGreaterThanOrEqual(2);
-      const voucherId = accrued[0].accrual_voucher_id;
-      // Paid and unpaid months share the one combined voucher.
-      expect(new Set(accrued.map((r) => r.accrual_voucher_id))).toEqual(new Set([voucherId]));
-      await pay(w, contract, accrued[0], ap, cash, `${w.tag}-P1`);
-      const vouchersBefore = await w.q(`SELECT id FROM vouchers WHERE company_id = $1 ORDER BY id`, [w.companyId]);
+      expect(new Set(accrued.map((r) => r.accrual_voucher_id)).size).toBe(accrued.length);
+      const [paid, ...unpaid] = accrued;
+      await pay(w, contract, paid, ap, cash, `${w.tag}-P1`);
 
       const first = await w.agent.post(URL).send({});
       expect(first.status, JSON.stringify(first.body)).toBe(200);
-      expect(first.body).toMatchObject({ reset: 0, accrued: 0 });
-      const [voucher] = await w.q(`SELECT deleted_at FROM vouchers WHERE id = $1`, [voucherId]);
-      expect(voucher.deleted_at).toBeNull();
-      // Paid and unpaid months both keep their accrual; nothing is posted twice.
+      expect(first.body).toMatchObject({ reset: unpaid.length, accrued: unpaid.length });
+      const [kept] = await w.q(`SELECT deleted_at FROM vouchers WHERE id = $1`, [paid.accrual_voucher_id]);
+      expect(kept.deleted_at).toBeNull();
       const after = await rows(w, contract.contractId);
-      for (const row of accrued) {
-        expect(after.find((r) => r.id === row.id)?.accrual_voucher_id).toBe(voucherId);
+      expect(after.find((r) => r.id === paid.id)?.accrual_voucher_id).toBe(paid.accrual_voucher_id);
+      for (const row of unpaid) {
+        const [retired] = await w.q(`SELECT deleted_at FROM vouchers WHERE id = $1`, [row.accrual_voucher_id]);
+        expect(retired.deleted_at).not.toBeNull();
+        const now = after.find((r) => r.id === row.id)?.accrual_voucher_id;
+        expect(now).not.toBeNull();
+        expect(now).not.toBe(row.accrual_voucher_id);
       }
-      expect(await w.q(`SELECT id FROM vouchers WHERE company_id = $1 ORDER BY id`, [w.companyId])).toEqual(
-        vouchersBefore
-      );
 
       const second = await w.agent.post(URL).send({});
       expect(second.status, JSON.stringify(second.body)).toBe(200);
-      expect(second.body).toMatchObject({ reset: 0, accrued: 0 });
-      const [still] = await w.q(`SELECT deleted_at FROM vouchers WHERE id = $1`, [voucherId]);
+      const [still] = await w.q(`SELECT deleted_at FROM vouchers WHERE id = $1`, [paid.accrual_voucher_id]);
       expect(still.deleted_at).toBeNull();
     });
   });

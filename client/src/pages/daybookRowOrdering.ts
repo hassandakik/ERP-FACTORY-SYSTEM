@@ -15,7 +15,9 @@ function withinAmountRange(v: VoucherRow, filters: DaybookFilters): boolean {
 }
 
 function voucherMatchesFilters(v: VoucherRow, filters: DaybookFilters): boolean {
-  if (filters.voucherType !== "all" && v.voucherType !== filters.voucherType) return false;
+  const transferType = (type: string) => ["Stock Transfer", "StockTransfer", "Transfer"].includes(type);
+  if (filters.voucherType !== "all" && v.voucherType !== filters.voucherType &&
+    !(transferType(filters.voucherType) && transferType(v.voucherType))) return false;
   if (filters.statusFilter === "active" && v.optional) return false;
   if (filters.statusFilter === "optional" && !v.optional) return false;
   if (!withinAmountRange(v, filters)) return false;
@@ -66,8 +68,8 @@ export function compareDaybookRows(a: DaybookRow, b: DaybookRow, voucherType: st
   const typeA = rowTypeOrder(a);
   const typeB = rowTypeOrder(b);
   if (typeA !== typeB) return typeA - typeB;
-  const idA = a.data.id,
-    idB = b.data.id;
+  const idA = a._type === "voucher" ? (a.data.retailTransferId ? -a.data.id : a.data.id) : a.data.id,
+    idB = b._type === "voucher" ? (b.data.retailTransferId ? -b.data.id : b.data.id) : b.data.id;
   return sortOrder === "asc" ? idA - idB : idB - idA;
 }
 

@@ -301,8 +301,10 @@ describe("1: the fiscal closing journal is not period profit", () => {
     // side (it was read as Dr, which gave 1100). The 5-day aging sale is dated
     // relative to today, so early in a month it lands in the closed period too.
     const recentSaleClosed = daysAgo(5) <= closeTo ? 20 : 0;
+    // Likewise yesterday's 12.00 supplier expense on the first day of a month.
+    const recentExpenseClosed = daysAgo(1) <= closeTo ? 12 : 0;
     expect(closure.totalIncome).toBe((1200 + recentSaleClosed).toFixed(2));
-    expect(closure.totalExpense).toBe("330.00");
+    expect(closure.totalExpense).toBe((330 + recentExpenseClosed).toFixed(2));
     const lines = await pool.query<{ ledger_account_id: number }>(
       "SELECT ledger_account_id FROM voucher_entries WHERE voucher_id = $1",
       [closure.closingVoucherId]
@@ -318,7 +320,7 @@ describe("1: the fiscal closing journal is not period profit", () => {
     const after = await getProfitLoss(ctx.companyId, closeFrom, closeTo);
     expect(after.totalIncome).toBe(before.totalIncome);
     expect(after.totalExpenses).toBe(before.totalExpenses);
-    expect(after.netProfit).toBe(820 + recentSaleClosed);
+    expect(after.netProfit).toBe(820 + recentSaleClosed - recentExpenseClosed);
 
     // The closing month is the month's own activity, not a loss of the year's profit.
     // The 45-day aging sale is dated relative to today, so on some days it lands
@@ -329,10 +331,10 @@ describe("1: the fiscal closing journal is not period profit", () => {
       (daysAgo(5) >= monthStart(-1) && daysAgo(5) <= closeTo ? 20 : 0);
     const month = await calculateIncomeStatementForPeriod(ctx.companyId, monthStart(-1), closeTo);
     expect(month.totalRevenue).toBe(agingSaleInMonth);
-    expect(month.netProfit).toBe(-290 + agingSaleInMonth);
+    expect(month.netProfit).toBe(-290 + agingSaleInMonth - recentExpenseClosed);
     const dashboard = await getMonthlyData(ctx.companyId);
     const closing = dashboard.find((row) => row.yearMonth === closingMonth);
-    expect(closing?.profit).toBe(-290 + agingSaleInMonth);
+    expect(closing?.profit).toBe(-290 + agingSaleInMonth - recentExpenseClosed);
 
     // Balances keep it: income and expense accounts are zero at the period end.
     const ledger = await getPartyBalances(db, {
@@ -345,14 +347,16 @@ describe("1: the fiscal closing journal is not period profit", () => {
     expect(closingOf(ids.REV)).toBe("0.00");
     expect(closingOf(ids.EXP)).toBe("0.00");
     expect(closingOf(ids.INC2)).toBe("0.00");
-    expect(closingOf(ids.RE)).toBe((-870 - recentSaleClosed).toFixed(2));
+    expect(closingOf(ids.RE)).toBe((-870 - recentSaleClosed + recentExpenseClosed).toFixed(2));
   });
 
   it("the expense breakdown nets the refund, counts the hidden account and leaves the closing journal out", async () => {
+    // Yesterday's 12.00 supplier expense lands in the closed month on a month's first day.
+    const recentExpenseClosed = daysAgo(1) <= closeTo ? 12 : 0;
     const month = await getExpenseBreakdown(ctx.companyId, { startDate: monthStart(-1), endDate: closeTo });
-    expect(month).toEqual([{ name: "Expense", value: 290 }]);
+    expect(month).toEqual([{ name: "Expense", value: 290 + recentExpenseClosed }]);
     const year = await getExpenseBreakdown(ctx.companyId, { startDate: closeFrom, endDate: closeTo });
-    expect(year).toEqual([{ name: "Expense", value: 330 }]);
+    expect(year).toEqual([{ name: "Expense", value: 330 + recentExpenseClosed }]);
   });
 });
 
