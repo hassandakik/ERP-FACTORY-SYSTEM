@@ -1,3 +1,4 @@
+import type { ErpNetPositionReconciliation } from "@shared/erpNetPositionReconciliation";
 // Extracted from ./NetProfitDetails.tsx to keep that module under the source-size cap.
 import type { NotInLedgerSectionData } from "@/components/netposition/NotInLedgerCard";
 import type { AccountItem, BreakdownItem } from "./netprofitdetails/NetPositionSidePanel";
@@ -16,6 +17,7 @@ export interface NetProfitData {
   income: { total: number; breakdown: BreakdownItem[]; accounts: AccountItem[] };
   expenses: { total: number; breakdown: BreakdownItem[]; accounts: AccountItem[] };
   netPosition: number;
+  erpReconciliation?: ErpNetPositionReconciliation;
   netPositionLabel: string;
   forUsTotal: number;
   onUsTotal: number;
