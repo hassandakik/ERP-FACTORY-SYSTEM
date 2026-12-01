@@ -49,6 +49,30 @@ describe("ERP Analytics stock mixing expense presentation", () => {
     expect(indirect.accounts.map(a => a.id)).toEqual([1]);
     expect(selectExpensePeriodReport({ ...period, indirect }, "expenses").total).toBe(26285.16);
   });
+  it("includes the all-time inventory basis and pending settlement exactly once", () => {
+    const pending: ExpensePeriodResponse = {
+      ...period, indirect: { ...period.indirect, inventoryCostBasisExpense: 17.85, pendingSupplierSettlementExpense: 1132.50 },
+    };
+    const all = selectExpensePeriodReport(pending, "expenses");
+    expect(all.total).toBe(27435.51);
+    expect(all.operatingTotal).toBe(25796.51);
+    expect(all.managementAdjustments.map(row => row.amount)).toEqual([1132.50, 17.85]);
+    const posted: ExpensePeriodResponse = {
+      ...pending, indirect: { ...pending.indirect, total: 26409.01, pendingSupplierSettlementExpense: undefined },
+    };
+    expect(selectExpensePeriodReport(posted, "expenses").total).toBe(27435.51);
+    expect(selectExpensePeriodReport(posted, "expenses").managementAdjustments.map(row => row.amount)).toEqual([17.85]);
+    expect(selectExpensePeriodReport(pending, "direct-expenses").total).toBe(520);
+    expect(selectExpensePeriodReport(pending, "direct-expenses").managementAdjustments).toEqual([]);
+  });
+  it("distinguishes an unavailable cost basis from a real zero and supports valuation gains", () => {
+    const updated = (inventoryCostBasisExpense: number | null): ExpensePeriodResponse => ({
+      ...period, indirect: { ...period.indirect, inventoryCostBasisExpense },
+    });
+    expect(selectExpensePeriodReport(updated(null), "expenses").inventoryCostBasisUnavailable).toBe(true);
+    expect(selectExpensePeriodReport(updated(0), "expenses").inventoryCostBasisUnavailable).toBe(false);
+    expect(selectExpensePeriodReport(updated(-17.85), "expenses").total).toBe(26267.31);
+  });
   it("does not change companies or dates without supplemental mixing evidence", () => {
     expect(selectExpensePeriodReport({
       direct: period.direct, indirect: { accounts: [], total: 25276.51 },
