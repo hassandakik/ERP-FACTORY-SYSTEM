@@ -16,3 +16,11 @@ export function productionBaleEligibleSql(alias: BaleAlias): string {
   const excluded = PRODUCTION_EXCLUDED_STATUSES.map((status) => `'${status}'`).join(", ");
   return `${alias}.status NOT IN (${excluded}) AND ${alias}.deleted_at IS NULL`;
 }
+
+type ProductAlias = "p" | "fbp";
+
+/** Production value of one bale: its product's price, or, when that product is missing or
+ * unpriced, the price of the most recent product with the bale's article code. */
+export function productionBalePriceSql(bale: BaleAlias, product: ProductAlias): string {
+  return `COALESCE(NULLIF(${product}.production_price, 0), (SELECT a.production_price FROM factory_bale_products a WHERE a.company_id = ${bale}.company_id AND a.article_code = ${bale}.article_code ORDER BY a.id DESC LIMIT 1), 0)`;
+}

@@ -59,6 +59,22 @@ export function registerRetailProductEditRoutes(app: Express) {
           return res.json({ imageUrls });
         }
 
+        // Price-only updates share existing edit permissions and never write stock.
+        if ("updateSellingPrice" in body) {
+          const { variantId, sellingPrice, expectedSellingPrice } = body.updateSellingPrice;
+          const [updated] = await db.update(retailProductVariants)
+            .set({ sellingPrice: String(sellingPrice), updatedAt: new Date() })
+            .where(and(
+              eq(retailProductVariants.id, variantId),
+              eq(retailProductVariants.productId, productId),
+              eq(retailProductVariants.companyId, companyId),
+              eq(retailProductVariants.sellingPrice, String(expectedSellingPrice)),
+            ))
+            .returning({ sellingPrice: retailProductVariants.sellingPrice });
+          if (!updated) return res.status(409).json({ message: "Variant is unavailable or its price has changed. Refresh inventory and try again." });
+          return res.json({ sellingPrice: Number(updated.sellingPrice) });
+        }
+
         const input = retailProductWriteSchema.parse(req.body);
         validateRetailVariantPayload(input);
 
@@ -100,7 +116,7 @@ export function registerRetailProductEditRoutes(app: Express) {
             .where(and(eq(retailProducts.id, productId), eq(retailProducts.companyId, companyId)));
 
           const existingVariants = await tx
-            .select({ id: retailProductVariants.id, barcode: retailProductVariants.barcode })
+            .select({ id: retailProductVariants.id, barcode: retailProductVariants.barcode, cost: retailProductVariants.cost })
             .from(retailProductVariants)
             .where(and(eq(retailProductVariants.productId, productId), eq(retailProductVariants.companyId, companyId)));
           const submittedIds = new Set<number>();
@@ -112,6 +128,7 @@ export function registerRetailProductEditRoutes(app: Express) {
 
           for (const variantInput of input.variants) {
             let variantId = variantInput.id;
+            let previousCost: number | undefined;
 
             if (variantId) {
               const existingVariant = existingVariants.find((variant) => variant.id === variantId);
@@ -119,6 +136,7 @@ export function registerRetailProductEditRoutes(app: Express) {
                 throw new Error("Variant does not belong to this product");
               }
               submittedIds.add(variantId);
+              previousCost = Number(existingVariant.cost);
               // A blank barcode on an existing variant keeps its current identity; it is never regenerated.
               const barcodeChanged = Boolean(variantInput.barcode) && variantInput.barcode !== existingVariant.barcode;
               await tx
@@ -162,6 +180,9 @@ export function registerRetailProductEditRoutes(app: Express) {
               companyId,
               variantId,
               cost: variantInput.cost,
+              previousCost,
+              mayEditPurchase: ["Admin", "Owner", "Developer"].includes(req.session.currentRole ?? ""),
+              username: req.user?.username ?? null,
               stocks: variantInput.stocks,
               createdBy: req.user!.id,
               referenceType: "retail_product_edit",

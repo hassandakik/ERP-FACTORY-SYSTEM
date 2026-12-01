@@ -2,7 +2,12 @@
 import { db } from "../../../db";
 import { getUtcTodayString, isRentalPeriodDue } from "../../../services/rental/rentalPeriodService";
 import { propertyUnits, propertyContracts } from "@shared/schema";
-import { eq, and } from "drizzle-orm";
+import { eq } from "drizzle-orm";
+import {
+  linkedTenantContractFilter,
+  mergeTenantRentalContracts,
+  ownedTenantShopContractFilter,
+} from "../../../services/rental/tenantRentalContractPolicy";
 import { isFutureHadiLinkedRentMonth, isHadiProtectedRentMonth } from "../../../services/rental/hadiRentLedgerPolicy";
 
 export async function loadRentAccrualContext({
@@ -28,14 +33,7 @@ export async function loadRentAccrualContext({
     })
     .from(propertyContracts)
     .innerJoin(propertyUnits, eq(propertyUnits.id, propertyContracts.unitId))
-    .where(
-      and(
-        eq(propertyContracts.companyId, companyId),
-        eq(propertyContracts.module, moduleParam),
-        eq(propertyContracts.status, "ACTIVE"),
-        eq(propertyUnits.unitType, "SHOP")
-      )
-    );
+    .where(ownedTenantShopContractFilter(companyId, moduleParam));
 
   // Also load shared contracts — units rented FROM another company (linkedCompanyId = this company).
   // These always appear in the Shops view regardless of their unit type, so they should
@@ -52,15 +50,10 @@ export async function loadRentAccrualContext({
     })
     .from(propertyContracts)
     .innerJoin(propertyUnits, eq(propertyUnits.id, propertyContracts.unitId))
-    .where(and(eq(propertyContracts.linkedCompanyId, companyId), eq(propertyContracts.status, "ACTIVE")));
+    .where(linkedTenantContractFilter(companyId));
 
   // Deduplicate in case a contract somehow appears in both (shouldn't happen, but be safe)
-  const seen = new Set<number>();
-  const allContracts = [...shopContracts, ...sharedContracts].filter((c) => {
-    if (seen.has(c.id)) return false;
-    seen.add(c.id);
-    return true;
-  });
+  const allContracts = mergeTenantRentalContracts(shopContracts, sharedContracts, "first");
 
   // If there are no SHOP/shared contracts, pass 1 and pass 2 will no-op via
   // their own guards (contractIds.length === 0), but pass 3 (landlord deferred)

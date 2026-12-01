@@ -17,6 +17,7 @@ interface CatalogQuery extends RetailReceiptFilters {
   archived: "exclude" | "include" | "only";
   stockStatus: "all" | "in" | "low" | "out";
   photoStatus?: "all" | "with" | "without";
+  priceStatus?: "all" | "priced" | "unpriced";
   sort?: "newest" | "name" | "brand";
   page: number;
   pageSize: number;
@@ -84,6 +85,7 @@ export function parseCatalogQuery(req: Request): CatalogQuery {
     archived: req.query.archived === "include" || req.query.archived === "only" ? req.query.archived : "exclude",
     stockStatus,
     photoStatus: req.query.photoStatus === "with" || req.query.photoStatus === "without" ? req.query.photoStatus : "all",
+    priceStatus: req.query.priceStatus === "priced" || req.query.priceStatus === "unpriced" ? req.query.priceStatus : "all",
     sort: req.query.sort === "newest" || req.query.sort === "name" ? req.query.sort : "brand",
     page,
     pageSize,
@@ -142,7 +144,8 @@ export function buildCatalogWhere(companyId: number, query: CatalogQuery, matchV
   // variant. Independent EXISTS checks could show a size held in another
   // location and leave the selected location's item card empty.
   const photoFiltered = query.photoStatus === "with" || query.photoStatus === "without";
-  if (matchVariantRows || query.search || query.color || query.size || query.locationId || query.stockStatus !== "all" || photoFiltered || hasRetailReceiptFilters(query)) {
+  const priceFiltered = query.priceStatus === "priced" || query.priceStatus === "unpriced";
+  if (matchVariantRows || priceFiltered || query.search || query.color || query.size || query.locationId || query.stockStatus !== "all" || photoFiltered || hasRetailReceiptFilters(query)) {
     const variantClauses: string[] = [
       "match_variant.company_id = p.company_id",
       "match_variant.product_id = p.id",
@@ -167,6 +170,7 @@ export function buildCatalogWhere(companyId: number, query: CatalogQuery, matchV
         WHERE BTRIM(variant_photo.url) <> ''))`;
       variantClauses.push(query.photoStatus === "with" ? hasPhoto : `NOT ${hasPhoto}`);
     }
+    if (priceFiltered) variantClauses.push(query.priceStatus === "priced" ? "match_variant.selling_price > 0" : "match_variant.selling_price <= 0");
     if (query.color) variantClauses.push(`LOWER(BTRIM(match_variant.color)) = ${add(query.color)}`);
     if (query.size) variantClauses.push(`LOWER(BTRIM(match_variant.size)) = ${add(query.size)}`);
     if (query.locationId) {

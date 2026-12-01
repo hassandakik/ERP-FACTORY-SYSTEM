@@ -7,9 +7,10 @@ import {
 
 describe("Phase 6 Reports and Exports translations", () => {
   it("covers every reviewed reports and exports phrase exactly once", () => {
-    // 379 previously reviewed phrases plus 14 Excel number-format validation messages.
-    expect(reportsExportsPhase6Translations).toHaveLength(393);
-    expect(new Set(reportsExportsPhase6Translations.map((entry) => entry.en)).size).toBe(393);
+    // 379 previously reviewed phrases, 14 Excel number-format validation messages
+    // and 10 unification Phases 1–5 receipt and Retail export messages.
+    expect(reportsExportsPhase6Translations).toHaveLength(403);
+    expect(new Set(reportsExportsPhase6Translations.map((entry) => entry.en)).size).toBe(403);
 
     for (const entry of reportsExportsPhase6Translations) {
       expect(entry.en.trim()).not.toBe("");
@@ -32,6 +33,13 @@ describe("Phase 6 Reports and Exports translations", () => {
     expect(translatePhase6ReportsExportsText("read: unsupported data type", "ar")).toBe(
       "القراءة: نوع بيانات غير مدعوم"
     );
+  });
+
+  it("translates unification receipt and Retail sales-history export messages", () => {
+    expect(translatePhase6ReportsExportsText("Allow pop-ups to open the receipt PDF.", "fr")).toBe(
+      "Autorisez les fenêtres contextuelles pour ouvrir le reçu PDF."
+    );
+    expect(translatePhase6ReportsExportsText("Invalid receipt number", "ar")).toBe("رقم الإيصال غير صالح");
   });
 
   it("translates new Excel numeric validation messages", () => {

@@ -4,6 +4,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
 import { RetailPhotoGallery } from "./RetailProductImage";
 import { RetailQuickPhotoButton } from "./RetailQuickPhotoButton";
+import { RetailInlineSellingPrices } from "./RetailInlineSellingPrices";
 import { variantQuantity, visibleVariants } from "./RetailCatalogList";
 import { compareRetailSizes, money, type RetailProduct, type RetailVariant } from "./retailInventoryTypes";
 import type { useRetailInventoryState } from "./useRetailInventoryState";
@@ -82,7 +83,7 @@ function CatalogItem({ product, state, view }: { product: RetailProduct; state: 
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-          <span className="font-semibold tabular-nums">{price}</span>
+          {state.recordChanges.allowed ? <RetailInlineSellingPrices product={product} variants={rows} companyKey={state.companyKey} /> : <span className="font-semibold tabular-nums">{price}</span>}
           <span className="flex items-center gap-1 text-muted-foreground"><Package className="h-4 w-4" />{qty.toLocaleString()} units</span>
           <span className="text-xs text-muted-foreground">{rows.length} variants</span>
         </div>
@@ -117,7 +118,7 @@ function CatalogItem({ product, state, view }: { product: RetailProduct; state: 
 
 function CatalogTable({ state }: { state: State }) {
   return (
-    <div className="min-w-0 overflow-x-auto rounded-xl border bg-card" role="region" aria-label="Product inventory table" tabIndex={0}>
+    <div data-retail-price-editor-scope className="min-w-0 overflow-x-auto rounded-xl border bg-card" role="region" aria-label="Product inventory table" tabIndex={0}>
       <table className="w-full min-w-[800px] text-sm">
         <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
           <tr>
@@ -163,7 +164,7 @@ function CatalogTable({ state }: { state: State }) {
                   </div>
                 </td>
                 <td className="p-3 tabular-nums">{variants.length}</td>
-                <td className="p-3 tabular-nums">{prices.length ? "$" + money(min) + (max !== min ? " – $" + money(max) : "") : "—"}</td>
+                <td className="p-3 tabular-nums">{state.recordChanges.allowed ? <RetailInlineSellingPrices product={product} variants={variants} companyKey={state.companyKey} /> : prices.length ? "$" + money(min) + (max !== min ? " – $" + money(max) : "") : "—"}</td>
                 <td className={cn("p-3 font-medium tabular-nums", qty <= 0 ? "text-destructive" : "text-emerald-600 dark:text-emerald-400")}>{qty.toLocaleString()}</td>
                 <td className="max-w-40 break-words p-3 text-xs text-muted-foreground">{locations.join(" · ") || "—"}</td>
                 <td className="p-3">
@@ -212,11 +213,12 @@ export function RetailInventoryCatalog({ state, view }: { state: State; view: "g
           <p className="mt-2 text-xs text-muted-foreground">Print up to 500 selected variants per job.</p>
         </details>
       </div>
+      {state.recordChanges.allowed && <p className="text-xs text-muted-foreground">Edit selling prices directly. ↑ / ↓ move between prices; Enter saves and moves to the next item. Escape cancels.</p>}
       {state.catalogFailed ? (
         <div role="alert" className="rounded-xl border p-6 text-sm text-destructive">
           Could not load products. <Button variant="outline" onClick={state.refreshInventory}>Retry</Button>
         </div>
-      ) : state.catalogPending ? (
+      ) : state.catalogPending && !state.products.length ? (
         <div role="status" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {Array.from({ length: 4 }, (_, i) => <div key={i} className="h-48 animate-pulse rounded-xl border bg-muted/40" />)}
           <span className="sr-only">Loading products</span>
@@ -230,7 +232,7 @@ export function RetailInventoryCatalog({ state, view }: { state: State; view: "g
       ) : (
         <>
           {view === "table" && <div className="hidden lg:block"><CatalogTable state={state} /></div>}
-          <div className={view === "grid" ? "grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4" : "grid gap-2 lg:hidden"}>
+          <div data-retail-price-editor-scope className={view === "grid" ? "grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4" : "grid gap-2 lg:hidden"}>
             {state.products.map((product) => <CatalogItem key={product.id} product={product} state={state} view={view} />)}
           </div>
         </>

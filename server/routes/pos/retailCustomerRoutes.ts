@@ -24,7 +24,8 @@ import { loadSaleResponse } from "../../services/retail/retailSaleService";
 import { requireRetailCompany } from "./retailPosContext";
 import { registerRetailCustomerLookupRoutes } from "./registerRetailCustomerLookupRoutes";
 import { registerRetailCustomerHistoryRoutes } from "./registerRetailCustomerHistoryRoutes";
-export { normalizeRetailReceiptNumber } from "./registerRetailCustomerHistoryRoutes";
+import { registerRetailSalesHistoryExport } from "./retailSalesHistoryExport";
+export { normalizeRetailReceiptNumber } from "./retailSaleSearchParsing";
 
 const saleCustomerInput = {
   params: z.strictObject({ saleId: positiveIntParam }),
@@ -33,6 +34,7 @@ const saleCustomerInput = {
 } satisfies RequestSchemas;
 
 export function registerRetailCustomerRoutes(app: Express): void {
+  registerRetailSalesHistoryExport(app);
   registerRetailCustomerLookupRoutes(app);
 
   registerRetailCustomerHistoryRoutes(app);

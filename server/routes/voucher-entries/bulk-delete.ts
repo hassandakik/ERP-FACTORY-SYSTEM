@@ -34,6 +34,9 @@ import { eq, and, or, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import { emptyQuery, validateRequest, validatedInput, type RequestSchemas } from "../../lib/validateRequest";
 import { reverseVoucherStockTx } from "../../services/inventory/voucherStockReversal";
+import { isRetailReversibleVoucher } from "../../services/retail/retailVoucherDeletionPolicy";
+import { deleteRetailSystemVoucherTx } from "../../services/retail/retailVoucherDeletion";
+import { sessionRetirementActor } from "../../services/accounting/voucherRetirement";
 import { syncPurchaseOrderGitForVoucherTx } from "../../services/accounting/perpetualInventory/stockReceipts";
 import { syncFactoryInvoiceForChargeVoucherTx } from "../../services/accounting/perpetualInventory/factoryInvoice";
 
@@ -96,6 +99,10 @@ export function registerVoucherBulkDeleteRoutes(app: Express) {
 
             // Use the same transaction-wrapped deletion logic as the single delete endpoint
             await db.transaction(async (tx) => {
+              if (isRetailReversibleVoucher(voucher)) {
+                await deleteRetailSystemVoucherTx(tx, currentCompanyId, id, sessionRetirementActor(req));
+                return;
+              }
               if (await isFxAgentSettlementVoucherTx(tx, currentCompanyId, [id])) {
                 throw new Error(FX_AGENT_VOUCHER_LOCKED_MESSAGE);
               }

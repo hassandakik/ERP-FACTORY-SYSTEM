@@ -8,6 +8,7 @@ import { findOrCreateLedgerAccount } from "./ledger";
 import { MoneyDecimal, toMoney } from "../../../lib/money";
 import { isRentMonthReadyToRecognize } from "../../../services/rental/rentRecognitionHold";
 import { postAccrualPassTx } from "./accrual-posting";
+import { factoryRentPostingPeriods } from "./factoryRentPostingPeriods";
 import type { RentAccrualPostingOptions } from "./accrual-posting";
 import type { loadRentAccrualContext } from "./accrualContext";
 
@@ -210,8 +211,6 @@ export async function rentAccrualPass1({
           }
           if (entries.length === 0) return;
 
-          const totalAmount = entries.reduce((s, e) => s.plus(e.amount), new MoneyDecimal(0));
-
           const expenseAccountId = await findOrCreateLedgerAccount(
             tx,
             companyId,
@@ -227,31 +226,34 @@ export async function rentAccrualPass1({
             "ACCR-RENT-PAY"
           );
 
-          // Build a period label for the voucher description
-          const months = [...new Set(entries.map((e) => `${String(e.month).padStart(2, "0")}/${e.year}`))].sort();
-          const periodLabel = months.length === 1 ? months[0] : `${months[0]}–${months[months.length - 1]}`;
-          const voucherDesc = `Rent accrual - ${companyId} - ${periodLabel}`;
+          for (const { rows: periodRows, voucherDate } of factoryRentPostingPeriods(entries, moduleParam, effectiveAsOf)) {
+            const totalAmount = periodRows.reduce((s, e) => s.plus(e.amount), new MoneyDecimal(0));
+            // Build a period label for the voucher description
+            const months = [...new Set(periodRows.map((e) => `${String(e.month).padStart(2, "0")}/${e.year}`))].sort();
+            const periodLabel = months.length === 1 ? months[0] : `${months[0]}–${months[months.length - 1]}`;
+            const voucherDesc = `Rent accrual - ${companyId} - ${periodLabel}`;
 
-          // ONE voucher for all rows; one debit line per row so the journal is
-          // traceable by unit + month, one combined credit to Accrued Rent Payable.
-          await postAccrualPassTx(tx, {
-            companyId,
-            module: moduleParam,
-            pass: "accrual",
-            voucherDate: effectiveAsOf,
-            description: voucherDesc,
-            currency: batchCurrency,
-            lines: [
-              ...entries.map((e) => ({
-                ledgerAccountId: expenseAccountId,
-                debit: e.amount,
-                narration: `Rent accrual - ${unitNameById.get(e.unitId) ?? `unit${e.unitId}`} - ${String(e.month).padStart(2, "0")}/${e.year}`,
-              })),
-              { ledgerAccountId: liabilityAccountId, credit: totalAmount, narration: voucherDesc },
-            ],
-            ledgerRowIds: entries.map((e) => e.id),
-            options,
-          });
+            // ONE voucher per posting period; one debit line per row so the journal is
+            // traceable by unit + month, one combined credit to Accrued Rent Payable.
+            await postAccrualPassTx(tx, {
+              companyId,
+              module: moduleParam,
+              pass: "accrual",
+              voucherDate,
+              description: voucherDesc,
+              currency: batchCurrency,
+              lines: [
+                ...periodRows.map((e) => ({
+                  ledgerAccountId: expenseAccountId,
+                  debit: e.amount,
+                  narration: `Rent accrual - ${unitNameById.get(e.unitId) ?? `unit${e.unitId}`} - ${String(e.month).padStart(2, "0")}/${e.year}`,
+                })),
+                { ledgerAccountId: liabilityAccountId, credit: totalAmount, narration: voucherDesc },
+              ],
+              ledgerRowIds: periodRows.map((e) => e.id),
+              options,
+            });
+          }
 
           totals.accrued += entries.length;
         });

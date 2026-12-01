@@ -1,3 +1,4 @@
+import { attachUpdatedEmployeeBalances } from "./loadUpdatedEmployeeBalances";
 /**
  * payrollRoutes: PayrollEmployeeDeposit endpoints.
  *
@@ -274,14 +275,7 @@ export function registerPayrollEmployeeDepositRoutes(app: Express) {
         });
 
         // Get updated balances for all employees
-        const updatedResults = [];
-        for (const result of results) {
-          const [updatedEmp] = await db.select().from(employees).where(eq(employees.id, result.employeeId));
-          updatedResults.push({
-            ...result,
-            newBalance: updatedEmp ? toMoney(updatedEmp.currentBalance).toNumber() : 0,
-          });
-        }
+        const updatedResults = await attachUpdatedEmployeeBalances(req.session.currentCompanyId!, results);
 
         res.json({
           voucher,

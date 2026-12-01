@@ -1,17 +1,12 @@
-import { and, eq, like, sql } from "drizzle-orm";
-import { auditLog, voucherEntries, vouchers } from "@shared/schema";
+import { and, eq, like } from "drizzle-orm";
+import { auditLog, voucherEntries } from "@shared/schema";
 import type { db } from "../../db";
 import type { VoucherReversalLoader } from "./voucherReversal";
+import { readCompanyVoucherForUpdate } from "./companyVoucherLock";
+import { EXACT_VOUCHER_REVERSAL_SOURCE } from "./exactVoucherReversalIdentity";
 
 /** The concrete drizzle transaction handle, inferred from the shared client. */
 type DrizzleTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
-
-function resultRowCount(result: unknown): number {
-  if (typeof result === "object" && result !== null && "rows" in result && Array.isArray(result.rows)) {
-    return result.rows.length;
-  }
-  return 0;
-}
 
 const POSTING_AUDIT_TABLE = "accounting_postings";
 
@@ -24,20 +19,7 @@ const POSTING_AUDIT_TABLE = "accounting_postings";
 export function createDatabaseVoucherReversalLoader(): VoucherReversalLoader<DrizzleTransaction> {
   return {
     async loadOriginalForUpdate({ tx, companyId, voucherId }) {
-      const locked = await tx.execute(sql`
-        SELECT id
-        FROM vouchers
-        WHERE id = ${voucherId}
-          AND company_id = ${companyId}
-        FOR UPDATE
-      `);
-      if (resultRowCount(locked) === 0) return null;
-
-      const [voucher] = await tx
-        .select()
-        .from(vouchers)
-        .where(and(eq(vouchers.id, voucherId), eq(vouchers.companyId, companyId)))
-        .limit(1);
+      const voucher = await readCompanyVoucherForUpdate(tx, companyId, voucherId);
       if (!voucher) return null;
 
       const entries = await tx.select().from(voucherEntries).where(eq(voucherEntries.voucherId, voucherId));
@@ -50,7 +32,7 @@ export function createDatabaseVoucherReversalLoader(): VoucherReversalLoader<Dri
             eq(auditLog.companyId, companyId),
             eq(auditLog.tableName, POSTING_AUDIT_TABLE),
             eq(auditLog.recordId, voucherId),
-            like(auditLog.recordIdentifier, "voucher-reversal:%")
+            like(auditLog.recordIdentifier, `${EXACT_VOUCHER_REVERSAL_SOURCE}:%`)
           )
         )
         .limit(1);

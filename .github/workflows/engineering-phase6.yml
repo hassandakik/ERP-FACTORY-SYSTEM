@@ -1,0 +1,35 @@
+name: Engineering Phase 6 Release Evidence
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "scripts/verify-engineering-phase6.mjs"
+      - "tests/engineering-phase6.node.test.mjs"
+      - "artifacts/engineering/phase-6-*"
+      - ".github/workflows/engineering-phase6.yml"
+  push:
+    branches: [audit/phase-1-engineering-baseline-20261123]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  evidence-gate-tests:
+    name: Verify release-evidence gate fails closed
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: "24.22.2"
+      - name: Check syntax
+        run: node --check scripts/verify-engineering-phase6.mjs
+      - name: Verify exact-SHA fail-closed gate
+        run: node --test tests/engineering-phase6.node.test.mjs

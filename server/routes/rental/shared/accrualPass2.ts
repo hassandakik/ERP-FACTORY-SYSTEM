@@ -8,6 +8,7 @@ import { findOrCreateLedgerAccount } from "./ledger";
 import { MoneyDecimal, toMoney } from "../../../lib/money";
 import { isRentMonthReadyToRecognize } from "../../../services/rental/rentRecognitionHold";
 import { postAccrualPassTx } from "./accrual-posting";
+import { factoryRentPostingPeriods } from "./factoryRentPostingPeriods";
 import type { RentAccrualPostingOptions } from "./accrual-posting";
 import type { loadRentAccrualContext } from "./accrualContext";
 
@@ -98,42 +99,44 @@ export async function rentAccrualPass2({
             "ACCR-RENT-PAY"
           );
 
-          const months15 = [
-            ...new Set(locked15.map((r) => `${String(Number(r.month)).padStart(2, "0")}/${r.year}`)),
-          ].sort();
-          const period15 = months15.length === 1 ? months15[0] : `${months15[0]}–${months15[months15.length - 1]}`;
-          const desc15 = `Advance rent recognition - ${companyId} - ${period15}`;
+          for (const { rows: periodRows, voucherDate } of factoryRentPostingPeriods(locked15, moduleParam, effectiveAsOf)) {
+            const months15 = [
+              ...new Set(periodRows.map((r) => `${String(Number(r.month)).padStart(2, "0")}/${r.year}`)),
+            ].sort();
+            const period15 = months15.length === 1 ? months15[0] : `${months15[0]}–${months15[months15.length - 1]}`;
+            const desc15 = `Advance rent recognition - ${companyId} - ${period15}`;
 
-          let totalAdvCredit15 = new MoneyDecimal(0);
-          let totalApCredit15 = new MoneyDecimal(0);
-          const debitEntries15 = [];
+            let totalAdvCredit15 = new MoneyDecimal(0);
+            let totalApCredit15 = new MoneyDecimal(0);
+            const debitEntries15 = [];
 
-          for (const r of locked15) {
-            const expected = toMoney(r.expected_amount).toDecimalPlaces(2);
-            const paid = toMoney(r.paid_amount).toDecimalPlaces(2);
-            const advCredit = MoneyDecimal.min(paid, expected);
-            const apCredit = MoneyDecimal.max(0, expected.minus(paid));
-            const narr15 = `Advance rent recognition - unit${r.unit_id} - ${String(Number(r.month)).padStart(2, "0")}/${r.year}`;
-            debitEntries15.push({ ledgerAccountId: expenseAcctId, debit: expected, narration: narr15 });
-            totalAdvCredit15 = totalAdvCredit15.plus(advCredit);
-            totalApCredit15 = totalApCredit15.plus(apCredit);
+            for (const r of periodRows) {
+              const expected = toMoney(r.expected_amount).toDecimalPlaces(2);
+              const paid = toMoney(r.paid_amount).toDecimalPlaces(2);
+              const advCredit = MoneyDecimal.min(paid, expected);
+              const apCredit = MoneyDecimal.max(0, expected.minus(paid));
+              const narr15 = `Advance rent recognition - unit${r.unit_id} - ${String(Number(r.month)).padStart(2, "0")}/${r.year}`;
+              debitEntries15.push({ ledgerAccountId: expenseAcctId, debit: expected, narration: narr15 });
+              totalAdvCredit15 = totalAdvCredit15.plus(advCredit);
+              totalApCredit15 = totalApCredit15.plus(apCredit);
+            }
+
+            await postAccrualPassTx(tx, {
+              companyId,
+              module: moduleParam,
+              pass: "advance-recognition",
+              voucherDate,
+              description: desc15,
+              currency: batchCurrency,
+              lines: [
+                ...debitEntries15,
+                { ledgerAccountId: advanceAcctId, credit: totalAdvCredit15, narration: desc15 },
+                { ledgerAccountId: liabilityAcctId, credit: totalApCredit15, narration: desc15 },
+              ],
+              ledgerRowIds: periodRows.map((r) => Number(r.id)),
+              options,
+            });
           }
-
-          await postAccrualPassTx(tx, {
-            companyId,
-            module: moduleParam,
-            pass: "advance-recognition",
-            voucherDate: effectiveAsOf,
-            description: desc15,
-            currency: batchCurrency,
-            lines: [
-              ...debitEntries15,
-              { ledgerAccountId: advanceAcctId, credit: totalAdvCredit15, narration: desc15 },
-              { ledgerAccountId: liabilityAcctId, credit: totalApCredit15, narration: desc15 },
-            ],
-            ledgerRowIds: locked15.map((r) => Number(r.id)),
-            options,
-          });
           totals.accrued += locked15.length;
         });
       }

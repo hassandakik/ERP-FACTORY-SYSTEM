@@ -1,0 +1,144 @@
+{
+  "schemaVersion": 1,
+  "phase": 6,
+  "certification": "cross-module",
+  "policy": {
+    "targetBranch": "feature/unification-phase1-security-parity-20261123",
+    "requiresExactHeadSha": true,
+    "requiresDisposableDatabase": true,
+    "requiresBrowserEvidence": true,
+    "requiresPassingCi": true,
+    "prohibitProductionWrites": true,
+    "prohibitMainMerge": true
+  },
+  "domains": [
+    {
+      "id": "tenant-access",
+      "label": "Company isolation and role boundaries",
+      "testPaths": [
+        "tests/access-boundary-company-scope.test.ts",
+        "tests/phase3-tenant-isolation-boundary.test.ts"
+      ],
+      "sourcePaths": [
+        "server/services/security/activeCompanyPermissionContext.ts",
+        "server/middleware/permissionsV2Enforcement.ts"
+      ],
+      "checks": [
+        "cross-company read/write denial",
+        "view-only and POS restrictions",
+        "session/company-switch cache isolation"
+      ]
+    },
+    {
+      "id": "parties",
+      "label": "Customer and supplier live/offline convergence",
+      "testPaths": [
+        "tests/pc-sync-offline-customer-edits.test.ts",
+        "tests/pc-sync-offline-suppliers.test.ts",
+        "tests/unification-phase4-party-service-contracts.test.ts",
+        "tests/backend-coverage-phase2-factory-deep-reads.test.ts",
+        "tests/pc-sync-offline-customers.test.ts"
+      ],
+      "sourcePaths": [
+        "server/routes/customers/customerService.ts",
+        "server/routes/suppliers/supplierService.ts"
+      ],
+      "checks": [
+        "company ownership",
+        "replay idempotency and conflicts",
+        "opening and linked-ledger integrity",
+        "historical account parity"
+      ]
+    },
+    {
+      "id": "finance",
+      "label": "Voucher, ledger and daybook reconciliation",
+      "testPaths": [
+        "tests/convergence-reconciliation-route.test.ts"
+      ],
+      "sourcePaths": [
+        "server/services/accounting/convergenceReconciliation.ts",
+        "server/services/accounting/databaseConvergenceAdapter.ts"
+      ],
+      "checks": [
+        "debit/credit conservation",
+        "cancelled voucher daybook absence",
+        "historical FX and period locks",
+        "credit/debit note ledger parity"
+      ]
+    },
+    {
+      "id": "inventory",
+      "label": "Stock movements and transfer replay",
+      "testPaths": [
+        "tests/offline-phase9-stock-transfer.test.ts",
+        "tests/stock-movement-integrity-service.test.ts"
+      ],
+      "sourcePaths": [
+        "server/services/inventory/createStockTransfer.ts",
+        "server/services/inventory/stockMovementIntegrityService.ts"
+      ],
+      "checks": [
+        "same-company stock movement and locations",
+        "transfer physical conservation",
+        "duplicate retries",
+        "negative-stock policy"
+      ]
+    },
+    {
+      "id": "factory-dispatch",
+      "label": "Factory trip financials and dispatch lifecycle",
+      "testPaths": [
+        "tests/factory-dispatch-financial-phase8.test.ts"
+      ],
+      "sourcePaths": [
+        "server/services/factory/dispatchTripFinancialSource.ts",
+        "server/services/containers/offload-lifecycle/execute.ts"
+      ],
+      "checks": [
+        "one invoice for finalized trips",
+        "reopen/delete correction effects",
+        "tracking/daybook/offload parity",
+        "charge account mapping"
+      ]
+    },
+    {
+      "id": "retail",
+      "label": "Retail sale, return and export lifecycle",
+      "testPaths": [
+        "tests/retail-fashion-lifecycle-integration.test.ts",
+        "tests/retail-search-backend-consolidation.test.ts",
+        "tests/retail-sales-history-export-contract.test.ts"
+      ],
+      "sourcePaths": [
+        "server/routes/pos/retailCustomerRoutes.ts",
+        "server/routes/pos/retailSalesHistoryExport.ts"
+      ],
+      "checks": [
+        "stock/receipt and return idempotency",
+        "tenant customer ownership",
+        "complete export and CSV injection protection",
+        "currency and amount parity"
+      ]
+    },
+    {
+      "id": "documents",
+      "label": "POS receipt and Factory Excel parity",
+      "testPaths": [
+        "tests/pdf-invoice.test.ts",
+        "tests/ui/pos-receipt-pdf-unification.test.ts",
+        "tests/ui/v5-allocation-export-filter-parity.test.ts"
+      ],
+      "sourcePaths": [
+        "server/routes/pos/posPrintRoutes.ts",
+        "client/src/pages/factory/factorystockallocationv5/useFactoryStockAllocationV5Model.tsx"
+      ],
+      "checks": [
+        "same PDF across print paths",
+        "role-based price and cost visibility",
+        "all filtered rows and totals",
+        "visual PDF and Excel comparison"
+      ]
+    }
+  ]
+}

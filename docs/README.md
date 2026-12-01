@@ -56,6 +56,12 @@ How each business module and feature behaves today.
 | [containers-flow.md](modules/containers-flow.md) | Import shipments, PO to warehouse receipt |
 | [factory-container-planner.md](modules/factory-container-planner.md) | Stock Allocation V5 container planning, saved drafts, and live reconciliation |
 | [factory-flow.md](modules/factory-flow.md) | Bales, production, payroll, raw materials |
+| [factory-master-bales-ref-sacs-phase1.md](modules/factory-master-bales-ref-sacs-phase1.md) | Factory master bales and REF SACs, phase 1: stock foundation: masters, REF SACs, remaining weight and voids |
+| [factory-master-bales-ref-sacs-phase2.md](modules/factory-master-bales-ref-sacs-phase2.md) | Factory master bales and REF SACs, phase 2: management tab in Bale Explorer |
+| [factory-master-bales-ref-sacs-phase3.md](modules/factory-master-bales-ref-sacs-phase3.md) | Factory master bales and REF SACs, phase 3: atomic REF SAC generation and audited voids |
+| [factory-master-bales-ref-sacs-phase4.md](modules/factory-master-bales-ref-sacs-phase4.md) | Factory master bales and REF SACs, phase 4: barcode labels and printing |
+| [factory-master-bales-ref-sacs-phase5.md](modules/factory-master-bales-ref-sacs-phase5.md) | Factory master bales and REF SACs, phase 5: Factory POS sale and reversal |
+| [factory-master-bales-ref-sacs-phase6.md](modules/factory-master-bales-ref-sacs-phase6.md) | Factory master bales and REF SACs, phase 6: stock, reconciliation reports and valuation |
 | [inventory-flow.md](modules/inventory-flow.md) | Stock data model and cost calculation |
 | [pos-flow.md](modules/pos-flow.md) | Point of sale, including offline |
 | [pressing-scan-simple-mode.md](modules/pressing-scan-simple-mode.md) | Pressing Scan simplified Ground Scan mode: the current user-based worker scan workflow |
@@ -81,6 +87,7 @@ Posting, vouchers, valuation, financial close and accounting runbooks.
 | [hadi-lshi-shop-rent-phase1-audit-2026-11-10.md](accounting/hadi-lshi-shop-rent-phase1-audit-2026-11-10.md) | HADI L'SHI rent source audit |
 | [hadi-lshi-shop-rent-phase2-prepared-2026-11-10.md](accounting/hadi-lshi-shop-rent-phase2-prepared-2026-11-10.md) | HADI L'SHI rent prepared correction |
 | [hadi-lshi-shop-rent-phase3-permanent-prevention-2026-11-10.md](accounting/hadi-lshi-shop-rent-phase3-permanent-prevention-2026-11-10.md) | HADI L'SHI rent permanent safeguards |
+| [hadi-rental-unlink-preserve-history.md](accounting/hadi-rental-unlink-preserve-history.md) | HADI L'SHI: unlink shared rentals while keeping each company's existing statement unchanged |
 | [historical-sales-cogs-partial-apply-runbook.md](accounting/historical-sales-cogs-partial-apply-runbook.md) | Historical sales COGS: proven-rows-only partial apply and rollback |
 | [hmd-kinshasa-shop-rent-phase1-audit-2026-11-10.md](accounting/hmd-kinshasa-shop-rent-phase1-audit-2026-11-10.md) | HMD Kinshasa rent source audit |
 | [hmd-kinshasa-shop-rent-phase2-execution-2026-11-10.md](accounting/hmd-kinshasa-shop-rent-phase2-execution-2026-11-10.md) | HMD Kinshasa rent execution controls |
@@ -118,6 +125,11 @@ Deploying, configuring, monitoring and recovering production. The factory-LAN an
 | [remote-support-phase-17-transport-resilience.md](operations/remote-support-phase-17-transport-resilience.md) | Remote-support Phase 17: binary transport with a conditional HTTP polling fallback |
 | [render-production-logging.md](operations/render-production-logging.md) | Logging configuration on Render |
 | [troubleshooting.md](operations/troubleshooting.md) | Common failures and fixes |
+| [unification-phase2-traceability.md](operations/unification-phase2-traceability.md) | Operational unification Phase 2: shared entry points, traceability evidence and release gates |
+| [unification-phase3-documents-exports.md](operations/unification-phase3-documents-exports.md) | Operational unification Phase 3: documents, exports, printing and receipts |
+| [unification-phase4-business-workflows.md](operations/unification-phase4-business-workflows.md) | Operational unification Phase 4: shared business workflows and party services |
+| [unification-phase5-backend-consolidation.md](operations/unification-phase5-backend-consolidation.md) | Operational unification Phase 5: backend service and API consolidation |
+| [unification-phase6-cross-module-certification.md](operations/unification-phase6-cross-module-certification.md) | Operational unification Phase 6: cross-module certification gate |
 | [universal-excel-report-builder-rollout.md](operations/universal-excel-report-builder-rollout.md) | Report Builder controlled rollout: default-off operator checklist for storage, delivery and acceptance gates |
 
 ## Security and permissions — [`security/`](security/)
@@ -162,6 +174,7 @@ Working in the codebase: standards, testing, migrations and the quality programm
 | [development-checklist.md](engineering/development-checklist.md) | Run before every push |
 | [file-size-limits-20261113.md](engineering/file-size-limits-20261113.md) | ERP file-upload and Excel-export size limits |
 | [god-file-split-program.md](engineering/god-file-split-program.md) | Splitting oversized files, and the harness that makes a split provable |
+| [shared-business-engines-integrity.md](engineering/shared-business-engines-integrity.md) | Shared business engines and integrity program |
 | [stock-items-bandwidth-light-callers.md](engineering/stock-items-bandwidth-light-callers.md) | Lightweight stock-item payloads for voucher callers |
 | [system-quality-program.md](engineering/system-quality-program.md) | Type safety, test breadth, documentation state, configuration coherence |
 | [testing.md](engineering/testing.md) | Test tiers and how to run them |
