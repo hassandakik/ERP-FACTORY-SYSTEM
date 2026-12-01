@@ -3,6 +3,7 @@ import { getErrorMessage } from "../../lib/httpHandlers";
 import { pool } from "../../db";
 import { requireAuth } from "../../auth";
 import { logger } from "../../lib/logger";
+import { DAILY_SCAN_VISIBLE_PRODUCT_SQL } from "./factoryDailyScanPolicy";
 import { parseListPagination, setListPaginationHeaders } from "../../lib/listPagination";
 import { validateRequest } from "../../lib/validateRequest";
 import { createDailyScanInput, deleteDailyScanInput, readAfterId } from "./factoryDailyScanRoutesHelpers";
@@ -22,7 +23,7 @@ export function registerFactoryDailyScanRoutes(app: Express) {
         const clauses = [
           "fb.company_id = $1",
           "fb.stock_entry_date = $2",
-          "NOT EXISTS (SELECT 1 FROM factory_settings fs WHERE fs.company_id = fb.company_id AND COALESCE(fs.extra_settings->'nonBalePriorityProductIds','[]'::jsonb) @> jsonb_build_array(fb.product_id))",
+          DAILY_SCAN_VISIBLE_PRODUCT_SQL,
         ];
         if (req.query.status) {
           params.push(String(req.query.status));
@@ -151,7 +152,7 @@ export function registerFactoryDailyScanRoutes(app: Express) {
             AND ds.reference_number = fb.reference_number
            WHERE fb.company_id = $1
              AND fb.stock_entry_date = $2
-             AND NOT EXISTS (SELECT 1 FROM factory_settings fs WHERE fs.company_id = fb.company_id AND COALESCE(fs.extra_settings->'nonBalePriorityProductIds','[]'::jsonb) @> jsonb_build_array(fb.product_id))
+             AND ${DAILY_SCAN_VISIBLE_PRODUCT_SQL}
            ORDER BY fb.id ASC`,
             [companyId, date]
           );
@@ -227,7 +228,7 @@ export function registerFactoryDailyScanRoutes(app: Express) {
            AND ($2::date IS NULL OR fb.stock_entry_date = $2::date)
            AND fb.reference_number = $3
            AND fb.deleted_at IS NULL
-           AND NOT EXISTS (SELECT 1 FROM factory_settings fs WHERE fs.company_id = fb.company_id AND COALESCE(fs.extra_settings->'nonBalePriorityProductIds','[]'::jsonb) @> jsonb_build_array(fb.product_id))
+           AND ${DAILY_SCAN_VISIBLE_PRODUCT_SQL}
          ON CONFLICT (company_id, scan_date, reference_number) DO NOTHING
          RETURNING id, scan_date::text AS scan_date, reference_number, scanned_at`,
           [String(companyId), requestedScanDate, reference, userId == null ? null : String(userId), companyId]
