@@ -899,7 +899,7 @@
       "regenerate": "UPDATE_SOURCE_TEXT_BASELINE=1 npm run test:backend -- source-text-assertions",
       "classificationCaveat": "Classification is heuristic: a test that reads source files and also asserts substrings on parsed JSON can be reported as source-coupled. The godFileHotspots reverse index below is exact and is the actionable output.",
       "maxSourceCoupledTests": 51,
-      "maxTotalTextAssertions": 1550,
+      "maxTotalTextAssertions": 1542,
       "sourceCoupledTests": [
         "server/routes/sp/spGoldenCoastPhase10SalesCashSettlementRoutes.test.ts",
         "server/routes/sp/spGoldenCoastPhase11MonthlyCloseRoutes.test.ts",
