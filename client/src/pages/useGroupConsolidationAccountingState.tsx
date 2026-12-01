@@ -24,13 +24,15 @@ export function useGroupConsolidationAccountingState() {
     retry: false,
   });
   const available = companies.data?.companies ?? [];
+  // Identity of the accessible selection is defined by company IDs, not by the
+  // array object, so the default selection keys on the joined ID list.
+  const availableIdsKey = available.map((x) => x.id).join(",");
+  const companyScope = companies.data?.scope;
   useEffect(() => {
-    if (available.length && chosen.length === 0) {
-      setChosen(available.map((x) => x.id));
-    }
-    // Identity of accessible selection is defined by company IDs, not array object.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [companies.data?.scope, available.map((x) => x.id).join(",")]);
+    if (!availableIdsKey) return;
+    const ids = availableIdsKey.split(",").map(Number);
+    setChosen((current) => (current.length === 0 ? ids : current));
+  }, [companyScope, availableIdsKey]);
   const companyString = useMemo(
     () =>
       chosen
