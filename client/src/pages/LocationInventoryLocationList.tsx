@@ -265,9 +265,10 @@ export function LocationInventoryLocationList({
       {/* ── VIEW ALL ITEMS ───────────────────────────────────────────── */}
       {selectedLocationLocal && viewAllItems && !selectedGroup && (
         <AllItemsView
-          totalItems={totalItems}
-          totalQty={totalQty}
-          totalValue={totalValue}
+          key={selectedLocationLocal.id}
+          showZeroStock={showZeroStock}
+          showNegativeStock={showNegativeStock}
+          isLoading={activeInventoryLoading}
           canViewCost={canViewInventoryCost}
           formatAmount={formatAmount}
           itemSearchTerm={itemSearchTerm}

@@ -18,6 +18,7 @@ interface UseStockGroupSummariesParams {
   itemSearchTerm: string;
   itemCategoryFilter: string[];
   selectedGroup: StockGroupSummary | null;
+  viewAllItems?: boolean;
 }
 
 export function useStockGroupSummaries({
@@ -36,6 +37,7 @@ export function useStockGroupSummaries({
   itemSearchTerm,
   itemCategoryFilter,
   selectedGroup,
+  viewAllItems = false,
 }: UseStockGroupSummariesParams) {
   const openingInventoryMap = useMemo(() => {
     const map = new Map<number, number>();
@@ -120,11 +122,11 @@ export function useStockGroupSummaries({
       .sort((a, b) => a.stockItemName.localeCompare(b.stockItemName));
   }, [selectedGroup, itemSearchTerm, itemCategoryFilter, showNegativeStock]);
 
-  // All items flat list (for view-all mode)
+  // The flat view applies its quantity selection after search, including zero and negative rows.
   const allItemsFiltered = useMemo(() => {
-    return inventory
+    return (viewAllItems ? activeInventoryData : inventory)
       .filter((item) => {
-        if (showNegativeStock && parseFloat(item.quantity || "0") >= 0) return false;
+        if (!viewAllItems && showNegativeStock && parseFloat(item.quantity || "0") >= 0) return false;
         if (!itemSearchTerm) return true;
         return searchAny(itemSearchTerm, item.stockItemName, item.stockItemCode);
       })
@@ -133,7 +135,7 @@ export function useStockGroupSummaries({
           (a.stockGroupName || "").localeCompare(b.stockGroupName || "") ||
           a.stockItemName.localeCompare(b.stockItemName)
       );
-  }, [inventory, itemSearchTerm, showNegativeStock]);
+  }, [activeInventoryData, inventory, itemSearchTerm, showNegativeStock, viewAllItems]);
 
   // Totals across all stock groups
   const totalQty = stockGroups.reduce((s, g) => s + g.totalQuantity, 0);
