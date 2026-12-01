@@ -95,9 +95,12 @@ export function useAnalyticsLegacyProfitAndLoss({
       if (plStartDate) params.set("startDate", plStartDate);
       if (plEndDate) params.set("endDate", plEndDate);
       const suffix = params.toString() ? `?${params}` : "";
+      const indirectParams = new URLSearchParams(params);
+      if (appMode !== "factory" && selectedCompany?.companyType === "erp") indirectParams.set("includeStockMixing", "1");
+      const indirectSuffix = indirectParams.toString() ? `?${indirectParams}` : "";
       const [directResponse, indirectResponse] = await Promise.all([
         fetch(`${base}/direct-expenses${suffix}`, { credentials: "include" }),
-        fetch(`${base}/indirect-expenses${suffix}`, { credentials: "include" }),
+        fetch(`${base}/indirect-expenses${indirectSuffix}`, { credentials: "include", cache: "no-store" }),
       ]);
       if (!directResponse.ok || !indirectResponse.ok) {
         throw new Error("Could not load expenses for the selected period");
@@ -108,8 +111,9 @@ export function useAnalyticsLegacyProfitAndLoss({
       };
     },
     enabled: !!selectedCompany && showingExpensePeriod,
-    staleTime: 30_000,
-    refetchOnWindowFocus: false,
+    staleTime: 0,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: true,
     retry: 1,
   });
   const periodExpenses = rawPeriodExpenses

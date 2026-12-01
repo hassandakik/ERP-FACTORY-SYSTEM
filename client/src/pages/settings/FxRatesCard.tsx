@@ -13,6 +13,28 @@ import { authenticatedUserQueryOptions } from "@/contracts/sessionQueryContracts
 import { canEditExchangeRates } from "@/lib/exchangeRateEditors";
 import { confirmAction } from "@/components/ConfirmHost";
 
+/** A saved or removed rate can post or replace wallet revaluation journals. */
+function invalidateFxRateDependents() {
+  queryClient.invalidateQueries({ queryKey: ["/api/factory/fx-rates"] });
+  queryClient.invalidateQueries({ queryKey: ["/api/factory/suppliers/with-balances"] });
+  queryClient.invalidateQueries({ queryKey: ["/api/factory/net-position"] });
+  queryClient.invalidateQueries({ queryKey: ["/api/factory/fx-agent-wallets"] });
+  queryClient.invalidateQueries({
+    predicate: ({ queryKey }) => {
+      const path = queryKey[0];
+      return (
+        typeof path === "string" &&
+        (path.startsWith("/api/accounts") ||
+          path.startsWith("/api/factory/accounts") ||
+          path.startsWith("/api/vouchers") ||
+          path.startsWith("/api/factory/vouchers") ||
+          path.startsWith("/api/daybook") ||
+          path.startsWith("/api/factory/daybook"))
+      );
+    },
+  });
+}
+
 export function FxRatesCard() {
   const { toast } = useToast();
   const [newCurrency, setNewCurrency] = useState("");
@@ -37,10 +59,7 @@ export function FxRatesCard() {
     },
     onSuccess: () => {
       toast({ title: "Rate saved" });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/fx-rates"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/suppliers/with-balances"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/net-position"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/fx-agent-wallets"] });
+      invalidateFxRateDependents();
       setNewCurrency("");
       setNewRate("");
     },
@@ -75,10 +94,7 @@ export function FxRatesCard() {
           ? "This rate was used by documents, so its historical record was archived. New transactions will not use it."
           : "Unused rate deleted.",
       });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/fx-rates"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/suppliers/with-balances"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/net-position"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/fx-agent-wallets"] });
+      invalidateFxRateDependents();
     },
     onError: (err: ClientErrorLike) =>
       toast({ title: "Failed to remove rate", description: err.message, variant: "destructive" }),

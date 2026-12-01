@@ -119,6 +119,7 @@ export function BulkDialogs({
                             employeeStaff.length > 0 && employeeStaff.every((emp) => bulkDepositSelections[emp.id])
                           }
                           onCheckedChange={handleSelectAllEmployees}
+                          aria-label="Select all"
                           data-testid="checkbox-select-all-employees"
                         />
                       </TableHead>

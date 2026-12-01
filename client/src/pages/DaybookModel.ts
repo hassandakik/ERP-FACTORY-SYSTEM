@@ -29,6 +29,7 @@ export function useDaybookModel({ user }: { user: { user?: DaybookUser | null }[
   const displayedRows = useMemo(() => visibleRows.slice(0, f.daybookRowLimit), [visibleRows, f.daybookRowLimit]);
   const linkedVoucherIds = useDaybookLinkedVoucherIds(f.selectedCompany?.id, displayedRows);
 
+  const [retailPurchase, setRetailPurchase] = useState<{ id: number; companyId: number } | null>(null);
   const [retailTransfer, setRetailTransfer] = useState<{ id: number; companyId: number; editing: boolean; canEdit: boolean } | null>(null);
   const canEditTransfer = f.recordChanges.allowed && ["Admin", "Owner", "Developer"].includes(user?.role ?? "");
   const openRetailTransfer = (v: Voucher, editing: boolean) => {
@@ -36,7 +37,7 @@ export function useDaybookModel({ user }: { user: { user?: DaybookUser | null }[
     setRetailTransfer({ id: v.retailTransferId, companyId: f.selectedCompany.id, editing, canEdit: canEditTransfer });
   };
   const canEdit = (v: Voucher) =>
-    (!v.retailTransferId || canEditTransfer) &&
+    !v.retailPurchaseId && (!v.retailTransferId || canEditTransfer) &&
     f.recordChanges.allowed &&
     v.voucherType !== "Purchase" &&
     user?.role !== "POS" &&
@@ -45,12 +46,17 @@ export function useDaybookModel({ user }: { user: { user?: DaybookUser | null }[
   const canDelete = () =>
     f.recordChanges.allowed && !!(user?.role === "Developer" || user?.role === "Admin" || user?.canDeleteRecords);
   const handleView = (v: Voucher) => {
+    if (v.retailPurchaseId && f.selectedCompany?.id) {
+      setRetailPurchase({ id: v.retailPurchaseId, companyId: f.selectedCompany.id });
+      return;
+    }
     if (v.retailTransferId) return openRetailTransfer(v, false);
     f.setSelectedVoucher(v);
     f.setViewProfitFilter("all");
     f.setViewDialogOpen(true);
   };
   const handleEdit = (v: Voucher) => {
+    if (v.retailPurchaseId) return handleView(v);
     if (v.retailTransferId) return openRetailTransfer(v, true);
     openDaybookVoucherEditor(v, { vouchersBase: f.vouchersBase, navigate: f.navigate, toast: f.toast });
   };
@@ -108,6 +114,8 @@ export function useDaybookModel({ user }: { user: { user?: DaybookUser | null }[
   };
 
   return {
+    retailPurchase: retailPurchase?.companyId === f.selectedCompany?.id ? retailPurchase : null,
+    closeRetailPurchase: () => setRetailPurchase(null),
     retailTransfer: retailTransfer?.companyId === f.selectedCompany?.id ? retailTransfer : null,
     closeRetailTransfer: () => setRetailTransfer(null),
     recordChanges: f.recordChanges,

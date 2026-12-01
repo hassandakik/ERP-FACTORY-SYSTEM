@@ -1,0 +1,123 @@
+import type { Phase3SharedUiEntry } from "./sharedUiPhase3TranslationTypes";
+
+// Interface text that reached main on 2026-12-01 while the catch-up catalog was in review:
+// Net Position and operating reconciliation, Retail stock receipts in Daybook, and their API messages.
+export const mainCatchUpTranslationsPart4: readonly Phase3SharedUiEntry[] = [
+  // Analytics: Net Position reconciliation
+  { en: "Net Position Reconciliation", ar: "تسوية صافي المركز المالي", fr: "Rapprochement de la position nette" },
+  {
+    en: "Supplier opening difference is identified but has not been posted as an expense.",
+    ar: "تم تحديد فرق الرصيد الافتتاحي للمورد لكنه لم يُرحَّل كمصروف.",
+    fr: "L’écart d’ouverture fournisseur est identifié mais n’a pas été comptabilisé en charge.",
+  },
+  {
+    en: "Net Position reconciliation unavailable. Refresh to retry.",
+    ar: "تسوية صافي المركز المالي غير متاحة. حدّث الصفحة للمحاولة مجددًا.",
+    fr: "Rapprochement de la position nette indisponible. Actualisez pour réessayer.",
+  },
+  {
+    en: "This company uses a different inventory accounting basis. Use the balance sheet for Net Position.",
+    ar: "تستخدم هذه الشركة أساسًا مختلفًا لمحاسبة المخزون. استخدم الميزانية العمومية لصافي المركز المالي.",
+    fr: "Cette société utilise une autre base de comptabilisation des stocks. Utilisez le bilan pour la position nette.",
+  },
+  {
+    en: "Unexplained or other movements remain. Do not book a balancing entry to force a match.",
+    ar: "لا تزال هناك حركات غير مفسَّرة أو أخرى. لا تسجّل قيد موازنة لفرض التطابق.",
+    fr: "Des mouvements inexpliqués ou autres subsistent. N’enregistrez pas d’écriture d’équilibrage pour forcer la concordance.",
+  },
+  {
+    en: "Supplier Settlement Difference (posted)",
+    ar: "فرق تسوية المورد (مُرحَّل)",
+    fr: "Écart de règlement fournisseur (comptabilisé)",
+  },
+  { en: "Expense Report Basis Difference", ar: "فرق أساس تقرير المصروفات", fr: "Écart de base du rapport de charges" },
+  { en: "Stock Mixing Adjustment", ar: "تعديل خلط المخزون", fr: "Ajustement de mélange de stock" },
+  {
+    en: "Supplier Settlement Difference (unposted)",
+    ar: "فرق تسوية المورد (غير مُرحَّل)",
+    fr: "Écart de règlement fournisseur (non comptabilisé)",
+  },
+  { en: "Inventory Cost-Basis Difference", ar: "فرق أساس تكلفة المخزون", fr: "Écart de base de coût des stocks" },
+  { en: "Other Income / Returns", ar: "إيرادات أخرى / مرتجعات", fr: "Autres produits / retours" },
+  { en: "Unexplained / Other Movements", ar: "حركات غير مفسَّرة / أخرى", fr: "Mouvements inexpliqués / autres" },
+  {
+    en: "Could not load Net Position",
+    ar: "تعذّر تحميل صافي المركز المالي",
+    fr: "Impossible de charger la position nette",
+  },
+  // Daybook: Retail supplier stock receipts
+  { en: "Stock Receipt", ar: "استلام مخزون", fr: "Réception de stock" },
+  { en: "Loading stock receipt…", ar: "جارٍ تحميل استلام المخزون…", fr: "Chargement de la réception de stock…" },
+  {
+    en: "Could not load the linked receipt. Refresh Daybook or try again.",
+    ar: "تعذّر تحميل الاستلام المرتبط. حدّث دفتر اليومية أو حاول مجددًا.",
+    fr: "Impossible de charger la réception liée. Actualisez le journal ou réessayez.",
+  },
+  { en: "Items received", ar: "الأصناف المستلمة", fr: "Articles reçus" },
+  {
+    en: "Photos are from the current product catalogue. Quantities and costs are from the original receipt.",
+    ar: "الصور من كتالوج المنتجات الحالي. الكميات والتكاليف من الاستلام الأصلي.",
+    fr: "Les photos proviennent du catalogue produits actuel. Les quantités et les coûts proviennent de la réception d’origine.",
+  },
+  {
+    en: "Zero-value stock receipt. No financial posting or supplier balance change.",
+    ar: "استلام مخزون بقيمة صفرية. لا يوجد ترحيل مالي ولا تغيير في رصيد المورد.",
+    fr: "Réception de stock à valeur nulle. Aucune écriture comptable ni modification du solde fournisseur.",
+  },
+  {
+    en: "Could not load supplier receipt",
+    ar: "تعذّر تحميل استلام المورد",
+    fr: "Impossible de charger la réception fournisseur",
+  },
+  {
+    en: "Receipt posting has changed; refresh Daybook",
+    ar: "تغيّر ترحيل الاستلام؛ حدّث دفتر اليومية",
+    fr: "La comptabilisation de la réception a changé ; actualisez le journal",
+  },
+  {
+    en: "Stock receipt is not a ledger voucher; use the source inventory workflow.",
+    ar: "استلام المخزون ليس سندًا محاسبيًا؛ استخدم مسار عمل المخزون الأصلي.",
+    fr: "Une réception de stock n’est pas une pièce comptable ; utilisez le flux d’inventaire d’origine.",
+  },
+  // Filters
+  { en: "Report period", ar: "فترة التقرير", fr: "Période du rapport" },
+  { en: "Transaction type", ar: "نوع المعاملة", fr: "Type de transaction" },
+  // Net profit details: operating reconciliation
+  {
+    en: "Stock mixing is already included in inventory. This breakdown does not deduct it twice.",
+    ar: "خلط المخزون مُدرج بالفعل في المخزون. لا يخصمه هذا التفصيل مرتين.",
+    fr: "Le mélange de stock est déjà inclus dans les stocks. Cette ventilation ne le déduit pas deux fois.",
+  },
+  {
+    en: "Supplier Settlement / Invoice Variance",
+    ar: "تسوية المورد / فرق الفاتورة",
+    fr: "Règlement fournisseur / écart de facture",
+  },
+  { en: "Operating Result", ar: "نتيجة التشغيل", fr: "Résultat d’exploitation" },
+  {
+    en: "Unexplained / Other Balance-Sheet Movements",
+    ar: "حركات الميزانية العمومية غير المفسَّرة / الأخرى",
+    fr: "Mouvements de bilan inexpliqués / autres",
+  },
+  // API messages
+  {
+    en: "ERP inventory cost-basis reconciliation unavailable",
+    ar: "تسوية أساس تكلفة مخزون ERP غير متاحة",
+    fr: "Rapprochement de la base de coût des stocks ERP indisponible",
+  },
+  {
+    en: "ERP net position reconciliation source unavailable",
+    ar: "مصدر تسوية صافي المركز المالي لـ ERP غير متاح",
+    fr: "Source du rapprochement de la position nette ERP indisponible",
+  },
+  {
+    en: "Stock mixing reconciliation source unavailable",
+    ar: "مصدر تسوية خلط المخزون غير متاح",
+    fr: "Source du rapprochement du mélange de stock indisponible",
+  },
+  {
+    en: "Supplier purchase amount must be non-negative and fit the accounting ledger precision",
+    ar: "يجب ألا يكون مبلغ شراء المورد سالبًا وأن يتوافق مع دقة دفتر الأستاذ المحاسبي",
+    fr: "Le montant de l’achat fournisseur doit être positif ou nul et respecter la précision du grand livre",
+  },
+];

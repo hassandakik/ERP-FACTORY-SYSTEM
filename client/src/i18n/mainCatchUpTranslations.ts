@@ -2,6 +2,7 @@ import type { ApplicationLanguage } from "@shared/applicationLanguageContract";
 import { mainCatchUpTranslationsPart1 } from "./mainCatchUpTranslations.part1";
 import { mainCatchUpTranslationsPart2 } from "./mainCatchUpTranslations.part2";
 import { mainCatchUpTranslationsPart3 } from "./mainCatchUpTranslations.part3";
+import { mainCatchUpTranslationsPart4 } from "./mainCatchUpTranslations.part4";
 import { createPhase3TemplateTranslator } from "./phase3TemplateTranslationRuntime";
 import type { Phase3SharedUiEntry } from "./sharedUiPhase3TranslationTypes";
 
@@ -15,6 +16,7 @@ export const mainCatchUpTranslations: readonly Phase3SharedUiEntry[] = [
   ...mainCatchUpTranslationsPart1,
   ...mainCatchUpTranslationsPart2,
   ...mainCatchUpTranslationsPart3,
+  ...mainCatchUpTranslationsPart4,
 ];
 
 const exactTranslations = new Map<string, Phase3SharedUiEntry>();

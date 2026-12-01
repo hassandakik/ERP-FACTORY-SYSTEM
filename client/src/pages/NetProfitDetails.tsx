@@ -1,3 +1,4 @@
+import { ErpOperatingReconciliation } from "./netprofitdetails/ErpOperatingReconciliation";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -141,6 +142,8 @@ export default function NetProfitDetails() {
         netPos={netPos}
         assetPct={assetPct}
       />
+
+      {data && <ErpOperatingReconciliation data={data} formatAmount={formatAmount} />}
 
       {/* ── Assets + Liabilities side by side ── */}
       {accountOrder.canArrange && (

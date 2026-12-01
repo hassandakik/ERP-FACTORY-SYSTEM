@@ -1,5 +1,5 @@
 // Extracted from ./ProductVariantCard.tsx: the photo upload and ordering of one variant.
-import { X } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -26,7 +26,8 @@ function VariantImageThumb({
         type="button"
         size="icon"
         variant="destructive"
-        className="absolute right-1 top-1 h-6 w-6"
+        className="no-default-hover-elevate no-default-active-elevate absolute right-1 top-1 z-10 h-9 w-9 shadow-sm hover:brightness-110"
+        title="Delete photo"
         onClick={() =>
           updateVariant(variantIndex, {
             imageUrls: variant.imageUrls.filter((_, index) => index !== imageIndex),
@@ -34,7 +35,7 @@ function VariantImageThumb({
         }
         aria-label={`Remove variant photo ${imageIndex + 1}`}
       >
-        <X className="h-3.5 w-3.5" />
+        <Trash2 className="h-4 w-4" aria-hidden="true" />
       </Button>
       {imageIndex === 0 ? (
         <span className="absolute bottom-1 left-1 rounded bg-primary px-1 py-0.5 text-[10px] font-semibold text-primary-foreground">

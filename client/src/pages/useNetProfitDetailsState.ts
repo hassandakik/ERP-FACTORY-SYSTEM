@@ -1,3 +1,4 @@
+import { differenceErpReconciliation } from "@shared/erpNetPositionReconciliation";
 // Extracted from ./NetProfitDetails.tsx to keep that module under the source-size cap.
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useState } from "react";
@@ -109,9 +110,12 @@ export function useNetProfitDetailsState() {
   const periodEnd = toDate || (fromDate ? todayStr() : "");
   const { data, isLoading, error, refetch } = useQuery<NetProfitData>({
     queryKey: ["/api/stats/net-profit", selectedCompany?.id, fromDate, periodEnd],
+    staleTime: 30_000,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: true,
     queryFn: async () => {
       const fetchSnapshot = async (date: string) => {
-        const query = date ? `?toDate=${encodeURIComponent(date)}` : "";
+        const query = `?reconcile=1${date ? `&toDate=${encodeURIComponent(date)}` : ""}`;
         const response = await apiRequest("GET", `/api/stats/net-profit${query}`);
         if (!response.ok) throw new Error(await response.text());
         return response.json() as Promise<NetProfitData>;
@@ -122,6 +126,7 @@ export function useNetProfitDetailsState() {
       const diff = (a: number, b: number) => Math.round((a - b) * 100) / 100;
       return {
         ...closing,
+        erpReconciliation: differenceErpReconciliation(closing.erpReconciliation, opening.erpReconciliation),
         forUs: differenceSection(closing.forUs, opening.forUs),
         onUs: differenceSection(closing.onUs, opening.onUs),
         equity: closing.equity && opening.equity ? differenceSection(closing.equity, opening.equity) : closing.equity,

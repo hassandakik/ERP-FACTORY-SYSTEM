@@ -201,7 +201,7 @@ comparison remain release gates for the final integrated revision.
   or complexity metrics still enter the debt comparison. Before this, the gate failed on the branch's own head
   with false positives from moved code, and on a large rename git silently stopped detecting
   renames.
-- Exceptions: `config/architecture-exceptions.json`. Each entry names one file and one
+- Exceptions: the `architecture-exceptions` section of `config/ratchets.json`. Each entry names one file and one
   metric, a technical justification, an owner, a different reviewer and an expiry within
   180 days. Patterns and expired entries fail. It is empty.
 - CI: the `Architecture census` job (tests, census, ratchet) is now a dependency of

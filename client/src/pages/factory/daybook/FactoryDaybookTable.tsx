@@ -84,29 +84,33 @@ function CondensedGroupRows({ row, model }: { row: CondensedRow; model: FactoryD
     <>
       <TableRow
         data-testid={`row-condensed-${row.date}-${row.txType}`}
+        // The whole row stays a mouse target; keyboard and screen-reader users get a real
+        // disclosure button in the first cell. aria-expanded is not valid on a plain table
+        // row (only treegrid rows), which the axe browser scan reports as aria-conditional-attr.
         onClick={toggle}
-        onKeyDown={(event) => {
-          if (event.key === "Enter" || event.key === " ") {
-            event.preventDefault();
-            toggle();
-          }
-        }}
-        tabIndex={0}
-        aria-expanded={isExpanded}
-        aria-label={`${formatTxType(row.txType)} on ${row.date}`}
-        className="cursor-pointer hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+        className="cursor-pointer hover:bg-muted/40"
       >
         <TableCell className="sticky left-0 z-10 bg-inherit pl-10">
-          <div className="flex min-w-0 items-center gap-2">
+          <button
+            type="button"
+            onClick={(event) => {
+              event.stopPropagation();
+              toggle();
+            }}
+            aria-expanded={isExpanded}
+            data-testid={`button-toggle-condensed-${row.date}-${row.txType}`}
+            className="flex min-w-0 items-center gap-2 rounded-sm text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
             {isExpanded ? (
-              <ChevronDown className="h-3 w-3 shrink-0 text-muted-foreground" />
+              <ChevronDown className="h-3 w-3 shrink-0 text-muted-foreground" aria-hidden="true" />
             ) : (
-              <ChevronRight className="h-3 w-3 shrink-0 text-muted-foreground" />
+              <ChevronRight className="h-3 w-3 shrink-0 text-muted-foreground" aria-hidden="true" />
             )}
             <Badge variant={variant} className={className}>
               {formatTxType(row.txType)}
             </Badge>
-          </div>
+            <span className="sr-only"> on {row.date}</span>
+          </button>
         </TableCell>
         <TableCell className="text-right font-mono text-sm text-muted-foreground tabular-nums">{row.count}</TableCell>
         <TableCell className="text-right font-mono font-medium tabular-nums">

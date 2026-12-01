@@ -7,6 +7,7 @@ import { census } from "./audit-architecture-census.mjs";
 import { readSourceLinePolicy } from "./audit-file-lines.mjs";
 import { git } from "./lib/architecture-history.mjs";
 import { applyExceptions, compareArchitecture, validateExceptions } from "./lib/architecture-ratchet.mjs";
+import { readRatchet } from "./lib/ratchets.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2);
@@ -14,9 +15,9 @@ if (args.length !== 2 || args[0] !== "--compare-ref" || !/^[a-f0-9]{40}$/.test(a
   throw new Error("Usage: node scripts/audit-architecture-ratchet.mjs --compare-ref <full commit SHA>");
 }
 const policy = readSourceLinePolicy();
-const exceptionConfig = JSON.parse(fs.readFileSync(path.join(root, "config/architecture-exceptions.json"), "utf8"));
+const exceptionConfig = readRatchet("architecture-exceptions");
 const { errors: exceptionErrors, exceptions } = validateExceptions(exceptionConfig);
-if (exceptionErrors.length) throw new Error("Invalid config/architecture-exceptions.json:\n" + exceptionErrors.join("\n"));
+if (exceptionErrors.length) throw new Error("Invalid architecture-exceptions section of config/ratchets.json:\n" + exceptionErrors.join("\n"));
 
 // git's rename detection: moved and renamed modules keep their history.
 // -l0 lifts diff.renameLimit; above it git silently stops detecting renames.

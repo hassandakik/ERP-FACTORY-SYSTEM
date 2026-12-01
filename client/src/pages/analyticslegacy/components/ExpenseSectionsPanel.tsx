@@ -1,3 +1,6 @@
+import { useQuery } from "@tanstack/react-query";
+import { AnalyticsNetPositionReconciliation } from "./AnalyticsNetPositionReconciliation";
+import { selectExpensePeriodReport } from "../useAnalyticsLegacyWithExpenseParents";
 import { Card } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -13,7 +16,16 @@ export function ExpenseSectionsPanel({ analytics }: { analytics: AnalyticsLegacy
     loadingPeriodExpenses,
     periodExpensesError,
     renderNetProfitAccountsList,
+    appMode,
+    selectedCompany,
+    plStartDate,
+    plEndDate,
   } = analytics;
+
+  const { data: currentUser } = useQuery<{ role?: string; currentRole?: string; id: string }>({
+    queryKey: ["/api/auth/me"],
+  });
+  const isDeveloperMode = (currentUser?.currentRole ?? selectedCompany?.role ?? currentUser?.role ?? "") === "Developer";
 
   if (!["expenses", "direct-expenses", "indirect-expenses"].includes(activeSection)) return null;
 
@@ -27,18 +39,10 @@ export function ExpenseSectionsPanel({ analytics }: { analytics: AnalyticsLegacy
       ? "bg-red-500/10 text-red-600 dark:text-red-400"
       : "bg-orange-500/10 text-orange-600 dark:text-orange-400";
 
-  const report = periodExpenses
-    ? isAll
-      ? {
-          accounts: [...periodExpenses.direct.accounts, ...periodExpenses.indirect.accounts],
-          total: periodExpenses.direct.total + periodExpenses.indirect.total,
-        }
-      : isDirect
-        ? periodExpenses.direct
-        : periodExpenses.indirect
-    : undefined;
+  const report = periodExpenses ? selectExpensePeriodReport(periodExpenses, activeSection) : undefined;
 
   return (
+    <div className="space-y-4">
     <Card className="p-6">
       <div className="flex items-center justify-between -mx-6 px-6 pb-4 mb-4 border-b border-border">
         <div className="flex items-center gap-3">
@@ -47,7 +51,7 @@ export function ExpenseSectionsPanel({ analytics }: { analytics: AnalyticsLegacy
           </div>
           <div>
             <h3 className="font-semibold text-base">{title}</h3>
-            <p className="text-xs text-muted-foreground">Posted activity for the selected date range</p>
+            <p className="text-xs text-muted-foreground">{report?.stockMixing || report?.managementAdjustments.length ? "Posted expenses + management adjustments" : "Posted activity for the selected date range"}</p>
           </div>
         </div>
         <div className="text-right">
@@ -74,7 +78,30 @@ export function ExpenseSectionsPanel({ analytics }: { analytics: AnalyticsLegacy
                 <TableHead className="text-right">Net Expense</TableHead>
               </TableRow>
             </TableHeader>
-            <TableBody>{renderNetProfitAccountsList(report.accounts)}</TableBody>
+            <TableBody>
+              {(report.accounts.length > 0 || (!report.stockMixing && report.managementAdjustments.length === 0)) && renderNetProfitAccountsList(report.accounts)}
+              {report.stockMixing && (
+                <TableRow data-testid="analytics-stock-mixing-adjustment">
+                  <TableCell className="text-sm font-medium">
+                    Stock Mixing Adjustment
+                    <span className="ml-2 text-xs font-normal text-muted-foreground">
+                      ({report.stockMixing.voucherCount} vouchers)
+                    </span>
+                  </TableCell>
+                  <TableCell className={`text-right font-mono text-sm ${report.stockMixing.netExpense < 0 ? "text-red-500 dark:text-red-400" : "text-green-600 dark:text-green-400"}`}>
+                    {formatSignedSmartCurrency(report.stockMixing.netExpense)}
+                  </TableCell>
+                </TableRow>
+              )}
+              {report.managementAdjustments.map(row => (
+                <TableRow key={row.name}>
+                  <TableCell className="text-sm font-medium">{row.name}</TableCell>
+                  <TableCell className={`text-right font-mono text-sm ${row.amount < 0 ? "text-red-500 dark:text-red-400" : "text-green-600 dark:text-green-400"}`}>
+                    {formatSignedSmartCurrency(row.amount)}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
             <TableFooter>
               <TableRow>
                 <TableCell className="font-semibold">Total</TableCell>
@@ -84,8 +111,26 @@ export function ExpenseSectionsPanel({ analytics }: { analytics: AnalyticsLegacy
               </TableRow>
             </TableFooter>
           </Table>
+          {(report.stockMixing || report.managementAdjustments.length > 0) && (
+            <p className="mt-3 text-xs text-muted-foreground">
+              Inventory adjustments already affect stock value; pending settlements are not posted expenses.
+              {(report.stockMixing?.missingDocumentCount ?? 0) > 0 && " Some mixing documents are missing; posted accounting evidence is used instead."}
+            </p>
+          )}
+          {report.inventoryCostBasisUnavailable && (
+            <p className="mt-3 text-xs text-muted-foreground">Inventory cost-basis adjustment unavailable; total excludes it.</p>
+          )}
         </div>
       )}
     </Card>
+    {isDeveloperMode && isAll && appMode !== "factory" && selectedCompany?.companyType === "erp" && report && !periodExpensesError && (
+      <AnalyticsNetPositionReconciliation
+        companyId={selectedCompany.id}
+        startDate={plStartDate || null}
+        endDate={plEndDate || null}
+        analyticsOperatingExpenses={report.operatingTotal}
+      />
+    )}
+    </div>
   );
 }

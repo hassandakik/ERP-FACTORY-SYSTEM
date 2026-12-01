@@ -165,6 +165,8 @@ export function useStockAdjustmentFormModel({ voucherIdToEdit }: StockAdjustment
       queryClient.invalidateQueries({ queryKey: ["/api/inventory-by-location"] });
       queryClient.invalidateQueries({ queryKey: ["/api/location-summary"] });
       queryClient.invalidateQueries({ queryKey: ["/api/stock-adjustments"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/stats/net-profit"] });
+      queryClient.invalidateQueries({ queryKey: ["analytics-period-expenses"] });
       if (isEditMode) {
         setLocation(`${modePrefix}/daybook`);
       } else {

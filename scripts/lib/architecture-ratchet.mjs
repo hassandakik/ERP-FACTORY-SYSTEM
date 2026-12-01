@@ -168,10 +168,10 @@ export function compareArchitecture(before, after, targets, { renames = new Map(
   return findings.sort((a, b) => a.file.localeCompare(b.file) || a.metric.localeCompare(b.metric));
 }
 
-// Reviewed exceptions: config/architecture-exceptions.json. Each entry names one
-// exact file and one exact metric, with a justification, an owner, the
-// reviewer who approved it and an expiry no more than 180 days out. Globs,
-// wildcards and expired entries are rejected rather than ignored.
+// Reviewed exceptions: the architecture-exceptions section of config/ratchets.json.
+// Each entry names one exact file and one exact metric, with a justification,
+// an owner, the reviewer who approved it and an expiry no more than 180 days
+// out. Globs, wildcards and expired entries are rejected rather than ignored.
 const MAX_EXCEPTION_DAYS = 180;
 const requiredFields = ["file", "metric", "justification", "owner", "reviewedBy", "expires"];
 
