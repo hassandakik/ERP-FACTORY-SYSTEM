@@ -1,5 +1,5 @@
 // Extracted from ./FactoryLocationInventoryModel.tsx to keep that module under the source-size cap.
-import { useEffect } from "react";
+import { useEffect, useEffectEvent } from "react";
 import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
 import { useFactoryLocationInventoryState } from "./useFactoryLocationInventoryState";
 import { useFactoryLocationInventoryActions } from "./useFactoryLocationInventoryActions";
@@ -130,20 +130,21 @@ export function useFactoryLocationInventoryProformaActions({
     }
   };
 
+  // The timer reads the latest save function; only these inputs reschedule it.
+  const autoSaveProforma = useEffectEvent(() => {
+    isSilentAutoSaveRef.current = true;
+    doSaveProforma();
+    autoSaveTimerRef.current = null;
+  });
   useEffect(() => {
     if (!proformaAutoSave || !proformaMode || !editingProformaId || selections.size === 0 || !editModeInitialized)
       return;
     if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
-    autoSaveTimerRef.current = setTimeout(() => {
-      isSilentAutoSaveRef.current = true;
-      doSaveProforma();
-      autoSaveTimerRef.current = null;
-    }, 2000);
+    autoSaveTimerRef.current = setTimeout(() => autoSaveProforma(), 2000);
     return () => {
       if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [proformaAutoSave, proformaMode, editingProformaId, selections, editModeInitialized]);
+  }, [proformaAutoSave, proformaMode, editingProformaId, selections, editModeInitialized, autoSaveTimerRef]);
 
   const handleExportExcel = async () => {
     if (!savedProformaId) return;

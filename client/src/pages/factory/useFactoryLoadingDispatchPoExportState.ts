@@ -1,5 +1,5 @@
 // Extracted from ./FactoryLoadingDispatchPoExport.tsx
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -44,7 +44,10 @@ export function useFactoryLoadingDispatchPoExportState({
   });
   const source = setup.data;
   const frozen = Boolean(source?.previousExport);
-  useEffect(() => {
+  // Reset only when the frozen source or prior export changes identity, not on
+  // every refetch that returns an equal object: the effect keys on those
+  // fingerprints and reads the latest source through an effect event.
+  const resetFromSource = useEffectEvent(() => {
     if (!source) return;
     const prior = source.previousExport;
     setSupplierCode(prior?.supplierCode ?? "");
@@ -53,9 +56,13 @@ export function useFactoryLoadingDispatchPoExportState({
     setRatesReviewed(false);
     setChargesReviewed(false);
     setPreviewResult(null);
-    // Reset only when the frozen source or prior export changes identity,
-    // not on every refetch that returns an equal object.
-  }, [source?.sourceFingerprint, source?.revision, source?.previousExport?.exportFingerprint]); // eslint-disable-line react-hooks/exhaustive-deps
+  });
+  const sourceFingerprint = source?.sourceFingerprint;
+  const sourceRevision = source?.revision;
+  const priorExportFingerprint = source?.previousExport?.exportFingerprint;
+  useEffect(() => {
+    resetFromSource();
+  }, [sourceFingerprint, sourceRevision, priorExportFingerprint]);
 
   const choice = () => ({
     supplierCode: supplierCode.trim(),

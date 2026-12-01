@@ -151,7 +151,15 @@ export function useStockTransferFormState(props: StockTransferFormProps) {
       });
       hydratedVoucherIdRef.current = voucherIdToEdit;
     }
-  }, [stockTransferToEdit, voucherToEdit, locations, stockItems, stockTransferForm, hydratedVoucherIdRef]); // eslint-disable-line
+  }, [
+    stockTransferToEdit,
+    voucherToEdit,
+    locations,
+    stockItems,
+    stockTransferForm,
+    hydratedVoucherIdRef,
+    voucherIdToEdit,
+  ]);
   return {
     activeFieldType,
     activeTransferRow,
