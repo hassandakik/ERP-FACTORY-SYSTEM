@@ -3,9 +3,11 @@ import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import Decimal from "decimal.js";
 import { datedMonetaryRateTx, MonetaryFxError } from "./monetaryFxRates";
 import { type ExchangeRate, exchangeRates, type FactoryFxRate, factoryFxRates } from "@shared/schema";
-import { db } from "../../db";
+import { db, type DbTransaction } from "../../db";
 import { type AuditActor, writeAuditEvent } from "../audit";
 import { storedFactoryFxRateOnOrBefore } from "../factory/factoryFxRateOnDate";
+import { refreshWalletRevaluationsForRateTx } from "../factory/factoryFxWalletRevaluationPosting";
+import { companyBusinessDate } from "./companyBusinessDate";
 
 export interface RateActor extends AuditActor {
   userId: string | number;
@@ -129,7 +131,8 @@ export async function saveFactoryFxRate(actor: RateActor, input: FactoryRateInpu
       .for("update");
     const latest = sameDay[sameDay.length - 1];
     if (sameDay.length === 1 && latest && String(latest.rateToUsd) === Number(input.rateToUsd).toFixed(8)) {
-      return latest; // Repeated save of an identical rate is idempotent.
+      await revalueEurWalletsTx(tx, actor, input); // Also lets the first explicit save start the wallet journal.
+      return latest;
     }
     if (sameDay.length > 0) {
       await tx
@@ -166,6 +169,14 @@ export async function saveFactoryFxRate(actor: RateActor, input: FactoryRateInpu
       },
       tx
     );
+    await revalueEurWalletsTx(tx, actor, input);
     return saved;
   });
+}
+
+/** A confirmed EUR rate dated on or before the business day re-measures the native EUR wallets. */
+async function revalueEurWalletsTx(tx: DbTransaction, actor: RateActor, input: FactoryRateInput): Promise<void> {
+  if (input.currencyCode === "EUR" && input.effectiveDate <= (await companyBusinessDate(actor.companyId, tx))) {
+    await refreshWalletRevaluationsForRateTx(tx, actor);
+  }
 }

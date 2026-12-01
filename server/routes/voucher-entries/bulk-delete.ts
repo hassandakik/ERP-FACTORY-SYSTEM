@@ -1,8 +1,5 @@
+import { assertFxSourceVoucherDeletableTx } from "../../services/accounting/automaticFxVoucherGuard";
 import { assertStandalonePurchaseVoucherDeletionTx } from "../../services/accounting/purchaseVoucherDeletionGuard";
-import {
-  isFxAgentSettlementVoucherTx,
-  FX_AGENT_VOUCHER_LOCKED_MESSAGE,
-} from "../../services/accounting/fxAgentVoucherLock";
 /**
  * voucherEntryRoutes: VoucherBulkDelete endpoints.
  *
@@ -100,13 +97,11 @@ export function registerVoucherBulkDeleteRoutes(app: Express) {
 
             // Use the same transaction-wrapped deletion logic as the single delete endpoint
             await db.transaction(async (tx) => {
+              await assertFxSourceVoucherDeletableTx(tx, currentCompanyId, id);
               await assertStandalonePurchaseVoucherDeletionTx(tx, currentCompanyId, voucher);
               if (isRetailReversibleVoucher(voucher)) {
                 await deleteRetailSystemVoucherTx(tx, currentCompanyId, id, sessionRetirementActor(req));
                 return;
-              }
-              if (await isFxAgentSettlementVoucherTx(tx, currentCompanyId, [id])) {
-                throw new Error(FX_AGENT_VOUCHER_LOCKED_MESSAGE);
               }
               const auditBefore = await readVoucherAuditState(tx, id);
               // Wave 11: every stock document moves back exactly the value its
