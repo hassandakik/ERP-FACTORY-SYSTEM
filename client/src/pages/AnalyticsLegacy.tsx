@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/PageHeader";
 
 import { useAnalyticsLegacy } from "./analyticslegacy/useAnalyticsLegacy";
 import { BalanceSectionsPanel } from "./analyticslegacy/components/BalanceSectionsPanel";
+import { SupplierBalancesPanel } from "./analyticslegacy/components/SupplierBalancesPanel";
 import { ExpenseSectionsPanel } from "./analyticslegacy/components/ExpenseSectionsPanel";
 import { SalesSectionPanel } from "./analyticslegacy/components/SalesSectionPanel";
 import { ContainersSectionPanel } from "./analyticslegacy/components/ContainersSectionPanel";
@@ -75,13 +76,14 @@ export default function Analytics() {
 
       <div className="flex-1 overflow-y-auto space-y-4 pt-3 md:space-y-6 md:p-6">
         <PageHeader title="Analytics" subtitle="Comprehensive financial analysis and reporting">
-          {activeSection !== "containers" && (
+          {activeSection !== "containers" && activeSection !== "suppliers" && (
             <PeriodFilter value={periodFilter} onChange={setPeriodFilter} data-testid="analytics-period-filter" />
           )}
           <AnalyticsExportMenu analytics={analytics} />
         </PageHeader>
 
         <BalanceSectionsPanel analytics={analytics} />
+        {activeSection === "suppliers" && <SupplierBalancesPanel analytics={analytics} />}
         <ExpenseSectionsPanel analytics={analytics} />
         <SalesSectionPanel analytics={analytics} />
         <ContainersSectionPanel analytics={analytics} />
