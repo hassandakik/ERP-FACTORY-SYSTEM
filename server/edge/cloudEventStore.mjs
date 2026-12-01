@@ -26,11 +26,7 @@ import {
 import { Phase9ApplyRefusal, Phase9StageConflict, SEQUENCE } from "./ensureCloudEventSchema.mjs";
 import { RECEIPT_COLUMNS, receiptFromRow } from "./stageEvents.mjs";
 import { applyStagedEventOnce } from "./applyStagedEventOnce.mjs";
-export {
-  Phase9ApplyRefusal,
-  Phase9EventConflict,
-  Phase9StageConflict,
-} from "./ensureCloudEventSchema.mjs";
+export { Phase9ApplyRefusal, Phase9EventConflict, Phase9StageConflict } from "./ensureCloudEventSchema.mjs";
 export { stagePhase9Events } from "./stageEvents.mjs";
 export { applyStagedEventOnce } from "./applyStagedEventOnce.mjs";
 

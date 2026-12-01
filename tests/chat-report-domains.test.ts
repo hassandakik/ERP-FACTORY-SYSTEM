@@ -79,7 +79,11 @@ describe("Phase 6 chat reporting architecture", () => {
   it("keeps each implementation shard below the architecture threshold", () => {
     const shardFiles = fs
       .readdirSync(resolve("server/chat/reports/implementations"))
-      .filter((name) => /^(?:coreBusiness|agingInventory|salesAnalysis|operationalActivity|financialStatement|masterDataList|historyTracking)ReportShard\.ts$/.test(name));
+      .filter((name) =>
+        /^(?:coreBusiness|agingInventory|salesAnalysis|operationalActivity|financialStatement|masterDataList|historyTracking)ReportShard\.ts$/.test(
+          name
+        )
+      );
     expect(shardFiles).toHaveLength(7);
     for (const file of shardFiles) {
       expect(read(path.join("server/chat/reports/implementations", file)).split(/\r?\n/).length).toBeLessThanOrEqual(

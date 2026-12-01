@@ -17,10 +17,7 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import * as schema from "@shared/schema";
 import { pool, type DbTransaction } from "../server/db";
 import { phase9CustomerCreateEnvelope } from "../server/edge/customerCreateEnvelope.mjs";
-import {
-  phase9CustomerDeleteEnvelope,
-  phase9SupplierDeleteEnvelope,
-} from "../server/edge/partyDeleteEnvelope.mjs";
+import { phase9CustomerDeleteEnvelope, phase9SupplierDeleteEnvelope } from "../server/edge/partyDeleteEnvelope.mjs";
 import { phase9PartySnapshotTx, type PartyKind } from "../server/edge/partySnapshot";
 import { capturePcPartyDeleteTx, pcPartyDeleteSnapshotTx } from "../server/offline/pcLocal/partyDeleteCapture";
 import { loadPcSyncPolicy } from "../server/offline/pcSync/tablePolicy.mjs";

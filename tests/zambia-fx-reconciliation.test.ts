@@ -88,9 +88,7 @@ describe("Phase 5 Zambia Sales ↔ Net Position diagnostic bridge", () => {
     });
     expect(report.status).toBe("reconciled");
     expect(report.reportedNetPositionUsd).toBeNull();
-    expect(report.profitBridge.normalizedProfitAfterFxUsd).toBe(
-      report.profitBridge.cashAndStockMinusLiabilitiesUsd
-    );
+    expect(report.profitBridge.normalizedProfitAfterFxUsd).toBe(report.profitBridge.cashAndStockMinusLiabilitiesUsd);
   });
 
   it("fails closed when no unique FX counter account can be identified", () => {

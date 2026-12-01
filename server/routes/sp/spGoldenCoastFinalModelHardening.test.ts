@@ -7,9 +7,7 @@ const phase7RouteSource = readModuleFamily(new URL("./spGoldenCoastHadiTransferR
 const phase7ServiceSource = readModuleFamily(
   new URL("../../services/accounting/goldenCoastHadiTransfer.ts", import.meta.url)
 );
-const phase10RouteSource = readModuleFamily(
-  new URL("./spGoldenCoastSalesCashSettlementRoutes.ts", import.meta.url)
-);
+const phase10RouteSource = readModuleFamily(new URL("./spGoldenCoastSalesCashSettlementRoutes.ts", import.meta.url));
 const phase11RouteSource = readModuleFamily(new URL("./spGoldenCoastMonthlyCloseRoutes.ts", import.meta.url));
 const legacySalesGuardSource = readModuleFamily(new URL("./spGoldenCoastLegacySalesGuard.ts", import.meta.url));
 const posMutationsSource = readModuleFamily(

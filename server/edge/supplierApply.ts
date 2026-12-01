@@ -33,11 +33,7 @@ import {
   type Phase9SupplierEditField,
   type Phase9SupplierUpdatePayload,
 } from "./supplierEnvelope.mjs";
-import {
-  PHASE9_PC_RECORD_TYPES,
-  readPhase9PcRecordMapping,
-  recordPhase9PcRecordMapping,
-} from "./pcRecordMap.mjs";
+import { PHASE9_PC_RECORD_TYPES, readPhase9PcRecordMapping, recordPhase9PcRecordMapping } from "./pcRecordMap.mjs";
 
 type Queryable = Pick<PoolClient, "query">;
 

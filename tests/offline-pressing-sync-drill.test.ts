@@ -208,9 +208,7 @@ describe.skipIf(!adminUrl)("Phase 9 pressing sync drill (disposable PostgreSQL)"
     await cloudAdmin.connect();
     await cloudAdmin.query("REVOKE CREATE ON SCHEMA public FROM PUBLIC");
     await cloudAdmin.query(CLOUD_FIXTURE);
-    await cloudAdmin.query(
-      await readFile(new URL("../deploy/lan/install-writer-fence.sql", import.meta.url), "utf8")
-    );
+    await cloudAdmin.query(await readFile(new URL("../deploy/lan/install-writer-fence.sql", import.meta.url), "utf8"));
     await cloudAdmin.query(`
       UPDATE phase7_writer.state SET mode='cloud-primary', site_id='cloud', epoch=2, baseline_sha256='${SHA}'
         WHERE singleton;

@@ -438,20 +438,26 @@ describe("rental units GET only reads; post due accruals now posts and audits", 
 
 describe("Properties scheduled receipts", () => {
   it("posts a due receipt once with its original date and respects closed periods", async () => {
-    const { rows: [unit] } = await pool.query<{ id: number }>(
+    const {
+      rows: [unit],
+    } = await pool.query<{ id: number }>(
       `INSERT INTO property_units (company_id, module, unit_type, unit_number, location_group, active)
        VALUES ($1, 'PROPERTIES', 'WAREHOUSE', 'W18-PR1', 'W18', true) RETURNING id`,
       [ctx.companyId]
     );
     unitIds.push(unit.id);
-    const { rows: [contract] } = await pool.query<{ id: number }>(
+    const {
+      rows: [contract],
+    } = await pool.query<{ id: number }>(
       `INSERT INTO property_contracts (company_id, module, unit_id, tenant_name, rental_amount, start_date, status, currency)
        VALUES ($1, 'PROPERTIES', $2, 'W18 Tenant', '500.00', $3, 'ACTIVE', 'USD') RETURNING id`,
       [ctx.companyId, unit.id, today]
     );
     contractIds.push(contract.id);
     const [year, month] = today.split("-").map(Number);
-    const { rows: [ledger] } = await pool.query<{ id: number }>(
+    const {
+      rows: [ledger],
+    } = await pool.query<{ id: number }>(
       `INSERT INTO property_monthly_ledger (company_id, module, contract_id, unit_id, year, month, expected_amount, paid_amount)
        VALUES ($1, 'PROPERTIES', $2, $3, $4, $5, '500.00', 0) RETURNING id`,
       [ctx.companyId, contract.id, unit.id, year, month]
@@ -469,7 +475,9 @@ describe("Properties scheduled receipts", () => {
     try {
       const blocked = await run();
       expect(blocked.scheduledPaymentsPosted).toBe(0);
-      expect(blocked.skipped).toContainEqual(expect.objectContaining({ reference: `rental-scheduled-payment:${group}`, reason: "PERIOD_CLOSED" }));
+      expect(blocked.skipped).toContainEqual(
+        expect.objectContaining({ reference: `rental-scheduled-payment:${group}`, reason: "PERIOD_CLOSED" })
+      );
     } finally {
       await reopenBooks();
     }
@@ -482,6 +490,8 @@ describe("Properties scheduled receipts", () => {
        WHERE p.company_id=$1 AND p.payment_group_id=$2 AND v.deleted_at IS NULL`,
       [ctx.companyId, group]
     );
-    expect(rows).toEqual([{ posting_status: "POSTED", voucher_type: "Receipt", voucher_date: today, paid_amount: "500.00" }]);
+    expect(rows).toEqual([
+      { posting_status: "POSTED", voucher_type: "Receipt", voucher_date: today, paid_amount: "500.00" },
+    ]);
   });
 });

@@ -106,12 +106,14 @@ const classified = (): FxRepairAuditVoucher => ({
     entry.ledgerId === 4404 ? { ...entry, accountType: "Indirect Expense" } : entry
   ),
 });
-const evaluate = (overrides: {
-  original?: FxRepairAuditVoucher | null;
-  reversals?: FxRepairAuditVoucher[];
-  automaticFxVouchers?: FxRepairAuditVoucher[];
-  balances?: FxRepairAuditBalance[];
-} = {}) =>
+const evaluate = (
+  overrides: {
+    original?: FxRepairAuditVoucher | null;
+    reversals?: FxRepairAuditVoucher[];
+    automaticFxVouchers?: FxRepairAuditVoucher[];
+    balances?: FxRepairAuditBalance[];
+  } = {}
+) =>
   assessManualFxCorrection({
     originalVoucherId: 10,
     original: classified(),

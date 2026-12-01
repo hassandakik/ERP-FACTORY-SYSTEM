@@ -18,10 +18,7 @@ import {
   type GoldenCoastPhase8OffloadPlan,
   type GoldenCoastPhase8RoleAccounts,
 } from "./parseGoldenCoastContainerInput";
-export {
-  parseGoldenCoastPhase8OffloadInput,
-  planGoldenCoastPhase8Offload,
-} from "./goldenCoastContainerOffloadHelpers";
+export { parseGoldenCoastPhase8OffloadInput, planGoldenCoastPhase8Offload } from "./goldenCoastContainerOffloadHelpers";
 export {
   GOLDEN_COAST_FRESH_START_EXCEL_FUNDING_MARKER,
   GOLDEN_COAST_PHASE8_MAX_REQUEST_ID_LENGTH,

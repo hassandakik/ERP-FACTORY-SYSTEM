@@ -20,10 +20,7 @@ import { capturePcCreditNoteCreateTx } from "../server/services/inventory/credit
 import { loadPcSyncPolicy } from "../server/offline/pcSync/tablePolicy.mjs";
 import { prepareLocalDatabase } from "../scripts/pc-sync/local/localStore.mjs";
 import { applyMigrations, databaseUrlFor } from "./helpers/migrateDisposableDatabase.mjs";
-import {
-  phase9CreditNoteCreateEnvelope,
-  type Phase9CreditNoteInputs,
-} from "../server/edge/creditNoteEnvelope.mjs";
+import { phase9CreditNoteCreateEnvelope, type Phase9CreditNoteInputs } from "../server/edge/creditNoteEnvelope.mjs";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
 
 const PREFIX = `pccnote_${Date.now()}`;

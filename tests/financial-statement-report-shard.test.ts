@@ -7,7 +7,10 @@ vi.mock("../server/chat/reports/implementations/reportShardSupport", () => ({
   sql: (strings: TemplateStringsArray, ...values: unknown[]) => ({ strings: Array.from(strings), values }),
 }));
 
-import { phase5QueryTypes, phase5ReportShard } from "../server/chat/reports/implementations/financialStatementReportShard";
+import {
+  phase5QueryTypes,
+  phase5ReportShard,
+} from "../server/chat/reports/implementations/financialStatementReportShard";
 import { findReportImplementation } from "../server/chat/reports/implementations/reportImplementationRegistry";
 import { schemaCompatibilityReportShard } from "../server/chat/reports/implementations/schemaCompatibilityReportShard";
 

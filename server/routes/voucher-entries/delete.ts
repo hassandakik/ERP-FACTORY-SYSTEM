@@ -64,9 +64,15 @@ export async function deleteVoucherTx(tx: DbTransaction, input: DeleteVoucherInp
   const id = voucher.id;
   await assertStandalonePurchaseVoucherDeletionTx(tx, companyId, voucher);
   if (isRetailReversibleVoucher(voucher)) {
-    await deleteRetailSystemVoucherTx(tx, companyId, id, input.retirementActor ?? {
-      userId: input.actor.userId ?? "unknown", username: input.actor.username ?? "unknown",
-    });
+    await deleteRetailSystemVoucherTx(
+      tx,
+      companyId,
+      id,
+      input.retirementActor ?? {
+        userId: input.actor.userId ?? "unknown",
+        username: input.actor.username ?? "unknown",
+      }
+    );
     return;
   }
   if (

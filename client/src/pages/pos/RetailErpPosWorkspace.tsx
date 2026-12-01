@@ -234,7 +234,10 @@ export function RetailErpPosItemPicker({
           <>
             {availableItems.map((item) => {
               const cartLine = cartById.get(item.variantId);
-              const remaining = retailUnitsRemaining({ quantity: Math.min(item.quantity, cartLine?.quantity ?? item.quantity) }, cartLine?.cartQuantity ?? 0);
+              const remaining = retailUnitsRemaining(
+                { quantity: Math.min(item.quantity, cartLine?.quantity ?? item.quantity) },
+                cartLine?.cartQuantity ?? 0
+              );
               return (
                 <div
                   key={item.variantId}
@@ -265,7 +268,9 @@ export function RetailErpPosItemPicker({
                       <span className="font-semibold" data-no-translate>
                         {item.promotion ? money(item.promotion.promotionPrice) : money(item.price)}
                       </span>
-                      <span className={remaining > 0 ? "text-emerald-600 dark:text-emerald-400" : "text-muted-foreground"}>
+                      <span
+                        className={remaining > 0 ? "text-emerald-600 dark:text-emerald-400" : "text-muted-foreground"}
+                      >
                         {remaining > 0 ? `Available ${remaining}` : "All in cart"}
                       </span>
                     </div>
@@ -273,7 +278,9 @@ export function RetailErpPosItemPicker({
                 </div>
               );
             })}
-            {!availableItems.length && <div className="p-5 text-sm text-muted-foreground">No matching retail variants.</div>}
+            {!availableItems.length && (
+              <div className="p-5 text-sm text-muted-foreground">No matching retail variants.</div>
+            )}
           </>
         )}
       </div>

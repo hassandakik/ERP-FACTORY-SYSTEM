@@ -3,11 +3,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
 import { getJson, type Location } from "./retailInventoryTypes";
-import {
-  fetchRetailCustomerHistory,
-  searchRetailCustomers,
-  searchRetailSalesHistory,
-} from "@/pages/pos/retailApi";
+import { fetchRetailCustomerHistory, searchRetailCustomers, searchRetailSalesHistory } from "@/pages/pos/retailApi";
 import type { RetailCustomerSummary } from "@/pages/pos/retailTypes";
 
 export function useRetailSalesHistoryState() {

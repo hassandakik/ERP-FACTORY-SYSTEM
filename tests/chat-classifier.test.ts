@@ -7,11 +7,7 @@
  * feeds the classifier prompt, so its shape must stay stable.
  */
 import { describe, expect, it } from "vitest";
-import {
-  isPhase1DataQuery,
-  buildPhase1DateContext,
-  buildPhase1ClassifierPrompt,
-} from "../server/chat/classifier";
+import { isPhase1DataQuery, buildPhase1DateContext, buildPhase1ClassifierPrompt } from "../server/chat/classifier";
 
 describe("isPhase1DataQuery", () => {
   it.each([

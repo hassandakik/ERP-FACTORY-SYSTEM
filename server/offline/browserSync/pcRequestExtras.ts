@@ -9,10 +9,7 @@
  * - `mergeInto`: with the possible-duplicate approval of a held customer (or,
  *   Phase C3, supplier), the existing cloud record the PC's is approved as.
  */
-import {
-  PHASE9_CUSTOMER_CREATE_KIND,
-  PHASE9_CUSTOMER_DUPLICATE_CONFLICT,
-} from "../../edge/customerCreateEnvelope.mjs";
+import { PHASE9_CUSTOMER_CREATE_KIND, PHASE9_CUSTOMER_DUPLICATE_CONFLICT } from "../../edge/customerCreateEnvelope.mjs";
 import { PHASE9_SUPPLIER_CREATE_KIND, PHASE9_SUPPLIER_DUPLICATE_CONFLICT } from "../../edge/supplierEnvelope.mjs";
 import {
   PHASE9_LEDGER_ACCOUNT_CREATE_KIND,

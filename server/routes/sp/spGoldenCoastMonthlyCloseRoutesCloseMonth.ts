@@ -17,12 +17,7 @@ import {
 import { isGoldenCoastCompany } from "./spGoldenCoastCutoverFifoRoutes";
 import { requireSpCompany } from "./spHelpers";
 import { Phase11RouteError, actorFromRequest, postingDependencies } from "./salesItemsPeriodActivity";
-import {
-  buildPlan,
-  findReplay,
-  ppdBalance,
-  respondKnownError,
-} from "./spGoldenCoastMonthlyCloseRoutesReadiness";
+import { buildPlan, findReplay, ppdBalance, respondKnownError } from "./spGoldenCoastMonthlyCloseRoutesReadiness";
 
 export async function closeMonth(req: Request, res: Response): Promise<void> {
   try {

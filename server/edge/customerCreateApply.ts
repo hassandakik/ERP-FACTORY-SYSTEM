@@ -28,15 +28,8 @@ import { getErrorMessage } from "../lib/httpHandlers";
 import { createCustomerTx } from "../routes/customers/customerService";
 import { CustomerRouteError } from "../routes/customers/customerErrors";
 import { Phase9ApplyRefusal, Phase9EventConflict } from "./cloudEventStore.mjs";
-import {
-  PHASE9_CUSTOMER_DUPLICATE_CONFLICT,
-  type Phase9CustomerCreateFields,
-} from "./customerCreateEnvelope.mjs";
-import {
-  PHASE9_PC_RECORD_TYPES,
-  readPhase9PcRecordMapping,
-  recordPhase9PcRecordMapping,
-} from "./pcRecordMap.mjs";
+import { PHASE9_CUSTOMER_DUPLICATE_CONFLICT, type Phase9CustomerCreateFields } from "./customerCreateEnvelope.mjs";
+import { PHASE9_PC_RECORD_TYPES, readPhase9PcRecordMapping, recordPhase9PcRecordMapping } from "./pcRecordMap.mjs";
 
 type Queryable = Pick<PoolClient, "query">;
 

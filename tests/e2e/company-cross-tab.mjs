@@ -27,10 +27,7 @@ if (!["localhost", "127.0.0.1", "::1"].includes(url.hostname)) {
 }
 if (!username || !password) throw new Error("Phase 6 test credentials are missing.");
 const databaseUrl = new URL(process.env.DATABASE_URL || "postgresql://invalid/invalid");
-if (
-  !["localhost", "127.0.0.1", "::1"].includes(databaseUrl.hostname) ||
-  databaseUrl.pathname !== "/heliumdb"
-) {
+if (!["localhost", "127.0.0.1", "::1"].includes(databaseUrl.hostname) || databaseUrl.pathname !== "/heliumdb") {
   throw new Error("Phase 6 refuses any database except the local disposable heliumdb fixture.");
 }
 const pool = new pg.Pool({ connectionString: databaseUrl.toString() });
@@ -66,13 +63,20 @@ async function record(name, fn) {
   }
 }
 async function api(page, path, init) {
-  return page.evaluate(async ({ path, init }) => {
-    const response = await fetch(path, { credentials: "include", cache: "no-store", ...init });
-    const data = await response.text();
-    let body;
-    try { body = JSON.parse(data); } catch { body = data; }
-    return { status: response.status, body };
-  }, { path, init });
+  return page.evaluate(
+    async ({ path, init }) => {
+      const response = await fetch(path, { credentials: "include", cache: "no-store", ...init });
+      const data = await response.text();
+      let body;
+      try {
+        body = JSON.parse(data);
+      } catch {
+        body = data;
+      }
+      return { status: response.status, body };
+    },
+    { path, init }
+  );
 }
 async function session(page) {
   const response = await api(page, "/api/auth/session-company");
@@ -81,12 +85,11 @@ async function session(page) {
 }
 async function clickVisibleCompanySelector(page) {
   await page.waitForFunction(
-    () => [...document.querySelectorAll('[data-testid="button-company-selector"]')].some((element) => {
-      const style = getComputedStyle(element);
-      return element.getClientRects().length > 0 &&
-        style.visibility !== "hidden" &&
-        style.display !== "none";
-    }),
+    () =>
+      [...document.querySelectorAll('[data-testid="button-company-selector"]')].some((element) => {
+        const style = getComputedStyle(element);
+        return element.getClientRects().length > 0 && style.visibility !== "hidden" && style.display !== "none";
+      }),
     { timeout: timeoutMs, polling: 100 }
   );
   const position = await page.evaluate(() => {
@@ -105,9 +108,10 @@ async function waitForCompany(page, id) {
   const name = companyNames.get(id);
   check(Boolean(name), "Unknown fixture company", id);
   await page.waitForFunction(
-    (companyName) => [...document.querySelectorAll('[data-testid="button-company-selector"]')].some(
-      (element) => element.getClientRects().length > 0 && element.getAttribute("title") === companyName
-    ),
+    (companyName) =>
+      [...document.querySelectorAll('[data-testid="button-company-selector"]')].some(
+        (element) => element.getClientRects().length > 0 && element.getAttribute("title") === companyName
+      ),
     { timeout: timeoutMs, polling: 100 },
     name
   );
@@ -127,10 +131,10 @@ async function login(page) {
   await page.type('[data-testid="input-username"]', username);
   await page.type('[data-testid="input-password"]', password);
   await page.click('[data-testid="button-login"]');
-  await page.waitForFunction(
-    () => location.pathname !== "/login" && Boolean(document.getElementById("main-content")),
-    { timeout: timeoutMs, polling: 100 }
-  );
+  await page.waitForFunction(() => location.pathname !== "/login" && Boolean(document.getElementById("main-content")), {
+    timeout: timeoutMs,
+    polling: 100,
+  });
   const me = await api(page, "/api/auth/me");
   check(me.status === 200, "Login did not establish a session", me);
   await page.evaluate((id) => {
@@ -141,9 +145,10 @@ async function login(page) {
   // ERP route exercised by the existing realtime browser fixture.
   await page.goto(`${baseUrl}/inventory?tab=by-location`, { waitUntil: "domcontentloaded", timeout: timeoutMs });
   await page.waitForFunction(
-    () => [...document.querySelectorAll('[data-testid="button-company-selector"]')].some(
-      (element) => element.getClientRects().length > 0
-    ),
+    () =>
+      [...document.querySelectorAll('[data-testid="button-company-selector"]')].some(
+        (element) => element.getClientRects().length > 0
+      ),
     { timeout: timeoutMs, polling: 100 }
   );
 }
@@ -190,7 +195,9 @@ try {
     await b.bringToFront();
     await waitForCompany(b, erp);
     check((await session(b)).companyId === erp, "Second tab loaded a different session");
-    await b.evaluate(() => { window.__phase6NoReload = "tab-preserved"; });
+    await b.evaluate(() => {
+      window.__phase6NoReload = "tab-preserved";
+    });
     return { erpCompanyId: erp, factoryCompanyId: factory };
   });
 
@@ -199,7 +206,10 @@ try {
     await waitForCompany(b, factory);
     check((await session(b)).companyId === factory, "Other tab did not follow authoritative session");
     check(await b.evaluate(() => window.__phase6NoReload === "tab-preserved"), "Other tab was hard reloaded");
-    check((await b.evaluate(() => localStorage.getItem("selectedCompanyId"))) === String(factory), "Storage not synchronized");
+    check(
+      (await b.evaluate(() => localStorage.getItem("selectedCompanyId"))) === String(factory),
+      "Storage not synchronized"
+    );
   });
 
   const factorySession = await session(b);
@@ -250,7 +260,11 @@ try {
     const factoryBefore = await voucherCount(factory);
     const erpBefore = await voucherCount(erp);
     const result = await scopedWrite(b, factory, factorySession.companyRevision);
-    check(result.status === 409 && result.body?.code === "COMPANY_SESSION_CHANGED", "Stale write reached route", result);
+    check(
+      result.status === 409 && result.body?.code === "COMPANY_SESSION_CHANGED",
+      "Stale write reached route",
+      result
+    );
     check((await voucherCount(factory)) === factoryBefore, "Stale write altered Factory vouchers");
     check((await voucherCount(erp)) === erpBefore, "Stale write altered ERP vouchers");
     return { status: result.status, code: result.body.code };
@@ -263,7 +277,11 @@ try {
     check(returned.companyRevision !== factorySession.companyRevision, "Server did not rotate company write revision");
     const factoryBefore = await voucherCount(factory);
     const stale = await scopedWrite(b, factory, factorySession.companyRevision);
-    check(stale.status === 409 && stale.body?.code === "COMPANY_SESSION_CHANGED", "Old same-company revision accepted", stale);
+    check(
+      stale.status === 409 && stale.body?.code === "COMPANY_SESSION_CHANGED",
+      "Old same-company revision accepted",
+      stale
+    );
     check((await voucherCount(factory)) === factoryBefore, "Switch-back stale write changed voucher rows");
     return { staleStatus: stale.status };
   });
@@ -276,7 +294,11 @@ try {
     });
     // The browser interceptor adds a revision header only if absent and has a
     // verified revision; this tests that a complete, current scope is sent.
-    check(result.status !== 409 || result.body?.code !== "COMPANY_SCOPE_INVALID", "Valid browser scope was malformed", result);
+    check(
+      result.status !== 409 || result.body?.code !== "COMPANY_SCOPE_INVALID",
+      "Valid browser scope was malformed",
+      result
+    );
     return { status: result.status };
   });
 
@@ -285,15 +307,20 @@ try {
 } catch (error) {
   process.exitCode = 1;
   console.error(String(error?.stack || error));
-  for (const [name, page] of [["a", a], ["b", b]]) {
+  for (const [name, page] of [
+    ["a", a],
+    ["b", b],
+  ]) {
     if (!page) continue;
-    const diagnostic = await page.evaluate(() => ({
-      url: location.href,
-      title: document.title,
-      text: document.body?.innerText?.slice(0, 1800) ?? "",
-      selectorButtons: document.querySelectorAll('[data-testid="button-company-selector"]').length,
-      appShell: document.documentElement.dataset.appShell || null,
-    })).catch((failure) => ({ error: String(failure) }));
+    const diagnostic = await page
+      .evaluate(() => ({
+        url: location.href,
+        title: document.title,
+        text: document.body?.innerText?.slice(0, 1800) ?? "",
+        selectorButtons: document.querySelectorAll('[data-testid="button-company-selector"]').length,
+        appShell: document.documentElement.dataset.appShell || null,
+      }))
+      .catch((failure) => ({ error: String(failure) }));
     console.error("TAB " + name + " DIAGNOSTIC " + JSON.stringify(diagnostic));
     await page.screenshot({ path: `${reportDir}/failed-tab-${name}.png` }).catch(() => {});
   }
@@ -304,4 +331,10 @@ try {
   await pool.end();
 }
 if (report.failures.length) process.exitCode = 1;
-console.log("PHASE6 SUMMARY " + JSON.stringify({ passed: report.cases.filter((entry) => entry.result === "passed").length, failures: report.failures.length }));
+console.log(
+  "PHASE6 SUMMARY " +
+    JSON.stringify({
+      passed: report.cases.filter((entry) => entry.result === "passed").length,
+      failures: report.failures.length,
+    })
+);

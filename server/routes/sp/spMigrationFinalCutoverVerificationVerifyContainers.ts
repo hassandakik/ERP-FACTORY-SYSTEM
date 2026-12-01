@@ -7,8 +7,14 @@ import { getSpSupplierVoucherLinkGapCount } from "./spSupplierVoucherSync";
 import { pn } from "./spMigrationRehearsalCommon";
 import { numbersDiffer, type VerificationIssue } from "./spMigrationFinalCutoverPolicy";
 import { firstRow, resultRows } from "../../lib/queryResult";
-import { completedPairLinks, type VerificationArea } from "./spMigrationFinalCutoverVerificationVerifyContainersHelpers";
-export { verifyHistoricalSales, type VerificationArea } from "./spMigrationFinalCutoverVerificationVerifyContainersHelpers";
+import {
+  completedPairLinks,
+  type VerificationArea,
+} from "./spMigrationFinalCutoverVerificationVerifyContainersHelpers";
+export {
+  verifyHistoricalSales,
+  type VerificationArea,
+} from "./spMigrationFinalCutoverVerificationVerifyContainersHelpers";
 
 export function addUnique(target: VerificationIssue[], issue: VerificationIssue): void {
   if (!target.some((existing) => existing.code === issue.code)) target.push(issue);

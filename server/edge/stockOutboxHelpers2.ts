@@ -2,10 +2,7 @@
 import { sql } from "drizzle-orm";
 import type { DbTransaction } from "../db";
 import { readFactoryEdgeConfiguration } from "./edgeRuntimePolicy.mjs";
-import {
-  phase9StockItemCreateEnvelope,
-  type Phase9StockItemCreateEvidence,
-} from "./stockItemLifecycleEnvelope.mjs";
+import { phase9StockItemCreateEnvelope, type Phase9StockItemCreateEvidence } from "./stockItemLifecycleEnvelope.mjs";
 import { appendStockEventTx } from "./stockOutboxHelpers.ts";
 
 /** Plan batch 2: a stock item created on the LAN primary; no-op elsewhere. */

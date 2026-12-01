@@ -15,10 +15,7 @@ import { toMoney } from "../../lib/money";
 import { paymentReceiptEvidence } from "../../edge/paymentOutbox";
 import { PHASE9_PAYMENT_KIND, phase9PaymentEnvelope } from "../../edge/paymentEnvelope.mjs";
 import { PHASE9_JOURNAL_KIND, phase9JournalEnvelope } from "../../edge/journalEnvelope.mjs";
-import {
-  PHASE9_PURCHASE_VOUCHER_KIND,
-  PHASE9_SALES_VOUCHER_KIND,
-} from "../../edge/accountingVoucherEnvelope.mjs";
+import { PHASE9_PURCHASE_VOUCHER_KIND, PHASE9_SALES_VOUCHER_KIND } from "../../edge/accountingVoucherEnvelope.mjs";
 import {
   PHASE9_STOCK_ADJUST_KIND,
   PHASE9_STOCK_TRANSFER_KIND,

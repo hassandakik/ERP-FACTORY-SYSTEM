@@ -1,5 +1,9 @@
 import type { DataQueryContext, DataQueryResult, ReportImplementationShard } from "../types";
-import { runPhase3FactoryKpi, runPhase3FixedAssetsSummary, runPhase3BankTransactions } from "./salesAnalysisReportCases2";
+import {
+  runPhase3FactoryKpi,
+  runPhase3FixedAssetsSummary,
+  runPhase3BankTransactions,
+} from "./salesAnalysisReportCases2";
 import {
   runPhase3CreditNotesSummary,
   runPhase3CustomerOrderStatus,
