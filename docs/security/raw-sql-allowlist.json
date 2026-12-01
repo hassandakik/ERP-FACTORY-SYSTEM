@@ -11709,6 +11709,134 @@
         }
       ],
       "reason": "The location restriction interpolates only the `$n` placeholder for the session user id; the id is a bound parameter."
+    },
+    {
+      "id": "0dc94c21a714403f6a44",
+      "path": "server/routes/factory/factoryDailyScanRoutes.ts",
+      "kind": "query-text",
+      "context": "registerFactoryDailyScanRoutes",
+      "classification": "placeholder-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "whereSql",
+          "source": "server/routes/factory/factoryDailyScanRoutes.ts:37 clauses.join(\" AND \") in the produced-bales count handler",
+          "validation": "clauses holds only code literals (company/date/status/afterId predicates plus DAILY_SCAN_VISIBLE_PRODUCT_SQL); each request value is pushed to params and referenced as a $${params.length} placeholder"
+        }
+      ],
+      "reason": "whereSql at :38 is AND-joined code-owned predicates; every request value (company, date, filters, afterId) is a bound parameter, never SQL text."
+    },
+    {
+      "id": "30c60b78d00deb897c62",
+      "path": "server/routes/factory/factoryDailyScanRoutes.ts",
+      "kind": "query-text",
+      "context": "registerFactoryDailyScanRoutes",
+      "classification": "placeholder-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "whereSql",
+          "source": "server/routes/factory/factoryDailyScanRoutes.ts:37 clauses.join(\" AND \") in the produced-bales page handler",
+          "validation": "clauses holds only code literals (company/date/status/afterId predicates plus DAILY_SCAN_VISIBLE_PRODUCT_SQL); each request value is pushed to params and referenced as a $${params.length} placeholder"
+        }
+      ],
+      "reason": "whereSql at :44 is AND-joined code-owned predicates; every request value (company, date, filters, afterId) is a bound parameter, never SQL text."
+    },
+    {
+      "id": "520f6e4fa3f41b896354",
+      "path": "server/routes/factory/factoryDailyScanRoutes.ts",
+      "kind": "query-text",
+      "context": "registerFactoryDailyScanRoutes",
+      "classification": "placeholder-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "whereSql",
+          "source": "server/routes/factory/factoryDailyScanRoutes.ts:89 clauses.join(\" AND \") in the scan-dates count handler",
+          "validation": "clauses holds only code literals (company_id, dateFrom, dateTo predicates); each request value is pushed to params and referenced as a $${params.length} placeholder"
+        }
+      ],
+      "reason": "whereSql at :90 is AND-joined code-owned predicates; every request value (company, date, filters, afterId) is a bound parameter, never SQL text."
+    },
+    {
+      "id": "f2df2739348e4dd85f93",
+      "path": "server/routes/factory/factoryDailyScanRoutes.ts",
+      "kind": "query-text",
+      "context": "registerFactoryDailyScanRoutes",
+      "classification": "placeholder-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "whereSql",
+          "source": "server/routes/factory/factoryDailyScanRoutes.ts:89 clauses.join(\" AND \") in the scan-dates page handler",
+          "validation": "clauses holds only code literals (company_id, dateFrom, dateTo predicates); each request value is pushed to params and referenced as a $${params.length} placeholder"
+        }
+      ],
+      "reason": "whereSql at :96 is AND-joined code-owned predicates; every request value (company, date, filters, afterId) is a bound parameter, never SQL text."
+    },
+    {
+      "id": "4d5c06e43932eaa82a17",
+      "path": "server/routes/factory/factoryDailyScanRoutes.ts",
+      "kind": "query-text",
+      "context": "registerFactoryDailyScanRoutes",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "DAILY_SCAN_VISIBLE_PRODUCT_SQL",
+          "source": "server/routes/factory/factoryDailyScanPolicy.ts:14-21 exported template constant built from AUTO_DAILY_SCAN_PRODUCT_SQL (:8-11)",
+          "validation": "Module-level string constant with fixed category/regex literals and a factory_settings NOT EXISTS subquery; it interpolates no runtime value"
+        }
+      ],
+      "reason": "The profile=day Daily Scan screen query at :127 interpolates only the code-owned Daily Scan visibility predicate; company, date, reference and user ids are bound $n parameters."
+    },
+    {
+      "id": "7956292bc256f3052805",
+      "path": "server/routes/factory/factoryDailyScanRoutes.ts",
+      "kind": "query-text",
+      "context": "registerFactoryDailyScanRoutes",
+      "classification": "placeholder-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "whereSql",
+          "source": "server/routes/factory/factoryDailyScanRoutes.ts:172 clauses.join(\" AND \") in the scan-log count handler",
+          "validation": "clauses holds only code literals (company_id, scan_date, afterId predicates); each request value is pushed to params and referenced as a $${params.length} placeholder"
+        }
+      ],
+      "reason": "whereSql at :173 is AND-joined code-owned predicates; every request value (company, date, filters, afterId) is a bound parameter, never SQL text."
+    },
+    {
+      "id": "524dd475d53c6dd8bbd0",
+      "path": "server/routes/factory/factoryDailyScanRoutes.ts",
+      "kind": "query-text",
+      "context": "registerFactoryDailyScanRoutes",
+      "classification": "placeholder-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "whereSql",
+          "source": "server/routes/factory/factoryDailyScanRoutes.ts:172 clauses.join(\" AND \") in the scan-log page handler",
+          "validation": "clauses holds only code literals (company_id, scan_date, afterId predicates); each request value is pushed to params and referenced as a $${params.length} placeholder"
+        }
+      ],
+      "reason": "whereSql at :179 is AND-joined code-owned predicates; every request value (company, date, filters, afterId) is a bound parameter, never SQL text."
+    },
+    {
+      "id": "527b95fe4e647255c951",
+      "path": "server/routes/factory/factoryDailyScanRoutes.ts",
+      "kind": "query-text",
+      "context": "registerFactoryDailyScanRoutes",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "DAILY_SCAN_VISIBLE_PRODUCT_SQL",
+          "source": "server/routes/factory/factoryDailyScanPolicy.ts:14-21 exported template constant built from AUTO_DAILY_SCAN_PRODUCT_SQL (:8-11)",
+          "validation": "Module-level string constant with fixed category/regex literals and a factory_settings NOT EXISTS subquery; it interpolates no runtime value"
+        }
+      ],
+      "reason": "The scan INSERT ... SELECT query at :222 interpolates only the code-owned Daily Scan visibility predicate; company, date, reference and user ids are bound $n parameters."
     }
   ]
 }
