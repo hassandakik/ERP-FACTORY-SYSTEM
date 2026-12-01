@@ -1,3 +1,4 @@
+import { readErpNetPositionReconciliation } from "./erpNetPositionReconciliation";
 import type { Express } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
@@ -102,6 +103,12 @@ export function registerStatsNetProfitRoutes(app: Express) {
 
       const netPositionLabel = netPosition >= 0 ? "We have more than we owe" : "We owe more than we have";
 
+      // Show source-backed operating/mixing evidence, without adding a second
+      // inventory adjustment to the balance sheet.
+      const erpReconciliation = companyRecord?.companyType === "erp"
+        ? await readErpNetPositionReconciliation(companyId, toDate || businessToday, !ledgerStock, !toDate)
+        : undefined;
+
       // SP companies: calculate realized POS profit from salesItems.profit
       // (source of truth: totalSales − totalCost per line, stored at sale time).
       // This is displayed as an informational P&L section — it is NOT added to
@@ -199,6 +206,7 @@ export function registerStatsNetProfitRoutes(app: Express) {
         netPosition,
         netPositionLabel,
         netPositionBreakdown,
+        ...(erpReconciliation ? { erpReconciliation } : {}),
         forUsTotal: snp1.forUsTotal,
         onUsTotal: snp1.onUsTotal,
         incomeTotal: snp1.incomeTotal,
