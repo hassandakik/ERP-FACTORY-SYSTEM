@@ -24,7 +24,7 @@ describe("consolidated-workflow path filter", () => {
     expect(compileGlob("client/**").test("clientx/a.ts")).toBe(false);
     expect(compileGlob("server/edge/phase8*.mjs").test("server/edge/phase8Apply.mjs")).toBe(true);
     expect(compileGlob("server/edge/phase8*.mjs").test("server/edge/sub/phase8Apply.mjs")).toBe(false);
-    expect(compileGlob("server/edge/phase9Stock*").test("server/edge/stockApply.ts")).toBe(true);
+    expect(compileGlob("server/edge/phase9Stock*").test("server/edge/phase9StockApply.ts")).toBe(true);
     expect(compileGlob("package.json").test("package.json")).toBe(true);
     expect(compileGlob("package.json").test("client/package.json")).toBe(false);
     expect(compileGlob(".github/workflows/**").test(".github/workflows/e2e.yml")).toBe(true);
