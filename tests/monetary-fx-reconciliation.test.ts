@@ -242,6 +242,29 @@ describe("Phase 6 signed net-position reconciliation", () => {
     expect(result.payload.forUs?.accounts.some((a) => a.code === "FX_UNREALIZED_GAIN")).toBe(false);
   });
 
+  it("keeps supplier-partner equity in the net position and drops cash rows translated to zero", () => {
+    const build = (includedInNetPosition: boolean): MonetaryNetPositionPayload => ({
+      forUs: {
+        total: 1100,
+        accounts: [
+          { id: 10, name: "CFA Cash", category: "Cash", value: 100 },
+          { code: "INVENTORY", name: "Stock", category: "Inventory", value: 1000 },
+        ],
+      },
+      onUs: { total: 200, accounts: [{ id: 20, name: "Loan", category: "Loans", value: 200 }] },
+      netPosition: 1150,
+      equity: { total: 250, includedInNetPosition },
+    });
+    const projected = applyVerifiedMonetaryFxOverlay(build(true), valuation([account("ledger:10", "100", "0.004")]));
+    // forUs 1000 - onUs 200 + equity 250: equity is not erased by the translation.
+    expect(projected.payload.netPosition).toBe(1050);
+    expect(projected.payload.netWorth).toBe(1050);
+    expect(projected.payload.forUs?.accounts.map((row) => row.name)).toEqual(["Stock"]);
+
+    const excluded = applyVerifiedMonetaryFxOverlay(build(false), valuation([account("ledger:10", "100", "0.004")]));
+    expect(excluded.payload.netPosition).toBe(800);
+  });
+
   it("moves a signed loan receivable to the payable side without duplicating it", () => {
     const p: MonetaryNetPositionPayload = {
       forUs: { total: 100, accounts: [{ id: 8, name: "Loan", category: "Loan Deposits", value: 100 }] },

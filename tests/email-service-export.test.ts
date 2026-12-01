@@ -3,6 +3,9 @@
  * PostgreSQL (in a rolled-back transaction), the attachment checks, the SMTP
  * verify step and per-recipient sends. Nodemailer is stubbed.
  */
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import type { PoolClient } from "pg";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { withRolledBackPool } from "./helpers/routedPoolClient";
@@ -143,6 +146,27 @@ describe("sendExportEmail", () => {
       });
       expect(h.createTransport).toHaveBeenCalledTimes(1);
     });
+  });
+
+  it("attaches a file-backed archive by path instead of loading it into memory", async () => {
+    const filePath = path.join(os.tmpdir(), `erp-export-emailtest-${Date.now()}.zip`);
+    fs.writeFileSync(filePath, "zip-bytes");
+    try {
+      await withRolledBackPool(async (client) => {
+        await configure(client, {}, [["a@example.test", true]]);
+        const sent = await sendExportEmail({ filePath, sizeBytes: 9 }, "2026-10-21", ["Acme"]);
+        expect(sent).toEqual({ success: true });
+        const [attachment] = h.send.mock.calls[0][0].attachments;
+        expect(attachment).toEqual({
+          filename: "DailyExport_2026-10-21.zip",
+          contentType: "application/zip",
+          path: filePath,
+        });
+        expect(h.close).toHaveBeenCalledTimes(1);
+      });
+    } finally {
+      fs.rmSync(filePath, { force: true });
+    }
   });
 
   it("reports a failed Gmail login and closes the connection", async () => {

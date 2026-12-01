@@ -88,7 +88,7 @@ requireAll("server/services/scheduler/stock-report.ts", [
 
 for (const requiredPath of [
   "scripts/verify-scheduled-attachments.mjs",
-  "tests/scheduled-export-lifecycle-contract.test.ts",
+  "tests/export-attachment-serialized-materialization.test.ts",
 ]) {
   if (!fs.existsSync(path.join(root, requiredPath))) failures.push(`missing ${requiredPath}`);
 }

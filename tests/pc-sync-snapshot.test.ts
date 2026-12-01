@@ -34,6 +34,12 @@ async function insertVoucher(companyId: number): Promise<number> {
   return Number(rows[0].id);
 }
 
+/** The feed position a caught-up cursor resumes from (every older transaction has finished). */
+function cursorWatermark(cursor: string): bigint {
+  const [from] = JSON.parse(Buffer.from(cursor, "base64url").toString("utf8")) as [string];
+  return BigInt(from);
+}
+
 /** Every row of one table for this user, following `after` until done. */
 async function copyTable(table: string, limit?: number): Promise<Row[]> {
   const rows: Row[] = [];
@@ -171,11 +177,20 @@ describe("PC sync full copy: installed", () => {
     await pool.query("UPDATE vouchers SET total_amount = 7 WHERE id = $1", [before]);
     const added = await insertVoucher(ctx.companyId);
     const gone = await insertVoucher(ctx.companyId);
-    await pool.query("DELETE FROM vouchers WHERE id = $1", [gone]);
+    const deleted = await pool.query(
+      "DELETE FROM vouchers WHERE id = $1 RETURNING pg_current_xact_id()::text AS txid",
+      [gone]
+    );
+    const lastWriteTxid = BigInt(deleted.rows[0].txid);
 
     // Replay the feed from the start cursor: apply only a higher seq per row.
+    // The feed releases a transaction only once every older transaction in the
+    // cluster has finished (pc_sync.watermark()), so "up to date" can arrive
+    // before this test's own writes are visible while another connection holds
+    // a transaction open. Keep polling, as a PC would, until the watermark has
+    // passed the last write.
     let cursor = start.body.cursor as string;
-    for (let i = 0; i < 50; i += 1) {
+    for (let i = 0; i < 200; i += 1) {
       const res = await agent.get("/api/offline/pc-sync/changes").query({ cursor });
       expect(res.status).toBe(200);
       for (const change of res.body.changes) {
@@ -185,8 +200,10 @@ describe("PC sync full copy: installed", () => {
         local.set(id, { seq: change.seq, row: change.op === "D" ? null : change.row });
       }
       cursor = res.body.cursor;
-      if (res.body.upToDate) break;
+      if (res.body.upToDate && cursorWatermark(cursor) > lastWriteTxid) break;
+      if (res.body.upToDate) await new Promise((resolve) => setTimeout(resolve, 50));
     }
+    expect(cursorWatermark(cursor) > lastWriteTxid).toBe(true);
 
     const cloud = await pool.query("SELECT id, total_amount FROM vouchers WHERE company_id = $1 ORDER BY id", [
       ctx.companyId,

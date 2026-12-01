@@ -156,9 +156,14 @@ describe("Golden Coast Phase 8 container funding and offload", () => {
     expect(conflict.status).toBe(409);
     expect(conflict.body.code).toMatch(/IDEMPOTENCY_CONFLICT$/);
 
+    // Each offload attempt needs its own request id. Deriving it from the length
+    // of the overrides let two different bodies (e.g. {"containerId":12} and
+    // {"locationId":345}) share an id whenever their database ids happened to
+    // have matching digit counts, which the posting layer then refused as an
+    // idempotency conflict instead of the validation error under test.
+    let offloadAttempt = 0;
     const offloadBody = (overrides: Record<string, unknown> = {}) => ({
-      // Key the request on the override values so two refusals never share an idempotency key.
-      clientRequestId: [`${TEST_PREFIX}-offload`, ...Object.entries(overrides).flat()].join("-"),
+      clientRequestId: `${TEST_PREFIX}-offload-${++offloadAttempt}`,
       containerId,
       locationId: fixture.ctx.locationId,
       offloadDate: GOLDEN_COAST_PHASE5_SALE_DATE,

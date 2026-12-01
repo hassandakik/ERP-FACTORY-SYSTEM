@@ -48,7 +48,7 @@ assertHas(deletionService, '.for("update")', "payment row locks");
 assertHas(deletionService, "paymentGroupId", "group-owned deletion");
 assertHas(deletionService, "await tx.delete(propertyPayments)", "atomic payment deletion");
 assertHas(deletionService, "SUM(pp.amount::numeric)", "authoritative paid-total recomputation");
-assertHas(deletionService, "posting_status = 'POSTED'", "posted-only ledger recomputation");
+assertHas(deletionService, "pp.posting_status IN ('POSTED','HISTORICAL')", "posted-only ledger recomputation");
 assertHas(deletionRoute, "deleteRentalPaymentGroup", "central deletion service usage");
 
 const centralIndex = registry.indexOf("registerCentralRentalPaymentDeletionRoute(app, module, urlPrefix);");

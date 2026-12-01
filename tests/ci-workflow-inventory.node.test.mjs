@@ -13,7 +13,6 @@ const APPROVED = [
   "domain-contracts.yml",
   "e2e.yml",
   "native-builds.yml",
-  "nightly.yml",
   "main-certification.yml",
   "release.yml",
   "bots.yml",
@@ -22,7 +21,8 @@ const APPROVED = [
   "security-maintenance.yml",
   "repair-intake.yml",
   // Pinned by the training upload gateway's OIDC workflow_ref. Holds every
-  // training recorder, publisher and nightly whole-system regression job.
+  // nightly and weekly job: training audit, recorder, publisher, whole-system
+  // regression, mutation testing and the backup/restore rehearsal.
   "nightly-training-audit.yml",
 ].sort();
 

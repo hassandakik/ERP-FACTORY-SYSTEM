@@ -108,7 +108,7 @@ Full procedure: [operations/database-backup-rollback-recovery.md](operations/dat
   time one test restore; see the backup doc.
 - The live-backup check workflow was removed on 2026-12-01 for the same
   reason (it was disabled and could not pass on Render).
-- The `backup-restore-rehearsal` job in `.github/workflows/nightly.yml`
+- The `backup-restore-rehearsal` job in `.github/workflows/nightly-training-audit.yml`
   rehearses backup and restore on a disposable database every Sunday.
 - Keep the pre-incident database unchanged until a restored copy is verified.
 
