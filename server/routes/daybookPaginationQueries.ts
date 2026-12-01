@@ -9,7 +9,7 @@ import {
   ROUTINE_CORRECTION_VOUCHER_ID,
 } from "../services/accounting/operationalCorrectionVisibility";
 import { operationalHistoricalSupplierExclusionSql } from "../services/accounting/internalHistoricalSupplierRoutineVisibility";
-import type { getActiveCompanyPermissionContext } from "../services/security/activeCompanyPermissionContext";
+import { getActiveCompanyPermissionContext } from "../services/security/activeCompanyPermissionContext";
 import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE, parsePagination } from "./daybookPaginationRoutesHelpers";
 import {
   costCenterFilterId,
@@ -126,11 +126,10 @@ export async function applyDaybookScopeFilters(
   res: Response,
   companyId: number,
   conditions: { voucherConditions: string[]; offloadConditions: string[] },
-  values: unknown[],
-  loadPermissionContext: (req: Request) => Promise<PermissionContext>
+  values: unknown[]
 ): Promise<DaybookScope | null> {
   const retailDocuments = req.query.retailTransfers === "1";
-  const current = retailDocuments ? await loadPermissionContext(req) : null;
+  const current = retailDocuments ? await getActiveCompanyPermissionContext(req) : null;
   const isPos = (current?.role ?? req.session.currentRole) === "POS";
   const ccRaw = req.query.costCenterId;
   if (ccRaw !== undefined && ccRaw !== "all") {

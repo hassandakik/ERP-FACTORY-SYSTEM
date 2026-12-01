@@ -17,7 +17,6 @@ import {
 } from "./daybookPaginationQueries";
 import { retailTransferDaybookCteForUser } from "./retailTransferDaybookSql";
 import { retailSupplierReceiptDaybookCteForUser } from "./retailSupplierReceiptDaybookSql";
-import { getActiveCompanyPermissionContext } from "../services/security/activeCompanyPermissionContext";
 
 /** The retail transfer and supplier receipt CTEs, for non-POS users without a cost-center filter. */
 function daybookRetailCtes(scope: DaybookScope, voucherConditions: string[], bind: DaybookBind) {
@@ -44,14 +43,7 @@ async function handleDaybook(req: Request, res: Response) {
   const voucherConditions = daybookVoucherConditions(req, companyId);
   const offloadConditions = daybookOffloadConditions();
   const filters = applyDaybookRequestFilters(req, voucherConditions, values);
-  const scope = await applyDaybookScopeFilters(
-    req,
-    res,
-    companyId,
-    { voucherConditions, offloadConditions },
-    values,
-    getActiveCompanyPermissionContext
-  );
+  const scope = await applyDaybookScopeFilters(req, res, companyId, { voucherConditions, offloadConditions }, values);
   if (!scope) return;
 
   const hideStockTransferAmountsParam = bind(scope.isPos);
