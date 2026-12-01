@@ -7,7 +7,7 @@ import { readModuleFamily } from "./lib/readModuleFamily.mjs";
 const ROOT = process.cwd();
 const read = (file) => readModuleFamily(path.join(ROOT, file));
 
-const browserCompat = await read("client/src/mobile-browser-compat.css");
+const browserCompat = await read("client/src/styles/mobile/mobile-browser-compat.css");
 const workspaceBoundary = await read("client/src/components/ui/workspace-route-boundary.tsx");
 const erpShell = await read("client/src/app/ErpShell.tsx");
 // The Agents page was split into pages/agents/* modules; the anchor markup

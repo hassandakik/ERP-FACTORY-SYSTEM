@@ -96,7 +96,7 @@ describe("Mobile repair Phase 1 critical flows", () => {
   });
 
   it("keeps the shared mobile stylesheet free of page layout and class-string selectors", () => {
-    const compat = source("client/src/mobile-browser-compat.css");
+    const compat = source("client/src/styles/mobile/mobile-browser-compat.css");
     const withoutComments = compat.replace(/\/\*[\s\S]*?\*\//g, "");
 
     // Page layout lives on the pages; the shared stylesheet never names a route.

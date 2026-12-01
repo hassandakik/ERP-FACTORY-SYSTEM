@@ -15,7 +15,7 @@ const periodFilter = readModuleFamily(path.join(ROOT, "client/src/components/ui/
 const daybookFilters = `${await read("client/src/pages/daybook/DaybookFilters.tsx")}\n${await read("client/src/components/daybook/DaybookFilterBar.tsx")}`;
 // Read the page with its extracted siblings (see ./lib/readModuleFamily.mjs).
 const stockHistory = readModuleFamily(path.join(ROOT, "client/src/pages/StockItemHistory.tsx"));
-const browserCompat = readModuleFamily(path.join(ROOT, "client/src/mobile-browser-compat.css"));
+const browserCompat = readModuleFamily(path.join(ROOT, "client/src/styles/mobile/mobile-browser-compat.css"));
 const failures = [];
 
 for (const token of [
