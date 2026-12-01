@@ -126,6 +126,7 @@ export async function deleteRentalPaymentGroup(input: DeleteRentalPaymentInput):
           }
         }
 
+        const recognitionNumbers = new Set<string>();
         for (const voucherId of voucherIds) {
           const [outsideReference] = await tx
             .select({ id: propertyPayments.id })
@@ -134,6 +135,33 @@ export async function deleteRentalPaymentGroup(input: DeleteRentalPaymentInput):
             .limit(1);
 
           if (!outsideReference) {
+            // Capture the exact linked cash voucher number before retirement changes it.
+            // Only posted payment vouchers can own an advance-recognition journal.
+            if (
+              seed.paymentGroupId &&
+              groupRows.some((row) => row.postingStatus === "POSTED" && row.voucherId === voucherId)
+            ) {
+              const [paymentVoucher] = await tx
+                .select({ voucherNumber: vouchers.voucherNumber })
+                .from(vouchers)
+                .where(
+                  and(
+                    eq(vouchers.id, voucherId),
+                    eq(vouchers.companyId, input.companyId),
+                    eq(vouchers.voucherType, "Payment"),
+                    isNull(vouchers.deletedAt)
+                  )
+                )
+                .for("update");
+              if (paymentVoucher) {
+                const number = recognitionVoucherNumber(
+                  String(seed.paymentDate),
+                  seed.paymentGroupId,
+                  paymentVoucher.voucherNumber
+                );
+                if (number) recognitionNumbers.add(number);
+              }
+            }
             // Retire, do not merely set deleted_at: the source must be able to
             // post again without an old voucher number or idempotency marker
             // claiming the replacement. All effects stay in this transaction.
@@ -169,16 +197,31 @@ export async function deleteRentalPaymentGroup(input: DeleteRentalPaymentInput):
           }
         }
 
-        if (seed.paymentGroupId) {
-          const recNumber = recognitionVoucherNumber(String(seed.paymentDate), seed.paymentGroupId);
+        if (seed.paymentGroupId && recognitionNumbers.size > 0) {
+          const recognitionSourceId = `${input.companyId}:${seed.paymentGroupId}:advance-recognition`;
           const recognitionRows = await tx
             .select({ id: vouchers.id })
             .from(vouchers)
             .where(
               and(
                 eq(vouchers.companyId, input.companyId),
-                eq(vouchers.voucherNumber, recNumber),
-                isNull(vouchers.deletedAt)
+                inArray(vouchers.voucherNumber, [...recognitionNumbers]),
+                eq(vouchers.voucherType, "Journal"),
+                isNull(vouchers.deletedAt),
+                // Prefer the exact source identity. Legacy journals without an engine
+                // identity must still be linked to this payment's monthly rows.
+                or(
+                  sql`EXISTS (SELECT 1 FROM accounting_posting_requests apr
+                    WHERE apr.company_id=${input.companyId} AND apr.voucher_id=${vouchers.id}
+                      AND apr.source_type='rental-payment' AND apr.source_id=${recognitionSourceId})`,
+                  ledgerRowIds.length > 0
+                    ? sql`NOT EXISTS (SELECT 1 FROM accounting_posting_requests apr
+                        WHERE apr.company_id=${input.companyId} AND apr.voucher_id=${vouchers.id})
+                        AND EXISTS (SELECT 1 FROM property_monthly_ledger ml
+                          WHERE ml.accrual_voucher_id=${vouchers.id}
+                            AND ml.id IN (${sql.join(ledgerRowIds.map((id) => sql`${id}`), sql`, `)}))`
+                    : undefined
+                )
               )
             )
             .for("update");
