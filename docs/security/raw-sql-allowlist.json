@@ -11432,11 +11432,11 @@
         },
         {
           "expression": "retailReceiptCte",
-          "source": "only caller passes retailSupplierReceiptDaybookCteForUser(...) (daybookPaginationRoutes.ts:155-156) or undefined",
-          "validation": "code-owned CTE text reviewed in its own entry; values are bound"
+          "source": "only caller passes retailSupplierReceiptDaybookCteForUser(voucherConditions, current, bind) (daybookPaginationRoutes.ts:155-156) or undefined",
+          "validation": "code-owned CTE text reviewed in its own entries (retailSupplierReceiptDaybookSql.ts); its values are bound"
         }
       ],
-      "reason": "Reviewed 2026-12-01 after the zero-value Retail supplier receipt CTE was added: only code-owned SQL, literal values and `$n` placeholders from bind() reach the text; request values are bound parameters."
+      "reason": "Reviewed 2026-12-01: only code-owned SQL, literal values and `$n` placeholders from bind() reach the text, including the optional retail transfer and zero-value supplier receipt CTEs; request values are bound parameters."
     },
     {
       "id": "5b2f884c759a08122af7",
@@ -11848,16 +11848,16 @@
       "path": "server/routes/retailSupplierReceiptDaybookSql.ts",
       "kind": "assembled-sql-text",
       "context": "retailSupplierReceiptDaybookCteForUser",
-      "classification": "placeholder-text",
+      "classification": "trusted-sql-fragment",
       "userControlled": "indirect-validated",
       "dynamicInputs": [
         {
           "expression": "bind(user.userId)",
-          "source": "bind is the Daybook route bind() (daybookPaginationRoutes.ts:54-57), passed through by the only production caller (daybookPaginationRoutes.ts:156)",
-          "validation": "pushes the session user id into values[] and returns only a `$n` placeholder"
+          "source": "bind is the caller's placeholder factory (daybookPaginationRoutes.ts:54-57): it pushes the value to the params array and returns `$n`",
+          "validation": "user.userId comes from the server-side active company permission context, and only a `$n` placeholder enters the text"
         }
       ],
-      "reason": "The location restriction interpolates only the `$n` placeholder for the session user id; the id is a bound parameter. Manager roles get the literal TRUE instead."
+      "reason": "Location predicate for non-manager users: literal SQL plus a bind()-generated `$n` placeholder for the session user id; the value is a bound parameter."
     },
     {
       "id": "737b80979469d5b8e54b",
@@ -11869,16 +11869,16 @@
       "dynamicInputs": [
         {
           "expression": "locationCondition",
-          "source": "same function: the literal \"TRUE\" for Retail manager roles, otherwise a fixed EXISTS over user_locations with bind(user.userId)",
-          "validation": "literal SQL; the user id is a bound parameter"
+          "source": "server/routes/retailSupplierReceiptDaybookSql.ts:11-13 literal TRUE for retail managers, else a literal EXISTS predicate whose only dynamic part is bind(user.userId)",
+          "validation": "fixed SQL plus a `$n` placeholder"
         },
         {
           "expression": "conditions.filter(condition => condition !== \"v.deleted_at IS NULL\").join(\" AND \")",
-          "source": "voucherConditions from daybookPaginationRoutes.ts (literals, code-owned helpers and bind() placeholders; see the daybookBaseCtes review), minus the literal soft-delete condition",
-          "validation": "request filters are bound values"
+          "source": "only caller passes voucherConditions from daybookPaginationRoutes.ts: literals, code-owned helper output and bind() placeholders (same list reviewed under daybookBaseCtes)",
+          "validation": "search, amounts, types and locations are bound values; filtering a literal and joining with literal AND adds no input"
         }
       ],
-      "reason": "Reviewed 2026-12-01: zero-value Retail supplier receipt rows for the Daybook. Only code-owned SQL, literal values and `$n` placeholders from bind() reach the text; request values are bound parameters."
+      "reason": "Zero-value supplier receipt daybook CTE: interpolates only the code-owned location predicate and the caller's voucher conditions, which hold literals and bind() placeholders; company, user and filter values are bound parameters."
     },
     {
       "id": "438acdd75d59ed7f1c38",
@@ -11890,11 +11890,11 @@
       "dynamicInputs": [
         {
           "expression": "receiptCte",
-          "source": "retailSupplierReceiptDaybookCteForUser called at tests/retail-original-purchase-cost-correction-db.test.ts:199-202 with literal conditions, an Admin role and a bind that throws if called",
-          "validation": "code-owned CTE text with literal conditions; the company id is bound as $1"
+          "source": "tests/retail-original-purchase-cost-correction-db.test.ts:198-201 retailSupplierReceiptDaybookCteForUser(...) called with literal condition strings, an Admin role and a bind that throws",
+          "validation": "Code-owned CTE text; the literal conditions use fixed $n placeholders whose values are passed to client.query"
         }
       ],
-      "reason": "Lists zero-value receipt rows from the production Daybook CTE built over literal conditions. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
+      "reason": "Exercises the zero-value supplier receipt daybook CTE with literal conditions and bound company/date values. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
       "id": "7f0d453518ade944dedf",
@@ -11906,11 +11906,11 @@
       "dynamicInputs": [
         {
           "expression": "receiptCte",
-          "source": "retailSupplierReceiptDaybookCteForUser called at tests/retail-supplier-purchase-post-db.test.ts:324-327 with literal conditions, an Admin role and a bind that throws if called",
-          "validation": "code-owned CTE text with literal conditions; company and dates are bound as $1-$3"
+          "source": "tests/retail-supplier-purchase-post-db.test.ts:324-327 retailSupplierReceiptDaybookCteForUser(...) called with literal condition strings, an Admin role and a bind that throws",
+          "validation": "Code-owned CTE text; the literal conditions use fixed $n placeholders whose values are passed to client.query"
         }
       ],
-      "reason": "Lists the zero-value receipt row from the production Daybook CTE built over literal conditions. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
+      "reason": "Exercises the zero-value supplier receipt daybook CTE with literal conditions and bound company/date values. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     }
   ]
 }

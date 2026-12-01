@@ -16,7 +16,6 @@ export function PropertyRentalHeaderActions({
   paymentsLogUrl,
   runMonthly,
   canPostDue,
-  isPropertiesRental,
   postDue,
   setCreateUnitOpen,
   unitType,
@@ -29,7 +28,6 @@ export function PropertyRentalHeaderActions({
   paymentsLogUrl: string;
   runMonthly: UseMutationResult<Response, Error, void, unknown>;
   canPostDue: boolean;
-  isPropertiesRental: boolean;
   postDue: UseMutationResult<
     { accrued: number; scheduledPaymentsPosted: number; skipped: unknown[] },
     ClientErrorLike,
@@ -68,7 +66,7 @@ export function PropertyRentalHeaderActions({
         <RefreshCw className={`h-4 w-4 mr-1 ${runMonthly.isPending ? "animate-spin" : ""}`} />
         Run Monthly Update
       </Button>
-      {canPostDue && !isPropertiesRental && (
+      {canPostDue && (
         <Button
           variant="outline"
           size="sm"

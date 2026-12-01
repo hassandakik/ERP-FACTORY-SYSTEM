@@ -2,7 +2,7 @@ import * as React from "react";
 
 import { useErpPhoneLayout } from "@/hooks/use-erp-phone-layout";
 
-import "@/mobile-shell-dialogs.css";
+import "@/styles/mobile/mobile-shell-dialogs.css";
 
 /**
  * Phone dialogs open as bottom sheets: full width, anchored to the bottom edge above the

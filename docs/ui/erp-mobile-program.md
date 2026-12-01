@@ -56,7 +56,7 @@ Pages that intentionally keep a panel-owned heading instead of a page header:
 | `/chat` | Messaging workspace with a fixed-height conversation layout. |
 | `/spreadsheet` (open workbook) | Full-bleed editor toolbar; the library view uses `PageHeader`. |
 
-### Dialogs and forms (`client/src/erp-mobile-operations.css`)
+### Dialogs and forms (`client/src/styles/mobile/erp-mobile-operations.css`)
 
 - On ERP phones every `DialogContent` / `AlertDialogContent` opens as a bottom sheet: full
   width, anchored above the home indicator, rounded on top, and at most the visual viewport
