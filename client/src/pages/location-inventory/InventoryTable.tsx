@@ -34,6 +34,7 @@ interface InventoryTableProps {
   itemSearchTerm: string;
   inventory: InventoryItem[];
   selectedGroup: StockGroupSummary | null;
+  emptyMessage?: string;
 }
 
 export function InventoryTable({
@@ -48,6 +49,7 @@ export function InventoryTable({
   itemSearchTerm,
   inventory,
   selectedGroup,
+  emptyMessage,
 }: InventoryTableProps) {
   const mobileCards = useMobileCardTable();
   return (
@@ -85,7 +87,7 @@ export function InventoryTable({
                   colSpan={canViewCost ? (showMovement ? 7 : 5) : showMovement ? 5 : 3}
                   className="text-center py-8 text-muted-foreground"
                 >
-                  {itemSearchTerm ? "No items found matching your search" : "No items in this group"}
+                  {emptyMessage ?? (itemSearchTerm ? "No items found matching your search" : "No items in this group")}
                 </td>
               </tr>
             ) : (

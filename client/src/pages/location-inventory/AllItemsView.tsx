@@ -1,11 +1,23 @@
+import { useMemo, useState } from "react";
+import { Filter } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { SearchField } from "@/components/ui/search-field";
 import { InventoryTable } from "./InventoryTable";
 import type { InventoryItem } from "./locationInventoryTypes";
+import { filterLocationInventoryItems, quantityFilterOptions, type QuantityFilter } from "./locationInventoryQuantityFilter";
 
 interface AllItemsViewProps {
-  totalItems: number;
-  totalQty: number;
-  totalValue: number;
+  showZeroStock: boolean;
+  showNegativeStock: boolean;
+  isLoading: boolean;
   canViewCost: boolean;
   formatAmount: (v: number) => string;
   itemSearchTerm: string;
@@ -20,9 +32,9 @@ interface AllItemsViewProps {
 }
 
 export function AllItemsView({
-  totalItems,
-  totalQty,
-  totalValue,
+  showZeroStock,
+  showNegativeStock,
+  isLoading,
   canViewCost,
   formatAmount,
   itemSearchTerm,
@@ -35,44 +47,109 @@ export function AllItemsView({
   navigate,
   inventory,
 }: AllItemsViewProps) {
+  const [quantities, setQuantities] = useState<QuantityFilter[]>([]);
+  const visibleItems = useMemo(
+    () => filterLocationInventoryItems(allItemsFiltered, quantities, showZeroStock, showNegativeStock),
+    [allItemsFiltered, quantities, showZeroStock, showNegativeStock]
+  );
+  const totals = useMemo(
+    () =>
+      visibleItems.reduce(
+        (sum, item) => {
+          const quantity = Number(item.quantity);
+          sum.quantity += quantity;
+          sum.value += quantity * Number(item.averageRate || "0");
+          return sum;
+        },
+        { quantity: 0, value: 0 }
+      ),
+    [visibleItems]
+  );
+
+  const changeQuantity = (option: QuantityFilter, checked: boolean) => {
+    setQuantities((previous) => (checked ? [...previous, option] : previous.filter((value) => value !== option)));
+    setSelectedRowIndex(0);
+  };
+
   return (
     <>
-      {/* Stats */}
+      {/* Stats for the displayed rows */}
       <div className="flex items-center gap-3 text-sm text-muted-foreground flex-wrap">
-        <span className="font-semibold text-foreground">{totalItems}</span> Items
+        <span className="font-semibold text-foreground">{visibleItems.length}</span> Items
         <span className="text-muted-foreground">·</span>
-        <span className="font-semibold text-foreground font-mono">{Math.floor(totalQty).toLocaleString()}</span> BL
+        <span className="font-semibold text-foreground font-mono">{Math.floor(totals.quantity).toLocaleString()}</span> BL
         total
         {canViewCost && (
           <>
             <span className="text-muted-foreground">·</span>
-            <span className="font-semibold text-foreground">{formatAmount(totalValue)}</span> total value
+            <span className="font-semibold text-foreground">{formatAmount(totals.value)}</span> total value
           </>
         )}
       </div>
 
-      {/* Search */}
-      <SearchField
-        value={itemSearchTerm}
-        onValueChange={setItemSearchTerm}
-        placeholder="Search items by name..."
-        wrapperClassName="max-w-sm"
-        data-testid="input-all-item-search"
-      />
+      <div className="flex flex-wrap items-center gap-2">
+        <SearchField
+          value={itemSearchTerm}
+          onValueChange={(value) => {
+            setItemSearchTerm(value);
+            setSelectedRowIndex(0);
+          }}
+          placeholder="Search items by name..."
+          wrapperClassName="min-w-0 flex-1 sm:max-w-sm"
+          data-testid="input-all-item-search"
+        />
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button type="button" variant={quantities.length ? "secondary" : "outline"} data-testid="button-quantity-filter">
+              <Filter className="h-4 w-4" aria-hidden="true" />
+              Quantity{quantities.length > 0 ? ` (${quantities.length})` : ""}
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="min-w-40">
+            {quantityFilterOptions.map((option) => (
+              <DropdownMenuCheckboxItem
+                key={option}
+                checked={quantities.includes(option)}
+                onCheckedChange={(checked) => changeQuantity(option, checked)}
+                onSelect={(event) => event.preventDefault()}
+              >
+                {option === "negative" ? "Show negative" : option}
+              </DropdownMenuCheckboxItem>
+            ))}
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              disabled={quantities.length === 0}
+              onSelect={() => {
+                setQuantities([]);
+                setSelectedRowIndex(0);
+              }}
+            >
+              Clear filter
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
 
-      <InventoryTable
-        filteredStockItems={allItemsFiltered}
-        showMovement={showMovement}
-        openingInventoryMap={openingInventoryMap}
-        selectedRowIndex={selectedRowIndex}
-        setSelectedRowIndex={setSelectedRowIndex}
-        navigate={navigate}
-        formatAmount={formatAmount}
-        canViewCost={canViewCost}
-        itemSearchTerm={itemSearchTerm}
-        inventory={inventory}
-        selectedGroup={null}
-      />
+      {isLoading ? (
+        <p role="status" className="py-8 text-center text-sm text-muted-foreground">
+          Loading inventory...
+        </p>
+      ) : (
+        <InventoryTable
+          filteredStockItems={visibleItems}
+          showMovement={showMovement}
+          openingInventoryMap={openingInventoryMap}
+          selectedRowIndex={selectedRowIndex}
+          setSelectedRowIndex={setSelectedRowIndex}
+          navigate={navigate}
+          formatAmount={formatAmount}
+          canViewCost={canViewCost}
+          itemSearchTerm={itemSearchTerm}
+          inventory={inventory}
+          selectedGroup={null}
+          emptyMessage={quantities.length > 0 ? "No items match the selected quantities" : undefined}
+        />
+      )}
     </>
   );
 }
