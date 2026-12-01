@@ -18,6 +18,8 @@
 #
 # Usage: scripts/run-local-pr-checks.sh [--base <sha>] [--only static,db,browser,actions]
 #                                       [--jobs <n>] [--out <dir>]
+# When run as root, PostgreSQL runs as the postgres user, so <out> must be traversable by it
+# (the default, under $TMPDIR or /tmp, is).
 # Exit status is 0 only when no step failed. Results: <out>/results.txt, logs in <out>/logs.
 set -uo pipefail
 
@@ -86,7 +88,7 @@ pg_start() { # pg_start <index>: initdb + start on port 55430+index, password au
   local dir="$OUT/pg/$1" port=$((55430 + $1))
   rm -rf "$dir"; mkdir -p "$dir"; [[ "$(id -u)" == 0 ]] && chown postgres "$dir" "$OUT/pg"
   echo postgres > "$OUT/pg/.pw"; [[ "$(id -u)" == 0 ]] && chown postgres "$OUT/pg/.pw"
-  as_pg "$PG_BIN/initdb" -D "$dir/data" -U postgres --pwfile="$OUT/pg/.pw" -A scram-sha-256 >/dev/null || return 1
+  as_pg "$PG_BIN/initdb" -D "$dir/data" -U postgres --pwfile="$OUT/pg/.pw" -A scram-sha-256 -E UTF8 --locale=C.UTF-8 >/dev/null || return 1
   as_pg "$PG_BIN/pg_ctl" -D "$dir/data" -l "$dir/server.log" -w -o \
     "-p $port -k $dir -c listen_addresses=localhost -c max_locks_per_transaction=256 -c fsync=off -c synchronous_commit=off" start >/dev/null || return 1
   PGPASSWORD=postgres psql -q -h 127.0.0.1 -p "$port" -U postgres -d postgres -c "CREATE DATABASE heliumdb" || return 1
@@ -97,6 +99,7 @@ fresh_heliumdb() { PGPASSWORD=postgres psql -q -h 127.0.0.1 -p "$1" -U postgres 
   -c "DROP DATABASE IF EXISTS heliumdb WITH (FORCE)" -c "CREATE DATABASE heliumdb"; }
 cleanup() { pg_stop_all; git checkout -q -- . 2>/dev/null; }
 trap cleanup EXIT
+trap 'exit 130' INT TERM
 
 # ---- static jobs ----
 if want static; then
