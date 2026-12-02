@@ -9,7 +9,11 @@ import type Decimal from "decimal.js";
 import { propertyContracts, propertyMonthlyLedger, propertyUnits } from "@shared/schema";
 import { db, pool } from "../../../db";
 import { MoneyDecimal, toMoney } from "../../../lib/money";
-import { getRentalBillingDay, getRentalPeriodDueDate } from "../../../services/rental/rentalPeriodService";
+import {
+  getRentalBillingDay,
+  getRentalPeriodDueDate,
+  rentalBillingTerms,
+} from "../../../services/rental/rentalPeriodService";
 import { sumRentalContractPositions } from "../../../services/factory/netPositionHistoricalAssets";
 
 export async function computeLiveFactoryRentalPositions(
@@ -66,11 +70,12 @@ export async function computeLiveFactoryRentalPositions(
 
       const expectedAsOfByContract = new Map<number, Decimal>();
       for (const c of activeContracts) {
-        const billingDay = getRentalBillingDay(c.startDate as string, c.id);
+        const terms = rentalBillingTerms(c);
+        const billingDay = getRentalBillingDay(c.startDate as string, c.id, terms);
         const rows = ledgerByContract.get(c.id) ?? [];
         let expected = new MoneyDecimal(0);
         for (const row of rows) {
-          const billingDate = getRentalPeriodDueDate(row.year, row.month, billingDay, c.id);
+          const billingDate = getRentalPeriodDueDate(row.year, row.month, billingDay, c.id, terms, c.startDate);
           if (billingDate <= asOf) expected = expected.plus(toMoney(row.expectedAmount as string));
         }
         expectedAsOfByContract.set(c.id, expected);

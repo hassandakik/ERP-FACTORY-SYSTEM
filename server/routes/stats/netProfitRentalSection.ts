@@ -40,6 +40,9 @@ export async function computeRentalOutstanding(
         id: propertyContracts.id,
         currency: propertyContracts.currency,
         startDate: propertyContracts.startDate,
+        billingPolicy: propertyContracts.billingPolicy,
+        openingProration: propertyContracts.openingProration,
+        openingAmount: propertyContracts.openingAmount,
       })
       .from(propertyContracts)
       .innerJoin(propertyUnits, eq(propertyUnits.id, propertyContracts.unitId))
@@ -50,6 +53,9 @@ export async function computeRentalOutstanding(
         id: propertyContracts.id,
         currency: propertyContracts.currency,
         startDate: propertyContracts.startDate,
+        billingPolicy: propertyContracts.billingPolicy,
+        openingProration: propertyContracts.openingProration,
+        openingAmount: propertyContracts.openingAmount,
       })
       .from(propertyContracts)
       .where(linkedTenantContractFilter(companyId));
@@ -99,7 +105,22 @@ export async function computeRentalOutstanding(
       activeContracts.some((c) => c.id === 52 && c.currency === "ZMW") &&
       !toMoney(paidRows.find((p) => p.contractId === 52)?.paid ?? 0).eq(expectedMap.get(52)?.toString() ?? "0");
     const kitweZmwRate = hasUnsettledKitweZmw ? await recordedRentalPaymentRate(19, "ZMW", asOf) : undefined;
-    return calculateErpRentalPositions(activeContracts, expectedMap, paidRows, currentCfaRate, kitweZmwRate);
+    const nativeRates = new Map<number, string>();
+    await Promise.all(
+      activeContracts.map(async (contract) => {
+        const currency = (contract.currency ?? "USD").trim().toUpperCase();
+        if (currency === "USD" || currency === "CFA") return;
+        nativeRates.set(contract.id, await recordedRentalPaymentRate(companyId, currency, asOf));
+      })
+    );
+    return calculateErpRentalPositions(
+      activeContracts,
+      expectedMap,
+      paidRows,
+      currentCfaRate,
+      kitweZmwRate,
+      nativeRates
+    );
   } catch (rentalError: unknown) {
     logger.warn("[/api/stats/net-profit] Rental section skipped (schema or data error):", {
       module: "accounting",

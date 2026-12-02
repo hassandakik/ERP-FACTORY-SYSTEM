@@ -12,7 +12,12 @@ import Decimal from "decimal.js";
 import type { DbTransaction } from "../../db";
 import { companyBusinessDate } from "../accounting/companyBusinessDate";
 import { fxDay } from "../accounting/monetaryFxRates";
-import { getDuePeriods, getRentalBillingDay, getRentalPeriodExpectedAmount } from "./rentalPeriodService";
+import {
+  getDuePeriods,
+  getRentalBillingDay,
+  getRentalPeriodExpectedAmount,
+  rentalBillingTerms,
+} from "./rentalPeriodService";
 import { listRentalExpenseLinksTx } from "./rentalExpenseAttributionService";
 import { RentalAccountingError } from "./rentalExpenseAttributionService";
 import type { RentalOriginModule } from "../accounting/unifiedAccountingFoundation";
@@ -45,8 +50,15 @@ export async function rentalContractAccountingTx(
     .trim()
     .toUpperCase();
   const until = contract.end_date && contract.end_date < date ? contract.end_date : date;
-  const billDay = getRentalBillingDay(contract.start_date, input.contractId);
-  const allDue = until < contract.start_date ? [] : getDuePeriods(contract.start_date, billDay, until, input.contractId);
+  const terms = rentalBillingTerms({
+    billingPolicy: contract.billing_policy,
+    openingProration: contract.opening_proration,
+    openingAmount: contract.opening_amount,
+    startDate: contract.start_date,
+  });
+  const billDay = getRentalBillingDay(contract.start_date, input.contractId, terms);
+  const allDue =
+    until < contract.start_date ? [] : getDuePeriods(contract.start_date, billDay, until, input.contractId, terms);
   const [saved, payments, deposits, expenses] = await Promise.all([
     monthsTx(tx, input.companyId, input.module, input.contractId),
     paymentsTx(tx, input.companyId, input.module, input.contractId, date),
@@ -91,7 +103,10 @@ export async function rentalContractAccountingTx(
     // Expected amount 0 in a pre-created advance month means not billed yet;
     // use the contract's *current* rate as a provisional fallback, flagging
     // that the contract history may have changed.
-    const amount = stored && d(stored.expected_amount).gt(0) ? d(stored.expected_amount) : d(getRentalPeriodExpectedAmount(input.contractId, period.year, period.month, contract.rental_amount));
+    const amount =
+      stored && d(stored.expected_amount).gt(0)
+        ? d(stored.expected_amount)
+        : d(getRentalPeriodExpectedAmount(input.contractId, period.year, period.month, contract.rental_amount, terms));
     const paid = posted.get(k) ?? new Decimal(0);
     const due = Decimal.max(new Decimal(0), amount.minus(paid));
     const booked = stored?.accrual_live_id !== null && stored?.accrual_live_id !== undefined;

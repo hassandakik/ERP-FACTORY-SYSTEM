@@ -4,7 +4,9 @@ import {
   getUtcTodayString,
   isRentalPeriodDue,
   getRentalBillingDay,
+  getRentalPeriodDueDate,
   isKitweCalendarMonthContract,
+  rentalBillingTerms,
 } from "../../../services/rental/rentalPeriodService";
 import { propertyUnits, propertyContracts } from "@shared/schema";
 import { eq } from "drizzle-orm";
@@ -39,6 +41,9 @@ export async function loadRentAccrualContext({
       unitNumber: propertyUnits.unitNumber,
       startDate: propertyContracts.startDate,
       currency: propertyContracts.currency,
+      billingPolicy: propertyContracts.billingPolicy,
+      openingProration: propertyContracts.openingProration,
+      openingAmount: propertyContracts.openingAmount,
     })
     .from(propertyContracts)
     .innerJoin(propertyUnits, eq(propertyUnits.id, propertyContracts.unitId))
@@ -58,6 +63,9 @@ export async function loadRentAccrualContext({
           unitNumber: propertyUnits.unitNumber,
           startDate: propertyContracts.startDate,
           currency: propertyContracts.currency,
+          billingPolicy: propertyContracts.billingPolicy,
+          openingProration: propertyContracts.openingProration,
+          openingAmount: propertyContracts.openingAmount,
         })
         .from(propertyContracts)
         .innerJoin(propertyUnits, eq(propertyUnits.id, propertyContracts.unitId))
@@ -95,7 +103,10 @@ export async function loadRentAccrualContext({
   const unitNameById = new Map(allContracts.map((c) => [c.unitId, c.unitNumber]));
 
   // Billing day (day-of-month) keyed by contractId
-  const billingDayByContract = new Map(allContracts.map((c) => [c.id, getRentalBillingDay(c.startDate, c.id)]));
+  const contractById = new Map(allContracts.map((c) => [c.id, c]));
+  const billingDayByContract = new Map(
+    allContracts.map((c) => [c.id, getRentalBillingDay(c.startDate, c.id, rentalBillingTerms(c))])
+  );
 
   const [asY, asM, asD] = effectiveAsOf.split("-").map(Number);
   const curYear = asY;
@@ -105,7 +116,17 @@ export async function loadRentAccrualContext({
   // isDue: billing-day-aware using explicit effectiveAsOf (not server-local now())
   const isDue = (row: { year: number; month: number; contractId: number }) => {
     const billingDay = billingDayByContract.get(row.contractId) ?? 1;
-    return isRentalPeriodDue(row.year, row.month, billingDay, effectiveAsOf, row.contractId);
+    const contract = contractById.get(row.contractId);
+    return contract
+      ? getRentalPeriodDueDate(
+          row.year,
+          row.month,
+          billingDay,
+          row.contractId,
+          rentalBillingTerms(contract),
+          contract.startDate
+        ) <= effectiveAsOf
+      : isRentalPeriodDue(row.year, row.month, billingDay, effectiveAsOf, row.contractId);
   };
 
   const totals = { accrued: 0, alreadyDone: 0 };

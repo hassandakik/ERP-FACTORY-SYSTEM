@@ -5,7 +5,12 @@ import { propertyPayments, propertyMonthlyLedger, propertyContracts } from "@sha
 import { HADI_UNLINK_CONTRACT_IDS } from "./hadiRentalUnlinkPolicy";
 import { eq, and, sql, like } from "drizzle-orm";
 import { parseMoneyInput, sumMoney, toMoney } from "../../lib/money";
-import { getRentalBillingDay, getRentalPeriodDueDate, getRentalPeriodExpectedAmount } from "./rentalPeriodService";
+import {
+  getRentalBillingDay,
+  getRentalPeriodDueDate,
+  getRentalPeriodExpectedAmount,
+  rentalBillingTerms,
+} from "./rentalPeriodService";
 import {
   approvedLegacyNonCashBillingAdjustment,
   buildAllocationsForPayment,
@@ -40,7 +45,10 @@ export async function allocateRentalPaymentGroup(opts: RentalPaymentGroupOptions
   const contractCurrency = (contract.currency || "USD").trim().toUpperCase();
   const paymentCurrency = (currency || "USD").trim().toUpperCase();
   if ((contractCurrency === "ZMW" || paymentCurrency === "ZMW") && contractCurrency !== paymentCurrency) {
-    throw Object.assign(new Error("Kwacha rental payments must use the contract currency; conversion is for display only."), { status: 409 });
+    throw Object.assign(
+      new Error("Kwacha rental payments must use the contract currency; conversion is for display only."),
+      { status: 409 }
+    );
   }
   if (!isValidRentalBusinessDate(paymentDate) || !isValidRentalBusinessDate(clientDate)) {
     const error: RentalPostingError = new Error("RENTAL_PAYMENT_DATE_INVALID: use a real YYYY-MM-DD calendar date");
@@ -125,11 +133,26 @@ export async function allocateRentalPaymentGroup(opts: RentalPaymentGroupOptions
       sql`SELECT pg_advisory_xact_lock(hashtext(${`rental-contract:${contractCompanyId}:${contract.id}`}))`
     );
     // A payment request may have read the shared lease before an unlink acquired the contract lock.
-    if (isSharedPayment && companyId === 1 && contractCompanyId === 13 && HADI_UNLINK_CONTRACT_IDS.some(id => id === contract.id)) {
-      const [current] = await tx.select({ linkedCompanyId: propertyContracts.linkedCompanyId })
-        .from(propertyContracts).where(and(eq(propertyContracts.id, contract.id), eq(propertyContracts.companyId, 13), eq(propertyContracts.status, "ACTIVE")));
+    if (
+      isSharedPayment &&
+      companyId === 1 &&
+      contractCompanyId === 13 &&
+      HADI_UNLINK_CONTRACT_IDS.some((id) => id === contract.id)
+    ) {
+      const [current] = await tx
+        .select({ linkedCompanyId: propertyContracts.linkedCompanyId })
+        .from(propertyContracts)
+        .where(
+          and(
+            eq(propertyContracts.id, contract.id),
+            eq(propertyContracts.companyId, 13),
+            eq(propertyContracts.status, "ACTIVE")
+          )
+        );
       if (current?.linkedCompanyId !== 1) {
-        throw Object.assign(new Error("This rental has been unlinked. Refresh the Shops page before paying."), { status: 409 });
+        throw Object.assign(new Error("This rental has been unlinked. Refresh the Shops page before paying."), {
+          status: 409,
+        });
       }
     }
     // Never allocate more rent over a POSTED cash payment whose original
@@ -155,7 +178,8 @@ export async function allocateRentalPaymentGroup(opts: RentalPaymentGroupOptions
       throw error;
     }
     const recordedRate = await recordedRentalPaymentRate(companyId, currency || "USD", paymentDate, tx);
-    const billingDay = getRentalBillingDay(contract.startDate as string, contract.id);
+    const terms = rentalBillingTerms(contract);
+    const billingDay = getRentalBillingDay(contract.startDate as string, contract.id, terms);
     const totalAmountExact = parseMoneyInput(amount) ?? 0;
     const { year: startY, month: startM } = await findEarliestOutstandingMonth(
       contract.id,
@@ -189,9 +213,18 @@ export async function allocateRentalPaymentGroup(opts: RentalPaymentGroupOptions
     }
 
     for (const alloc of allocations) {
-      const allocDueDate = getRentalPeriodDueDate(alloc.year, alloc.month, billingDay, contract.id);
+      const allocDueDate = getRentalPeriodDueDate(
+        alloc.year,
+        alloc.month,
+        billingDay,
+        contract.id,
+        terms,
+        contract.startDate
+      );
       const allocIsDue = allocDueDate <= paymentDate;
-      const expectedForAlloc = allocIsDue ? getRentalPeriodExpectedAmount(contract.id, alloc.year, alloc.month, contract.rentalAmount) : "0";
+      const expectedForAlloc = allocIsDue
+        ? getRentalPeriodExpectedAmount(contract.id, alloc.year, alloc.month, contract.rentalAmount, terms)
+        : "0";
       await tx.execute(sql`
         INSERT INTO property_monthly_ledger (
           company_id, module, contract_id, unit_id, year, month, expected_amount, paid_amount

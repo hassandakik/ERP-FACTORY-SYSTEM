@@ -35,10 +35,16 @@ export function StartContractForm({
   const apiBase = useApiBase();
   const { toast } = useToast();
   const { baseCurrency, selectedCurrency, displayCurrency } = useCurrencyContext();
-  const defaultCurrency = displayCurrency === "ZMW" && selectedCurrency === "ZMW" ? "ZMW" : baseCurrency === "CFA" || baseCurrency === "EUR" || baseCurrency === "ZMW" ? baseCurrency : "USD";
+  const defaultCurrency =
+    displayCurrency === "ZMW" && selectedCurrency === "ZMW"
+      ? "ZMW"
+      : baseCurrency === "CFA" || baseCurrency === "EUR" || baseCurrency === "ZMW"
+        ? baseCurrency
+        : "USD";
   const [form, setForm] = useState({
     tenantName: "",
     rentalAmount: "",
+    openingAmount: "",
     guaranteeAmount: "",
     guaranteePeriod: "",
     startDate: new Date().toISOString().slice(0, 10),
@@ -67,6 +73,7 @@ export function StartContractForm({
     mutationFn: () => {
       const payload = {
         ...form,
+        openingAmount: form.openingAmount.trim() || null,
         guaranteeAmount: form.guaranteeAmount.trim() || "0",
         unitId,
         isInternal,
@@ -154,6 +161,22 @@ export function StartContractForm({
             onChange={(e) => setForm((f) => ({ ...f, rentalAmount: e.target.value }))}
             data-testid={`input-${testIdPrefix}-rental-amount`}
           />
+        </div>
+        <div>
+          <Label>Agreed Opening Amount</Label>
+          <Input
+            type="number"
+            min="0"
+            step="0.01"
+            value={form.openingAmount}
+            onChange={(e) => setForm((f) => ({ ...f, openingAmount: e.target.value }))}
+            placeholder="Leave blank to prorate"
+            data-testid={`input-${testIdPrefix}-opening-amount`}
+          />
+          <p className="text-xs text-muted-foreground mt-1">
+            For calendar-month leases, enter the exact agreed first-period charge; otherwise it is prorated by calendar
+            days.
+          </p>
         </div>
         <div>
           <Label>Guarantee Amount</Label>

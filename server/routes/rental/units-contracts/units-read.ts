@@ -8,7 +8,11 @@ import type { RentalRoutesContext } from "./_helpers";
 import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
-import { getRentalBillingDay, getRentalPeriodDueDate } from "../../../services/rental/rentalPeriodService";
+import {
+  getRentalBillingDay,
+  getRentalPeriodDueDate,
+  rentalBillingTerms,
+} from "../../../services/rental/rentalPeriodService";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { eq, and, inArray, isNull, or } from "drizzle-orm";
@@ -113,11 +117,14 @@ export function registerRentalUnitsReadRoutes(app: Express, ctx: RentalRoutesCon
                 sharedLedgerByContract.set(row.contractId, arr);
               }
               for (const c of sharedContracts) {
-                const billingDay = getRentalBillingDay(c.startDate as string, c.id);
+                const terms = rentalBillingTerms(c);
+                const billingDay = getRentalBillingDay(c.startDate as string, c.id, terms);
                 const rows = sharedLedgerByContract.get(c.id) ?? [];
                 const expected = sumMoney(
                   rows
-                    .filter((row) => getRentalPeriodDueDate(row.year, row.month, billingDay, c.id) <= asOf)
+                    .filter(
+                      (row) => getRentalPeriodDueDate(row.year, row.month, billingDay, c.id, terms, c.startDate) <= asOf
+                    )
                     .map((row) => row.expectedAmount as string)
                 );
                 // Will set outstanding after loading paid
@@ -161,8 +168,9 @@ export function registerRentalUnitsReadRoutes(app: Express, ctx: RentalRoutesCon
                   const scheduledAmount = sharedScheduled.get(c.id) ?? 0;
                   const outstanding = Math.max(0, rawOutstanding);
                   const prepaidCredit = rawOutstanding < 0 ? Math.abs(rawOutstanding) : null;
-                  const billingDay = getRentalBillingDay(c.startDate as string, c.id);
-                  const nextBillingDate = computeNextBillingDate(billingDay, asOf, c.id);
+                  const terms = rentalBillingTerms(c);
+                  const billingDay = getRentalBillingDay(c.startDate as string, c.id, terms);
+                  const nextBillingDate = computeNextBillingDate(billingDay, asOf, c.id, terms, c.startDate);
                   return {
                     ...u,
                     contract: c,

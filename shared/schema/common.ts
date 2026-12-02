@@ -25,6 +25,7 @@ export const companies = pgTable("companies", {
   active: boolean("active").notNull().default(true),
   baseCurrency: varchar("base_currency", { length: 10 }).default("USD"),
   displayCurrency: varchar("display_currency", { length: 10 }),
+  rentalBillingDefault: text("rental_billing_default").notNull().default("ANNIVERSARY"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   transferWaGroupChatId: text("transfer_wa_group_chat_id"),
 });
@@ -41,6 +42,7 @@ export const insertCompanySchema = createInsertSchema(companies)
     parentCompanyId: z.number().nullable().optional(),
     baseCurrency: z.string().optional(),
     displayCurrency: z.string().optional(),
+    rentalBillingDefault: z.enum(["ANNIVERSARY", "CALENDAR_MONTH"]).optional(),
   });
 
 export type InsertCompany = z.infer<typeof insertCompanySchema>;

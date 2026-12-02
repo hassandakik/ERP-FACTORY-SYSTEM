@@ -3,7 +3,7 @@
  *
  * Extracted verbatim from the former single-file rentalUnitsContractsRoutes.ts.
  */
-import { getRentalPeriodDueDate } from "../../../services/rental/rentalPeriodService";
+import { getRentalPeriodDueDate, type RentalBillingTerms } from "../../../services/rental/rentalPeriodService";
 
 import type { RentalModule } from "../shared";
 
@@ -21,13 +21,19 @@ export interface RentalRoutesContext {
 }
 
 /** Returns the next billing date on or after asOf for a given billingDay (1-28). */
-export function computeNextBillingDate(billingDay: number, asOf: string, contractId?: number): string {
+export function computeNextBillingDate(
+  billingDay: number,
+  asOf: string,
+  contractId?: number,
+  terms?: RentalBillingTerms,
+  startDate?: string | Date
+): string {
   const d = new Date(asOf + "T00:00:00Z");
   const y = d.getUTCFullYear();
   const m = d.getUTCMonth() + 1;
-  const thisMonthBilling = getRentalPeriodDueDate(y, m, billingDay, contractId);
+  const thisMonthBilling = getRentalPeriodDueDate(y, m, billingDay, contractId, terms, startDate);
   if (thisMonthBilling >= asOf) return thisMonthBilling;
   const nextM = m === 12 ? 1 : m + 1;
   const nextY = m === 12 ? y + 1 : y;
-  return getRentalPeriodDueDate(nextY, nextM, billingDay, contractId);
+  return getRentalPeriodDueDate(nextY, nextM, billingDay, contractId, terms, startDate);
 }

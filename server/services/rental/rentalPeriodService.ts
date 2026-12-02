@@ -8,20 +8,72 @@
 
 import { toMoney, type MoneyInput } from "../../lib/money";
 
+export type RentalBillingTerms = {
+  billingPolicy?: "ANNIVERSARY" | "CALENDAR_MONTH" | null;
+  startDate?: string | Date | null;
+  openingAmount?: MoneyInput | null;
+  openingProration?: "ACTUAL_DAYS" | null;
+};
+
+export function rentalBillingTerms(contract: {
+  billingPolicy?: string | null;
+  openingProration?: string | null;
+  openingAmount?: MoneyInput | null;
+  startDate?: string | Date | null;
+}): RentalBillingTerms {
+  return {
+    billingPolicy: contract.billingPolicy === "CALENDAR_MONTH" ? "CALENDAR_MONTH" : "ANNIVERSARY",
+    openingProration: contract.openingProration === "ACTUAL_DAYS" ? "ACTUAL_DAYS" : null,
+    openingAmount: contract.openingAmount,
+    startDate: contract.startDate,
+  };
+}
+
+function calendarTerms(terms?: RentalBillingTerms): boolean {
+  return terms?.billingPolicy === "CALENDAR_MONTH";
+}
+
+function isoDate(value: string | Date): string {
+  return typeof value === "string" ? value.slice(0, 10) : value.toISOString().slice(0, 10);
+}
+
+function isOpeningPeriod(year: number, month: number, terms?: RentalBillingTerms): boolean {
+  if (!terms?.startDate) return false;
+  const start = new Date(`${isoDate(terms.startDate)}T00:00:00Z`);
+  return start.getUTCFullYear() === year && start.getUTCMonth() + 1 === month;
+}
+
 // Reviewed calendar-month terms for Zambia ERP Kitwe House (52) and Shop (53).
 // The occupancy start stays 2026-11-15. Release together with the verified
 // historical allocation and recognition correction for both leases.
 export function isKitweCalendarMonthContract(contractId?: number): boolean {
   // Fail closed until the historical correction and accounting checks have
   // been completed. Merging the code must not change the production schedule.
-  return process.env.KITWE_CALENDAR_RENT_20261202_RECONCILED === "true" &&
-    (contractId === 52 || contractId === 53);
+  return process.env.KITWE_CALENDAR_RENT_20261202_RECONCILED === "true" && (contractId === 52 || contractId === 53);
 }
 
-export function getRentalPeriodExpectedAmount(contractId: number, year: number, month: number, rent: MoneyInput): string {
+export function getRentalPeriodExpectedAmount(
+  contractId: number,
+  year: number,
+  month: number,
+  rent: MoneyInput,
+  terms?: RentalBillingTerms
+): string {
   const amount = toMoney(rent);
-  return (isKitweCalendarMonthContract(contractId) && year === 2026 && month === 11
-    ? amount.div(2) : amount).toDecimalPlaces(2).toFixed(2);
+  if (calendarTerms(terms) && isOpeningPeriod(year, month, terms)) {
+    if (terms?.openingAmount !== null && terms?.openingAmount !== undefined) {
+      return toMoney(terms.openingAmount).toDecimalPlaces(2).toFixed(2);
+    }
+    if (terms?.startDate && terms.openingProration === "ACTUAL_DAYS") {
+      const start = new Date(`${isoDate(terms.startDate)}T00:00:00Z`);
+      const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
+      const occupiedDays = daysInMonth - start.getUTCDate() + 1;
+      return amount.times(occupiedDays).div(daysInMonth).toDecimalPlaces(2).toFixed(2);
+    }
+  }
+  return (isKitweCalendarMonthContract(contractId) && year === 2026 && month === 11 ? amount.div(2) : amount)
+    .toDecimalPlaces(2)
+    .toFixed(2);
 }
 
 /**
@@ -29,8 +81,8 @@ export function getRentalPeriodExpectedAmount(contractId: number, year: number, 
  * The start date is treated as UTC so a 2026-07-20 start always yields 20,
  * regardless of the server's local timezone.
  */
-export function getRentalBillingDay(startDate: string | Date, contractId?: number): number {
-  if (isKitweCalendarMonthContract(contractId)) return 1;
+export function getRentalBillingDay(startDate: string | Date, contractId?: number, terms?: RentalBillingTerms): number {
+  if (calendarTerms(terms) || isKitweCalendarMonthContract(contractId)) return 1;
   const d = typeof startDate === "string" ? new Date(startDate + "T00:00:00Z") : startDate;
   return d.getUTCDate();
 }
@@ -65,7 +117,18 @@ export function clampRentalPeriodToContractStart(
  * If billingDay is greater than the last day of the month (e.g. 31 in February),
  * the last calendar day of that month is used instead.
  */
-export function getRentalPeriodDueDate(year: number, month: number, billingDay: number, contractId?: number): string {
+export function getRentalPeriodDueDate(
+  year: number,
+  month: number,
+  billingDay: number,
+  contractId?: number,
+  terms?: RentalBillingTerms,
+  startDate?: string | Date
+): string {
+  const effectiveStart = startDate ?? terms?.startDate ?? undefined;
+  if (calendarTerms(terms) && effectiveStart && isOpeningPeriod(year, month, { ...terms, startDate: effectiveStart })) {
+    return isoDate(effectiveStart);
+  }
   if (isKitweCalendarMonthContract(contractId) && year === 2026 && month === 11) return "2026-11-15";
   // Last day of the target month
   const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate(); // month is 1-based; Date(y, m, 0) = last day of month m-1 in 0-based = month in 1-based
@@ -84,7 +147,13 @@ export function getRentalPeriodDueDate(year: number, month: number, billingDay: 
  * that would incorrectly include e.g. July when today is July 16 and the
  * billing day is 20.
  */
-export function isRentalPeriodDue(year: number, month: number, billingDay: number, asOfDate: string, contractId?: number): boolean {
+export function isRentalPeriodDue(
+  year: number,
+  month: number,
+  billingDay: number,
+  asOfDate: string,
+  contractId?: number
+): boolean {
   const dueDate = getRentalPeriodDueDate(year, month, billingDay, contractId);
   return asOfDate >= dueDate;
 }
@@ -143,7 +212,8 @@ export function getDuePeriods(
   startDate: string,
   billingDay: number,
   asOfDate: string,
-  contractId?: number
+  contractId?: number,
+  terms?: RentalBillingTerms
 ): Array<{ year: number; month: number; dueDate: string }> {
   const start = new Date(startDate + "T00:00:00Z");
   const startYear = start.getUTCFullYear();
@@ -158,7 +228,7 @@ export function getDuePeriods(
     m = startMonth;
 
   while (y < asOfYear || (y === asOfYear && m <= asOfMonth)) {
-    const dueDate = getRentalPeriodDueDate(y, m, billingDay, contractId);
+    const dueDate = getRentalPeriodDueDate(y, m, billingDay, contractId, terms, startDate);
     if (dueDate <= asOfDate) {
       result.push({ year: y, month: m, dueDate });
     }

@@ -5,12 +5,15 @@ import {
   toInventoryDecimal,
   type InventoryNumericInput,
 } from "../../lib/inventoryMath";
-import { getRentalBillingDay, getRentalPeriodDueDate } from "./rentalPeriodService";
+import { getRentalBillingDay, getRentalPeriodDueDate, rentalBillingTerms } from "./rentalPeriodService";
 
 export interface TenantRentalContract {
   id: number;
   currency: string | null;
   startDate: string | Date;
+  billingPolicy?: string | null;
+  openingProration?: string | null;
+  openingAmount?: InventoryNumericInput | null;
 }
 
 export interface RentalOutstanding {
@@ -33,12 +36,28 @@ export function expectedTenantRentByContract(
   asOf: string
 ) {
   const billingDayByContract = new Map(
-    contracts.map((contract) => [contract.id, getRentalBillingDay(contract.startDate, contract.id)])
+    contracts.map((contract) => [
+      contract.id,
+      getRentalBillingDay(contract.startDate, contract.id, rentalBillingTerms(contract)),
+    ])
   );
   const expected = new Map<number, ReturnType<typeof toInventoryDecimal>>();
   for (const row of rows) {
     const billingDay = billingDayByContract.get(row.contractId);
-    if (!billingDay || getRentalPeriodDueDate(row.year, row.month, billingDay, row.contractId) > asOf) continue;
+    const contract = contracts.find((item) => item.id === row.contractId);
+    if (
+      !billingDay ||
+      !contract ||
+      getRentalPeriodDueDate(
+        row.year,
+        row.month,
+        billingDay,
+        row.contractId,
+        rentalBillingTerms(contract),
+        contract.startDate
+      ) > asOf
+    )
+      continue;
     expected.set(
       row.contractId,
       (expected.get(row.contractId) ?? toInventoryDecimal(0)).plus(toInventoryDecimal(row.expectedAmount))
@@ -53,7 +72,8 @@ export function calculateErpRentalPositions(
   expected: ReadonlyMap<number, InventoryNumericInput>,
   payments: readonly PostedPaymentTotal[],
   currentCfaRate: number,
-  kitweZmwRate?: string
+  kitweZmwRate?: string,
+  nativeRatesByContract?: ReadonlyMap<number, InventoryNumericInput>
 ): RentalOutstanding {
   const paidMap = new Map(payments.map((row) => [row.contractId, toInventoryDecimal(row.paid)]));
   let prepaidRent = toInventoryDecimal(0);
@@ -65,9 +85,11 @@ export function calculateErpRentalPositions(
     const rate =
       contract.currency === "CFA" && cfaRate.isPositive()
         ? cfaRate
-        : contract.id === 52 && contract.currency === "ZMW" && kitweZmwRate
-          ? toInventoryDecimal(kitweZmwRate)
-          : null;
+        : nativeRatesByContract?.get(contract.id)
+          ? toInventoryDecimal(nativeRatesByContract.get(contract.id)!)
+          : contract.id === 52 && contract.currency === "ZMW" && kitweZmwRate
+            ? toInventoryDecimal(kitweZmwRate)
+            : null;
     const usd = rate?.isPositive() ? divideInventoryValues(net, rate) : net;
     if (usd.isPositive()) prepaidRent = prepaidRent.plus(usd);
     else if (usd.isNegative()) rentPayable = rentPayable.plus(usd.abs());

@@ -4,7 +4,13 @@ import { sql } from "drizzle-orm";
 import Decimal from "decimal.js";
 import { toMoney } from "../../lib/money";
 import { findOrCreateLedgerAccount, type RentalModule } from "../../routes/rental/shared";
-import { getRentalBillingDay, getRentalPeriodDueDate, isRentalPeriodDue, isKitweCalendarMonthContract } from "./rentalPeriodService";
+import {
+  getRentalBillingDay,
+  getRentalPeriodDueDate,
+  isRentalPeriodDue,
+  isKitweCalendarMonthContract,
+  rentalBillingTerms,
+} from "./rentalPeriodService";
 import { shouldSettleAccruedRentPayable } from "./rentalPaymentClassification";
 import { isRentRecognitionHeld } from "./rentRecognitionHold";
 import { postAccrualPassTx } from "../../routes/rental/shared/accrual-posting";
@@ -69,7 +75,8 @@ export async function postGroupCore(
   } = rentalPaymentGroupForPosting;
 
   if (isShop) {
-    const billingDay = contract ? getRentalBillingDay(contract.startDate as string, contract.id) : 1;
+    const terms = contract ? rentalBillingTerms(contract) : undefined;
+    const billingDay = contract ? getRentalBillingDay(contract.startDate as string, contract.id, terms) : 1;
 
     let accrualAmt = new Decimal(0);
     let advanceAmt = new Decimal(0);
@@ -80,14 +87,22 @@ export async function postGroupCore(
 
     const accrualLedgerIds: number[] = [];
     const kitwePayableAllocations: KitwePayableAllocation[] | undefined =
-      companyId === 19 && mod === "ERP" && contract.id === 52 && currency === "ZMW" &&
-      isKitweCalendarMonthContract(contract.id) ? [] : undefined;
+      companyId === 19 &&
+      mod === "ERP" &&
+      contract.id === 52 &&
+      currency === "ZMW" &&
+      isKitweCalendarMonthContract(contract.id)
+        ? []
+        : undefined;
     const advanceLedgerIds: number[] = [];
     const prepaidLedgerIds: number[] = [];
 
     for (const alloc of allocs) {
       const chunk = new Decimal(alloc.chunk);
-      const due = isRentalPeriodDue(alloc.forYear, alloc.forMonth, billingDay, paymentDate, contract?.id);
+      const due = contract
+        ? getRentalPeriodDueDate(alloc.forYear, alloc.forMonth, billingDay, contract.id, terms, contract.startDate) <=
+          paymentDate
+        : isRentalPeriodDue(alloc.forYear, alloc.forMonth, billingDay, paymentDate);
 
       if (due) {
         // A non-null monthly accrual link does NOT establish an AP liability.
@@ -159,7 +174,14 @@ export async function postGroupCore(
             // months are accrued, and no existing voucher is modified.
             const prior = toMoney(evidence[0].paid_amount).toDecimalPlaces(2);
             const expected = toMoney(evidence[0].expected_amount).toDecimalPlaces(2);
-            const dueDate = getRentalPeriodDueDate(alloc.forYear, alloc.forMonth, billingDay, contract?.id);
+            const dueDate = getRentalPeriodDueDate(
+              alloc.forYear,
+              alloc.forMonth,
+              billingDay,
+              contract?.id,
+              terms,
+              contract?.startDate
+            );
             const paidBeforeBilling = (
               await tx.execute(sql`
               SELECT COALESCE(SUM(p.amount::numeric),0) AS amount
@@ -200,7 +222,11 @@ export async function postGroupCore(
               companyId,
               module: mod,
               pass: "prepaid-recognition",
-              voucherDate: factoryRentPostingPeriods([{ year: alloc.forYear, month: alloc.forMonth }], mod, paymentDate)[0].voucherDate,
+              voucherDate: factoryRentPostingPeriods(
+                [{ year: alloc.forYear, month: alloc.forMonth }],
+                mod,
+                paymentDate
+              )[0].voucherDate,
               description: desc,
               currency,
               lines: [
