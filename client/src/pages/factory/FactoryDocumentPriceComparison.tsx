@@ -30,11 +30,11 @@ function comparisonUrl(kind: ComparisonKind, id?: number) {
     (id ? "&compareKind=" + kind + "&compareId=" + id : "");
 }
 export function FactoryDocumentCompareButton({ kind, id }: { kind: ComparisonKind; id: number }) {
-  const [, navigate] = useLocation();
   const { allowed } = useComparisonAccess(kind);
   if (!allowed || !Number.isSafeInteger(id) || id <= 0) return null;
   return <Button variant="outline" size="sm" data-testid={`button-compare-${kind}-${id}`}
-    onClick={event => { event.stopPropagation(); navigate(comparisonUrl(kind, id)); }}>
+    title="Open price comparison in a new tab"
+    onClick={event => { event.stopPropagation(); window.open(comparisonUrl(kind, id), "_blank", "noopener,noreferrer"); }}>
     <ArrowRightLeft className="mr-1 h-4 w-4" /> Compare
   </Button>;
 }
