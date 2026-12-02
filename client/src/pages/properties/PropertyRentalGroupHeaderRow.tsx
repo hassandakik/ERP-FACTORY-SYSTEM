@@ -8,15 +8,17 @@ export function PropertyRentalGroupHeaderRow({
   count,
   onRename,
   renameTestId,
+  columnCount = 12,
 }: {
   group: string;
   count?: number;
   onRename?: () => void;
   renameTestId: string;
+  columnCount?: number;
 }) {
   return (
     <TableRow>
-      <TableCell colSpan={12} className="bg-muted font-semibold">
+      <TableCell colSpan={columnCount} className="bg-muted font-semibold">
         <div className="flex min-h-7 items-center gap-2">
           <span>{group}</span>
           {onRename && (
