@@ -35,10 +35,11 @@ function CorrectionWorkspace({ companyId, companyName }: { companyId: number; co
     setRows(next); setPreview([]); setConfirmed(false); setReceipt(null); setError("");
   }
   function loadPaste() {
-    try { reset(parseCorrectionPaste(paste)); } catch (e) { setError(errorText(e)); }
+    try { reset(parseCorrectionPaste(paste)); } catch (e) { reset([]); setError(errorText(e)); }
   }
   async function loadFile(file: File) {
     setBusy(true);
+    reset([]);
     try {
       const wb = await read(file);
       const sheet = wb.Sheets[wb.SheetNames[0]];
@@ -101,7 +102,7 @@ function CorrectionWorkspace({ companyId, companyName }: { companyId: number; co
       <div className="flex flex-wrap justify-between gap-2">
         <p className="font-medium">{rows.length} rows · {preview.filter(p => p.match).length} matched · {total.toFixed(3).replace(/\.?0+$/, "") || "0"} units to remove</p>
         <Button variant="outline" disabled={busy || !!receipt || !preview.some(p => p.match)}
-          onClick={() => { setRows(old => old.map((r,i) => ({ ...r, remove: preview[i]?.match ? String(r.produced) : "" }))); setConfirmed(false); }}>Set matched rows to full removal</Button>
+          onClick={() => { setRows(old => old.map((r,i) => ({ ...r, remove: preview[i]?.match ? String(r.produced) : r.remove }))); setConfirmed(false); }}>Set matched rows to full removal</Button>
       </div>
       <div className="overflow-x-auto">
         <Table><TableHeader><TableRow>
@@ -122,7 +123,7 @@ function CorrectionWorkspace({ companyId, companyName }: { companyId: number; co
       <Input id="correction-reason" value={reason} maxLength={500} disabled={busy || !!receipt} onChange={e => { setReason(e.target.value); setConfirmed(false); }} />
       <label className="flex items-start gap-2 text-sm">
         <input type="checkbox" checked={confirmed} disabled={busy || !!receipt} onChange={e => setConfirmed(e.target.checked)} />
-        I confirm these changes reduce the original production and update stock and accounting. An empty voucher will be cancelled. Existing negative-stock rules apply.
+        I confirm these changes reduce the original production and update stock and accounting. An empty voucher will be cancelled. This reduces current inventory and can create negative stock under existing ERP rules.
       </label>
       <Button disabled={!ready || busy} onClick={() => void apply()}>{busy ? "Processing…" : "Apply stock corrections"}</Button>
     </Card>}
