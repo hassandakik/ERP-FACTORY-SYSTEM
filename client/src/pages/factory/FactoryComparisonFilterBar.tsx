@@ -1,5 +1,6 @@
-import { SlidersHorizontal } from "lucide-react";
+import { ChevronDown, SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { SearchField } from "@/components/ui/search-field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { ComparisonRow } from "./factoryDocumentPriceComparison";
@@ -27,6 +28,37 @@ function FilterSelect({ label, value, onChange, options, disabled }: {
   </div>;
 }
 
+function FilterMultiSelect({ label, values, onChange, options, allLabel }: {
+  label: string; values: string[]; onChange: (values: string[]) => void;
+  options: readonly (readonly [string, string])[]; allLabel: string;
+}) {
+  const selectedLabel = values.length === 0 ? allLabel : values.length === 1
+    ? options.find(([key]) => key === values[0])?.[1] ?? values[0]
+    : `${values.length} selected`;
+  return <div className="min-w-0 space-y-1.5">
+    <div className="text-xs font-medium text-muted-foreground">{label}</div>
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button type="button" variant="outline" className="w-full min-w-0 justify-between font-normal"
+          aria-label={`${label}: ${selectedLabel}`}>
+          <span className="truncate">{selectedLabel}</span>
+          <ChevronDown className="h-4 w-4 shrink-0 opacity-50" aria-hidden="true" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="min-w-[var(--radix-dropdown-menu-trigger-width)]">
+        <DropdownMenuCheckboxItem checked={values.length === 0} onSelect={event => event.preventDefault()}
+          onCheckedChange={() => onChange([])}>{allLabel}</DropdownMenuCheckboxItem>
+        <DropdownMenuSeparator />
+        {options.map(([key, name]) => <DropdownMenuCheckboxItem key={key} checked={values.includes(key)}
+          onSelect={event => event.preventDefault()}
+          onCheckedChange={checked => onChange(checked ? [...values, key] : values.filter(value => value !== key))}>
+          {name}
+        </DropdownMenuCheckboxItem>)}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  </div>;
+}
+
 export function FactoryComparisonFilters({ rows, visibleCount, filters, onChange, names }: {
   rows: readonly ComparisonRow[];
   visibleCount: number;
@@ -47,9 +79,9 @@ export function FactoryComparisonFilters({ rows, visibleCount, filters, onChange
         <div className="text-xs font-medium text-muted-foreground">Search</div>
         <SearchField value={filters.search} onValueChange={value=>set("search",value)} placeholder="Item / article / category" aria-label="Search item / article / category" />
       </div>
-      <FilterSelect label="Outcome" value={filters.outcome} onChange={v=>set("outcome",v)} options={outcomeOptions} />
-      <FilterSelect label="Status" value={filters.status} onChange={v=>set("status",v)} options={[["all","All statuses"],...statuses.map(s=>[s,s] as const)]} />
-      <FilterSelect label="Category" value={filters.category} onChange={v=>set("category",v)} options={[["all","All categories"],...categories.map(c=>[c,categoryLabel(c,names)] as const)]} />
+      <FilterMultiSelect label="Outcome" values={filters.outcome} onChange={v=>set("outcome",v)} allLabel="All outcomes" options={outcomeOptions.filter(([key])=>key!=="all")} />
+      <FilterMultiSelect label="Status" values={filters.status} onChange={v=>set("status",v)} allLabel="All statuses" options={statuses.map(s=>[s,s] as const)} />
+      <FilterMultiSelect label="Category" values={filters.category} onChange={v=>set("category",v)} allLabel="All categories" options={categories.map(c=>[c,categoryLabel(c,names)] as const)} />
       <FilterSelect label="Sort by" value={filters.sort} onChange={v=>set("sort",v as SortKey)} options={sortOptions.map(({key,label})=>[key,label] as const)} />
       <FilterSelect label="Sort direction" value={filters.descending?"desc":"asc"} disabled={filters.sort==="original"} onChange={v=>set("descending",v==="desc")} options={[["asc","Ascending / A–Z"],["desc","Descending / Z–A"]]} />
     </div>
