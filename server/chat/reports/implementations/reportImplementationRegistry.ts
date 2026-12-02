@@ -1,11 +1,11 @@
 import type { DataQueryContext, DataQueryResult, ReportImplementationShard } from "../types";
-import { phase1ReportShard } from "./phase1ReportShard";
-import { phase2ReportShard } from "./phase2ReportShard";
-import { phase3ReportShard } from "./phase3ReportShard";
-import { phase4ReportShard } from "./phase4ReportShard";
-import { phase5ReportShard } from "./phase5ReportShard";
-import { phase6ReportShard } from "./phase6ReportShard";
-import { phase7ReportShard } from "./phase7ReportShard";
+import { phase1ReportShard } from "./coreBusinessReportShard";
+import { phase2ReportShard } from "./agingInventoryReportShard";
+import { phase3ReportShard } from "./salesAnalysisReportShard";
+import { phase4ReportShard } from "./operationalActivityReportShard";
+import { phase5ReportShard } from "./financialStatementReportShard";
+import { phase6ReportShard } from "./masterDataListReportShard";
+import { phase7ReportShard } from "./historyTrackingReportShard";
 import { schemaCompatibilityReportShard } from "./schemaCompatibilityReportShard";
 
 export const reportImplementationShards: readonly ReportImplementationShard[] = [

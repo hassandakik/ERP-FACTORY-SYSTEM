@@ -67,7 +67,7 @@ export async function countedInventoryByItem(companyId: number, itemIds?: number
   return byItem;
 }
 
-// The transfer is retired (410); the fields below are what tests/wave11-erp-stock-paths.test.ts
+// The transfer is retired (410); the fields below are what tests/erp-stock-paths.test.ts
 // and the retired client sent, accepted so the route keeps answering 410.
 const transferClosingStockInput = {
   query: emptyQuery,

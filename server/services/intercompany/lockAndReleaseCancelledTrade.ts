@@ -1,4 +1,4 @@
-// Extracted from ./phase5Cancel.ts
+// Extracted from ./cancel.ts
 import { eq, inArray, sql } from "drizzle-orm";
 import {
   intercompanyDestinationReceipts,

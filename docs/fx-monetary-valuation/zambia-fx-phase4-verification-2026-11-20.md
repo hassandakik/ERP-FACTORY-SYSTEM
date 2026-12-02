@@ -55,6 +55,6 @@ This PR must **not** be merged/deployed merely because a read-only verifier exis
 
 ## Automated verification
 
-`tests/zambia-fx-phase4-audit.test.ts` covers each stage and rejection: wrong account classification, missing/incorrect/multiple reversals, duplicate and native-currency-changing FX journals, incorrect counter posting, missing or provisional foreign evidence, and closing translation drift.
+`tests/zambia-fx-audit.test.ts` covers each stage and rejection: wrong account classification, missing/incorrect/multiple reversals, duplicate and native-currency-changing FX journals, incorrect counter posting, missing or provisional foreign evidence, and closing translation drift.
 
 The Phase 3 disposable-DB test verifies the underlying central posting/reversal/revaluation engine. Final Phase 4 acceptance also requires typecheck, lint/format, repository audits, route access, backend DB tests, build, frontend, security checks and a direct test-environment dry run of the verification endpoint.

@@ -1,7 +1,7 @@
 /**
  * A Journal voucher, posted the one way both the live route
  * (POST /api/vouchers/journal) and the offline replay
- * (server/edge/phase9JournalApply.ts) post it: entries normalized to the
+ * (server/edge/journalApply.ts) post it: entries normalized to the
  * historical base (USD) at the voucher's rate, the central posting engine
  * (an optional journal is a direct insert, off the ledger), order charges
  * synced, employee balances updated and the audit row written, all on the

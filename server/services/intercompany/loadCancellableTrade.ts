@@ -1,4 +1,4 @@
-// Extracted from ./phase5Cancel.ts
+// Extracted from ./cancel.ts
 import { createHash } from "node:crypto";
 import { assertTradeAccess, postingDay, rejectEdit, type EditIdentity, validateRequestKey } from "./tradeSync";
 

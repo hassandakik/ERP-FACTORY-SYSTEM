@@ -29,7 +29,7 @@ import {
 import { softDeleteInterCompanyCounterpartTx } from "../voucher-entries/delete";
 import { buildVoucherChangesForDelete, logAudit, snapshotVoucherEntries } from "../_helpers";
 import type { DatabaseOrTransaction } from "../../db";
-import { phase9PaymentFollowUpCaptureActive } from "../../edge/phase9PaymentOutbox";
+import { phase9PaymentFollowUpCaptureActive } from "../../edge/paymentOutbox";
 
 class LegacyPaymentReceiptDeleteRequired extends Error {}
 

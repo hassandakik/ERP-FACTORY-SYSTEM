@@ -4,7 +4,7 @@ import {
   phase9PurchaseVoucherEnvelope,
   phase9SalesVoucherEnvelope,
   type Phase9AccountingVoucherType,
-} from "../../edge/phase9AccountingVoucherEnvelope.mjs";
+} from "../../edge/accountingVoucherEnvelope.mjs";
 import { supportsCentralGenericVoucher } from "../../services/accounting/genericVoucherPosting";
 
 /** Browser-created records name themselves by a local id in this range, never a cloud id. */

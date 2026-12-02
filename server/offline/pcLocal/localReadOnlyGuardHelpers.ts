@@ -1,7 +1,7 @@
 // Extracted from ./localReadOnlyGuard.ts
-import { PHASE9_STOCK_ITEM_CREATE_KIND } from "../../edge/phase9StockItemLifecycleEnvelope.mjs";
-import { PHASE9_PAYMENT_KIND } from "../../edge/phase9PaymentEnvelope.mjs";
-import { PHASE9_STOCK_TRANSFER_KIND } from "../../edge/phase9StockEnvelope.mjs";
+import { PHASE9_STOCK_ITEM_CREATE_KIND } from "../../edge/stockItemLifecycleEnvelope.mjs";
+import { PHASE9_PAYMENT_KIND } from "../../edge/paymentEnvelope.mjs";
+import { PHASE9_STOCK_TRANSFER_KIND } from "../../edge/stockEnvelope.mjs";
 
 /**
  * Entries that keep the id of the row they created as their reference, so

@@ -5,7 +5,7 @@ import { useRetailOrderDiscount } from "./useRetailOrderDiscount";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useLocation as useLocationContext } from "@/contexts/LocationContext";
 import { useToast } from "@/hooks/use-toast";
-import type { RetailCustomerSummary } from "./retailWave2Types";
+import type { RetailCustomerSummary } from "./retailTypes";
 import { type CartLine, type RetailSale, type ScanOutcome } from "./retailPosTypes";
 
 export function useRetailPOSLocalState() {

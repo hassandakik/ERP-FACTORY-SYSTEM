@@ -8,7 +8,7 @@ import { containerUsdRate, rawSourceUsdRate } from "../../../services/factory/ba
 import { recordFactoryStockValueEventTx } from "../../../services/factory/factoryStockValueEvents";
 import { toMoney } from "../../../lib/money";
 import { requireMixRawStockCapacity } from "../../../services/factory/mixRawStockQuantityGuard";
-import { requireMixLifecycleAvailable } from "../../../services/factory/mixLifecyclePhase6";
+import { requireMixLifecycleAvailable } from "../../../services/factory/mixLifecycle";
 import type { DbTransaction } from "../../../db";
 import type { parseMixBatchCreateRequest } from "./parseMixBatchCreateRequest";
 import type { insertMixBatchTx } from "./insertMixBatchTx";

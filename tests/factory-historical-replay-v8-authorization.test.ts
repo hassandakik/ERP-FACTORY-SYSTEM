@@ -1,6 +1,6 @@
 /**
  * The V8 production gate in front of Historical Replay apply
- * (server/routes/factory/raw-stock/historicalReplayPhase8ReadinessRoutes.ts):
+ * (server/routes/factory/raw-stock/historicalReplayReadinessRoutes.ts):
  * Prepare only issues a second, signed apply authorization when the release
  * control is configured, and Apply refuses unless that authorization matches
  * the company, user, release, algorithm and exact confirmation token.

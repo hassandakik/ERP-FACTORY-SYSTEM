@@ -41,7 +41,7 @@ describe("startup warning repairs", () => {
       "AFTER INSERT OR UPDATE OF supplier_id, goods_otw_voucher_id ON public.sp_containers FOR EACH ROW EXECUTE FUNCTION sync_sp_container_supplier_to_voucher()"
     );
 
-    // The reviewed, audited link repair is exercised by tests/wave16-boot-repairs-hard-deletes.test.ts;
+    // The reviewed, audited link repair is exercised by tests/boot-repairs-hard-deletes.test.ts;
     // runtime DDL anywhere under server/ is refused by `npm run audit:runtime-ddl`.
   });
 

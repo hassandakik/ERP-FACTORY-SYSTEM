@@ -16,7 +16,7 @@ import { createHttpApp } from "../../server/httpApp";
 import { registerRoutes } from "../../server/routes";
 import { setReplayApp } from "../../server/offline/factoryReplay/injectRequest";
 import { makePcLocalReadOnlyGuard } from "../../server/offline/pcLocal/localReadOnlyGuard";
-import type { Phase9FactoryRequestPayload } from "../../server/edge/phase9FactoryRequestEnvelope.mjs";
+import type { Phase9FactoryRequestPayload } from "../../server/edge/factoryRequestEnvelope.mjs";
 import { createPcLocalCompanyCopy, type PcLocalCopy } from "./pcLocalCompanyCopy";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "../setup";
 

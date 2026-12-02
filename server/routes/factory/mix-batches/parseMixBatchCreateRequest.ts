@@ -1,6 +1,6 @@
 // Extracted from ./create.ts
 import type { Request, Response } from "express";
-import { mixKilograms } from "../../../services/factory/mixLifecyclePhase6";
+import { mixKilograms } from "../../../services/factory/mixLifecycle";
 
 export function parseMixBatchCreateRequest(req: Request, res: Response) {
   const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;

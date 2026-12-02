@@ -9,7 +9,7 @@
 2. `legacyManualFxGuard.ts`: automatic FX revaluation checks for active manual journal vouchers with an FX revaluation description, FX counter-line, and native USD `IDENTITY` movement against a cash/bank/customer/loan account. These could represent revaluation booked as a genuine native USD cash movement. The route returns a `skipped` reason naming conflicting vouchers; it does not post again. A live reversal unblocks the guard. The check runs before posting and once more under the revaluation posting lock.
 3. `fxRevaluationAmount.ts`: the amount posted is **round(current translated USD to cents) − round(ledger book closing USD to cents)**, not raw current translation minus the six-decimal source historical basis. The formula matches how the Balance Engine and Net Position actually present posted cash book balances and is idempotent on repeat saves.
 4. `fxRevaluationPosting.ts` uses both safeguards. All other foreign monetary categories follow the same posted-cent rule; the per-account output retains original ZMW-native zero.
-5. `tests/system-accounts-registry.test.ts` adds a persisted wrong-type legacy FX account scenario; `tests/zambia-fx-revaluation-phase2.test.ts` adds deterministic 20.8→20.9 math, total USD 45.63, idempotency, no redundant virtual FX line after correction and reversal behavior.
+5. `tests/system-accounts-registry.test.ts` adds a persisted wrong-type legacy FX account scenario; `tests/zambia-fx-revaluation.test.ts` adds deterministic 20.8→20.9 math, total USD 45.63, idempotency, no redundant virtual FX line after correction and reversal behavior.
 
 ## 2. Authoritative data (production read-only snapshot, Nov 20)
 
@@ -48,7 +48,7 @@ Authorized Admin/Owner flow, using the application's *existing audited endpoints
 
 ## 4. Required validation
 
-- DB-free: `npx vitest run tests/zambia-fx-revaluation-phase2.test.ts tests/monetary-fx-phase6-reconciliation.test.ts`.
+- DB-free: `npx vitest run tests/zambia-fx-revaluation.test.ts tests/monetary-fx-reconciliation.test.ts`.
 - Database test environment: `npx vitest run tests/system-accounts-registry.test.ts` (requires disposable DB).
 - `npm run check`, `npm run build`, `npm run lint` plus CI policy checks.
 - After code deployment **only in a test environment**, create an actual native-ZMW fixture; enter a manual FX journal with the unsafe native-USD convention; verify the guard skips. Reverse it, reclass the FX account and re-save the 20.9 rate; verify one journal and native-zero lines. Compare all balances with the table above.

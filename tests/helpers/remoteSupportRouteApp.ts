@@ -2,7 +2,7 @@
  * Minimal Express apps for remote-support route suites: a JSON body parser, a
  * fixed session per app, and the route registrar under test. Auth and named
  * permission middleware are expected to be mocked by the suite (as in
- * remote-support-phase10-command-route.test.ts), so these apps exercise only
+ * remote-support-command-route.test.ts), so these apps exercise only
  * the route's own refusals. `readEventStream` opens an SSE route on a real
  * socket, reads until the first named event arrives, then disconnects.
  */

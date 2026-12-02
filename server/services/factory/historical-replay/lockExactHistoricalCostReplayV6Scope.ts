@@ -5,7 +5,7 @@ import { buildExactHistoricalReplayScopeInternal } from "./exactScope";
 import { normalizeReplayWriteScope, replayWriteScopesEqual } from "./selectedScope";
 import { computeReplayFingerprint, loadReplayAuthoritativeInputDigest } from "./fingerprint";
 import { captureExactReplaySnapshot, lockExactReplayScopeRows, replayBaleIdsForScope } from "./exactSnapshot";
-import { assertPhase5ReplayScopeSafe } from "./downstreamGatePhase5";
+import { assertPhase5ReplayScopeSafe } from "./downstreamGate";
 import type { PoolClient } from "pg";
 import type { ReplayWriteScope } from "./types";
 

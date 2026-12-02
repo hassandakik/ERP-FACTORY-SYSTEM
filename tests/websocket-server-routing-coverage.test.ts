@@ -1,6 +1,6 @@
 /**
  * WebSocket server connection lifecycle and message routing, with the same
- * fake `ws` socket/server as phase33f-websocket-auth.test.ts. The remote
+ * fake `ws` socket/server as websocket-auth.test.ts. The remote
  * control, screen-feed and telemetry transports are mocked at the module
  * boundary so the test can see which one each message reaches.
  *

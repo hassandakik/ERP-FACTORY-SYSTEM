@@ -1,4 +1,4 @@
-// Extracted from ./goldenCoastPhase6AutoHadiCore.ts to keep that module under the source-size cap.
+// Extracted from ./goldenCoastAutoHadiCore.ts to keep that module under the source-size cap.
 import { and, eq } from "drizzle-orm";
 import { companies, voucherEntries, vouchers } from "@shared/schema";
 import { db } from "../../db";
@@ -9,7 +9,7 @@ import {
   type GoldenCoastPhase7PostingRole,
   type GoldenCoastPhase7TransferInput,
   planGoldenCoastPhase7Transfer,
-} from "../../services/accounting/goldenCoastPhase7HadiTransfer";
+} from "../../services/accounting/goldenCoastHadiTransfer";
 
 export type DatabaseTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 

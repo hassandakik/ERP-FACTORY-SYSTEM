@@ -10,10 +10,10 @@ const filters = parseFilters(definitions);
 
 const dependencies = {
   offline: [
-    "tests/offline-phase7-postgres-fence.sh",
+    "tests/offline-postgres-fence.sh",
     "server/edge/edgeRuntimePolicy.mjs",
     "config/route-manifest.json",
-    "scripts/edge/audit-phase9-write-coverage.mjs",
+    "scripts/edge/audit-write-coverage.mjs",
   ],
   "stock-transfer": [
     "client/src/pages/settings/StockTransferOrderApprovalSettings.tsx",
@@ -32,7 +32,7 @@ const dependencies = {
     "scripts/audit-route-overlap.mjs",
     "client/src/lib/queryKeys.ts",
     "artifacts/engineering/phase-5-query-risk-report.json",
-    "tests/engineering-phase6.node.test.mjs",
+    "tests/engineering.node.test.mjs",
     "tests/central-posting-engine.test.ts",
   ],
   "posting-postgres": ["tests/central-posting-idempotency.test.ts", "tests/factory-dispatch-trip-posting-db.test.ts"],

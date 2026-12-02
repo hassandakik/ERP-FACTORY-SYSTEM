@@ -33,13 +33,13 @@ vi.mock("../server/edge/edgeCloudStaging", () => ({
   stageVoucherEvents: h.stageVoucherEvents,
   EdgeStageConflict: h.EdgeStageConflict,
 }));
-vi.mock("../server/edge/phase9CloudEventStore.mjs", () => ({
+vi.mock("../server/edge/cloudEventStore.mjs", () => ({
   stagePhase9Events: h.stagePhase9Events,
   stagePhase9AttachmentFile: h.stagePhase9AttachmentFile,
   getPhase9AppliedReceipts: h.getPhase9AppliedReceipts,
   Phase9StageConflict: h.Phase9StageConflict,
 }));
-vi.mock("../server/edge/phase8AppliedReceipts.mjs", () => ({
+vi.mock("../server/edge/appliedReceipts.mjs", () => ({
   PHASE8_RECEIPT_QUERY_PATH: "/api/edge/sync/applied-receipts",
   getAppliedCloudReceipts: h.getAppliedCloudReceipts,
 }));

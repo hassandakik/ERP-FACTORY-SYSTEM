@@ -27,7 +27,7 @@ import {
   applyPosRoleRestrictions,
 } from "./validateEditSaleRequest";
 import { toMoney } from "../../../lib/money";
-import { phase9PosFollowUpCaptureActive } from "../../../edge/phase9PosOutbox";
+import { phase9PosFollowUpCaptureActive } from "../../../edge/posOutbox";
 import { capturePosSaleEditOfflineTx } from "./posSaleEditOfflineCapture";
 import { preparePosSaleUpdate, type PosSaleUpdateTransactionResult } from "./preparePosSaleUpdate";
 export type { PosSaleUpdateTransactionResult } from "./preparePosSaleUpdate";

@@ -17,7 +17,7 @@ import {
   type ProvisionalRateBasis,
   provisionalTransferImportRate,
 } from "./stockTransferImportPosting";
-import { isPhase9LanPrimary } from "../edge/phase9PosOutbox";
+import { isPhase9LanPrimary } from "../edge/posOutbox";
 import { importStockTransferOnLan } from "../services/inventory/stockTransferImportOfflineCapture";
 import { provisionalRatesOf, sendStockTransferImportRefusal } from "./registerStockTransferImportPreviewRoutes";
 import { z } from "zod";
@@ -25,7 +25,7 @@ import { emptyQuery, validateRequest, type RequestSchemas } from "../lib/validat
 
 const numberLike = z.union([z.number(), z.string()]);
 
-// No client page posts here today; tests/wave15-stock-paths.test.ts and
+// No client page posts here today; tests/stock-paths.test.ts and
 // tests/stock-transfer-import-exact.test.ts send this shape.
 const importTransferInput = {
   query: emptyQuery,

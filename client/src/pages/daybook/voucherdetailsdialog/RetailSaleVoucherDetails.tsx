@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { companyDataKey, frontendQueryPolicies } from "@/lib/frontendDataArchitecture";
 import { formatMoneyDisplay } from "@/lib/moneyDisplay";
-import { searchRetailSalesHistory } from "@/pages/pos/retailWave2Api";
+import { searchRetailSalesHistory } from "@/pages/pos/retailApi";
 import type { RetailSale } from "@/pages/pos/retailPosTypes";
 import { SaleBreakdown } from "@/pages/retail/SaleBreakdown";
 import type { Voucher } from "../types";

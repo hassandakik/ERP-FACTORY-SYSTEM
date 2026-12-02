@@ -56,9 +56,9 @@ replacement should be 45.62; it is evidence of the double-recognition bug.
 
 ### Regression coverage
 
-- `tests/zambia-fx-phase3-preflight.test.ts` — pure readiness/blocking
+- `tests/zambia-fx-preflight.test.ts` — pure readiness/blocking
   classifications with zero database access.
-- `tests/zambia-fx-phase3.database.test.ts` — **CI only**, on a fresh,
+- `tests/zambia-fx-voucher-preview.database.test.ts` — **CI only**, on a fresh,
   disposable Postgres instance with a unique synthetic company and
   synthetic entries. Reconstructs the two ZMW cash holdings, the incorrect
   Asset counter, manual identity lines and posting source. Verifies preview

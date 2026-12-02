@@ -1,6 +1,6 @@
 // Extracted from ./RetailPOSPosWorkspaceColumnsSection.tsx
 import { money, type CartLine } from "./retailPosTypes";
-import type { RetailCartPreview } from "./retailWave2Types";
+import type { RetailCartPreview } from "./retailTypes";
 
 /** Subtotal → Discount → Net → Tax lines of the authoritative cart preview. */
 export function RetailCheckoutTotals({

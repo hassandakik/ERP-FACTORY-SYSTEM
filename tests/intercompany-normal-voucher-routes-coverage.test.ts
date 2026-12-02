@@ -12,8 +12,8 @@ import request from "supertest";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const toggles = vi.hoisted(() => ({ lanPrimary: false, policyTable: true }));
-vi.mock("../server/edge/phase9PosOutbox", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../server/edge/phase9PosOutbox")>()),
+vi.mock("../server/edge/posOutbox", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../server/edge/posOutbox")>()),
   isPhase9LanPrimary: () => toggles.lanPrimary,
 }));
 vi.mock("../server/lib/intercompanyTradeAvailability", async (importOriginal) => {

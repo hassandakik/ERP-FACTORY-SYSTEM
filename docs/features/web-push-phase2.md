@@ -65,7 +65,7 @@ every future accounting/Factory event; those are Phases 3 and 4.
 ## Verification gates
 
 - TypeScript typecheck, lint, build, migration catalog and repository audits
-- `tests/notification-web-push-phase2.test.ts`
+- `tests/notification-web-push.test.ts`
 - Unauthorized, malformed, cross-user and revoked-subscription API tests
 - Real HTTPS iOS Home Screen and Android subscription/delivery smoke checks
 

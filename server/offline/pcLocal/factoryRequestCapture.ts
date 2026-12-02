@@ -20,7 +20,7 @@ import {
   PHASE9_FACTORY_REPLAY_HEADERS,
   phase9FactoryRequestEnvelope,
   type Phase9FactoryWrite,
-} from "../../edge/phase9FactoryRequestEnvelope.mjs";
+} from "../../edge/factoryRequestEnvelope.mjs";
 import type { FactoryOfflineMatch } from "../factoryReplay/factoryOfflineRoutes";
 import { collectLocalIds } from "../factoryReplay/factoryRowCanonical";
 

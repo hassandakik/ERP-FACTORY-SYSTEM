@@ -7,7 +7,7 @@ import {
   phase9ApprovedCaptureRoute,
   readFactoryEdgeConfiguration,
 } from "./edgeRuntimePolicy.mjs";
-import { supportsPhase8LanVoucherCapture } from "./phase8CapturePolicy.mjs";
+import { supportsPhase8LanVoucherCapture } from "./capturePolicy.mjs";
 
 type EdgeConfiguration = ReturnType<typeof readFactoryEdgeConfiguration>;
 

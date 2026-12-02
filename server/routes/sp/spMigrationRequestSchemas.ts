@@ -1,7 +1,7 @@
 /**
  * Request schemas for the Supplier Partner migration and cutover write routes
- * (spMigrationPhase2Routes.ts, spMigrationCutoverRoutes.ts,
- * spMigrationPhase4Routes.ts).
+ * (spMigrationRehearsalRoutes.ts, spMigrationCutoverRoutes.ts,
+ * spMigrationFinalCutoverRoutes.ts).
  *
  * Migration paths are outside the Phase 5 voucher-path boundary, so they take
  * the access-control fields but no `clientRequestId`.
@@ -10,7 +10,7 @@ import { z } from "zod";
 import { stringParam, type RequestSchemas } from "../../lib/validateRequest";
 import { amountish, numberish, spGuardFields } from "./spRequestSchemas";
 
-/** Read by validateMigrationPair (spMigrationPhase2Common.ts). */
+/** Read by validateMigrationPair (spMigrationRehearsalCommon.ts). */
 const migrationPairFields = {
   sourceCompanyId: numberish.nullable().optional(),
   targetCompanyId: numberish.nullable().optional(),
