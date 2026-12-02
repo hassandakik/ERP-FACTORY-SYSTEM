@@ -3,8 +3,11 @@
  * the inside Settlement Statement's currency pools: one shared implementation
  * (server/routes/factory/suppliers/balance/settlementPools.ts) and one formula,
  * USD + Σ(native pool × Factory Settings rate). No per-supplier special cases.
+ *
+ * The card, the inside statement and the Net Position agreeing is exercised over
+ * HTTP in tests/factory-supplier-settlement-directory-route.test.ts, and the card's
+ * sign and colour in tests/ui/factory-suppliers-directory-balance.test.tsx.
  */
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { factoryContainers } from "@shared/schema";
 import {
@@ -12,9 +15,6 @@ import {
   computeSettlementCurrencyGroups,
 } from "../server/routes/factory/suppliers/balance/settlementPools";
 import { supplierUsdEquivalent } from "../server/routes/factory/suppliers/balance/supplierUsdEquivalent";
-import { readModuleFamily } from "../scripts/lib/readModuleFamily.mjs";
-
-const read = (path: string) => readModuleFamily(resolve(process.cwd(), path));
 
 type Container = typeof factoryContainers.$inferSelect;
 const container = (overrides: Partial<Container>): Container =>
@@ -77,24 +77,5 @@ describe("supplier settlement directory parity", () => {
     expect(withOtw).toEqual([{ currencyCode: "EUR", balance: "35300.00" }]);
     expect(withoutOtw).toEqual([{ currencyCode: "EUR", balance: "30000.00" }]);
     expect(supplierUsdEquivalent(withoutOtw, { EUR: 1.18 }).usdEquivalentBalance).toBe("35400.00");
-  });
-
-  it("uses one rule for every supplier card and the Net Position", () => {
-    const route = read("server/routes/factory/suppliers/balance/with-balances.ts");
-    const statement = read("server/routes/factory/suppliers/supplierStatementRoutes.ts");
-    const directory = read("client/src/pages/factory/factory-suppliers/FactorySuppliersDirectory.tsx");
-    const netPosition = read("server/routes/factory/employee-pos/netPositionSupplierBalances.ts");
-    expect(statement).toContain("computeSettlementCurrencyGroups({");
-    expect(route).toContain("loadSupplierSettlementBalances(companyId, { includeOtw, configuredFxRates })");
-    expect(netPosition).toContain("includeOtw: true,");
-    expect(netPosition).toContain(
-      "buildBrokerStatement(s.id, ctx.companyId, true, { asOf: ctx.asOf, knownAt: ctx.knownAt })"
-    );
-    // No supplier-specific branches remain on the card or the route.
-    expect(directory).not.toMatch(/supplier\.id === \d+/);
-    expect(route).not.toMatch(/s\.id === \d+/);
-    // We owe them → red negative; they owe us → green.
-    expect(directory).toContain('`${usdEquivalent > 0 ? "-" : ""}$');
-    expect(directory).toContain('"text-red-600 dark:text-red-400"');
   });
 });

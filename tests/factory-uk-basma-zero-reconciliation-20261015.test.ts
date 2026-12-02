@@ -1,9 +1,8 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { toMoney, sumMoney } from "../server/lib/money";
 import { buildFactoryVoucherRequest } from "../server/services/factory/factoryVoucherPosting";
 
+// The repair script itself runs in tests/repair-uk-basma-script.test.ts.
 describe("UK BASMA source-backed posted vs operational reconciliation (company 12)", () => {
   it("the original goods at $0.75/kg differ by $2,254.10 from current saved .8684/kg", () => {
     const current = toMoney("19038").times("0.8684");
@@ -49,13 +48,5 @@ describe("UK BASMA source-backed posted vs operational reconciliation (company 1
       expect(entries[1].factorySupplierId).toBe(38);
       expect(toMoney(entries[0].debitAmount).minus(entries[1].creditAmount).isZero()).toBe(true);
     }
-  });
-  it("no other supplier is changed, only 2 exact-source vouchers", () => {
-    const script = readFileSync(resolve(process.cwd(), "scripts/repair-uk-basma-38-20261015.ts"), "utf8");
-    expect(script).toContain("const BASMA = 38;");
-    expect(script).toContain("const GOODS = 126;");
-    expect(script).toContain("const FREIGHT = 85;");
-    expect(script).toContain("BASMA_REPAIR_POSTCHECK_FAILED");
-    expect(script).toContain("BASMA_PARTIAL_CORRECTION_REQUIRES_REVIEW");
   });
 });

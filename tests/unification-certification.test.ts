@@ -3,10 +3,10 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { readFileSync } from "node:fs";
+// The certification policy is data the verifier reads; the verifier itself runs below.
+import manifest from "../scripts/unification-certification.json";
 
 const verifier = resolve("scripts/verify-unification.mjs");
-const manifest = JSON.parse(readFileSync(resolve("scripts/unification-certification.json"), "utf8"));
 const exactSha = "a".repeat(40);
 
 describe("Phase 6 certification never treats source existence as runtime proof", () => {

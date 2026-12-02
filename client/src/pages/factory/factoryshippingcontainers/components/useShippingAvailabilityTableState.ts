@@ -7,6 +7,8 @@ import { useToast } from "@/hooks/use-toast";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import type { AvailRow, EditingAvail } from "../types";
 import { AVAIL_KEY } from "../utils";
+import { useCompany } from "@/contexts/CompanyContext";
+import { companyQueryKey } from "@/lib/companyQueryScope";
 
 export function useShippingAvailabilityTableState() {
   const { toast } = useToast();
@@ -25,7 +27,7 @@ export function useShippingAvailabilityTableState() {
   });
 
   const { data: rows = [], isLoading } = useQuery<AvailRow[]>({
-    queryKey: [AVAIL_KEY],
+    queryKey: companyQueryKey(AVAIL_KEY, useCompany().selectedCompany?.id),
     refetchInterval: 5000,
     refetchOnWindowFocus: true,
   });

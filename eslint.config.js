@@ -255,5 +255,34 @@ export default tseslint.config(
       ],
     },
   },
+  {
+    // Pages migrated to the shared ERP core import it once per file (formerly
+    // pinned by a source-text test).
+    files: [
+      "client/src/pages/Customers.tsx",
+      "client/src/pages/CompanyCustomers*.tsx",
+      "client/src/pages/useCompanyCustomers*.{ts,tsx}",
+      "client/src/pages/Suppliers*.tsx",
+      "client/src/pages/useSuppliersState.tsx",
+      "client/src/pages/StockInSalesReport*.{ts,tsx}",
+      "client/src/pages/ItemMarketAnalysis.tsx",
+    ],
+    rules: {
+      // This list replaces the general no-restricted-syntax list for these
+      // files, so it repeats that list's dangerouslySetInnerHTML entry.
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "JSXAttribute[name.name='dangerouslySetInnerHTML']",
+          message:
+            "Do not use dangerouslySetInnerHTML. Render inline CSS with <SafeStyle css={...}/> from @/components/SafeStyle instead.",
+        },
+        {
+          selector: "ImportDeclaration[source.value='@/erp-core'] ~ ImportDeclaration[source.value='@/erp-core']",
+          message: "Import the shared ERP core once per file.",
+        },
+      ],
+    },
+  },
   configPrettier
 );
