@@ -11970,6 +11970,22 @@
         }
       ],
       "reason": "Test double that records the rows returned by the capacity query the service builds, then forwards the same drizzle SQL object to db.execute unchanged. Test-only code; it adds no SQL text of its own."
+    },
+    {
+      "id": "7e12d3a5882e1e65d267",
+      "path": "tests/ui/ui-unification-filter-behavior.test.tsx",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "not-sql-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "defaultFrom",
+          "source": "it.each table of literal report cases in tests/ui/ui-unification-filter-behavior.test.tsx (a literal ISO date per report)",
+          "validation": "Literal date string from the test's own case table; compared with a fake API request's query string, never executed as SQL"
+        }
+      ],
+      "reason": "False positive: `from=${defaultFrom}&to=2026-07-15` is the expected URL query string of a report request in a jsdom UI test (compared with api.callsTo(...).query.toString()). No database is involved; the value never reaches a SQL executor."
     }
   ]
 }

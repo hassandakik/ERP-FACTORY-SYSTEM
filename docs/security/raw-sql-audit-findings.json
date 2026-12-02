@@ -1,27 +1,27 @@
 {
   "generatedBy": "node scripts/verify-raw-sql-allowlist.mjs --write-register",
   "summary": {
-    "scannedFiles": 7167,
+    "scannedFiles": 7185,
     "perRoot": {
-      "server": 4070,
+      "server": 4074,
       "shared": 263,
       "scripts": 312,
       "migrations": 126,
-      "tests": 2393
+      "tests": 2407
     },
-    "totalSites": 1381,
+    "totalSites": 1382,
     "byCategory": {
       "plpgsql-execute": 19,
       "indirect-query-text": 151,
       "query-text": 639,
-      "assembled-sql-text": 463,
+      "assembled-sql-text": 464,
       "sql.raw": 78,
       "dynamic-identifier": 24,
       "sql-array-join": 7
     },
     "byDisposition": {
       "auto-verified": 706,
-      "reviewed": 675
+      "reviewed": 676
     },
     "userControlledValidated": 1,
     "unresolved": 0
@@ -29969,6 +29969,30 @@
     },
     {
       "findingId": "RSQL-1376",
+      "id": "7e12d3a5882e1e65d267",
+      "path": "tests/ui/ui-unification-filter-behavior.test.tsx",
+      "line": 93,
+      "category": "assembled-sql-text",
+      "sink": "string assembly",
+      "context": "<module>",
+      "dynamicInputs": [
+        {
+          "expression": "defaultFrom",
+          "source": "it.each table of literal report cases in tests/ui/ui-unification-filter-behavior.test.tsx (a literal ISO date per report)",
+          "validation": "Literal date string from the test's own case table; compared with a fake API request's query string, never executed as SQL"
+        }
+      ],
+      "userControlled": "no",
+      "validation": "Literal date string from the test's own case table; compared with a fake API request's query string, never executed as SQL",
+      "parameterization": "dynamic text reviewed (values bound separately)",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:not-sql-text",
+      "reason": "False positive: `from=${defaultFrom}&to=2026-07-15` is the expected URL query string of a report request in a jsdom UI test (compared with api.callsTo(...).query.toString()). No database is involved; the value never reaches a SQL executor."
+    },
+    {
+      "findingId": "RSQL-1377",
       "id": "c7030604b138a7d7cd87",
       "path": "tests/unified-accounting-certification.test.ts",
       "line": 70,
@@ -29986,7 +30010,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1377",
+      "findingId": "RSQL-1378",
       "id": "9462459675886f74046e",
       "path": "tests/unified-rental-accounting-service-db.test.ts",
       "line": 33,
@@ -30010,7 +30034,7 @@
       "reason": "Executed object is a drizzle parameterised SQL whose text is code literals; interpolated values become bind parameters. Test file run only by vitest against the disposable test database (server/db.ts:31 NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1378",
+      "findingId": "RSQL-1379",
       "id": "72e5ac9ec1643604d3bc",
       "path": "tests/voucher-account-group-picker.database.test.ts",
       "line": 114,
@@ -30034,7 +30058,7 @@
       "reason": "Text is fixed code; codes/suffixes are bound parameters. Test file run only by vitest against the disposable test database (server/db.ts:31 NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1379",
+      "findingId": "RSQL-1380",
       "id": "93890a1f4a29ace85b40",
       "path": "tests/voucher-balance-guard.test.ts",
       "line": 38,
@@ -30058,7 +30082,7 @@
       "reason": "Every statement run through this wrapper is a literal written in this test; values bound. Test file run only by vitest against the disposable test database (server/db.ts:31 NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1380",
+      "findingId": "RSQL-1381",
       "id": "6e73ae5e64c882434b3d",
       "path": "tests/voucher-balance-guard.test.ts",
       "line": 189,
@@ -30082,7 +30106,7 @@
       "reason": "The SQL-shaped template is an expected substring passed to expect(check).toContain() over the committed manifest's erp_voucher_balance_check body; it is never sent to a database."
     },
     {
-      "findingId": "RSQL-1381",
+      "findingId": "RSQL-1382",
       "id": "7bbfdb494f96c479d786",
       "path": "tests/voucher-balance-guard.test.ts",
       "line": 190,
