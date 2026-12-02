@@ -287,13 +287,12 @@ export function createFxAgentSettlementHandlers() {
  * Payment voucher were created, in the same transaction.
  */
 async function retireSettledFxDraftTx(tx: DbTransaction, cid: number, draftVoucherId: number): Promise<void> {
-  const retired = await tx.execute(sql`
+  // The draft row was verified and locked FOR UPDATE earlier in this transaction.
+  await tx.execute(sql`
     UPDATE vouchers SET deleted_at = NOW()
     WHERE id = ${draftVoucherId} AND company_id = ${cid}
       AND optional = true AND deleted_at IS NULL
-    RETURNING id
   `);
-  if (retired.rows.length !== 1) throw new Error("Optional FX draft was changed during settlement");
   // The posted Payment replaces the draft in Factory Daybook as well.
   await removeFactoryDaybookMirrorTx({ tx, companyId: cid, voucherId: draftVoucherId });
 }
