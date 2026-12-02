@@ -71,6 +71,37 @@ async function loadComparisonReport(
   };
 }
 
+function categoryNameMap(categories: unknown) {
+  const list = Array.isArray(categories) ? (categories as { id: number; name: string }[]) : [];
+  return new Map(list.map((c) => [String(c.id), c.name] as const));
+}
+
+type FetchState = { isPending: boolean; isFetching: boolean };
+function comparisonLoading(
+  access: ComparisonAccess,
+  settings: FetchState,
+  awaitingReport: boolean,
+  report: FetchState
+) {
+  if (access.pending) return true;
+  if (access.allowed && settings.isPending && settings.isFetching) return true;
+  return awaitingReport && report.isPending && report.isFetching;
+}
+
+async function refreshComparison(
+  allowed: boolean,
+  priceVisible: boolean,
+  settings: { refetch: () => Promise<unknown> },
+  report: { refetch: (options: { cancelRefetch: boolean }) => Promise<unknown> }
+) {
+  if (!allowed) return;
+  if (!priceVisible) {
+    await settings.refetch();
+    return; // A successful settings read enables the report query automatically.
+  }
+  await report.refetch({ cancelRefetch: false });
+}
+
 const SNAPSHOT_QUERY = {
   staleTime: 60_000,
   refetchOnMount: true,
@@ -82,7 +113,7 @@ const SNAPSHOT_QUERY = {
 
 /** Settings, category names and the comparison snapshot for one document. */
 export function useComparisonQueries(kind: ComparisonKind, id: number, access: ComparisonAccess) {
-  const { allowed, companyId, pending } = access;
+  const { allowed, companyId } = access;
   const settings = useQuery({
     queryKey: companyQueryKey("factory-document-comparison-settings", companyId),
     queryFn: ({ signal }) => readComparisonJson<{ hideSellingPrice?: boolean }>("/api/factory/settings", signal),
@@ -98,10 +129,7 @@ export function useComparisonQueries(kind: ComparisonKind, id: number, access: C
     retry: false,
     refetchOnWindowFocus: false,
   });
-  const categoryNames = useMemo(
-    () => new Map((Array.isArray(categories.data) ? categories.data : []).map((c) => [String(c.id), c.name] as const)),
-    [categories.data]
-  );
+  const categoryNames = useMemo(() => categoryNameMap(categories.data), [categories.data]);
   const report = useQuery({
     // This is a composite, explicitly refreshed snapshot, not a live API family.
     // Keep it out of broad factory transactional invalidation/polling.
@@ -113,18 +141,8 @@ export function useComparisonQueries(kind: ComparisonKind, id: number, access: C
   });
   // Do not replace the report with a loading screen during a background fetch.
   const data = priceVisible && !report.isError ? report.data : undefined;
-  const loading =
-    pending ||
-    (allowed && settings.isPending && settings.isFetching) ||
-    (priceVisible && !data && report.isPending && report.isFetching);
-  const refresh = async () => {
-    if (!allowed) return;
-    if (!priceVisible) {
-      await settings.refetch();
-      return; // A successful settings read enables the report query automatically.
-    }
-    await report.refetch({ cancelRefetch: false });
-  };
+  const loading = comparisonLoading(access, settings, priceVisible && !data, report);
+  const refresh = () => refreshComparison(allowed, priceVisible, settings, report);
   return { settings, categories, categoryNames, report, priceVisible, data, loading, refresh };
 }
 

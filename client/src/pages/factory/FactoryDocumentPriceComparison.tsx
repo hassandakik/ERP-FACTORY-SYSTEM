@@ -111,19 +111,12 @@ function useComparisonView(
   return { visibleRows, shown, filtered, totalLabel, columns, footer, metadata };
 }
 
-function ComparisonBody(props: {
-  documentName: string;
-  queries: ComparisonQueries;
-  view: ReturnType<typeof useComparisonView>;
-  filters: ReturnType<typeof defaultComparisonFilters>;
-  onFilters: (filters: ReturnType<typeof defaultComparisonFilters>) => void;
-  allowed: boolean;
-}) {
-  const { queries: q, view, documentName } = props;
+/** The loading, error or unavailable screen to show instead of the report, if any. */
+function comparisonStatus(q: ComparisonQueries, allowed: boolean) {
   const retry = () => void q.refresh();
   if (q.loading)
     return <LoadingState title="Loading comparison…" description="Retrieving document and selling prices." />;
-  if (props.allowed && q.settings.isError) {
+  if (allowed && q.settings.isError) {
     return (
       <ErrorState
         title="Unable to load comparison settings"
@@ -151,6 +144,20 @@ function ComparisonBody(props: {
       />
     );
   }
+  return null;
+}
+
+function ComparisonBody(props: {
+  documentName: string;
+  queries: ComparisonQueries;
+  view: ReturnType<typeof useComparisonView>;
+  filters: ReturnType<typeof defaultComparisonFilters>;
+  onFilters: (filters: ReturnType<typeof defaultComparisonFilters>) => void;
+  allowed: boolean;
+}) {
+  const { queries: q, view, documentName } = props;
+  const status = comparisonStatus(q, props.allowed);
+  if (status) return status;
   if (!q.data) return <EmptyState title="No comparison data" />;
   const { shown } = view;
   return (
@@ -189,6 +196,44 @@ function ComparisonBody(props: {
   );
 }
 
+function RefreshPricesButton({ queries, allowed }: { queries: ComparisonQueries; allowed: boolean }) {
+  const refreshing = !!queries.data && queries.report.isFetching;
+  return (
+    <Button
+      variant="outline"
+      size="sm"
+      onClick={() => void queries.refresh()}
+      disabled={!allowed || queries.settings.isFetching || queries.report.isFetching}
+    >
+      <RefreshCw className={`mr-1 h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />{" "}
+      {refreshing ? "Refreshing…" : "Refresh prices"}
+    </Button>
+  );
+}
+
+function ComparisonExport(props: {
+  kind: ComparisonKind;
+  queries: ComparisonQueries;
+  view: ReturnType<typeof useComparisonView>;
+}) {
+  const { data } = props.queries;
+  const { view } = props;
+  if (!data || !view.footer) return null;
+  return (
+    <RowsExportMenu
+      title={`${props.kind} ${data.label} price comparison`}
+      sheetName="Price comparison"
+      rows={view.visibleRows}
+      columns={view.columns}
+      footer={view.footer}
+      currencyCode="USD"
+      resource="factory.customer_orders"
+      filters={view.metadata}
+      data-testid="button-export-price-comparison"
+    />
+  );
+}
+
 export default function FactoryDocumentPriceComparison({ kind, id }: { kind: ComparisonKind; id: number }) {
   const [, navigate] = useLocation();
   const access = useComparisonAccess(kind);
@@ -196,8 +241,8 @@ export default function FactoryDocumentPriceComparison({ kind, id }: { kind: Com
   useEffect(() => setFilters(defaultComparisonFilters()), [access.companyId, kind, id]);
   const queries = useComparisonQueries(kind, id, access);
   const view = useComparisonView(kind, queries, filters);
-  const { data, settings, report } = queries;
-  const refreshing = !!data && report.isFetching;
+  const { data } = queries;
+  const refreshing = !!data && queries.report.isFetching;
   const documentName = kind === "proforma" ? "Proforma" : "Invoice";
   return (
     <div className="h-full min-w-0 overflow-auto p-3 sm:p-4 space-y-4">
@@ -207,28 +252,8 @@ export default function FactoryDocumentPriceComparison({ kind, id }: { kind: Com
         onBack={() => navigate(comparisonUrl(kind))}
         showCursorNavButtons={false}
       >
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => void queries.refresh()}
-          disabled={!access.allowed || settings.isFetching || report.isFetching}
-        >
-          <RefreshCw className={`mr-1 h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />{" "}
-          {refreshing ? "Refreshing…" : "Refresh prices"}
-        </Button>
-        {data && view.footer && !refreshing && (
-          <RowsExportMenu
-            title={`${kind} ${data.label} price comparison`}
-            sheetName="Price comparison"
-            rows={view.visibleRows}
-            columns={view.columns}
-            footer={view.footer}
-            currencyCode="USD"
-            resource="factory.customer_orders"
-            filters={view.metadata}
-            data-testid="button-export-price-comparison"
-          />
-        )}
+        <RefreshPricesButton queries={queries} allowed={access.allowed} />
+        {!refreshing && <ComparisonExport kind={kind} queries={queries} view={view} />}
       </PageHeader>
       <ComparisonBody
         documentName={documentName}
