@@ -5,46 +5,52 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Users, UserRound } from "lucide-react";
 import FactoryCustomers from "@/pages/factory/FactoryCustomers";
 import FactorySuppliers from "@/pages/factory/FactorySuppliers";
-import { LoadingSkeleton } from "@/components/LoadingSkeleton";
 import { RestrictedTabsState } from "@/components/RestrictedTabsState";
 import { useHubQueryState } from "@/hooks/use-hub-query-state";
 import type { FactoryMyAccess } from "@shared/apiTypes";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
+import { FactoryHubAccessState, isFactoryHubAccessReady } from "./FactoryHubAccessState";
 
 type Section = "customers" | "suppliers";
 const SECTIONS = ["customers", "suppliers"] as const;
 
 export default function FactoryPartiesHub() {
   const { selectedCompany } = useCompany();
-  const { data: myAccess } = useQuery<FactoryMyAccess>({
+  const accessQuery = useQuery<FactoryMyAccess>({
     queryKey: companyQueryKey("/api/factory/my-access", selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
     staleTime: 5 * 60000,
   });
+  const { data: myAccess } = accessQuery;
+
+  if (!isFactoryHubAccessReady(accessQuery, selectedCompany?.id)) {
+    return <FactoryHubAccessState query={accessQuery} companyId={selectedCompany?.id} />;
+  }
+
   const hidden =
     myAccess?.companyId === selectedCompany?.id && myAccess?.hasFactoryAccess === true
       ? myAccess.hiddenCostFields
       : ["hide_tab_parties_customers", "hide_tab_parties_suppliers"];
+
+  return <FactoryPartiesTabs hidden={hidden} />;
+}
+
+function FactoryPartiesTabs({ hidden }: { hidden: readonly string[] }) {
   const sections: Section[] = SECTIONS.filter((section) =>
     section === "customers"
       ? !hidden.includes("hide_tab_parties_customers")
       : !hidden.includes("hide_tab_parties_suppliers")
   );
   const defaultSection: Section = sections[0] ?? "customers";
-  const allowedSections: readonly Section[] = sections;
 
-  const accessReady = myAccess?.companyId === selectedCompany?.id;
   const [section, setSection] = useHubQueryState<Section>({
     key: "section",
-    // Until access loads, keep a deep-linked tab instead of stripping it.
-    allowedValues: accessReady ? allowedSections : SECTIONS,
+    allowedValues: sections,
     knownValues: SECTIONS,
     defaultValue: defaultSection,
     clearKeys: ["tab"],
   });
-
-  if (!accessReady) return <LoadingSkeleton variant="page" className="p-4" />;
 
   if (sections.length === 0) {
     return <RestrictedTabsState />;

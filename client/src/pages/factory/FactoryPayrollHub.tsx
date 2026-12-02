@@ -5,7 +5,6 @@ import FactoryWorkersHub from "@/pages/factory/FactoryWorkersHub";
 import FactoryEmployeesHub from "@/pages/factory/FactoryEmployeesHub";
 import FactoryInsurance from "@/pages/factory/FactoryInsurance";
 import { TabsList, PillTabButton } from "@/components/ui/tabs";
-import { LoadingSkeleton } from "@/components/LoadingSkeleton";
 import { RestrictedTabsState } from "@/components/RestrictedTabsState";
 import { useHubQueryState } from "@/hooks/use-hub-query-state";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
@@ -13,6 +12,7 @@ import { translateFactoryStaffTrackingText } from "@/i18n/factoryStaffTrackingTr
 import type { FactoryMyAccess } from "@shared/apiTypes";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
+import { FactoryHubAccessState, isFactoryHubAccessReady } from "./FactoryHubAccessState";
 
 type Section = "workers" | "employees" | "insurance";
 const SECTIONS: Section[] = ["workers", "employees", "insurance"];
@@ -24,34 +24,39 @@ const HIDDEN_KEYS: Record<Section, string> = {
 
 export default function FactoryPayrollHub() {
   const { selectedCompany } = useCompany();
-  const { data: myAccess } = useQuery<FactoryMyAccess>({
+  const accessQuery = useQuery<FactoryMyAccess>({
     queryKey: companyQueryKey("/api/factory/my-access", selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
     staleTime: 5 * 60000,
   });
-  const { language } = useApplicationLanguage();
-  const tr = (key: Parameters<typeof translateFactoryStaffTrackingText>[0]) =>
-    translateFactoryStaffTrackingText(key, language);
+  const { data: myAccess } = accessQuery;
+
+  if (!isFactoryHubAccessReady(accessQuery, selectedCompany?.id)) {
+    return <FactoryHubAccessState query={accessQuery} companyId={selectedCompany?.id} />;
+  }
+
   const hidden =
     myAccess?.companyId === selectedCompany?.id && myAccess?.hasFactoryAccess === true
       ? myAccess.hiddenCostFields
       : Object.values(HIDDEN_KEYS);
 
+  return <FactoryPayrollTabs hidden={hidden} />;
+}
+
+function FactoryPayrollTabs({ hidden }: { hidden: readonly string[] }) {
+  const { language } = useApplicationLanguage();
+  const tr = (key: Parameters<typeof translateFactoryStaffTrackingText>[0]) =>
+    translateFactoryStaffTrackingText(key, language);
   const sections = SECTIONS.filter((section) => !hidden.includes(HIDDEN_KEYS[section]));
   const defaultSection: Section = sections[0] ?? "workers";
-  const allowedSections: readonly Section[] = sections;
 
-  const accessReady = myAccess?.companyId === selectedCompany?.id;
   const [activeSection, setActiveSection] = useHubQueryState<Section>({
     key: "section",
-    // Until access loads, keep a deep-linked tab instead of stripping it.
-    allowedValues: accessReady ? allowedSections : SECTIONS,
+    allowedValues: sections,
     knownValues: SECTIONS,
     defaultValue: defaultSection,
     clearKeys: ["tab", "mode"],
   });
-
-  if (!accessReady) return <LoadingSkeleton variant="page" className="p-4" />;
 
   type TabDef = { key: Section; label: string; Icon: React.ElementType };
   const allTabs: TabDef[] = [

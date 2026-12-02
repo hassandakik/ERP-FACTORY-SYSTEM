@@ -10,11 +10,11 @@ import CustomerLoading from "./CustomerLoading";
 import type { FactoryMyAccess } from "@shared/apiTypes";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
-import { LoadingSkeleton } from "@/components/LoadingSkeleton";
 import { RestrictedTabsState } from "@/components/RestrictedTabsState";
 import { useHubQueryState } from "@/hooks/use-hub-query-state";
 import { useFactoryNavigationAccess } from "@/hooks/useFactoryNavigationAccess";
 import FactoryMasterBales from "./FactoryMasterBales";
+import { FactoryHubAccessState, isFactoryHubAccessReady } from "./FactoryHubAccessState";
 import "./balesExplorerModern.css";
 import "./balesExplorerTableAndToolbar.css";
 
@@ -35,39 +35,51 @@ export default function FactoryBalesHub() {
     staleTime: 60000,
   });
 
-  const { data: myAccess } = useQuery<FactoryMyAccess>({
+  const accessQuery = useQuery<FactoryMyAccess>({
     queryKey: companyQueryKey("/api/factory/my-access", selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
     staleTime: 5 * 60000,
   });
-  const hiddenTabs =
-    myAccess?.companyId === selectedCompany?.id && myAccess?.hasFactoryAccess === true
-      ? myAccess.hiddenCostFields
-      : [
-          "hide_tab_bales_history",
-          "hide_tab_bales_barcode",
-          "hide_tab_bales_products",
-          "hide_tab_bales_customer_loading",
-        ];
+  const { data: myAccess } = accessQuery;
+  const hasFactoryAccess = myAccess?.companyId === selectedCompany?.id && myAccess?.hasFactoryAccess === true;
+
+  if (
+    !selectedCompany ||
+    !isFactoryHubAccessReady(accessQuery, selectedCompany.id) ||
+    (hasFactoryAccess && !navigationAccess.ready)
+  ) {
+    return <FactoryHubAccessState query={accessQuery} companyId={selectedCompany?.id} />;
+  }
+
+  const hiddenTabs = hasFactoryAccess
+    ? myAccess.hiddenCostFields
+    : [
+        "hide_tab_bales_history",
+        "hide_tab_bales_barcode",
+        "hide_tab_bales_products",
+        "hide_tab_bales_customer_loading",
+      ];
 
   const visibleTabs: BalesTab[] = [
     !hiddenTabs.includes("hide_tab_bales_history") ? "history" : null,
     settings?.balesTabBarcodeEnabled !== false && !hiddenTabs.includes("hide_tab_bales_barcode") ? "barcode" : null,
     !hiddenTabs.includes("hide_tab_bales_products") ? "products" : null,
     !hiddenTabs.includes("hide_tab_bales_customer_loading") ? "customer-loading" : null,
-    navigationAccess.isPrivileged && navigationAccess.canOpen("/factory/bales-hub") ? "master-bales" : null,
+    hasFactoryAccess && navigationAccess.isPrivileged && navigationAccess.canOpen("/factory/bales-hub")
+      ? "master-bales"
+      : null,
   ].filter((tab): tab is BalesTab => tab !== null);
 
-  const accessReady = myAccess?.companyId === selectedCompany?.id && navigationAccess.ready;
+  return <FactoryBalesTabs visibleTabs={visibleTabs} companyId={selectedCompany.id} />;
+}
+
+function FactoryBalesTabs({ visibleTabs, companyId }: { visibleTabs: readonly BalesTab[]; companyId: number }) {
   const [activeTab, setActiveTab] = useHubQueryState<BalesTab>({
     key: "tab",
-    // Until access loads, keep a deep-linked tab instead of stripping it.
-    allowedValues: accessReady ? visibleTabs : ALL_BALES_TABS,
+    allowedValues: visibleTabs,
     knownValues: ALL_BALES_TABS,
     defaultValue: visibleTabs[0] ?? "history",
   });
-
-  if (!accessReady) return <LoadingSkeleton variant="page" className="p-4" />;
 
   if (visibleTabs.length === 0) {
     return <RestrictedTabsState />;
@@ -151,9 +163,9 @@ export default function FactoryBalesHub() {
             <CustomerLoading />
           </TabsContent>
         )}
-        {show("master-bales") && selectedCompany && (
+        {show("master-bales") && (
           <TabsContent value="master-bales" className="mt-0 flex-1 overflow-auto">
-            <FactoryMasterBales key={selectedCompany.id} companyId={selectedCompany.id} />
+            <FactoryMasterBales key={companyId} companyId={companyId} />
           </TabsContent>
         )}
       </Tabs>

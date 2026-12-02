@@ -10,7 +10,9 @@ import {
   showInIntercompanyAccountsOverview,
 } from "./accountslegacy/intercompanyAccountPresentation";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
+import { companyQueryKey } from "@/lib/companyQueryScope";
 import type { FactoryMyAccess } from "@shared/apiTypes";
+import { isFactoryHubAccessReady } from "./factory/FactoryHubAccessState";
 import {
   projectGoldenCoastFreshStartAccounts,
   projectGoldenCoastFreshStartStatement,
@@ -27,14 +29,19 @@ export function useAccountsState() {
   const isPhone = useErpPhoneLayout();
   // An open statement owns the phone screen: its own header carries Back and the statement actions.
   const phoneStatementOpen = isPhone && !!selectedAccount;
-  const { data: myAccess } = useQuery<FactoryMyAccess>({
-    queryKey: ["/api/factory/my-access"],
+  const isFactory = model.appMode === "factory";
+  const companyId = model.selectedCompany?.id;
+  const factoryAccessQuery = useQuery<FactoryMyAccess>({
+    queryKey: companyQueryKey("/api/factory/my-access", companyId),
     staleTime: 5 * 60000,
-    enabled: model.appMode === "factory",
+    enabled: isFactory && Boolean(companyId),
   });
-  const hiddenTabs = model.appMode === "factory" ? (myAccess?.hiddenCostFields ?? []) : [];
-  const showViewAccounts = !hiddenTabs.includes("hide_tab_accounts_view");
-  const showFindVoucher = !hiddenTabs.includes("hide_tab_accounts_find_voucher");
+  const factoryAccessUnresolved = isFactory && !isFactoryHubAccessReady(factoryAccessQuery, companyId);
+  const { data: myAccess } = factoryAccessQuery;
+  const canUseAccountsTabs = !isFactory || (!factoryAccessUnresolved && myAccess?.hasFactoryAccess === true);
+  const hiddenTabs = isFactory ? (myAccess?.hiddenCostFields ?? []) : [];
+  const showViewAccounts = canUseAccountsTabs && !hiddenTabs.includes("hide_tab_accounts_view");
+  const showFindVoucher = canUseAccountsTabs && !hiddenTabs.includes("hide_tab_accounts_find_voucher");
   const visibleAccountTabs = [showViewAccounts ? "view" : null, showFindVoucher ? "find" : null].filter(
     (value): value is "view" | "find" => value !== null
   );
@@ -178,6 +185,7 @@ export function useAccountsState() {
   ];
   return {
     model,
+    unresolvedFactoryAccess: factoryAccessUnresolved ? factoryAccessQuery : null,
     canChangeExistingRecords,
     selectedAccount,
     selectedAccountIsLedger,
