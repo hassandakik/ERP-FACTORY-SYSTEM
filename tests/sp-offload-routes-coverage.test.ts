@@ -186,6 +186,51 @@ describe("SP offload refusals", () => {
         [{ chargeType: "other", amountUsd: 5, creditLedgerAccountId: "2000000000" }, /Ledger account/],
         [{ chargeType: "parent_agent", amountUsd: 5, parentAgentAccountId: "1" }, /intercompany account not found/],
       ];
+      // Real rows that exist but belong to another company, or are deleted,
+      // are refused by the handler's own in-transaction ownership checks too.
+      const other = await w.one(
+        `INSERT INTO companies (code, name, company_type, base_currency)
+         VALUES ($1::varchar, $1::text, 'supplier_partner', 'USD') RETURNING id`,
+        [`${w.tag}OTH`]
+      );
+      const foreignBank = await w.one(
+        `INSERT INTO bank_accounts (company_id, code, name, bank_name, account_number, opening_balance, opening_balance_side)
+         VALUES ($1, $2::varchar, 'Foreign bank', 'Foreign bank', $2::text, '0', 'Dr') RETURNING id`,
+        [other, `${w.tag}-FB`]
+      );
+      const foreignLedger = await w.one(
+        `INSERT INTO ledger_accounts (company_id, code, name, account_type, opening_balance, active)
+         VALUES ($1, $2::varchar, $2::text, 'Liability', '0', TRUE) RETURNING id`,
+        [other, `${w.tag}FL`]
+      );
+      const deletedLedger = await w.one(
+        `INSERT INTO ledger_accounts (company_id, code, name, account_type, opening_balance, active, deleted_at)
+         VALUES ($1, $2::varchar, $2::text, 'Liability', '0', TRUE, now()) RETURNING id`,
+        [w.companyId, `${w.tag}DL`]
+      );
+      const foreignPrepaid = await w.one(
+        `INSERT INTO sp_prepaid_charges (company_id, prepaid_date, charge_type, amount_paid_usd, amount_used_usd)
+         VALUES ($1, '2026-06-01', 'freight', 100, 0) RETURNING id`,
+        [other]
+      );
+      bad.push(
+        [
+          { chargeType: "paid_now", amountUsd: 5, creditBankAccountId: String(foreignBank) },
+          /not found for this company/,
+        ],
+        [
+          { chargeType: "unpaid_payable", amountUsd: 5, creditLedgerAccountId: String(foreignLedger) },
+          /not found for this company/,
+        ],
+        [
+          { chargeType: "unpaid_payable", amountUsd: 5, creditLedgerAccountId: String(deletedLedger) },
+          /not found for this company/,
+        ],
+        [
+          { chargeType: "prepaid_used", amountUsd: 5, prepaidChargeId: String(foreignPrepaid) },
+          /not found for this company/,
+        ]
+      );
       for (const [line, message] of bad) {
         const r = await offload(w, {
           containerId: id,

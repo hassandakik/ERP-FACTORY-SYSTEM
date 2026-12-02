@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
 import { presentSpMonthlyProfit } from "./spProfitReportPresentation";
 
+// The report route and page that use this presentation are exercised in
+// tests/sp-profit-report-http.test.ts and tests/ui/sp-reports-tabs-behavior.test.tsx.
 describe("Supplier Partner corrected Gross Profit display", () => {
   it("puts the approved September difference into gross while leaving Shared Charges unchanged", () => {
     const totalRevenue = 186435;
@@ -42,13 +43,5 @@ describe("Supplier Partner corrected Gross Profit display", () => {
     expect(report.grossProfit).toBe(42.38);
     expect(Number((report.grossProfit - 12.37).toFixed(2))).toBe(30.01);
     expect(report.netProfit).toBe(30.01);
-  });
-
-  it("does not display a separate Other Income / Expense row", () => {
-    const page = readFileSync(new URL("../../../client/src/pages/sp/SpReports.tsx", import.meta.url), "utf8");
-    const routes = readFileSync(new URL("./spReportRoutes.ts", import.meta.url), "utf8");
-    expect(page).not.toContain('label: "Other Income / (Expense)"');
-    expect(routes).not.toContain("otherIncomeExpense,");
-    expect(routes).toContain("const { grossProfit, netProfit } = presentSpMonthlyProfit");
   });
 });
