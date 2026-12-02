@@ -257,7 +257,8 @@ describe("file upload helper outcomes", () => {
 
   it("uploads through the POS instance", async () => {
     h.getWaSettingsById.mockImplementation(async (id: number) => (id === 2 ? settings() : null));
-    h.uploadGreenApiWithAuthFallback.mockResolvedValue(ok());
+    // A Response body can be read once; each upload gets its own reply.
+    h.uploadGreenApiWithAuthFallback.mockImplementation(async () => ok());
     expect(await sendWhatsAppFileByUploadPos("1@c.us", Buffer.from("x"), "a.pdf", "cap")).toMatchObject({
       success: true,
     });
