@@ -1,6 +1,7 @@
 import { scopedHistoryViewState } from "@/hooks/use-history-view-state";
 // Extracted from ./FactoryStockQueryWorkspace.tsx to keep that module under the source-size cap.
 import { useEffect, useMemo } from "react";
+import { getDefaultPeriodValue, type PeriodFilterValue, type PeriodPreset } from "@/components/ui/period-filter";
 import { useFactoryMhdView } from "@/hooks/use-factory-mhd-view";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
@@ -95,6 +96,11 @@ export function useFactoryStockQueryWorkspaceState() {
   const [search, setSearch] = useView("search", "");
   const [from, setFrom] = useView("from", "");
   const [to, setTo] = useView("to", "");
+  const [periodPreset, setPeriodPreset] = useView<PeriodPreset>("periodPreset", "custom");
+  // History keeps the original bounds. A relative label only describes them
+  // while they still match that preset in the current calendar period.
+  const namedPeriod = getDefaultPeriodValue(periodPreset);
+  const displayedPreset = namedPeriod.fromDate === from && namedPeriod.toDate === to ? periodPreset : "custom";
   const [location, setLocation] = useView("location", "");
   const [customer, setCustomer] = useView("customer", "");
   const [container, setContainer] = useView("container", "");
@@ -171,10 +177,14 @@ export function useFactoryStockQueryWorkspaceState() {
     const date = new Date(value.slice(0, 10) + "T12:00:00");
     return Number.isNaN(date.getTime()) ? value : formatDisplayDate(date);
   };
+  const setPeriod = ({ fromDate, toDate, preset }: PeriodFilterValue) => {
+    setFrom(fromDate);
+    setTo(toDate);
+    setPeriodPreset(preset);
+  };
   const clear = () => {
     setSearch("");
-    setFrom("");
-    setTo("");
+    setPeriod({ fromDate: "", toDate: "", preset: "all_time" });
     setLocation("");
     setCustomer("");
     setContainer("");
@@ -205,6 +215,7 @@ export function useFactoryStockQueryWorkspaceState() {
     maxTrend,
     mhd,
     navigate,
+    periodPreset: from || to ? displayedPreset : "all_time",
     products,
     refetch,
     sales,
@@ -214,12 +225,11 @@ export function useFactoryStockQueryWorkspaceState() {
     setCategory,
     setContainer,
     setCustomer,
-    setFrom,
     setLocation,
+    setPeriod,
     setSearch,
     setSelectedId,
     setSort,
-    setTo,
     setVisible,
     sort,
     to,

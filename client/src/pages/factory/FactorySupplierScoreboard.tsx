@@ -1,11 +1,10 @@
+import { PeriodFilter, type PeriodFilterValue } from "@/components/ui/period-filter";
 import { useState } from "react";
 import { ErrorState, LoadingState } from "@/components/ui/page-state";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { PageHeader } from "@/components/PageHeader";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 
@@ -19,13 +18,14 @@ interface SupplierScore {
   score: number;
 }
 
-function getDefaultDateRange() {
+function getDefaultDateRange(): PeriodFilterValue {
   const to = new Date();
   const from = new Date();
   from.setDate(from.getDate() - 90);
   return {
-    from: from.toLocaleDateString("en-CA"),
-    to: to.toLocaleDateString("en-CA"),
+    fromDate: from.toLocaleDateString("en-CA"),
+    toDate: to.toLocaleDateString("en-CA"),
+    preset: "custom",
   };
 }
 
@@ -42,9 +42,8 @@ function getScoreClass(score: number): string {
 }
 
 export default function FactorySupplierScoreboard() {
-  const defaults = getDefaultDateRange();
-  const [from, setFrom] = useState(defaults.from);
-  const [to, setTo] = useState(defaults.to);
+  const [period, setPeriod] = useState(getDefaultDateRange);
+  const { fromDate: from, toDate: to } = period;
 
   const query = useQuery<SupplierScore[]>({
     queryKey: ["/api/factory/suppliers/score", from, to],
@@ -69,26 +68,7 @@ export default function FactorySupplierScoreboard() {
           <PageHeader title="Supplier Scoreboard" subtitle="Supplier performance ranking and scoring" />
         </div>
         <div className="flex items-center gap-3 flex-wrap">
-          <div className="space-y-1">
-            <Label className="text-xs text-muted-foreground">From</Label>
-            <Input
-              type="date"
-              value={from}
-              onChange={(e) => setFrom(e.target.value)}
-              className="w-44"
-              data-testid="input-date-from"
-            />
-          </div>
-          <div className="space-y-1">
-            <Label className="text-xs text-muted-foreground">To</Label>
-            <Input
-              type="date"
-              value={to}
-              onChange={(e) => setTo(e.target.value)}
-              className="w-44"
-              data-testid="input-date-to"
-            />
-          </div>
+          <PeriodFilter value={period} onChange={setPeriod} requireBoundedRange />
           <RowsExportMenu
             title="Supplier Scoreboard"
             period={{ from, to }}

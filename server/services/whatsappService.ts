@@ -149,7 +149,7 @@ export async function sendWhatsAppFileByUploadPos(
   fileName: string,
   caption: string,
   mimeType: string = "application/pdf"
-): Promise<{ success: boolean; error?: string }> {
+): Promise<WhatsAppSendResult> {
   const settings = await getPosWaSettings();
   if (!settings?.instanceId || !settings?.apiToken) {
     return { success: false, error: "WhatsApp credentials not configured" };

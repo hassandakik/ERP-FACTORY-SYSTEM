@@ -1,4 +1,4 @@
-import { Skeleton } from "@/components/ui/skeleton";
+import { ErrorState, LoadingState } from "@/components/ui/page-state";
 import { AccountTransactionRows } from "./AccountTransactionRows";
 import { AccountStatementCards } from "./AccountStatementCards";
 import { FxAgentEurStatement } from "./FxAgentEurStatement";
@@ -161,9 +161,13 @@ export function AccountStatementView(props: AccountStatementViewProps) {
 
       {/* Error state */}
       {!isEurTab && transactionError && !transactionsLoading && (
-        <div className="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
-          Failed to load this account period: {transactionError}
-        </div>
+        <ErrorState
+          title="Failed to load this account period"
+          description={transactionError}
+          actionLabel="Retry"
+          onAction={props.onRetryTransactions}
+          actionPending={props.transactionsFetching}
+        />
       )}
 
       {showCustomerDestination && destinationFilter !== "all" && (
@@ -221,7 +225,7 @@ export function AccountStatementView(props: AccountStatementViewProps) {
       {isEurTab && fxWalletId ? (
         <FxAgentEurStatement walletId={fxWalletId} periodFilter={periodFilter} hideBalances={hideBalances} />
       ) : transactionsLoading ? (
-        <Skeleton className="h-40 w-full" />
+        <LoadingState title="Loading account transactions…" />
       ) : transactionError ? null : (
         <div ref={printRef as React.RefObject<HTMLDivElement>}>
           <AccountTransactionRows

@@ -107,6 +107,7 @@ export const ERP_NAV_SECTIONS: NavSection[] = [
       { title: "Market Price Analysis", url: "/item-market-analysis", icon: BarChart3 },
       { title: "POS Item Replacement", url: "/pos-item-replacement", icon: Replace },
       { title: supplierReturnsCopy.en.tab, url: "/supplier-returns", icon: PackageMinus },
+      { title: "Bulk Stock Correction", url: "/bulk-stock-correction", icon: PackageMinus },
     ],
   },
 ];

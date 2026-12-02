@@ -1,4 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
+import { useSearch } from "wouter";
+import FactoryDocumentPriceComparison from "./FactoryDocumentPriceComparison";
 import { PageHeader } from "@/components/PageHeader";
 import FactoryProformas from "@/pages/factory/FactoryProformas";
 import FactoryInvoices from "@/pages/factory/FactoryInvoices";
@@ -22,6 +24,9 @@ const ALL_INVOICING_TABS: readonly InvoicingTab[] = ["proformas", "invoices", "l
 
 export default function FactoryInvoicing() {
   const { selectedCompany } = useCompany();
+  const search = new URLSearchParams(useSearch());
+  const compareKind = search.get("compareKind");
+  const compareId = Number(search.get("compareId"));
   const { language } = useApplicationLanguage();
   const priorityScanLabel = translatePriorityScanText("priorityScan", language);
 
@@ -83,6 +88,11 @@ export default function FactoryInvoicing() {
   });
 
   if (!accessReady) return <LoadingSkeleton variant="page" className="p-4" />;
+
+  if (Number.isSafeInteger(compareId) && compareId > 0 &&
+    ((compareKind === "proforma" && showProformas) || (compareKind === "invoice" && showInvoices))) {
+    return <FactoryDocumentPriceComparison key={`${selectedCompany?.id}:${compareKind}:${compareId}`} kind={compareKind} id={compareId} />;
+  }
 
   const loadingSelected = activeTab === "loadings" || activeTab === "pending";
   const pendingSelected = loadingSelected && showPending;

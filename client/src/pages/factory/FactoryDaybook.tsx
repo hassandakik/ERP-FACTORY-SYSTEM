@@ -11,7 +11,6 @@ import { useQuery } from "@tanstack/react-query";
 import { RestrictedTabsState } from "@/components/RestrictedTabsState";
 import { DaybookHeader, DaybookPage, DaybookTabs } from "@/components/daybook/DaybookFrame";
 import { useDaybookTab, type DaybookTab } from "@/components/daybook/useDaybookTab";
-import { LoadingState } from "@/components/ui/page-state";
 import { useFactoryDaybookModel } from "./daybook/useFactoryDaybookModel";
 import { FactoryDaybookFilters } from "./daybook/FactoryDaybookFilters";
 import { FactoryDaybookTable } from "./daybook/FactoryDaybookTable";
@@ -19,35 +18,58 @@ import { FactoryDaybookDialogs } from "./daybook/FactoryDaybookDialogs";
 import type { FactoryMyAccess } from "@shared/apiTypes";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
+import { FactoryHubAccessState, isFactoryHubAccessReady } from "./FactoryHubAccessState";
+
+const DAYBOOK_HEADING = {
+  title: "Factory Daybook",
+  subtitle: "All factory transactions in one view",
+};
 
 export default function FactoryDaybook() {
   const { selectedCompany } = useCompany();
-  const model = useFactoryDaybookModel();
-  const { data: myAccess } = useQuery<FactoryMyAccess>({
+  const accessQuery = useQuery<FactoryMyAccess>({
     queryKey: companyQueryKey("/api/factory/my-access", selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
     staleTime: 5 * 60000,
   });
-  const accessReady = myAccess?.companyId === selectedCompany?.id;
+
+  if (!isFactoryHubAccessReady(accessQuery, selectedCompany?.id)) {
+    return (
+      <DaybookPage className="pb-6">
+        <DaybookHeader {...DAYBOOK_HEADING} />
+        <FactoryHubAccessState
+          query={accessQuery}
+          companyId={selectedCompany?.id}
+          className=""
+          loadingTestId="factory-daybook-access-loading"
+        />
+      </DaybookPage>
+    );
+  }
+
+  const { data: myAccess } = accessQuery;
   const hiddenTabs =
-    accessReady && myAccess?.hasFactoryAccess === true
+    myAccess?.hasFactoryAccess === true
       ? myAccess.hiddenCostFields
       : ["hide_tab_daybook_transactions", "hide_tab_daybook_activity"];
-  const showTransactions = !hiddenTabs.includes("hide_tab_daybook_transactions");
-  const showActivity = !hiddenTabs.includes("hide_tab_daybook_activity");
   const visibleTabs: DaybookTab[] = [
-    ...(showTransactions ? (["transactions"] as const) : []),
-    ...(showActivity ? (["activity"] as const) : []),
+    ...(!hiddenTabs.includes("hide_tab_daybook_transactions") ? (["transactions"] as const) : []),
+    ...(!hiddenTabs.includes("hide_tab_daybook_activity") ? (["activity"] as const) : []),
   ];
-  // Until access loads, a deep-linked ?tab= is kept instead of being stripped.
-  const [activeTab, setActiveTab] = useDaybookTab(visibleTabs, accessReady);
+
+  return <FactoryDaybookTabs key={selectedCompany?.id} visibleTabs={visibleTabs} />;
+}
+
+function FactoryDaybookTabs({ visibleTabs }: { visibleTabs: readonly DaybookTab[] }) {
+  const model = useFactoryDaybookModel();
+  const [activeTab, setActiveTab] = useDaybookTab(visibleTabs);
   const effectiveTab = visibleTabs.includes(activeTab) ? activeTab : visibleTabs[0];
+  const showTransactions = visibleTabs.includes("transactions");
 
   return (
     <DaybookPage className="pb-6">
       <DaybookHeader
-        title="Factory Daybook"
-        subtitle="All factory transactions in one view"
+        {...DAYBOOK_HEADING}
         exportBusy={model.isExportingDetailed}
         exportDisabled={model.filteredEntries.length === 0}
         exportOptions={
@@ -65,9 +87,7 @@ export default function FactoryDaybook() {
         }
       />
 
-      {!accessReady ? (
-        <LoadingState data-testid="factory-daybook-access-loading" />
-      ) : !effectiveTab ? (
+      {!effectiveTab ? (
         <RestrictedTabsState />
       ) : (
         <DaybookTabs
@@ -82,7 +102,7 @@ export default function FactoryDaybook() {
         </DaybookTabs>
       )}
 
-      {model.AdminDialog}
+      {showTransactions && model.AdminDialog}
     </DaybookPage>
   );
 }

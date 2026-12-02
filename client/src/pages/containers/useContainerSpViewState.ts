@@ -5,6 +5,7 @@ import {
   type OperationalExcelSheet,
 } from "@/lib/operationalExcelExport";
 import { spContainerInvoiceChargeLines } from "@shared/spContainerInvoiceCharges";
+import { assertCompanyReadSnapshot, captureCompanyReadSnapshot } from "@/lib/companyCacheScope";
 import { useContainerSpViewControls, type ContainerSpViewProps } from "./useContainerSpViewControls";
 export type { ContainerSpViewProps } from "./useContainerSpViewControls";
 
@@ -17,6 +18,7 @@ export function useContainerSpViewState({
   isSpLoading,
   setLocation,
   formatDisplayDate,
+  canExportCosts,
 }: ContainerSpViewProps) {
   const {
     toast,
@@ -43,13 +45,15 @@ export function useContainerSpViewState({
 
   const exportContainers = async (full: boolean) => {
     try {
+      const companyScope = captureCompanyReadSnapshot();
+      assertCompanyReadSnapshot(companyScope);
       const summary = filtered.map((c) => ({
         "Container Number": c.subName || c.displayName,
         "Invoice / PO": c._source === "sp" ? c.displayName : "",
         Supplier: c.supplierName,
         Status: c.statusLabel,
         "Import / Invoice Date": formatDisplayDate(c.date),
-        "Total (USD)": c.totalUsd,
+        ...(canExportCosts ? { "Total (USD)": c.totalUsd } : {}),
         Source: c._source === "sp" ? "Supplier Partner" : "ERP",
       }));
       const outputSheets: OperationalExcelSheet[] = [
@@ -63,7 +67,7 @@ export function useContainerSpViewState({
               "Supplier",
               "Status",
               "Import / Invoice Date",
-              "Total (USD)",
+              ...(canExportCosts ? ["Total (USD)"] : []),
               "Source",
             ],
             types: { "Total (USD)": "money" },
@@ -86,32 +90,38 @@ export function useContainerSpViewState({
                 Supplier: native.supplierName || "",
                 "Item Name": line.description || line.articleCode,
                 Quantity: quantity,
-                "Rate (USD)": rate,
-                "Total (USD)": quantity * rate,
+                ...(canExportCosts ? { "Rate (USD)": rate, "Total (USD)": quantity * rate } : {}),
               });
             }
-            for (const charge of spContainerInvoiceChargeLines(native)) {
+            if (canExportCosts) {
+              for (const charge of spContainerInvoiceChargeLines(native)) {
+                detailRows.push({
+                  Container: native.containerNumber || "",
+                  Invoice: native.invoiceNumber || "",
+                  Supplier: native.supplierName || "",
+                  "Item Name": charge.description,
+                  Quantity: 1,
+                  "Rate (USD)": charge.amountUsd,
+                  "Total (USD)": charge.amountUsd,
+                });
+              }
               detailRows.push({
                 Container: native.containerNumber || "",
                 Invoice: native.invoiceNumber || "",
                 Supplier: native.supplierName || "",
-                "Item Name": charge.description,
-                Quantity: 1,
-                "Rate (USD)": charge.amountUsd,
-                "Total (USD)": charge.amountUsd,
+                "Item Name": "Recorded Invoice Total",
+                Quantity: Number(native.totalQty || 0),
+                "Rate (USD)": 0,
+                "Total (USD)": Number(native.invoiceTotalUsd || 0),
               });
             }
-            detailRows.push({
-              Container: native.containerNumber || "",
-              Invoice: native.invoiceNumber || "",
-              Supplier: native.supplierName || "",
-              "Item Name": "Recorded Invoice Total",
-              Quantity: Number(native.totalQty || 0),
-              "Rate (USD)": 0,
-              "Total (USD)": Number(native.invoiceTotalUsd || 0),
-            });
           } else {
-            const response = await fetch("/api/containers/" + c.id, { credentials: "include" });
+            assertCompanyReadSnapshot(companyScope);
+            const url =
+              "/api/containers/" +
+              c.id +
+              (companyScope.companyId !== null ? `?companyId=${companyScope.companyId}` : "");
+            const response = await fetch(url, { credentials: "include" });
             if (!response.ok) throw new Error("Cannot export ERP container " + c.displayName);
             const detail = (await response.json()) as {
               pos?: { items?: { itemName?: string; quantity?: string; rate?: string; lineTotal?: string }[] }[];
@@ -124,8 +134,9 @@ export function useContainerSpViewState({
                   Supplier: c.supplierName,
                   "Item Name": item.itemName || "",
                   Quantity: Number(item.quantity || 0),
-                  "Rate (USD)": Number(item.rate || 0),
-                  "Total (USD)": Number(item.lineTotal || 0),
+                  ...(canExportCosts
+                    ? { "Rate (USD)": Number(item.rate || 0), "Total (USD)": Number(item.lineTotal || 0) }
+                    : {}),
                 });
               }
             }
@@ -137,7 +148,14 @@ export function useContainerSpViewState({
           rows: details,
           columns: columnsFromOperationalRows(details, {
             orderedHeaders: detailRows.length
-              ? ["Container", "Invoice", "Supplier", "Item Name", "Quantity", "Rate (USD)", "Total (USD)"]
+              ? [
+                  "Container",
+                  "Invoice",
+                  "Supplier",
+                  "Item Name",
+                  "Quantity",
+                  ...(canExportCosts ? ["Rate (USD)", "Total (USD)"] : []),
+                ]
               : ["Message"],
             types: {
               Quantity: "decimal",
@@ -147,6 +165,7 @@ export function useContainerSpViewState({
           }),
         });
       }
+      assertCompanyReadSnapshot(companyScope);
       await exportOperationalWorkbook({
         title: full ? "Containers — Full Details" : "Containers",
         fileName: full ? "containers_full_export.xlsx" : "containers.xlsx",

@@ -1,5 +1,5 @@
 import { Card, CardContent } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
 import { useSalesReportDetailModel } from "./salesreportdetail/useSalesReportDetailModel";
 import { SalesReportDetailHeader } from "./salesreportdetail/components/SalesReportDetailHeader";
 import { SalesReportSummaryCards } from "./salesreportdetail/components/SalesReportSummaryCards";
@@ -29,11 +29,16 @@ export default function SalesReportDetail() {
     col,
     toggleColumn,
     displayDate,
+    hasSelectedPeriod,
     grouping,
     isCreditSaleParam,
     searchTerm,
     items,
-    isLoading,
+    error,
+    isError,
+    isFetching,
+    isPending,
+    refetch,
     itemGroups,
     locationColorMap,
     multipleLocations,
@@ -49,6 +54,8 @@ export default function SalesReportDetail() {
     voucherGroups,
     toggleVoucher,
   } = useSalesReportDetailModel();
+
+  const hasVisibleSales = viewMode === "items" ? itemGroups.length > 0 : voucherGroups.length > 0;
 
   return (
     <div className="flex flex-col gap-4 p-3 sm:p-6 w-full min-w-0">
@@ -78,21 +85,25 @@ export default function SalesReportDetail() {
         setPlBasis={setPlBasis}
       />
 
-      {isLoading ? (
-        <div className="space-y-3">
-          <div className="grid grid-cols-2 md:grid-cols-6 gap-3">
-            {Array.from({ length: 6 }).map((_, i) => (
-              <Skeleton key={i} className="h-20" />
-            ))}
-          </div>
-          <Skeleton className="h-64" />
-        </div>
-      ) : items.length === 0 ? (
-        <Card>
-          <CardContent className="py-12 text-center text-muted-foreground">
-            No sales data found for this period.
-          </CardContent>
-        </Card>
+      {isError && (
+        <ErrorState
+          title="Could not load sales details"
+          description={items.length > 0 ? "Showing the last loaded sales details." : error?.message}
+          actionLabel="Retry"
+          onAction={() => void refetch()}
+          actionPending={isFetching}
+        />
+      )}
+      {!hasSelectedPeriod ? (
+        <EmptyState title="Select a period from the Sales Report" />
+      ) : isPending ? (
+        <LoadingState title="Loading sales details…" />
+      ) : !hasVisibleSales ? (
+        !isError && (
+          <EmptyState
+            title={items.length === 0 ? "No sales data found for this period." : "No sales match the selected filters."}
+          />
+        )
       ) : (
         <div className="space-y-4">
           <SalesReportSummaryCards

@@ -1,11 +1,13 @@
+import { formatUsd } from "@/lib/moneyDisplay";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableRow, TableHeader } from "@/components/ui/table";
-import { money, toCents, useLinkedTradesEditorContentState } from "./useLinkedTradesEditorContentState";
+import { toCents, useLinkedTradesEditorContentState } from "./useLinkedTradesEditorContentState";
 import { LinkedTradesEditorContentCardSection, RedistributeInvoiceCard } from "./LinkedTradesEditorContentCardSection";
 
 export function LinkedTradesEditorContent(props: { physicalContainerId?: number; embedded?: boolean }) {
@@ -128,18 +130,18 @@ export function LinkedTradesEditorContent(props: { physicalContainerId?: number;
               </div>
               <div>
                 <Label htmlFor="ic-invoice-type">Charge type</Label>
-                <select
-                  id="ic-invoice-type"
-                  value={chargeType}
-                  onChange={(e) => setChargeType(e.target.value)}
-                  className="w-full rounded-md border bg-background px-3 py-2 text-sm"
-                >
-                  <option value="freight">Freight</option>
-                  <option value="surcharge">Surcharge</option>
-                  <option value="fumigation">Fumigation</option>
-                  <option value="documentCharges">Documents</option>
-                  <option value="otherCharges">Handling / other</option>
-                </select>
+                <Select value={chargeType} onValueChange={setChargeType}>
+                  <SelectTrigger id="ic-invoice-type">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="freight">Freight</SelectItem>
+                    <SelectItem value="surcharge">Surcharge</SelectItem>
+                    <SelectItem value="fumigation">Fumigation</SelectItem>
+                    <SelectItem value="documentCharges">Documents</SelectItem>
+                    <SelectItem value="otherCharges">Handling / other</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
               <div>
                 <Label htmlFor="ic-invoice-date">Posting date</Label>
@@ -187,7 +189,7 @@ export function LinkedTradesEditorContent(props: { physicalContainerId?: number;
                   <TableHeader>
                     <TableRow>
                       <TableHead>Container</TableHead>
-                      <TableHead>Confirmed allocation</TableHead>
+                      <TableHead className="text-right">Confirmed allocation</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -199,6 +201,7 @@ export function LinkedTradesEditorContent(props: { physicalContainerId?: number;
                             aria-label={"Shared amount for " + a.containerNumber}
                             value={manual[a.tradeId] ?? a.suggestedAmount}
                             inputMode="decimal"
+                            className="text-right tabular-nums"
                             onChange={(e) => setManual((old) => ({ ...old, [a.tradeId]: e.target.value }))}
                           />
                         </TableCell>
@@ -207,7 +210,7 @@ export function LinkedTradesEditorContent(props: { physicalContainerId?: number;
                   </TableBody>
                 </Table>
                 <p className="text-sm">
-                  Allocated {money(proposedTotal / 100)} of {money(face)}.
+                  Allocated {formatUsd(proposedTotal / 100)} of {formatUsd(face || 0)}.
                   {proposedTotal !== toCents(face) ? " The invoice must balance before confirmation." : ""}
                 </p>
                 <Button

@@ -11,6 +11,7 @@ import { requireAuth, requireNonPOS } from "../../auth";
 import { stockItems, containerOffloads, containerOffloadItems, poLineItems } from "@shared/schema";
 import { eq, inArray } from "drizzle-orm";
 import { createWorkbook, aoaToSheet, writeWorkbook } from "../../excelHelper";
+import { canExportErpCosts } from "../../helpers/exportVisibility";
 
 export function registerContainerDocumentsRoutes(app: Express) {
   app.get("/api/containers/:id/export", requireAuth, requireNonPOS, async (req, res) => {
@@ -166,6 +167,7 @@ export function registerContainerDocumentsRoutes(app: Express) {
         return res.status(400).json({ message: "No company selected" });
       }
 
+      const includeCosts = await canExportErpCosts(req, "container_costs");
       const allContainers = await storage.getAllContainers(req.session.currentCompanyId);
       const workbook = createWorkbook();
 
@@ -183,39 +185,42 @@ export function registerContainerDocumentsRoutes(app: Express) {
         sheetData.push(["Supplier", supplier?.legalName || ""]);
         sheetData.push(["Status", container.status]);
         sheetData.push(["Import Date", container.importDate]);
-        sheetData.push(["Items Total", container.itemsTotal]);
-        sheetData.push(["Charges Total", container.chargesTotal]);
-        sheetData.push(["Grand Total", container.grandTotal]);
+        if (includeCosts) {
+          sheetData.push(["Items Total", container.itemsTotal]);
+          sheetData.push(["Charges Total", container.chargesTotal]);
+          sheetData.push(["Grand Total", container.grandTotal]);
+        }
         if (container.itemName) {
           sheetData.push(["Manual Item", container.itemName]);
-          sheetData.push(["Rate/Kg", container.ratePerKg]);
+          if (includeCosts) sheetData.push(["Rate/Kg", container.ratePerKg]);
           sheetData.push(["Total Kg", container.totalKg]);
         }
         sheetData.push([]);
 
         for (const po of purchaseOrders) {
           sheetData.push(["PURCHASE ORDER: " + po.poNumber]);
-          sheetData.push(["Currency", po.currency]);
-          sheetData.push(["Items Total", po.itemsTotal]);
-          sheetData.push(["Freight", po.freight]);
-          sheetData.push(["Surcharge", po.surcharge]);
-          sheetData.push(["Fumigation", po.fumigation]);
-          sheetData.push(["Document Charges", po.documentCharges]);
-          sheetData.push(["Discount", po.discount]);
-          sheetData.push(["Other Charges", po.otherCharges]);
+          if (includeCosts) {
+            sheetData.push(["Currency", po.currency]);
+            sheetData.push(["Items Total", po.itemsTotal]);
+            sheetData.push(["Freight", po.freight]);
+            sheetData.push(["Surcharge", po.surcharge]);
+            sheetData.push(["Fumigation", po.fumigation]);
+            sheetData.push(["Document Charges", po.documentCharges]);
+            sheetData.push(["Discount", po.discount]);
+            sheetData.push(["Other Charges", po.otherCharges]);
+          }
           sheetData.push([]);
 
           const lineItems = await storage.getLineItemsByPO(po.id);
           if (lineItems.length > 0) {
-            sheetData.push(["Stock Code", "Item Name", "Quantity", "Rate", "Line Total"]);
+            sheetData.push(["Stock Code", "Item Name", "Quantity", ...(includeCosts ? ["Rate", "Line Total"] : [])]);
             for (const item of lineItems) {
               const stockItem = item.stockItemId ? await storage.getStockItemById(item.stockItemId) : null;
               sheetData.push([
                 stockItem?.code || "",
                 stockItem?.name || item.itemName,
                 item.quantity,
-                item.rate,
-                item.lineTotal,
+                ...(includeCosts ? [item.rate, item.lineTotal] : []),
               ]);
             }
             sheetData.push([]);
@@ -231,13 +236,15 @@ export function registerContainerDocumentsRoutes(app: Express) {
           const location = await storage.getLocationById(offloadRecord.locationId);
           sheetData.push(["OFFLOAD DETAILS"]);
           sheetData.push(["Location", location?.name || ""]);
-          sheetData.push(["Duties", offloadRecord.duties]);
-          sheetData.push(["Office Charges", offloadRecord.officeCharges]);
-          sheetData.push(["Transfer Charges", offloadRecord.transferCharges]);
-          sheetData.push(["Transport Fees", offloadRecord.transportFees]);
-          sheetData.push(["Total Charges", offloadRecord.totalCharges]);
+          if (includeCosts) {
+            sheetData.push(["Duties", offloadRecord.duties]);
+            sheetData.push(["Office Charges", offloadRecord.officeCharges]);
+            sheetData.push(["Transfer Charges", offloadRecord.transferCharges]);
+            sheetData.push(["Transport Fees", offloadRecord.transportFees]);
+            sheetData.push(["Total Charges", offloadRecord.totalCharges]);
+          }
           sheetData.push(["Total Bales", offloadRecord.totalBales]);
-          sheetData.push(["Additional Cost/Bale", offloadRecord.additionalCostPerBale]);
+          if (includeCosts) sheetData.push(["Additional Cost/Bale", offloadRecord.additionalCostPerBale]);
           sheetData.push(["Offloaded At", offloadRecord.offloadedAt?.toISOString() || ""]);
           sheetData.push([]);
 
@@ -248,10 +255,15 @@ export function registerContainerDocumentsRoutes(app: Express) {
 
           if (offloadItems.length > 0) {
             sheetData.push(["OFFLOAD ITEMS"]);
-            sheetData.push(["Stock Code", "Item Name", "Quantity", "Rate", "Total Value"]);
+            sheetData.push(["Stock Code", "Item Name", "Quantity", ...(includeCosts ? ["Rate", "Total Value"] : [])]);
             for (const item of offloadItems) {
               const stockItem = await storage.getStockItemById(item.stockItemId);
-              sheetData.push([stockItem?.code || "", stockItem?.name || "", item.quantity, item.rate, item.totalValue]);
+              sheetData.push([
+                stockItem?.code || "",
+                stockItem?.name || "",
+                item.quantity,
+                ...(includeCosts ? [item.rate, item.totalValue] : []),
+              ]);
             }
           }
         }

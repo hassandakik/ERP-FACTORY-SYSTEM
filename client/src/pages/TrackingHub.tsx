@@ -11,6 +11,7 @@ const GITMockup = lazy(() => import("@/pages/GITMockup"));
 const TransporterStatement = lazy(() => import("@/pages/TransporterStatement"));
 
 const TAB_VALUES = ["containers-otw", "git-tracking", "transporter-statement"] as const;
+type TrackingSection = (typeof TAB_VALUES)[number];
 
 function TabFallback() {
   return (
@@ -23,9 +24,11 @@ function TabFallback() {
 
 export default function TrackingHub() {
   const [activeTab, setTab] = useHubQueryState({
-    key: "tab",
+    key: "section",
+    legacyQueryKey: "tab",
     allowedValues: TAB_VALUES,
     defaultValue: "containers-otw",
+    clearKeys: ["tab"],
   });
 
   return (
@@ -41,14 +44,13 @@ export default function TrackingHub() {
       <div className="flex-1 overflow-hidden flex flex-col pb-4 sm:px-4">
         <Tabs
           value={activeTab}
-          onValueChange={(value) => setTab(value as (typeof TAB_VALUES)[number])}
+          onValueChange={(value) => {
+            if (value !== activeTab) setTab(value as TrackingSection);
+          }}
           className="flex flex-col flex-1 overflow-hidden"
         >
           <div className="erp-mobile-scroll-tabs mt-3 mb-2 shrink-0 px-3 pb-1 sm:px-0">
-            <TabsList
-              className="h-auto w-max min-w-full gap-1 rounded-xl border border-border/70 bg-muted/55 p-1 shadow-sm sm:min-w-0 sm:w-fit [&>button]:rounded-lg [&>button]:px-4 [&>button]:py-2 [&>button]:text-xs [&>button]:font-semibold [&>button[data-state=active]]:bg-gradient-to-r [&>button[data-state=active]]:from-violet-600 [&>button[data-state=active]]:to-fuchsia-600 [&>button[data-state=active]]:text-white [&>button[data-state=active]]:shadow-md"
-              aria-label="Tracking sections"
-            >
+            <TabsList className="w-max min-w-full sm:min-w-0 sm:w-fit" aria-label="Tracking sections">
               <TabsTrigger value="containers-otw" data-testid="tab-tracking-containers-otw">
                 Containers OTW
               </TabsTrigger>

@@ -10,6 +10,8 @@
 import { Eye, ExternalLink, Trash2, Pencil } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { FactoryDocumentCompareButton } from "../FactoryDocumentPriceComparison";
+import { daybookComparisonOrderId } from "./daybookComparisonOrder";
 import { formatNumber } from "@/lib/formatNumber";
 import { cn } from "@/lib/utils";
 import { TableCell, TableRow } from "@/components/ui/table";
@@ -44,6 +46,7 @@ export function FactoryDaybookEntryRow({ entry, model }: { entry: DisplayEntry; 
   const canEdit = !!VOUCHER_TX_TYPES[entry.txType] && !!entry.referenceId && entry.txType !== "BALE_STOCK_ENTRY";
   const pencilTarget = resolvePencilTarget(entry);
   const showPencil = pencilTarget && isAdminOrOwner;
+  const comparisonOrderId = showAmounts ? daybookComparisonOrderId(de._source ?? entry) : null;
 
   const viewButton = (
     <Button
@@ -110,6 +113,7 @@ export function FactoryDaybookEntryRow({ entry, model }: { entry: DisplayEntry; 
               {formatNumber(parseFloat(entry.amountCurrency))}
             </span>
           )}
+          {comparisonOrderId !== null && <FactoryDocumentCompareButton kind="invoice" id={comparisonOrderId} />}
           {viewButton}
           {pencilButton}
           {showAmounts && canEdit && (

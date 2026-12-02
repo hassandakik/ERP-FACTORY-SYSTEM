@@ -15,6 +15,7 @@ export const ERP_COMPOSITE_ROUTE_FEATURES: Record<string, readonly FeatureKey[]>
   "/stock-in-sales-report": ["sales_report"],
   "/item-market-analysis": ["sales_report"],
   "/pos-item-replacement": ["pos"],
+  "/bulk-stock-correction": ["vouchers"],
   "/supplier-profit-check": ["suppliers"],
   "/supplier-profit-reconciliation": ["sales_report"],
 };

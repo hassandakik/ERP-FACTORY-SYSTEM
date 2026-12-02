@@ -16,15 +16,18 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/PageHeader";
+import { RestrictedTabsState } from "@/components/RestrictedTabsState";
 import { AccountDialogs } from "./accounts/AccountDialogs";
 import { EditAccountDialog } from "./accountslegacy/EditAccountDialog";
 import { AccountsConfirmDialogs } from "./accountslegacy/AccountsConfirmDialogs";
 import { useAccountsState } from "./useAccountsState";
 import { AccountsTabs } from "./AccountsTabs";
+import { FactoryHubAccessState } from "./factory/FactoryHubAccessState";
 
 export default function Accounts() {
   const {
     model,
+    unresolvedFactoryAccess,
     canChangeExistingRecords,
     selectedAccount,
     selectedAccountIsLedger,
@@ -173,7 +176,9 @@ export default function Accounts() {
         />
       )}
 
-      {activeAccountTab ? (
+      {unresolvedFactoryAccess ? (
+        <FactoryHubAccessState query={unresolvedFactoryAccess} companyId={model.selectedCompany?.id} />
+      ) : activeAccountTab ? (
         <AccountsTabs
           accountOrder={accountOrder}
           activeAccountTab={activeAccountTab}
@@ -193,9 +198,7 @@ export default function Accounts() {
           visibleFilteredAccounts={visibleFilteredAccounts}
         />
       ) : (
-        <div className="rounded-md border p-6 text-sm text-muted-foreground">
-          No Accounts tabs are available for this user.
-        </div>
+        <RestrictedTabsState />
       )}
 
       {/* ── Edit Account Dialog ─────────────────────────────────────────── */}

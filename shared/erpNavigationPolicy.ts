@@ -53,6 +53,7 @@ export const ERP_ADMIN_ONLY_ROUTES: ReadonlySet<string> = new Set([
   "/mock-git",
   "/git",
   "/supplier-returns",
+  "/bulk-stock-correction",
 ]);
 
 export const ERP_ADMIN_OWNER_ONLY_ROUTES: ReadonlySet<string> = new Set([
@@ -79,6 +80,7 @@ export const ERP_RETAIL_HIDDEN_ROUTES: ReadonlySet<string> = new Set([
   "/stock-in-sales-report",
   "/supplier-profit-reconciliation",
   "/supplier-returns",
+  "/bulk-stock-correction",
   "/erp/rental/shops",
   "/ai-command-center",
   "/ai-validation",
@@ -152,7 +154,7 @@ export function isErpNavigationItemVisible({
   if (companyType === "retail" && isErpRetailHiddenPath(path)) return false;
   if (path === "/tracking") return !isPOS;
   if (path === "/factory/raw-stock" && companyType !== "factory" && companyType !== "factory_v2") return false;
-  if (path === "/item-market-analysis" && companyType !== "erp") return false;
+  if ((path === "/item-market-analysis" || path === "/bulk-stock-correction") && companyType !== "erp") return false;
 
   // POS menus intentionally expose only a small curated subset, including
   // Excel import when company settings permit it; retain legacy behavior.

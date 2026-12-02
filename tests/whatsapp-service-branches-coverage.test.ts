@@ -15,7 +15,8 @@ vi.mock("../server/services/whatsappSettingsStore", () => ({
   getActiveRecipients: h.getActiveRecipients,
   normaliseChatId: (value: string) => value,
 }));
-vi.mock("../server/services/whatsappGreenApiTransport", () => ({
+vi.mock("../server/services/whatsappGreenApiTransport", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../server/services/whatsappGreenApiTransport")>()),
   greenApiRequestInit: (init: RequestInit) => init,
   baseUrl: (id: string, token: string, method: string) => `https://green.test/waInstance${id}/${method}/${token}`,
   fetchGreenApiWithAuthFallback: h.fetchGreenApiWithAuthFallback,
@@ -243,6 +244,11 @@ describe("file upload helper outcomes", () => {
       deliveryOutcome: "failed",
     });
     h.uploadGreenApiWithAuthFallback.mockResolvedValueOnce(new Response("{", { status: 200 }));
+    expect(await sendWhatsAppFileToChatId("1@c.us", Buffer.from("x"), "a.bin", "")).toMatchObject({
+      success: false,
+      deliveryOutcome: "uncertain",
+    });
+    h.uploadGreenApiWithAuthFallback.mockResolvedValueOnce(ok());
     expect(await sendWhatsAppFileToChatId("1@c.us", Buffer.from("x"), "a.bin", "")).toEqual({
       success: true,
       deliveryOutcome: "sent",

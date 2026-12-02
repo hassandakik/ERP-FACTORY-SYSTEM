@@ -7,6 +7,7 @@ import { intercompanyVoucherText } from "@/i18n/intercompanyVoucherTranslations"
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { type VoucherFormData } from "./voucherTypes";
 import IntercompanyVoucherHistory from "./IntercompanyVoucherHistory";
 
@@ -169,19 +170,22 @@ export function useNormalIntercompanyVoucher(options: {
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-1">
             <Label htmlFor="ic-normal-counterpart">{copy.linkedCounterpart}</Label>
-            <select
-              id="ic-normal-counterpart"
-              value={selection}
-              className="flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
-              onChange={(event) => setCounterpart(event.target.value)}
+            <Select
+              value={selection || "__none__"}
+              onValueChange={(value) => setCounterpart(value === "__none__" ? "" : value)}
             >
-              <option value="">{copy.linkedSelectCash}</option>
-              {optionsForOtherCompany.map((account) => (
-                <option key={`${account.type}:${account.id}`} value={`${account.type}:${account.id}`}>
-                  {account.name} ({account.type})
-                </option>
-              ))}
-            </select>
+              <SelectTrigger id="ic-normal-counterpart">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="__none__">{copy.linkedSelectCash}</SelectItem>
+                {optionsForOtherCompany.map((account) => (
+                  <SelectItem key={`${account.type}:${account.id}`} value={`${account.type}:${account.id}`}>
+                    {account.name} ({account.type})
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
           <div className="space-y-1">
             <Label htmlFor="ic-normal-ref">{copy.linkedReference}</Label>

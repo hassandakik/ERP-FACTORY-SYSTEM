@@ -1,6 +1,9 @@
+import { Table, TableHeader, TableHead, TableBody, TableRow, TableCell } from "@/components/ui/table";
 // Extracted from ./GroupConsolidationAccounting.tsx to keep that module under the source-size cap.
 import { useEffect, useMemo, useState } from "react";
+import { useHubQueryState } from "@/hooks/use-hub-query-state";
 import { useQuery } from "@tanstack/react-query";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   label,
@@ -17,7 +20,11 @@ export function useGroupConsolidationAccountingState() {
   const [filter, setFilter] = useState("");
   const [includeZero, setIncludeZero] = useState(false);
   const [onlyIssues, setOnlyIssues] = useState(false);
-  const [tab, setTab] = useState<"pairs" | "trial" | "transfers" | "workpaper">("pairs");
+  const [tab, setTab] = useHubQueryState({
+    key: "tab",
+    allowedValues: ["pairs", "trial", "transfers", "workpaper"] as const,
+    defaultValue: "pairs",
+  });
   const companies = useQuery<CompanyList>({
     queryKey: ["/api/accounting/consolidation/companies"],
     queryFn: () => read("/api/accounting/consolidation/companies"),
@@ -116,9 +123,16 @@ export function GroupConsolidationAccountingCardSection({
         <CardTitle>Cash and loan transfer legs</CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
-        {transfers.isFetching && <p className="text-sm text-muted-foreground">Loading transfer evidence…</p>}
-        {transfers.isError && <p className="text-destructive text-sm">{(transfers.error as Error).message}</p>}
-        {transfers.data && (
+        {transfers.isLoading && <LoadingState title="Loading transfer evidence" />}
+        {transfers.isError && (
+          <ErrorState
+            title="Could not load transfer evidence"
+            description={transfers.error.message}
+            actionLabel="Retry"
+            onAction={() => void transfers.refetch()}
+          />
+        )}
+        {!transfers.isError && transfers.data && (
           <>
             <p className="text-sm">
               Checked {transfers.data.summary.total} · Matched
@@ -126,48 +140,51 @@ export function GroupConsolidationAccountingCardSection({
               {transfers.data.summary.truncated ? " · Latest 250 per company (truncated)" : ""}
             </p>
             <div className="max-h-[600px] overflow-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b text-left">
-                    <th className="p-2">Transfer</th>
-                    <th className="p-2">Companies</th>
-                    <th className="p-2 text-right">Source USD</th>
-                    <th className="p-2">From voucher</th>
-                    <th className="p-2">To voucher</th>
-                    <th className="p-2">Status</th>
-                  </tr>
-                </thead>
-                <tbody>
+              <Table className="w-full text-sm">
+                <TableHeader>
+                  <TableRow className="border-b text-left">
+                    <TableHead className="p-2">Transfer</TableHead>
+                    <TableHead className="p-2">Companies</TableHead>
+                    <TableHead className="p-2 text-right">Source USD</TableHead>
+                    <TableHead className="p-2">From voucher</TableHead>
+                    <TableHead className="p-2">To voucher</TableHead>
+                    <TableHead className="p-2">Status</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {transfers.data.rows
                     .filter((t) => !onlyIssues || t.status !== "matched")
                     .map((t) => (
-                      <tr key={t.transferId} className="border-b align-top">
-                        <td className="p-2">
+                      <TableRow key={t.transferId} className="border-b align-top">
+                        <TableCell className="p-2">
                           #{t.transferId} · {t.type}
                           <div className="text-xs">{t.transferDate}</div>
-                        </td>
-                        <td className="p-2">
+                        </TableCell>
+                        <TableCell className="p-2">
                           {companyName(t.fromCompanyId)}
                           <div className="text-muted-foreground">→ {companyName(t.toCompanyId)}</div>
-                        </td>
-                        <td className="p-2 text-right tabular-nums">{t.amountSourceUsd}</td>
-                        <td className="p-2">
+                        </TableCell>
+                        <TableCell className="p-2 text-right tabular-nums">{t.amountSourceUsd}</TableCell>
+                        <TableCell className="p-2">
                           {t.fromVoucherId ? <span>{t.fromVoucherNumber ?? "#" + t.fromVoucherId}</span> : "Missing"}
                           <div className="text-xs">Interco GL: {t.sourceSideUsd ?? "Missing"}</div>
-                        </td>
-                        <td className="p-2">
+                        </TableCell>
+                        <TableCell className="p-2">
                           {t.toVoucherId ? <span>{t.toVoucherNumber ?? "#" + t.toVoucherId}</span> : "Missing"}
                           <div className="text-xs">Interco GL: {t.destinationSideUsd ?? "Missing"}</div>
-                        </td>
-                        <td className="p-2">
+                        </TableCell>
+                        <TableCell className="p-2">
                           {label(t.status)}
                           <div className="text-xs text-muted-foreground">{t.explanation}</div>
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
+            {transfers.data.rows.filter((t) => !onlyIssues || t.status !== "matched").length === 0 && (
+              <EmptyState title="No matching transfers" />
+            )}
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked={onlyIssues} onChange={(e) => setOnlyIssues(e.target.checked)} />
               Show only flagged transfers

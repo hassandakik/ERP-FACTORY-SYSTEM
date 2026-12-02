@@ -1,8 +1,8 @@
 // Extracted from ./StockOTW.tsx to keep that module under the source-size cap.
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
 import { Button } from "@/components/ui/button";
-import { AlertCircle, FileDown, Layers, Package, Ship } from "lucide-react";
-import { Skeleton } from "@/components/ui/skeleton";
+import { ExportButton } from "@/components/export/ReportExportMenu";
+import { Layers, Package, Ship } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import CombinedInventory from "@/pages/CombinedInventory";
 import { useStockOTWContentState } from "./useStockOTWContentState";
@@ -24,6 +24,8 @@ export function StockOTWContent(props: { showCombined: boolean; onToggleCombined
     groupedItems,
     hasActiveFilters,
     hasErrors,
+    hasLoadedSources,
+    isRetrying,
     isExporting,
     isLoading,
     onToggleCombined,
@@ -47,24 +49,6 @@ export function StockOTWContent(props: { showCombined: boolean; onToggleCombined
     uniqueItemCount,
   } = useStockOTWContentState(props);
 
-  if (isLoading) {
-    return (
-      <div className="p-3 sm:p-0 space-y-4 sm:space-y-6">
-        <div className="flex flex-wrap gap-3">
-          {[1, 2, 3, 4].map((i) => (
-            <Skeleton key={i} className="h-10 w-32 rounded-lg" />
-          ))}
-        </div>
-        <Skeleton className="h-10 w-full rounded-md" />
-        <div className="space-y-2">
-          {[1, 2, 3, 4, 5].map((i) => (
-            <Skeleton key={i} className="h-14 w-full rounded-xl" />
-          ))}
-        </div>
-      </div>
-    );
-  }
-
   if (showCombined) {
     return (
       <CombinedInventory
@@ -87,17 +71,13 @@ export function StockOTWContent(props: { showCombined: boolean; onToggleCombined
   return (
     <div className="space-y-4 sm:space-y-6">
       <PageHeader title="Stock On The Way" subtitle="All stock items from containers currently in transit">
-        <Button
-          variant="outline"
+        <ExportButton
           size="sm"
           onClick={exportToExcel}
-          disabled={isExporting || filteredItems.length === 0}
+          busy={isExporting}
+          disabled={!hasLoadedSources || filteredItems.length === 0}
           data-testid="button-export-excel"
-          className="gap-2"
-        >
-          <FileDown className="h-4 w-4" />
-          {isExporting ? "Exporting…" : "Export"}
-        </Button>
+        />
         <Button
           variant="outline"
           size="sm"
@@ -110,25 +90,26 @@ export function StockOTWContent(props: { showCombined: boolean; onToggleCombined
         </Button>
       </PageHeader>
 
+      {isLoading && <LoadingState title="Loading stock on the way…" />}
       {hasErrors && (
-        <Alert variant="destructive">
-          <AlertCircle className="h-4 w-4" />
-          <AlertTitle>Error Loading Data</AlertTitle>
-          <AlertDescription className="flex flex-wrap items-center gap-2">
-            <span>
-              {containersFailed ? "Failed to load containers. " : ""}
-              {otwItemsFailed ? "Failed to load stock items. " : ""}
-              {spContainersFailed ? "Failed to load Supplier Partner containers. " : ""}
-            </span>
-            <Button variant="outline" size="sm" onClick={retryFailedQueries} data-testid="button-otw-retry">
-              Try again
-            </Button>
-          </AlertDescription>
-        </Alert>
+        <ErrorState
+          title={hasLoadedSources ? "Could not refresh stock on the way" : "Could not load all stock on the way"}
+          description={[
+            containersFailed && "Failed to load containers.",
+            otwItemsFailed && "Failed to load stock items.",
+            spContainersFailed && "Failed to load Supplier Partner containers.",
+            hasLoadedSources && "Showing the last loaded data.",
+          ]
+            .filter(Boolean)
+            .join(" ")}
+          actionLabel="Retry"
+          onAction={retryFailedQueries}
+          actionPending={isRetrying}
+        />
       )}
 
       {/* Stats bar */}
-      {otwContainerCount > 0 && (
+      {hasLoadedSources && otwContainerCount > 0 && (
         <div className="flex flex-wrap gap-3">
           <div className="flex items-center gap-2 bg-blue-500/10 rounded-lg px-3 py-2">
             <Ship className="h-4 w-4 text-blue-600 dark:text-blue-400" />
@@ -182,29 +163,25 @@ export function StockOTWContent(props: { showCombined: boolean; onToggleCombined
       )}
 
       {/* Content */}
-      {filteredItems.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-16 text-center">
-          <div className="w-14 h-14 rounded-xl bg-muted/60 flex items-center justify-center mb-4">
-            <Ship className="w-7 h-7 text-muted-foreground" />
-          </div>
-          <h2 className="text-lg font-semibold mb-1">No stock on the way</h2>
-          <p className="text-sm text-muted-foreground">
-            {stockItems.length === 0
-              ? "There are no containers currently in transit"
-              : "No items match your search criteria"}
-          </p>
-        </div>
-      ) : (
-        <StockOTWContentContent
-          displayTotal={displayTotal}
-          expandedItems={expandedItems}
-          filteredItems={filteredItems}
-          formatAmount={formatAmount}
-          toggleItemExpanded={toggleItemExpanded}
-          totalQuantity={totalQuantity}
-          uniqueItemCount={uniqueItemCount}
-        />
-      )}
+      {filteredItems.length === 0
+        ? hasLoadedSources &&
+          !hasErrors && (
+            <EmptyState
+              icon={Ship}
+              title={stockItems.length === 0 ? "No stock on the way" : "No items match your search criteria"}
+            />
+          )
+        : hasLoadedSources && (
+            <StockOTWContentContent
+              displayTotal={displayTotal}
+              expandedItems={expandedItems}
+              filteredItems={filteredItems}
+              formatAmount={formatAmount}
+              toggleItemExpanded={toggleItemExpanded}
+              totalQuantity={totalQuantity}
+              uniqueItemCount={uniqueItemCount}
+            />
+          )}
     </div>
   );
 }

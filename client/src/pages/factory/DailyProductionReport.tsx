@@ -9,7 +9,6 @@ import FactoryOtwTrackingTab from "@/pages/factory/FactoryOtwTrackingTab";
 import { PageHeader } from "@/components/PageHeader";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { BarChart3, FlaskConical, Layers, Ship, TableProperties, Truck } from "lucide-react";
-import { LoadingSkeleton } from "@/components/LoadingSkeleton";
 import { RestrictedTabsState } from "@/components/RestrictedTabsState";
 import { useHubQueryState } from "@/hooks/use-hub-query-state";
 import { useFactoryNavigationAccess } from "@/hooks/useFactoryNavigationAccess";
@@ -17,7 +16,8 @@ import { useDailyProductionReport } from "./dailyproductionreport/useDailyProduc
 import { ProductionTabPanel } from "./dailyproductionreport/components/ProductionTabPanel";
 import "./factoryshippingcontainers/shipping-redesign.css";
 import "./factoryshippingcontainers/shipping-workspace-grid.css";
-import { LoadingState } from "@/components/ui/page-state";
+import { ErrorState, LoadingState } from "@/components/ui/page-state";
+import { FactoryHubAccessState, isFactoryHubAccessReady } from "./FactoryHubAccessState";
 
 const loadMonthlyProduction = () => import("./FactoryMonthlyProductionMatrix");
 const loadSheetsAndSacks = () => import("./FactorySheetsAndSacks");
@@ -45,18 +45,46 @@ const HIDDEN_KEYS: Record<OverviewTab, string> = {
 // Keep page permissions for Monthly Production and Sheets & Sacks when embedding
 // them in Overview. Moving navigation must not grant access to either workflow.
 export default function DailyProductionReport() {
-  const { ready, canOpen, access, isPrivileged } = useFactoryNavigationAccess();
+  const navigationAccess = useFactoryNavigationAccess();
+  const { ready, accessQuery, authQuery } = navigationAccess;
   const { selectedCompany } = useCompany();
+  const companyId = selectedCompany?.id;
+
+  if (authQuery.isError) {
+    return (
+      <ErrorState
+        className="m-4"
+        title="Factory access could not be loaded"
+        actionLabel="Try again"
+        actionPending={authQuery.isFetching}
+        onAction={() => void authQuery.refetch()}
+      />
+    );
+  }
+  if (!ready || !isFactoryHubAccessReady(accessQuery, companyId)) {
+    return <FactoryHubAccessState query={accessQuery} companyId={companyId} />;
+  }
+
+  return <DailyProductionOverview companyId={companyId} navigationAccess={navigationAccess} />;
+}
+
+function DailyProductionOverview({
+  companyId,
+  navigationAccess: { canOpen, access, isPrivileged },
+}: {
+  companyId: number | undefined;
+  navigationAccess: ReturnType<typeof useFactoryNavigationAccess>;
+}) {
   const queryClient = useQueryClient();
 
   // Start downloading the component and its data before opening the tab.
   // React Query deduplicates the pending fetch with the eventual page mount.
   const warmMonthlyProduction = () => {
     void loadMonthlyProduction().catch(() => undefined);
-    if (!selectedCompany?.id || !canOpen("/factory/monthly-production-matrix")) return;
+    if (!companyId || !canOpen("/factory/monthly-production-matrix")) return;
     void queryClient
       .prefetchQuery({
-        queryKey: companyQueryKey("/api/factory/monthly-production-matrix", selectedCompany.id),
+        queryKey: companyQueryKey("/api/factory/monthly-production-matrix", companyId),
         staleTime: 60_000,
         queryFn: async () => {
           const res = await fetch("/api/factory/monthly-production-matrix", { credentials: "include" });
@@ -68,7 +96,7 @@ export default function DailyProductionReport() {
   };
   const warmSheetsAndSacks = () => {
     void loadSheetsAndSacks().catch(() => undefined);
-    if (!selectedCompany?.id || !canOpen("/factory/sheets-sacks")) return;
+    if (!companyId || !canOpen("/factory/sheets-sacks")) return;
     void queryClient
       .prefetchQuery({
         queryKey: ["/api/factory/sheets-sacks"],
@@ -88,17 +116,17 @@ export default function DailyProductionReport() {
     if (tab === "sheets-sacks") return canOpen("/factory/sheets-sacks");
     return true;
   });
-  // Before access resolves, preserve deep-linked tabs instead of stripping the query.
-  const [activeTab, setActiveTab] = useHubQueryState<OverviewTab>({
-    key: "tab",
-    allowedValues: ready ? visibleTabs : OVERVIEW_TABS,
+  const [requestedTab, setActiveTab] = useHubQueryState<OverviewTab>({
+    key: "section",
+    legacyQueryKey: "tab",
+    allowedValues: visibleTabs,
     knownValues: OVERVIEW_TABS,
-    defaultValue: visibleTabs.includes("production") ? "production" : (visibleTabs[0] ?? "production"),
+    defaultValue: "production",
+    clearKeys: ["tab"],
   });
-  const report = useDailyProductionReport(ready && activeTab === "production");
-  const show = (tab: OverviewTab) => ready && visibleTabs.includes(tab);
-
-  if (!ready) return <LoadingSkeleton variant="page" className="p-4" />;
+  const show = (tab: OverviewTab) => visibleTabs.includes(tab);
+  const activeTab = show(requestedTab) ? requestedTab : show("production") ? "production" : visibleTabs[0];
+  const report = useDailyProductionReport(activeTab === "production");
 
   return (
     <div
@@ -129,7 +157,9 @@ export default function DailyProductionReport() {
       ) : (
         <Tabs
           value={activeTab}
-          onValueChange={(value) => setActiveTab(value as OverviewTab)}
+          onValueChange={(value) => {
+            if (value !== activeTab) setActiveTab(value as OverviewTab);
+          }}
           className="flex min-h-0 flex-1 flex-col overflow-hidden"
         >
           <div

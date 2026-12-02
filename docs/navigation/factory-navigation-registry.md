@@ -19,7 +19,7 @@ This document is the authoritative inventory for Factory Mode navigation. It rec
 
 | Area | Canonical route | State key | Parent | Current status |
 |---|---|---|---|---|
-| Overview | `/factory/production-report` | `tab` | none | canonical, six tabs | 
+| Overview | `/factory/production-report` | `section`, `tab` | none | canonical, six sections |
 | Others | `/factory/others` | `tab` | Overview access grant | canonical comparison hub |
 | Factory POS | `/factory/pos` | component state | POS & Dispatch | canonical; shared sidebar entry |
 | Stock Entry | `/factory/stock-entry` | component state | none | canonical |
@@ -30,7 +30,7 @@ This document is the authoritative inventory for Factory Mode navigation. It rec
 | Location Inventory | `/factory/location-inventory` | filters/query | none | canonical |
 | Containers | `/factory/containers-hub` | `section` | none | canonical hub |
 | Stock Allocation | `/factory/stock-allocation-v5` | filters/query | none | canonical version |
-| Sheets & Sacks | `/factory/sheets-sacks` | component state | none | canonical |
+| Sheets & Sacks | `/factory/sheets-sacks` | `tab` | none | canonical |
 | Daybook | `/factory/daybook` | filters/query | none | canonical |
 | Parties | `/factory/parties` | `section` | none | canonical hub |
 | Contacts | `/factory/contacts` | component state | none | canonical |
@@ -45,9 +45,23 @@ This document is the authoritative inventory for Factory Mode navigation. It rec
 | Financial Intelligence | `/factory/intelligence/financial-hub` | `section` | none | canonical hub |
 | Production Intelligence | `/factory/intelligence/production-hub` | `section` | none | canonical hub |
 | Factory Dashboard | `/factory/intelligence/dashboard` | component state | none | canonical |
-| KPIs | `/factory/intelligence/kpis` | component state | none | canonical |
+| KPIs | `/factory/intelligence/kpis` | `tab` | none | canonical |
 | Alerts | `/factory/intelligence/alerts` | component state | none | canonical |
 | Settings | `/factory/settings` | tab/section | none | canonical admin page |
+| Import | `/factory/import` | `tab` | none | canonical |
+
+## Shareable selections
+
+| Route | Canonical selection | Compatible links |
+|---|---|---|
+| `/factory/production-report` | `section` is `otw-tracking`, `production` (default), `monthly-production`, `shipping`, `sheets-sacks`, or `sheets`. Under `section=sheets-sacks`, `tab` is `stock` (default) or `movements`. | Existing `?tab=<section>` links and recognized section hashes still open the requested section. `?tab=comparison` and `?tab=product-comparison` retain their redirects to Others. |
+| `/factory/sheets-sacks` | `tab=stock` (default) or `tab=movements` | The bare route opens Current Stock when permitted. |
+| `/factory/intelligence/kpis` | `tab=daily` (default), `tab=workers`, or `tab=mixes` | The bare route opens Daily Production when permitted. |
+| `/factory/customers/:id` | `tab=statement` (default) or `tab=pricelist` | The bare route opens Statement when permitted. |
+| `/factory/import` | `tab=suppliers` (default), `tab=raw-stock`, `tab=bales`, `tab=opening-stock`, or `tab=ob-edit` | The bare route opens Supplier Balances when permitted. |
+| `/factory/sales/loading/dispatch/:orderId` | `tab=trips` (default), `tab=charges`, or `tab=invoice` | The bare route opens Trips. Charges and Final Invoice require the existing financial-dashboard role. |
+
+The first permitted choice replaces an unavailable default. An Overview section switch clears the previous child tab. Tab changes replace the current history entry.
 
 ## Detail and workflow routes
 
