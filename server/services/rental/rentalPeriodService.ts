@@ -6,12 +6,28 @@
  * there is no hidden reliance on server-local time.
  */
 
+import { toMoney, type MoneyInput } from "../../lib/money";
+
+// Reviewed calendar-month terms for Zambia ERP Kitwe House (52) and Shop (53).
+// The occupancy start stays 2026-11-15. Release together with the verified
+// historical allocation and recognition correction for both leases.
+export function isKitweCalendarMonthContract(contractId?: number): boolean {
+  return contractId === 52 || contractId === 53;
+}
+
+export function getRentalPeriodExpectedAmount(contractId: number, year: number, month: number, rent: MoneyInput): string {
+  const amount = toMoney(rent);
+  return (isKitweCalendarMonthContract(contractId) && year === 2026 && month === 11
+    ? amount.div(2) : amount).toDecimalPlaces(2).toFixed(2);
+}
+
 /**
  * Returns the billing day-of-month derived from the contract's start date.
  * The start date is treated as UTC so a 2026-07-20 start always yields 20,
  * regardless of the server's local timezone.
  */
-export function getRentalBillingDay(startDate: string | Date): number {
+export function getRentalBillingDay(startDate: string | Date, contractId?: number): number {
+  if (isKitweCalendarMonthContract(contractId)) return 1;
   const d = typeof startDate === "string" ? new Date(startDate + "T00:00:00Z") : startDate;
   return d.getUTCDate();
 }
@@ -46,7 +62,8 @@ export function clampRentalPeriodToContractStart(
  * If billingDay is greater than the last day of the month (e.g. 31 in February),
  * the last calendar day of that month is used instead.
  */
-export function getRentalPeriodDueDate(year: number, month: number, billingDay: number): string {
+export function getRentalPeriodDueDate(year: number, month: number, billingDay: number, contractId?: number): string {
+  if (isKitweCalendarMonthContract(contractId) && year === 2026 && month === 11) return "2026-11-15";
   // Last day of the target month
   const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate(); // month is 1-based; Date(y, m, 0) = last day of month m-1 in 0-based = month in 1-based
   const effectiveDay = Math.min(billingDay, lastDay);
@@ -64,8 +81,8 @@ export function getRentalPeriodDueDate(year: number, month: number, billingDay: 
  * that would incorrectly include e.g. July when today is July 16 and the
  * billing day is 20.
  */
-export function isRentalPeriodDue(year: number, month: number, billingDay: number, asOfDate: string): boolean {
-  const dueDate = getRentalPeriodDueDate(year, month, billingDay);
+export function isRentalPeriodDue(year: number, month: number, billingDay: number, asOfDate: string, contractId?: number): boolean {
+  const dueDate = getRentalPeriodDueDate(year, month, billingDay, contractId);
   return asOfDate >= dueDate;
 }
 
@@ -122,7 +139,8 @@ export function getMonthRange(
 export function getDuePeriods(
   startDate: string,
   billingDay: number,
-  asOfDate: string
+  asOfDate: string,
+  contractId?: number
 ): Array<{ year: number; month: number; dueDate: string }> {
   const start = new Date(startDate + "T00:00:00Z");
   const startYear = start.getUTCFullYear();
@@ -137,7 +155,7 @@ export function getDuePeriods(
     m = startMonth;
 
   while (y < asOfYear || (y === asOfYear && m <= asOfMonth)) {
-    const dueDate = getRentalPeriodDueDate(y, m, billingDay);
+    const dueDate = getRentalPeriodDueDate(y, m, billingDay, contractId);
     if (dueDate <= asOfDate) {
       result.push({ year: y, month: m, dueDate });
     }
