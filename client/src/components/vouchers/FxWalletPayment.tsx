@@ -86,7 +86,11 @@ export function FxWalletPaymentSection({
             type="button"
             size="sm"
             variant={directEurPayment ? "default" : "outline"}
-            disabled={fxSupplierBalanceLoading || !fxSupplierEurBalance}
+            disabled={
+              fxSupplierBalanceLoading ||
+              fxSupplierEurBalance === null ||
+              (fxSupplierEurBasis !== "native-ledger" && fxSupplierEurBalance <= 0)
+            }
             onClick={() => onFxPayoutCurrencyChange?.("EUR")}
             data-testid="fx-pay-eur"
           >
@@ -114,8 +118,8 @@ export function FxWalletPaymentSection({
       )}
       {directEurPayment ? (
         <p className="text-sm" data-testid="fx-direct-eur-details">
-          Enter the EUR amount below. Both the supplier's EUR payable and the agent's EUR wallet decrease by the same
-          amount. No exchange rate needed.
+          Enter the EUR amount below. The agent's EUR wallet decreases and the supplier receives the same amount in EUR.
+          Any excess over a native supplier payable is recorded as an advance. No exchange rate needed.
         </p>
       ) : (
         <>
@@ -160,7 +164,7 @@ export function FxWalletPaymentSection({
         <p className="text-sm text-destructive">Insufficient EUR held by this agent.</p>
       )}
       {directEurPayment && fxSupplierEurBalance !== null && total > fxSupplierEurBalance && (
-        fxSupplierEurBasis === "native-ledger" && fxSupplierEurBalance > 0 ? (
+        fxSupplierEurBasis === "native-ledger" ? (
           <p className="text-sm text-amber-600" role="status">
             EUR {(total - fxSupplierEurBalance).toFixed(2)} will remain as a supplier advance.
           </p>

@@ -146,6 +146,22 @@ describe("useVoucherFxWalletPayment", () => {
     expect(apiRequest.mock.calls[1][2]).toMatchObject({ targetCurrency: "EUR", eurAmount: "900.00", targetId: 31 });
   });
 
+  it.each(["0.00", "-100.00"])("allows an explicit EUR advance with native balance %s", async (balance) => {
+    const { result } = setup({ accountType: "factorySupplier", accountId: 31, amount: "250" }, balance);
+    await waitFor(() => expect(result.current.hook.fxSupplierEurBalance).toBe(0));
+    expect(result.current.hook.fxPayoutCurrency).toBe("USD");
+    act(() => result.current.hook.changeFxPayoutCurrency("EUR"));
+    expect(result.current.hook.fxPayoutCurrency).toBe("EUR");
+    confirmAction.mockResolvedValue(true);
+    await expect(result.current.hook.confirmWalletPayment(result.current.values.entries, vi.fn())).resolves.toBe(true);
+    await post(result);
+    expect(apiRequest.mock.calls[0][2]).toMatchObject({
+      targetCurrency: "EUR",
+      eurAmount: "250.00",
+      targetId: 31,
+    });
+  });
+
   it("asks for confirmation and blocks incomplete payments", async () => {
     const { result } = setup();
     await waitFor(() => expect(result.current.hook.isWalletPayment).toBe(true));

@@ -73,13 +73,13 @@ export function useVoucherFxWalletPayment({
   } = fxSelection;
   const fxSupplierEurBalance = fxSupplierBalance?.fxEurPayable?.eligible
     ? Math.max(0, Number(fxSupplierBalance.fxEurPayable.balance))
-    : 0;
+    : null;
   const fxSupplierEurBasis = fxSupplierBalance?.fxEurPayable?.basis ?? null;
   const fxBeneficiaryKey = `${selectedCompany?.id}:${fxSelectedBeneficiary?.accountType}:${fxSelectedBeneficiary?.accountId}`;
   const fxPayoutCurrency: "EUR" | "USD" =
     fxCurrencyOverride?.beneficiary === fxBeneficiaryKey
       ? fxCurrencyOverride.currency
-      : fxSupplierId && fxSupplierEurBalance > 0
+      : fxSupplierId && fxSupplierEurBalance !== null && fxSupplierEurBalance > 0
         ? "EUR"
         : "USD";
   const fxSupplierBalanceLoading = !!fxSupplierId && (fxSupplierBalancePending || fxSupplierBalanceError);
@@ -93,7 +93,8 @@ export function useVoucherFxWalletPayment({
     }
     setFxCurrencyOverride({
       beneficiary: fxBeneficiaryKey,
-      currency: fxSupplierBalance.fxEurPayable.eligible ? "EUR" : "USD",
+      currency:
+        fxSupplierBalance.fxEurPayable.eligible && Number(fxSupplierBalance.fxEurPayable.balance) > 0 ? "EUR" : "USD",
     });
   }, [
     fxSupplierId,
@@ -167,14 +168,14 @@ export function useVoucherFxWalletPayment({
     if (
       fxPayoutCurrency === "EUR" &&
       (beneficiary.accountType !== "factorySupplier" ||
-        fxSupplierEurBalance <= 0 ||
+        fxSupplierEurBalance === null ||
         (fxSupplierEurBasis !== "native-ledger" && amount.gt(fxSupplierEurBalance)))
     ) {
-      throw new Error("Choose a supplier with an outstanding EUR payable; broker payments must not exceed the settlement balance");
+      throw new Error("Choose an eligible EUR supplier; broker payments must not exceed the settlement balance");
     }
     const eurNeeded = fxPayoutCurrency === "EUR" ? amount : amount.div(new Decimal(fxPaymentRate)).toDecimalPlaces(6);
     if (eurNeeded.lte(0) || eurNeeded.gt(new Decimal(selectedFxWallet.state.eur))) {
-      throw new Error("FX agent has insufficient EUR for this USD payment");
+      throw new Error("FX agent has insufficient EUR for this payment");
     }
     if (fxPayoutCurrency === "USD" && !eurNeeded.times(new Decimal(fxPaymentRate)).toDecimalPlaces(2).eq(amount)) {
       throw new Error("USD amount cannot be paid precisely at this rate; adjust the amount or rate");
@@ -235,7 +236,7 @@ export function useVoucherFxWalletPayment({
       !["ledger", "factorySupplier"].includes(validEntries[0].accountType) ||
       (directEur &&
         (validEntries[0].accountType !== "factorySupplier" ||
-          fxSupplierEurBalance <= 0 ||
+          fxSupplierEurBalance === null ||
           (fxSupplierEurBasis !== "native-ledger" && eurAmount > fxSupplierEurBalance)))
     ) {
       toast({
@@ -251,7 +252,9 @@ export function useVoucherFxWalletPayment({
       ? [
           { label: "Supplier receives (EUR)", value: amount.toFixed(2) },
           { label: "Agent EUR deducted", value: amount.toFixed(2) },
-          ...(fxSupplierEurBasis === "native-ledger" && amount > fxSupplierEurBalance
+          ...(fxSupplierEurBasis === "native-ledger" &&
+          fxSupplierEurBalance !== null &&
+          amount > fxSupplierEurBalance
             ? [{ label: "Supplier advance (EUR)", value: new Decimal(amount).minus(fxSupplierEurBalance).toFixed(2) }]
             : []),
         ]
