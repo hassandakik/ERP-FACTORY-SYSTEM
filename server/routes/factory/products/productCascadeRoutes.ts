@@ -8,7 +8,8 @@ import type { Express, Request, Response } from "express";
 import { parseId } from "../../../lib/parseId";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
-import { db } from "../../../db";
+import { db, type DatabaseOrTransaction } from "../../../db";
+import { syncLinkedBaleProductName } from "./syncLinkedBaleProductName";
 import { requireAuth } from "../../../auth";
 import { factoryBaleProducts, factoryBales } from "@shared/schema";
 import { eq, and, sql } from "drizzle-orm";
@@ -233,12 +234,6 @@ export function registerFactoryProductCascadeRoutes(app: Express) {
           productUpdate.sellingPrice = String(toMoney(sellingPrice).toNumber());
         if (labelDesignColor !== undefined) productUpdate.labelDesignColor = labelDesignColor || null;
 
-        const [updatedProduct] = await db
-          .update(factoryBaleProducts)
-          .set(productUpdate)
-          .where(and(eq(factoryBaleProducts.id, id), eq(factoryBaleProducts.companyId, companyId)))
-          .returning();
-
         const baleUpdate: Partial<typeof factoryBales.$inferInsert> = {};
         if (name !== undefined && name !== existing.name) baleUpdate.productName = name;
         if (
@@ -252,17 +247,34 @@ export function registerFactoryProductCascadeRoutes(app: Express) {
           baleUpdate.articleCode = nextArticleCode;
         if (grade !== undefined && grade !== existingGrade) baleUpdate.grade = grade;
 
-        let balesUpdated = 0;
-        if (Object.keys(baleUpdate).length > 0) {
-          baleUpdate.updatedAt = new Date();
-          const result = await db
-            .update(factoryBales)
-            .set(baleUpdate)
-            .where(and(eq(factoryBales.productId, id), eq(factoryBales.companyId, companyId)));
-          balesUpdated = result.rowCount ?? 0;
-        }
+        const apply = async (writer: DatabaseOrTransaction) => {
+          const [updatedProduct] = await writer
+            .update(factoryBaleProducts)
+            .set(productUpdate)
+            .where(and(eq(factoryBaleProducts.id, id), eq(factoryBaleProducts.companyId, companyId)))
+            .returning();
 
-        res.json({ product: updatedProduct, balesUpdated });
+          let balesUpdated = 0;
+          if (Object.keys(baleUpdate).length > 0) {
+            baleUpdate.updatedAt = new Date();
+            const result = await writer
+              .update(factoryBales)
+              .set(baleUpdate)
+              .where(and(eq(factoryBales.productId, id), eq(factoryBales.companyId, companyId)));
+            balesUpdated = result.rowCount ?? 0;
+          }
+
+          return { product: updatedProduct, balesUpdated };
+        };
+        const renamed = name !== undefined && name !== existing.name;
+        const result = renamed
+          ? await db.transaction(async (tx) => {
+              const result = await apply(tx);
+              await syncLinkedBaleProductName(tx, existing, name);
+              return result;
+            })
+          : await apply(db);
+        res.json(result);
       } catch (error: unknown) {
         logger.error("Error cascade updating bale product:", { error: error });
         res.status(400).json({ message: getErrorMessage(error) });

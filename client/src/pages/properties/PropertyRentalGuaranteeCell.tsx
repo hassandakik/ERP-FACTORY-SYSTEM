@@ -1,9 +1,10 @@
 // Extracted from ./PropertyRentalUnitsTable.tsx
 import { TableCell } from "@/components/ui/table";
 import type { Unit } from "./property-rental/types";
-import { fmtMoneyCurrency } from "./property-rental/utils";
+import { useRentalDisplayMoney } from "./property-rental/rentalDisplayCurrency";
 
 export function PropertyRentalGuaranteeCell({ u, isPropertiesRental }: { u: Unit; isPropertiesRental: boolean }) {
+  const fmtMoneyCurrency = useRentalDisplayMoney();
   return (
     <TableCell
       className={`text-right tabular-nums font-semibold ${

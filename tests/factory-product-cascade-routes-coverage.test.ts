@@ -138,4 +138,67 @@ describe("product cascade update", () => {
       const plain = await w.agent.post(url(productId)).send({ articleCode: "CUSTOM-1" });
       expect(plain.body.product.articleCode).toBe("CUSTOM-1");
     }));
+  it("renames existing proformas, expected lines and scanned bales without repricing or crossing companies", () =>
+    withFactoryWorld(async (w) => {
+      const { productId, baleId } = await productWithBale(w);
+      const customer = await w.one(
+        `INSERT INTO customers (company_id, code, legal_name) VALUES ($1, 'C1', 'Buyer') RETURNING id`,
+        [w.companyId]
+      );
+      const proforma = await w.one(
+        `INSERT INTO customer_proformas (company_id, customer_id, name) VALUES ($1, $2, 'PF') RETURNING id`,
+        [w.companyId, customer]
+      );
+      const line = await w.one(
+        `INSERT INTO customer_proforma_lines (proforma_id, article_code, product_name, quantity, price_per_bale)
+          VALUES ($1, 'HMD11001', 'Stale name', 7, 23) RETURNING id`, [proforma]
+      );
+      const other = await w.one(
+        `INSERT INTO companies (code, name) VALUES ($1::varchar, $1::text) RETURNING id`, [w.tag + "O"]
+      );
+      const otherCustomer = await w.one(
+        `INSERT INTO customers (company_id, code, legal_name) VALUES ($1, 'C1', 'Other') RETURNING id`, [other]
+      );
+      const otherProforma = await w.one(
+        `INSERT INTO customer_proformas (company_id, customer_id, name) VALUES ($1, $2, 'PF') RETURNING id`,
+        [other, otherCustomer]
+      );
+      await w.q(
+        `INSERT INTO customer_proforma_lines (proforma_id, article_code, product_name, quantity, price_per_bale)
+          VALUES ($1, 'HMD11001', 'Other name', 3, 15)`, [otherProforma]
+      );
+      const order = await w.one(
+        `INSERT INTO customer_orders (company_id, customer_id, order_date, status, proforma_id_used)
+          VALUES ($1, $2, '2026-01-01', 'LOADING', $3) RETURNING id`, [w.companyId, customer, proforma]
+      );
+      await w.q(
+        `INSERT INTO customer_order_expected_lines (company_id, order_id, proforma_id, article_code, product_name, expected_qty)
+          VALUES ($1, $2, $3, 'HMD11001', 'Stale name', 7)`, [w.companyId, order, proforma]
+      );
+      await w.q(
+        `INSERT INTO customer_order_bales (order_id, bale_id, bale_reference, location_id, weight, article_code, bale_name, price_used)
+          VALUES ($1, $2, 'TEST-REF', $3, 45, 'HMD11001', 'Stale name', 23)`, [order, baleId, w.locationId]
+      );
+      const verify = async (name: string) => {
+        expect((await w.q(
+          `SELECT product_name, quantity, price_per_bale::text AS price FROM customer_proforma_lines WHERE id=$1`, [line]
+        ))[0]).toMatchObject({ product_name: name, quantity: 7, price: "23.00" });
+        expect((await w.q(
+          `SELECT product_name, expected_qty FROM customer_order_expected_lines WHERE order_id=$1`, [order]
+        ))[0]).toMatchObject({ product_name: name, expected_qty: 7 });
+        expect((await w.q(
+          `SELECT bale_name, price_used::text AS price FROM customer_order_bales WHERE order_id=$1`, [order]
+        ))[0]).toMatchObject({ bale_name: name, price: "23.00" });
+        expect((await w.q(
+          `SELECT product_name FROM customer_proforma_lines WHERE proforma_id=$1`, [otherProforma]
+        ))[0].product_name).toBe("Other name");
+      };
+      const renamed = await w.agent.post(url(productId)).send({ name: "New product name" });
+      expect(renamed.status, JSON.stringify(renamed.body)).toBe(200);
+      await verify("New product name");
+      const patched = await w.agent.patch(`/api/factory/bale-products/${productId}`).send({ name: "Another name" });
+      expect(patched.status, JSON.stringify(patched.body)).toBe(200);
+      await verify("Another name");
+    }));
+
 });

@@ -143,7 +143,7 @@ export function PaymentForm({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {CURRENCIES.map((c) => (
+              {CURRENCIES.filter((c) => contract.currency === "ZMW" ? c === "ZMW" : c !== "ZMW").map((c) => (
                 <SelectItem key={c} value={c}>
                   {c}
                 </SelectItem>

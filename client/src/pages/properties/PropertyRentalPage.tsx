@@ -35,7 +35,8 @@ export default function PropertyRentalPage(props: Props) {
     headerActionsForWidth,
     units,
     unitsQuery,
-    contractTotalsAreUsd,
+    contractTotalsAvailable,
+    kwachaView,
     currentRole,
     reconciledAccountTotalsReady,
     ledgerUsdMoney,
@@ -136,11 +137,14 @@ export default function PropertyRentalPage(props: Props) {
             totals; manage payments and accounting from the originating rental module.
           </p>
         )}
-        {!contractTotalsAreUsd && (
+        {!contractTotalsAvailable && (
           <p role="status" className="text-xs text-amber-600 dark:text-amber-400">
-            Contract currencies are not all verified as USD. Contract-based overview totals are withheld rather than
-            silently reported in USD. Individual contracts and ledger balances remain unchanged.
+            A contract currency or exchange rate is unavailable. Combined totals are withheld rather than mixing currencies.
+            Individual contracts and ledger balances remain unchanged.
           </p>
+        )}
+        {kwachaView && (
+          <p className="text-xs text-muted-foreground">Rental overview uses the current company exchange rate. Contracts, payment entry and posted statements retain their recorded currency.</p>
         )}
         {currentRole === "Developer" && showHistoricalPaid && reconciledAccountTotalsReady && (
           <p className="text-xs text-muted-foreground" data-testid="properties-rent-account-balance-explanation">
