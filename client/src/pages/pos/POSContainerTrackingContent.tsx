@@ -80,7 +80,11 @@ export function POSContainerTrackingContent({
 
       <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
         <Select value={supplierFilter} onValueChange={setSupplierFilter}>
-          <SelectTrigger className="h-9 w-full min-w-0" data-testid="select-pos-container-supplier">
+          <SelectTrigger
+            className="h-9 w-full min-w-0"
+            data-testid="select-pos-container-supplier"
+            aria-label="Supplier"
+          >
             <SelectValue placeholder="Supplier" />
           </SelectTrigger>
           <SelectContent>
@@ -94,7 +98,7 @@ export function POSContainerTrackingContent({
         </Select>
 
         <Select value={statusFilter} onValueChange={setStatusFilter}>
-          <SelectTrigger className="h-9 w-full min-w-0" data-testid="select-pos-container-status">
+          <SelectTrigger className="h-9 w-full min-w-0" data-testid="select-pos-container-status" aria-label="Status">
             <SelectValue placeholder="Status" />
           </SelectTrigger>
           <SelectContent>
@@ -108,7 +112,7 @@ export function POSContainerTrackingContent({
         </Select>
 
         <Select value={docsFilter} onValueChange={setDocsFilter}>
-          <SelectTrigger className="h-9 w-full min-w-0" data-testid="select-pos-container-docs">
+          <SelectTrigger className="h-9 w-full min-w-0" data-testid="select-pos-container-docs" aria-label="Docs">
             <SelectValue placeholder="Docs" />
           </SelectTrigger>
           <SelectContent>
@@ -121,7 +125,11 @@ export function POSContainerTrackingContent({
         </Select>
 
         <Select value={transporterFilter} onValueChange={setTransporterFilter}>
-          <SelectTrigger className="h-9 w-full min-w-0" data-testid="select-pos-container-transporter">
+          <SelectTrigger
+            className="h-9 w-full min-w-0"
+            data-testid="select-pos-container-transporter"
+            aria-label="Transporter"
+          >
             <SelectValue placeholder="Transporter" />
           </SelectTrigger>
           <SelectContent>
@@ -135,7 +143,7 @@ export function POSContainerTrackingContent({
         </Select>
 
         <Select value={agentFilter} onValueChange={setAgentFilter}>
-          <SelectTrigger className="h-9 w-full min-w-0" data-testid="select-pos-container-agent">
+          <SelectTrigger className="h-9 w-full min-w-0" data-testid="select-pos-container-agent" aria-label="Agent">
             <SelectValue placeholder="Agent" />
           </SelectTrigger>
           <SelectContent>

@@ -98,6 +98,7 @@ export function SaleGrid({
                       size="icon"
                       onClick={() => handleDeleteRow(rowIndex)}
                       className="h-8 w-8"
+                      aria-label={`Remove line ${rowIndex + 1}`}
                       data-testid={`button-delete-row-${rowIndex}`}
                     >
                       <Trash2 className="h-4 w-4 text-destructive" />
@@ -207,6 +208,7 @@ export function SaleGrid({
                     col.key === "quantity" && getStockWarning(row) ? "text-destructive font-bold" : ""
                   }`}
                   placeholder={col.key === "itemName" ? "Type to search..." : ""}
+                  aria-label={`${col.label}, line ${rowIndex + 1}`}
                   data-testid={`input-${col.key}-${rowIndex}`}
                 />
               )}

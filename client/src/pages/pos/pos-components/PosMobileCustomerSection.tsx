@@ -71,7 +71,7 @@ export function PosMobileCustomerSection({
               if (location) setSelectedLocation(location);
             }}
           >
-            <SelectTrigger className="min-h-11 w-full min-w-0" data-testid="select-mobile-location">
+            <SelectTrigger className="min-h-11 w-full min-w-0" data-testid="select-mobile-location" aria-label="Location">
               <MapPin className="mr-1 h-4 w-4 shrink-0 text-muted-foreground" />
               <SelectValue placeholder="Location" />
             </SelectTrigger>
@@ -207,7 +207,7 @@ export function PosMobileCustomerSection({
               }
               disabled={Boolean(posUser)}
             >
-              <SelectTrigger className="min-h-11 w-full" data-testid="select-mobile-account-type">
+              <SelectTrigger className="min-h-11 w-full" data-testid="select-mobile-account-type" aria-label="Payment method">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

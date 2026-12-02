@@ -53,8 +53,14 @@ function EditableTransferDetail(props: {
     <div className="flex flex-col h-full">
       {/* ── Header ── */}
       <div className="flex items-center gap-2 px-4 py-3 border-b bg-muted/20">
-        <Button variant="ghost" size="icon" onClick={onBack} data-testid="button-back-to-list">
-          <ArrowLeft className="h-4 w-4" />
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={onBack}
+          aria-label="Back to orders"
+          data-testid="button-back-to-list"
+        >
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         </Button>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
@@ -111,6 +117,7 @@ function EditableTransferDetail(props: {
           <div className="flex flex-col sm:flex-row gap-3 items-start">
             <Textarea
               placeholder="Notes (optional)..."
+              aria-label="Revision notes"
               value={note}
               onChange={(e) => setNote(e.target.value)}
               rows={2}

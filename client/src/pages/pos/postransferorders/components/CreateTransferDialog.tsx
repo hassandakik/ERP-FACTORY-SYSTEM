@@ -221,15 +221,17 @@ export function CreateTransferDialog({
                     onChange={(e) => updateQty(idx, e.target.value)}
                     className="h-8 text-sm text-right font-mono"
                     placeholder="0"
+                    aria-label={`Quantity for ${item.stockItemName}`}
                     data-testid={`input-qty-${item.stockItemId}`}
                   />
                   <Button
                     size="icon"
                     variant="ghost"
                     onClick={() => removeItem(idx)}
+                    aria-label={`Remove ${item.stockItemName}`}
                     data-testid={`button-remove-item-${idx}`}
                   >
-                    <Trash2 className="h-3.5 w-3.5" />
+                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                   </Button>
                 </div>
               ))}

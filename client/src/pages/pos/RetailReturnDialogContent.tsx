@@ -197,8 +197,9 @@ export function RetailReturnDialogContent({
                       className="h-8 w-8"
                       disabled={chosen.quantity <= 0}
                       onClick={() => updateLine(line.id, { quantity: chosen.quantity - 1 })}
+                      aria-label={`Decrease return quantity for ${line.name}`}
                     >
-                      <Minus className="h-3.5 w-3.5" />
+                      <Minus className="h-3.5 w-3.5" aria-hidden="true" />
                     </Button>
                     <span className="w-6 text-center">{chosen.quantity}</span>
                     <Button
@@ -208,8 +209,9 @@ export function RetailReturnDialogContent({
                       className="h-8 w-8"
                       disabled={chosen.quantity >= available}
                       onClick={() => updateLine(line.id, { quantity: chosen.quantity + 1 })}
+                      aria-label={`Increase return quantity for ${line.name}`}
                     >
-                      <Plus className="h-3.5 w-3.5" />
+                      <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                     </Button>
                   </div>
                   <label className="flex items-center gap-2 text-xs">

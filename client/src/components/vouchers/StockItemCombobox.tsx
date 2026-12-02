@@ -19,6 +19,7 @@ export function StockItemCombobox({
   onFocus,
   onKeyDown,
   testIdPrefix = "button-stock-item",
+  ariaLabel,
 }: {
   value: { id: number; name: string } | null;
   onChange: (id: number, name: string) => void;
@@ -27,6 +28,8 @@ export function StockItemCombobox({
   onFocus?: () => void;
   onKeyDown?: (e: React.KeyboardEvent) => void;
   testIdPrefix?: string;
+  /** Accessible name for the trigger; a combobox does not take its name from its text. */
+  ariaLabel?: string;
 }) {
   const [open, setOpen] = useState(false);
 
@@ -39,6 +42,7 @@ export function StockItemCombobox({
           variant="outline"
           role="combobox"
           aria-expanded={open}
+          aria-label={ariaLabel}
           className="w-full justify-between font-normal"
           data-testid={`${testIdPrefix}-${rowIndex}`}
           onFocus={onFocus}

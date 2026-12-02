@@ -81,7 +81,7 @@ export function PosCheckoutStrip({
               if (loc) setSelectedLocation(loc);
             }}
           >
-            <SelectTrigger className="w-[180px]" data-testid="select-admin-location">
+            <SelectTrigger className="w-[180px]" data-testid="select-admin-location" aria-label={t("pos.modern.location")}>
               <MapPin className="h-3.5 w-3.5 mr-1 text-muted-foreground shrink-0" />
               <SelectValue placeholder="Location" />
             </SelectTrigger>
@@ -102,7 +102,11 @@ export function PosCheckoutStrip({
               if (loc) setPosSelectedLocation(loc);
             }}
           >
-            <SelectTrigger className="w-[180px]" data-testid="select-pos-location-strip">
+            <SelectTrigger
+              className="w-[180px]"
+              data-testid="select-pos-location-strip"
+              aria-label={t("pos.modern.location")}
+            >
               <MapPin className="h-3.5 w-3.5 mr-1 text-muted-foreground shrink-0" />
               <SelectValue placeholder="Location" />
             </SelectTrigger>
@@ -158,7 +162,7 @@ export function PosCheckoutStrip({
                 }
                 disabled={!!posUser}
               >
-                <SelectTrigger className="w-24" data-testid="select-account-type">
+                <SelectTrigger className="w-24" data-testid="select-account-type" aria-label={t("pos.modern.paymentMethod")}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

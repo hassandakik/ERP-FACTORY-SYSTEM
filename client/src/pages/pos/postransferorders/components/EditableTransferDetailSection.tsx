@@ -123,6 +123,7 @@ export function EditableTransferDetailSection({
                   "w-full text-center text-sm border rounded-md bg-background px-1 py-1.5 font-mono outline-hidden focus:ring-2 focus:ring-primary/40 transition-shadow",
                   changed && "border-primary/40 bg-primary/5"
                 )}
+                aria-label={`Adjustment for ${item.stockItemName}`}
                 data-testid={`input-delta-${item.id}`}
               />
             </div>
@@ -164,9 +165,10 @@ export function EditableTransferDetailSection({
                 type="button"
                 onClick={() => removeExtra(idx)}
                 className="sm:hidden shrink-0 h-5 w-5 flex items-center justify-center rounded-sm text-muted-foreground hover:text-destructive transition-colors"
+                aria-label={`Remove ${item.stockItemName}`}
                 data-testid={`button-remove-extra-mobile-${item.stockItemId}`}
               >
-                <X className="h-3 w-3" />
+                <X className="h-3 w-3" aria-hidden="true" />
               </button>
             </div>
 
@@ -192,6 +194,7 @@ export function EditableTransferDetailSection({
                   }
                 }}
                 className="w-full text-center text-sm border border-primary/40 rounded-md bg-primary/5 px-1 py-1.5 font-mono outline-hidden focus:ring-2 focus:ring-primary/40 transition-shadow"
+                aria-label={`Quantity for ${item.stockItemName}`}
                 data-testid={`input-extra-qty-${item.stockItemId}`}
               />
             </div>
@@ -209,9 +212,10 @@ export function EditableTransferDetailSection({
               type="button"
               onClick={() => removeExtra(idx)}
               className="hidden sm:flex h-6 w-6 items-center justify-center rounded-sm text-muted-foreground hover:text-destructive transition-colors"
+              aria-label={`Remove ${item.stockItemName}`}
               data-testid={`button-remove-extra-${item.stockItemId}`}
             >
-              <X className="h-3.5 w-3.5" />
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           </div>
         );
@@ -224,6 +228,7 @@ export function EditableTransferDetailSection({
           ref={searchBarRef}
           type="text"
           placeholder="Add item by searching…"
+          aria-label="Add item by searching"
           value={panelSearch}
           onChange={(e) => {
             setPanelSearch(e.target.value);
@@ -263,6 +268,7 @@ export function EditableTransferDetailSection({
               searchBarRef.current?.focus();
             }}
             className="text-muted-foreground hover:text-foreground"
+            aria-label="Clear item search"
           >
             <X className="h-3.5 w-3.5" />
           </button>

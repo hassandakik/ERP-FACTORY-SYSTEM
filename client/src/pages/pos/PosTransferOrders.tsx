@@ -131,9 +131,12 @@ export default function PosTransferOrders({ posUser }: PosTransferOrdersProps) {
         </div>
 
         <div className="min-w-0 space-y-1">
-          <label className="text-xs font-medium text-muted-foreground">Status</label>
+          <label htmlFor="pos-transfer-status-filter" className="text-xs font-medium text-muted-foreground">
+            Status
+          </label>
           <Select value={statusFilter} onValueChange={(value) => setStatusFilter(value as typeof statusFilter)}>
             <SelectTrigger
+              id="pos-transfer-status-filter"
               className="pos-orders-control min-h-11 w-full lg:min-h-10"
               data-testid="select-status-filter"
             >

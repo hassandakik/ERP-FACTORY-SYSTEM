@@ -30,7 +30,7 @@
  */
 import React from "react";
 import { afterEach } from "vitest";
-import { render, type RenderResult } from "@testing-library/react";
+import { cleanup, configure, render, type RenderResult } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Router, Route } from "wouter";
@@ -89,13 +89,22 @@ export interface RenderedPage extends RenderResult {
   setLocation: (location: Partial<Location> | null) => void;
 }
 
+// Full pages resolve several queries before they settle; under a loaded CI worker
+// the 1 s default for findBy/waitFor is too tight. This only bounds polling.
+configure({ asyncUtilTimeout: 4000 });
+
 let pendingScan: NonNullable<RenderPageOptions["axe"]> | "default" | null = null;
 
 afterEach(async () => {
   const scan = pendingScan;
   pendingScan = null;
   if (scan === null) return;
-  await expectNoAxeViolations(document.body, scan === "default" ? {} : { disableRules: scan.disableRules });
+  try {
+    await expectNoAxeViolations(document.body, scan === "default" ? {} : { disableRules: scan.disableRules });
+  } finally {
+    // A failed scan must not leave this screen mounted under the next test.
+    cleanup();
+  }
 });
 
 function resetAppState(session: HarnessSession): void {

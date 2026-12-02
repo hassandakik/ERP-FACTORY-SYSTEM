@@ -26,7 +26,9 @@ export function TransferLocationSelects({
   return (
     <div className="grid grid-cols-2 gap-3">
       <div className="space-y-1">
-        <label className="text-xs font-medium text-muted-foreground">From (Source)</label>
+        <label htmlFor="transfer-source-location" className="text-xs font-medium text-muted-foreground">
+          From (Source)
+        </label>
         <Select
           value={sourceId}
           onValueChange={(v) => {
@@ -35,7 +37,7 @@ export function TransferLocationSelects({
             setItemSearch("");
           }}
         >
-          <SelectTrigger data-testid="select-source-location">
+          <SelectTrigger id="transfer-source-location" data-testid="select-source-location">
             <SelectValue placeholder="Select location…" />
           </SelectTrigger>
           <SelectContent>
@@ -48,9 +50,11 @@ export function TransferLocationSelects({
         </Select>
       </div>
       <div className="space-y-1">
-        <label className="text-xs font-medium text-muted-foreground">To (Destination)</label>
+        <label htmlFor="transfer-dest-location" className="text-xs font-medium text-muted-foreground">
+          To (Destination)
+        </label>
         <Select value={destId} onValueChange={setDestId} disabled={!sourceId}>
-          <SelectTrigger data-testid="select-dest-location">
+          <SelectTrigger id="transfer-dest-location" data-testid="select-dest-location">
             <SelectValue placeholder="Select location…" />
           </SelectTrigger>
           <SelectContent>

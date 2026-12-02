@@ -76,6 +76,12 @@ export function usePosPriceListEditing({ posUser }: Pick<POSPriceListProps, "pos
       cancelEdit();
       return;
     }
+    // Leaving the field must not save what Enter/Save would refuse.
+    if (!Number.isFinite(Number(val)) || Number(val) < 0) {
+      pd.toast({ title: "Invalid price", description: "Enter a valid number.", variant: "destructive" });
+      cancelEdit();
+      return;
+    }
     pd.lastSavedRef.current = { stockItemId: current.stockItemId, locationId: current.locationId };
     pd.updatePriceMutation.mutate({
       stockItemId: current.stockItemId,

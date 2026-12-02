@@ -1,0 +1,73 @@
+/**
+ * Retail POS receipt: after a sale the screen summarises it and prints a thermal
+ * receipt at the chosen paper width, with the money lines a customer checks.
+ */
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import type { RetailSale } from "@/pages/pos/retailPosTypes";
+import { returnableSale } from "./retailPosFixtures";
+import { addToSale, chooseTender, openPos, saveSale } from "./retailPosPage";
+
+const RECEIPT_SALE: RetailSale = {
+  ...returnableSale({ id: 915, customerName: "Amina Diallo", totalAmount: 81 }),
+  listSubtotal: 90,
+  discountTotal: 9,
+  payments: [
+    { id: 1, method: "cash", paymentType: "payment", amount: 50, tenderedAmount: 60, changeAmount: 10, reference: null, shiftId: null },
+    { id: 2, method: "credit", paymentType: "payment", amount: 31, tenderedAmount: null, changeAmount: 0, reference: null, shiftId: null },
+  ],
+};
+
+async function completeSale() {
+  const page = openPos({ api: (api) => api.post("/api/pos/retail/sales", { replayed: false, sale: RECEIPT_SALE }) });
+  await addToSale(page, /Add Linen Shirt/);
+  await chooseTender(page, "Till Cash");
+  await saveSale(page);
+  await screen.findByText("Sale #915");
+  return page;
+}
+
+describe("Retail POS receipt", () => {
+  beforeEach(() => {
+    vi.spyOn(window, "print").mockImplementation(() => undefined);
+  });
+
+  it("summarises the completed sale with its tenders", async () => {
+    await completeSale();
+    const summary = screen.getByText("Sale #915").closest("div")!.parentElement!;
+    expect(summary).toHaveTextContent(/81\.00/);
+    expect(summary).toHaveTextContent("2 × Linen Shirt · Blue · M");
+    expect(summary).toHaveTextContent(/On account \(unpaid\).*31\.00/);
+  });
+
+  it("prints a receipt with totals, discount, change and the unpaid balance", async () => {
+    const page = await completeSale();
+    await page.user.click(screen.getByRole("button", { name: "Print receipt" }));
+    await waitFor(() => expect(window.print).toHaveBeenCalledTimes(1));
+
+    const receipt = document.getElementById("retail-receipt-print-root")!;
+    expect(receipt.style.getPropertyValue("--rr-paper-width")).toBe("80mm");
+    const text = within(receipt);
+    expect(text.getByText("Receipt #915")).toBeInTheDocument();
+    expect(text.getByText("Customer: Amina Diallo")).toBeInTheDocument();
+    const line = (label: string) => text.getByText(label).closest(".rr-line")!.textContent;
+    expect(line("Subtotal")).toMatch(/90\.00/);
+    expect(line("TOTAL")).toMatch(/81\.00/);
+    expect(line("CHANGE")).toMatch(/10\.00/);
+    expect(line("NET COLLECTED")).toMatch(/50\.00/);
+    expect(line("UNPAID ON ACCOUNT")).toMatch(/31\.00/);
+
+    // The receipt leaves the page once the browser has printed it.
+    fireEvent(window, new Event("afterprint"));
+    await waitFor(() => expect(document.getElementById("retail-receipt-print-root")).toBeNull());
+  });
+
+  it("remembers a 58 mm paper width for the next receipt", async () => {
+    const page = await completeSale();
+    await page.user.click(screen.getByRole("combobox", { name: "Thermal receipt paper width" }));
+    await page.user.click(await screen.findByRole("option", { name: "58 mm" }));
+    await page.user.click(screen.getByRole("button", { name: "Print receipt" }));
+    await waitFor(() => expect(window.print).toHaveBeenCalled());
+    expect(document.getElementById("retail-receipt-print-root")!.style.getPropertyValue("--rr-paper-width")).toBe("58mm");
+    expect(window.localStorage.getItem("retail-pos-receipt-width")).toBe("58");
+  });
+});

@@ -33,7 +33,9 @@ export function usePosTransferOrdersState() {
         params.set("endDate", dateFilter);
       }
       const response = await fetch(`/api/stock-transfers/list?${params}`, { credentials: "include" });
-      return response.ok ? response.json() : [];
+      // A failed read must surface as an error, not as "No transfer orders found".
+      if (!response.ok) throw new Error(`Transfer orders could not be loaded (${response.status})`);
+      return response.json();
     },
   });
 
