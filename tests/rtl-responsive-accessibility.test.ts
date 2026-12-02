@@ -265,10 +265,7 @@ describe("Phase 8 RTL responsive accessibility contract", () => {
   it("runs the release contracts without database startup side effects", () => {
     const test = i18nContractsConfig.test ?? {};
     expect(test.include).toEqual(
-      expect.arrayContaining([
-        "tests/i18n-release-gate.test.ts",
-        "tests/rtl-responsive-accessibility.test.ts",
-      ])
+      expect.arrayContaining(["tests/i18n-release-gate.test.ts", "tests/rtl-responsive-accessibility.test.ts"])
     );
     expect(test.setupFiles).toBeUndefined();
     expect(test.environment).toBe("node");
