@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useAppMode } from "@/contexts/AppModeContext";
@@ -10,6 +10,8 @@ import type { FactoryBaleProduct } from "@shared/schema";
 
 type PriceField = "productionPrice" | "sellingPrice";
 type PriceCell = { id: number; field: PriceField; value: string };
+type PriceWrite = { value: string; status: "saving" | "failed" };
+const priceKey = (id: number, field: PriceField) => `${id}:${field}`;
 
 export function useBaleProductPriceGrid(
   rows: FactoryBaleProduct[],
@@ -25,8 +27,17 @@ export function useBaleProductPriceGrid(
   if (!hideAvgRate) fields.push("productionPrice");
   if (!hideSellingPriceBP) fields.push("sellingPrice");
   const [edit, setEdit] = useState<PriceCell | null>(null);
-  const [saving, setSaving] = useState(false);
-  const lock = useRef(false);
+  const [writes, setWrites] = useState<Record<string, PriceWrite>>({});
+  const writesRef = useRef<Record<string, PriceWrite>>({});
+  const refreshTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const companyId = selectedCompany?.id;
+  const updateWrite = (key: string, write?: PriceWrite) => {
+    const next = { ...writesRef.current };
+    if (write) next[key] = write;
+    else delete next[key];
+    writesRef.current = next;
+    if (mounted.current) setWrites(next);
+  };
   const mounted = useRef(true);
   const inputRef = useRef<HTMLInputElement>(null);
   const tableRef = useRef<HTMLTableElement>(null);
@@ -37,9 +48,21 @@ export function useBaleProductPriceGrid(
     mounted.current = true;
     return () => {
       mounted.current = false;
+      if (refreshTimer.current) {
+        clearTimeout(refreshTimer.current);
+        refreshTimer.current = null;
+        void queryClient.invalidateQueries({
+          queryKey: companyQueryKey("/api/factory/bale-products", companyId),
+          refetchType: "none",
+        });
+        void queryClient.invalidateQueries({
+          queryKey: companyQueryKey("/api/factory/location-inventory", companyId),
+          refetchType: "none",
+        });
+      }
     };
-  }, []);
-  useEffect(() => {
+  }, [companyId]);
+  useLayoutEffect(() => {
     if (editKey) {
       inputRef.current?.focus();
       inputRef.current?.select();
@@ -59,11 +82,29 @@ export function useBaleProductPriceGrid(
   const cellFor = (product: FactoryBaleProduct, field: PriceField): PriceCell => ({
     id: product.id,
     field,
-    value: product[field] || "0",
+    value: writesRef.current[priceKey(product.id, field)]?.value ?? product[field] ?? "0",
   });
 
-  const save = async (next: PriceCell | null) => {
-    if (!edit || !canEdit || lock.current || !fields.includes(edit.field)) return;
+  const scheduleRefresh = () => {
+    if (Object.values(writesRef.current).some((write) => write.status === "saving")) return;
+    const refresh = () => {
+      refreshTimer.current = null;
+      const refetchType = mounted.current ? "active" : "none";
+      void queryClient.invalidateQueries({
+        queryKey: companyQueryKey("/api/factory/bale-products", companyId),
+        refetchType,
+      });
+      void queryClient.invalidateQueries({
+        queryKey: companyQueryKey("/api/factory/location-inventory", companyId),
+        refetchType,
+      });
+    };
+    if (mounted.current) refreshTimer.current = setTimeout(refresh, 450);
+    else refresh();
+  };
+
+  const save = (next: PriceCell | null) => {
+    if (!edit || !canEdit || !fields.includes(edit.field)) return;
     const raw = edit.value.trim();
     const amount = Number(raw);
     if (!/^(?:\d+(?:\.\d{0,2})?|\.\d{1,2})$/.test(raw) || !Number.isFinite(amount) || amount < 0) {
@@ -77,46 +118,58 @@ export function useBaleProductPriceGrid(
     }
     const current = rows.find((p) => p.id === edit.id);
     if (!current) return;
-    if (Number(current[edit.field] || "0") === amount) {
+    const cell = priceKey(edit.id, edit.field);
+    const prior = writesRef.current[cell];
+    if (prior?.status === "saving") {
+      if (Number(prior.value) === amount) setEdit(next);
+      else {
+        toast({ title: "This price is still saving", description: "Retry this cell when its save finishes." });
+        inputRef.current?.focus();
+      }
+      return;
+    }
+    if (Number(current[edit.field] || "0") === amount && !prior) {
       setEdit(next);
       return;
     }
-    const key = companyQueryKey("/api/factory/bale-products", selectedCompany?.id);
-    lock.current = true;
-    setSaving(true);
-    try {
-      const response = await modeApiRequest("PATCH", `/api/factory/bale-products/${edit.id}`, {
-        [edit.field]: amount.toFixed(2),
-      });
-      if (!response.ok) {
-        const details = await response.json().catch(() => ({}));
-        throw new Error(details.message || "Price update failed");
-      }
-      const updated = await response.json();
-      if (!mounted.current) return;
-      await queryClient.cancelQueries({ queryKey: key, exact: true });
-      if (!mounted.current) return;
-      queryClient.setQueryData<FactoryBaleProduct[]>(key, (products) =>
-        products?.map((p) =>
-          p.id === edit.id ? { ...p, [edit.field]: updated[edit.field] ?? amount.toFixed(2) } : p
-        )
-      );
-      setEdit(next);
-      void queryClient.invalidateQueries({ queryKey: key });
-      void queryClient.invalidateQueries({
-        queryKey: companyQueryKey("/api/factory/location-inventory", selectedCompany?.id),
-      });
-    } catch (error) {
-      if (!mounted.current) return;
-      toast({
-        title: "Price update failed",
-        description: error instanceof Error ? error.message : "Please retry.",
-        variant: "destructive",
-      });
-    } finally {
-      lock.current = false;
-      if (mounted.current) setSaving(false);
+    const value = amount.toFixed(2);
+    const { id, field } = edit;
+    const key = companyQueryKey("/api/factory/bale-products", companyId);
+    if (refreshTimer.current) {
+      clearTimeout(refreshTimer.current);
+      refreshTimer.current = null;
     }
+    updateWrite(cell, { value, status: "saving" });
+    // Move focus immediately. Only the same price cell is protected from overlapping writes.
+    setEdit(next);
+    void (async () => {
+      try {
+        const response = await modeApiRequest("PATCH", `/api/factory/bale-products/${id}`, { [field]: value });
+        if (!response.ok) {
+          const details = await response.json().catch(() => ({}));
+          throw new Error(details.message || "Price update failed");
+        }
+        const updated = await response.json();
+        if (mounted.current) {
+          await queryClient.cancelQueries({ queryKey: key, exact: true });
+          if (mounted.current) {
+            queryClient.setQueryData<FactoryBaleProduct[]>(key, (products) =>
+              products?.map((p) => (p.id === id ? { ...p, [field]: updated[field] ?? value } : p))
+            );
+          }
+        }
+        updateWrite(cell);
+      } catch (error) {
+        updateWrite(cell, { value, status: "failed" });
+        toast({
+          title: `Price not saved: ${current.name}`,
+          description: `${field === "productionPrice" ? "Production cost" : "Selling price"} ${value}. ${error instanceof Error ? error.message : "Please retry."} Click the marked price to retry.`,
+          variant: "destructive",
+        });
+      } finally {
+        scheduleRefresh();
+      }
+    })();
   };
 
   const onPriceKey = (event: KeyboardEvent<HTMLInputElement>, id: number, field: PriceField) => {
@@ -124,7 +177,6 @@ export function useBaleProductPriceGrid(
     if (!["Enter", "Escape", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(event.key)) return;
     event.preventDefault();
     event.stopPropagation();
-    if (lock.current) return;
     if (event.key === "Escape") {
       setEdit(null);
       requestAnimationFrame(() =>
@@ -145,7 +197,8 @@ export function useBaleProductPriceGrid(
 
   const renderPrice = (product: FactoryBaleProduct, field: PriceField) => {
     const label = `${field === "productionPrice" ? "Production cost" : "Selling price"} for ${product.name}`;
-    const value = product[field];
+    const write = writes[priceKey(product.id, field)];
+    const value = write?.status === "saving" ? write.value : product[field];
     const display = value && parseFloat(value) > 0 ? parseFloat(value).toLocaleString() : "—";
     if (!canEdit) return display;
     if (edit?.id === product.id && edit.field === field) {
@@ -155,8 +208,7 @@ export function useBaleProductPriceGrid(
           type="text"
           inputMode="decimal"
           aria-label={label}
-          aria-busy={saving}
-          readOnly={saving}
+          aria-busy={write?.status === "saving"}
           className="w-full min-w-20 rounded border border-primary bg-background px-1 py-0.5 text-right outline-none"
           value={edit.value}
           onChange={(event) => setEdit({ ...edit, value: event.target.value })}
@@ -169,18 +221,21 @@ export function useBaleProductPriceGrid(
       <button
         type="button"
         aria-label={`Edit ${label}`}
-        title="Click to edit; Enter saves and moves down; arrow keys navigate; Escape cancels"
-        disabled={saving}
-        className="w-full min-w-16 cursor-text rounded px-1 py-0.5 text-right hover:bg-primary/10 focus-visible:ring-2 focus-visible:ring-ring"
+        title={
+          write?.status === "failed"
+            ? `Save failed for ${write.value}; click to retry`
+            : "Click to edit; Enter saves and moves down; arrow keys navigate; Escape cancels"
+        }
+        aria-busy={write?.status === "saving"}
+        className={`w-full min-w-16 cursor-text rounded px-1 py-0.5 text-right hover:bg-primary/10 focus-visible:ring-2 focus-visible:ring-ring ${write?.status === "failed" ? "text-destructive ring-1 ring-destructive" : write?.status === "saving" ? "opacity-70" : ""}`}
         onClick={() => {
-          if (lock.current) return;
           const next = cellFor(product, field);
           if (edit) void save(next);
           else setEdit(next);
         }}
         data-testid={`price-${product.id}-${field}`}
       >
-        {display}
+        {display}{write?.status === "failed" ? " !" : ""}
       </button>
     );
   };
