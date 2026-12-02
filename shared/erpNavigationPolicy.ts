@@ -58,6 +58,11 @@ export const ERP_ADMIN_ONLY_ROUTES: ReadonlySet<string> = new Set([
 export const ERP_ADMIN_OWNER_ONLY_ROUTES: ReadonlySet<string> = new Set([
   "/convergence-reconciliation",
   "/accounts/historical-openings",
+  // Destination ERP receiving and linked-PO screens and the old payment URL;
+  // their APIs require Owner, Admin or Developer.
+  "/intercompany/lifecycle",
+  "/intercompany/linked-trades",
+  "/intercompany/payments",
 ]);
 
 export const ERP_DEVELOPER_ADDITIONAL_ROUTES: ReadonlySet<string> = new Set(["/ai-validation", "/ai-command-center"]);
