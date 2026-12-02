@@ -28,6 +28,7 @@ function PriceEditor({
       <Input
         ref={model.inputRef}
         data-testid={`input-price-${testIdSuffix}`}
+        aria-label="Selling price"
         type="number"
         step="0.01"
         className={cn(width, "h-8 text-right tabular-nums")}
@@ -49,20 +50,24 @@ function PriceEditor({
       <Button
         size="icon"
         variant="ghost"
+        onMouseDown={(e) => e.preventDefault()}
         onClick={model.commitEdit}
         disabled={isSaving}
+        aria-label="Save price"
         data-testid={`button-save-price-${testIdSuffix}`}
       >
-        <Check className="w-3.5 h-3.5 text-green-600" />
+        <Check className="w-3.5 h-3.5 text-green-600" aria-hidden="true" />
       </Button>
       <Button
         size="icon"
         variant="ghost"
+        onMouseDown={(e) => e.preventDefault()}
         onClick={model.cancelEdit}
         disabled={isSaving}
+        aria-label="Cancel price edit"
         data-testid={`button-cancel-price-${testIdSuffix}`}
       >
-        <X className="w-3.5 h-3.5 text-muted-foreground" />
+        <X className="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true" />
       </Button>
     </div>
   );

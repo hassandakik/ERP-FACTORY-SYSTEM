@@ -343,7 +343,7 @@ describe("PaymentReceiptTab — FX agent payments", () => {
     }
   });
 
-  it("pays a factory supplier directly in EUR only up to its EUR payable", async () => {
+  it("pays a native EUR factory supplier directly including an advance", async () => {
     const direct = (fxSupplierEurBalance: number | null) =>
       fxProps({ fxPayoutCurrency: "EUR", fxSupplierEurBalance, fxSupplierEurBasis: "native-ledger" });
 
@@ -355,8 +355,13 @@ describe("PaymentReceiptTab — FX agent payments", () => {
     expect(save).toBeEnabled();
     view.unmount();
 
+    view = renderWithProviders(<Harness paymentAccountId={13} entries={[SUPPLIER_LINE]} extra={direct(50)} />);
+    expect(await screen.findByTestId("button-save-voucher")).toBeEnabled();
+    expect(screen.getByTestId("fx-payment-voucher")).toHaveTextContent("EUR 50.00 will remain as a supplier advance.");
+    view.unmount();
+
     for (const [balance, entries] of [
-      [50, [SUPPLIER_LINE]],
+      [0, [SUPPLIER_LINE]],
       [null, [SUPPLIER_LINE]],
       [250, [LINE]],
     ] as const) {

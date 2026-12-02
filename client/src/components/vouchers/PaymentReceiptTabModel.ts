@@ -37,6 +37,7 @@ export function usePaymentReceiptTabModel({
   fxPaymentRate,
   fxPayoutCurrency,
   fxSupplierEurBalance,
+  fxSupplierEurBasis,
   fxSupplierBalanceLoading,
   effectiveDate,
 }: {
@@ -71,6 +72,7 @@ export function usePaymentReceiptTabModel({
   fxPaymentRate: Exclude<PaymentReceiptTabProps["fxPaymentRate"], undefined>;
   fxPayoutCurrency: Exclude<PaymentReceiptTabProps["fxPayoutCurrency"], undefined>;
   fxSupplierEurBalance: Exclude<PaymentReceiptTabProps["fxSupplierEurBalance"], undefined>;
+  fxSupplierEurBasis: Exclude<PaymentReceiptTabProps["fxSupplierEurBasis"], undefined>;
   fxSupplierBalanceLoading: Exclude<PaymentReceiptTabProps["fxSupplierBalanceLoading"], undefined>;
   effectiveDate: PaymentReceiptTabProps["effectiveDate"];
 }) {
@@ -120,7 +122,7 @@ export function usePaymentReceiptTabModel({
     isFxPayment &&
     (entries.length !== 1 ||
       !["ledger", "factorySupplier"].includes(entries[0]?.accountType || "") ||
-      entries[0]?.accountId === fxWallet?.wallet.ledgerAccountId ||
+      (entries[0]?.accountType === "ledger" && entries[0]?.accountId === fxWallet?.wallet.ledgerAccountId) ||
       (directEurPayment && entries[0]?.accountType !== "factorySupplier"));
 
   // Tab-specific styling / labels
@@ -182,7 +184,8 @@ export function usePaymentReceiptTabModel({
         fxSupplierBalanceLoading ||
         (!directEurPayment && fxRateValue <= 0) ||
         (directEurPayment &&
-          (fxSupplierEurBalance === null || fxSupplierEurBalance <= 0 || total > fxSupplierEurBalance)) ||
+          (fxSupplierEurBalance === null ||
+            (fxSupplierEurBasis !== "native-ledger" && total > fxSupplierEurBalance))) ||
         !Number.isFinite(fxEurRequired) ||
         fxEurRequired > Number(fxWallet!.state.eur)));
   // An FX wallet payment pays out in the payout currency, so its total says which one.

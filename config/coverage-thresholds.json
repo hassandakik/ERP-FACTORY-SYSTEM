@@ -126,10 +126,10 @@
   },
   "frontend": {
     "global": {
-      "lines": 39,
-      "statements": 37,
-      "functions": 28,
-      "branches": 28
+      "lines": 41,
+      "statements": 39,
+      "functions": 30,
+      "branches": 31
     },
     "perFile": {
       "client/src/pages/StockHub.tsx": {
@@ -760,13 +760,199 @@
         "lines": 97,
         "statements": 96,
         "functions": 97,
-        "branches": 77
+        "branches": 84
       },
       "client/src/pages/useCashBankReconciliationState.tsx": {
         "lines": 89,
         "statements": 89,
         "functions": 75,
         "branches": 85
+      },
+      "client/src/pages/usePOSItemReplacementState.ts": {
+        "lines": 91,
+        "statements": 86,
+        "functions": 88,
+        "branches": 80
+      },
+      "client/src/pages/pos/POSContainerDetail.tsx": {
+        "lines": 95,
+        "statements": 93,
+        "functions": 89,
+        "branches": 63
+      },
+      "client/src/pages/pos/POSDaybookDaybookResultsSection.tsx": {
+        "lines": 91,
+        "statements": 86,
+        "functions": 87,
+        "branches": 83
+      },
+      "client/src/pages/pos/RetailCustomerPicker.tsx": {
+        "lines": 92,
+        "statements": 92,
+        "functions": 87,
+        "branches": 75
+      },
+      "client/src/pages/pos/RetailLineAdjustDialog.tsx": {
+        "lines": 93,
+        "statements": 82,
+        "functions": 85,
+        "branches": 78
+      },
+      "client/src/pages/pos/RetailPaymentAccountSelect.tsx": {
+        "lines": 93,
+        "statements": 86,
+        "functions": 97,
+        "branches": 88
+      },
+      "client/src/pages/pos/RetailReturnDialog.tsx": {
+        "lines": 89,
+        "statements": 86,
+        "functions": 80,
+        "branches": 74
+      },
+      "client/src/pages/pos/retailReceipt.tsx": {
+        "lines": 91,
+        "statements": 91,
+        "functions": 97,
+        "branches": 52
+      },
+      "client/src/pages/pos/usePOSContainerTrackingState.tsx": {
+        "lines": 88,
+        "statements": 79,
+        "functions": 80,
+        "branches": 68
+      },
+      "client/src/pages/pos/usePOSCustomersState.ts": {
+        "lines": 97,
+        "statements": 94,
+        "functions": 97,
+        "branches": 72
+      },
+      "client/src/pages/pos/usePosTransferOrdersState.ts": {
+        "lines": 97,
+        "statements": 95,
+        "functions": 97,
+        "branches": 77
+      },
+      "client/src/pages/pos/useRetailCartState.ts": {
+        "lines": 97,
+        "statements": 93,
+        "functions": 97,
+        "branches": 89
+      },
+      "client/src/pages/pos/useRetailPOSLocalState.ts": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 97
+      },
+      "client/src/pages/pos/useRetailPOSSaleMutations.ts": {
+        "lines": 90,
+        "statements": 82,
+        "functions": 97,
+        "branches": 76
+      },
+      "client/src/pages/pos/useRetailPOSSetup.ts": {
+        "lines": 97,
+        "statements": 94,
+        "functions": 97,
+        "branches": 90
+      },
+      "client/src/pages/pos/useRetailPOSState.ts": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 97
+      },
+      "client/src/pages/pos/hooks/submitPosSale.ts": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 72
+      },
+      "client/src/pages/pos/hooks/usePosAutosave.ts": {
+        "lines": 90,
+        "statements": 82,
+        "functions": 97,
+        "branches": 68
+      },
+      "client/src/pages/pos/hooks/usePosRowCalculations.ts": {
+        "lines": 92,
+        "statements": 93,
+        "functions": 97,
+        "branches": 86
+      },
+      "client/src/pages/pos/pos-components/InventoryPicker.tsx": {
+        "lines": 91,
+        "statements": 84,
+        "functions": 83,
+        "branches": 75
+      },
+      "client/src/pages/pos/posdaybook/editSalePayload.ts": {
+        "lines": 88,
+        "statements": 83,
+        "functions": 89,
+        "branches": 82
+      },
+      "client/src/pages/pos/posimport/PosImportResults.tsx": {
+        "lines": 91,
+        "statements": 92,
+        "functions": 97,
+        "branches": 79
+      },
+      "client/src/pages/pos/posimport/usePosImportState.ts": {
+        "lines": 88,
+        "statements": 84,
+        "functions": 82,
+        "branches": 59
+      },
+      "client/src/pages/pos/pospricelist/PriceListTable.tsx": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 93
+      },
+      "client/src/pages/pos/pospricelist/PriceListTableParts.tsx": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 84
+      },
+      "client/src/pages/pos/pospricelist/PriceListToolbar.tsx": {
+        "lines": 90,
+        "statements": 86,
+        "functions": 78,
+        "branches": 97
+      },
+      "client/src/pages/pos/pospricelist/usePosPriceListDerived.ts": {
+        "lines": 93,
+        "statements": 91,
+        "functions": 89,
+        "branches": 87
+      },
+      "client/src/pages/pos/pospricelist/usePosPriceListFilters.ts": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 97
+      },
+      "client/src/pages/pos/pospricelist/usePosPriceListQueries.ts": {
+        "lines": 97,
+        "statements": 86,
+        "functions": 68,
+        "branches": 79
+      },
+      "client/src/pages/pos/postransferorders/components/CreateTransferDialog.tsx": {
+        "lines": 97,
+        "statements": 94,
+        "functions": 93,
+        "branches": 73
+      },
+      "client/src/pages/pos/postransferorders/components/PosTransferApprovalQueue.tsx": {
+        "lines": 97,
+        "statements": 88,
+        "functions": 97,
+        "branches": 61
       }
     }
   }

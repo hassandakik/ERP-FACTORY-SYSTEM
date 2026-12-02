@@ -10,6 +10,11 @@ type SendOptions = {
   access?: Pick<ExistingRecordChangeAccess, "allowed" | "reason">;
 };
 
+/** A refused request (4xx other than timeout / rate limit) will not succeed on retry. */
+function isPermanentFailure(status: number | undefined): boolean {
+  return status !== undefined && status >= 400 && status < 500 && status !== 408 && status !== 429;
+}
+
 // Server-side invoice PDF send with retry
 export async function sendInvoicePdfWithRetry(
   voucherId: number,
@@ -27,11 +32,12 @@ export async function sendInvoicePdfWithRetry(
       const body = await res.json().catch(() => ({}));
       if (res.ok) return { ok: true };
       lastMessage = body.message || `WhatsApp send failed (HTTP ${res.status})`;
-      if (res.status >= 400 && res.status < 500 && res.status !== 408 && res.status !== 429) {
-        return { ok: false, message: lastMessage };
-      }
+      if (isPermanentFailure(res.status)) return { ok: false, message: lastMessage };
     } catch (e) {
-      lastMessage = getErrorDetails(e).optionalMessage || "Network error";
+      // apiRequest throws on any non-2xx reply, so the HTTP status arrives here.
+      const { optionalMessage, status } = getErrorDetails(e);
+      lastMessage = optionalMessage || "Network error";
+      if (isPermanentFailure(status)) return { ok: false, message: lastMessage };
     }
     if (attempt < maxAttempts) await new Promise((r) => setTimeout(r, delayMs * attempt));
   }
@@ -54,11 +60,12 @@ export async function sendStockPdfWithRetry(
       const body = await res.json().catch(() => ({}));
       if (res.ok) return { ok: true };
       lastMessage = body.message || `WhatsApp send failed (HTTP ${res.status})`;
-      if (res.status >= 400 && res.status < 500 && res.status !== 408 && res.status !== 429) {
-        return { ok: false, message: lastMessage };
-      }
+      if (isPermanentFailure(res.status)) return { ok: false, message: lastMessage };
     } catch (e) {
-      lastMessage = getErrorDetails(e).optionalMessage || "Network error";
+      // apiRequest throws on any non-2xx reply, so the HTTP status arrives here.
+      const { optionalMessage, status } = getErrorDetails(e);
+      lastMessage = optionalMessage || "Network error";
+      if (isPermanentFailure(status)) return { ok: false, message: lastMessage };
     }
     if (attempt < maxAttempts) await new Promise((r) => setTimeout(r, delayMs * attempt));
   }

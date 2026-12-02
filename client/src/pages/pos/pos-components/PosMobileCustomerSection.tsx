@@ -4,7 +4,7 @@ import { MapPin, User, ChevronDown, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { PosLocationSelect, PosPaymentMethodSelect } from "./PosCheckoutSelects";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import type { PosMobileLayoutProps } from "./PosMobileLayout";
@@ -64,46 +64,26 @@ export function PosMobileCustomerSection({
     <section className="border-b bg-muted/10 px-3 py-3 sm:px-4" aria-label="Sale settings">
       <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
         {!posUser ? (
-          <Select
-            value={activeLocation?.id?.toString()}
-            onValueChange={(value) => {
-              const location = allLocations.find((candidate) => candidate.id.toString() === value);
-              if (location) setSelectedLocation(location);
-            }}
-          >
-            <SelectTrigger className="min-h-11 w-full min-w-0" data-testid="select-mobile-location">
-              <MapPin className="mr-1 h-4 w-4 shrink-0 text-muted-foreground" />
-              <SelectValue placeholder="Location" />
-            </SelectTrigger>
-            <SelectContent>
-              {allLocations.map((location) => (
-                <SelectItem key={location.id} value={location.id.toString()}>
-                  {location.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <PosLocationSelect
+            locations={allLocations}
+            value={activeLocation}
+            onChange={setSelectedLocation}
+            label="Location"
+            testId="select-mobile-location"
+            className="min-h-11 w-full min-w-0"
+            iconClassName="mr-1 h-4 w-4 shrink-0 text-muted-foreground"
+          />
         ) : posAssignedLocations.length > 1 ? (
-          <Select
-            value={posSelectedLocation?.id?.toString()}
+          <PosLocationSelect
+            locations={posAssignedLocations}
+            value={posSelectedLocation}
+            onChange={setPosSelectedLocation}
             disabled={lockedPosEdit}
-            onValueChange={(value) => {
-              const location = posAssignedLocations.find((candidate) => candidate.id.toString() === value);
-              if (location) setPosSelectedLocation(location);
-            }}
-          >
-            <SelectTrigger className="min-h-11 w-full min-w-0" data-testid="select-mobile-pos-location">
-              <MapPin className="mr-1 h-4 w-4 shrink-0 text-muted-foreground" />
-              <SelectValue placeholder="Location" />
-            </SelectTrigger>
-            <SelectContent>
-              {posAssignedLocations.map((location) => (
-                <SelectItem key={location.id} value={location.id.toString()}>
-                  {location.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+            label="Location"
+            testId="select-mobile-pos-location"
+            className="min-h-11 w-full min-w-0"
+            iconClassName="mr-1 h-4 w-4 shrink-0 text-muted-foreground"
+          />
         ) : (
           <div className="flex min-h-11 min-w-0 items-center gap-2 rounded-lg border border-input bg-background px-3 text-sm">
             <MapPin className="h-4 w-4 shrink-0 text-muted-foreground" />
@@ -196,25 +176,14 @@ export function PosMobileCustomerSection({
           /* Full row from sm: in a half-width cell the account select shrank to ~90px on
                tablets and showed "Sele…" instead of the account name. */
           <div className="grid min-w-0 grid-cols-[7rem_minmax(0,1fr)] gap-2 sm:col-span-2">
-            <Select
+            <PosPaymentMethodSelect
               value={paymentAccountType}
-              onValueChange={
-                posUser
-                  ? undefined
-                  : (value) => {
-                      if (value === "bank" || value === "cash") setPaymentAccountType(value);
-                    }
-              }
-              disabled={Boolean(posUser)}
-            >
-              <SelectTrigger className="min-h-11 w-full" data-testid="select-mobile-account-type">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="cash">Cash</SelectItem>
-                <SelectItem value="bank">Bank</SelectItem>
-              </SelectContent>
-            </Select>
+              onChange={setPaymentAccountType}
+              locked={Boolean(posUser)}
+              label="Payment method"
+              testId="select-mobile-account-type"
+              className="min-h-11 w-full"
+            />
             <UnifiedAccountPicker
               options={(paymentAccountType === "bank"
                 ? Array.isArray(bankAccounts)

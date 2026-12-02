@@ -257,15 +257,13 @@ describe("historical replay V4 apply token refusals", () => {
       expect(conflicting.status).toBe(400);
       expect(conflicting.body.code).toBe("HISTORICAL_REPLAY_CONFLICTING_MODE");
 
-      // Quantity mismatches can no longer be force-applied: the full-company
-      // prepare drops a force request, so it freezes exactly the normal scope.
+      // Quantity mismatches can no longer be force-applied: Prepare refuses a
+      // force request outright instead of silently preparing the normal scope.
       const forced = await world.agent
         .post(APPLY)
         .send({ supplierIds: [seeded.supplierId], forceSupplierIds: [seeded.supplierId] });
-      expect(forced.status, forced.text).toBe(200);
-      expect(forced.body.scope).toEqual(body.scope);
-      expect(forced.body.frozenOptions).toEqual(body.frozenOptions);
-      expect(forced.body.frozenOptions).toMatchObject({ includeCompletedBatches: true, includeFinalizedBales: false });
+      expect([forced.status, forced.body.code]).toEqual([409, "HISTORICAL_REPLAY_FORCE_APPLY_FORBIDDEN"]);
+      expect(body.frozenOptions).toMatchObject({ includeCompletedBatches: true, includeFinalizedBales: false });
 
       const manager = await world.agentFor("Manager");
       const denied = await manager.post(APPLY).send({ supplierIds: [seeded.supplierId] });

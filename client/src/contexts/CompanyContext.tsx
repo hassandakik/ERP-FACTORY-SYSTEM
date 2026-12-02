@@ -23,7 +23,8 @@ interface CompanyContextType {
   selectCompany: (company: Company, options?: CompanySelectionOptions) => Promise<boolean>;
 }
 
-const CompanyContext = createContext<CompanyContextType | undefined>(undefined);
+/** Exported so tests can mount a page under a fixed company without the session bootstrap. */
+export const CompanyContext = createContext<CompanyContextType | undefined>(undefined);
 
 function parseSavedCompanyId(value: string | null): number | null {
   if (!value) return null;

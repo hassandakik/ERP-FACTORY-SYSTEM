@@ -7,9 +7,8 @@ import type { ClientErrorLike } from "@/lib/clientError";
  */
 import { useState, useMemo, useRef } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { Loader2, Save, Trash2 } from "lucide-react";
+import { Loader2, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
@@ -18,6 +17,7 @@ import type { InventoryItem, NewTransferItem } from "../types";
 import { fmtQty } from "../utils";
 import { SearchField } from "@/components/ui/search-field";
 import { TransferLocationSelects } from "./TransferLocationSelects";
+import { NewTransferItemsTable } from "./NewTransferItemsTable";
 
 export function CreateTransferDialog({
   open,
@@ -200,41 +200,7 @@ export function CreateTransferDialog({
           )}
 
           {/* Items table */}
-          {items.length > 0 && (
-            <div className="border rounded-md overflow-hidden">
-              <div className="grid grid-cols-[1fr_120px_36px] bg-muted/30 border-b px-3 py-2 text-xs font-semibold text-muted-foreground uppercase tracking-wide gap-2">
-                <span>Item</span>
-                <span>Quantity</span>
-                <span />
-              </div>
-              {items.map((item, idx) => (
-                <div
-                  key={item.stockItemId}
-                  className="grid grid-cols-[1fr_120px_36px] items-center px-3 py-2 gap-2 border-b last:border-b-0"
-                >
-                  <span className="text-sm font-medium truncate">{item.stockItemName}</span>
-                  <Input
-                    type="number"
-                    min="0"
-                    step="any"
-                    value={item.quantity}
-                    onChange={(e) => updateQty(idx, e.target.value)}
-                    className="h-8 text-sm text-right font-mono"
-                    placeholder="0"
-                    data-testid={`input-qty-${item.stockItemId}`}
-                  />
-                  <Button
-                    size="icon"
-                    variant="ghost"
-                    onClick={() => removeItem(idx)}
-                    data-testid={`button-remove-item-${idx}`}
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </Button>
-                </div>
-              ))}
-            </div>
-          )}
+          {items.length > 0 && <NewTransferItemsTable items={items} onQuantity={updateQty} onRemove={removeItem} />}
 
           {/* Notes */}
           <div className="space-y-1">
