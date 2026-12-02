@@ -6,7 +6,7 @@ import { requireAuth, requireNonPOS } from "../../auth";
 import { sendVoucherCorrectionRefusal } from "../../services/accounting/voucherCorrection";
 import { vouchers } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
-import { checkAccountWhatsAppRule } from "../factoryWhatsappRoutes";
+import { checkVoucherWhatsAppPrompt } from "./voucherWhatsappPrompt";
 
 import {
   capturePhase9PaymentEditTx,
@@ -146,10 +146,10 @@ export function registerVoucherPaymentRoutes(app: Express) {
           prompt: false,
         };
         try {
-          waResultPatch = await checkAccountWhatsAppRule({
+          waResultPatch = await checkVoucherWhatsAppPrompt({
             companyId: req.session.currentCompanyId!,
-            accountId: paymentAccountId,
-            accountType: paymentAccountType,
+            preferred: { accountId: paymentAccountId, accountType: paymentAccountType },
+            entries,
             voucherType: voucherType as "Payment" | "Receipt",
             voucherDate: voucherDate,
           });

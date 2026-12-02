@@ -14,6 +14,7 @@ vi.mock("../server/services/whatsappService", async (importOriginal) => ({
 }));
 
 import { checkAccountWhatsAppRule, triggerAccountWhatsAppStatement } from "../server/routes/factoryWhatsappRoutes";
+import { checkVoucherWhatsAppPrompt } from "../server/routes/vouchers/voucherWhatsappPrompt";
 import { type FactoryWorld, withFactoryWorld } from "./helpers/rolledBackFactoryApp";
 
 const rulePath = (id: unknown) => `/api/factory/accounts/${id}/whatsapp-rule`;
@@ -144,6 +145,76 @@ describe("WhatsApp statement prompt and trigger", () => {
         sent: false,
         error: "socket closed",
       });
+    });
+  });
+});
+
+describe("Typed employee statement rules", () => {
+  it("isolates equal ledger and employee IDs, blocks foreign accounts and prompts for all three events", async () => {
+    await withFactoryWorld(async (w) => {
+      const id = 1900000000;
+      await w.q(
+        `INSERT INTO employees (id, company_id, code, first_name, last_name, join_date)
+         VALUES ($1, $2, $3, 'Test', 'Employee', '2026-01-01')`,
+        [id, w.companyId, `${w.tag}-EMP`]
+      );
+      await w.q(
+        `INSERT INTO ledger_accounts (id, company_id, code, name, account_type)
+         VALUES ($1, $2, $3, 'Unrelated Ledger', 'Liability')`,
+        [id, w.companyId, `${w.tag}-LED`]
+      );
+      const foreignCompany = await w.one(
+        `INSERT INTO companies (code, name) VALUES ($1::varchar, $1::text) RETURNING id`,
+        [`${w.tag}X`]
+      );
+      const foreign = await w.one(
+        `INSERT INTO employees (company_id, code, first_name, last_name, join_date)
+         VALUES ($1, $2, 'Foreign', 'Employee', '2026-01-01') RETURNING id`,
+        [foreignCompany, `${w.tag}-FOREIGN`]
+      );
+      const erp = (id: number) => `/api/accounts/${id}/whatsapp-rule`;
+      expect((await w.agent.get(erp(id)).query({ accountType: "employee" })).body).toMatchObject({
+        accountId: id, accountType: "employee", enabled: false,
+      });
+      expect((await w.agent.put(erp(id)).send({ enabled: true, whatsappChatId: "ledger-chat" })).status).toBe(200);
+      expect((await w.agent.put(erp(id)).send({
+        accountType: "employee", enabled: true, whatsappChatId: "employee-chat",
+      })).status).toBe(200);
+      expect((await w.agent.get(rulePath(id)).query({ accountType: "employee" })).body.whatsappChatId).toBe("employee-chat");
+      expect((await w.agent.get(erp(id))).body.whatsappChatId).toBe("ledger-chat");
+      expect((await w.agent.put(erp(foreign)).send({
+        accountType: "employee", enabled: true, whatsappChatId: "foreign-chat",
+      })).status).toBe(404);
+      expect((await w.agent.get(erp(foreign)).query({ accountType: "employee" })).status).toBe(404);
+      expect((await w.agent.put(erp(id)).send({ accountType: "unknown", enabled: true })).status).toBe(400);
+      for (const voucherType of ["Payment", "Receipt", "Journal"] as const) {
+        const prompt = await checkVoucherWhatsAppPrompt({
+          companyId: w.companyId, voucherType, voucherDate: "2026-03-15",
+          preferred: { accountId: id, accountType: "employee" },
+          entries: [],
+        });
+        expect(prompt).toMatchObject({ prompt: true, accountId: id, accountType: "employee", month: "2026-03" });
+      }
+      // A normal account appearing on a voucher line is also eligible.
+      expect(await checkVoucherWhatsAppPrompt({
+        companyId: w.companyId, voucherType: "Journal", voucherDate: "2026-03-15",
+        entries: [{ accountId: id, accountType: "employee", type: "CR" }],
+      })).toMatchObject({ prompt: true, accountType: "employee" });
+      wa.send.mockResolvedValueOnce({ success: true });
+      expect(await triggerAccountWhatsAppStatement({
+        companyId: w.companyId, accountId: id, accountType: "employee",
+        voucherType: "Payment", voucherDate: "2026-03-15",
+      })).toEqual({ sent: true });
+      expect(wa.send.mock.calls[0][0]).toBe("employee-chat");
+      expect(wa.send.mock.calls[0][2]).toBe("Test Employee Statement 2026-03.pdf");
+      expect((await w.agent.put(rulePath(id)).send({
+        accountType: "employee", enabled: true, whatsappChatId: "employee-chat", sendOnPayment: false,
+      })).status).toBe(200);
+      expect(await checkAccountWhatsAppRule({
+        companyId: w.companyId, accountId: id, accountType: "employee",
+        voucherType: "Payment", voucherDate: "2026-03-15",
+      })).toEqual({ prompt: false });
+      expect((await w.agent.get(erp(id))).body.whatsappChatId).toBe("ledger-chat");
     });
   });
 });
