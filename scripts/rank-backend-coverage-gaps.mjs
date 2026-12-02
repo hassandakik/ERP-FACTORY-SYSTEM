@@ -3,7 +3,11 @@ import fs from "node:fs";
 import path from "node:path";
 
 const args = process.argv.slice(2);
-const input = args.find((arg) => !arg.startsWith("--")) ?? "coverage/backend/coverage-summary.json";
+// Every flag takes a value, so the positional input is a bare argument that is
+// not itself the value of the flag before it (`--limit 60` must not read "60").
+const input =
+  args.find((arg, index) => !arg.startsWith("--") && !args[index - 1]?.startsWith("--")) ??
+  "coverage/backend/coverage-summary.json";
 const valueFor = (name) => {
   const index = args.indexOf(name);
   return index >= 0 ? args[index + 1] : undefined;
