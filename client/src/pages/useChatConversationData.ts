@@ -111,7 +111,7 @@ export function useChatConversationData() {
     },
   });
 
-  const markReadMutation = useMutation({
+  const { mutate: markRead } = useMutation({
     mutationFn: async (userId: string) => {
       return await modeApiRequest("POST", `/api/chat/mark-read/${userId}`, {});
     },
@@ -191,9 +191,6 @@ export function useChatConversationData() {
     });
   }, [selectedUserId]);
 
-  // `mutate` is stable; the mutation result object is not, and depending on it
-  // re-ran this effect after every mark-read, looping requests while open.
-  const markRead = markReadMutation.mutate;
   useEffect(() => {
     if (selectedUserId) {
       markRead(selectedUserId);
