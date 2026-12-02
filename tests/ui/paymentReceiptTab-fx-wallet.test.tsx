@@ -328,6 +328,25 @@ describe("PaymentReceiptTab — FX wallet, direct EUR supplier payment", () => {
     expect(screen.getByTestId("button-save-voucher")).toBeDisabled();
   });
 
+  it("enables a direct EUR advance for a supplier with no EUR payable", async () => {
+    renderWithProviders(
+      <Harness
+        paymentAccountId={13}
+        entries={[SUPPLIER_ROW]}
+        fxWallet={WALLET}
+        fxPayoutCurrency="EUR"
+        fxSupplierEurBalance={0}
+        fxSupplierEurBasis="native-ledger"
+      />
+    );
+    expect(await screen.findByTestId("fx-pay-eur")).toBeEnabled();
+    expect(fxSection()).toHaveTextContent("EUR 800.00 will remain as a supplier advance.");
+    const optional = screen.getByTestId("checkbox-optional");
+    fireEvent.click(optional);
+    await waitFor(() => expect(optional).toHaveAttribute("aria-checked", "false"));
+    expect(screen.getByTestId("button-save-voucher")).toBeEnabled();
+  });
+
   it("only pays factory suppliers in EUR", async () => {
     renderWithProviders(
       <Harness
