@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import { db } from "../../db";
 import { resultRows } from "../../lib/queryResult";
+import { hasCurrentBaleOrder } from "./baleCurrentOrderState";
 import {
   buildAuthoritativeStockSnapshot,
   type AuthoritativeStockAggregate,
@@ -38,22 +39,7 @@ export async function getAuthoritativeAvailableStockSnapshot(
       AND fb.status = 'IN_STOCK'
       AND fb.deleted_at IS NULL
       ${locationFilter}
-      AND NOT EXISTS (
-        SELECT 1
-        FROM customer_order_bales cob
-        INNER JOIN customer_orders co ON co.id = cob.order_id
-        WHERE cob.bale_id = fb.id
-          AND co.company_id = ${companyId}
-          AND co.deleted_at IS NULL
-          AND co.status IN (
-            'LOADING',
-            'PENDING_VERIFICATION',
-            'VERIFIED',
-            'FINALIZED',
-            'DISPATCHED',
-            'SOLD'
-          )
-      )
+      AND NOT ${hasCurrentBaleOrder(companyId, undefined, sql`fb.id`)}
     GROUP BY
       fb.product_id,
       COALESCE(

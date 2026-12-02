@@ -2,8 +2,9 @@
 import type { Request, Response } from "express";
 import { getExportPriceVisibility } from "../../../helpers/exportVisibility";
 import { db } from "../../../db";
-import { factoryBales, customerOrders, customerOrderBales, factorySettings } from "@shared/schema";
-import { eq, and, or, inArray, isNull } from "drizzle-orm";
+import { hasCurrentBaleOrder } from "../../../services/factory/baleCurrentOrderState";
+import { factoryBales, factorySettings } from "@shared/schema";
+import { eq, and, isNull, not } from "drizzle-orm";
 
 export async function loadLocationInventoryExportBales(req: Request, res: Response) {
   const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
@@ -17,35 +18,19 @@ export async function loadLocationInventoryExportBales(req: Request, res: Respon
   const userVisAll = await getExportPriceVisibility(req);
   const includeCost = req.query.includeCost !== "0" && !fCfgAll?.hideAvgCost && !userVisAll.hideCost;
 
-  // Only IN_STOCK — exclude FINALIZED and RESERVED
-  const allBalesRaw = await db
+  // Export the same available physical bales shown on the inventory page.
+  const bales = await db
     .select()
     .from(factoryBales)
-    .where(and(eq(factoryBales.companyId, companyId), eq(factoryBales.status, "IN_STOCK")))
+    .where(
+      and(
+        eq(factoryBales.companyId, companyId),
+        eq(factoryBales.status, "IN_STOCK"),
+        isNull(factoryBales.deletedAt),
+        not(hasCurrentBaleOrder(companyId))
+      )
+    )
     .orderBy(factoryBales.erpLocationId, factoryBales.productName);
 
-  // Exclude bales in active orders: LOADING, PENDING_VERIFICATION, or VERIFIED
-  const allBaleIdsRaw = allBalesRaw.map((b) => b.id);
-  const loadingBaleIdsAll = new Set<number>();
-  if (allBaleIdsRaw.length > 0) {
-    const loadingRowsAll = await db
-      .select({ baleId: customerOrderBales.baleId })
-      .from(customerOrderBales)
-      .innerJoin(customerOrders, eq(customerOrderBales.orderId, customerOrders.id))
-      .where(
-        and(
-          or(
-            eq(customerOrders.status, "LOADING"),
-            eq(customerOrders.status, "PENDING_VERIFICATION"),
-            eq(customerOrders.status, "VERIFIED")
-          ),
-          inArray(customerOrderBales.baleId, allBaleIdsRaw),
-          eq(customerOrders.companyId, companyId),
-          isNull(customerOrders.deletedAt)
-        )
-      );
-    for (const r of loadingRowsAll) loadingBaleIdsAll.add(r.baleId);
-  }
-  const bales = allBalesRaw.filter((b) => !loadingBaleIdsAll.has(b.id));
   return { done: false as const, companyId, includeCost, bales };
 }

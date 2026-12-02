@@ -5,8 +5,9 @@ import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
-import { factoryBaleProducts, factoryBales, customerOrders, customerOrderBales } from "@shared/schema";
-import { eq, and, desc, sql, inArray, not } from "drizzle-orm";
+import { factoryBaleProducts, factoryBales } from "@shared/schema";
+import { eq, and, desc, sql, inArray, isNull, not } from "drizzle-orm";
+import { withCurrentBaleOrderState } from "../../../services/factory/baleCurrentOrderState";
 
 export function registerProductLocationHistoryRoutes(app: Express) {
   app.get(
@@ -47,6 +48,7 @@ export function registerProductLocationHistoryRoutes(app: Express) {
               eq(factoryBales.companyId, companyId),
               eq(factoryBales.productId, productId),
               eq(factoryBales.erpLocationId, locationId),
+              isNull(factoryBales.deletedAt),
               sql`${factoryBales.createdAt} >= ${startDate}`,
               sql`${factoryBales.createdAt} < ${endDate}`,
               not(inArray(factoryBales.status, ["DELETED", "REMOVED"]))
@@ -59,7 +61,10 @@ export function registerProductLocationHistoryRoutes(app: Express) {
           .from(factoryBaleProducts)
           .where(and(eq(factoryBaleProducts.id, productId), eq(factoryBaleProducts.companyId, companyId)));
 
-        res.json({ bales, sellingPrice: product?.sellingPrice || "0" });
+        res.json({
+          bales: await withCurrentBaleOrderState(bales, companyId),
+          sellingPrice: product?.sellingPrice || "0",
+        });
       } catch (error: unknown) {
         logger.error("Error fetching monthly bale details:", { error: error });
         res.status(500).json({ message: getErrorMessage(error) });
@@ -86,6 +91,7 @@ export function registerProductLocationHistoryRoutes(app: Express) {
           eq(factoryBales.companyId, companyId),
           eq(factoryBales.productId, productId),
           eq(factoryBales.erpLocationId, locationId),
+          isNull(factoryBales.deletedAt),
           not(inArray(factoryBales.status, ["DELETED", "REMOVED"])),
         ];
 
@@ -111,40 +117,13 @@ export function registerProductLocationHistoryRoutes(app: Express) {
           .where(and(...conditions))
           .orderBy(desc(factoryBales.createdAt));
 
-        // Find which IN_STOCK bales are currently scanned into a LOADING order
-        // (V5 bales stay IN_STOCK during loading — need cross-reference to detect)
-        const inStockIds = bales.filter((b) => b.status === "IN_STOCK").map((b) => b.id);
-        const loadingBaleIds = new Set<number>();
-        const finalizedOrderBaleIds = new Set<number>();
-        if (inStockIds.length > 0) {
-          const orderRows = await db
-            .select({ baleId: customerOrderBales.baleId, orderStatus: customerOrders.status })
-            .from(customerOrderBales)
-            .innerJoin(customerOrders, eq(customerOrderBales.orderId, customerOrders.id))
-            .where(
-              and(
-                inArray(customerOrders.status, ["LOADING", "FINALIZED", "DISPATCHED", "SOLD"]),
-                inArray(customerOrderBales.baleId, inStockIds)
-              )
-            );
-          for (const r of orderRows) {
-            if (r.orderStatus === "LOADING") loadingBaleIds.add(r.baleId);
-            else finalizedOrderBaleIds.add(r.baleId);
-          }
-        }
-
         const [product] = await db
           .select({ sellingPrice: factoryBaleProducts.sellingPrice })
           .from(factoryBaleProducts)
           .where(and(eq(factoryBaleProducts.id, productId), eq(factoryBaleProducts.companyId, companyId)));
 
         res.json({
-          bales: bales.map((b) => ({
-            ...b,
-            isInLoadingOrder: loadingBaleIds.has(b.id),
-            // Derive effective status for stale IN_STOCK bales on finalized orders
-            status: b.status === "IN_STOCK" && finalizedOrderBaleIds.has(b.id) ? "SOLD" : b.status,
-          })),
+          bales: await withCurrentBaleOrderState(bales, companyId),
           sellingPrice: product?.sellingPrice || "0",
         });
       } catch (error: unknown) {
