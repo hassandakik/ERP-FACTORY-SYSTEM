@@ -14,42 +14,13 @@ import {
 const root = process.cwd();
 // A split module is read together with the siblings extracted from it.
 const read = (name: string) => readModuleFamily(path.join(root, name));
-// Collapse formatter line breaks inside call arguments so signatures stay stable under Prettier.
-const readCode = (name: string) => read(name).replace(/\(\s+/g, "(").replace(/,\s+/g, ", ");
 
+// The routes, their administrator gate, revisioned audited saves and shadow mode are
+// exercised over HTTP in tests/access-control-v2-effective-permissions-http.test.ts and
+// tests/access-control-v2-store.test.ts; their guard chains are pinned by
+// config/route-manifest.json.
 describe("Phase 2 permission API security registration contract", () => {
-  const routes = readCode("server/routes/admin/permissionControlCenterRoutes.ts");
-  const registrar = read("server/routes/adminRoutes.ts");
   const migration = read("migrations/archive/legacy/20261024_001_permissions_control_center_shadow.sql");
-  const store = read("server/services/security/accessControlV2Store.ts");
-
-  it("registers all seven routes with active-session authentication", () => {
-    const signatures = [
-      'app.get("/api/permissions-v2/catalog", requireAuth',
-      'app.get("/api/permissions-v2/roles", requireAuth',
-      'app.get("/api/permissions-v2/users/:userId/overrides", requireAuth',
-      'app.get("/api/permissions-v2/preview", requireAuth',
-      'app.get("/api/permissions-v2/audit", requireAuth',
-      'app.put("/api/permissions-v2/role-rules", requireAuth',
-      'app.put("/api/permissions-v2/user-overrides", requireAuth',
-    ];
-    for (const route of signatures) expect(routes, route).toContain(route);
-    expect(registrar).toContain("registerPermissionControlCenterRoutes(app)");
-    expect(routes).toContain("getActiveCompanyPermissionContext(req)");
-    expect(routes).toContain('c.role !== "Admin" && c.role !== "Developer"');
-    expect(routes).not.toContain("req.body.companyId");
-  });
-
-  it("requires conditional revision saves and blocks admin/self modifications", () => {
-    expect(store).toContain("FOR UPDATE");
-    expect(store).toContain("POLICY_STALE_REVISION");
-    expect(store).toContain("SELF_ESCALATION_FORBIDDEN");
-    expect(store).toContain("SYSTEM_ROLE_LOCKED");
-    expect(store).toContain("COMMIT");
-    expect(store).toContain("ROLLBACK");
-    expect(store).toContain("INSERT INTO access_policy_change_audit");
-    expect(store).not.toContain("UPDATE role_feature_permissions");
-  });
 
   it("keeps schema additive, forced-company-RLS and audit append-only", () => {
     for (const table of [
@@ -79,11 +50,5 @@ describe("Phase 2 permission API security registration contract", () => {
     expect(migration).not.toMatch(
       /(?:UPDATE|DELETE)\s+(?:FROM\s+)?(?:vouchers|voucher_entries|inventory|role_feature_permissions)\b/i
     );
-  });
-
-  it("never activates live policy or claims candidate action verified", () => {
-    expect(store).toContain('mode: "shadow"');
-    expect(store).toContain("currentlyEnforcedByV2");
-    expect(routes).toContain("enforced: false");
   });
 });
