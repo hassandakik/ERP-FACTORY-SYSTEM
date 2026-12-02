@@ -4,7 +4,6 @@ import { CheckCircle2, X, Clock, Package2, CalendarIcon, Plus, ClipboardList, Sh
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import "@/styles/palette/pos.css";
 import "@/styles/pos-orders-premium.css";
 
@@ -13,6 +12,7 @@ import { formatDate } from "./postransferorders/utils";
 import { TransferOrderDetail } from "./postransferorders/components/TransferOrderDetail";
 import { CreateTransferDialog } from "./postransferorders/components/CreateTransferDialog";
 import { ViewTransferDialog } from "./postransferorders/components/ViewTransferDialog";
+import { TransferStatusFilter } from "./postransferorders/components/TransferStatusFilter";
 import { PosTransferApprovalQueue } from "./postransferorders/components/PosTransferApprovalQueue";
 import { SearchField } from "@/components/ui/search-field";
 import { usePosTransferOrdersState } from "./usePosTransferOrdersState";
@@ -130,22 +130,7 @@ export default function PosTransferOrders({ posUser }: PosTransferOrdersProps) {
           </div>
         </div>
 
-        <div className="min-w-0 space-y-1">
-          <label className="text-xs font-medium text-muted-foreground">Status</label>
-          <Select value={statusFilter} onValueChange={(value) => setStatusFilter(value as typeof statusFilter)}>
-            <SelectTrigger
-              className="pos-orders-control min-h-11 w-full lg:min-h-10"
-              data-testid="select-status-filter"
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All</SelectItem>
-              <SelectItem value="pending">Pending</SelectItem>
-              <SelectItem value="applied">Applied</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
+        <TransferStatusFilter value={statusFilter} onChange={setStatusFilter} />
 
         <div className="min-w-0 space-y-1 sm:col-span-2 lg:col-span-1">
           <label htmlFor="pos-transfer-list-search" className="text-xs font-medium text-muted-foreground">

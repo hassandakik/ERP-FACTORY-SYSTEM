@@ -27,6 +27,7 @@ export {
   factoryInvoiceLoadingSessions,
   factoryInvoiceLoadingBales,
   factoryAccountWhatsappRules,
+  partyAccountWhatsappRules,
   factoryProductionSessions,
 } from "./loading-shipping-helpers";
 

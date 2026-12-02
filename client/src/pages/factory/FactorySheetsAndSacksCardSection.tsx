@@ -3,7 +3,8 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Layers, Loader2, MinusCircle, Pencil, Plus, PlusCircle, Trash2 } from "lucide-react";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
+import { Layers, MinusCircle, Pencil, PlusCircle, Trash2 } from "lucide-react";
 import { fmtInt } from "./factorysheetsandsacks/utils";
 import { useFactorySheetsAndSacksState } from "./useFactorySheetsAndSacksState";
 import { formatUsd } from "@/lib/moneyDisplay";
@@ -14,7 +15,7 @@ export function FactorySheetsAndSacksCardSection({
   colTotals,
   columnVisible,
   filtered,
-  isLoading,
+  itemsQuery,
   items,
   selectedIds,
   setDeductItem,
@@ -33,7 +34,7 @@ export function FactorySheetsAndSacksCardSection({
   | "colTotals"
   | "columnVisible"
   | "filtered"
-  | "isLoading"
+  | "itemsQuery"
   | "items"
   | "selectedIds"
   | "setDeductItem"
@@ -49,23 +50,26 @@ export function FactorySheetsAndSacksCardSection({
   return (
     <Card className="rounded-none border-0 bg-transparent shadow-none">
       <CardContent className="p-0">
-        {isLoading ? (
-          <div className="flex items-center justify-center py-16">
-            <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-          </div>
+        {itemsQuery.isError && (
+          <ErrorState
+            title="Could not load sheets and sacks"
+            description={items.length > 0 ? "Showing the last loaded stock." : itemsQuery.error?.message}
+            actionLabel="Retry"
+            onAction={() => void itemsQuery.refetch()}
+            actionPending={itemsQuery.isFetching}
+          />
+        )}
+        {itemsQuery.isLoading ? (
+          <LoadingState title="Loading sheets and sacks…" />
         ) : filtered.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-muted-foreground">
-            <Layers className="h-10 w-10 mb-3 opacity-25" />
-            <p className="text-sm font-medium">
-              {items.length === 0 ? "No items yet. Add your first sheet or sack." : "No items match your search."}
-            </p>
-            {items.length === 0 && canEdit && (
-              <Button variant="outline" className="mt-4" onClick={() => setShowAddDialog(true)}>
-                <Plus className="h-4 w-4 mr-1" />
-                Add Item
-              </Button>
-            )}
-          </div>
+          itemsQuery.isSuccess && (
+            <EmptyState
+              icon={Layers}
+              title={items.length === 0 ? "No items yet. Add your first sheet or sack." : "No items match your search."}
+              actionLabel={items.length === 0 && canEdit ? "Add Item" : undefined}
+              onAction={() => setShowAddDialog(true)}
+            />
+          )
         ) : (
           <div className="overflow-x-auto">
             <Table

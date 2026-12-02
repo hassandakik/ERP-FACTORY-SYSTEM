@@ -1,8 +1,7 @@
 // Extracted from ./ExcelAppearanceSettingsTab.tsx
-import { useEffect, useState, type ChangeEvent } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useState, type ChangeEvent, type SetStateAction } from "react";
+import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
-import { queryClient } from "@/lib/queryClient";
 import { fetchExcelAppearance } from "@/lib/excelAppearanceClient";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { getExcelAppearanceCopy } from "@/i18n/excelAppearanceTranslations";
@@ -24,19 +23,30 @@ export function useExcelAppearanceSettingsTabState({ company }: Pick<Props, "com
   const { toast } = useToast();
   const { language } = useApplicationLanguage();
   const copy = getExcelAppearanceCopy(language);
-  const [draft, setDraft] = useState<ExcelAppearanceSettings>({ ...DEFAULT_EXCEL_APPEARANCE_SETTINGS });
+  const queryClient = useQueryClient();
+  const companyKey = key(company?.id ?? 0);
+  const isSaving = useIsMutating({ mutationKey: companyKey, exact: true }) > 0;
+  const [editedDraft, setEditedDraft] = useState<ExcelAppearanceSettings | null>(null);
   const [previewing, setPreviewing] = useState(false);
-  const { data, isPending, error } = useQuery({
+  const { data, isPending, error, refetch } = useQuery({
     queryKey: key(company?.id ?? 0),
     queryFn: fetchExcelAppearance,
     enabled: !!company?.id,
     staleTime: 0,
   });
-  useEffect(() => {
-    if (data?.appearance) setDraft(data.appearance);
-  }, [data?.appearance, company?.id]);
+  const saved = data?.appearance ?? DEFAULT_EXCEL_APPEARANCE_SETTINGS;
+  const draft = editedDraft ?? saved;
+  const isDirty = JSON.stringify(draft) !== JSON.stringify(saved);
+  const setDraft = (value: SetStateAction<ExcelAppearanceSettings>) => {
+    setEditedDraft((previous) => {
+      const next = typeof value === "function" ? value(previous ?? saved) : value;
+      return JSON.stringify(next) === JSON.stringify(saved) ? null : next;
+    });
+  };
+  const discard = () => setEditedDraft(null);
 
   const save = useMutation({
+    mutationKey: companyKey,
     mutationFn: async (appearance: ExcelAppearanceSettings) => {
       const value = excelAppearanceSettingsSchema.parse(appearance);
       const response = await fetch("/api/excel-export/appearance", {
@@ -51,9 +61,13 @@ export function useExcelAppearanceSettingsTabState({ company }: Pick<Props, "com
       }
       return (await response.json()) as { appearance: ExcelAppearanceSettings };
     },
-    onSuccess: (response) => {
-      setDraft(response.appearance);
-      void queryClient.invalidateQueries({ queryKey: ["/api/excel-export/appearance"] });
+    onSuccess: async (response) => {
+      // This component is keyed by company. A save finishing after a switch
+      // updates only its original company's cache, never the new draft.
+      // Ignore any older GET still in flight before accepting the saved snapshot.
+      await queryClient.cancelQueries({ queryKey: companyKey, exact: true });
+      queryClient.setQueryData(companyKey, { ...data, appearance: response.appearance });
+      setEditedDraft(null);
       toast({ title: copy.saved, description: copy.savedDescription });
     },
     onError: (reason: Error) =>
@@ -138,5 +152,20 @@ export function useExcelAppearanceSettingsTabState({ company }: Pick<Props, "com
       setPreviewing(false);
     }
   };
-  return { copy, draft, setDraft, previewing, isPending, error, save, patch, uploadLogo, downloadPreview };
+  return {
+    copy,
+    draft,
+    setDraft,
+    isDirty,
+    isSaving,
+    discard,
+    previewing,
+    isPending,
+    error,
+    refetch,
+    save,
+    patch,
+    uploadLogo,
+    downloadPreview,
+  };
 }

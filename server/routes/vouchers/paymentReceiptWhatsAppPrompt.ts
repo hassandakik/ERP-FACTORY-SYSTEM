@@ -4,11 +4,11 @@ import type {
   BuildPaymentReceiptPostingInput,
   PaymentReceiptVoucherType,
 } from "../../services/accounting/paymentReceiptPosting";
-import { checkAccountWhatsAppRule } from "../factoryWhatsappRoutes";
+import { checkVoucherWhatsAppPrompt } from "./voucherWhatsappPrompt";
 
 type PaymentReceiptAccount = Pick<
   BuildPaymentReceiptPostingInput,
-  "paymentAccountId" | "paymentAccountType" | "voucherDate"
+  "paymentAccountId" | "paymentAccountType" | "voucherDate" | "entries"
 >;
 
 export async function paymentReceiptWhatsAppPrompt(
@@ -17,12 +17,12 @@ export async function paymentReceiptWhatsAppPrompt(
   body: PaymentReceiptAccount,
   voucherType: PaymentReceiptVoucherType,
   operation: "create" | "update"
-): ReturnType<typeof checkAccountWhatsAppRule> {
+): ReturnType<typeof checkVoucherWhatsAppPrompt> {
   try {
-    return await checkAccountWhatsAppRule({
+    return await checkVoucherWhatsAppPrompt({
       companyId,
-      accountId: Number(body.paymentAccountId),
-      accountType: String(body.paymentAccountType),
+      preferred: { accountId: body.paymentAccountId, accountType: body.paymentAccountType },
+      entries: body.entries,
       voucherType,
       voucherDate: body.voucherDate,
     });

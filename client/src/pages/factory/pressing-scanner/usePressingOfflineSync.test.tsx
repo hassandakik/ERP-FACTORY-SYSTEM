@@ -48,7 +48,10 @@ vi.mock("./pressingOfflineQueue", async (importOriginal) => {
   };
 });
 const transport = vi.hoisted(() => ({ send: vi.fn() }));
-vi.mock("./pressingConfirmClient", () => ({ sendQueuedPressingScan: transport.send }));
+vi.mock("./pressingConfirmClient", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./pressingConfirmClient")>()),
+  sendQueuedPressingScan: transport.send,
+}));
 
 import { usePressingOfflineSync } from "./usePressingOfflineSync";
 

@@ -3,7 +3,6 @@ import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { StatusBadge } from "@/components/StatusBadge";
-import { Skeleton } from "@/components/ui/skeleton";
 import type { Container } from "@shared/schema";
 import { getContainerOffloadingCost, getContainerTotalCost } from "./containerTotalCost";
 import { EmptyState } from "@/components/ui/page-state";
@@ -12,7 +11,6 @@ interface ActiveContainersTableProps {
   containers: Array<Container & { linkedParentCompanyName?: string | null }>;
   allContainers: Array<Container & { linkedParentCompanyName?: string | null }>;
   propertiesMode?: boolean;
-  isLoading: boolean;
   hideContainerCosts: boolean;
   formatDisplayDate: (d: string) => string;
   formatAmount: (n: number) => string;
@@ -31,7 +29,6 @@ export function ActiveContainersTable({
   containers,
   allContainers,
   propertiesMode = false,
-  isLoading,
   hideContainerCosts,
   formatDisplayDate,
   formatAmount,
@@ -44,17 +41,6 @@ export function ActiveContainersTable({
   isEditNumberPending,
   getSupplierName,
 }: ActiveContainersTableProps) {
-  /* Container list */
-  if (isLoading) {
-    return (
-      <div className="space-y-2">
-        {[1, 2, 3, 4, 5].map((i) => (
-          <Skeleton key={i} className="h-20 w-full rounded-xl" />
-        ))}
-      </div>
-    );
-  }
-
   if (containers.length === 0) {
     return (
       <EmptyState

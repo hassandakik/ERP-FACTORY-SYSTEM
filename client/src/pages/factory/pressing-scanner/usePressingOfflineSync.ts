@@ -5,7 +5,8 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { PressingScanCapture, PressingScanOutcome } from "../ContinuousPressingScanner";
-import { sendQueuedPressingScan, type PressingTransportResult } from "./pressingConfirmClient";
+import { queryClient } from "@/lib/queryClient";
+import { isPressingDuplicate, sendQueuedPressingScan, type PressingTransportResult } from "./pressingConfirmClient";
 import {
   enqueuePressingScan,
   listPressingScans,
@@ -90,6 +91,14 @@ export function usePressingOfflineSync(actor: PressingActor | null, active: bool
       if (!changed) throw new Error("Saved pressing request disappeared. No new request was submitted.");
       if (changed.state === "confirmed" || changed.state === "rejected") return changed;
       const outcome: PressingTransportResult = await sendQueuedPressingScan(changed);
+      // Refresh every report fed by persisted confirmations, including background
+      // queue deliveries and duplicate responses that prove a scan already exists.
+      if (scopeRef.current === actorValue.companyId + ":" + actorValue.userId &&
+          (outcome.kind === "confirmed" || (outcome.kind === "rejected" && isPressingDuplicate(outcome.code)))) {
+        const root = "/api/factory/pressing-machines/report";
+        void queryClient.invalidateQueries({ queryKey: [root] });
+        void queryClient.invalidateQueries({ queryKey: [root + "/hourly-targets", actorValue.companyId] });
+      }
       if (outcome.kind === "confirmed") {
         const stored = await transitionPressingScan(actorValue, row.requestId, "confirmed", {
           receipt: outcome.receipt,

@@ -134,12 +134,12 @@ export function useJournalFormSubmit({
   });
 
   const sendWaStatementMutation = useMutation({
-    mutationFn: async ({ accountId, month }: { accountId: number; month: string }) => {
+    mutationFn: async ({ accountId, accountType, month }: NonNullable<import("@/lib/whatsapp-prompt").WhatsAppPromptState>) => {
       const url =
         appMode === "factory"
           ? `/api/factory/accounts/${accountId}/send-statement-whatsapp`
           : `/api/accounts/${accountId}/send-statement-whatsapp`;
-      const response = await modeApiRequest("POST", url, { month });
+      const response = await modeApiRequest("POST", url, { month, ...(accountType ? { accountType } : {}) });
       const json = (await response.json()) as { message?: string };
       if (!response.ok) throw new Error(json.message || "Failed to send WhatsApp");
       return json;

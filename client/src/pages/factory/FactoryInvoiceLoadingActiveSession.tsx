@@ -7,12 +7,14 @@ import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ScanLine, CheckCircle, XCircle, Trash2, AlertTriangle, Truck } from "lucide-react";
 import { StatusBadge } from "./factoryinvoiceloadingscan/components/StatusBadge";
-import { ExportButton } from "@/components/export/ReportExportMenu";
+import { ReportExportMenu } from "@/components/export/ReportExportMenu";
+import { useToast } from "@/hooks/use-toast";
 import type { SessionSummary } from "@/pages/factory/factoryinvoiceloadingscan/types";
 import type { CurrentSessionBale } from "@/pages/factory/factoryinvoiceloadingscan/types";
 import type { useFactoryInvoiceLoadingScanState } from "./useFactoryInvoiceLoadingScanState";
 import type { CameraScanFeedback } from "@/components/useMobileBarcodeScannerState";
 import type { LoadingSummaryResponse } from "@/pages/factory/factoryinvoiceloadingscan/types";
+import { downloadFactoryPdf } from "./downloadFactoryPdf";
 
 export function FactoryInvoiceLoadingActiveSession({
   currentSession,
@@ -53,6 +55,7 @@ export function FactoryInvoiceLoadingActiveSession({
   setCancelDialogOpen: React.Dispatch<React.SetStateAction<boolean>>;
   exportSessionExcel: () => Promise<void>;
 }) {
+  const { toast } = useToast();
   return (
     <Card className="border-blue-200 dark:border-blue-800">
       <CardHeader className="pb-2">
@@ -214,23 +217,32 @@ export function FactoryInvoiceLoadingActiveSession({
               Cancel Session
             </Button>
           </FactoryMobileActionBar>
-          <div className="ml-auto flex items-center gap-2">
-            <ExportButton
-              size="sm"
-              label="Export Excel (Session)"
-              onClick={() => void exportSessionExcel()}
-              data-testid="button-export-session-excel"
-            />
-            <ExportButton
-              kind="pdf"
-              size="sm"
-              label="Export PDF (Session)"
-              onClick={() =>
-                window.open(`/api/factory/invoice-loading-sessions/${activeSessionId}/export/pdf`, "_blank")
-              }
-              data-testid="button-export-session-pdf"
-            />
-          </div>
+          <ReportExportMenu
+            size="sm"
+            className="ml-auto"
+            data-testid="button-export-session"
+            options={[
+              {
+                id: "excel",
+                kind: "excel",
+                label: "Export Excel (Session)",
+                onSelect: exportSessionExcel,
+                testId: "button-export-session-excel",
+              },
+              {
+                id: "pdf",
+                kind: "pdf",
+                label: "Export PDF (Session)",
+                onSelect: () =>
+                  downloadFactoryPdf(
+                    `/api/factory/invoice-loading-sessions/${activeSessionId}/export/pdf`,
+                    `loading session ${activeSessionId}`,
+                    toast
+                  ),
+                testId: "button-export-session-pdf",
+              },
+            ]}
+          />
         </div>
       </CardContent>
     </Card>

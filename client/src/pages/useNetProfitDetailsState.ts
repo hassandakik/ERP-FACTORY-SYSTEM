@@ -2,6 +2,7 @@ import { differenceErpReconciliation } from "@shared/erpNetPositionReconciliatio
 // Extracted from ./NetProfitDetails.tsx to keep that module under the source-size cap.
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useState } from "react";
+import { getDefaultPeriodValue } from "@/components/ui/period-filter";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -37,35 +38,10 @@ export function useNetProfitDetailsState() {
       });
     }
   };
-  const [fromDate, setFromDate] = useState<string>("");
-  const [toDate, setToDate] = useState<string>("");
+  const [period, setPeriod] = useState(() => getDefaultPeriodValue("all_time"));
+  const { fromDate, toDate } = period;
   const [fxHistorySide, setFxHistorySide] = useState<"gain" | "loss" | null>(null);
-
-  const toIsoDate = (date: Date) =>
-    [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join(
-      "-"
-    );
-  const parseLocalDate = (value: string) => {
-    if (!value) return undefined;
-    const [year, month, day] = value.split("-").map(Number);
-    return new Date(year, month - 1, day);
-  };
-  const selectFrom = (date: Date | undefined) => {
-    if (!date) return;
-    const value = toIsoDate(date);
-    setFromDate(value);
-    if (toDate && value > toDate) setToDate(value);
-  };
-  const selectTo = (date: Date | undefined) => {
-    if (!date) return;
-    const value = toIsoDate(date);
-    setToDate(value);
-    if (fromDate && value < fromDate) setFromDate(value);
-  };
-  const clearDates = () => {
-    setFromDate("");
-    setToDate("");
-  };
+  const clearDates = () => setPeriod(getDefaultPeriodValue("all_time"));
   // A date range shows the CHANGE in balances over the selected period:
   // closing snapshot at To minus opening snapshot immediately before From.
   // A single To date remains an as-of balance sheet.
@@ -108,7 +84,7 @@ export function useNetProfitDetailsState() {
     accounts: differenceRows(closing.accounts, opening.accounts),
   });
   const periodEnd = toDate || (fromDate ? todayStr() : "");
-  const { data, isLoading, error, refetch } = useQuery<NetProfitData>({
+  const { data, isPending, isFetching, error, refetch } = useQuery<NetProfitData>({
     queryKey: ["/api/stats/net-profit", selectedCompany?.id, fromDate, periodEnd],
     staleTime: 30_000,
     refetchOnMount: "always",
@@ -183,15 +159,15 @@ export function useNetProfitDetailsState() {
     fromDate,
     fxHistorySide,
     isFiltered,
-    isLoading,
+    isPending,
+    isFetching,
     orderActions,
-    parseLocalDate,
+    period,
     refetch,
-    selectFrom,
-    selectTo,
     selectedCompany,
     sendWhatsApp,
     setFxHistorySide,
+    setPeriod,
     toDate,
   };
 }

@@ -122,12 +122,7 @@ export default function FactoryCustomers() {
             </Button>
           )}
           {!recordChanges.isCreateOnly && (
-            <Button
-              onClick={openCreate}
-              data-testid="button-add-customer"
-              size="sm"
-              className="h-10 gap-2 rounded-xl bg-blue-600 px-4 text-white shadow-sm hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-500"
-            >
+            <Button onClick={openCreate} data-testid="button-add-customer" size="sm" className="gap-2">
               <Plus className="h-4 w-4" />
               Add Customer
             </Button>

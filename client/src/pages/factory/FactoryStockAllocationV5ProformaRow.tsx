@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { STATUS_LABELS } from "./factorystockallocationv5/utils";
+import { openAllocationQuantities } from "./factorystockallocationv5/openAllocationDetails";
 import type { useFactoryMhdView } from "@/hooks/use-factory-mhd-view";
 import type { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import type { useFactoryStockAllocationV5Model } from "./factorystockallocationv5/useFactoryStockAllocationV5Model";
@@ -34,6 +35,7 @@ export function FactoryStockAllocationV5ProformaRow({
   setLocation: (to: string) => void;
   activeContainers: ContainerDetail[];
 }) {
+  const openQuantities = openAllocationQuantities(activeContainers);
   return (
     <tr
       ref={
@@ -52,12 +54,12 @@ export function FactoryStockAllocationV5ProformaRow({
             <span className="text-muted-foreground">—</span>
             <span className="text-muted-foreground">{proforma.customerName}</span>
             <Badge variant="outline" className="text-[11px] h-4 px-1">
-              {proforma.containerCount} container{proforma.containerCount !== 1 ? "s" : ""}
+              {activeContainers.length} open container{activeContainers.length !== 1 ? "s" : ""}
             </Badge>
             <span className="text-muted-foreground">
-              {proforma.lineQty} × {proforma.containerCount} =
+              {openQuantities.expected} planned ·
               <span className="font-semibold text-amber-600 dark:text-amber-400 ml-1">
-                {proforma.totalExpected} expected
+                {openQuantities.remaining} remaining
               </span>
             </span>
             {recordChanges.allowed && (
@@ -156,7 +158,7 @@ export function FactoryStockAllocationV5ProformaRow({
               ))}
             </div>
           ) : (
-            <p className="text-[11px] text-muted-foreground italic">No containers linked yet</p>
+            <p className="text-[11px] text-muted-foreground italic">No open containers</p>
           )}
         </div>
       </td>

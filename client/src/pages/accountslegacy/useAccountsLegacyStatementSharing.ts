@@ -1,5 +1,6 @@
 // Extracted from ./useAccountsLegacyStatementModel.ts
 import { searchAny } from "@shared/searchNormalization";
+import { normalizeWhatsAppStatementAccountType } from "@shared/whatsappStatementAccountType";
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useState, useRef, useMemo } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -36,8 +37,11 @@ export function useAccountsLegacyStatementSharing() {
   const [waRuleDraft, setWaRuleDraft] = useState<WaRule>(DEFAULT_WA_RULE);
   const [waChatSearch, setWaChatSearch] = useState("");
 
-  const selectedAccountIsLedger = !!d.selectedAccount?.accountId;
+  const selectedAccountType = d.selectedAccount ? normalizeWhatsAppStatementAccountType(d.selectedAccount.type) : null;
   const selectedAccountId = d.selectedAccount?.accountId ?? null;
+  const selectedAccountIsLedger = !!selectedAccountId && !!selectedAccountType;
+  const waTargetKey = `${d.selectedCompany?.id}:${selectedAccountType}:${selectedAccountId}`;
+  const [waDraftTarget, setWaDraftTarget] = useState<string | null>(null);
 
   const { data: waChatsRaw = [], isLoading: waChatsLoading } = useQuery<WaChat[]>({
     queryKey: ["/api/whatsapp/chats/pos"],
@@ -51,14 +55,15 @@ export function useAccountsLegacyStatementSharing() {
   });
 
   const waRuleBase = d.appMode === "factory" ? "/api/factory/accounts" : "/api/accounts";
-  const { data: waRule = null } = useQuery<WaRule | null>({
-    queryKey: [waRuleBase, selectedAccountId, "whatsapp-rule"],
+  const waRuleKey = [waRuleBase, d.selectedCompany?.id, selectedAccountType, selectedAccountId, "whatsapp-rule"];
+  const { data: waRule = null, isSuccess: waRuleLoaded } = useQuery<WaRule | null>({
+    queryKey: waRuleKey,
     queryFn: async () => {
-      const res = await fetch(`${waRuleBase}/${selectedAccountId}/whatsapp-rule`, { credentials: "include" });
-      if (!res.ok) return null;
+      const res = await fetch(`${waRuleBase}/${selectedAccountId}/whatsapp-rule?accountType=${selectedAccountType}`, { credentials: "include" });
+      if (!res.ok) throw new Error("Unable to load WhatsApp rule");
       return res.json();
     },
-    enabled: selectedAccountIsLedger && !!selectedAccountId,
+    enabled: selectedAccountIsLedger && !!d.selectedCompany?.id,
     staleTime: 30_000,
   });
 
@@ -68,6 +73,11 @@ export function useAccountsLegacyStatementSharing() {
   }, [waChatsRaw, waChatSearch]);
 
   const openWaRuleDialog = () => {
+    if (!selectedAccountType || !waRuleLoaded) {
+      d.toast({ title: "Unable to open WhatsApp rule", description: "Wait for the account rule to load or reopen the account.", variant: "destructive" });
+      return;
+    }
+    setWaDraftTarget(waTargetKey);
     setWaRuleDraft(waRule ?? DEFAULT_WA_RULE);
     setWaChatSearch("");
     setWaRuleDialogOpen(true);
@@ -76,14 +86,16 @@ export function useAccountsLegacyStatementSharing() {
   const saveWaRuleMutation = useMutation({
     mutationFn: async (rule: WaRule) => {
       if (!d.recordChanges.allowed) throw new Error(d.recordChanges.reason ?? "");
-      const res = await apiRequest("PUT", `${waRuleBase}/${selectedAccountId}/whatsapp-rule`, rule);
+      if (!selectedAccountType || waDraftTarget !== waTargetKey) throw new Error("Account changed; reopen WhatsApp settings");
+      const { enabled, whatsappChatId, sendOnPayment, sendOnReceipt, sendOnJournal } = rule;
+      const res = await apiRequest("PUT", `${waRuleBase}/${selectedAccountId}/whatsapp-rule`, { accountType: selectedAccountType, enabled, whatsappChatId, sendOnPayment, sendOnReceipt, sendOnJournal });
       if (!res.ok) throw new Error(await res.text());
       return res.json();
     },
     onSuccess: () => {
       d.toast({ title: "WhatsApp rule saved" });
       setWaRuleDialogOpen(false);
-      queryClient.invalidateQueries({ queryKey: [waRuleBase, selectedAccountId, "whatsapp-rule"] });
+      queryClient.invalidateQueries({ queryKey: waRuleKey });
     },
     onError: (err: ClientErrorLike) => {
       d.toast({ title: "Save failed", description: err?.message ?? "Unknown error", variant: "destructive" });
@@ -97,7 +109,8 @@ export function useAccountsLegacyStatementSharing() {
         d.appMode === "factory"
           ? `/api/factory/accounts/${accountId}/send-statement-whatsapp`
           : `/api/accounts/${accountId}/send-statement-whatsapp`;
-      const res = await apiRequest("POST", url, { startDate, endDate });
+      if (!selectedAccountType || accountId !== selectedAccountId) throw new Error("Account changed; reopen the statement");
+      const res = await apiRequest("POST", url, { accountType: selectedAccountType, startDate, endDate });
       if (!res.ok) throw new Error((await res.json()).message || "Send failed");
       return res.json();
     },

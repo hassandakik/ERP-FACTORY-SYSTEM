@@ -21,9 +21,6 @@ import {
 } from "./useLinkedTradesEditorContentStateHelpers";
 export { toCents } from "./useLinkedTradesEditorContentStateHelpers";
 
-export const money = (v: string | number | null) =>
-  new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(Number(v || 0));
-
 export function useLinkedTradesEditorContentState({
   physicalContainerId,
   embedded = false,

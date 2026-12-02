@@ -38,6 +38,10 @@ export const ERP_HIDDEN_COST_FIELD_KEYS = [
   "hide_export_cost_price",
 ] as const;
 
+export function areErpExportCostsHidden(fields: readonly string[], ...pageFields: string[]): boolean {
+  return fields.includes("hide_export_cost_price") || pageFields.some((field) => fields.includes(field));
+}
+
 export function parseErpHiddenCostFields(value: unknown): string[] | null {
   if (!Array.isArray(value)) return null;
   const allowed = new Set<string>(ERP_HIDDEN_COST_FIELD_KEYS);

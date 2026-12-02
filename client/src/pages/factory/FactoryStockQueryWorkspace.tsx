@@ -1,7 +1,7 @@
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { PeriodFilter } from "@/components/ui/period-filter";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FilterX } from "lucide-react";
@@ -28,6 +28,7 @@ export default function FactoryStockQueryWorkspace() {
     maxTrend,
     mhd,
     navigate,
+    periodPreset,
     products,
     refetch,
     sales,
@@ -37,12 +38,11 @@ export default function FactoryStockQueryWorkspace() {
     setCategory,
     setContainer,
     setCustomer,
-    setFrom,
     setLocation,
+    setPeriod,
     setSearch,
     setSelectedId,
     setSort,
-    setTo,
     setVisible,
     sort,
     to,
@@ -69,14 +69,10 @@ export default function FactoryStockQueryWorkspace() {
 
       <section className="rounded-2xl border bg-card p-4 shadow-sm" aria-label="Stock query filters">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-          <label>
-            <span className={label}>Date from (sales)</span>
-            <Input type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} />
-          </label>
-          <label>
-            <span className={label}>Date to (sales)</span>
-            <Input type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} />
-          </label>
+          <div className="sm:col-span-2">
+            <span className={label}>Sales period</span>
+            <PeriodFilter value={{ fromDate: from, toDate: to, preset: periodPreset }} onChange={setPeriod} />
+          </div>
           <label>
             <span className={label}>Category</span>
             <Select value={category || "__all__"} onValueChange={(v) => setCategory(v === "__all__" ? "" : v)}>
@@ -187,7 +183,16 @@ export default function FactoryStockQueryWorkspace() {
         </div>
       </section>
 
-      <FactoryRefSacReportPanel source="stock-query" locationId={location} categoryId={category} customerId={customer} from={from} to={to} search={search} container={container}/>
+      <FactoryRefSacReportPanel
+        source="stock-query"
+        locationId={location}
+        categoryId={category}
+        customerId={customer}
+        from={from}
+        to={to}
+        search={search}
+        container={container}
+      />
 
       {error ? (
         <Card>

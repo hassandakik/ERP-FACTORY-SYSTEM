@@ -1,6 +1,7 @@
 // Extracted from ./FactoryWaste.tsx
 import { useState, useEffect } from "react";
 import { addDays, format } from "date-fns";
+import { parsePeriodFilterDate, type PeriodFilterValue } from "@/components/ui/period-filter";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
@@ -15,9 +16,11 @@ export function useFactoryWasteState() {
   const { formatDisplayDate } = useDateFormat();
   const recordChanges = useExistingRecordChangeAccess();
   const canAddWaste = recordChanges.canCreate("POST", "/api/factory/waste");
-  const defaults = getDefaultDateRange();
-  const [from, setFrom] = useState(defaults.from);
-  const [to, setTo] = useState(defaults.to);
+  const [period, setPeriod] = useState<PeriodFilterValue>(() => {
+    const { from, to } = getDefaultDateRange();
+    return { fromDate: from, toDate: to, preset: "custom" };
+  });
+  const { fromDate: from, toDate: to } = period;
   const [dialogOpen, setDialogOpen] = useState(false);
   const [pendingDeleteId, setPendingDeleteId] = useState<number | null>(null);
 
@@ -34,16 +37,17 @@ export function useFactoryWasteState() {
     const handleKeyDown = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName?.toLowerCase();
       if (tag === "input" || tag === "textarea" || tag === "select") return;
-      const fmt = "yyyy-MM-dd";
-      if (e.key === "-") {
-        e.preventDefault();
-        setFrom((prev) => format(addDays(new Date(prev + "T00:00:00"), -1), fmt));
-        setTo((prev) => format(addDays(new Date(prev + "T00:00:00"), -1), fmt));
-      } else if (e.key === "+" && e.shiftKey) {
-        e.preventDefault();
-        setFrom((prev) => format(addDays(new Date(prev + "T00:00:00"), 1), fmt));
-        setTo((prev) => format(addDays(new Date(prev + "T00:00:00"), 1), fmt));
-      }
+      const shift = e.key === "-" ? -1 : e.key === "+" && e.shiftKey ? 1 : 0;
+      if (!shift) return;
+      e.preventDefault();
+      const shiftDate = (value: string) => {
+        const date = parsePeriodFilterDate(value);
+        return date ? format(addDays(date, shift), "yyyy-MM-dd") : value;
+      };
+      setPeriod((value) => {
+        if (!value.fromDate && !value.toDate) return value;
+        return { fromDate: shiftDate(value.fromDate), toDate: shiftDate(value.toDate), preset: "custom" };
+      });
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
@@ -104,9 +108,9 @@ export function useFactoryWasteState() {
     recordChanges,
     canAddWaste,
     from,
-    setFrom,
+    period,
+    setPeriod,
     to,
-    setTo,
     dialogOpen,
     setDialogOpen,
     setPendingDeleteId,

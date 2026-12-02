@@ -11,12 +11,12 @@ import { CompanyCustomersContent } from "./CompanyCustomersContent";
 
 // Remount the filters on company switches, so the Retail default does not
 // inherit the previous company's hide-zero preference while context loads.
-export default function Customers() {
+export default function Customers({ embedded = false }: { embedded?: boolean } = {}) {
   const { selectedCompany } = useCompany();
-  return <CompanyCustomers key={selectedCompany?.id ?? "loading"} />;
+  return <CompanyCustomers key={selectedCompany?.id ?? "loading"} embedded={embedded} />;
 }
 
-function CompanyCustomers() {
+function CompanyCustomers({ embedded }: { embedded: boolean }) {
   const {
     customers,
     refetchCustomers,
@@ -52,25 +52,35 @@ function CompanyCustomers() {
     withBalance,
   } = useCompanyCustomersState();
 
+  const headerActions = (
+    <>
+      <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
+        <DialogTrigger asChild>
+          <Button data-testid="button-create-customer">
+            <Plus className="mr-2 h-4 w-4" />
+            Add Customer
+          </Button>
+        </DialogTrigger>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Add Customer</DialogTitle>
+          </DialogHeader>
+          <CustomerForm isEdit={false} />
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+
   return (
     <div className="flex flex-col h-full gap-5 py-3 sm:p-6">
       {/* Header */}
-      <PageHeader title="Customers" subtitle="Manage customer accounts and receivables" showBackButton={false}>
-        <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
-          <DialogTrigger asChild>
-            <Button data-testid="button-create-customer">
-              <Plus className="mr-2 h-4 w-4" />
-              New Customer
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="max-w-md">
-            <DialogHeader>
-              <DialogTitle>Create New Customer</DialogTitle>
-            </DialogHeader>
-            <CustomerForm isEdit={false} />
-          </DialogContent>
-        </Dialog>
-      </PageHeader>
+      {embedded ? (
+        <div className="flex flex-wrap justify-end gap-2">{headerActions}</div>
+      ) : (
+        <PageHeader title="Customers" subtitle="Manage customer accounts and receivables" showBackButton={false}>
+          {headerActions}
+        </PageHeader>
+      )}
 
       {/* Stats pills: a two-column grid on phones so no pill is orphaned on its own row. */}
       <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:gap-3 [&>*]:min-w-0">

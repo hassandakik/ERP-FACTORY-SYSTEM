@@ -1,5 +1,7 @@
 // Extracted from ./BaleProductsView1.tsx
 import { Pencil } from "lucide-react";
+import { useCompany } from "@/contexts/CompanyContext";
+import { useBaleProductPriceGrid } from "./useBaleProductPriceGrid";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -7,7 +9,12 @@ import { ProductColorPills } from "./useBaleProductsView1State";
 import type { useBaleProductsView1State } from "./useBaleProductsView1State";
 import type { DesignColorOption } from "@/hooks/useLabelDesignColors";
 
-export function BaleProductsFlatTable({
+export function BaleProductsFlatTable(props: Parameters<typeof CompanyPriceTable>[0]) {
+  const { selectedCompany } = useCompany();
+  return <CompanyPriceTable key={selectedCompany?.id} {...props} />;
+}
+
+function CompanyPriceTable({
   activeProducts,
   selectedIds,
   toggleSelectAll,
@@ -34,8 +41,12 @@ export function BaleProductsFlatTable({
   categoryMap: Map<number, string>;
   setEditingProduct: ReturnType<typeof useBaleProductsView1State>["setEditingProduct"];
 }) {
+  const rows = mhd.sortRows(activeProducts, (product) => product.articleCode);
+  const { renderPrice, tableRef } = useBaleProductPriceGrid(rows, canEditProducts, hideAvgRate, hideSellingPriceBP);
+
   return (
     <Table
+      ref={tableRef}
       mobileLayout="cards"
       wrapperClassName="rounded-none border-x-0 border-b-0 border-t-0 shadow-inner shadow-slate-200/20 dark:shadow-blue-400/5"
       className="[&_tbody_tr:hover]:bg-blue-50/70 dark:[&_tbody_tr:hover]:bg-blue-500/10 [&_td]:border-slate-200/70 dark:[&_td]:border-blue-200/10 [&_th]:border-slate-200/80 dark:[&_th]:border-blue-200/10"
@@ -77,74 +88,68 @@ export function BaleProductsFlatTable({
         </TableRow>
       </TableHeader>
       <TableBody>
-        {mhd
-          .sortRows(activeProducts, (product) => product.articleCode)
-          .map((product) => (
-            <TableRow
-              key={product.id}
-              data-testid={`row-product-${product.id}`}
-              className={selectedIds.has(product.id) ? "bg-blue-50/80 dark:bg-blue-500/15" : ""}
-            >
-              <TableCell onClick={(e) => e.stopPropagation()}>
-                <Checkbox
-                  checked={selectedIds.has(product.id)}
-                  onCheckedChange={() => toggleSelectId(product.id)}
-                  data-testid={`checkbox-product-${product.id}`}
+        {rows.map((product) => (
+          <TableRow
+            key={product.id}
+            data-testid={`row-product-${product.id}`}
+            className={selectedIds.has(product.id) ? "bg-blue-50/80 dark:bg-blue-500/15" : ""}
+          >
+            <TableCell onClick={(e) => e.stopPropagation()}>
+              <Checkbox
+                checked={selectedIds.has(product.id)}
+                onCheckedChange={() => toggleSelectId(product.id)}
+                data-testid={`checkbox-product-${product.id}`}
+              />
+            </TableCell>
+            <TableCell className="font-mono font-semibold text-slate-800 dark:text-slate-100">
+              {product.articleCode || "-"}
+            </TableCell>
+            <TableCell className="font-medium">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                <span>{mhd.nameFor(product.articleCode, product.name)}</span>
+                <ProductColorPills
+                  product={product}
+                  designColors={designColors}
+                  colorUpdateMutation={colorUpdateMutation}
+                  canEdit={canEditProducts}
                 />
-              </TableCell>
-              <TableCell className="font-mono font-semibold text-slate-800 dark:text-slate-100">
-                {product.articleCode || "-"}
-              </TableCell>
-              <TableCell className="font-medium">
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                  <span>{mhd.nameFor(product.articleCode, product.name)}</span>
-                  <ProductColorPills
-                    product={product}
-                    designColors={designColors}
-                    colorUpdateMutation={colorUpdateMutation}
-                    canEdit={canEditProducts}
-                  />
-                </div>
-              </TableCell>
-              <TableCell className="text-right font-medium text-slate-700 dark:text-slate-200" dir="rtl" lang="ar">
-                {product.nameAr || "—"}
-              </TableCell>
-              <TableCell>
-                <span className="inline-flex max-w-48 items-center rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 text-[11px] font-semibold text-blue-700 dark:border-blue-400/25 dark:bg-blue-500/15 dark:text-blue-200">
-                  {product.categoryId ? categoryMap.get(product.categoryId) || "Uncategorized" : "Uncategorized"}
-                </span>
-              </TableCell>
+              </div>
+            </TableCell>
+            <TableCell className="text-right font-medium text-slate-700 dark:text-slate-200" dir="rtl" lang="ar">
+              {product.nameAr || "—"}
+            </TableCell>
+            <TableCell>
+              <span className="inline-flex max-w-48 items-center rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 text-[11px] font-semibold text-blue-700 dark:border-blue-400/25 dark:bg-blue-500/15 dark:text-blue-200">
+                {product.categoryId ? categoryMap.get(product.categoryId) || "Uncategorized" : "Uncategorized"}
+              </span>
+            </TableCell>
+            <TableCell className="text-right font-mono font-semibold text-slate-800 dark:text-slate-100">
+              {product.weightPerBaleKg || "-"}
+            </TableCell>
+            {!hideAvgRate && (
               <TableCell className="text-right font-mono font-semibold text-slate-800 dark:text-slate-100">
-                {product.weightPerBaleKg || "-"}
+                {renderPrice(product, "productionPrice")}
               </TableCell>
-              {!hideAvgRate && (
-                <TableCell className="text-right font-mono font-semibold text-slate-800 dark:text-slate-100">
-                  {product.productionPrice && parseFloat(product.productionPrice) > 0
-                    ? parseFloat(product.productionPrice).toLocaleString()
-                    : "—"}
-                </TableCell>
-              )}
-              {!hideSellingPriceBP && (
-                <TableCell className="text-right font-mono font-semibold text-slate-800 dark:text-slate-100">
-                  {product.sellingPrice && parseFloat(product.sellingPrice) > 0
-                    ? parseFloat(product.sellingPrice).toLocaleString()
-                    : "—"}
-                </TableCell>
-              )}
-              <TableCell>
-                {canEditProducts && (
-                  <Button
-                    size="icon"
-                    variant="ghost"
-                    onClick={() => setEditingProduct(product)}
-                    data-testid={`button-edit-product-${product.id}`}
-                  >
-                    <Pencil className="h-4 w-4" />
-                  </Button>
-                )}
+            )}
+            {!hideSellingPriceBP && (
+              <TableCell className="text-right font-mono font-semibold text-slate-800 dark:text-slate-100">
+                {renderPrice(product, "sellingPrice")}
               </TableCell>
-            </TableRow>
-          ))}
+            )}
+            <TableCell>
+              {canEditProducts && (
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  onClick={() => setEditingProduct(product)}
+                  data-testid={`button-edit-product-${product.id}`}
+                >
+                  <Pencil className="h-4 w-4" />
+                </Button>
+              )}
+            </TableCell>
+          </TableRow>
+        ))}
       </TableBody>
     </Table>
   );

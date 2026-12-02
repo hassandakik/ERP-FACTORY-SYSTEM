@@ -1,84 +1,45 @@
 // Extracted from ./PropertyRentalUnitsTable.tsx
-import { MapPin, Building2, Pencil } from "lucide-react";
-import type { Unit } from "./property-rental/types";
+import { Button } from "@/components/ui/button";
+import { TableCell, TableRow } from "@/components/ui/table";
+import { Pencil } from "lucide-react";
 
 export function PropertyRentalGroupHeaderRow({
-  isFactoryShopTable,
-  isPropertiesRental,
-  p,
   group,
-  groupUnits,
-  editableUnitInGroup,
-  openRenameGroup,
-  testIdPrefix,
-  gIdx,
+  count,
+  onRename,
+  renameTestId,
 }: {
-  isFactoryShopTable: boolean;
-  isPropertiesRental: boolean;
-  p: { headerBg: string; headerText: string; r: number; g: number; b: number };
   group: string;
-  groupUnits: Unit[];
-  editableUnitInGroup: (groupUnits: Unit[]) => Unit | undefined;
-  openRenameGroup: (name: string, groupUnits: Unit[]) => void;
-  testIdPrefix: string;
-  gIdx: number;
+  count?: number;
+  onRename?: () => void;
+  renameTestId: string;
 }) {
   return (
-    <tr
-      className={
-        isFactoryShopTable
-          ? "factory-rentals-location-row"
-          : isPropertiesRental
-            ? "properties-rentals-group-row"
-            : "border-t"
-      }
-    >
-      <td
-        colSpan={12}
-        className={
-          isFactoryShopTable
-            ? "factory-rentals-location-cell"
-            : isPropertiesRental
-              ? "properties-rentals-group-cell px-4 py-3 text-xs font-bold uppercase tracking-wider"
-              : "px-3 py-1.5 text-xs font-bold uppercase tracking-widest text-center"
-        }
-        style={
-          isFactoryShopTable || isPropertiesRental ? undefined : { backgroundColor: p.headerBg, color: p.headerText }
-        }
-      >
-        {isFactoryShopTable ? (
-          <div
-            className="factory-rentals-location-bar"
-            style={{ background: `linear-gradient(110deg, ${p.headerBg}, ${p.headerBg}df)` }}
-          >
-            <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>{group}</span>
-            <span className="factory-rentals-location-count">
-              {groupUnits.length} {groupUnits.length === 1 ? "unit" : "units"}
+    <TableRow>
+      <TableCell colSpan={12} className="bg-muted font-semibold">
+        <div className="flex min-h-7 items-center gap-2">
+          <span>{group}</span>
+          {onRename && (
+            <Button
+              type="button"
+              size="icon"
+              variant="ghost"
+              className="h-6 w-6"
+              onClick={onRename}
+              title={`Rename ${group}`}
+              aria-label={`Rename location group ${group}`}
+              data-testid={renameTestId}
+            >
+              <Pencil className="h-3.5 w-3.5" />
+            </Button>
+          )}
+          {count !== undefined && (
+            <span className="ml-auto font-normal text-muted-foreground tabular-nums">
+              {count} {count === 1 ? "unit" : "units"}
             </span>
-          </div>
-        ) : (
-          <span className="inline-flex items-center gap-2">
-            {isPropertiesRental && <Building2 className="h-4 w-4" aria-hidden="true" />}
-            <span>{group}</span>
-            {isPropertiesRental && editableUnitInGroup(groupUnits) && (
-              <button
-                type="button"
-                className="inline-flex h-6 w-6 items-center justify-center rounded hover:bg-white/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  openRenameGroup(group, groupUnits);
-                }}
-                title={`Rename ${group}`}
-                aria-label={`Rename location group ${group}`}
-                data-testid={`button-${testIdPrefix}-rename-group-${gIdx}`}
-              >
-                <Pencil className="h-3.5 w-3.5" />
-              </button>
-            )}
-          </span>
-        )}
-      </td>
-    </tr>
+          )}
+        </div>
+      </TableCell>
+    </TableRow>
   );
 }

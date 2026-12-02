@@ -29,6 +29,7 @@ for (const item of [
   "migrations",
   "scripts/db",
   "scripts/pc-sync",
+  "server/fonts/loading-report",
   "server/lib/databaseSsl.mjs",
   "server/schema",
   "server/offline/pcSync/tablePolicy.mjs",

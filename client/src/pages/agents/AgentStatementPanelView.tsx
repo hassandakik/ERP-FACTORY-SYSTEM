@@ -1,6 +1,7 @@
 // Extracted from ./AgentStatementPanel.tsx to keep that module under the source-size cap.
 import { useMemo, useRef } from "react";
 import { ArrowDownRight, ArrowUpRight, Flag, Layers3 } from "lucide-react";
+import { ErrorState, LoadingState } from "@/components/ui/page-state";
 import { PeriodFilter } from "@/components/ui/period-filter";
 import { drCrClass } from "@/lib/formatNumber";
 import { useReactToPrint } from "react-to-print";
@@ -15,12 +16,11 @@ export function AgentStatementPanel({
   fxWallet,
   periodFilter,
   onPeriodChange,
-  transactionsLoading,
-  vouchersWithBalance,
-  openingBalance,
-  periodDebit,
-  periodCredit,
-  closingBalance,
+  statement,
+  statementLoading,
+  statementError,
+  retryStatement,
+  retryingStatement,
   onExportExcel,
   onClearAccount,
   formatAmount,
@@ -44,9 +44,6 @@ export function AgentStatementPanel({
     documentTitle: selectedAccount ? `Agent Statement - ${selectedAccount.name}` : "Agent Statement",
   });
 
-  const openingSide = balanceSideLabel(openingBalance, selectedAccount.type);
-  const closingSide = balanceSideLabel(closingBalance, selectedAccount.type);
-
   return (
     <div
       className={
@@ -64,8 +61,8 @@ export function AgentStatementPanel({
         fxWallet={fxWallet}
         formatAmount={formatAmount}
         onExportExcel={onExportExcel}
-        transactionsLoading={transactionsLoading}
-        vouchersWithBalance={vouchersWithBalance}
+        statementUnavailable={!statement || Boolean(statementError)}
+        hasTransactions={Boolean(statement?.vouchersWithBalance.length)}
         handlePrint={handlePrint}
       />
 
@@ -114,6 +111,57 @@ export function AgentStatementPanel({
       {/* Period filter */}
       <PeriodFilter value={periodFilter} onChange={onPeriodChange} />
 
+      {statementError && (
+        <ErrorState
+          title={statementError}
+          actionLabel="Retry"
+          onAction={retryStatement}
+          actionPending={retryingStatement}
+        />
+      )}
+      {!statementError && statementLoading && <LoadingState title="Loading agent statement…" />}
+      {!statementError && statement && (
+        <AgentStatementBody
+          companyName={companyName}
+          selectedAccount={selectedAccount}
+          fxWallet={fxWallet}
+          statement={statement}
+          phone={phone}
+          formatAmount={formatAmount}
+          formatDisplayDate={formatDisplayDate}
+          periodLabel={periodLabel}
+          printRef={printRef}
+        />
+      )}
+    </div>
+  );
+}
+
+function AgentStatementBody({
+  companyName,
+  selectedAccount,
+  fxWallet,
+  statement,
+  phone,
+  formatAmount,
+  formatDisplayDate,
+  periodLabel,
+  printRef,
+}: Pick<
+  AgentStatementPanelProps,
+  "companyName" | "selectedAccount" | "fxWallet" | "formatAmount" | "formatDisplayDate"
+> & {
+  statement: NonNullable<AgentStatementPanelProps["statement"]>;
+  phone: boolean;
+  periodLabel: string;
+  printRef: React.RefObject<HTMLDivElement | null>;
+}) {
+  const { openingBalance, periodDebit, periodCredit, closingBalance, vouchersWithBalance } = statement;
+  const openingSide = balanceSideLabel(openingBalance, selectedAccount.type);
+  const closingSide = balanceSideLabel(closingBalance, selectedAccount.type);
+
+  return (
+    <>
       {/* Stats grid */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
         <div className="relative space-y-2 overflow-hidden rounded-2xl border border-blue-200 bg-gradient-to-br from-blue-50 to-sky-50 p-4 shadow-sm dark:border-sky-500/35 dark:from-[#163e68] dark:to-[#0d2545]">
@@ -201,7 +249,6 @@ export function AgentStatementPanel({
         </div>
 
         <AgentStatementTransactionsTable
-          transactionsLoading={transactionsLoading}
           selectedAccount={selectedAccount}
           openingBalance={openingBalance}
           formatAmount={formatAmount}
@@ -214,6 +261,6 @@ export function AgentStatementPanel({
           closingBalance={closingBalance}
         />
       </div>
-    </div>
+    </>
   );
 }

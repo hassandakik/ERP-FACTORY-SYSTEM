@@ -10,6 +10,7 @@ import type { WaSettings } from "./whatsappSettingsStore";
 export type GreenApiCredentials = Pick<WaSettings, "instanceId" | "apiToken">;
 
 export const GREEN_API_REQUEST_TIMEOUT_MS = 30_000;
+const UNIVERSAL_MEDIA_HOST = "https://media.greenapi.com";
 
 export function greenApiRequestInit(init: RequestInit): RequestInit {
   if (init.signal) return init;
@@ -31,13 +32,16 @@ export function getGreenApiHost(instanceId: string, media = false): string {
   const configured = !matchedPos
     ? undefined
     : media
-      ? process.env.GREEN_API_POS_MEDIA_URL || process.env.GREEN_API_POS_API_URL
+      ? process.env.GREEN_API_POS_MEDIA_URL
       : process.env.GREEN_API_POS_API_URL;
-  if (!configured?.trim()) return "https://api.greenapi.com";
+  const defaultHost = media ? UNIVERSAL_MEDIA_HOST : "https://api.greenapi.com";
+  if (!configured?.trim()) return defaultHost;
   try {
     const parsed = new URL(configured.trim());
     const host = parsed.hostname.toLowerCase();
-    const allowed = /^(?:[a-z0-9-]+\.)?api\.greenapi\.com$/.test(host) || (media && host === "media.greenapi.com");
+    const allowed =
+      /^(?:[a-z0-9-]+\.)?api\.green-?api\.com$/.test(host) ||
+      (media && /^(?:[a-z0-9-]+\.)?media\.green-?api\.com$/.test(host));
     if (
       parsed.protocol !== "https:" ||
       !allowed ||
@@ -53,7 +57,7 @@ export function getGreenApiHost(instanceId: string, media = false): string {
     return parsed.origin;
   } catch {
     logger.warn("[WhatsApp] Ignoring invalid configured POS GREEN API host", { media });
-    return "https://api.greenapi.com";
+    return defaultHost;
   }
 }
 
@@ -159,9 +163,11 @@ export async function fetchGreenApiWithAuthFallback(
 export async function requestGreenApiUpload(
   credentials: GreenApiCredentials,
   body: Buffer,
-  headers: Record<string, string | number>
+  headers: Record<string, string | number>,
+  useUniversalMediaHost = false
 ): Promise<Response> {
   const endpoint = new URL(baseUrl(credentials.instanceId, credentials.apiToken, "sendFileByUpload", true));
+  if (useUniversalMediaHost) endpoint.hostname = new URL(UNIVERSAL_MEDIA_HOST).hostname;
   return new Promise<Response>((resolve, reject) => {
     const req = httpsRequest(
       endpoint,
@@ -187,12 +193,40 @@ export async function requestGreenApiUpload(
   });
 }
 
+export function isExplicitGreenApiUploadRejection(reply: string): boolean {
+  const text = reply.trim();
+  if (/^failed to upload file[.!]?$/i.test(text)) return true;
+  try {
+    const value = JSON.parse(text);
+    if (typeof value === "string") return /^failed to upload file[.!]?$/i.test(value.trim());
+    if (!value || typeof value !== "object" || value.idMessage) return false;
+    return [value.error, value.message, value.description].some(
+      (field) => typeof field === "string" && /^failed to upload file[.!]?$/i.test(field.trim())
+    );
+  } catch {
+    return false;
+  }
+}
+
 export async function uploadGreenApiWithAuthFallback(
   credentials: GreenApiCredentials,
   body: Buffer,
   headers: Record<string, string | number>
 ): Promise<Response> {
-  const primary = await requestGreenApiUpload(credentials, body, headers);
+  const upload = async (sender: GreenApiCredentials): Promise<Response> => {
+    const response = await requestGreenApiUpload(sender, body, headers);
+    // GREEN API documents HTTP 200 "failed to upload file" for bodies >100 KB.
+    // That explicit rejection is safe to retry once on the universal media host,
+    // using the same instance and bytes; never retry a missing/ambiguous reply.
+    if (response.status === 200 && getGreenApiHost(sender.instanceId, true) !== UNIVERSAL_MEDIA_HOST) {
+      const reply = await response.clone().text();
+      if (isExplicitGreenApiUploadRejection(reply)) {
+        return requestGreenApiUpload(sender, body, headers, true);
+      }
+    }
+    return response;
+  };
+  const primary = await upload(credentials);
   if (primary.status !== 401) return primary;
   const alternate = await getGreenApiAuthFallback(credentials);
   if (!alternate) return primary;
@@ -200,5 +234,5 @@ export async function uploadGreenApiWithAuthFallback(
     instanceId: cleanGreenApiCredential(credentials.instanceId),
     fallbackInstanceId: cleanGreenApiCredential(alternate.instanceId),
   });
-  return requestGreenApiUpload(alternate, body, headers);
+  return upload(alternate);
 }

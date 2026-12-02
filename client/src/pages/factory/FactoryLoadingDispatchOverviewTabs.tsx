@@ -3,6 +3,7 @@ import { ArrowRight, FileCheck2, FileText, Loader2, ReceiptText, ShieldAlert, Tr
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { fmtAmount, type Overview } from "./FactoryDispatchOrderDashboardTypes";
 import { FactoryLoadingDispatchSection, useFactoryLoadingDispatchState } from "./useFactoryLoadingDispatchState";
 import type { Dispatch } from "react";
@@ -16,14 +17,8 @@ export type State = ReturnType<typeof useFactoryLoadingDispatchState>;
 
 export type Tab = "trips" | "charges" | "invoice";
 
-function tabClass(active: boolean) {
-  return (
-    "inline-flex items-center gap-2 border-b-2 px-3 py-3 text-sm font-semibold transition-colors " +
-    (active
-      ? "border-blue-500 text-blue-600 dark:text-blue-300"
-      : "border-transparent text-muted-foreground hover:text-foreground")
-  );
-}
+const triggerClass =
+  "rounded-none border-b-2 border-transparent px-3 py-3 font-semibold data-[state=active]:border-blue-500 data-[state=active]:bg-transparent data-[state=active]:text-blue-600 data-[state=active]:shadow-none dark:data-[state=active]:text-blue-300";
 
 export function FactoryLoadingDispatchOverviewTabs({
   activeTab,
@@ -45,7 +40,7 @@ export function FactoryLoadingDispatchOverviewTabs({
   compare,
 }: {
   activeTab: Tab;
-  setTab: Dispatch<SetStateAction<Tab>>;
+  setTab: (value: Tab) => void;
   trips: DispatchTrip[];
   canViewFinancialDashboard: boolean;
   canCreate: boolean;
@@ -65,48 +60,27 @@ export function FactoryLoadingDispatchOverviewTabs({
   return (
     <Card className="overflow-hidden border-border bg-card shadow-sm">
       <CardContent className="p-0">
-        <div
-          className="flex flex-wrap gap-1 border-b border-border px-3 pt-3 sm:px-5"
-          role="tablist"
-          aria-label="Dispatch management sections"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === "trips"}
-            onClick={() => setTab("trips")}
-            data-testid="dispatch-simple-tab-trips"
-            className={tabClass(activeTab === "trips")}
+        <Tabs value={activeTab} onValueChange={(value) => setTab(value as Tab)}>
+          <TabsList
+            variant="underline"
+            className="flex w-full px-3 pt-3 sm:px-5"
+            aria-label="Dispatch management sections"
           >
-            <Truck className="h-4 w-4" /> Trips <span className="text-xs opacity-70">({trips.length})</span>
-          </button>
-          {canViewFinancialDashboard && (
-            <>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeTab === "charges"}
-                onClick={() => setTab("charges")}
-                data-testid="dispatch-simple-tab-charges"
-                className={tabClass(activeTab === "charges")}
-              >
-                <ReceiptText className="h-4 w-4" /> Charges
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeTab === "invoice"}
-                onClick={() => setTab("invoice")}
-                data-testid="dispatch-simple-tab-invoice"
-                className={tabClass(activeTab === "invoice")}
-              >
-                <FileText className="h-4 w-4" /> Final Invoice
-              </button>
-            </>
-          )}
-        </div>
-        <div className="p-3 sm:p-5">
-          {activeTab === "trips" && (
+            <TabsTrigger value="trips" data-testid="dispatch-simple-tab-trips" className={triggerClass}>
+              <Truck className="h-4 w-4" /> Trips <span className="text-xs opacity-70">({trips.length})</span>
+            </TabsTrigger>
+            {canViewFinancialDashboard && (
+              <>
+                <TabsTrigger value="charges" data-testid="dispatch-simple-tab-charges" className={triggerClass}>
+                  <ReceiptText className="h-4 w-4" /> Charges
+                </TabsTrigger>
+                <TabsTrigger value="invoice" data-testid="dispatch-simple-tab-invoice" className={triggerClass}>
+                  <FileText className="h-4 w-4" /> Final Invoice
+                </TabsTrigger>
+              </>
+            )}
+          </TabsList>
+          <TabsContent value="trips" className="mt-0 p-3 sm:p-5">
             <FactoryLoadingDispatchSection
               canCreate={canCreate}
               filter={filter}
@@ -120,9 +94,9 @@ export function FactoryLoadingDispatchOverviewTabs({
               tripsQuery={tripsQuery}
               visibleTrips={visibleTrips}
             />
-          )}
+          </TabsContent>
           {activeTab !== "trips" && canViewFinancialDashboard && (
-            <div role="tabpanel" className="space-y-4">
+            <TabsContent key={activeTab} value={activeTab} className="mt-0 space-y-4 p-3 sm:p-5">
               {finance.isPending && (
                 <p className="flex items-center gap-2 text-sm text-muted-foreground">
                   <Loader2 className="h-4 w-4 animate-spin" /> Loading financial details…
@@ -265,9 +239,9 @@ export function FactoryLoadingDispatchOverviewTabs({
                   </p>
                 </>
               )}
-            </div>
+            </TabsContent>
           )}
-        </div>
+        </Tabs>
       </CardContent>
     </Card>
   );

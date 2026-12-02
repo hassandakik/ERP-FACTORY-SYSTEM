@@ -41,6 +41,7 @@ export function useAccountsLegacyStatementModel() {
     isLoading: accountsLoading,
     isError: accountsError,
     error: accountsQueryError,
+    isFetching: accountsFetching,
     refetch: refetchAccounts,
   } = useQuery<{
     accounts: Account[];
@@ -156,6 +157,8 @@ export function useAccountsLegacyStatementModel() {
     isLoading: transactionsLoading,
     isError: transactionsQueryIsError,
     error: transactionsQueryError,
+    isFetching: transactionsFetching,
+    refetch: refetchTransactions,
     hasNextPage: statementHasNextPage,
     isFetchingNextPage: statementFetchingNextPage,
     fetchNextPage: fetchNextStatementPage,
@@ -270,11 +273,14 @@ export function useAccountsLegacyStatementModel() {
     accountsLoading,
     accountsError,
     accountsQueryError,
+    accountsFetching,
     refetchAccounts,
     allAccounts,
     groupOptions,
     transactionsLoading,
     transactionsQueryError,
+    transactionsFetching,
+    refetchTransactions,
     rawTransactionData,
   };
 }

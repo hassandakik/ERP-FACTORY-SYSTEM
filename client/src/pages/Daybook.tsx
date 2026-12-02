@@ -9,16 +9,7 @@ import { DAYBOOK_TABS } from "@/components/daybook/useDaybookTab";
 import { PaginationBar } from "@/components/PaginationBar";
 import { Button } from "@/components/ui/button";
 import { DaybookOverview } from "./daybook/DaybookOverview";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Plus, LayoutList, Layers } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { DaybookUser } from "./daybook/types";
@@ -62,7 +53,7 @@ export default function Daybook({ user }: { user?: DaybookUser | null } = {}) {
         {m.recordChanges.canCreate("POST", "/api/vouchers") && (
           <Button onClick={() => m.navigate(m.vouchersBase)} className="daybook-new-voucher gap-2">
             <Plus className="w-4 h-4" />
-            New Voucher
+            Add Voucher
           </Button>
         )}
       </DaybookHeader>
@@ -99,6 +90,7 @@ export default function Daybook({ user }: { user?: DaybookUser | null } = {}) {
                     saveDaybookState({ viewMode: "detailed" });
                   }}
                   className={cn("gap-1.5", m.viewMode === "detailed" && "daybook-toggle-active")}
+                  aria-pressed={m.viewMode === "detailed"}
                   data-testid="button-view-detailed"
                   data-remote-control-safe="true"
                   data-remote-control-action="toggle-view"
@@ -114,6 +106,7 @@ export default function Daybook({ user }: { user?: DaybookUser | null } = {}) {
                     saveDaybookState({ viewMode: "condensed" });
                   }}
                   className={cn("gap-1.5", m.viewMode === "condensed" && "daybook-toggle-active")}
+                  aria-pressed={m.viewMode === "condensed"}
                   data-testid="button-view-condensed"
                   data-remote-control-safe="true"
                   data-remote-control-action="toggle-view"
@@ -179,12 +172,25 @@ export default function Daybook({ user }: { user?: DaybookUser | null } = {}) {
           />
         </DaybookResults>
 
-        {m.retailTransfer && <RetailTransferVoucherDialog key={m.retailTransfer.companyId + ":" + m.retailTransfer.id}
-          companyId={m.retailTransfer.companyId} transferId={m.retailTransfer.id}
-          initiallyEditing={m.retailTransfer.editing} canEdit={m.retailTransfer.canEdit} onClose={m.closeRetailTransfer} />}
+        {m.retailTransfer && (
+          <RetailTransferVoucherDialog
+            key={m.retailTransfer.companyId + ":" + m.retailTransfer.id}
+            companyId={m.retailTransfer.companyId}
+            transferId={m.retailTransfer.id}
+            initiallyEditing={m.retailTransfer.editing}
+            canEdit={m.retailTransfer.canEdit}
+            onClose={m.closeRetailTransfer}
+          />
+        )}
 
-        {m.retailPurchase && <RetailSupplierReceiptDialog key={m.retailPurchase.companyId + ":" + m.retailPurchase.id}
-          companyId={m.retailPurchase.companyId} receiptId={m.retailPurchase.id} onClose={m.closeRetailPurchase} />}
+        {m.retailPurchase && (
+          <RetailSupplierReceiptDialog
+            key={m.retailPurchase.companyId + ":" + m.retailPurchase.id}
+            companyId={m.retailPurchase.companyId}
+            receiptId={m.retailPurchase.id}
+            onClose={m.closeRetailPurchase}
+          />
+        )}
 
         <VoucherDetailsDialog
           open={m.viewDialogOpen}
@@ -238,30 +244,26 @@ export default function Daybook({ user }: { user?: DaybookUser | null } = {}) {
         />
       </DaybookTabs>
 
-      <AlertDialog open={m.deleteDialogOpen} onOpenChange={m.setDeleteDialogOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-            <AlertDialogDescription>
-              {m.voucherToDelete?.retailTransferId
-                ? "Delete this stock transfer and return all of its items to the original source? Linked accounting entries will be reversed. This cannot be undone."
-                : m.voucherToDelete && m.linkedVoucherIds.has(m.voucherToDelete.id)
-                ? "This is an intercompany import voucher. Deleting it removes every original PO and import voucher in BOTH companies and their linked container. No reversal voucher is created. Received stock, payments, revised charges or other dependencies will block deletion."
-                : "This action cannot be undone."}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => m.voucherToDelete && m.deleteMutation.mutate(m.voucherToDelete.id)}
-              className="bg-destructive"
-              disabled={m.deleteMutation.isPending}
-            >
-              Delete
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        returnFocusOnCancel
+        open={m.deleteDialogOpen}
+        onOpenChange={m.setDeleteDialogOpen}
+        title={m.voucherToDelete?.retailTransferId ? "Delete stock transfer?" : "Delete voucher?"}
+        description={
+          m.voucherToDelete?.retailTransferId
+            ? "Delete this stock transfer and return all of its items to the original source? Linked accounting entries will be reversed. This cannot be undone."
+            : m.voucherToDelete && m.linkedVoucherIds.has(m.voucherToDelete.id)
+              ? "This is an intercompany import voucher. Deleting it removes every original PO and import voucher in BOTH companies and their linked container. No reversal voucher is created. Received stock, payments, revised charges or other dependencies will block deletion."
+              : "This action cannot be undone."
+        }
+        tone="destructive"
+        confirmText="Delete"
+        loading={m.deleteMutation.isPending}
+        confirmDisabled={!m.voucherToDelete}
+        onConfirm={async () => {
+          if (m.voucherToDelete) await m.deleteMutation.mutateAsync(m.voucherToDelete.id);
+        }}
+      />
     </DaybookPage>
   );
 }

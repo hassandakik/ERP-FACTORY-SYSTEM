@@ -1,7 +1,8 @@
 // Extracted from ./GroupConsolidationAccounting.tsx
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { PeriodFilter, type PeriodPreset } from "@/components/ui/period-filter";
+import { useState } from "react";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { UseQueryResult } from "@tanstack/react-query";
 import type { CompanyList } from "@/pages/GroupConsolidationAccountingTypes";
@@ -38,13 +39,23 @@ export function GroupConsolidationScopeCard({
   tab: "pairs" | "trial" | "transfers" | "workpaper";
   transfers: UseQueryResult<TransferReport, Error>;
 }) {
+  const [periodPreset, setPeriodPreset] = useState<PeriodPreset>(from || asOf ? "custom" : "all_time");
   return (
     <Card>
       <CardHeader>
         <CardTitle>Group scope and dates</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        {companies.isError && <p className="text-destructive text-sm">{(companies.error as Error).message}</p>}
+        {companies.isPending && <LoadingState title="Loading accessible companies" />}
+        {companies.isError && (
+          <ErrorState
+            title="Could not load accessible companies"
+            description={companies.error.message}
+            actionLabel="Retry"
+            onAction={() => void companies.refetch()}
+          />
+        )}
+        {companies.isSuccess && available.length === 0 && <EmptyState title="No accessible companies" />}
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" size="sm" onClick={() => setChosen(available.map((c) => c.id))}>
             Select all accessible
@@ -74,15 +85,16 @@ export function GroupConsolidationScopeCard({
             </label>
           ))}
         </div>
-        <div className="grid gap-3 sm:grid-cols-3">
-          <div>
-            <Label>Statement period from</Label>
-            <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
-          </div>
-          <div>
-            <Label>Balance as of</Label>
-            <Input type="date" value={asOf} onChange={(e) => setAsOf(e.target.value)} />
-          </div>
+        <div className="flex flex-wrap gap-3 items-end">
+          <PeriodFilter
+            allTimeLabel="Default period"
+            value={{ fromDate: from, toDate: asOf, preset: periodPreset }}
+            onChange={(value) => {
+              setPeriodPreset(value.preset);
+              setFrom(value.fromDate);
+              setAsOf(value.toDate);
+            }}
+          />
           <div className="flex items-end">
             <Button
               className="w-full"

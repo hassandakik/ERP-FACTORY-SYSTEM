@@ -117,7 +117,7 @@ export function PropertiesRoutes({ user }: PropertiesRoutesProps) {
       <Route path="/properties/offloads/:id" component={OffloadDetail} />
       <Route path="/properties/suppliers/:supplierId/proformas" component={SupplierProformas} />
       <Route path="/properties/suppliers/:id/edit" component={EditSupplier} />
-      <Route path="/properties/suppliers" component={Suppliers} />
+      <Route path="/properties/suppliers">{() => <Suppliers />}</Route>
       <Route path="/properties/purchase-orders/:id/edit" component={PurchaseOrderEdit} />
       <Route path="/properties/master-data" component={AccountingCreate} />
 

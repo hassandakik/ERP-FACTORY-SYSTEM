@@ -41,7 +41,9 @@ export async function loadFxAgentEurSupplierPayable(
   const view = (await loadFactorySupplierLedgerViews(executor, companyId, { ids: [supplier.id] }))
     .get(supplier.id);
   const eur = view?.nativeBalances.find((bucket) => bucket.currencyCode === "EUR");
-  const eligible = !!eur && eur.legacyUnconvertedLines === 0 && toMoney(eur.balance).gt(0);
+  // An active non-broker supplier can receive a first or additional EUR advance.
+  // Still refuse unresolved legacy EUR lines; a missing EUR bucket is a zero balance.
+  const eligible = !!view && (!eur || eur.legacyUnconvertedLines === 0);
   return {
     currencyCode: "EUR",
     balance: eligible && eur ? toMoney(eur.balance).toFixed(2) : "0.00",

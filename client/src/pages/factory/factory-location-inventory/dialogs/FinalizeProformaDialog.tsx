@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { FileText, X, Check } from "lucide-react";
-import { ExportButton } from "@/components/export/ReportExportMenu";
+import { ReportExportMenu } from "@/components/export/ReportExportMenu";
 import { FinalizeProformaCustomerPicker } from "./FinalizeProformaCustomerPicker";
 
 export function FinalizeProformaDialog({
@@ -245,8 +245,25 @@ export function FinalizeProformaDialog({
               </p>
             </div>
             <div className="flex items-center justify-center gap-3">
-              <ExportButton onClick={handleExportExcel} data-testid="button-export-excel" />
-              <ExportButton kind="pdf" onClick={handleExportPdf} data-testid="button-export-pdf" />
+              <ReportExportMenu
+                options={[
+                  {
+                    id: "excel",
+                    kind: "excel",
+                    label: "Export Excel",
+                    onSelect: handleExportExcel,
+                    testId: "button-export-excel",
+                  },
+                  {
+                    id: "pdf",
+                    kind: "pdf",
+                    label: "Export PDF",
+                    onSelect: handleExportPdf,
+                    testId: "button-export-pdf",
+                  },
+                ]}
+                data-testid="button-export-proforma"
+              />
             </div>
             <div className="flex justify-center pt-2">
               <Button onClick={handleCloseFinalizeDialog} data-testid="button-done-proforma">

@@ -87,14 +87,14 @@ vi.mock("@tanstack/react-query", () => ({
       refetch: harness.refetch,
     };
   },
-  useMutation: (config: any) => ({
-    isPending: false,
-    mutate: vi.fn(async (value: any) => {
+  useMutation: (config: any) => {
+    const execute = async (value: unknown) => {
       const result = await config.mutationFn(value);
       config.onSuccess?.(result);
       return result;
-    }),
-  }),
+    };
+    return { isPending: false, mutate: vi.fn(execute), mutateAsync: vi.fn(execute) };
+  },
 }));
 vi.mock("react-hook-form", () => ({
   useForm: () => harness.formApi,
@@ -300,7 +300,11 @@ describe("Daybook page behavior", () => {
 
   it("persists condensed/detailed view choice and executes delete mutation", async () => {
     render(<Daybook user={{ role: "Admin" }} />);
+    expect(screen.getByTestId("button-view-detailed")).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByTestId("button-view-condensed")).toHaveAttribute("aria-pressed", "false");
     fireEvent.click(screen.getByTestId("button-view-condensed"));
+    expect(screen.getByTestId("button-view-detailed")).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByTestId("button-view-condensed")).toHaveAttribute("aria-pressed", "true");
     expect(harness.saveDaybookState).toHaveBeenCalledWith({ viewMode: "condensed" });
     fireEvent.click(screen.getByTestId("button-view-detailed"));
     expect(harness.saveDaybookState).toHaveBeenCalledWith({ viewMode: "detailed" });

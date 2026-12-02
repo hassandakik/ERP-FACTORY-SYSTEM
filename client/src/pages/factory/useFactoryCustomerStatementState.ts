@@ -11,6 +11,8 @@ import { useFactoryCustomerStatementData } from "./useFactoryCustomerStatementDa
 
 export function useFactoryCustomerStatementState() {
   const {
+    accessReady,
+    companyId,
     activeCustomerTab,
     addPriceDestination,
     customerId,
@@ -21,7 +23,8 @@ export function useFactoryCustomerStatementState() {
     filterDateTo,
     filterDestination,
     formatDisplayDate,
-    isLoading,
+    accessQuery,
+    statementQuery,
     navigate,
     newCode,
     newDestination,
@@ -77,6 +80,8 @@ export function useFactoryCustomerStatementState() {
     toast,
   });
   return {
+    accessReady,
+    companyId,
     activeCustomerTab,
     addPriceDestination,
     customerId,
@@ -93,7 +98,8 @@ export function useFactoryCustomerStatementState() {
     handleSavePrices,
     hasFilters,
     hasPriceEdits,
-    isLoading,
+    accessQuery,
+    statementQuery,
     navigate,
     newCode,
     newDestination,

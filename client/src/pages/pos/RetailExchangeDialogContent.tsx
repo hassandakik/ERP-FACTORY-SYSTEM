@@ -101,7 +101,7 @@ export function RetailExchangeDialogContent({
                     size="icon"
                     variant="outline"
                     className="h-8 w-8"
-                    aria-label="Decrease"
+                    aria-label={`Decrease exchange return quantity for ${item.name}`}
                     disabled={value <= 0}
                     onClick={() => setReturnQty((current) => ({ ...current, [item.id]: Math.max(0, value - 1) }))}
                   >
@@ -112,7 +112,7 @@ export function RetailExchangeDialogContent({
                     size="icon"
                     variant="outline"
                     className="h-8 w-8"
-                    aria-label="Increase"
+                    aria-label={`Increase exchange return quantity for ${item.name}`}
                     disabled={value >= remaining}
                     onClick={() =>
                       setReturnQty((current) => ({ ...current, [item.id]: Math.min(remaining, value + 1) }))
@@ -172,7 +172,7 @@ export function RetailExchangeDialogContent({
                   size="icon"
                   variant="ghost"
                   className="h-8 w-8"
-                  aria-label="Remove"
+                  aria-label={`Remove ${item.name} from the exchange`}
                   onClick={() =>
                     setNewItems((current) => current.filter((entry) => entry.variantId !== item.variantId))
                   }

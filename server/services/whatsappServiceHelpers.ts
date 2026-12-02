@@ -9,7 +9,12 @@ import {
 } from "../helpers/exportAttachmentSource";
 import { getWaSettings, getWaSettingsById, getActiveRecipients } from "./whatsappSettingsStore";
 import type { WaSettings } from "./whatsappSettingsStore";
-import { greenApiRequestInit, baseUrl, uploadGreenApiWithAuthFallback } from "./whatsappGreenApiTransport";
+import {
+  greenApiRequestInit,
+  baseUrl,
+  uploadGreenApiWithAuthFallback,
+  isExplicitGreenApiUploadRejection,
+} from "./whatsappGreenApiTransport";
 
 export type WhatsAppDeliveryOutcome = "sent" | "failed" | "uncertain";
 
@@ -80,12 +85,37 @@ export async function sendGreenApiFileUpload({
         fileName,
         size: sizeBytes,
       });
-      return { success: false, error: `Green API ${response.status}: ${body}`, deliveryOutcome: "failed" };
+      const uncertain = response.status >= 500 || response.status === 408 || response.status === 429;
+      return {
+        success: false,
+        error: `Green API ${response.status}: ${body}`,
+        deliveryOutcome: uncertain ? "uncertain" : "failed",
+      };
     }
 
-    const json = (await response.json().catch(() => ({}))) as unknown;
+    const reply = await response.text();
+    if (isExplicitGreenApiUploadRejection(reply)) {
+      logger.warn("[WA upload] Green API explicitly rejected the file with HTTP 200", { size: sizeBytes });
+      return { success: false, error: "Green API failed to upload file", deliveryOutcome: "failed" };
+    }
+    let messageId: unknown;
+    try {
+      messageId = JSON.parse(reply)?.idMessage;
+    } catch {
+      // A lost/malformed acknowledgement is not evidence of a rejected send.
+    }
+    if (typeof messageId !== "string" || !messageId.trim()) {
+      logger.warn("[WA upload] Green API did not return a message ID", { size: sizeBytes });
+      return {
+        success: false,
+        error: "Green API upload outcome is unknown: no message ID. Check WhatsApp before retrying.",
+        deliveryOutcome: "uncertain",
+      };
+    }
+    // The provider accepted the message into its queue; not proof of delivery.
+    // Keep the legacy outcome name for existing callers; never log file URLs.
     logger.info("[WA upload] Green API response", {
-      response: json,
+      response: { idMessage: messageId.trim() },
       chatId,
       fileName,
       size: sizeBytes,

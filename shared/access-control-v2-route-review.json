@@ -571,6 +571,16 @@
       "resource": "retail.transfers",
       "action": "delete",
       "status": "candidate"
+    },
+    "POST /api/stock-adjustments/bulk-correction/preview": {
+      "resource": "erp.vouchers",
+      "action": "view",
+      "status": "candidate"
+    },
+    "POST /api/stock-adjustments/bulk-correction/apply": {
+      "resource": "erp.vouchers",
+      "action": "edit",
+      "status": "candidate"
     }
   }
 }

@@ -36,6 +36,8 @@ export interface ConfirmDialogProps {
   children?: React.ReactNode;
   onConfirm: () => void | Promise<void>;
   onCancel?: () => void;
+  /** Restore a programmatic opener on cancellation; successful handoffs keep their own focus. */
+  returnFocusOnCancel?: boolean;
   "data-testid"?: string;
 }
 
@@ -58,12 +60,16 @@ export function ConfirmDialog({
   children,
   onConfirm,
   onCancel,
+  returnFocusOnCancel = false,
   "data-testid": testId,
 }: ConfirmDialogProps) {
   const isControlled = controlledOpen !== undefined;
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
   const open = isControlled ? !!controlledOpen : uncontrolledOpen;
-  const setOpen = (value: boolean) => {
+  const openerRef = useRef<HTMLElement | null>(null);
+  const restoreCancelFocusRef = useRef(false);
+  const setOpen = (value: boolean, reason: "cancel" | "confirm" = "cancel") => {
+    restoreCancelFocusRef.current = !value && returnFocusOnCancel && reason === "cancel";
     if (!isControlled) setUncontrolledOpen(value);
     onOpenChange?.(value);
   };
@@ -113,7 +119,7 @@ export function ConfirmDialog({
     setBusy(true);
     try {
       await onConfirm();
-      setOpen(false);
+      setOpen(false, "confirm");
     } catch (error) {
       // Keep the confirmation open on failure. Callers may also surface a toast.
       setConfirmError(error instanceof Error ? error.message : "Action failed. Please try again.");
@@ -146,6 +152,16 @@ export function ConfirmDialog({
     <AlertDialog open={open} onOpenChange={(nextOpen) => !isLoading && setOpen(nextOpen)}>
       {trigger && <AlertDialogTrigger asChild>{trigger}</AlertDialogTrigger>}
       <AlertDialogContent
+        onOpenAutoFocus={() => {
+          openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+          restoreCancelFocusRef.current = false;
+        }}
+        onCloseAutoFocus={(event) => {
+          if (restoreCancelFocusRef.current && openerRef.current?.isConnected) {
+            event.preventDefault();
+            openerRef.current.focus({ preventScroll: true });
+          }
+        }}
         data-testid={testId ?? "dialog-confirm"}
         aria-busy={isLoading ? "true" : undefined}
         className="max-h-[calc(100dvh-1rem)] w-[calc(100vw-1rem)] max-w-lg overflow-hidden p-0"

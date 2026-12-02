@@ -24,7 +24,8 @@ export function usePropertyRentalPageUiState(rentalModule: Props["rentalModule"]
   const [newGroupName, setNewGroupName] = useState("");
   const [historyReconciliation, setHistoryReconciliation] = useState<ReconciliationSnapshot | null>(null);
 
-  const { data: units = [], isLoading } = useRentalUnits(apiBase, selectedCompany?.id, unitType);
+  const unitsQuery = useRentalUnits(apiBase, selectedCompany?.id, unitType);
+  const { data: units = [], isLoading } = unitsQuery;
 
   // Read-only accounting presentation shared with the Payments Log.
   // The historical cutoff alone excludes the later ALI cash ledger balance.
@@ -56,6 +57,7 @@ export function usePropertyRentalPageUiState(rentalModule: Props["rentalModule"]
     historyReconciliation,
     setHistoryReconciliation,
     units,
+    unitsQuery,
     isLoading,
     showHistoricalPaid,
     historicalPayments,

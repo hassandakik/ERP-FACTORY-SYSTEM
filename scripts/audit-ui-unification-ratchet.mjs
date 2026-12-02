@@ -398,7 +398,7 @@ if (isMain) {
     configPath: configArg,
   });
 
-  if (process.env.UPDATE_UI_UNIFICATION_BASELINE === "1") {
+  if (process.env.UPDATE_UI_UNIFICATION_BASELINE === "1" && report.failures.length === 0) {
     writeBaseline(report);
     console.log(`UI unification baseline rewritten from ${report.files} file(s).`);
     process.exit(0);

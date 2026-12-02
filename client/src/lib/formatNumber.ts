@@ -26,14 +26,19 @@ export function creditPositiveBalanceClass(balance: number): string {
  * Format a number to remove unnecessary .00 decimals and add comma separators
  * @param num - The number to format
  * @param maxDecimals - Maximum decimal places to show (default 2)
+ * @param minDecimals - Minimum decimal places to show (default 0)
  * @returns Formatted string with commas and smart decimals
  */
-export function formatNumber(num: number | null | undefined, maxDecimals: number = 2): string {
-  if (num == null || !Number.isFinite(num)) return "0";
-  return num.toLocaleString(undefined, {
-    minimumFractionDigits: 0,
+export function formatNumber(
+  num: number | Intl.StringNumericLiteral | null | undefined,
+  maxDecimals = 2,
+  minDecimals = 0
+): string {
+  if (num == null || !Number.isFinite(Number(num))) return "0";
+  return new Intl.NumberFormat(undefined, {
+    minimumFractionDigits: minDecimals,
     maximumFractionDigits: maxDecimals,
-  });
+  }).format(num);
 }
 
 /**
@@ -82,19 +87,22 @@ export function formatPercent(num: number): string {
 }
 
 /**
- * Quantity or weight with thousands separators and up to `maxDecimals`
- * decimals (no trailing zeros), e.g. kilograms: `formatQuantity(1234.5678)`
- * → "1,234.568". The one quantity/weight helper (docs/ui-unification/plan.md).
- * Strings are parsed; anything that is not a finite number shows as "0".
+ * Quantity or weight with thousands separators and up to `maxDecimals` decimals.
+ * Pass `minDecimals` when a report needs to keep its fixed scale. Plain decimal
+ * strings already at the requested scale keep their exact digits.
  */
-export function formatQuantity(value: number | string | null | undefined, maxDecimals: number = 3): string {
-  const numeric = typeof value === "string" ? Number.parseFloat(value) : value;
-  return formatNumber(numeric, maxDecimals);
+export function formatQuantity(value: number | string | null | undefined, maxDecimals = 3, minDecimals = 0): string {
+  if (typeof value !== "string") return formatNumber(value, maxDecimals, minDecimals);
+  const text = value.trim();
+  const exact = /^-?\d+(?:\.(\d+))?$/.exec(text);
+  const numeric =
+    exact && (exact[1]?.length ?? 0) <= maxDecimals ? (exact[0] as Intl.StringNumericLiteral) : Number.parseFloat(text);
+  return formatNumber(numeric, maxDecimals, minDecimals);
 }
 
 /** A weight with its unit: `formatKg(12.34, 1)` → "12.3 kg"; blank or zero → "0 kg". */
-export function formatKg(value: number | string | null | undefined, maxDecimals: number = 1): string {
-  return `${formatQuantity(value, maxDecimals)} kg`;
+export function formatKg(value: number | string | null | undefined, maxDecimals = 1, minDecimals = 0): string {
+  return `${formatQuantity(value, maxDecimals, minDecimals)} kg`;
 }
 
 /** A whole count (bales, pieces) rounded to an integer: `formatCount(1234.6)` → "1,235". */

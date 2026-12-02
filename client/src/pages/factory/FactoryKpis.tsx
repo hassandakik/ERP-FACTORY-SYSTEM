@@ -2,11 +2,12 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { PeriodFilter } from "@/components/ui/period-filter";
 import { PageHeader } from "@/components/PageHeader";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
+import { RestrictedTabsState } from "@/components/RestrictedTabsState";
+import { FactoryHubAccessState } from "./FactoryHubAccessState";
 import { useFactoryKpisState } from "./useFactoryKpisState";
 
 function getWasteColor(percent: number): string {
@@ -19,14 +20,20 @@ export default function FactoryKpis() {
   const {
     formatDisplayDate,
     from,
-    setFrom,
     to,
-    setTo,
+    period,
+    setPeriod,
     setRequestedTab,
     showDaily,
     showWorkers,
     showMixes,
     activeTab,
+    accessReady,
+    accessQuery,
+    settingsQuery,
+    settingsUnresolved,
+    settingsError,
+    companyId,
     dailyQuery,
     workersQuery,
     mixesQuery,
@@ -40,26 +47,7 @@ export default function FactoryKpis() {
           <PageHeader title="Factory KPIs" subtitle="Production metrics and performance analysis" />
         </div>
         <div className="flex items-center gap-3 flex-wrap">
-          <div className="space-y-1">
-            <Label className="text-xs text-muted-foreground">From</Label>
-            <Input
-              type="date"
-              value={from}
-              onChange={(e) => setFrom(e.target.value)}
-              className="w-44"
-              data-testid="input-date-from"
-            />
-          </div>
-          <div className="space-y-1">
-            <Label className="text-xs text-muted-foreground">To</Label>
-            <Input
-              type="date"
-              value={to}
-              onChange={(e) => setTo(e.target.value)}
-              className="w-44"
-              data-testid="input-date-to"
-            />
-          </div>
+          <PeriodFilter value={period} onChange={setPeriod} requireBoundedRange />
           {exportSheet && (
             <RowsExportMenu
               title={`Factory KPIs ${exportSheet.name}`}
@@ -74,7 +62,22 @@ export default function FactoryKpis() {
         </div>
       </div>
 
-      {activeTab ? (
+      {accessReady &&
+        settingsUnresolved &&
+        (settingsError ? (
+          <ErrorState
+            title="Factory settings could not be loaded"
+            actionLabel="Try again"
+            actionPending={settingsQuery.isFetching}
+            onAction={() => void settingsQuery.refetch()}
+          />
+        ) : (
+          <LoadingState title="Loading Factory settings" />
+        ))}
+
+      {!accessReady ? (
+        <FactoryHubAccessState query={accessQuery} companyId={companyId} className="m-0" />
+      ) : activeTab ? (
         <Tabs
           value={activeTab}
           onValueChange={(value) => setRequestedTab(value as "daily" | "workers" | "mixes")}
@@ -238,10 +241,8 @@ export default function FactoryKpis() {
             </TabsContent>
           )}
         </Tabs>
-      ) : (
-        <div className="rounded-md border p-6 text-sm text-muted-foreground">
-          No KPI tabs are available for this user.
-        </div>
+      ) : settingsUnresolved ? null : (
+        <RestrictedTabsState />
       )}
     </div>
   );

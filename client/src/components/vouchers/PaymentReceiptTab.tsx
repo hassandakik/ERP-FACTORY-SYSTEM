@@ -91,6 +91,7 @@ export function PaymentReceiptTab({
     fxPaymentRate,
     fxPayoutCurrency,
     fxSupplierEurBalance,
+    fxSupplierEurBasis,
     fxSupplierBalanceLoading,
     effectiveDate,
   });

@@ -1,10 +1,20 @@
 import { useState, type FormEvent } from "react";
+import { StatusBadge } from "@/components/StatusBadge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { refSacPriceBody, refSacVoidBody, type RefSacPage, type RefSacPrice, type RefSacRow, type RefSacVoid } from "@shared/factoryRefSacContracts";
+import { formatKg, formatQuantity } from "@/lib/formatNumber";
+import { formatMoneyDisplay } from "@/lib/moneyDisplay";
+import {
+  refSacPriceBody,
+  refSacVoidBody,
+  type RefSacPage,
+  type RefSacPrice,
+  type RefSacRow,
+  type RefSacVoid,
+} from "@shared/factoryRefSacContracts";
 
 type Props = {
   companyId: number;
@@ -18,7 +28,17 @@ type Props = {
   onVoid: (id: number, body: RefSacVoid) => Promise<void>;
 };
 
-export function RefSacRows({ companyId, data, canManage, pending, selectedReferences, onSelectReference, onPrint, onPrice, onVoid }: Props) {
+export function RefSacRows({
+  companyId,
+  data,
+  canManage,
+  pending,
+  selectedReferences,
+  onSelectReference,
+  onPrint,
+  onPrice,
+  onVoid,
+}: Props) {
   const [action, setAction] = useState<{ row: RefSacRow; mode: "price" | "void" } | null>(null);
   const [value, setValue] = useState("");
   const [error, setError] = useState("");
@@ -33,7 +53,11 @@ export function RefSacRows({ companyId, data, canManage, pending, selectedRefere
     setError("");
     try {
       if (action.mode === "price") {
-        const body = refSacPriceBody.parse({ expectedCompanyId: companyId, sellingPrice: value, expectedSellingPrice: action.row.sellingPrice });
+        const body = refSacPriceBody.parse({
+          expectedCompanyId: companyId,
+          sellingPrice: value,
+          expectedSellingPrice: action.row.sellingPrice,
+        });
         await onPrice(action.row.id, body);
       } else {
         const body = refSacVoidBody.parse({ expectedCompanyId: companyId, reason: value });
@@ -50,37 +74,142 @@ export function RefSacRows({ companyId, data, canManage, pending, selectedRefere
       <h3 className="font-semibold">Generated sacks</h3>
       {canManage && action && (
         <form onSubmit={(event) => void submit(event)} className="space-y-3 rounded-lg border p-3">
-          <h4 className="font-medium">{action.mode === "price" ? "Edit selling price" : "Void sack"} — {action.row.referenceNumber}</h4>
-          {action.mode === "void" && <p className="text-sm text-muted-foreground">This returns {action.row.weightKg} kg to the master bale. The reference stays in history and cannot be reused.</p>}
+          <h4 className="font-medium">
+            {action.mode === "price" ? "Edit selling price" : "Void sack"} — {action.row.referenceNumber}
+          </h4>
+          {action.mode === "void" && (
+            <p className="text-sm text-muted-foreground">
+              This returns {formatKg(action.row.weightKg, 3, 3)} to the master bale. The reference stays in history and
+              cannot be reused.
+            </p>
+          )}
           <div className="space-y-1">
-            <Label htmlFor="ref-sac-action-value">{action.mode === "price" ? "New selling price (" + action.row.currencyCode + ")" : "Reason for voiding"}</Label>
-            <Input id="ref-sac-action-value" className="h-11 text-base" required disabled={pending} maxLength={action.mode === "void" ? 500 : 21} inputMode={action.mode === "price" ? "decimal" : "text"} value={value} onChange={(event) => setValue(event.target.value)} />
+            <Label htmlFor="ref-sac-action-value">
+              {action.mode === "price" ? "New selling price (" + action.row.currencyCode + ")" : "Reason for voiding"}
+            </Label>
+            <Input
+              id="ref-sac-action-value"
+              className="h-11 text-base"
+              required
+              disabled={pending}
+              maxLength={action.mode === "void" ? 500 : 21}
+              inputMode={action.mode === "price" ? "decimal" : "text"}
+              value={value}
+              onChange={(event) => setValue(event.target.value)}
+            />
           </div>
-          {error && <p role="alert" className="break-words text-sm text-destructive">{error}</p>}
+          {error && (
+            <p role="alert" className="break-words text-sm text-destructive">
+              {error}
+            </p>
+          )}
           <div className="flex flex-wrap gap-2">
-            <Button type="submit" className="min-h-11" variant={action.mode === "void" ? "destructive" : "default"} disabled={pending}>{action.mode === "price" ? "Save price" : "Confirm void and restore kg"}</Button>
-            <Button type="button" className="min-h-11" variant="outline" disabled={pending} onClick={() => setAction(null)}>Cancel</Button>
+            <Button
+              type="submit"
+              className="min-h-11"
+              variant={action.mode === "void" ? "destructive" : "default"}
+              disabled={pending}
+            >
+              {action.mode === "price" ? "Save price" : "Confirm void and restore kg"}
+            </Button>
+            <Button
+              type="button"
+              className="min-h-11"
+              variant="outline"
+              disabled={pending}
+              onClick={() => setAction(null)}
+            >
+              Cancel
+            </Button>
           </div>
         </form>
       )}
       <Table mobileLayout="cards" scrollLabel="REF SAC stock and history">
-        <TableHeader><TableRow>{[...(canManage ? ["Select"] : []), "Reference", "KG", "Selling price", "Status", ...(canManage ? ["Actions"] : [])].map((title) => <TableHead key={title}>{title}</TableHead>)}</TableRow></TableHeader>
+        <TableHeader>
+          <TableRow>
+            {canManage && <TableHead>Select</TableHead>}
+            <TableHead>Reference</TableHead>
+            <TableHead className="text-right">KG</TableHead>
+            <TableHead className="text-right">Selling price</TableHead>
+            <TableHead>Status</TableHead>
+            {canManage && <TableHead>Actions</TableHead>}
+          </TableRow>
+        </TableHeader>
         <TableBody>
           {data.rows.map((row) => (
             <TableRow key={row.id}>
-              {canManage && <TableCell><Checkbox aria-label={"Select " + row.referenceNumber} disabled={pending || !!row.voidedAt || row.soldSaleId != null} checked={!row.voidedAt && row.soldSaleId == null && selectedReferences.includes(row.referenceNumber)} onCheckedChange={(checked) => onSelectReference(row.referenceNumber, checked === true)} /></TableCell>}
+              {canManage && (
+                <TableCell>
+                  <Checkbox
+                    aria-label={"Select " + row.referenceNumber}
+                    disabled={pending || !!row.voidedAt || row.soldSaleId != null}
+                    checked={
+                      !row.voidedAt && row.soldSaleId == null && selectedReferences.includes(row.referenceNumber)
+                    }
+                    onCheckedChange={(checked) => onSelectReference(row.referenceNumber, checked === true)}
+                  />
+                </TableCell>
+              )}
               <TableCell className="font-medium">{row.referenceNumber}</TableCell>
-              <TableCell>{row.weightKg}</TableCell>
-              <TableCell>{row.currencyCode === "USD" ? "$" + row.sellingPrice : row.sellingPrice + " " + row.currencyCode}</TableCell>
-              <TableCell>{row.voidedAt ? "Voided" : row.soldSaleId != null ? "Sold (POS #" + row.soldSaleId + ")" : "Available"}</TableCell>
-              {canManage && <TableCell>{!row.voidedAt && row.soldSaleId == null && <div className="flex flex-wrap gap-2">
-                <Button variant="outline" className="min-h-11" disabled={pending} onClick={() => onPrint(row.referenceNumber)}>Print label</Button>
-                <Button variant="outline" className="min-h-11" disabled={pending} onClick={() => start(row, "price")}>Edit price</Button>
-                <Button variant="outline" className="min-h-11" disabled={pending} onClick={() => start(row, "void")}>Void</Button>
-              </div>}</TableCell>}
+              <TableCell className="text-right tabular-nums">{formatQuantity(row.weightKg, 3, 3)}</TableCell>
+              <TableCell className="text-right tabular-nums">
+                {formatMoneyDisplay(row.sellingPrice, {
+                  currency: row.currencyCode,
+                  showCurrencyCode: row.currencyCode !== "USD",
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2,
+                })}
+              </TableCell>
+              <TableCell>
+                {row.voidedAt ? (
+                  <StatusBadge status="cancelled" label="Voided" />
+                ) : row.soldSaleId != null ? (
+                  <StatusBadge status="sold" label={"Sold (POS #" + row.soldSaleId + ")"} />
+                ) : (
+                  <StatusBadge status="available" />
+                )}
+              </TableCell>
+              {canManage && (
+                <TableCell>
+                  {!row.voidedAt && row.soldSaleId == null && (
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        variant="outline"
+                        className="min-h-11"
+                        disabled={pending}
+                        onClick={() => onPrint(row.referenceNumber)}
+                      >
+                        Print label
+                      </Button>
+                      <Button
+                        variant="outline"
+                        className="min-h-11"
+                        disabled={pending}
+                        onClick={() => start(row, "price")}
+                      >
+                        Edit price
+                      </Button>
+                      <Button
+                        variant="outline"
+                        className="min-h-11"
+                        disabled={pending}
+                        onClick={() => start(row, "void")}
+                      >
+                        Void
+                      </Button>
+                    </div>
+                  )}
+                </TableCell>
+              )}
             </TableRow>
           ))}
-          {data.rows.length === 0 && <TableRow><TableCell colSpan={canManage ? 6 : 4} className="py-8 text-center text-muted-foreground">No REF SACs generated yet.</TableCell></TableRow>}
+          {data.rows.length === 0 && (
+            <TableRow>
+              <TableCell colSpan={canManage ? 6 : 4} className="py-8 text-center text-muted-foreground">
+                No REF SACs generated yet.
+              </TableCell>
+            </TableRow>
+          )}
         </TableBody>
       </Table>
     </section>

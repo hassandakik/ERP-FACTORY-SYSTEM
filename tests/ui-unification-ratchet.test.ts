@@ -49,11 +49,11 @@ export function HubPage() {
 };
 
 // Code that uses the shared pieces must not be counted.
-const CLEAN = `import { useHubQueryState } from "@/hooks/useHubQueryState";
+const CLEAN = `import { useHubQueryState } from "@/hooks/use-hub-query-state";
 import { formatUsd } from "@/lib/moneyDisplay";
 import type ExcelJS from "exceljs";
 export function CleanPage({ amount, sheet }: { amount: number; sheet?: ExcelJS.Worksheet }) {
-  const [tab, setTab] = useHubQueryState("tab", ["one"]);
+  const [tab, setTab] = useHubQueryState({ key: "tab", allowedValues: ["one"], defaultValue: "one" });
   return (
     <Tabs value={tab} onValueChange={setTab}>
       <span>{formatUsd(amount)}</span>
@@ -94,10 +94,11 @@ function makeFixture(baseline: Record<string, Record<string, number>>) {
   return { root, configPath };
 }
 
-function run(root: string, configPath: string) {
+function run(root: string, configPath: string, update = false) {
   return spawnSync(process.execPath, [script, "--root", root, "--config", configPath], {
     cwd: projectRoot,
     encoding: "utf8",
+    env: { ...process.env, UPDATE_UI_UNIFICATION_BASELINE: update ? "1" : "0" },
   });
 }
 
@@ -140,6 +141,31 @@ describe("UI unification ratchet", () => {
 
     expect(result.status).toBe(0);
     expect(result.stderr.includes('lower baseline.bare-page-title["client/src/pages/TitlePage.tsx"] to 1')).toBe(true);
+  });
+
+  it("rewrites only downward and leaves the baseline untouched on growth", () => {
+    const title = "client/src/pages/TitlePage.tsx";
+    const confirm = "client/src/pages/ConfirmPage.tsx";
+    const { root, configPath } = makeFixture({
+      "native-confirm": { [confirm]: 1 },
+      "raw-export": { "client/src/pages/ExportPage.tsx": 1 },
+      "bare-page-title": { [title]: 2 },
+      "component-state-tabs": { "client/src/pages/HubPage.tsx": 1 },
+      "hand-built-usd": { "client/src/pages/MoneyPage.tsx": 1 },
+    });
+    fs.rmSync(path.join(root, confirm));
+    expect(run(root, configPath, true).status).toBe(0);
+
+    const tightenedConfig = fs.readFileSync(configPath, "utf8");
+    const { baseline } = JSON.parse(tightenedConfig);
+    expect(baseline["native-confirm"]).toEqual({});
+    expect(baseline["bare-page-title"]).toEqual({ [title]: 1 });
+
+    fs.writeFileSync(path.join(root, confirm), VIOLATIONS["ConfirmPage.tsx"]);
+    const blocked = run(root, configPath, true);
+    expect(blocked.status).toBe(1);
+    expect(blocked.stderr).toContain("[native-confirm]");
+    expect(fs.readFileSync(configPath, "utf8")).toBe(tightenedConfig);
   });
 
   it("does not count a deliberately local tab list", () => {

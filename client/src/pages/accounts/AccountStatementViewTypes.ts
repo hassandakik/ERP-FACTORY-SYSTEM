@@ -39,6 +39,8 @@ export interface AccountStatementViewProps {
   openingBalance: number;
   transactionsLoading: boolean;
   transactionError?: string | null;
+  onRetryTransactions?: () => void;
+  transactionsFetching?: boolean;
   selectedVoucherIds: Set<number>;
   toggleSelectAll: () => void;
   setShowBulkDeleteConfirm: Dispatch<SetStateAction<boolean>>;

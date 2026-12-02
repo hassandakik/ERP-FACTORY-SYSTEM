@@ -58,7 +58,16 @@ function positiveId(value: unknown): number | null {
  * edit (for example loading-note) into dozens of schema probes and UPDATEs.
  */
 function isSnapshotNeutralWrite(req: Request): boolean {
-  return /^\/customer-orders\/\d+\/(?:loading-note|hidden|date|assign-container)$/.test(req.path);
+  if (/^\/customer-orders\/\d+\/(?:loading-note|hidden|date|assign-container)$/.test(req.path)) return true;
+
+  // A price-only PATCH changes neither product identity nor Arabic snapshots.
+  // Do not run the catalog propagation UPDATEs after the price has committed:
+  // a failure there would incorrectly report the successful price save as failed.
+  if (req.method !== "PATCH" || !/^\/bale-products\/\d+\/?$/.test(req.path)) return false;
+  const body: unknown = req.body;
+  if (!body || typeof body !== "object" || Array.isArray(body)) return false;
+  const keys = Object.keys(body);
+  return keys.length > 0 && keys.every((key) => key === "sellingPrice" || key === "productionPrice");
 }
 
 function shouldPopulateAfterWrite(req: Request): boolean {

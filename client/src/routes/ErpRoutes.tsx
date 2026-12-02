@@ -7,6 +7,7 @@ const ErpHelpTraining = lazy(() =>
   import("@/pages/HelpTrainingWorkspaces").then((m) => ({ default: m.ErpHelpTraining }))
 );
 const TicketManagement = lazy(() => import("@/pages/TicketManagement"));
+const BulkStockCorrection = lazy(() => import("@/pages/BulkStockCorrection"));
 const ErpSupplierReturns = lazy(() => import("@/pages/factory/FactorySupplierReturns"));
 import { useErpRouteGuards, type ErpRouteUser, type RouteComponent } from "./useErpRouteGuards";
 import {
@@ -84,6 +85,7 @@ export function ErpRoutes({ user }: ErpRoutesProps) {
       <Route path="/help-training">{() => <ErpHelpTraining user={user} />}</Route>
       {R("/financial-overview", canAccess("dashboard"), Dashboard)}
       {R("/supplier-returns", canAccess("suppliers"), ErpSupplierReturns)}
+      {R("/bulk-stock-correction", canAccess("vouchers"), BulkStockCorrection)}
 
       {canAccess("pos") ? (
         <Route path="/pos">{() => <POSPage />}</Route>

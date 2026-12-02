@@ -1,3 +1,5 @@
+import { EmptyState } from "@/components/ui/page-state";
+import { Table, TableHeader, TableHead, TableBody, TableRow, TableCell } from "@/components/ui/table";
 // Extracted from ./GroupConsolidationAccounting.tsx to keep that module under the source-size cap.
 import { SearchField } from "@/components/ui/search-field";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -32,41 +34,42 @@ export function GroupConsolidationMemberTrialBalanceCard({
           </label>
         </div>
         <div className="max-h-[650px] overflow-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b text-left">
-                <th className="p-2">Company</th>
-                <th className="p-2">Account</th>
-                <th className="p-2">Class</th>
-                <th className="p-2 text-right">Booked USD</th>
-                <th className="p-2 text-right">Period movement</th>
-                <th className="p-2 text-right">Elimination</th>
-                <th className="p-2 text-right">Adjusted USD</th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table className="w-full text-sm">
+            <TableHeader>
+              <TableRow className="border-b text-left">
+                <TableHead className="p-2">Company</TableHead>
+                <TableHead className="p-2">Account</TableHead>
+                <TableHead className="p-2">Class</TableHead>
+                <TableHead className="p-2 text-right">Booked USD</TableHead>
+                <TableHead className="p-2 text-right">Period movement</TableHead>
+                <TableHead className="p-2 text-right">Elimination</TableHead>
+                <TableHead className="p-2 text-right">Adjusted USD</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {financialRows.map((r, i) => (
-                <tr
+                <TableRow
                   className="border-b align-top"
                   key={r.companyId + ":" + r.accountKind + ":" + r.accountId + ":" + i}
                 >
-                  <td className="p-2">{r.companyName}</td>
-                  <td className="p-2">
+                  <TableCell className="p-2">{r.companyName}</TableCell>
+                  <TableCell className="p-2">
                     {r.code ?? r.accountKind}: {r.name}
                     {r.openingSideAssumed && (
                       <div className="text-xs text-muted-foreground">Opening balance side was inferred</div>
                     )}
-                  </td>
-                  <td className="p-2">{r.financialClass}</td>
-                  <td className="p-2 text-right tabular-nums">{r.bookedUsd}</td>
-                  <td className="p-2 text-right tabular-nums">{r.periodMovementUsd}</td>
-                  <td className="p-2 text-right tabular-nums">{r.eliminationUsd}</td>
-                  <td className="p-2 text-right tabular-nums">{r.adjustedUsd}</td>
-                </tr>
+                  </TableCell>
+                  <TableCell className="p-2">{r.financialClass}</TableCell>
+                  <TableCell className="p-2 text-right tabular-nums">{r.bookedUsd}</TableCell>
+                  <TableCell className="p-2 text-right tabular-nums">{r.periodMovementUsd}</TableCell>
+                  <TableCell className="p-2 text-right tabular-nums">{r.eliminationUsd}</TableCell>
+                  <TableCell className="p-2 text-right tabular-nums">{r.adjustedUsd}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
+        {financialRows.length === 0 && <EmptyState title="No matching account balances" />}
       </CardContent>
     </Card>
   );

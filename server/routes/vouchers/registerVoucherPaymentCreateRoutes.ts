@@ -8,7 +8,7 @@ import { requireAuth, requireNonPOS } from "../../auth";
 import { erpRequestSourceId } from "../../services/accounting/erpVoucherPosting";
 import { triggerIntercompanyNotifications } from "../intercompanyNotificationRoutes";
 import { autoReallocateLoansAccounts } from "../../lib/transporterAllocation";
-import { checkAccountWhatsAppRule } from "../factoryWhatsappRoutes";
+import { checkVoucherWhatsAppPrompt } from "./voucherWhatsappPrompt";
 import { randomUUID } from "node:crypto";
 import {
   paymentVoucherTotals,
@@ -141,10 +141,10 @@ export function registerVoucherPaymentCreateRoutes(app: Express) {
         // WhatsApp rule check — prompt the frontend instead of auto-sending
         let waResult: { prompt: boolean; accountId?: number; voucherDate?: string; month?: string } = { prompt: false };
         try {
-          waResult = await checkAccountWhatsAppRule({
+          waResult = await checkVoucherWhatsAppPrompt({
             companyId: req.session.currentCompanyId!,
-            accountId: paymentAccountId,
-            accountType: paymentAccountType,
+            preferred: { accountId: paymentAccountId, accountType: paymentAccountType },
+            entries,
             voucherType: voucherType as "Payment" | "Receipt",
             voucherDate: voucherDate,
           });

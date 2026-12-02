@@ -68,7 +68,14 @@ export function useSalesReportDetailModel() {
   const apiBase = allCompanies ? "/api/dashboard/sales-report-all" : "/api/sales-report";
   const apiUrl = queryString ? `${apiBase}?${queryString}` : apiBase;
 
-  const { data: items = [], isLoading } = useQuery<SalesReportItem[]>({
+  const {
+    data: items = [],
+    error,
+    isError,
+    isFetching,
+    isPending,
+    refetch,
+  } = useQuery<SalesReportItem[]>({
     queryKey: [apiUrl],
     enabled: !!startDate,
   });
@@ -202,12 +209,17 @@ export function useSalesReportDetailModel() {
     col,
     toggleColumn,
     displayDate,
+    hasSelectedPeriod: Boolean(startDate),
     grouping,
     allCompanies,
     isCreditSaleParam,
     searchTerm,
     items,
-    isLoading,
+    error,
+    isError,
+    isFetching,
+    isPending,
+    refetch,
     filteredItems,
     itemGroups,
     locationColorMap,
