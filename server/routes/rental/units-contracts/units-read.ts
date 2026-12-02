@@ -113,11 +113,11 @@ export function registerRentalUnitsReadRoutes(app: Express, ctx: RentalRoutesCon
                 sharedLedgerByContract.set(row.contractId, arr);
               }
               for (const c of sharedContracts) {
-                const billingDay = getRentalBillingDay(c.startDate as string);
+                const billingDay = getRentalBillingDay(c.startDate as string, c.id);
                 const rows = sharedLedgerByContract.get(c.id) ?? [];
                 const expected = sumMoney(
                   rows
-                    .filter((row) => getRentalPeriodDueDate(row.year, row.month, billingDay) <= asOf)
+                    .filter((row) => getRentalPeriodDueDate(row.year, row.month, billingDay, c.id) <= asOf)
                     .map((row) => row.expectedAmount as string)
                 );
                 // Will set outstanding after loading paid
@@ -161,8 +161,8 @@ export function registerRentalUnitsReadRoutes(app: Express, ctx: RentalRoutesCon
                   const scheduledAmount = sharedScheduled.get(c.id) ?? 0;
                   const outstanding = Math.max(0, rawOutstanding);
                   const prepaidCredit = rawOutstanding < 0 ? Math.abs(rawOutstanding) : null;
-                  const billingDay = getRentalBillingDay(c.startDate as string);
-                  const nextBillingDate = computeNextBillingDate(billingDay, asOf);
+                  const billingDay = getRentalBillingDay(c.startDate as string, c.id);
+                  const nextBillingDate = computeNextBillingDate(billingDay, asOf, c.id);
                   return {
                     ...u,
                     contract: c,

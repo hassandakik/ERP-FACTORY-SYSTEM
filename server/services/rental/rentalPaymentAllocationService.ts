@@ -6,7 +6,7 @@ import { propertyContracts, propertyMonthlyLedger } from "@shared/schema";
 import { db, type DbTransaction } from "../../db";
 import { resultRows } from "../../lib/queryResult";
 import { MoneyDecimal, toMoney, type MoneyInput } from "../../lib/money";
-import { clampRentalPeriodToContractStart, getRentalPeriodDueDate } from "./rentalPeriodService";
+import { clampRentalPeriodToContractStart, getRentalPeriodDueDate, getRentalPeriodExpectedAmount } from "./rentalPeriodService";
 
 type PostedMonthTotal = { for_year: string; for_month: string; paid_total: string };
 
@@ -103,14 +103,14 @@ export async function findEarliestOutstandingMonth(
       if (clamped.year !== row.year || clamped.month !== row.month) continue;
     }
 
-    const billingDate = getRentalPeriodDueDate(row.year, row.month, billingDay);
+    const billingDate = getRentalPeriodDueDate(row.year, row.month, billingDay, contractId);
     if (billingDate > paymentDate) continue;
     const posted = postedByMonth.get(`${row.year}-${row.month}`) ?? new MoneyDecimal(0);
     const persistedExpected = toMoney(row.expectedAmount as string);
     // A future prepaid month may still have a zero expected_amount cache
     // when it becomes due. Match the allocation builder's existing fallback
     // to the contract rent until its due-month upsert populates the amount.
-    const expected = persistedExpected.isZero() ? toMoney(contractRow?.rentalAmount ?? 0) : persistedExpected;
+    const expected = persistedExpected.isZero() ? toMoney(getRentalPeriodExpectedAmount(contractId, row.year, row.month, contractRow?.rentalAmount ?? 0)) : persistedExpected;
     if (expected.minus(posted).gt("0.005")) {
       return { year: row.year, month: row.month };
     }
@@ -149,11 +149,10 @@ export async function buildAllocationsForPayment(
 
   // Exact decimals at cents: each chunk is stored, and the chunks add up to the
   // payment exactly.
-  const rentalAmount = toMoney(rentalAmountInput);
   const ledgerMap = new Map<string, Decimal>();
   for (const r of ledgerRows) {
     const expected = toMoney(r.expectedAmount as string);
-    ledgerMap.set(`${r.year}-${r.month}`, expected.isZero() ? rentalAmount : expected);
+    ledgerMap.set(`${r.year}-${r.month}`, expected.isZero() ? toMoney(getRentalPeriodExpectedAmount(contractId, r.year, r.month, rentalAmountInput)) : expected);
   }
 
   const postedRows = await postedTotalsByMonth(contractId, tx);
@@ -169,11 +168,12 @@ export async function buildAllocationsForPayment(
   let skipped = 0;
 
   while (remaining.gt(0.005)) {
-    const billingDate = getRentalPeriodDueDate(ay, am, billingDay);
+    const billingDate = getRentalPeriodDueDate(ay, am, billingDay, contractId);
     const isDue = billingDate <= paymentDate;
-    const expected = ledgerMap.get(`${ay}-${am}`) ?? rentalAmount;
+    const periodRent = toMoney(getRentalPeriodExpectedAmount(contractId, ay, am, rentalAmountInput));
+    const expected = ledgerMap.get(`${ay}-${am}`) ?? periodRent;
     const posted = postedByMonth.get(`${ay}-${am}`) ?? new MoneyDecimal(0);
-    const capacity = MoneyDecimal.max(0, (isDue ? expected : rentalAmount).minus(posted));
+    const capacity = MoneyDecimal.max(0, (isDue ? expected : periodRent).minus(posted));
 
     if (capacity.lte("0.005")) {
       ay = am === 12 ? ay + 1 : ay;

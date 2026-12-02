@@ -2,7 +2,7 @@
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
-import { getUtcTodayString, isRentalPeriodDue } from "../../../services/rental/rentalPeriodService";
+import { getUtcTodayString, isRentalPeriodDue, getRentalBillingDay } from "../../../services/rental/rentalPeriodService";
 import { propertyContracts, propertyMonthlyLedger, propertyUnits } from "@shared/schema";
 import { and, eq, inArray, isNull, ne } from "drizzle-orm";
 import { findOrCreateLedgerAccount, RentalModule } from "./ledger";
@@ -75,10 +75,10 @@ export async function recognizeDeferredLandlordRent(
     if (landlordContracts.length > 0) {
       const landlordIds = landlordContracts.map((c) => c.id);
       const landlordUnitNames = new Map(landlordContracts.map((c) => [c.unitId, c.unitNumber]));
-      const landlordBillingDay = new Map(landlordContracts.map((c) => [c.id, new Date(c.startDate).getUTCDate()]));
+      const landlordBillingDay = new Map(landlordContracts.map((c) => [c.id, getRentalBillingDay(c.startDate, c.id)]));
       const isLandlordDue = (row: { year: number; month: number; contractId: number }) => {
         const bd = landlordBillingDay.get(row.contractId) ?? 1;
-        return isRentalPeriodDue(row.year, row.month, bd, effectiveAsOf);
+        return isRentalPeriodDue(row.year, row.month, bd, effectiveAsOf, row.contractId);
       };
       const deferredUnaccrued = await db
         .select()

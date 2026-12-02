@@ -95,7 +95,7 @@ async function recordedFactoryRentalAsOf(
   for (const contract of selected) {
     if (!Number.isSafeInteger(contract.id) || contract.id <= 0) throw new Error("HISTORICAL_RENT_CONTRACT_ID_INVALID");
     sums.set(contract.id, { expected: new MoneyDecimal(0), paid: new MoneyDecimal(0) });
-    billingDays.set(contract.id, getRentalBillingDay(contract.startDate));
+    billingDays.set(contract.id, getRentalBillingDay(contract.startDate, contract.id));
   }
   for (const r of monthly.rows.values()) {
     if (r.module !== "FACTORY" || r.deleted_at != null) continue;
@@ -107,7 +107,7 @@ async function recordedFactoryRentalAsOf(
     if (!Number.isSafeInteger(year) || !Number.isSafeInteger(month) || month < 1 || month > 12) {
       throw new Error("HISTORICAL_RENT_PERIOD_INVALID");
     }
-    if (getRentalPeriodDueDate(year, month, billingDays.get(contractId)!) <= scope.asOf) {
+    if (getRentalPeriodDueDate(year, month, billingDays.get(contractId)!, contractId) <= scope.asOf) {
       row.expected = row.expected.plus(value(r.expected_amount as string | number | null | undefined));
     }
   }
@@ -229,9 +229,9 @@ export async function factoryRentalAsOf(companyId: number, scope: FactoryNetPosi
     { expected: InstanceType<typeof MoneyDecimal>; paid: InstanceType<typeof MoneyDecimal> }
   >();
   for (const contract of contracts) sums.set(contract.id, { expected: new MoneyDecimal(0), paid: new MoneyDecimal(0) });
-  const billingDays = new Map(contracts.map((c) => [c.id, getRentalBillingDay(c.startDate)]));
+  const billingDays = new Map(contracts.map((c) => [c.id, getRentalBillingDay(c.startDate, c.id)]));
   for (const row of ledger) {
-    const due = getRentalPeriodDueDate(row.year, row.month, billingDays.get(row.contractId)!);
+    const due = getRentalPeriodDueDate(row.year, row.month, billingDays.get(row.contractId)!, row.contractId);
     if (due > scope.asOf) continue;
     const sumsRow = sums.get(row.contractId);
     if (sumsRow) sumsRow.expected = sumsRow.expected.plus(value(row.expectedAmount));
