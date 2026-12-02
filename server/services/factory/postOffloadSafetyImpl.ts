@@ -178,10 +178,7 @@ export async function applyPostOffloadPhase6Repair(params: {
                  'factory_recalc_undo_log', $4, $5, $6::jsonb, NOW())`,
         [
           params.userId || null,
-          // audit_log.username is NOT NULL; fall back to the user id as the
-          // audit service does, so a session without a username cannot roll
-          // back an otherwise valid repair.
-          params.username || params.userId,
+          params.username || params.userId, // NOT NULL column; same fallback as the audit service
           params.companyId,
           undoLogId,
           `post-offload phase 6 repair — undo ${undoLogId}`,

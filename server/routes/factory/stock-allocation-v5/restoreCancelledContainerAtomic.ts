@@ -19,6 +19,13 @@ export class RestoreCancelledContainerError extends Error {
   }
 }
 
+const INVALID_BALE_LINKS = "Cancelled container history contains invalid or duplicate bale links";
+
+/** Distinct positive integer ids; a malformed or repeated link makes the result shorter than the input. */
+function distinctPositiveIds(values: unknown[]): number[] {
+  return [...new Set(values.map(Number).filter((id) => Number.isSafeInteger(id) && id > 0))];
+}
+
 export async function restoreCancelledContainerAtomically(input: { companyId: number; orderId: number }) {
   const [before] = await db
     .select({
@@ -77,14 +84,8 @@ export async function restoreCancelledContainerAtomically(input: { companyId: nu
     );
 
     if (historyRows.length > 0) {
-      const baleIds = [
-        ...new Set(historyRows.map((row) => Number(row.baleId)).filter((id) => Number.isSafeInteger(id) && id > 0)),
-      ];
-      if (baleIds.length !== historyRows.length) {
-        throw new RestoreCancelledContainerError(
-          "Cancelled container history contains invalid or duplicate bale links"
-        );
-      }
+      const baleIds = distinctPositiveIds(historyRows.map((row) => row.baleId));
+      if (baleIds.length !== historyRows.length) throw new RestoreCancelledContainerError(INVALID_BALE_LINKS);
 
       // Lock physical bales before checking whether another active order reused
       // them after this container was cancelled.
