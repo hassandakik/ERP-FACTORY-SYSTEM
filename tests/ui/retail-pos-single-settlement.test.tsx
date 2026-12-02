@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { buildRetailCheckoutPayment, type RetailPaymentAccounts } from "@/pages/pos/RetailPaymentAccountSelect";
 import { RetailPOSPosCheckoutPanel } from "@/pages/pos/RetailPOSPosCheckoutPanel";
-import type { RetailCustomerSummary } from "@/pages/pos/retailWave2Types";
+import type { RetailCustomerSummary } from "@/pages/pos/retailTypes";
 
 const accounts: RetailPaymentAccounts = {
   ledgers: [
@@ -15,51 +15,76 @@ const accounts: RetailPaymentAccounts = {
 const customer: RetailCustomerSummary = { id: 9, legalName: "Customer A", code: "C9", phone: null, active: true };
 
 vi.mock("@/pages/pos/RetailCustomerPicker", () => ({
-  RetailCustomerPicker: ({ customer: selected, onSelect }: {
+  RetailCustomerPicker: ({
+    customer: selected,
+    onSelect,
+  }: {
     customer: RetailCustomerSummary | null;
     onSelect: (value: RetailCustomerSummary | null) => void;
-  }) => selected
-    ? <button type="button" onClick={() => onSelect(null)}>Clear customer</button>
-    : <button type="button" onClick={() => onSelect(customer)}>Choose test customer</button>,
+  }) =>
+    selected ? (
+      <button type="button" onClick={() => onSelect(null)}>
+        Clear customer
+      </button>
+    ) : (
+      <button type="button" onClick={() => onSelect(customer)}>
+        Choose test customer
+      </button>
+    ),
 }));
 
 function HeaderHarness({ total }: { total: number }) {
   const [selection, setSelection] = useState("");
   const [selectedCustomer, setCustomer] = useState<RetailCustomerSummary | null>(null);
   const payment = buildRetailCheckoutPayment(selection, total, accounts, selectedCustomer?.id);
-  return <>
-    <RetailPOSPosCheckoutPanel
-      creditAmount={selection === "credit" ? total : 0}
-      customer={selectedCustomer}
-      hasCreditTender={selection === "credit"}
-      isPosRole={false}
-      locations={[]}
-      selectedLocation={null}
-      setSelectedLocation={() => {}}
-      paymentAccounts={accounts}
-      settlementAccount={selection}
-      setSettlementAccount={setSelection}
-      selectCustomer={setCustomer}
-      t={(key) => key}
-    />
-    <button type="button" disabled={!payment}>Complete Sale</button>
-    <output data-testid="settlement">{JSON.stringify(payment)}</output>
-  </>;
+  return (
+    <>
+      <RetailPOSPosCheckoutPanel
+        creditAmount={selection === "credit" ? total : 0}
+        customer={selectedCustomer}
+        hasCreditTender={selection === "credit"}
+        isPosRole={false}
+        locations={[]}
+        selectedLocation={null}
+        setSelectedLocation={() => {}}
+        paymentAccounts={accounts}
+        settlementAccount={selection}
+        setSettlementAccount={setSelection}
+        selectCustomer={setCustomer}
+        t={(key) => key}
+      />
+      <button type="button" disabled={!payment}>
+        Complete Sale
+      </button>
+      <output data-testid="settlement">{JSON.stringify(payment)}</output>
+    </>
+  );
 }
 
 describe("retail POS single settlement", () => {
   it("allocates the whole current sale total to exactly the selected cash, bank or customer destination", () => {
     expect(buildRetailCheckoutPayment("ledger:11", 135, accounts, null)).toEqual({
-      method: "cash", ledgerAccountId: 11, amount: 135, tenderedAmount: 135,
+      method: "cash",
+      ledgerAccountId: 11,
+      amount: 135,
+      tenderedAmount: 135,
     });
     expect(buildRetailCheckoutPayment("bank:21", 84.75, accounts, null)).toEqual({
-      method: "bank", bankAccountId: 21, amount: 84.75, tenderedAmount: null,
+      method: "bank",
+      bankAccountId: 21,
+      amount: 84.75,
+      tenderedAmount: null,
     });
     expect(buildRetailCheckoutPayment("ledger:12", 84.75, accounts, null)).toEqual({
-      method: "bank", ledgerAccountId: 12, amount: 84.75, tenderedAmount: null,
+      method: "bank",
+      ledgerAccountId: 12,
+      amount: 84.75,
+      tenderedAmount: null,
     });
     expect(buildRetailCheckoutPayment("credit", 135, accounts, 9)).toEqual({
-      method: "credit", amount: 135, tenderedAmount: null,
+      method: "credit",
+      amount: 135,
+      tenderedAmount: null,
     });
     expect(buildRetailCheckoutPayment("ledger:11", 50, accounts, 9)?.method).toBe("cash");
   });
@@ -85,7 +110,9 @@ describe("retail POS single settlement", () => {
     fireEvent.click(screen.getByRole("button", { name: "Choose test customer" }));
     expect(submit.disabled).toBe(false);
     expect(JSON.parse(screen.getByTestId("settlement").textContent!)).toEqual({
-      method: "credit", amount: 135, tenderedAmount: null,
+      method: "credit",
+      amount: 135,
+      tenderedAmount: null,
     });
     rerender(<HeaderHarness total={95} />);
     expect(JSON.parse(screen.getByTestId("settlement").textContent!).amount).toBe(95);
@@ -95,7 +122,10 @@ describe("retail POS single settlement", () => {
     fireEvent.click(screen.getByRole("option", { name: "Main Cash" }));
     expect(submit.disabled).toBe(false);
     expect(JSON.parse(screen.getByTestId("settlement").textContent!)).toEqual({
-      method: "cash", amount: 95, tenderedAmount: 95, ledgerAccountId: 11,
+      method: "cash",
+      amount: 95,
+      tenderedAmount: 95,
+      ledgerAccountId: 11,
     });
   });
 });

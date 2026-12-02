@@ -2,7 +2,7 @@
  * Full offline mode (Phase D1): a posted Journal edited on a PC in entry mode
  * is recorded for the cloud as `voucher.journal-edit.v1` in the edit's own
  * transaction, with the SHA-256 of the voucher as the PC saw it just before
- * (the same digest the cloud checks: server/edge/phase9PaymentSnapshot.ts).
+ * (the same digest the cloud checks: server/edge/paymentSnapshot.ts).
  * A journal with an intercompany counterpart is not edited offline; nor is an
  * edit the cloud could not replay. Anywhere else this does nothing.
  */
@@ -11,8 +11,8 @@ import type { DbTransaction } from "../../db";
 import { HttpError } from "../../lib/httpError";
 import { toMoney } from "../../lib/money";
 import { capturePcLocalEnvelopeTx, isPcLocalId, pcLocalEntryMode } from "../../offline/pcLocal/pcCapture";
-import { phase9VoucherSnapshotTx } from "../../edge/phase9PaymentSnapshot";
-import { phase9JournalEditEnvelope, type Phase9JournalEntry } from "../../edge/phase9JournalEnvelope.mjs";
+import { phase9VoucherSnapshotTx } from "../../edge/paymentSnapshot";
+import { phase9JournalEditEnvelope, type Phase9JournalEntry } from "../../edge/journalEnvelope.mjs";
 
 const notSupported = () => new HttpError(423, "OFFLINE_PC_LOCAL_CHANGE_NOT_SUPPORTED");
 

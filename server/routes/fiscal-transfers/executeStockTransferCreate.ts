@@ -12,8 +12,8 @@ import { allStockItemsOwned, ownLocationIds } from "../helpers/companyOwnership"
 import { sendTransferWhatsApp } from "../../helpers/sendTransferWhatsApp";
 import { getActiveCompanyPermissionContext } from "../../services/security/activeCompanyPermissionContext";
 import { createStockTransferTx } from "../../services/inventory/createStockTransfer";
-import { isPhase9LanPrimary } from "../../edge/phase9PosOutbox";
-import { capturePhase9StockTransferTx } from "../../edge/phase9StockOutbox";
+import { isPhase9LanPrimary } from "../../edge/posOutbox";
+import { capturePhase9StockTransferTx } from "../../edge/stockOutbox";
 import { stockTransferEvidence } from "./stockTransferOfflineEvidence";
 import { resolveStockDocumentRequestId } from "../../services/inventory/stockDocumentIdempotency";
 import type { Response } from "express";

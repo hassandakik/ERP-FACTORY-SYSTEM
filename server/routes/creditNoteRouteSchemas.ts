@@ -48,7 +48,7 @@ export const updateCreditNoteInput = {
   body: z.strictObject({
     ...noteFields,
     // Ignored on edit: the handler keeps the stored voucher's type. Callers that
-    // reuse the create payload (tests/phase22b-erp-writers-engine.test.ts) send it.
+    // reuse the create payload (tests/erp-writers-engine.test.ts) send it.
     noteType: z.unknown().optional(),
   }),
 } satisfies RequestSchemas;

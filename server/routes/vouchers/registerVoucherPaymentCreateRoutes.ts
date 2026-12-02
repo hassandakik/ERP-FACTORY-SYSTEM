@@ -15,8 +15,8 @@ import {
   postPaymentReceiptVoucherTx,
   writePaymentReceiptDaybookEntry,
 } from "../../services/accounting/paymentReceiptVoucherPosting";
-import { isPhase9LanPrimary } from "../../edge/phase9PosOutbox";
-import { capturePhase9PaymentTx, paymentReceiptEvidence } from "../../edge/phase9PaymentOutbox";
+import { isPhase9LanPrimary } from "../../edge/posOutbox";
+import { capturePhase9PaymentTx, paymentReceiptEvidence } from "../../edge/paymentOutbox";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { paymentReceiptBodyFields } from "./voucherWriteInputSchemas";

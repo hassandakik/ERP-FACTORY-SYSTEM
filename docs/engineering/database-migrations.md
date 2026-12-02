@@ -84,7 +84,7 @@ The result is identical, object for object, to `migrations/manifest/schema.tsv`.
 CI proves this on every pull request.
 
 The Factory-edge LAN server builds its local database the same way. The LAN
-deployment additionally runs `deploy/lan/phase7-prepare-restricted-role.sql` to
+deployment additionally runs `deploy/lan/prepare-restricted-role.sql` to
 grant the restricted runtime role.
 
 ## Existing installation (adoption)

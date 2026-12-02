@@ -1,6 +1,6 @@
 // Extracted from ./browserSyncApply.ts
 import { hashEvidence } from "../../edge/edgeSyncStageProtocol.mjs";
-import { validatePhase9Event } from "../../edge/phase9EventProtocol.mjs";
+import { validatePhase9Event } from "../../edge/eventProtocol.mjs";
 import { PC_ENVELOPE_KINDS } from "./pcEnvelopeKinds";
 import {
   BROWSER_LOCAL_REF_BASE,

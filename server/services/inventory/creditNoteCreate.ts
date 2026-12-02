@@ -1,7 +1,7 @@
 /**
  * A Credit or Debit Note on the caller's transaction: the one way the live route
  * (POST /api/credit-notes) and the replay of a note made offline on a PC
- * (server/edge/phase9CreditNoteApply.ts) create one. Refusals keep the live
+ * (server/edge/creditNoteApply.ts) create one. Refusals keep the live
  * route's 400 messages (as HttpError). The note's voucher, its cash and
  * inventory lines, the stock movements, the revaluation and variance lines and
  * the audit row are written together; the voucher number is gapless.

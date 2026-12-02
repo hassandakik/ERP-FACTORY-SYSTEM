@@ -6,12 +6,12 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { LINE_STATUS_LABELS, STATUS_LABELS, lineStatusClass, statusClass } from "./useRetailStockCountState";
 import { RetailStockCountSection } from "./RetailStockCountCardSection";
-import type { RetailStockCountSession } from "@/pages/pos/retailWave2Types";
+import type { RetailStockCountSession } from "@/pages/pos/retailTypes";
 import type { UseMutationResult } from "@tanstack/react-query";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import type { RefObject } from "react";
-import type { RetailStockCountSessionLine } from "@/pages/pos/retailWave2Types";
+import type { RetailStockCountSessionLine } from "@/pages/pos/retailTypes";
 
 export function RetailStockCountSessionCard({
   session,

@@ -4,7 +4,7 @@ import { parseId } from "../../../lib/parseId";
 import { db } from "../../../db";
 import { factoryMixBatches } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
-import { mixKilograms } from "../../../services/factory/mixLifecyclePhase6";
+import { mixKilograms } from "../../../services/factory/mixLifecycle";
 
 /** One persisted mix-batch source row, collected while the sources are drawn down. */
 export type TopUpSourceRecord = {

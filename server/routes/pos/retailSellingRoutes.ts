@@ -43,14 +43,14 @@ const approvalLineSchema = z.strictObject({
   priceOverride: z.coerce.number().finite().nonnegative().nullable().optional(),
   discountType: z.enum(["none", "percent", "fixed"]).optional(),
   discountValue: z.coerce.number().finite().nonnegative().optional(),
-  discountReason: z.unknown().optional(), // sent by client/src/pages/pos/retailWave2Api.ts (cart lines); not used
+  discountReason: z.unknown().optional(), // sent by client/src/pages/pos/retailApi.ts (cart lines); not used
 });
 
 const approvalRequestSchema = z.strictObject({
   managerUsername: z.string().trim().min(1).max(191),
   managerPassword: z.string().min(1).max(500),
   reason: z.string().trim().max(500).optional(),
-  // Callers post the whole cart (tests/retail-wave2-customers-pricing-tax.test.ts); the
+  // Callers post the whole cart (tests/retail-customers-pricing-tax.test.ts); the
   // approval is company-wide, so the cart's location is not used.
   locationId: z.unknown().optional(),
   items: z.array(approvalLineSchema).min(1).max(250),
@@ -58,7 +58,7 @@ const approvalRequestSchema = z.strictObject({
     .strictObject({
       type: z.enum(["none", "percent", "fixed"]),
       value: z.coerce.number().finite().nonnegative().optional(),
-      reason: z.unknown().optional(), // sent by client/src/pages/pos/retailWave2Api.ts; not used
+      reason: z.unknown().optional(), // sent by client/src/pages/pos/retailApi.ts; not used
     })
     .optional(),
 });

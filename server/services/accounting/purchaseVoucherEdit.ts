@@ -1,7 +1,7 @@
 /**
  * One edit of a container Purchase voucher on the caller's transaction: the one
  * way the live route (PATCH /api/vouchers/:id/purchase) and the replay of an
- * edit made offline on a PC (server/edge/phase9PurchaseEditApply.ts, owner
+ * edit made offline on a PC (server/edge/purchaseEditApply.ts, owner
  * decision 2026-11-21) change one. Wave 7: the purchase order's line items and
  * total, the container totals, the voucher and its goods lines, goods in
  * transit and the audit row change together, in the correction policy's open

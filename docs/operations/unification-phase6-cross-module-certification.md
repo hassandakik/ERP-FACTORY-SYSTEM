@@ -11,7 +11,7 @@ Prove that the same customer, supplier, stock, voucher, dispatch, Retail and doc
 
 ## Executable source inventory
 
-`scripts/unification-phase6-certification.json` enumerates seven independent certification domains, their authoritative source files, existing tests and required runtime checks:
+`scripts/unification-certification.json` enumerates seven independent certification domains, their authoritative source files, existing tests and required runtime checks:
 
 1. Tenant isolation and access permissions.
 2. Customers/suppliers, company ownership, historical ledgers and PC offline replay.
@@ -21,17 +21,17 @@ Prove that the same customer, supplier, stock, voucher, dispatch, Retail and doc
 6. Retail sale, return and full filtered export.
 7. POS server receipt PDF and Factory V5 Excel workbook.
 
-`scripts/verify-unification-phase6.mjs` validates paths, required policy flags and the completeness of the source/test inventory without connecting to a database. It reports `SOURCE_MATRIX_PASS_ONLY`, which **must never be treated as full certification**.
+`scripts/verify-unification.mjs` validates paths, required policy flags and the completeness of the source/test inventory without connecting to a database. It reports `SOURCE_MATRIX_PASS_ONLY`, which **must never be treated as full certification**.
 
 To request a final evidence check:
 
 ```bash
-node scripts/verify-unification-phase6.mjs --certify artifacts/unification-phase6-evidence.json --sha <exact-40-char-feature-head-sha>
+node scripts/verify-unification.mjs --certify artifacts/unification-phase6-evidence.json --sha <exact-40-char-feature-head-sha>
 ```
 
 The verifier *fails closed* unless the evidence is for the exact SHA and branch and independently passes CI, disposable-database and browser checks for every domain, each with an HTTPS proof reference. It checks the declared evidence **shape and links, not cryptographic authenticity**; human review must confirm the links actually correspond to the stated test runs and cover the required cases. This is not a shortcut around GitHub's required checks.
 
-`tests/unification-phase6-certification.test.ts` verifies the fail-closed policy and rejects incomplete or wrong-commit evidence.
+`tests/unification-certification.test.ts` verifies the fail-closed policy and rejects incomplete or wrong-commit evidence.
 
 ## Required scenarios before sign-off
 

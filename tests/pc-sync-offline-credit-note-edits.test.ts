@@ -17,7 +17,7 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import * as schema from "@shared/schema";
 import { db, pool, type DbTransaction } from "../server/db";
 import { capturePcCreditNoteEditTx } from "../server/services/inventory/creditNotePcCapture";
-import { phase9VoucherSnapshotTx } from "../server/edge/phase9PaymentSnapshot";
+import { phase9VoucherSnapshotTx } from "../server/edge/paymentSnapshot";
 import { loadPcSyncPolicy } from "../server/offline/pcSync/tablePolicy.mjs";
 import { prepareLocalDatabase } from "../scripts/pc-sync/local/localStore.mjs";
 import { applyMigrations, databaseUrlFor } from "./helpers/migrateDisposableDatabase.mjs";
@@ -25,7 +25,7 @@ import {
   phase9CreditNoteCreateEnvelope,
   phase9CreditNoteEditEnvelope,
   type Phase9CreditNoteEditEvidence,
-} from "../server/edge/phase9CreditNoteEnvelope.mjs";
+} from "../server/edge/creditNoteEnvelope.mjs";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
 
 const PREFIX = `pccnedit_${Date.now()}`;

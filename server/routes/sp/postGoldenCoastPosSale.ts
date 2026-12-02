@@ -1,4 +1,4 @@
-// Extracted from ./spGoldenCoastPhase6PosSaleRoutes.ts
+// Extracted from ./spGoldenCoastPosSaleRoutes.ts
 import type { Request, Response } from "express";
 import { sql } from "drizzle-orm";
 import { db } from "../../db";
@@ -9,16 +9,16 @@ import {
   goldenCoastPhase5SaleDigest,
   parseGoldenCoastPhase5SaleInput,
   planGoldenCoastPhase5Sale,
-} from "../../services/accounting/goldenCoastPhase5PosSale";
+} from "../../services/accounting/goldenCoastPosSale";
 import {
   buildGoldenCoastPhase6SpecialLocationDeductionPosting,
   planGoldenCoastPhase6SpecialLocationDeduction,
-} from "../../services/accounting/goldenCoastPhase6SpecialLocationDeduction";
+} from "../../services/accounting/goldenCoastSpecialLocationDeduction";
 import { adjustSpInventoryAtomic } from "../../services/sp/spInventoryIntegrity";
 import { getCurrentExchangeRate } from "../helpers/exchangeRateHelpers";
-import { GOLDEN_COAST_CUTOVER_DATE } from "../../services/accounting/goldenCoastPhase4CutoverFifo";
-import { postGoldenCoastAutomaticHadiCollectionTx } from "./goldenCoastPhase6AutoHadi";
-import { isGoldenCoastCompany } from "./spGoldenCoastPhase4CutoverFifoRoutes";
+import { GOLDEN_COAST_CUTOVER_DATE } from "../../services/accounting/goldenCoastCutoverFifo";
+import { postGoldenCoastAutomaticHadiCollectionTx } from "./goldenCoastAutoHadi";
+import { isGoldenCoastCompany } from "./spGoldenCoastCutoverFifoRoutes";
 import {
   GoldenCoastPhase6RouteError,
   PHASE6_MAX_SALE_LINES,
@@ -34,7 +34,7 @@ import {
   findReplayedSale,
   preDeductionPlan,
   saleRevenueUsd,
-} from "./spGoldenCoastPhase6PosSaleRoutesHandleReadiness";
+} from "./spGoldenCoastPosSaleRoutesHandleReadiness";
 
 export async function postGoldenCoastPosSale(
   companyId: number | null,

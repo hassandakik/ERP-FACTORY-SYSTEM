@@ -3,14 +3,14 @@
  * mode is recorded for the cloud (`customer.delete.v1` / `supplier.delete.v1`)
  * in the delete's own transaction, with the SHA-256 of the record and its
  * posted activity as the PC saw them just before
- * (server/edge/phase9PartySnapshot.ts). Anywhere else this does nothing.
+ * (server/edge/partySnapshot.ts). Anywhere else this does nothing.
  */
 import { randomUUID } from "node:crypto";
 import type { DbTransaction } from "../../db";
 import { HttpError } from "../../lib/httpError";
 import { capturePcLocalEnvelopeTx, pcLocalEntryMode } from "./pcCapture";
-import { phase9PartySnapshotTx, type PartyKind } from "../../edge/phase9PartySnapshot";
-import { phase9CustomerDeleteEnvelope, phase9SupplierDeleteEnvelope } from "../../edge/phase9PartyDeleteEnvelope.mjs";
+import { phase9PartySnapshotTx, type PartyKind } from "../../edge/partySnapshot";
+import { phase9CustomerDeleteEnvelope, phase9SupplierDeleteEnvelope } from "../../edge/partyDeleteEnvelope.mjs";
 
 const notSupported = () => new HttpError(423, "OFFLINE_PC_LOCAL_CHANGE_NOT_SUPPORTED");
 

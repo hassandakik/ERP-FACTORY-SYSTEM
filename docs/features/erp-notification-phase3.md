@@ -13,7 +13,7 @@ Phase 3 adds opt-in, company-scoped ERP lifecycle events to the existing in-app 
 | `ERP_INVOICE_OVERDUE` | Customer has a positive canonical balance and even its newest posted debit is past payment terms (customer-level, not a claim about a particular invoice) | `server/services/scheduler/erpOverdueNotifications.ts` |
 | `ERP_RECONCILIATION_ISSUE` | Daily read-only convergence reconciliation finds discrepancies | `server/services/accounting/scheduledConvergenceReconciliation.ts` |
 | `ERP_FX_REVALUATION_POSTED` | An automatic FX revaluation journal actually posts | `server/routes/exchangeRateRoutes.ts` |
-| `ERP_INTERCOMPANY_PAYMENT_POSTED` | Confirmed paired intercompany payment, excluding replay | `server/routes/import/intercompany-phase4.ts` |
+| `ERP_INTERCOMPANY_PAYMENT_POSTED` | Confirmed paired intercompany payment, excluding replay | `server/routes/import/intercompany-payments.ts` |
 | `ERP_VOUCHER_POSTED` | Non-optional ERP voucher with entries committed | `server/routes/vouchers/voucherCreateRoutes.ts`, `server/routes/vouchers/centralGenericVoucherCreateRoute.ts`, `server/routes/vouchers/centralJournalCreateRoute.ts`, `server/routes/vouchers/registerVoucherJournalRoutesPart1.ts` |
 | `ERP_CREDIT_NOTE_CREATED` | Credit/debit note transaction committed | `server/routes/registerCreditNoteRoutesPart1.ts` |
 | `ERP_CREDIT_NOTE_UPDATED` | Credit/debit note edit transaction committed | `server/routes/registerCreditNoteRoutesPart3.ts` |
@@ -33,7 +33,7 @@ Optional vouchers emit a created event because they remain off-ledger. An overdu
 
 ## Verification
 
-The regression test `tests/erp-notification-phase3.test.ts` covers event registry, recipient controls, nonblocking dispatch, company isolation and success-path wiring. Run all TypeScript, lint/format, backend, frontend, migration, routing/access and repository audit CI gates before marking this phase complete. Keep deployment and live-device notification delivery separate from code certification.
+The regression test `tests/erp-notification.test.ts` covers event registry, recipient controls, nonblocking dispatch, company isolation and success-path wiring. Run all TypeScript, lint/format, backend, frontend, migration, routing/access and repository audit CI gates before marking this phase complete. Keep deployment and live-device notification delivery separate from code certification.
 
 ## Scope boundaries
 

@@ -21,15 +21,15 @@
  */
 import type { PoolClient } from "pg";
 import { pool } from "../../db";
-import { phase9OverridableConflicts } from "../../edge/phase9EventProtocol.mjs";
-import { Phase9EventConflict } from "../../edge/phase9CloudEventStore.mjs";
-import { Phase9StockItemNotYetSynced, translatePhase9LanStockItems } from "../../edge/phase9StockItemMap.mjs";
-import { Phase9PcRecordNotYetSynced, translatePhase9PcRecords } from "../../edge/phase9PcRecordMap.mjs";
+import { phase9OverridableConflicts } from "../../edge/eventProtocol.mjs";
+import { Phase9EventConflict } from "../../edge/cloudEventStore.mjs";
+import { Phase9StockItemNotYetSynced, translatePhase9LanStockItems } from "../../edge/stockItemMap.mjs";
+import { Phase9PcRecordNotYetSynced, translatePhase9PcRecords } from "../../edge/pcRecordMap.mjs";
 import { pcRequestExtras } from "./pcRequestExtras";
 import { PC_ENVELOPE_KINDS } from "./pcEnvelopeKinds";
 
 export { PC_ENVELOPE_KINDS };
-import { PHASE9_HANDLERS } from "../../edge/phase9OperatorApply";
+import { PHASE9_HANDLERS } from "../../edge/eventStreamOperatorApply";
 import { BrowserOperationRefusal, type BrowserActor } from "./browserOperationKinds";
 import { inTenantTransaction, lockDevice, reviewerRole } from "./browserSyncApplyDb";
 import { UUID, prepareBrowserOperation } from "./browserSyncApplyPrepare";

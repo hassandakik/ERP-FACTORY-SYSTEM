@@ -27,7 +27,7 @@ export const undoAccountMigrationInput = {
           accountId: looseId.nullable().optional(),
           originalCode: z.string().nullable().optional(),
           // The execute response's account rows carry these too; callers that
-          // pass them back unchanged (tests/phase33b-account-migration-routes.test.ts)
+          // pass them back unchanged (tests/account-migration-routes.test.ts)
           // keep working. Not used.
           accountName: z.unknown().optional(),
           finalCode: z.unknown().optional(),

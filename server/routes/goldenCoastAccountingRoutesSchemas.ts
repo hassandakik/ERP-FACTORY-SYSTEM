@@ -1,6 +1,6 @@
 // Request schemas for the Golden Coast Phase 1 accounting write routes.
 // The event shapes mirror buildGoldenCoastPhase1Preview
-// (server/services/accounting/goldenCoastPhase1Posting.ts), which keeps its
+// (server/services/accounting/goldenCoastPosting.ts), which keeps its
 // own per-field checks and messages.
 import { z } from "zod";
 import { emptyQuery, type RequestSchemas } from "../lib/validateRequest";

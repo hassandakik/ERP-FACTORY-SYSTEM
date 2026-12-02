@@ -9,7 +9,7 @@ import { resolveTargetLedgerAccount, resolveTargetLocation } from "../server/rou
 import {
   verifyContainers,
   verifyHistoricalSales,
-} from "../server/routes/sp/spMigrationPhase4VerificationVerifyContainers";
+} from "../server/routes/sp/spMigrationFinalCutoverVerificationVerifyContainers";
 import {
   cleanupSpMigrationPair,
   createSpMigrationPair,

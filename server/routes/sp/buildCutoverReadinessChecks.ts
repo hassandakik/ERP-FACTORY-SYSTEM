@@ -1,7 +1,7 @@
 // Extracted from ./spMigrationCutoverReadiness.ts
 import { sql } from "drizzle-orm";
 import { db } from "../../db";
-import { getSuspenseReview, pn } from "./spMigrationPhase2Common";
+import { getSuspenseReview, pn } from "./spMigrationRehearsalCommon";
 import { resultRows, firstRow } from "../../lib/queryResult";
 import { resolveTargetLedgerAccount, resolveTargetLocation } from "./spMigrationCutoverReadinessHelpers";
 import type { CutoverReadinessBlockerList, CutoverReadinessDeltaList } from "./spMigrationCutoverReadinessTypes";

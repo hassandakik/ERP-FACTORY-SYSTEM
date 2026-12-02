@@ -6998,7 +6998,7 @@
       "reviewedAt": "2026-11-27",
       "status": "transaction-order-dependency",
       "rationale": "Phase 9 factory replay conflict check reads each changed cloud row once per distinct PC write before replaying the request.",
-      "orderingDependency": "Phase 9 factory replay runs inside one transaction per PC request; each write's cloud row and stored digest must be read in the PC's write order, after earlier writes' local ids are translated, before the live route is replayed. Writes are deduplicated by table+key (seen set) and capped at 5000 by phase9FactoryRequestEnvelope.mjs:130."
+      "orderingDependency": "Phase 9 factory replay runs inside one transaction per PC request; each write's cloud row and stored digest must be read in the PC's write order, after earlier writes' local ids are translated, before the live route is replayed. Writes are deduplicated by table+key (seen set) and capped at 5000 by factoryRequestEnvelope.mjs:130."
     },
     {
       "id": "P6D-dbda61534813",
@@ -7144,7 +7144,7 @@
       "reviewedAt": "2026-11-27",
       "status": "transaction-order-dependency",
       "rationale": "Golden Coast phase 16 HADI transfer replay reads the entries of each role's posted voucher to verify they were not altered.",
-      "orderingDependency": "roles is a fixed two-element literal (spGoldenCoastPhase16HadiTransferGuardFindReplay.ts:92); company scope is asserted per role before reading marker, voucher and entries in the same transaction."
+      "orderingDependency": "roles is a fixed two-element literal (spGoldenCoastHadiTransferGuardFindReplay.ts:92); company scope is asserted per role before reading marker, voucher and entries in the same transaction."
     },
     {
       "id": "P6D-f507232f5dad",

@@ -3,7 +3,7 @@ import { useMutation } from "@tanstack/react-query";
 import { retailCartWithinStock } from "./useRetailCartState";
 import { assertRetailSalePayments } from "./retailSaleReadiness";
 import { apiRequest } from "@/lib/queryClient";
-import { requestRetailDiscountApproval } from "./retailWave2Api";
+import { requestRetailDiscountApproval } from "./retailApi";
 import { makeKey, type RetailPaymentDraft, type RetailSale } from "./retailPosTypes";
 import type { useRetailPOSLocalState } from "./useRetailPOSLocalState";
 import type { useRetailPOSSetup } from "./useRetailPOSSetup";

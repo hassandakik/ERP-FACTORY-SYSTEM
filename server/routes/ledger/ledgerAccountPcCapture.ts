@@ -16,7 +16,7 @@ import { capturePcLocalEnvelopeTx, pcLocalEntryMode } from "../../offline/pcLoca
 import {
   phase9LedgerAccountCreateEnvelope,
   phase9LedgerAccountUpdateEnvelope,
-} from "../../edge/phase9LedgerAccountEnvelope.mjs";
+} from "../../edge/ledgerAccountEnvelope.mjs";
 import type { LedgerAccountActor } from "./ledgerAccountCreate";
 
 export async function capturePcLedgerAccountCreateTx(

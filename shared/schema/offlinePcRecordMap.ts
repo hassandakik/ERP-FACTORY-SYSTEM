@@ -5,7 +5,7 @@ import { companies } from "./common";
 /**
  * Full offline mode (Phase C1), migration 0013_offline_pc_record_map: which
  * cloud customer, ledger account or (Phase C3, migration 0014) supplier each
- * record a PC created offline became, per PC (server/edge/phase9PcRecordMap.mjs).
+ * record a PC created offline became, per PC (server/edge/pcRecordMap.mjs).
  * Phase E (migration 0015): any table's row, as record type 'row:<table>'.
  * Rows are never changed or removed.
  */

@@ -22,7 +22,7 @@ import { pool, type DbTransaction } from "../server/db";
 import {
   phase9LedgerAccountCreateEnvelope,
   type Phase9LedgerAccountFields,
-} from "../server/edge/phase9LedgerAccountEnvelope.mjs";
+} from "../server/edge/ledgerAccountEnvelope.mjs";
 import { createLedgerAccountTx } from "../server/routes/ledger/ledgerAccountCreate";
 import { capturePcLedgerAccountCreateTx } from "../server/routes/ledger/ledgerAccountPcCapture";
 import { resolveConflict } from "../scripts/pc-sync/local/outbox.mjs";

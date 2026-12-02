@@ -3,8 +3,8 @@ import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { db, type DbTransaction } from "../db";
 import { StockTransferOrderApprovalError } from "./stockTransferOrderWhatsAppApprovalBatch";
-import { isPhase9LanPrimary } from "../edge/phase9PosOutbox";
-import { capturePhase9StockTransferRevisionReviewTx, phase9RevisionRefTx } from "../edge/phase9StockOutbox";
+import { isPhase9LanPrimary } from "../edge/posOutbox";
+import { capturePhase9StockTransferRevisionReviewTx, phase9RevisionRefTx } from "../edge/stockOutbox";
 
 export type Header = {
   id: number | string;

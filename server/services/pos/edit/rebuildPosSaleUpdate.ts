@@ -20,7 +20,7 @@ import { spDeductionAmount, spPayableAfterDeduction } from "../spDeduction";
 import { toMoney } from "../../../lib/money";
 import { rebalanceVoucherRoundingTx } from "../../accounting/engineRounding";
 import { editedZmwSaleAmounts } from "./posZmwEditedAmounts";
-import { phase9PosFollowUpCaptureActive } from "../../../edge/phase9PosOutbox";
+import { phase9PosFollowUpCaptureActive } from "../../../edge/posOutbox";
 import type { preparePosSaleUpdate } from "./preparePosSaleUpdate";
 
 export async function rebuildPosSaleUpdate(
