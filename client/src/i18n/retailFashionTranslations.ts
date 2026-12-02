@@ -44,6 +44,7 @@ export const retailFashionTranslations: readonly Phase3SharedUiEntry[] = [
   },
   { en: "+ New brand…", ar: "+ علامة جديدة…", fr: "+ Nouvelle marque…" },
   { en: "New brand name", ar: "اسم العلامة الجديدة", fr: "Nom de la nouvelle marque" },
+  { en: "Quantity at this location", ar: "الكمية في هذا الموقع", fr: "Quantité à cet emplacement" },
   { en: "+ Add description", ar: "+ إضافة وصف", fr: "+ Ajouter une description" },
   { en: "Variant #${number}", ar: "المتغير رقم {{0}}", fr: "Variante n° {{0}}" },
   { en: "Take photo", ar: "التقاط صورة", fr: "Prendre une photo" },

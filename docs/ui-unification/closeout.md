@@ -123,7 +123,7 @@ needs the server PDF).
 | 8 | 30 | Native confirm in Settings | 2 | Done | Phase 2 |
 | 8 | 34 | Settings export path, Edit/Audit log and Login History without export | 4 | Done / Open | Account export migrated in phase 4; audit and login-history lists are server-paged (open) |
 | 8 | D | `PageVisibilityTree.tsx` no importer | 3 | Kept | Pinned by `tests/ui/page-visibility-tree-factory.test.tsx` |
-| 8 | D | `WatchUserDialog` component never rendered | 3 | Kept | Module still supplies `getPageLabel` to two live components and is pinned by three suites |
+| 8 | D | `WatchUserDialog` component never rendered | 3 | Removed | Deleted with its private modules on 2026-12-02; `getPageLabel` moved to `client/src/pages/settings/pageLabels.ts` for its three live callers |
 | 8 | D | Settings Delete User mutation/dialog that can never open | 3 | Fixed now | Removed from `pages/Settings.tsx` (state, mutation, dialog and their imports) |
 | 8 | D | Split shims, Properties wrappers, lazy rental exports | 3 | Kept | Thin pass-throughs, harmless; renames |
 | 8 | D | `PropertiesDashboard` compatibility route | 3 | Done | Owner decision 13 (2026-11-18): the page, its section/state modules and `propertiesdashboard/` removed; `/properties/dashboard` redirects to the Properties home (`/properties/daybook`). The hidden navigation entry and the `properties.dashboard` catalog id stay so stored permissions and old bookmarks keep working; server routes and data kept |

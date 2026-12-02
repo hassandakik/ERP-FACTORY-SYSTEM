@@ -2,7 +2,7 @@
 import { CheckCircle2, Clock3, History, Maximize2, Monitor, RefreshCw, ZoomIn } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { reportScreenFeedFrameRendered } from "@/lib/screen-feed-binary-transport";
-import { getPageLabel } from "./WatchUserDialog";
+import { getPageLabel } from "./pageLabels";
 import { useScreenFeedDialogState } from "./useScreenFeedDialogState";
 
 export function ScreenFeedDialogSection({
