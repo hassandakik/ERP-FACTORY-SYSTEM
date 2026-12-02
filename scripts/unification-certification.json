@@ -108,7 +108,8 @@
       "testPaths": [
         "tests/retail-fashion-lifecycle-integration.test.ts",
         "tests/retail-search-backend-consolidation.test.ts",
-        "tests/retail-sales-history-export-contract.test.ts"
+        "tests/retail-sale-search-export-parity.test.ts",
+        "tests/ui/retail-sales-history-export.test.tsx"
       ],
       "sourcePaths": [
         "server/routes/pos/retailCustomerRoutes.ts",

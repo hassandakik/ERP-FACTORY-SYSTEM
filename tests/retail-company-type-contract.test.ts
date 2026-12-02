@@ -1,4 +1,9 @@
-import path from "node:path";
+/**
+ * Retail company type, routing and product/import schemas. The rendered
+ * product form (no SKU, URL or description fields; real photo uploads; a
+ * generated internal code) is exercised in
+ * tests/ui/retail-product-editor-form.test.tsx.
+ */
 import { describe, expect, it } from "vitest";
 import {
   insertCompanySchema,
@@ -8,10 +13,6 @@ import {
 } from "../shared/schema";
 import { companyTypeSchema } from "../client/src/contracts/sessionContracts";
 import { resolveAuthenticatedAppRoute } from "../client/src/app/authenticatedAppRouteGuard";
-import { readModuleFamily } from "../scripts/lib/readModuleFamily.mjs";
-
-const root = process.cwd();
-const read = (relativePath: string) => readModuleFamily(path.join(root, relativePath));
 
 const route = (currentLocation: string, companyType: string | null = "retail") =>
   resolveAuthenticatedAppRoute({
@@ -112,22 +113,5 @@ describe("retail product and import contracts", () => {
     });
     // The server issues a unique in-store EAN-13 for blank barcodes; it never stores an empty one.
     expect(parsed.variants[0].barcode).toBe("");
-  });
-
-  it("keeps SKU/item code and description out of the product form and uses real image uploads", () => {
-    // The product form moved into RetailProductEditor.tsx when RetailInventory.tsx was
-    // split to stay under the 900-line repository limit. The negative assertions run
-    // against both halves so the contract holds wherever the form ends up living.
-    const editor = read("client/src/pages/retail/RetailProductEditor.tsx");
-    const inventory = read("client/src/pages/retail/RetailInventory.tsx");
-    const productForm = `${editor}\n${inventory}`;
-    expect(productForm).not.toContain("SKU / Item code");
-    expect(productForm).not.toContain("Product image URLs");
-    expect(productForm).not.toContain("<Label>Description</Label>");
-    expect(editor).toContain("Add brand");
-    expect(editor).toContain('type="file"');
-    expect(editor).toContain('accept="image/jpeg,image/png,image/webp,image/gif"');
-    expect(editor).toContain('fetch("/api/files/upload"');
-    expect(editor).toContain("buildInternalProductCode");
   });
 });

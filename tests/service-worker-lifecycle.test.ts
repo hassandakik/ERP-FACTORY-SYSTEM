@@ -3,7 +3,8 @@
  * caches: activation enables navigation preload and drops older versioned ERP
  * caches only, navigations use the preloaded response and keep the HTML shell
  * in the current versioned cache (served when offline), and API requests go
- * to the network with no-store and are never cached.
+ * to the network with no-store and are never cached (Retail photos revalidate
+ * through the HTTP cache but are never served stale offline).
  */
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
@@ -137,5 +138,26 @@ describe("service worker", () => {
     const offline = await api();
     expect(offline!.status).toBe(503);
     expect(await offline!.json()).toEqual({ error: "Offline", offline: true });
+  });
+
+  it("revalidates Retail photos but never serves a stale private photo offline", async () => {
+    const sw = loadServiceWorker();
+    const get = (path: string, cache: RequestCache = "default") =>
+      sw.fire("fetch", { request: new Request(ORIGIN + path, { cache }) });
+    const lastFetchInit = () => sw.fetch.mock.calls.at(-1)?.[1];
+
+    await get("/api/retail/media/5?v=2&size=thumb");
+    expect(lastFetchInit()).toEqual({ cache: "no-cache" });
+    await get("/api/retail/media/5?v=2", "reload");
+    expect(lastFetchInit()).toEqual({ cache: "reload" });
+    // Only the photo URL itself revalidates; other Retail API paths stay network-only.
+    await get("/api/retail/products-page");
+    expect(lastFetchInit()).toEqual({ cache: "no-store" });
+    await get("/api/retail/media/5/extra");
+    expect(lastFetchInit()).toEqual({ cache: "no-store" });
+    expect(sw.caches.open).not.toHaveBeenCalled();
+
+    sw.fetch.mockRejectedValueOnce(new Error("offline"));
+    expect((await get("/api/retail/media/5?v=2"))!.status).toBe(503);
   });
 });
