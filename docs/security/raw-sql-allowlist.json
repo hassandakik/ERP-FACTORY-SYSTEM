@@ -11959,7 +11959,7 @@
       "id": "0da18834b8d8ce14a9ed",
       "path": "tests/proforma-live-quantities.test.ts",
       "kind": "indirect-query-text",
-      "context": "recording.execute",
+      "context": "execute",
       "classification": "test-fixture",
       "userControlled": "no",
       "dynamicInputs": [
