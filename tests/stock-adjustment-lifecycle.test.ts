@@ -290,4 +290,79 @@ describe("Phase 13 — stock adjustment quantity/value lifecycle", () => {
     expect(matchingAccounts[0].active).toBe(true);
     expect(matchingAccounts[0].deletedAt).toBeNull();
   }, 120000);
+  it("bulk-corrects multiple original vouchers atomically and rejects stale or excessive removals", async () => {
+    await db.update(schema.companies).set({ companyType: "erp" }).where(eq(schema.companies.id, ctx.companyId));
+    const [firstItemId, secondItemId] = ctx.stockItemIds;
+    const [location] = await db.select().from(schema.locations).where(eq(schema.locations.id, ctx.locationId));
+    const [firstItem] = await db.select().from(schema.stockItems).where(eq(schema.stockItems.id, firstItemId));
+    const [secondItem] = await db.select().from(schema.stockItems).where(eq(schema.stockItems.id, secondItemId));
+    await setInventory(ctx.locationId, firstItemId, 100, 10, 1000);
+    await setInventory(ctx.locationId, secondItemId, 100, 10, 1000);
+    const firstVoucher = await createVoucher("Production");
+    const secondVoucher = await createVoucher("Production");
+    // Include an unrelated line in the first voucher: it must survive.
+    const firstCreated = await agent.post("/api/stock-adjustments").send({
+      ...adjustmentBody(firstVoucher, "Production", firstItemId, 7, 20),
+      items: [
+        { stockItemId: firstItemId, quantity: 7, rate: 20 },
+        { stockItemId: secondItemId, quantity: 2, rate: 10 },
+      ],
+    });
+    expect(firstCreated.status).toBe(201);
+    expect((await agent.post("/api/stock-adjustments").send(
+      adjustmentBody(secondVoucher, "Production", secondItemId, 9, 20)
+    )).status).toBe(201);
+
+    const path = "/api/stock-adjustments/bulk-correction";
+    const preview = await agent.post(path + "/preview").send({
+      companyId: ctx.companyId,
+      rows: [
+        { date: VOUCHER_DATE, location: location.name, name: firstItem.name, produced: 7 },
+        { date: VOUCHER_DATE, location: location.name, name: secondItem.name, produced: 9 },
+      ],
+    });
+    expect(preview.status, JSON.stringify(preview.body)).toBe(200);
+    const first = preview.body.rows[0].match;
+    const second = preview.body.rows[1].match;
+    expect(first.voucherId).toBe(firstVoucher);
+    expect(second.voucherId).toBe(secondVoucher);
+    expectInventory(await inventoryState(ctx.locationId, firstItemId), { quantity: 107, totalValue: 1140 });
+    expectInventory(await inventoryState(ctx.locationId, secondItemId), { quantity: 111, totalValue: 1200 });
+
+    const selections = [first, second].map((match, index) => ({
+      voucherId: match.voucherId, lineId: match.lineId, token: match.token, remove: index === 0 ? 3 : 9,
+    }));
+    const body = { companyId: ctx.companyId, confirm: true, reason: "Test historical duplicate receipt", selections };
+    const excessive = await agent.post(path + "/apply").send({
+      ...body, selections: [selections[0], { ...selections[1], remove: 10 }],
+    });
+    expect(excessive.status).toBe(409);
+    expectInventory(await inventoryState(ctx.locationId, firstItemId), { quantity: 107, totalValue: 1140 });
+    expectInventory(await inventoryState(ctx.locationId, secondItemId), { quantity: 111, totalValue: 1200 });
+    expect((await agent.post(path + "/apply").send({ ...body, selections: [selections[0], selections[0]] })).status).toBe(409);
+    expect((await agent.post(path + "/apply").send({ ...body, confirm: false })).status).toBe(400);
+
+    const applied = await agent.post(path + "/apply").send(body);
+    expect(applied.status, JSON.stringify(applied.body)).toBe(200);
+    expect(applied.body).toMatchObject({ vouchers: 2, lines: 2, removed: 12 });
+    expectInventory(await inventoryState(ctx.locationId, firstItemId), { quantity: 104, totalValue: 1080 });
+    expectInventory(await inventoryState(ctx.locationId, secondItemId), { quantity: 102, totalValue: 1020 });
+    const [header] = await db.select().from(schema.vouchers).where(eq(schema.vouchers.id, firstVoucher));
+    expect(header.voucherDate).toBe(VOUCHER_DATE);
+    expect(Number(header.totalAmount)).toBe(100);
+    const [adjustment] = await db.select().from(schema.stockAdjustmentVouchers)
+      .where(eq(schema.stockAdjustmentVouchers.voucherId, firstVoucher));
+    const lines = await db.select().from(schema.stockAdjustmentItems)
+      .where(eq(schema.stockAdjustmentItems.adjustmentId, adjustment.id));
+    expect(lines.map(line => [line.stockItemId, Number(line.quantity)]).sort((a,b) => a[0]-b[0]))
+      .toEqual([[firstItemId, 4], [secondItemId, 2]].sort((a,b) => a[0]-b[0]));
+    const [cancelled] = await db.select().from(schema.vouchers).where(eq(schema.vouchers.id, secondVoucher));
+    expect(cancelled.deletedAt).not.toBeNull();
+    expect(await adjustmentCount(secondVoucher)).toBe(0);
+    const replay = await agent.post(path + "/apply").send(body);
+    expect(replay.status).toBe(409);
+    expectInventory(await inventoryState(ctx.locationId, firstItemId), { quantity: 104, totalValue: 1080 });
+    expectInventory(await inventoryState(ctx.locationId, secondItemId), { quantity: 102, totalValue: 1020 });
+  }, 120000);
+
 });
