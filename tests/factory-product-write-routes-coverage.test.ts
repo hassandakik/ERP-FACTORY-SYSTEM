@@ -7,7 +7,8 @@
  * fields, database failures mapped to plain messages, and company-scoped
  * edits limited to the editable fields.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import * as snapshotService from "../server/services/factoryBilingualSnapshotService";
 
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 
@@ -169,6 +170,39 @@ describe("factory bale product create", () => {
 });
 
 describe("factory bale product edit", () => {
+  it("saves price-only edits without running unrelated Arabic snapshot propagation", () =>
+    withFactoryWorld(async (w) => {
+      const id = await product(w, `${w.tag}PRICE`, null, "Price grid");
+      const propagate = vi.spyOn(snapshotService, "propagateFactoryArabicCatalogChange");
+      try {
+        // Simulate the failing post-write SQL from the price grid incident.
+        propagate.mockRejectedValue(new Error("snapshot UPDATE failed"));
+        for (const [patch, expected] of [
+          [{ sellingPrice: "110.00" }, { sellingPrice: "110.00" }],
+          [{ productionPrice: "40.00" }, { productionPrice: "40.00" }],
+          [{ sellingPrice: "0.00", productionPrice: "0.00" }, { sellingPrice: "0.00", productionPrice: "0.00" }],
+        ]) {
+          const response = await w.agent.patch(`${BASE}/${id}`).send(patch);
+          expect(response.status, JSON.stringify(response.body)).toBe(200);
+          expect(response.body).toMatchObject(expected);
+        }
+        expect(propagate).not.toHaveBeenCalled();
+        const [row] = await w.q(
+          `SELECT selling_price::text AS selling, production_price::text AS production FROM factory_bale_products WHERE id = $1`,
+          [id]
+        );
+        expect(row).toEqual({ selling: "0.00", production: "0.00" });
+
+        // Mixed catalog/price edits must still run the existing propagation.
+        propagate.mockResolvedValue({ updated: 0, byTable: {} });
+        const mixed = await w.agent.patch(`${BASE}/${id}`).send({ nameAr: "اسم", sellingPrice: "110.00" });
+        expect(mixed.status, JSON.stringify(mixed.body)).toBe(200);
+        expect(propagate).toHaveBeenCalledWith(w.companyId, id);
+      } finally {
+        propagate.mockRestore();
+      }
+    }));
+
   it("edits only this company's products", () =>
     withFactoryWorld(async (w) => {
       const id = await product(w, `${w.tag}P`, null, "Editable");
