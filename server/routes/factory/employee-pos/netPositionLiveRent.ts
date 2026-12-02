@@ -66,11 +66,11 @@ export async function computeLiveFactoryRentalPositions(
 
       const expectedAsOfByContract = new Map<number, Decimal>();
       for (const c of activeContracts) {
-        const billingDay = getRentalBillingDay(c.startDate as string);
+        const billingDay = getRentalBillingDay(c.startDate as string, c.id);
         const rows = ledgerByContract.get(c.id) ?? [];
         let expected = new MoneyDecimal(0);
         for (const row of rows) {
-          const billingDate = getRentalPeriodDueDate(row.year, row.month, billingDay);
+          const billingDate = getRentalPeriodDueDate(row.year, row.month, billingDay, c.id);
           if (billingDate <= asOf) expected = expected.plus(toMoney(row.expectedAmount as string));
         }
         expectedAsOfByContract.set(c.id, expected);

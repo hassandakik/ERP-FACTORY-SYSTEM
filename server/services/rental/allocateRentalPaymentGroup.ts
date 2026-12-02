@@ -5,7 +5,7 @@ import { propertyPayments, propertyMonthlyLedger, propertyContracts } from "@sha
 import { HADI_UNLINK_CONTRACT_IDS } from "./hadiRentalUnlinkPolicy";
 import { eq, and, sql, like } from "drizzle-orm";
 import { parseMoneyInput, sumMoney, toMoney } from "../../lib/money";
-import { getRentalBillingDay, getRentalPeriodDueDate } from "./rentalPeriodService";
+import { getRentalBillingDay, getRentalPeriodDueDate, getRentalPeriodExpectedAmount } from "./rentalPeriodService";
 import {
   approvedLegacyNonCashBillingAdjustment,
   buildAllocationsForPayment,
@@ -155,7 +155,7 @@ export async function allocateRentalPaymentGroup(opts: RentalPaymentGroupOptions
       throw error;
     }
     const recordedRate = await recordedRentalPaymentRate(companyId, currency || "USD", paymentDate, tx);
-    const billingDay = getRentalBillingDay(contract.startDate as string);
+    const billingDay = getRentalBillingDay(contract.startDate as string, contract.id);
     const totalAmountExact = parseMoneyInput(amount) ?? 0;
     const { year: startY, month: startM } = await findEarliestOutstandingMonth(
       contract.id,
@@ -189,9 +189,9 @@ export async function allocateRentalPaymentGroup(opts: RentalPaymentGroupOptions
     }
 
     for (const alloc of allocations) {
-      const allocDueDate = getRentalPeriodDueDate(alloc.year, alloc.month, billingDay);
+      const allocDueDate = getRentalPeriodDueDate(alloc.year, alloc.month, billingDay, contract.id);
       const allocIsDue = allocDueDate <= paymentDate;
-      const expectedForAlloc = allocIsDue ? contract.rentalAmount : "0";
+      const expectedForAlloc = allocIsDue ? getRentalPeriodExpectedAmount(contract.id, alloc.year, alloc.month, contract.rentalAmount) : "0";
       await tx.execute(sql`
         INSERT INTO property_monthly_ledger (
           company_id, module, contract_id, unit_id, year, month, expected_amount, paid_amount

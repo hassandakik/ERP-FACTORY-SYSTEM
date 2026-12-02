@@ -57,6 +57,7 @@ export interface LegacyPrepaidRecognitionPlan {
 type CandidateRow = {
   id: number;
   unit_id: number;
+  contract_id?: number;
   year: number;
   month: number;
   expected_amount: string;
@@ -107,7 +108,7 @@ export async function deriveLegacyPrepaidPlanBody(
     blockers.push("NOT_SHOP_RENTAL_MODULE");
   } else {
     const candidates = await executor.execute<CandidateRow>(sql`
-      SELECT pml.id, pml.unit_id, pml.year, pml.month, pml.expected_amount::text AS expected_amount,
+      SELECT pml.id, pml.unit_id, pml.contract_id, pml.year, pml.month, pml.expected_amount::text AS expected_amount,
              pc.start_date::text AS start_date, COALESCE(pc.currency, 'USD') AS currency
         FROM property_monthly_ledger pml
         JOIN property_contracts pc ON pc.id = pml.contract_id
@@ -129,7 +130,7 @@ export async function deriveLegacyPrepaidPlanBody(
     for (const row of candidates.rows) {
       const expected = toMoney(row.expected_amount);
       if (expected.lte(TOLERANCE)) continue;
-      const dueDate = getRentalPeriodDueDate(row.year, row.month, getRentalBillingDay(row.start_date.slice(0, 10)));
+      const dueDate = getRentalPeriodDueDate(row.year, row.month, getRentalBillingDay(row.start_date.slice(0, 10), row.contract_id), row.contract_id);
       if (dueDate > asOfDate) continue;
 
       const payments = await executor.execute<PaymentRow>(sql`
