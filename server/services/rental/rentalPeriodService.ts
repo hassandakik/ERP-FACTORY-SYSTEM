@@ -12,7 +12,10 @@ import { toMoney, type MoneyInput } from "../../lib/money";
 // The occupancy start stays 2026-11-15. Release together with the verified
 // historical allocation and recognition correction for both leases.
 export function isKitweCalendarMonthContract(contractId?: number): boolean {
-  return contractId === 52 || contractId === 53;
+  // Fail closed until the historical correction and accounting checks have
+  // been completed. Merging the code must not change the production schedule.
+  return process.env.KITWE_CALENDAR_RENT_20261202_RECONCILED === "true" &&
+    (contractId === 52 || contractId === 53);
 }
 
 export function getRentalPeriodExpectedAmount(contractId: number, year: number, month: number, rent: MoneyInput): string {
