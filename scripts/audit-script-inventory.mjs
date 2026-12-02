@@ -43,9 +43,9 @@ export const ENVIRONMENT_DEPENDENT = {
     "Lists files with git ls-files and records git rev-parse HEAD; runs in the engineering-phase4 workflow on a full checkout. Backend test shards consume a source-only archive without .git.",
   "audit-file-lines.mjs":
     "Requires a Git worktree with the frozen baseline commit and history; the dedicated code-file-line-policy workflow checks out full Git history and runs this blocking gate. CI repository audits consume a source-only archive without .git.",
-  "verify-database-phase9-release.mjs":
+  "verify-database-release.mjs":
     "Requires --commit=<sha> and release evidence; refuses to run without them.",
-  "verify-engineering-phase6.mjs":
+  "verify-engineering.mjs":
     "Requires --sha=<40-digit-sha> and --evidence=<json> release evidence; fails closed without them.",
   "verify-restore-target.mjs":
     "Validates a restore target database URL supplied by the caller.",
@@ -69,9 +69,9 @@ export const ENVIRONMENT_DEPENDENT = {
     "Reads artifacts/lint/eslint-report.json \u2014 requires npm run lint.",
   "audit-god-file-boundaries.mjs":
     "Reports reviewed growth allowances as failures; the gate is tests/god-file-boundaries.test.ts, which consults the ci-ratchet-allowances section of config/ratchets.json.",
-  "verify-mobile-responsive-phase1-browser.mjs":
+  "verify-mobile-responsive-foundation-browser.mjs":
     "Drives a real browser against a running deployment \u2014 requires ERP_SMOKE_USERNAME/ERP_SMOKE_PASSWORD and a reachable ERP_SMOKE_BASE_URL.",
-  "verify-mobile-responsive-wave2-browser.mjs":
+  "verify-mobile-responsive-factory-browser.mjs":
     "Drives a real browser against a running deployment \u2014 requires ERP_SMOKE_USERNAME/ERP_SMOKE_PASSWORD and a reachable ERP_SMOKE_BASE_URL.",
   "verify-erp-mobile-program.mjs":
     "Drives a real browser against a running test server \u2014 requires ERP_SMOKE_USERNAME/ERP_SMOKE_PASSWORD and a reachable ERP_SMOKE_BASE_URL; runs in the nightly audit's rendered-pages job.",
@@ -83,11 +83,11 @@ export const ENVIRONMENT_DEPENDENT = {
     "Runs axe-core in a real browser against a built running test server \u2014 requires the disposable Phase 9 PostgreSQL fixture, ERP_SMOKE_USERNAME/ERP_SMOKE_PASSWORD and a reachable ERP_SMOKE_BASE_URL.",
   "verify-factory-blue-theme-auth-browser.mjs":
     "Renders authenticated Factory pages; requires a built running test server, disposable PostgreSQL fixture, test company, and ERP_SMOKE_USERNAME/ERP_SMOKE_PASSWORD.",
-  "verify-iphone-duo-phase1-browser.mjs":
+  "verify-iphone-duo-browser.mjs":
     "Drives a real browser against a running deployment \u2014 requires ERP_SMOKE_USERNAME/ERP_SMOKE_PASSWORD and a reachable ERP_SMOKE_BASE_URL.",
-  "verify-mobile-responsive-wave3-browser.mjs":
+  "verify-mobile-responsive-erp-browser.mjs":
     "Drives a real browser against a running deployment \u2014 requires ERP_SMOKE_USERNAME/ERP_SMOKE_PASSWORD and a reachable ERP_SMOKE_BASE_URL.",
-  "verify-mobile-responsive-wave4-browser.mjs":
+  "verify-mobile-responsive-regression-browser.mjs":
     "Drives a real browser against a running deployment \u2014 requires ERP_SMOKE_USERNAME/ERP_SMOKE_PASSWORD and a reachable ERP_SMOKE_BASE_URL.",
   "verify-remote-support-rollout-metrics.mjs":
     "Polls remote-support rollout metrics from a running deployment \u2014 requires REMOTE_SUPPORT_GATE_BASE_URL/REMOTE_SUPPORT_GATE_USERNAME/REMOTE_SUPPORT_GATE_PASSWORD. Run it manually against staging with those secrets; its CI canary workflow was removed on 2026-12-01.",

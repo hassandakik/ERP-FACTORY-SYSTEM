@@ -20,7 +20,7 @@ import type { PoolClient } from "pg";
 import { BROWSER_OPERATION_KINDS } from "../browserSync/browserOperationKinds";
 import { logger } from "../../lib/logger";
 import { pcLocalMode } from "./pcLocalMode";
-import { PHASE9_FACTORY_REQUEST_KIND } from "../../edge/phase9FactoryRequestEnvelope.mjs";
+import { PHASE9_FACTORY_REQUEST_KIND } from "../../edge/factoryRequestEnvelope.mjs";
 import { matchFactoryOfflineRoute } from "../factoryReplay/factoryOfflineRoutes";
 import { captureFactoryRequest } from "./factoryRequestCapture";
 import { OWN_ID_KINDS, PC_LOCAL_EVIDENCE_ROUTES, withRetries } from "./localReadOnlyGuardHelpers";

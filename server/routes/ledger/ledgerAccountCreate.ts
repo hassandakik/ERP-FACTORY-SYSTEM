@@ -1,7 +1,7 @@
 /**
  * A new ledger account and its audit row on the caller's transaction: the one
  * way the live route (POST /api/ledger-accounts) and the replay of an account
- * created offline on a PC and approved (server/edge/phase9LedgerAccountApply.ts)
+ * created offline on a PC and approved (server/edge/ledgerAccountApply.ts)
  * create an account. Refusals keep the live route's statuses and bodies.
  */
 import { and, eq, isNull } from "drizzle-orm";

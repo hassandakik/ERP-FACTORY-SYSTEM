@@ -1,6 +1,6 @@
 /**
  * Golden Coast developer profit corrections and the retired legacy profit
- * split (spGoldenCoastPhase11MonthlyCloseRoutes.ts) through the real HTTP app
+ * split (spGoldenCoastMonthlyCloseRoutes.ts) through the real HTTP app
  * in one rolled-back transaction per test. Pins the Developer-only guard, the
  * supplier-partner and Golden Coast scope, request validation, the missing
  * account refusal, the closed-month lock, the suspense account created for a

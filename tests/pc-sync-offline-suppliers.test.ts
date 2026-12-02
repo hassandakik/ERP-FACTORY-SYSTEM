@@ -24,7 +24,7 @@ import {
   phase9SupplierUpdateEnvelope,
   type Phase9SupplierFields,
   type Phase9SupplierUpdateEvidence,
-} from "../server/edge/phase9SupplierEnvelope.mjs";
+} from "../server/edge/supplierEnvelope.mjs";
 import { createSupplierTx, updateSupplierTx } from "../server/routes/suppliers/supplierService";
 import { capturePcSupplierCreateTx, capturePcSupplierUpdateTx } from "../server/routes/suppliers/supplierPcCapture";
 import { resolveConflict } from "../scripts/pc-sync/local/outbox.mjs";

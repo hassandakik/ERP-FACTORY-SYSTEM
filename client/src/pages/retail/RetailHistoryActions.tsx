@@ -2,7 +2,7 @@ import { Search } from "lucide-react";
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import { useCanExportExcel } from "@/components/export/RowsExportMenu";
 import { Button } from "@/components/ui/button";
-import type { RetailCustomerSummary } from "@/pages/pos/retailWave2Types";
+import type { RetailCustomerSummary } from "@/pages/pos/retailTypes";
 import { useRetailSalesHistoryExport, type RetailSalesExportFilters } from "./useRetailSalesHistoryExport";
 
 interface RetailHistoryActionsProps {

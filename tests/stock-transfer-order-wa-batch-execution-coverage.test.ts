@@ -9,12 +9,12 @@ import { randomUUID } from "node:crypto";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 const edge = vi.hoisted(() => ({ lanPrimary: false, captures: [] as Array<Record<string, unknown>> }));
-vi.mock("../server/edge/phase9PosOutbox", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../server/edge/phase9PosOutbox")>()),
+vi.mock("../server/edge/posOutbox", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../server/edge/posOutbox")>()),
   isPhase9LanPrimary: () => edge.lanPrimary,
 }));
-vi.mock("../server/edge/phase9StockOutbox", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../server/edge/phase9StockOutbox")>()),
+vi.mock("../server/edge/stockOutbox", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../server/edge/stockOutbox")>()),
   phase9RevisionRefTx: async (_tx: unknown, revisionId: number) => ({ revisionId }),
   capturePhase9StockTransferRevisionReviewTx: async (_tx: unknown, input: Record<string, unknown>) => {
     edge.captures.push(input);

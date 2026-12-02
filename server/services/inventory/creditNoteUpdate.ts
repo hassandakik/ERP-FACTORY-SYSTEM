@@ -1,7 +1,7 @@
 /**
  * One edit of a Credit or Debit Note on the caller's transaction: the one way
  * the live route (PATCH /api/credit-notes/:id) and the replay of an edit made
- * offline on a PC (server/edge/phase9CreditNoteEditApply.ts) change one. The
+ * offline on a PC (server/edge/creditNoteEditApply.ts) change one. The
  * old lines move back exactly their value, the new ones are posted with the
  * stock movements, revaluation, variance, reversal residual, rounding and the
  * audit snapshot, in the correction policy's open period. Refusals keep the

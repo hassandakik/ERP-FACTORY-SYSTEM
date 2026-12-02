@@ -23,7 +23,7 @@ import {
   getGoldenCoastAccountDefinition,
   type GoldenCoastLedgerRow,
 } from "../server/services/accounting/getGoldenCoastAccountDefinition";
-import { goldenCoastPhase3VoucherNumber } from "../server/services/accounting/goldenCoastPhase3Cutover";
+import { goldenCoastPhase3VoucherNumber } from "../server/services/accounting/goldenCoastCutover";
 import { goldenCoastExistingPositionCarryForwardVoucherNumber } from "../server/services/accounting/goldenCoastCutoverMarkers";
 import { withRolledBackPool } from "./helpers/routedPoolClient";
 

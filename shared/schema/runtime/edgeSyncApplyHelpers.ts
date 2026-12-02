@@ -156,7 +156,7 @@ export const factoryEdgeReceivingOutbox = pgTable(
 );
 
 // Cloud: which cloud stock item each LAN-created item became (plan batch 2,
-// server/edge/phase9StockItemMap.mjs). The id CHECK, uniques and the
+// server/edge/stockItemMap.mjs). The id CHECK, uniques and the
 // immutability trigger are installed by the runtime DDL.
 export const factoryEdgeStockItemMap = pgTable(
   "factory_edge_stock_item_map",

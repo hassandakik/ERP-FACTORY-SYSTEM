@@ -1,7 +1,7 @@
 // Extracted from ./useRetailPOSState.ts
 import { retailCartWithinStock } from "./useRetailCartState";
 import type { CartLine, RetailPaymentDraft } from "./retailPosTypes";
-import type { RetailCartPreview } from "./retailWave2Types";
+import type { RetailCartPreview } from "./retailTypes";
 
 /** Whether the cashier may press Complete Sale: priced cart in stock, valid discount and a settlement. */
 export function canCompleteRetailSale(input: {

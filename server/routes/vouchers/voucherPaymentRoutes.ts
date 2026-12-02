@@ -15,7 +15,7 @@ import {
   paymentReceiptEvidence,
   phase9PaymentSnapshotTx,
   phase9PaymentVoucherRefTx,
-} from "../../edge/phase9PaymentOutbox";
+} from "../../edge/paymentOutbox";
 import { assertPcLocalCaptured } from "../../offline/pcLocal/pcCapture";
 import { applyPaymentReceiptEditTx, paymentReceiptEditPlan } from "../../services/accounting/paymentReceiptVoucherEdit";
 import { registerVoucherPaymentCreateRoutes } from "./registerVoucherPaymentCreateRoutes";

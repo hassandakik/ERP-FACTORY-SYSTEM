@@ -1,4 +1,4 @@
-import type { CartRequestOrderDiscount } from "./retailWave2Api";
+import type { CartRequestOrderDiscount } from "./retailApi";
 
 export interface RetailOrderDiscountDraft {
   type: "none" | "percent" | "fixed";

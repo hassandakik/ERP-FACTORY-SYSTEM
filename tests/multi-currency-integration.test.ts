@@ -8,7 +8,7 @@
  * never guessing an opening currency in tests/account-currency-route-behavior.test.ts;
  * the resolution routes and screen in tests/opening-balance-resolution-routes-coverage.test.ts
  * and tests/ui/historical-opening-resolver.test.tsx; the live-only monetary
- * overlay in tests/monetary-fx-phase6-reconciliation.test.ts and
+ * overlay in tests/monetary-fx-reconciliation.test.ts and
  * tests/monetary-fx-valuation.database.test.ts.
  */
 import path from "node:path";

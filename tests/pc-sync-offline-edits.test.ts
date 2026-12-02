@@ -21,9 +21,9 @@ import { makePcLocalReadOnlyGuard } from "../server/offline/pcLocal/localReadOnl
 import { Client } from "pg";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { db, pool, type DbTransaction } from "../server/db";
-import { paymentReceiptEvidence, phase9PaymentVoucherRefTx } from "../server/edge/phase9PaymentOutbox";
-import { phase9PaymentSnapshotTx } from "../server/edge/phase9PaymentSnapshot";
-import { phase9PaymentDeleteEnvelope, phase9PaymentEditEnvelope } from "../server/edge/phase9PaymentEnvelope.mjs";
+import { paymentReceiptEvidence, phase9PaymentVoucherRefTx } from "../server/edge/paymentOutbox";
+import { phase9PaymentSnapshotTx } from "../server/edge/paymentSnapshot";
+import { phase9PaymentDeleteEnvelope, phase9PaymentEditEnvelope } from "../server/edge/paymentEnvelope.mjs";
 import { assertPcLocalCaptured, capturePcLocalEnvelopeTx } from "../server/offline/pcLocal/pcCapture";
 import { loadPcSyncPolicy } from "../server/offline/pcSync/tablePolicy.mjs";
 import { prepareLocalDatabase } from "../scripts/pc-sync/local/localStore.mjs";

@@ -114,7 +114,7 @@ if want static; then
     step "${s//:/-}" "npm run $s"
   done
   step route-access-coverage 'DATABASE_URL= npm run verify:route-access-coverage'
-  step readable-logging 'node scripts/verify-readable-logging-phase-10.mjs'
+  step readable-logging 'node scripts/verify-readable-logging-release.mjs'
   step typecheck 'npm run check'
   step lint 'npm run lint'
   step lint-ratchet 'npm run audit:lint-ratchet'
@@ -127,9 +127,9 @@ if want static; then
   step source-size 'node --test tests/file-line-policy.node.test.mjs'
   step architecture-census 'node --test tests/architecture-census.node.test.mjs tests/file-line-policy.node.test.mjs tests/architecture-ratchet.node.test.mjs && node scripts/audit-architecture-census.mjs && node scripts/audit-architecture-ratchet.mjs --compare-ref "$BASE"'
   step ux-consistency 'npm run audit:ux-consistency'
-  step iphone-duo-contracts 'node scripts/verify-iphone-duo-phase1-inventory.mjs && node scripts/verify-iphone-duo-phase4-release.mjs'
-  step mobile-contract-matrix 'node scripts/verify-mobile-responsive-phase11-regression.mjs'
-  step mobile-focused-tests 'node node_modules/vitest/vitest.mjs run --config vitest.config.frontend.ts tests/ui/mobile-responsive-*.test.ts tests/ui/factory-mobile-*.test.* tests/ui/iphone-duo-phase2-proforma.test.tsx tests/ui/iphone-duo-phase2-bonus.test.tsx tests/ui/iphone-duo-phase3-downloads.test.ts client/src/components/MobileBarcodeScanner.test.tsx client/src/pages/factory/ContinuousPressingScanner.test.tsx'
+  step iphone-duo-contracts 'node scripts/verify-iphone-duo-inventory.mjs && node scripts/verify-iphone-duo-release.mjs'
+  step mobile-contract-matrix 'node scripts/verify-mobile-responsive-release-regression.mjs'
+  step mobile-focused-tests 'node node_modules/vitest/vitest.mjs run --config vitest.config.frontend.ts tests/ui/mobile-responsive-*.test.ts tests/ui/factory-mobile-*.test.* tests/ui/iphone-duo-proforma.test.tsx tests/ui/iphone-duo-bonus.test.tsx tests/ui/iphone-duo-downloads.test.ts client/src/components/MobileBarcodeScanner.test.tsx client/src/pages/factory/ContinuousPressingScanner.test.tsx'
 fi
 
 # The db and browser stages boot dist/; build it if the static stage did not.
@@ -155,7 +155,7 @@ if want db; then
     step migrations-fresh-install 'set -e; node scripts/db/ci-sql.mjs "$ADMIN_URL" "CREATE DATABASE erp_fresh" "CREATE DATABASE erp_manifest"; export DATABASE_URL=$U/erp_fresh; MIGRATION_CONFIRMATION=APPLY_SCHEMA_MIGRATIONS npm run db:migrate; npm run db:migrate:status; npm run db:verify; DATABASE_URL=$U/erp_manifest npm run db:manifest:check'
     step migrations-boot-no-ddl 'DATABASE_URL=$U/erp_fresh NODE_ENV=production npm run verify:boot-no-ddl'
     step migrations-refuse-incomplete 'set -e; export NODE_ENV=production; node scripts/db/ci-sql.mjs "$ADMIN_URL" "CREATE DATABASE erp_incomplete TEMPLATE erp_fresh"; node scripts/db/ci-sql.mjs $U/erp_incomplete "ALTER TABLE vouchers DROP COLUMN currency CASCADE"; DATABASE_URL=$U/erp_incomplete node scripts/db/verify-boot-no-ddl.mjs --expect-refusal'
-    step migrations-release-preflight 'if node scripts/verify-database-phase9-release.mjs --commit="$(git rev-parse HEAD)" > "$OUT/release-preflight.json"; then exit 1; fi; grep -q "\"ok\": false" "$OUT/release-preflight.json"'
+    step migrations-release-preflight 'if node scripts/verify-database-release.mjs --commit="$(git rev-parse HEAD)" > "$OUT/release-preflight.json"; then exit 1; fi; grep -q "\"ok\": false" "$OUT/release-preflight.json"'
   )
   export NODE_ENV=test SESSION_SECRET=ci-session-secret CSRF_ENFORCE=0 ENABLE_SCHEDULERS=false
   run_shard() { # run_shard <n>: CI's backend job for one shard, on instance n
@@ -198,7 +198,7 @@ if want browser; then
       CSRF_ENFORCE=0 ENABLE_SCHEDULERS=false PORT=5000 API_RATE_LIMIT_MAX=100000 API_RATE_LIMIT_WRITE_MAX=100000 API_RATE_LIMIT_ACCESS_MAX=100000 \
       API_RATE_LIMIT_ANON_MAX=100000 LOGIN_RATE_LIMIT_MAX=100000 ERP_SMOKE_BASE_URL=http://127.0.0.1:5000 ERP_SMOKE_OUTPUT_DIR=artifacts/ux-regression-browser \
       ERP_SMOKE_USERNAME="ux_local_$$" ERP_SMOKE_PASSWORD="ux-local-$$-1" ERP_SMOKE_REQUIRE_AUTHENTICATED=1 ERP_SMOKE_REQUIRE_EXACT_ROUTES=1 ERP_DUO_CREATE_FIXTURES=1
-    step browser-fixture 'MIGRATION_CONFIRMATION=APPLY_SCHEMA_MIGRATIONS node scripts/db/migrate.mjs apply && node scripts/prepare-phase9-browser-smoke-fixture.mjs'
+    step browser-fixture 'MIGRATION_CONFIRMATION=APPLY_SCHEMA_MIGRATIONS node scripts/db/migrate.mjs apply && node scripts/prepare-browser-smoke-fixture.mjs'
     APP=""
     stop_app() { [[ -n "$APP" ]] && { kill "$APP" 2>/dev/null; wait "$APP" 2>/dev/null; APP=""; }; }
     start_app() {
@@ -213,14 +213,14 @@ if want browser; then
     }
     FACTORY=(ERP_FACTORY_MOBILE_CREATE_SEEDS=1 ERP_FACTORY_MOBILE_REQUIRE_SEEDS=1 ERP_FACTORY_MOBILE_STRICT_TABLES=1)
     DUO=(ERP_DUO_LANGUAGES=en ERP_DUO_VIEWPORTS=duo-cover,duo-inner ERP_DUO_TRANSITIONS=1)
-    smoke phase9-language-browser scripts/run-phase9-language-browser-smoke.mjs
-    for w in phase1 wave2 wave3 wave4; do smoke "mobile-$w-browser" "scripts/verify-mobile-responsive-$w-browser.mjs"; done
+    smoke phase9-language-browser scripts/run-language-browser-smoke.mjs
+    for w in foundation factory erp regression; do smoke "mobile-$w-browser" "scripts/verify-mobile-responsive-$w-browser.mjs"; done
     smoke factory-mobile-browser scripts/verify-factory-mobile-browser.mjs "${FACTORY[@]}"
     smoke factory-blue-theme-auth-browser scripts/verify-factory-blue-theme-auth-browser.mjs "${FACTORY[@]}"
-    smoke iphone-duo-developer scripts/verify-iphone-duo-phase1-browser.mjs "${FACTORY[@]}" "${DUO[@]}" \
+    smoke iphone-duo-developer scripts/verify-iphone-duo-browser.mjs "${FACTORY[@]}" "${DUO[@]}" \
       ERP_DUO_ROUTES=/tracking,/factory/monthly-production-matrix,/factory/production-bonuses,/properties/rentals,/sp/reports,/retail/inventory \
       ERP_DUO_OUTPUT_DIR=artifacts/ux-regression-browser/duo-developer
-    smoke iphone-duo-pos scripts/verify-iphone-duo-phase1-browser.mjs "${FACTORY[@]}" "${DUO[@]}" "ERP_SMOKE_USERNAME=${ERP_SMOKE_USERNAME}_duo_pos" \
+    smoke iphone-duo-pos scripts/verify-iphone-duo-browser.mjs "${FACTORY[@]}" "${DUO[@]}" "ERP_SMOKE_USERNAME=${ERP_SMOKE_USERNAME}_duo_pos" \
       ERP_DUO_ROLE=POS ERP_DUO_ROUTES=/pos-containers,/retail/pos,/retail/stock-count ERP_DUO_OUTPUT_DIR=artifacts/ux-regression-browser/duo-pos
     stop_app
   fi

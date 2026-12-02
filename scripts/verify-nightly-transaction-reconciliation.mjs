@@ -2,7 +2,7 @@
 /**
  * Nightly reconciliation after the actual Phase 7 transactional browser tests.
  * Runs ONLY against a short-lived local postgres fixture populated by
- * prepare-phase7-browser-e2e-fixture.mjs. Never target a live company.
+ * prepare-browser-e2e-fixture.mjs. Never target a live company.
  */
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";

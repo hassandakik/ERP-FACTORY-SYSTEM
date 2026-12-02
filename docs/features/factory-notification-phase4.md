@@ -24,6 +24,6 @@ Notifications are scheduled **after** committed business actions; notification f
 
 ## Verification
 
-`tests/factory-notification-phase4.test.ts` covers event registry/settings, company guards, revision identity, post-commit emission and nonblocking behavior. Before declaring Phase 4 complete, check the backend/frontend test suite, source formatting, TypeScript, lint, audit and access gates, Security, E2E, Native Builds and Phase Contracts. Browser-level push delivery still requires VAPID configuration and controlled physical-device testing after deployment to a nonproduction environment.
+`tests/factory-notification.test.ts` covers event registry/settings, company guards, revision identity, post-commit emission and nonblocking behavior. Before declaring Phase 4 complete, check the backend/frontend test suite, source formatting, TypeScript, lint, audit and access gates, Security, E2E, Native Builds and Phase Contracts. Browser-level push delivery still requires VAPID configuration and controlled physical-device testing after deployment to a nonproduction environment.
 
 No production deployment, branch merge or accounting behavior modification is included in this phase.

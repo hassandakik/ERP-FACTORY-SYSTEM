@@ -1,6 +1,6 @@
 // Extracted from ./RetailPOS.tsx to keep that module under the source-size cap.
 import { canCompleteRetailSale } from "./retailSaleReadiness";
-import type { RetailCustomerSummary } from "./retailWave2Types";
+import type { RetailCustomerSummary } from "./retailTypes";
 import { buildRetailCheckoutPayment } from "./RetailPaymentAccountSelect";
 import { useRetailPOSLocalState } from "./useRetailPOSLocalState";
 import { useRetailPOSSetup } from "./useRetailPOSSetup";

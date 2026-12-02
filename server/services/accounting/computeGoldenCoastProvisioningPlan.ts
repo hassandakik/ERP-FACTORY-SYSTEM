@@ -1,4 +1,4 @@
-// Extracted from ./goldenCoastPhase2Accounts.ts
+// Extracted from ./goldenCoastAccounts.ts
 import {
   GOLDEN_COAST_PHASE2_ACCOUNT_DEFS,
   GoldenCoastPhase2SetupError,

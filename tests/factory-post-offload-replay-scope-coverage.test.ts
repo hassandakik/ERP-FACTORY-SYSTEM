@@ -17,7 +17,7 @@ import {
   stableHash,
   StalePostOffloadPhase6TokenError,
   uniqueSortedNumbers,
-} from "../server/services/factory/postOffloadPhase6SafetyImplParseReplayScope";
+} from "../server/services/factory/postOffloadSafetyImplParseReplayScope";
 
 function validScope(): Record<string, unknown> {
   return {

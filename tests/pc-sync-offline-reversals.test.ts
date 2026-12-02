@@ -20,8 +20,8 @@ import { pool, type DbTransaction } from "../server/db";
 import {
   phase9VoucherReversalEnvelope,
   type Phase9VoucherReversalEvidence,
-} from "../server/edge/phase9VoucherReversalEnvelope.mjs";
-import { phase9AnyVoucherSnapshotTx } from "../server/edge/phase9PaymentSnapshot";
+} from "../server/edge/voucherReversalEnvelope.mjs";
+import { phase9AnyVoucherSnapshotTx } from "../server/edge/paymentSnapshot";
 import { capturePcReversalTx, pcReversalSnapshotTx } from "../server/routes/vouchers/reversalPcCapture";
 import { loadPcSyncPolicy } from "../server/offline/pcSync/tablePolicy.mjs";
 import { prepareLocalDatabase } from "../scripts/pc-sync/local/localStore.mjs";

@@ -28,7 +28,7 @@
         "tests/report-endpoint-characterization.test.ts",
         "tests/monetary-fx-valuation.database.test.ts",
         "tests/factory-net-position-historical.database.test.ts",
-        "tests/factory-net-position-phase7-reconciliation.test.ts",
+        "tests/factory-net-position-reconciliation.test.ts",
         "tests/net-position-inventory-exact.test.ts"
       ],
       "frontend": [
@@ -63,7 +63,7 @@
       "domain": "dispatch-container",
       "backend": [
         "tests/factory-container-lifecycle.test.ts",
-        "tests/factory-dispatch-financial-phase5.test.ts",
+        "tests/factory-dispatch-financial-po-excel-export.test.ts",
         "tests/factory-dispatch-trip-financial-posting-coverage.test.ts",
         "tests/factory-loading-dispatch-final-reconciliation.test.ts",
         "tests/ground-scan-export-reconciliation.test.ts"
@@ -80,7 +80,7 @@
         "tests/intercompany-payment-allocation-db.test.ts",
         "tests/intercompany-linked-physical-delete-postgres.test.ts",
         "tests/intercompany-normal-voucher-auto-mirror.test.ts",
-        "tests/intercompany-phase5-routes-http-coverage.test.ts"
+        "tests/intercompany-routes-http-coverage.test.ts"
       ],
       "frontend": []
     },
@@ -133,7 +133,7 @@
         "tests/direct-id-company-isolation.test.ts",
         "tests/access-control-v2-effective-permissions-http.test.ts",
         "tests/operational-permission-scope-http.test.ts",
-        "tests/import-atomicity-phase25.test.ts"
+        "tests/import-atomicity.test.ts"
       ],
       "frontend": [
         "tests/ui/company-workspace-isolation-behavior.test.tsx",
@@ -159,8 +159,8 @@
         "tests/ticket-notifications-worker-coverage.test.ts",
         "tests/ticket-notification-email-behavior.test.ts",
         "tests/stock-transfer-order-wa-delivery-worker-coverage.test.ts",
-        "tests/stock-transfer-order-wa-phase5-contract.test.ts",
-        "tests/stock-transfer-order-wa-phase6-contract.test.ts"
+        "tests/stock-transfer-order-wa-excel-delivery-contract.test.ts",
+        "tests/stock-transfer-order-wa-admin-reconciliation-contract.test.ts"
       ],
       "frontend": []
     }

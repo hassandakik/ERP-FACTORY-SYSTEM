@@ -318,7 +318,7 @@ jobs:
       - name: Prepare isolated sample companies
         run: |
           MIGRATION_CONFIRMATION=APPLY_SCHEMA_MIGRATIONS node scripts/db/migrate.mjs apply
-          node scripts/prepare-phase7-browser-e2e-fixture.mjs
+          node scripts/prepare-browser-e2e-fixture.mjs
       - name: Capture actual working screens with read-only browser automation
         run: |
           mkdir -p artifacts/training-videos
@@ -405,7 +405,7 @@ jobs:
       - name: Seed ONLY disposable example companies and accounts
         run: |
           MIGRATION_CONFIRMATION=APPLY_SCHEMA_MIGRATIONS node scripts/db/migrate.mjs apply
-          node scripts/prepare-phase7-browser-e2e-fixture.mjs
+          node scripts/prepare-browser-e2e-fixture.mjs
       - name: Run real fake-company transactions and reconcile
         shell: bash
         run: |
@@ -427,7 +427,7 @@ jobs:
             sleep 1
           done
           set +e
-          node scripts/run-phase7-browser-e2e.mjs
+          node scripts/run-browser-e2e.mjs
           browser_result=$?
           node scripts/verify-nightly-transaction-reconciliation.mjs
           reconciliation_result=$?
@@ -712,7 +712,7 @@ jobs:
       - name: Seed fabricated ERP / Factory company with drill-down records
         run: |
           MIGRATION_CONFIRMATION=APPLY_SCHEMA_MIGRATIONS node scripts/db/migrate.mjs apply
-          node scripts/prepare-phase9-browser-smoke-fixture.mjs
+          node scripts/prepare-browser-smoke-fixture.mjs
       - name: Visit ERP / Factory registered routes and inspect real layouts
         shell: bash
         run: |
@@ -727,7 +727,7 @@ jobs:
             if [ "$attempt" = 180 ]; then cat artifacts/nightly-rendered-pages/server.log; exit 1; fi
             sleep 1
           done
-          node scripts/run-phase9-language-browser-smoke.mjs
+          node scripts/run-language-browser-smoke.mjs
           node scripts/verify-erp-mobile-program.mjs --viewports=phone-393,desktop-1440 --languages=en
           export ERP_FACTORY_MOBILE_CREATE_SEEDS=1
           export ERP_FACTORY_MOBILE_REQUIRE_SEEDS=1
@@ -1196,8 +1196,8 @@ jobs:
         run: |
           npm run verify:observability
           npm run verify:final-production-readiness
-          node scripts/verify-phase11-operational-monitoring.mjs
-          node scripts/verify-phase11-12-observability-disaster-recovery.mjs
+          node scripts/verify-operational-monitoring.mjs
+          node scripts/verify-observability-disaster-recovery.mjs
 
       - name: Prepare source database schema
         run: MIGRATION_CONFIRMATION=APPLY_SCHEMA_MIGRATIONS node scripts/db/migrate.mjs apply

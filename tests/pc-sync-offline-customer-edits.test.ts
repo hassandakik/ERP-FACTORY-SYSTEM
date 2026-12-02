@@ -19,11 +19,11 @@ import { Client } from "pg";
 import { drizzle } from "drizzle-orm/node-postgres";
 import * as schema from "@shared/schema";
 import { pool, type DbTransaction } from "../server/db";
-import { phase9CustomerCreateEnvelope } from "../server/edge/phase9CustomerCreateEnvelope.mjs";
+import { phase9CustomerCreateEnvelope } from "../server/edge/customerCreateEnvelope.mjs";
 import {
   phase9CustomerUpdateEnvelope,
   type Phase9CustomerUpdateEvidence,
-} from "../server/edge/phase9CustomerUpdateEnvelope.mjs";
+} from "../server/edge/customerUpdateEnvelope.mjs";
 import { createCustomerTx, updateCustomerTx } from "../server/routes/customers/customerService";
 import { capturePcCustomerUpdateTx } from "../server/routes/customers/customerPcCapture";
 import { loadPcSyncPolicy } from "../server/offline/pcSync/tablePolicy.mjs";

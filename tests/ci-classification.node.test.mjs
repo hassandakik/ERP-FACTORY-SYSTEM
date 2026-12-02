@@ -157,11 +157,11 @@ test("specialist wildcard families retain every positive selection", () => {
     "scripts/verify-factory-blue-theme-layout.mjs",
     "scripts/lib/factory-mobile-fixture.mjs",
     "scripts/audit-ux-module-consistency.mjs",
-    "scripts/prepare-phase9-browser-smoke-fixture.mjs",
-    "scripts/run-phase9-language-browser-smoke.mjs",
+    "scripts/prepare-browser-smoke-fixture.mjs",
+    "scripts/run-language-browser-smoke.mjs",
     "scripts/lib/browser-smoke-fixture.mjs",
     "scripts/verify-bandwidth-summary.mjs",
-    "scripts/verify-phase10-dialog-form-consistency.mjs",
+    "scripts/verify-dialog-form-consistency.mjs",
   ]) {
     expectSelection([file], ["repo_audits", "typecheck", "lint_format", "mobile"]);
   }
@@ -183,8 +183,8 @@ test("specialist wildcard families retain every positive selection", () => {
     ["scripts/verify-program7d-accessibility-responsive.mjs"],
     ["repo_audits", "typecheck", "lint_format", "rtl"]
   );
-  expectSelection(["tests/phase14-i18n-release-gate.test.ts"], [...TEST_CORE, "rtl", "i18n"]);
-  expectSelection(["tests/phase8-rtl-responsive-accessibility.test.ts"], [...TEST_CORE, "rtl"]);
+  expectSelection(["tests/i18n-release-gate.test.ts"], [...TEST_CORE, "rtl", "i18n"]);
+  expectSelection(["tests/rtl-responsive-accessibility.test.ts"], [...TEST_CORE, "rtl"]);
   expectSelection(["config/ratchets.json"], [...CORE, "rtl", "i18n"]);
   expectSelection(["vitest.config.i18n-contracts.ts"], [...CORE, "rtl"]);
   expectSelection(["tsconfig.mobile.json"], [...CORE, "mobile"]);

@@ -34,7 +34,7 @@ A provider request already in flight when a preference changes cannot be recalle
 
 ## Verification and rollout
 
-`tests/notification-phase5-preferences.test.ts` covers default behavior,
+`tests/notification-preferences.test.ts` covers default behavior,
 event classification, company-scoped API and send-time enforcement contracts.
 Before release, run TypeScript, formatting, frontend/backend tests, route-access
 and migration-manifest checks, Security and E2E on the final commit; test real

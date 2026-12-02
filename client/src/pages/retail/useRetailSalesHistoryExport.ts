@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
 import { useToast } from "@/hooks/use-toast";
-import type { RetailCustomerSummary } from "@/pages/pos/retailWave2Types";
+import type { RetailCustomerSummary } from "@/pages/pos/retailTypes";
 
 export interface RetailSalesExportFilters {
   receipt: string;

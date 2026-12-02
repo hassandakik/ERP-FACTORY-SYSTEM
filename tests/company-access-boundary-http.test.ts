@@ -4,7 +4,7 @@
  * in All Daybook by naming that company, cannot export its monthly Net
  * Position, read its payroll runs or its accounts for a transfer, while the
  * same reads of the user's own company succeed. Role and Developer-scope
- * resolution are unit-tested in tests/phase33e-company-access-boundary.test.ts
+ * resolution are unit-tested in tests/company-access-boundary.test.ts
  * and the GIT report scope in tests/git-helpers-scope-and-enrichment.test.ts.
  */
 import { afterAll, describe, expect, it } from "vitest";

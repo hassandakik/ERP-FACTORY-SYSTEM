@@ -187,7 +187,7 @@
       "rationale": "The flagged db.transaction call in notificationService.ts opens one recipient write transaction and returns a newly inserted inbox ID or null. The same transaction inserts the inbox row and its initial device-delivery outbox rows; only a committed new ID wakes the worker. This is not a standalone read-side enrichment call.",
       "falsePositiveReason": "The detector examines 520 characters after the await and attributes the nested advisory-lock SELECT to the transaction wrapper, treating this write loop as read-only. The classification preserves the real per-recipient database work and makes no constant-time or throughput claim. A recipient failure rolls back that recipient inbox/outbox unit; earlier committed recipients are not rolled back.",
       "verification": [
-        "tests/notification-foundation-phase1.test.ts: rolls back the inbox write on outbox insertion failure and permits a retry",
+        "tests/notification-foundation.test.ts: rolls back the inbox write on outbox insertion failure and permits a retry",
         "Independent source comparison: notificationService.ts is identical at ce9ec6aaf and merged 13923e7b; activity and company memberships are loaded before recipient processing."
       ]
     },
@@ -196,7 +196,7 @@
       "rationale": "The advisory transaction lock serializes delivery attempts with the same company, recipient, event type, entity type/id and stable idempotency key. It protects the duplicate check and the subsequent inbox/outbox write inside that recipient transaction.",
       "orderingDependency": "Acquire this lock before the stable-key lookup or the five-minute unkeyed duplicate check and keep it through insertion/commit. The migration0016 unique index covers only non-null idempotency keys, so it cannot prevent simultaneous unkeyed edits from both observing absence and inserting. Hoisting the check or lock outside its transaction would remove this protection. This evidence does not require a global fan-out transaction or assert that all recipient processing is unoptimizable.",
       "verification": [
-        "tests/notification-foundation-phase1.test.ts: serializes concurrent unkeyed deliveries for the same recipient and entity; observes two distinct blocked PostgreSQL sessions before releasing the lock and verifies one inbox row",
+        "tests/notification-foundation.test.ts: serializes concurrent unkeyed deliveries for the same recipient and entity; observes two distinct blocked PostgreSQL sessions before releasing the lock and verifies one inbox row",
         "migrations/0016_notification_foundation.sql: notifications_company_recipient_idempotency_uidx is partial WHERE idempotency_key IS NOT NULL"
       ]
     }

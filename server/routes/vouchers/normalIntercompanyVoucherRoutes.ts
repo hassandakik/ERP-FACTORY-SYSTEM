@@ -17,7 +17,7 @@ import { IntercompanyEditError } from "../../services/intercompany/tradeSync";
 import { NormalVoucherMirrorError } from "../../services/intercompany/normalVoucherMatching";
 import { confirmMirroredPayment } from "../../services/intercompany/paymentSync";
 import { getPairPaymentSetup } from "../../services/intercompany/paymentQueries";
-import { isPhase9LanPrimary } from "../../edge/phase9PosOutbox";
+import { isPhase9LanPrimary } from "../../edge/posOutbox";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { actor, inspect } from "./normalIntercompanyVoucherRoutesHelpers";
 

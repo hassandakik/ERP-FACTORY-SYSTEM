@@ -3,7 +3,7 @@
  * the ERP stock adjustment routes those screens' production vouchers use). Each
  * request to one of these routes is recorded on the PC with the rows it changed
  * (server/offline/pcLocal/factoryRequestCapture.ts) and replayed in the cloud
- * through the same route (server/edge/phase9FactoryRequestApply.ts). A factory
+ * through the same route (server/edge/factoryRequestApply.ts). A factory
  * write not listed here stays refused on a PC (423).
  *
  * Owner decision 2026-11-23: the production floor, factory POS and daybook,

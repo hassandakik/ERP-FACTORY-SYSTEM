@@ -14,11 +14,11 @@ import {
   gcSalesCashDebitBalance,
   listPaymentAccounts,
 } from "../server/routes/sp/findReplayedSettlement";
-import type { DatabaseTransaction } from "../server/routes/sp/spGoldenCoastPhase10SalesCashSettlementRoutesValidatePaymentAccount";
+import type { DatabaseTransaction } from "../server/routes/sp/spGoldenCoastSalesCashSettlementRoutesValidatePaymentAccount";
 import {
   goldenCoastPhase10IdempotencyKey,
   type GoldenCoastPhase10SettlementInput,
-} from "../server/services/accounting/goldenCoastPhase10SalesCashSettlement";
+} from "../server/services/accounting/goldenCoastSalesCashSettlement";
 import { withRolledBackPool } from "./helpers/routedPoolClient";
 
 const DIGEST = "a".repeat(64);

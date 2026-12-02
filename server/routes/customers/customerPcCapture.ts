@@ -4,20 +4,20 @@
  * transaction, so the customer and its record commit or roll back together.
  * The PC's ids (the customer's, and the ledger account it opened for it) go
  * with it; the cloud creates its own and records which is which
- * (server/edge/phase9PcRecordMap.mjs). Anywhere else this does nothing.
+ * (server/edge/pcRecordMap.mjs). Anywhere else this does nothing.
  */
 import { randomUUID } from "node:crypto";
 import type { Customer } from "@shared/schema";
 import type { DbTransaction } from "../../db";
 import { capturePcLocalEnvelopeTx, isPcLocalId, pcLocalEntryMode } from "../../offline/pcLocal/pcCapture";
-import { phase9CustomerCreateEnvelope } from "../../edge/phase9CustomerCreateEnvelope.mjs";
+import { phase9CustomerCreateEnvelope } from "../../edge/customerCreateEnvelope.mjs";
 import {
   PHASE9_CUSTOMER_EDIT_FIELDS,
   phase9CustomerUpdateEnvelope,
   type Phase9CustomerEditField,
   type Phase9CustomerEditValue,
   type Phase9CustomerUpdateEvidence,
-} from "../../edge/phase9CustomerUpdateEnvelope.mjs";
+} from "../../edge/customerUpdateEnvelope.mjs";
 import { CustomerRouteError } from "./customerErrors";
 import type { CustomerAuditActor } from "./customerRequestContext";
 

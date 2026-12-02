@@ -12,7 +12,7 @@ import { money, type RetailPaymentDraft, type RetailPosItem, type RetailSale } f
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import type { UseQueryResult } from "@tanstack/react-query";
-import type { RetailCartPreview } from "@/pages/pos/retailWave2Types";
+import type { RetailCartPreview } from "@/pages/pos/retailTypes";
 
 export function RetailExchangeDialogContent({
   sale,

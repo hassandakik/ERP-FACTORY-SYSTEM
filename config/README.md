@@ -50,8 +50,8 @@ tightening direction. Run one with its npm alias or all of them with
 | `company-scope-review` | Data queries reviewed as safe without a company filter (`npm run audit:company-scope`). | When `reviews` is empty. |
 | `god-file-boundaries` | Line caps and forbidden patterns for the composition files, retired registries, and the repository scan (`npm run audit:god-files`). | When the bounded files' limits are expressed as lint rules and `grandfathered` stays empty. |
 | `i18n-audit-policy` | How the untranslated-text audit classifies candidate literals; its digest is pinned by `i18n-phase14-baseline`. | With the last i18n ratchet. |
-| `i18n-phase14-baseline` | Per-module ceilings on actionable untranslated literals (`node scripts/audit-i18n-phase14.mjs`). | When every module is at zero: replace it with a zero rule. |
-| `i18n-phase9-final-release` | Phase 9 release caps, still checked by the manual release-verification workflow (`node scripts/verify-phase9-final-i18n-baseline.mjs`). | When `i18n-phase14-baseline` is at zero in every module, which satisfies every Phase 9 cap. |
+| `i18n-phase14-baseline` | Per-module ceilings on actionable untranslated literals (`node scripts/audit-i18n.mjs`). | When every module is at zero: replace it with a zero rule. |
+| `i18n-phase9-final-release` | Phase 9 release caps, still checked by the manual release-verification workflow (`node scripts/verify-final-i18n-baseline.mjs`). | When `i18n-phase14-baseline` is at zero in every module, which satisfies every Phase 9 cap. |
 | `runtime-only-tables` | Tables the migrations create but `shared/schema` does not declare. | When `tables` is empty. |
 | `source-text-assertion-baseline` | Tests that assert on literal source text (`npm run audit:source-text-assertions`). | When `sourceCoupledTests` is empty. |
 | `ui-unification-ratchet` | Per-file counts of legacy UI patterns (`npm run audit:ui-unification`). | When every baseline count is zero. |

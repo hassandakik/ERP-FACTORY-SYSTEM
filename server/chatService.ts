@@ -8,7 +8,7 @@
  *   - server/chat/prompts.ts                system prompts and intent classification
  *   - server/chat/codeAgentContext.ts       code_read / code_edit prompts + patch parsing
  *   - server/chat/verifyContainerDraft.ts   verify-container draft lookup
- *   - server/chat/phase1DataQuery.ts        AI-classified read-only data queries
+ *   - server/chat/dataQuery.ts        AI-classified read-only data queries
  *   - server/chat/poTextExtraction.ts       AI PO text → structured PO extraction
  *
  * Public surface is unchanged for backwards compatibility (persistence and

@@ -11,7 +11,7 @@ import type { RetailSale } from "../../client/src/pages/pos/retailPosTypes";
 import { SaleBreakdown } from "../../client/src/pages/retail/SaleBreakdown";
 
 const search = vi.hoisted(() => vi.fn());
-vi.mock("@/pages/pos/retailWave2Api", () => ({ searchRetailSalesHistory: search }));
+vi.mock("@/pages/pos/retailApi", () => ({ searchRetailSalesHistory: search }));
 
 const sale: RetailSale = {
   id: 2,
