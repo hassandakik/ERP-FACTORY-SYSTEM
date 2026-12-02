@@ -1,0 +1,73 @@
+/** Read-only sales-price benchmark. Amounts are USD merchandise values, not accounting profit. */
+export type ComparisonKind = "proforma" | "invoice";
+export interface ComparisonLine {
+  articleCode: string;
+  name: string;
+  quantity: number | null;
+  documentAmount: number | null;
+}
+export interface CatalogPrice {
+  articleCode?: string | null;
+  sellingPrice?: string | number | null;
+}
+export interface ComparisonRow extends ComparisonLine {
+  documentUnit: number | null;
+  currentUnit: number | null;
+  currentAmount: number | null;
+  difference: number | null;
+  status: string;
+}
+export function numberOrNull(value: unknown): number | null {
+  if (typeof value !== "number" && typeof value !== "string") return null;
+  if (typeof value === "string" && !value.trim()) return null;
+  const n = Number(value);
+  return Number.isFinite(n) && n >= 0 ? n : null;
+}
+const money = (value: number) => Math.round((value + Number.EPSILON) * 100) / 100;
+const key = (value: string | null | undefined) => (value ?? "").trim().toUpperCase();
+
+export function proformaLine(line: {
+  articleCode: string; productName: string; quantity: number;
+  pricePerBale: string; pricingMode?: string | null; pricePerKg?: string | null;
+  weightPerBaleKg?: string | null;
+}): ComparisonLine {
+  const quantity = numberOrNull(line.quantity);
+  let unit = numberOrNull(line.pricePerBale);
+  if (line.pricingMode?.toLowerCase() === "per_kg") {
+    const kg = numberOrNull(line.weightPerBaleKg);
+    const rate = numberOrNull(line.pricePerKg);
+    unit = kg !== null && kg > 0 && rate !== null ? kg * rate : null;
+  }
+  return { articleCode: line.articleCode, name: line.productName, quantity,
+    documentAmount: quantity !== null && unit !== null ? money(quantity * unit) : null };
+}
+export function compareDocument(lines: readonly ComparisonLine[], catalog: readonly CatalogPrice[]) {
+  const prices = new Map<string, CatalogPrice[]>();
+  for (const product of catalog) {
+    const code = key(product.articleCode);
+    if (code) prices.set(code, [...(prices.get(code) ?? []), product]);
+  }
+  const rows: ComparisonRow[] = lines.map(line => {
+    const candidates = prices.get(key(line.articleCode)) ?? [];
+    const currentUnit = candidates.length === 1 ? numberOrNull(candidates[0].sellingPrice) : null;
+    const priced = currentUnit !== null && currentUnit > 0;
+    const valid = line.quantity !== null && line.quantity > 0 && line.documentAmount !== null;
+    const currentAmount = priced && valid ? money(line.quantity! * currentUnit!) : null;
+    const difference = currentAmount !== null ? money(line.documentAmount! - currentAmount) : null;
+    return { ...line, documentUnit: valid ? line.documentAmount! / line.quantity! : null,
+      currentUnit: priced ? currentUnit : null, currentAmount, difference,
+      status: !valid ? "Invalid document line" : candidates.length > 1 ? "Ambiguous article" :
+        !candidates.length ? "Article not found" : !priced ? "Current price missing" :
+        difference! > 0 ? "Above target" : difference! < 0 ? "Below target" : "On target" };
+  });
+  const matched = rows.filter(r => r.difference !== null);
+  const sum = (values: number[]) => money(values.reduce((a,b) => a+b, 0));
+  const documentTotal = rows.every(r => r.documentAmount !== null) ? sum(rows.map(r => r.documentAmount!)) : null;
+  const matchedDocument = sum(matched.map(r => r.documentAmount!));
+  const currentTotal = sum(matched.map(r => r.currentAmount!));
+  return { rows, documentTotal, matchedDocument, currentTotal,
+    difference: money(matchedDocument-currentTotal),
+    complete: rows.length > 0 && matched.length === rows.length,
+    unmatched: rows.length-matched.length,
+    quantity: rows.every(r=>r.quantity!==null) ? rows.reduce((s,r)=>s+r.quantity!,0) : null };
+}

@@ -2,6 +2,7 @@ import { useRoute } from "wouter";
 import { Languages } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import FactoryInvoiceDetail from "./FactoryInvoiceDetail";
+import { FactoryDocumentCompareButton } from "./FactoryDocumentPriceComparison";
 import { ReportExportMenu } from "@/components/export/ReportExportMenu";
 import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
 
@@ -30,6 +31,7 @@ export default function FactoryInvoiceDetailBilingual() {
         <span className="mr-auto text-sm text-muted-foreground">
           Export this invoice using its frozen English or Arabic product snapshots.
         </span>
+        {orderId && <FactoryDocumentCompareButton kind="invoice" id={Number(orderId)} />}
         <ReportExportMenu
           size="sm"
           data-testid="button-bilingual-document-actions"

@@ -11,6 +11,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { FactoryDocumentCompareButton } from "../FactoryDocumentPriceComparison";
 import { TableCell } from "@/components/ui/table";
 import {
   AlertDialog,
@@ -60,6 +61,7 @@ export function InvoiceOrderRowTableCell({
   return (
     <TableCell>
       <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+        <FactoryDocumentCompareButton kind="invoice" id={order.id} />
         <Button
           variant="ghost"
           size="icon"
