@@ -233,7 +233,8 @@ describe("mirrored receipt", () => {
           clientRequestId: `req-b-${ctx.tag}`,
         })
       );
-      expect(again.status).toBeGreaterThanOrEqual(400);
+      expect([again.status, again.body.code], again.text).toEqual([409, "IC_TRANSFER_REFERENCE_DUPLICATE"]);
+      expect(again.body.message).toMatch(/already recorded for this company pair/);
       const payments = await ctx.q(`SELECT id FROM intercompany_container_payments WHERE relationship_id = $1`, [
         ctx.relationshipId,
       ]);

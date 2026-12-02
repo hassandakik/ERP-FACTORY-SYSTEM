@@ -30,9 +30,35 @@ export function mayReceiveFromProperties(
   );
 }
 
+const pairCompany = (id: number) =>
+  db
+    .select({ id: companies.id, companyType: companies.companyType, active: companies.active })
+    .from(companies)
+    .where(eq(companies.id, id))
+    .limit(1);
+
+/** Both companies of the pair, refusing the receipt unless both are active. */
+async function readActivePair(trade: ReceivingTradePair) {
+  const [source, destination] = await Promise.all([
+    pairCompany(trade.sourceCompanyId),
+    pairCompany(trade.destinationCompanyId),
+  ]);
+  if (!source[0]?.active || !destination[0]?.active) {
+    throw new IntercompanyEditError(
+      "IC_RECEIPT_DESTINATION_INACTIVE",
+      "Both the Properties owner and the receiving ERP company must be active",
+      403
+    );
+  }
+  return { source: source[0], destination: destination[0] };
+}
+
 export async function requireReceivingPairPermission(trade: ReceivingTradePair, identity: EditIdentity): Promise<void> {
   if (identity.initiatingCompanyId === trade.destinationCompanyId) {
-    // The existing receiving ERP membership check remains inside withTradeScope.
+    // The receiving ERP membership check remains inside withTradeScope; a
+    // receipt from the ERP side is refused while either company is inactive,
+    // exactly as from the Properties side.
+    await withTradeScope(identity, [trade.sourceCompanyId], () => readActivePair(trade));
     return;
   }
   if (identity.initiatingCompanyId !== trade.sourceCompanyId || !["Owner", "Developer"].includes(identity.actorRole)) {
@@ -46,41 +72,23 @@ export async function requireReceivingPairPermission(trade: ReceivingTradePair, 
   // transaction. Scope validates the initiating session, then permits reading
   // only the two companies involved in this specific verified trade.
   await withTradeScope(identity, [trade.destinationCompanyId], async () => {
-    const [source, destination, membership] = await Promise.all([
-      db
-        .select({ id: companies.id, companyType: companies.companyType, active: companies.active })
-        .from(companies)
-        .where(eq(companies.id, trade.sourceCompanyId))
-        .limit(1),
-      db
-        .select({ id: companies.id, companyType: companies.companyType, active: companies.active })
-        .from(companies)
-        .where(eq(companies.id, trade.destinationCompanyId))
-        .limit(1),
-      db
-        .select({ role: userCompanyRoles.role })
-        .from(userCompanyRoles)
-        .where(
-          and(
-            eq(userCompanyRoles.userId, identity.actorUserId),
-            eq(userCompanyRoles.companyId, trade.destinationCompanyId)
-          )
+    const { source, destination } = await readActivePair(trade);
+    const membership = await db
+      .select({ role: userCompanyRoles.role })
+      .from(userCompanyRoles)
+      .where(
+        and(
+          eq(userCompanyRoles.userId, identity.actorUserId),
+          eq(userCompanyRoles.companyId, trade.destinationCompanyId)
         )
-        .limit(1),
-    ]);
-    if (!source[0]?.active || !destination[0]?.active) {
-      throw new IntercompanyEditError(
-        "IC_RECEIPT_DESTINATION_INACTIVE",
-        "Both the Properties owner and the receiving ERP company must be active",
-        403
-      );
-    }
+      )
+      .limit(1);
     if (
       !mayReceiveFromProperties(
         trade,
         identity,
-        source[0]?.companyType ?? null,
-        destination[0]?.companyType ?? null,
+        source.companyType ?? null,
+        destination.companyType ?? null,
         membership[0]?.role ?? null
       )
     ) {

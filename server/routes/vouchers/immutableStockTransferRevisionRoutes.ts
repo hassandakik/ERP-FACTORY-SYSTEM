@@ -191,14 +191,10 @@ export function registerImmutableStockTransferRevisionRoutes(app: Express) {
               "approve",
               {
                 revisionNumber: { new: written.revisionNumber },
-                status:
-                  written.transition === "no-op"
-                    ? { old: "approved", new: "approved" }
-                    : { old: "pending", new: "approved" },
+                // A repeated approval is a no-op and never reaches this audit.
+                status: { old: "pending", new: "approved" },
                 changedItemCount: { new: written.changedItemCount },
-                appliedRevisionCount: {
-                  new: written.transition === "no-op" ? 0 : (written.appliedRevisionCount ?? 1),
-                },
+                appliedRevisionCount: { new: written.appliedRevisionCount ?? 1 },
                 totalAmount: { new: written.totalAmount },
                 items: { new: written.items },
               },

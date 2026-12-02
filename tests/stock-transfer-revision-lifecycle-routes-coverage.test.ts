@@ -85,9 +85,11 @@ describe("pending revisions from POS", () => {
       const again = await w.agent.post(`/api/stock-transfer-revisions/${created.body.id}/approve`);
       expect(again.status).toBe(200);
       expect(await transferQuantities(w, r.transferId)).toEqual([3, 2]);
-      // Both the submission and the approval keep the revised items in the audit.
+      expect(again.body).toMatchObject({ success: true, transition: "no-op" });
+      // Both the submission and the approval keep the revised items in the audit;
+      // the repeated approval changes nothing and records nothing.
       const audits = await revisionAudits(w, created.body.id);
-      expect(audits.map((row) => row.action).slice(0, 2)).toEqual(["create", "approve"]);
+      expect(audits.map((row) => row.action)).toEqual(["create", "approve"]);
       for (const row of audits) {
         expect(row.changes.items?.new, row.action).toEqual([
           expect.objectContaining({ stockItemId: r.itemA, originalQuantity: 4, newQuantity: 3 }),
@@ -122,6 +124,8 @@ describe("pending revisions from POS", () => {
       expect(row.status).toBe("rejected");
       expect(await transferQuantities(w, r.transferId)).toEqual([4, 2]);
       const audits = await revisionAudits(w, created.body.id);
+      // The rejection is audited as an update; the repeat is a no-op and records nothing.
+      expect(audits.map((row) => row.action)).toEqual(["create", "update"]);
       expect(audits.at(-1)?.changes.items?.new).toEqual([
         expect.objectContaining({ stockItemId: r.itemB, originalQuantity: 2, newQuantity: 1 }),
       ]);
