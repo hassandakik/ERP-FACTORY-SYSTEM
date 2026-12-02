@@ -12,7 +12,7 @@ import { notifyErpCommitted } from "../../lib/erpLifecycleNotifications";
 import { voucherMutationBlockReason } from "../../lib/migratedVoucherGuard";
 import { storage } from "../../storage";
 import { buildManualJournalPostingRequest } from "../../services/accounting/manualJournalPosting";
-import { checkAccountWhatsAppRule } from "../factoryWhatsappRoutes";
+import { checkVoucherWhatsAppPrompt } from "./voucherWhatsappPrompt";
 import { findIntercompanyCounterpart } from "./intercompanyCounterpartRescale";
 import { sendVoucherCorrectionRefusal } from "../../services/accounting/voucherCorrection";
 import { getAccessibleCompanyIds } from "../../security/companyAccessBoundary";
@@ -153,26 +153,13 @@ export async function updateActiveJournal(req: Request, res: Response, next: Nex
       month?: string;
     } = { prompt: false };
     try {
-      let accountId = mainAccountId ? Number(mainAccountId) : null;
-      let accountType = mainAccountType ? String(mainAccountType) : "ledger";
-      if (!accountId) {
-        const firstLedgerDebit = entries.find(
-          (entry) => entry.accountType === "ledger" && entry.type === "DR" && Number(entry.accountId) > 0
-        );
-        if (firstLedgerDebit) {
-          accountId = Number(firstLedgerDebit.accountId);
-          accountType = "ledger";
-        }
-      }
-      if (accountId) {
-        whatsapp = await checkAccountWhatsAppRule({
-          companyId,
-          accountId,
-          accountType,
-          voucherType: "Journal",
-          voucherDate,
-        });
-      }
+      whatsapp = await checkVoucherWhatsAppPrompt({
+        companyId,
+        voucherType: "Journal",
+        voucherDate,
+        preferred: mainAccountId ? { accountId: mainAccountId, accountType: mainAccountType || "ledger" } : undefined,
+        entries,
+      });
     } catch (error: unknown) {
       logger.error("Central journal update WhatsApp check failed (non-fatal)", {
         companyId,

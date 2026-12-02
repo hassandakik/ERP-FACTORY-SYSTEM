@@ -1,3 +1,4 @@
+import { normalizeWhatsAppStatementAccountType } from "@shared/whatsappStatementAccountType";
 // Extracted from ./AccountStatementView.tsx to keep that module under the source-size cap.
 import { useMemo } from "react";
 import { useToast } from "@/hooks/use-toast";
@@ -124,7 +125,7 @@ export function useAccountStatementViewState({
     }
   };
   // Rule changes and statement sends are business writes; read-only roles do not see them.
-  const showWhatsApp = canChangeExistingRecords && (appMode === "factory" || appMode === "erp");
+  const showWhatsApp = canChangeExistingRecords && !!normalizeWhatsAppStatementAccountType(selectedAccount.type) && (appMode === "factory" || appMode === "erp");
   // The phone header's one-tap PDF follows the interface language; other languages stay in the menu.
   const phonePdfLanguage: "en" | "fr" | "ar" = language === "ar" || language === "fr" ? language : "en";
 

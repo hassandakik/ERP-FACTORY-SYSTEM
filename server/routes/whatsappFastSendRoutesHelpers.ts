@@ -1,14 +1,13 @@
 // Extracted from ./whatsappFastSendRoutes.ts
 import type { Request, Response } from "express";
-import { and, eq } from "drizzle-orm";
 import { format, startOfMonth, endOfMonth } from "date-fns";
-import { db } from "../db";
 import { getErrorMessage } from "../lib/httpHandlers";
 import { logger } from "../lib/logger";
 import { parseId } from "../lib/parseId";
 import { generateAccountStatementPdf } from "../lib/accountStatementPdfGenerator";
 import { validateStatementDateRange } from "../lib/accountStatementExportSafety";
-import { factoryAccountWhatsappRules, ledgerAccounts } from "@shared/schema";
+import { findAccountWhatsappRule, resolveWhatsappStatementAccount } from "../services/accountWhatsappRules";
+import { normalizeWhatsAppStatementAccountType } from "@shared/whatsappStatementAccountType";
 import { sendBufferFast } from "./whatsappFastSendRoutesSendBufferFast";
 
 export async function sendAccountStatementFast(req: Request, res: Response): Promise<void> {
@@ -25,20 +24,14 @@ export async function sendAccountStatementFast(req: Request, res: Response): Pro
       return;
     }
 
-    const [[account], [rule]] = await Promise.all([
-      db
-        .select({ id: ledgerAccounts.id, name: ledgerAccounts.name })
-        .from(ledgerAccounts)
-        .where(and(eq(ledgerAccounts.id, accountId), eq(ledgerAccounts.companyId, companyId))),
-      db
-        .select({ whatsappChatId: factoryAccountWhatsappRules.whatsappChatId })
-        .from(factoryAccountWhatsappRules)
-        .where(
-          and(
-            eq(factoryAccountWhatsappRules.companyId, companyId),
-            eq(factoryAccountWhatsappRules.ledgerAccountId, accountId)
-          )
-        ),
+    const accountType = normalizeWhatsAppStatementAccountType(req.body?.accountType);
+    if (!accountType) {
+      res.status(400).json({ message: "Unsupported account type" });
+      return;
+    }
+    const [account, rule] = await Promise.all([
+      resolveWhatsappStatementAccount(companyId, accountId, accountType),
+      findAccountWhatsappRule(companyId, accountId, accountType),
     ]);
 
     if (!account) {
@@ -87,7 +80,7 @@ export async function sendAccountStatementFast(req: Request, res: Response): Pro
     const caption = `${account.name} — Statement ${periodLabel}`;
 
     const pdfBuffer = await generateAccountStatementPdf({
-      accountType: "ledger",
+      accountType,
       accountId,
       companyId,
       startDate,

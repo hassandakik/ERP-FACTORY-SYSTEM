@@ -55,7 +55,14 @@ export function useFactoryContainersState() {
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
 
-  const { data: containers, error, isError, isFetching, isPending, refetch } = useQuery<ContainerWithSupplier[]>({
+  const {
+    data: containers,
+    error,
+    isError,
+    isFetching,
+    isPending,
+    refetch,
+  } = useQuery<ContainerWithSupplier[]>({
     queryKey: companyQueryKey("/api/factory/containers", selectedCompany?.id),
   });
   const { data: suppliers } = useQuery<FactorySupplier[]>({

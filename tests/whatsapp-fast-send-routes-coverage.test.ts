@@ -296,3 +296,29 @@ describe("account statement fast send", () => {
       expect(hoisted.statementPdf).toHaveBeenCalledTimes(cases.length);
     }));
 });
+
+describe("Manual WhatsApp statement for a regular account", () => {
+  it("uses the employee rule and employee PDF instead of the ledger namespace", () =>
+    withFactoryWorld(async (world) => {
+      const id = await world.one(
+        `INSERT INTO employees (company_id, code, first_name, last_name, join_date)
+         VALUES ($1, $2, 'Typed', 'Employee', '2026-01-01') RETURNING id`,
+        [world.companyId, `${world.tag}-EMP`]
+      );
+      await world.q(
+        `INSERT INTO party_account_whatsapp_rules (company_id, account_type, account_id, enabled, whatsapp_chat_id)
+         VALUES ($1, 'employee', $2, true, 'employee-chat')`,
+        [world.companyId, id]
+      );
+      hoisted.send.mockResolvedValueOnce({ success: true, mode: "upload" });
+      const sent = await world.agent
+        .post(`/api/accounts/${id}/send-statement-whatsapp`)
+        .send({ accountType: "employee", month: "2026-04" });
+      expect(sent.status).toBe(200);
+      expect(sent.body.fileName).toBe("Typed Employee Statement 2026-04.pdf");
+      expect(hoisted.send.mock.calls[0][1]).toBe("employee-chat");
+      expect(hoisted.statementPdf).toHaveBeenLastCalledWith(expect.objectContaining({
+        companyId: world.companyId, accountId: id, accountType: "employee",
+      }));
+    }));
+});

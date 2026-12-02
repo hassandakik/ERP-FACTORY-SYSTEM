@@ -98,7 +98,8 @@ export function AccountsTabs({
               )}
               {model.accountsLoading ? (
                 <LoadingState title="Loading accounts…" />
-              ) : model.accountsError && model.allAccounts.length === 0 ? null : model.searchTerm && !displayLayout?.nodes?.length ? (
+              ) : model.accountsError && model.allAccounts.length === 0 ? null : model.searchTerm &&
+                !displayLayout?.nodes?.length ? (
                 <AccountSearchResults model={presentedSearchModel} />
               ) : (
                 /* The grouped account table also powers search, showing group headings. */

@@ -61,11 +61,18 @@ export function OtwSummaryView({
                       data-testid={`row-otw-supplier-${key}`}
                       aria-label={`${group.supplierName}, ${group.containers.length} containers`}
                     >
-                      <span className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${idx % 2 === 0 ? "bg-blue-500/10 text-blue-600 dark:text-blue-300" : "bg-violet-500/10 text-violet-600 dark:text-violet-300"}`}>
+                      <span
+                        className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${idx % 2 === 0 ? "bg-blue-500/10 text-blue-600 dark:text-blue-300" : "bg-violet-500/10 text-violet-600 dark:text-violet-300"}`}
+                      >
                         <Building2 className="h-5 w-5" />
                       </span>
-                      <span className="min-w-0 flex-1 truncate text-sm font-semibold tracking-tight sm:text-base">{group.supplierName}</span>
-                      <Badge variant="secondary" className="shrink-0 rounded-full border border-border/60 px-2.5 py-1 text-xs font-semibold">
+                      <span className="min-w-0 flex-1 truncate text-sm font-semibold tracking-tight sm:text-base">
+                        {group.supplierName}
+                      </span>
+                      <Badge
+                        variant="secondary"
+                        className="shrink-0 rounded-full border border-border/60 px-2.5 py-1 text-xs font-semibold"
+                      >
                         {group.containers.length} ctr{group.containers.length !== 1 ? "s" : ""}
                       </Badge>
                       <span className="hidden w-28 shrink-0 text-right font-mono text-sm tabular-nums text-muted-foreground sm:block">
@@ -146,8 +153,14 @@ export function OtwSummaryView({
             })}
           </div>
 
-          <div className="sticky bottom-0 z-20 overflow-hidden rounded-2xl border border-blue-500/20 bg-card/95 shadow-lg shadow-blue-950/5 backdrop-blur-xl dark:border-blue-300/15 dark:bg-slate-900/95" data-testid="div-otw-grand-total">
-            <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-0 w-1 bg-gradient-to-b from-blue-500 to-violet-500" />
+          <div
+            className="sticky bottom-0 z-20 overflow-hidden rounded-2xl border border-blue-500/20 bg-card/95 shadow-lg shadow-blue-950/5 backdrop-blur-xl dark:border-blue-300/15 dark:bg-slate-900/95"
+            data-testid="div-otw-grand-total"
+          >
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 left-0 w-1 bg-gradient-to-b from-blue-500 to-violet-500"
+            />
             <div className="grid gap-4 p-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,2fr)] sm:gap-0 sm:p-5">
               <div className="flex items-center gap-3 sm:border-r sm:border-border/70 sm:pr-4">
                 <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-300">
@@ -155,7 +168,10 @@ export function OtwSummaryView({
                 </span>
                 <div>
                   <p className="text-xs font-medium text-muted-foreground">Containers</p>
-                  <p className="font-mono text-2xl font-bold tabular-nums tracking-tight" data-testid="text-otw-grand-containers">
+                  <p
+                    className="font-mono text-2xl font-bold tabular-nums tracking-tight"
+                    data-testid="text-otw-grand-containers"
+                  >
                     {otwGrandTotals.containers}
                   </p>
                 </div>
@@ -166,7 +182,10 @@ export function OtwSummaryView({
                 </span>
                 <div>
                   <p className="text-xs font-medium text-muted-foreground">Total KG</p>
-                  <p className="font-mono text-2xl font-bold tabular-nums tracking-tight" data-testid="text-otw-grand-kg">
+                  <p
+                    className="font-mono text-2xl font-bold tabular-nums tracking-tight"
+                    data-testid="text-otw-grand-kg"
+                  >
                     {fmtOtwKg(otwGrandTotals.kg)}
                   </p>
                 </div>

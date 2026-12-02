@@ -68,7 +68,14 @@ export function useSalesReportDetailModel() {
   const apiBase = allCompanies ? "/api/dashboard/sales-report-all" : "/api/sales-report";
   const apiUrl = queryString ? `${apiBase}?${queryString}` : apiBase;
 
-  const { data: items = [], error, isError, isFetching, isPending, refetch } = useQuery<SalesReportItem[]>({
+  const {
+    data: items = [],
+    error,
+    isError,
+    isFetching,
+    isPending,
+    refetch,
+  } = useQuery<SalesReportItem[]>({
     queryKey: [apiUrl],
     enabled: !!startDate,
   });

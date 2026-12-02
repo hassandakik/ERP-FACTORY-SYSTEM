@@ -1,3 +1,4 @@
+import { normalizeWhatsAppStatementAccountType, type WhatsAppStatementAccountType } from "@shared/whatsappStatementAccountType";
 /**
  * WhatsApp prompt decision utility.
  *
@@ -11,6 +12,7 @@
 
 export type WhatsAppPromptState = {
   accountId: number;
+  accountType?: WhatsAppStatementAccountType;
   month: string;
 } | null;
 
@@ -18,6 +20,7 @@ type WhatsAppPromptPayload = {
   whatsapp?: {
     prompt?: unknown;
     accountId?: unknown;
+    accountType?: unknown;
     month?: unknown;
   };
 };
@@ -46,8 +49,11 @@ export function resolveWhatsAppPrompt(data: unknown): WhatsAppPromptState {
     typeof whatsapp.month === "string" &&
     whatsapp.month.length > 0
   ) {
+    const type = normalizeWhatsAppStatementAccountType(whatsapp.accountType);
+    if (!type) return null;
     return {
       accountId: whatsapp.accountId,
+      ...(whatsapp.accountType === undefined ? {} : { accountType: type }),
       month: whatsapp.month,
     };
   }

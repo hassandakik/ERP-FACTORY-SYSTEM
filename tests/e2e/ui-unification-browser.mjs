@@ -180,6 +180,8 @@ function apiFixture(url, request, scenario, fixture) {
       return { data: [{ companyId: 1, companyName, companyType, role }] };
     case "/api/auth/session-company":
       return { data: { companyId: 1 } };
+    case "/api/my-erp-pages":
+      return { data: { fullAccess: true, pageKeys: [] } };
     case "/api/git/containers":
       return { data: { containers: [] } };
     case "/api/factory/my-access":
