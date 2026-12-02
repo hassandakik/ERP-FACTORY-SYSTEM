@@ -79,13 +79,13 @@ function registerV5StockAllocationSummaryRoute(app: Express) {
           sql`SELECT COUNT(*)::int AS count
               FROM customer_order_bales cob
               JOIN customer_orders co ON co.id = cob.order_id
-              WHERE co.company_id = ${companyId} AND co.status = 'LOADING' AND co.proforma_id_used IS NOT NULL`
+              WHERE co.company_id = ${companyId} AND co.deleted_at IS NULL AND co.status = 'LOADING' AND co.proforma_id_used IS NOT NULL`
         ),
         db.execute(
           sql`SELECT COALESCE(SUM(cel.expected_qty),0)::int AS qty
               FROM customer_order_expected_lines cel
               JOIN customer_orders co ON co.id = cel.order_id
-              WHERE co.company_id = ${companyId} AND co.status IN ('DRAFT','LOADING') AND co.proforma_id_used IS NOT NULL`
+              WHERE co.company_id = ${companyId} AND co.deleted_at IS NULL AND co.status IN ('DRAFT','LOADING') AND co.proforma_id_used IS NOT NULL`
         ),
       ]);
 

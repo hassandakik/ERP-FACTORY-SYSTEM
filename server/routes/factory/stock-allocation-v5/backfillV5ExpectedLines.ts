@@ -30,6 +30,7 @@ export async function backfillV5ExpectedLines({
                 FROM customer_orders co
                 JOIN customer_proforma_lines cpl ON cpl.proforma_id = co.proforma_id_used
                 WHERE co.company_id = ${companyId}
+                  AND co.deleted_at IS NULL
                   AND co.status IN ('DRAFT', 'LOADING')
                   AND co.proforma_id_used IS NOT NULL
                   AND co.proforma_id_used = ANY(${sqlArray(proformaIds)})
