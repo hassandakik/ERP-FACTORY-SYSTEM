@@ -205,7 +205,8 @@ async function seed(client: PoolClient) {
   ]);
   await adjustment(kolwezi, "Consumption", [[shoe, 1, 50]]);
   await adjustment(kolwezi, "Production", [[rice, 99, 9900]], { optional: true });
-  await sale(kolwezi, [[rice, 6, 900, 600, 300]], { number: `${tag}-INV-42` });
+  // The cached profit column drifted (333, not 300); reports use sale minus cost.
+  await sale(kolwezi, [[rice, 6, 900, 600, 333]], { number: `${tag}-INV-42` });
   await sale(kolwezi, [[rice, 99, 9900, 1, 1]], { deleted: true });
   await sale(kolwezi, [[rice, 99, 9900, 1, 1]], { type: "Purchase" });
   await sale(kolwezi, [[rice, 99, 9900, 1, 1]], { date: "2026-02-28" });
@@ -218,7 +219,7 @@ async function seed(client: PoolClient) {
     [apron, 1, 10],
   ]);
   await sale(hadi, [
-    [rice, 2, 400, 200, 200],
+    [rice, 2, 400, 200, 207],
     [shoe, 5, 500, 100, 400],
   ]);
 

@@ -130,7 +130,10 @@ jobs:
             server/db*.ts
             client/src/pages/stock-transfer-order/**
             tests/stock-transfer-order-wa-*
+            tests/sto-wa-*
             tests/whatsapp-service-green-api.test.ts
+            tests/whatsapp-service-branches-coverage.test.ts
+            tests/whatsapp-green-api-instance-coverage.test.ts
             tests/helpers/stockTransfer*
             [intercompany]
             .github/workflows/**
@@ -177,7 +180,7 @@ jobs:
             client/src/lib/**
             tests/intercompany-*
             tests/properties-*
-            tests/stock-workspace-integration.test.ts
+            tests/ui/stock-workspace-behavior.test.tsx
             tests/ui/hub-restricted-tabs.test.tsx
             tests/ui/route-guards-render.test.tsx
             tests/ui/setup.ts
@@ -393,20 +396,13 @@ jobs:
       - name: Run focused stock transfer approval and WhatsApp contracts
         run: |
           node node_modules/vitest/vitest.mjs run \
-            tests/stock-transfer-order-wa-schema.test.ts \
-            tests/stock-transfer-order-wa-approval-contract.test.ts \
-            tests/stock-transfer-order-wa-inbound-contract.test.ts \
             tests/stock-transfer-order-wa-incoming.test.ts \
-            tests/stock-transfer-order-wa-atomic-batch-contract.test.ts \
             tests/stock-transfer-order-wa-batch-selection-policy.test.ts \
-            tests/stock-transfer-order-wa-excel-delivery-contract.test.ts \
             tests/stock-transfer-order-wa-workbook.test.ts \
-            tests/stock-transfer-order-wa-admin-reconciliation-contract.test.ts \
             tests/stock-transfer-order-wa-admin-reconciliation-policy.test.ts \
-            tests/stock-transfer-order-wa-request-db-error-regression.test.ts \
-            tests/stock-transfer-order-wa-main-connection-contract.test.ts \
-            tests/stock-transfer-order-wa-webhook-readiness.test.ts \
-            tests/whatsapp-service-green-api.test.ts
+            tests/whatsapp-service-green-api.test.ts \
+            tests/whatsapp-service-branches-coverage.test.ts \
+            tests/whatsapp-green-api-instance-coverage.test.ts
         if: "!cancelled() && steps.install.outcome == 'success'"
       - name: Verify the migration registry without a database
         run: npm run db:migrate:plan
@@ -440,7 +436,9 @@ jobs:
           STO_WA_APPROVAL_EXECUTION_ENABLED: "false"
           STO_WA_DELIVERY_ENABLED: "false"
           STO_WA_E2E_DISPOSABLE_DB: "1"
-        run: node node_modules/vitest/vitest.mjs run tests/stock-transfer-order-wa-postgres.test.ts
+        run: >-
+          node node_modules/vitest/vitest.mjs run tests/stock-transfer-order-wa-postgres.test.ts
+          tests/sto-wa-approval-schema-constraints.test.ts tests/sto-wa-approval-tenant-role.test.ts
         if: "!cancelled() && steps.schema.outcome == 'success'"
   intercompany:
     name: Intercompany Contracts
@@ -535,7 +533,7 @@ jobs:
             client/src/pages/StockQuery.tsx \
             client/src/pages/StockItemDetail.tsx \
             client/src/components/CombinedImportDialog.tsx \
-            tests/properties-stock-workspace.test.ts \
+            tests/ui/stock-workspace-behavior.test.tsx \
             client/src/pages/InventoryHub.tsx \
             shared/erpRouteAccess.ts \
             tests/ui/hub-restricted-tabs.test.tsx \
@@ -552,7 +550,6 @@ jobs:
             client/src/pages/vouchers/useVoucherSaveMutation.ts \
             tests/intercompany-normal-voucher-auto-mirror.test.ts \
             tests/intercompany-paired-voucher-protection.test.ts \
-            tests/stock-workspace-integration.test.ts \
             tests/intercompany-navigation.test.ts \
             tests/intercompany-voucher-payments.test.ts \
             tests/intercompany-destination-receipt-database-guards.test.ts \
@@ -569,7 +566,8 @@ jobs:
         run: |
           node node_modules/vitest/vitest.mjs run --config vitest.config.frontend.ts --maxWorkers=2 \
             tests/ui/hub-restricted-tabs.test.tsx \
-            tests/ui/route-guards-render.test.tsx
+            tests/ui/route-guards-render.test.tsx \
+            tests/ui/stock-workspace-behavior.test.tsx
       - name: Initialize the disposable PostgreSQL reference application schema
         id: schema
         if: always() && steps.install.outcome == 'success'
@@ -595,8 +593,6 @@ jobs:
             tests/intercompany-properties-container-integration.test.ts \
             tests/intercompany-normal-voucher-auto-mirror.test.ts \
             tests/intercompany-paired-voucher-protection.test.ts \
-            tests/stock-workspace-integration.test.ts \
-            tests/properties-stock-workspace.test.ts \
             tests/properties-lazy-loading-performance.test.ts \
             tests/intercompany-navigation.test.ts \
             tests/intercompany-voucher-payments.test.ts \

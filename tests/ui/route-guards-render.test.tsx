@@ -162,6 +162,30 @@ describe("ErpRoutes access guard", () => {
     }
   });
 
+  it("mounts the Properties Stock workspace, item detail and import for trading roles only", async () => {
+    const { PropertiesRoutes } = await import("@/app/PropertiesRoutes");
+    const previous = companyState.current;
+    try {
+      companyState.current = { selectedCompany: { id: 9, companyType: "properties", role: "Owner" }, isLoading: false };
+      for (const [path, page] of [
+        ["/properties/stock", "page-StockHub"],
+        ["/properties/stock-query/123", "page-StockItemDetail"],
+        ["/properties/import-stock-items", "page-ImportStockItems"],
+      ] as const) {
+        const mounted = mountAt(path, <PropertiesRoutes user={{ role: "Owner" } as any} />);
+        expect(await screen.findByTestId(page), path).toBeInTheDocument();
+        mounted.unmount();
+      }
+
+      companyState.current = { selectedCompany: { id: 9, companyType: "properties", role: "User" }, isLoading: false };
+      const user = mountAt("/properties/stock", <PropertiesRoutes user={{ role: "Developer" } as any} />);
+      await waitFor(() => expect(user.memory.history.at(-1)).toBe("/properties/daybook"));
+      expect(screen.queryByTestId("page-StockHub")).not.toBeInTheDocument();
+    } finally {
+      companyState.current = previous;
+    }
+  });
+
   it("keeps Properties pages in the /properties namespace and sends unknown paths to the daybook", async () => {
     const { PropertiesRoutes } = await import("@/app/PropertiesRoutes");
     const previous = companyState.current;

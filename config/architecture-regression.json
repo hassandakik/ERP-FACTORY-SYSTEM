@@ -159,10 +159,10 @@
         "tests/ticket-notifications-worker-coverage.test.ts",
         "tests/ticket-notification-email-behavior.test.ts",
         "tests/stock-transfer-order-wa-delivery-worker-coverage.test.ts",
-        "tests/stock-transfer-order-wa-excel-delivery-contract.test.ts",
-        "tests/stock-transfer-order-wa-admin-reconciliation-contract.test.ts"
+        "tests/stock-transfer-order-wa-delivery-reconciliation-coverage.test.ts",
+        "tests/sto-wa-approval-route-boundaries.test.ts"
       ],
-      "frontend": []
+      "frontend": ["tests/ui/sto-wa-approval-request-panel.test.tsx"]
     }
   ]
 }
