@@ -180,7 +180,7 @@ jobs:
             client/src/lib/**
             tests/intercompany-*
             tests/properties-*
-            tests/stock-workspace-integration.test.ts
+            tests/ui/stock-workspace-behavior.test.tsx
             tests/ui/hub-restricted-tabs.test.tsx
             tests/ui/route-guards-render.test.tsx
             tests/ui/setup.ts
@@ -533,7 +533,7 @@ jobs:
             client/src/pages/StockQuery.tsx \
             client/src/pages/StockItemDetail.tsx \
             client/src/components/CombinedImportDialog.tsx \
-            tests/properties-stock-workspace.test.ts \
+            tests/ui/stock-workspace-behavior.test.tsx \
             client/src/pages/InventoryHub.tsx \
             shared/erpRouteAccess.ts \
             tests/ui/hub-restricted-tabs.test.tsx \
@@ -550,7 +550,6 @@ jobs:
             client/src/pages/vouchers/useVoucherSaveMutation.ts \
             tests/intercompany-normal-voucher-auto-mirror.test.ts \
             tests/intercompany-paired-voucher-protection.test.ts \
-            tests/stock-workspace-integration.test.ts \
             tests/intercompany-navigation.test.ts \
             tests/intercompany-voucher-payments.test.ts \
             tests/intercompany-destination-receipt-database-guards.test.ts \
@@ -567,7 +566,8 @@ jobs:
         run: |
           node node_modules/vitest/vitest.mjs run --config vitest.config.frontend.ts --maxWorkers=2 \
             tests/ui/hub-restricted-tabs.test.tsx \
-            tests/ui/route-guards-render.test.tsx
+            tests/ui/route-guards-render.test.tsx \
+            tests/ui/stock-workspace-behavior.test.tsx
       - name: Initialize the disposable PostgreSQL reference application schema
         id: schema
         if: always() && steps.install.outcome == 'success'
@@ -593,8 +593,6 @@ jobs:
             tests/intercompany-properties-container-integration.test.ts \
             tests/intercompany-normal-voucher-auto-mirror.test.ts \
             tests/intercompany-paired-voucher-protection.test.ts \
-            tests/stock-workspace-integration.test.ts \
-            tests/properties-stock-workspace.test.ts \
             tests/properties-lazy-loading-performance.test.ts \
             tests/intercompany-navigation.test.ts \
             tests/intercompany-voucher-payments.test.ts \
