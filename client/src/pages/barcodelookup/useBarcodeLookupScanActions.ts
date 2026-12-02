@@ -1,10 +1,11 @@
 // Extracted from ./useBarcodeLookupModel.tsx
 import { searchAny } from "@shared/searchNormalization";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { BaleProduct } from "@shared/schema";
 import type { ArticleLookupResult } from "./types";
 import type { useBarcodeLookupApi } from "./useBarcodeLookupApi";
 import type { useBarcodeLookupUiState } from "./useBarcodeLookupUiState";
+import { invalidateBaleCorrectionQueries } from "./invalidateBaleCorrectionQueries";
 
 export function isGloballyHandledError(error: unknown): boolean {
   return (
@@ -46,6 +47,7 @@ export function useBarcodeLookupScanActions({
     | "setShowDeleteDialog"
     | "setSearchValue"
   >) {
+  const queryClient = useQueryClient();
   const articleLookup = useMutation({
     mutationFn: async (articleCode: string): Promise<ArticleLookupResult> => {
       const response = await modeApiRequest("GET", `/api/lookup/article/${encodeURIComponent(articleCode)}`);
@@ -129,6 +131,7 @@ export function useBarcodeLookupScanActions({
       return response.json();
     },
     onSuccess: () => {
+      invalidateBaleCorrectionQueries(queryClient);
       setShowDeleteDialog(false);
       setReferenceResult(null);
       setSearchValue("");

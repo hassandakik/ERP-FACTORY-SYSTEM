@@ -4,16 +4,11 @@ import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
-import {
-  factoryCategories,
-  factoryBaleProducts,
-  factoryBales,
-  customerOrders,
-  customerOrderBales,
-} from "@shared/schema";
-import { eq, and, or, sql, inArray, isNull } from "drizzle-orm";
+import { factoryCategories, factoryBaleProducts, factoryBales } from "@shared/schema";
+import { eq, and, inArray, isNull, not } from "drizzle-orm";
 import { amount, plus } from "./locationInventoryRoutesAmount";
 import { registerLocationInventoryExcelExportRoute } from "./registerLocationInventoryExcelExportRoute";
+import { hasCurrentBaleOrder } from "../../../services/factory/baleCurrentOrderState";
 
 export function registerFactoryLocationInventoryRoutes(app: Express) {
   registerLocationInventoryReadRoutes(app);
@@ -39,42 +34,10 @@ function registerLocationInventoryReadRoutes(app: Express) {
             eq(factoryBales.companyId, companyId),
             eq(factoryBales.erpLocationId, locationId),
             eq(factoryBales.status, "IN_STOCK"),
-            // Exclude bales already assigned to active or completed outbound orders,
-            // even when their stored DB status is still IN_STOCK.
-            sql`NOT EXISTS (
-              SELECT 1 FROM customer_order_bales cob
-              INNER JOIN customer_orders co ON co.id = cob.order_id
-              WHERE cob.bale_id = ${factoryBales.id}
-                AND co.status IN ('LOADING','PENDING_VERIFICATION','VERIFIED','FINALIZED','DISPATCHED','SOLD')
-                AND co.company_id = ${companyId}
-                AND co.deleted_at IS NULL
-            )`
+            isNull(factoryBales.deletedAt),
+            not(hasCurrentBaleOrder(companyId))
           )
         );
-
-      // Find which of these IN_STOCK bales are currently in an active order
-      // (LOADING, PENDING_VERIFICATION, or VERIFIED). This matches the Bale Ledger's
-      // "Pending Loading / Verified" definition so the two pages stay in sync.
-      const baleIds = bales.map((b) => b.id);
-      const loadingBaleIds = new Set<number>();
-      if (baleIds.length > 0) {
-        const loadingRows = await db
-          .select({ baleId: customerOrderBales.baleId })
-          .from(customerOrderBales)
-          .innerJoin(customerOrders, eq(customerOrderBales.orderId, customerOrders.id))
-          .where(
-            and(
-              or(
-                eq(customerOrders.status, "LOADING"),
-                eq(customerOrders.status, "PENDING_VERIFICATION"),
-                eq(customerOrders.status, "VERIFIED")
-              ),
-              inArray(customerOrderBales.baleId, baleIds),
-              isNull(customerOrders.deletedAt)
-            )
-          );
-        for (const r of loadingRows) loadingBaleIds.add(r.baleId);
-      }
 
       // Fetch ALL products for the company so we can also match by articleCode
       // (bales imported historically may have productId=null but articleCode set)
@@ -139,13 +102,11 @@ function registerLocationInventoryReadRoutes(app: Express) {
           : b.category || null;
         const categoryId = product?.categoryId || null;
         const refNum: string = b.referenceNumber || "";
-        const isLoading = loadingBaleIds.has(b.id);
         if (existing) {
           existing.quantity = plus(existing.quantity, qty);
           existing.totalWeight = plus(existing.totalWeight, weight);
           existing.totalCost = plus(existing.totalCost, productionPrice);
           existing.baleCount += 1;
-          if (isLoading) existing.loadingCount += 1;
           if (refNum) existing.referenceNumbers.push(refNum);
         } else {
           grouped.set(groupKey, {
@@ -159,7 +120,8 @@ function registerLocationInventoryReadRoutes(app: Express) {
             totalWeight: weight,
             totalCost: productionPrice,
             baleCount: 1,
-            loadingCount: isLoading ? 1 : 0,
+            // The query already returns net available stock; do not subtract loading twice.
+            loadingCount: 0,
             sellingPrice,
             productionPrice,
             referenceNumbers: refNum ? [refNum] : [],
@@ -195,15 +157,8 @@ function registerLocationInventoryReadRoutes(app: Express) {
             eq(factoryBales.companyId, companyId),
             eq(factoryBales.erpLocationId, locationId),
             eq(factoryBales.status, "IN_STOCK"),
-            // Exclude bales already assigned to active or completed outbound orders
-            sql`NOT EXISTS (
-              SELECT 1 FROM customer_order_bales cob
-              INNER JOIN customer_orders co ON co.id = cob.order_id
-              WHERE cob.bale_id = ${factoryBales.id}
-                AND co.status IN ('LOADING','PENDING_VERIFICATION','VERIFIED','FINALIZED','DISPATCHED','SOLD')
-                AND co.company_id = ${companyId}
-                AND co.deleted_at IS NULL
-            )`
+            isNull(factoryBales.deletedAt),
+            not(hasCurrentBaleOrder(companyId))
           )
         );
 

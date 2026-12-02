@@ -11,8 +11,13 @@ import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { factoryBaleProducts, factoryBales, locations } from "@shared/schema";
-import { eq, and, sql, inArray, not } from "drizzle-orm";
+import { eq, and, sql, inArray, not, isNull } from "drizzle-orm";
 import { toMoney } from "../../../lib/money";
+import {
+  BALE_COMPLETED_ORDER_STATUSES,
+  BALE_PENDING_ORDER_STATUSES,
+  hasCurrentBaleOrder,
+} from "../../../services/factory/baleCurrentOrderState";
 import { registerProductLocationHistoryRoutes } from "./registerProductLocationHistoryRoutes";
 
 export function registerFactoryProductHistoryRoutes(app: Express) {
@@ -65,45 +70,31 @@ export function registerFactoryProductHistoryRoutes(app: Express) {
       const startDate = new Date(year, 0, 1);
       const endDate = new Date(year + 1, 0, 1);
       const sellingPricePerBale = toMoney(product.sellingPrice).toNumber();
+      const completedOrder = hasCurrentBaleOrder(companyId, BALE_COMPLETED_ORDER_STATUSES);
+      const pendingOrder = hasCurrentBaleOrder(companyId, BALE_PENDING_ORDER_STATUSES);
+      const isOut = sql<boolean>`(${factoryBales.status} IN ('SOLD','REMOVED','DELETED','DISPATCHED')
+        OR (${factoryBales.status} = 'IN_STOCK' AND ${completedOrder}))`;
+      const isPending = sql<boolean>`(${factoryBales.status} = 'IN_STOCK'
+        AND ${pendingOrder} AND NOT ${completedOrder})`;
+      const isAvailable = sql<boolean>`(${factoryBales.status} = 'IN_STOCK'
+        AND NOT ${hasCurrentBaleOrder(companyId)})`;
 
       const rows = await db
         .select({
           month: sql<number>`EXTRACT(MONTH FROM ${factoryBales.createdAt})`.as("month"),
           balesIn: sql<number>`COUNT(*)::int`.as("bales_in"),
-          balesOut: sql<number>`SUM(CASE WHEN ${factoryBales.status} IN ('SOLD','REMOVED','DELETED','DISPATCHED')
-              OR (${factoryBales.status} = 'IN_STOCK' AND EXISTS (
-                SELECT 1 FROM customer_order_bales cob
-                JOIN customer_orders co ON co.id = cob.order_id
-                WHERE cob.bale_id = ${sql.raw("factory_bales.id")}
-                  AND co.status IN ('FINALIZED','DISPATCHED','SOLD')
-                  AND co.company_id = ${companyId}
-              ))
-            THEN 1 ELSE 0 END)::int`.as("bales_out"),
-          // balesInStock = IN_STOCK bales not on a finalized order
-          balesInStock: sql<number>`SUM(CASE WHEN ${factoryBales.status} = 'IN_STOCK' AND NOT EXISTS (
-            SELECT 1 FROM customer_order_bales cob
-            JOIN customer_orders co ON co.id = cob.order_id
-            WHERE cob.bale_id = ${sql.raw("factory_bales.id")}
-              AND co.status IN ('FINALIZED','DISPATCHED','SOLD')
-              AND co.company_id = ${companyId}
-          ) THEN 1 ELSE 0 END)::int`.as("bales_in_stock"),
-          // balesLoading = IN_STOCK bales that are assigned to a LOADING order
-          balesLoading: sql<number>`SUM(CASE WHEN ${factoryBales.status} = 'IN_STOCK' AND EXISTS (
-            SELECT 1 FROM customer_order_bales cob
-            JOIN customer_orders co ON co.id = cob.order_id
-            WHERE cob.bale_id = ${sql.raw("factory_bales.id")} AND co.status = 'LOADING' AND co.company_id = ${companyId}
-          ) THEN 1 ELSE 0 END)::int`.as("bales_loading"),
+          balesOut: sql<number>`SUM(CASE WHEN ${isOut} THEN 1 ELSE 0 END)::int`.as("bales_out"),
+          balesNet: sql<number>`SUM(CASE WHEN ${isAvailable} THEN 1 ELSE 0 END)::int`.as("bales_net"),
+          balesLoading: sql<number>`SUM(CASE WHEN ${isPending} THEN 1 ELSE 0 END)::int`.as("bales_loading"),
           totalWeightIn: sql<number>`COALESCE(SUM(${factoryBales.weightKg}::numeric), 0)`.as("total_weight_in"),
           totalWeightOut:
-            sql<number>`COALESCE(SUM(CASE WHEN ${factoryBales.status} IN ('SOLD','REMOVED','DELETED','DISPATCHED') THEN ${factoryBales.weightKg}::numeric ELSE 0 END), 0)`.as(
+            sql<number>`COALESCE(SUM(CASE WHEN ${isOut} THEN ${factoryBales.weightKg}::numeric ELSE 0 END), 0)`.as(
               "total_weight_out"
             ),
-          // Weight of bales from this month that are currently IN_STOCK and not in a loading order
-          totalWeightInStock: sql<number>`COALESCE(SUM(CASE WHEN ${factoryBales.status} = 'IN_STOCK' AND NOT EXISTS (
-            SELECT 1 FROM customer_order_bales cob
-            JOIN customer_orders co ON co.id = cob.order_id
-            WHERE cob.bale_id = ${sql.raw("factory_bales.id")} AND co.status = 'LOADING' AND co.company_id = ${companyId}
-          ) THEN ${factoryBales.weightKg}::numeric ELSE 0 END), 0)`.as("total_weight_in_stock"),
+          totalWeightInStock:
+            sql<number>`COALESCE(SUM(CASE WHEN ${isAvailable} THEN ${factoryBales.weightKg}::numeric ELSE 0 END), 0)`.as(
+              "total_weight_in_stock"
+            ),
           totalCost: sql<number>`COALESCE(SUM(${factoryBales.totalCost}::numeric), 0)`.as("total_cost"),
         })
         .from(factoryBales)
@@ -112,6 +103,7 @@ export function registerFactoryProductHistoryRoutes(app: Express) {
             eq(factoryBales.companyId, companyId),
             eq(factoryBales.productId, productId),
             eq(factoryBales.erpLocationId, locationId),
+            isNull(factoryBales.deletedAt),
             sql`${factoryBales.createdAt} >= ${startDate}`,
             sql`${factoryBales.createdAt} < ${endDate}`,
             not(inArray(factoryBales.status, ["DELETED", "REMOVED"]))
@@ -120,25 +112,11 @@ export function registerFactoryProductHistoryRoutes(app: Express) {
         .groupBy(sql`EXTRACT(MONTH FROM ${factoryBales.createdAt})`)
         .orderBy(sql`EXTRACT(MONTH FROM ${factoryBales.createdAt})`);
 
-      // Grand Total Net = actual current IN_STOCK bale count (all-time, not year-filtered)
-      // Excludes bales currently in a LOADING order
+      // Grand Total Net uses the same available-bale predicate across all years.
       const [inStockSnapshot] = await db
         .select({
-          balesNet: sql<number>`SUM(CASE WHEN NOT EXISTS (
-            SELECT 1 FROM customer_order_bales cob
-            JOIN customer_orders co ON co.id = cob.order_id
-            WHERE cob.bale_id = ${sql.raw("factory_bales.id")} AND co.status = 'LOADING' AND co.company_id = ${companyId}
-          ) THEN 1 ELSE 0 END)::int`.as("bales_net"),
-          balesLoading: sql<number>`SUM(CASE WHEN EXISTS (
-            SELECT 1 FROM customer_order_bales cob
-            JOIN customer_orders co ON co.id = cob.order_id
-            WHERE cob.bale_id = ${sql.raw("factory_bales.id")} AND co.status = 'LOADING' AND co.company_id = ${companyId}
-          ) THEN 1 ELSE 0 END)::int`.as("bales_loading"),
-          totalWeightNet: sql<number>`COALESCE(SUM(CASE WHEN NOT EXISTS (
-            SELECT 1 FROM customer_order_bales cob
-            JOIN customer_orders co ON co.id = cob.order_id
-            WHERE cob.bale_id = ${sql.raw("factory_bales.id")} AND co.status = 'LOADING' AND co.company_id = ${companyId}
-          ) THEN ${factoryBales.weightKg}::numeric ELSE 0 END), 0)`.as("total_weight_net"),
+          balesNet: sql<number>`COUNT(*)::int`.as("bales_net"),
+          totalWeightNet: sql<number>`COALESCE(SUM(${factoryBales.weightKg}::numeric), 0)`.as("total_weight_net"),
         })
         .from(factoryBales)
         .where(
@@ -146,7 +124,8 @@ export function registerFactoryProductHistoryRoutes(app: Express) {
             eq(factoryBales.companyId, companyId),
             eq(factoryBales.productId, productId),
             eq(factoryBales.erpLocationId, locationId),
-            eq(factoryBales.status, "IN_STOCK")
+            isNull(factoryBales.deletedAt),
+            isAvailable
           )
         );
 
@@ -157,9 +136,7 @@ export function registerFactoryProductHistoryRoutes(app: Express) {
         const balesIn = Number(r.balesIn);
         const balesOut = Number(r.balesOut);
         const balesLoading = Number(r.balesLoading);
-        const balesInStock = Number(r.balesInStock);
-        // Net = in-stock bales that are NOT in a loading order
-        const balesNet = balesInStock - balesLoading;
+        const balesNet = Number(r.balesNet);
         const totalWeightIn = Number(r.totalWeightIn);
         const totalWeightOut = Number(r.totalWeightOut);
         const totalWeightInStock = Number(r.totalWeightInStock);
