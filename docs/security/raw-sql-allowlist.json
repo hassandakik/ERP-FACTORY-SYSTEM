@@ -11938,6 +11938,38 @@
         }
       ],
       "reason": "Renames five literal SP synchronization columns inside a rolled-back test transaction so the admin schema diagnostic can be shown to report them missing. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches these identifiers."
+    },
+    {
+      "id": "4c456c3b96810d6e44d1",
+      "path": "tests/backfill-voucher-entry-currency-script.test.ts",
+      "kind": "indirect-query-text",
+      "context": "withTriggersSuspended",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "text",
+          "source": "literal SQL statements written in the same test file that seed legacy voucher rows",
+          "validation": "Every caller passes a string literal; values are bound parameters."
+        }
+      ],
+      "reason": "Test helper that runs the test's own literal fixture statements on one client inside a transaction with triggers suspended, to seed legacy voucher-entry rows the backfill script must repair. Test-only code against a disposable test database; no request or external data reaches the SQL text."
+    },
+    {
+      "id": "0da18834b8d8ce14a9ed",
+      "path": "tests/proforma-live-quantities.test.ts",
+      "kind": "indirect-query-text",
+      "context": "recording.execute",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "query",
+          "source": "the drizzle SQL object built by getProformaCapacitySnapshot under test",
+          "validation": "Passed through unchanged to db.execute; the application builds it with bound parameters."
+        }
+      ],
+      "reason": "Test double that records the rows returned by the capacity query the service builds, then forwards the same drizzle SQL object to db.execute unchanged. Test-only code; it adds no SQL text of its own."
     }
   ]
 }

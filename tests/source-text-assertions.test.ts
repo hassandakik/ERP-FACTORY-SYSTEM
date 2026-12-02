@@ -90,7 +90,9 @@ describe("source-text assertion ratchet", () => {
     // If the audit stops matching anything, every ceiling below passes for the
     // wrong reason.
     expect(report.entries.length).toBeGreaterThan(0);
-    expect(baseline.sourceCoupledTests.length).toBeGreaterThan(0);
+    // The baseline list is empty once every baseline test is behavioural; the
+    // reviewed allowances below still name source-coupled tests the audit must see.
+    expect(report.entries.some((entry) => entry.classification === "source-coupled")).toBe(true);
   });
 
   it("does not add unreviewed source-coupled tests", () => {
