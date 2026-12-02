@@ -6,16 +6,10 @@ import {
   previewHistoricalCostReplayWithExecutor,
   type ReplayQueryExecutor,
 } from "../../../services/factory/historicalCostReplay";
+import { readPrepareScopeInput } from "./historicalReplayPrepareScopeInput";
 
 const APPLY_PATH = "/api/factory/raw-stock/recalc/historical-replay/apply";
 const ADMIN_ROLES = ["Admin", "Developer"] as const;
-
-function positiveIntegerIds(value: unknown): number[] | null {
-  if (!Array.isArray(value)) return null;
-  const ids = value.map((entry) => Number(entry));
-  if (ids.some((entry) => !Number.isInteger(entry) || entry <= 0)) return null;
-  return [...new Set(ids)].sort((left, right) => left - right);
-}
 
 /**
  * Historical Replay is a one-time company-wide migration, not a supplier-by-supplier
@@ -30,22 +24,9 @@ export function registerHistoricalReplayFullCompanyScopeRoutes(app: Express): vo
     const hasToken = typeof req.body?.confirmationToken === "string" && req.body.confirmationToken.length > 0;
     if (hasToken) return next();
 
-    // This middleware rewrites the scope before the Prepare guard runs, so it
-    // must refuse a force request itself rather than silently dropping it.
-    if (Array.isArray(req.body?.forceSupplierIds) && req.body.forceSupplierIds.length > 0) {
-      return res.status(409).json({
-        message: "Historical Replay no longer permits force-applying quantity mismatches. Resolve the timeline first.",
-        code: "HISTORICAL_REPLAY_FORCE_APPLY_FORBIDDEN",
-      });
-    }
-
-    const requestedSupplierIds = positiveIntegerIds(req.body?.supplierIds);
-    if (!requestedSupplierIds || requestedSupplierIds.length === 0) {
-      return res.status(400).json({
-        message: "Select at least one supplier to confirm intent before preparing the full-company replay.",
-        code: "HISTORICAL_REPLAY_EMPTY_SCOPE",
-      });
-    }
+    const input = readPrepareScopeInput(req.body);
+    if ("status" in input) return res.status(input.status).json(input.body);
+    const requestedSupplierIds = input.supplierIds;
 
     const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
     if (!companyId) return res.status(400).json({ message: "No company selected" });
