@@ -302,7 +302,9 @@ Audits and the repair procedures they define.
 
 | Doc | What it covers |
 |---|---|
+| [2026-12-02-completion.md](ui-unification/2026-12-02-completion.md) | ERP and Factory UI unification — completion record of all eleven phases (#3585) |
 | [closeout.md](ui-unification/closeout.md) | UI Unification — phases 1–4 close-out: status of every audit finding, exports added and what is still open |
+| [Follow-up plan](superpowers/plans/2026-12-02-erp-factory-ui-unification.md) | ERP and Factory UI unification — follow-up implementation plan and audit finding register |
 | [plan.md](ui-unification/plan.md) | UI Unification — standards, phased plan, owner decisions and progress tracker |
 
 ## Plans and specs — [`superpowers/`](superpowers/)
