@@ -166,9 +166,11 @@ export function useVoucherFxWalletPayment({
     if (amount.lte(0)) throw new Error("Payment must be positive");
     if (
       fxPayoutCurrency === "EUR" &&
-      (beneficiary.accountType !== "factorySupplier" || fxSupplierEurBalance <= 0 || amount.gt(fxSupplierEurBalance))
+      (beneficiary.accountType !== "factorySupplier" ||
+        fxSupplierEurBalance <= 0 ||
+        (fxSupplierEurBasis !== "native-ledger" && amount.gt(fxSupplierEurBalance)))
     ) {
-      throw new Error("Choose a supplier with an outstanding EUR payable and do not exceed its EUR balance");
+      throw new Error("Choose a supplier with an outstanding EUR payable; broker payments must not exceed the settlement balance");
     }
     const eurNeeded = fxPayoutCurrency === "EUR" ? amount : amount.div(new Decimal(fxPaymentRate)).toDecimalPlaces(6);
     if (eurNeeded.lte(0) || eurNeeded.gt(new Decimal(selectedFxWallet.state.eur))) {
@@ -231,12 +233,15 @@ export function useVoucherFxWalletPayment({
       validEntries.length !== 1 ||
       (!directEur && !fxPaymentRate) ||
       !["ledger", "factorySupplier"].includes(validEntries[0].accountType) ||
-      (directEur && (validEntries[0].accountType !== "factorySupplier" || eurAmount > fxSupplierEurBalance))
+      (directEur &&
+        (validEntries[0].accountType !== "factorySupplier" ||
+          fxSupplierEurBalance <= 0 ||
+          (fxSupplierEurBasis !== "native-ledger" && eurAmount > fxSupplierEurBalance)))
     ) {
       toast({
         title: "Payment details required",
         description: directEur
-          ? "Choose a EUR supplier payable and enter an amount within its EUR balance."
+          ? "Choose an eligible EUR supplier; broker payments must stay within the settlement balance."
           : "Choose one USD recipient, amount, and agreed EUR rate.",
         variant: "destructive",
       });
@@ -246,6 +251,9 @@ export function useVoucherFxWalletPayment({
       ? [
           { label: "Supplier receives (EUR)", value: amount.toFixed(2) },
           { label: "Agent EUR deducted", value: amount.toFixed(2) },
+          ...(fxSupplierEurBasis === "native-ledger" && amount > fxSupplierEurBalance
+            ? [{ label: "Supplier advance (EUR)", value: new Decimal(amount).minus(fxSupplierEurBalance).toFixed(2) }]
+            : []),
         ]
       : [
           { label: "USD recipient receives", value: amount.toFixed(2) },
