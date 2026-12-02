@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   INTERCOMPANY_PAIRED_VOUCHER_LOCK_MESSAGE,
@@ -6,7 +5,6 @@ import {
   voucherMutationBlockReason,
 } from "../server/lib/migratedVoucherGuard";
 import { buildExactVoucherReversal } from "../server/services/accounting/voucherReversal";
-import { readModuleFamily } from "../scripts/lib/readModuleFamily.mjs";
 
 const original = (sourceModule: string) => ({
   voucher: {
@@ -24,6 +22,8 @@ const original = (sourceModule: string) => ({
   ],
 });
 
+// The generic edit, reversal and exact-reversal routes refusing a paired leg are
+// exercised over HTTP in tests/intercompany-paired-voucher-http-lock.test.ts.
 describe("paired intercompany vouchers remain immutable outside the coordinated reversal", () => {
   it("marks both linked cash and trade vouchers as globally mutation-protected", () => {
     expect(isIntercompanyPairedVoucher({ sourceModule: "INTERCOMPANY_CONTAINER" })).toBe(true);
@@ -57,13 +57,5 @@ describe("paired intercompany vouchers remain immutable outside the coordinated 
     expect(reversed.voucher.sourceModule).toBe("MANUAL");
     expect(reversed.entries).toHaveLength(2);
     expect(reversed.entries[0].creditAmount).toBe("100.00");
-  });
-
-  it("routes both generic editing and generic reversing through independent paired-voucher locks", () => {
-    const corrections = readModuleFamily("server/services/accounting/voucherCorrection.ts");
-    const reversals = readFileSync("server/services/accounting/voucherReversal.ts", "utf8");
-    expect(corrections.match(/isIntercompanyPairedVoucher\((?:voucher|original)\)/g)).toHaveLength(2);
-    expect(reversals).toContain("if (original && isIntercompanyPairedVoucher(original))");
-    expect(reversals).toContain('PostingValidationError("IC_VOUCHER_IMMUTABLE"');
   });
 });

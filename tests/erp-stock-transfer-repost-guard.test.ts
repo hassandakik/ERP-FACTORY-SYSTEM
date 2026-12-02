@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { PgDialect } from "drizzle-orm/pg-core";
 import { assertTransferNotAlreadyPostedTx } from "../server/services/inventory/transferCanonicalAlreadyPostedGuard";
-import { readModuleFamily } from "../scripts/lib/readModuleFamily.mjs";
 
 const dialect = new PgDialect();
 const input = { companyId: 9, transferId: 866, voucherId: 15358 };
@@ -12,6 +11,8 @@ function transaction(hasOpenMovement: unknown) {
   };
 }
 
+// Finalize and a posted save both refusing a transfer whose own canonical movements
+// still carry stock is exercised in tests/stock-transfer-lifecycle.test.ts.
 describe("ERP Phase 4 fail-closed transfer repost guard", () => {
   it("refuses an unapplied transfer if its own canonical movements still carry stock", async () => {
     const tx = transaction(true);
@@ -44,16 +45,5 @@ describe("ERP Phase 4 fail-closed transfer repost guard", () => {
     await expect(
       assertTransferNotAlreadyPostedTx(transaction(false) as never, { ...input, companyId: 0 })
     ).rejects.toThrow("STOCK_TRANSFER_POST_IDENTITY_INVALID");
-  });
-
-  it("protects BOTH draft-to-post and finalize flows before applying inventory", () => {
-    const code = readModuleFamily(new URL("../server/services/stockTransferLifecycle.ts", import.meta.url));
-    const save = code.slice(code.indexOf("export async function saveStockTransferLifecycleTx"));
-    const finalize = code.slice(code.indexOf("export async function finalizeOptionalStockTransferTx"));
-    expect(save).toContain("if (!wasApplied && !willBeOptional)");
-    expect(save.indexOf("assertTransferNotAlreadyPostedTx")).toBeLessThan(save.indexOf("validateAndApplyItems"));
-    expect(finalize.indexOf("assertTransferNotAlreadyPostedTx")).toBeLessThan(
-      finalize.indexOf("validateAndApplyItems")
-    );
   });
 });

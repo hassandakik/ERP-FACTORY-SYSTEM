@@ -1,17 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { ERP_MOBILE_PRIMARY_PATHS, erpRegisteredNavigationUrls } from "../client/src/app/erpPageRegistry";
 import { isErpNavigationItemVisible, isErpRouteRoleAllowed } from "../shared/erpNavigationPolicy";
-import { readModuleFamily } from "../scripts/lib/readModuleFamily.mjs";
 
-const routes = readModuleFamily(new URL("../client/src/routes/ErpRoutes.tsx", import.meta.url));
-
+// Every registered destination being routable is exercised by mounting the route
+// table in tests/ui/erp-navigation-routes.test.tsx.
 describe("ERP Phase 3 desktop/phone/route parity", () => {
-  it("keeps every registered ERP sidebar destination routable", () => {
-    for (const path of erpRegisteredNavigationUrls()) {
-      expect(routes, `Missing route for ERP navigation destination ${path}`).toContain(JSON.stringify(path));
-    }
-  });
-
   it("keeps every primary phone destination in the ERP page registry", () => {
     const known = new Set(erpRegisteredNavigationUrls());
     for (const urls of Object.values(ERP_MOBILE_PRIMARY_PATHS)) {

@@ -1,4 +1,3 @@
-import { readModuleFamily } from "../scripts/lib/readModuleFamily.mjs";
 import { describe, expect, it } from "vitest";
 import { technicalProfitNettingLines } from "../server/services/intercompany/technicalProfitNetting";
 import {
@@ -45,6 +44,10 @@ describe("simple intercompany account presentation", () => {
   });
 });
 
+// The import, cancellation and shared-charge paths that keep this elimination are
+// exercised in tests/intercompany-trading-setup-import-coverage.test.ts and
+// tests/intercompany-netted-trade-behavior.test.ts; the legacy normalization in
+// tests/intercompany-legacy-profit-netting-coverage.test.ts.
 describe("cent-exact technical profit normalization", () => {
   it("eliminates internal sale and cost equally without touching supplier or intercompany accounts", () => {
     const amount = 50928.75;
@@ -64,20 +67,5 @@ describe("cent-exact technical profit normalization", () => {
     const reverse = technicalProfitNettingLines(4098, 4100, "-50928.75");
     expect(reverse[0]).toMatchObject({ ledgerAccountId: 4100, debit: "50928.75" });
     expect(reverse[1]).toMatchObject({ ledgerAccountId: 4098, credit: "50928.75" });
-  });
-  it("the live import, price edit, cancellation and old-PO action all retain netting", () => {
-    const files = [
-      "server/services/intercompany/containerTradingImport.ts",
-      "server/services/intercompany/tradeSync.ts",
-      "server/services/intercompany/cancel.ts",
-      "server/services/intercompany/legacyProfitNetting.ts",
-      "server/routes/import/intercompany-receiving.ts",
-    ].map((path) => readModuleFamily(path));
-    expect(files[0]).toContain("technicalProfitNetting: true");
-    expect(files[0]).toContain("technicalProfitNettingLines(");
-    expect(files[1]).toContain("isNettedIntercompanyTradeTx");
-    expect(files[2]).toContain("isNettedIntercompanyTradeTx");
-    expect(files[3]).toContain("ic-technical-profit-normalized:");
-    expect(files[4]).toContain("normalize-internal-profit");
   });
 });

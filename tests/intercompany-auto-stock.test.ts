@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { readModuleFamily } from "../scripts/lib/readModuleFamily.mjs";
 import {
   finalizedStockItemId,
   planDestinationStockMapping,
@@ -47,6 +46,8 @@ const plan = (
     allowedDestinationIds: options.allowedDestinationIds ?? [2],
   });
 
+// The import's use of this plan (all-or-nothing posting, zero openings, audit of
+// created items) is exercised in tests/intercompany-trading-setup-import-coverage.test.ts.
 describe("Phase 4 verified destination stock mapping", () => {
   it("plans missing destination items from existing Properties stock, not unknown workbook fields", () => {
     const result = plan();
@@ -285,18 +286,5 @@ describe("Phase 4 verified destination stock mapping", () => {
         lines: [row(), row({ rowNum: 13, barcode: "BAL-002" })],
       })
     ).toThrow(/conflicts/);
-  });
-
-  it("preserves the all-or-nothing posting boundary and zero opening balances", () => {
-    const sourceCode = readModuleFamily("server/services/intercompany/containerTradingImport.ts");
-    expect(sourceCode).toContain("planDestinationStockMapping({");
-    expect(sourceCode).toMatch(/tx\s*\.insert\(stockItems\)/);
-    expect(sourceCode).toContain('openingQty: "0"');
-    expect(sourceCode).toContain('openingValue: "0"');
-    expect(sourceCode).toContain('sellingPrice: "0"');
-    expect(sourceCode).toContain("postErpVoucherTx(tx");
-    expect(sourceCode).toContain("destinationItemAutoCreated");
-    expect(sourceCode).toContain("await logAudit(");
-    expect(sourceCode).toContain("autoCreatedDestinationStockItemIds:");
   });
 });

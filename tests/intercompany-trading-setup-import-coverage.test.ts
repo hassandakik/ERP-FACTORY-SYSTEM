@@ -345,5 +345,70 @@ describe("container import posting", () => {
         [created[0].id]
       );
       expect(audit).toHaveLength(1);
+      // A created destination item starts empty: the import posts its stock, not an opening.
+      const [item] = await w.q(
+        `SELECT opening_qty::numeric AS qty, opening_value::numeric AS value, selling_price::numeric AS price
+         FROM stock_items WHERE id = $1`,
+        [created[0].id]
+      );
+      expect([Number(item.qty), Number(item.value), Number(item.price)]).toEqual([0, 0, 0]);
+      const [event] = await w.q(
+        `SELECT payload FROM intercompany_audit_events
+         WHERE source_company_id = $1 AND event_type = 'container-import-confirmed'`,
+        [w.sourceCompanyId]
+      );
+      expect(event.payload.autoCreatedDestinationStockItemIds).toEqual([created[0].id]);
+    }));
+
+  it("eliminates the at-cost internal sale against its cost in the source books", () =>
+    world(async (w) => {
+      await importAs(w, await workbook(w));
+      const lines = await w.q<{ account: number; debit: string; credit: string }>(
+        `SELECT entry.ledger_account_id AS account, SUM(entry.debit_amount)::numeric(14,2)::text AS debit,
+                SUM(entry.credit_amount)::numeric(14,2)::text AS credit
+         FROM voucher_entries entry JOIN vouchers voucher ON voucher.id = entry.voucher_id
+         WHERE voucher.company_id = $1 AND entry.ledger_account_id IN ($2, $3)
+         GROUP BY entry.ledger_account_id`,
+        [w.sourceCompanyId, w.accounts.sourceSalesAccountId, w.accounts.sourceCostAccountId]
+      );
+      // The internal sale and its cost both net to zero: no internal profit is booked.
+      expect(lines).toHaveLength(2);
+      for (const line of lines) expect(line.debit, `account ${line.account}`).toBe(line.credit);
+      const [event] = await w.q(
+        `SELECT payload FROM intercompany_audit_events
+         WHERE source_company_id = $1 AND event_type = 'container-import-confirmed'`,
+        [w.sourceCompanyId]
+      );
+      expect(event.payload.technicalProfitNetting).toBe(true);
+    }));
+
+  it("creates no destination stock item when posting fails after it was planned", () =>
+    world(async (w) => {
+      const wb = await workbook(w);
+      await w.q(`UPDATE stock_items SET code = $2, name = 'Old bales' WHERE id = $1`, [w.stockItemId, `OLD-${w.tag}`]);
+      // Fail the import at its last write (the import audit event) for this source company only.
+      await w.q(`SELECT set_config('test.ic_fail_company', $1, true)`, [String(w.sourceCompanyId)]);
+      await w.q(`CREATE OR REPLACE FUNCTION pg_temp.ic_fail_audit() RETURNS trigger LANGUAGE plpgsql AS $$
+        BEGIN
+          IF NEW.source_company_id::text = current_setting('test.ic_fail_company', true) THEN
+            RAISE EXCEPTION 'injected audit failure';
+          END IF;
+          RETURN NEW;
+        END $$`);
+      await w.q(`CREATE TRIGGER ic_fail_audit BEFORE INSERT ON intercompany_audit_events
+        FOR EACH ROW EXECUTE FUNCTION pg_temp.ic_fail_audit()`);
+      const error = await importAs(w, wb).then(
+        () => null,
+        (failure: { message?: string; cause?: { message?: string } }) => failure
+      );
+      expect(`${error?.message} ${error?.cause?.message}`).toMatch(/injected audit failure/);
+      await w.q(`DROP TRIGGER ic_fail_audit ON intercompany_audit_events`);
+      expect(
+        await w.q(`SELECT id FROM stock_items WHERE company_id = $1 AND code = $2`, [
+          w.destinationCompanyId,
+          `SI-${w.tag}`,
+        ])
+      ).toHaveLength(0);
+      expect(await batches(w)).toBe(0);
     }));
 });

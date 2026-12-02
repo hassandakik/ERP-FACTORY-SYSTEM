@@ -138,6 +138,16 @@ describe("paired posting refusals", () => {
         .send(receipt(ctx, { intercompanyMirror: mirror(ctx) }));
       expect(missing.status).toBe(503);
       expect(missing.body.code).toBe("IC_VOUCHER_SCHEMA_UNAVAILABLE");
+      // Without the optional table nothing is matched: an ordinary receipt on the
+      // same account still posts as a single-company voucher.
+      const ordinary = await ctx.agent.post("/api/vouchers/payment-receipt").send(receipt(ctx));
+      expect(ordinary.status, ordinary.text).toBeLessThan(300);
+      expect(ordinary.body.code).toBeUndefined();
+      const [{ n }] = await ctx.q<{ n: number }>(
+        `SELECT count(*)::int AS n FROM vouchers WHERE company_id = $1 AND source_module = 'INTERCOMPANY_CONTAINER'`,
+        [ctx.destinationCompanyId]
+      );
+      expect(n).toBe(0);
       toggles.policyTable = true;
 
       const unlinked = await ctx.agent.post("/api/vouchers/payment-receipt").send(
