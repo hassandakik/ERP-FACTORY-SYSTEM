@@ -6,6 +6,7 @@
 import { describe, expect, it } from "vitest";
 
 import { withRolledBackPool } from "./helpers/routedPoolClient";
+import { confirmSharedCharge } from "../server/services/intercompany/sharedChargeSync";
 import { createIntercompanyTradeWorld, type IntercompanyTradeWorld } from "./helpers/intercompanyTradeFixture";
 import {
   daybookLinkedVoucherTrades,
@@ -142,6 +143,75 @@ describe("deletePristineLinkedTrade refusals", () => {
          VALUES ($1, 2, 'line_edit', $2, $3, $4, 100, 90, '2026-06-02', 'fixture')`,
         [t.tradeId, `${w.tag}-rev`, w.userId, w.sourceCompanyId]
       );
+      await refused(w, t, "IC_DELETE_DEPENDENCY");
+    }));
+
+  it("refuses a received container", () =>
+    withRolledBackPool(async (client) => {
+      const w = await createIntercompanyTradeWorld(client);
+      const t = await w.trade("D", "Received");
+      await t.audit();
+      await refused(w, t, "IC_EDIT_INVENTORY_DEPENDENCY");
+    }));
+
+  it("refuses once a shared charge was confirmed on the container", () =>
+    withRolledBackPool(async (client) => {
+      const w = await createIntercompanyTradeWorld(client);
+      const t = await w.trade("SA", "OTW", undefined, "PO workbook");
+      const other = await w.trade("SB", "OTW", undefined, "PO workbook");
+      await t.audit();
+      await confirmSharedCharge(
+        {
+          sourceCompanyId: w.sourceCompanyId,
+          invoiceKey: `INV-${w.tag}`,
+          chargeType: "freight",
+          faceAmount: "40.00",
+          evidenceReference: "Carrier invoice 77",
+          postingDate: "2026-06-10",
+          requestKey: `delete-charge-${w.tag}`,
+          reason: "Shared ocean freight",
+          allocations: [
+            { tradeId: t.tradeId, expectedVersion: 1, amount: "20.00" },
+            { tradeId: other.tradeId, expectedVersion: 1, amount: "20.00" },
+          ],
+        },
+        w.identity()
+      );
+      const [{ version }] = await w.q<{ version: number }>(`SELECT version FROM intercompany_trades WHERE id = $1`, [
+        t.tradeId,
+      ]);
+      await expect(deletePristineLinkedTrade(t.tradeId, version, w.identity())).rejects.toMatchObject({
+        code: "IC_DELETE_DEPENDENCY",
+      });
+      const [{ trades }] = await w.q<{ trades: number }>(
+        `SELECT count(*)::int AS trades FROM intercompany_trades WHERE id = $1`,
+        [t.tradeId]
+      );
+      expect(trades).toBe(1);
+    }));
+
+  it("refuses when a container payment was allocated to the trade", () =>
+    world(async (w, t) => {
+      await t.audit();
+      // A confirmed cross-company payment row (its voucher links are not under test).
+      await w.q(`SET LOCAL session_replication_role = replica`);
+      const paymentId = await w.one(
+        `INSERT INTO intercompany_container_payments
+           (relationship_id, source_company_id, destination_company_id, request_key, request_fingerprint,
+            transfer_reference, confirmation_evidence, payment_date, transaction_currency, transaction_amount,
+            historical_rate, base_amount, source_cash_type, source_cash_id, destination_cash_type, destination_cash_id,
+            source_receivable_account_id, destination_supplier_id, source_receipt_voucher_id,
+            destination_payment_voucher_id, status, created_by)
+         VALUES ($1, $2, $3, $4, repeat('a', 64), 'TRF-1', 'Bank slip', '2026-06-05', 'USD', 10, 1, 10,
+                 'bank', 1, 'bank', 2, 3, 4, 5, 6, 'confirmed', $5) RETURNING id`,
+        [w.relationshipId, w.sourceCompanyId, w.destinationCompanyId, `pay-${w.tag}`, w.userId]
+      );
+      await w.q(
+        `INSERT INTO intercompany_payment_allocations (payment_id, trade_id, amount, allocation_kind, request_key, reason)
+         VALUES ($1, $2, 10, 'manual', $3, 'fixture')`,
+        [paymentId, t.tradeId, `alloc-${w.tag}`]
+      );
+      await w.q(`SET LOCAL session_replication_role = origin`);
       await refused(w, t, "IC_DELETE_DEPENDENCY");
     }));
 

@@ -220,6 +220,26 @@ describe("mirrored receipt", () => {
       expect(other.body.code).not.toBe("IC_VOUCHER_IMMUTABLE");
     }));
 
+  it("refuses the same bank transfer reference twice for the pair, ignoring case and spaces", () =>
+    inWorld(async (ctx) => {
+      const first = await ctx.agent
+        .post("/api/vouchers/payment-receipt")
+        .send(receipt(ctx, { intercompanyMirror: mirror(ctx), clientRequestId: `req-a-${ctx.tag}` }));
+      expect(first.status, first.text).toBe(201);
+      const again = await ctx.agent.post("/api/vouchers/payment-receipt").send(
+        receipt(ctx, {
+          entries: [{ accountType: "ledger", accountId: ctx.accounts.sourceReceivableAccountId, amount: "15.00" }],
+          intercompanyMirror: { ...mirror(ctx), transferReference: "  trf-778899 " },
+          clientRequestId: `req-b-${ctx.tag}`,
+        })
+      );
+      expect(again.status).toBeGreaterThanOrEqual(400);
+      const payments = await ctx.q(`SELECT id FROM intercompany_container_payments WHERE relationship_id = $1`, [
+        ctx.relationshipId,
+      ]);
+      expect(payments).toHaveLength(1);
+    }));
+
   it("refuses a confirmed transfer when the counterpart cash account is not the partner's", () =>
     inWorld(async (ctx) => {
       const res = await ctx.agent.post("/api/vouchers/payment-receipt").send(
