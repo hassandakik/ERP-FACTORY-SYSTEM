@@ -146,6 +146,28 @@ export const factoryAccountWhatsappRules = pgTable(
   })
 );
 
+// Non-ledger rules have their own typed account identity.
+export const partyAccountWhatsappRules = pgTable(
+  "party_account_whatsapp_rules",
+  {
+    id: serial("id").primaryKey(),
+    companyId: integer("company_id").notNull(),
+    accountType: text("account_type").notNull(),
+    accountId: integer("account_id").notNull(),
+    enabled: boolean("enabled").notNull().default(false),
+    whatsappChatId: text("whatsapp_chat_id"),
+    sendOnPayment: boolean("send_on_payment").notNull().default(true),
+    sendOnReceipt: boolean("send_on_receipt").notNull().default(true),
+    sendOnJournal: boolean("send_on_journal").notNull().default(true),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (t) => ({
+    uniqueAccountRule: uniqueIndex("party_account_whatsapp_rules_company_account_unique").on(t.companyId, t.accountType, t.accountId),
+    accountIdx: index("party_account_whatsapp_rules_account_idx").on(t.accountId),
+  })
+);
+
 // ─── Factory Production Sessions ─────────────────────────────────────────────
 export const factoryProductionSessions = pgTable(
   "factory_production_sessions",

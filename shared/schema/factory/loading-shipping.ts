@@ -19,6 +19,7 @@ import {
   factoryInvoiceLoadingSessions,
   factoryInvoiceLoadingBales,
   factoryAccountWhatsappRules,
+  partyAccountWhatsappRules,
   factoryProductionSessions,
 } from "./loading-shipping-helpers";
 export {
