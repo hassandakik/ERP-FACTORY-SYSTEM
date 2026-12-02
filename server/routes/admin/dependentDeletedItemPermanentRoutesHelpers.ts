@@ -88,11 +88,11 @@ export class ConsumedMixBatchError extends Error {
 }
 
 export async function assertMixBatchNotConsumed(
-  execute: (query: SQL) => Promise<unknown>,
+  tx: { execute: (query: SQL) => Promise<unknown> },
   mixBatchId: number
 ): Promise<void> {
   const consumers = executeRows<{ label: string }>(
-    await execute(sql`
+    await tx.execute(sql`
       SELECT DISTINCT COALESCE(NULLIF(batch.batch_number, ''), batch.batch_code) AS label
       FROM factory_mix_batch_sources source
       JOIN factory_mix_batches batch ON batch.id = source.mix_batch_id

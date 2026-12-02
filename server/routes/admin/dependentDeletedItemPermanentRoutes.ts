@@ -183,7 +183,7 @@ export function registerDependentDeletedItemPermanentRoutes(app: Express): void 
               .limit(1);
             if (!target) return false;
 
-            await assertMixBatchNotConsumed((query) => tx.execute(query), itemId);
+            await assertMixBatchNotConsumed(tx, itemId);
             await tx.execute(sql`DELETE FROM factory_mix_batch_sources WHERE mix_batch_id = ${itemId}`);
             await tx.execute(
               sql`DELETE FROM factory_daily_usages WHERE mix_batch_id = ${itemId} AND company_id = ${companyId}`
