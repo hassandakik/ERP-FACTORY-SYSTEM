@@ -302,6 +302,7 @@ Audits and the repair procedures they define.
 
 | Doc | What it covers |
 |---|---|
+| [2026-12-02-completion.md](ui-unification/2026-12-02-completion.md) | ERP and Factory UI unification — completion record of the eleven phases and their verification |
 | [closeout.md](ui-unification/closeout.md) | UI Unification — phases 1–4 close-out: status of every audit finding, exports added and what is still open |
 | [plan.md](ui-unification/plan.md) | UI Unification — standards, phased plan, owner decisions and progress tracker |
 
@@ -318,6 +319,7 @@ Design plans and specs for in-flight work.
 | [plans/2026-10-29-offline-phase3.md](superpowers/plans/2026-10-29-offline-phase3.md) | Phase 3 factory server safety and acceptance |
 | [plans/2026-10-30-offline-integrated-roadmap.md](superpowers/plans/2026-10-30-offline-integrated-roadmap.md) | Remaining offline work planned for Phases 7–11 |
 | [plans/2026-10-30-offline-phase5.md](superpowers/plans/2026-10-30-offline-phase5.md) | Phase 5 browser snapshot encryption and limitations |
+| [plans/2026-12-02-erp-factory-ui-unification.md](superpowers/plans/2026-12-02-erp-factory-ui-unification.md) | ERP and Factory UI unification follow-up plan and audit finding register |
 | [specs/2026-10-03-retail-fashion-variants-wave1-design.md](superpowers/specs/2026-10-03-retail-fashion-variants-wave1-design.md) | Current Retail color + size variant and variant-image contract |
 | [specs/2026-10-05-retail-wave2-customers-pricing-tax-stock-count-design.md](superpowers/specs/2026-10-05-retail-wave2-customers-pricing-tax-stock-count-design.md) | Current Retail customers, discounts, tax foundation and physical stock-count contract |
 
