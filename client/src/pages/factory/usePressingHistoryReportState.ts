@@ -119,6 +119,21 @@ export function usePressingHistoryReportState({
     setFilters((current) => ({ ...current, ...value, asOf: undefined, page: 1 }));
   const canSeeEveryone = options.data?.canViewAll === true;
   const canCorrect = options.data?.canCorrect === true;
+  const productionDay = hourlyDay || options.data?.serverToday;
+  // Keep the worker scoreboard independent. Supervisors also need to see
+  // confirmed scans made by admin and other non-scoreboard accounts.
+  const allConfirmed = useQuery({
+    queryKey: [ROOT, "all-confirmed", companyId, userId, productionDay],
+    enabled: active && !simpleMode && canSeeEveryone && !!productionDay,
+    queryFn: () => fetchPressingReport({
+      from: productionDay, to: productionDay, fromTime: "07:00", toTime: "16:59",
+      status: "active", mode: "condensed", page: 1, limit: 1,
+    }),
+    staleTime: 0,
+    refetchInterval: active ? 30000 : false,
+    refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
+  });
   const summary = report.data?.summary;
   const kpiSummary = report.data?.overview || summary;
   // The four daily KPI cards are the sum of the exact same 07:00–17:00
@@ -148,6 +163,7 @@ export function usePressingHistoryReportState({
     });
   return {
     active,
+    allConfirmed,
     allWorkerBales,
     allWorkerKg,
     canCorrect,
