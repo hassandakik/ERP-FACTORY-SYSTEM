@@ -13,7 +13,7 @@ import {
   index,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
-import { locations } from "../common";
+import { companies, locations } from "../common";
 import { customers } from "../erp";
 import { factoryBales } from "./raw-stock-mix";
 
@@ -151,7 +151,7 @@ export const partyAccountWhatsappRules = pgTable(
   "party_account_whatsapp_rules",
   {
     id: serial("id").primaryKey(),
-    companyId: integer("company_id").notNull(),
+    companyId: integer("company_id").notNull().references(() => companies.id, { onDelete: "restrict" }),
     accountType: text("account_type").notNull(),
     accountId: integer("account_id").notNull(),
     enabled: boolean("enabled").notNull().default(false),
@@ -164,6 +164,7 @@ export const partyAccountWhatsappRules = pgTable(
   },
   (t) => ({
     uniqueAccountRule: uniqueIndex("party_account_whatsapp_rules_company_account_unique").on(t.companyId, t.accountType, t.accountId),
+    companyIdx: index("party_account_whatsapp_rules_company_idx").on(t.companyId),
     accountIdx: index("party_account_whatsapp_rules_account_idx").on(t.accountId),
   })
 );
