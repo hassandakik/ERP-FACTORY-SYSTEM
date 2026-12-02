@@ -1,7 +1,4 @@
-import fs from "node:fs";
-import path from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { readModuleFamily } from "../scripts/lib/readModuleFamily.mjs";
 
 const harness = vi.hoisted(() => ({
   query: vi.fn(),
@@ -153,25 +150,10 @@ describe("Supplier Profit Check integrity", () => {
     expect(String(harness.query.mock.calls[1]?.[0])).toContain("status = 'OTW'");
   });
 
-  it("keeps proforma replacement atomic and override routes company scoped", () => {
-    const root = process.cwd();
-    const proforma = fs.readFileSync(path.join(root, "server/routes/supplier-profit-check/proforma.ts"), "utf8");
-    const overrides = fs.readFileSync(path.join(root, "server/routes/supplier-profit-check/po-overrides.ts"), "utf8");
-    // export.ts is split; read it with the siblings extracted from it.
-    const exportSource = readModuleFamily(path.join(root, "server/routes/supplier-profit-check/export.ts"));
-
-    expect(proforma).toContain('client.query("BEGIN")');
-    expect(proforma).toContain('client.query("COMMIT")');
-    expect(proforma).toContain('client.query("ROLLBACK")');
-    expect(proforma).toContain("resolveAndConsolidateItems");
-    expect(overrides).toContain("si.company_id = $2");
-    expect(overrides).toContain("po-overrides/bulk");
-    expect(overrides).toContain("hasPoPrice");
-    expect(overrides).toContain("hasAvgPrice");
-    expect(exportSource).toContain("effectiveSellPrice");
-    expect(exportSource).toContain("effectivePoPrice");
-    expect(exportSource).toContain("landingCost");
-  });
+  // Atomic proforma replacement, company-scoped overrides and the PO/average
+  // override rows are exercised over HTTP in tests/supplier-profit-proforma-coverage.test.ts
+  // and tests/supplier-profit-po-overrides-coverage.test.ts; the effective sell,
+  // PO and landing-cost columns by the internal export totals below.
 
   it("keeps proforma lines whose barcode no longer resolves to a stock item", async () => {
     const handler = exportRoutes().get("GET /api/supplier-profit-check/proforma/:proformaId/export-supplier")!;
