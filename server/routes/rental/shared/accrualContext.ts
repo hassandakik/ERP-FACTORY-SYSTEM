@@ -1,6 +1,11 @@
 // Extracted from ./accrual.ts: a stage of postRentAccrualForCompany.
 import { db } from "../../../db";
-import { getUtcTodayString, isRentalPeriodDue, getRentalBillingDay } from "../../../services/rental/rentalPeriodService";
+import {
+  getUtcTodayString,
+  isRentalPeriodDue,
+  getRentalBillingDay,
+  isKitweCalendarMonthContract,
+} from "../../../services/rental/rentalPeriodService";
 import { propertyUnits, propertyContracts } from "@shared/schema";
 import { eq } from "drizzle-orm";
 import {
@@ -14,11 +19,15 @@ export async function loadRentAccrualContext({
   asOfDate,
   companyId,
   moduleParam,
+  kitweContractId,
 }: {
   asOfDate: string | undefined;
   companyId: number;
   moduleParam: string;
+  kitweContractId?: 52 | 53;
 }) {
+  const scopedKitwe = companyId === 19 && moduleParam === "ERP" && isKitweCalendarMonthContract(52);
+  if (kitweContractId && !scopedKitwe) throw new Error("KITWE_RENT_ACCRUAL_VERIFICATION_SCOPE");
   // FIX #4: use explicit asOfDate instead of hidden new Date() so accruals
   //          are reproducible and safe to call from any date context.
   const effectiveAsOf = asOfDate ?? getUtcTodayString();
@@ -38,22 +47,26 @@ export async function loadRentAccrualContext({
   // Also load shared contracts — units rented FROM another company (linkedCompanyId = this company).
   // These always appear in the Shops view regardless of their unit type, so they should
   // be accrued the same way (Dr Rent Expense / Cr Accrued Rent Payable).
-  const sharedContracts = await db
-    .select({
-      ownerCompanyId: propertyContracts.companyId,
-      ownerModule: propertyContracts.module,
-      id: propertyContracts.id,
-      unitId: propertyContracts.unitId,
-      unitNumber: propertyUnits.unitNumber,
-      startDate: propertyContracts.startDate,
-      currency: propertyContracts.currency,
-    })
-    .from(propertyContracts)
-    .innerJoin(propertyUnits, eq(propertyUnits.id, propertyContracts.unitId))
-    .where(linkedTenantContractFilter(companyId));
+  const sharedContracts = kitweContractId
+    ? []
+    : await db
+        .select({
+          ownerCompanyId: propertyContracts.companyId,
+          ownerModule: propertyContracts.module,
+          id: propertyContracts.id,
+          unitId: propertyContracts.unitId,
+          unitNumber: propertyUnits.unitNumber,
+          startDate: propertyContracts.startDate,
+          currency: propertyContracts.currency,
+        })
+        .from(propertyContracts)
+        .innerJoin(propertyUnits, eq(propertyUnits.id, propertyContracts.unitId))
+        .where(linkedTenantContractFilter(companyId));
 
   // Deduplicate in case a contract somehow appears in both (shouldn't happen, but be safe)
-  const allContracts = mergeTenantRentalContracts(shopContracts, sharedContracts, "first");
+  const allContracts = mergeTenantRentalContracts(shopContracts, sharedContracts, "first").filter((c) =>
+    kitweContractId ? c.id === kitweContractId : !scopedKitwe || !isKitweCalendarMonthContract(c.id)
+  );
 
   // If there are no SHOP/shared contracts, pass 1 and pass 2 will no-op via
   // their own guards (contractIds.length === 0), but pass 3 (landlord deferred)
@@ -99,6 +112,7 @@ export async function loadRentAccrualContext({
 
   return {
     effectiveAsOf,
+    kitweContractId,
     batchCurrency,
     contractIds,
     isFutureLinked,

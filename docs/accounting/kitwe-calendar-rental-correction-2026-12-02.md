@@ -27,3 +27,18 @@ The policy is disabled by default. Code may be merged in this inert state; do no
 5. Run type checks, billing-period tests, integration tests for payment allocation and posting, native-currency reporting and historical reports. Coordinate activation with the authorized historical repair. A code-only merge is not sufficient and must not be represented as a completed production correction.
 
 The candidate includes the confirmed billing-date/first-period policy and regression test designs. The historical write transaction still needs implementation/verification in an authorized writable environment; the available Render connector is read-only.
+
+## Guarded replay runner (candidate, not executed)
+The executable candidate is `scripts/repair-kitwe-calendar-rent-20261202.ts`. It defaults to read-only preflight, requires `--apply --confirm=KITWE_52_53`, checks exact known production identities and source journal lines, uses audited retirement and the normal rental posting engine in one transaction for both contracts, keeps payment IDs/group/date/rate/cash totals, and verifies the replacement before commit. The policy gate is enabled only inside the apply process; service activation remains a separate step after independent database verification.
+
+The replay follows the existing ERP payment-date recognition policy: the corrected November/December allocation is visible in rental statements, but expense recognition is dated December 2, the original payment date. It does not restate November financial statements or introduce an unapproved historical FX policy. The November 15 recorded ZMW rate was different from the December 2 payment rate; any month-dated financial restatement requires separate reviewed FX treatment. Do not represent this runner as completed or tested until verified in an authorized environment.
+
+## Qualified release sequence
+
+1. Deploy the reviewed source with the calendar flag still disabled; this release itself does not write the historical repair.
+2. In the HMD SYSTEM maintenance shell, run `node --import tsx scripts/repair-kitwe-calendar-rent-20261202.ts` first. Use the service connection already configured; never export, paste, or log database credentials.
+3. If both exact original source groups pass preflight, run the same command with `--apply --confirm=KITWE_52_53`. Both groups commit together or not at all. A repeat recognizes already-repaired evidence without replacing the vouchers again.
+4. Run `--verify` before enabling the feature flag. It checks retired/current identities and exact native and base amounts, plus November 15, December 1 and January 1 billing dates. Independently read back both groups from the database. Activate only after both checks pass.
+5. After the feature flag is live, run `--prove-accrual` twice and then `--verify`. The proof uses the real tenant accrual passes separately for contracts 52 and 53, not the misleading company-wide contract wrapper. Do not use it for other dates or companies.
+
+The two target contracts are isolated from the legacy mixed-currency accrual batch when activated. Future scheduled accrual uses the recorded rate for the ZMW month; recognition of prepaid ZMW uses the rate carried by the associated posted payments and refuses ambiguous booked rates rather than guessing. The ZMW rental net balance is converted before being added to USD. The corrective journals keep the original December 2 recognition date under current ERP policy. The rental statements, not the journal header date, show the revised November/December split.
