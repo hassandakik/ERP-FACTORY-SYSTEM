@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import { FactoryDocumentCompareButton } from "./FactoryDocumentPriceComparison";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ArrowLeft, Truck, ExternalLink } from "lucide-react";
@@ -59,7 +60,9 @@ export default function FactoryInvoiceDetail() {
             <span data-testid="text-order-date">{order.orderDate ? m.formatDisplayDate(order.orderDate) : "-"}</span>
           </>
         }
-      />
+      >
+        <FactoryDocumentCompareButton kind="invoice" id={order.id} />
+      </PageHeader>
 
       <FactoryInvoiceDetailHeader order={order} m={m} v={v} />
 
