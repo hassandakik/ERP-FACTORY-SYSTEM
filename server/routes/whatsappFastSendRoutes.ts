@@ -25,6 +25,7 @@ const sendAccountStatementInput = {
   query: emptyQuery,
   body: z
     .strictObject({
+      accountType: z.string().optional(),
       month: z.string().nullable().optional(),
       startDate: z.string().min(1).nullable().optional(),
       endDate: z.string().min(1).nullable().optional(),

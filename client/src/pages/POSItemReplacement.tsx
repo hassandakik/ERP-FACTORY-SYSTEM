@@ -80,7 +80,7 @@ export default function POSItemReplacement() {
                   setReplaceQuantities({});
                 }}
               >
-                <SelectTrigger data-testid="select-pos-replacement-location">
+                <SelectTrigger data-testid="select-pos-replacement-location" aria-label="Location">
                   <SelectValue placeholder="Choose location" />
                 </SelectTrigger>
                 <SelectContent>
@@ -103,8 +103,8 @@ export default function POSItemReplacement() {
                   setReplaceQuantities({});
                 }}
                 stockItems={activeStockItems}
-                rowIndex={0}
                 testIdPrefix="button-pos-replacement-source"
+                ariaLabel="Wrong item in POS"
               />
             </div>
 
@@ -118,8 +118,8 @@ export default function POSItemReplacement() {
                 value={replacementItem}
                 onChange={(id, name) => setReplacementItem({ id, name })}
                 stockItems={replacementStockItems}
-                rowIndex={0}
                 testIdPrefix="button-pos-replacement-target"
+                ariaLabel="Correct item"
               />
               {replacementItem && (
                 <div className="min-h-5 text-xs text-muted-foreground flex items-center gap-1.5">

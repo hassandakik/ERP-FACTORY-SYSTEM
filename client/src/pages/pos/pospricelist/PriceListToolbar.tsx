@@ -85,6 +85,7 @@ export function PriceListTitleBar({ model }: { model: PosPriceListModel }) {
           accept=".xlsx,.xls"
           className="hidden"
           onChange={model.handleImportFile}
+          aria-label="Price list spreadsheet"
           data-testid="input-import-price-file"
         />
       )}
@@ -180,7 +181,7 @@ export function PriceListSearchRow({ model }: { model: PosPriceListModel }) {
       )}
       {stockGroups.length > 0 && !showUnpriced && (
         <Select value={model.groupFilter} onValueChange={model.setGroupFilter}>
-          <SelectTrigger data-testid="select-group-filter" className="w-40 h-9">
+          <SelectTrigger data-testid="select-group-filter" className="w-40 h-9" aria-label="Stock group">
             <SelectValue placeholder="All groups" />
           </SelectTrigger>
           <SelectContent>

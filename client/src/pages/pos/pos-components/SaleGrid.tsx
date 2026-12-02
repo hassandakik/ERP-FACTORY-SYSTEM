@@ -2,7 +2,8 @@ import { Button } from "@/components/ui/button";
 import { Trash2 } from "lucide-react";
 import type { PosToast, SaleRow } from "./posTypes";
 import { PosCartCell, PosCartGrid, PosCartRow, PosCartSummary } from "./PosCartGrid";
-import { formatDisplayAmount as formatPosAmount, type POSColumn } from "../utils/posCalculations";
+import type { POSColumn } from "../utils/posCalculations";
+import { SaleGridProfitCell } from "./SaleGridProfitCell";
 
 export interface SaleGridProps {
   rows: SaleRow[];
@@ -98,6 +99,7 @@ export function SaleGrid({
                       size="icon"
                       onClick={() => handleDeleteRow(rowIndex)}
                       className="h-8 w-8"
+                      aria-label={`Remove line ${rowIndex + 1}`}
                       data-testid={`button-delete-row-${rowIndex}`}
                     >
                       <Trash2 className="h-4 w-4 text-destructive" />
@@ -105,32 +107,13 @@ export function SaleGrid({
                   )}
                 </div>
               ) : col.key === "plBale" || col.key === "totalPL" ? (
-                (() => {
-                  const cfgUSD = row.configuredPrice ?? 0;
-                  const plBaleUSD = row.rateUSD - cfgUSD;
-                  const plBaleDisplay = activeCurrency === "CFA" && exchangeRate ? plBaleUSD * exchangeRate : plBaleUSD;
-                  const val = col.key === "plBale" ? plBaleDisplay : plBaleDisplay * row.quantity;
-                  const hasConfig = row.stockItemId && cfgUSD > 0;
-                  const color = !hasConfig
-                    ? undefined
-                    : val > 0
-                      ? "text-green-700 dark:text-green-400"
-                      : val < 0
-                        ? "text-red-600 dark:text-red-400"
-                        : "text-muted-foreground";
-                  return (
-                    <div
-                      className={`flex items-center justify-end h-full px-1.5 sm:px-2 font-mono text-xs sm:text-sm ${color ?? "text-muted-foreground"}`}
-                    >
-                      {/* P/L is a USD figure; a Kwacha sale shows it as USD, never with a K sign. */}
-                      {!hasConfig
-                        ? "—"
-                        : activeCurrency === "ZMW"
-                          ? formatPosAmount("USD", Number(Math.abs(val).toFixed(2)))
-                          : formatDisplayAmount(Math.abs(val))}
-                    </div>
-                  );
-                })()
+                <SaleGridProfitCell
+                  row={row}
+                  lineTotal={col.key === "totalPL"}
+                  activeCurrency={activeCurrency}
+                  exchangeRate={exchangeRate}
+                  formatDisplayAmount={formatDisplayAmount}
+                />
               ) : (
                 <input
                   ref={(el) => {
@@ -207,6 +190,7 @@ export function SaleGrid({
                     col.key === "quantity" && getStockWarning(row) ? "text-destructive font-bold" : ""
                   }`}
                   placeholder={col.key === "itemName" ? "Type to search..." : ""}
+                  aria-label={`${col.label}, line ${rowIndex + 1}`}
                   data-testid={`input-${col.key}-${rowIndex}`}
                 />
               )}

@@ -10,9 +10,8 @@ import { logger } from "../lib/logger";
  */
 
 import type { Express, Request, Response, RequestHandler } from "express";
-import { db } from "../db";
-import { factoryAccountWhatsappRules, ledgerAccounts } from "@shared/schema";
-import { eq, and } from "drizzle-orm";
+import { findAccountWhatsappRule, upsertAccountWhatsappRule, resolveWhatsappStatementAccount, type AccountWhatsappRuleSettings } from "../services/accountWhatsappRules";
+import { normalizeWhatsAppStatementAccountType } from "@shared/whatsappStatementAccountType";
 import { generateAccountStatementPdf } from "../lib/accountStatementPdfGenerator";
 import { sendWhatsAppFileByUploadPos } from "../services/whatsappService";
 import { format, startOfMonth, endOfMonth } from "date-fns";
@@ -25,6 +24,7 @@ const whatsappRuleInput = {
   params: z.strictObject({ accountId: stringParam }),
   query: emptyQuery,
   body: z.strictObject({
+    accountType: z.string().optional(),
     enabled: z.union([z.boolean(), z.number()]).nullable().optional(), // the handler stores Boolean(enabled)
     whatsappChatId: z.string().nullable().optional(),
     sendOnPayment: z.boolean().nullable().optional(),
@@ -39,21 +39,8 @@ const whatsappRuleInput = {
 } satisfies RequestSchemas;
 
 type WhatsappRuleBody = z.infer<typeof whatsappRuleInput.body>;
-type AccountWhatsappRule = typeof factoryAccountWhatsappRules.$inferSelect;
+type AccountWhatsappRule = AccountWhatsappRuleSettings;
 type StatementVoucherType = "Payment" | "Receipt" | "Journal";
-
-async function findAccountWhatsappRule(companyId: number, accountId: number): Promise<AccountWhatsappRule | undefined> {
-  const [rule] = await db
-    .select()
-    .from(factoryAccountWhatsappRules)
-    .where(
-      and(
-        eq(factoryAccountWhatsappRules.companyId, companyId),
-        eq(factoryAccountWhatsappRules.ledgerAccountId, accountId)
-      )
-    );
-  return rule;
-}
 
 // Account id from the path and the selected company; answers 400 and returns
 // null when either is missing or invalid.
@@ -108,14 +95,17 @@ export function registerFactoryWhatsappRoutes(app: Express, requireAuth: Request
       if (!target) return;
       const { accountId, companyId } = target;
 
-      const rule = await findAccountWhatsappRule(companyId, accountId);
+      const accountType = normalizeWhatsAppStatementAccountType(req.query.accountType);
+      if (!accountType) return res.status(400).json({ message: "Unsupported account type" });
+      if (!(await resolveWhatsappStatementAccount(companyId, accountId, accountType))) return res.status(404).json({ message: "Account not found" });
+      const rule = await findAccountWhatsappRule(companyId, accountId, accountType);
 
       // Return null-ish defaults when rule doesn't exist yet
       res.json(
         rule ?? {
           id: null,
           companyId,
-          ledgerAccountId: accountId,
+          ...(accountType === "ledger" ? { ledgerAccountId: accountId } : { accountId, accountType }),
           enabled: false,
           whatsappChatId: null,
           sendOnPayment: true,
@@ -140,32 +130,10 @@ export function registerFactoryWhatsappRoutes(app: Express, requireAuth: Request
         if (!target) return;
         const { accountId, companyId } = target;
 
-        // Verify account belongs to this company
-        const [acct] = await db
-          .select({ id: ledgerAccounts.id })
-          .from(ledgerAccounts)
-          .where(and(eq(ledgerAccounts.id, accountId), eq(ledgerAccounts.companyId, companyId)));
-        if (!acct) return res.status(404).json({ message: "Account not found" });
-
-        const settings = ruleSettingsFromBody(req.body);
-
-        const [upserted] = await db
-          .insert(factoryAccountWhatsappRules)
-          .values({
-            companyId,
-            ledgerAccountId: accountId,
-            ...settings,
-            updatedAt: new Date(),
-          })
-          .onConflictDoUpdate({
-            target: [factoryAccountWhatsappRules.companyId, factoryAccountWhatsappRules.ledgerAccountId],
-            set: {
-              ...settings,
-              updatedAt: new Date(),
-            },
-          })
-          .returning();
-
+        const accountType = normalizeWhatsAppStatementAccountType(req.body.accountType);
+        if (!accountType) return res.status(400).json({ message: "Unsupported account type" });
+        if (!(await resolveWhatsappStatementAccount(companyId, accountId, accountType))) return res.status(404).json({ message: "Account not found" });
+        const upserted = await upsertAccountWhatsappRule(companyId, accountId, accountType, ruleSettingsFromBody(req.body));
         res.json(upserted);
       } catch (err: unknown) {
         logger.error("[factory-wa] PUT rule error", { error: err });
@@ -190,14 +158,15 @@ export async function checkAccountWhatsAppRule(opts: {
   accountType: string;
   voucherType: "Payment" | "Receipt" | "Journal";
   voucherDate: string;
-}): Promise<{ prompt: boolean; accountId?: number; voucherDate?: string; month?: string }> {
+}): Promise<{ prompt: boolean; accountId?: number; accountType?: string; voucherDate?: string; month?: string }> {
   const { companyId, accountId, accountType, voucherType, voucherDate } = opts;
-  if (accountType !== "ledger") return { prompt: false };
+  const type = normalizeWhatsAppStatementAccountType(accountType);
+  if (!type) return { prompt: false };
   try {
-    const rule = await findAccountWhatsappRule(companyId, accountId);
-    if (!ruleAppliesToVoucher(rule, voucherType)) return { prompt: false };
+    const rule = await findAccountWhatsappRule(companyId, accountId, type);
+    if (!ruleAppliesToVoucher(rule, voucherType) || !(await resolveWhatsappStatementAccount(companyId, accountId, type))) return { prompt: false };
     const month = voucherDate.substring(0, 7); // "yyyy-MM"
-    return { prompt: true, accountId, voucherDate, month };
+    return { prompt: true, accountId, ...(type === "ledger" ? {} : { accountType: type }), voucherDate, month };
   } catch {
     return { prompt: false };
   }
@@ -218,11 +187,11 @@ export async function triggerAccountWhatsAppStatement(opts: {
 }): Promise<{ sent: boolean; error?: string }> {
   const { companyId, accountId, accountType, voucherType, voucherDate } = opts;
 
-  // Only supported for ledger accounts
-  if (accountType !== "ledger") return { sent: false };
+  const type = normalizeWhatsAppStatementAccountType(accountType);
+  if (!type) return { sent: false };
 
   try {
-    const rule = await findAccountWhatsappRule(companyId, accountId);
+    const rule = await findAccountWhatsappRule(companyId, accountId, type);
 
     if (!ruleAppliesToVoucher(rule, voucherType)) return { sent: false };
 
@@ -232,17 +201,15 @@ export async function triggerAccountWhatsAppStatement(opts: {
     const endDate = format(endOfMonth(base), "yyyy-MM-dd");
     const monthLabel = format(base, "yyyy-MM");
 
-    const [acct] = await db
-      .select({ name: ledgerAccounts.name })
-      .from(ledgerAccounts)
-      .where(eq(ledgerAccounts.id, accountId));
-    const accName = acct?.name ?? `Account #${accountId}`;
+    const acct = await resolveWhatsappStatementAccount(companyId, accountId, type);
+    if (!acct) return { sent: false };
+    const accName = acct.name;
     const safeAccName = accName.replace(/[^\w\s.()-]/g, "_");
     const fileName = `${safeAccName} Statement ${monthLabel}.pdf`;
     const caption = `${accName} — Statement ${monthLabel}`;
 
     const pdfBuf = await generateAccountStatementPdf({
-      accountType: "ledger",
+      accountType: type,
       accountId,
       companyId,
       startDate,

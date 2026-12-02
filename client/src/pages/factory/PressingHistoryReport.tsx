@@ -9,6 +9,7 @@ import {
   ROOT,
   countText,
   formatError,
+  kgText,
   usePressingHistoryReportState,
 } from "./usePressingHistoryReportState";
 import { PressingHistoryReportSection } from "./PressingHistoryReportSection";
@@ -32,6 +33,7 @@ export default function PressingHistoryReport(props: {
 }) {
   const {
     active,
+    allConfirmed,
     allWorkerBales,
     allWorkerKg,
     canCorrect,
@@ -108,6 +110,7 @@ export default function PressingHistoryReport(props: {
             disabled={report.isFetching}
             onClick={() => {
               void queryClient.invalidateQueries({ queryKey: key });
+              void allConfirmed.refetch();
               void queryClient.invalidateQueries({ queryKey: [ROOT, "options", companyId, userId] });
               void queryClient.invalidateQueries({
                 queryKey: ["/api/factory/pressing-machines/report/hourly-targets", companyId],
@@ -130,6 +133,20 @@ export default function PressingHistoryReport(props: {
         update={update}
         workers={workers}
       />
+
+      {!simpleMode && canSeeEveryone && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-card px-4 py-3" data-testid="pressing-all-confirmed-scans">
+          <div>
+            <div className="font-semibold">All confirmed scans (including admin)</div>
+            <div className="text-xs text-muted-foreground">07:00–17:00 Beirut · worker targets remain separate</div>
+          </div>
+          {allConfirmed.isError ? (
+            <span role="alert" className="text-sm text-destructive">Unable to load scan totals</span>
+          ) : allConfirmed.data ? (
+            <strong className="text-lg tabular-nums">{countText(allConfirmed.data.summary.totalBales)} items · {kgText(allConfirmed.data.summary.totalKg)} KG</strong>
+          ) : <span className="text-sm text-muted-foreground">Updating totals…</span>}
+        </div>
+      )}
 
       {!simpleMode && canSeeEveryone && (
         <PressingHourlyTargets

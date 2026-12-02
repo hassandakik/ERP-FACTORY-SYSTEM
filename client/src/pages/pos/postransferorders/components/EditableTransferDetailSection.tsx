@@ -1,10 +1,22 @@
 // Extracted from ./EditableTransferDetail.tsx to keep that module under the source-size cap.
+import type { KeyboardEvent } from "react";
 import { Plus, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { fmtQty } from "../utils";
 import { useEditableTransferDetailState } from "./useEditableTransferDetailState";
 
 // ─── Detail shell ─────────────────────────────────────────────────────────────
+
+/** Enter, Tab and ↓ move to the next quantity cell; Shift+Tab and ↑ to the previous one. */
+function gridCellKeyDown(move: (step: 1 | -1) => void) {
+  return (e: KeyboardEvent<HTMLInputElement>) => {
+    const forward = e.key === "Enter" || (e.key === "Tab" && !e.shiftKey) || e.key === "ArrowDown";
+    const back = (e.key === "Tab" && e.shiftKey) || e.key === "ArrowUp";
+    if (!forward && !back) return;
+    e.preventDefault();
+    move(forward ? 1 : -1);
+  };
+}
 
 export function EditableTransferDetailSection({
   addExtraItem,
@@ -108,21 +120,15 @@ export function EditableTransferDetailSection({
                 value={deltas[item.id] ?? ""}
                 onChange={(e) => setDeltaVal(item.id, e.target.value)}
                 onBlur={() => normalizeDelta(item.id)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || (e.key === "Tab" && !e.shiftKey) || e.key === "ArrowDown") {
-                    e.preventDefault();
-                    normalizeDelta(item.id);
-                    focusRelative(`base-${item.id}`, 1);
-                  } else if ((e.key === "Tab" && e.shiftKey) || e.key === "ArrowUp") {
-                    e.preventDefault();
-                    normalizeDelta(item.id);
-                    focusRelative(`base-${item.id}`, -1);
-                  }
-                }}
+                onKeyDown={gridCellKeyDown((step) => {
+                  normalizeDelta(item.id);
+                  focusRelative(`base-${item.id}`, step);
+                })}
                 className={cn(
                   "w-full text-center text-sm border rounded-md bg-background px-1 py-1.5 font-mono outline-hidden focus:ring-2 focus:ring-primary/40 transition-shadow",
                   changed && "border-primary/40 bg-primary/5"
                 )}
+                aria-label={`Adjustment for ${item.stockItemName}`}
                 data-testid={`input-delta-${item.id}`}
               />
             </div>
@@ -164,9 +170,10 @@ export function EditableTransferDetailSection({
                 type="button"
                 onClick={() => removeExtra(idx)}
                 className="sm:hidden shrink-0 h-5 w-5 flex items-center justify-center rounded-sm text-muted-foreground hover:text-destructive transition-colors"
+                aria-label={`Remove ${item.stockItemName}`}
                 data-testid={`button-remove-extra-mobile-${item.stockItemId}`}
               >
-                <X className="h-3 w-3" />
+                <X className="h-3 w-3" aria-hidden="true" />
               </button>
             </div>
 
@@ -182,16 +189,9 @@ export function EditableTransferDetailSection({
                 placeholder="0"
                 value={item.qtyDraft}
                 onChange={(e) => updateExtraQty(idx, e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || (e.key === "Tab" && !e.shiftKey) || e.key === "ArrowDown") {
-                    e.preventDefault();
-                    focusRelative(`extra-${item.stockItemId}`, 1);
-                  } else if ((e.key === "Tab" && e.shiftKey) || e.key === "ArrowUp") {
-                    e.preventDefault();
-                    focusRelative(`extra-${item.stockItemId}`, -1);
-                  }
-                }}
+                onKeyDown={gridCellKeyDown((step) => focusRelative(`extra-${item.stockItemId}`, step))}
                 className="w-full text-center text-sm border border-primary/40 rounded-md bg-primary/5 px-1 py-1.5 font-mono outline-hidden focus:ring-2 focus:ring-primary/40 transition-shadow"
+                aria-label={`Quantity for ${item.stockItemName}`}
                 data-testid={`input-extra-qty-${item.stockItemId}`}
               />
             </div>
@@ -209,9 +209,10 @@ export function EditableTransferDetailSection({
               type="button"
               onClick={() => removeExtra(idx)}
               className="hidden sm:flex h-6 w-6 items-center justify-center rounded-sm text-muted-foreground hover:text-destructive transition-colors"
+              aria-label={`Remove ${item.stockItemName}`}
               data-testid={`button-remove-extra-${item.stockItemId}`}
             >
-              <X className="h-3.5 w-3.5" />
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           </div>
         );
@@ -224,6 +225,7 @@ export function EditableTransferDetailSection({
           ref={searchBarRef}
           type="text"
           placeholder="Add item by searching…"
+          aria-label="Add item by searching"
           value={panelSearch}
           onChange={(e) => {
             setPanelSearch(e.target.value);
@@ -263,6 +265,7 @@ export function EditableTransferDetailSection({
               searchBarRef.current?.focus();
             }}
             className="text-muted-foreground hover:text-foreground"
+            aria-label="Clear item search"
           >
             <X className="h-3.5 w-3.5" />
           </button>

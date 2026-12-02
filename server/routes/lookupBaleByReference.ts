@@ -16,6 +16,7 @@ import {
 } from "@shared/schema";
 import type { baleLookupRoutesStep, BaleLookupInfo } from "./baleLookupRoutesStep";
 import type { Response } from "express";
+import { effectiveBaleStatus } from "../services/factory/baleCurrentOrderState";
 
 type BaleLookupRoutesStepResult = Awaited<ReturnType<typeof baleLookupRoutesStep>>;
 
@@ -246,9 +247,9 @@ export async function lookupBaleByReference({
     }
   }
 
-  // Mark isInLoadingOrder on baleInfo so callers (e.g. Ground Scan) can show the right status
-  if (baleInfo && loadedOnOrder?.status === "LOADING") {
-    baleInfo.isInLoadingOrder = true;
+  if (baleInfo) {
+    baleInfo.status = effectiveBaleStatus(baleInfo.status, loadedOnOrder?.status);
+    baleInfo.isInLoadingOrder = baleInfo.status === "LOADING";
   }
 
   return { done: false as const, loadedOnOrder, baleInfo, locationInfo, pressingBatch, mixBatch, containers_used };

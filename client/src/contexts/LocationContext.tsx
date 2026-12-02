@@ -1,7 +1,7 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
 import { useCompany } from "@/contexts/CompanyContext";
 
-interface Location {
+export interface Location {
   id: number;
   code: string;
   name: string;
@@ -18,7 +18,8 @@ interface LocationContextType {
   setSelectedLocation: (location: Location | null) => void;
 }
 
-const LocationContext = createContext<LocationContextType | undefined>(undefined);
+/** Exported so tests can mount a page under a fixed location. */
+export const LocationContext = createContext<LocationContextType | undefined>(undefined);
 
 function LocationProviderInner({ children }: { children: ReactNode }) {
   const [selectedLocation, setSelectedLocation] = useState<Location | null>(null);

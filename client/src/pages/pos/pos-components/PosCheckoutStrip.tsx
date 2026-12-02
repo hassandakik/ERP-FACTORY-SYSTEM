@@ -1,7 +1,6 @@
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 import { MapPin, User, ChevronDown, Check, CalendarDays, CreditCard, Wallet } from "lucide-react";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -10,6 +9,7 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import type { AuthMe } from "@shared/apiTypes";
 import type { BankAccountRow, LedgerPickerAccount, Location } from "./posTypes";
 import { PosCheckoutField, PosCheckoutPanel } from "./PosCheckoutPanel";
+import { PosLocationSelect, PosPaymentMethodSelect } from "./PosCheckoutSelects";
 
 interface PosCheckoutStripProps {
   posUser?: AuthMe | null;
@@ -74,46 +74,26 @@ export function PosCheckoutStrip({
       {/* Location — admin: full select; POS user: name badge or select if multiple */}
       <PosCheckoutField field="location" icon={MapPin} label={t("pos.modern.location")}>
         {!posUser ? (
-          <Select
-            value={activeLocation?.id?.toString()}
-            onValueChange={(val) => {
-              const loc = allLocations.find((l) => l.id.toString() === val);
-              if (loc) setSelectedLocation(loc);
-            }}
-          >
-            <SelectTrigger className="w-[180px]" data-testid="select-admin-location">
-              <MapPin className="h-3.5 w-3.5 mr-1 text-muted-foreground shrink-0" />
-              <SelectValue placeholder="Location" />
-            </SelectTrigger>
-            <SelectContent>
-              {allLocations.map((loc) => (
-                <SelectItem key={loc.id} value={loc.id.toString()}>
-                  {loc.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <PosLocationSelect
+            locations={allLocations}
+            value={activeLocation}
+            onChange={setSelectedLocation}
+            label={t("pos.modern.location")}
+            testId="select-admin-location"
+            className="w-[180px]"
+            iconClassName="h-3.5 w-3.5 mr-1 text-muted-foreground shrink-0"
+          />
         ) : posAssignedLocations.length > 1 ? (
-          <Select
-            value={posSelectedLocation?.id?.toString()}
+          <PosLocationSelect
+            locations={posAssignedLocations}
+            value={posSelectedLocation}
+            onChange={setPosSelectedLocation}
             disabled={lockedPosEdit}
-            onValueChange={(val) => {
-              const loc = posAssignedLocations.find((l) => l.id.toString() === val);
-              if (loc) setPosSelectedLocation(loc);
-            }}
-          >
-            <SelectTrigger className="w-[180px]" data-testid="select-pos-location-strip">
-              <MapPin className="h-3.5 w-3.5 mr-1 text-muted-foreground shrink-0" />
-              <SelectValue placeholder="Location" />
-            </SelectTrigger>
-            <SelectContent>
-              {posAssignedLocations.map((loc) => (
-                <SelectItem key={loc.id} value={loc.id.toString()}>
-                  {loc.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+            label={t("pos.modern.location")}
+            testId="select-pos-location-strip"
+            className="w-[180px]"
+            iconClassName="h-3.5 w-3.5 mr-1 text-muted-foreground shrink-0"
+          />
         ) : (
           <div className="flex items-center gap-1.5 h-9 px-3 rounded-md border border-input bg-muted/30 text-sm">
             <MapPin className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
@@ -147,25 +127,14 @@ export function PosCheckoutStrip({
         !isCreditSale && (
           <>
             <PosCheckoutField field="method" icon={CreditCard} label={t("pos.modern.paymentMethod")}>
-              <Select
+              <PosPaymentMethodSelect
                 value={paymentAccountType}
-                onValueChange={
-                  posUser
-                    ? undefined
-                    : (v) => {
-                        if (v === "bank" || v === "cash") setPaymentAccountType(v);
-                      }
-                }
-                disabled={!!posUser}
-              >
-                <SelectTrigger className="w-24" data-testid="select-account-type">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="cash">Cash</SelectItem>
-                  <SelectItem value="bank">Bank</SelectItem>
-                </SelectContent>
-              </Select>
+                onChange={setPaymentAccountType}
+                locked={Boolean(posUser)}
+                label={t("pos.modern.paymentMethod")}
+                testId="select-account-type"
+                className="w-24"
+              />
             </PosCheckoutField>
 
             <PosCheckoutField field="account" icon={Wallet} label={t("pos.modern.account")}>

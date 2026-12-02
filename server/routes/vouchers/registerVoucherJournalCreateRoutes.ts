@@ -15,7 +15,7 @@ import {
 import { logger } from "../../lib/logger";
 import { notifyErpCommitted } from "../../lib/erpLifecycleNotifications";
 import { eq } from "drizzle-orm";
-import { checkAccountWhatsAppRule } from "../factoryWhatsappRoutes";
+import { checkVoucherWhatsAppPrompt } from "./voucherWhatsappPrompt";
 import { factoryDaybookEntries as fde, factorySettings as fSettings } from "@shared/schema";
 import { erpRateToDaybookFxRateToUsd } from "../../services/accounting/currencyAmounts";
 import { MoneyDecimal, toMoney } from "../../lib/money";
@@ -146,26 +146,13 @@ export function registerVoucherJournalCreateRoutes(app: Express) {
           prompt: false,
         };
         try {
-          let waAccountId = mainAccountId ? Number(mainAccountId) : null;
-          let waAccountType = mainAccountType ? String(mainAccountType) : "ledger";
-          if (!waAccountId) {
-            const firstLedgerDr = (
-              entries as Array<{ accountType?: unknown; type?: unknown; accountId?: unknown }>
-            ).find((e) => e.accountType === "ledger" && e.type === "DR" && Number(e.accountId) > 0);
-            if (firstLedgerDr) {
-              waAccountId = Number(firstLedgerDr.accountId);
-              waAccountType = "ledger";
-            }
-          }
-          if (waAccountId) {
-            waJournalResult = await checkAccountWhatsAppRule({
-              companyId: req.session.currentCompanyId!,
-              accountId: waAccountId,
-              accountType: waAccountType,
-              voucherType: "Journal",
-              voucherDate: voucherDate,
-            });
-          }
+          waJournalResult = await checkVoucherWhatsAppPrompt({
+            companyId: req.session.currentCompanyId!,
+            voucherType: "Journal",
+            voucherDate,
+            preferred: mainAccountId ? { accountId: mainAccountId, accountType: mainAccountType || "ledger" } : undefined,
+            entries,
+          });
         } catch (waErr: unknown) {
           logger.error("WhatsApp rule check error (non-fatal):", { error: waErr });
         }
