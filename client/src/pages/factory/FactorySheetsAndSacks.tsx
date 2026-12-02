@@ -13,6 +13,8 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Layers, Loader2, Package, ShoppingBag, History, Wallet } from "lucide-react";
+import { ErrorState, LoadingState } from "@/components/ui/page-state";
+import { RestrictedTabsState } from "@/components/RestrictedTabsState";
 import { PageHeader } from "@/components/PageHeader";
 import { useFactorySheetsAndSacksState, type EmbeddablePageProps } from "./useFactorySheetsAndSacksState";
 import { FactorySheetsAndSacksCardSection } from "./FactorySheetsAndSacksCardSection";
@@ -48,7 +50,8 @@ export default function FactorySheetsAndSacks(props: EmbeddablePageProps) {
     embedded,
     exportStock,
     filtered,
-    isLoading,
+    accessQuery,
+    itemsQuery,
     items,
     restockItem,
     search,
@@ -90,76 +93,87 @@ export default function FactorySheetsAndSacks(props: EmbeddablePageProps) {
         </PageHeader>
       )}
 
-      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        {[
-          {
-            label: "Total Sheets",
-            value: stats.sheets.toLocaleString(),
-            detail: `${formatUsd(stats.sheetValue, 2)} value`,
-            icon: Layers,
-            colors:
-              "from-blue-50 to-cyan-50 border-blue-200/80 dark:from-blue-950 dark:to-blue-900 dark:border-blue-500/40",
-            iconColors: "bg-blue-600 text-white",
-          },
-          {
-            label: "Total Sacks",
-            value: stats.sacks.toLocaleString(),
-            detail: `${formatUsd(stats.sackValue, 2)} value`,
-            icon: ShoppingBag,
-            colors:
-              "from-emerald-50 to-teal-50 border-emerald-200/80 dark:from-[#053c38] dark:to-[#07564a] dark:border-emerald-500/40",
-            iconColors: "bg-emerald-600 text-white",
-          },
-          {
-            label: "All Items",
-            value: items.length.toLocaleString(),
-            detail: "Active inventory entries",
-            icon: Package,
-            colors:
-              "from-violet-50 to-purple-50 border-violet-200/80 dark:from-blue-950 dark:to-blue-900 dark:border-violet-500/40",
-            iconColors: "bg-violet-600 text-white",
-          },
-          {
-            label: "Total Value",
-            value: formatUsd(stats.totalValue, 2),
-            detail: "Current inventory value",
-            icon: Wallet,
-            colors:
-              "from-amber-50 to-orange-50 border-amber-200/80 dark:from-[#423016] dark:to-[#563b18] dark:border-amber-500/40",
-            iconColors: "bg-amber-600 text-white",
-          },
-        ].map((metric) => (
-          <Card
-            key={metric.label}
-            className={`relative overflow-hidden rounded-2xl border bg-gradient-to-br shadow-sm ${metric.colors}`}
-          >
-            <CardContent className="relative flex min-h-32 flex-col justify-between p-4 sm:p-5">
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute -bottom-14 -right-10 h-28 w-36 rounded-full border-[16px] border-white/20 dark:border-white/5"
-              />
-              <div className="flex items-center gap-2.5">
-                <span
-                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl shadow-sm ${metric.iconColors}`}
-                >
-                  <metric.icon className="h-4 w-4" />
-                </span>
-                <span className="text-xs font-semibold text-slate-700 dark:text-slate-200 sm:text-sm">
-                  {metric.label}
-                </span>
-              </div>
-              <div className="mt-3">
-                <div className="text-2xl font-extrabold tracking-tight text-slate-950 dark:text-white sm:text-[28px]">
-                  {metric.value}
+      {effectiveTab && itemsQuery.data !== undefined && (!itemsQuery.isError || items.length > 0) && (
+        <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+          {[
+            {
+              label: "Total Sheets",
+              value: stats.sheets.toLocaleString(),
+              detail: `${formatUsd(stats.sheetValue, 2)} value`,
+              icon: Layers,
+              colors:
+                "from-blue-50 to-cyan-50 border-blue-200/80 dark:from-blue-950 dark:to-blue-900 dark:border-blue-500/40",
+              iconColors: "bg-blue-600 text-white",
+            },
+            {
+              label: "Total Sacks",
+              value: stats.sacks.toLocaleString(),
+              detail: `${formatUsd(stats.sackValue, 2)} value`,
+              icon: ShoppingBag,
+              colors:
+                "from-emerald-50 to-teal-50 border-emerald-200/80 dark:from-[#053c38] dark:to-[#07564a] dark:border-emerald-500/40",
+              iconColors: "bg-emerald-600 text-white",
+            },
+            {
+              label: "All Items",
+              value: items.length.toLocaleString(),
+              detail: "Active inventory entries",
+              icon: Package,
+              colors:
+                "from-violet-50 to-purple-50 border-violet-200/80 dark:from-blue-950 dark:to-blue-900 dark:border-violet-500/40",
+              iconColors: "bg-violet-600 text-white",
+            },
+            {
+              label: "Total Value",
+              value: formatUsd(stats.totalValue, 2),
+              detail: "Current inventory value",
+              icon: Wallet,
+              colors:
+                "from-amber-50 to-orange-50 border-amber-200/80 dark:from-[#423016] dark:to-[#563b18] dark:border-amber-500/40",
+              iconColors: "bg-amber-600 text-white",
+            },
+          ].map((metric) => (
+            <Card
+              key={metric.label}
+              className={`relative overflow-hidden rounded-2xl border bg-gradient-to-br shadow-sm ${metric.colors}`}
+            >
+              <CardContent className="relative flex min-h-32 flex-col justify-between p-4 sm:p-5">
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -bottom-14 -right-10 h-28 w-36 rounded-full border-[16px] border-white/20 dark:border-white/5"
+                />
+                <div className="flex items-center gap-2.5">
+                  <span
+                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl shadow-sm ${metric.iconColors}`}
+                  >
+                    <metric.icon className="h-4 w-4" />
+                  </span>
+                  <span className="text-xs font-semibold text-slate-700 dark:text-slate-200 sm:text-sm">
+                    {metric.label}
+                  </span>
                 </div>
-                <div className="mt-0.5 text-xs text-slate-600 dark:text-slate-300">{metric.detail}</div>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
+                <div className="mt-3">
+                  <div className="text-2xl font-extrabold tracking-tight text-slate-950 dark:text-white sm:text-[28px]">
+                    {metric.value}
+                  </div>
+                  <div className="mt-0.5 text-xs text-slate-600 dark:text-slate-300">{metric.detail}</div>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
 
       {/* Tab switcher */}
+      {accessQuery.isLoading && <LoadingState title="Loading Sheets & Sacks access…" />}
+      {accessQuery.isError && (
+        <ErrorState
+          title="Could not load Sheets & Sacks access"
+          actionLabel="Retry"
+          onAction={() => void accessQuery.refetch()}
+          actionPending={accessQuery.isFetching}
+        />
+      )}
       {effectiveTab ? (
         <TabsList
           aria-label="Sheets and sacks sections"
@@ -195,9 +209,7 @@ export default function FactorySheetsAndSacks(props: EmbeddablePageProps) {
           )}
         </TabsList>
       ) : (
-        <div className="rounded-md border p-6 text-sm text-muted-foreground">
-          No Sheets & Sacks tabs are available for this user.
-        </div>
+        accessQuery.isSuccess && <RestrictedTabsState />
       )}
 
       {/* ─── CURRENT STOCK TAB ───────────────────────────────────────────── */}
@@ -224,7 +236,7 @@ export default function FactorySheetsAndSacks(props: EmbeddablePageProps) {
               colTotals={colTotals}
               columnVisible={columnVisible}
               filtered={filtered}
-              isLoading={isLoading}
+              itemsQuery={itemsQuery}
               items={items}
               selectedIds={selectedIds}
               setDeductItem={setDeductItem}
@@ -243,9 +255,20 @@ export default function FactorySheetsAndSacks(props: EmbeddablePageProps) {
 
       {/* ─── MOVEMENT LOG TAB ─────────────────────────────────────────────── */}
       {effectiveTab === "movements" && (
-        <Suspense fallback={<div className="p-4 text-sm text-muted-foreground">Loading movements...</div>}>
-          <MovementLog items={items} />
-        </Suspense>
+        <>
+          {itemsQuery.isError && (
+            <ErrorState
+              title="Could not load sheets and sacks for the item filter"
+              description={itemsQuery.data ? "Showing the last loaded stock." : itemsQuery.error?.message}
+              actionLabel="Retry"
+              onAction={() => void itemsQuery.refetch()}
+              actionPending={itemsQuery.isFetching}
+            />
+          )}
+          <Suspense fallback={<LoadingState title="Loading movements…" />}>
+            <MovementLog items={items} />
+          </Suspense>
+        </>
       )}
 
       {/* Dialogs */}

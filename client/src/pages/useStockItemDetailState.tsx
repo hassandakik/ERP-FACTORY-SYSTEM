@@ -90,21 +90,22 @@ export function useStockItemDetailState() {
     }
   };
 
-  const { data: stockItems = [] } = useQuery<StockItem[]>({
+  const stockItemsQuery = useQuery<StockItem[]>({
     queryKey: ["/api/stock-items/light"],
     staleTime: 10 * 60 * 1000,
     refetchOnWindowFocus: false,
     refetchOnMount: false,
     refetchOnReconnect: false,
   });
-  const selectedItem = stockItems.find((item) => item.id === itemId);
+  const selectedItem = stockItemsQuery.data?.find((item) => item.id === itemId);
 
   const {
     data: itemDetails,
     isLoading: detailsLoading,
+    isFetching: detailsFetching,
     error: detailsError,
     refetch: refetchDetails,
-  } = useQuery<StockItemDetails>({
+  } = useQuery<StockItemDetails | null>({
     queryKey: ["/api/stock-items", itemId, "details", fromDate, toDate],
     queryFn: async () => {
       const query = new URLSearchParams();
@@ -114,6 +115,7 @@ export function useStockItemDetailState() {
       const response = await fetch(`/api/stock-items/${itemId}/details${suffix ? `?${suffix}` : ""}`, {
         credentials: "include",
       });
+      if (response.status === 404) return null;
       if (!response.ok) {
         const body = await response.json().catch(() => ({ message: response.statusText }));
         throw new Error(body.message || response.statusText);
@@ -167,6 +169,7 @@ export function useStockItemDetailState() {
   return {
     applyPreset,
     detailsError,
+    detailsFetching,
     detailsLoading,
     filteredInventoryLocations,
     filteredSales,
@@ -185,7 +188,7 @@ export function useStockItemDetailState() {
     setFromDate,
     setSelectedLocation,
     setToDate,
-    stockItems,
+    stockItemsQuery,
     toDate,
   };
 }

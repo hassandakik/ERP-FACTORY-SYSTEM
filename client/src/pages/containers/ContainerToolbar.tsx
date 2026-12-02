@@ -1,13 +1,7 @@
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
-import { Download, Plus, ChevronDown } from "lucide-react";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { Plus } from "lucide-react";
+import { ReportExportMenu } from "@/components/export/ReportExportMenu";
 
 interface ContainerToolbarProps {
   onExportExcel: () => void;
@@ -18,26 +12,26 @@ interface ContainerToolbarProps {
 export function ContainerToolbar({ onExportExcel, onExportAllFull, propertiesMode = false }: ContainerToolbarProps) {
   return (
     <div className="flex w-full flex-wrap gap-2 *:flex-auto sm:w-auto sm:*:flex-none">
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="outline" className="gap-2" data-testid="button-export-dropdown">
-            <Download className="h-4 w-4" />
-            Export
-            <ChevronDown className="h-4 w-4" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="start">
-          <DropdownMenuItem onClick={onExportExcel} data-testid="button-export-excel">
-            <Download className="h-4 w-4 mr-2" />
-            Export Excel
-          </DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem onClick={onExportAllFull} data-testid="button-export-all-full">
-            <Download className="h-4 w-4 mr-2" />
-            Export All (Full)
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <ReportExportMenu
+        align="start"
+        data-testid="button-export-dropdown"
+        options={[
+          {
+            id: "filtered",
+            kind: "excel",
+            label: "Export Excel (Filtered)",
+            onSelect: onExportExcel,
+            testId: "button-export-excel",
+          },
+          {
+            id: "full",
+            kind: "excel",
+            label: "Export All (Full)",
+            onSelect: onExportAllFull,
+            testId: "button-export-all-full",
+          },
+        ]}
+      />
 
       <Link href={propertiesMode ? "/properties/po-import" : "/po-import"}>
         <Button className="gap-2" data-testid="button-add-container">

@@ -1,9 +1,11 @@
 import { PageHeader } from "@/components/PageHeader";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { money, useIntercompanyLifecycleContentState } from "./useIntercompanyLifecycleContentState";
 import { IntercompanyLifecycleContentCard } from "./IntercompanyLifecycleContentCard";
 
@@ -79,15 +81,17 @@ export function IntercompanyLifecycleContent(props: { physicalContainerId?: numb
           visibleTrades={visibleTrades}
         />
       )}
-      {embedded && query.isLoading && <p className="text-sm text-muted-foreground">{copy.loading}</p>}
+      {embedded && query.isLoading && <LoadingState title={copy.loading} />}
       {embedded && query.isError && (
-        <p role="alert" className="text-sm text-destructive">
-          {copy.failed}
-        </p>
+        <ErrorState
+          title={copy.failed}
+          description={query.error?.message}
+          actionLabel="Retry"
+          onAction={() => void query.refetch()}
+          actionPending={query.isFetching}
+        />
       )}
-      {embedded && !query.isLoading && !query.isError && visibleTrades.length === 0 && (
-        <p className="text-sm text-muted-foreground">{copy.unlinked}</p>
-      )}
+      {embedded && query.isSuccess && visibleTrades.length === 0 && <EmptyState title={copy.unlinked} />}
       {trade && (
         <Card>
           <CardHeader>
@@ -135,29 +139,39 @@ export function IntercompanyLifecycleContent(props: { physicalContainerId?: numb
                     <Label htmlFor="ic-phase5-location">
                       Actual receiving warehouse in ERP #{trade.destinationCompanyId}
                     </Label>
-                    <select
-                      id="ic-phase5-location"
-                      value={locationId}
-                      onChange={(e) => setLocationId(e.target.value)}
-                      className="w-full rounded-md border bg-background p-2"
+                    <Select
+                      value={locationId || "__none__"}
+                      onValueChange={(value) => setLocationId(value === "__none__" ? "" : value)}
                     >
-                      <option value="">Choose ERP location</option>
-                      {receivingOptions.data?.locations.map((row) => (
-                        <option key={row.id} value={row.id}>
-                          {row.name}
-                        </option>
-                      ))}
-                    </select>
-                    <p className="text-xs text-muted-foreground" data-testid="intercompany-inventory-account-status">
-                      {receivingOptions.isLoading
-                        ? "Verifying the ERP warehouse and INVENTORY account…"
-                        : receivingOptions.data?.inventoryAccountStatus === "ready"
+                      <SelectTrigger id="ic-phase5-location">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="__none__">Choose ERP location</SelectItem>
+                        {receivingOptions.data?.locations.map((row) => (
+                          <SelectItem key={row.id} value={String(row.id)}>
+                            {row.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    {receivingOptions.isLoading && (
+                      <LoadingState title="Verifying the ERP warehouse and INVENTORY account…" />
+                    )}
+                    {receivingOptions.isError && (
+                      <ErrorState
+                        title="Could not verify the ERP warehouse and INVENTORY account"
+                        description={receivingOptions.error?.message}
+                        actionLabel="Retry"
+                        onAction={() => void receivingOptions.refetch()}
+                        actionPending={receivingOptions.isFetching}
+                      />
+                    )}
+                    {receivingOptions.isSuccess && (
+                      <p className="text-xs text-muted-foreground" data-testid="intercompany-inventory-account-status">
+                        {receivingOptions.data.inventoryAccountStatus === "ready"
                           ? "Verified ERP INVENTORY account automatically selected."
                           : "No unique active ERP INVENTORY asset account exists. Resolve the account in the destination ERP before receiving."}
-                    </p>
-                    {receivingOptions.isError && (
-                      <p role="alert" className="text-sm text-destructive">
-                        {receivingOptions.error?.message}
                       </p>
                     )}
                     <label className="flex items-center gap-2 text-sm">
@@ -168,7 +182,7 @@ export function IntercompanyLifecycleContent(props: { physicalContainerId?: numb
                       <Checkbox checked={costVerified} onCheckedChange={(v) => setCostVerified(v === true)} />I verified
                       this confirmed landed cost includes all approved charges
                     </label>
-                    <Button disabled={!canReceive} onClick={() => receive.mutate()}>
+                    <Button disabled={!canReceive || receivingOptions.isError} onClick={() => receive.mutate()}>
                       {receive.isPending ? "Validating stock and GIT…" : "Receive stock and post GIT reclassification"}
                     </Button>
                   </div>

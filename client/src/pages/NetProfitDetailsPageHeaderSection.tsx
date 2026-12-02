@@ -5,14 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Calendar as CalendarPicker } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Label } from "@/components/ui/label";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { Calendar, ChevronDown, Download, MessageSquare, MoreHorizontal, RefreshCw, X } from "lucide-react";
+import { ReportExportMenu } from "@/components/export/ReportExportMenu";
+import { Calendar, MessageSquare, RefreshCw, X } from "lucide-react";
 import { useNetProfitDetailsState } from "./useNetProfitDetailsState";
 
 export function NetProfitDetailsPageHeaderSection({
@@ -42,28 +36,25 @@ export function NetProfitDetailsPageHeaderSection({
         </span>
       }
     >
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="outline" size="default" data-testid="button-actions-menu">
-            <MoreHorizontal className="h-4 w-4 mr-2" />
-            Actions
-            <ChevronDown className="h-3 w-3 ml-1 opacity-60" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-52">
-          <DropdownMenuItem
-            data-testid="button-export-excel"
-            onClick={() => {
+      <ReportExportMenu
+        data-testid="button-actions-menu"
+        options={[
+          {
+            id: "full",
+            kind: "excel",
+            label: "Export Excel (Full)",
+            testId: "button-export-excel",
+            onSelect: () => {
               const url = toDate ? `/api/stats/net-position-excel?toDate=${toDate}` : "/api/stats/net-position-excel";
-              void downloadExcel(url, exportFileName("net position", "xlsx", toDate ? { date: toDate } : {}));
-            }}
-          >
-            <Download className="h-4 w-4 mr-2 shrink-0" />
-            Export Excel (Full)
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            data-testid="button-export-monthly-excel"
-            onClick={() => {
+              return downloadExcel(url, exportFileName("net position", "xlsx", toDate ? { date: toDate } : {}));
+            },
+          },
+          {
+            id: "monthly",
+            kind: "excel",
+            label: "Export Excel (Monthly)",
+            testId: "button-export-monthly-excel",
+            onSelect: () => {
               const today = new Date().toLocaleDateString("en-CA");
               const start =
                 fromDate ||
@@ -73,31 +64,27 @@ export function NetProfitDetailsPageHeaderSection({
                   return d.toLocaleDateString("en-CA");
                 })();
               const end = toDate || today;
-              void downloadExcel(
+              return downloadExcel(
                 `/api/reports/net-position-monthly-excel?startDate=${start}&endDate=${end}`,
                 exportFileName("net position monthly", "xlsx", { from: start, to: end })
               );
-            }}
-          >
-            <Download className="h-4 w-4 mr-2 shrink-0" />
-            Export Excel (Monthly)
-          </DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem
-            data-testid="button-send-whatsapp"
-            disabled={sendWhatsApp.isPending}
-            onClick={() => sendWhatsApp.mutate()}
-          >
-            <MessageSquare className="h-4 w-4 mr-2 shrink-0 text-green-600" />
-            {sendWhatsApp.isPending ? "Sending…" : "Send to WhatsApp"}
-          </DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem data-testid="button-refresh" onClick={() => refetch()}>
-            <RefreshCw className="h-4 w-4 mr-2 shrink-0" />
-            Refresh
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+            },
+          },
+        ]}
+      />
+      <Button
+        variant="outline"
+        data-testid="button-send-whatsapp"
+        disabled={sendWhatsApp.isPending}
+        onClick={() => sendWhatsApp.mutate()}
+      >
+        <MessageSquare className="h-4 w-4 text-green-600" aria-hidden="true" />
+        {sendWhatsApp.isPending ? "Sending…" : "Send to WhatsApp"}
+      </Button>
+      <Button variant="outline" data-testid="button-refresh" onClick={() => void refetch()}>
+        <RefreshCw className="h-4 w-4" aria-hidden="true" />
+        Refresh
+      </Button>
     </PageHeader>
   );
 }

@@ -15,7 +15,7 @@ import { useContainerFilters } from "./containers/useContainerFilters";
 import { ContainerFilters } from "./containers/ContainerFilters";
 import { ActiveContainersTable } from "./containers/ActiveContainersTable";
 import { ContainerToolbar } from "./containers/ContainerToolbar";
-import { ContainerLoadingState } from "./containers/ContainerLoadingState";
+import { ErrorState, LoadingState } from "@/components/ui/page-state";
 import { ContainerSpView } from "./containers/ContainerSpView";
 import { ContainerConfirmDialogs } from "./containers/ContainerConfirmDialogs";
 import { getContainerTotalCost } from "./containers/containerTotalCost";
@@ -33,12 +33,13 @@ export default function Containers() {
   const {
     allContainers,
     soldContainers,
-    spContainersList,
+    spContainersQuery,
     suppliers,
     isLoading,
     containersError,
+    containersFetching,
+    hasLoadedContainers,
     refetchContainers,
-    spContainersLoading,
     hideContainerCosts,
   } = useContainerQueries(selectedCompany, isSupplierPartner, isFactory);
 
@@ -69,33 +70,35 @@ export default function Containers() {
     formatDisplayDate,
   });
 
-  if (isLoading && !isSupplierPartner) {
-    return <ContainerLoadingState />;
-  }
-
-  if (containersError && !isSupplierPartner) {
-    return (
-      <div role="alert" className="rounded-lg border border-destructive/40 p-6 space-y-3">
-        <p className="font-semibold">Cannot load containers for the selected company</p>
-        <p className="text-sm text-muted-foreground">
-          {containersError instanceof Error ? containersError.message : "The container request failed"}
-        </p>
-        <button type="button" className="underline text-sm" onClick={() => void refetchContainers()}>
-          Retry loading containers
-        </button>
-      </div>
-    );
-  }
+  const loadError = containersError || (isSupplierPartner ? spContainersQuery.error : null);
+  const hasLoadedSources = hasLoadedContainers && (!isSupplierPartner || spContainersQuery.data !== undefined);
+  const containerErrorState = loadError && (
+    <ErrorState
+      title="Cannot load containers for the selected company"
+      description={hasLoadedSources ? "Showing the last loaded containers." : loadError.message}
+      actionLabel="Retry loading containers"
+      onAction={() => {
+        if (containersError) void refetchContainers();
+        if (isSupplierPartner && spContainersQuery.isError) void spContainersQuery.refetch();
+      }}
+      actionPending={
+        (!!containersError && containersFetching) ||
+        (isSupplierPartner && spContainersQuery.isError && spContainersQuery.isFetching)
+      }
+    />
+  );
 
   if (isSupplierPartner) {
     return (
       <ContainerSpView
-        spContainersList={spContainersList}
+        spContainersList={spContainersQuery.data ?? []}
         allContainers={allContainers}
         suppliers={suppliers}
         searchTerm={searchTerm}
         setSearchTerm={setSearchTerm}
-        isSpLoading={spContainersLoading || isLoading}
+        isSpLoading={spContainersQuery.isLoading || isLoading}
+        hasLoadedSources={hasLoadedSources}
+        loadError={containerErrorState}
         setLocation={setLocation}
         formatDisplayDate={formatDisplayDate}
       />
@@ -114,6 +117,8 @@ export default function Containers() {
           propertiesMode={isProperties}
         />
       </PageHeader>
+
+      {containerErrorState}
 
       {/* Stats bar */}
       {!isLoading && allContainers.length > 0 && (
@@ -178,35 +183,41 @@ export default function Containers() {
         onClearFilters={clearFilters}
       />
 
-      <ActiveContainersTable
-        containers={containers}
-        allContainers={allContainers}
-        propertiesMode={isProperties}
-        isLoading={isLoading}
-        hideContainerCosts={hideContainerCosts}
-        formatDisplayDate={formatDisplayDate}
-        formatAmount={formatAmount}
-        editingNumberId={numberEdit.editingNumberId}
-        editingNumberValue={numberEdit.editingNumberValue}
-        onEditNumberStart={
-          canChangeExistingRecords
-            ? (id, number) => {
-                numberEdit.setEditingNumberId(id);
-                numberEdit.setEditingNumberValue(number);
-              }
-            : undefined
-        }
-        onEditNumberChange={numberEdit.setEditingNumberValue}
-        onEditNumberSave={(id, containerNumber) =>
-          numberEdit.editContainerNumberMutation.mutate({ id, containerNumber })
-        }
-        onEditNumberCancel={() => {
-          numberEdit.setEditingNumberId(null);
-          numberEdit.setEditingNumberValue("");
-        }}
-        isEditNumberPending={numberEdit.editContainerNumberMutation.isPending}
-        getSupplierName={getSupplierName}
-      />
+      {isLoading ? (
+        <LoadingState title="Loading containers…" />
+      ) : (
+        hasLoadedSources &&
+        (!loadError || containers.length > 0) && (
+          <ActiveContainersTable
+            containers={containers}
+            allContainers={allContainers}
+            propertiesMode={isProperties}
+            hideContainerCosts={hideContainerCosts}
+            formatDisplayDate={formatDisplayDate}
+            formatAmount={formatAmount}
+            editingNumberId={numberEdit.editingNumberId}
+            editingNumberValue={numberEdit.editingNumberValue}
+            onEditNumberStart={
+              canChangeExistingRecords
+                ? (id, number) => {
+                    numberEdit.setEditingNumberId(id);
+                    numberEdit.setEditingNumberValue(number);
+                  }
+                : undefined
+            }
+            onEditNumberChange={numberEdit.setEditingNumberValue}
+            onEditNumberSave={(id, containerNumber) =>
+              numberEdit.editContainerNumberMutation.mutate({ id, containerNumber })
+            }
+            onEditNumberCancel={() => {
+              numberEdit.setEditingNumberId(null);
+              numberEdit.setEditingNumberValue("");
+            }}
+            isEditNumberPending={numberEdit.editContainerNumberMutation.isPending}
+            getSupplierName={getSupplierName}
+          />
+        )
+      )}
 
       <ContainerConfirmDialogs
         syncAllConfirmOpen={syncAll.syncAllConfirmOpen}

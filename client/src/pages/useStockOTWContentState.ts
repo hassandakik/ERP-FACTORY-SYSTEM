@@ -3,10 +3,11 @@ import { scopedHistoryViewState } from "@/hooks/use-history-view-state";
 import { searchAny } from "@shared/searchNormalization";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { isBlockingQueryError } from "@/lib/abortError";
+import { isAbortError } from "@/lib/abortError";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import type { Container } from "@shared/schema";
 import { useCompany } from "@/contexts/CompanyContext";
+import { useToast } from "@/hooks/use-toast";
 import type { SpContainerWithLines } from "./containers/types";
 import { exportStockOtwExcel } from "./stockotw/exportStockOtwExcel";
 import {
@@ -17,6 +18,9 @@ import {
 } from "@/lib/stockOtwWirePayload";
 
 const useView = scopedHistoryViewState("stock-otw");
+const emptyContainers: Container[] = [];
+const emptyStockItems: StockItem[] = [];
+const emptySpContainers: SpContainerWithLines[] = [];
 
 export function useStockOTWContentState({
   showCombined,
@@ -27,6 +31,7 @@ export function useStockOTWContentState({
 }) {
   const { formatAmount } = useCurrencyContext();
   const { selectedCompany } = useCompany();
+  const { toast } = useToast();
   const isSupplierPartner = selectedCompany?.companyType === "supplier_partner";
   const [searchTerm, setSearchTerm] = useView("searchTerm", "");
   const [selectedGrade, setSelectedGrade] = useView<string>("selectedGrade", "all");
@@ -36,8 +41,9 @@ export function useStockOTWContentState({
   const [isExporting, setIsExporting] = useState(false);
 
   const {
-    data: containers = [],
+    data: loadedContainers,
     isLoading: loadingContainers,
+    isFetching: fetchingContainers,
     error: containersError,
     refetch: refetchContainers,
   } = useQuery<Container[]>({
@@ -49,8 +55,9 @@ export function useStockOTWContentState({
 
   // Single bulk query replaces the N-per-container useQueries fan-out
   const {
-    data: otwItemsRaw = [],
+    data: loadedOtwItems,
     isLoading: loadingOtwItems,
+    isFetching: fetchingOtwItems,
     error: otwItemsError,
     refetch: refetchOtwItems,
   } = useQuery<StockOtwWirePayload, Error, StockItem[]>({
@@ -63,8 +70,9 @@ export function useStockOTWContentState({
 
   // Native SP containers live outside regular ERP container/PO tables.
   const {
-    data: spContainers = [],
+    data: loadedSpContainers,
     isLoading: loadingSpContainers,
+    isFetching: fetchingSpContainers,
     error: spContainersError,
     refetch: refetchSpContainers,
   } = useQuery<SpContainerWithLines[]>({
@@ -76,6 +84,9 @@ export function useStockOTWContentState({
     },
     enabled: !!selectedCompany?.id && isSupplierPartner,
   });
+  const containers = loadedContainers ?? emptyContainers;
+  const otwItemsRaw = loadedOtwItems ?? emptyStockItems;
+  const spContainers = loadedSpContainers ?? emptySpContainers;
   const otwContainers = useMemo(() => containers.filter((c) => c.status === "OTW"), [containers]);
   const spOtwContainers = useMemo(() => {
     const erpNumbers = new Set(otwContainers.map((c) => c.containerNumber?.trim().toUpperCase()).filter(Boolean));
@@ -86,13 +97,18 @@ export function useStockOTWContentState({
   }, [otwContainers, spContainers]);
   const otwContainerCount = otwContainers.length + spOtwContainers.length;
   const isLoading = loadingContainers || loadingOtwItems || (isSupplierPartner && loadingSpContainers);
-  // A failed background refetch leaves the last good data on screen and an error
-  // beside it, and a cancelled request is not a failure at all. Report only what
-  // actually left the page without data.
-  const containersFailed = isBlockingQueryError(containersError, containers.length > 0);
-  const otwItemsFailed = isBlockingQueryError(otwItemsError, otwItemsRaw.length > 0);
-  const spContainersFailed = isSupplierPartner && isBlockingQueryError(spContainersError, spContainers.length > 0);
+  const containersFailed = Boolean(containersError && !isAbortError(containersError));
+  const otwItemsFailed = Boolean(otwItemsError && !isAbortError(otwItemsError));
+  const spContainersFailed = Boolean(isSupplierPartner && spContainersError && !isAbortError(spContainersError));
   const hasErrors = containersFailed || otwItemsFailed || spContainersFailed;
+  const hasLoadedSources =
+    loadedContainers !== undefined &&
+    loadedOtwItems !== undefined &&
+    (!isSupplierPartner || loadedSpContainers !== undefined);
+  const isRetrying =
+    (containersFailed && fetchingContainers) ||
+    (otwItemsFailed && fetchingOtwItems) ||
+    (spContainersFailed && fetchingSpContainers);
 
   const retryFailedQueries = () => {
     if (containersFailed) void refetchContainers();
@@ -255,6 +271,12 @@ export function useStockOTWContentState({
         selectedCategory,
         selectedSupplier,
       });
+    } catch (error) {
+      toast({
+        title: "Export failed",
+        description: error instanceof Error ? error.message : "Please try again.",
+        variant: "destructive",
+      });
     } finally {
       setIsExporting(false);
     }
@@ -273,6 +295,8 @@ export function useStockOTWContentState({
     groupedItems,
     hasActiveFilters,
     hasErrors,
+    hasLoadedSources,
+    isRetrying,
     isExporting,
     isLoading,
     onToggleCombined,

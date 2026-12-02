@@ -1,13 +1,14 @@
 // Extracted from ./ProformaCard.tsx
 import { BookmarkCheck, Pencil, Plus, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { ExportButton } from "@/components/export/ReportExportMenu";
+import { ReportExportMenu } from "@/components/export/ReportExportMenu";
 import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
 import { invoicingProformaEditPath } from "@/lib/factoryProformaEditRoutes";
 import type { Proforma, ProformaLine } from "./types";
 import { ProformaLinesTable } from "./ProformaLinesTable";
 import type { FactoryRecordChangeAccess } from "../factoryRecordChangeAccess";
 import type { useToast } from "@/hooks/use-toast";
+import { downloadFactoryPdf } from "../downloadFactoryPdf";
 
 export interface ProformaMutationLike<TArgs> {
   isPending: boolean;
@@ -173,40 +174,43 @@ export function ProformaCardDetails({
         >
           Apply Selling Price
         </Button>
-        <ExportButton
-          kind="excel"
+        <ReportExportMenu
           size="sm"
-          variant="outline"
-          onClick={async () => {
-            try {
-              await downloadFromUrl(`/api/factory/customer-proformas/${proforma.id}/export/excel`, {
-                fileName: exportFileName(`proforma ${proforma.name || proforma.id}`, "xlsx"),
-              });
-            } catch (error) {
-              toast({
-                title: "Export failed",
-                description: error instanceof Error ? error.message : "Please try again.",
-                variant: "destructive",
-              });
-            }
-          }}
           className="h-9 rounded-xl border-border/70 bg-background/70 px-3 shadow-sm"
-          data-testid={`button-export-excel-${proforma.id}`}
-        />
-        <ExportButton
-          kind="pdf"
-          size="sm"
-          variant="outline"
-          onClick={() => {
-            if (!navigator.onLine) {
-              // The PDF is built on the server; offline there is nothing to save (owner decision 11).
-              toast({ title: "PDF needs a connection", variant: "destructive" });
-              return;
-            }
-            window.open(`/api/factory/customer-proformas/${proforma.id}/export/pdf`, "_blank");
-          }}
-          className="h-9 rounded-xl border-border/70 bg-background/70 px-3 shadow-sm"
-          data-testid={`button-export-pdf-${proforma.id}`}
+          data-testid={`button-export-proforma-${proforma.id}`}
+          options={[
+            {
+              id: "excel",
+              kind: "excel",
+              label: "Export Excel",
+              testId: `button-export-excel-${proforma.id}`,
+              onSelect: async () => {
+                try {
+                  await downloadFromUrl(`/api/factory/customer-proformas/${proforma.id}/export/excel`, {
+                    fileName: exportFileName(`proforma ${proforma.name || proforma.id}`, "xlsx"),
+                  });
+                } catch (error) {
+                  toast({
+                    title: "Export failed",
+                    description: error instanceof Error ? error.message : "Please try again.",
+                    variant: "destructive",
+                  });
+                }
+              },
+            },
+            {
+              id: "pdf",
+              kind: "pdf",
+              label: "Export PDF",
+              testId: `button-export-pdf-${proforma.id}`,
+              onSelect: () =>
+                downloadFactoryPdf(
+                  `/api/factory/customer-proformas/${proforma.id}/export/pdf`,
+                  `proforma ${proforma.name || proforma.id}`,
+                  toast
+                ),
+            },
+          ]}
         />
       </div>
 

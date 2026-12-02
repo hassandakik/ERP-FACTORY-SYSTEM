@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Skeleton } from "@/components/ui/skeleton";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
+import { RestrictedTabsState } from "@/components/RestrictedTabsState";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ArrowLeft } from "lucide-react";
 import { CustomerStatementExports } from "./factorycustomerstatement/CustomerStatementExports";
@@ -8,7 +9,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { fmtMoney } from "./factorycustomerstatement/statementHelpers";
 import { useFactoryCustomerStatementState } from "./useFactoryCustomerStatementState";
 import { FactoryCustomerStatementSection, FactoryCustomerPriceListTab } from "./FactoryCustomerStatementSection";
-import { FactoryCustomerStatementTab } from "./FactoryCustomerStatementTab";
+import { FactoryCustomerStatementFilters, FactoryCustomerStatementTab } from "./FactoryCustomerStatementTab";
 
 export default function FactoryCustomerStatement() {
   const {
@@ -28,7 +29,8 @@ export default function FactoryCustomerStatement() {
     handleSavePrices,
     hasFilters,
     hasPriceEdits,
-    isLoading,
+    accessQuery,
+    statementQuery,
     navigate,
     newCode,
     newDestination,
@@ -60,31 +62,40 @@ export default function FactoryCustomerStatement() {
     totals,
   } = useFactoryCustomerStatementState();
 
-  if (isLoading) {
-    return (
-      <div className="flex flex-col h-full p-6 space-y-4">
-        <Skeleton className="h-10 w-64" />
-        <Skeleton className="h-24 w-full" />
-        <Skeleton className="h-64 w-full" />
-      </div>
-    );
-  }
+  const statementError = statementQuery.isError && (
+    <ErrorState
+      title="Could not load the customer statement"
+      description={statement ? "Showing the last loaded statement." : statementQuery.error?.message}
+      actionLabel="Retry"
+      onAction={() => void statementQuery.refetch()}
+      actionPending={statementQuery.isFetching}
+    />
+  );
 
   if (!statement) {
     return (
-      <div className="flex flex-col items-center justify-center h-full p-6">
-        <p className="text-muted-foreground" data-testid="text-not-found">
-          Customer not found
-        </p>
-        <Button
-          variant="outline"
-          className="mt-4"
-          onClick={() => navigate("/factory/customers")}
-          data-testid="button-back"
-        >
-          <ArrowLeft className="mr-2 h-4 w-4" />
-          Back to Customers
-        </Button>
+      <div className="space-y-4 sm:p-6">
+        <PageHeader
+          title="Customer Statement"
+          onBack={() => navigate("/factory/customers")}
+          backButtonTestId="button-back"
+        />
+        {showStatementTab && hasFilters && (
+          <FactoryCustomerStatementFilters
+            filterDestination={filterDestination}
+            setFilterDestination={setFilterDestination}
+            filterDateFrom={filterDateFrom}
+            filterDateTo={filterDateTo}
+            setFilterDateFrom={setFilterDateFrom}
+            setFilterDateTo={setFilterDateTo}
+            hasFilters={hasFilters}
+          />
+        )}
+        {statementQuery.isLoading && <LoadingState title="Loading customer statement…" />}
+        {statementError}
+        {statementQuery.isSuccess && statementQuery.data === null && (
+          <EmptyState title="Customer not found" data-testid="text-not-found" />
+        )}
       </div>
     );
   }
@@ -122,6 +133,8 @@ export default function FactoryCustomerStatement() {
         )}
       </div>
 
+      {statementError}
+
       {/* Balance cards */}
       {showStatementTab && (
         <div className={`grid grid-cols-1 gap-4 mb-6 ${hasOpeningBalance ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
@@ -154,6 +167,15 @@ export default function FactoryCustomerStatement() {
         </div>
       )}
 
+      {accessQuery.isLoading && <LoadingState title="Loading customer profile access…" />}
+      {accessQuery.isError && (
+        <ErrorState
+          title="Could not load customer profile access"
+          actionLabel="Retry"
+          onAction={() => void accessQuery.refetch()}
+          actionPending={accessQuery.isFetching}
+        />
+      )}
       {/* Tabs */}
       {activeCustomerTab ? (
         <Tabs
@@ -256,9 +278,7 @@ export default function FactoryCustomerStatement() {
           )}
         </Tabs>
       ) : (
-        <div className="rounded-md border p-6 text-sm text-muted-foreground">
-          No Customer Profile tabs are available for this user.
-        </div>
+        accessQuery.isSuccess && <RestrictedTabsState />
       )}
     </div>
   );

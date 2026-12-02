@@ -1,4 +1,5 @@
 import { Ship, Building2, Package, Boxes, ChevronDown, Coins } from "lucide-react";
+import { EmptyState } from "@/components/ui/page-state";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -44,12 +45,7 @@ export function OtwSummaryView({
       <OtwNotes />
 
       {otwContainers.length === 0 ? (
-        <div className="rounded-2xl border border-border/70 bg-card/80 shadow-sm">
-          <div className="py-16 text-center">
-            <Ship className="h-12 w-12 mx-auto mb-3 text-muted-foreground opacity-40" />
-            <p className="text-muted-foreground">No containers currently on the way.</p>
-          </div>
-        </div>
+        <EmptyState icon={Ship} title="No containers currently on the way." />
       ) : (
         <>
           <div className="space-y-3" aria-label="Container suppliers">

@@ -45,6 +45,7 @@ export function useAgentLedger(
     data: allAccounts = [],
     isLoading: accountsLoading,
     isError: accountsError,
+    isFetching: accountsFetching,
     refetch: retryAccounts,
   } = useQuery<AccountsAllPayload<Account>, Error, Account[]>({
     // Keep the base path as the cache-key prefix so voucher mutations still
@@ -64,6 +65,7 @@ export function useAgentLedger(
     data: agentAccountRows = [],
     isLoading: agentsLoading,
     isError: agentsError,
+    isFetching: agentsFetching,
     refetch: retryAgents,
   } = useQuery<AgentAccount[]>({
     queryKey: [pinnedUrl, selectedCompany?.id],
@@ -76,7 +78,7 @@ export function useAgentLedger(
       ? "fixed-asset"
       : (selectedAccount.type || "").toLowerCase().replace(/[\s_]+/g, "-")
     : null;
-  const { data: transactions = [], isLoading: transactionsLoading } = useQuery<Transaction[]>({
+  const transactionsQuery = useQuery<Transaction[]>({
     queryKey: selectedAccount
       ? [
           `${statementPrefix}/${accountTypeUrl}/${selectedAccount.accountId}/transactions`,
@@ -97,7 +99,7 @@ export function useAgentLedger(
     enabled: !!selectedAccount,
   });
 
-  const { data: prePeriodData } = useQuery<{ balance: number; notInLedgerBefore?: string }>({
+  const openingBalanceQuery = useQuery<{ balance: number; notInLedgerBefore?: string }>({
     queryKey:
       selectedAccount && periodFilter.fromDate
         ? [
@@ -106,12 +108,12 @@ export function useAgentLedger(
           ]
         : [],
     queryFn: async () => {
-      if (!selectedAccount || !periodFilter.fromDate) return { balance: 0 };
+      if (!selectedAccount || !periodFilter.fromDate) throw new Error("An account and start date are required");
       const res = await fetch(
         `${statementPrefix}/${accountTypeUrl}/${selectedAccount.accountId}/pre-period-balance?endDate=${encodeURIComponent(periodFilter.fromDate)}`,
         { credentials: "include" }
       );
-      if (!res.ok) return { balance: 0 };
+      if (!res.ok) throw new Error("Failed to fetch the opening balance");
       return res.json();
     },
     enabled: !!selectedAccount && !!periodFilter.fromDate,
@@ -159,11 +161,11 @@ export function useAgentLedger(
     agentsLoading,
     accountsError,
     agentsError,
+    isRetryingAgentList: (accountsError && accountsFetching) || (agentsError && agentsFetching),
     retryAccounts,
     retryAgents,
-    transactions,
-    transactionsLoading,
-    prePeriodData,
+    transactionsQuery,
+    openingBalanceQuery,
     addMutation,
     removeMutation,
   };

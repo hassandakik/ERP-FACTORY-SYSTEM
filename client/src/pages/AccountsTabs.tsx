@@ -2,7 +2,7 @@
 import { SearchField } from "@/components/ui/search-field";
 import { FileSearch, Layers } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ErrorState } from "@/components/ui/page-state";
+import { ErrorState, LoadingState } from "@/components/ui/page-state";
 import { AccountTable } from "./accounts/AccountTable";
 import { AccountStatementView } from "./accounts/AccountStatementView";
 import { ZambiaCashCurrencyTransfer } from "./accounts/ZambiaCashCurrencyTransfer";
@@ -82,23 +82,23 @@ export function AccountsTabs({
                 clearTestId="button-accounts-search-clear"
               />
 
-              {model.accountsLoading ? (
-                <div className="flex items-center justify-center py-16 text-muted-foreground text-sm">
-                  Loading accounts…
-                </div>
-              ) : model.accountsError ? (
+              {model.accountsError && (
                 <ErrorState
                   title="Could not load accounts"
                   description={
-                    model.accountsQueryError instanceof Error
-                      ? model.accountsQueryError.message
-                      : "Accounts could not be loaded."
+                    model.allAccounts.length > 0
+                      ? "Showing the last loaded accounts."
+                      : model.accountsQueryError?.message
                   }
                   actionLabel="Try again"
                   onAction={() => void model.refetchAccounts()}
+                  actionPending={model.accountsFetching}
                   data-testid="accounts-error"
                 />
-              ) : model.searchTerm && !displayLayout?.nodes?.length ? (
+              )}
+              {model.accountsLoading ? (
+                <LoadingState title="Loading accounts…" />
+              ) : model.accountsError && model.allAccounts.length === 0 ? null : model.searchTerm && !displayLayout?.nodes?.length ? (
                 <AccountSearchResults model={presentedSearchModel} />
               ) : (
                 /* The grouped account table also powers search, showing group headings. */
@@ -133,7 +133,9 @@ export function AccountsTabs({
                 closingBalance={presentedStatement.closingBalance}
                 openingBalance={presentedStatement.openingBalance}
                 transactionsLoading={model.transactionsLoading}
-                transactionError={(model.transactionsQueryError as Error | null)?.message ?? null}
+                transactionError={model.transactionsQueryError?.message ?? null}
+                onRetryTransactions={() => void model.refetchTransactions()}
+                transactionsFetching={model.transactionsFetching}
                 selectedVoucherIds={model.selectedVoucherIds}
                 toggleSelectAll={model.toggleSelectAll}
                 setShowBulkDeleteConfirm={model.setShowBulkDeleteConfirm}

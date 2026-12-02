@@ -277,6 +277,7 @@ export const applicationFrenchTranslations = {
     "Hors ligne : les saisies possibles hors ligne sont enregistrées sur cet ordinateur et envoyées au retour de la connexion",
   "offline.coldStart.until": "Les données en cache restent consultables jusqu'au",
   "export.download.empty": "Le serveur a renvoyé un export vide (0 octet). Veuillez réessayer ou contacter le support.",
+  "export.download.invalidPdf": "Le serveur n’a pas retourné de fichier PDF. Veuillez réessayer.",
   "export.download.invalidExcel":
     "Le serveur a renvoyé un fichier Excel invalide. Veuillez réessayer ou contacter le support.",
   "offline.coldStart.unlockTitle": "Aucune connexion au cloud ni au serveur de l'usine",

@@ -1,15 +1,6 @@
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
-import {
-  AlertCircle,
-  Truck,
-  Loader2,
-  MessageCircle,
-  SlidersHorizontal,
-  MapPin,
-  RotateCcw,
-  Warehouse,
-} from "lucide-react";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
+import { Truck, Loader2, MessageCircle, SlidersHorizontal, MapPin, RotateCcw, Warehouse } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { SearchField } from "@/components/ui/search-field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -21,31 +12,28 @@ import { TruckLocationTable } from "./TruckLocationTable";
 export function TabTruckLocation() {
   const m = useTabTruckLocationModel();
 
-  if (m.isLoading)
+  const containerError = m.isError && (
+    <ErrorState
+      title="Failed to load container data"
+      description={m.hasData ? "Showing the last loaded container data." : m.error?.message}
+      actionLabel="Retry"
+      onAction={() => void m.refetch()}
+      actionPending={m.isFetching}
+    />
+  );
+
+  if (m.isPending || (m.isError && !m.hasData)) {
     return (
       <div className="space-y-4">
         {m.modeSelector}
-        <Skeleton className="h-24 w-full rounded-2xl" />
-        <Skeleton className="h-60 w-full rounded-2xl" />
+        {m.isPending ? <LoadingState title="Loading container tracking…" /> : containerError}
       </div>
     );
-
-  if (m.isError)
-    return (
-      <div className="space-y-3">
-        {m.modeSelector}
-        <div className="flex items-start gap-2 rounded-xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive">
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-          <div>
-            <div className="font-semibold">Failed to load container data</div>
-            <div className="mt-0.5 text-xs">{(m.error as Error)?.message ?? "Network or server error."}</div>
-          </div>
-        </div>
-      </div>
-    );
+  }
 
   return (
     <div className="space-y-4 pb-5">
+      {containerError}
       {/* Visual treatment adapts automatically to the application's light and dark themes. */}
       <div className="relative isolate overflow-hidden rounded-2xl border border-violet-200/70 bg-gradient-to-r from-violet-50 via-background to-indigo-50 p-4 shadow-sm dark:border-violet-500/20 dark:from-[#21123d] dark:via-[#17142f] dark:to-[#101d37] sm:p-5">
         <div className="pointer-events-none absolute -right-8 -top-24 h-64 w-64 rounded-full border border-violet-500/15 bg-violet-500/5" />
@@ -222,12 +210,14 @@ export function TabTruckLocation() {
         {m.truckView === "all" && <span>All containers · With and without trucks</span>}
       </div>
 
-      {m.visibleRows.length === 0 && (
-        <div className="rounded-2xl border border-dashed border-border bg-muted/20 px-4 py-12 text-center text-sm text-muted-foreground">
-          {m.allContainers.length === 0
-            ? "No active containers found."
-            : "No containers match the selected view or filters."}
-        </div>
+      {!m.isError && m.visibleRows.length === 0 && (
+        <EmptyState
+          title={
+            m.allContainers.length === 0
+              ? "No active containers found."
+              : "No containers match the selected view or filters."
+          }
+        />
       )}
 
       {/* Phones retain the concise cards, with the same live search, scope and filters. */}

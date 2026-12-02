@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { PageHeader } from "@/components/PageHeader";
-import { EmptyState, LoadingState } from "@/components/ui/page-state";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
 import { RENTAL_SECTION_DEFINITIONS, rentalUnitSection } from "@/properties/config/rentalSections";
 import "./property-rental/propertiesRentalsPremium.css";
 
@@ -35,6 +35,7 @@ export default function PropertyRentalPage(props: Props) {
     headerSubtitle,
     headerActionsForWidth,
     units,
+    unitsQuery,
     contractTotalsAreUsd,
     currentRole,
     reconciledAccountTotalsReady,
@@ -78,7 +79,6 @@ export default function PropertyRentalPage(props: Props) {
   // One header for every module; the title and icon come from the shared rental sections.
   const section = RENTAL_SECTION_DEFINITIONS[rentalUnitSection(unitType)];
   const SectionIcon = section.icon;
-  const unitsLoadingState = <LoadingState title="Loading units…" />;
   const unitsEmptyState = (
     <EmptyState
       icon={SectionIcon}
@@ -89,6 +89,12 @@ export default function PropertyRentalPage(props: Props) {
       }
     />
   );
+
+  const unitsState = isLoading ? (
+    <LoadingState title="Loading units…" />
+  ) : grouped.length === 0 && unitsQuery.isSuccess ? (
+    unitsEmptyState
+  ) : null;
 
   return (
     <ApiBaseCtx.Provider value={apiBase}>
@@ -111,10 +117,17 @@ export default function PropertyRentalPage(props: Props) {
           icon={<SectionIcon className="h-6 w-6 text-primary" aria-hidden="true" />}
         >
           {headerActionsForWidth}
-          {apiBase === "/api/erp/rental" && selectedCompany?.id === 1 && unitType === "SHOP" &&
+          {apiBase === "/api/erp/rental" &&
+            selectedCompany?.id === 1 &&
+            unitType === "SHOP" &&
             (currentRole === "Admin" || currentRole === "Developer") &&
-            units.some(unit => unit.isShared && [2, 7, 8, 29, 30].includes(unit.contract?.id ?? 0)) && (
-              <HadiRentalUnlinkButton onComplete={() => { setSelectedContractIds(new Set()); setOpenUnitId(null); }} />
+            units.some((unit) => unit.isShared && [2, 7, 8, 29, 30].includes(unit.contract?.id ?? 0)) && (
+              <HadiRentalUnlinkButton
+                onComplete={() => {
+                  setSelectedContractIds(new Set());
+                  setOpenUnitId(null);
+                }}
+              />
             )}
         </PageHeader>
 
@@ -154,58 +167,66 @@ export default function PropertyRentalPage(props: Props) {
             )}
           </p>
         )}
-        {phoneCards ? (
-          <PropertyRentalMobileSummary
-            isPropertiesRental={isPropertiesRental}
-            testIdPrefix={testIdPrefix}
-            units={units}
-            summaryMoney={summaryMoney}
-            totals={totals}
-            guaranteeValue={guaranteeValue}
-            usesRentExpensePaidBasis={usesRentExpensePaidBasis}
-            paidLabel={paidLabel}
-            paidValue={paidValue}
-          />
-        ) : (
-          /* Summary tiles: six equal tiles; the former Outstanding/Credit pair overflowed its card at
-             tablet widths. */
-          <PropertyRentalStatCards
-            isPropertiesRental={isPropertiesRental}
-            testIdPrefix={testIdPrefix}
-            units={units}
-            summaryMoney={summaryMoney}
-            totals={totals}
-            guaranteeValue={guaranteeValue}
-            paidLabel={paidLabel}
-            summaryPaid={summaryPaid}
-            paidValue={paidValue}
-            usesRentExpensePaidBasis={usesRentExpensePaidBasis}
+        {unitsQuery.isError && (
+          <ErrorState
+            title="Could not load rental units"
+            description={units.length > 0 ? "Showing the last loaded rental units." : unitsQuery.error?.message}
+            actionLabel="Retry"
+            onAction={() => void unitsQuery.refetch()}
+            actionPending={unitsQuery.isFetching}
           />
         )}
 
-        {phoneCards ? (
-          isLoading ? (
-            unitsLoadingState
-          ) : grouped.length === 0 ? (
-            unitsEmptyState
-          ) : (
-            <RentalUnitCards
-              landlordView={isPropertiesRental}
-              grouped={grouped}
-              selectedContractIds={selectedContractIds}
-              onToggleSelect={(contractId) =>
-                toggleSelect(contractId, { stopPropagation: () => {} } as React.MouseEvent<Element, MouseEvent>)
-              }
-              onOpenUnit={setOpenUnitId}
-              onDeleteUnit={setConfirmDeleteUnitId}
-              onRenameGroup={isPropertiesRental ? openRenameGroup : undefined}
-              canRenameGroup={(groupUnits) => !!editableUnitInGroup(groupUnits)}
+        {unitsQuery.data !== undefined &&
+          (!unitsQuery.isError || units.length > 0) &&
+          (phoneCards ? (
+            <PropertyRentalMobileSummary
+              isPropertiesRental={isPropertiesRental}
+              testIdPrefix={testIdPrefix}
+              units={units}
+              summaryMoney={summaryMoney}
+              totals={totals}
+              guaranteeValue={guaranteeValue}
+              usesRentExpensePaidBasis={usesRentExpensePaidBasis}
+              paidLabel={paidLabel}
+              paidValue={paidValue}
             />
-          )
-        ) : (
-          /* Main table */
-          <PropertyRentalUnitsTable m={m} unitsLoadingState={unitsLoadingState} unitsEmptyState={unitsEmptyState} />
-        )}
+          ) : (
+            /* Summary tiles: six equal tiles; the former Outstanding/Credit pair overflowed its card at
+             tablet widths. */
+            <PropertyRentalStatCards
+              isPropertiesRental={isPropertiesRental}
+              testIdPrefix={testIdPrefix}
+              units={units}
+              summaryMoney={summaryMoney}
+              totals={totals}
+              guaranteeValue={guaranteeValue}
+              paidLabel={paidLabel}
+              summaryPaid={summaryPaid}
+              paidValue={paidValue}
+              usesRentExpensePaidBasis={usesRentExpensePaidBasis}
+            />
+          ))}
+
+        {(unitsState || grouped.length > 0) &&
+          (phoneCards ? (
+            unitsState || (
+              <RentalUnitCards
+                landlordView={isPropertiesRental}
+                grouped={grouped}
+                selectedContractIds={selectedContractIds}
+                onToggleSelect={(contractId) =>
+                  toggleSelect(contractId, { stopPropagation: () => {} } as React.MouseEvent<Element, MouseEvent>)
+                }
+                onOpenUnit={setOpenUnitId}
+                onDeleteUnit={setConfirmDeleteUnitId}
+                onRenameGroup={isPropertiesRental ? openRenameGroup : undefined}
+                canRenameGroup={(groupUnits) => !!editableUnitInGroup(groupUnits)}
+              />
+            )
+          ) : (
+            <PropertyRentalUnitsTable m={m} unitsState={unitsState} />
+          ))}
 
         {bulkPayOpen && selectedUnits.length > 0 && (
           <BulkPaymentDialog

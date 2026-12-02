@@ -21,6 +21,8 @@ export function useMovementLogState() {
     data: logEntriesData,
     isLoading,
     isError,
+    isFetching,
+    error,
     refetch,
   } = useQuery<LogEntry[]>({
     queryKey: ["/api/factory/sheets-sacks/log", from, to, direction, filterItemId],
@@ -94,6 +96,8 @@ export function useMovementLogState() {
     to,
     isLoading,
     isError,
+    isFetching,
+    error,
     logEntriesData,
     refetch,
     logEntries,

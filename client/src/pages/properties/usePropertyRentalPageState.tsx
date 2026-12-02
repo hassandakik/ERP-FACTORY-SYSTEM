@@ -34,6 +34,7 @@ export function usePropertyRentalPageState({ rentalModule, unitType, testIdPrefi
     historyReconciliation,
     setHistoryReconciliation,
     units,
+    unitsQuery,
     isLoading,
     showHistoricalPaid,
     historicalPayments,
@@ -294,6 +295,7 @@ export function usePropertyRentalPageState({ rentalModule, unitType, testIdPrefi
     totals,
     unitType,
     units,
+    unitsQuery,
     usesRentExpensePaidBasis,
   };
 }

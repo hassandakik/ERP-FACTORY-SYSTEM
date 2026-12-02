@@ -27,28 +27,32 @@ export function useContainerImportExport({
   const [isImporting, setIsImporting] = useState(false);
 
   const exportToExcel = async () => {
-    const data = containers.map((container) => ({
-      "Container Number": container.containerNumber,
-      Supplier: getSupplierName(container.supplierId),
-      Status: container.status,
-      Amount: parseFloat(container.grandTotal || "0"),
-      "Import Date": formatDisplayDate(container.importDate),
-    }));
-    const { columnsFromOperationalRows, exportOperationalWorkbook } = await import("@/lib/operationalExcelExport");
-    await exportOperationalWorkbook({
-      title: "Containers",
-      fileName: "containers.xlsx",
-      sheets: [
-        {
-          name: "Containers",
-          rows: data,
-          columns: columnsFromOperationalRows(data, {
-            orderedHeaders: ["Container Number", "Supplier", "Status", "Amount", "Import Date"],
-            types: { Amount: "money" },
-          }),
-        },
-      ],
-    });
+    try {
+      const data = containers.map((container) => ({
+        "Container Number": container.containerNumber,
+        Supplier: getSupplierName(container.supplierId),
+        Status: container.status,
+        Amount: parseFloat(container.grandTotal || "0"),
+        "Import Date": formatDisplayDate(container.importDate),
+      }));
+      const { columnsFromOperationalRows, exportOperationalWorkbook } = await import("@/lib/operationalExcelExport");
+      await exportOperationalWorkbook({
+        title: "Containers",
+        fileName: "containers.xlsx",
+        sheets: [
+          {
+            name: "Containers",
+            rows: data,
+            columns: columnsFromOperationalRows(data, {
+              orderedHeaders: ["Container Number", "Supplier", "Status", "Amount", "Import Date"],
+              types: { Amount: "money" },
+            }),
+          },
+        ],
+      });
+    } catch (error) {
+      toast({ title: "Export failed", description: getErrorDetails(error).message, variant: "destructive" });
+    }
   };
 
   const exportAllContainersFull = async () => {

@@ -2,6 +2,7 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { money, useLinkedTradesEditorContentState } from "./useLinkedTradesEditorContentState";
@@ -50,15 +51,18 @@ export function LinkedTradesEditorContentCardSection({
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        {list.isLoading && <p>Loading linked containers…</p>}
+        {list.isLoading && <LoadingState title="Loading linked containers…" />}
         {list.isError && (
-          <p role="alert" className="text-sm text-destructive">
-            Linked PO editing is restricted to authorized company Owners, Admins and Developers. Invoice-scoped editors
-            can use the invoice section below.
-          </p>
+          <ErrorState
+            title="Could not load linked containers"
+            description={list.data ? "Showing the last loaded linked containers." : list.error?.message}
+            actionLabel="Retry"
+            onAction={() => void list.refetch()}
+            actionPending={list.isFetching}
+          />
         )}
-        {embedded && list.isSuccess && editTrades.length === 0 && (
-          <p className="text-sm text-muted-foreground">{copy.noActiveLinked}</p>
+        {list.isSuccess && editTrades.length === 0 && (
+          <EmptyState title={embedded ? copy.noActiveLinked : "No active linked containers"} />
         )}
         {!embedded && (
           <div className="grid gap-2 sm:grid-cols-2 md:grid-cols-3">
@@ -74,10 +78,15 @@ export function LinkedTradesEditorContentCardSection({
             ))}
           </div>
         )}
+        {detail.isLoading && <LoadingState title="Loading linked purchase order…" />}
         {detail.isError && (
-          <p role="alert" className="text-destructive">
-            Could not load the linked PO; refresh the company and container selection.
-          </p>
+          <ErrorState
+            title="Could not load the linked purchase order"
+            description={detail.data ? "Showing the last loaded purchase order." : detail.error?.message}
+            actionLabel="Retry"
+            onAction={() => void detail.refetch()}
+            actionPending={detail.isFetching}
+          />
         )}
         {validScopedSelection && detail.data && (
           <>
@@ -166,7 +175,7 @@ export function LinkedTradesEditorContentCardSection({
               </div>
             </div>
             <Button
-              disabled={editMutation.isPending || detail.data.physicalStatus !== "OTW"}
+              disabled={editMutation.isPending || detail.isError || detail.data.physicalStatus !== "OTW"}
               onClick={() => editMutation.mutate()}
             >
               {editMutation.isPending ? "Validating both companies…" : "Synchronize this linked purchase order"}

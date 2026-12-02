@@ -1,5 +1,6 @@
 // Extracted from ./IntercompanyLifecycle.tsx
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { money, newKey, useIntercompanyLifecycleContentState } from "./useIntercompanyLifecycleContentState";
@@ -46,64 +47,72 @@ export function IntercompanyLifecycleContentCard({
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
+        {query.isLoading && <LoadingState title="Loading linked container records…" />}
         {query.isError && (
-          <p role="alert" className="text-destructive">
-            Cannot access the verified linked trade records.
-          </p>
+          <ErrorState
+            title="Cannot access the verified linked trade records."
+            description={query.data ? "Showing the last loaded trade records." : query.error?.message}
+            actionLabel="Retry"
+            onAction={() => void query.refetch()}
+            actionPending={query.isFetching}
+          />
         )}
-        <div className="overflow-x-auto">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Container</TableHead>
-                <TableHead>ERP destination</TableHead>
-                <TableHead>Confirmed cost</TableHead>
-                <TableHead>State</TableHead>
-                <TableHead>Action</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {visibleTrades.map((row) => (
-                <TableRow key={row.tradeId}>
-                  <TableCell>{row.containerNumber}</TableCell>
-                  <TableCell>Company #{row.destinationCompanyId}</TableCell>
-                  <TableCell>{money(row.landedCost)}</TableCell>
-                  <TableCell>
-                    {row.canceled
-                      ? "Canceled " + row.canceled.date
-                      : row.received
-                        ? "Received " + row.received.date
-                        : row.state === "active"
-                          ? "In transit"
-                          : row.state}
-                  </TableCell>
-                  <TableCell>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => {
-                        setSelectedTradeId(row.tradeId);
-                        setLocationId("");
-                        setEvidence("");
-                        setReason("");
-                        setArrivalVerified(false);
-                        setCostVerified(false);
-                        setGoodsNotReceived(false);
-                        setCashUnchanged(false);
-                        setRedistributed(false);
-                        setReceiptKey(newKey());
-                        setCancelKey(newKey());
-                        setDeleteBothConfirmed(false);
-                      }}
-                    >
-                      Review
-                    </Button>
-                  </TableCell>
+        {query.isSuccess && visibleTrades.length === 0 && <EmptyState title="No linked container records" />}
+        {visibleTrades.length > 0 && (
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Container</TableHead>
+                  <TableHead>ERP destination</TableHead>
+                  <TableHead>Confirmed cost</TableHead>
+                  <TableHead>State</TableHead>
+                  <TableHead>Action</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+              </TableHeader>
+              <TableBody>
+                {visibleTrades.map((row) => (
+                  <TableRow key={row.tradeId}>
+                    <TableCell>{row.containerNumber}</TableCell>
+                    <TableCell>Company #{row.destinationCompanyId}</TableCell>
+                    <TableCell>{money(row.landedCost)}</TableCell>
+                    <TableCell>
+                      {row.canceled
+                        ? "Canceled " + row.canceled.date
+                        : row.received
+                          ? "Received " + row.received.date
+                          : row.state === "active"
+                            ? "In transit"
+                            : row.state}
+                    </TableCell>
+                    <TableCell>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          setSelectedTradeId(row.tradeId);
+                          setLocationId("");
+                          setEvidence("");
+                          setReason("");
+                          setArrivalVerified(false);
+                          setCostVerified(false);
+                          setGoodsNotReceived(false);
+                          setCashUnchanged(false);
+                          setRedistributed(false);
+                          setReceiptKey(newKey());
+                          setCancelKey(newKey());
+                          setDeleteBothConfirmed(false);
+                        }}
+                      >
+                        Review
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        )}
       </CardContent>
     </Card>
   );

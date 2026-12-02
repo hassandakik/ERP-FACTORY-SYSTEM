@@ -3,8 +3,8 @@ import { ErpOperatingReconciliation } from "./netprofitdetails/ErpOperatingRecon
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
-import { AlertCircle, TrendingUp } from "lucide-react";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
+import { TrendingUp } from "lucide-react";
 import { SidePanel } from "./netprofitdetails/NetPositionSidePanel";
 import { FxHistoryDialog } from "@/components/netposition/FxHistoryDialog";
 import { useNetProfitDetailsState } from "./useNetProfitDetailsState";
@@ -23,7 +23,8 @@ export default function NetProfitDetails() {
     fromDate,
     fxHistorySide,
     isFiltered,
-    isLoading,
+    isPending,
+    isFetching,
     orderActions,
     parseLocalDate,
     refetch,
@@ -37,54 +38,20 @@ export default function NetProfitDetails() {
   const { data: currentUser } = useQuery<{ role?: string; currentRole?: string; id: string }>({
     queryKey: ["/api/auth/me"],
   });
-  const isDeveloperMode = (currentUser?.currentRole ?? selectedCompany?.role ?? currentUser?.role ?? "") === "Developer";
+  const isDeveloperMode =
+    (currentUser?.currentRole ?? selectedCompany?.role ?? currentUser?.role ?? "") === "Developer";
 
-  if (isLoading) {
-    return (
-      <div className="p-6 space-y-4">
-        <div className="flex items-center gap-4">
-          <Skeleton className="h-10 w-10 rounded-lg" />
-          <Skeleton className="h-8 w-64" />
-        </div>
-        <Skeleton className="h-32 w-full rounded-xl" />
-        <div className="grid grid-cols-2 gap-4">
-          <Skeleton className="h-96" />
-          <Skeleton className="h-96" />
-        </div>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="p-6">
-        <Card className="border-destructive">
-          <CardContent className="pt-6">
-            <div className="flex items-center gap-2 text-destructive">
-              <AlertCircle className="h-5 w-5" />
-              <span>Failed to load data: {(error as Error).message}</span>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
-
-  const forUsTotal = data?.forUsTotal || 0;
-  const onUsTotal = data?.onUsTotal || 0;
-  const netPos = data?.netPosition || 0;
-  const isPositive = netPos >= 0;
-
-  // Ratio bar: what fraction of total is assets
-  const grandTotal = forUsTotal + onUsTotal;
-  const assetPct = grandTotal > 0 ? (forUsTotal / grandTotal) * 100 : 50;
-  const nativeCurrencies = Object.keys(data?.currency?.nativeDebitByCurrency ?? {});
-  const hasSpPosProfitBaseline = Boolean(data?.spPosProfitBaselineDate);
-  const showPartnerEquity = selectedCompany?.companyType === "supplier_partner";
-
-  return (
-    <div className="space-y-5 w-full sm:p-4 md:p-6">
-      {/* ── Header ── */}
+  const reportError = error && (
+    <ErrorState
+      title="Could not load net position details"
+      description={data ? "Showing the last loaded net position for this period." : error.message}
+      actionLabel="Retry"
+      onAction={() => void refetch()}
+      actionPending={isFetching}
+    />
+  );
+  const reportControls = (
+    <>
       <NetProfitDetailsPageHeaderSection
         downloadExcel={downloadExcel}
         fromDate={fromDate}
@@ -102,8 +69,41 @@ export default function NetProfitDetails() {
         selectTo={selectTo}
         toDate={toDate}
       />
+    </>
+  );
 
-      {data && <div className="flex justify-end"><Button size="sm" variant="outline" onClick={() => setFxHistorySide("gain")}>FX Gain & Loss</Button></div>}
+  if (!data) {
+    return (
+      <div className="space-y-5 w-full sm:p-4 md:p-6">
+        {reportControls}
+        {isPending ? (
+          <LoadingState title="Loading net position details…" />
+        ) : (
+          reportError || <EmptyState title="No net position details available" />
+        )}
+      </div>
+    );
+  }
+
+  const { forUsTotal, onUsTotal, netPosition: netPos } = data;
+  const isPositive = netPos >= 0;
+  const grandTotal = forUsTotal + onUsTotal;
+  const assetPct = grandTotal > 0 ? (forUsTotal / grandTotal) * 100 : 50;
+  const nativeCurrencies = Object.keys(data.currency?.nativeDebitByCurrency ?? {});
+  const hasSpPosProfitBaseline = Boolean(data.spPosProfitBaselineDate);
+  const showPartnerEquity = selectedCompany?.companyType === "supplier_partner";
+
+  return (
+    <div className="space-y-5 w-full sm:p-4 md:p-6">
+      {reportControls}
+      {reportError}
+      {data && (
+        <div className="flex justify-end">
+          <Button size="sm" variant="outline" onClick={() => setFxHistorySide("gain")}>
+            FX Gain & Loss
+          </Button>
+        </div>
+      )}
 
       {/* Only provisional totals need the warning; resolved historical rates are not news. */}
       {data?.currency?.totalsProvisional && (

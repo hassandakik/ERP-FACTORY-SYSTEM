@@ -30,11 +30,12 @@ export function useFactoryCustomerStatementData() {
   const params = useParams<{ id: string }>();
   const customerId = params.id;
   const recordChanges = useExistingRecordChangeAccess();
-  const { data: myAccess } = useQuery<FactoryMyAccess>({
+  const accessQuery = useQuery<FactoryMyAccess>({
     queryKey: companyQueryKey("/api/factory/my-access", selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
     staleTime: 5 * 60000,
   });
+  const myAccess = accessQuery.data;
   const hiddenTabs =
     myAccess?.companyId === selectedCompany?.id && myAccess?.hasFactoryAccess === true
       ? myAccess.hiddenCostFields
@@ -71,7 +72,7 @@ export function useFactoryCustomerStatementData() {
   const [newPrice, setNewPrice] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const { data: statement, isLoading } = useQuery<StatementData>({
+  const statementQuery = useQuery<StatementData | null>({
     queryKey: companyQueryKey(
       "/api/factory/customers",
       selectedCompany?.id,
@@ -90,11 +91,17 @@ export function useFactoryCustomerStatementData() {
       const res = await fetch(`/api/factory/customers/${customerId}/statement${query ? `?${query}` : ""}`, {
         credentials: "include",
       });
-      if (!res.ok) throw new Error((await res.json()).message || "Failed to fetch statement");
+      if (res.status === 404) return null;
+      if (!res.ok) {
+        const body = await res.json().catch(() => null);
+        throw new Error(body?.message || "Failed to fetch statement");
+      }
       return res.json();
     },
     enabled: !!customerId && Boolean(selectedCompany?.id),
   });
+
+  const statement = statementQuery.data ?? undefined;
 
   const priceDestinationsQuery = useQuery<string[]>({
     queryKey: companyQueryKey("/api/factory/customer-price-lists", selectedCompany?.id, customerId, "destinations"),
@@ -246,7 +253,8 @@ export function useFactoryCustomerStatementData() {
     filterDateTo,
     filterDestination,
     formatDisplayDate,
-    isLoading,
+    accessQuery,
+    statementQuery,
     navigate,
     newCode,
     newDestination,

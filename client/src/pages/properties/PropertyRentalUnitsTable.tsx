@@ -15,17 +15,14 @@ import { PropertyRentalGuaranteeCell } from "./PropertyRentalGuaranteeCell";
 
 export function PropertyRentalUnitsTable({
   m,
-  unitsLoadingState,
-  unitsEmptyState,
+  unitsState,
 }: {
   m: PropertyRentalPageState;
-  unitsLoadingState: React.ReactNode;
-  unitsEmptyState: React.ReactNode;
+  unitsState: React.ReactNode;
 }) {
   const {
     isFactoryShopTable,
     isPropertiesRental,
-    isLoading,
     grouped,
     contractedUnits,
     selectedContractIds,
@@ -49,11 +46,7 @@ export function PropertyRentalUnitsTable({
     >
       <CardContent className={isFactoryShopTable ? "p-2 sm:p-3" : isPropertiesRental ? "p-2 sm:p-4" : "p-0"}>
         <div data-horizontal-scroll="true" className="overflow-x-auto">
-          {isLoading ? (
-            unitsLoadingState
-          ) : grouped.length === 0 ? (
-            unitsEmptyState
-          ) : (
+          {unitsState || (
             <table
               className={
                 isFactoryShopTable

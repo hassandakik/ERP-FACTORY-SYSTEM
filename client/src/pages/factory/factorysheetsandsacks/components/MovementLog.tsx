@@ -31,6 +31,8 @@ export function MovementLog({ items }: { items: SheetsAndSacksItem[] }) {
     to,
     isLoading,
     isError,
+    isFetching,
+    error,
     logEntriesData,
     refetch,
     logEntries,
@@ -138,6 +140,16 @@ export function MovementLog({ items }: { items: SheetsAndSacksItem[] }) {
         </div>
       </div>
 
+      {isError && (
+        <ErrorState
+          title="Could not load movement records"
+          description={logEntriesData ? "Showing the last loaded movement records." : error?.message}
+          actionLabel="Retry"
+          onAction={() => void refetch()}
+          actionPending={isFetching}
+        />
+      )}
+
       {/* Period summary cards */}
       {logEntries.length > 0 && (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -189,16 +201,16 @@ export function MovementLog({ items }: { items: SheetsAndSacksItem[] }) {
 
       {/* Day-by-day log */}
       {isLoading ? (
-        <LoadingState className="py-16" />
-      ) : isError && !logEntriesData ? (
-        <ErrorState onAction={() => void refetch()} actionLabel="Try again" className="py-16" />
+        <LoadingState title="Loading movement records…" />
       ) : logEntries.length === 0 ? (
-        <EmptyState
-          icon={History}
-          title="No movement records for this period."
-          description='Use "Add Stock" (↑) or "Deduct" (↓) buttons to log movements.'
-          className="py-16"
-        />
+        !isError && (
+          <EmptyState
+            icon={History}
+            title="No movement records for this period."
+            description='Use "Add Stock" (↑) or "Deduct" (↓) buttons to log movements.'
+            className="py-16"
+          />
+        )
       ) : (
         <MovementLogContent byDay={byDay} dayTotal={dayTotal} />
       )}

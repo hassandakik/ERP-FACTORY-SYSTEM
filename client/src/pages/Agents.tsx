@@ -18,6 +18,7 @@ import { BookOpen } from "lucide-react";
 import { PeriodFilterValue, getDefaultPeriodValue } from "@/components/ui/period-filter";
 import { useDateJump } from "@/hooks/use-date-jump";
 import { useEscapeBack } from "@/hooks/use-escape-back";
+import { ErrorState, LoadingState } from "@/components/ui/page-state";
 import { useErpPhoneLayout } from "@/hooks/use-erp-phone-layout";
 import {
   groupTransactions,
@@ -60,11 +61,11 @@ export default function Agents() {
     agentsLoading,
     accountsError,
     agentsError,
+    isRetryingAgentList,
     retryAccounts,
     retryAgents,
-    transactions,
-    transactionsLoading,
-    prePeriodData,
+    transactionsQuery,
+    openingBalanceQuery,
     addMutation,
     removeMutation,
   } = useAgentLedger(selectedCompany, selectedAccount, periodFilter, setSelectedAccount, toast);
@@ -106,25 +107,40 @@ export default function Agents() {
     return displayAccounts.filter((a) => !agentIds.has(a.id) && searchAny(addSearch, a.name, a.code, a.type));
   }, [displayAccounts, agentIds, addSearch]);
 
-  const groupedVouchers = groupTransactions(transactions);
+  const openingBalanceRequired = !!periodFilter.fromDate;
+  const statement = useMemo(() => {
+    if (!selectedAccount || !transactionsQuery.data || (openingBalanceRequired && !openingBalanceQuery.data)) {
+      return undefined;
+    }
+    const openingBalance = computeOpeningBalance(selectedAccount, openingBalanceRequired, openingBalanceQuery.data);
+    const vouchersWithBalance = computeRunningBalances(
+      groupTransactions(transactionsQuery.data),
+      openingBalance,
+      selectedAccount.type
+    );
+    return {
+      vouchersWithBalance,
+      openingBalance,
+      closingBalance: computeClosingBalance(vouchersWithBalance, openingBalance),
+      ...computePeriodTotals(vouchersWithBalance),
+    };
+  }, [openingBalanceQuery.data, openingBalanceRequired, selectedAccount, transactionsQuery.data]);
 
-  const openingBalance: number = useMemo(
-    () => computeOpeningBalance(selectedAccount, !!periodFilter.fromDate, prePeriodData),
-    [periodFilter.fromDate, prePeriodData, selectedAccount]
-  );
-
-  const vouchersWithBalance = useMemo(
-    () => computeRunningBalances(groupedVouchers, openingBalance, selectedAccount?.type),
-    [groupedVouchers, openingBalance, selectedAccount]
-  );
-
-  const closingBalance = computeClosingBalance(vouchersWithBalance, openingBalance);
-  const { periodDebit, periodCredit } = computePeriodTotals(vouchersWithBalance);
+  const openingBalanceFailed = openingBalanceRequired && openingBalanceQuery.isError;
+  const statementError = transactionsQuery.isError
+    ? "Could not load statement transactions"
+    : openingBalanceFailed
+      ? "Could not load the opening balance"
+      : undefined;
+  const retryStatement = () => {
+    if (transactionsQuery.isError) void transactionsQuery.refetch();
+    if (openingBalanceFailed) void openingBalanceQuery.refetch();
+  };
 
   const handlePeriodChange = useCallback((v: PeriodFilterValue) => setPeriodFilter(v), []);
 
   const handleExportExcel = async () => {
-    if (!selectedAccount || vouchersWithBalance.length === 0) {
+    if (!selectedAccount || !statement || statementError || statement.vouchersWithBalance.length === 0) {
       toast({ title: "No data to export", variant: "destructive" });
       return;
     }
@@ -133,8 +149,8 @@ export default function Agents() {
     await exportProjectedAgentStatement(
       {
         account: selectedAccount,
-        vouchersWithBalance,
-        openingBalance,
+        vouchersWithBalance: statement.vouchersWithBalance,
+        openingBalance: statement.openingBalance,
         wallet: selectedFxWallet,
       },
       { selectedCurrency, baseCurrency, displayCurrency, exchangeRate, isMultiCurrency }
@@ -153,22 +169,21 @@ export default function Agents() {
       }
       data-testid="agent-list-column"
     >
-      {(accountsError || agentsError) && (
-        <div role="alert" className="rounded-xl border border-destructive/40 bg-destructive/5 p-3 text-sm">
-          Unable to load some agent accounts. Check the connection and retry.
-          <button
-            type="button"
-            className="ml-2 font-semibold underline"
-            onClick={() => {
-              if (accountsError) void retryAccounts();
-              if (agentsError) void retryAgents();
-            }}
-          >
-            Retry
-          </button>
-        </div>
-      )}
       <AgentListPanel
+        loadError={
+          (accountsError || agentsError) && (
+            <ErrorState
+              title="Unable to load some agent accounts"
+              description={agentAccounts.length > 0 ? "Showing the last loaded agents." : undefined}
+              actionLabel="Retry"
+              onAction={() => {
+                if (accountsError) void retryAccounts();
+                if (agentsError) void retryAgents();
+              }}
+              actionPending={isRetryingAgentList}
+            />
+          )
+        }
         agentAccounts={agentAccounts}
         hasAnyAgents={agentIds.size > 0}
         loading={agentsLoading || accountsLoading}
@@ -187,25 +202,18 @@ export default function Agents() {
     </div>
   );
   const statementPanel = selectedAccount ? (
-    <Suspense
-      fallback={
-        <div className="rounded-2xl border border-border bg-card p-6 text-sm text-muted-foreground" role="status">
-          Opening agent statement…
-        </div>
-      }
-    >
+    <Suspense fallback={<LoadingState title="Opening agent statement…" />}>
       <AgentStatementPanel
         companyName={selectedCompany?.name}
         selectedAccount={selectedAccount}
         fxWallet={selectedFxWallet}
         periodFilter={periodFilter}
         onPeriodChange={handlePeriodChange}
-        transactionsLoading={transactionsLoading}
-        vouchersWithBalance={vouchersWithBalance}
-        openingBalance={openingBalance}
-        periodDebit={periodDebit}
-        periodCredit={periodCredit}
-        closingBalance={closingBalance}
+        statement={statement}
+        statementLoading={transactionsQuery.isLoading || (openingBalanceRequired && openingBalanceQuery.isLoading)}
+        statementError={statementError}
+        retryStatement={retryStatement}
+        retryingStatement={transactionsQuery.isFetching || (openingBalanceRequired && openingBalanceQuery.isFetching)}
         onExportExcel={handleExportExcel}
         onClearAccount={() => setSelectedAccount(null)}
         formatAmount={formatAmount}

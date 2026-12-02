@@ -1,4 +1,5 @@
 // Extracted from ./StockItemDetail.tsx
+import { EmptyState } from "@/components/ui/page-state";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Package, TrendingUp } from "lucide-react";
@@ -79,7 +80,7 @@ export function StockItemDetailMovementCards({
               </Table>
             </div>
           ) : (
-            <div className="h-64 flex items-center justify-center text-muted-foreground">No purchase history</div>
+            <EmptyState title="No purchase history" />
           )}
         </CardContent>
       </Card>
@@ -136,9 +137,7 @@ export function StockItemDetailMovementCards({
               </Table>
             </div>
           ) : (
-            <div className="h-64 flex items-center justify-center text-muted-foreground">
-              No sales history for this location
-            </div>
+            <EmptyState title="No sales history for this location" />
           )}
         </CardContent>
       </Card>

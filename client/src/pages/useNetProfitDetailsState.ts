@@ -108,7 +108,7 @@ export function useNetProfitDetailsState() {
     accounts: differenceRows(closing.accounts, opening.accounts),
   });
   const periodEnd = toDate || (fromDate ? todayStr() : "");
-  const { data, isLoading, error, refetch } = useQuery<NetProfitData>({
+  const { data, isPending, isFetching, error, refetch } = useQuery<NetProfitData>({
     queryKey: ["/api/stats/net-profit", selectedCompany?.id, fromDate, periodEnd],
     staleTime: 30_000,
     refetchOnMount: "always",
@@ -183,7 +183,8 @@ export function useNetProfitDetailsState() {
     fromDate,
     fxHistorySide,
     isFiltered,
-    isLoading,
+    isPending,
+    isFetching,
     orderActions,
     parseLocalDate,
     refetch,

@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { apiRequest, getAppDate } from "@/lib/queryClient";
@@ -100,7 +101,15 @@ export default function FactoryMasterBales({ companyId }: { companyId: number })
         </div>
         {canManage && <Button className="min-h-11" onClick={startCreate} disabled={mutation.isPending}>Create master bale</Button>}
       </div>
-      {options.isError && <p role="alert">Could not load factory products and locations. <Button variant="outline" onClick={() => void options.refetch()}>Retry</Button></p>}
+      {options.isError && (
+        <ErrorState
+          title="Could not load factory products and locations"
+          description={options.data ? "Showing the last loaded filter options." : options.error?.message}
+          actionLabel="Retry"
+          onAction={() => void options.refetch()}
+          actionPending={options.isFetching}
+        />
+      )}
       {message && <p role={mutation.isError ? "alert" : "status"} className="rounded-md border p-3 text-sm break-words">{message}</p>}
       {formOpen && canManage && (
         <form onSubmit={submit} className="space-y-3 rounded-lg border bg-card p-4">
@@ -151,11 +160,18 @@ export default function FactoryMasterBales({ companyId }: { companyId: number })
         <div className="space-y-1"><Label htmlFor="master-from">From</Label><Input id="master-from" className="h-11 text-base" type="date" value={from} onChange={(e) => changeFilter(setFrom, e.target.value)} /></div>
         <div className="space-y-1"><Label htmlFor="master-to">To</Label><Input id="master-to" className="h-11 text-base" type="date" value={to} onChange={(e) => changeFilter(setTo, e.target.value)} /></div>
       </div>
-      {invalidDates ? <p role="alert">From date must be before or equal to To date.</p> : list.isPending ? (
-        <p role="status">Loading master bales…</p>
-      ) : list.isError ? (
-        <p role="alert">Could not load master bales. <Button variant="outline" onClick={() => void list.refetch()}>Retry</Button></p>
-      ) : (
+      {invalidDates && <p role="alert">From date must be before or equal to To date.</p>}
+      {!invalidDates && list.isPending && <LoadingState title="Loading master bales…" />}
+      {!invalidDates && list.isError && (
+        <ErrorState
+          title="Could not load master bales"
+          description={list.data ? "Showing the last loaded master bales." : list.error?.message}
+          actionLabel="Retry"
+          onAction={() => void list.refetch()}
+          actionPending={list.isFetching}
+        />
+      )}
+      {!invalidDates && list.data && (list.isSuccess || list.data.rows.length > 0) && (
         <>
           <Table mobileLayout="cards" scrollLabel="Master bale inventory">
             <TableHeader><TableRow>{["Reference", "Product", "Location", "Date", "Original kg", "Allocated kg", "Remaining kg", "Sacks", "Status", "Notes", "Actions"].map((header) => <TableHead key={header}>{header}</TableHead>)}</TableRow></TableHeader>
@@ -170,7 +186,7 @@ export default function FactoryMasterBales({ companyId }: { companyId: number })
                 <TableCell className="max-w-56 whitespace-normal break-words">{row.notes || "—"}</TableCell>
                 <TableCell><div className="flex flex-wrap gap-2"><Button className="min-h-11" disabled={mutation.isPending} onClick={() => setSelectedMaster(row)}>REF SACs</Button>{canManage && <Button variant="outline" className="min-h-11" disabled={mutation.isPending} onClick={() => startEdit(row)}>Edit details</Button>}</div></TableCell>
               </TableRow>)}
-              {list.data.rows.length === 0 && <TableRow><TableCell colSpan={11} className="py-8 text-center text-muted-foreground">No master bales found.</TableCell></TableRow>}
+              {list.data.rows.length === 0 && <TableRow><TableCell colSpan={11}><EmptyState title="No master bales found." /></TableCell></TableRow>}
             </TableBody>
           </Table>
           <div className="flex items-center justify-between gap-2">

@@ -33,6 +33,7 @@ export const OPTIONAL_COLUMNS = [
 type OptionalColumn = (typeof OPTIONAL_COLUMNS)[number]["key"];
 
 const COLUMN_STORAGE_KEY = "factory:sheets-sacks:visible-columns:v1";
+const emptyItems: SheetsAndSacksItem[] = [];
 
 function csvCell(value: string | number | null | undefined) {
   const text = String(value ?? "");
@@ -74,19 +75,22 @@ export function useFactorySheetsAndSacksState({ embedded = false }: EmbeddablePa
     }
   }, [hiddenColumns]);
 
-  const { data: items = [], isLoading } = useQuery<SheetsAndSacksItem[]>({
+  const itemsQuery = useQuery<SheetsAndSacksItem[]>({
     queryKey: companyQueryKey("/api/factory/sheets-sacks", selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
     staleTime: 5 * 60 * 1000,
     refetchOnWindowFocus: false,
   });
 
-  const { data: myAccess } = useQuery<FactoryMyAccess>({
+  const items = itemsQuery.data ?? emptyItems;
+
+  const accessQuery = useQuery<FactoryMyAccess>({
     queryKey: companyQueryKey("/api/factory/my-access", selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
     staleTime: 30000,
   });
 
+  const myAccess = accessQuery.data;
   const accessReady = myAccess?.companyId === selectedCompany?.id && myAccess?.hasFactoryAccess === true;
   const recordChanges = useExistingRecordChangeAccess();
   // View Only and Create Only never add, edit, deduct, restock or delete stock items:
@@ -241,7 +245,8 @@ export function useFactorySheetsAndSacksState({ embedded = false }: EmbeddablePa
     embedded,
     exportStock,
     filtered,
-    isLoading,
+    accessQuery,
+    itemsQuery,
     items,
     restockItem,
     search,

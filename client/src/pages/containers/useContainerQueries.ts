@@ -28,8 +28,9 @@ export function useContainerQueries(
   const isDeveloper = currentUser?.role === "Developer";
 
   const {
-    data: rawContainers = [],
+    data: rawContainers,
     isLoading,
+    isFetching: containersFetching,
     error: containersError,
     refetch: refetchContainers,
   } = useQuery<Container[]>({
@@ -47,7 +48,7 @@ export function useContainerQueries(
     staleTime: 0,
     enabled: !!selectedCompany?.id,
   });
-  const allContainers = rawContainers
+  const allContainers = (rawContainers ?? [])
     .slice()
     .sort((a, b) => new Date(b.importDate).getTime() - new Date(a.importDate).getTime());
 
@@ -56,9 +57,18 @@ export function useContainerQueries(
     enabled: !!selectedCompany?.id && !isSupplierPartner,
   });
 
-  const { data: spContainersList = [], isLoading: spContainersLoading } = useQuery<SpContainerWithLines[]>({
+  const spContainersQuery = useQuery<SpContainerWithLines[]>({
     queryKey: ["/api/sp/containers"],
-    queryFn: () => fetch("/api/sp/containers", { credentials: "include" }).then((r) => r.json()),
+    queryFn: async () => {
+      const response = await fetch("/api/sp/containers", { credentials: "include" });
+      if (!response.ok) {
+        const body = await response.json().catch(() => null);
+        throw new Error(body?.message || "Unable to load Supplier Partner containers");
+      }
+      const data: unknown = await response.json();
+      if (!Array.isArray(data)) throw new Error("Supplier Partner container API returned an invalid list");
+      return data as SpContainerWithLines[];
+    },
     enabled: !!selectedCompany?.id && isSupplierPartner,
   });
 
@@ -92,14 +102,15 @@ export function useContainerQueries(
   return {
     allContainers,
     soldContainers,
-    spContainersList,
+    spContainersQuery,
     suppliers,
     freightStatusMap,
     isLoading,
     containersError,
+    containersFetching,
+    hasLoadedContainers: rawContainers !== undefined,
     refetchContainers,
     isSoldLoading,
-    spContainersLoading,
     hideContainerCosts,
     isDeveloper,
     isPrivilegedRole,
