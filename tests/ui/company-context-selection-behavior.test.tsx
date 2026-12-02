@@ -40,6 +40,7 @@ vi.mock("@/contracts/sessionQueryContracts", () => ({
 import { queryClient } from "@/lib/queryClient";
 import { _testOnly_resetCompanyCacheScope, captureCompanyMutationSnapshot } from "@/lib/companyCacheScope";
 import { CompanyProvider, useCompany } from "@/contexts/CompanyContext";
+import { COMPANY_WORKSPACE_TRANSITION_EVENT } from "@/lib/companyWorkspaceEvents";
 
 function assignment(id: number, overrides: Record<string, unknown> = {}) {
   return {
@@ -62,6 +63,20 @@ function wrapper({ children }: { children: ReactNode }) {
 }
 
 const switchCalls = () => harness.apiRequest.mock.calls.filter(([, url]) => url === "/api/auth/set-company");
+/** Start a query that stays in flight, and report whether its request was aborted. */
+function inFlight(queryKey: unknown[]) {
+  let signal: AbortSignal | undefined;
+  void queryClient
+    .fetchQuery({
+      queryKey,
+      queryFn: ({ signal: querySignal }) => {
+        signal = querySignal;
+        return new Promise(() => undefined);
+      },
+    })
+    .catch(() => undefined);
+  return () => signal?.aborted === true;
+}
 const prefetched = () =>
   queryClient
     .getQueryCache()
@@ -101,6 +116,15 @@ describe("initial company selection", () => {
     expect(switchCalls()).toHaveLength(0);
     expect(result.current.isLoading).toBe(false);
     expect(prefetched()).toHaveLength(1);
+  });
+
+  it("adopts the session's company without aborting the requests the page already started", async () => {
+    sessionCompanyId = 1;
+    const { result } = renderHook(() => useCompany(), { wrapper });
+    const aborted = inFlight(["/api/vouchers", 1, "page-load"]);
+    await waitFor(() => expect(result.current.selectedCompany?.id).toBe(1));
+    expect(switchCalls()).toHaveLength(0);
+    expect(aborted()).toBe(false);
   });
 
   it("switches the session to the saved company when the session points elsewhere", async () => {
@@ -284,6 +308,26 @@ describe("selectCompany", () => {
     expect(result.current.selectedCompany?.id).toBe(2);
     expect(localStorage.getItem("selectedCompanyId")).toBe("2");
     expect(harness.refreshRealtimeSessionScope).toHaveBeenCalledTimes(1);
+  });
+
+  it("aborts the previous company's requests and drops its records but keeps global entries", async () => {
+    const { result } = await renderOnCompanyOne();
+    queryClient.setQueryData(["/api/customers", 1], ["company one customer"]);
+    queryClient.setQueryData(["/api/build-info"], { version: "v1" });
+    const aborted = inFlight(["/api/vouchers", 1, "switch"]);
+    const transitions = vi.fn();
+    window.addEventListener(COMPANY_WORKSPACE_TRANSITION_EVENT, transitions);
+
+    await act(async () => {
+      expect(await result.current.selectCompany(result.current.companies[1])).toBe(true);
+    });
+    window.removeEventListener(COMPANY_WORKSPACE_TRANSITION_EVENT, transitions);
+
+    // Open confirmations and toasts of the previous company are told to close.
+    expect(transitions).toHaveBeenCalled();
+    expect(aborted()).toBe(true);
+    expect(queryClient.getQueryData(["/api/customers", 1])).toBeUndefined();
+    expect(queryClient.getQueryData(["/api/build-info"])).toEqual({ version: "v1" });
   });
 
   it("uses the server-returned revision to scope the next voucher write", async () => {
