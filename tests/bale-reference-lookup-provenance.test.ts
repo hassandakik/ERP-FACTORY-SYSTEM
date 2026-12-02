@@ -174,7 +174,7 @@ describe("bale reference lookup provenance", () => {
       const finalized = await order(w, "FINALIZED", baleId, reference, customerId);
       const res = await lookup(w.agent, reference);
       expect(res.body.loadedOnOrder).toMatchObject({ orderId: finalized, status: "FINALIZED" });
-      expect(res.body.baleInfo.isInLoadingOrder).toBeUndefined();
+      expect(res.body.baleInfo.isInLoadingOrder).toBe(false);
       expect(res.body.baleInfo.status).toBe("SOLD");
     }));
 });
