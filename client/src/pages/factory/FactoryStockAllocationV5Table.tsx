@@ -1,5 +1,6 @@
 // Extracted from ./FactoryStockAllocationV5.tsx
 import { Fragment } from "react";
+import { openAllocationContainers, visibleAllocationProformas } from "./factorystockallocationv5/openAllocationDetails";
 import { EmptyState, LoadingState } from "@/components/ui/page-state";
 import { RefreshCw, AlertTriangle, ChevronDown, MoreHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -82,6 +83,7 @@ export function FactoryStockAllocationV5Table({
                 {mhdRows.map((row, idx) => {
                   const isExpanded = model.expandedRows.has(row.articleCode);
                   const isShortage = row.freeToPromise < 0;
+                  const visibleProformas = visibleAllocationProformas(row.proformaDetails, model.focusProformaId);
 
                   return (
                     <Fragment key={row.articleCode}>
@@ -160,7 +162,7 @@ export function FactoryStockAllocationV5Table({
                         </td>
 
                         <td className="px-2 py-2.5 text-center">
-                          {row.proformaDetails.length > 0 ? (
+                          {visibleProformas.length > 0 ? (
                             <Button
                               size="icon"
                               variant="ghost"
@@ -181,10 +183,8 @@ export function FactoryStockAllocationV5Table({
 
                       {/* Expandable proforma/container detail */}
                       {isExpanded &&
-                        row.proformaDetails.map((proforma) => {
-                          const activeContainers = proforma.containers.filter(
-                            (c) => c.status !== "FINALIZED" && c.status !== "CANCELLED"
-                          );
+                        visibleProformas.map((proforma) => {
+                          const activeContainers = openAllocationContainers(proforma);
 
                           const isFocused = model.focusProformaId === proforma.proformaId;
                           const isFirstFocused = isFocused && !model.firstMatchRef.current;

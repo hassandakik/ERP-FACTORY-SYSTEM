@@ -26,6 +26,7 @@ export async function loadV5ActiveOrdersByProforma({
                      status, customer_id AS "customerId"
               FROM customer_orders
               WHERE company_id = ${companyId}
+                AND deleted_at IS NULL
                 AND proforma_id_used = ANY(${sqlArray(proformaIds)})
                 AND status = ANY(${sqlArray(ACTIVE_ORDER_STATUSES as unknown as string[])})
               ORDER BY id`

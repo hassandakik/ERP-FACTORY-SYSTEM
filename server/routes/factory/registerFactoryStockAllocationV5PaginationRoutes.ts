@@ -45,6 +45,7 @@ export function registerFactoryStockAllocationV5PaginationRoutes(app: Express): 
             JOIN active_proformas ap ON ap.id = co.proforma_id_used
             JOIN customer_proforma_lines cpl ON cpl.proforma_id = co.proforma_id_used
             WHERE co.company_id = ${companyParam}
+              AND co.deleted_at IS NULL
               AND co.status IN ('DRAFT', 'LOADING')
               AND co.proforma_id_used IS NOT NULL
               AND NOT EXISTS (
@@ -160,6 +161,7 @@ export function registerFactoryStockAllocationV5PaginationRoutes(app: Express): 
             FROM customer_orders co
             JOIN active_proformas ap ON ap.id = co.proforma_id_used
             WHERE co.company_id = ${companyParam}
+              AND co.deleted_at IS NULL
               AND co.status = ANY(${bind(ACTIVE_ORDER_STATUSES)}::text[])
               AND co.proforma_id_used IS NOT NULL
           ),
