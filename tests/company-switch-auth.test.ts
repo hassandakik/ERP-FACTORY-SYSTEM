@@ -77,4 +77,27 @@ describe("company switching authorization", () => {
     expect(denied.status).toBe(403);
     expect(denied.body.message).toBe("You don't have access to this company");
   });
+  it("rotates the company revision at login and at every committed switch, even back to the same company", async () => {
+    const revision = async (agentForUser: request.SuperAgentTest) =>
+      (await agentForUser.get("/api/auth/session-company")).body.companyRevision as string;
+    const fresh = request.agent(ctx.app);
+    const login = await fresh
+      .post("/api/auth/login")
+      .send({ username: `${TEST_PREFIX}_testuser`, password: "testpassword123" });
+    expect(login.status).toBe(200);
+    const atLogin = await revision(fresh);
+    expect(atLogin).toMatch(/^[0-9a-f-]{36}$/);
+    expect(atLogin).not.toBe(await revision(agent));
+
+    const first = await fresh.post("/api/auth/set-company").send({ companyId: secondCompanyId });
+    expect(first.body.companyRevision).not.toBe(atLogin);
+    expect(await revision(fresh)).toBe(first.body.companyRevision);
+    const again = await fresh.post("/api/auth/set-company").send({ companyId: secondCompanyId });
+    expect(again.body.companyRevision).not.toBe(first.body.companyRevision);
+    expect(await revision(fresh)).toBe(again.body.companyRevision);
+
+    // A refused switch is not committed and keeps the revision.
+    await fresh.post("/api/auth/set-company").send({ companyId: 999999999 });
+    expect(await revision(fresh)).toBe(again.body.companyRevision);
+  });
 });
