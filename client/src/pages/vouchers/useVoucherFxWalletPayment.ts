@@ -252,7 +252,9 @@ export function useVoucherFxWalletPayment({
       ? [
           { label: "Supplier receives (EUR)", value: amount.toFixed(2) },
           { label: "Agent EUR deducted", value: amount.toFixed(2) },
-          ...(fxSupplierEurBasis === "native-ledger" && amount > fxSupplierEurBalance
+          ...(fxSupplierEurBasis === "native-ledger" &&
+          fxSupplierEurBalance !== null &&
+          amount > fxSupplierEurBalance
             ? [{ label: "Supplier advance (EUR)", value: new Decimal(amount).minus(fxSupplierEurBalance).toFixed(2) }]
             : []),
         ]
