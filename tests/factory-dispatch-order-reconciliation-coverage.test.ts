@@ -202,9 +202,14 @@ describe("order reconciliation: supervisor approval", () => {
       expect(before).toMatchObject({ ready: true, canApprove: true });
       expect(before.summary).toMatchObject({ tripCount: 2, postedTrips: 2, goodsSubtotal: "50.00" });
 
+      const vouchers = () =>
+        w.q(`SELECT count(*)::int AS n FROM vouchers WHERE company_id = $1 AND deleted_at IS NULL`, [w.companyId]);
+      const vouchersBefore = await vouchers();
       const res = await approve(w, orderId, { confirm: true, expectedFingerprint: before.fingerprint, reason });
       expect(res.status).toBe(200);
       expect(res.body).toMatchObject({ approved: true, replayed: false });
+      // Signing off posts nothing; the one invoice is a separate, later step.
+      expect(await vouchers()).toEqual(vouchersBefore);
       expect(res.body.approval.fingerprint).toBe(before.fingerprint);
       const [row] = await w.q(
         `SELECT status, customer_total::text AS total FROM factory_dispatch_order_consolidations WHERE order_id = $1`,
@@ -224,6 +229,15 @@ describe("order reconciliation: supervisor approval", () => {
         orderBaleIds: [bales[0].orderBaleId],
       });
       expect(signed.body.code).toBe("RECONCILIATION_ALREADY_SIGNED");
+
+      // The database also refuses to change what was signed.
+      await w.q("SAVEPOINT signed_guards");
+      await expect(w.q(`DELETE FROM customer_order_bales WHERE id = $1`, [bales[0].orderBaleId])).rejects.toThrow();
+      await w.q("ROLLBACK TO SAVEPOINT signed_guards");
+      await expect(
+        w.q(`UPDATE factory_dispatch_trip_financials SET status = 'DRAFT' WHERE order_id = $1`, [orderId])
+      ).rejects.toThrow();
+      await w.q("ROLLBACK TO SAVEPOINT signed_guards");
     });
   });
 

@@ -1,7 +1,8 @@
-import { resolve } from "node:path";
+// The report's Balance on Table fields and cost hiding are exercised over HTTP in
+// tests/factory-production-value-table-balance-http.test.ts, the KPI card in
+// tests/ui/production-report-balance-on-table-card.test.tsx.
 import { describe, expect, it } from "vitest";
 import { calculatePeriodTableBalance } from "../server/routes/factory/bale-exports/production-value-math";
-import { readModuleFamily } from "../scripts/lib/readModuleFamily.mjs";
 
 describe("selected-period Balance on Table", () => {
   it("derives 18,773 kg from two historical snapshots, never from today's ACTIVE batches", () => {
@@ -47,41 +48,5 @@ describe("selected-period Balance on Table", () => {
       costPerKg: 0,
       value: 0,
     });
-  });
-
-  it("keeps production Weight Cost and overall WIP valuation unchanged", () => {
-    const source = readModuleFamily(
-      resolve(process.cwd(), "server/routes/factory/bale-exports/production-value-report.ts")
-    );
-    expect(source).toContain("producedWeightKg: new BatchRateDecimal(totalBaleWeightKg).plus(totalWgWeightKg)");
-    expect(source).toContain("batchRateCost: balanceBatchRateDecimal");
-    expect(source).toContain("getFactoryBalanceOnTableSnapshot(companyId, priorDate)");
-    expect(source).toContain("weightBeforePeriodKg: beforePeriodSnapshot?.weightKg ?? 0");
-    expect(source).toContain("weightKg: balanceWeightKg");
-    expect(source).toContain("costPerKg: hideReportCosts ? 0 : balanceCostPerKg");
-    expect(source).toContain("value: hideReportCosts ? 0 : balanceValue");
-    expect(source).toContain("filteredBalanceOnTable: {");
-    expect(source).toContain("direction: filteredTable.direction");
-    expect(source).toContain("weightKg: filteredTable.weightKg");
-    expect(source).toContain("costPerKg: hideReportCosts ? 0 : filteredTable.costPerKg");
-    expect(source).toContain("value: hideReportCosts ? 0 : filteredTable.value");
-    expect(source).toContain("remainingMaterialValue: hideReportCosts ? 0 : balanceValue");
-  });
-});
-
-describe("single Balance on Table KPI, internally split", () => {
-  it("places both WIP sections into the fourth card without an extra row", () => {
-    const ui = readModuleFamily(
-      resolve(process.cwd(), "client/src/pages/factory/dailyproductionreport/components/ProductionTabPanel.tsx")
-    );
-    expect(ui).toContain("xl:grid-cols-4");
-    expect(ui).toContain('data-testid="card-balance-on-table"');
-    expect(ui).toContain('data-testid="section-overall-balance-on-table"');
-    expect(ui).toContain('data-testid="card-filtered-balance-on-table"');
-    expect(ui).toContain("data?.balanceOnTable.weightKg");
-    expect(ui).toContain("data?.filteredBalanceOnTable?.weightKg");
-    expect(ui).toContain('label="Cumulative Rate"');
-    expect(ui).toContain('label="Period Batch Rate"');
-    expect(ui).toContain('direction === "decrease"');
   });
 });

@@ -1,3 +1,8 @@
+/**
+ * The shared Retail sale filter parser used by both live search and the
+ * complete-history CSV export. That both routes really apply it alike is
+ * exercised over HTTP in tests/retail-sale-search-export-parity.test.ts.
+ */
 import { describe, expect, it } from "vitest";
 import {
   normalizeRetailReceiptNumber,
@@ -5,7 +10,7 @@ import {
   retailSaleFilterSchema,
   retailSaleSearchSchema,
 } from "../server/routes/pos/retailSaleSearchParsing";
-import { readFileSync } from "node:fs";
+import { toCsv } from "../server/services/retail/retailVariantReports";
 
 describe("Retail search/export backend consolidation", () => {
   it.each([
@@ -53,16 +58,8 @@ describe("Retail search/export backend consolidation", () => {
     expect(retailSaleFilterSchema.parse({ ...shared, limit: "101" })).not.toHaveProperty("limit");
   });
 
-  it("routes share the same parser without duplicating receipt rules", () => {
-    const search = readFileSync("server/routes/pos/registerRetailCustomerHistoryRoutes.ts", "utf8");
-    const csv = readFileSync("server/routes/pos/retailSalesHistoryExport.ts", "utf8");
-    for (const source of [search, csv]) {
-      expect(source).toContain('from "./retailSaleSearchParsing"');
-      expect(source).toContain("normalizeRetailReceiptNumber(");
-      expect(source).toContain("parseRetailSaleSearchDate(");
-      expect(source).not.toContain("replace(/^r-?/i");
-    }
-    expect(search).toContain("retailSaleSearchSchema.parse(");
-    expect(csv).toContain("retailSaleFilterSchema.parse(");
+  it("keeps dangerous spreadsheet formulas as text in the export CSV", () => {
+    const csv = toCsv([{ customer: '=HYPERLINK("bad")' }], [{ key: "customer", label: "Customer" }]);
+    expect(csv).toContain("'=HYPERLINK");
   });
 });

@@ -146,6 +146,8 @@ describe("WebSocket path", () => {
     const acks = socket.sent.map((m) => JSON.parse(String(m))).filter((m) => m.type === "screen-feed:viewer-rendered");
     expect(acks).toHaveLength(1);
     expect(acks[0]).toMatchObject({ userId: "u1", tabId: "tab-1", capturedAt: header.capturedAt });
+    // The paint time lets the server measure server-to-viewer latency.
+    expect(acks[0].viewerRenderedAt).toEqual(expect.any(Number));
   });
 
   it("reports a disconnect and reconnects while still subscribed", async () => {

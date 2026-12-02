@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 import { readFileSync, readdirSync, statSync } from "node:fs";
-import { readModuleFamily } from "../../scripts/lib/readModuleFamily.mjs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -48,14 +47,8 @@ function guardedRedirect(access: MyAccess, currentLocation: string, userRole = "
 }
 
 describe("Wave 5 Factory permission registry certification", () => {
-  it("covers every mounted Factory route, including detail and compatibility routes", () => {
-    const routesSource = readModuleFamily("client/src/components/FactoryRoutes.tsx");
-    const mountedRoutes = [...routesSource.matchAll(/<Route\s+path="(\/factory\/[^"]+)"/g)].map((match) => match[1]);
-
-    expect(mountedRoutes.length).toBeGreaterThan(100);
-    const uncovered = mountedRoutes.filter((route) => resolveFactoryPage(route) === null);
-    expect(uncovered).toEqual([]);
-  });
+  // Every mounted Factory route resolving through the registry is exercised by
+  // rendering the route table in tests/ui/factory-mounted-routes-registry.test.tsx.
 
   it("keeps canonical page keys unique and removes obsolete V2/V3 permission entries", () => {
     const keys = FACTORY_ACCESS_REGISTRY.map((page) => page.key);
@@ -69,17 +62,11 @@ describe("Wave 5 Factory permission registry certification", () => {
   });
 
   it("keeps every used Factory tab in Settings and every Settings tab in active UI", () => {
-    const source = [
-      readTree("client/src/pages/factory"),
-      // Hub tab keys live in the shared Factory navigation config since the
-      // Factory unification; the hubs read them from there.
-      readTree("client/src/factory"),
-      readModuleFamily("client/src/pages/AccountsLegacy.tsx"),
-      readModuleFamily("client/src/pages/Vouchers.tsx"),
-    ].join("\n");
+    // Every Factory tab key written anywhere in the client, wherever it lives.
+    const source = readTree("client/src");
 
     const usedKeys = new Set(
-      [...source.matchAll(/["']((?:hide_tab_[a-z0-9_]+)|(?:hide_invoicing_[a-z0-9_]+_tab))["']/g)].map(
+      [...source.matchAll(/["']((?:hide_tab_[a-z0-9_]*[a-z0-9])|(?:hide_invoicing_[a-z0-9_]+_tab))["']/g)].map(
         (match) => match[1]
       )
     );
@@ -97,7 +84,8 @@ describe("Wave 5 Factory permission registry certification", () => {
   });
 
   it("keeps backend page/tab ownership keys aligned with the shared registries", () => {
-    const backend = readModuleFamily("server/middleware/factoryBackendAccessBoundary.ts");
+    // Every page and tab key the server enforces, wherever its rules live.
+    const backend = readTree("server");
     const pageKeys = new Set(
       [...backend.matchAll(/requirement\("(factory\/[a-z0-9_\/-]+)"/g)].map((match) => match[1])
     );

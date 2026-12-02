@@ -111,7 +111,7 @@ export function useChatConversationData() {
     },
   });
 
-  const markReadMutation = useMutation({
+  const { mutate: markRead } = useMutation({
     mutationFn: async (userId: string) => {
       return await modeApiRequest("POST", `/api/chat/mark-read/${userId}`, {});
     },
@@ -193,9 +193,9 @@ export function useChatConversationData() {
 
   useEffect(() => {
     if (selectedUserId) {
-      markReadMutation.mutate(selectedUserId);
+      markRead(selectedUserId);
     }
-  }, [selectedUserId, messages.length, markReadMutation]);
+  }, [selectedUserId, messages.length, markRead]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });

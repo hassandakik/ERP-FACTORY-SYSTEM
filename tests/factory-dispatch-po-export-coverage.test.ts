@@ -139,8 +139,23 @@ describe("trip PO export download", () => {
         expectedExportFingerprint: preview.body.exportFingerprint,
         choice: choice(),
       };
+      const ledger = () =>
+        w.q(
+          `SELECT (SELECT count(*)::int FROM vouchers WHERE company_id = $1) AS vouchers,
+                  (SELECT count(*)::int FROM purchase_orders WHERE company_id = $1) AS purchase_orders`,
+          [w.companyId]
+        );
+      const ledgerBefore = await ledger();
       const first = await w.agent.post(`${base}/download`).send(body).buffer(true).parse(binary);
       expect(first.status).toBe(200);
+      // The file is for a manual ERP import: no purchase order or voucher is created here,
+      // and the export is recorded as generated, not as imported.
+      expect(await ledger()).toEqual(ledgerBefore);
+      const [saved] = await w.q(
+        `SELECT preview->>'status' AS status FROM factory_dispatch_trip_exports WHERE company_id = $1 AND dispatch_id = $2`,
+        [w.companyId, dispatchId]
+      );
+      expect(saved.status).toBe("FILE_GENERATED_NOT_ERP_IMPORTED");
       expect(first.headers["x-factory-export-replay"]).toBe("false");
       expect(first.headers["content-disposition"]).toContain(".xlsx");
       const workbook = new ExcelJS.Workbook();

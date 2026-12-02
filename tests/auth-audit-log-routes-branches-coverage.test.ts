@@ -159,6 +159,8 @@ describe("GET /api/audit-log detail", () => {
       const res = await list(w, { detailId: plain });
       expect(res.status).toBe(200);
       expect(res.body).toMatchObject({ id: plain, recordIdentifier: "plain", changes: { a: 1 } });
+      const returned = await audit(w, { action: "return", identifier: "returned" });
+      expect((await list(w, { detailId: returned })).body.actionLabel).toBe("Returned");
     });
   });
 
@@ -182,6 +184,7 @@ describe("GET /api/audit-log detail", () => {
       });
       const enriched = await list(w, { detailId: old });
       expect(enriched.status).toBe(200);
+      expect(enriched.body).toMatchObject({ moduleLabel: "Stock Transfer Revisions" });
       expect(enriched.body.changes.status).toEqual({ new: "approved" });
       expect(enriched.body.changes.items.new).toEqual([
         expect.objectContaining({

@@ -260,4 +260,41 @@ describe("stock transfer optional lifecycle", () => {
     expect(await inventoryQty(sourceBId)).toBe(-4);
     expect(await inventoryQty(destinationId)).toBe(9);
   });
+  it("refuses to post again, by finalize or by a posted save, while its own canonical movements still carry stock", async () => {
+    // Back to an unapplied draft: its own reversal leaves every position at zero.
+    await reopenStockTransferAsDraft(companyId, voucherId);
+    // A stale imported movement for this voucher was never reversed.
+    await db.execute(sql`
+      INSERT INTO canonical_stock_movements
+        (company_id, stock_item_id, location_id, quantity_delta, unit_cost, movement_kind, source_type, source_id,
+         idempotency_key, occurred_at)
+      VALUES (${companyId}, ${itemId}, ${destinationId}, 9, 10, 'transfer_in', 'stock-transfer-import',
+              ${String(voucherId)}, ${`${PREFIX}-stale-import`}, now())
+    `);
+    const before = [await inventoryQty(sourceAId), await inventoryQty(sourceBId), await inventoryQty(destinationId)];
+
+    await expect(finalizeOptionalStockTransfer(companyId, voucherId)).rejects.toThrow(
+      "STOCK_TRANSFER_ALREADY_APPLIED_CANONICAL"
+    );
+    await db.update(vouchers).set({ optional: false }).where(eq(vouchers.id, voucherId));
+    await expect(
+      saveStockTransferLifecycle({
+        companyId,
+        transferId,
+        destinationLocationId: destinationId,
+        notes: "Legacy posted save",
+        items: [{ stockItemId: itemId, sourceLocationId: sourceBId, quantity: 9, rate: 10 }],
+      })
+    ).rejects.toThrow("STOCK_TRANSFER_ALREADY_APPLIED_CANONICAL");
+    expect([await inventoryQty(sourceAId), await inventoryQty(sourceBId), await inventoryQty(destinationId)]).toEqual(
+      before
+    );
+    const [transfer] = await db.select().from(stockTransferVouchers).where(eq(stockTransferVouchers.id, transferId));
+    expect(transfer.inventoryApplied).toBe(false);
+
+    // Once that movement is balanced the transfer posts normally.
+    await db.execute(sql`DELETE FROM canonical_stock_movements WHERE idempotency_key = ${`${PREFIX}-stale-import`}`);
+    await db.update(vouchers).set({ optional: true }).where(eq(vouchers.id, voucherId));
+    expect((await finalizeOptionalStockTransfer(companyId, voucherId)).transition).toBe("post");
+  });
 });

@@ -10,16 +10,24 @@ const releasePath = process.env.PHASE9_I18N_RELEASE_BASELINE;
 const temporaryDirectory = fs.mkdtempSync(path.join(os.tmpdir(), "phase9-i18n-"));
 const reportPath = path.join(temporaryDirectory, "report.json");
 
-try {
-  const audit = spawnSync(
-    process.execPath,
-    ["scripts/audit-i18n.mjs", "--json-out", reportPath],
-    { encoding: "utf8", stdio: "pipe" },
-  );
+// Tests pass a prepared audit report to exercise the release comparison alone;
+// the release workflow never sets it, so the release always runs the enforced audit.
+const preparedReportPath = process.env.PHASE9_I18N_AUDIT_REPORT;
 
-  if (audit.stdout) process.stdout.write(audit.stdout);
-  if (audit.stderr) process.stderr.write(audit.stderr);
-  if (audit.status !== 0) process.exit(audit.status ?? 1);
+try {
+  if (preparedReportPath) {
+    fs.copyFileSync(preparedReportPath, reportPath);
+  } else {
+    const audit = spawnSync(
+      process.execPath,
+      ["scripts/audit-i18n.mjs", "--json-out", reportPath],
+      { encoding: "utf8", stdio: "pipe" },
+    );
+
+    if (audit.stdout) process.stdout.write(audit.stdout);
+    if (audit.stderr) process.stderr.write(audit.stderr);
+    if (audit.status !== 0) process.exit(audit.status ?? 1);
+  }
 
   const approved = releasePath
     ? JSON.parse(fs.readFileSync(releasePath, "utf8"))

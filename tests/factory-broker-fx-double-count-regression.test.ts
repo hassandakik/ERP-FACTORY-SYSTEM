@@ -1,39 +1,11 @@
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { toMoney, sumMoney } from "../server/lib/money";
-import { readModuleFamily } from "../scripts/lib/readModuleFamily.mjs";
 
-// Every operational supplier view reads FX from factory_supplier_fx_transfers.
-// The newly posted FACTORY-SFX voucher is a ledger mirror of the same event,
-// not a second payment. Only the ledger balance engine must retain it.
-const operationalPaths = [
-  "server/routes/factory/suppliers/broker/_helpers.ts",
-  "server/routes/factory/suppliers/broker/visual-statement.ts",
-  "server/routes/factory/suppliers/balance/with-balances.ts",
-  "server/routes/factory/suppliers/balance/single.ts",
-  "server/routes/factory/suppliers/supplierStatementRoutes.ts",
-];
-
+// Every operational supplier view reads FX from factory_supplier_fx_transfers;
+// the FACTORY-SFX voucher is its ledger mirror, not a second payment. That the
+// views ignore it while the ledger keeps it is exercised over HTTP in
+// tests/factory-supplier-internal-journals-http.test.ts.
 describe("NASRA / broker FX source is counted exactly once", () => {
-  for (const file of operationalPaths) {
-    it(`excludes source-backed FX vouchers from the payment read in ${file}`, () => {
-      const source = readModuleFamily(resolve(process.cwd(), file));
-      expect(source).toContain("factorySupplierFxTransfers");
-      expect(source).toContain("NOT LIKE 'FACTORY-PAY-%'");
-      expect(source).toContain("NOT LIKE 'FACTORY-SFX-%'");
-      expect(source).toContain("NOT LIKE 'FACTORY-PAYABLE-RECLASS-%'");
-      expect(source).toContain("NOT LIKE 'FACTORY-CORRECTION-%'");
-    });
-  }
-
-  it("does not exclude the FX journals from the authoritative ledger", () => {
-    const ledger = readModuleFamily(
-      resolve(process.cwd(), "server/routes/factory/suppliers/balance/factorySupplierLedger.ts")
-    );
-    expect(ledger).not.toContain("NOT LIKE 'FACTORY-SFX-%'");
-    expect(ledger).not.toContain("NOT LIKE 'FACTORY-PAYABLE-RECLASS-%'");
-  });
-
   it("reconciles supplier-native goods and freight against each transfer once", () => {
     // Exact, read-only October 14 NASRA reconciliation fixture. The wrong route
     // subtracted the same FX again via newly generated FACTORY-SFX debit vouchers.

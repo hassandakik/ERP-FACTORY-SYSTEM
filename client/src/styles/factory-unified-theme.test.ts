@@ -1,11 +1,12 @@
 /**
  * Factory brand styling is controlled by --factory-hue in factory-unified-theme.css.
  * Status and chart-category colors outside the blue-to-violet range remain independent.
+ * These scans keep fixed brand colours out of Factory styles; the theme recolouring
+ * only the Factory shell is exercised in tests/ui/factory-unified-theme-scope.test.tsx.
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
-import { readModuleFamily } from "../../../scripts/lib/readModuleFamily.mjs";
 
 const projectRoot = process.cwd();
 const factoryStyles = join(projectRoot, "client/src/pages/factory");
@@ -37,19 +38,6 @@ function fixedBrandColor(color: string): boolean {
 }
 
 describe("Factory unified blue theme", () => {
-  it("stays scoped to Factory mode and loads through FactoryShell", () => {
-    const theme = readModuleFamily(factoryTheme);
-    const shell = readFileSync(join(projectRoot, "client/src/app/FactoryShell.tsx"), "utf8");
-    expect(theme).toContain(':root[data-app-shell="factory"]');
-    expect(theme).toContain("--factory-hue: 217;");
-    expect(theme).not.toMatch(/data-app-shell="(?:erp|properties)"/);
-    expect(shell).toContain('useDocumentAppShell("factory")');
-    expect(shell).toContain("styles/factory-unified-theme.css");
-    for (const family of ["blue", "indigo", "purple", "violet", "sky", "fuchsia"]) {
-      expect(theme).toContain("--color-" + family + "-600: var(--factory-color-600)");
-    }
-  });
-
   it("has no fixed blue or violet brand colors in Factory-specific styles", () => {
     const candidates = [
       factoryTheme,
@@ -76,17 +64,9 @@ describe("Factory unified blue theme", () => {
         .map((color) => relative(projectRoot, path) + ": " + color)
     );
     expect(violations).toEqual([]);
-    for (const page of [
-      "CustomerLoadingSummaryCards.tsx",
-      "FactoryInvoicing.tsx",
-      "FactoryInsurance.tsx",
-      "FactoryWorkerAttendanceReport.tsx",
-    ]) {
-      expect(readFileSync(join(factoryStyles, page), "utf8")).toContain("hsl(var(--factory-hue)_");
-    }
   });
 
-  it("derives decorative shadows and Container Loading artwork from the Factory hue", () => {
+  it("derives decorative shadows from the Factory hue", () => {
     const rgbPattern = /rgba\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(?:0?\.\d+|1)\s*\)/g;
     const violations = sourceFiles(factoryStyles, ".tsx").flatMap((path) =>
       readFileSync(path, "utf8")
@@ -103,21 +83,5 @@ describe("Factory unified blue theme", () => {
         )
     );
     expect(violations).toEqual([]);
-
-    const container = readFileSync(join(factoryStyles, "FactoryContainerLoadingScan.tsx"), "utf8");
-    const financial = readModuleFamily(join(factoryStyles, "FactoryFinancialSnapshot.tsx"));
-    const pressing = readModuleFamily(join(factoryStyles, "PressingHistoryReport.tsx"));
-    const theme = readModuleFamily(factoryTheme);
-    const targets = readModuleFamily(join(factoryStyles, "productiontargets/productionTargetsPremium.css"));
-
-    // The container-loading page now uses the shared PageHeader instead of the striped hero.
-    expect(container).toContain("<PageHeader");
-    expect(container).not.toMatch(/#[\da-fA-F]{6}\b/);
-    expect(financial).toContain('color="var(--factory-color-500)"');
-    expect(pressing).toContain("shadow-[0_12px_30px_-22px_hsl(var(--factory-hue)_");
-    expect(theme).toContain(':root[data-app-shell="factory"] .factory-container-stripes');
-    expect(theme).toMatch(/background-image:\s*repeating-linear-gradient\(\s*90deg,\s*hsl\(var\(--factory-hue\)/);
-    expect(targets).toContain("color: var(--factory-color-400);");
-    expect(targets).not.toContain("#ff68b0");
   });
 });

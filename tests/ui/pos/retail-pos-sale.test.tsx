@@ -4,7 +4,6 @@
  * tender account and save. Assertions are on what the cashier sees and on the
  * exact checkout request.
  */
-import React from "react";
 import { screen, waitFor, within } from "@testing-library/react";
 import { respond } from "../pageHarness";
 import { completedSale, JEANS, SHIRT, STORE } from "./retailPosFixtures";
@@ -167,5 +166,15 @@ describe("Retail POS sale", () => {
     await waitFor(() => expect(page.api.callsTo("POST", "/api/pos/retail/cart-preview")).toHaveLength(1));
     expect(screen.getByTestId("button-save-sale")).toBeDisabled();
     expect(page.sent("POST", "/api/pos/retail/sales")).toEqual([]);
+  });
+
+  it("locks the store picker for POS-role cashiers but not for managers", async () => {
+    openPos({ role: "POS", company: { assignedLocationId: STORE.id } });
+    expect(await screen.findByRole("combobox", { name: /location/i })).toBeDisabled();
+  });
+
+  it("lets a manager change the store", async () => {
+    openPos();
+    expect(await screen.findByRole("combobox", { name: /location/i })).toBeEnabled();
   });
 });

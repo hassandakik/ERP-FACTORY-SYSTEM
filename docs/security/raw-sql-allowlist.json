@@ -11972,6 +11972,198 @@
       "reason": "Test double that records the rows returned by the capacity query the service builds, then forwards the same drizzle SQL object to db.execute unchanged. Test-only code; it adds no SQL text of its own."
     },
     {
+      "id": "34d446017856fac77a52",
+      "path": "tests/factory-target-bonus-live-rows.test.ts",
+      "kind": "indirect-query-text",
+      "context": "explainingExecutor.execute",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "query",
+          "source": "the drizzle SQL object built by loadLiveTargetBonusRows under test",
+          "validation": "Run once under EXPLAIN (ANALYZE, FORMAT JSON) and then forwarded unchanged to db.execute; the application builds it with bound parameters."
+        }
+      ],
+      "reason": "Test double that captures the query plan of the live production bonus query to prove the physical bale scan does not repeat per worker, then runs the same drizzle SQL object unchanged. Test-only code in a rolled-back transaction; it adds no SQL text of its own beyond the EXPLAIN prefix."
+    },
+    {
+      "id": "2d16546502b6e9352177",
+      "path": "tests/factory-dispatch-manual-sql-handoff.test.ts",
+      "kind": "indirect-query-text",
+      "context": "runRolledBack",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "script",
+          "source": "the checked-in Factory dispatch handoff files under docs/sql/manual, named by a literal list in the same test",
+          "validation": "Repository files only; their own BEGIN/COMMIT lines are removed and the script runs inside a transaction the test always rolls back."
+        }
+      ],
+      "reason": "Executes the repository manual SQL handoff scripts to prove they are well formed and idempotent on the current schema. Test-only, inside a transaction that is always rolled back; no request or external data reaches the SQL text."
+    },
+    {
+      "id": "36671990c7daced67379",
+      "path": "tests/factory-weekly-bonus-route-access.test.ts",
+      "kind": "indirect-query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "query",
+          "source": "a literal query-string object from the reads list declared in the same test",
+          "validation": "Not SQL: never reaches a database client."
+        }
+      ],
+      "reason": "supertest's .query() sets the HTTP query string of a test request to the app; it is not a database call."
+    },
+    {
+      "id": "a1e506912edf296e1c0f",
+      "path": "tests/factory-weekly-bonus-route-access.test.ts",
+      "kind": "indirect-query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "query",
+          "source": "a literal query-string object from the reads list declared in the same test",
+          "validation": "Not SQL: never reaches a database client."
+        }
+      ],
+      "reason": "supertest's .query() sets the HTTP query string of a test request to the app; it is not a database call."
+    },
+    {
+      "id": "ad57acb0e78b473bbf36",
+      "path": "tests/factory-weekly-bonus-route-access.test.ts",
+      "kind": "indirect-query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "query",
+          "source": "a literal query-string object from the reads list declared in the same test",
+          "validation": "Not SQL: never reaches a database client."
+        }
+      ],
+      "reason": "supertest's .query() sets the HTTP query string of a test request to the app; it is not a database call."
+    },
+    {
+      "id": "54a249ee94718db52190",
+      "path": "tests/factory-weekly-bonus-route-access.test.ts",
+      "kind": "indirect-query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "query",
+          "source": "a literal query-string object from the reads list declared in the same test",
+          "validation": "Not SQL: never reaches a database client."
+        }
+      ],
+      "reason": "supertest's .query() sets the HTTP query string of a test request to the app; it is not a database call."
+    },
+    {
+      "id": "241196ce9da02872cd0f",
+      "path": "tests/login-rate-limit-configuration.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "JSON.stringify(value)",
+          "source": "the literal environment values iterated by the same test",
+          "validation": "Not SQL: never reaches a database client."
+        }
+      ],
+      "reason": "An assertion message naming the LOGIN_RATE_LIMIT_MAX value under test; it is never sent to a database."
+    },
+    {
+      "id": "0839e193b53a0bff1e2b",
+      "path": "tests/pressing-machine-http.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "encodeURIComponent(\"100%\")",
+          "source": "a literal search term in the same test",
+          "validation": "Not SQL: never reaches a database client."
+        }
+      ],
+      "reason": "An HTTP query string for the pressing report request (from/to/search); the route binds the search as a parameter. Not SQL text."
+    },
+    {
+      "id": "ac265de7183e316e3aad",
+      "path": "tests/pressing-machine-http.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "encodeURIComponent(\"%\")",
+          "source": "a literal search term in the same test",
+          "validation": "Not SQL: never reaches a database client."
+        }
+      ],
+      "reason": "An HTTP query string for the pressing report request (from/to/search); the route binds the search as a parameter. Not SQL text."
+    },
+    {
+      "id": "7b9b90a81f5398e15adc",
+      "path": "tests/retail-sale-search-export-parity.test.ts",
+      "kind": "indirect-query-text",
+      "context": "exportIds",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "query",
+          "source": "literal filter objects declared in the same test",
+          "validation": "Not SQL: never reaches a database client."
+        }
+      ],
+      "reason": "supertest's .query() sets the HTTP query string of the CSV export request; the export route parses and binds every filter."
+    },
+    {
+      "id": "b003cb9516dd35435a59",
+      "path": "tests/supplier-inventory-cost-workpaper-run.test.ts",
+      "kind": "indirect-query-text",
+      "context": "one",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "text",
+          "source": "literal INSERT statements written in the same test",
+          "validation": "Every caller passes a string literal; values are bound parameters."
+        }
+      ],
+      "reason": "Test helper that runs the test's own literal fixture INSERTs on a rolled-back client and returns the new id. Test-only code against a disposable database."
+    },
+    {
+      "id": "7e12d3a5882e1e65d267",
+      "path": "tests/ui/ui-unification-filter-behavior.test.tsx",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "defaultFrom",
+          "source": "a literal date in the test's parameter table",
+          "validation": "Not SQL: compared against a fake API request's query string."
+        }
+      ],
+      "reason": "The expected HTTP query string (from/to) of a report request recorded by the fake API in a frontend test; it never reaches a database."
+    },
+    {
       "id": "1041d76eeb7b633d0452",
       "path": "tests/production-bonus-payment-routes-http.test.ts",
       "kind": "indirect-query-text",
@@ -12124,22 +12316,6 @@
         }
       ],
       "reason": "Puts the fixture invoice into each ineligible state named by the test's literal it.each table. Test-only code run by vitest against the disposable test database inside a rolled-back transaction; no HTTP request, cookie, import file or external data reaches this text."
-    },
-    {
-      "id": "7e12d3a5882e1e65d267",
-      "path": "tests/ui/ui-unification-filter-behavior.test.tsx",
-      "kind": "assembled-sql-text",
-      "context": "<module>",
-      "classification": "not-sql-text",
-      "userControlled": "no",
-      "dynamicInputs": [
-        {
-          "expression": "defaultFrom",
-          "source": "Literal ISO date in the it.each table above tests/ui/ui-unification-filter-behavior.test.tsx:93",
-          "validation": "Not SQL: compared against the fake API request query string (URLSearchParams.toString())."
-        }
-      ],
-      "reason": "False positive: the template is the expected HTTP query string of a fake API call in a frontend behaviour test; it never reaches a database."
     }
   ]
 }

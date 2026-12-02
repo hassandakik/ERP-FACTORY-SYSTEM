@@ -1,4 +1,3 @@
-import { readModuleFamily } from "../scripts/lib/readModuleFamily.mjs";
 import { describe, expect, it, vi } from "vitest";
 
 const execute = vi.hoisted(() => vi.fn());
@@ -6,6 +5,9 @@ vi.mock("../server/db", () => ({ db: { execute } }));
 
 import { hasIntercompanyVoucherPoliciesTable } from "../server/lib/intercompanyTradeAvailability";
 
+// The routes refusing an explicit mirror without the table, and posting ordinary
+// vouchers unmatched, are exercised over HTTP in
+// tests/intercompany-normal-voucher-routes-coverage.test.ts.
 describe("optional intercompany policy table on normal voucher routes", () => {
   it("does not cache absence, propagates DB failures, and starts enforcing after installation", async () => {
     execute
@@ -18,17 +20,5 @@ describe("optional intercompany policy table on normal voucher routes", () => {
     expect(await hasIntercompanyVoucherPoliciesTable()).toBe(true);
     expect(await hasIntercompanyVoucherPoliciesTable()).toBe(true);
     expect(execute).toHaveBeenCalledTimes(3);
-  });
-
-  it("checks schema before matching and rejects explicit mirrored posting without it", () => {
-    const route = readModuleFamily("server/routes/vouchers/normalIntercompanyVoucherRoutes.ts");
-    expect(route.indexOf("await hasIntercompanyVoucherPoliciesTable()")).toBeLessThan(
-      route.indexOf(".from(intercompanyRelationshipPolicies)")
-    );
-    expect(route).toContain("return { identity, match: null, policyTableAvailable: false }");
-    expect(route).toContain("if (!policyTableAvailable && req.body?.intercompanyMirror != null)");
-    expect(route).toContain('"IC_VOUCHER_SCHEMA_UNAVAILABLE"');
-    expect(route).toContain("return next()");
-    expect(route).toContain('sourceModule === "INTERCOMPANY_CONTAINER"');
   });
 });

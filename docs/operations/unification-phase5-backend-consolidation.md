@@ -17,7 +17,7 @@ The Retail historical sale search and the new full-coverage CSV export previousl
 - `retailSaleFilterSchema`: seven search/export filters.
 - `retailSaleSearchSchema`: extends shared filter schema with the original 1–100 limit only for interactive search.
 
-The public `normalizeRetailReceiptNumber` export is retained through `retailCustomerRoutes.ts`. The CSV export keeps its independent keyset page and 10k-row refusal; the UI search retains its legacy result cap and candidate matching strategy. Tests in `tests/retail-search-backend-consolidation.test.ts` assert supported receipt formats, bounds, date semantics, shared filter fields and distinct page-cap behavior.
+The public `normalizeRetailReceiptNumber` export is retained through `retailCustomerRoutes.ts`. The CSV export keeps its independent keyset page and 10k-row refusal; the UI search retains its legacy result cap and candidate matching strategy. Tests in `tests/retail-search-backend-consolidation.test.ts` assert supported receipt formats, bounds, date semantics, shared filter fields and distinct page-cap behavior; `tests/retail-sale-search-export-parity.test.ts` checks over HTTP that search and export select the same sales and that only the export is uncapped.
 
 ## Existing canonical boundaries to preserve
 

@@ -155,6 +155,48 @@ export default tseslint.config(
     },
   },
   {
+    // Live pages poll only as a visible-tab fallback (Performance Wave 1 request
+    // churn): a background tab must not keep fetching. These pages already use
+    // visibleTabInterval from @/lib/queryPolicies; a fixed interval would poll
+    // hidden tabs again. The block replaces the general no-restricted-syntax
+    // list for these files, so it repeats the dangerouslySetInnerHTML entry.
+    files: [
+      "client/src/pages/ConflictCenter.tsx",
+      "client/src/pages/dashboard/useDashboardData.ts",
+      "client/src/pages/factory/FactoryDispatchBatchDetailStateAndAddRideDialog.tsx",
+      "client/src/pages/factory/factorycontainerloadingscan/useProformaComparison.ts",
+      "client/src/pages/factory/factoryfinancialsnapshot/useFactoryFinancialSnapshotData.ts",
+      "client/src/pages/factory/useFactoryDispatchBatchScanState.tsx",
+      "client/src/pages/factory/useFactoryInvoiceLoadingScanData.ts",
+      "client/src/pages/factory/useFactoryNetPositionState.ts",
+      "client/src/pages/factory/useFactoryPendingLoadingsData.ts",
+      "client/src/pages/factory/useFactoryPriorityScanSession.ts",
+      "client/src/pages/factory/useGroundScanState.tsx",
+      "client/src/pages/factory/usePriorityScanLoadingControlState.ts",
+      "client/src/pages/pos/hooks/usePosQueries.ts",
+      "client/src/pages/settings/ActiveUsersSection.tsx",
+      "client/src/pages/settings/ExportCenter.tsx",
+      "client/src/pages/settings/WatchUserDialogModel.ts",
+      "client/src/pages/settings/useScreenFeedDialogState.ts",
+      "client/src/pages/transactionjournal/useTransactionJournalEntries.ts",
+    ],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "JSXAttribute[name.name='dangerouslySetInnerHTML']",
+          message:
+            "Do not use dangerouslySetInnerHTML. Render inline CSS with <SafeStyle css={...}/> from @/components/SafeStyle instead.",
+        },
+        {
+          selector:
+            "Property[key.name='refetchInterval'] > :matches(Literal[raw=/^[0-9]/], BinaryExpression, ConditionalExpression > Literal[raw=/^[0-9]/])",
+          message: "Poll live pages with visibleTabInterval(ms) so hidden tabs stop fetching; never a fixed interval.",
+        },
+      ],
+    },
+  },
+  {
     // Route composition roots only wire focused registrars together: no route
     // handlers, no database access and no transactions of their own.
     files: [
@@ -209,6 +251,35 @@ export default tseslint.config(
               message: "Route transport modules call their service instead of the database layer.",
             },
           ],
+        },
+      ],
+    },
+  },
+  {
+    // Pages migrated to the shared ERP core import it once per file (formerly
+    // pinned by a source-text test).
+    files: [
+      "client/src/pages/Customers.tsx",
+      "client/src/pages/CompanyCustomers*.tsx",
+      "client/src/pages/useCompanyCustomers*.{ts,tsx}",
+      "client/src/pages/Suppliers*.tsx",
+      "client/src/pages/useSuppliersState.tsx",
+      "client/src/pages/StockInSalesReport*.{ts,tsx}",
+      "client/src/pages/ItemMarketAnalysis.tsx",
+    ],
+    rules: {
+      // This list replaces the general no-restricted-syntax list for these
+      // files, so it repeats that list's dangerouslySetInnerHTML entry.
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "JSXAttribute[name.name='dangerouslySetInnerHTML']",
+          message:
+            "Do not use dangerouslySetInnerHTML. Render inline CSS with <SafeStyle css={...}/> from @/components/SafeStyle instead.",
+        },
+        {
+          selector: "ImportDeclaration[source.value='@/erp-core'] ~ ImportDeclaration[source.value='@/erp-core']",
+          message: "Import the shared ERP core once per file.",
         },
       ],
     },

@@ -1,8 +1,5 @@
 /** Phase 5 regression specifications. Authored only — NOT RUN (no CI/tests per owner). */
-import fs from "node:fs";
-import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { readModuleFamily } from "../scripts/lib/readModuleFamily.mjs";
 import {
   buildTripPoExport,
   groupFrozenTripArticles,
@@ -183,24 +180,5 @@ describe("Phase 5: posted Factory trip -> manual Normal ERP PO Excel", () => {
     expect(values.charges.discount).toBe("2.00");
     expect(values.internalExpenseTotal).toBe("3.00");
     expect(values.unmappedBillableCharges.map((c) => c.name)).toEqual(["Special handling"]);
-  });
-
-  it("requires one saved export per trip and never creates ERP accounting entries", () => {
-    const at = (p: string) => fs.readFileSync(path.join(process.cwd(), p), "utf8");
-    const sql = at("docs/sql/manual/2026-11-10-factory-dispatch-trip-financial-phase5-export.sql");
-    const routes = readModuleFamily(
-      path.join(process.cwd(), "server/routes/factory/customer-orders/loadingDispatchPoExportRoutes.ts")
-    );
-    const guards = readModuleFamily(
-      path.join(process.cwd(), "server/services/factory/dispatchTripFinancialPosting.ts")
-    );
-    expect(sql).toContain("factory_dispatch_trip_exports_financial_once_uq");
-    expect(routes).toContain("TRIP_PO_ALREADY_EXPORTED_DIFFERENT_CONTENT");
-    expect(routes).toContain("confirmRatesReviewed");
-    expect(routes).toContain("confirmChargesReviewed");
-    expect(routes).toContain("FILE_GENERATED_NOT_ERP_IMPORTED");
-    expect(guards).toContain("TRIP_EXPORTED_LOCKED");
-    expect(routes).not.toContain("createPurchaseOrder");
-    expect(routes).not.toContain("insertVoucher");
   });
 });

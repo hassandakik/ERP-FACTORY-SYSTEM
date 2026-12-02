@@ -1,11 +1,14 @@
-/** Phase 7 tests staged in GitHub. Per owner instruction, DO NOT RUN CI/tests. */
-import path from "node:path";
+/**
+ * Phase 7 all-truck reconciliation model. The routes around it (atomic
+ * unshipped removal, sign-off, the signed database guards) are exercised in
+ * tests/factory-dispatch-order-reconciliation-coverage.test.ts and the screen in
+ * tests/ui/factory-dispatch-compare-unshipped-removal.test.tsx.
+ */
 import { describe, expect, it } from "vitest";
 import {
   calculateOrderDispatchReconciliation,
   type OrderReconciliationInput,
 } from "../server/routes/factory/customer-orders/loadingDispatchOrderReconciliationModel";
-import { readModuleFamily } from "../scripts/lib/readModuleFamily.mjs";
 
 function fixture(): OrderReconciliationInput {
   return {
@@ -173,23 +176,5 @@ describe("Phase 7 all-truck financial reconciliation", () => {
     const exported = calculateOrderDispatchReconciliation(src);
     expect(exported.fingerprint).toBe(initial.fingerprint);
     expect(exported.trips[0].erpPoFileStatus).toBe("GENERATED_NOT_CONFIRMED_IMPORTED");
-  });
-  it("keeps unshipped removal atomic, audited and separate from final invoice posting", () => {
-    const read = (p: string) => readModuleFamily(path.join(process.cwd(), p));
-    const routes = read("server/routes/factory/customer-orders/loadingDispatchOrderReconciliationRoutes.ts");
-    const page = read("client/src/pages/factory/FactoryLoadingDispatchCompare.tsx");
-    const source = read("server/routes/factory/customer-orders/bale-scanning/remove.ts");
-    const ddl = read("docs/sql/manual/2026-11-10-factory-dispatch-phase7-order-reconciliation.sql");
-    expect(routes).toContain("await db.transaction(async tx=>");
-    expect(routes).toContain("ORDER_UNSHIPPED_BALES_REMOVED");
-    expect(routes).toContain("ORDER_DISPATCH_RECONCILIATION_APPROVED");
-    expect(routes).toContain("reconciliation_fingerprint");
-    expect(page).toContain('"/remove-unshipped"');
-    expect(page).not.toContain('"?source=dispatch-reconciliation"');
-    expect(source).toContain("USE_ATOMIC_DISPATCH_RECONCILIATION");
-    expect(ddl).toContain("factory_dispatch_signed_order_bale_guard");
-    expect(ddl).toContain("factory_dispatch_signed_financial_guard");
-    expect(ddl).toContain("factory_dispatch_signed_consolidation_guard");
-    expect(routes).not.toContain("postFactoryVoucherTx(");
   });
 });

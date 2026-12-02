@@ -163,4 +163,70 @@ describe("intercompany phase 5 routes", () => {
       expect(trade.state).toBe("active");
     });
   });
+  it("deletes a pristine linked trade in both companies from either Daybook voucher", async () => {
+    await withRolledBackPool(async (client) => {
+      const w = await createIntercompanyTradeWorld(client);
+      const t = await w.trade("A");
+      await t.audit();
+      const agent = await signIn(w, w.userId, w.sourceCompanyId);
+      const ids = Object.values(t.vouchers).join(",");
+      const linked = await agent.get(`${BASE}/daybook-linked-vouchers`).query({ ids });
+      expect(linked.status, linked.text).toBe(200);
+      // Every original import voucher of the trade is reported as linked, with its version.
+      expect(Object.keys(linked.body.linked).map(Number).sort()).toEqual(
+        Object.values(t.vouchers)
+          .filter((id) => linked.body.linked[id])
+          .sort()
+      );
+      expect(linked.body.linked[t.vouchers.sale]).toEqual({ tradeId: t.tradeId, version: 1 });
+
+      const unconfirmed = await agent
+        .post(`${BASE}/daybook-voucher/${t.vouchers.sale}/delete-linked`)
+        .send({ expectedVersion: 1 });
+      expect(unconfirmed.status).toBe(400);
+
+      const deleted = await agent
+        .post(`${BASE}/daybook-voucher/${t.vouchers.sale}/delete-linked`)
+        .send({ expectedVersion: 1, confirmDeleteBothCompanies: true });
+      expect(deleted.status, deleted.text).toBeLessThan(300);
+      const [left] = await w.q<{ pos: number; vouchers: number; trades: number; reversals: number }>(
+        `SELECT (SELECT count(*)::int FROM purchase_orders WHERE id IN ($1, $2)) AS pos,
+                (SELECT count(*)::int FROM vouchers WHERE id = ANY($3::int[])) AS vouchers,
+                (SELECT count(*)::int FROM intercompany_trades WHERE id = $4) AS trades,
+                (SELECT count(*)::int FROM vouchers WHERE reversal_of_voucher_id = ANY($3::int[])) AS reversals`,
+        [t.sourcePoId, t.destinationPoId, Object.values(t.vouchers), t.tradeId]
+      );
+      // Physically removed in both companies, with no reversal vouchers.
+      expect(left).toEqual({ pos: 0, vouchers: 0, trades: 0, reversals: 0 });
+    });
+  });
+  it("lists linked trades for one physical container, keeping the canonical container id", async () => {
+    await withRolledBackPool(async (client) => {
+      const w = await createIntercompanyTradeWorld(client);
+      const a = await w.trade("A");
+      const b = await w.trade("B");
+      const agent = await signIn(w, w.userId, w.sourceCompanyId);
+
+      const all = await agent.get(`${BASE}/linked-trades`);
+      expect(all.status, all.text).toBe(200);
+      expect(all.body.trades.map((t: { tradeId: number }) => t.tradeId).sort()).toEqual([a.tradeId, b.tradeId].sort());
+
+      const one = await agent.get(`${BASE}/linked-trades`).query({ physicalContainerId: a.containerId });
+      expect(one.body.trades).toEqual([
+        expect.objectContaining({
+          tradeId: a.tradeId,
+          physicalContainerId: a.containerId,
+          containerNumber: `${w.tag}A`,
+          sourceCompanyId: w.sourceCompanyId,
+          destinationCompanyId: w.destinationCompanyId,
+        }),
+      ]);
+      const lifecycle = await agent.get(`${BASE}/lifecycle`);
+      const listed = lifecycle.body.trades.find((t: { tradeId: number }) => t.tradeId === b.tradeId);
+      expect(listed).toMatchObject({ physicalContainerId: b.containerId });
+      expect(
+        (await agent.get(`${BASE}/linked-trades`).query({ physicalContainerId: "x" })).status
+      ).toBeGreaterThanOrEqual(400);
+    });
+  });
 });

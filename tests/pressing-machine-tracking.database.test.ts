@@ -164,6 +164,7 @@ databaseDescribe("Pressing Scan — simplified user-based PostgreSQL integration
     await fixtureUser("managerA", companies.a, "Manager");
     await fixtureUser("viewA", companies.a, "View Only");
     await fixtureUser("posA", companies.a, "Manager", { posViewOnly: true });
+    await fixtureUser("inactiveA", companies.a, "Worker", { active: false });
     await fixtureUser("supB", companies.b, "Admin");
     await fixtureUser("opB1", companies.b, "Worker");
     for (const [key, company, status, deleted] of [
@@ -249,6 +250,8 @@ databaseDescribe("Pressing Scan — simplified user-based PostgreSQL integration
   it("automatically activates permitted users, keeps one assignment, and rejects view-only", async () => {
     expect((await activate(actors.viewA)).statusCode).toBe(403);
     expect((await activate(actors.posA)).statusCode).toBe(403);
+    const inactive = await activate(actors.inactiveA);
+    expect([inactive.statusCode, inactive.body.code]).toEqual([403, "PRESSING_USER_INACTIVE"]);
     const repeated = await Promise.all([activate(actors.opA1), activate(actors.opA1), activate(actors.opA1)]);
     expect(repeated.every((r) => r.statusCode === 200)).toBe(true);
     expect(new Set(repeated.map((r) => r.body.assignment.assignmentId)).size).toBe(1);

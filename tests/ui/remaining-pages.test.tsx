@@ -394,3 +394,22 @@ describe("remaining pages — button sweep", () => {
     });
   }
 });
+
+describe("Accounts Overview — account groups link", () => {
+  // The Accounts Overview is shared by ERP and Factory; its Account groups
+  // button must stay inside the current workspace's routes.
+  it.each([
+    { label: "ERP", load: () => import("@/pages/Accounts"), factory: false, target: "/account-groups" },
+    {
+      label: "Factory",
+      load: () => import("@/pages/factory/FactoryAccounts"),
+      factory: true,
+      target: "/factory/account-groups",
+    },
+  ])("opens $target from the $label accounts page", async ({ load, factory, target }) => {
+    stubFetchRoutes();
+    await mount({ name: "Accounts", load, landmark: "button-account-groups", factory });
+    fireEvent.click(await screen.findByTestId("button-account-groups"));
+    expect(pageState.navigate).toHaveBeenCalledWith(target);
+  });
+});

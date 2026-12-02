@@ -43,6 +43,10 @@ describe("pressing machine Phase 1 schema contracts", () => {
       "CREATE UNIQUE INDEX factory_pressing_confirmations_one_active_bale_uk ON public.factory_pressing_confirmations USING btree (company_id, bale_id) WHERE (voided_at IS NULL)"
     );
     expect(indexDefinition("factory_pressing_confirmations_request_uk")).toContain("(company_id, request_id)");
+    // The report's previous-scan-on-this-machine interval reads this index.
+    expect(indexDefinition("factory_pressing_confirmations_machine_time_idx")).toContain(
+      "(company_id, machine_id, confirmed_at DESC, id DESC) WHERE (voided_at IS NULL)"
+    );
     expect(tableConstraints("factory_pressing_confirmations")).toContain(
       "FOREIGN KEY (company_id, bale_id) REFERENCES factory_bales(company_id, id) ON DELETE RESTRICT"
     );

@@ -223,4 +223,30 @@ describe("usePressingOfflineSync delivery ordering", () => {
     await waitFor(() => expect(fetch).toHaveBeenCalled());
     expect(other.result.current.snapshot.items).toEqual([]);
   });
+
+  it("delivers scans saved offline when the device reconnects, and again when the tab returns", async () => {
+    transport.send.mockImplementation(async (row: PressingQueuedScan) => ({
+      kind: "confirmed",
+      receipt: receiptFor(row, 40),
+      message: "Pressing completed and saved",
+    }));
+    Object.defineProperty(navigator, "onLine", { configurable: true, value: false });
+    const { result } = renderHook(() => usePressingOfflineSync(actor, true));
+    expect((await result.current.submit(capture("REF-NET"))).kind).toBe("queued");
+    expect(transport.send).not.toHaveBeenCalled();
+
+    Object.defineProperty(navigator, "onLine", { configurable: true, value: true });
+    window.dispatchEvent(new Event("online"));
+    await waitFor(() => expect(transport.send).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect([...store.values()][0].state).toBe("confirmed"));
+
+    // A second row saved while offline waits for the tab to become visible again.
+    Object.defineProperty(navigator, "onLine", { configurable: true, value: false });
+    await result.current.submit(capture("REF-HIDDEN"));
+    Object.defineProperty(navigator, "onLine", { configurable: true, value: true });
+    Object.defineProperty(document, "hidden", { configurable: true, value: false });
+    document.dispatchEvent(new Event("visibilitychange"));
+    await waitFor(() => expect(transport.send).toHaveBeenCalledTimes(2));
+    expect(transport.send.mock.calls[1][0].barcode).toBe("REF-HIDDEN");
+  });
 });

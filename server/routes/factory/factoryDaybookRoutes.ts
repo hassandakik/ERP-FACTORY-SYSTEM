@@ -11,6 +11,7 @@ import { liveVoucherAmounts } from "./factoryDaybookRoutesHelpers";
 import { factoryDaybookRoutesStep } from "./factoryDaybookRoutesStep";
 import { filterFactoryDaybookRows } from "./factoryDaybookRoutesFilter";
 import { enrichFactoryDaybookBaleStockRows } from "./factoryDaybookRoutesBaleStock";
+import { bonusVoucherExclusions } from "./bonusDaybookVoucherExclusion";
 
 export function registerFactoryDaybookRoutes(app: Express) {
   // Live totals for visible Loading Started rows. Small, company-scoped response
@@ -136,15 +137,7 @@ export function registerFactoryDaybookRoutes(app: Express) {
         const voucherConds = [
           eq(vouchers.companyId, companyId),
           // Bonus claims have dedicated source-backed Daybook entries.
-          // Suppress synthetic Payment/Receipt duplicates for both posted and reversed claims.
-          sql`NOT EXISTS (
-            SELECT 1 FROM factory_target_bonus_payments p WHERE p.company_id = ${companyId}
-              AND (p.payment_voucher_id = ${vouchers.id} OR p.reversal_voucher_id = ${vouchers.id})
-          )`,
-          sql`NOT EXISTS (
-            SELECT 1 FROM factory_target_bonus_weekly_payments p WHERE p.company_id = ${companyId}
-              AND (p.payment_voucher_id = ${vouchers.id} OR p.reversal_voucher_id = ${vouchers.id})
-          )`,
+          ...bonusVoucherExclusions(companyId),
           sql`${vouchers.deletedAt} IS NULL`,
           inArray(vouchers.voucherType, ["Payment", "Receipt", "Journal"]),
           // Routine synthetic voucher view only; retain actual factory daybook

@@ -9,8 +9,6 @@
  * 3. GET {rental}/units only reads; "post due accruals now" (Admin/Owner)
  *    posts due scheduled payments and accruals on the business date, audited.
  */
-import fs from "node:fs";
-import path from "node:path";
 
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -219,12 +217,8 @@ describe("scheduled posters run in tenant scope and skip closed periods", () => 
     expect(audit[0].changes.nextRunDate.old).toBe(closureDate);
   });
 
-  it("no longer runs the legacy prepaid recognition from the daily rental job", () => {
-    const source = fs.readFileSync(path.resolve("server/services/scheduler/scheduled-jobs.ts"), "utf8");
-    expect(source).not.toContain("repairLegacyFullyPrepaidRentRecognition");
-    expect(source).not.toContain("legacyPrepaidRecognitionRepair");
-    expect(source).toContain("postDueRentalForCompany");
-  });
+  // The daily rental job no longer runs the legacy prepaid recognition:
+  // tests/daily-rental-accrual-job.test.ts runs it and observes that.
 });
 
 describe("legacy prepaid shop rent recognition (Owner preview/apply)", () => {

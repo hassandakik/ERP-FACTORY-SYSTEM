@@ -8,6 +8,8 @@ import { queryClient } from "@/lib/queryClient";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import { useLabelDesignColors } from "@/hooks/useLabelDesignColors";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
+import { useCompany } from "@/contexts/CompanyContext";
+import { companyQueryKey } from "@/lib/companyQueryScope";
 import type { FactoryCategory } from "@shared/schema";
 
 const formSchema = z.object({
@@ -39,7 +41,7 @@ export function useCreateBaleProductDialogState({
   const canCreateProduct = useExistingRecordChangeAccess().canCreate("POST", "/api/factory/bale-products");
 
   const { data: categories } = useQuery<FactoryCategory[]>({
-    queryKey: ["/api/factory/categories"],
+    queryKey: companyQueryKey("/api/factory/categories", useCompany().selectedCompany?.id),
   });
 
   const form = useForm<z.infer<typeof formSchema>>({

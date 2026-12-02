@@ -149,6 +149,21 @@ describe("receiveLinkedTrade refusals", () => {
       expect((await footprint(w, s.t.tradeId)).receipts).toBe(0);
     }));
 
+  it("refuses a receipt from the Properties side while either company of the pair is inactive", () =>
+    world(async (w) => {
+      const s = await setup(w);
+      for (const companyId of [w.sourceCompanyId, w.destinationCompanyId]) {
+        await w.q(`UPDATE companies SET active = FALSE WHERE id = $1`, [companyId]);
+        // The fixture Owner is also an ERP Owner, so only the inactive company stops them.
+        await expect(receiveLinkedTrade(s.input, w.identity())).rejects.toMatchObject({
+          code: "IC_RECEIPT_DESTINATION_INACTIVE",
+          status: 403,
+        });
+        await w.q(`UPDATE companies SET active = TRUE WHERE id = $1`, [companyId]);
+      }
+      expect((await footprint(w, s.t.tradeId)).receipts).toBe(0);
+    }));
+
   it("refuses a stale version and a disabled relationship", () =>
     world(async (w) => {
       const s = await setup(w);

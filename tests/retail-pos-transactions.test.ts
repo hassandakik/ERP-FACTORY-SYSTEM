@@ -1,5 +1,13 @@
+/**
+ * Retail POS stock arithmetic. Routing and boundaries moved to behavioural
+ * tests: tests/retail-pos-boundaries-db.test.ts (legacy endpoint refusal,
+ * idempotency uniqueness), tests/ui/retail-pos-entry.test.tsx (POS entry
+ * routes, wedge scanner), tests/ui/pos/retail-pos-sale.test.tsx (cashier store
+ * lock); sale/return/transfer/cancel retries run in
+ * tests/retail-pos-integration.test.ts and
+ * tests/retail-pos-inventory-workflow-integration.test.ts.
+ */
 import { describe, expect, it } from "vitest";
-import path from "node:path";
 import {
   aggregateRetailCartItems,
   nextRetailReturnQuantity,
@@ -7,10 +15,7 @@ import {
   nextRetailTransferQuantities,
   validateRetailReturnQuantity,
 } from "../server/services/retail/retailStockMath";
-import { readModuleFamily } from "../scripts/lib/readModuleFamily.mjs";
-
-const root = process.cwd();
-const read = (relativePath: string) => readModuleFamily(path.join(root, relativePath));
+import { RETAIL_STOCK_MOVEMENT_TYPES } from "../shared/schema/retailPos";
 
 describe("Retail POS Wave 2 transaction invariants", () => {
   it("keeps scan → cart → sale → return stock exact for the selected variant", () => {
@@ -49,78 +54,18 @@ describe("Retail POS Wave 2 transaction invariants", () => {
     expect(result.sourceAfter + result.destinationAfter).toBe(11);
   });
 
-  it("uses database transactions and idempotency for sale, return, transfer and cancellation", () => {
-    // The cancellation route lives in its own module, registered from retailPosRoutes.ts.
-    const route =
-      read("server/routes/pos/retailPosRoutes.ts") + read("server/routes/pos/retailPosCancellationRoutes.ts");
-    const schema = read("shared/schema/retailPos.ts");
-
-    expect(route).toContain('app.post("/api/pos/retail/sales"');
-    expect(route).toContain('app.post("/api/pos/retail/sales/:saleId/returns"');
-    expect(route).toContain('app.post("/api/pos/retail/transfers"');
-    expect(route).toContain('app.post("/api/pos/retail/sales/:saleId/cancel"');
-    expect(route.match(/db\.transaction\(/g)?.length ?? 0).toBeGreaterThanOrEqual(5);
-    expect(schema).toContain("retail_pos_sales_company_idempotency_unique");
-    expect(schema).toContain("retail_pos_returns_company_idempotency_unique");
-    expect(schema).toContain("retail_stock_operations_company_idempotency_unique");
-    expect(schema).toContain("retail_stock_movements_company_event_unique");
-  });
-
   it("records every required Wave 2 movement category", () => {
-    const schema = read("shared/schema/retailPos.ts");
-    for (const movement of [
-      "sale",
-      "return",
-      "adjustment",
-      "import",
-      "transfer_out",
-      "transfer_in",
-      "cancellation",
-      "reversal",
-    ]) {
-      expect(schema).toContain(`"${movement}"`);
-    }
-  });
-
-  it("preserves the existing POS for non-retail companies", () => {
-    const page = read("client/src/pages/pos/POSPage.tsx");
-    const posIndex = read("server/routes/pos/index.ts");
-    expect(page).toContain('selectedCompany?.companyType === "retail"');
-    expect(page).toContain("return <POSOriginal />");
-    expect(posIndex).toContain("registerPosSalesRoutes(app)");
-    const legacySales = read("server/routes/pos/posSalesRoutes.ts");
-    expect(legacySales).toContain('currentCoRow?.companyType === "retail"');
-    expect(legacySales).toContain("RETAIL_POS_ENDPOINT_REQUIRED");
-  });
-
-  it("makes the retail POS reachable for managers and POS-role cashiers", () => {
-    const appRoutes = read("client/src/routes/AppRoutes.tsx");
-    const posRoutes = read("client/src/routes/PosRoutes.tsx");
-    const inventory = read("client/src/pages/retail/RetailInventory.tsx");
-
-    expect(appRoutes).toContain('location === "/retail/pos"');
-    expect(appRoutes).toContain("return <RetailPOS />");
-    expect(posRoutes).toContain('selectedCompany?.companyType === "retail"');
-    expect(posRoutes).toContain('<Route path="/">{() => <RetailPOS />}</Route>');
-    expect(posRoutes).toContain('<Route path="/pos">{() => <RetailPOS />}</Route>');
-    // Inventory no longer advertises a separate retail POS; /pos still reaches it
-    // (tests/ui/retail-navigation-behavior.test.ts checks the redirect).
-    expect(inventory).not.toContain("Open POS");
-    const retailPos = read("client/src/pages/pos/RetailPOS.tsx");
-    expect(retailPos).toContain('selectedCompany?.role === "POS"');
-    expect(retailPos).toContain("assignedLocationId");
-    expect(retailPos).toContain("disabled={isPosRole}");
-    // Variant transfers were removed from the POS screen entirely (5099a92).
-    expect(retailPos).not.toContain("RetailVariantTransferCard");
-  });
-
-  it("supports exact barcode lookup and keyboard wedge scanners", () => {
-    const route = read("server/routes/pos/retailPosRoutes.ts");
-    const ui = read("client/src/pages/pos/RetailPOS.tsx");
-    const scanner = read("client/src/pages/pos/useRetailBarcodeScanner.ts");
-    expect(route).toContain("/api/pos/retail/barcodes/:barcode");
-    expect(scanner).toContain('window.addEventListener("keydown"');
-    expect(scanner).toContain('event.key === "Enter"');
-    expect(ui).toContain("useRetailBarcodeScanner(scanBarcode)");
+    expect(RETAIL_STOCK_MOVEMENT_TYPES).toEqual(
+      expect.arrayContaining([
+        "sale",
+        "return",
+        "adjustment",
+        "import",
+        "transfer_out",
+        "transfer_in",
+        "cancellation",
+        "reversal",
+      ])
+    );
   });
 });

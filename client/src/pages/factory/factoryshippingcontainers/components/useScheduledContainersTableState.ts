@@ -6,6 +6,8 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { SCHEDULED_KEY, type ScheduledRow, type EditingScheduled } from "./ScheduledContainersTableModel";
+import { useCompany } from "@/contexts/CompanyContext";
+import { companyQueryKey } from "@/lib/companyQueryScope";
 
 export function useScheduledContainersTableState() {
   const { toast } = useToast();
@@ -28,7 +30,7 @@ export function useScheduledContainersTableState() {
     isError,
     refetch,
   } = useQuery<ScheduledRow[]>({
-    queryKey: [SCHEDULED_KEY],
+    queryKey: companyQueryKey(SCHEDULED_KEY, useCompany().selectedCompany?.id),
     // This is an editable schedule, not a live status feed. Background polling
     // used to refetch every five seconds while someone was typing into a row.
     // Successful add/edit/delete actions already invalidate this key.

@@ -134,4 +134,67 @@ describe("dispatch order overview routes: posted trip", () => {
       expect(lines.body.code).toBe("DISPATCH_TRIP_LINES_MISSING");
       await w.q(`SET LOCAL session_replication_role = origin`);
     }));
+
+  it("writes the landscape order report sheets, defuses formulas and never claims the ERP import", () =>
+    withFactoryWorld(async (w) => {
+      const { orderId, bales, customerId } = await loadingWithBales(w, ["10.00"]);
+      await postedTrip(w, orderId, [bales[0].reference]);
+      await w.q(`UPDATE customers SET legal_name = '=HYPERLINK("x")' WHERE id = $1`, [customerId]);
+      const { wb } = await sheet(w, `${overview(orderId)}/report.xlsx`);
+      expect(wb.worksheets.map((ws) => ws.name)).toEqual([
+        "Order Overview",
+        "Truck Trips",
+        "Charge Ledger",
+        "ERP PO Files",
+        "Invoice & Postings",
+        "Audit History",
+      ]);
+      for (const ws of wb.worksheets) expect(ws.pageSetup.orientation, ws.name).toBe("landscape");
+      const values = wb.worksheets.flatMap((ws) => ws.getSheetValues().flat().map(String));
+      expect(values).toContain(`'=HYPERLINK("x")`);
+      expect(values).not.toContain(`=HYPERLINK("x")`);
+      expect(values.some((v) => v.startsWith("NO — Factory cannot confirm"))).toBe(true);
+    }));
+
+  it("pages the mixed physical, financial and closure history without repeats", () =>
+    withFactoryWorld(async (w) => {
+      const { orderId, bales } = await loadingWithBales(w, ["10.00"]);
+      await postedTrip(w, orderId, [bales[0].reference]);
+      const seen: Array<{ source: string; id: string }> = [];
+      let cursor: string | null = null;
+      let pages = 0;
+      do {
+        const query = new URLSearchParams({ limit: "2", ...(cursor ? { cursor } : {}) });
+        const page = await w.agent.get(`${overview(orderId)}/history?${query}`);
+        expect(page.status, page.text).toBe(200);
+        expect(page.body.entries.length).toBeLessThanOrEqual(2);
+        seen.push(...page.body.entries.map((e: { source: string; id: string }) => ({ source: e.source, id: e.id })));
+        cursor = page.body.hasMore ? page.body.nextCursor : null;
+        pages += 1;
+      } while (cursor && pages < 50);
+      expect(pages).toBeGreaterThan(1);
+      const keys = seen.map((e) => `${e.source}:${e.id}`);
+      expect(new Set(keys).size).toBe(keys.length);
+      expect(new Set(seen.map((e) => e.source))).toEqual(new Set(["PHYSICAL", "FINANCIAL", "CLOSURE"]));
+      const financial = await w.agent.get(`${overview(orderId)}/history?source=financial&limit=100`);
+      expect(financial.body.entries.length).toBe(seen.filter((e) => e.source === "FINANCIAL").length);
+      expect(financial.body.entries.every((e: { source: string }) => e.source === "FINANCIAL")).toBe(true);
+    }));
+
+  it("shows physical progress but no financial amounts before the financial SQL is installed", () =>
+    withFactoryWorld(async (w) => {
+      const { orderId, bales } = await loadingWithBales(w, ["10.00"]);
+      await postedTrip(w, orderId, [bales[0].reference]);
+      await w.q("SAVEPOINT hide_financial_sql");
+      await w.q(`ALTER TABLE factory_dispatch_trip_charges RENAME TO factory_dispatch_trip_charges_pending`);
+      try {
+        const res = await w.agent.get(overview(orderId));
+        expect(res.status, res.text).toBe(200);
+        expect(res.body).toMatchObject({ schemaReady: false, invoice: null, charges: [] });
+        expect(res.body.trips).toEqual([expect.objectContaining({ scannedBales: 1 })]);
+        expect(res.body.notices.join(" ")).toMatch(/financial amounts are intentionally unavailable/);
+      } finally {
+        await w.q("ROLLBACK TO SAVEPOINT hide_financial_sql");
+      }
+    }));
 });

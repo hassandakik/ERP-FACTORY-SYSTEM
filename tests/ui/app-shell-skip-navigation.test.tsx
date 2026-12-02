@@ -56,6 +56,11 @@ vi.mock("@/components/FactoryRoutes", () => ({ FactoryRoutes: stub("routes") }))
 vi.mock("@/app/PropertiesRoutes", () => ({ PropertiesRoutes: stub("routes") }));
 vi.mock("@/components/FactoryCatalogLanguageSwitch", () => ({ FactoryCatalogLanguageSwitch: () => null }));
 vi.mock("@/components/FactoryMhdViewToggle", () => ({ FactoryMhdViewToggle: () => null }));
+const stylesheets = vi.hoisted(() => new Set<string>());
+vi.mock("@/styles/mobile/erp-mobile-operations.css", () => {
+  stylesheets.add("erp-mobile-operations");
+  return {};
+});
 
 import { ErpShell } from "@/app/ErpShell";
 import { FactoryShell } from "@/app/FactoryShell";
@@ -124,5 +129,11 @@ describe("application shell skip navigation", () => {
     const station = within(screen.getByRole("banner")).getByText("POS 2");
     expect(station).toHaveAttribute("data-business-value", "true");
     expect(station).toHaveAttribute("dir", "auto");
+  });
+
+  it("marks the ERP workspace with its route and loads the ERP phone stylesheet", () => {
+    expect(stylesheets.has("erp-mobile-operations")).toBe(true);
+    mount(shells[0][1]);
+    expect(document.querySelector("[data-erp-route]")).toHaveAttribute("data-erp-route", "/workspace");
   });
 });

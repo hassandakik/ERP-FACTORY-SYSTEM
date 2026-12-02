@@ -125,11 +125,15 @@ describe("scheduler entrypoint", () => {
 
   it("supports disabling the nightly mix monitor independently", async () => {
     process.env.FACTORY_MIX_INTEGRITY_MONITOR_ENABLED = "false";
-    // The entrypoint registers only once per process; verify the feature
-    // gate is present in the implementation instead of restarting imports.
-    const { readFileSync } = await import("node:fs");
-    const source = readFileSync("server/services/scheduler/index.ts", "utf8");
-    expect(source).toContain('FACTORY_MIX_INTEGRITY_MONITOR_ENABLED !== "false"');
+    delete process.env.ENABLE_SCHEDULERS;
+    // The entrypoint registers once per process: start a fresh copy of it.
+    vi.resetModules();
+    const { startScheduler } = await load();
+    startScheduler();
+    expect(h.schedules.map((s) => s.expression)).toEqual(["* * * * *", "* * * * *", "* * * * *", "45 23 * * *"]);
+    for (const schedule of h.schedules) await schedule.tick();
+    expect(h.factoryStock).toHaveBeenCalledTimes(1);
+    expect(h.mixIntegrity).not.toHaveBeenCalled();
   });
 
   it("delegates recovery and the manual WhatsApp send to their modules", async () => {
