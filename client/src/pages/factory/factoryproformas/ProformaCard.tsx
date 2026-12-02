@@ -10,6 +10,7 @@
 
 import { ArrowRightLeft, ChevronDown, ChevronRight, MoreHorizontal, Package, Pencil, Star, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { FactoryDocumentCompareButton } from "../FactoryDocumentPriceComparison";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -186,6 +187,7 @@ export function ProformaCard(props: ProformaCardProps) {
 
         {/* Action buttons */}
         <div className="ml-auto flex shrink-0 items-center gap-0.5">
+          {!hideProformaPrice && <FactoryDocumentCompareButton kind="proforma" id={proforma.id} />}
           <Button
             variant="ghost"
             size="icon"
