@@ -21,6 +21,7 @@ describe("sidebar navigation grouping", () => {
       ["Market Price Analysis", "/item-market-analysis"],
       ["POS Item Replacement", "/pos-item-replacement"],
       ["Supplier Returns", "/supplier-returns"],
+      ["Bulk Stock Correction", "/bulk-stock-correction"],
     ];
     expect(others?.items.map(({ title, url }) => [title, url])).toEqual(expectedItems);
     for (const [, url] of expectedItems) {
