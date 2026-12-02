@@ -108,8 +108,15 @@ describe("Phase 14 trilingual release gate", () => {
 
       const grown = node("scripts/verify-i18n-pr-ratchet.mjs", [base, write("grown.json", report(11, 5))]);
       expect(grown.status).toBe(1);
-      expect(grown.stderr).toContain("Total actionable literals increased from 10 to 11.");
-      expect(grown.stderr).toContain("shared-ui actionable literals increased from 4 to 5.");
+      expect(
+        grown.stderr
+          .split("\n")
+          .filter((line) => line.startsWith("- "))
+          .map((line) => line.slice(2))
+      ).toEqual([
+        "Total actionable literals increased from 10 to 11.",
+        "shared-ui actionable literals increased from 4 to 5.",
+      ]);
     } finally {
       fs.rmSync(directory, { recursive: true, force: true });
     }
@@ -121,12 +128,21 @@ describe("Phase 14 trilingual release gate", () => {
 
     const workflow = parse(fs.readFileSync(".github/workflows/pr-checks.yml", "utf8"));
     const steps: Array<{ run?: string; uses?: string }> = workflow.jobs["i18n-audit"].steps;
-    const commands = steps.map((step) => step.run ?? "").join("\n");
-    expect(commands).toContain("node scripts/verify-i18n-audit-classifier.mjs");
-    expect(commands).toContain("node scripts/run-i18n-pr-ratchet.mjs");
+    const commands = steps.flatMap((step) =>
+      (step.run ?? "")
+        .split("\n")
+        .map((line) => line.trim())
+        .filter(Boolean)
+    );
+    expect(commands).toEqual(
+      expect.arrayContaining([
+        "node scripts/verify-i18n-audit-classifier.mjs",
+        'node scripts/run-i18n-pr-ratchet.mjs "$base_sha" artifacts/i18n-audit',
+      ])
+    );
     // The full historical baseline runs inside the base-relative ratchet, always enforced.
-    expect(commands).not.toContain("node scripts/audit-i18n-phase14.mjs");
-    expect(commands).not.toContain("--no-enforce");
+    expect(commands.filter((line) => line.startsWith("node scripts/audit-i18n-phase14.mjs"))).toEqual([]);
+    expect(commands.filter((line) => line.includes("--no-enforce"))).toEqual([]);
     expect(steps.map((step) => step.uses ?? "")).toEqual(
       // Actions are pinned to a tag or, for supply-chain hardening, a full commit SHA.
       expect.arrayContaining([expect.stringMatching(/^actions\/upload-artifact@(?:v7|[0-9a-f]{40})$/)])

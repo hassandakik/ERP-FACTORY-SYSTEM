@@ -26,8 +26,25 @@ const step = (name: string) => {
   return found;
 };
 
-function node(script: string, env: Record<string, string> = {}) {
-  return spawnSync(process.execPath, [script], { encoding: "utf8", env: { ...process.env, ...env } });
+function node(script: string, env: Record<string, string> = {}, args: string[] = []) {
+  return spawnSync(process.execPath, [script, ...args], { encoding: "utf8", env: { ...process.env, ...env } });
+}
+
+/** A step's shell commands, one per line, with backslash continuations joined. */
+function commandLines(run = "") {
+  return run
+    .replace(/\\\n\s*/g, " ")
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean);
+}
+
+/** The "- " failure lines a verifier prints after its heading. */
+function failureLines(stderr: string) {
+  return stderr
+    .split("\n")
+    .filter((line) => line.startsWith("- "))
+    .map((line) => line.slice(2));
 }
 
 describe("Phase 9 final verification and release contract", () => {
@@ -47,9 +64,14 @@ describe("Phase 9 final verification and release contract", () => {
     const measured = JSON.parse(passed.stdout.slice(passed.stdout.indexOf("{\n")));
     expect(measured.status).toBe("phase9-release-ratchet-passed");
 
-    // A release whose audit exceeds the reviewed caps is refused.
+    // A release whose audit exceeds the reviewed caps is refused, with every reason listed.
     const directory = fs.mkdtempSync(path.join(os.tmpdir(), "phase9-release-"));
     try {
+      const reportFile = path.join(directory, "report.json");
+      expect(node("scripts/audit-i18n-phase14.mjs", {}, ["--json-out", reportFile, "--no-enforce"]).status).toBe(0);
+      const report = JSON.parse(fs.readFileSync(reportFile, "utf8"));
+      const sharedUi: number = report.modules["shared-ui"].actionable;
+
       const tightened = structuredClone(approved);
       tightened.policy.totalActionableMustNotExceed = measured.actionable - 1;
       tightened.policy.unclassifiedMustEqual = 1;
@@ -59,15 +81,15 @@ describe("Phase 9 final verification and release contract", () => {
       fs.writeFileSync(file, JSON.stringify(tightened));
       const refused = node("scripts/verify-phase9-final-i18n-baseline.mjs", { PHASE9_I18N_RELEASE_BASELINE: file });
       expect(refused.status).toBe(1);
-      for (const message of [
-        "Unclassified findings changed: expected 1",
+      const reportModules = Object.keys(report.modules).sort();
+      expect(failureLines(refused.stderr)).toEqual([
+        `Unclassified findings changed: expected 1, received ${measured.unclassified}.`,
         `Total actionable findings exceed the reviewed cap: ${measured.actionable} > ${measured.actionable - 1}.`,
-        "Module set changed",
-        "Module shared-ui exceeds its reviewed cap",
-        "Module shared-ui must remain at zero actionable findings",
-      ]) {
-        expect(refused.stderr).toContain(message);
-      }
+        `Module set changed: expected ${[...reportModules, "retired-module"].sort().join(", ")}, received ${reportModules.join(", ")}.`,
+        `Module shared-ui exceeds its reviewed cap: ${sharedUi} > -1.`,
+        ...(sharedUi === 0 ? [] : [`Module shared-ui must remain at zero actionable findings; received ${sharedUi}.`]),
+        "Module retired-module is missing from the audit report.",
+      ]);
     } finally {
       fs.rmSync(directory, { recursive: true, force: true });
     }
@@ -98,23 +120,20 @@ describe("Phase 9 final verification and release contract", () => {
     ]) {
       expect(step(name).run ?? step(name).uses, name).toBeTruthy();
     }
-    const reconciliation = step("Current-main multilingual reconciliation").run ?? "";
-    for (const script of [
-      "scripts/verify-multilingual-phases-4-7-current-main.mjs",
-      "scripts/verify-phase8-current-main-reconciliation.mjs",
-      "scripts/verify-phase9-current-main-release.mjs",
-    ]) {
-      expect(reconciliation).toContain(`node ${script}`);
-    }
-    expect(step("Final untranslated-text release ratchet").run).toContain(
-      "scripts/verify-phase9-final-i18n-baseline.mjs"
+    expect(commandLines(step("Current-main multilingual reconciliation").run)).toEqual([
+      "node scripts/verify-multilingual-phases-4-7-current-main.mjs",
+      "node scripts/verify-phase8-current-main-reconciliation.mjs",
+      "node scripts/verify-phase9-current-main-release.mjs",
+    ]);
+    expect(commandLines(step("Final untranslated-text release ratchet").run).at(-1)).toBe(
+      "node scripts/verify-phase9-final-i18n-baseline.mjs"
     );
-    expect(step("Application startup and multilingual browser smoke").run).toContain(
-      "scripts/run-phase9-language-browser-smoke.mjs"
+    expect(commandLines(step("Application startup and multilingual browser smoke").run).at(-1)).toBe(
+      "node scripts/run-phase9-language-browser-smoke.mjs"
     );
-    expect(step("Prepare disposable authenticated browser fixture").run).toContain(
-      "scripts/prepare-phase9-browser-smoke-fixture.mjs"
-    );
+    expect(commandLines(step("Prepare disposable authenticated browser fixture").run)).toEqual([
+      "node scripts/prepare-phase9-browser-smoke-fixture.mjs",
+    ]);
 
     // The verifiers the workflow runs pass on the current tree.
     const currentMain = node("scripts/verify-phase9-current-main-release.mjs");
@@ -163,7 +182,12 @@ describe("Phase 9 final verification and release contract", () => {
       ERP_SMOKE_REQUIRE_AUTHENTICATED: "1",
       ERP_SMOKE_REQUIRE_EXACT_ROUTES: "1",
     });
-    expect(job.env.ERP_SMOKE_USERNAME).toContain("secrets.PHASE9_ERP_SMOKE_USERNAME");
-    expect(job.env.ERP_SMOKE_PASSWORD).toContain("secrets.PHASE9_ERP_SMOKE_PASSWORD");
+    // Signed in with the reviewed secrets, or a per-run account the fixture step creates.
+    expect(job.env.ERP_SMOKE_USERNAME).toBe(
+      "${{ secrets.PHASE9_ERP_SMOKE_USERNAME || format('phase9_ci_{0}', github.run_id) }}"
+    );
+    expect(job.env.ERP_SMOKE_PASSWORD).toBe(
+      "${{ secrets.PHASE9_ERP_SMOKE_PASSWORD || format('phase9-ci-{0}-{1}', github.run_id, github.run_attempt) }}"
+    );
   });
 });
