@@ -1,7 +1,10 @@
 import path from "node:path";
+import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
+  // The RTL contract renders the shared skip link and scroll region (TSX components).
+  plugins: [react()],
   test: {
     globals: true,
     environment: "node",
