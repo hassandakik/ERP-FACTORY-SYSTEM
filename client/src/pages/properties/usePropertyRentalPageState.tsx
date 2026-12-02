@@ -57,6 +57,7 @@ export function usePropertyRentalPageState({ rentalModule, unitType, testIdPrefi
     contractTotalsAreUsd,
     reconciledAccountTotalsReady,
     summaryPaid,
+    summaryGuarantee,
     paidLabel,
     paidFigure,
   } = overview;
@@ -88,7 +89,7 @@ export function usePropertyRentalPageState({ rentalModule, unitType, testIdPrefi
   const guaranteeLedgerMismatch =
     contractTotalsAreUsd &&
     reconciledAccountTotalsReady &&
-    Math.abs(historyReconciliation!.depositBalance! - Math.round(totals.totalGuarantee * 100)) > 1;
+    Math.abs(historyReconciliation!.depositBalance! - Math.round(nativeTotals.totalGuarantee * 100)) > 1;
 
   const runMonthly = useMutation({
     mutationFn: () => apiRequest("POST", apiBase + "/run-monthly"),
