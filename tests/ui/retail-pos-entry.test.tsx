@@ -1,7 +1,7 @@
 /**
  * How the Retail POS is reached, rendered: /pos opens the exact-variant Retail
  * POS for Retail companies and the classic POS for everyone else; POS-role
- * cashiers land on it at / and /pos, managers reach it at /retail/pos; and
+ * cashiers land on it at / and /pos, managers reach it at /retail/pos (and reports at /retail/reports); and
  * keyboard-wedge scanners are read outside input fields. (A cashier's locked
  * store picker is in tests/ui/pos/retail-pos-sale.test.tsx.)
  */
@@ -15,6 +15,7 @@ import type { AuthMe } from "@shared/apiTypes";
 import { renderPage } from "./pageHarness";
 
 vi.mock("@/pages/pos/RetailPOS", () => ({ default: () => <p>Retail POS screen</p> }));
+vi.mock("@/pages/retail/RetailDashboard", () => ({ default: () => <p>Retail reports screen</p> }));
 vi.mock("@/pages/pos/POS", () => ({ default: () => <p>Classic POS screen</p> }));
 vi.mock("@/lazyPages", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lazyPages")>()),
@@ -59,6 +60,15 @@ describe("Retail POS entry", () => {
       axe: AXE,
     });
     expect(await screen.findByText("Retail POS screen")).toBeTruthy();
+  });
+
+  it("opens Retail reports at /retail/reports", async () => {
+    renderPage(<AppRouter user={user("Admin")} />, {
+      route: "/retail/reports",
+      company: { companyType: "retail" },
+      axe: AXE,
+    });
+    expect(await screen.findByText("Retail reports screen")).toBeTruthy();
   });
 });
 
