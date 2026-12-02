@@ -1,5 +1,5 @@
 import { db } from "../../../db";
-import { getDuePeriods, getRentalBillingDay, getUtcTodayString } from "../../../services/rental/rentalPeriodService";
+import { getDuePeriods, getRentalBillingDay, getUtcTodayString, getRentalPeriodExpectedAmount } from "../../../services/rental/rentalPeriodService";
 import { propertyContracts, propertyMonthlyLedger } from "@shared/schema";
 import { eq, sql } from "drizzle-orm";
 import type Decimal from "decimal.js";
@@ -9,13 +9,13 @@ export async function ensureMonthlyLedgerRows(contractId: number, asOfDate?: str
   const [contract] = await db.select().from(propertyContracts).where(eq(propertyContracts.id, contractId));
   if (!contract || contract.status !== "ACTIVE") return;
 
-  const billingDay = getRentalBillingDay(contract.startDate as string);
+  const billingDay = getRentalBillingDay(contract.startDate as string, contract.id);
   const targetDate = asOfDate ?? getUtcTodayString();
 
   // Get all periods whose billing date has arrived as of targetDate.
   // getDuePeriods uses the contract's startDate and billingDay to determine
   // which month/year periods should have ledger rows.
-  const duePeriods = getDuePeriods(contract.startDate as string, billingDay, targetDate);
+  const duePeriods = getDuePeriods(contract.startDate as string, billingDay, targetDate, contract.id);
   if (duePeriods.length === 0) return;
 
   // Upsert each period: insert new rows; update expectedAmount if it was stored as 0
@@ -26,7 +26,7 @@ export async function ensureMonthlyLedgerRows(contractId: number, asOfDate?: str
         company_id, module, contract_id, unit_id, year, month, expected_amount, paid_amount
       ) VALUES (
         ${contract.companyId}, ${contract.module}, ${contract.id}, ${contract.unitId},
-        ${period.year}, ${period.month}, ${contract.rentalAmount}, 0
+        ${period.year}, ${period.month}, ${getRentalPeriodExpectedAmount(contract.id, period.year, period.month, contract.rentalAmount)}, 0
       )
       ON CONFLICT (contract_id, year, month)
       DO UPDATE SET
@@ -62,14 +62,14 @@ export async function monthlyLedgerRowsForRead(
   const [contract] = await db.select().from(propertyContracts).where(eq(propertyContracts.id, contractId));
   if (!contract || contract.status !== "ACTIVE") return stored;
 
-  const billingDay = getRentalBillingDay(contract.startDate as string);
-  const due = getDuePeriods(contract.startDate as string, billingDay, asOfDate ?? getUtcTodayString());
+  const billingDay = getRentalBillingDay(contract.startDate as string, contract.id);
+  const due = getDuePeriods(contract.startDate as string, billingDay, asOfDate ?? getUtcTodayString(), contract.id);
   const key = (year: number, month: number) => year * 100 + month;
   const dueKeys = new Set(due.map((period) => key(period.year, period.month)));
   const byPeriod = new Map(stored.map((row) => [key(row.year, row.month), row]));
   const rows: Array<MonthlyLedgerRow & { virtual?: boolean }> = stored.map((row) =>
     dueKeys.has(key(row.year, row.month)) && toMoney(row.expectedAmount).isZero()
-      ? { ...row, expectedAmount: String(contract.rentalAmount) }
+      ? { ...row, expectedAmount: getRentalPeriodExpectedAmount(contract.id, row.year, row.month, contract.rentalAmount) }
       : row
   );
   for (const period of due) {
@@ -82,7 +82,7 @@ export async function monthlyLedgerRowsForRead(
       unitId: contract.unitId,
       year: period.year,
       month: period.month,
-      expectedAmount: String(contract.rentalAmount),
+      expectedAmount: getRentalPeriodExpectedAmount(contract.id, period.year, period.month, contract.rentalAmount),
       paidAmount: "0",
       notes: null,
       accrualVoucherId: null,

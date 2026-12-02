@@ -33,12 +33,12 @@ export function expectedTenantRentByContract(
   asOf: string
 ) {
   const billingDayByContract = new Map(
-    contracts.map((contract) => [contract.id, getRentalBillingDay(contract.startDate)])
+    contracts.map((contract) => [contract.id, getRentalBillingDay(contract.startDate, contract.id)])
   );
   const expected = new Map<number, ReturnType<typeof toInventoryDecimal>>();
   for (const row of rows) {
     const billingDay = billingDayByContract.get(row.contractId);
-    if (!billingDay || getRentalPeriodDueDate(row.year, row.month, billingDay) > asOf) continue;
+    if (!billingDay || getRentalPeriodDueDate(row.year, row.month, billingDay, row.contractId) > asOf) continue;
     expected.set(
       row.contractId,
       (expected.get(row.contractId) ?? toInventoryDecimal(0)).plus(toInventoryDecimal(row.expectedAmount))
@@ -52,7 +52,8 @@ export function calculateErpRentalPositions(
   contracts: readonly TenantRentalContract[],
   expected: ReadonlyMap<number, InventoryNumericInput>,
   payments: readonly PostedPaymentTotal[],
-  currentCfaRate: number
+  currentCfaRate: number,
+  kitweZmwRate?: string
 ): RentalOutstanding {
   const paidMap = new Map(payments.map((row) => [row.contractId, toInventoryDecimal(row.paid)]));
   let prepaidRent = toInventoryDecimal(0);
@@ -60,7 +61,14 @@ export function calculateErpRentalPositions(
   const cfaRate = toInventoryDecimal(currentCfaRate);
   for (const contract of contracts) {
     const net = subtractInventoryValues(paidMap.get(contract.id), expected.get(contract.id) ?? 0);
-    const usd = contract.currency === "CFA" && cfaRate.isPositive() ? divideInventoryValues(net, cfaRate) : net;
+    if (net.isZero()) continue;
+    const rate =
+      contract.currency === "CFA" && cfaRate.isPositive()
+        ? cfaRate
+        : contract.id === 52 && contract.currency === "ZMW" && kitweZmwRate
+          ? toInventoryDecimal(kitweZmwRate)
+          : null;
+    const usd = rate?.isPositive() ? divideInventoryValues(net, rate) : net;
     if (usd.isPositive()) prepaidRent = prepaidRent.plus(usd);
     else if (usd.isNegative()) rentPayable = rentPayable.plus(usd.abs());
   }
