@@ -12,7 +12,7 @@ import type { FactoryMyAccess } from "@shared/apiTypes";
 import type { Proforma } from "./factoryproformas/types";
 import type { OrderDetail } from "./factoryinvoicedetail/types";
 import { compareDocument, numberOrNull, proformaLine, summarizeComparison, type CatalogPrice, type ComparisonKind, type ComparisonRow } from "./factoryDocumentPriceComparison";
-import { FactoryComparisonFilters } from "./FactoryComparisonFilters";
+import { FactoryComparisonFilters } from "./FactoryComparisonFilterBar";
 import { categoryKey, categoryLabel, comparisonFilterMetadata, defaultComparisonFilters, filterComparisonRows, rangeValue } from "./factoryComparisonFilters";
 
 const restrictedFields = ["hide_proforma_price", "hide_export_selling_price", "inventory_sell_price", "inventory_sell_value", "hide_all_costs"];
@@ -177,10 +177,10 @@ export default function FactoryDocumentPriceComparison({ kind, id }: { kind: Com
         {categories.isError && <p className="text-xs text-muted-foreground">Category names unavailable; category IDs remain filterable.</p>}
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {[
-            { label:"Document merchandise", value:shown.documentTotal },
-            { label:"Matched document value", value:shown.matchedDocument },
-            { label:"Current price value (matched)", value:shown.currentTotal },
-            { label:"Gain / shortfall (matched)", value:shown.difference },
+            { label:"Document merchandise", value:shown.rows.length ? shown.documentTotal : null },
+            { label:"Matched document value", value:shown.rows.length ? shown.matchedDocument : null },
+            { label:"Current price value (matched)", value:shown.rows.length ? shown.currentTotal : null },
+            { label:"Gain / shortfall (matched)", value:shown.rows.length ? shown.difference : null },
           ].map((item, i) => <div key={item.label} className="rounded-lg border bg-card p-4">
             <div className="text-sm text-muted-foreground">{item.label}</div>
             <div className={`text-xl font-semibold tabular-nums ${i===3?tone(item.value):""}`}>{fmt(item.value)}</div>
