@@ -528,7 +528,7 @@ jobs:
             client/src/pages/StockHub.tsx \
             client/src/app/PropertiesShell.tsx \
             client/src/pages/properties/PropertiesRentalsHub.tsx \
-            tests/properties-lazy-loading-performance.test.ts \
+            tests/ui/properties-route-code-splitting.test.tsx \
             client/src/properties/config/propertiesNavigation.ts \
             client/src/pages/StockQuery.tsx \
             client/src/pages/StockItemDetail.tsx \
@@ -566,7 +566,8 @@ jobs:
           node node_modules/vitest/vitest.mjs run --config vitest.config.frontend.ts --maxWorkers=2 \
             tests/ui/hub-restricted-tabs.test.tsx \
             tests/ui/route-guards-render.test.tsx \
-            tests/ui/stock-workspace-behavior.test.tsx
+            tests/ui/stock-workspace-behavior.test.tsx \
+            tests/ui/properties-route-code-splitting.test.tsx
       - name: Initialize the disposable PostgreSQL reference application schema
         id: schema
         if: always() && steps.install.outcome == 'success'
@@ -592,7 +593,6 @@ jobs:
             tests/intercompany-properties-container-integration.test.ts \
             tests/intercompany-normal-voucher-auto-mirror.test.ts \
             tests/intercompany-paired-voucher-protection.test.ts \
-            tests/properties-lazy-loading-performance.test.ts \
             tests/intercompany-navigation.test.ts \
             tests/intercompany-voucher-payments.test.ts \
             tests/intercompany-destination-receipt-database-guards.test.ts \

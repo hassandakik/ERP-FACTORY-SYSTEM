@@ -12114,6 +12114,38 @@
         }
       ],
       "reason": "An HTTP query string for the pressing report request (from/to/search); the route binds the search as a parameter. Not SQL text."
+    },
+    {
+      "id": "7b9b90a81f5398e15adc",
+      "path": "tests/retail-sale-search-export-parity.test.ts",
+      "kind": "indirect-query-text",
+      "context": "exportIds",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "query",
+          "source": "literal filter objects declared in the same test",
+          "validation": "Not SQL: never reaches a database client."
+        }
+      ],
+      "reason": "supertest's .query() sets the HTTP query string of the CSV export request; the export route parses and binds every filter."
+    },
+    {
+      "id": "b003cb9516dd35435a59",
+      "path": "tests/supplier-inventory-cost-workpaper-run.test.ts",
+      "kind": "indirect-query-text",
+      "context": "one",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "text",
+          "source": "literal INSERT statements written in the same test",
+          "validation": "Every caller passes a string literal; values are bound parameters."
+        }
+      ],
+      "reason": "Test helper that runs the test's own literal fixture INSERTs on a rolled-back client and returns the new id. Test-only code against a disposable database."
     }
   ]
 }
