@@ -187,6 +187,10 @@ describe("factory bale ledger route behavior", () => {
       expect.objectContaining({ productName: "Wipers", baleCount: 1, totalWeightKg: 20, totalCost: 5 }),
     ]);
     expect(res.body.totals.grand).toEqual({ baleCount: 10, totalWeightKg: 335, totalCost: 80 });
+    // The summary carries no per-bale rows; they load lazily from /api/factory/bale-ledger/details.
+    for (const section of ["currentStock", "wasteStock", "pendingLoading", "sold", "wasteDispatched"]) {
+      for (const row of res.body[section]) expect(row, section).not.toHaveProperty("baleDetails");
+    }
   });
 
   it("treats HMD16 article codes as waste even when there is no catalog product", async () => {

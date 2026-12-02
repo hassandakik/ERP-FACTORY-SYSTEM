@@ -102,8 +102,8 @@ for (const phrase of [
   if (!docs.includes(phrase)) failures.push(`Phase 7 documentation missing ${phrase}`);
 }
 
-if (!fs.existsSync(path.join(root, "tests/company-access-boundary-contract.test.ts"))) {
-  failures.push("missing company access boundary contract test");
+if (!fs.existsSync(path.join(root, "tests/company-access-boundary-http.test.ts"))) {
+  failures.push("missing company access boundary HTTP test");
 }
 
 if (failures.length) {

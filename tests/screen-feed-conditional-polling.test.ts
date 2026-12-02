@@ -132,3 +132,70 @@ describe("screen feed conditional polling", () => {
     expect(refreshed.headers.etag).not.toBe(initial.headers.etag);
   });
 });
+
+describe("screen feed transport hardening", () => {
+  // The hardening middleware in front of stub producer/live handlers, so the
+  // limits it enforces are observed on their own.
+  function hardenedApp() {
+    const app = express();
+    app.use(express.json({ limit: "5mb" }));
+    app.use((req, _res, next) => {
+      (req as Request & { session: Record<string, unknown> }).session = { userId: "producer-1" };
+      next();
+    });
+    registerScreenFeedTransportHardening(app);
+    app.post("/api/screen-feed", (_req, res) => res.json({ ok: true }));
+    app.get("/api/screen-feed/live/:userId", (_req, res) => {
+      res.setHeader("Content-Type", "text/event-stream");
+      res.write("retry: 3000\n\n");
+      res.end();
+    });
+    return app;
+  }
+  const frame = (length: number, tabId = "tab-1") => ({ tabId, dataUrl: "d".repeat(length) });
+
+  beforeEach(() => {
+    resetScreenFeedTransportHardeningForTests();
+    restoreRemoteSupportBootDefaults("hardening-test");
+  });
+  afterEach(() => {
+    resetScreenFeedTransportHardeningForTests();
+    restoreRemoteSupportBootDefaults("hardening-test-cleanup");
+  });
+
+  it("refuses oversized frames at the fast or legacy limit", async () => {
+    updateRemoteSupportFlags({ screenFeedEnabled: true, fastScreenFeed: true }, "hardening-test");
+    const app = hardenedApp();
+    expect((await request(app).post("/api/screen-feed").send(frame(900_001))).status).toBe(413);
+    expect((await request(app).post("/api/screen-feed").send(frame(900_000, "tab-2"))).status).toBe(200);
+
+    updateRemoteSupportFlags({ screenFeedEnabled: true, fastScreenFeed: false }, "hardening-test");
+    expect((await request(app).post("/api/screen-feed").send(frame(1_200_000))).status).toBe(200);
+    expect((await request(app).post("/api/screen-feed").send(frame(1_500_001))).status).toBe(413);
+  });
+
+  it("pushes back on a fast producer that uploads too quickly, per tab", async () => {
+    updateRemoteSupportFlags({ screenFeedEnabled: true, fastScreenFeed: true }, "hardening-test");
+    const app = hardenedApp();
+    expect((await request(app).post("/api/screen-feed").send(frame(10))).status).toBe(200);
+    const tooSoon = await request(app).post("/api/screen-feed").send(frame(10));
+    expect(tooSoon.status).toBe(429);
+    expect(tooSoon.headers["retry-after"]).toBe("1");
+    expect((await request(app).post("/api/screen-feed").send(frame(10, "tab-2"))).status).toBe(200);
+  });
+
+  it("adds 2.5-4.5 s reconnect jitter to the live stream and validates the watched user id", async () => {
+    const app = hardenedApp();
+    const delays = new Set<number>();
+    for (let attempt = 0; attempt < 8; attempt += 1) {
+      const live = await request(app).get("/api/screen-feed/live/employee-42");
+      const delay = Number(/retry: (\d+)/.exec(live.text)?.[1]);
+      expect(delay).toBeGreaterThanOrEqual(2_500);
+      expect(delay).toBeLessThanOrEqual(4_500);
+      delays.add(delay);
+    }
+    expect(delays.size).toBeGreaterThan(1);
+    const invalid = await request(app).get("/api/screen-feed/not%20valid!");
+    expect([invalid.status, invalid.body.message]).toEqual([400, "Invalid watched user ID."]);
+  });
+});

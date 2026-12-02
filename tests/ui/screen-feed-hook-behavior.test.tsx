@@ -285,6 +285,17 @@ describe("what triggers a new frame", () => {
     document.getElementById("live")!.setAttribute("data-state", "open");
     await advance(10_000);
     expect(harness.capture).toHaveBeenCalledTimes(1);
+
+    // CSS class and inline-style changes are visual updates too.
+    for (const [name, value] of [
+      ["class", "highlighted"],
+      ["style", "color: red"],
+    ]) {
+      harness.capture.mockClear();
+      document.getElementById("live")!.setAttribute(name, value);
+      await advance(10_000);
+      expect(harness.capture, name).toHaveBeenCalledTimes(1);
+    }
   });
 
   it("keeps the last signature for the next frame and refreshes an idle feed every minute", async () => {
@@ -379,6 +390,28 @@ describe("failures", () => {
       "html2canvas exploded",
       "Unexpected screen capture pipeline failure.",
     ]);
+  });
+
+  it("runs one capture at a time and captures changes made during it afterwards", async () => {
+    document.body.innerHTML = `<div id="live"></div>`;
+    let finish!: (value: ReturnType<typeof ok>) => void;
+    harness.capture
+      .mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)))
+      .mockResolvedValue(ok({ signature: "sig-2" }));
+    renderHook(() => useScreenFeed());
+    await watch();
+    expect(harness.capture).toHaveBeenCalledTimes(1);
+
+    // Changes while the first frame is still being captured do not start a second one.
+    document.getElementById("live")!.textContent = "First edit";
+    await advance(5_000);
+    document.getElementById("live")!.textContent = "Second edit";
+    await advance(5_000);
+    expect(harness.capture).toHaveBeenCalledTimes(1);
+
+    await act(async () => finish(ok()));
+    await advance(10_000);
+    expect(harness.capture).toHaveBeenCalledTimes(2);
   });
 
   it("re-queues a cancelled frame for the next change", async () => {

@@ -389,7 +389,15 @@ vi.mock("@/app/useAppNavigation", () => ({
 }));
 vi.mock("@/app/AuthenticatedAppOverlays", () => ({ AuthenticatedAppOverlays: () => null }));
 vi.mock("@/app/FactoryShell", () => ({ FactoryShell: () => <div data-testid="shell-factory" /> }));
-vi.mock("@/app/ErpShell", () => ({ ErpShell: () => <div data-testid="shell-erp" /> }));
+const shellMounts = vi.hoisted(() => ({ erp: 0 }));
+vi.mock("@/app/ErpShell", () => ({
+  ErpShell: () => {
+    React.useEffect(() => {
+      shellMounts.erp += 1;
+    }, []);
+    return <div data-testid="shell-erp" />;
+  },
+}));
 vi.mock("@/app/PosShell", () => ({ PosShell: () => <div data-testid="shell-pos" /> }));
 vi.mock("@/app/PropertiesShell", () => ({ PropertiesShell: () => <div data-testid="shell-properties" /> }));
 
@@ -459,6 +467,35 @@ describe("AuthenticatedApp route gate", () => {
 
     expect(await screen.findByTestId("shell-erp")).toBeInTheDocument();
     expect(memory.history.at(-1)).toBe("/");
+  });
+
+  it("remounts the workspace shell when the company identity changes", async () => {
+    companyState.current = { selectedCompany: { id: 3, name: "ERP Co", companyType: "erp" }, isLoading: false };
+    appData.current = { ...appData.current, myAccessLoading: false };
+    shellMounts.erp = 0;
+    const { AuthenticatedApp } = await import("@/app/AuthenticatedApp");
+    const handleLogout = vi.fn();
+    const app = () => <AuthenticatedApp user={user} handleLogout={handleLogout} />;
+    const memory = memoryLocation({ path: "/", record: true });
+    const client = makeClient([]);
+    const { rerender } = render(app(), {
+      wrapper: ({ children }) => (
+        <QueryClientProvider client={client}>
+          <Router hook={memory.hook}>{children}</Router>
+        </QueryClientProvider>
+      ),
+    });
+    expect(await screen.findByTestId("shell-erp")).toBeInTheDocument();
+    expect(shellMounts.erp).toBe(1);
+
+    // Same company: the shell and its state survive a re-render.
+    rerender(app());
+    expect(shellMounts.erp).toBe(1);
+
+    // Another company: the whole shell (and every page state inside it) starts fresh.
+    companyState.current = { selectedCompany: { id: 4, name: "ERP Two", companyType: "erp" }, isLoading: false };
+    rerender(app());
+    await waitFor(() => expect(shellMounts.erp).toBe(2));
   });
 
   it("mounts the factory shell once access has resolved", async () => {
