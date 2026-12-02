@@ -11970,6 +11970,22 @@
         }
       ],
       "reason": "Test double that records the rows returned by the capacity query the service builds, then forwards the same drizzle SQL object to db.execute unchanged. Test-only code; it adds no SQL text of its own."
+    },
+    {
+      "id": "2d16546502b6e9352177",
+      "path": "tests/factory-dispatch-manual-sql-handoff.test.ts",
+      "kind": "indirect-query-text",
+      "context": "runRolledBack",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "script",
+          "source": "the checked-in Factory dispatch handoff files under docs/sql/manual, named by a literal list in the same test",
+          "validation": "Repository files only; their own BEGIN/COMMIT lines are removed and the script runs inside a transaction the test always rolls back."
+        }
+      ],
+      "reason": "Executes the repository manual SQL handoff scripts to prove they are well formed and idempotent on the current schema. Test-only, inside a transaction that is always rolled back; no request or external data reaches the SQL text."
     }
   ]
 }

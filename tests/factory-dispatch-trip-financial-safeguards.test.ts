@@ -15,6 +15,7 @@ import { retireVouchersTx } from "../server/services/accounting/voucherRetiremen
 import { assertVoucherEditableTx } from "../server/services/accounting/voucherCorrectionHelpers";
 import { dispatchBase, loadingWithBales, postedTrip } from "./helpers/dispatchFlowFixture";
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
+import { businessWrites, recordWorldQueries } from "./helpers/recordWorldQueries";
 
 const customerBalanceRows = async (w: FactoryWorld) =>
   (await w.q(`SELECT count(*)::int AS n FROM customer_balances WHERE company_id = $1`, [w.companyId]))[0].n;
@@ -83,11 +84,29 @@ describe("posted truck safeguards", () => {
       ).rejects.toMatchObject({ code: "DISPATCH_TRIP_VOUCHER_LOCKED" });
 
       await w.q("SAVEPOINT trip_voucher");
-      await expect(w.q(`UPDATE vouchers SET narration = 'edited' WHERE id = $1`, [voucherId])).rejects.toThrow();
+      await expect(w.q(`UPDATE vouchers SET description = 'edited' WHERE id = $1`, [voucherId])).rejects.toThrow(
+        /Source-owned Factory dispatch voucher cannot be changed or retired/
+      );
       await w.q("ROLLBACK TO SAVEPOINT trip_voucher");
       await expect(
         w.q(`UPDATE voucher_entries SET narration = 'edited' WHERE voucher_id = $1`, [voucherId])
-      ).rejects.toThrow();
+      ).rejects.toThrow(/Source-owned Factory dispatch voucher cannot be changed or retired/);
+      await w.q("ROLLBACK TO SAVEPOINT trip_voucher");
+      // An entry from another voucher cannot be moved into a trip voucher either.
+      const otherVoucher = await w.one(
+        `INSERT INTO vouchers (company_id, voucher_number, voucher_type, voucher_date, total_amount)
+         VALUES ($1, $2, 'Journal', '2026-06-01', 0) RETURNING id`,
+        [w.companyId, `${w.tag}-J`]
+      );
+      const journal = await w.one(
+        `INSERT INTO voucher_entries (voucher_id, ledger_account_id, debit_amount, credit_amount)
+         SELECT $1, ledger_account_id, 1, 0 FROM voucher_entries WHERE voucher_id = $2 LIMIT 1 RETURNING id`,
+        [otherVoucher, voucherId]
+      );
+      expect(journal).toBeGreaterThan(0);
+      await expect(
+        w.q(`UPDATE voucher_entries SET voucher_id = $1 WHERE id = $2`, [voucherId, journal])
+      ).rejects.toThrow(/Cannot transfer an entry into a finalized Factory dispatch voucher/);
       await w.q("ROLLBACK TO SAVEPOINT trip_voucher");
     }));
 
@@ -105,6 +124,39 @@ describe("posted truck safeguards", () => {
         dispatchId,
       ]);
       expect(financial.status).toBe("POSTED");
+    }));
+});
+
+describe("dispatch release readiness", () => {
+  it("is a supervisor-only, company-scoped, read-only check of the installed safeguards", () =>
+    withFactoryWorld(async (w) => {
+      const { orderId, bales } = await loadingWithBales(w, ["10.00"]);
+      await postedTrip(w, orderId, [bales[0].reference]);
+      const url = (id: number) => `/api/factory/customer-orders/${id}/loading-dispatches/release-readiness`;
+      let res: Awaited<ReturnType<typeof w.agent.get>> | undefined;
+      const issued = await recordWorldQueries(w.client, async () => {
+        res = await w.agent.get(url(orderId));
+      });
+      expect(res!.status, res!.text).toBe(200);
+      expect(res!.body).toMatchObject({ orderId, companyId: w.companyId, readOnly: true });
+      expect(res!.body.reconciliation.ready).toBe(true);
+      expect(res!.body.invoice.ready).toBe(true);
+      expect(businessWrites(issued)).toEqual([]);
+
+      const foreign = await w.one(
+        `INSERT INTO companies (code, name, company_type) VALUES ($1::varchar, $1::text, 'factory') RETURNING id`,
+        [`${w.tag}X`]
+      );
+      const foreignCustomer = await w.one(
+        `INSERT INTO customers (company_id, code, legal_name) VALUES ($1, $2, 'Other') RETURNING id`,
+        [foreign, `${w.tag}XC`]
+      );
+      const foreignOrder = await w.one(
+        `INSERT INTO customer_orders (company_id, customer_id, order_date, status) VALUES ($1, $2, '2026-06-01', 'LOADING') RETURNING id`,
+        [foreign, foreignCustomer]
+      );
+      expect((await w.agent.get(url(foreignOrder))).status).toBe(404);
+      expect((await (await w.agentFor("Manager")).get(url(orderId))).status).toBe(403);
     }));
 });
 
