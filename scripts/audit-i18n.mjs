@@ -115,6 +115,7 @@ const compatibilityTranslationFiles = [
   "client/src/i18n/mainCatchUpTranslations.part2.ts",
   "client/src/i18n/mainCatchUpTranslations.part3.ts",
   "client/src/i18n/mainCatchUpTranslations.part4.ts",
+  "client/src/i18n/mainCatchUpTranslations.part5.ts",
 ];
 
 const reviewedTechnicalValues = new Set([
