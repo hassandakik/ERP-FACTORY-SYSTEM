@@ -70,7 +70,7 @@ const columns: RowsExportColumn<ComparisonRow>[] = [
   { header: "Current / bale", value: r => r.currentUnit, type: "unit-price" },
   { header: "Document value", value: r => r.documentAmount, type: "money" },
   { header: "Current value", value: r => r.currentAmount, type: "money" },
-  { header: "Gain / shortfall", value: r => r.difference, type: "money" },
+  { header: "Gain / shortfall", value: r => r.difference, type: "money", numberFormatOptions: { colorBySign: true } },
   { header: "Status", value: r => r.status },
 ];
 const fmt = (v: number | null) => v === null ? "—" : v.toLocaleString("en-US", { style: "currency", currency: "USD" });
