@@ -194,7 +194,9 @@ describe("AT1a money paths", () => {
     const rows = (await appAudits(erp.companyId, "vouchers", voucherId)).filter((row) => row.action === "create");
     // The route's duplicate after-commit summary row is gone: one row, with the items.
     expect(rows).toHaveLength(1);
-    expect(JSON.stringify(rows[0].changes)).toContain('"items"');
+    expect((rows[0].changes?.items as { new: unknown[] }).new).toEqual([
+      expect.objectContaining({ stockItemId: erp.stockItemIds[0], stockItemName: expect.any(String) }),
+    ]);
 
     const salesBefore = await count(
       `SELECT COUNT(*) AS n FROM vouchers WHERE company_id = $1 AND voucher_type = 'Sales'`,
@@ -223,9 +225,15 @@ describe("AT1a money paths", () => {
         paymentAccountId: erp.cashAccountId,
       });
     expect((await edit(4)).status).toBe(200);
-    expect((await appAudits(erp.companyId, "vouchers", voucherId)).filter((r) => r.action === "update")).toHaveLength(
-      1
-    );
+    const updates = (await appAudits(erp.companyId, "vouchers", voucherId)).filter((r) => r.action === "update");
+    expect(updates).toHaveLength(1);
+    // The edit audit carries the sale's item lines before and after the edit.
+    const items = updates[0].changes?.items as {
+      old: Array<Record<string, unknown>>;
+      new: Array<Record<string, unknown>>;
+    };
+    expect(items.old.map((item) => Number(item.quantity))).toEqual([5]);
+    expect(items.new.map((item) => [Number(item.quantity), Number(item.totalAmount)])).toEqual([[4, 200]]);
 
     await withFailingAudit("vouchers", async () => {
       expect((await edit(2)).status).toBeGreaterThanOrEqual(400);

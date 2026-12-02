@@ -123,6 +123,31 @@ describe("successful activity audit", () => {
     );
   });
 
+  it("keeps at most 100 structured items with only their safe scalar fields", async () => {
+    const items = Array.from({ length: 105 }, (_, index) => ({
+      stockItemId: index + 1,
+      stockItemName: "x".repeat(250),
+      quantity: 2,
+      password: "secret",
+      nested: { quantity: 9 },
+    }));
+    writeSuccessfulActivityAudit(
+      request("POST", "/api/factory/post-offload/77", {
+        lines: items,
+        lineItems: [{ unknownField: 1 }],
+        affectedItems: "not-an-array",
+      }),
+      201
+    );
+
+    await vi.waitFor(() => expect(harness.logAudit).toHaveBeenCalledTimes(1));
+    const changes = harness.logAudit.mock.calls[0][0].changes;
+    expect(Object.keys(changes)).toEqual(["lines"]);
+    expect(changes.lines.new).toHaveLength(100);
+    expect(changes.lines.new[0]).toEqual({ stockItemId: 1, stockItemName: "x".repeat(200), quantity: 2 });
+    expect(changes.lines.new[99].stockItemId).toBe(100);
+  });
+
   it("never breaks the successful request when audit persistence fails", async () => {
     harness.logAudit.mockRejectedValueOnce(new Error("audit storage unavailable"));
 
