@@ -1,8 +1,6 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import type { Company } from "../../client/src/contexts/CompanyContext";
 import { ensureCompanyForNavigation } from "../../client/src/lib/ensureCompanyForNavigation";
-import { readModuleFamily } from "../../scripts/lib/readModuleFamily.mjs";
 
 function company(id: number, active = true): Company {
   return {
@@ -64,22 +62,6 @@ describe("company-owned navigation", () => {
     });
     expect(await ensureCompanyForNavigation(2, assigned[0], assigned, throws)).toBe(false);
   });
-
-  it("requires supplier and All Daybook links to await the same queue, with no independent POST", () => {
-    const suppliers = readFileSync("client/src/pages/useSuppliersState.tsx", "utf8");
-    const journal = readModuleFamily("client/src/pages/transactionjournal/useTransactionJournalModel.ts");
-
-    for (const src of [suppliers, journal]) {
-      expect(src).toContain("ensureCompanyForNavigation");
-      expect(src).not.toContain('"/api/auth/set-company"');
-      expect(src).not.toContain("setTimeout(r, 300)");
-    }
-    expect(suppliers).toContain("const ready = await ensureCompanyForNavigation");
-    expect(suppliers).toContain("if (!ready)");
-    expect(suppliers).toContain("navigate(partyPath(companyId, path))");
-    expect(journal).toContain("const ready = await ensureCompanyForNavigation");
-    expect(journal).toContain("if (!ready) throw new Error");
-    expect(journal).toContain("tab.location.replace(path)");
-    expect(journal).toContain('storageKey: `erp-transaction-journal-filters-v3:${selectedCompany?.id ?? "pending"}`');
-  });
+  // Supplier and All Daybook links are exercised against this helper in
+  // tests/ui/company-owned-navigation-links.test.tsx.
 });
