@@ -12146,6 +12146,22 @@
         }
       ],
       "reason": "Test helper that runs the test's own literal fixture INSERTs on a rolled-back client and returns the new id. Test-only code against a disposable database."
+    },
+    {
+      "id": "7e12d3a5882e1e65d267",
+      "path": "tests/ui/ui-unification-filter-behavior.test.tsx",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "defaultFrom",
+          "source": "a literal date in the test's parameter table",
+          "validation": "Not SQL: compared against a fake API request's query string."
+        }
+      ],
+      "reason": "The expected HTTP query string (from/to) of a report request recorded by the fake API in a frontend test; it never reaches a database."
     }
   ]
 }
