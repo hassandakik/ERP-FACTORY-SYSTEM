@@ -3,13 +3,10 @@ import { and, eq, ne, sql } from "drizzle-orm";
 import {
   customerBalances,
   customerOrderBales,
-  customerOrderBalesHistory,
-  customerOrderBaleRemovals,
   customerOrderLines,
   customerOrders,
   factoryBales,
   factoryBaleProducts,
-  customerProformaLines,
   factoryInvoiceLoadingSessions,
 } from "@shared/schema";
 import { db } from "../../../../db";
@@ -19,25 +16,20 @@ import {
   hasLiveFinancialTripTx,
 } from "../../../../services/factory/dispatchTripFinancialGuards";
 import { freezeCanonicalInvoiceDocument } from "../../../../services/factoryInvoiceDocumentService";
-import { writeAuditEvent } from "../../../../services/audit/auditService";
 import { acquireProformaCapacityTransactionLock } from "../proformaCapacityConcurrency";
-import { reversePriorityAllocationForDeletedBaleTx } from "../priorityAutoAllocation";
 import { PRIORITY_SCAN_LOCK_NAMESPACE } from "../priorityScanQueue";
 import { lockCustomerOrderTx, syncOrderTotalsTx, recalculateFinalizedOrderChargesTx } from "../orderChargeLedger";
 import { syncLoadingStartedDaybookTotal } from "../loadingDaybookAmount";
 import { company, id } from "./registerFinalizedReturnReadRoutes";
-import { ReturnBlocked } from "./finalized-returns-helpers";
-
-function refuse(reason: string): never {
-  throw new ReturnBlocked(reason);
-}
-
-type Correction = { action: "add" | "remove"; reference: string; unitPrice?: string; expectedQty: number };
-
-const normalized = (code: string | null | undefined) =>
-  String(code ?? "")
-    .trim()
-    .toUpperCase();
+import {
+  auditReferenceCorrectionTx,
+  moveReferenceTx,
+  normalized,
+  priceAddedReferenceTx,
+  refuse,
+  writeArticleLineTx,
+  type Correction,
+} from "./finalized-reference-correction-steps";
 
 /** Amend an ordinary finalized container, never a financially posted dispatch trip.
  * All stock, historical pricing, receivable, daybook, GL and export writes commit together.
@@ -213,46 +205,17 @@ export async function applyFinalizedReferenceCorrection(req: Request) {
     }
     let used = toMoney(existing?.priceUsed);
     if (correction.action === "add") {
-      let defaultPrice = line?.pricePerBale;
-      if (!line && order.proformaIdUsed) {
-        const proforma = await tx
-          .select()
-          .from(customerProformaLines)
-          .where(
-            and(
-              eq(customerProformaLines.proformaId, order.proformaIdUsed),
-              sql`UPPER(TRIM(${customerProformaLines.articleCode})) = ${normalized(article)}`
-            )
-          );
-        if (proforma.length > 1) refuse("Multiple proforma prices exist for this article. Review first.");
-        const extra = await tx.execute(sql`
-          SELECT price_per_bale::text AS price FROM customer_order_extra_expected_lines
-           WHERE company_id = ${cid} AND order_id = ${oid}
-             AND UPPER(TRIM(article_code)) = ${normalized(article)}
-        `);
-        if (extra.rows.length > 1) refuse("Multiple loading-specific prices exist for this article.");
-        if (extra.rows.length) defaultPrice = String(extra.rows[0].price);
-        else if (proforma[0]) {
-          mode = proforma[0].pricingMode;
-          rate = toMoney(proforma[0].pricePerKg);
-          defaultPrice = proforma[0].pricePerBale;
-        }
-      }
-      if (mode === "per_kg") {
-        if (correction.unitPrice != null) {
-          const supplied = toMoney(correction.unitPrice);
-          if (line && !supplied.eq(rate))
-            refuse("Existing per-kg invoice rates cannot be changed through a REF correction.");
-          rate = supplied;
-        }
-        if (!rate.gt(0)) refuse("Enter the confirmed price per kg.");
-        used = toMoney(bale.weightKg).times(rate).toDecimalPlaces(2);
-      } else if (mode === "per_bale") {
-        if (correction.unitPrice == null && !defaultPrice)
-          refuse("Enter the agreed selling price per bale for this new article.");
-        used = toMoney(correction.unitPrice ?? defaultPrice).toDecimalPlaces(2);
-      } else refuse("Unknown pricing mode.");
-      if (used.lt(0) || !toMoney(bale.weightKg).gt(0)) refuse("Invalid price or physical weight.");
+      ({ used, mode, rate } = await priceAddedReferenceTx(tx, {
+        cid,
+        oid,
+        order,
+        bale,
+        line,
+        article,
+        correction,
+        mode,
+        rate,
+      }));
     }
 
     const name = line?.baleName || bale.productName || product?.name || article;
@@ -266,82 +229,22 @@ export async function applyFinalizedReferenceCorrection(req: Request) {
         : sumMoney(oldGroup.map((a) => a.priceUsed)).plus(correction.action === "add" ? used : used.negated());
     if (weight.lt(0) || value.lt(0)) refuse("Correction would produce invalid invoice totals.");
 
-    if (correction.action === "add") {
-      await tx.insert(customerOrderBales).values({
-        orderId: oid,
-        baleId: bale.id,
-        baleReference: bale.referenceNumber,
-        locationId: bale.erpLocationId,
-        weight: bale.weightKg,
-        articleCode: article,
-        baleName: name,
-        baleNameAr: nameAr,
-        priceUsed: used.toFixed(2),
-        scannedBy: actor,
-      });
-      await tx.update(factoryBales).set({ status: "SOLD", updatedAt: new Date() }).where(eq(factoryBales.id, bale.id));
-    } else {
-      // A remove was already refused above unless the REF is on this invoice.
-      const removed = existing!;
-      await tx.insert(customerOrderBalesHistory).values({
-        originalId: removed.id,
-        orderId: oid,
-        baleId: bale.id,
-        baleReference: removed.baleReference,
-        locationId: removed.locationId,
-        weight: removed.weight,
-        articleCode: removed.articleCode,
-        baleName: removed.baleName,
-        baleNameAr: removed.baleNameAr,
-        priceUsed: removed.priceUsed,
-        scannedBy: removed.scannedBy,
-      });
-      await tx.delete(customerOrderBales).where(eq(customerOrderBales.id, removed.id));
-      await tx
-        .update(factoryBales)
-        .set({ status: "IN_STOCK", updatedAt: new Date() })
-        .where(eq(factoryBales.id, bale.id));
-      await tx.insert(customerOrderBaleRemovals).values({
-        orderId: oid,
-        baleId: bale.id,
-        referenceNumber: removed.baleReference,
-        articleCode: removed.articleCode,
-        productName: removed.baleName,
-        weightKg: removed.weight,
-        removedByUserId: req.session.userId == null ? null : String(req.session.userId),
-        removedByUsername: actor,
-      });
-      await reversePriorityAllocationForDeletedBaleTx(tx, {
-        companyId: cid,
-        baleId: bale.id,
-        detachedOrderId: oid,
-        actor,
-        actorId: req.session.userId == null ? null : String(req.session.userId),
-        reason,
-      });
-    }
-
-    if (qty === 0 && line) await tx.delete(customerOrderLines).where(eq(customerOrderLines.id, line.id));
-    else {
-      const amounts = {
-        qty,
-        totalWeight: weight.toFixed(3),
-        weightPerBale: weight.dividedBy(qty).toFixed(3),
-        totalPrice: value.toFixed(2),
-        pricePerBale: value.dividedBy(qty).toFixed(2),
-        pricingMode: mode,
-        pricePerKg: mode === "per_kg" ? rate.toFixed(6) : null,
-      };
-      if (line) await tx.update(customerOrderLines).set(amounts).where(eq(customerOrderLines.id, line.id));
-      else
-        await tx.insert(customerOrderLines).values({
-          orderId: oid,
-          articleCode: article,
-          baleName: name,
-          baleNameAr: nameAr,
-          ...amounts,
-        });
-    }
+    await moveReferenceTx(tx, {
+      req,
+      cid,
+      oid,
+      correction,
+      bale,
+      locationId: bale.erpLocationId,
+      existing,
+      article,
+      name,
+      nameAr,
+      used,
+      actor,
+      reason,
+    });
+    await writeArticleLineTx(tx, { oid, line, article, name, nameAr, qty, weight, value, mode, rate });
     const subtotal = toMoney(order.subtotalBales).minus(toMoney(line?.totalPrice)).plus(value);
     const newQty = assignments.length + (correction.action === "add" ? 1 : -1);
     await tx
@@ -365,26 +268,17 @@ export async function applyFinalizedReferenceCorrection(req: Request) {
     ) {
       refuse("Invoice export could not be reconciled; no changes were saved.");
     }
-    await writeAuditEvent(
-      {
-        userId: req.session.userId ?? undefined,
-        username: req.session.username ?? undefined,
-        companyId: cid,
-        action: "update",
-        tableName: "customer_orders",
-        recordId: oid,
-        recordIdentifier: "Invoice " + order.invoiceNumber,
-        changes: {
-          reference: {
-            old: correction.action === "remove" ? bale.referenceNumber : null,
-            new: correction.action === "add" ? bale.referenceNumber : null,
-          },
-          reason: { old: null, new: reason },
-          total: { old: original.toFixed(2), new: toMoney(document.grandTotal).toFixed(2) },
-        },
-      },
-      tx
-    );
+    await auditReferenceCorrectionTx(tx, {
+      req,
+      cid,
+      oid,
+      invoiceNumber: order.invoiceNumber,
+      correction,
+      reference: bale.referenceNumber,
+      reason,
+      originalTotal: original,
+      revisedTotal: toMoney(document.grandTotal),
+    });
     return {
       invoiceNumber: order.invoiceNumber,
       reference: bale.referenceNumber,
