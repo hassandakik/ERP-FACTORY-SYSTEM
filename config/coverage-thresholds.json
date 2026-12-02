@@ -126,10 +126,10 @@
   },
   "frontend": {
     "global": {
-      "lines": 41,
-      "statements": 39,
-      "functions": 30,
-      "branches": 31
+      "lines": 42,
+      "statements": 41,
+      "functions": 31,
+      "branches": 32
     },
     "perFile": {
       "client/src/pages/StockHub.tsx": {
@@ -250,7 +250,7 @@
         "lines": 94,
         "statements": 92,
         "functions": 97,
-        "branches": 63
+        "branches": 65
       },
       "client/src/pages/vouchers/useVoucherHydration.ts": {
         "lines": 87,
@@ -751,10 +751,10 @@
         "branches": 72
       },
       "client/src/components/vouchers/useCreditNoteTabState.ts": {
-        "lines": 89,
-        "statements": 86,
-        "functions": 94,
-        "branches": 79
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 97
       },
       "client/src/pages/pos/hooks/usePosMutations.ts": {
         "lines": 97,
@@ -953,6 +953,102 @@
         "statements": 88,
         "functions": 97,
         "branches": 61
+      },
+      "client/src/components/vouchers/CreateAccountModal.tsx": {
+        "lines": 94,
+        "statements": 90,
+        "functions": 89,
+        "branches": 69
+      },
+      "client/src/components/vouchers/PaymentReceiptTabModel.ts": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 91
+      },
+      "client/src/components/vouchers/useCreditNoteCartActions.ts": {
+        "lines": 90,
+        "statements": 87,
+        "functions": 97,
+        "branches": 73
+      },
+      "client/src/components/vouchers/useCreditNoteFormState.ts": {
+        "lines": 88,
+        "statements": 86,
+        "functions": 77,
+        "branches": 87
+      },
+      "client/src/pages/LocationVouchers.tsx": {
+        "lines": 92,
+        "statements": 92,
+        "functions": 87,
+        "branches": 89
+      },
+      "client/src/pages/VoucherDetail.tsx": {
+        "lines": 97,
+        "statements": 92,
+        "functions": 77,
+        "branches": 81
+      },
+      "client/src/pages/VouchersFormModel.ts": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 65
+      },
+      "client/src/pages/useLedgerVouchersState.ts": {
+        "lines": 97,
+        "statements": 93,
+        "functions": 80,
+        "branches": 70
+      },
+      "client/src/pages/vouchers/IntercompanyVoucherHistory.tsx": {
+        "lines": 95,
+        "statements": 93,
+        "functions": 91,
+        "branches": 86
+      },
+      "client/src/pages/vouchers/VoucherActionBar.tsx": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 89
+      },
+      "client/src/pages/vouchers/VoucherTabNav.tsx": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 92
+      },
+      "client/src/pages/vouchers/useSidebarSync.ts": {
+        "lines": 92,
+        "statements": 90,
+        "functions": 97,
+        "branches": 77
+      },
+      "client/src/pages/vouchers/useVoucherAccountQueries.ts": {
+        "lines": 97,
+        "statements": 93,
+        "functions": 80,
+        "branches": 92
+      },
+      "client/src/pages/vouchers/useVoucherFxWalletPayment.ts": {
+        "lines": 87,
+        "statements": 78,
+        "functions": 97,
+        "branches": 78
+      },
+      "client/src/pages/vouchers/useVoucherShortcuts.ts": {
+        "lines": 97,
+        "statements": 91,
+        "functions": 97,
+        "branches": 84
+      },
+      "client/src/pages/vouchers/voucherActions.ts": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 68
       }
     }
   }
