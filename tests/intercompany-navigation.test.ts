@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { readModuleFamily } from "../scripts/lib/readModuleFamily.mjs";
 import {
   INTERCOMPANY_CANONICAL_DESTINATIONS,
   LEGACY_PROPERTIES_INTERCOMPANY_ROUTES,
@@ -22,6 +21,9 @@ const owner = { companyType: "properties" as const, role: "Owner" };
 const viewer = { companyType: "properties" as const, role: "View Only" };
 const erp = { companyType: "erp" as const, role: "Owner" };
 
+// The retired routes are mounted in tests/ui/intercompany-legacy-routes.test.tsx, the
+// embedded container workflow in tests/ui/properties-container-intercompany-workflow.test.tsx
+// and the normal-voucher payments in tests/ui/normal-intercompany-voucher.test.tsx.
 describe("Phase 7 retired intercompany navigation and protected compatibility", () => {
   it("keeps Properties logistics, supplier and normal voucher entry points", () => {
     for (const path of [
@@ -106,61 +108,5 @@ describe("Phase 7 retired intercompany navigation and protected compatibility", 
     expect(getPropertiesParentRoute("/properties/intercompany-payments")).toBe(
       INTERCOMPANY_CANONICAL_DESTINATIONS.propertiesVouchers
     );
-  });
-
-  it("keeps old Properties route handlers guarded and redirect-only, while preserving new canonical screens", () => {
-    const routes = readModuleFamily("client/src/app/PropertiesRoutes.tsx");
-    expect(routes).toContain("canTrade &&");
-    expect(routes).toContain('legacyPropertiesIntercompanyDestination("linked-trades"');
-    expect(routes).toContain('legacyPropertiesIntercompanyDestination("intercompany-payments"');
-    expect(routes).toContain('legacyPropertiesIntercompanyDestination("intercompany-lifecycle"');
-    expect(routes).toContain('<Route path="/properties/containers/:id" component={ContainerDetailPage} />');
-    expect(routes).toContain('<Route path="/properties/vouchers">');
-    expect(routes).not.toContain("component={IntercompanyPayments}");
-    expect(routes).not.toContain("component={LinkedTradesEditor}");
-    expect(routes).not.toContain("component={IntercompanyLifecycle}");
-    expect(routes).toContain('<Redirect replace to="/properties/po-import" />');
-  });
-
-  it("moves the ERP payment page into Vouchers without removing destination ERP receiving access", () => {
-    const routes = readModuleFamily("client/src/routes/ErpRoutes.tsx");
-    expect(routes).toContain("LegacyIntercompanyPaymentRedirect");
-    expect(routes).toContain('canAccess("vouchers") && canAccess("containers")');
-    expect(routes).toContain('"/intercompany/payments"');
-    expect(routes).toContain('"/intercompany/lifecycle"');
-    expect(routes).toContain("IntercompanyLifecycle");
-    expect(routes).toContain('"/intercompany/linked-trades"');
-    expect(routes).toContain("LinkedTradesEditor");
-    expect(routes).toContain('"/vouchers"');
-  });
-
-  it("retains linked PO, freight, receiving and cancellation in the real Properties container", () => {
-    const details = readModuleFamily("client/src/pages/containerdetail/components/ContainerDetailErpView.tsx");
-    const panel = readModuleFamily("client/src/pages/containerdetail/PropertiesIntercompanyContainerWorkflow.tsx");
-    const vouchers = readModuleFamily("client/src/pages/Vouchers.tsx");
-    const payment = readModuleFamily("client/src/pages/intercompany/IntercompanyPayments.tsx");
-    expect(details).toMatch(/PropertiesIntercompanyContainerWorkflow containerId=\{(?:v\.)?container\.id\}/);
-    expect(panel).toContain("<LinkedTradesEditor physicalContainerId={containerId} embedded />");
-    expect(panel).toContain("<IntercompanyLifecycle physicalContainerId={containerId} embedded />");
-    expect(vouchers).not.toContain('activeTab === "intercompany"');
-    expect(vouchers).toContain("useNormalIntercompanyVoucher");
-    expect(vouchers).toContain("normalIntercompany.buildMirror()");
-    expect(vouchers).toContain("<PaymentVoucherTab");
-    expect(payment).toContain('BASE + "/confirm"');
-    expect(payment).toContain('BASE + "/" + reversing + "/reverse"');
-    expect(payment).toContain("intercompanyVoucherDetailPath");
-  });
-
-  it("leaves accounting-side transaction and audit protections in place", () => {
-    const posting = readModuleFamily("server/services/intercompany/paymentSync.ts");
-    const receipt = readModuleFamily("server/services/intercompany/receipt.ts");
-    const cancel = readModuleFamily("server/services/intercompany/cancel.ts");
-    const role = readModuleFamily("server/services/intercompany/pairedPaymentAuthorization.ts");
-    expect(posting).toContain("await requirePairedCashAuthorization(pair, actor)");
-    expect(posting).toContain("db.transaction(async (tx)");
-    expect(posting).toContain("postErpVoucherTx(tx");
-    expect(role).toContain("canAccessPairedCash");
-    expect(receipt).toContain("await requireReceivingPairPermission(trade, actor)");
-    expect(cancel).toContain("confirmNoRealCashReversal");
   });
 });

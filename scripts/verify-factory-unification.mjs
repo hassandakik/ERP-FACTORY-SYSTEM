@@ -91,7 +91,7 @@ for (const [path, fragments] of checks) {
   }
 }
 const phaseTests = [
-  "tests/factory-unification-baseline.test.ts",
+  "tests/ui/factory-routes-baseline.test.tsx",
   "tests/factory-unification-action-permissions.test.ts",
   "tests/factory-unification-continuation.test.ts",
   "tests/factory-unification-typed-presentation.test.ts",

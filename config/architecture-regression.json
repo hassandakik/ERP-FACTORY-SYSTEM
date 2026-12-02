@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "baselineCommit": "3220bf3719847063f6f8576cd6d2fbf3da04897b",
+  "baselineCommit": "2aa64867506b371f7c5171b9765049d5d03ad3e1",
   "purpose": "Focused behavior regression gate, additional to the full existing suites. Coverage is not exhaustive. Existing golden files must not be regenerated merely to pass refactors. This baseline includes the independently merged notification routes and preserves both frozen characterization snapshots byte-for-byte.",
   "protectedArtifacts": [
     "config/route-manifest.json",
@@ -112,7 +112,7 @@
       "domain": "purchase-sales-pos-retail",
       "backend": [
         "tests/purchase-order-charge-edit-exact.test.ts",
-        "tests/purchase-order-offloaded-container-transaction-guard.test.ts",
+        "tests/offloaded-purchase-order-http.test.ts",
         "tests/credit-sales-import-exact.test.ts",
         "tests/pos.test.ts",
         "tests/retail-pos-inventory-workflow-integration.test.ts",
@@ -159,10 +159,10 @@
         "tests/ticket-notifications-worker-coverage.test.ts",
         "tests/ticket-notification-email-behavior.test.ts",
         "tests/stock-transfer-order-wa-delivery-worker-coverage.test.ts",
-        "tests/stock-transfer-order-wa-excel-delivery-contract.test.ts",
-        "tests/stock-transfer-order-wa-admin-reconciliation-contract.test.ts"
+        "tests/stock-transfer-order-wa-delivery-reconciliation-coverage.test.ts",
+        "tests/sto-wa-approval-route-boundaries.test.ts"
       ],
-      "frontend": []
+      "frontend": ["tests/ui/sto-wa-approval-request-panel.test.tsx"]
     }
   ]
 }

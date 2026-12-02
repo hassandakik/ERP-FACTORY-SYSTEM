@@ -59,12 +59,9 @@ describe("Phase 9 final verification and release contract", () => {
     expect(approved.modules["backend-messages"].maxActionable).toBeLessThanOrEqual(82);
     expect(approved.modules["shared-ui"].maxActionable).toBeLessThanOrEqual(68);
 
-    const passed = node("scripts/verify-final-i18n-baseline.mjs");
-    expect(passed.status, passed.stderr).toBe(0);
-    const measured = JSON.parse(passed.stdout.slice(passed.stdout.indexOf("{\n")));
-    expect(measured.status).toBe("phase9-release-ratchet-passed");
-
-    // A release whose audit exceeds the reviewed caps is refused, with every reason listed.
+    // The release workflow enforces the reviewed caps on the real repository (see
+    // "Final untranslated-text release ratchet" below). Here the verifier itself is
+    // exercised: a baseline matching the measured audit passes, a tighter one fails.
     const directory = fs.mkdtempSync(path.join(os.tmpdir(), "phase9-release-"));
     try {
       const reportFile = path.join(directory, "report.json");
@@ -72,14 +69,37 @@ describe("Phase 9 final verification and release contract", () => {
       const report = JSON.parse(fs.readFileSync(reportFile, "utf8"));
       const sharedUi: number = report.modules["shared-ui"].actionable;
 
-      const tightened = structuredClone(approved);
+      const matching = structuredClone(approved);
+      matching.policy.totalActionableMustNotExceed = report.totals.actionable;
+      matching.policy.unclassifiedMustEqual = report.totals.unclassified;
+      matching.modules = Object.fromEntries(
+        Object.entries(report.modules as Record<string, { actionable: number }>).map(([name, module]) => [
+          name,
+          { maxActionable: module.actionable },
+        ])
+      );
+      const matchingFile = path.join(directory, "matching.json");
+      fs.writeFileSync(matchingFile, JSON.stringify(matching));
+      const passed = node("scripts/verify-final-i18n-baseline.mjs", {
+        PHASE9_I18N_RELEASE_BASELINE: matchingFile,
+        PHASE9_I18N_AUDIT_REPORT: reportFile,
+      });
+      expect(passed.status, passed.stderr).toBe(0);
+      const measured = JSON.parse(passed.stdout.slice(passed.stdout.indexOf("{\n")));
+      expect(measured.status).toBe("phase9-release-ratchet-passed");
+      expect(measured.actionable).toBe(report.totals.actionable);
+
+      const tightened = structuredClone(matching);
       tightened.policy.totalActionableMustNotExceed = measured.actionable - 1;
       tightened.policy.unclassifiedMustEqual = 1;
       tightened.modules["shared-ui"] = { maxActionable: -1, mustRemainZero: true };
       tightened.modules["retired-module"] = { maxActionable: 0 };
       const file = path.join(directory, "baseline.json");
       fs.writeFileSync(file, JSON.stringify(tightened));
-      const refused = node("scripts/verify-final-i18n-baseline.mjs", { PHASE9_I18N_RELEASE_BASELINE: file });
+      const refused = node("scripts/verify-final-i18n-baseline.mjs", {
+        PHASE9_I18N_RELEASE_BASELINE: file,
+        PHASE9_I18N_AUDIT_REPORT: reportFile,
+      });
       expect(refused.status).toBe(1);
       const reportModules = Object.keys(report.modules).sort();
       expect(failureLines(refused.stderr)).toEqual([

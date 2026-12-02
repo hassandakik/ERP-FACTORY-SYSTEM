@@ -91,11 +91,43 @@ describe("remove a bale from a loading", () => {
       await w.q(`UPDATE factory_bales SET status = 'RESERVED_FOR_ORDER' WHERE id = $1`, [bales[2].baleId]);
       expect(await snapshot(w, orderId)).toEqual(before);
 
+      // The posted truck locks the original order against other changes...
+      const locked = await w.agent
+        .post(`/api/factory/customer-orders/${orderId}/bales/bulk-import`)
+        .send({ locationId: w.locationId, refNumbers: [bales[1].reference] });
+      expect([locked.status, locked.body.code]).toEqual([409, "POSTED_DISPATCH_LOCK"]);
+      // ...but a still-unshipped bale can be removed. Its pending totals are
+      // recalculated without re-posting an invoice over the trip's journal.
+      const ledgerBefore = await w.q(
+        `SELECT (SELECT count(*)::int FROM vouchers WHERE company_id = $1 AND deleted_at IS NULL) AS vouchers,
+                (SELECT count(*)::int FROM customer_balances WHERE company_id = $1) AS balances`,
+        [w.companyId]
+      );
       const ok = await remove(w, orderId, bales[1].orderBaleId);
       expect(ok.status, JSON.stringify(ok.body)).toBe(200);
       expect(ok.body.bales.map((b: { id: number }) => b.id)).not.toContain(bales[1].orderBaleId);
       const [bale] = await w.q(`SELECT status FROM factory_bales WHERE id = $1`, [bales[1].baleId]);
       expect(bale.status).toBe("IN_STOCK");
+      const [totals] = await w.q(`SELECT total_qty_bales FROM customer_orders WHERE id = $1`, [orderId]);
+      expect(Number(totals.total_qty_bales)).toBe(2);
+      expect(
+        await w.q(
+          `SELECT (SELECT count(*)::int FROM vouchers WHERE company_id = $1 AND deleted_at IS NULL) AS vouchers,
+                  (SELECT count(*)::int FROM customer_balances WHERE company_id = $1) AS balances`,
+          [w.companyId]
+        )
+      ).toEqual(ledgerBefore);
+      const [removal] = await w.q(`SELECT reference_number FROM customer_order_bale_removals WHERE order_id = $1`, [
+        orderId,
+      ]);
+      expect(removal.reference_number).toBe(bales[1].reference);
+
+      // The database refuses to delete the posted bale's loading row directly.
+      await w.q("SAVEPOINT posted_guard");
+      await expect(w.q(`DELETE FROM customer_order_bales WHERE id = $1`, [bales[0].orderBaleId])).rejects.toThrow(
+        /Financially posted dispatch bale cannot be removed/
+      );
+      await w.q("ROLLBACK TO SAVEPOINT posted_guard");
 
       await w.q(`UPDATE customer_orders SET status = 'FINALIZED' WHERE id = $1`, [orderId]);
       const closed = await remove(w, orderId, bales[2].orderBaleId);

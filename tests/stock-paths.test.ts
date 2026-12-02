@@ -531,6 +531,67 @@ describe("offload cost corrections with downstream sales", () => {
   }, 60_000);
 });
 
+describe("offloads never reprice posted sales, and transfers or adjustments lock the receipt", () => {
+  const offloadInput = (containerId: number) => ({
+    companyId: ctx.companyId,
+    containerId,
+    mode: "create-or-replace" as const,
+    locationId: ctx.locationId,
+    offloadDate: today,
+    duties: "0",
+    officeCharges: "0",
+    transferCharges: "0",
+    transportFees: "0",
+    actorRole: "Admin",
+  });
+  const saleCost = async (voucherId: number, stockItemId: number) =>
+    (
+      await pool.query<{ total_cost: string }>(
+        "SELECT total_cost FROM sales_items WHERE voucher_id = $1 AND stock_item_id = $2",
+        [voucherId, stockItemId]
+      )
+    ).rows;
+
+  it("keeps an earlier sale's cost when a later offload changes the average, and refuses a manual recalculation", async () => {
+    const item = await newItem();
+    await setStock(ctx.locationId, item.id, "2", "3", "6.00");
+    const voucherId = await sell(item.id, 1);
+    const before = await saleCost(voucherId, item.id);
+
+    // The container's 4 units at 5.00 move the location average away from 3.00.
+    await executeContainerOffloadLifecycle(offloadInput(await usdContainer(item.id)));
+    expect(await saleCost(voucherId, item.id)).toEqual(before);
+
+    const recalculate = await agent.post("/api/sales-report/recalculate-costs").send({});
+    expect([recalculate.status, recalculate.body.code]).toEqual([409, "HISTORICAL_SALE_COST_IMMUTABLE"]);
+    expect(await saleCost(voucherId, item.id)).toEqual(before);
+  }, 60_000);
+
+  it("refuses to replay an offload once its stock was transferred or adjusted", async () => {
+    for (const downstream of ["transfer", "adjustment"] as const) {
+      const item = await newItem();
+      const containerId = await usdContainer(item.id);
+      await executeContainerOffloadLifecycle(offloadInput(containerId));
+      if (downstream === "transfer") {
+        await transferFixture(item.id, "1", "5.00");
+      } else {
+        await pool.query(
+          `INSERT INTO canonical_stock_movements (company_id, location_id, stock_item_id, movement_kind, occurred_at,
+             quantity_delta, unit_cost, source_type, source_id, idempotency_key)
+           VALUES ($1, $2, $3, 'adjustment', now(), '-1', '5', 'stock-adjustment', 1, $4)`,
+          [ctx.companyId, ctx.locationId, item.id, `${TEST_PREFIX}-adj-${item.id}`]
+        );
+      }
+      const beforeStock = await stockRow(ctx.locationId, item.id);
+      await expect(
+        executeContainerOffloadLifecycle({ ...offloadInput(containerId), mode: "replace-only", duties: "4" }),
+        downstream
+      ).rejects.toMatchObject({ status: 409, code: "CONTAINER_OFFLOAD_DOWNSTREAM_COST_LOCKED" });
+      expect(await stockRow(ctx.locationId, item.id), downstream).toEqual(beforeStock);
+    }
+  }, 60_000);
+});
+
 describe("wave 11 leftovers", () => {
   it("a production into short stock posts its settlement variance to COGS", async () => {
     await setCutover("2026-01-01");

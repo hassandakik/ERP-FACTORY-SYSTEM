@@ -4,6 +4,7 @@ import { getErrorMessage } from "../../lib/httpHandlers";
 import { requireAuth } from "../../auth";
 import { pool } from "../../db";
 import { buildProductionDaybookCtes } from "./factoryProductionDaybookProjection";
+import { BONUS_VOUCHER_EXCLUSIONS_SQL_TEXT } from "./bonusDaybookVoucherExclusion";
 import { buildPaginationIntegrityConditions } from "../../services/factory/daybookSourceIntegrity";
 import { operationalHistoricalSupplierExclusionSql } from "../../services/accounting/internalHistoricalSupplierRoutineVisibility";
 import {
@@ -62,12 +63,8 @@ export function registerFactoryDaybookPaginationRoutes(app: Express): void {
         `v.deleted_at IS NULL`,
         `v.voucher_type IN ('Payment','Receipt','Journal')`,
         operationalHistoricalSupplierExclusionSql(companyId, "v"),
-        // Dedicated bonus Daybook rows represent the voucher. Do not display
-        // another synthetic voucher row that would bypass the bonus reversal action.
-        `NOT EXISTS (SELECT 1 FROM factory_target_bonus_payments p WHERE p.company_id = v.company_id
-          AND (p.payment_voucher_id = v.id OR p.reversal_voucher_id = v.id))`,
-        `NOT EXISTS (SELECT 1 FROM factory_target_bonus_weekly_payments p WHERE p.company_id = v.company_id
-          AND (p.payment_voucher_id = v.id OR p.reversal_voucher_id = v.id))`,
+        // Dedicated bonus Daybook rows represent the voucher.
+        ...BONUS_VOUCHER_EXCLUSIONS_SQL_TEXT,
       ];
 
       if (startDate) {

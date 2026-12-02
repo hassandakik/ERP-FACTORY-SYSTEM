@@ -89,7 +89,7 @@ async function world(client: PoolClient) {
   const sale = (voucherId: number, stockItemId: number, qty: string, price: string, cost: string) =>
     client.query(
       `INSERT INTO sales_items (voucher_id, stock_item_id, quantity, selling_price, cost_price, total_sales, total_cost, profit)
-       VALUES ($1, $2, $3, $4, $5, $3::numeric * $4::numeric, $3::numeric * $5::numeric, $3::numeric * ($4::numeric - $5::numeric))`,
+       VALUES ($1, $2, $3, $4, $5, $3::numeric * $4::numeric, $3::numeric * $5::numeric, $3::numeric * ($4::numeric - $5::numeric) + 0.08)`,
       [voucherId, stockItemId, qty, price, cost]
     );
   const note = (voucherId: number, stockItemId: number, locationId: number, qty: string, rate: string, cost: string) =>

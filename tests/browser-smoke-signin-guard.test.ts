@@ -143,8 +143,9 @@ describe("browser smoke sign-in guard", () => {
     expect(changes.outputs.mobile).toBe("${{ steps.filter.outputs.mobile }}");
 
     const browser = workflow.jobs["mobile-responsive"];
-    expect([browser.needs].flat()).toContain("changes");
-    expect(browser.if).toContain("needs.changes.outputs.mobile == 'true'");
+    expect([browser.needs].flat()).toEqual(["changes"]);
+    // The job's condition ends by requiring the classifier's mobile output.
+    expect(String(browser.if).trim().split("\n").at(-1)).toBe("&& (needs.changes.outputs.mobile == 'true')");
   });
 
   it("does not treat an uninspectable response as a rejection", async () => {

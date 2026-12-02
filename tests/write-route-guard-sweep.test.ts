@@ -241,6 +241,7 @@ const SENSITIVE_WRITE_ROUTES = [
   "POST /api/factory/advances/post-repayment-vouchers",
   "POST /api/factory/advances/reconcile",
   "POST /api/factory/advances/repay-by-month",
+  "POST /api/factory/bale-products",
   "POST /api/factory/bale-products/:id/cascade-update",
   "POST /api/factory/bale-products/bulk-rename-apply",
   "POST /api/factory/bale-products/bulk-rename-preview",

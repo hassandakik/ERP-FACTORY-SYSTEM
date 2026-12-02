@@ -21,13 +21,13 @@ export interface RentalRoutesContext {
 }
 
 /** Returns the next billing date on or after asOf for a given billingDay (1-28). */
-export function computeNextBillingDate(billingDay: number, asOf: string): string {
+export function computeNextBillingDate(billingDay: number, asOf: string, contractId?: number): string {
   const d = new Date(asOf + "T00:00:00Z");
   const y = d.getUTCFullYear();
   const m = d.getUTCMonth() + 1;
-  const thisMonthBilling = getRentalPeriodDueDate(y, m, billingDay);
+  const thisMonthBilling = getRentalPeriodDueDate(y, m, billingDay, contractId);
   if (thisMonthBilling >= asOf) return thisMonthBilling;
   const nextM = m === 12 ? 1 : m + 1;
   const nextY = m === 12 ? y + 1 : y;
-  return getRentalPeriodDueDate(nextY, nextM, billingDay);
+  return getRentalPeriodDueDate(nextY, nextM, billingDay, contractId);
 }

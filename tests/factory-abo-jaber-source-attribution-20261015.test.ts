@@ -1,10 +1,11 @@
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { toMoney, sumMoney } from "../server/lib/money";
 import { REVIEWED_IMPORT_PAYABLES } from "../scripts/reclassify-factory-import-payables-20261015";
 import { buildFactoryVoucherRequest } from "../server/services/factory/factoryVoucherPosting";
-import { readModuleFamily } from "../scripts/lib/readModuleFamily.mjs";
 
+// The repair script itself runs in tests/repair-abo-jaber-script.test.ts and the
+// operational views' exclusion of its journals in
+// tests/factory-supplier-internal-journals-http.test.ts.
 describe("ABO JABER: zero balance by source-verified attribution, not by masking it", () => {
   const jaber = REVIEWED_IMPORT_PAYABLES.filter((x) => x.originalSupplier === 42);
 
@@ -48,25 +49,5 @@ describe("ABO JABER: zero balance by source-verified attribution, not by masking
     expect(toMoney(request.entries[1].transactionCreditAmount).toFixed(2)).toBe("3692.00");
     expect(request.entries[0].debitAmount).toBe(request.entries[1].creditAmount);
     expect(toMoney(request.entries[0].debitAmount).toFixed(2)).toBe("4356.56");
-  });
-
-  it("excludes reallocation journal debits from operational broker payment extraction", () => {
-    const s = readModuleFamily(resolve(process.cwd(), "server/routes/factory/suppliers/broker/_helpers.ts"));
-    const s2 = readModuleFamily(resolve(process.cwd(), "server/routes/factory/suppliers/balance/with-balances.ts"));
-    expect(s).toContain("NOT LIKE 'FACTORY-PAYABLE-RECLASS-%'");
-    expect(s2).toContain("NOT LIKE 'FACTORY-PAYABLE-RECLASS-%'");
-    const correction = readModuleFamily(
-      resolve(process.cwd(), "scripts/repair-abo-jaber-supplier-attribution-20261015.ts")
-    );
-    expect(correction).toContain('const FAMILY = "FACTORY-PAYABLE-RECLASS-JABER-20261015-"');
-  });
-
-  it("removes only the redundant top panel, keeping the underlying statement ledger", () => {
-    const s = readModuleFamily(
-      resolve(process.cwd(), "client/src/pages/factory/factory-suppliers/SupplierStatement.tsx")
-    );
-    expect(s).not.toContain("import { LedgerBalancePanel }");
-    expect(s).not.toContain("<LedgerBalancePanel");
-    expect(s).toContain("<SupplierStatementRows");
   });
 });

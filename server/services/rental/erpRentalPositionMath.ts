@@ -33,12 +33,12 @@ export function expectedTenantRentByContract(
   asOf: string
 ) {
   const billingDayByContract = new Map(
-    contracts.map((contract) => [contract.id, getRentalBillingDay(contract.startDate)])
+    contracts.map((contract) => [contract.id, getRentalBillingDay(contract.startDate, contract.id)])
   );
   const expected = new Map<number, ReturnType<typeof toInventoryDecimal>>();
   for (const row of rows) {
     const billingDay = billingDayByContract.get(row.contractId);
-    if (!billingDay || getRentalPeriodDueDate(row.year, row.month, billingDay) > asOf) continue;
+    if (!billingDay || getRentalPeriodDueDate(row.year, row.month, billingDay, row.contractId) > asOf) continue;
     expected.set(
       row.contractId,
       (expected.get(row.contractId) ?? toInventoryDecimal(0)).plus(toInventoryDecimal(row.expectedAmount))

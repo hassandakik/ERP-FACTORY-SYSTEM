@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { costRowFlags, type CostRow } from "../scripts/audit-erp-supplier-inventory-cost";
@@ -29,6 +27,8 @@ const item = (overrides: Partial<CostRow>): CostRow => ({
   ...overrides,
 });
 
+// That the workpaper only reads (refuses --apply, one READ ONLY transaction, no
+// writes) is exercised in tests/supplier-inventory-cost-workpaper-run.test.ts.
 describe("read-only supplier inventory cost repair workpaper", () => {
   it("flags missing original transfer value even for an unsold quantity-balanced stock code", () => {
     expect(costRowFlags(item({}))).toContain("TRANSFER_SOURCE_VALUE_UNPROVEN");
@@ -64,13 +64,6 @@ describe("read-only supplier inventory cost repair workpaper", () => {
     const flags = costRowFlags(item({ qty_sold: "1", qty_stock: "8", blocked_sales: 14, missing_sale_relief: 14 }));
     expect(flags).toContain("HISTORICAL_COST_PROOF_BLOCKED");
     expect(flags).toContain("LEGACY_SALE_RELIEF_MISSING");
-  });
-
-  it("has no financial write or apply route", () => {
-    const source = readFileSync(path.resolve(process.cwd(), "scripts/audit-erp-supplier-inventory-cost.ts"), "utf8");
-    expect(source).toContain("BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY");
-    expect(source).toContain('if (process.argv.includes("--apply"))');
-    expect(source).not.toMatch(/\b(?:UPDATE|DELETE FROM|INSERT INTO|TRUNCATE)\s+(?:inventory|sales_items|vouchers)\b/i);
   });
 
   it("reproduces the two valuation views without writing off the gap", () => {

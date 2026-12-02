@@ -171,4 +171,41 @@ describe("ContinuousPressingScanner camera lifecycle", () => {
     await waitFor(() => expect(getUserMedia).toHaveBeenCalledTimes(2));
   });
 
+  it("opens straight into the camera for workers, without scanner settings or manual entry", async () => {
+    const onBarcode = vi.fn(async (): Promise<PressingScanOutcome> => ({ kind: "confirmed", message: "ok" }));
+    render(<ContinuousPressingScanner assignment={assignment} active simpleControls onBarcode={onBarcode} />);
+    await waitFor(() => expect(getUserMedia).toHaveBeenCalledTimes(1));
+    for (const name of [/start scanner/i, /stop scanner/i, /light on/i, /scanner sound/i, /scanner vibration/i]) {
+      expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
+    }
+    expect(screen.queryByLabelText("Manual item barcode")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("pressing-decoder-engine")).not.toBeInTheDocument();
+  });
+
+  it("shows who already scanned a duplicate and vibrates the warning pattern", async () => {
+    const vibrate = vi.fn();
+    Object.defineProperty(navigator, "vibrate", { configurable: true, value: vibrate });
+    await startScanner(
+      vi.fn(async (): Promise<PressingScanOutcome> => ({
+        kind: "duplicate",
+        message: "Already confirmed",
+        scannedBy: "Ali",
+      }))
+    );
+    camera.frames.push("DUP-1");
+    expect(await screen.findByTestId("pressing-camera-scan-status")).toHaveTextContent("ALREADY SCANNED");
+    expect(screen.getByTestId("pressing-duplicate-user")).toHaveTextContent("Scanned by: Ali");
+    expect(screen.queryByText(/Server confirmed:/)).not.toBeInTheDocument();
+    expect(vibrate).toHaveBeenCalledWith([90, 70, 100]);
+  });
+
+  it("turns the camera light on through the video track", async () => {
+    const applyConstraints = vi.fn(async () => {});
+    const track = { stop: stopTrack, getCapabilities: () => ({ torch: true }), applyConstraints };
+    getUserMedia.mockImplementation(async () => ({ getTracks: () => [track], getVideoTracks: () => [track] }));
+    await startScanner();
+    fireEvent.click(await screen.findByRole("button", { name: /light on/i }));
+    await waitFor(() => expect(applyConstraints).toHaveBeenCalledWith({ advanced: [{ torch: true }] }));
+    expect(await screen.findByRole("button", { name: /light off/i })).toBeInTheDocument();
+  });
 });

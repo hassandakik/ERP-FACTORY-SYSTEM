@@ -49,51 +49,82 @@ describe("isRowIntegrityValid", () => {
 
   // 1. Non-registry type passes through unconditionally
   it("passes through BALE_STOCK_ENTRY (non-registry type)", () => {
-    expect(isRowIntegrityValid({ txType: "BALE_STOCK_ENTRY", referenceId: 55, referenceTable: null }, emptyMap)).toBe(true);
+    expect(isRowIntegrityValid({ txType: "BALE_STOCK_ENTRY", referenceId: 55, referenceTable: null }, emptyMap)).toBe(
+      true
+    );
   });
 
   // 2. Audit/activity entries pass through
   it("passes through PAYROLL_DELETED (audit entry, non-registry)", () => {
-    expect(isRowIntegrityValid({ txType: "PAYROLL_DELETED", referenceId: 1, referenceTable: "factory_payrolls" }, emptyMap)).toBe(true);
+    expect(
+      isRowIntegrityValid({ txType: "PAYROLL_DELETED", referenceId: 1, referenceTable: "factory_payrolls" }, emptyMap)
+    ).toBe(true);
+  });
+
+  it.each([
+    ["PRODUCTION_TARGET_BONUS_PAYMENT", "factory_target_bonus_payments"],
+    ["PRODUCTION_TARGET_BONUS_REVERSAL", "factory_target_bonus_payments"],
+    ["PRODUCTION_TARGET_WEEKLY_BONUS_PAYMENT", "factory_target_bonus_weekly_payments"],
+    ["PRODUCTION_TARGET_WEEKLY_BONUS_REVERSAL", "factory_target_bonus_weekly_payments"],
+    ["PRODUCTION_TARGET_MANUAL_BONUS_PAYMENT", "factory_target_bonus_manual_payments"],
+    ["PRODUCTION_TARGET_MANUAL_BONUS_REVERSAL", "factory_target_bonus_manual_payments"],
+  ])("%s rows are kept only while their bonus claim exists", (txType, table) => {
+    const map = new Map([[table, new Set([7])]]);
+    expect(isRowIntegrityValid({ txType, referenceId: 7, referenceTable: table }, map)).toBe(true);
+    expect(isRowIntegrityValid({ txType, referenceId: 8, referenceTable: table }, map)).toBe(false);
   });
 
   // 3. SUPPLIER_FX_TRANSFER with live referenceId
   it("SUPPLIER_FX_TRANSFER with live referenceId → valid", () => {
     const map = new Map([["factory_supplier_fx_transfers", new Set([42])]]);
-    expect(isRowIntegrityValid({ txType: "SUPPLIER_FX_TRANSFER", referenceId: 42, referenceTable: null }, map)).toBe(true);
+    expect(isRowIntegrityValid({ txType: "SUPPLIER_FX_TRANSFER", referenceId: 42, referenceTable: null }, map)).toBe(
+      true
+    );
   });
 
   // 4. SUPPLIER_FX_TRANSFER with orphaned referenceId
   it("SUPPLIER_FX_TRANSFER with orphaned referenceId → invalid", () => {
     const map = new Map([["factory_supplier_fx_transfers", new Set([42])]]);
-    expect(isRowIntegrityValid({ txType: "SUPPLIER_FX_TRANSFER", referenceId: 99, referenceTable: null }, map)).toBe(false);
+    expect(isRowIntegrityValid({ txType: "SUPPLIER_FX_TRANSFER", referenceId: 99, referenceTable: null }, map)).toBe(
+      false
+    );
   });
 
   // 5. SUPPLIER_FX_TRANSFER with null referenceId (requireReferenceId: true)
   it("SUPPLIER_FX_TRANSFER with null referenceId → invalid", () => {
-    expect(isRowIntegrityValid({ txType: "SUPPLIER_FX_TRANSFER", referenceId: null, referenceTable: null }, emptyMap)).toBe(false);
+    expect(
+      isRowIntegrityValid({ txType: "SUPPLIER_FX_TRANSFER", referenceId: null, referenceTable: null }, emptyMap)
+    ).toBe(false);
   });
 
   // 6. PAYROLL_GENERATED with null referenceId (requireReferenceId: false)
   it("PAYROLL_GENERATED with null referenceId → valid (legacy entry)", () => {
-    expect(isRowIntegrityValid({ txType: "PAYROLL_GENERATED", referenceId: null, referenceTable: null }, emptyMap)).toBe(true);
+    expect(
+      isRowIntegrityValid({ txType: "PAYROLL_GENERATED", referenceId: null, referenceTable: null }, emptyMap)
+    ).toBe(true);
   });
 
   // 7. PAYROLL_GENERATED with orphaned referenceId (requireReferenceId: false, but source missing)
   it("PAYROLL_GENERATED with orphaned referenceId → invalid", () => {
     const map = new Map([["factory_payrolls", new Set([5])]]);
-    expect(isRowIntegrityValid({ txType: "PAYROLL_GENERATED", referenceId: 99, referenceTable: null }, map)).toBe(false);
+    expect(isRowIntegrityValid({ txType: "PAYROLL_GENERATED", referenceId: 99, referenceTable: null }, map)).toBe(
+      false
+    );
   });
 
   // 8. ADVANCE_GIVEN with null referenceId
   it("ADVANCE_GIVEN with null referenceId → invalid", () => {
-    expect(isRowIntegrityValid({ txType: "ADVANCE_GIVEN", referenceId: null, referenceTable: null }, emptyMap)).toBe(false);
+    expect(isRowIntegrityValid({ txType: "ADVANCE_GIVEN", referenceId: null, referenceTable: null }, emptyMap)).toBe(
+      false
+    );
   });
 
   // 9. CONTAINER_IMPORT with live container id
   it("CONTAINER_IMPORT with live referenceId → valid", () => {
     const map = new Map([["factory_containers", new Set([7])]]);
-    expect(isRowIntegrityValid({ txType: "CONTAINER_IMPORT", referenceId: 7, referenceTable: "factory_containers" }, map)).toBe(true);
+    expect(
+      isRowIntegrityValid({ txType: "CONTAINER_IMPORT", referenceId: 7, referenceTable: "factory_containers" }, map)
+    ).toBe(true);
   });
 
   // 10. MIX_BATCH_CREATED with source fetched for different table (edge case)

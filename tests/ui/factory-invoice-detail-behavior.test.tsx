@@ -1,5 +1,6 @@
 import React from "react";
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { renderWithProviders } from "./helpers";
@@ -231,5 +232,40 @@ describe("Wave H populated factory-invoice detail behavior", () => {
     expect(screen.getByTestId("text-grand-total")).toHaveTextContent("300");
     expect(screen.getByTestId("text-total-bales-qty")).toHaveTextContent("5");
     expect(screen.getByTestId("text-total-weight-kg")).toHaveTextContent("235 kg");
+  });
+
+  it("reverts a finalized invoice with a message that does not assume Draft", async () => {
+    const user = userEvent.setup();
+    const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) => jsonResponse({ success: true }));
+    vi.stubGlobal("fetch", fetchMock);
+    renderWithProviders(<FactoryInvoiceDetail />, {
+      seedQueries: [
+        [["/api/factory/customer-orders", 1, 77], finalizedOrder],
+        [["/api/ledger-accounts?includeHidden=true", 1], []],
+        [
+          ["/api/factory/my-access", 1],
+          { hiddenCostFields: [], fullAccess: true, hasFactoryAccess: true, hideAllCosts: false, companyId: 1 },
+        ],
+        [["/api/factory/customer-proformas", 1, 3, "summary"], []],
+      ],
+    });
+
+    await user.click(await screen.findByTestId("button-actions-menu"));
+    await user.click(await screen.findByTestId("button-unfinalize"));
+    await user.click(await screen.findByTestId("button-confirm-unfinalize"));
+    await waitFor(() =>
+      expect(
+        fetchMock.mock.calls.some(
+          ([url, init]) => String(url).endsWith("/api/factory/customer-orders/77/unfinalize") && init?.method === "POST"
+        )
+      ).toBe(true)
+    );
+    // The order returns to the stage it came from (Loading or Draft), so the message names neither.
+    await waitFor(() =>
+      expect(harness.toast).toHaveBeenCalledWith({
+        title: "Invoice reverted successfully",
+        description: "The original workflow stage has been restored.",
+      })
+    );
   });
 });

@@ -165,6 +165,31 @@ describe("audit_log is append-only", () => {
     expect(await count(`SELECT COUNT(*) AS n FROM audit_log WHERE id = $1`, [financialTagged])).toBe(1);
     expect(await count(`SELECT COUNT(*) AS n FROM audit_log WHERE id = $1`, [factoryTagged])).toBe(1);
   });
+
+  it("keeps remote-support rows for the configured retention period", async () => {
+    const [row] = (
+      await pool.query<{ id: number }>(
+        `INSERT INTO audit_log (user_id, username, company_id, action, table_name, record_identifier, created_at)
+         VALUES ('w12b', 'w12b', $1, 'remote_support_view', 'remote_support_sessions', 'w12b-window', now() - interval '60 days')
+         RETURNING id`,
+        [ctx.companyId]
+      )
+    ).rows;
+    const original = process.env.REMOTE_SUPPORT_AUDIT_RETENTION_DAYS;
+    try {
+      // The default keeps 180 days.
+      delete process.env.REMOTE_SUPPORT_AUDIT_RETENTION_DAYS;
+      await pruneRemoteSupportAuditRows();
+      expect(await count(`SELECT COUNT(*) AS n FROM audit_log WHERE id = $1`, [row.id])).toBe(1);
+
+      process.env.REMOTE_SUPPORT_AUDIT_RETENTION_DAYS = "30";
+      await pruneRemoteSupportAuditRows();
+      expect(await count(`SELECT COUNT(*) AS n FROM audit_log WHERE id = $1`, [row.id])).toBe(0);
+    } finally {
+      if (original === undefined) delete process.env.REMOTE_SUPPORT_AUDIT_RETENTION_DAYS;
+      else process.env.REMOTE_SUPPORT_AUDIT_RETENTION_DAYS = original;
+    }
+  });
 });
 
 describe("voucher edits and deletes are audited in their transaction", () => {

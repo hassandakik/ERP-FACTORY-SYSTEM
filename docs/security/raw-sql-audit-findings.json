@@ -1,27 +1,27 @@
 {
   "generatedBy": "node scripts/verify-raw-sql-allowlist.mjs --write-register",
   "summary": {
-    "scannedFiles": 7185,
+    "scannedFiles": 7210,
     "perRoot": {
-      "server": 4074,
+      "server": 4077,
       "shared": 263,
       "scripts": 312,
       "migrations": 126,
-      "tests": 2407
+      "tests": 2429
     },
-    "totalSites": 1382,
+    "totalSites": 1411,
     "byCategory": {
       "plpgsql-execute": 19,
-      "indirect-query-text": 151,
-      "query-text": 639,
-      "assembled-sql-text": 464,
+      "indirect-query-text": 159,
+      "query-text": 645,
+      "assembled-sql-text": 479,
       "sql.raw": 78,
       "dynamic-identifier": 24,
       "sql-array-join": 7
     },
     "byDisposition": {
-      "auto-verified": 706,
-      "reviewed": 676
+      "auto-verified": 724,
+      "reviewed": 687
     },
     "userControlledValidated": 1,
     "unresolved": 0
@@ -5858,7 +5858,7 @@
       "findingId": "RSQL-0252",
       "id": "ca9c2ad0da3a84ef0a80",
       "path": "server/routes/factory/factoryDaybookPaginationRoutes.ts",
-      "line": 37,
+      "line": 38,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "registerFactoryDaybookPaginationRoutes",
@@ -5876,7 +5876,7 @@
       "findingId": "RSQL-0253",
       "id": "8e93c5317a580bd065f6",
       "path": "server/routes/factory/factoryDaybookPaginationRoutes.ts",
-      "line": 61,
+      "line": 62,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "registerFactoryDaybookPaginationRoutes",
@@ -5894,7 +5894,7 @@
       "findingId": "RSQL-0254",
       "id": "868401984d9779ed70ef",
       "path": "server/routes/factory/factoryDaybookPaginationRoutes.ts",
-      "line": 79,
+      "line": 76,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "registerFactoryDaybookPaginationRoutes",
@@ -5912,7 +5912,7 @@
       "findingId": "RSQL-0255",
       "id": "c373876fdc04c70d1409",
       "path": "server/routes/factory/factoryDaybookPaginationRoutes.ts",
-      "line": 84,
+      "line": 81,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "registerFactoryDaybookPaginationRoutes",
@@ -5930,7 +5930,7 @@
       "findingId": "RSQL-0256",
       "id": "032147396df3a50130b8",
       "path": "server/routes/factory/factoryDaybookPaginationRoutes.ts",
-      "line": 89,
+      "line": 86,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "registerFactoryDaybookPaginationRoutes",
@@ -5948,7 +5948,7 @@
       "findingId": "RSQL-0257",
       "id": "8511da837d12e34e75ca",
       "path": "server/routes/factory/factoryDaybookPaginationRoutes.ts",
-      "line": 96,
+      "line": 93,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "registerFactoryDaybookPaginationRoutes",
@@ -5966,7 +5966,7 @@
       "findingId": "RSQL-0258",
       "id": "3ce96af62dbb25b3e5e5",
       "path": "server/routes/factory/factoryDaybookPaginationRoutes.ts",
-      "line": 97,
+      "line": 94,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "registerFactoryDaybookPaginationRoutes",
@@ -5984,7 +5984,7 @@
       "findingId": "RSQL-0259",
       "id": "c61fbdaefb51f44734ce",
       "path": "server/routes/factory/factoryDaybookPaginationRoutes.ts",
-      "line": 101,
+      "line": 98,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "registerFactoryDaybookPaginationRoutes",
@@ -6002,7 +6002,7 @@
       "findingId": "RSQL-0260",
       "id": "5c5f3428b6c77c7f0a68",
       "path": "server/routes/factory/factoryDaybookPaginationRoutes.ts",
-      "line": 104,
+      "line": 101,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "registerFactoryDaybookPaginationRoutes",
@@ -6020,7 +6020,7 @@
       "findingId": "RSQL-0261",
       "id": "ea3d65e601d0f626d961",
       "path": "server/routes/factory/factoryDaybookPaginationRoutes.ts",
-      "line": 118,
+      "line": 115,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "registerFactoryDaybookPaginationRoutes",
@@ -6038,7 +6038,7 @@
       "findingId": "RSQL-0262",
       "id": "3b29ebd7ba1dbaf23b91",
       "path": "server/routes/factory/factoryDaybookPaginationRoutes.ts",
-      "line": 273,
+      "line": 270,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "registerFactoryDaybookPaginationRoutes",
@@ -6056,7 +6056,7 @@
       "findingId": "RSQL-0263",
       "id": "549d16fd7dfadbb65f96",
       "path": "server/routes/factory/factoryDaybookPaginationRoutes.ts",
-      "line": 285,
+      "line": 282,
       "category": "indirect-query-text",
       "sink": "pool.query",
       "context": "registerFactoryDaybookPaginationRoutes",
@@ -6090,7 +6090,7 @@
       "findingId": "RSQL-0264",
       "id": "87f5e491674b23329f3b",
       "path": "server/routes/factory/factoryDaybookRoutes.ts",
-      "line": 152,
+      "line": 145,
       "category": "sql.raw",
       "sink": "drizzle sql.raw",
       "context": "registerFactoryDaybookRoutes",
@@ -19863,7 +19863,7 @@
       "findingId": "RSQL-0911",
       "id": "c841b166807ec99d6e5a",
       "path": "tests/audit-trail.test.ts",
-      "line": 176,
+      "line": 201,
       "category": "query-text",
       "sink": "pool.query",
       "context": "<module>",
@@ -23178,6 +23178,30 @@
     },
     {
       "findingId": "RSQL-1062",
+      "id": "2d16546502b6e9352177",
+      "path": "tests/factory-dispatch-manual-sql-handoff.test.ts",
+      "line": 39,
+      "category": "indirect-query-text",
+      "sink": "client.query",
+      "context": "runRolledBack",
+      "dynamicInputs": [
+        {
+          "expression": "script",
+          "source": "the checked-in Factory dispatch handoff files under docs/sql/manual, named by a literal list in the same test",
+          "validation": "Repository files only; their own BEGIN/COMMIT lines are removed and the script runs inside a transaction the test always rolls back."
+        }
+      ],
+      "userControlled": "no",
+      "validation": "Repository files only; their own BEGIN/COMMIT lines are removed and the script runs inside a transaction the test always rolls back.",
+      "parameterization": "dynamic text reviewed (values bound separately)",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:test-fixture",
+      "reason": "Executes the repository manual SQL handoff scripts to prove they are well formed and idempotent on the current schema. Test-only, inside a transaction that is always rolled back; no request or external data reaches the SQL text."
+    },
+    {
+      "findingId": "RSQL-1063",
       "id": "6c77b6cf2b4d38a21a90",
       "path": "tests/factory-dispatch-trip-posting-db.test.ts",
       "line": 51,
@@ -23201,7 +23225,7 @@
       "reason": "The helper forwards a drizzle sql tagged-template object to tx.execute; all values inside are bound parameters written in this test file. Test-only code run inside a transaction that is always rolled back against the disposable test database; no request, file or external data reaches it."
     },
     {
-      "findingId": "RSQL-1063",
+      "findingId": "RSQL-1064",
       "id": "73a3ae271cec5408fb07",
       "path": "tests/factory-fx-legacy-repair.test.ts",
       "line": 38,
@@ -23225,7 +23249,7 @@
       "reason": "The SQL text reaching client.query is always a literal written in this test; only bound values vary. Test-only helper. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "findingId": "RSQL-1064",
+      "findingId": "RSQL-1065",
       "id": "cc1b8602d62200f47b71",
       "path": "tests/factory-historical-replay-apply-behaviour.test.ts",
       "line": 81,
@@ -23243,7 +23267,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1065",
+      "findingId": "RSQL-1066",
       "id": "dd61af87a6a3fb0e2118",
       "path": "tests/factory-imports-rates.test.ts",
       "line": 46,
@@ -23267,7 +23291,7 @@
       "reason": "SQL text is literal at every caller. Test-only. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "findingId": "RSQL-1066",
+      "findingId": "RSQL-1067",
       "id": "9ce5794b55d272d84696",
       "path": "tests/factory-imports-rates.test.ts",
       "line": 148,
@@ -23285,7 +23309,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1067",
+      "findingId": "RSQL-1068",
       "id": "d76afb5b715db86ca6a3",
       "path": "tests/factory-location-inventory-export-coverage.test.ts",
       "line": 73,
@@ -23309,7 +23333,7 @@
       "reason": "False positive: supertest's URL query-string builder, not a database call. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "findingId": "RSQL-1068",
+      "findingId": "RSQL-1069",
       "id": "40443b2f728c0ef055a0",
       "path": "tests/factory-net-position-historical-assets-coverage.test.ts",
       "line": 29,
@@ -23333,7 +23357,7 @@
       "reason": "Thin query helper over a rolled-back test client; the SQL text is always a literal. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "findingId": "RSQL-1069",
+      "findingId": "RSQL-1070",
       "id": "37c7c9ae1ce2cf2b20be",
       "path": "tests/factory-net-position-historical-orders-coverage.test.ts",
       "line": 30,
@@ -23357,7 +23381,7 @@
       "reason": "Thin query helper over a rolled-back test client; the SQL text is always a literal. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "findingId": "RSQL-1070",
+      "findingId": "RSQL-1071",
       "id": "4304978fd6238ceb9ddc",
       "path": "tests/factory-net-position-historical.database.test.ts",
       "line": 117,
@@ -23381,7 +23405,7 @@
       "reason": "Query objects are built only with drizzle's parameterising sql tag in this test fixture. Test-only. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "findingId": "RSQL-1071",
+      "findingId": "RSQL-1072",
       "id": "d80b18de95a61274310a",
       "path": "tests/factory-net-position-historical.database.test.ts",
       "line": 411,
@@ -23399,7 +23423,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1072",
+      "findingId": "RSQL-1073",
       "id": "d8cbfd0bb9a539b18baf",
       "path": "tests/factory-pos-commission.test.ts",
       "line": 115,
@@ -23423,7 +23447,7 @@
       "reason": "Query text is literal at all call sites; values bound via params. Test file run only by vitest against the disposable test database (server/db.ts:31 NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1073",
+      "findingId": "RSQL-1074",
       "id": "de089f02d610a18db1b1",
       "path": "tests/factory-pos-commission.test.ts",
       "line": 116,
@@ -23447,7 +23471,7 @@
       "reason": "Query text is literal at all call sites; values bound via params. Test file run only by vitest against the disposable test database (server/db.ts:31 NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1074",
+      "findingId": "RSQL-1075",
       "id": "28d1933029575cc2cc72",
       "path": "tests/factory-pos-commission.test.ts",
       "line": 171,
@@ -23471,7 +23495,7 @@
       "reason": "Teardown SQL is literal or uses table names from an inline constant array. Test file run only by vitest against the disposable test database (server/db.ts:31 NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1075",
+      "findingId": "RSQL-1076",
       "id": "1d0ec7f71f1191d429db",
       "path": "tests/factory-pos-commission.test.ts",
       "line": 188,
@@ -23489,7 +23513,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1076",
+      "findingId": "RSQL-1077",
       "id": "6d6dc47959d4c24541ce",
       "path": "tests/factory-pos-sale-lifecycle.test.ts",
       "line": 33,
@@ -23507,7 +23531,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1077",
+      "findingId": "RSQL-1078",
       "id": "168ded83aa313101f603",
       "path": "tests/factory-pos-sale-lifecycle.test.ts",
       "line": 85,
@@ -23525,7 +23549,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1078",
+      "findingId": "RSQL-1079",
       "id": "25ac29c05dae7799b6ae",
       "path": "tests/factory-ref-sac-report-db.test.ts",
       "line": 14,
@@ -23549,7 +23573,7 @@
       "reason": "Fixture helper executing drizzle sql`` objects; the tag parameterises values, no string SQL is assembled."
     },
     {
-      "findingId": "RSQL-1079",
+      "findingId": "RSQL-1080",
       "id": "9c5e70291d8128c274e0",
       "path": "tests/factory-row-history.database.test.ts",
       "line": 206,
@@ -23573,7 +23597,7 @@
       "reason": "Role name is built in-test from a literal and two integers, for a temporary role. Test-only. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "findingId": "RSQL-1080",
+      "findingId": "RSQL-1081",
       "id": "2f5c62eb807be7f52ef3",
       "path": "tests/factory-row-history.database.test.ts",
       "line": 207,
@@ -23597,7 +23621,7 @@
       "reason": "Role name is built in-test from a literal and two integers, for a temporary role. Test-only. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "findingId": "RSQL-1081",
+      "findingId": "RSQL-1082",
       "id": "235ccca3528d9b5d9441",
       "path": "tests/factory-row-history.database.test.ts",
       "line": 208,
@@ -23621,7 +23645,7 @@
       "reason": "Role name is built in-test from a literal and two integers, for a temporary role. Test-only. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "findingId": "RSQL-1082",
+      "findingId": "RSQL-1083",
       "id": "2f0fa157ef9edcef7c9b",
       "path": "tests/factory-row-history.database.test.ts",
       "line": 209,
@@ -23645,7 +23669,7 @@
       "reason": "Role name is built in-test from a literal and two integers, for a temporary role. Test-only. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "findingId": "RSQL-1083",
+      "findingId": "RSQL-1084",
       "id": "b8788b9c947f7fb2acd9",
       "path": "tests/factory-row-history.database.test.ts",
       "line": 220,
@@ -23669,7 +23693,7 @@
       "reason": "Role name is built in-test from a literal and two integers, for a temporary role. Test-only. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "findingId": "RSQL-1084",
+      "findingId": "RSQL-1085",
       "id": "9ec12b2946cba1a6a8a8",
       "path": "tests/factory-row-history.database.test.ts",
       "line": 280,
@@ -23693,7 +23717,7 @@
       "reason": "Role name is built in-test from a literal and two integers, for a temporary role. Test-only. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "findingId": "RSQL-1085",
+      "findingId": "RSQL-1086",
       "id": "b17e010808dc834c54bf",
       "path": "tests/factory-row-history.database.test.ts",
       "line": 281,
@@ -23717,7 +23741,7 @@
       "reason": "Role name is built in-test from a literal and two integers, for a temporary role. Test-only. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "findingId": "RSQL-1086",
+      "findingId": "RSQL-1087",
       "id": "ceab4299ce836669ff37",
       "path": "tests/factory-row-history.database.test.ts",
       "line": 292,
@@ -23741,7 +23765,7 @@
       "reason": "Statements are hard-coded literals in the test. Test-only. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "findingId": "RSQL-1087",
+      "findingId": "RSQL-1088",
       "id": "2f17bba177c3b1951ca1",
       "path": "tests/factory-supplier-leftovers.test.ts",
       "line": 106,
@@ -23765,7 +23789,7 @@
       "reason": "Query text is literal at all call sites; values bound via params. Test file run only by vitest against the disposable test database (server/db.ts:31 NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1088",
+      "findingId": "RSQL-1089",
       "id": "f3a9310d6adf2bca8728",
       "path": "tests/factory-supplier-leftovers.test.ts",
       "line": 107,
@@ -23789,7 +23813,7 @@
       "reason": "Query text is literal at all call sites; values bound via params. Test file run only by vitest against the disposable test database (server/db.ts:31 NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1089",
+      "findingId": "RSQL-1090",
       "id": "d09bca7daa08ef577034",
       "path": "tests/factory-supplier-leftovers.test.ts",
       "line": 151,
@@ -23813,7 +23837,7 @@
       "reason": "Teardown SQL is literal or uses table names from an inline constant array. Test file run only by vitest against the disposable test database (server/db.ts:31 NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1090",
+      "findingId": "RSQL-1091",
       "id": "c6880fcf5cd88f74b905",
       "path": "tests/factory-supplier-leftovers.test.ts",
       "line": 168,
@@ -23831,7 +23855,31 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1091",
+      "findingId": "RSQL-1092",
+      "id": "34d446017856fac77a52",
+      "path": "tests/factory-target-bonus-live-rows.test.ts",
+      "line": 156,
+      "category": "indirect-query-text",
+      "sink": "db.execute",
+      "context": "explainingExecutor.execute",
+      "dynamicInputs": [
+        {
+          "expression": "query",
+          "source": "the drizzle SQL object built by loadLiveTargetBonusRows under test",
+          "validation": "Run once under EXPLAIN (ANALYZE, FORMAT JSON) and then forwarded unchanged to db.execute; the application builds it with bound parameters."
+        }
+      ],
+      "userControlled": "no",
+      "validation": "Run once under EXPLAIN (ANALYZE, FORMAT JSON) and then forwarded unchanged to db.execute; the application builds it with bound parameters.",
+      "parameterization": "dynamic text reviewed (values bound separately)",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:test-fixture",
+      "reason": "Test double that captures the query plan of the live production bonus query to prove the physical bale scan does not repeat per worker, then runs the same drizzle SQL object unchanged. Test-only code in a rolled-back transaction; it adds no SQL text of its own beyond the EXPLAIN prefix."
+    },
+    {
+      "findingId": "RSQL-1093",
       "id": "8547597b6fc383d54374",
       "path": "tests/factory-tracking-progress-quota.test.ts",
       "line": 113,
@@ -23855,7 +23903,7 @@
       "reason": "`at` is an intentional SQL expression chosen from literals in the test. Test-only. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "findingId": "RSQL-1092",
+      "findingId": "RSQL-1094",
       "id": "d58db86b17a884ae8106",
       "path": "tests/factory-v3-load-write-routes.test.ts",
       "line": 134,
@@ -23873,7 +23921,103 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1093",
+      "findingId": "RSQL-1095",
+      "id": "36671990c7daced67379",
+      "path": "tests/factory-weekly-bonus-route-access.test.ts",
+      "line": 35,
+      "category": "indirect-query-text",
+      "sink": "w.agent.get(path).query",
+      "context": "<module>",
+      "dynamicInputs": [
+        {
+          "expression": "query",
+          "source": "a literal query-string object from the reads list declared in the same test",
+          "validation": "Not SQL: never reaches a database client."
+        }
+      ],
+      "userControlled": "no",
+      "validation": "Not SQL: never reaches a database client.",
+      "parameterization": "dynamic text reviewed (values bound separately)",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:test-fixture",
+      "reason": "supertest's .query() sets the HTTP query string of a test request to the app; it is not a database call."
+    },
+    {
+      "findingId": "RSQL-1096",
+      "id": "a1e506912edf296e1c0f",
+      "path": "tests/factory-weekly-bonus-route-access.test.ts",
+      "line": 40,
+      "category": "indirect-query-text",
+      "sink": "manager.get(path).query",
+      "context": "<module>",
+      "dynamicInputs": [
+        {
+          "expression": "query",
+          "source": "a literal query-string object from the reads list declared in the same test",
+          "validation": "Not SQL: never reaches a database client."
+        }
+      ],
+      "userControlled": "no",
+      "validation": "Not SQL: never reaches a database client.",
+      "parameterization": "dynamic text reviewed (values bound separately)",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:test-fixture",
+      "reason": "supertest's .query() sets the HTTP query string of a test request to the app; it is not a database call."
+    },
+    {
+      "findingId": "RSQL-1097",
+      "id": "ad57acb0e78b473bbf36",
+      "path": "tests/factory-weekly-bonus-route-access.test.ts",
+      "line": 47,
+      "category": "indirect-query-text",
+      "sink": "manager.get(path).query",
+      "context": "<module>",
+      "dynamicInputs": [
+        {
+          "expression": "query",
+          "source": "a literal query-string object from the reads list declared in the same test",
+          "validation": "Not SQL: never reaches a database client."
+        }
+      ],
+      "userControlled": "no",
+      "validation": "Not SQL: never reaches a database client.",
+      "parameterization": "dynamic text reviewed (values bound separately)",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:test-fixture",
+      "reason": "supertest's .query() sets the HTTP query string of a test request to the app; it is not a database call."
+    },
+    {
+      "findingId": "RSQL-1098",
+      "id": "54a249ee94718db52190",
+      "path": "tests/factory-weekly-bonus-route-access.test.ts",
+      "line": 53,
+      "category": "indirect-query-text",
+      "sink": "manager.get(path).query",
+      "context": "<module>",
+      "dynamicInputs": [
+        {
+          "expression": "query",
+          "source": "a literal query-string object from the reads list declared in the same test",
+          "validation": "Not SQL: never reaches a database client."
+        }
+      ],
+      "userControlled": "no",
+      "validation": "Not SQL: never reaches a database client.",
+      "parameterization": "dynamic text reviewed (values bound separately)",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:test-fixture",
+      "reason": "supertest's .query() sets the HTTP query string of a test request to the app; it is not a database call."
+    },
+    {
+      "findingId": "RSQL-1099",
       "id": "0beabfe47da89b064c47",
       "path": "tests/factory-writers-engine.test.ts",
       "line": 39,
@@ -23897,7 +24041,7 @@
       "reason": "SQL text is literal at every caller. Test-only. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "findingId": "RSQL-1094",
+      "findingId": "RSQL-1100",
       "id": "80b9b0f7a8246619e4c4",
       "path": "tests/factory-writers-engine.test.ts",
       "line": 212,
@@ -23915,7 +24059,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1095",
+      "findingId": "RSQL-1101",
       "id": "ba997527b5f12908d86a",
       "path": "tests/fiscal-close-ledger-reporting.test.ts",
       "line": 63,
@@ -23939,7 +24083,7 @@
       "reason": "SQL text is always a literal INSERT written in this test file; all data bound as parameters. Test file run only by vitest against the disposable test database (server/db.ts:31 NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1096",
+      "findingId": "RSQL-1102",
       "id": "6741c9f4616f166d721e",
       "path": "tests/fiscal-review-readiness-hardening.test.ts",
       "line": 106,
@@ -23957,7 +24101,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1097",
+      "findingId": "RSQL-1103",
       "id": "8eb94a9a8874148e90e4",
       "path": "tests/fiscal-review-readiness-hardening.test.ts",
       "line": 184,
@@ -23975,7 +24119,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1098",
+      "findingId": "RSQL-1104",
       "id": "55dd2d21c566eff65b8e",
       "path": "tests/fiscal-review-readiness-hardening.test.ts",
       "line": 185,
@@ -23993,7 +24137,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1099",
+      "findingId": "RSQL-1105",
       "id": "9679612f366d7ac3a73b",
       "path": "tests/fiscal-review-readiness-hardening.test.ts",
       "line": 188,
@@ -24011,7 +24155,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1100",
+      "findingId": "RSQL-1106",
       "id": "876a2452644b3b8dae69",
       "path": "tests/fiscal-review-readiness-hardening.test.ts",
       "line": 196,
@@ -24029,7 +24173,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1101",
+      "findingId": "RSQL-1107",
       "id": "24727908c2b88f3f5480",
       "path": "tests/fiscal-review-readiness-hardening.test.ts",
       "line": 197,
@@ -24047,7 +24191,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1102",
+      "findingId": "RSQL-1108",
       "id": "9afbe474e7ed7253676f",
       "path": "tests/followups-factory.test.ts",
       "line": 88,
@@ -24071,7 +24215,7 @@
       "reason": "Query text is literal at all call sites; values bound via params. Test file run only by vitest against the disposable test database (server/db.ts:31 NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1103",
+      "findingId": "RSQL-1109",
       "id": "1107c2b07acda7e584ea",
       "path": "tests/followups-factory.test.ts",
       "line": 146,
@@ -24095,7 +24239,7 @@
       "reason": "Teardown SQL is literal or uses table names from an inline constant array. Test file run only by vitest against the disposable test database (server/db.ts:31 NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1104",
+      "findingId": "RSQL-1110",
       "id": "e18afd6f801d427b5735",
       "path": "tests/followups-factory.test.ts",
       "line": 154,
@@ -24113,7 +24257,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1105",
+      "findingId": "RSQL-1111",
       "id": "c8285dea3cafe11b565a",
       "path": "tests/fx-rate-required.test.ts",
       "line": 45,
@@ -24137,7 +24281,7 @@
       "reason": "Query text is literal at all call sites; values bound via params. Test file run only by vitest against the disposable test database (server/db.ts:31 NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1106",
+      "findingId": "RSQL-1112",
       "id": "d59e6ccbbb64d5276421",
       "path": "tests/fx-rate-required.test.ts",
       "line": 52,
@@ -24161,7 +24305,7 @@
       "reason": "Teardown SQL is literal or uses table names from an inline constant array. Test file run only by vitest against the disposable test database (server/db.ts:31 NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1107",
+      "findingId": "RSQL-1113",
       "id": "e54ca81f845a2d719bce",
       "path": "tests/fx-rate-required.test.ts",
       "line": 63,
@@ -24179,7 +24323,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1108",
+      "findingId": "RSQL-1114",
       "id": "95e84f91e5e91c86edac",
       "path": "tests/gc-sales-cash-deleted-voucher-report.test.ts",
       "line": 23,
@@ -24197,7 +24341,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1109",
+      "findingId": "RSQL-1115",
       "id": "4697f323dd319793c212",
       "path": "tests/gc-sales-cash-deleted-voucher-report.test.ts",
       "line": 30,
@@ -24215,7 +24359,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1110",
+      "findingId": "RSQL-1116",
       "id": "3a96318217bcaed3bbd1",
       "path": "tests/gc-sales-cash-deleted-voucher-report.test.ts",
       "line": 41,
@@ -24233,7 +24377,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1111",
+      "findingId": "RSQL-1117",
       "id": "c73e39687fc8cdbbf446",
       "path": "tests/golden-coast-container-offload.test.ts",
       "line": 117,
@@ -24251,7 +24395,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1112",
+      "findingId": "RSQL-1118",
       "id": "8d4c9748acba6491d2cd",
       "path": "tests/helpers/auditLogCleanup.ts",
       "line": 22,
@@ -24275,7 +24419,7 @@
       "reason": "Test-only helper (tests/helpers) never imported by production code; every caller's WHERE text is a literal with $n placeholders. Note: signature accepts arbitrary string, but the trust boundary is the test suite."
     },
     {
-      "findingId": "RSQL-1113",
+      "findingId": "RSQL-1119",
       "id": "4f8aa63dfc31424d2327",
       "path": "tests/helpers/dbGuardHarness.ts",
       "line": 196,
@@ -24304,7 +24448,7 @@
       "reason": "Parent lookup built only from foreign-key metadata read from the system catalog; every value is a bound parameter. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "findingId": "RSQL-1114",
+      "findingId": "RSQL-1120",
       "id": "9f89356431277979d501",
       "path": "tests/helpers/dbGuardHarness.ts",
       "line": 238,
@@ -24328,7 +24472,7 @@
       "reason": "INSERT DEFAULT VALUES into a table named by the test or by foreign-key catalog metadata; no values are interpolated. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "findingId": "RSQL-1115",
+      "findingId": "RSQL-1121",
       "id": "cf8322e867e772d09939",
       "path": "tests/helpers/dbGuardHarness.ts",
       "line": 239,
@@ -24362,7 +24506,7 @@
       "reason": "Seeding INSERT built from a literal or catalog table name and column names from test literals or the catalog; every value is bound. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "findingId": "RSQL-1116",
+      "findingId": "RSQL-1122",
       "id": "57ecf37fa7245a89cda4",
       "path": "tests/helpers/dbGuardHarness.ts",
       "line": 247,
@@ -24386,7 +24530,7 @@
       "reason": "Executes the seeding INSERT reviewed above with its values as bound parameters; nothing else reaches the text. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "findingId": "RSQL-1117",
+      "findingId": "RSQL-1123",
       "id": "072ad161684319978daf",
       "path": "tests/helpers/dbGuardHarness.ts",
       "line": 304,
@@ -24410,7 +24554,7 @@
       "reason": "Harness helper that runs the attack statement a guard test wrote; every caller is test code with literal or reviewed SQL and bound values. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "findingId": "RSQL-1118",
+      "findingId": "RSQL-1124",
       "id": "12ef3e6a966905cc27a8",
       "path": "tests/helpers/dbGuardHarness.ts",
       "line": 349,
@@ -24434,7 +24578,7 @@
       "reason": "Harness helper that runs the attack statement a guard test wrote; every caller is test code with literal or reviewed SQL and bound values. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "findingId": "RSQL-1119",
+      "findingId": "RSQL-1125",
       "id": "1ac9ac8a5a9970eaf5cd",
       "path": "tests/helpers/dbGuardHarness.ts",
       "line": 356,
@@ -24458,7 +24602,7 @@
       "reason": "Re-reads a row from a table the test named literally; the id is a bound parameter. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "findingId": "RSQL-1120",
+      "findingId": "RSQL-1126",
       "id": "6c7521abb7a252100483",
       "path": "tests/helpers/dbGuardHarness.ts",
       "line": 380,
@@ -24487,7 +24631,7 @@
       "reason": "Removes only triggers a suite installed, named in constant tuples in the test source; nothing external reaches the identifiers. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "findingId": "RSQL-1121",
+      "findingId": "RSQL-1127",
       "id": "ff7543f55008fc897a30",
       "path": "tests/helpers/intercompanyTradeFixture.ts",
       "line": 19,
@@ -24511,7 +24655,7 @@
       "reason": "Thin query helper over a rolled-back test client; the SQL text is always a literal. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "findingId": "RSQL-1122",
+      "findingId": "RSQL-1128",
       "id": "7096c80277f6d76c5f53",
       "path": "tests/helpers/ledgerGuardFixtures.ts",
       "line": 37,
@@ -24540,7 +24684,7 @@
       "reason": "INSERT into voucher_entries with column names from test-written objects; every value is a bound parameter. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "findingId": "RSQL-1123",
+      "findingId": "RSQL-1129",
       "id": "d6d815000223b66122b2",
       "path": "tests/helpers/monetaryFxValuationFixture.ts",
       "line": 77,
@@ -24564,7 +24708,7 @@
       "reason": "SQL text is literal at every caller; only bound values vary. Test-only. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "findingId": "RSQL-1124",
+      "findingId": "RSQL-1130",
       "id": "e74dfea0c4cffebe5808",
       "path": "tests/helpers/monetaryFxValuationFixture.ts",
       "line": 293,
@@ -24582,7 +24726,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1125",
+      "findingId": "RSQL-1131",
       "id": "2fbeb68223f27c9b53c6",
       "path": "tests/helpers/pcFactoryHarness.ts",
       "line": 72,
@@ -24606,7 +24750,7 @@
       "reason": "Test-only adapter handing the PC guard a connection to the disposable PC database (Phase E test harness)."
     },
     {
-      "findingId": "RSQL-1126",
+      "findingId": "RSQL-1132",
       "id": "5306b7391be2c240a829",
       "path": "tests/helpers/pcLocalCompanyCopy.ts",
       "line": 33,
@@ -24630,7 +24774,7 @@
       "reason": "Test-only helper (tests/helpers) never imported by production code: copies one test company's rows into a disposable PC database for the Phase E offline factory request tests."
     },
     {
-      "findingId": "RSQL-1127",
+      "findingId": "RSQL-1133",
       "id": "fda76f0a8a7bffebecd8",
       "path": "tests/helpers/pcLocalCompanyCopy.ts",
       "line": 34,
@@ -24654,7 +24798,7 @@
       "reason": "Test-only helper (tests/helpers) never imported by production code: copies one test company's rows into a disposable PC database for the Phase E offline factory request tests."
     },
     {
-      "findingId": "RSQL-1128",
+      "findingId": "RSQL-1134",
       "id": "df4144494fa55f10e72e",
       "path": "tests/helpers/pcLocalCompanyCopy.ts",
       "line": 77,
@@ -24678,7 +24822,7 @@
       "reason": "Test-only helper (tests/helpers) never imported by production code: copies one test company's rows into a disposable PC database for the Phase E offline factory request tests."
     },
     {
-      "findingId": "RSQL-1129",
+      "findingId": "RSQL-1135",
       "id": "eb693161cddc4d092dee",
       "path": "tests/helpers/pcLocalCompanyCopy.ts",
       "line": 84,
@@ -24702,7 +24846,7 @@
       "reason": "Test-only helper (tests/helpers) never imported by production code: copies one test company's rows into a disposable PC database for the Phase E offline factory request tests."
     },
     {
-      "findingId": "RSQL-1130",
+      "findingId": "RSQL-1136",
       "id": "f2e424dc194d57f19045",
       "path": "tests/helpers/pcLocalCompanyCopy.ts",
       "line": 88,
@@ -24726,7 +24870,7 @@
       "reason": "Test-only helper (tests/helpers) never imported by production code: copies one test company's rows into a disposable PC database for the Phase E offline factory request tests."
     },
     {
-      "findingId": "RSQL-1131",
+      "findingId": "RSQL-1137",
       "id": "6aa2905edd43e7c363f1",
       "path": "tests/helpers/pcLocalCompanyCopy.ts",
       "line": 94,
@@ -24755,7 +24899,7 @@
       "reason": "Test-only helper (tests/helpers) never imported by production code: copies one test company's rows into a disposable PC database for the Phase E offline factory request tests."
     },
     {
-      "findingId": "RSQL-1132",
+      "findingId": "RSQL-1138",
       "id": "59f492fe8a3cf2297d81",
       "path": "tests/helpers/pcLocalCompanyCopy.ts",
       "line": 130,
@@ -24779,7 +24923,7 @@
       "reason": "Test-only helper (tests/helpers) never imported by production code: copies one test company's rows into a disposable PC database for the Phase E offline factory request tests."
     },
     {
-      "findingId": "RSQL-1133",
+      "findingId": "RSQL-1139",
       "id": "8a569f0700708ca17bf1",
       "path": "tests/helpers/productionBonusFixture.ts",
       "line": 15,
@@ -24803,7 +24947,7 @@
       "reason": "Thin query helper over a rolled-back test client; the SQL text is always a literal from this fixture. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "findingId": "RSQL-1134",
+      "findingId": "RSQL-1140",
       "id": "edbb0f64c03a57182fab",
       "path": "tests/helpers/proformaLoadingFixture.ts",
       "line": 94,
@@ -24827,7 +24971,7 @@
       "reason": "Fixture query objects are built only with drizzle's parameterising sql tag. Test-only helper. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "findingId": "RSQL-1135",
+      "findingId": "RSQL-1141",
       "id": "add2bdae2a590fc3f82a",
       "path": "tests/helpers/retailPosInventoryWorkflowFixture.ts",
       "line": 45,
@@ -24845,7 +24989,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1136",
+      "findingId": "RSQL-1142",
       "id": "b91773aca4ba73830ce2",
       "path": "tests/helpers/rolledBackFactoryApp.ts",
       "line": 100,
@@ -24869,7 +25013,7 @@
       "reason": "Thin query helper over a rolled-back test client; the SQL text is always a literal from the test files. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "findingId": "RSQL-1137",
+      "findingId": "RSQL-1143",
       "id": "5fb84008ea32e34b2bde",
       "path": "tests/helpers/spMigrationCoverageFixture.ts",
       "line": 91,
@@ -24887,7 +25031,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1138",
+      "findingId": "RSQL-1144",
       "id": "b434c21dff4d66b2fb41",
       "path": "tests/helpers/spMigrationCoverageFixture.ts",
       "line": 92,
@@ -24905,7 +25049,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1139",
+      "findingId": "RSQL-1145",
       "id": "65584c1b184d018ea47d",
       "path": "tests/helpers/spMigrationCoverageFixture.ts",
       "line": 93,
@@ -24923,7 +25067,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1140",
+      "findingId": "RSQL-1146",
       "id": "ce17427b881584e2e27e",
       "path": "tests/helpers/spMigrationCoverageFixture.ts",
       "line": 108,
@@ -24941,7 +25085,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1141",
+      "findingId": "RSQL-1147",
       "id": "38a41b6e793d1336e4f8",
       "path": "tests/helpers/spMigrationCoverageFixture.ts",
       "line": 109,
@@ -24959,7 +25103,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1142",
+      "findingId": "RSQL-1148",
       "id": "c29c20388a803977026a",
       "path": "tests/helpers/spMigrationCoverageFixture.ts",
       "line": 324,
@@ -24988,7 +25132,7 @@
       "reason": "Timestamp expressions are code-owned literals from the SP migration coverage tests; all other values are bound as $n parameters. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "findingId": "RSQL-1143",
+      "findingId": "RSQL-1149",
       "id": "39a3137974d5b1914321",
       "path": "tests/helpers/spMigrationCoverageFixture.ts",
       "line": 397,
@@ -25012,7 +25156,7 @@
       "reason": "Thin scalar-read helper for SP migration coverage tests; the SQL text is always a literal from the test files. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "findingId": "RSQL-1144",
+      "findingId": "RSQL-1150",
       "id": "0d26645a8376346881ff",
       "path": "tests/helpers/stockTransferOrderWaFixture.ts",
       "line": 128,
@@ -25030,7 +25174,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1145",
+      "findingId": "RSQL-1151",
       "id": "3448c17eaa035d6f9de0",
       "path": "tests/helpers/stockTransferOrderWaFixture.ts",
       "line": 131,
@@ -25048,7 +25192,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1146",
+      "findingId": "RSQL-1152",
       "id": "02fafa520c89f57ca29e",
       "path": "tests/helpers/stockTransferOrderWaFixture.ts",
       "line": 132,
@@ -25066,7 +25210,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1147",
+      "findingId": "RSQL-1153",
       "id": "afc2e5d7a2f05aed5016",
       "path": "tests/helpers/voucherReadFixture.ts",
       "line": 47,
@@ -25095,7 +25239,7 @@
       "reason": "INSERT column list built from literal fixture keys; values are bound as $n parameters. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "findingId": "RSQL-1148",
+      "findingId": "RSQL-1154",
       "id": "1e1e942029e0fdf10c68",
       "path": "tests/intercompany-destination-receipt-database-guards.test.ts",
       "line": 51,
@@ -25119,7 +25263,7 @@
       "reason": "Schema identifier at :47 is a code constant concatenated with the process pid (:44), naming the throwaway probe schema. Test file run only by vitest against the disposable test database inside a transaction that is rolled back; no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1149",
+      "findingId": "RSQL-1155",
       "id": "d69791b5be0087fd4322",
       "path": "tests/intercompany-destination-receipt-database-guards.test.ts",
       "line": 52,
@@ -25143,7 +25287,7 @@
       "reason": "Schema identifier at :48 is a code constant concatenated with the process pid (:44), naming the throwaway probe schema. Test file run only by vitest against the disposable test database inside a transaction that is rolled back; no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1150",
+      "findingId": "RSQL-1156",
       "id": "69009a17f9f12479445c",
       "path": "tests/intercompany-destination-receipt-database-guards.test.ts",
       "line": 53,
@@ -25161,7 +25305,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1151",
+      "findingId": "RSQL-1157",
       "id": "c632df02a391506b88b7",
       "path": "tests/intercompany-destination-receipt-database-guards.test.ts",
       "line": 71,
@@ -25185,7 +25329,7 @@
       "reason": "Query text at :67 is the content of repo-committed migration files whose names are hard-coded in the test; applying those migrations to the probe schema is the purpose of the test. Test file run only by vitest against the disposable test database inside a transaction that is rolled back; no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1152",
+      "findingId": "RSQL-1158",
       "id": "2e4ad57a9fcc6819b96d",
       "path": "tests/intercompany-destination-receipt-database-guards.test.ts",
       "line": 117,
@@ -25209,7 +25353,7 @@
       "reason": "Savepoint name at :113 inside the rejects helper is a literal prefix plus a local integer counter (:110, :112); it does not depend on the helper's arguments. Test file run only by vitest against the disposable test database inside a transaction that is rolled back; no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1153",
+      "findingId": "RSQL-1159",
       "id": "03f1154146522ce5313b",
       "path": "tests/intercompany-destination-receipt-database-guards.test.ts",
       "line": 120,
@@ -25233,7 +25377,7 @@
       "reason": "Statement executed at :116 is whatever the test's own rejects helper (:111) was called with, and every caller in this file supplies hard-coded SQL written in the test source to assert that a database guard rejects it. Test file run only by vitest against the disposable test database inside a transaction that is rolled back; no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1154",
+      "findingId": "RSQL-1160",
       "id": "1c6db2ca698a772b7866",
       "path": "tests/intercompany-destination-receipt-database-guards.test.ts",
       "line": 125,
@@ -25257,7 +25401,7 @@
       "reason": "Savepoint name at :121 inside the rejects helper is a literal prefix plus a local integer counter (:110, :112); it does not depend on the helper's arguments. Test file run only by vitest against the disposable test database inside a transaction that is rolled back; no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1155",
+      "findingId": "RSQL-1161",
       "id": "c80e532b73bf1ca55c75",
       "path": "tests/intercompany-destination-receipt-database-guards.test.ts",
       "line": 126,
@@ -25281,7 +25425,7 @@
       "reason": "Savepoint name at :122 inside the rejects helper is a literal prefix plus a local integer counter (:110, :112); it does not depend on the helper's arguments. Test file run only by vitest against the disposable test database inside a transaction that is rolled back; no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1156",
+      "findingId": "RSQL-1162",
       "id": "6ddd57af2f41b57488f2",
       "path": "tests/intercompany-destination-receipt-database-guards.test.ts",
       "line": 158,
@@ -25299,7 +25443,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1157",
+      "findingId": "RSQL-1163",
       "id": "b172cb46a97eeb9fe922",
       "path": "tests/intercompany-destination-receipt-database-guards.test.ts",
       "line": 165,
@@ -25317,7 +25461,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1158",
+      "findingId": "RSQL-1164",
       "id": "a4432a4d32033057020c",
       "path": "tests/intercompany-destination-receipt-database-guards.test.ts",
       "line": 179,
@@ -25335,7 +25479,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1159",
+      "findingId": "RSQL-1165",
       "id": "0f3fbed25dd12e6ff689",
       "path": "tests/intercompany-destination-receipt-database-guards.test.ts",
       "line": 202,
@@ -25353,7 +25497,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1160",
+      "findingId": "RSQL-1166",
       "id": "daa86baaba6f59aa3d19",
       "path": "tests/intercompany-destination-receipt-database-guards.test.ts",
       "line": 237,
@@ -25371,7 +25515,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1161",
+      "findingId": "RSQL-1167",
       "id": "d2582cc1b66f35075721",
       "path": "tests/intercompany-destination-receipt-database-guards.test.ts",
       "line": 243,
@@ -25389,7 +25533,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1162",
+      "findingId": "RSQL-1168",
       "id": "b43982a9ffa8e736c4e2",
       "path": "tests/intercompany-destination-receipt-database-guards.test.ts",
       "line": 252,
@@ -25413,7 +25557,7 @@
       "reason": "Fixture INSERT at :248-252 splices an explicit id column into the string-literal column list constant from :230-231 via slice(1); the VALUES tuple is a string literal. Test file run only by vitest against the disposable test database inside a transaction that is rolled back; no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1163",
+      "findingId": "RSQL-1169",
       "id": "9694eb4f1e14c7908ae2",
       "path": "tests/intercompany-destination-receipt-database-guards.test.ts",
       "line": 267,
@@ -25431,7 +25575,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1164",
+      "findingId": "RSQL-1170",
       "id": "41653a11239536130a3e",
       "path": "tests/intercompany-destination-receipt-database-guards.test.ts",
       "line": 277,
@@ -25449,7 +25593,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1165",
+      "findingId": "RSQL-1171",
       "id": "ba847ff3534b34d31764",
       "path": "tests/intercompany-foundation.test.ts",
       "line": 41,
@@ -25473,7 +25617,7 @@
       "reason": "The string built at :41 is never sent to a database: it is only the needle for expect(MIGRATION).toContain(...), checking the migration text declares each of nine literal table names. No HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1166",
+      "findingId": "RSQL-1172",
       "id": "88117192ac059ce6b4e5",
       "path": "tests/intercompany-foundation.test.ts",
       "line": 65,
@@ -25497,7 +25641,7 @@
       "reason": "Schema identifier at :63 is a code constant concatenated with the process pid (:60), naming the throwaway probe schema. Test file run only by vitest against the disposable test database inside a transaction that is rolled back; no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1167",
+      "findingId": "RSQL-1173",
       "id": "3fe1d2fdce7882641c6e",
       "path": "tests/intercompany-foundation.test.ts",
       "line": 66,
@@ -25521,7 +25665,7 @@
       "reason": "Schema identifier at :64 is a code constant concatenated with the process pid (:60), naming the throwaway probe schema. Test file run only by vitest against the disposable test database inside a transaction that is rolled back; no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1168",
+      "findingId": "RSQL-1174",
       "id": "a87f272043de7ee36922",
       "path": "tests/intercompany-foundation.test.ts",
       "line": 67,
@@ -25539,7 +25683,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1169",
+      "findingId": "RSQL-1175",
       "id": "cb55d9d3879f49412aeb",
       "path": "tests/intercompany-foundation.test.ts",
       "line": 91,
@@ -25563,7 +25707,7 @@
       "reason": "Savepoint name at :89 inside the rejects helper is a literal prefix plus a local integer counter (:86, :88); it does not depend on the helper's arguments. Test file run only by vitest against the disposable test database inside a transaction that is rolled back; no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1170",
+      "findingId": "RSQL-1176",
       "id": "3789243fa30328af7257",
       "path": "tests/intercompany-foundation.test.ts",
       "line": 94,
@@ -25587,7 +25731,7 @@
       "reason": "Statement executed at :92 is whatever the test's own rejects helper (:87) was called with, and every caller in this file supplies hard-coded SQL written in the test source to assert that a database guard rejects it. Test file run only by vitest against the disposable test database inside a transaction that is rolled back; no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1171",
+      "findingId": "RSQL-1177",
       "id": "e7882fe079a3d8fb02c0",
       "path": "tests/intercompany-foundation.test.ts",
       "line": 99,
@@ -25611,7 +25755,7 @@
       "reason": "Savepoint name at :97 inside the rejects helper is a literal prefix plus a local integer counter (:86, :88); it does not depend on the helper's arguments. Test file run only by vitest against the disposable test database inside a transaction that is rolled back; no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1172",
+      "findingId": "RSQL-1178",
       "id": "dc632554f225a94f2e24",
       "path": "tests/intercompany-foundation.test.ts",
       "line": 100,
@@ -25635,7 +25779,7 @@
       "reason": "Savepoint name at :98 inside the rejects helper is a literal prefix plus a local integer counter (:86, :88); it does not depend on the helper's arguments. Test file run only by vitest against the disposable test database inside a transaction that is rolled back; no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1173",
+      "findingId": "RSQL-1179",
       "id": "610a9fb3cbc1dd38efda",
       "path": "tests/intercompany-foundation.test.ts",
       "line": 157,
@@ -25659,7 +25803,7 @@
       "reason": "Duplicate-batch INSERT text assembled at :155-159 (passed to rejects) embeds only the constant fake SHA-256 `hash` from :149 inside quotes; the rest is string literals. Test file run only by vitest against the disposable test database inside a transaction that is rolled back; no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1174",
+      "findingId": "RSQL-1180",
       "id": "f1abc62e570fb45046ac",
       "path": "tests/intercompany-foundation.test.ts",
       "line": 206,
@@ -25677,7 +25821,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1175",
+      "findingId": "RSQL-1181",
       "id": "1545e768b99b8f683d59",
       "path": "tests/intercompany-foundation.test.ts",
       "line": 214,
@@ -25701,7 +25845,7 @@
       "reason": "Fixture INSERT at :212-216 embeds a constant fake fingerprint produced by repeating a literal letter; every other part is a string literal. Test file run only by vitest against the disposable test database inside a transaction that is rolled back; no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1176",
+      "findingId": "RSQL-1182",
       "id": "6a5ff548e202d90f6dce",
       "path": "tests/intercompany-foundation.test.ts",
       "line": 219,
@@ -25725,7 +25869,7 @@
       "reason": "Fixture INSERT at :217-221 embeds a constant fake evidence fingerprint produced by repeating a literal letter; every other part is a string literal. Test file run only by vitest against the disposable test database inside a transaction that is rolled back; no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1177",
+      "findingId": "RSQL-1183",
       "id": "c5848c1fd7952773f2b6",
       "path": "tests/intercompany-import-database-guards.test.ts",
       "line": 26,
@@ -25749,7 +25893,7 @@
       "reason": "Schema identifier at :20 is a code constant concatenated with the process pid (:17), naming the throwaway probe schema. Test file run only by vitest against the disposable test database inside a transaction that is rolled back; no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1178",
+      "findingId": "RSQL-1184",
       "id": "9575d614e13f4a09350c",
       "path": "tests/intercompany-import-database-guards.test.ts",
       "line": 27,
@@ -25773,7 +25917,7 @@
       "reason": "Schema identifier at :21 is a code constant concatenated with the process pid (:17), naming the throwaway probe schema. Test file run only by vitest against the disposable test database inside a transaction that is rolled back; no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1179",
+      "findingId": "RSQL-1185",
       "id": "6466e13600873f71bff3",
       "path": "tests/intercompany-import-database-guards.test.ts",
       "line": 28,
@@ -25791,7 +25935,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1180",
+      "findingId": "RSQL-1186",
       "id": "3f7b8805df123ac2dee3",
       "path": "tests/intercompany-import-database-guards.test.ts",
       "line": 60,
@@ -25815,7 +25959,7 @@
       "reason": "Savepoint name at :54 inside the rejects helper is a literal prefix plus a local integer counter (:51, :53); it does not depend on the helper's arguments. Test file run only by vitest against the disposable test database inside a transaction that is rolled back; no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1181",
+      "findingId": "RSQL-1187",
       "id": "da5f0b0ad725a1eb8af4",
       "path": "tests/intercompany-import-database-guards.test.ts",
       "line": 63,
@@ -25839,7 +25983,7 @@
       "reason": "Statement executed at :57 is whatever the test's own rejects helper (:52) was called with, and every caller in this file supplies hard-coded SQL written in the test source to assert that a database guard rejects it. Test file run only by vitest against the disposable test database inside a transaction that is rolled back; no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1182",
+      "findingId": "RSQL-1188",
       "id": "da1e484c522f0cb0d852",
       "path": "tests/intercompany-import-database-guards.test.ts",
       "line": 67,
@@ -25863,7 +26007,7 @@
       "reason": "Savepoint name at :61 inside the rejects helper is a literal prefix plus a local integer counter (:51, :53); it does not depend on the helper's arguments. Test file run only by vitest against the disposable test database inside a transaction that is rolled back; no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1183",
+      "findingId": "RSQL-1189",
       "id": "4daa26c7408ee951877c",
       "path": "tests/intercompany-import-database-guards.test.ts",
       "line": 68,
@@ -25887,7 +26031,7 @@
       "reason": "Savepoint name at :62 inside the rejects helper is a literal prefix plus a local integer counter (:51, :53); it does not depend on the helper's arguments. Test file run only by vitest against the disposable test database inside a transaction that is rolled back; no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1184",
+      "findingId": "RSQL-1190",
       "id": "95eb2267536f3f8e83d1",
       "path": "tests/intercompany-import-database-guards.test.ts",
       "line": 82,
@@ -25905,7 +26049,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1185",
+      "findingId": "RSQL-1191",
       "id": "3b3c79e208336817526e",
       "path": "tests/intercompany-import-database-guards.test.ts",
       "line": 90,
@@ -25923,7 +26067,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1186",
+      "findingId": "RSQL-1192",
       "id": "4faf20ab055675fc85ed",
       "path": "tests/intercompany-import-database-guards.test.ts",
       "line": 113,
@@ -25941,7 +26085,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1187",
+      "findingId": "RSQL-1193",
       "id": "1974bbf77cf03ad29898",
       "path": "tests/intercompany-linked-edit-database-guards.test.ts",
       "line": 30,
@@ -25965,7 +26109,7 @@
       "reason": "The string built at :30 is never sent to a database: it is only the needle for expect(scripts[2]).toContain(...), checking the phase 3 migration text declares each of five literal table names. No HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1188",
+      "findingId": "RSQL-1194",
       "id": "d581aae23841f6991a83",
       "path": "tests/intercompany-linked-edit-database-guards.test.ts",
       "line": 48,
@@ -25989,7 +26133,7 @@
       "reason": "Schema identifier at :48 is a code constant concatenated with the process pid (:45), naming the throwaway probe schema. Test file run only by vitest against the disposable test database inside a transaction that is rolled back; no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1189",
+      "findingId": "RSQL-1195",
       "id": "77e9d718fadb9da0535a",
       "path": "tests/intercompany-linked-edit-database-guards.test.ts",
       "line": 49,
@@ -26013,7 +26157,7 @@
       "reason": "Schema identifier at :49 is a code constant concatenated with the process pid (:45), naming the throwaway probe schema. Test file run only by vitest against the disposable test database inside a transaction that is rolled back; no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1190",
+      "findingId": "RSQL-1196",
       "id": "6373b27a055811a8b2db",
       "path": "tests/intercompany-linked-edit-database-guards.test.ts",
       "line": 50,
@@ -26031,7 +26175,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1191",
+      "findingId": "RSQL-1197",
       "id": "08e1600cb9d5a12e07ba",
       "path": "tests/intercompany-linked-edit-database-guards.test.ts",
       "line": 64,
@@ -26055,7 +26199,7 @@
       "reason": "Query text at :64 is the content of repo-committed migration files whose names are hard-coded in the test; applying those migrations to the probe schema is the purpose of the test. Test file run only by vitest against the disposable test database inside a transaction that is rolled back; no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1192",
+      "findingId": "RSQL-1198",
       "id": "cf02c36508c4c28bfcc3",
       "path": "tests/intercompany-linked-edit-database-guards.test.ts",
       "line": 99,
@@ -26079,7 +26223,7 @@
       "reason": "Savepoint name at :99 inside the rejects helper is a literal prefix plus a local integer counter (:96, :98); it does not depend on the helper's arguments. Test file run only by vitest against the disposable test database inside a transaction that is rolled back; no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1193",
+      "findingId": "RSQL-1199",
       "id": "3b1a288eaf42ce498ed1",
       "path": "tests/intercompany-linked-edit-database-guards.test.ts",
       "line": 102,
@@ -26103,7 +26247,7 @@
       "reason": "Statement executed at :102 is whatever the test's own rejects helper (:97) was called with, and every caller in this file supplies hard-coded SQL written in the test source to assert that a database guard rejects it. Test file run only by vitest against the disposable test database inside a transaction that is rolled back; no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1194",
+      "findingId": "RSQL-1200",
       "id": "939f4edf2742e207873a",
       "path": "tests/intercompany-linked-edit-database-guards.test.ts",
       "line": 107,
@@ -26127,7 +26271,7 @@
       "reason": "Savepoint name at :107 inside the rejects helper is a literal prefix plus a local integer counter (:96, :98); it does not depend on the helper's arguments. Test file run only by vitest against the disposable test database inside a transaction that is rolled back; no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1195",
+      "findingId": "RSQL-1201",
       "id": "70f1977fdf781170f395",
       "path": "tests/intercompany-linked-edit-database-guards.test.ts",
       "line": 108,
@@ -26151,7 +26295,7 @@
       "reason": "Savepoint name at :108 inside the rejects helper is a literal prefix plus a local integer counter (:96, :98); it does not depend on the helper's arguments. Test file run only by vitest against the disposable test database inside a transaction that is rolled back; no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1196",
+      "findingId": "RSQL-1202",
       "id": "6cf382fdc37033749e0c",
       "path": "tests/intercompany-linked-physical-delete-postgres.test.ts",
       "line": 26,
@@ -26175,7 +26319,7 @@
       "reason": "Schema identifier at :26 is a code constant concatenated with the process pid (:25), naming the throwaway probe schema. Test file run only by vitest against the disposable test database inside a transaction that is rolled back; no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1197",
+      "findingId": "RSQL-1203",
       "id": "807a7429963e90d2381d",
       "path": "tests/intercompany-linked-physical-delete-postgres.test.ts",
       "line": 27,
@@ -26199,7 +26343,7 @@
       "reason": "Schema identifier at :27 is a code constant concatenated with the process pid (:25), naming the throwaway probe schema. Test file run only by vitest against the disposable test database inside a transaction that is rolled back; no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1198",
+      "findingId": "RSQL-1204",
       "id": "73be4c9fbd7d069f01aa",
       "path": "tests/intercompany-linked-physical-delete-postgres.test.ts",
       "line": 28,
@@ -26217,7 +26361,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1199",
+      "findingId": "RSQL-1205",
       "id": "f75ceb9bbf8c6177b1fd",
       "path": "tests/intercompany-linked-physical-delete-postgres.test.ts",
       "line": 47,
@@ -26241,7 +26385,7 @@
       "reason": "Query text at :47 is the content of repo-committed migration files whose names are hard-coded in the test; applying those migrations to the probe schema is the purpose of the test. Test file run only by vitest against the disposable test database inside a transaction that is rolled back; no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1200",
+      "findingId": "RSQL-1206",
       "id": "8286581c05b943865f18",
       "path": "tests/intercompany-linked-physical-delete-postgres.test.ts",
       "line": 51,
@@ -26259,7 +26403,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1201",
+      "findingId": "RSQL-1207",
       "id": "974d974e5ee9c90b72a0",
       "path": "tests/intercompany-linked-physical-delete-postgres.test.ts",
       "line": 59,
@@ -26277,7 +26421,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1202",
+      "findingId": "RSQL-1208",
       "id": "e19b4f713323c2319357",
       "path": "tests/intercompany-linked-physical-delete-postgres.test.ts",
       "line": 63,
@@ -26295,7 +26439,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1203",
+      "findingId": "RSQL-1209",
       "id": "76b549092c59a8f830e7",
       "path": "tests/intercompany-linked-physical-delete-postgres.test.ts",
       "line": 71,
@@ -26313,7 +26457,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1204",
+      "findingId": "RSQL-1210",
       "id": "375988238c935bf22174",
       "path": "tests/intercompany-linked-physical-delete-postgres.test.ts",
       "line": 76,
@@ -26331,7 +26475,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1205",
+      "findingId": "RSQL-1211",
       "id": "0b6d497e79160ce97c0b",
       "path": "tests/intercompany-linked-physical-delete-postgres.test.ts",
       "line": 80,
@@ -26349,7 +26493,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1206",
+      "findingId": "RSQL-1212",
       "id": "1449e639f655f0a95894",
       "path": "tests/intercompany-linked-physical-delete-postgres.test.ts",
       "line": 84,
@@ -26367,7 +26511,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1207",
+      "findingId": "RSQL-1213",
       "id": "12ba8eaac1bada92a2af",
       "path": "tests/intercompany-linked-physical-delete-postgres.test.ts",
       "line": 97,
@@ -26385,7 +26529,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1208",
+      "findingId": "RSQL-1214",
       "id": "c342577b653f40a8f094",
       "path": "tests/intercompany-linked-physical-delete-postgres.test.ts",
       "line": 101,
@@ -26403,7 +26547,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1209",
+      "findingId": "RSQL-1215",
       "id": "b9d2a0a42f5ffdd79f7c",
       "path": "tests/intercompany-linked-physical-delete-postgres.test.ts",
       "line": 105,
@@ -26421,7 +26565,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1210",
+      "findingId": "RSQL-1216",
       "id": "7c20bf71cec974a7f0b7",
       "path": "tests/intercompany-linked-physical-delete-postgres.test.ts",
       "line": 145,
@@ -26450,7 +26594,7 @@
       "reason": "Count query at :145 loops over an inline array of literal [table, predicate] pairs (:137-144) to assert the fixture rows were deleted; both parts are string literals in the test source. Test file run only by vitest against the disposable test database inside a transaction that is rolled back; no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1211",
+      "findingId": "RSQL-1217",
       "id": "36f26dbf356f176f8612",
       "path": "tests/intercompany-paired-payment-database-guards.test.ts",
       "line": 41,
@@ -26474,7 +26618,7 @@
       "reason": "Schema identifier at :39 is a code constant concatenated with the process pid (:36), naming the throwaway probe schema. Test file run only by vitest against the disposable test database inside a transaction that is rolled back; no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1212",
+      "findingId": "RSQL-1218",
       "id": "d0d7a960af93762b9fea",
       "path": "tests/intercompany-paired-payment-database-guards.test.ts",
       "line": 42,
@@ -26498,7 +26642,7 @@
       "reason": "Schema identifier at :40 is a code constant concatenated with the process pid (:36), naming the throwaway probe schema. Test file run only by vitest against the disposable test database inside a transaction that is rolled back; no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1213",
+      "findingId": "RSQL-1219",
       "id": "34923f9f0579d51ffc1a",
       "path": "tests/intercompany-paired-payment-database-guards.test.ts",
       "line": 43,
@@ -26516,7 +26660,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1214",
+      "findingId": "RSQL-1220",
       "id": "d9c9f03c39329800320f",
       "path": "tests/intercompany-paired-payment-database-guards.test.ts",
       "line": 58,
@@ -26540,7 +26684,7 @@
       "reason": "Query text at :56 is the content of repo-committed migration files whose names are hard-coded in the test; applying those migrations to the probe schema is the purpose of the test. Test file run only by vitest against the disposable test database inside a transaction that is rolled back; no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1215",
+      "findingId": "RSQL-1221",
       "id": "f9f6da30aa32aa1b576f",
       "path": "tests/intercompany-paired-payment-database-guards.test.ts",
       "line": 93,
@@ -26569,7 +26713,7 @@
       "reason": "Fixture INSERT at :91-97 embeds two constant fake hashes produced by repeating literal letters; every other part is a string literal. Test file run only by vitest against the disposable test database inside a transaction that is rolled back; no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1216",
+      "findingId": "RSQL-1222",
       "id": "529f0989255afc7789a7",
       "path": "tests/intercompany-paired-payment-database-guards.test.ts",
       "line": 106,
@@ -26593,7 +26737,7 @@
       "reason": "Savepoint name at :104 inside the rejects helper is a literal prefix plus a local integer counter (:101, :103); it does not depend on the helper's arguments. Test file run only by vitest against the disposable test database inside a transaction that is rolled back; no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1217",
+      "findingId": "RSQL-1223",
       "id": "08ee992d3a1fe8e41466",
       "path": "tests/intercompany-paired-payment-database-guards.test.ts",
       "line": 109,
@@ -26617,7 +26761,7 @@
       "reason": "Statement executed at :107 is whatever the test's own rejects helper (:102) was called with, and every caller in this file supplies hard-coded SQL written in the test source to assert that a database guard rejects it. Test file run only by vitest against the disposable test database inside a transaction that is rolled back; no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1218",
+      "findingId": "RSQL-1224",
       "id": "64e9164bfd81be26dccd",
       "path": "tests/intercompany-paired-payment-database-guards.test.ts",
       "line": 114,
@@ -26641,7 +26785,7 @@
       "reason": "Savepoint name at :112 inside the rejects helper is a literal prefix plus a local integer counter (:101, :103); it does not depend on the helper's arguments. Test file run only by vitest against the disposable test database inside a transaction that is rolled back; no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1219",
+      "findingId": "RSQL-1225",
       "id": "523fbffd188174ff6667",
       "path": "tests/intercompany-paired-payment-database-guards.test.ts",
       "line": 115,
@@ -26665,7 +26809,7 @@
       "reason": "Savepoint name at :113 inside the rejects helper is a literal prefix plus a local integer counter (:101, :103); it does not depend on the helper's arguments. Test file run only by vitest against the disposable test database inside a transaction that is rolled back; no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1220",
+      "findingId": "RSQL-1226",
       "id": "97c4fa2e90b609c52354",
       "path": "tests/intercompany-paired-payment-database-guards.test.ts",
       "line": 125,
@@ -26683,7 +26827,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1221",
+      "findingId": "RSQL-1227",
       "id": "63e101c0970b6839cebf",
       "path": "tests/intercompany-paired-payment-database-guards.test.ts",
       "line": 137,
@@ -26701,7 +26845,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1222",
+      "findingId": "RSQL-1228",
       "id": "1c1cfdee039cb7ba0cd0",
       "path": "tests/intercompany-paired-payment-database-guards.test.ts",
       "line": 145,
@@ -26719,7 +26863,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1223",
+      "findingId": "RSQL-1229",
       "id": "0f058a54c8bd31d9ddad",
       "path": "tests/intercompany-paired-payment-database-guards.test.ts",
       "line": 151,
@@ -26737,7 +26881,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1224",
+      "findingId": "RSQL-1230",
       "id": "8dbbe8bc073e709ee455",
       "path": "tests/intercompany-paired-payment-database-guards.test.ts",
       "line": 157,
@@ -26755,7 +26899,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1225",
+      "findingId": "RSQL-1231",
       "id": "5ca017b0d2820a91119b",
       "path": "tests/intercompany-paired-payment-database-guards.test.ts",
       "line": 165,
@@ -26773,7 +26917,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1226",
+      "findingId": "RSQL-1232",
       "id": "eedde52c64d1f989bfff",
       "path": "tests/intercompany-paired-payment-database-guards.test.ts",
       "line": 172,
@@ -26802,7 +26946,7 @@
       "reason": "Fixture INSERT at :170-175 splices an explicit id into two string-literal constants (column list :118-119, values tuple :120-121) via slice(1); nothing but test-source literals forms the text. Test file run only by vitest against the disposable test database inside a transaction that is rolled back; no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1227",
+      "findingId": "RSQL-1233",
       "id": "46983ee226ea1294ba25",
       "path": "tests/intercompany-paired-payment-database-guards.test.ts",
       "line": 185,
@@ -26820,7 +26964,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1228",
+      "findingId": "RSQL-1234",
       "id": "90f370b7f01b8ffff8ee",
       "path": "tests/intercompany-payment-allocation-db.test.ts",
       "line": 48,
@@ -26844,7 +26988,7 @@
       "reason": "The helper forwards a drizzle sql tagged-template object to tx.execute; all values inside are bound parameters written in this test file. Test-only code run inside a transaction that is always rolled back against the disposable test database; no request, file or external data reaches it."
     },
     {
-      "findingId": "RSQL-1229",
+      "findingId": "RSQL-1235",
       "id": "487a44efd8884de3d39b",
       "path": "tests/inventory-factory.test.ts",
       "line": 73,
@@ -26868,7 +27012,7 @@
       "reason": "All query text is literal or uses table names iterated from in-function constant arrays. Test file run only by vitest against the disposable test database (server/db.ts:31 NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1230",
+      "findingId": "RSQL-1236",
       "id": "c18a6b707432d25544bd",
       "path": "tests/inventory-factory.test.ts",
       "line": 179,
@@ -26886,7 +27030,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1231",
+      "findingId": "RSQL-1237",
       "id": "4a62f3cbcfa2d4ccceef",
       "path": "tests/inventory-factory.test.ts",
       "line": 191,
@@ -26904,7 +27048,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1232",
+      "findingId": "RSQL-1238",
       "id": "b7159e300d9d11e98356",
       "path": "tests/inventory-valuation-db.test.ts",
       "line": 110,
@@ -26928,7 +27072,7 @@
       "reason": "companyId is a serial integer generated by PostgreSQL for a fixture row inside a rolled-back transaction. Test-only. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "findingId": "RSQL-1233",
+      "findingId": "RSQL-1239",
       "id": "5468bb15e96d9392278c",
       "path": "tests/ledger-integrity-guard.test.ts",
       "line": 34,
@@ -26952,7 +27096,7 @@
       "reason": "The SQL text reaching client.query is always a literal written in this test; only bound values vary. Test-only helper. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "findingId": "RSQL-1234",
+      "findingId": "RSQL-1240",
       "id": "89ea743554f36f63ce47",
       "path": "tests/leftovers-atomic-posting.test.ts",
       "line": 81,
@@ -26976,7 +27120,7 @@
       "reason": "Predicate text is a literal at each call site; ids/patterns are bound parameters. Test file run only by vitest against the disposable test database (server/db.ts:31 NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1235",
+      "findingId": "RSQL-1241",
       "id": "a489e253589a3a106e90",
       "path": "tests/location-summary-bandwidth-coverage.test.ts",
       "line": 13,
@@ -27000,7 +27144,7 @@
       "reason": "False positive: supertest's URL query-string builder, not a database call. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "findingId": "RSQL-1236",
+      "findingId": "RSQL-1242",
       "id": "a24afc9c6d4718f8f27f",
       "path": "tests/location-whatsapp-delivery-routes-coverage.test.ts",
       "line": 42,
@@ -27029,7 +27173,31 @@
       "reason": "INSERT column list built from literal fixture keys; values are bound as $n parameters. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "findingId": "RSQL-1237",
+      "findingId": "RSQL-1243",
+      "id": "241196ce9da02872cd0f",
+      "path": "tests/login-rate-limit-configuration.test.ts",
+      "line": 75,
+      "category": "assembled-sql-text",
+      "sink": "string assembly",
+      "context": "<module>",
+      "dynamicInputs": [
+        {
+          "expression": "JSON.stringify(value)",
+          "source": "the literal environment values iterated by the same test",
+          "validation": "Not SQL: never reaches a database client."
+        }
+      ],
+      "userControlled": "no",
+      "validation": "Not SQL: never reaches a database client.",
+      "parameterization": "dynamic text reviewed (values bound separately)",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:test-fixture",
+      "reason": "An assertion message naming the LOGIN_RATE_LIMIT_MAX value under test; it is never sent to a database."
+    },
+    {
+      "findingId": "RSQL-1244",
       "id": "c8d964ab5281301c00c0",
       "path": "tests/net-position-banks.test.ts",
       "line": 130,
@@ -27053,7 +27221,7 @@
       "reason": "SQL text is always a literal INSERT written in this test file; all data bound as parameters. Test file run only by vitest against the disposable test database (server/db.ts:31 NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1238",
+      "findingId": "RSQL-1245",
       "id": "8e512806095a25baa555",
       "path": "tests/net-position-engine.test.ts",
       "line": 472,
@@ -27071,7 +27239,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1239",
+      "findingId": "RSQL-1246",
       "id": "7d2fed2dd2be3a61282b",
       "path": "tests/offline-attachments.test.ts",
       "line": 156,
@@ -27089,7 +27257,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1240",
+      "findingId": "RSQL-1247",
       "id": "4f68fceac321d3ba22df",
       "path": "tests/offline-attachments.test.ts",
       "line": 157,
@@ -27107,7 +27275,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1241",
+      "findingId": "RSQL-1248",
       "id": "a104b948a5933aee91a7",
       "path": "tests/offline-attachments.test.ts",
       "line": 158,
@@ -27125,7 +27293,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1242",
+      "findingId": "RSQL-1249",
       "id": "1178a2126cbd387cc2c7",
       "path": "tests/offline-browser-sync.test.ts",
       "line": 65,
@@ -27143,7 +27311,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1243",
+      "findingId": "RSQL-1250",
       "id": "25811cc833ca1bd6f328",
       "path": "tests/offline-browser-sync.test.ts",
       "line": 66,
@@ -27161,7 +27329,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1244",
+      "findingId": "RSQL-1251",
       "id": "93d262c96a4526bb6f9e",
       "path": "tests/offline-browser-sync.test.ts",
       "line": 67,
@@ -27179,7 +27347,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1245",
+      "findingId": "RSQL-1252",
       "id": "b69d10fa8a67bb90df2f",
       "path": "tests/offline-drill-reconcile.test.ts",
       "line": 174,
@@ -27197,7 +27365,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1246",
+      "findingId": "RSQL-1253",
       "id": "ed9f1294b0000736dc20",
       "path": "tests/offline-drill-reconcile.test.ts",
       "line": 175,
@@ -27215,7 +27383,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1247",
+      "findingId": "RSQL-1254",
       "id": "05cef41d8dabaf297338",
       "path": "tests/offline-drill-reconcile.test.ts",
       "line": 176,
@@ -27233,7 +27401,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1248",
+      "findingId": "RSQL-1255",
       "id": "5572664e06b5ff86b18e",
       "path": "tests/offline-postgres.test.mjs",
       "line": 96,
@@ -27251,7 +27419,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1249",
+      "findingId": "RSQL-1256",
       "id": "c561a4bd6ec4388e71bc",
       "path": "tests/offline-postgres.test.mjs",
       "line": 98,
@@ -27269,7 +27437,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1250",
+      "findingId": "RSQL-1257",
       "id": "e32206243a4734e8945d",
       "path": "tests/offline-postgres.test.mjs",
       "line": 112,
@@ -27287,7 +27455,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1251",
+      "findingId": "RSQL-1258",
       "id": "75edbe94099fc9bc79ab",
       "path": "tests/offline-postgres.test.mjs",
       "line": 211,
@@ -27305,7 +27473,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1252",
+      "findingId": "RSQL-1259",
       "id": "fe4dcbf4b9c34d25a84c",
       "path": "tests/offline-pressing-postgres.test.ts",
       "line": 88,
@@ -27329,7 +27497,7 @@
       "reason": "Statements are hard-coded literals in the test. Test-only. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "findingId": "RSQL-1253",
+      "findingId": "RSQL-1260",
       "id": "f2b9d17c9dc60198d513",
       "path": "tests/offline-pressing-sync-drill.test.ts",
       "line": 193,
@@ -27347,7 +27515,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1254",
+      "findingId": "RSQL-1261",
       "id": "becdb693176b13fb0fe3",
       "path": "tests/offline-pressing-sync-drill.test.ts",
       "line": 212,
@@ -27371,7 +27539,7 @@
       "reason": "SHA is a module constant of hex characters inside a quoted literal. Test-only drill against scratch databases. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "findingId": "RSQL-1255",
+      "findingId": "RSQL-1262",
       "id": "64523c0d16845c0a4408",
       "path": "tests/offline-pressing-sync-drill.test.ts",
       "line": 239,
@@ -27389,7 +27557,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1256",
+      "findingId": "RSQL-1263",
       "id": "0ba6ae9ca6305912fe28",
       "path": "tests/offline-pressing-sync-drill.test.ts",
       "line": 284,
@@ -27407,7 +27575,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1257",
+      "findingId": "RSQL-1264",
       "id": "de28167326e3d09a2832",
       "path": "tests/offline-pressing-sync-drill.test.ts",
       "line": 483,
@@ -27425,7 +27593,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1258",
+      "findingId": "RSQL-1265",
       "id": "68f96852826c72482843",
       "path": "tests/offline-receiving.test.ts",
       "line": 176,
@@ -27443,7 +27611,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1259",
+      "findingId": "RSQL-1266",
       "id": "3645a97de8ba3d14aab3",
       "path": "tests/offline-stock-item-lifecycle.test.ts",
       "line": 169,
@@ -27461,7 +27629,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1260",
+      "findingId": "RSQL-1267",
       "id": "1ea7f2d818d17b80d9ad",
       "path": "tests/offline-stock-sync-drill.test.ts",
       "line": 202,
@@ -27479,7 +27647,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1261",
+      "findingId": "RSQL-1268",
       "id": "f7e4dd6df294e8fb2188",
       "path": "tests/offline-stock-sync-drill.test.ts",
       "line": 221,
@@ -27503,7 +27671,7 @@
       "reason": "SHA is a module constant of hex characters inside a quoted literal. Test-only drill against scratch databases. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "findingId": "RSQL-1262",
+      "findingId": "RSQL-1269",
       "id": "555630ed1d8ff14051a6",
       "path": "tests/offline-stock-sync-drill.test.ts",
       "line": 249,
@@ -27521,7 +27689,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1263",
+      "findingId": "RSQL-1270",
       "id": "5af6428151640ceaec02",
       "path": "tests/offline-stock-transfer-workflow.test.ts",
       "line": 206,
@@ -27539,7 +27707,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1264",
+      "findingId": "RSQL-1271",
       "id": "64f88db10e0b0c4268eb",
       "path": "tests/offline-stock-transfer-workflow.test.ts",
       "line": 207,
@@ -27557,7 +27725,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1265",
+      "findingId": "RSQL-1272",
       "id": "c039d638abbb4aae0b42",
       "path": "tests/offline-stock-transfer-workflow.test.ts",
       "line": 208,
@@ -27575,7 +27743,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1266",
+      "findingId": "RSQL-1273",
       "id": "0d4f7054e2c1d410b2cc",
       "path": "tests/party-balance-engine.test.ts",
       "line": 91,
@@ -27599,7 +27767,7 @@
       "reason": "SQL text is always a literal INSERT written in this test file; all data bound as parameters. Test file run only by vitest against the disposable test database (server/db.ts:31 NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1267",
+      "findingId": "RSQL-1274",
       "id": "4ec7f527f5d5bfc16734",
       "path": "tests/party-open-item-service-db.test.ts",
       "line": 46,
@@ -27623,7 +27791,7 @@
       "reason": "Query objects are built with drizzle's sql tag in this test; values bound. Test-only. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "findingId": "RSQL-1268",
+      "findingId": "RSQL-1275",
       "id": "1d6a04e0393653b087c2",
       "path": "tests/party-open-item-service-db.test.ts",
       "line": 117,
@@ -27647,7 +27815,7 @@
       "reason": "Column is one of three code-owned column names from a literal map keyed by a union-typed literal. Test-only. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "findingId": "RSQL-1269",
+      "findingId": "RSQL-1276",
       "id": "e41bbc503576e0e74d4a",
       "path": "tests/party-reader-rules.test.ts",
       "line": 143,
@@ -27671,7 +27839,7 @@
       "reason": "SQL text is always a literal INSERT written in this test file; all data bound as parameters. Test file run only by vitest against the disposable test database (server/db.ts:31 NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1270",
+      "findingId": "RSQL-1277",
       "id": "072b4d1e347304eb91f3",
       "path": "tests/payables-group.test.ts",
       "line": 163,
@@ -27695,7 +27863,7 @@
       "reason": "SQL text is always a literal INSERT written in this test file; all data bound as parameters. Test file run only by vitest against the disposable test database (server/db.ts:31 NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1271",
+      "findingId": "RSQL-1278",
       "id": "ce27fd42c8ed864a8086",
       "path": "tests/pc-sync-offline-accounting-vouchers.test.ts",
       "line": 167,
@@ -27719,7 +27887,7 @@
       "reason": "Test adapter that runs the guard's own constant statements against the disposable PC database."
     },
     {
-      "findingId": "RSQL-1272",
+      "findingId": "RSQL-1279",
       "id": "c675aa977e8bc0d7d978",
       "path": "tests/pc-sync-offline-customers.test.ts",
       "line": 468,
@@ -27743,7 +27911,7 @@
       "reason": "Test adapter that runs the guard's own constant statements against the disposable PC database."
     },
     {
-      "findingId": "RSQL-1273",
+      "findingId": "RSQL-1280",
       "id": "03773b00775cb65c755d",
       "path": "tests/pc-sync-offline-edits.test.ts",
       "line": 129,
@@ -27761,7 +27929,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1274",
+      "findingId": "RSQL-1281",
       "id": "1ce033316c0ef2612c2e",
       "path": "tests/pc-sync-offline-edits.test.ts",
       "line": 130,
@@ -27779,7 +27947,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1275",
+      "findingId": "RSQL-1282",
       "id": "2661f30aa2feb335c459",
       "path": "tests/pc-sync-offline-edits.test.ts",
       "line": 131,
@@ -27797,7 +27965,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1276",
+      "findingId": "RSQL-1283",
       "id": "b6d89f6c2e7f32823e99",
       "path": "tests/pc-sync-offline-edits.test.ts",
       "line": 332,
@@ -27821,7 +27989,7 @@
       "reason": "Test adapter that runs the guard's own constant statements against the disposable PC database."
     },
     {
-      "findingId": "RSQL-1277",
+      "findingId": "RSQL-1284",
       "id": "fce6bad1e56f08df3205",
       "path": "tests/pc-sync-offline-entries.test.ts",
       "line": 59,
@@ -27845,7 +28013,7 @@
       "reason": "Test adapter that runs the guard's own constant statements against the disposable PC database."
     },
     {
-      "findingId": "RSQL-1278",
+      "findingId": "RSQL-1285",
       "id": "0b1cc895c024f0cb17d1",
       "path": "tests/pc-sync-offline-entries.test.ts",
       "line": 125,
@@ -27863,7 +28031,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1279",
+      "findingId": "RSQL-1286",
       "id": "e703488fc0d8aaa647ef",
       "path": "tests/pc-sync-offline-entries.test.ts",
       "line": 126,
@@ -27881,7 +28049,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1280",
+      "findingId": "RSQL-1287",
       "id": "0ffdbbf6223e83f271f3",
       "path": "tests/pc-sync-offline-entries.test.ts",
       "line": 129,
@@ -27899,7 +28067,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1281",
+      "findingId": "RSQL-1288",
       "id": "1123b135b79fb6f1cdbb",
       "path": "tests/pc-sync-offline-factory-business.test.ts",
       "line": 67,
@@ -27917,7 +28085,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1282",
+      "findingId": "RSQL-1289",
       "id": "91cc73550dd573ac8f6d",
       "path": "tests/pc-sync-offline-factory-floor.test.ts",
       "line": 77,
@@ -27935,7 +28103,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1283",
+      "findingId": "RSQL-1290",
       "id": "598fc385a93801350186",
       "path": "tests/pc-sync-offline-factory-requests.test.ts",
       "line": 111,
@@ -27959,7 +28127,7 @@
       "reason": "Test-only adapter handing the PC guard a connection to the disposable PC database."
     },
     {
-      "findingId": "RSQL-1284",
+      "findingId": "RSQL-1291",
       "id": "aabd1a89e30bd40052c4",
       "path": "tests/pc-sync-offline-file-uploads.test.ts",
       "line": 99,
@@ -27977,7 +28145,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1285",
+      "findingId": "RSQL-1292",
       "id": "a67aff43b94e4baf096f",
       "path": "tests/pc-sync-offline-file-uploads.test.ts",
       "line": 100,
@@ -27995,7 +28163,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1286",
+      "findingId": "RSQL-1293",
       "id": "57b890f5ecf8fd887176",
       "path": "tests/pc-sync-offline-file-uploads.test.ts",
       "line": 101,
@@ -28013,7 +28181,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1287",
+      "findingId": "RSQL-1294",
       "id": "94a389206b0ffd35a154",
       "path": "tests/pc-sync-offline-journals.test.ts",
       "line": 177,
@@ -28037,7 +28205,7 @@
       "reason": "Test adapter that runs the guard's own constant statements against the disposable PC database."
     },
     {
-      "findingId": "RSQL-1288",
+      "findingId": "RSQL-1295",
       "id": "d49be7d6d8867ebb9744",
       "path": "tests/pc-sync-offline-pos-edits.test.ts",
       "line": 310,
@@ -28061,7 +28229,7 @@
       "reason": "Test adapter that runs the guard's own constant statements against the disposable PC database."
     },
     {
-      "findingId": "RSQL-1289",
+      "findingId": "RSQL-1296",
       "id": "23ead3c89f848cfb9cb2",
       "path": "tests/pc-sync-offline-receiving-files.test.ts",
       "line": 228,
@@ -28085,7 +28253,7 @@
       "reason": "Test adapter that runs the guard's own constant statements against the disposable PC database."
     },
     {
-      "findingId": "RSQL-1290",
+      "findingId": "RSQL-1297",
       "id": "0b878c1edfe780b66f8d",
       "path": "tests/pc-sync-offline-stock-item-edits.test.ts",
       "line": 103,
@@ -28103,7 +28271,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1291",
+      "findingId": "RSQL-1298",
       "id": "71ee3feb072377a04fd6",
       "path": "tests/pc-sync-offline-stock-item-edits.test.ts",
       "line": 104,
@@ -28121,7 +28289,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1292",
+      "findingId": "RSQL-1299",
       "id": "a6c214355a4f722a6b21",
       "path": "tests/pc-sync-offline-stock-item-edits.test.ts",
       "line": 105,
@@ -28139,7 +28307,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1293",
+      "findingId": "RSQL-1300",
       "id": "101b62e3a988d7a2e362",
       "path": "tests/pc-sync-offline-stock-item-edits.test.ts",
       "line": 245,
@@ -28163,7 +28331,7 @@
       "reason": "Test adapter that runs the guard's own constant statements against the disposable PC database."
     },
     {
-      "findingId": "RSQL-1294",
+      "findingId": "RSQL-1301",
       "id": "93ae1452903c8eb7c0cb",
       "path": "tests/pc-sync-offline-transfer-edits.test.ts",
       "line": 80,
@@ -28181,7 +28349,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1295",
+      "findingId": "RSQL-1302",
       "id": "075f191d776b341880ba",
       "path": "tests/pc-sync-offline-transfer-edits.test.ts",
       "line": 81,
@@ -28199,7 +28367,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1296",
+      "findingId": "RSQL-1303",
       "id": "260731e141f9ba81fb85",
       "path": "tests/pc-sync-offline-transfer-edits.test.ts",
       "line": 82,
@@ -28217,7 +28385,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1297",
+      "findingId": "RSQL-1304",
       "id": "a4efe009962ac243f0a8",
       "path": "tests/pc-sync-offline-transfer-edits.test.ts",
       "line": 233,
@@ -28241,7 +28409,7 @@
       "reason": "Test adapter that runs the guard's own constant statements against the disposable PC database."
     },
     {
-      "findingId": "RSQL-1298",
+      "findingId": "RSQL-1305",
       "id": "c2f8d26932097a821d92",
       "path": "tests/perpetual-inventory-cutover.test.ts",
       "line": 31,
@@ -28265,7 +28433,7 @@
       "reason": "The SQL text reaching client.query is always a literal written in this test; only bound values vary. Test-only helper. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "findingId": "RSQL-1299",
+      "findingId": "RSQL-1306",
       "id": "f0e627f7fd7de40ebf1d",
       "path": "tests/perpetual-inventory-cutover.test.ts",
       "line": 115,
@@ -28283,7 +28451,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1300",
+      "findingId": "RSQL-1307",
       "id": "0fa4efd745583501e846",
       "path": "tests/perpetual-inventory-factory.test.ts",
       "line": 47,
@@ -28307,7 +28475,7 @@
       "reason": "The SQL text reaching client.query is always a literal written in this test; only bound values vary. Test-only helper. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "findingId": "RSQL-1301",
+      "findingId": "RSQL-1308",
       "id": "91da514ca6a98e1d5e1f",
       "path": "tests/perpetual-inventory-factory.test.ts",
       "line": 212,
@@ -28325,7 +28493,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1302",
+      "findingId": "RSQL-1309",
       "id": "256738338379cb7872dd",
       "path": "tests/pos-item-replacement-service-db.test.ts",
       "line": 34,
@@ -28349,7 +28517,271 @@
       "reason": "SQL text is literal at every caller. Test-only. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "findingId": "RSQL-1303",
+      "findingId": "RSQL-1310",
+      "id": "d19d15abf0d1aae1ec3d",
+      "path": "tests/pressing-machine-http.test.ts",
+      "line": 296,
+      "category": "assembled-sql-text",
+      "sink": "string assembly",
+      "context": "<module>",
+      "dynamicInputs": [],
+      "userControlled": "no",
+      "validation": "All dynamic parts proven literal/const by the scanner",
+      "parameterization": "no dynamic value in SQL text",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "auto-verified:static",
+      "reason": null
+    },
+    {
+      "findingId": "RSQL-1311",
+      "id": "cfff803b777dbb9b161e",
+      "path": "tests/pressing-machine-http.test.ts",
+      "line": 299,
+      "category": "assembled-sql-text",
+      "sink": "string assembly",
+      "context": "<module>",
+      "dynamicInputs": [],
+      "userControlled": "no",
+      "validation": "All dynamic parts proven literal/const by the scanner",
+      "parameterization": "no dynamic value in SQL text",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "auto-verified:static",
+      "reason": null
+    },
+    {
+      "findingId": "RSQL-1312",
+      "id": "c87e8b9020913666b542",
+      "path": "tests/pressing-machine-http.test.ts",
+      "line": 303,
+      "category": "assembled-sql-text",
+      "sink": "string assembly",
+      "context": "<module>",
+      "dynamicInputs": [],
+      "userControlled": "no",
+      "validation": "All dynamic parts proven literal/const by the scanner",
+      "parameterization": "no dynamic value in SQL text",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "auto-verified:static",
+      "reason": null
+    },
+    {
+      "findingId": "RSQL-1313",
+      "id": "cdf36375f461ad932e85",
+      "path": "tests/pressing-machine-http.test.ts",
+      "line": 304,
+      "category": "assembled-sql-text",
+      "sink": "string assembly",
+      "context": "<module>",
+      "dynamicInputs": [],
+      "userControlled": "no",
+      "validation": "All dynamic parts proven literal/const by the scanner",
+      "parameterization": "no dynamic value in SQL text",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "auto-verified:static",
+      "reason": null
+    },
+    {
+      "findingId": "RSQL-1314",
+      "id": "254f6a8a6efbc7d6e415",
+      "path": "tests/pressing-machine-http.test.ts",
+      "line": 307,
+      "category": "assembled-sql-text",
+      "sink": "string assembly",
+      "context": "<module>",
+      "dynamicInputs": [],
+      "userControlled": "no",
+      "validation": "All dynamic parts proven literal/const by the scanner",
+      "parameterization": "no dynamic value in SQL text",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "auto-verified:static",
+      "reason": null
+    },
+    {
+      "findingId": "RSQL-1315",
+      "id": "29788d6c90c5c9fa6442",
+      "path": "tests/pressing-machine-http.test.ts",
+      "line": 308,
+      "category": "assembled-sql-text",
+      "sink": "string assembly",
+      "context": "<module>",
+      "dynamicInputs": [],
+      "userControlled": "no",
+      "validation": "All dynamic parts proven literal/const by the scanner",
+      "parameterization": "no dynamic value in SQL text",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "auto-verified:static",
+      "reason": null
+    },
+    {
+      "findingId": "RSQL-1316",
+      "id": "86a9671ea0aad3315a9a",
+      "path": "tests/pressing-machine-http.test.ts",
+      "line": 314,
+      "category": "assembled-sql-text",
+      "sink": "string assembly",
+      "context": "<module>",
+      "dynamicInputs": [],
+      "userControlled": "no",
+      "validation": "All dynamic parts proven literal/const by the scanner",
+      "parameterization": "no dynamic value in SQL text",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "auto-verified:static",
+      "reason": null
+    },
+    {
+      "findingId": "RSQL-1317",
+      "id": "0cc5b7aef7305e9cff26",
+      "path": "tests/pressing-machine-http.test.ts",
+      "line": 315,
+      "category": "assembled-sql-text",
+      "sink": "string assembly",
+      "context": "<module>",
+      "dynamicInputs": [],
+      "userControlled": "no",
+      "validation": "All dynamic parts proven literal/const by the scanner",
+      "parameterization": "no dynamic value in SQL text",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "auto-verified:static",
+      "reason": null
+    },
+    {
+      "findingId": "RSQL-1318",
+      "id": "0839e193b53a0bff1e2b",
+      "path": "tests/pressing-machine-http.test.ts",
+      "line": 316,
+      "category": "assembled-sql-text",
+      "sink": "string assembly",
+      "context": "<module>",
+      "dynamicInputs": [
+        {
+          "expression": "encodeURIComponent(\"100%\")",
+          "source": "a literal search term in the same test",
+          "validation": "Not SQL: never reaches a database client."
+        }
+      ],
+      "userControlled": "no",
+      "validation": "Not SQL: never reaches a database client.",
+      "parameterization": "dynamic text reviewed (values bound separately)",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:test-fixture",
+      "reason": "An HTTP query string for the pressing report request (from/to/search); the route binds the search as a parameter. Not SQL text."
+    },
+    {
+      "findingId": "RSQL-1319",
+      "id": "ac265de7183e316e3aad",
+      "path": "tests/pressing-machine-http.test.ts",
+      "line": 317,
+      "category": "assembled-sql-text",
+      "sink": "string assembly",
+      "context": "<module>",
+      "dynamicInputs": [
+        {
+          "expression": "encodeURIComponent(\"%\")",
+          "source": "a literal search term in the same test",
+          "validation": "Not SQL: never reaches a database client."
+        }
+      ],
+      "userControlled": "no",
+      "validation": "Not SQL: never reaches a database client.",
+      "parameterization": "dynamic text reviewed (values bound separately)",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:test-fixture",
+      "reason": "An HTTP query string for the pressing report request (from/to/search); the route binds the search as a parameter. Not SQL text."
+    },
+    {
+      "findingId": "RSQL-1320",
+      "id": "3db033ee87534affca14",
+      "path": "tests/pressing-machine-http.test.ts",
+      "line": 320,
+      "category": "assembled-sql-text",
+      "sink": "string assembly",
+      "context": "<module>",
+      "dynamicInputs": [],
+      "userControlled": "no",
+      "validation": "All dynamic parts proven literal/const by the scanner",
+      "parameterization": "no dynamic value in SQL text",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "auto-verified:static",
+      "reason": null
+    },
+    {
+      "findingId": "RSQL-1321",
+      "id": "4f0d5b5703b4ba6a8eff",
+      "path": "tests/pressing-machine-http.test.ts",
+      "line": 325,
+      "category": "assembled-sql-text",
+      "sink": "string assembly",
+      "context": "<module>",
+      "dynamicInputs": [],
+      "userControlled": "no",
+      "validation": "All dynamic parts proven literal/const by the scanner",
+      "parameterization": "no dynamic value in SQL text",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "auto-verified:static",
+      "reason": null
+    },
+    {
+      "findingId": "RSQL-1322",
+      "id": "2b6b8f7979f88f4da5a3",
+      "path": "tests/pressing-machine-http.test.ts",
+      "line": 327,
+      "category": "assembled-sql-text",
+      "sink": "string assembly",
+      "context": "<module>",
+      "dynamicInputs": [],
+      "userControlled": "no",
+      "validation": "All dynamic parts proven literal/const by the scanner",
+      "parameterization": "no dynamic value in SQL text",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "auto-verified:static",
+      "reason": null
+    },
+    {
+      "findingId": "RSQL-1323",
+      "id": "ba07db968bdc764cfd83",
+      "path": "tests/pressing-machine-http.test.ts",
+      "line": 332,
+      "category": "assembled-sql-text",
+      "sink": "string assembly",
+      "context": "<module>",
+      "dynamicInputs": [],
+      "userControlled": "no",
+      "validation": "All dynamic parts proven literal/const by the scanner",
+      "parameterization": "no dynamic value in SQL text",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "auto-verified:static",
+      "reason": null
+    },
+    {
+      "findingId": "RSQL-1324",
       "id": "7cb7e9cc18b2a79ada49",
       "path": "tests/pressing-machine-tracking.database.test.ts",
       "line": 93,
@@ -28373,10 +28805,10 @@
       "reason": "Query objects are built only with drizzle's parameterising sql tag. Test-only. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "findingId": "RSQL-1304",
+      "findingId": "RSQL-1325",
       "id": "9e4af4b7c3c836b8280c",
       "path": "tests/pressing-machine-tracking.database.test.ts",
-      "line": 221,
+      "line": 222,
       "category": "query-text",
       "sink": "conn.query",
       "context": "<module>",
@@ -28391,10 +28823,10 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1305",
+      "findingId": "RSQL-1326",
       "id": "0da18834b8d8ce14a9ed",
       "path": "tests/proforma-live-quantities.test.ts",
-      "line": 168,
+      "line": 179,
       "category": "indirect-query-text",
       "sink": "db.execute",
       "context": "execute",
@@ -28415,7 +28847,7 @@
       "reason": "Test double that records the rows returned by the capacity query the service builds, then forwards the same drizzle SQL object to db.execute unchanged. Test-only code; it adds no SQL text of its own."
     },
     {
-      "findingId": "RSQL-1306",
+      "findingId": "RSQL-1327",
       "id": "bae0f522c9bce9427c3a",
       "path": "tests/rental-auto-transfer-company-scope.test.ts",
       "line": 48,
@@ -28433,7 +28865,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1307",
+      "findingId": "RSQL-1328",
       "id": "33219915a7d7dc53bf72",
       "path": "tests/rental-auto-transfer-company-scope.test.ts",
       "line": 49,
@@ -28451,7 +28883,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1308",
+      "findingId": "RSQL-1329",
       "id": "d831a15d6e9e88a036e5",
       "path": "tests/rental-auto-transfer-company-scope.test.ts",
       "line": 50,
@@ -28469,7 +28901,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1309",
+      "findingId": "RSQL-1330",
       "id": "7b8b925362cd4dae8a05",
       "path": "tests/rental-auto-transfer-company-scope.test.ts",
       "line": 53,
@@ -28487,7 +28919,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1310",
+      "findingId": "RSQL-1331",
       "id": "2f376ac3af05b3420cdb",
       "path": "tests/rental-auto-transfer-company-scope.test.ts",
       "line": 54,
@@ -28505,7 +28937,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1311",
+      "findingId": "RSQL-1332",
       "id": "1f6328e710c84425874f",
       "path": "tests/rental-auto-transfer-company-scope.test.ts",
       "line": 55,
@@ -28523,7 +28955,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1312",
+      "findingId": "RSQL-1333",
       "id": "da763fadb3eb83f58463",
       "path": "tests/rental-auto-transfer-company-scope.test.ts",
       "line": 146,
@@ -28541,7 +28973,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1313",
+      "findingId": "RSQL-1334",
       "id": "6c447ac16b3a07698158",
       "path": "tests/rental-auto-transfer-company-scope.test.ts",
       "line": 147,
@@ -28559,7 +28991,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1314",
+      "findingId": "RSQL-1335",
       "id": "e2b0f9be69b736af60ff",
       "path": "tests/rental-payment-accounting-reconciliation.test.ts",
       "line": 16,
@@ -28583,7 +29015,7 @@
       "reason": "SQL text is literal at every caller. Test-only. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "findingId": "RSQL-1315",
+      "findingId": "RSQL-1336",
       "id": "083a826c55de71f8d51a",
       "path": "tests/rental-payment-deletion-lifecycle.test.ts",
       "line": 11,
@@ -28607,7 +29039,7 @@
       "reason": "SQL text is literal at every caller. Test-only. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "findingId": "RSQL-1316",
+      "findingId": "RSQL-1337",
       "id": "c8b2207c84e830499534",
       "path": "tests/report-builder-sources.database.test.ts",
       "line": 46,
@@ -28631,7 +29063,7 @@
       "reason": "Thin INSERT ... RETURNING id helper over a rolled-back test client seeding synthetic report-builder fixtures. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "findingId": "RSQL-1317",
+      "findingId": "RSQL-1338",
       "id": "66c5a6b179ef7e9881e9",
       "path": "tests/reports-imports.test.ts",
       "line": 52,
@@ -28655,7 +29087,7 @@
       "reason": "SQL text is always a literal INSERT written in this test file; all data bound as parameters. Test file run only by vitest against the disposable test database (server/db.ts:31 NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1318",
+      "findingId": "RSQL-1339",
       "id": "3f550d741155ba18336d",
       "path": "tests/reports-imports.test.ts",
       "line": 286,
@@ -28673,7 +29105,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1319",
+      "findingId": "RSQL-1340",
       "id": "27bfacc48b776a3d1741",
       "path": "tests/reports-imports.test.ts",
       "line": 309,
@@ -28691,7 +29123,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1320",
+      "findingId": "RSQL-1341",
       "id": "0783e546f33eb965a26b",
       "path": "tests/reports-imports.test.ts",
       "line": 352,
@@ -28715,7 +29147,7 @@
       "reason": "False positive: this string is the URL query string passed to excelRows() (tests/reports-imports.test.ts:149-151, agent.get('/api/accounts/statement/export-excel?...')), not SQL; values are test-generated ids/dates."
     },
     {
-      "findingId": "RSQL-1321",
+      "findingId": "RSQL-1342",
       "id": "aa8970dede128ec040d3",
       "path": "tests/reports-imports.test.ts",
       "line": 356,
@@ -28744,7 +29176,7 @@
       "reason": "False positive: this string is the URL query string passed to excelRows() (tests/reports-imports.test.ts:149-151, agent.get('/api/accounts/statement/export-excel?...')), not SQL; values are test-generated ids/dates."
     },
     {
-      "findingId": "RSQL-1322",
+      "findingId": "RSQL-1343",
       "id": "f1f7337845b87a6f906e",
       "path": "tests/reports-imports.test.ts",
       "line": 362,
@@ -28773,7 +29205,7 @@
       "reason": "False positive: this string is the URL query string passed to excelRows() (tests/reports-imports.test.ts:149-151, agent.get('/api/accounts/statement/export-excel?...')), not SQL; values are test-generated ids/dates."
     },
     {
-      "findingId": "RSQL-1323",
+      "findingId": "RSQL-1344",
       "id": "43a39409ad7e7a0ed614",
       "path": "tests/retail-cash-and-stock.test.ts",
       "line": 59,
@@ -28791,7 +29223,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1324",
+      "findingId": "RSQL-1345",
       "id": "a76772d447f56f4faed6",
       "path": "tests/retail-fashion-lifecycle-integration.test.ts",
       "line": 47,
@@ -28809,7 +29241,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1325",
+      "findingId": "RSQL-1346",
       "id": "1646ec76625bc357b2c2",
       "path": "tests/retail-inventory-redesign.test.ts",
       "line": 30,
@@ -28833,7 +29265,7 @@
       "reason": "False positive: .query(query) is supertest's URL query-string builder for an HTTP GET to /api/retail/products-page, not a database query; the server binds every filter value."
     },
     {
-      "findingId": "RSQL-1326",
+      "findingId": "RSQL-1347",
       "id": "aebef38cdb3d05a0bb54",
       "path": "tests/retail-money.test.ts",
       "line": 47,
@@ -28851,7 +29283,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1327",
+      "findingId": "RSQL-1348",
       "id": "438acdd75d59ed7f1c38",
       "path": "tests/retail-original-purchase-cost-correction-db.test.ts",
       "line": 203,
@@ -28875,7 +29307,7 @@
       "reason": "Exercises the zero-value supplier receipt daybook CTE with literal conditions and bound company/date values. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "findingId": "RSQL-1328",
+      "findingId": "RSQL-1349",
       "id": "7a3817078e4ec16fb3e6",
       "path": "tests/retail-sack-receipts.test.ts",
       "line": 67,
@@ -28899,7 +29331,31 @@
       "reason": "False positive: .query(query) is supertest's URL query-string builder for an HTTP GET to /api/retail/products-page, not a database query; the server binds every filter value."
     },
     {
-      "findingId": "RSQL-1329",
+      "findingId": "RSQL-1350",
+      "id": "7b9b90a81f5398e15adc",
+      "path": "tests/retail-sale-search-export-parity.test.ts",
+      "line": 39,
+      "category": "indirect-query-text",
+      "sink": "w.agent.get(\"/api/pos/retail/sales/export.csv\").query",
+      "context": "exportIds",
+      "dynamicInputs": [
+        {
+          "expression": "query",
+          "source": "literal filter objects declared in the same test",
+          "validation": "Not SQL: never reaches a database client."
+        }
+      ],
+      "userControlled": "no",
+      "validation": "Not SQL: never reaches a database client.",
+      "parameterization": "dynamic text reviewed (values bound separately)",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:test-fixture",
+      "reason": "supertest's .query() sets the HTTP query string of the CSV export request; the export route parses and binds every filter."
+    },
+    {
+      "findingId": "RSQL-1351",
       "id": "591650feba7cfff1d352",
       "path": "tests/retail-sales-report-analytics.test.ts",
       "line": 72,
@@ -28917,7 +29373,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1330",
+      "findingId": "RSQL-1352",
       "id": "c18c1e71e80f6c10962b",
       "path": "tests/retail-supplier-purchase-post-db.test.ts",
       "line": 19,
@@ -28941,7 +29397,7 @@
       "reason": "The query text is always one of the literal INSERT strings written in this file; per-call data is bound as parameters. Test file run only by vitest against the disposable test database (server/db.ts:31 NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1331",
+      "findingId": "RSQL-1353",
       "id": "7f0d453518ade944dedf",
       "path": "tests/retail-supplier-purchase-post-db.test.ts",
       "line": 328,
@@ -28965,7 +29421,7 @@
       "reason": "Exercises the zero-value supplier receipt daybook CTE with literal conditions and bound company/date values. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "findingId": "RSQL-1332",
+      "findingId": "RSQL-1354",
       "id": "6480bf3f02d142b8d6f0",
       "path": "tests/scheduler-state-and-overdue-db.test.ts",
       "line": 42,
@@ -28989,7 +29445,7 @@
       "reason": "The interpolated fragment is one of two hard-coded SQL interval expressions chosen by the test author; runType/status are bound as $1/$2. Test file run only by vitest against the disposable test database (server/db.ts:31 NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1333",
+      "findingId": "RSQL-1355",
       "id": "bc75cfbf5e5c7ec9160c",
       "path": "tests/security-raw-sql-checker.test.ts",
       "line": 110,
@@ -29013,7 +29469,7 @@
       "reason": "These PL/pgSQL statements are test data inside a JavaScript string literal used to prove the scanner flags %s/concatenated EXECUTE; the text is parsed, never sent to PostgreSQL."
     },
     {
-      "findingId": "RSQL-1334",
+      "findingId": "RSQL-1356",
       "id": "e24d0bc294cba547f6e4",
       "path": "tests/security-raw-sql-checker.test.ts",
       "line": 110,
@@ -29037,7 +29493,7 @@
       "reason": "These PL/pgSQL statements are test data inside a JavaScript string literal used to prove the scanner flags %s/concatenated EXECUTE; the text is parsed, never sent to PostgreSQL."
     },
     {
-      "findingId": "RSQL-1335",
+      "findingId": "RSQL-1357",
       "id": "50abcbafd8713da3c15b",
       "path": "tests/security-raw-sql-checker.test.ts",
       "line": 166,
@@ -29055,7 +29511,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1336",
+      "findingId": "RSQL-1358",
       "id": "bccc7ba94e17cfa1e349",
       "path": "tests/security-sql-injection-regression.test.ts",
       "line": 198,
@@ -29079,7 +29535,7 @@
       "reason": "Disposable tables created and dropped by the injection regression suite on the test database; their names are a literal prefix plus numeric process/timestamp digits, and the hostile payload strings are passed only as bound values or rejected by allowlists."
     },
     {
-      "findingId": "RSQL-1337",
+      "findingId": "RSQL-1359",
       "id": "bbbc9599681636702511",
       "path": "tests/security-sql-injection-regression.test.ts",
       "line": 200,
@@ -29103,7 +29559,7 @@
       "reason": "Disposable tables created and dropped by the injection regression suite on the test database; their names are a literal prefix plus numeric process/timestamp digits, and the hostile payload strings are passed only as bound values or rejected by allowlists."
     },
     {
-      "findingId": "RSQL-1338",
+      "findingId": "RSQL-1360",
       "id": "7b773b84358a4beffeb1",
       "path": "tests/security-sql-injection-regression.test.ts",
       "line": 203,
@@ -29127,7 +29583,7 @@
       "reason": "Disposable tables created and dropped by the injection regression suite on the test database; their names are a literal prefix plus numeric process/timestamp digits, and the hostile payload strings are passed only as bound values or rejected by allowlists."
     },
     {
-      "findingId": "RSQL-1339",
+      "findingId": "RSQL-1361",
       "id": "211f8037d5cf60ae8968",
       "path": "tests/security-sql-injection-regression.test.ts",
       "line": 210,
@@ -29151,7 +29607,7 @@
       "reason": "Disposable tables created and dropped by the injection regression suite on the test database; their names are a literal prefix plus numeric process/timestamp digits, and the hostile payload strings are passed only as bound values or rejected by allowlists."
     },
     {
-      "findingId": "RSQL-1340",
+      "findingId": "RSQL-1362",
       "id": "9739cb7a42976045c356",
       "path": "tests/security-sql-injection-regression.test.ts",
       "line": 214,
@@ -29175,7 +29631,7 @@
       "reason": "Disposable tables created and dropped by the injection regression suite on the test database; their names are a literal prefix plus numeric process/timestamp digits, and the hostile payload strings are passed only as bound values or rejected by allowlists."
     },
     {
-      "findingId": "RSQL-1341",
+      "findingId": "RSQL-1363",
       "id": "61b943ccba402adff126",
       "path": "tests/security-sql-injection-regression.test.ts",
       "line": 215,
@@ -29199,7 +29655,7 @@
       "reason": "Disposable tables created and dropped by the injection regression suite on the test database; their names are a literal prefix plus numeric process/timestamp digits, and the hostile payload strings are passed only as bound values or rejected by allowlists."
     },
     {
-      "findingId": "RSQL-1342",
+      "findingId": "RSQL-1364",
       "id": "0961e19dc20e53cf3322",
       "path": "tests/security-sql-injection-regression.test.ts",
       "line": 247,
@@ -29223,7 +29679,7 @@
       "reason": "Disposable tables created and dropped by the injection regression suite on the test database; their names are a literal prefix plus numeric process/timestamp digits, and the hostile payload strings are passed only as bound values or rejected by allowlists."
     },
     {
-      "findingId": "RSQL-1343",
+      "findingId": "RSQL-1365",
       "id": "7d48bb006adc7b427c20",
       "path": "tests/security-sql-injection-regression.test.ts",
       "line": 280,
@@ -29252,7 +29708,7 @@
       "reason": "Disposable tables created and dropped by the injection regression suite on the test database; their names are a literal prefix plus numeric process/timestamp digits, and the hostile payload strings are passed only as bound values or rejected by allowlists."
     },
     {
-      "findingId": "RSQL-1344",
+      "findingId": "RSQL-1366",
       "id": "41690dda7a105d35eb1a",
       "path": "tests/security-sql-injection-regression.test.ts",
       "line": 296,
@@ -29276,7 +29732,7 @@
       "reason": "Disposable tables created and dropped by the injection regression suite on the test database; their names are a literal prefix plus numeric process/timestamp digits, and the hostile payload strings are passed only as bound values or rejected by allowlists."
     },
     {
-      "findingId": "RSQL-1345",
+      "findingId": "RSQL-1367",
       "id": "9c74fa7abeb78a362af8",
       "path": "tests/security-sql-injection-regression.test.ts",
       "line": 301,
@@ -29300,7 +29756,7 @@
       "reason": "Disposable tables created and dropped by the injection regression suite on the test database; their names are a literal prefix plus numeric process/timestamp digits, and the hostile payload strings are passed only as bound values or rejected by allowlists."
     },
     {
-      "findingId": "RSQL-1346",
+      "findingId": "RSQL-1368",
       "id": "17937191c9813603ecda",
       "path": "tests/security-sql-injection-regression.test.ts",
       "line": 307,
@@ -29324,7 +29780,7 @@
       "reason": "Disposable tables created and dropped by the injection regression suite on the test database; their names are a literal prefix plus numeric process/timestamp digits, and the hostile payload strings are passed only as bound values or rejected by allowlists."
     },
     {
-      "findingId": "RSQL-1347",
+      "findingId": "RSQL-1369",
       "id": "769f9a0f739ff29cb90c",
       "path": "tests/security-sql-injection-regression.test.ts",
       "line": 310,
@@ -29348,7 +29804,7 @@
       "reason": "Disposable tables created and dropped by the injection regression suite on the test database; their names are a literal prefix plus numeric process/timestamp digits, and the hostile payload strings are passed only as bound values or rejected by allowlists."
     },
     {
-      "findingId": "RSQL-1348",
+      "findingId": "RSQL-1370",
       "id": "e87fdb1d89f0c791a693",
       "path": "tests/security-sql-injection-regression.test.ts",
       "line": 313,
@@ -29372,7 +29828,7 @@
       "reason": "Disposable tables created and dropped by the injection regression suite on the test database; their names are a literal prefix plus numeric process/timestamp digits, and the hostile payload strings are passed only as bound values or rejected by allowlists."
     },
     {
-      "findingId": "RSQL-1349",
+      "findingId": "RSQL-1371",
       "id": "ae9a176cbcbf44a973dd",
       "path": "tests/security-sql-injection-regression.test.ts",
       "line": 330,
@@ -29396,7 +29852,7 @@
       "reason": "Disposable tables created and dropped by the injection regression suite on the test database; their names are a literal prefix plus numeric process/timestamp digits, and the hostile payload strings are passed only as bound values or rejected by allowlists."
     },
     {
-      "findingId": "RSQL-1350",
+      "findingId": "RSQL-1372",
       "id": "d030a42dcef593b6ffba",
       "path": "tests/setup.ts",
       "line": 189,
@@ -29430,7 +29886,7 @@
       "reason": "Identifiers come from pg_catalog of the disposable test database and from literal table names in test teardown; companyId is bound as $1. Test-only teardown code (tests/setup.ts cleanupTestData), never part of the server."
     },
     {
-      "findingId": "RSQL-1351",
+      "findingId": "RSQL-1373",
       "id": "022139a3d7b54509a9c2",
       "path": "tests/setup.ts",
       "line": 534,
@@ -29454,7 +29910,7 @@
       "reason": "Table names are read from pg_catalog of the test database and company.id is bound as $1; runs only in test teardown cleanupTestData (tests/setup.ts:523)."
     },
     {
-      "findingId": "RSQL-1352",
+      "findingId": "RSQL-1374",
       "id": "dd3f0d34515f428fd95c",
       "path": "tests/soft-delete-purge-db.test.ts",
       "line": 18,
@@ -29478,7 +29934,7 @@
       "reason": "Query text is built only from literals and the code constants OLD = \"NOW() - INTERVAL '40 days'\" / RECENT (tests/soft-delete-purge-db.test.ts:14-15). Test file run only by vitest against the disposable test database (server/db.ts:31 NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1353",
+      "findingId": "RSQL-1375",
       "id": "89c22345d90a4ae36526",
       "path": "tests/soft-delete-purge-db.test.ts",
       "line": 22,
@@ -29502,7 +29958,7 @@
       "reason": "Table identifier is always a literal written in this test file; rowId is bound as $1. Test file run only by vitest against the disposable test database (server/db.ts:31 NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1354",
+      "findingId": "RSQL-1376",
       "id": "190351d9e1eb4ca939a6",
       "path": "tests/soft-delete-purge-db.test.ts",
       "line": 46,
@@ -29526,7 +29982,7 @@
       "reason": "Only hard-coded SQL timestamp expressions from file constants reach the text; code/name bound as parameters. Test file run only by vitest against the disposable test database (server/db.ts:31 NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1355",
+      "findingId": "RSQL-1377",
       "id": "53c74dc2e8b35813ee6e",
       "path": "tests/soft-delete-purge-db.test.ts",
       "line": 128,
@@ -29550,7 +30006,7 @@
       "reason": "Only test-authored SQL timestamp expressions are interpolated; company/batch code are bound. Test file run only by vitest against the disposable test database (server/db.ts:31 NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1356",
+      "findingId": "RSQL-1378",
       "id": "9366960041e3162c959e",
       "path": "tests/soft-delete-purge-db.test.ts",
       "line": 144,
@@ -29568,7 +30024,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1357",
+      "findingId": "RSQL-1379",
       "id": "24db79a7fb939ffc4e77",
       "path": "tests/soft-delete-purge-db.test.ts",
       "line": 179,
@@ -29586,7 +30042,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1358",
+      "findingId": "RSQL-1380",
       "id": "9602e0eaaff7244e752e",
       "path": "tests/soft-delete-purge-db.test.ts",
       "line": 196,
@@ -29604,7 +30060,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1359",
+      "findingId": "RSQL-1381",
       "id": "61df8d9213e9d5e1e995",
       "path": "tests/soft-delete-purge-db.test.ts",
       "line": 201,
@@ -29622,7 +30078,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1360",
+      "findingId": "RSQL-1382",
       "id": "2289d26d9487505d760a",
       "path": "tests/soft-delete-purge-db.test.ts",
       "line": 231,
@@ -29640,7 +30096,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1361",
+      "findingId": "RSQL-1383",
       "id": "1c8d8d2450d11ec97008",
       "path": "tests/soft-delete-purge-db.test.ts",
       "line": 240,
@@ -29658,7 +30114,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1362",
+      "findingId": "RSQL-1384",
       "id": "060598a673146788f7ec",
       "path": "tests/sp-excel-import-validation-coverage.test.ts",
       "line": 34,
@@ -29682,7 +30138,7 @@
       "reason": "Thin query helper over a rolled-back test client; the SQL text is always a literal. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "findingId": "RSQL-1363",
+      "findingId": "RSQL-1385",
       "id": "5eb47e60d2ca3ea9d076",
       "path": "tests/sp-full-reconciliation-closeout.test.ts",
       "line": 86,
@@ -29706,7 +30162,7 @@
       "reason": "SQL text is always one of three literal UPDATE statements in this file; ids are bound as values. Test file run only by vitest against the disposable test database (server/db.ts:31 NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1364",
+      "findingId": "RSQL-1386",
       "id": "c5cf08874b7ae38f3404",
       "path": "tests/sp-golden-coast-pre-cutover-balances-coverage.test.ts",
       "line": 45,
@@ -29730,7 +30186,7 @@
       "reason": "Thin query helper over a rolled-back test client; the SQL text is always a literal. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "findingId": "RSQL-1365",
+      "findingId": "RSQL-1387",
       "id": "e1da52c475e7b91be859",
       "path": "tests/sp-migration-users-coverage.test.ts",
       "line": 68,
@@ -29748,7 +30204,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1366",
+      "findingId": "RSQL-1388",
       "id": "c344043908865fdd5e95",
       "path": "tests/startup-warning-repairs.test.ts",
       "line": 66,
@@ -29777,7 +30233,115 @@
       "reason": "Renames five literal SP synchronization columns inside a rolled-back test transaction so the admin schema diagnostic can be shown to report them missing. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches these identifiers."
     },
     {
-      "findingId": "RSQL-1367",
+      "findingId": "RSQL-1389",
+      "id": "6de37946e0ca14c6250e",
+      "path": "tests/sto-wa-approval-tenant-role.test.ts",
+      "line": 25,
+      "category": "query-text",
+      "sink": "client.query",
+      "context": "<module>",
+      "dynamicInputs": [],
+      "userControlled": "no",
+      "validation": "All dynamic parts proven literal/const by the scanner",
+      "parameterization": "no dynamic value in SQL text",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "auto-verified:static",
+      "reason": null
+    },
+    {
+      "findingId": "RSQL-1390",
+      "id": "9f7746d44965f961bdbb",
+      "path": "tests/sto-wa-approval-tenant-role.test.ts",
+      "line": 26,
+      "category": "query-text",
+      "sink": "client.query",
+      "context": "<module>",
+      "dynamicInputs": [],
+      "userControlled": "no",
+      "validation": "All dynamic parts proven literal/const by the scanner",
+      "parameterization": "no dynamic value in SQL text",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "auto-verified:static",
+      "reason": null
+    },
+    {
+      "findingId": "RSQL-1391",
+      "id": "494db2e5223e7b9047ca",
+      "path": "tests/sto-wa-approval-tenant-role.test.ts",
+      "line": 27,
+      "category": "query-text",
+      "sink": "client.query",
+      "context": "<module>",
+      "dynamicInputs": [],
+      "userControlled": "no",
+      "validation": "All dynamic parts proven literal/const by the scanner",
+      "parameterization": "no dynamic value in SQL text",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "auto-verified:static",
+      "reason": null
+    },
+    {
+      "findingId": "RSQL-1392",
+      "id": "211a5a266dc6b68c43c2",
+      "path": "tests/sto-wa-approval-tenant-role.test.ts",
+      "line": 28,
+      "category": "query-text",
+      "sink": "client.query",
+      "context": "<module>",
+      "dynamicInputs": [],
+      "userControlled": "no",
+      "validation": "All dynamic parts proven literal/const by the scanner",
+      "parameterization": "no dynamic value in SQL text",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "auto-verified:static",
+      "reason": null
+    },
+    {
+      "findingId": "RSQL-1393",
+      "id": "81ffdfca8bbcffb434c1",
+      "path": "tests/sto-wa-approval-tenant-role.test.ts",
+      "line": 29,
+      "category": "query-text",
+      "sink": "client.query",
+      "context": "<module>",
+      "dynamicInputs": [],
+      "userControlled": "no",
+      "validation": "All dynamic parts proven literal/const by the scanner",
+      "parameterization": "no dynamic value in SQL text",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "auto-verified:static",
+      "reason": null
+    },
+    {
+      "findingId": "RSQL-1394",
+      "id": "e460dd618f8e51643c6a",
+      "path": "tests/sto-wa-approval-tenant-role.test.ts",
+      "line": 30,
+      "category": "query-text",
+      "sink": "client.query",
+      "context": "<module>",
+      "dynamicInputs": [],
+      "userControlled": "no",
+      "validation": "All dynamic parts proven literal/const by the scanner",
+      "parameterization": "no dynamic value in SQL text",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "auto-verified:static",
+      "reason": null
+    },
+    {
+      "findingId": "RSQL-1395",
       "id": "beb7328ce713718e711d",
       "path": "tests/stock-in-sales-comparison-service-db.test.ts",
       "line": 47,
@@ -29801,7 +30365,7 @@
       "reason": "Query text is always a literal INSERT written in this test file. Test file run only by vitest against the disposable test database (server/db.ts:31 NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1368",
+      "findingId": "RSQL-1396",
       "id": "a316aea4bab205add996",
       "path": "tests/stock-in-sales-detail-db.test.ts",
       "line": 23,
@@ -29825,7 +30389,7 @@
       "reason": "SQL text is literal at every call site; tags and ids are parameters. Test file run only by vitest against the disposable test database (server/db.ts:31 NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1369",
+      "findingId": "RSQL-1397",
       "id": "01030f4218a2055e3649",
       "path": "tests/stock-paths.test.ts",
       "line": 446,
@@ -29849,7 +30413,7 @@
       "reason": "Fragment is built by application code from a constant table allowlist and a literal column reference; ids bound as $1. Test file run only by vitest against the disposable test database (server/db.ts:31 NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1370",
+      "findingId": "RSQL-1398",
       "id": "31a17dad7ac4c38ad60c",
       "path": "tests/stock-transfer-order-wa-delivery-worker-coverage.test.ts",
       "line": 141,
@@ -29878,7 +30442,7 @@
       "reason": "INSERT column list built from literal fixture keys; values are bound as $n parameters. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "findingId": "RSQL-1371",
+      "findingId": "RSQL-1399",
       "id": "58786c49cdaa1c3abedc",
       "path": "tests/stock-transfer-order-wa-postgres.test.ts",
       "line": 25,
@@ -29896,7 +30460,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1372",
+      "findingId": "RSQL-1400",
       "id": "eea8c6dd1391b09406be",
       "path": "tests/stock-transfer-order-wa-postgres.test.ts",
       "line": 45,
@@ -29914,7 +30478,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1373",
+      "findingId": "RSQL-1401",
       "id": "0c8c28c5cd617ef777b2",
       "path": "tests/stock-transfer-order-wa-postgres.test.ts",
       "line": 54,
@@ -29932,7 +30496,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1374",
+      "findingId": "RSQL-1402",
       "id": "5969f09530a359a55b3c",
       "path": "tests/stock-transfer-order-wa-postgres.test.ts",
       "line": 60,
@@ -29950,7 +30514,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1375",
+      "findingId": "RSQL-1403",
       "id": "b03dfaf8512d6bf17f47",
       "path": "tests/stock-transfer-order-wa-postgres.test.ts",
       "line": 69,
@@ -29968,7 +30532,31 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1376",
+      "findingId": "RSQL-1404",
+      "id": "b003cb9516dd35435a59",
+      "path": "tests/supplier-inventory-cost-workpaper-run.test.ts",
+      "line": 35,
+      "category": "indirect-query-text",
+      "sink": "client.query",
+      "context": "one",
+      "dynamicInputs": [
+        {
+          "expression": "text",
+          "source": "literal INSERT statements written in the same test",
+          "validation": "Every caller passes a string literal; values are bound parameters."
+        }
+      ],
+      "userControlled": "no",
+      "validation": "Every caller passes a string literal; values are bound parameters.",
+      "parameterization": "dynamic text reviewed (values bound separately)",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:test-fixture",
+      "reason": "Test helper that runs the test's own literal fixture INSERTs on a rolled-back client and returns the new id. Test-only code against a disposable database."
+    },
+    {
+      "findingId": "RSQL-1405",
       "id": "7e12d3a5882e1e65d267",
       "path": "tests/ui/ui-unification-filter-behavior.test.tsx",
       "line": 93,
@@ -29978,21 +30566,21 @@
       "dynamicInputs": [
         {
           "expression": "defaultFrom",
-          "source": "it.each table of literal report cases in tests/ui/ui-unification-filter-behavior.test.tsx (a literal ISO date per report)",
-          "validation": "Literal date string from the test's own case table; compared with a fake API request's query string, never executed as SQL"
+          "source": "a literal date in the test's parameter table",
+          "validation": "Not SQL: compared against a fake API request's query string."
         }
       ],
       "userControlled": "no",
-      "validation": "Literal date string from the test's own case table; compared with a fake API request's query string, never executed as SQL",
+      "validation": "Not SQL: compared against a fake API request's query string.",
       "parameterization": "dynamic text reviewed (values bound separately)",
       "risk": "low",
       "requiredAction": "none",
       "reviewStatus": "closed",
-      "disposition": "reviewed:not-sql-text",
-      "reason": "False positive: `from=${defaultFrom}&to=2026-07-15` is the expected URL query string of a report request in a jsdom UI test (compared with api.callsTo(...).query.toString()). No database is involved; the value never reaches a SQL executor."
+      "disposition": "reviewed:test-fixture",
+      "reason": "The expected HTTP query string (from/to) of a report request recorded by the fake API in a frontend test; it never reaches a database."
     },
     {
-      "findingId": "RSQL-1377",
+      "findingId": "RSQL-1406",
       "id": "c7030604b138a7d7cd87",
       "path": "tests/unified-accounting-certification.test.ts",
       "line": 70,
@@ -30010,7 +30598,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1378",
+      "findingId": "RSQL-1407",
       "id": "9462459675886f74046e",
       "path": "tests/unified-rental-accounting-service-db.test.ts",
       "line": 33,
@@ -30034,7 +30622,7 @@
       "reason": "Executed object is a drizzle parameterised SQL whose text is code literals; interpolated values become bind parameters. Test file run only by vitest against the disposable test database (server/db.ts:31 NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1379",
+      "findingId": "RSQL-1408",
       "id": "72e5ac9ec1643604d3bc",
       "path": "tests/voucher-account-group-picker.database.test.ts",
       "line": 114,
@@ -30058,7 +30646,7 @@
       "reason": "Text is fixed code; codes/suffixes are bound parameters. Test file run only by vitest against the disposable test database (server/db.ts:31 NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1380",
+      "findingId": "RSQL-1409",
       "id": "93890a1f4a29ace85b40",
       "path": "tests/voucher-balance-guard.test.ts",
       "line": 38,
@@ -30082,7 +30670,7 @@
       "reason": "Every statement run through this wrapper is a literal written in this test; values bound. Test file run only by vitest against the disposable test database (server/db.ts:31 NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1381",
+      "findingId": "RSQL-1410",
       "id": "6e73ae5e64c882434b3d",
       "path": "tests/voucher-balance-guard.test.ts",
       "line": 189,
@@ -30106,7 +30694,7 @@
       "reason": "The SQL-shaped template is an expected substring passed to expect(check).toContain() over the committed manifest's erp_voucher_balance_check body; it is never sent to a database."
     },
     {
-      "findingId": "RSQL-1382",
+      "findingId": "RSQL-1411",
       "id": "7bbfdb494f96c479d786",
       "path": "tests/voucher-balance-guard.test.ts",
       "line": 190,

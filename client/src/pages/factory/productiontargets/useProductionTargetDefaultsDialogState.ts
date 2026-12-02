@@ -9,6 +9,10 @@ import {
 } from "@/i18n/factoryStaffTrackingTranslations";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import { queryClient } from "@/lib/queryClient";
+import { useCompany } from "@/contexts/CompanyContext";
+import { companyQueryKey } from "@/lib/companyQueryScope";
+
+const PATH_DEFAULTS = "/api/factory/staff-tracking/production-target-defaults";
 import type { ProductionRow } from "../factoryProductionTargetsModel";
 
 export interface ProductionTargetDefaultsDialogProps {
@@ -41,7 +45,7 @@ export function useProductionTargetDefaultsDialogState({
   const [search, setSearch] = useState("");
 
   const { data, isLoading } = useQuery<TargetDefaultsResponse>({
-    queryKey: ["/api/factory/staff-tracking/production-target-defaults", effectiveFrom],
+    queryKey: companyQueryKey(PATH_DEFAULTS, useCompany().selectedCompany?.id, effectiveFrom),
     queryFn: async () => {
       const params = new URLSearchParams({ asOf: effectiveFrom });
       const response = await factoryApiRequest(

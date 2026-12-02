@@ -96,7 +96,7 @@ describe("Phase 9f rentals hub", () => {
 
   it.each(["ERP", "FACTORY", "PROPERTIES"] as const)("uses the same unit-page header for %s", async (module) => {
     stubFetch();
-    // The page reads the display-currency choice (#3607), which the app shell provides.
+    // The unit page reads the display currency (ZMW rentals, #3607).
     renderWithProviders(
       <CurrencyProvider>
         <PropertyRentalPage rentalModule={module} unitType="WAREHOUSE" testIdPrefix="u" />

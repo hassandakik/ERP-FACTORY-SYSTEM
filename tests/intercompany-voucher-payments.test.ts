@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   canAccessPairedCash,
@@ -15,7 +14,6 @@ import {
   exactManualAllocation,
   oldestAvailableCredits,
 } from "../server/services/intercompany/paymentMoney";
-import { readModuleFamily } from "../scripts/lib/readModuleFamily.mjs";
 
 const pair = { sourceCompanyId: 10, destinationCompanyId: 20 };
 const memberships: PaymentMemberRole[] = [
@@ -28,6 +26,10 @@ const actor = (initiatingCompanyId = 10, actorRole = "Owner") => ({
   actorRole,
 });
 
+// The voucher screens, mirrored save, history and reversal are exercised in
+// tests/ui/normal-intercompany-voucher.test.tsx; the paired posting, replay, duplicate
+// transfer reference and edit lock over HTTP in
+// tests/intercompany-normal-voucher-routes-coverage.test.ts.
 describe("Phase 6 — normal Vouchers intercompany payment isolation", () => {
   it("allows paired cash only with verified finance roles in both Properties and ERP", () => {
     expect(canAccessPairedCash(pair, actor(), memberships)).toBe(true);
@@ -85,44 +87,6 @@ describe("Phase 6 — normal Vouchers intercompany payment isolation", () => {
     expect(intercompanyVoucherDetailPath("erp", 10, 20, 20, 51, 0)).toBeNull();
   });
 
-  it("does not turn ordinary supplier payments or receipt drafts into a paired posting", () => {
-    const vouchers = readModuleFamily("client/src/pages/Vouchers.tsx");
-    const payments = readModuleFamily("client/src/pages/intercompany/IntercompanyPayments.tsx");
-    expect(vouchers).toContain('activeTab === "payment"');
-    expect(vouchers).toContain("PaymentVoucherTab");
-    expect(vouchers).not.toContain('activeTab === "intercompany"');
-    expect(vouchers).not.toContain("<IntercompanyVoucherTransfer embedded />");
-    expect(vouchers).toContain("useNormalIntercompanyVoucher");
-    expect(vouchers).toContain("normalIntercompany.buildMirror()");
-    expect(vouchers).toContain("normalIntercompany.details");
-    const history = readModuleFamily("client/src/pages/vouchers/IntercompanyVoucherHistory.tsx");
-    expect(history).toContain("confirmedSourceReversal: true");
-    expect(history).toContain("confirmedDestinationReversal: true");
-    expect(vouchers).toContain('activeTab !== "payment" && activeTab !== "receipt"');
-    expect(vouchers).not.toContain('apiRequest("POST", "/api/intercompany-container-trading/payments/confirm"');
-    expect(payments).toContain('BASE + "/confirm"');
-    expect(payments).toContain("sourceReceiptAccount: parseCash(sourceCash)");
-    expect(payments).toContain("destinationPaymentAccount: parseCash(destinationCash)");
-    expect(payments).toContain("confirmedSourceReceipt: sourceConfirmed");
-    expect(payments).toContain("confirmedDestinationPayment: destConfirmed");
-  });
-
-  it("reuses one paired payment posting service with transaction, FX, credits and reversal guards", () => {
-    const service = readModuleFamily("server/services/intercompany/paymentSync.ts");
-    const routes = readModuleFamily("server/routes/import/intercompany-payments.ts");
-    const sql = readFileSync("migrations/archive/legacy/20261105_004_intercompany_phase4_payments.sql", "utf8");
-    expect(service).toContain("await requirePairedCashAuthorization(pair, actor)");
-    expect(service).toContain("db.transaction(async (tx)");
-    expect(service).toContain("postErpVoucherTx(tx,");
-    expect(service).toContain("paymentAvailableTx(tx");
-    expect(service).toContain("confirmMirroredPayment(");
-    expect(service).toContain("reverseMirroredPayment(");
-    expect(routes).toContain('"/api/intercompany-container-trading/payments/confirm"');
-    expect(routes).toContain('"/api/intercompany-container-trading/payments/:paymentId/reverse"');
-    expect(sql).toContain("CREATE UNIQUE INDEX IF NOT EXISTS ic_payments_pair_transfer_ref");
-    expect(sql).toContain("upper(btrim(transfer_reference))");
-  });
-
   it("preserves historical rates, partial PO allocations and unapplied credits", () => {
     expect(paymentBaseAmount("USD", "100.00", "1").toFixed(2)).toBe("100.00");
     expect(paymentBaseAmount("CFA", "60500.00", "605").toFixed(2)).toBe("100.00");
@@ -144,14 +108,7 @@ describe("Phase 6 — normal Vouchers intercompany payment isolation", () => {
       ).map((x) => x.amount.toFixed(2))
     ).toEqual(["10.00", "5.00"]);
   });
-
-  it("keeps paired voucher history and the supplier payment distinction visible", () => {
-    const page = readModuleFamily("client/src/pages/intercompany/IntercompanyPayments.tsx");
-    expect(page).toContain("intercompanyVoucherDetailPath(");
-    expect(page).toContain("row.sourceVoucherId");
-    expect(page).toContain("row.destinationVoucherId");
-    expect(page).toContain("setRequestKey(newKey())");
-    expect(page).toContain('setTransferReference("")');
+  it("explains the supplier payment distinction and the single-posting guarantee", () => {
     expect(INTERCOMPANY_VOUCHER_EN.supplierExplanation).toContain("Normal supplier payments");
     expect(INTERCOMPANY_VOUCHER_EN.transferSafety).toContain("cannot be posted twice");
   });

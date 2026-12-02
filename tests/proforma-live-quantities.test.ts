@@ -81,14 +81,19 @@ databaseDescribe("open loading proforma quantity synchronization (database)", ()
     );
   };
 
-  const listedExpectedBales = async () => {
+  const listedRows = async () => {
     const res = await call("GET", "/api/factory/customer-orders", fixture.companyId, {
       query: { proformaId: String(proformaId) },
     });
     expect(res.statusCode).toBe(200);
-    const rows = res.body as Array<{ id: number; proformaExpectedBales: string | number }>;
-    return Object.fromEntries(rows.map((row) => [row.id, Number(row.proformaExpectedBales)]));
+    return res.body as Array<{
+      id: number;
+      proformaExpectedBales: string | number;
+      continuationRemainingBales: string | null;
+    }>;
   };
+  const listedExpectedBales = async () =>
+    Object.fromEntries((await listedRows()).map((row) => [row.id, Number(row.proformaExpectedBales)]));
 
   beforeAll(async () => {
     fixture = await createProformaLoadingFixture("PLQ");
@@ -143,7 +148,13 @@ databaseDescribe("open loading proforma quantity synchronization (database)", ()
   });
 
   it("verification keeps the saved plan for continuation, snapshot, draft and verified loadings", async () => {
-    expect((await comparison(orders.continuation)).HMD10027).toMatchObject({ expectedQty: 1, loadedQty: 1, diff: 0 });
+    // The remaining-only plan keeps the original proforma price.
+    expect((await comparison(orders.continuation)).HMD10027).toMatchObject({
+      expectedQty: 1,
+      loadedQty: 1,
+      diff: 0,
+      pricePerBale: "10.00",
+    });
     expect((await comparison(orders.continuation)).HMD11026).toBeUndefined();
     for (const id of [orders.snapshot, orders.draft, orders.verified]) {
       expect((await comparison(id)).HMD10027.expectedQty).toBe(1);
@@ -187,6 +198,20 @@ databaseDescribe("open loading proforma quantity synchronization (database)", ()
     expect(expected[orders.snapshot]).toBe(5);
     expect(expected[orders.draft]).toBe(5);
     expect(expected[orders.verified]).toBe(5);
+  });
+
+  it("the loading list reports what is still to load per article, never negative", async () => {
+    // Over-load the continuation's HMD10027 (plan 1) and scan an article it does not plan.
+    await fixture.scan(orders.continuation, "HMD10027", 2);
+    await fixture.scan(orders.continuation, "HMD11026", 1);
+    const remaining = Object.fromEntries((await listedRows()).map((row) => [row.id, row.continuationRemainingBales]));
+    // Live master 3 + 4 for the ordinary loading, with one HMD10027 scanned.
+    expect(Number(remaining[orders.ordinary])).toBe(6);
+    // Two extra HMD10027 bales cannot offset anything: 0 left, not -2.
+    expect(Number(remaining[orders.continuation])).toBe(0);
+    await db.execute(sql`DELETE FROM customer_order_bales WHERE order_id = ${orders.continuation}
+      AND bale_id NOT IN (SELECT bale_id FROM customer_order_bales WHERE order_id = ${orders.continuation}
+        ORDER BY id LIMIT 1)`);
   });
 
   it("editing a master line updates saved plans of open ordinary loadings only", async () => {
@@ -239,5 +264,26 @@ databaseDescribe("open loading proforma quantity synchronization (database)", ()
     expect(res.body.nextLoading.remainingBales).toBe(8);
     expect(await fixture.expectedPlan(nextId)).toEqual({ HMD10027: 2, HMD11026: 6 });
     expect(await getLoadingPlanKind(db, fixture.companyId, nextId)).toBe("continuation");
+    // The next loading is a fresh, empty loading on the same reusable proforma.
+    const [next] = (
+      (await db.execute(sql`SELECT status, proforma_id_used,
+          (SELECT count(*)::int FROM customer_order_bales WHERE order_id = ${nextId}) AS bales
+        FROM customer_orders WHERE id = ${nextId}`)) as unknown as {
+        rows: Array<{ status: string; proforma_id_used: number; bales: number }>;
+      }
+    ).rows;
+    expect(next).toEqual({ status: "LOADING", proforma_id_used: proformaId, bales: 0 });
+    orders.next = nextId;
+  });
+
+  it("a continuation's capacity is its remaining plan plus lines added to the proforma after it began", async () => {
+    expect(await capacity(orders.next)).toEqual({
+      hmd10027: { requested: 2, remaining: 2 },
+      hmd11026: { requested: 6, remaining: 6 },
+    });
+    await db.execute(sql`INSERT INTO customer_proforma_lines (proforma_id, article_code, product_name, quantity,
+        price_per_bale, created_at)
+      VALUES (${proformaId}, 'HMD20000', 'New item', 2, 10, now() + interval '1 minute')`);
+    expect((await capacity(orders.next)).hmd20000).toEqual({ requested: 2, remaining: 2 });
   });
 });

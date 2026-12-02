@@ -1,5 +1,3 @@
-import { readModuleFamily } from "../scripts/lib/readModuleFamily.mjs";
-import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -21,6 +19,8 @@ const oldCharges = {
   otherCharges: "0.00",
 };
 
+// The routes applying these guards inside their locked transactions are exercised
+// over HTTP in tests/offloaded-purchase-order-http.test.ts.
 describe("offloaded purchase order cost-basis integrity", () => {
   it("accepts equivalent monetary formatting and reordering without repricing", () => {
     expect(() =>
@@ -56,23 +56,5 @@ describe("offloaded purchase order cost-basis integrity", () => {
     expect(() =>
       assertOffloadedPurchaseOrderChargesUnchanged(oldCharges, { ...oldCharges, [field]: amount })
     ).toThrow();
-  });
-
-  it("protects both item-edit and charge-only routes inside locked transactions", () => {
-    const source = (file: string) => readModuleFamily(path.resolve(process.cwd(), file));
-    const itemRoute = source("server/routes/containers/purchaseOrderItemsUpdate.ts");
-    const chargeRoute = source("server/routes/containers/containerFreightWriteRoutes.ts");
-    expect(itemRoute).toContain("assertOffloadedPurchaseOrderCostBasisUnchanged(currentLineItems, valuedItems)");
-    expect(itemRoute).toContain("assertOffloadedPurchaseOrderChargesUnchanged(lockedPO");
-    expect(chargeRoute).toContain("assertOffloadedPurchaseOrderChargesUnchanged(lockedPO");
-    expect(chargeRoute).toContain("lockedPO.itemsTotal");
-    expect(itemRoute.indexOf("assertOffloadedPurchaseOrderCostBasisUnchanged")).toBeLessThan(
-      itemRoute.indexOf("await tx.delete(poLineItems)")
-    );
-    expect(itemRoute).toContain('const receiptPosted = lockedContainer?.status === "OFFLOADED" || hasActiveOffload');
-    expect(itemRoute).toContain("eq(containerOffloads.optional, false)");
-    expect(chargeRoute).toContain("eq(containerOffloads.optional, false)");
-    expect(itemRoute).toContain("Cannot change purchase currency after stock has been received.");
-    expect(chargeRoute).toContain("Cannot change purchase currency after stock has been received.");
   });
 });

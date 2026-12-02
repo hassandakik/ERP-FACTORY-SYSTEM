@@ -92,6 +92,7 @@ Posting, vouchers, valuation, financial close and accounting runbooks.
 | [hmd-kinshasa-shop-rent-phase1-audit-2026-11-10.md](accounting/hmd-kinshasa-shop-rent-phase1-audit-2026-11-10.md) | HMD Kinshasa rent source audit |
 | [hmd-kinshasa-shop-rent-phase2-execution-2026-11-10.md](accounting/hmd-kinshasa-shop-rent-phase2-execution-2026-11-10.md) | HMD Kinshasa rent execution controls |
 | [hmd-kinshasa-shop-rent-phase3-reconciliation-2026-11-10.md](accounting/hmd-kinshasa-shop-rent-phase3-reconciliation-2026-11-10.md) | HMD Kinshasa rent reconciliation |
+| [kitwe-calendar-rental-correction-2026-12-02.md](accounting/kitwe-calendar-rental-correction-2026-12-02.md) | Zambia Kitwe calendar-month rental correction — reviewed candidate, disabled pending ledger repair (#3610) |
 | [hmd-kinshasa-shop-rent-phase4-permanent-prevention-2026-11-10.md](accounting/hmd-kinshasa-shop-rent-phase4-permanent-prevention-2026-11-10.md) | HMD Kinshasa rent permanent safeguards |
 | [inventory-cost-memory-policy.md](accounting/inventory-cost-memory-policy.md) | Cost-memory rules for the current implementation |
 | [october-2026-paid-payroll-overlap-reclassification-20261103.md](accounting/october-2026-paid-payroll-overlap-reclassification-20261103.md) | Current safeguards and backdated accounting evidence for approved paid-payroll overlap reclassification |
@@ -302,9 +303,8 @@ Audits and the repair procedures they define.
 
 | Doc | What it covers |
 |---|---|
-| [2026-12-02-completion.md](ui-unification/2026-12-02-completion.md) | ERP and Factory UI unification — completion record of all eleven phases (#3585) |
+| [2026-12-02-completion.md](ui-unification/2026-12-02-completion.md) | ERP and Factory UI unification — completion record of the eleven phases and their verification |
 | [closeout.md](ui-unification/closeout.md) | UI Unification — phases 1–4 close-out: status of every audit finding, exports added and what is still open |
-| [Follow-up plan](superpowers/plans/2026-12-02-erp-factory-ui-unification.md) | ERP and Factory UI unification — follow-up implementation plan and audit finding register |
 | [plan.md](ui-unification/plan.md) | UI Unification — standards, phased plan, owner decisions and progress tracker |
 
 ## Plans and specs — [`superpowers/`](superpowers/)
@@ -320,6 +320,7 @@ Design plans and specs for in-flight work.
 | [plans/2026-10-29-offline-phase3.md](superpowers/plans/2026-10-29-offline-phase3.md) | Phase 3 factory server safety and acceptance |
 | [plans/2026-10-30-offline-integrated-roadmap.md](superpowers/plans/2026-10-30-offline-integrated-roadmap.md) | Remaining offline work planned for Phases 7–11 |
 | [plans/2026-10-30-offline-phase5.md](superpowers/plans/2026-10-30-offline-phase5.md) | Phase 5 browser snapshot encryption and limitations |
+| [plans/2026-12-02-erp-factory-ui-unification.md](superpowers/plans/2026-12-02-erp-factory-ui-unification.md) | ERP and Factory UI unification follow-up plan and audit finding register |
 | [specs/2026-10-03-retail-fashion-variants-wave1-design.md](superpowers/specs/2026-10-03-retail-fashion-variants-wave1-design.md) | Current Retail color + size variant and variant-image contract |
 | [specs/2026-10-05-retail-wave2-customers-pricing-tax-stock-count-design.md](superpowers/specs/2026-10-05-retail-wave2-customers-pricing-tax-stock-count-design.md) | Current Retail customers, discounts, tax foundation and physical stock-count contract |
 

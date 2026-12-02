@@ -1,9 +1,10 @@
 /**
  * Tests for rentalPeriodService billing-day and as-of date logic.
  */
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
   getRentalBillingDay,
+  getRentalPeriodExpectedAmount,
   getRentalPeriodDueDate,
   isRentalPeriodDue,
   isPaymentEffective,
@@ -132,5 +133,34 @@ describe("getDuePeriods", () => {
     // Jan-31 is due, Feb (clamped to Feb-28) is due by Mar-01
     expect(periods.some((p) => p.month === 1 && p.dueDate === "2026-01-31")).toBe(true);
     expect(periods.some((p) => p.month === 2 && p.dueDate === "2026-02-28")).toBe(true);
+  });
+});
+
+
+describe("confirmed Kitwe calendar-month billing terms", () => {
+  beforeEach(() => vi.stubEnv("KITWE_CALENDAR_RENT_20261202_RECONCILED", "true"));
+  afterEach(() => vi.unstubAllEnvs());
+  it("keeps the existing billing schedule when the reconciliation gate is disabled", () => {
+    vi.stubEnv("KITWE_CALENDAR_RENT_20261202_RECONCILED", "");
+    expect(getRentalBillingDay("2026-11-15", 52)).toBe(15);
+    expect(getRentalPeriodExpectedAmount(52, 2026, 11, "13000")).toBe("13000.00");
+  });
+  for (const [id, rent, first] of [[52, "13000", "6500.00"], [53, "2100", "1050.00"]] as const) {
+    it("prorates November and bills from December 1 for contract " + id, () => {
+      const day = getRentalBillingDay("2026-11-15", id);
+      expect(day).toBe(1);
+      expect(getDuePeriods("2026-11-15", day, "2026-11-14", id)).toEqual([]);
+      expect(getDuePeriods("2026-11-15", day, "2026-12-02", id)).toEqual([
+        {year:2026, month:11, dueDate:"2026-11-15"},
+        {year:2026, month:12, dueDate:"2026-12-01"},
+      ]);
+      expect(getRentalPeriodExpectedAmount(id, 2026, 11, rent)).toBe(first);
+      expect(getRentalPeriodExpectedAmount(id, 2026, 12, rent)).toBe(Number(rent).toFixed(2));
+      expect(getRentalPeriodDueDate(2027, 1, day, id)).toBe("2027-01-01");
+    });
+  }
+  it("does not change other anniversary-billed leases", () => {
+    expect(getRentalBillingDay("2026-11-15", 54)).toBe(15);
+    expect(getRentalPeriodExpectedAmount(54, 2026, 11, "13000")).toBe("13000.00");
   });
 });

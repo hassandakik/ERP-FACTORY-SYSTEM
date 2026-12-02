@@ -502,6 +502,40 @@ describe("recurring journal", () => {
     const again = await asScheduler(() => runRecurringJournal(due));
     expect(again.posted).toBe(false);
   });
+
+  it("posts a due date once under concurrent runs and mirrors it in a Factory daybook", async () => {
+    const source = await createJournal("2026-04-08", "8.08");
+    const recurring = await asScheduler(() =>
+      upsertRecurringJournalFromVoucher({ companyId: ctx.companyId, sourceVoucherId: source.id, userId: ctx.userId })
+    );
+    await pool.query(`UPDATE recurring_journals SET next_run_date = '2026-04-30' WHERE id = $1`, [recurring.id]);
+    const { rowCount: addedSettings } = await pool.query(
+      `INSERT INTO factory_settings (company_id) VALUES ($1) ON CONFLICT (company_id) DO NOTHING`,
+      [ctx.companyId]
+    );
+    try {
+      const due = { ...recurring, nextRunDate: "2026-04-30" };
+      // Each run locks the recurrence and rechecks its next date, so only one posts.
+      const runs = await Promise.all([1, 2].map(() => asScheduler(() => runRecurringJournal(due))));
+      const posted = runs.filter((run) => run.posted);
+      expect(posted).toHaveLength(1);
+      const { rows: mirror } = await pool.query(
+        `SELECT tx_type, currency_code, amount_currency::text AS amount, amount_usd::text AS usd
+           FROM factory_daybook_entries WHERE reference_table = 'vouchers' AND reference_id = $1`,
+        [posted[0].voucherId]
+      );
+      expect(mirror).toEqual([
+        {
+          tx_type: "JOURNAL",
+          currency_code: "USD",
+          amount: expect.stringMatching(/^8\.080*$/),
+          usd: expect.stringMatching(/^8\.080*$/),
+        },
+      ]);
+    } finally {
+      if (addedSettings) await pool.query(`DELETE FROM factory_settings WHERE company_id = $1`, [ctx.companyId]);
+    }
+  });
 });
 
 describe("D7: intercompany POS mirror, one journal per sale", () => {

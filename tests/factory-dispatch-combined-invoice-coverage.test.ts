@@ -10,7 +10,18 @@
 import { describe, expect, it } from "vitest";
 
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
-import { closeBooks, dispatchBase, ledger, loadingWithBales, postedTrip } from "./helpers/dispatchFlowFixture";
+import {
+  addCharge,
+  closeBooks,
+  closedTrip,
+  dispatchBase,
+  financialPreview,
+  finalizeTrip,
+  ledger,
+  loadingWithBales,
+  postedTrip,
+} from "./helpers/dispatchFlowFixture";
+import { buildLiveCanonicalInvoiceDocument } from "../server/services/factoryInvoiceDocumentSource";
 
 const reason = "Supervisor reviewed every truck and its charges";
 const invoiceBase = (orderId: number) => `${dispatchBase(orderId)}/combined-invoice`;
@@ -250,6 +261,82 @@ describe("combined dispatch invoice", () => {
       const stale = await finalize(w, orderId, finalizeBody("2".repeat(64)));
       expect(stale.body.code).toBe("COMBINED_INVOICE_RECONCILIATION_CHANGED");
       expect(await invoiceVouchers(w)).toHaveLength(0);
+    });
+  });
+
+  it("bills every truck's customer charges once as one net line and never re-debits the receivable", async () => {
+    await withFactoryWorld(async (w) => {
+      const { orderId, bales, customerId } = await loadingWithBales(w, ["30.00", "20.00"]);
+      const income = await ledger(w, "FRT", "Income");
+      const contra = await ledger(w, "DSC", "Expense");
+      const expense = await ledger(w, "HAUL", "Expense");
+      const payable = await ledger(w, "PAY", "Liability");
+      const truck = async (reference: string, charges: Array<Record<string, unknown>>) => {
+        const dispatchId = await closedTrip(w, orderId, [reference]);
+        for (const charge of charges) expect((await addCharge(w, orderId, dispatchId, charge)).status).toBe(201);
+        const preview = await financialPreview(w, orderId, dispatchId);
+        const posted = await finalizeTrip(w, orderId, dispatchId, {
+          confirm: true,
+          sourceFingerprint: preview.source!.sourceFingerprint,
+          chargeFingerprint: preview.chargeFingerprint,
+        });
+        expect(posted.status, posted.text).toBe(200);
+      };
+      await truck(bales[0].reference, [
+        { name: "Freight", kind: "BILLABLE", amount: "12.15", ledgerAccountId: income },
+        { name: "Volume discount", kind: "DISCOUNT", amount: "3.05", ledgerAccountId: contra },
+        {
+          name: "Haulage",
+          kind: "INTERNAL",
+          amount: "17.99",
+          ledgerAccountId: expense,
+          offsetLedgerAccountId: payable,
+        },
+      ]);
+      await truck(bales[1].reference, [
+        { name: "Loading fee", kind: "BILLABLE", amount: "23.10", ledgerAccountId: income },
+      ]);
+
+      const view = await w.agent.get(reconBase(orderId));
+      const approved = await w.agent
+        .post(`${reconBase(orderId)}/approve`)
+        .send({ confirm: true, expectedFingerprint: view.body.fingerprint, reason });
+      expect(approved.status, approved.text).toBe(200);
+      const receivable = () =>
+        w.q(
+          `SELECT count(*)::int AS rows, COALESCE(sum(debit_amount), 0)::text AS debit
+             FROM customer_balances WHERE company_id = $1 AND customer_id = $2`,
+          [w.companyId, customerId]
+        );
+      const before = await receivable();
+      const res = await finalize(w, orderId, finalizeBody(view.body.fingerprint));
+      expect(res.status, res.text).toBe(200);
+      // The trucks already debited the customer; the one invoice adds no second receivable.
+      expect(await receivable()).toEqual(before);
+
+      const document = await buildLiveCanonicalInvoiceDocument(orderId, w.companyId);
+      // 12.15 + 23.10 billable, less the 3.05 discount; the internal haulage is not billed.
+      expect(document!.charges.filter((charge) => charge.name.startsWith("Dispatch charges"))).toEqual([
+        expect.objectContaining({
+          name: "Dispatch charges (all trips, net of discounts)",
+          amount: 32.2,
+          chargeType: "OTHER",
+        }),
+      ]);
+      expect(document!.dispatchTrips).toHaveLength(2);
+
+      // The finalized consolidation is guarded in the database.
+      await w.q("SAVEPOINT final_guard");
+      await expect(
+        w.q(`UPDATE factory_dispatch_order_consolidations SET invoice_number = 'INV-OTHER' WHERE order_id = $1`, [
+          orderId,
+        ])
+      ).rejects.toThrow();
+      await w.q("ROLLBACK TO SAVEPOINT final_guard");
+      await expect(
+        w.q(`DELETE FROM factory_dispatch_order_consolidations WHERE order_id = $1`, [orderId])
+      ).rejects.toThrow();
+      await w.q("ROLLBACK TO SAVEPOINT final_guard");
     });
   });
 });

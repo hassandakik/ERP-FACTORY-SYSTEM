@@ -7,13 +7,14 @@
  * did not inspect the sign-in response — waited out their full timeout against
  * an app that was never going to render.
  *
- * These tests pin both halves of the resolution: the production default is
- * still ten per fifteen minutes, and the budget is tunable so a disposable
- * single-tenant runner can raise it without production moving.
+ * These tests drive the real login route on a bare Express app: the production
+ * default is still ten attempts per fifteen minutes per client address, unusable
+ * values fall back to it, and the budget is tunable so a disposable single-tenant
+ * runner can raise it without production moving.
  */
-import { afterEach, describe, expect, it } from "vitest";
-
-const SOURCE = "server/routes/auth/coreAuthRoutes.ts";
+import express from "express";
+import request from "supertest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 const ENV_KEYS = ["LOGIN_RATE_LIMIT_MAX", "LOGIN_RATE_LIMIT_WINDOW_MS"] as const;
 const originalEnv = Object.fromEntries(ENV_KEYS.map((key) => [key, process.env[key]]));
@@ -24,38 +25,63 @@ afterEach(() => {
     if (value === undefined) delete process.env[key];
     else process.env[key] = value;
   }
+  vi.resetModules();
 });
 
-/** Mirrors the reader in coreAuthRoutes so the parsing contract is exercised. */
-function readPositiveInt(raw: string | undefined, fallback: number): number {
-  if (raw === undefined || raw === "") return fallback;
-  const parsed = Number.parseInt(raw, 10);
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
+/** A fresh login route whose limiter reads the environment as it is now. */
+async function loginApp(env: Partial<Record<(typeof ENV_KEYS)[number], string | undefined>> = {}) {
+  for (const key of ENV_KEYS) {
+    if (env[key] === undefined) delete process.env[key];
+    else process.env[key] = env[key];
+  }
+  vi.resetModules();
+  const { registerCoreAuthRoutes } = await import("../server/routes/auth/coreAuthRoutes");
+  const app = express();
+  app.use(express.json());
+  registerCoreAuthRoutes(app);
+  return app;
+}
+
+let address = 0;
+/** Sends empty sign-ins (answered 400 by the handler) from one address until the limiter refuses. */
+async function attemptsBeforeRefusal(app: express.Express, limit = 30) {
+  const ip = `10.250.${Math.floor(++address / 250)}.${address % 250}`;
+  for (let attempt = 1; attempt <= limit; attempt += 1) {
+    const res = await request(app).post("/api/auth/login").set("X-Forwarded-For", ip).send({});
+    if (res.status === 429) {
+      expect(res.body.message).toBe("Too many login attempts. Please try again later.");
+      return { allowed: attempt - 1, reset: Number(res.headers["ratelimit-reset"]) };
+    }
+    expect(res.status).toBe(400);
+  }
+  return { allowed: limit, reset: Number.NaN };
 }
 
 describe("login rate limit configuration", () => {
-  it("keeps the production budget at ten attempts per fifteen minutes", async () => {
-    const { readFile } = await import("node:fs/promises");
-    const source = await readFile(SOURCE, "utf8");
-
-    expect(source).toMatch(/readPositiveInt\(process\.env\.LOGIN_RATE_LIMIT_MAX, 10\)/);
-    expect(source).toMatch(/readPositiveInt\(process\.env\.LOGIN_RATE_LIMIT_WINDOW_MS, 15 \* 60 \* 1000\)/);
-    // The limiter must consume the resolved values, not re-inline a literal.
-    expect(source).toMatch(/windowMs: LOGIN_RATE_LIMIT_WINDOW_MS/);
-    expect(source).toMatch(/max: LOGIN_RATE_LIMIT_MAX/);
+  it("allows ten attempts per address per fifteen minutes by default", async () => {
+    const app = await loginApp();
+    const first = await attemptsBeforeRefusal(app);
+    expect(first.allowed).toBe(10);
+    expect(first.reset).toBeGreaterThan(14 * 60);
+    expect(first.reset).toBeLessThanOrEqual(15 * 60);
+    // Another client address has its own budget.
+    expect((await attemptsBeforeRefusal(app)).allowed).toBe(10);
   });
 
-  it("falls back to the production budget for absent, empty, and unusable values", () => {
-    expect(readPositiveInt(undefined, 10)).toBe(10);
-    expect(readPositiveInt("", 10)).toBe(10);
-    expect(readPositiveInt("not-a-number", 10)).toBe(10);
-    expect(readPositiveInt("0", 10)).toBe(10);
-    expect(readPositiveInt("-5", 10)).toBe(10);
+  it("falls back to the production budget for empty and unusable values", async () => {
+    for (const value of ["", "not-a-number", "0", "-5"]) {
+      const app = await loginApp({ LOGIN_RATE_LIMIT_MAX: value, LOGIN_RATE_LIMIT_WINDOW_MS: value });
+      const result = await attemptsBeforeRefusal(app);
+      expect(result.allowed, `LOGIN_RATE_LIMIT_MAX=${JSON.stringify(value)}`).toBe(10);
+      expect(result.reset).toBeGreaterThan(14 * 60);
+    }
   });
 
-  it("accepts a raised budget so a CI runner can sign in repeatedly", () => {
-    expect(readPositiveInt("100000", 10)).toBe(100000);
-    expect(readPositiveInt("900000", 15 * 60 * 1000)).toBe(900000);
+  it("accepts a different budget and window, so a CI runner can sign in repeatedly", async () => {
+    const app = await loginApp({ LOGIN_RATE_LIMIT_MAX: "3", LOGIN_RATE_LIMIT_WINDOW_MS: "60000" });
+    const result = await attemptsBeforeRefusal(app);
+    expect(result.allowed).toBe(3);
+    expect(result.reset).toBeLessThanOrEqual(60);
   });
 
   it("documents both variables so verify-env-documentation keeps them visible", async () => {

@@ -1,88 +1,48 @@
-import { resolve } from "node:path";
-import { readModuleFamily } from "../../scripts/lib/readModuleFamily.mjs";
+import { readFileSync } from "node:fs";
+import { dirname, relative, resolve } from "node:path";
 
-function source(path: string): string {
-  return readModuleFamily(resolve(process.cwd(), path));
+/**
+ * Mobile Wave 3 ERP operational stylesheets. The rendered side (the ERP shell's
+ * route attribute and phone stylesheet, hub tab rows, container rows and
+ * filters, All Daybook filters and the landscape-phone alternatives on data
+ * pages) is exercised in tests/ui/mobile-layout-rendered.test.tsx and
+ * tests/ui/app-shell-skip-navigation.test.tsx.
+ */
+/** A stylesheet with its relative @import files inlined, as the bundler sees it. */
+function stylesheetWithImports(path: string): string {
+  const absolute = resolve(process.cwd(), path);
+  return readFileSync(absolute, "utf8").replace(/@import\s+["'](\.{1,2}\/[^"']+\.css)["'];?/g, (_match, file: string) =>
+    stylesheetWithImports(relative(process.cwd(), resolve(dirname(absolute), file)))
+  );
 }
+const stylesheet = stylesheetWithImports;
 
-describe("Mobile Wave 3 ERP operational workflows", () => {
-  it("scopes phone behavior to ERP routes without changing tablet/desktop breakpoints", () => {
-    const shell = source("client/src/app/ErpShell.tsx");
-    const css = source("client/src/styles/mobile/erp-mobile-operations.css");
+const withoutComments = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, "");
 
-    expect(shell).toContain('import "@/styles/mobile/erp-mobile-operations.css"');
-    expect(shell).toContain("data-erp-route={routePath}");
+describe("Mobile Wave 3 ERP operational stylesheets", () => {
+  it("scopes phone rules to portrait and short landscape phones without !important", () => {
+    const css = stylesheet("client/src/styles/mobile/erp-mobile-operations.css");
     // One media list covers portrait phones and short coarse-pointer landscape phones.
     expect(css).toContain("@media (max-width: 767px), (hover: none) and (pointer: coarse) and (max-height: 500px)");
     // Specific selectors, not !important, give the rules their weight (comments may mention it).
-    expect(css.replace(/\/\*[\s\S]*?\*\//g, "")).not.toContain("!important");
+    expect(withoutComments(css)).not.toContain("!important");
     // Touch floors are owned by the shared mobile stylesheet (one rule for every shell).
-    const compat = source("client/src/styles/mobile/mobile-browser-compat.css");
+    const compat = stylesheet("client/src/styles/mobile/mobile-browser-compat.css");
     expect(compat).toContain("--mobile-control-min-height: 2.75rem");
     expect(css).toContain("min-width: 44px");
-    expect(css).not.toContain("min-height: 44px !important");
   });
 
-  it("keeps the main ERP hubs horizontally contained on phones", () => {
-    for (const file of [
-      "client/src/pages/InventoryHub.tsx",
-      "client/src/pages/StockHub.tsx",
-      "client/src/pages/SalesToolsHub.tsx",
-      "client/src/pages/PartiesHub.tsx",
-    ]) {
-      const contents = source(file);
-      expect(contents).toContain("erp-mobile-scroll-tabs");
-      expect(contents).toContain("shrink-0");
-    }
-  });
-
-  it("stacks container rows and filters without hiding touch actions", () => {
-    const rows = source("client/src/pages/containers/ActiveContainersTable.tsx");
-    const filters = source("client/src/pages/containers/ContainerFilters.tsx");
-
-    expect(rows).toContain("flex flex-col gap-3 hover-elevate sm:flex-row");
-    expect(rows).toContain("erp-mobile-touch-target opacity-0 group-hover:opacity-100 touch:opacity-100");
-    expect(rows).toContain('className="w-full sm:w-auto"');
-    expect(filters).toContain("w-full min-w-0 sm:flex-1 sm:min-w-[200px]");
-    expect(filters).toContain("overflow-x-auto");
-  });
-
-  it("stacks transaction journal filters and search controls on phones", () => {
-    const filters = source("client/src/pages/transactionjournal/components/JournalFilters.tsx");
-
-    // Voucher type, currency and status selects are full width on phones and
-    // take a fixed width from sm up (#2973 restyled them; the contract is the same).
-    for (const id of ["voucher-type-tj", "currency-tj", "status-tj"]) {
-      expect(filters).toMatch(new RegExp(`id="${id}"\\s+className="[^"]*\\bw-full\\b[^"]*\\bsm:w-\\[\\d+px\\]`));
-    }
-    expect(filters).toContain('className="flex flex-col gap-2 sm:flex-row"');
-  });
-
-  it("keeps existing mobile data alternatives active on landscape phones", () => {
-    // Each page declares it with the `phone-land` variant instead of a route-scoped override.
-    const indexCss = source("client/src/index.css");
+  it("declares the landscape-phone variant pages use instead of route-scoped overrides", () => {
+    const indexCss = stylesheet("client/src/index.css");
     expect(indexCss).toContain("@custom-variant phone-land {");
     expect(indexCss).toContain("@media (hover: none) and (pointer: coarse) and (max-height: 500px) {\n    &:is(&) {");
-    for (const file of [
-      "client/src/pages/stockitems/StockItemsView.tsx",
-      "client/src/pages/StockQuery.tsx",
-      "client/src/pages/OptionalVouchers.tsx",
-      "client/src/pages/DeletedItems.tsx",
-    ]) {
-      const contents = source(file);
-      expect(contents).toContain("md:hidden phone-land:block");
-      expect(contents).toContain("hidden md:block phone-land:hidden");
-    }
-    const css = source("client/src/styles/mobile/erp-mobile-operations.css");
-    expect(css).not.toContain('[class~="md:hidden"]');
+    expect(stylesheet("client/src/styles/mobile/erp-mobile-operations.css")).not.toContain('[class~="md:hidden"]');
   });
 
-  it("does not move accounting or inventory business rules into Wave 3 mobile code", () => {
-    const css = source("client/src/styles/mobile/erp-mobile-operations.css");
-    const verifier = source("scripts/verify-mobile-responsive-erp-operations.mjs");
+  it("keeps business rules out of the ERP mobile stylesheet", () => {
+    const css = stylesheet("client/src/styles/mobile/erp-mobile-operations.css");
     for (const forbidden of ["useMutation(", "debitAmount =", "creditAmount =", "costPerKg =", 'fetch("/api/']) {
       expect(css).not.toContain(forbidden);
-      expect(verifier).not.toContain(forbidden);
     }
   });
 });

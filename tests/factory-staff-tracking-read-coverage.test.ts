@@ -74,6 +74,15 @@ describe("staff tracking reads", () => {
       expect((await get(w, day("production", "2026-06-12"), manager)).status).toBe(403);
       expect((await manager.get(`${URL}/production-target-defaults?asOf=2026-06-12`)).status).toBe(403);
       expect((await get(w, day("attendance", "2026-06-12"), manager)).status).toBe(200);
+
+      // Hiding the Attendance tab closes the attendance pages only.
+      await w.q(
+        `UPDATE factory_user_profiles SET hidden_cost_fields = ARRAY['hide_tab_workers_attendance']
+         WHERE company_id = $1 AND user_id = $2`,
+        [w.companyId, user.id]
+      );
+      expect((await get(w, day("attendance", "2026-06-12"), manager)).status).toBe(403);
+      expect((await get(w, day("production", "2026-06-12"), manager)).status).toBe(200);
     }));
 
   it("lists every active worker on the attendance pages with saved values", () =>

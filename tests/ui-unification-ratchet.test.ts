@@ -69,7 +69,7 @@ const temporaryRoots: string[] = [];
 function makeFixture(baseline: Record<string, Record<string, number>>) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "ui-unification-ratchet-"));
   temporaryRoots.push(root);
-  const pagesDir = path.join(root, "client", "src", "pages");
+  const pagesDir = path.join(root, "fixture-src", "pages");
   fs.mkdirSync(pagesDir, { recursive: true });
   for (const [name, source] of Object.entries(VIOLATIONS)) fs.writeFileSync(path.join(pagesDir, name), source);
   fs.writeFileSync(path.join(pagesDir, "CleanPage.tsx"), CLEAN);
@@ -81,8 +81,8 @@ function makeFixture(baseline: Record<string, Record<string, number>>) {
     configPath,
     JSON.stringify({
       scan: {
-        root: "client/src",
-        pagesRoot: "client/src/pages/",
+        root: "fixture-src",
+        pagesRoot: "fixture-src/pages/",
         extensions: [".ts", ".tsx"],
         excludeDirectories: ["node_modules", "__tests__"],
       },
@@ -119,39 +119,39 @@ describe("UI unification ratchet", () => {
     const failed = report.failures.map((failure: { check: string; file: string }) => [failure.check, failure.file]);
     expect(failed.sort()).toEqual(
       [
-        ["bare-page-title", "client/src/pages/TitlePage.tsx"],
-        ["component-state-tabs", "client/src/pages/HubPage.tsx"],
-        ["hand-built-usd", "client/src/pages/MoneyPage.tsx"],
-        ["native-confirm", "client/src/pages/ConfirmPage.tsx"],
-        ["raw-export", "client/src/pages/ExportPage.tsx"],
+        ["bare-page-title", "fixture-src/pages/TitlePage.tsx"],
+        ["component-state-tabs", "fixture-src/pages/HubPage.tsx"],
+        ["hand-built-usd", "fixture-src/pages/MoneyPage.tsx"],
+        ["native-confirm", "fixture-src/pages/ConfirmPage.tsx"],
+        ["raw-export", "fixture-src/pages/ExportPage.tsx"],
       ].sort()
     );
   });
 
   it("passes at the baseline and asks for the baseline to be lowered when a count falls", () => {
     const baseline = {
-      "native-confirm": { "client/src/pages/ConfirmPage.tsx": 1 },
-      "raw-export": { "client/src/pages/ExportPage.tsx": 1 },
-      "bare-page-title": { "client/src/pages/TitlePage.tsx": 2 },
-      "component-state-tabs": { "client/src/pages/HubPage.tsx": 1 },
-      "hand-built-usd": { "client/src/pages/MoneyPage.tsx": 1 },
+      "native-confirm": { "fixture-src/pages/ConfirmPage.tsx": 1 },
+      "raw-export": { "fixture-src/pages/ExportPage.tsx": 1 },
+      "bare-page-title": { "fixture-src/pages/TitlePage.tsx": 2 },
+      "component-state-tabs": { "fixture-src/pages/HubPage.tsx": 1 },
+      "hand-built-usd": { "fixture-src/pages/MoneyPage.tsx": 1 },
     };
     const { root, configPath } = makeFixture(baseline);
     const result = run(root, configPath);
 
     expect(result.status).toBe(0);
-    expect(result.stderr.includes('lower baseline.bare-page-title["client/src/pages/TitlePage.tsx"] to 1')).toBe(true);
+    expect(result.stderr.includes('lower baseline.bare-page-title["fixture-src/pages/TitlePage.tsx"] to 1')).toBe(true);
   });
 
   it("rewrites only downward and leaves the baseline untouched on growth", () => {
-    const title = "client/src/pages/TitlePage.tsx";
-    const confirm = "client/src/pages/ConfirmPage.tsx";
+    const title = "fixture-src/pages/TitlePage.tsx";
+    const confirm = "fixture-src/pages/ConfirmPage.tsx";
     const { root, configPath } = makeFixture({
       "native-confirm": { [confirm]: 1 },
-      "raw-export": { "client/src/pages/ExportPage.tsx": 1 },
+      "raw-export": { "fixture-src/pages/ExportPage.tsx": 1 },
       "bare-page-title": { [title]: 2 },
-      "component-state-tabs": { "client/src/pages/HubPage.tsx": 1 },
-      "hand-built-usd": { "client/src/pages/MoneyPage.tsx": 1 },
+      "component-state-tabs": { "fixture-src/pages/HubPage.tsx": 1 },
+      "hand-built-usd": { "fixture-src/pages/MoneyPage.tsx": 1 },
     });
     fs.rmSync(path.join(root, confirm));
     expect(run(root, configPath, true).status).toBe(0);
@@ -170,7 +170,7 @@ describe("UI unification ratchet", () => {
 
   it("does not count a deliberately local tab list", () => {
     const { root, configPath } = makeFixture({});
-    const hub = path.join(root, "client", "src", "pages", "HubPage.tsx");
+    const hub = path.join(root, "fixture-src", "pages", "HubPage.tsx");
     fs.writeFileSync(
       hub,
       VIOLATIONS["HubPage.tsx"].replace(

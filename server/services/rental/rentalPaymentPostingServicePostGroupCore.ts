@@ -68,7 +68,7 @@ export async function postGroupCore(
   } = rentalPaymentGroupForPosting;
 
   if (isShop) {
-    const billingDay = contract ? getRentalBillingDay(contract.startDate as string) : 1;
+    const billingDay = contract ? getRentalBillingDay(contract.startDate as string, contract.id) : 1;
 
     let accrualAmt = new Decimal(0);
     let advanceAmt = new Decimal(0);
@@ -83,7 +83,7 @@ export async function postGroupCore(
 
     for (const alloc of allocs) {
       const chunk = new Decimal(alloc.chunk);
-      const due = isRentalPeriodDue(alloc.forYear, alloc.forMonth, billingDay, paymentDate);
+      const due = isRentalPeriodDue(alloc.forYear, alloc.forMonth, billingDay, paymentDate, contract?.id);
 
       if (due) {
         // A non-null monthly accrual link does NOT establish an AP liability.
@@ -155,7 +155,7 @@ export async function postGroupCore(
             // months are accrued, and no existing voucher is modified.
             const prior = toMoney(evidence[0].paid_amount).toDecimalPlaces(2);
             const expected = toMoney(evidence[0].expected_amount).toDecimalPlaces(2);
-            const dueDate = getRentalPeriodDueDate(alloc.forYear, alloc.forMonth, billingDay);
+            const dueDate = getRentalPeriodDueDate(alloc.forYear, alloc.forMonth, billingDay, contract?.id);
             const paidBeforeBilling = (
               await tx.execute(sql`
               SELECT COALESCE(SUM(p.amount::numeric),0) AS amount

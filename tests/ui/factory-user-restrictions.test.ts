@@ -6,7 +6,8 @@ import {
   type MyAccess,
 } from "@/app/factoryAccessGuard";
 import { FACTORY_SETTINGS_PAGES } from "@/app/factoryAccessRegistry";
-import { readModuleFamily } from "../../scripts/lib/readModuleFamily.mjs";
+import { FACTORY_TAB_REGISTRY } from "@shared/factoryPermissionCatalog";
+import { FACTORY_TABS } from "@/pages/settings/users/UserManagementConstants";
 
 const restrictedAccountsOnly: MyAccess = {
   fullAccess: false,
@@ -89,34 +90,11 @@ describe("Factory per-user page restrictions", () => {
   });
 });
 
-describe("Factory restriction settings wiring", () => {
-  it("loads tenant-scoped Factory permission data in Factory mode", () => {
-    const hub = readModuleFamily("client/src/pages/settings/UsersPermissionsHub.tsx");
-    const users = readModuleFamily("client/src/pages/settings/users/UsersSection.tsx");
-    const server = readModuleFamily("server/routes/factory/docs-users/usersAccessRoutes.ts");
-
-    expect(hub).toContain("<UsersSection appMode={appMode} />");
-    expect(users).toContain('appMode === "factory" ? "/api/factory/users" : "/api/users"');
-    expect(server).toContain("role: companyRole");
-    expect(server).toContain("normalizePersistedFactoryPageKeysFailClosed");
-    expect(server).toContain("access.map((entry) => entry.pageKey)");
-  });
-
-  it("shows stored Factory tab visibility with checked meaning visible", () => {
-    const restrictions = readModuleFamily("client/src/pages/settings/users/AdvancedRestrictions.tsx");
-    expect(restrictions).toContain("Checked tabs are <strong>shown</strong> to this user.");
-    expect(restrictions).toContain("checked={isFactoryTabVisibleInProfile(tab, hiddenCostFields)}");
-    expect(restrictions).toContain("setFactoryTabsVisible([tab], checked === true)");
-  });
-
+describe("Factory restriction catalogs", () => {
+  // The Users panel wiring, tab-visibility checkboxes and sidebar filter are
+  // exercised in tests/ui/factory-restriction-settings.test.tsx, and the
+  // Factory users list in tests/factory-users-access-coverage.test.ts.
   it("exposes the expanded Factory page and tab catalogs", () => {
-    const sidebar = readModuleFamily("client/src/components/FactorySidebar.tsx");
-    const constants = readModuleFamily("client/src/pages/settings/users/UserManagementConstants.tsx");
-    const permissionCatalog = readModuleFamily("shared/factoryPermissionCatalog.ts");
-
-    // The page catalog lives in the access registry; Settings lists every
-    // user-level page from it, and the sidebar filters through the same
-    // registry key check.
     const settingsKeys = new Set(FACTORY_SETTINGS_PAGES.map((page) => page.key));
     for (const key of [
       "factory/production-report",
@@ -129,11 +107,10 @@ describe("Factory restriction settings wiring", () => {
     ]) {
       expect(settingsKeys.has(key), key).toBe(true);
     }
-    expect(sidebar).toContain("hasFactoryPageKey(page, myAccess.pageKeys)");
 
-    expect(constants).toContain('import { FACTORY_TAB_REGISTRY } from "@shared/factoryPermissionCatalog"');
-    expect(constants).toContain("export const FACTORY_TABS = FACTORY_TAB_REGISTRY");
-
+    // Settings lists exactly the shared tab registry the server enforces.
+    expect(FACTORY_TABS).toBe(FACTORY_TAB_REGISTRY);
+    const tabKeys = new Set(FACTORY_TAB_REGISTRY.map((tab) => tab.key));
     for (const key of [
       "hide_tab_parties_customers",
       "hide_tab_payrollhub_workers",
@@ -142,7 +119,7 @@ describe("Factory restriction settings wiring", () => {
       "hide_tab_overview_production",
       "hide_invoicing_invoices_tab",
     ]) {
-      expect(permissionCatalog).toContain(key);
+      expect(tabKeys.has(key), key).toBe(true);
     }
   });
 });

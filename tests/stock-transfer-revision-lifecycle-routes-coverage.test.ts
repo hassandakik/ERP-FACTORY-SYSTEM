@@ -29,6 +29,13 @@ async function posAgent(w: FactoryWorld, assigned: number | null) {
   return agent;
 }
 
+async function revisionAudits(w: FactoryWorld, revisionId: number) {
+  return w.q<{ action: string; changes: { items?: { new?: Array<Record<string, unknown>> } } }>(
+    `SELECT action, changes FROM audit_log WHERE table_name = 'stock_transfer_revisions' AND record_id = $1 ORDER BY id`,
+    [revisionId]
+  );
+}
+
 describe("pending revisions from POS", () => {
   it("refuses POS without a pending flag or assigned source, and duplicates", async () => {
     await withFactoryWorld(async (w) => {
@@ -78,6 +85,14 @@ describe("pending revisions from POS", () => {
       const again = await w.agent.post(`/api/stock-transfer-revisions/${created.body.id}/approve`);
       expect(again.status).toBe(200);
       expect(await transferQuantities(w, r.transferId)).toEqual([3, 2]);
+      // Both the submission and the approval keep the revised items in the audit.
+      const audits = await revisionAudits(w, created.body.id);
+      expect(audits.map((row) => row.action).slice(0, 2)).toEqual(["create", "approve"]);
+      for (const row of audits) {
+        expect(row.changes.items?.new, row.action).toEqual([
+          expect.objectContaining({ stockItemId: r.itemA, originalQuantity: 4, newQuantity: 3 }),
+        ]);
+      }
       const reject = await w.agent.post(`/api/stock-transfer-revisions/${created.body.id}/reject`).send({});
       expect(reject.status).toBe(409);
       expect(reject.body.code).toBe("STOCK_TRANSFER_REVISION_STATUS");
@@ -106,6 +121,10 @@ describe("pending revisions from POS", () => {
       const [row] = await w.q(`SELECT status FROM stock_transfer_revisions WHERE id = $1`, [created.body.id]);
       expect(row.status).toBe("rejected");
       expect(await transferQuantities(w, r.transferId)).toEqual([4, 2]);
+      const audits = await revisionAudits(w, created.body.id);
+      expect(audits.at(-1)?.changes.items?.new).toEqual([
+        expect.objectContaining({ stockItemId: r.itemB, originalQuantity: 2, newQuantity: 1 }),
+      ]);
     });
   });
 
