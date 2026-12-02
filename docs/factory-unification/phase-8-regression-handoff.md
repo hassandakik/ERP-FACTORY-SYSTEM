@@ -41,7 +41,7 @@ git switch factory/unification-8-phases-2026-11-09
 node scripts/verify-factory-unification.mjs
 npx tsc --noEmit
 npx vitest run \
-  tests/factory-unification-baseline.test.ts \
+  tests/ui/factory-routes-baseline.test.tsx \
   tests/factory-unification-action-permissions.test.ts \
   tests/factory-unification-continuation.test.ts \
   tests/factory-unification-typed-presentation.test.ts \
@@ -94,6 +94,6 @@ V5 remains the canonical Stock Allocation interface. V2 and V3 remain live compa
 - `docs/factory-unification/phase-1-source-fixture.json`
 - `docs/factory-unification/phase-1-manual-baseline-protocol.md`
 - `docs/factory-unification/phase-2-implementation.md` through `phase-7-implementation.md`
-- `tests/factory-unification-baseline.test.ts`, `tests/factory-unification-action-permissions.test.ts`, `tests/factory-unification-continuation.test.ts`, `tests/factory-unification-typed-presentation.test.ts`, `tests/factory-unification-navigation.test.ts`, `tests/factory-unification-beirut-calendar.test.ts`, `tests/factory-unification-proforma-projection.test.ts`, `tests/factory-unification-historical-reporting.test.ts`
+- `tests/ui/factory-routes-baseline.test.tsx`, `tests/factory-unification-action-permissions.test.ts`, `tests/factory-unification-continuation.test.ts`, `tests/factory-unification-typed-presentation.test.ts`, `tests/factory-unification-navigation.test.ts`, `tests/factory-unification-beirut-calendar.test.ts`, `tests/factory-unification-proforma-projection.test.ts`, `tests/factory-unification-historical-reporting.test.ts`
 
 **Bottom line:** Phase 8 static source review, final source fixups, read-only regression audit and handoff documentation are complete. Full end-to-end verification and release acceptance remain outstanding.
