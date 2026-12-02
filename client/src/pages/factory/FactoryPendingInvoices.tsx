@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import { FactoryDocumentCompareButton } from "./FactoryDocumentPriceComparison";
 import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -167,7 +168,10 @@ export default function FactoryPendingInvoices() {
                     </TableCell>
                     <TableCell data-testid={`text-status-${order.id}`}>{getStatusBadge(order.status)}</TableCell>
                     <TableCell>
-                      <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+                      <div className="flex flex-wrap items-center gap-1" onClick={(e) => e.stopPropagation()}>
+                        {["PENDING_VERIFICATION", "VERIFIED", "FINALIZED"].includes(order.status) && (
+                          <FactoryDocumentCompareButton kind="invoice" id={order.id} />
+                        )}
                         <Button
                           variant="ghost"
                           size="icon"
