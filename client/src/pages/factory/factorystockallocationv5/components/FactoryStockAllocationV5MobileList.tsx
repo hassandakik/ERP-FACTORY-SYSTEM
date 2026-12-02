@@ -6,6 +6,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { STATUS_LABELS } from "../utils";
+import { openAllocationContainers, openAllocationQuantities, visibleAllocationProformas } from "../openAllocationDetails";
 import type { useFactoryStockAllocationV5Model } from "../useFactoryStockAllocationV5Model";
 
 type Model = ReturnType<typeof useFactoryStockAllocationV5Model>;
@@ -66,6 +67,7 @@ export function FactoryStockAllocationV5MobileList({ model }: { model: Model }) 
       {rows.map((row) => {
         const isExpanded = expandedRows.has(row.articleCode);
         const isShortage = row.freeToPromise < 0;
+        const visibleProformas = visibleAllocationProformas(row.proformaDetails, focusProformaId);
 
         return (
           <Card
@@ -127,7 +129,7 @@ export function FactoryStockAllocationV5MobileList({ model }: { model: Model }) 
                 </div>
               </div>
 
-              {row.proformaDetails.length > 0 && (
+              {visibleProformas.length > 0 && (
                 <Button
                   type="button"
                   variant="outline"
@@ -137,7 +139,7 @@ export function FactoryStockAllocationV5MobileList({ model }: { model: Model }) 
                   data-testid={`button-v5-mobile-expand-${row.articleCode}`}
                 >
                   <span>
-                    {row.proformaDetails.length} proforma{row.proformaDetails.length !== 1 ? "s" : ""}
+                    {visibleProformas.length} proforma{visibleProformas.length !== 1 ? "s" : ""}
                   </span>
                   {isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
                 </Button>
@@ -145,10 +147,9 @@ export function FactoryStockAllocationV5MobileList({ model }: { model: Model }) 
 
               {isExpanded && (
                 <div className="space-y-3 border-t pt-3">
-                  {row.proformaDetails.map((proforma) => {
-                    const activeContainers = proforma.containers.filter(
-                      (container) => container.status !== "FINALIZED" && container.status !== "CANCELLED"
-                    );
+                  {visibleProformas.map((proforma) => {
+                    const activeContainers = openAllocationContainers(proforma);
+                    const openQuantities = openAllocationQuantities(activeContainers);
                     const isFocused = focusProformaId === proforma.proformaId;
 
                     return (
@@ -165,7 +166,7 @@ export function FactoryStockAllocationV5MobileList({ model }: { model: Model }) 
                             {proforma.customerName}
                           </div>
                           <div className="mt-1 text-[11px] text-muted-foreground">
-                            {proforma.lineQty} × {proforma.containerCount} = {proforma.totalExpected} expected
+                            {activeContainers.length} open · {openQuantities.expected} planned · {openQuantities.remaining} remaining
                           </div>
                         </div>
 
@@ -276,7 +277,7 @@ export function FactoryStockAllocationV5MobileList({ model }: { model: Model }) 
                             ))}
                           </div>
                         ) : (
-                          <p className="text-[11px] italic text-muted-foreground">No containers linked yet</p>
+                          <p className="text-[11px] italic text-muted-foreground">No open containers</p>
                         )}
                       </div>
                     );

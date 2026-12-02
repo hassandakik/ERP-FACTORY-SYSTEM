@@ -77,6 +77,7 @@ async function attachProformaDetails(
             FROM customer_orders co
             JOIN active_proformas ap ON ap.id = co.proforma_id_used
             WHERE co.company_id = $1
+              AND co.deleted_at IS NULL
               AND co.status = ANY($3::text[])
               AND co.proforma_id_used IS NOT NULL
           ),

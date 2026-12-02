@@ -70,6 +70,7 @@ export async function loadV5StockAvailability(req: Request, res: Response) {
             JOIN factory_bales fb   ON fb.id  = cob.bale_id
             JOIN customer_orders co ON co.id  = cob.order_id
             WHERE co.company_id = ${companyId}
+              AND co.deleted_at IS NULL
               AND co.status = 'LOADING'
               AND co.proforma_id_used IS NOT NULL
             GROUP BY fb.article_code`
