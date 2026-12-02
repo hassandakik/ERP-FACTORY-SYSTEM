@@ -160,7 +160,13 @@ export function FxWalletPaymentSection({
         <p className="text-sm text-destructive">Insufficient EUR held by this agent.</p>
       )}
       {directEurPayment && fxSupplierEurBalance !== null && total > fxSupplierEurBalance && (
-        <p className="text-sm text-destructive">Amount exceeds supplier EUR balance.</p>
+        fxSupplierEurBasis === "native-ledger" && fxSupplierEurBalance > 0 ? (
+          <p className="text-sm text-amber-600" role="status">
+            EUR {(total - fxSupplierEurBalance).toFixed(2)} will remain as a supplier advance.
+          </p>
+        ) : (
+          <p className="text-sm text-destructive">Amount exceeds supplier EUR balance.</p>
+        )
       )}
       {fxUnsupportedEntries && (
         <p className="text-sm text-destructive">

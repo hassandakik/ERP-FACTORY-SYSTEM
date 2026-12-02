@@ -182,7 +182,8 @@ export function createFxAgentSettlementHandlers() {
                 : "This supplier has no confirmed native EUR payable to settle"
             );
           }
-          if (toMoney(eur).gt(payable.balance)) {
+          // Native supplier payments can create an advance; broker pools remain capped.
+          if (payable.basis === "broker-statement" && toMoney(eur).gt(payable.balance)) {
             throw new Error(
               `EUR payment exceeds the ${payable.basis === "broker-statement" ? "broker settlement" : "supplier"} EUR balance (${payable.balance})`
             );
