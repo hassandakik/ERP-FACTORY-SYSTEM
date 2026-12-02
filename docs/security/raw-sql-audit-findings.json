@@ -21,11 +21,10 @@
     },
     "byDisposition": {
       "auto-verified": 708,
-      "reviewed": 684,
-      "UNRESOLVED": 1
+      "reviewed": 685
     },
     "userControlledValidated": 1,
-    "unresolved": 1
+    "unresolved": 0
   },
   "findings": [
     {
@@ -30240,17 +30239,19 @@
       "context": "<module>",
       "dynamicInputs": [
         {
-          "expression": "defaultFrom"
+          "expression": "defaultFrom",
+          "source": "Literal ISO date in the it.each table above tests/ui/ui-unification-filter-behavior.test.tsx:93",
+          "validation": "Not SQL: compared against the fake API request query string (URLSearchParams.toString())."
         }
       ],
-      "userControlled": "unknown",
-      "validation": null,
+      "userControlled": "no",
+      "validation": "Not SQL: compared against the fake API request query string (URLSearchParams.toString()).",
       "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "high",
-      "requiredAction": "review or remediate",
-      "reviewStatus": "open",
-      "disposition": "UNRESOLVED",
-      "reason": null
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:not-sql-text",
+      "reason": "False positive: the template is the expected HTTP query string of a fake API call in a frontend behaviour test; it never reaches a database."
     },
     {
       "findingId": "RSQL-1388",

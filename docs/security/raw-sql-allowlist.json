@@ -12124,6 +12124,22 @@
         }
       ],
       "reason": "Puts the fixture invoice into each ineligible state named by the test's literal it.each table. Test-only code run by vitest against the disposable test database inside a rolled-back transaction; no HTTP request, cookie, import file or external data reaches this text."
+    },
+    {
+      "id": "7e12d3a5882e1e65d267",
+      "path": "tests/ui/ui-unification-filter-behavior.test.tsx",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "not-sql-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "defaultFrom",
+          "source": "Literal ISO date in the it.each table above tests/ui/ui-unification-filter-behavior.test.tsx:93",
+          "validation": "Not SQL: compared against the fake API request query string (URLSearchParams.toString())."
+        }
+      ],
+      "reason": "False positive: the template is the expected HTTP query string of a fake API call in a frontend behaviour test; it never reaches a database."
     }
   ]
 }
