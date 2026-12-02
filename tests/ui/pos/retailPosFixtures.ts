@@ -66,12 +66,23 @@ export function priceCart(
         : line.discountType === "fixed"
           ? (line.discountValue ?? 0) * line.quantity // a fixed line discount is per unit
           : 0;
-    return { variantId: line.variantId, quantity: line.quantity, listPrice: item.price, unitPrice: unit, lineDiscountAmount: discount, lineTotal: gross - discount };
+    return {
+      variantId: line.variantId,
+      quantity: line.quantity,
+      listPrice: item.price,
+      unitPrice: unit,
+      lineDiscountAmount: discount,
+      lineTotal: gross - discount,
+    };
   });
   const listSubtotal = lines.reduce((sum, line) => sum + line.listPrice * line.quantity, 0);
   const afterLines = lines.reduce((sum, line) => sum + line.lineTotal, 0);
   const orderDiscountAmount =
-    order?.type === "percent" ? (afterLines * (order.value ?? 0)) / 100 : order?.type === "fixed" ? (order.value ?? 0) : 0;
+    order?.type === "percent"
+      ? (afterLines * (order.value ?? 0)) / 100
+      : order?.type === "fixed"
+        ? (order.value ?? 0)
+        : 0;
   const subtotal = afterLines - orderDiscountAmount;
   const effectiveDiscountPercent = listSubtotal > 0 ? ((listSubtotal - subtotal) / listSubtotal) * 100 : 0;
   const hasPriceOverride = items.some((line) => line.priceOverride != null);

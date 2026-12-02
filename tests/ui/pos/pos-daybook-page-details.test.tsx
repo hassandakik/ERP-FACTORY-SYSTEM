@@ -109,7 +109,12 @@ describe("POS daybook sale details", () => {
     const page = openDaybook({
       role: "POS",
       api: (api) =>
-        api.get("/api/pos/daybook-edit-status", { role: "POS", daybookEditDays: 1, posViewOnly: false, businessDate: "2026-11-25" }),
+        api.get("/api/pos/daybook-edit-status", {
+          role: "POS",
+          daybookEditDays: 1,
+          posViewOnly: false,
+          businessDate: "2026-11-25",
+        }),
     });
     const dialog = await openSale(page);
     await within(dialog).findByText("Rice 25kg");
@@ -124,7 +129,12 @@ describe("POS daybook sale details", () => {
     const page = openDaybook({
       role: "POS",
       api: (api) =>
-        api.get("/api/pos/daybook-edit-status", { role: "POS", daybookEditDays: 3, posViewOnly: false, businessDate: "2026-11-21" }),
+        api.get("/api/pos/daybook-edit-status", {
+          role: "POS",
+          daybookEditDays: 3,
+          posViewOnly: false,
+          businessDate: "2026-11-21",
+        }),
     });
     const dialog = await openSale(page);
     await waitFor(() => expect(within(dialog).getByTestId("pos-daybook-edit-sale")).toBeEnabled());

@@ -25,7 +25,9 @@ async function openOrderDiscount(page: ReturnType<typeof openPos>, type: "Percen
 
 describe("Retail POS discounts", () => {
   it("applies a whole-sale percent discount to the total and sends it with the sale", async () => {
-    const page = openPos({ api: (api) => api.post("/api/pos/retail/sales", { replayed: false, sale: completedSale() }) });
+    const page = openPos({
+      api: (api) => api.post("/api/pos/retail/sales", { replayed: false, sale: completedSale() }),
+    });
     await addToSale(page, /Add Linen Shirt/, 2);
     await addToSale(page, /Add Slim Jeans/);
     await openOrderDiscount(page, "Percent");
@@ -61,7 +63,9 @@ describe("Retail POS discounts", () => {
   });
 
   it("records a per-unit line discount with its reason", async () => {
-    const page = openPos({ api: (api) => api.post("/api/pos/retail/sales", { replayed: false, sale: completedSale() }) });
+    const page = openPos({
+      api: (api) => api.post("/api/pos/retail/sales", { replayed: false, sale: completedSale() }),
+    });
     await addToSale(page, /Add Linen Shirt/, 2);
     await page.user.click(screen.getByRole("button", { name: "Line discount or price override" }));
     const dialog = await screen.findByRole("dialog", { name: "Line discount / price override" });
@@ -79,7 +83,14 @@ describe("Retail POS discounts", () => {
     await waitFor(() => expect(page.sent("POST", "/api/pos/retail/sales")).toHaveLength(1));
     expect(page.sent("POST", "/api/pos/retail/sales")[0]).toMatchObject({
       items: [
-        { variantId: SHIRT.variantId, quantity: 2, priceOverride: null, discountType: "fixed", discountValue: 2.5, discountReason: "Loose button" },
+        {
+          variantId: SHIRT.variantId,
+          quantity: 2,
+          priceOverride: null,
+          discountType: "fixed",
+          discountValue: 2.5,
+          discountReason: "Loose button",
+        },
       ],
     });
   });
@@ -128,7 +139,10 @@ describe("Retail POS discounts", () => {
   it("keeps the approval dialog open with the reason a manager login failed", async () => {
     const page = openPos({
       api: (api) => {
-        api.post("/api/pos/retail/sales", respond(428, { code: "DISCOUNT_APPROVAL_REQUIRED", message: "Needs approval" }));
+        api.post(
+          "/api/pos/retail/sales",
+          respond(428, { code: "DISCOUNT_APPROVAL_REQUIRED", message: "Needs approval" })
+        );
         api.post("/api/pos/retail/discount-approvals", respond(403, { message: "Invalid manager credentials" }));
       },
     });

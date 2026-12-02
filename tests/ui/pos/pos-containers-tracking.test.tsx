@@ -35,7 +35,13 @@ function container(id: number, overrides: Record<string, unknown> = {}) {
 
 const CONTAINERS = [
   container(1, { numberPlate: "ABZ 123", docReceived: true, portDepartureDate: localISO(4) }),
-  container(2, { supplierCode: "NB", status: "At Border", docReceived: true, docsSentDate: "2026-11-30", transporter: "SlowTruck" }),
+  container(2, {
+    supplierCode: "NB",
+    status: "At Border",
+    docReceived: true,
+    docsSentDate: "2026-11-30",
+    transporter: "SlowTruck",
+  }),
   container(3, { supplierCode: null, supplierName: "Delta Freight" }),
 ];
 
@@ -77,7 +83,9 @@ describe("POS container tracking", () => {
   });
 
   it("reports why containers could not load", async () => {
-    openTracking({ api: (api) => api.get("/api/pos/containers-otw", respond(403, { message: "No location assigned" })) });
+    openTracking({
+      api: (api) => api.get("/api/pos/containers-otw", respond(403, { message: "No location assigned" })),
+    });
     expect(await screen.findByText("Could not load containers")).toBeInTheDocument();
     expect(screen.getAllByText("No location assigned").length).toBeGreaterThan(0);
   });
@@ -122,7 +130,9 @@ describe("POS container tracking", () => {
     await page.user.type(input, localISO(2));
     await page.user.click(screen.getByTestId("button-save-port-departure-3"));
     await waitFor(() =>
-      expect(page.sent("PATCH", "/api/pos/containers-otw/3/departure-date")).toEqual([{ portDepartureDate: localISO(2) }])
+      expect(page.sent("PATCH", "/api/pos/containers-otw/3/departure-date")).toEqual([
+        { portDepartureDate: localISO(2) },
+      ])
     );
     expect(await screen.findByText("Departure date saved")).toBeInTheDocument();
     await waitFor(() => expect(screen.getByTestId("days-since-port-departure-3")).toHaveTextContent("2"));
@@ -139,7 +149,8 @@ describe("POS container tracking", () => {
 
   it("reports a refused departure date", async () => {
     const page = openTracking({
-      api: (api) => api.patch("/api/pos/containers-otw/:id/departure-date", respond(403, { message: "Read-only POS account" })),
+      api: (api) =>
+        api.patch("/api/pos/containers-otw/:id/departure-date", respond(403, { message: "Read-only POS account" })),
     });
     await page.user.type(await screen.findByTestId("input-port-departure-3"), localISO(1));
     await page.user.click(screen.getByTestId("button-save-port-departure-3"));

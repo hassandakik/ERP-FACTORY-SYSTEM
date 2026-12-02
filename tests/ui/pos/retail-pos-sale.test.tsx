@@ -27,7 +27,10 @@ describe("Retail POS sale", () => {
   });
 
   it("does not offer items before a store is chosen", async () => {
-    const page = openPos({ location: null, api: (api) => api.get("/api/locations", [STORE, { ...STORE, id: 6, name: "Mall" }]) });
+    const page = openPos({
+      location: null,
+      api: (api) => api.get("/api/locations", [STORE, { ...STORE, id: 6, name: "Mall" }]),
+    });
     await screen.findByTestId("retail-pos-scan");
     expect(screen.queryByRole("button", { name: /to sale$/ })).toBeNull();
     expect(page.api.callsTo("GET", "/api/pos/retail/items")).toHaveLength(0);
@@ -44,15 +47,30 @@ describe("Retail POS sale", () => {
     expect(preview.body).toEqual({
       locationId: STORE.id,
       items: [
-        { variantId: SHIRT.variantId, quantity: 2, priceOverride: null, discountType: "none", discountValue: 0, discountReason: null },
-        { variantId: JEANS.variantId, quantity: 1, priceOverride: null, discountType: "none", discountValue: 0, discountReason: null },
+        {
+          variantId: SHIRT.variantId,
+          quantity: 2,
+          priceOverride: null,
+          discountType: "none",
+          discountValue: 0,
+          discountReason: null,
+        },
+        {
+          variantId: JEANS.variantId,
+          quantity: 1,
+          priceOverride: null,
+          discountType: "none",
+          discountValue: 0,
+          discountReason: null,
+        },
       ],
     });
   });
 
   it("saves a cash sale with the exact checkout request", async () => {
     const page = openPos({
-      api: (api) => api.post("/api/pos/retail/sales", respond(201, { replayed: false, sale: completedSale({ totalAmount: 65 }) })),
+      api: (api) =>
+        api.post("/api/pos/retail/sales", respond(201, { replayed: false, sale: completedSale({ totalAmount: 65 }) })),
     });
     await addToSale(page, /Add Linen Shirt/);
     await addToSale(page, /Add Slim Jeans/);
@@ -71,8 +89,22 @@ describe("Retail POS sale", () => {
       customerName: null,
       payments: [{ method: "cash", amount: 65, tenderedAmount: 65, ledgerAccountId: 31 }],
       items: [
-        { variantId: SHIRT.variantId, quantity: 1, priceOverride: null, discountType: "none", discountValue: 0, discountReason: null },
-        { variantId: JEANS.variantId, quantity: 1, priceOverride: null, discountType: "none", discountValue: 0, discountReason: null },
+        {
+          variantId: SHIRT.variantId,
+          quantity: 1,
+          priceOverride: null,
+          discountType: "none",
+          discountValue: 0,
+          discountReason: null,
+        },
+        {
+          variantId: JEANS.variantId,
+          quantity: 1,
+          priceOverride: null,
+          discountType: "none",
+          discountValue: 0,
+          discountReason: null,
+        },
       ],
     });
     expect(await screen.findByText("Sale completed")).toBeInTheDocument();
@@ -80,7 +112,9 @@ describe("Retail POS sale", () => {
   });
 
   it("settles to a bank account without a tendered amount", async () => {
-    const page = openPos({ api: (api) => api.post("/api/pos/retail/sales", { replayed: true, sale: completedSale() }) });
+    const page = openPos({
+      api: (api) => api.post("/api/pos/retail/sales", { replayed: true, sale: completedSale() }),
+    });
     await addToSale(page, /Add Linen Shirt/);
     await chooseTender(page, "Main Bank");
     await waitFor(() => expect(screen.getByTestId("button-save-sale")).toBeEnabled());

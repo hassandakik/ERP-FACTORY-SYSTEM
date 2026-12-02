@@ -12,8 +12,26 @@ const RECEIPT_SALE: RetailSale = {
   listSubtotal: 90,
   discountTotal: 9,
   payments: [
-    { id: 1, method: "cash", paymentType: "payment", amount: 50, tenderedAmount: 60, changeAmount: 10, reference: null, shiftId: null },
-    { id: 2, method: "credit", paymentType: "payment", amount: 31, tenderedAmount: null, changeAmount: 0, reference: null, shiftId: null },
+    {
+      id: 1,
+      method: "cash",
+      paymentType: "payment",
+      amount: 50,
+      tenderedAmount: 60,
+      changeAmount: 10,
+      reference: null,
+      shiftId: null,
+    },
+    {
+      id: 2,
+      method: "credit",
+      paymentType: "payment",
+      amount: 31,
+      tenderedAmount: null,
+      changeAmount: 0,
+      reference: null,
+      shiftId: null,
+    },
   ],
 };
 
@@ -67,7 +85,9 @@ describe("Retail POS receipt", () => {
     await page.user.click(await screen.findByRole("option", { name: "58 mm" }));
     await page.user.click(screen.getByRole("button", { name: "Print receipt" }));
     await waitFor(() => expect(window.print).toHaveBeenCalled());
-    expect(document.getElementById("retail-receipt-print-root")!.style.getPropertyValue("--rr-paper-width")).toBe("58mm");
+    expect(document.getElementById("retail-receipt-print-root")!.style.getPropertyValue("--rr-paper-width")).toBe(
+      "58mm"
+    );
     expect(window.localStorage.getItem("retail-pos-receipt-width")).toBe("58");
   });
 });

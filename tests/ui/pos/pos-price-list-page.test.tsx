@@ -141,7 +141,9 @@ describe("POS price list editor focus", () => {
     await page.user.type(input, "26");
     await page.user.click(screen.getByRole("button", { name: "Save price" }));
     await screen.findByText("Price updated");
-    expect(page.sent("POST", "/api/stock-items/101/location-prices")).toEqual([{ locationId: MAIN.id, sellingPrice: "26" }]);
+    expect(page.sent("POST", "/api/stock-items/101/location-prices")).toEqual([
+      { locationId: MAIN.id, sellingPrice: "26" },
+    ]);
   });
 
   it("does not save when Cancel is pressed", async () => {

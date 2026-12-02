@@ -111,7 +111,11 @@ export function buildSession(options: HarnessSessionOptions = {}): HarnessSessio
       displayCurrency: display,
       parentCompanyId: null,
     },
-    factoryAccess: options.factoryAccess ?? { ...factoryFullAccess(), companyId: company.id, companyName: company.name },
+    factoryAccess: options.factoryAccess ?? {
+      ...factoryFullAccess(),
+      companyId: company.id,
+      companyName: company.name,
+    },
   };
 }
 

@@ -15,8 +15,22 @@ const revision = {
   optional: true,
   createdAt: "2026-11-30T09:15:00Z",
   items: [
-    { stockItemId: 11, stockItemName: "Rice 25kg", sourceLocationName: DEPOT.name, originalQuantity: "10", delta: "-2", newQuantity: "8" },
-    { stockItemId: 12, stockItemName: "Sugar 50kg", sourceLocationName: DEPOT.name, originalQuantity: "4.5", delta: "0", newQuantity: "4.5" },
+    {
+      stockItemId: 11,
+      stockItemName: "Rice 25kg",
+      sourceLocationName: DEPOT.name,
+      originalQuantity: "10",
+      delta: "-2",
+      newQuantity: "8",
+    },
+    {
+      stockItemId: 12,
+      stockItemName: "Sugar 50kg",
+      sourceLocationName: DEPOT.name,
+      originalQuantity: "4.5",
+      delta: "0",
+      newQuantity: "4.5",
+    },
   ],
 };
 
@@ -39,7 +53,11 @@ describe("Adjusting a transfer order", () => {
   it("shows a loading state, then the order lines with their quantities", async () => {
     let release: (value: unknown) => void = () => {};
     const page = openTransferOrders({
-      api: (api) => api.get("/api/pos-transfer-detail", () => new Promise<object>((resolve) => (release = resolve as (value: unknown) => void))),
+      api: (api) =>
+        api.get(
+          "/api/pos-transfer-detail",
+          () => new Promise<object>((resolve) => (release = resolve as (value: unknown) => void))
+        ),
     });
     await page.user.click(await screen.findByTestId("button-edit-501"));
     expect(screen.queryByTestId("button-save-revision")).toBeNull();
@@ -122,7 +140,8 @@ describe("Adjusting a transfer order", () => {
 
   it("reports a refused revision and stays on the order", async () => {
     const page = await openAdjust({
-      api: (api) => api.post("/api/stock-transfers/:id/revisions", respond(403, { message: "Transfer already applied" })),
+      api: (api) =>
+        api.post("/api/stock-transfers/:id/revisions", respond(403, { message: "Transfer already applied" })),
     });
     await page.user.type(await screen.findByRole("textbox", { name: "Adjustment for Rice 25kg" }), "1");
     await page.user.click(screen.getByTestId("button-save-revision"));
@@ -146,7 +165,10 @@ describe("Viewing a transfer order", () => {
   it("lists the lines, their total and the revision history", async () => {
     const page = openTransferOrders({
       api: (api) =>
-        api.get("/api/pos-transfer-detail", transferDetail({ inventoryApplied: true, revisions: [{ ...revision, optional: false, status: "approved" }] })),
+        api.get(
+          "/api/pos-transfer-detail",
+          transferDetail({ inventoryApplied: true, revisions: [{ ...revision, optional: false, status: "approved" }] })
+        ),
     });
     await page.user.click(await screen.findByTestId("button-view-502"));
     const dialog = await screen.findByRole("dialog", { name: /ST-501/ });
@@ -161,7 +183,10 @@ describe("Viewing a transfer order", () => {
   it("shows a rejected revision with its reason", async () => {
     const page = openTransferOrders({
       api: (api) =>
-        api.get("/api/pos-transfer-detail", transferDetail({ revisions: [{ ...revision, status: "rejected", rejectionReason: "Counted wrong" }] })),
+        api.get(
+          "/api/pos-transfer-detail",
+          transferDetail({ revisions: [{ ...revision, status: "rejected", rejectionReason: "Counted wrong" }] })
+        ),
     });
     await page.user.click(await screen.findByTestId("button-view-501"));
     const dialog = await screen.findByRole("dialog", { name: /ST-501/ });

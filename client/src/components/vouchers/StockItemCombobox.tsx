@@ -15,7 +15,7 @@ export function StockItemCombobox({
   value,
   onChange,
   stockItems,
-  rowIndex,
+  rowIndex = 0,
   onFocus,
   onKeyDown,
   testIdPrefix = "button-stock-item",
@@ -24,7 +24,8 @@ export function StockItemCombobox({
   value: { id: number; name: string } | null;
   onChange: (id: number, name: string) => void;
   stockItems: StockItem[];
-  rowIndex: number;
+  /** Suffix of the trigger test id in multi-row grids. */
+  rowIndex?: number;
   onFocus?: () => void;
   onKeyDown?: (e: React.KeyboardEvent) => void;
   testIdPrefix?: string;

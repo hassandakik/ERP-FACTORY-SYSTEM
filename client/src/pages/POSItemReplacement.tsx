@@ -103,7 +103,6 @@ export default function POSItemReplacement() {
                   setReplaceQuantities({});
                 }}
                 stockItems={activeStockItems}
-                rowIndex={0}
                 testIdPrefix="button-pos-replacement-source"
                 ariaLabel="Wrong item in POS"
               />
@@ -119,7 +118,6 @@ export default function POSItemReplacement() {
                 value={replacementItem}
                 onChange={(id, name) => setReplacementItem({ id, name })}
                 stockItems={replacementStockItems}
-                rowIndex={0}
                 testIdPrefix="button-pos-replacement-target"
                 ariaLabel="Correct item"
               />

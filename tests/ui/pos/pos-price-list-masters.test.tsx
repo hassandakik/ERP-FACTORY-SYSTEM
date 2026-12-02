@@ -21,7 +21,10 @@ async function openAllLocations(options: RenderPageOptions = {}) {
   return page;
 }
 
-async function uploadPrices(page: Awaited<ReturnType<typeof openAllLocations>>, rows: Array<Record<string, string | number>>) {
+async function uploadPrices(
+  page: Awaited<ReturnType<typeof openAllLocations>>,
+  rows: Array<Record<string, string | number>>
+) {
   await page.user.upload(screen.getByTestId("input-import-price-file"), await priceWorkbook(rows));
 }
 
@@ -36,13 +39,18 @@ describe("POS price list – all locations", () => {
   });
 
   it("edits one location's price with Enter", async () => {
-    const page = await openAllLocations({ api: (api) => api.post("/api/stock-items/:id/location-prices", { ok: true }) });
+    const page = await openAllLocations({
+      api: (api) => api.post("/api/stock-items/:id/location-prices", { ok: true }),
+    });
     await page.user.click(screen.getByTestId(`cell-price-${BLUE.stockItemId}-${BRANCH.id}`));
     const input = await screen.findByTestId(`input-price-${BLUE.stockItemId}-${BRANCH.id}`);
     await page.user.clear(input);
     await page.user.type(input, "24{Enter}");
     await waitFor(() => expect(page.sent("POST", "/api/stock-items/101/location-prices")).toHaveLength(1));
-    expect(page.sent("POST", "/api/stock-items/101/location-prices")[0]).toEqual({ locationId: BRANCH.id, sellingPrice: "24" });
+    expect(page.sent("POST", "/api/stock-items/101/location-prices")[0]).toEqual({
+      locationId: BRANCH.id,
+      sellingPrice: "24",
+    });
   });
 
   it("reports a failed master price load", async () => {
@@ -66,7 +74,9 @@ describe("POS price list – all locations", () => {
       { Code: "A103", "Item Name": "Blank", Group: "Clothes", Main: "", Branch: "" },
     ]);
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByText(/Ready to update/)).toHaveTextContent("Ready to update 2 items across 2 location(s)");
+    expect(within(dialog).getByText(/Ready to update/)).toHaveTextContent(
+      "Ready to update 2 items across 2 location(s)"
+    );
     expect(within(dialog).getByText("21.50")).toBeInTheDocument();
     await page.user.click(within(dialog).getByTestId("button-import-confirm"));
 

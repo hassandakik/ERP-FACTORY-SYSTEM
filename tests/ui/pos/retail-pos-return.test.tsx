@@ -39,11 +39,14 @@ describe("Retail POS returns", () => {
 
   it("retries an all-digit term as a barcode when no receipt matches", async () => {
     const { page, dialog } = await openReturns({
-      api: (api) => api.get("/api/pos/retail/sales/search", ({ query }) => (query.has("receipt") ? [] : [returnableSale()])),
+      api: (api) =>
+        api.get("/api/pos/retail/sales/search", ({ query }) => (query.has("receipt") ? [] : [returnableSale()])),
     });
     await findSale(page, dialog, "200001");
     expect(await within(dialog).findByText(/Sale #812/)).toBeInTheDocument();
-    const lookups = page.api.callsTo("GET", "/api/pos/retail/sales/search").map((call) => Object.fromEntries(call.query));
+    const lookups = page.api
+      .callsTo("GET", "/api/pos/retail/sales/search")
+      .map((call) => Object.fromEntries(call.query));
     expect(lookups.map((query) => query.receipt ?? `barcode:${query.barcode}`)).toEqual(["200001", "barcode:200001"]);
   });
 
@@ -135,7 +138,10 @@ describe("Retail POS returns", () => {
     await page.user.click(await within(dialog).findByRole("button", { name: "Select" }));
     expect(within(dialog).getAllByRole("checkbox", { name: "Restock" })[0]).toBeDisabled();
     await page.user.click(within(dialog).getByRole("combobox", { name: "Refund destination" }));
-    expect(await screen.findByRole("option", { name: /Customer account credit/ })).toHaveAttribute("aria-disabled", "true");
+    expect(await screen.findByRole("option", { name: /Customer account credit/ })).toHaveAttribute(
+      "aria-disabled",
+      "true"
+    );
     expect(screen.getByRole("option", { name: /Refund from selected cash\/bank account/ })).toHaveAttribute(
       "aria-disabled",
       "true"

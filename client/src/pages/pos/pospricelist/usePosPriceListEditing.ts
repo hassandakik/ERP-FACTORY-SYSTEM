@@ -11,22 +11,34 @@ export type ImportPreviewRow = {
   changes: { locationId: number; locationName: string; price: string }[];
 };
 
+/** A selling price the server accepts: a finite, non-negative number. */
+function isValidPrice(value: string): boolean {
+  return value !== "" && Number.isFinite(Number(value)) && Number(value) >= 0;
+}
+
+function savePrice(
+  pd: ReturnType<typeof usePosPriceListDataModel>,
+  item: { stockItemId: number; locationId: number },
+  sellingPrice: string
+) {
+  pd.lastSavedRef.current = { stockItemId: item.stockItemId, locationId: item.locationId };
+  pd.updatePriceMutation.mutate({ stockItemId: item.stockItemId, locationId: item.locationId, sellingPrice });
+}
+
 export function usePosPriceListEditing({ posUser }: Pick<POSPriceListProps, "posUser">) {
   const pd = usePosPriceListDataModel({ posUser });
+
+  const rejectPrice = () =>
+    pd.toast({ title: "Invalid price", description: "Enter a valid number.", variant: "destructive" });
 
   const commitEdit = (): boolean => {
     if (!pd.editingItem || pd.updatePriceMutation.isPending) return false;
     const val = pd.editingItem.value.trim();
-    if (!val || !Number.isFinite(Number(val)) || Number(val) < 0) {
-      pd.toast({ title: "Invalid price", description: "Enter a valid number.", variant: "destructive" });
+    if (!isValidPrice(val)) {
+      rejectPrice();
       return false;
     }
-    pd.lastSavedRef.current = { stockItemId: pd.editingItem.stockItemId, locationId: pd.editingItem.locationId };
-    pd.updatePriceMutation.mutate({
-      stockItemId: pd.editingItem.stockItemId,
-      locationId: pd.editingItem.locationId,
-      sellingPrice: val,
-    });
+    savePrice(pd, pd.editingItem, val);
     return true;
   };
 
@@ -77,17 +89,11 @@ export function usePosPriceListEditing({ posUser }: Pick<POSPriceListProps, "pos
       return;
     }
     // Leaving the field must not save what Enter/Save would refuse.
-    if (!Number.isFinite(Number(val)) || Number(val) < 0) {
-      pd.toast({ title: "Invalid price", description: "Enter a valid number.", variant: "destructive" });
-      cancelEdit();
-      return;
+    if (!isValidPrice(val)) {
+      rejectPrice();
+      return cancelEdit();
     }
-    pd.lastSavedRef.current = { stockItemId: current.stockItemId, locationId: current.locationId };
-    pd.updatePriceMutation.mutate({
-      stockItemId: current.stockItemId,
-      locationId: current.locationId,
-      sellingPrice: val,
-    });
+    savePrice(pd, current, val);
   };
 
   const showCostPrice = (pd.isPrivileged || pd.currentUser?.role === "View Only") && !posUser;

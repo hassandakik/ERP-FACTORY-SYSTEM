@@ -10,9 +10,17 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { SearchField } from "@/components/ui/search-field";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { POSContainerTrackingFilterSelect, withAllOption } from "./POSContainerTrackingFilterSelect";
 import { COLUMN_DEFS } from "./usePOSContainerTrackingState";
 import { usePOSContainerTrackingState2 } from "./usePOSContainerTrackingState2";
+
+const DOCS_FILTER_OPTIONS = [
+  ["all", "All docs"],
+  ["received", "Docs received"],
+  ["missing", "Docs not received"],
+  ["sent", "Docs sent"],
+  ["ready-not-sent", "Received, not sent"],
+] as const;
 
 export function POSContainerTrackingContent({
   agentFilter,
@@ -79,82 +87,41 @@ export function POSContainerTrackingContent({
       </div>
 
       <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-        <Select value={supplierFilter} onValueChange={setSupplierFilter}>
-          <SelectTrigger
-            className="h-9 w-full min-w-0"
-            data-testid="select-pos-container-supplier"
-            aria-label="Supplier"
-          >
-            <SelectValue placeholder="Supplier" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All suppliers</SelectItem>
-            {supplierOptions.map((supplier) => (
-              <SelectItem key={supplier} value={supplier}>
-                {supplier}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-
-        <Select value={statusFilter} onValueChange={setStatusFilter}>
-          <SelectTrigger className="h-9 w-full min-w-0" data-testid="select-pos-container-status" aria-label="Status">
-            <SelectValue placeholder="Status" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All statuses</SelectItem>
-            {statusOptions.map((status) => (
-              <SelectItem key={status} value={status}>
-                {status}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-
-        <Select value={docsFilter} onValueChange={setDocsFilter}>
-          <SelectTrigger className="h-9 w-full min-w-0" data-testid="select-pos-container-docs" aria-label="Docs">
-            <SelectValue placeholder="Docs" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All docs</SelectItem>
-            <SelectItem value="received">Docs received</SelectItem>
-            <SelectItem value="missing">Docs not received</SelectItem>
-            <SelectItem value="sent">Docs sent</SelectItem>
-            <SelectItem value="ready-not-sent">Received, not sent</SelectItem>
-          </SelectContent>
-        </Select>
-
-        <Select value={transporterFilter} onValueChange={setTransporterFilter}>
-          <SelectTrigger
-            className="h-9 w-full min-w-0"
-            data-testid="select-pos-container-transporter"
-            aria-label="Transporter"
-          >
-            <SelectValue placeholder="Transporter" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All transporters</SelectItem>
-            {transporterOptions.map((transporter) => (
-              <SelectItem key={transporter} value={transporter}>
-                {transporter}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-
-        <Select value={agentFilter} onValueChange={setAgentFilter}>
-          <SelectTrigger className="h-9 w-full min-w-0" data-testid="select-pos-container-agent" aria-label="Agent">
-            <SelectValue placeholder="Agent" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All agents</SelectItem>
-            {agentOptions.map((agent) => (
-              <SelectItem key={agent} value={agent}>
-                {agent}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <POSContainerTrackingFilterSelect
+          label="Supplier"
+          testId="select-pos-container-supplier"
+          value={supplierFilter}
+          onChange={setSupplierFilter}
+          options={withAllOption("All suppliers", supplierOptions)}
+        />
+        <POSContainerTrackingFilterSelect
+          label="Status"
+          testId="select-pos-container-status"
+          value={statusFilter}
+          onChange={setStatusFilter}
+          options={withAllOption("All statuses", statusOptions)}
+        />
+        <POSContainerTrackingFilterSelect
+          label="Docs"
+          testId="select-pos-container-docs"
+          value={docsFilter}
+          onChange={setDocsFilter}
+          options={DOCS_FILTER_OPTIONS}
+        />
+        <POSContainerTrackingFilterSelect
+          label="Transporter"
+          testId="select-pos-container-transporter"
+          value={transporterFilter}
+          onChange={setTransporterFilter}
+          options={withAllOption("All transporters", transporterOptions)}
+        />
+        <POSContainerTrackingFilterSelect
+          label="Agent"
+          testId="select-pos-container-agent"
+          value={agentFilter}
+          onChange={setAgentFilter}
+          options={withAllOption("All agents", agentOptions)}
+        />
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>

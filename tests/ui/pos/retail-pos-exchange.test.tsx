@@ -31,7 +31,11 @@ async function openExchange(options: RenderPageOptions = {}, sale = returnableSa
   return { page, dialog };
 }
 
-async function scanReplacement(page: Awaited<ReturnType<typeof openExchange>>["page"], dialog: HTMLElement, code: string) {
+async function scanReplacement(
+  page: Awaited<ReturnType<typeof openExchange>>["page"],
+  dialog: HTMLElement,
+  code: string
+) {
   await page.user.type(within(dialog).getByPlaceholderText("Scan the replacement item"), `${code}{Enter}`);
 }
 
@@ -41,9 +45,13 @@ describe("Retail POS exchanges", () => {
       api: (api) =>
         api.post("/api/pos/retail/exchanges", { replayed: false, balanceDue: 15, sale: completedSale({ id: 913 }) }),
     });
-    await page.user.click(within(dialog).getByRole("button", { name: "Increase exchange return quantity for Linen Shirt" }));
+    await page.user.click(
+      within(dialog).getByRole("button", { name: "Increase exchange return quantity for Linen Shirt" })
+    );
     await scanReplacement(page, dialog, JEANS.barcode);
-    expect(await within(dialog).findByRole("button", { name: "Remove Slim Jeans from the exchange" })).toBeInTheDocument();
+    expect(
+      await within(dialog).findByRole("button", { name: "Remove Slim Jeans from the exchange" })
+    ).toBeInTheDocument();
 
     // Returned 25, new item 40: the customer pays 15.
     await waitFor(() => expect(within(dialog).getByTestId("exchange-balance")).toHaveTextContent("15.00"));
@@ -70,9 +78,15 @@ describe("Retail POS exchanges", () => {
 
   it("shows a refund when the returned value exceeds the replacement", async () => {
     const { page, dialog } = await openExchange();
-    await page.user.click(within(dialog).getByRole("button", { name: "Increase exchange return quantity for Linen Shirt" }));
-    await page.user.click(within(dialog).getByRole("button", { name: "Increase exchange return quantity for Linen Shirt" }));
-    await page.user.click(within(dialog).getByRole("button", { name: "Increase exchange return quantity for Slim Jeans" }));
+    await page.user.click(
+      within(dialog).getByRole("button", { name: "Increase exchange return quantity for Linen Shirt" })
+    );
+    await page.user.click(
+      within(dialog).getByRole("button", { name: "Increase exchange return quantity for Linen Shirt" })
+    );
+    await page.user.click(
+      within(dialog).getByRole("button", { name: "Increase exchange return quantity for Slim Jeans" })
+    );
     await scanReplacement(page, dialog, JEANS.barcode);
     // Returned 2 × 25 + 40 = 90, new item 40: 50 back to the customer.
     await waitFor(() => expect(within(dialog).getByTestId("exchange-balance")).toHaveTextContent("50.00"));
@@ -91,7 +105,9 @@ describe("Retail POS exchanges", () => {
 
   it("asks for a payment account before posting", async () => {
     const { page, dialog } = await openExchange();
-    await page.user.click(within(dialog).getByRole("button", { name: "Increase exchange return quantity for Linen Shirt" }));
+    await page.user.click(
+      within(dialog).getByRole("button", { name: "Increase exchange return quantity for Linen Shirt" })
+    );
     await scanReplacement(page, dialog, JEANS.barcode);
     await waitFor(() => expect(within(dialog).getByRole("button", { name: "Complete exchange" })).toBeEnabled());
     await page.user.click(within(dialog).getByRole("button", { name: "Complete exchange" }));

@@ -87,7 +87,9 @@ describe("POS item replacement", () => {
       api: (api) => api.get("/api/pos/item-replacements/candidates", { rows: [], count: 0, capped: false }),
     });
     await chooseShopAndWrongItem(page);
-    expect(await screen.findByText("No matching sales found for this item, location, and date range.")).toBeInTheDocument();
+    expect(
+      await screen.findByText("No matching sales found for this item, location, and date range.")
+    ).toBeInTheDocument();
   });
 
   it("applies replacement quantities with the exact request and summarises the change", async () => {

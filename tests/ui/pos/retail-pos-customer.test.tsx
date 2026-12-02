@@ -39,7 +39,9 @@ describe("Retail POS customer", () => {
     await pickAmina(page);
     const card = await screen.findByTestId("retail-pos-customer");
     expect(within(card).getByText("Amina Diallo")).toBeInTheDocument();
-    expect(await within(card).findByTestId("retail-customer-balance")).toHaveTextContent(/Account balance owed: .*120\.00/);
+    expect(await within(card).findByTestId("retail-customer-balance")).toHaveTextContent(
+      /Account balance owed: .*120\.00/
+    );
   });
 
   it("says so when no customer matches", async () => {
@@ -49,7 +51,9 @@ describe("Retail POS customer", () => {
   });
 
   it("offers a retry when the customer search fails", async () => {
-    const page = openWithCustomers({ api: (api) => api.get("/api/pos/retail/customers", respond(500, { message: "down" })) });
+    const page = openWithCustomers({
+      api: (api) => api.get("/api/pos/retail/customers", respond(500, { message: "down" })),
+    });
     await page.user.click(await screen.findByTestId("retail-pos-customer-open"));
     expect(await screen.findByText(/Customer search failed/)).toBeInTheDocument();
     page.api.get("/api/pos/retail/customers", [AMINA]);
@@ -59,7 +63,8 @@ describe("Retail POS customer", () => {
 
   it("sells on the customer's account with a credit tender", async () => {
     const page = openWithCustomers({
-      api: (api) => api.post("/api/pos/retail/sales", { replayed: false, sale: completedSale({ customerId: AMINA.id }) }),
+      api: (api) =>
+        api.post("/api/pos/retail/sales", { replayed: false, sale: completedSale({ customerId: AMINA.id }) }),
     });
     await addToSale(page, /Add Linen Shirt/);
     await pickAmina(page);
@@ -99,7 +104,9 @@ describe("Retail POS customer", () => {
     await page.user.type(screen.getByLabelText("Customer name"), "  Kofi Mensah ");
     await page.user.type(screen.getByLabelText("Phone (optional)"), "0244");
     await page.user.click(save);
-    await waitFor(() => expect(page.sent("POST", "/api/pos/retail/customers")).toEqual([{ legalName: "Kofi Mensah", phone: "0244" }]));
+    await waitFor(() =>
+      expect(page.sent("POST", "/api/pos/retail/customers")).toEqual([{ legalName: "Kofi Mensah", phone: "0244" }])
+    );
     expect(await screen.findByText("Customer created")).toBeInTheDocument();
     expect(within(await screen.findByTestId("retail-pos-customer")).getByText("Kofi Mensah")).toBeInTheDocument();
   });

@@ -24,7 +24,12 @@ export function priceRow(stockItemId: number, name: string, overrides: Record<st
 }
 
 export const BLUE = priceRow(101, "Blue Shirt");
-export const RED = priceRow(102, "Red Shirt", { sellingPrice: null, baseSellingPrice: null, hasCustomPrice: false, quantity: "3" });
+export const RED = priceRow(102, "Red Shirt", {
+  sellingPrice: null,
+  baseSellingPrice: null,
+  hasCustomPrice: false,
+  quantity: "3",
+});
 
 export const MASTERS = {
   masters: [

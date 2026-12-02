@@ -5,6 +5,18 @@ import { useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
 import type { TransferSummary } from "./postransferorders/types";
 
+async function fetchTransferOrders(dateFilter: string): Promise<TransferSummary[]> {
+  const params = new URLSearchParams();
+  if (dateFilter) {
+    params.set("startDate", dateFilter);
+    params.set("endDate", dateFilter);
+  }
+  const response = await fetch(`/api/stock-transfers/list?${params}`, { credentials: "include" });
+  // A failed read must surface as an error, not as "No transfer orders found".
+  if (!response.ok) throw new Error(`Transfer orders could not be loaded (${response.status})`);
+  return response.json();
+}
+
 export function usePosTransferOrdersState() {
   const [editVoucherId, setEditVoucherId] = useState<number | null>(null);
   const [viewVoucherId, setViewVoucherId] = useState<number | null>(null);
@@ -26,17 +38,7 @@ export function usePosTransferOrdersState() {
     refetch,
   } = useQuery<TransferSummary[]>({
     queryKey: ["/api/stock-transfers/list", dateFilter],
-    queryFn: async () => {
-      const params = new URLSearchParams();
-      if (dateFilter) {
-        params.set("startDate", dateFilter);
-        params.set("endDate", dateFilter);
-      }
-      const response = await fetch(`/api/stock-transfers/list?${params}`, { credentials: "include" });
-      // A failed read must surface as an error, not as "No transfer orders found".
-      if (!response.ok) throw new Error(`Transfer orders could not be loaded (${response.status})`);
-      return response.json();
-    },
+    queryFn: () => fetchTransferOrders(dateFilter),
   });
 
   const transfers = useMemo(() => {

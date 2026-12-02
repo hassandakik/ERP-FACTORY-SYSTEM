@@ -18,7 +18,14 @@ function savedSale(overrides: Record<string, unknown> = {}) {
     description: "Original sale",
     isCreditSale: false,
     salesItems: [
-      { id: 71, stockItemId: 1, stockItemName: "Rice 25kg", stockItemCode: "C1", quantity: "2", sellingPrice: "30.000000" },
+      {
+        id: 71,
+        stockItemId: 1,
+        stockItemName: "Rice 25kg",
+        stockItemCode: "C1",
+        quantity: "2",
+        sellingPrice: "30.000000",
+      },
     ],
     // The settlement account is read back from the sale's debit entry.
     entries: [{ ledgerAccountId: CASH_LEDGER.id, debitAmount: "60.00", creditAmount: "0", narration: "Cash Sale" }],
@@ -48,7 +55,10 @@ describe("ERP POS edit", () => {
   });
 
   it("sends the changed quantity to the voucher sales editor", async () => {
-    const page = openEdit({}, { api: (api) => api.put("/api/vouchers/:id/sales", { voucher: { id: 19, voucherNumber: "SV-19" } }) });
+    const page = openEdit(
+      {},
+      { api: (api) => api.put("/api/vouchers/:id/sales", { voucher: { id: 19, voucherNumber: "SV-19" } }) }
+    );
     await waitFor(() => expect(screen.getByRole("spinbutton", { name: "Qty, line 1" })).toHaveValue(2));
     await setCell(page, "Qty, line 1", "3");
     expect(screen.getByRole("textbox", { name: "Amt, line 1" })).toHaveValue("$ 90");
@@ -63,7 +73,10 @@ describe("ERP POS edit", () => {
   });
 
   it("reports a refused update", async () => {
-    const page = openEdit({}, { api: (api) => api.put("/api/vouchers/:id/sales", respond(409, { message: "Sale was reversed" })) });
+    const page = openEdit(
+      {},
+      { api: (api) => api.put("/api/vouchers/:id/sales", respond(409, { message: "Sale was reversed" })) }
+    );
     await waitFor(() => expect(screen.getByRole("spinbutton", { name: "Qty, line 1" })).toHaveValue(2));
     await waitFor(() => expect(screen.getByTestId("button-save-sale")).toBeEnabled());
     await page.user.click(screen.getByTestId("button-save-sale"));

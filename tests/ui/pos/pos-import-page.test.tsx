@@ -21,7 +21,15 @@ const VALID = {
   errors: [],
   warnings: [],
   validatedItems: [
-    { barcode: "111", quantity: 2, rate: 30, stockItemId: 1, stockItemName: "Rice 25kg", stockItemUom: "BAG", remainingStock: 38 },
+    {
+      barcode: "111",
+      quantity: 2,
+      rate: 30,
+      stockItemId: 1,
+      stockItemName: "Rice 25kg",
+      stockItemUom: "BAG",
+      remainingStock: 38,
+    },
     { barcode: "222", quantity: 1, rate: 55.5, stockItemId: 2, stockItemName: "Sugar 50kg", remainingStock: 11 },
   ],
 };
@@ -78,7 +86,9 @@ describe("POS import", () => {
   });
 
   it("reports a sheet the server cannot parse", async () => {
-    const page = openImport({ api: (api) => api.post("/api/pos-import/parse", respond(400, { message: "Missing Barcode column" })) });
+    const page = openImport({
+      api: (api) => api.post("/api/pos-import/parse", respond(400, { message: "Missing Barcode column" })),
+    });
     await page.user.upload(screen.getByLabelText("Excel File"), sheet());
     await page.user.click(screen.getByTestId("button-parse"));
     expect(await screen.findByText("Parse error")).toBeInTheDocument();
@@ -120,7 +130,8 @@ describe("POS import", () => {
 
   it("imports the validated cash sale with the exact request", async () => {
     const page = openImport({
-      api: (api) => api.post("/api/pos-import/import", { itemsCount: 2, totalSales: "115.50", voucher: { currency: "USD" } }),
+      api: (api) =>
+        api.post("/api/pos-import/import", { itemsCount: 2, totalSales: "115.50", voucher: { currency: "USD" } }),
     });
     await uploadAndParse(page);
     await chooseTargets(page);
@@ -167,7 +178,11 @@ describe("POS import", () => {
   it("imports a credit sale to the chosen customer", async () => {
     const page = openImport({
       api: (api) =>
-        api.post("/api/credit-sales-import/import", { itemsCount: 2, totalSales: "115.50", customerName: "Ahmed Traders" }),
+        api.post("/api/credit-sales-import/import", {
+          itemsCount: 2,
+          totalSales: "115.50",
+          customerName: "Ahmed Traders",
+        }),
     });
     await page.user.click(screen.getByRole("switch", { name: "Credit Sale" }));
     expect(screen.getByRole("heading", { name: "Credit Sales Import" })).toBeInTheDocument();
@@ -180,13 +195,19 @@ describe("POS import", () => {
     await screen.findByText("Validation passed");
     await page.user.click(screen.getByTestId("button-import"));
     await waitFor(() => expect(page.sent("POST", "/api/credit-sales-import/import")).toHaveLength(1));
-    expect(page.sent("POST", "/api/credit-sales-import/import")[0]).toMatchObject({ locationId: SHOP.id, customerId: 61, currency: "USD" });
+    expect(page.sent("POST", "/api/credit-sales-import/import")[0]).toMatchObject({
+      locationId: SHOP.id,
+      customerId: 61,
+      currency: "USD",
+    });
     expect(page.sent("POST", "/api/pos-import/import")).toEqual([]);
     expect(await screen.findByText("Credit Sale Import successful")).toBeInTheDocument();
   });
 
   it("reports a refused import and stays on the page", async () => {
-    const page = openImport({ api: (api) => api.post("/api/pos-import/import", respond(409, { message: "Period is closed" })) });
+    const page = openImport({
+      api: (api) => api.post("/api/pos-import/import", respond(409, { message: "Period is closed" })),
+    });
     await uploadAndParse(page);
     await chooseTargets(page);
     await page.user.click(screen.getByTestId("button-validate"));

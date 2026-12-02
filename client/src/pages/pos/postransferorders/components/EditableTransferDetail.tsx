@@ -1,15 +1,14 @@
-import { ArrowLeft, Loader2, Save, CheckCircle2, ArrowRight, Clock, Lock } from "lucide-react";
+import { ArrowLeft, Loader2, Save, ArrowRight, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
-import { cn } from "@/lib/utils";
 
 import type { PosUser, TransferDetail } from "../types";
-import { fmtQty, formatDate, formatDateTime } from "../utils";
+import { formatDate } from "../utils";
 import { ItemSearchPanel } from "./ItemSearchPanel";
 import { useEditableTransferDetailState } from "./useEditableTransferDetailState";
 import { EditableTransferDetailSection } from "./EditableTransferDetailSection";
+import { TransferRevisionHistory } from "./TransferRevisionHistory";
 
 export // ─── Editable detail view ─────────────────────────────────────────────────────
 function EditableTransferDetail(props: {
@@ -146,82 +145,7 @@ function EditableTransferDetail(props: {
           </div>
 
           {/* Revision history */}
-          {(detail.revisions?.length ?? 0) > 0 && (
-            <div className="space-y-2 pb-4">
-              <div className="flex items-center gap-2">
-                <Clock className="h-3.5 w-3.5 text-muted-foreground" />
-                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                  Revision History
-                </span>
-              </div>
-              {detail.revisions.map((rev) => {
-                const revLocName = rev.items[0]?.sourceLocationName ?? null;
-                return (
-                  <Card key={rev.id} data-testid={`card-revision-${rev.id}`}>
-                    <CardContent className="pt-3 pb-3 space-y-2">
-                      <div className="flex items-center justify-between gap-2 flex-wrap">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className="text-sm font-semibold">Revision #{rev.revisionNumber}</span>
-                          {revLocName && (
-                            <span className="text-xs text-muted-foreground">
-                              · From: <span className="font-medium text-foreground">{revLocName}</span>
-                            </span>
-                          )}
-                          <span className="text-xs text-muted-foreground">{formatDateTime(rev.createdAt)}</span>
-                        </div>
-                        {rev.optional ? (
-                          <Badge variant="outline" className="text-xs" data-testid={`badge-pending-${rev.id}`}>
-                            Pending Admin Review
-                          </Badge>
-                        ) : (
-                          <Badge variant="default" className="text-xs" data-testid={`badge-approved-${rev.id}`}>
-                            <CheckCircle2 className="h-3 w-3 mr-1" />
-                            Approved
-                          </Badge>
-                        )}
-                      </div>
-                      {rev.note && <p className="text-xs text-muted-foreground italic">{rev.note}</p>}
-                      <div className="rounded-md border overflow-hidden">
-                        <div className="grid grid-cols-[1fr_auto_auto_auto] bg-muted/30 border-b px-3 py-1.5 text-xs font-semibold text-muted-foreground uppercase tracking-wide gap-x-4">
-                          <span>Item</span>
-                          <span className="text-right">Was</span>
-                          <span className="text-right">Now</span>
-                          <span className="text-right">Change</span>
-                        </div>
-                        {rev.items
-                          .filter((ri) => parseFloat(ri.delta) !== 0)
-                          .map((ri, i) => {
-                            const delta = parseFloat(ri.delta);
-                            return (
-                              <div
-                                key={i}
-                                className="grid grid-cols-[1fr_auto_auto_auto] items-center px-3 py-2 text-xs gap-x-4 bg-card border-b last:border-b-0"
-                                data-testid={`text-rev-item-${rev.id}-${i}`}
-                              >
-                                <span className="font-medium">{ri.stockItemName}</span>
-                                <span className="font-mono text-right text-muted-foreground">
-                                  {fmtQty(ri.originalQuantity)}
-                                </span>
-                                <span className="font-mono font-semibold text-right">{fmtQty(ri.newQuantity)}</span>
-                                <span
-                                  className={cn(
-                                    "font-mono font-semibold text-right",
-                                    delta > 0 ? "text-green-600 dark:text-green-400" : "text-destructive"
-                                  )}
-                                >
-                                  {delta > 0 ? "+" : ""}
-                                  {fmtQty(ri.delta)}
-                                </span>
-                              </div>
-                            );
-                          })}
-                      </div>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          )}
+          {(detail.revisions?.length ?? 0) > 0 && <TransferRevisionHistory revisions={detail.revisions} />}
         </div>
 
         {/* Spacer: reserves room for the fixed panel on desktop so content doesn't slide under it */}

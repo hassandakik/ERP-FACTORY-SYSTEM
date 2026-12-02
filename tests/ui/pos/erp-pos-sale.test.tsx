@@ -16,7 +16,9 @@ describe("ERP POS sale", () => {
   });
 
   it("shows a retry when the shop inventory cannot load", async () => {
-    const page = openErpPos({ api: (api) => api.get("/api/locations/:id/inventory", respond(500, { message: "down" })) });
+    const page = openErpPos({
+      api: (api) => api.get("/api/locations/:id/inventory", respond(500, { message: "down" })),
+    });
     expect(await screen.findByText("Inventory unavailable")).toBeInTheDocument();
     page.api.get("/api/locations/:id/inventory", []);
     await page.user.click(screen.getByRole("button", { name: "Retry inventory" }));
@@ -43,7 +45,9 @@ describe("ERP POS sale", () => {
   });
 
   it("saves a cash sale with the exact request", async () => {
-    const page = openErpPos({ api: (api) => api.post("/api/pos/sales", { voucher: { id: 900, voucherNumber: "SALE-900" } }) });
+    const page = openErpPos({
+      api: (api) => api.post("/api/pos/sales", { voucher: { id: 900, voucherNumber: "SALE-900" } }),
+    });
     await pickItem(page, 0, "Rice");
     await setCell(page, "Qty, line 1", "2");
     await setCell(page, "Rate, line 1", "30");
@@ -67,8 +71,22 @@ describe("ERP POS sale", () => {
       voucherDate: saleDate,
       currency: "USD",
       items: [
-        { stockItemId: 1, quantity: "2", rate: "30.000000", stockItemName: "Rice 25kg", stockItemCode: "C1", configuredPrice: 30 },
-        { stockItemId: 2, quantity: "1", rate: "55.500000", stockItemName: "Sugar 50kg", stockItemCode: "C2", configuredPrice: 55 },
+        {
+          stockItemId: 1,
+          quantity: "2",
+          rate: "30.000000",
+          stockItemName: "Rice 25kg",
+          stockItemCode: "C1",
+          configuredPrice: 30,
+        },
+        {
+          stockItemId: 2,
+          quantity: "1",
+          rate: "55.500000",
+          stockItemName: "Sugar 50kg",
+          stockItemCode: "C2",
+          configuredPrice: 55,
+        },
       ],
     });
     expect(await screen.findByText("Sale Saved")).toBeInTheDocument();
@@ -76,7 +94,9 @@ describe("ERP POS sale", () => {
   });
 
   it("settles to a bank account", async () => {
-    const page = openErpPos({ api: (api) => api.post("/api/pos/sales", { voucher: { id: 901, voucherNumber: "SALE-901" } }) });
+    const page = openErpPos({
+      api: (api) => api.post("/api/pos/sales", { voucher: { id: 901, voucherNumber: "SALE-901" } }),
+    });
     await pickItem(page, 0, "Rice");
     await setCell(page, "Qty, line 1", "1");
     await setCell(page, "Rate, line 1", "30");
@@ -90,7 +110,9 @@ describe("ERP POS sale", () => {
   });
 
   it("records a credit sale against the chosen customer, and requires one", async () => {
-    const page = openErpPos({ api: (api) => api.post("/api/pos/sales", { voucher: { id: 902, voucherNumber: "SALE-902" } }) });
+    const page = openErpPos({
+      api: (api) => api.post("/api/pos/sales", { voucher: { id: 902, voucherNumber: "SALE-902" } }),
+    });
     await pickItem(page, 0, "Rice");
     await setCell(page, "Qty, line 1", "1");
     await setCell(page, "Rate, line 1", "30");
@@ -103,7 +125,11 @@ describe("ERP POS sale", () => {
     await page.user.click(await screen.findByRole("option", { name: "Ahmed Traders" }));
     await page.user.click(screen.getByTestId("button-save-sale"));
     await waitFor(() => expect(page.sent("POST", "/api/pos/sales")).toHaveLength(1));
-    expect(page.sent("POST", "/api/pos/sales")[0]).toMatchObject({ isCreditSale: true, paymentAccountType: "credit", paymentAccountId: 61 });
+    expect(page.sent("POST", "/api/pos/sales")[0]).toMatchObject({
+      isCreditSale: true,
+      paymentAccountType: "credit",
+      paymentAccountId: 61,
+    });
   });
 
   it("drops a removed line from the cart totals", async () => {

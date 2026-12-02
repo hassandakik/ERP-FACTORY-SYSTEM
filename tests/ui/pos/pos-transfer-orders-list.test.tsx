@@ -11,7 +11,11 @@ describe("POS transfer orders list", () => {
   it("shows a loading state until the orders arrive", async () => {
     let release: (value: unknown) => void = () => {};
     openTransferOrders({
-      api: (api) => api.get("/api/stock-transfers/list", () => new Promise<object>((resolve) => (release = resolve as (value: unknown) => void))),
+      api: (api) =>
+        api.get(
+          "/api/stock-transfers/list",
+          () => new Promise<object>((resolve) => (release = resolve as (value: unknown) => void))
+        ),
     });
     expect(screen.getByText("Loading…")).toBeInTheDocument();
     expect(screen.getByTestId("pos-orders-total")).toHaveTextContent("—");
@@ -40,7 +44,12 @@ describe("POS transfer orders list", () => {
       api: (api) =>
         api.get("/api/stock-transfers/list", [
           PENDING,
-          transferSummary({ voucherId: 503, voucherNumber: "ST-503", sourceLocationId: MARKET.id, destinationLocationId: 99 }),
+          transferSummary({
+            voucherId: 503,
+            voucherNumber: "ST-503",
+            sourceLocationId: MARKET.id,
+            destinationLocationId: 99,
+          }),
         ]),
     });
     expect(await screen.findByTestId("row-transfer-501")).toBeInTheDocument();
@@ -135,8 +144,12 @@ describe("POS transfer approval queue", () => {
     await page.user.click(within(card).getByRole("checkbox", { name: "Include ST-504" }));
     await page.user.click(within(card).getByRole("button", { name: /Approve All & Send/ }));
 
-    await waitFor(() => expect(page.sent("POST", "/api/pos-transfer-approval/destination/4/approve-send")).toHaveLength(1));
-    expect(page.sent("POST", "/api/pos-transfer-approval/destination/4/approve-send")[0]).toEqual({ transferIds: [51] });
+    await waitFor(() =>
+      expect(page.sent("POST", "/api/pos-transfer-approval/destination/4/approve-send")).toHaveLength(1)
+    );
+    expect(page.sent("POST", "/api/pos-transfer-approval/destination/4/approve-send")[0]).toEqual({
+      transferIds: [51],
+    });
     expect(await screen.findByText("Approved and sent")).toBeInTheDocument();
   });
 
@@ -153,7 +166,10 @@ describe("POS transfer approval queue", () => {
     const page = openTransferOrders({
       api: (api) => {
         api.get("/api/pos-transfer-approval/queue", queue);
-        api.post("/api/pos-transfer-approval/destination/:id/approve-send", respond(409, { message: "No WhatsApp group" }));
+        api.post(
+          "/api/pos-transfer-approval/destination/:id/approve-send",
+          respond(409, { message: "No WhatsApp group" })
+        );
       },
     });
     const card = await screen.findByTestId("pos-transfer-approval-queue");
@@ -163,7 +179,9 @@ describe("POS transfer approval queue", () => {
   });
 
   it("says when nothing is waiting for approval", async () => {
-    openTransferOrders({ api: (api) => api.get("/api/pos-transfer-approval/queue", { enabled: true, destinations: [] }) });
+    openTransferOrders({
+      api: (api) => api.get("/api/pos-transfer-approval/queue", { enabled: true, destinations: [] }),
+    });
     expect(await screen.findByText("No pending transfer orders to approve.")).toBeInTheDocument();
   });
 });
