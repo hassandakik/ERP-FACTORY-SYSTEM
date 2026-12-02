@@ -269,6 +269,7 @@ export const applicationArabicTranslations = {
   "offline.coldStart.until": "تبقى البيانات المخزنة قابلة للعرض حتى",
   "export.download.empty": "أعاد الخادم ملف تصدير فارغًا (0 بايت). يرجى إعادة المحاولة أو التواصل مع الدعم.",
   "export.download.invalidExcel": "أعاد الخادم ملف Excel غير صالح. يرجى إعادة المحاولة أو التواصل مع الدعم.",
+  "export.download.invalidPdf": "لم يُرجع الخادم ملف PDF. يرجى المحاولة مرة أخرى.",
   "offline.coldStart.unlockTitle": "لا يوجد اتصال بالسحابة أو بخادم المصنع",
   "offline.coldStart.unlockBody":
     "أدخل عبارة مرور البيانات غير المتصلة المحددة على هذا الحاسوب لعرض البيانات المجهزة عند آخر تسجيل دخول. لا يمكن تغيير أي شيء حتى تتصل مجددًا.",

@@ -30,7 +30,7 @@ export function RefSacGenerationForm({ companyId, remainingWeightKg, pending, on
       data-testid="ref-sac-generation-form"
     >
       <div>
-        <h3 className="font-semibold">Generate REF SACs</h3>
+        <h3 className="font-semibold">Add REF SACs</h3>
         <p className="text-sm text-muted-foreground">
           Enter the actual weight and selling price for each sack. All inherit the master bale product and location.
         </p>
@@ -53,7 +53,7 @@ export function RefSacGenerationForm({ companyId, remainingWeightKg, pending, on
           disabled={drafts.length >= MAX_REF_SAC_BATCH}
           onClick={() => setDrafts((old) => [...old, form.blank()])}
         >
-          + Add sack
+          Add Sack
         </Button>
       </fieldset>
       <RefSacBatchTotals
@@ -71,7 +71,6 @@ export function RefSacGenerationForm({ companyId, remainingWeightKg, pending, on
         pending={pending}
         retrying={!!attempt}
         submitDisabled={pending || (!attempt && (!allValid || exceeds))}
-        count={drafts.length}
         onStartNew={form.startNew}
       />
       <p className="text-xs text-muted-foreground">

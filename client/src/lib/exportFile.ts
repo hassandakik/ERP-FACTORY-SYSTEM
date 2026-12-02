@@ -140,6 +140,9 @@ export async function downloadFromUrl(url: string, options: DownloadFromUrlOptio
       throw new Error(translateApplicationText("export.download.invalidExcel", pageLanguage()));
     }
   }
+  if (fileName.toLowerCase().endsWith(".pdf") && (await blob.slice(0, 5).text()) !== "%PDF-") {
+    throw new Error(translateApplicationText("export.download.invalidPdf", pageLanguage()));
+  }
   const serverName = fileNameFromContentDisposition(response.headers.get("Content-Disposition"));
   const resolvedName = preferLocalFileName ? fileName : (serverName ?? fileName);
   downloadBlob(blob, resolvedName);

@@ -10,7 +10,7 @@ import { SupplierDetailDialog } from "./suppliers/SupplierDetailDialog";
 import { SuppliersSection, useSuppliersState } from "./useSuppliersState";
 import { SuppliersContent } from "./SuppliersContent";
 
-export default function Suppliers() {
+export default function Suppliers({ embedded = false }: { embedded?: boolean } = {}) {
   const {
     refetch,
     isError,
@@ -60,44 +60,54 @@ export default function Suppliers() {
     unifiedLedger,
   } = useSuppliersState();
 
+  const headerActions = (
+    <>
+      {isProperties && ["Owner", "Developer", "Admin", "Create Only"].includes(selectedCompany?.role || "") && (
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => navigate("/properties/master-data?entity=supplier")}
+          data-testid="button-properties-add-supplier"
+        >
+          <Plus className="h-4 w-4 mr-2" /> {tradingCopy.addSupplier}
+        </Button>
+      )}
+      <RowsExportMenu
+        title="Suppliers"
+        rows={sortedSuppliers}
+        columns={[
+          { header: "Supplier", value: (supplier) => supplier.legalName },
+          { header: "Status", value: (supplier) => (supplier.active ? "Active" : "Inactive") },
+          { header: "Containers", value: (supplier) => supplier.containerCount, type: "number" },
+          {
+            header: "Balance",
+            value: (supplier) => (supplier.balance === 0 ? null : Math.abs(supplier.balance)),
+            type: "number",
+          },
+          {
+            header: "Dr/Cr",
+            value: (supplier) => (supplier.balance === 0 ? "" : supplier.balance > 0 ? "Cr" : "Dr"),
+          },
+        ]}
+        resource="erp.suppliers"
+        size="default"
+      />
+    </>
+  );
+
   return (
     <div className="space-y-5 py-3 sm:p-6">
-      <PageHeader
-        title="Suppliers"
-        subtitle="Manage supplier accounts and track container shipments"
-        showBackButton={false}
-      >
-        {isProperties && ["Owner", "Developer", "Admin", "Create Only"].includes(selectedCompany?.role || "") && (
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => navigate("/properties/master-data?entity=supplier")}
-            data-testid="button-properties-add-supplier"
-          >
-            <Plus className="h-4 w-4 mr-2" /> {tradingCopy.addSupplier}
-          </Button>
-        )}
-        <RowsExportMenu
+      {embedded ? (
+        <div className="flex flex-wrap justify-end gap-2">{headerActions}</div>
+      ) : (
+        <PageHeader
           title="Suppliers"
-          rows={sortedSuppliers}
-          columns={[
-            { header: "Supplier", value: (supplier) => supplier.legalName },
-            { header: "Status", value: (supplier) => (supplier.active ? "Active" : "Inactive") },
-            { header: "Containers", value: (supplier) => supplier.containerCount, type: "number" },
-            {
-              header: "Balance",
-              value: (supplier) => (supplier.balance === 0 ? null : Math.abs(supplier.balance)),
-              type: "number",
-            },
-            {
-              header: "Dr/Cr",
-              value: (supplier) => (supplier.balance === 0 ? "" : supplier.balance > 0 ? "Cr" : "Dr"),
-            },
-          ]}
-          resource="erp.suppliers"
-          size="default"
-        />
-      </PageHeader>
+          subtitle="Manage supplier accounts and track container shipments"
+          showBackButton={false}
+        >
+          {headerActions}
+        </PageHeader>
+      )}
 
       {/* Stat cards */}
       <SuppliersSection

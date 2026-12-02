@@ -1,5 +1,6 @@
 import { ErpListTable } from "@/erp-core";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { EmptyState } from "@/components/ui/page-state";
 import { AccountTableToolbar } from "./AccountTableToolbar";
 import { useAccountTableState, type AccountTableProps } from "./useAccountTableState";
 import { renderAccountTableRowGroup } from "./renderAccountTableRowGroup";
@@ -84,8 +85,8 @@ export function AccountTable({
 
             {parents.length === 0 && (
               <TableRow>
-                <TableCell colSpan={hideBalances ? 1 : 2} className="text-center py-12 text-muted-foreground text-sm">
-                  No accounts found.
+                <TableCell colSpan={hideBalances ? 1 : 2}>
+                  <EmptyState title="No accounts found." />
                 </TableCell>
               </TableRow>
             )}

@@ -234,6 +234,7 @@ export const sharedInterfaceTranslations: SharedEntry[] = [
     ar: "تصدير Excel (حالة التحميل + مراجع البالات)",
     fr: "Exporter vers Excel (état de chargement + réf. balles)",
   },
+  { en: "Export Excel (Filtered)", ar: "تصدير Excel (النتائج المصفاة)", fr: "Exporter vers Excel (résultats filtrés)" },
   { en: "Export Excel (Session)", ar: "تصدير Excel (الجلسة)", fr: "Exporter vers Excel (session)" },
   { en: "Export PDF (Session)", ar: "تصدير PDF (الجلسة)", fr: "Exporter en PDF (session)" },
   { en: "Template download failed", ar: "فشل تنزيل النموذج", fr: "Échec du téléchargement du modèle" },

@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/ui/page-state";
 /**
  * Assets / liabilities / equity side panels for the Net Position Details page,
  * extracted from NetProfitDetails.tsx.
@@ -165,7 +166,7 @@ export function SidePanel({
               </div>
             </>
           ) : (
-            <p className="text-muted-foreground text-center py-6 text-sm">No data recorded</p>
+            <EmptyState title="No data recorded" />
           )}
         </CardContent>
       )}

@@ -13,6 +13,13 @@ The page-by-page audit this plan is built on is archived in
 [`../archive/ui-unification-audit-2026-11-13/`](../archive/ui-unification-audit-2026-11-13/)
 (nine reports, about 350 pages and tab panels, about 240 numbered findings).
 
+The December ERP and Factory follow-up implements all eleven phases on one
+branch, `feature/ui-unification-all-phases-20261202`, for a single merge to
+`main`. All eleven phases are implemented and verified. The completion record
+identifies the checked revisions, retained exceptions and remote-CI limitation. [Follow-up plan](../superpowers/plans/2026-12-02-erp-factory-ui-unification.md) ·
+[Completion record](2026-12-02-completion.md) ·
+[Pull request #3585](https://github.com/Hassan-Merhi/ERP-FACTORY-SYSTEM/pull/3585)
+
 ## What the audit found
 
 | Area | Pages / panels | Findings | Headline |
@@ -48,23 +55,44 @@ pages to them.
 | Concern | Standard |
 |---|---|
 | Page frame | `PageHeader` (title, optional subtitle, back target, actions on the right) inside the shell's page padding. No bare `<h1>`, no bespoke gradient hero. A tab panel inside a hub does not repeat the hub's title. |
-| Hub tabs | `Tabs` / `PillTabButton` from `components/ui/tabs` with the default styling, URL-backed with `useHubQueryState`. A hub's own tabs use the key `tab`. A hub whose panels are themselves tabbed pages (Factory Payroll, Parties, Supplier Intel, Production Intel; Settings) uses `section` for its level and clears `tab` when it changes, so `?section=workers&tab=payroll` opens both levels. While permissions load, a hub shows the loading skeleton and keeps the requested tab; with nothing permitted it shows `RestrictedTabsState`. |
-| Export | One menu component (`ReportExportMenu`, the ERP export menu made available to every company type): button label **Export**, icon `Download`, items **Excel**, **CSV**, **PDF**, **Print**, in that order, only the ones the page supports. |
-| Export files | `exportFileName(subject, { from, to })` → `subject-kebab-case_YYYY-MM-DD.ext` (or `_from_to` for a range). Server downloads go through one `downloadFromUrl` helper with a failure toast, never `window.open`. |
-| Print | "Print" means the browser print dialog. "PDF" means a real PDF file. A button never says one and does the other. |
+| Hub tabs | Use the default `Tabs` or `PillTabButton` styling from `components/ui/tabs.tsx`. `useHubQueryState({ key, allowedValues, defaultValue, ... })` from `hooks/use-hub-query-state.ts` returns the selection and its setter. Standalone views normally use `tab`. A nested hub uses `section` for the outer selection and clears the inner `tab` when switching sections. Pass `parentSection` to scope the child and use `legacyQueryKey` for recognized old links. For example, `?section=workers&tab=payroll` opens both levels. Keep the requested selection while permissions load or fail. Show `RestrictedTabsState` once a successful access response grants no tabs. |
+| Export | Use `ReportExportMenu` in `components/export/ReportExportMenu.tsx`. Supply page-owned options with `id`, `label`, `onSelect` and optional `kind` and `disabled`. The **Export** trigger uses the `Download` icon. List supported formats in the order **Excel**, **CSV**, **PDF**, **Print**, keeping existing variants such as Filtered, Full and Monthly. Use `ExportButton` for a single action. |
+| Export files | `exportFileName(subject, extension, { from, to })` from `lib/exportFile.ts` produces `subject-kebab-case_YYYY-MM-DD.ext` or `subject-kebab-case_FROM_TO.ext`. Call `downloadFromUrl(url, { fileName })` for server downloads. Catch rejected downloads and show an **Export failed** toast. |
+| Workbook cost visibility | Apply the active company's effective-role cost visibility to Containers and Stock OTW workbook headers, rows, subtotals and totals. A pending, failed or mismatched client grant withholds costs. The full Containers endpoint independently applies the existing export policy before creating its attachment. |
+| Print | **Print** opens the browser print dialog. **PDF** downloads a PDF file. If a PDF requires a server connection, the offline action shows **PDF needs a connection**. |
 | Confirm | `confirmAction()` (the `ConfirmHost` promise API) for simple yes/no; `ConfirmDialog` when the dialog needs custom content. No `window.confirm`. Every delete is confirmed. |
 | Action wording | **Add <thing>** to create a record, **Save** / **Saving…** on forms, **Update** when editing an existing voucher, **Delete**, **Refresh** (icon `RefreshCw`), **Export**, **Print**, **Clear filters**. Edit icon is `Pencil`. |
 | Toasts | Sentence case. The title names the action ("Export failed"), never a bare "Error". |
-| Tables | shadcn `Table` (or `ErpListTable` for standard lists). Numbers right-aligned with `tabular-nums`. Pagination through `PaginationBar`. |
-| Filters | `SearchField` for search, `PeriodFilter` for date ranges, shadcn `Select` for dropdowns. |
-| States | `LoadingState` / `EmptyState` / `ErrorState` from `components/ui/page-state`. Every query-backed page has an error branch. |
+| Tables | Use shadcn `Table` or `ErpListTable` for standard lists and right-align numbers with `tabular-nums`. Use `PaginationBar` with a one-based `page`. Adapt local zero-based indices at the component boundary. |
+| Filters | Use `SearchField` for search, `PeriodFilter` for report date ranges, and shadcn `Select` for dropdowns. `PeriodFilter` takes `value={{ fromDate, toDate, preset }}` and `onChange(value)`. Set `requireBoundedRange` for reports that require both dates. |
+| States | Use `LoadingState`, `EmptyState` and `ErrorState` from `components/ui/page-state.tsx` for pending requests, successful empty responses and failures. Give retryable errors `actionLabel` and `onAction`, preserving the current report filters and company. |
 | Numbers | `formatAmount` / `formatMoneyDisplay` and one quantity/weight helper. No hard-coded `$`. |
 | Status | `StatusBadge` with one colour meaning per status across the system. |
 
-## Phases
+## Regression coverage and retained exceptions
 
-Each phase is merged to `main` on its own after typecheck, lint, the frontend
-test suite and a production build pass.
+The [ERP and Factory follow-up plan](../superpowers/plans/2026-12-02-erp-factory-ui-unification.md) records the findings from the December 2026 audit. Its regression checks complement the November program's legacy-pattern ratchet.
+
+| Evidence | What it covers |
+|---|---|
+| `npm run test:frontend` | Request failures and retry, successful empty results, company-scoped access, restricted views, nested deep links and browser navigation events, export errors, filter and pagination behavior, confirmation and cancellation, keyboard chip removal, and announced layout selection. The runner discovers `tests/ui/**/*.test.{ts,tsx}` and colocated frontend tests. |
+| `npm run audit:ui-unification` | Per-file counts for native confirmation calls, raw export code, bare page titles, common local-tab patterns and literal USD formatting. Regeneration accepts only unchanged or lower per-file counts. Runtime data, keyboard and permission behavior are verified through behavioral tests. |
+| `node tests/e2e/ui-unification-browser.mjs` after a production build | Chromium fixture coverage for ERP and Factory at phone and desktop widths in light and dark themes. The run captures headings, tabs, keyboard interactions, export menus, customer-list retry, restricted access, filter-driven pagination and page overflow, with screenshots for review. |
+
+| Exception | Reason and boundary |
+|---|---|
+| Scanner inputs and scanner-station kiosk headers | Preserve the scanner keyboard, focus and station controls used on the floor. |
+| Dedicated label and print layouts | Preserve label dimensions and print-specific content and sizing. |
+| Transaction and form date inputs | These edit a business date. `PeriodFilter` handles ranges on lists and reports. |
+| Documented mobile header variants | Preserve the existing phone controls and accessible names for each shell. |
+| Nested URL ownership | Each independently navigable level retains its own key. Supported legacy links still open their intended view. |
+| Stock Allocation V5 styled workbook | Its workbook layout remains under the styling-parity exception recorded in [closeout.md](closeout.md). |
+
+## November 2026 phases
+
+The November program merged phases separately after typecheck, lint, frontend
+tests and the production build. These phase numbers record that program's history.
+The December follow-up uses its own eleven-phase plan and one combined merge.
 
 | # | Phase | What it delivers | Status |
 |---|---|---|---|

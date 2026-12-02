@@ -103,7 +103,7 @@ export function useTabTruckLocationModel() {
 
   const queryUrl = gitContainersUrl({ allCompanies: companyMode === "all", includeOffloaded: true });
 
-  const { data, isLoading, isError, error } = useQuery<GitContainersResponse>({
+  const { data, isPending, isError, isFetching, error, refetch } = useQuery<GitContainersResponse>({
     queryKey: [queryUrl],
     staleTime: 60_000,
     retry: 1,
@@ -129,9 +129,12 @@ export function useTabTruckLocationModel() {
     ...filters,
     printRef,
     isPhone,
-    isLoading,
+    isPending,
     isError,
+    isFetching,
     error,
+    hasData: data !== undefined,
+    refetch,
     allContainers,
     withTruck,
     noTruck,

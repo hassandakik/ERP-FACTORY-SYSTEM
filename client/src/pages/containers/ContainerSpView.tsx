@@ -3,7 +3,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { ReportExportMenu } from "@/components/export/ReportExportMenu";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Skeleton } from "@/components/ui/skeleton";
+import { EmptyState, LoadingState } from "@/components/ui/page-state";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Plus, Package, Eye, Ban, Loader2, Truck, Check } from "lucide-react";
 import { useContainerSpViewState, type ContainerSpViewProps } from "./useContainerSpViewState";
@@ -51,6 +51,7 @@ export function ContainerSpView(props: ContainerSpViewProps) {
                 label: "Export Excel",
                 kind: "excel",
                 onSelect: () => exportContainers(false),
+                disabled: !props.hasLoadedSources,
                 testId: "button-export-excel",
               },
               {
@@ -58,6 +59,7 @@ export function ContainerSpView(props: ContainerSpViewProps) {
                 label: "Export Excel (Full)",
                 kind: "excel",
                 onSelect: () => exportContainers(true),
+                disabled: !props.hasLoadedSources,
                 testId: "button-export-all-full",
               },
             ]}
@@ -69,27 +71,30 @@ export function ContainerSpView(props: ContainerSpViewProps) {
           )}
         </div>
       </PageHeader>
-      <div className="flex flex-wrap gap-3" data-testid="sp-container-summary">
-        <div className="rounded-lg bg-muted/60 px-3 py-2 flex items-center gap-2">
-          <Package className="h-4 w-4 text-muted-foreground" />
-          <strong className="text-sm">{visibleContainers.length}</strong>
-          <span className="text-xs text-muted-foreground">Containers</span>
+      {props.loadError}
+      {props.hasLoadedSources && (
+        <div className="flex flex-wrap gap-3" data-testid="sp-container-summary">
+          <div className="rounded-lg bg-muted/60 px-3 py-2 flex items-center gap-2">
+            <Package className="h-4 w-4 text-muted-foreground" />
+            <strong className="text-sm">{visibleContainers.length}</strong>
+            <span className="text-xs text-muted-foreground">Containers</span>
+          </div>
+          <div className="rounded-lg bg-blue-500/10 px-3 py-2 flex items-center gap-2">
+            <Truck className="h-4 w-4 text-blue-600" />
+            <strong className="text-sm">{otwContainers.length}</strong>
+            <span className="text-xs text-muted-foreground">OTW</span>
+          </div>
+          <div className="rounded-lg bg-green-500/10 px-3 py-2 flex items-center gap-2">
+            <Check className="h-4 w-4 text-green-600" />
+            <strong className="text-sm">{offloadedContainers.length}</strong>
+            <span className="text-xs text-muted-foreground">Offloaded</span>
+          </div>
+          <div className="rounded-lg bg-primary/10 px-3 py-2 flex items-center gap-2">
+            <strong className="text-sm tabular-nums">{formatAmount(totalValue)}</strong>
+            <span className="text-xs text-muted-foreground">total value</span>
+          </div>
         </div>
-        <div className="rounded-lg bg-blue-500/10 px-3 py-2 flex items-center gap-2">
-          <Truck className="h-4 w-4 text-blue-600" />
-          <strong className="text-sm">{otwContainers.length}</strong>
-          <span className="text-xs text-muted-foreground">OTW</span>
-        </div>
-        <div className="rounded-lg bg-green-500/10 px-3 py-2 flex items-center gap-2">
-          <Check className="h-4 w-4 text-green-600" />
-          <strong className="text-sm">{offloadedContainers.length}</strong>
-          <span className="text-xs text-muted-foreground">Offloaded</span>
-        </div>
-        <div className="rounded-lg bg-primary/10 px-3 py-2 flex items-center gap-2">
-          <strong className="text-sm tabular-nums">{formatAmount(totalValue)}</strong>
-          <span className="text-xs text-muted-foreground">total value</span>
-        </div>
-      </div>
+      )}
       <ContainerSpViewFilters
         searchTerm={searchTerm}
         setSearchTerm={setSearchTerm}
@@ -101,20 +106,19 @@ export function ContainerSpView(props: ContainerSpViewProps) {
       />
 
       {isSpLoading ? (
-        <div className="space-y-3">
-          {[1, 2, 3].map((i) => (
-            <Skeleton key={i} className="h-16 w-full" />
-          ))}
-        </div>
+        <LoadingState title="Loading containers…" />
       ) : filtered.length === 0 ? (
-        <div className="text-center py-12">
-          <Package className="h-10 w-10 mx-auto text-muted-foreground/40 mb-3" />
-          <p className="text-sm text-muted-foreground">
-            {allSpItems.length === 0
-              ? "No containers yet. Click Import Container to add one."
-              : "No containers match your search."}
-          </p>
-        </div>
+        props.hasLoadedSources &&
+        !props.loadError && (
+          <EmptyState
+            icon={Package}
+            title={
+              allSpItems.length === 0
+                ? "No containers yet. Click Import Container to add one."
+                : "No containers match your search."
+            }
+          />
+        )
       ) : (
         <div className="space-y-2">
           {filtered.map((c) => {

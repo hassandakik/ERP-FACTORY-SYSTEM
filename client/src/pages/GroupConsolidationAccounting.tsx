@@ -1,4 +1,6 @@
-import { Button } from "@/components/ui/button";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
+import { Table, TableHeader, TableHead, TableBody, TableRow, TableCell } from "@/components/ui/table";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { label } from "./GroupConsolidationAccountingTypes";
 import {
@@ -37,7 +39,12 @@ export default function GroupConsolidationAccounting() {
   // selected company would show the wrong ledger or leak an unrelated voucher.
   // Display reference and owner company; switch to that company to drill in.
   return (
-    <div className="space-y-5 p-3 sm:p-5" data-testid="group-accounting-consolidation">
+    <Tabs
+      value={tab}
+      onValueChange={(value) => setTab(value as typeof tab)}
+      className="space-y-5 p-3 sm:p-5"
+      data-testid="group-accounting-consolidation"
+    >
       <GroupConsolidationAccountingHeader
         report={report}
         tab={tab}
@@ -63,12 +70,18 @@ export default function GroupConsolidationAccounting() {
         transfers={transfers}
       />
       {report.isError && (
-        <p role="alert" className="text-destructive text-sm">
-          {(report.error as Error).message}
-        </p>
+        <ErrorState
+          title="Could not load consolidation report"
+          description={report.error.message}
+          actionLabel="Retry"
+          onAction={() => void report.refetch()}
+        />
       )}
-      {report.isFetching && <p className="text-sm text-muted-foreground">Reading member company accounting…</p>}
-      {report.data && (
+      {report.isLoading && <LoadingState title="Reading member company accounting" />}
+      {companies.isSuccess && available.length > 0 && !chosen.length && (
+        <EmptyState title="Select companies to view the report" />
+      )}
+      {!report.isError && ready && report.data && (
         <>
           <Card>
             <CardHeader>
@@ -131,9 +144,9 @@ export default function GroupConsolidationAccounting() {
               ))}
             </CardContent>
           </Card>
-          <div className="flex flex-wrap gap-2">
+          <TabsList aria-label="Consolidation views">
             {(["pairs", "trial", "transfers", "workpaper"] as const).map((t) => (
-              <Button size="sm" key={t} variant={tab === t ? "default" : "outline"} onClick={() => setTab(t)}>
+              <TabsTrigger key={t} value={t}>
                 {t === "pairs"
                   ? "Intercompany pairs"
                   : t === "trial"
@@ -141,119 +154,129 @@ export default function GroupConsolidationAccounting() {
                     : t === "transfers"
                       ? "Transfer integrity"
                       : "Elimination workpaper"}
-              </Button>
+              </TabsTrigger>
             ))}
-          </div>
+          </TabsList>
           {tab === "pairs" && (
-            <Card>
-              <CardHeader>
-                <CardTitle>Paired intercompany balances</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <p className="text-sm text-muted-foreground">
-                  Two-way unmatched amounts stay visible. Shared accounts involving several counterparties are not
-                  arbitrarily allocated to one company.
-                </p>
-                <div className="max-h-[630px] overflow-auto">
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr className="border-b text-left">
-                        <th className="p-2">Companies</th>
-                        <th className="p-2 text-right">Receivable USD</th>
-                        <th className="p-2 text-right">Payable USD</th>
-                        <th className="p-2 text-right">Matched USD</th>
-                        <th className="p-2 text-right">Residual USD</th>
-                        <th className="p-2">Review</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {report.data.pairs
-                        .filter((p) => !onlyIssues || p.status !== "matched" || p.reason)
-                        .map((p) => (
-                          <tr key={p.companyIds.join(":")} className="border-b align-top">
-                            <td className="p-2">{p.companyNames.join(" ↔ ")}</td>
-                            <td className="p-2 text-right tabular-nums">{p.receivables}</td>
-                            <td className="p-2 text-right tabular-nums">{p.payables}</td>
-                            <td className="p-2 text-right tabular-nums">
-                              {p.matchedUsd}
-                              <div className="text-xs text-muted-foreground">Applied: {p.appliedUsd}</div>
-                            </td>
-                            <td className="p-2 text-right tabular-nums">{p.differenceUsd}</td>
-                            <td className="p-2">
-                              {label(p.status)}
-                              {p.reason && <p className="text-destructive text-xs">{p.reason}</p>}
-                            </td>
-                          </tr>
-                        ))}
-                    </tbody>
-                  </table>
-                </div>
-                <label className="text-sm flex gap-2 items-center">
-                  <input type="checkbox" checked={onlyIssues} onChange={(e) => setOnlyIssues(e.target.checked)} />
-                  Show mismatches or blocked pairs only
-                </label>
-              </CardContent>
-            </Card>
+            <TabsContent value="pairs">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Paired intercompany balances</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  <p className="text-sm text-muted-foreground">
+                    Two-way unmatched amounts stay visible. Shared accounts involving several counterparties are not
+                    arbitrarily allocated to one company.
+                  </p>
+                  <div className="max-h-[630px] overflow-auto">
+                    <Table className="w-full text-sm">
+                      <TableHeader>
+                        <TableRow className="border-b text-left">
+                          <TableHead className="p-2">Companies</TableHead>
+                          <TableHead className="p-2 text-right">Receivable USD</TableHead>
+                          <TableHead className="p-2 text-right">Payable USD</TableHead>
+                          <TableHead className="p-2 text-right">Matched USD</TableHead>
+                          <TableHead className="p-2 text-right">Residual USD</TableHead>
+                          <TableHead className="p-2">Review</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {report.data.pairs
+                          .filter((p) => !onlyIssues || p.status !== "matched" || p.reason)
+                          .map((p) => (
+                            <TableRow key={p.companyIds.join(":")} className="border-b align-top">
+                              <TableCell className="p-2">{p.companyNames.join(" ↔ ")}</TableCell>
+                              <TableCell className="p-2 text-right tabular-nums">{p.receivables}</TableCell>
+                              <TableCell className="p-2 text-right tabular-nums">{p.payables}</TableCell>
+                              <TableCell className="p-2 text-right tabular-nums">
+                                {p.matchedUsd}
+                                <div className="text-xs text-muted-foreground">Applied: {p.appliedUsd}</div>
+                              </TableCell>
+                              <TableCell className="p-2 text-right tabular-nums">{p.differenceUsd}</TableCell>
+                              <TableCell className="p-2">
+                                {label(p.status)}
+                                {p.reason && <p className="text-destructive text-xs">{p.reason}</p>}
+                              </TableCell>
+                            </TableRow>
+                          ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                  {report.data.pairs.filter((pair) => !onlyIssues || pair.status !== "matched" || pair.reason)
+                    .length === 0 && <EmptyState title="No matching intercompany balances" />}
+                  <label className="text-sm flex gap-2 items-center">
+                    <input type="checkbox" checked={onlyIssues} onChange={(e) => setOnlyIssues(e.target.checked)} />
+                    Show mismatches or blocked pairs only
+                  </label>
+                </CardContent>
+              </Card>
+            </TabsContent>
           )}
           {tab === "trial" && (
-            <GroupConsolidationMemberTrialBalanceCard
-              filter={filter}
-              financialRows={financialRows}
-              includeZero={includeZero}
-              setFilter={setFilter}
-              setIncludeZero={setIncludeZero}
-            />
+            <TabsContent value="trial">
+              <GroupConsolidationMemberTrialBalanceCard
+                filter={filter}
+                financialRows={financialRows}
+                includeZero={includeZero}
+                setFilter={setFilter}
+                setIncludeZero={setIncludeZero}
+              />
+            </TabsContent>
           )}
           {tab === "transfers" && (
-            <GroupConsolidationAccountingCardSection
-              companyName={companyName}
-              onlyIssues={onlyIssues}
-              setOnlyIssues={setOnlyIssues}
-              transfers={transfers}
-            />
+            <TabsContent value="transfers">
+              <GroupConsolidationAccountingCardSection
+                companyName={companyName}
+                onlyIssues={onlyIssues}
+                setOnlyIssues={setOnlyIssues}
+                transfers={transfers}
+              />
+            </TabsContent>
           )}
           {tab === "workpaper" && (
-            <Card>
-              <CardHeader>
-                <CardTitle>Balanced presentation-only eliminations</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <p className="text-sm text-muted-foreground">
-                  These debits and credits exist only in this consolidated report. They are not accounting vouchers,
-                  cannot be posted from this page and do not alter the selected companies.
-                </p>
-                <div className="max-h-[540px] overflow-auto">
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr className="border-b text-left">
-                        <th className="p-2">Debit — internal payable</th>
-                        <th className="p-2">Credit — internal receivable</th>
-                        <th className="p-2 text-right">USD each side</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {report.data.eliminations.map((item, i) => (
-                        <tr className="border-b" key={i}>
-                          <td className="p-2">
-                            {companyName(item.debitCompanyId)} · Ledger #{item.debitAccountId}
-                          </td>
-                          <td className="p-2">
-                            {companyName(item.creditCompanyId)} · Ledger #{item.creditAccountId}
-                          </td>
-                          <td className="p-2 text-right tabular-nums">{item.amountUsd}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-                {!report.data.eliminations.length && (
+            <TabsContent value="workpaper">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Balanced presentation-only eliminations</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3">
                   <p className="text-sm text-muted-foreground">
-                    No source-verified two-company matching adjustments could be produced for this selection.
+                    These debits and credits exist only in this consolidated report. They are not accounting vouchers,
+                    cannot be posted from this page and do not alter the selected companies.
                   </p>
-                )}
-                <p className="text-sm font-semibold">Source postings changed: zero.</p>
-              </CardContent>
-            </Card>
+                  <div className="max-h-[540px] overflow-auto">
+                    <Table className="w-full text-sm">
+                      <TableHeader>
+                        <TableRow className="border-b text-left">
+                          <TableHead className="p-2">Debit — internal payable</TableHead>
+                          <TableHead className="p-2">Credit — internal receivable</TableHead>
+                          <TableHead className="p-2 text-right">USD each side</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {report.data.eliminations.map((item, i) => (
+                          <TableRow className="border-b" key={i}>
+                            <TableCell className="p-2">
+                              {companyName(item.debitCompanyId)} · Ledger #{item.debitAccountId}
+                            </TableCell>
+                            <TableCell className="p-2">
+                              {companyName(item.creditCompanyId)} · Ledger #{item.creditAccountId}
+                            </TableCell>
+                            <TableCell className="p-2 text-right tabular-nums">{item.amountUsd}</TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                  {!report.data.eliminations.length && (
+                    <p className="text-sm text-muted-foreground">
+                      No source-verified two-company matching adjustments could be produced for this selection.
+                    </p>
+                  )}
+                  <p className="text-sm font-semibold">Source postings changed: zero.</p>
+                </CardContent>
+              </Card>
+            </TabsContent>
           )}
           <Card>
             <CardHeader>
@@ -267,6 +290,6 @@ export default function GroupConsolidationAccounting() {
           </Card>
         </>
       )}
-    </div>
+    </Tabs>
   );
 }

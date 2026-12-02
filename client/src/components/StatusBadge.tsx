@@ -9,6 +9,7 @@ export type StatusKind =
   | "pending"
   | "approved"
   | "rejected"
+  | "dismissed"
   | "completed"
   | "in_progress"
   | "cancelled"
@@ -75,6 +76,7 @@ const STATUS_MAP: Record<StatusKind, StatusMeta> = {
   pending: { label: "Pending", variant: "warning", icon: Clock },
   approved: { label: "Approved", variant: "success", icon: CheckCircle2 },
   rejected: { label: "Rejected", variant: "destructive", icon: XCircle },
+  dismissed: { label: "Dismissed", variant: "destructive", icon: XCircle },
   completed: { label: "Completed", variant: "success", icon: CheckCircle2 },
   in_progress: { label: "In Progress", variant: "info", icon: Loader2 },
   cancelled: { label: "Cancelled", variant: "muted", icon: XCircle },

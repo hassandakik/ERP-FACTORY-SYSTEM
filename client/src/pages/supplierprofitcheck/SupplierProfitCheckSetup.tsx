@@ -14,6 +14,7 @@ import { PeriodFilter } from "@/components/ui/period-filter";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PageHeader } from "@/components/PageHeader";
+import { WorkspaceActions } from "@/components/ui/workspace-layout";
 import type { ProfitSourceType, SellPriceSource } from "./useSupplierProfitCheckModel";
 import {
   LandingCharges,
@@ -22,102 +23,110 @@ import {
   type ProfitModel,
 } from "./SupplierProfitCheckSetupOtwContainerPicker";
 
-export function SupplierProfitCheckSetup({ model }: { model: ProfitModel }) {
-  return (
+export function SupplierProfitCheckSetup({ model, embedded = false }: { model: ProfitModel; embedded?: boolean }) {
+  const saveStatus = model.autosaveStatus !== "idle" && (
+    <span
+      className={`flex items-center gap-1.5 text-xs shrink-0 ${model.autosaveStatus === "saving" ? "text-muted-foreground" : model.autosaveStatus === "saved" ? "text-emerald-500" : "text-destructive"}`}
+    >
+      {model.autosaveStatus === "saving" && <Loader2 className="w-3 h-3 animate-spin" />}
+      {model.autosaveStatus === "saved" && <CheckCircle className="w-3 h-3" />}
+      {model.autosaveStatus === "saving" ? "Saving…" : model.autosaveStatus === "saved" ? "Saved" : "Save failed"}
+    </span>
+  );
+  const headerActions = (
     <>
-      <PageHeader
-        title="Supplier Profit Check"
-        subtitle="Analyze item profitability before ordering"
-        icon={<BarChart2 className="h-5 w-5 text-amber-500" />}
-        meta={
-          model.autosaveStatus !== "idle" && (
-            <span
-              className={`flex items-center gap-1.5 text-xs shrink-0 ${model.autosaveStatus === "saving" ? "text-muted-foreground" : model.autosaveStatus === "saved" ? "text-emerald-500" : "text-destructive"}`}
-            >
-              {model.autosaveStatus === "saving" && <Loader2 className="w-3 h-3 animate-spin" />}
-              {model.autosaveStatus === "saved" && <CheckCircle className="w-3 h-3" />}
-              {model.autosaveStatus === "saving"
-                ? "Saving…"
-                : model.autosaveStatus === "saved"
-                  ? "Saved"
-                  : "Save failed"}
-            </span>
-          )
-        }
-      >
-        {model.supplierId && model.canCreate("POST", "/api/supplier-profit-check/add-stock-item") && (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => model.setShowAddItemDialog(true)}
-            className="shrink-0"
-            data-testid="button-add-item"
-          >
-            <Plus className="w-4 h-4 mr-1.5" /> Add Item
-          </Button>
-        )}
+      {model.supplierId && model.canCreate("POST", "/api/supplier-profit-check/add-stock-item") && (
         <Button
           variant="outline"
           size="sm"
-          onClick={() => model.importFileRef.current?.click()}
+          onClick={() => model.setShowAddItemDialog(true)}
           className="shrink-0"
-          data-testid="button-import-excel"
-          title="Import item codes from Excel to check profit"
+          data-testid="button-add-item"
         >
-          <FileSpreadsheet className="w-4 h-4 mr-1.5" /> Import Excel
+          <Plus className="w-4 h-4 mr-1.5" /> Add Item
         </Button>
-        {model.importedRows.length > 0 && (
+      )}
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={() => model.importFileRef.current?.click()}
+        className="shrink-0"
+        data-testid="button-import-excel"
+        title="Import item codes from Excel to check profit"
+      >
+        <FileSpreadsheet className="w-4 h-4 mr-1.5" /> Import Excel
+      </Button>
+      {model.importedRows.length > 0 && (
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => model.setImportedRows([])}
+          className="shrink-0 text-muted-foreground"
+          data-testid="button-clear-import"
+          title="Clear imported items"
+        >
+          <X className="w-4 h-4 mr-1.5" /> Clear Import ({model.importedRows.length})
+        </Button>
+      )}
+      {model.loaded &&
+        !model.savedProforma &&
+        !(model.sourceType === "proforma" && model.proformaId) &&
+        model.canCreate("POST", "/api/supplier-profit-check/save-proforma") && (
+          <Button
+            onClick={() => {
+              if (model.itemsWithQty.length === 0) {
+                model.toast({ title: "Enter qty for at least one item", variant: "destructive" });
+                return;
+              }
+              model.setShowConfirmModal(true);
+            }}
+            disabled={model.itemsWithQty.length === 0}
+            className="bg-amber-500 text-white shrink-0"
+            data-testid="button-create-proforma"
+          >
+            <Save className="w-4 h-4 mr-2" /> Create Proforma ({model.itemsWithQty.length})
+          </Button>
+        )}
+      {model.loaded && model.savedProforma && (
+        <>
           <Button
             variant="outline"
             size="sm"
-            onClick={() => model.setImportedRows([])}
-            className="shrink-0 text-muted-foreground"
-            data-testid="button-clear-import"
-            title="Clear imported items"
+            onClick={model.handleExportSupplier}
+            data-testid="button-export-supplier-bar"
           >
-            <X className="w-4 h-4 mr-1.5" /> Clear Import ({model.importedRows.length})
+            <Download className="w-4 h-4 mr-1.5" /> Supplier Excel
           </Button>
-        )}
-        {model.loaded &&
-          !model.savedProforma &&
-          !(model.sourceType === "proforma" && model.proformaId) &&
-          model.canCreate("POST", "/api/supplier-profit-check/save-proforma") && (
-            <Button
-              onClick={() => {
-                if (model.itemsWithQty.length === 0) {
-                  model.toast({ title: "Enter qty for at least one item", variant: "destructive" });
-                  return;
-                }
-                model.setShowConfirmModal(true);
-              }}
-              disabled={model.itemsWithQty.length === 0}
-              className="bg-amber-500 text-white shrink-0"
-              data-testid="button-create-proforma"
-            >
-              <Save className="w-4 h-4 mr-2" /> Create Proforma ({model.itemsWithQty.length})
-            </Button>
-          )}
-        {model.loaded && model.savedProforma && (
-          <>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={model.handleExportSupplier}
-              data-testid="button-export-supplier-bar"
-            >
-              <Download className="w-4 h-4 mr-1.5" /> Supplier Excel
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={model.handleExportInternal}
-              data-testid="button-export-internal-bar"
-            >
-              <FileText className="w-4 h-4 mr-1.5" /> Analysis Excel
-            </Button>
-          </>
-        )}
-      </PageHeader>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={model.handleExportInternal}
+            data-testid="button-export-internal-bar"
+          >
+            <FileText className="w-4 h-4 mr-1.5" /> Analysis Excel
+          </Button>
+        </>
+      )}
+    </>
+  );
+
+  return (
+    <>
+      {embedded ? (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          {saveStatus}
+          <WorkspaceActions className="ml-auto">{headerActions}</WorkspaceActions>
+        </div>
+      ) : (
+        <PageHeader
+          title="Supplier Profit Check"
+          subtitle="Analyze item profitability before ordering"
+          icon={<BarChart2 className="h-5 w-5 text-amber-500" />}
+          meta={saveStatus}
+        >
+          {headerActions}
+        </PageHeader>
+      )}
       <input
         ref={model.importFileRef}
         type="file"

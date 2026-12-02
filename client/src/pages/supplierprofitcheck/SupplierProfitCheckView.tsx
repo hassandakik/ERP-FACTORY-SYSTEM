@@ -7,11 +7,11 @@ import type { useSupplierProfitCheckModel } from "./useSupplierProfitCheckModel"
 
 type ProfitModel = ReturnType<typeof useSupplierProfitCheckModel>;
 
-export function SupplierProfitCheckView({ model }: { model: ProfitModel }) {
+export function SupplierProfitCheckView({ model, embedded = false }: { model: ProfitModel; embedded?: boolean }) {
   return (
     <div className="h-full overflow-y-auto bg-background">
       <div className="max-w-full p-4 space-y-3">
-        <SupplierProfitCheckSetup model={model} />
+        <SupplierProfitCheckSetup model={model} embedded={embedded} />
         <SupplierProfitCheckFilters model={model} />
         <SupplierProfitCheckTable model={model} />
         {!model.supplierId && (

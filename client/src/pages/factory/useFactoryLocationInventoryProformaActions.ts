@@ -1,6 +1,7 @@
 // Extracted from ./FactoryLocationInventoryModel.tsx to keep that module under the source-size cap.
 import { useEffect, useEffectEvent } from "react";
 import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
+import { downloadFactoryPdf } from "./downloadFactoryPdf";
 import { useFactoryLocationInventoryState } from "./useFactoryLocationInventoryState";
 import { useFactoryLocationInventoryActions } from "./useFactoryLocationInventoryActions";
 import { useFactoryLocationInventorySelection } from "./useFactoryLocationInventorySelection";
@@ -161,13 +162,13 @@ export function useFactoryLocationInventoryProformaActions({
     }
   };
 
-  const handleExportPdf = () => {
+  const handleExportPdf = async () => {
     if (!savedProformaId) return;
-    if (!navigator.onLine) {
-      window.print();
-      return;
-    }
-    window.open(`/api/factory/customer-proformas/${savedProformaId}/export/pdf`, "_blank");
+    await downloadFactoryPdf(
+      `/api/factory/customer-proformas/${savedProformaId}/export/pdf`,
+      `proforma ${proformaName || savedProformaId}`,
+      toast
+    );
   };
   return {
     applyProductionPrices,

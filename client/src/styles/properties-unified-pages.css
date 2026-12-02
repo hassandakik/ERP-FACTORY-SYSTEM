@@ -86,9 +86,6 @@
 :root[data-app-shell="properties"] .properties-rentals-premium {
   --rent-border: hsl(var(--properties-brand) / 0.2);
   --rent-surface: hsl(var(--card));
-  --rent-surface-alt: hsl(var(--properties-brand-soft));
-  --rent-row-hover: hsl(var(--properties-brand) / 0.08);
-  --rent-group-rgb: 36, 92, 188;
 }
 :root[data-app-shell="properties"] .properties-rentals-hub .properties-rentals-tabs [role="tab"][data-state="active"] {
   background: linear-gradient(120deg, hsl(var(--properties-brand)), hsl(var(--properties-brand-strong)));
@@ -157,8 +154,6 @@
 :root.dark[data-app-shell="properties"] .properties-rentals-hub,
 :root.dark[data-app-shell="properties"] .properties-rentals-premium {
   --rent-surface: hsl(var(--card));
-  --rent-surface-alt: hsl(var(--properties-brand-soft));
-  --rent-row-hover: hsl(var(--properties-brand) / 0.15);
 }
 :root.dark[data-app-shell="properties"] .properties-rentals-hero {
   background:

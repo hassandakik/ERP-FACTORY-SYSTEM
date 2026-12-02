@@ -344,8 +344,10 @@ describe("PaymentReceiptTab — FX agent payments", () => {
   });
 
   it("pays a native EUR factory supplier directly including an advance", async () => {
-    const direct = (fxSupplierEurBalance: number | null) =>
-      fxProps({ fxPayoutCurrency: "EUR", fxSupplierEurBalance, fxSupplierEurBasis: "native-ledger" });
+    const direct = (
+      fxSupplierEurBalance: number | null,
+      fxSupplierEurBasis: "native-ledger" | "broker-statement" = "native-ledger"
+    ) => fxProps({ fxPayoutCurrency: "EUR", fxSupplierEurBalance, fxSupplierEurBasis });
 
     let view = renderWithProviders(<Harness paymentAccountId={13} entries={[SUPPLIER_LINE]} extra={direct(250)} />);
     const save = await screen.findByTestId("button-save-voucher");
@@ -355,24 +357,24 @@ describe("PaymentReceiptTab — FX agent payments", () => {
     expect(save).toBeEnabled();
     view.unmount();
 
-    view = renderWithProviders(<Harness paymentAccountId={13} entries={[SUPPLIER_LINE]} extra={direct(50)} />);
-    expect(await screen.findByTestId("button-save-voucher")).toBeEnabled();
-    expect(screen.getByTestId("fx-payment-voucher")).toHaveTextContent("EUR 50.00 will remain as a supplier advance.");
-    view.unmount();
-
-    // A supplier with nothing owed can still be paid: the whole amount becomes an advance.
-    view = renderWithProviders(<Harness paymentAccountId={13} entries={[SUPPLIER_LINE]} extra={direct(0)} />);
-    expect(await screen.findByTestId("button-save-voucher")).toBeEnabled();
-    expect(screen.getByTestId("fx-payment-voucher")).toHaveTextContent("EUR 100.00 will remain as a supplier advance.");
-    view.unmount();
-
-    for (const [balance, entries] of [
-      [null, [SUPPLIER_LINE]],
-      [250, [LINE]],
+    for (const [balance, advance] of [
+      [50, "50.00"],
+      [0, "100.00"],
     ] as const) {
-      view = renderWithProviders(
-        <Harness paymentAccountId={13} entries={[...entries]} extra={direct(balance as number | null)} />
+      view = renderWithProviders(<Harness paymentAccountId={13} entries={[SUPPLIER_LINE]} extra={direct(balance)} />);
+      expect(await screen.findByTestId("button-save-voucher")).toBeEnabled();
+      expect(screen.getByTestId("fx-payment-voucher")).toHaveTextContent(
+        `EUR ${advance} will remain as a supplier advance.`
       );
+      view.unmount();
+    }
+
+    for (const [extra, entries] of [
+      [direct(50, "broker-statement"), [SUPPLIER_LINE]],
+      [direct(null), [SUPPLIER_LINE]],
+      [direct(250), [LINE]],
+    ] as const) {
+      view = renderWithProviders(<Harness paymentAccountId={13} entries={[...entries]} extra={extra} />);
       expect(await screen.findByTestId("button-save-voucher")).toBeDisabled();
       view.unmount();
     }

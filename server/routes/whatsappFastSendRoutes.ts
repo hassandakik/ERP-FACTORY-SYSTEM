@@ -193,7 +193,8 @@ async function sendPosInvoiceFast(req: Request, res: Response): Promise<void> {
 
     const result = await sendBufferFast(req, location.whatsappGroupChatId!, pdfBuffer, fileName, "", "application/pdf");
     if (!result.success) {
-      res.status(502).json({ message: result.error ?? "WhatsApp send failed" });
+      // A 409 stops the client retry loop when delivery is ambiguous.
+      res.status(result.uncertain ? 409 : 502).json({ message: result.error ?? "WhatsApp send failed" });
       return;
     }
 

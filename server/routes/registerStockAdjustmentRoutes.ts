@@ -1,5 +1,6 @@
 // Extracted from ./stockAdjustmentWasteRoutes.ts
 import type { Express } from "express";
+import { registerBulkStockCorrectionRoutes } from "./bulkStockCorrectionRoutes";
 import { getErrorMessage } from "../lib/httpHandlers";
 import { eq, and, desc } from "drizzle-orm";
 import { db } from "../db";
@@ -65,6 +66,7 @@ const updateStockAdjustmentInput = {
 } satisfies RequestSchemas;
 
 export function registerStockAdjustmentRoutes(app: Express) {
+  registerBulkStockCorrectionRoutes(app);
   // Stock Adjustments - GET endpoint
   app.get("/api/stock-adjustments", requireAuth, requireNonPOS, async (req, res) => {
     try {

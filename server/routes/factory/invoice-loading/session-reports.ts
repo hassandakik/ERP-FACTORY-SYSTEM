@@ -17,6 +17,7 @@ import { eq, and } from "drizzle-orm";
 import { buildLoadingSummary, cellFill, colHeaders, dataCell, getCompanyId, sectionHeader } from "./_helpers";
 import { sumMoney, toMoney } from "../../../lib/money";
 import { renderSessionLoadingReportHtml } from "./reportHtml";
+import { renderSessionLoadingReportPdf } from "./reportPdf";
 
 export function registerInvoiceLoadingSessionReportRoutes(app: Express) {
   // GET /api/factory/invoice-loading-sessions/:sessionId/export/excel
@@ -281,10 +282,18 @@ export function registerInvoiceLoadingSessionReportRoutes(app: Express) {
         const remainingBales = invoiceSummary?.invoiceBales.filter((b) => !b.loaded) ?? [];
 
         const pdfTitle = buildSafeFilename([invoice?.containerNumber, invoice?.customerName, invoice?.destination], "");
-        const html = renderSessionLoadingReportHtml({ pdfTitle, session, invoice, sessionBales, remainingBales });
+        const report = { pdfTitle, session, invoice, sessionBales, remainingBales };
+        res.vary("Accept");
+        if (req.accepts(["html", "pdf"]) === "pdf") {
+          const pdf = await renderSessionLoadingReportPdf(report);
+          res.setHeader(
+            "Content-Disposition",
+            contentDisposition(buildSafeFilename([`loading-session-${sessionId}`], "pdf"))
+          );
+          return res.type("application/pdf").send(pdf);
+        }
 
-        res.setHeader("Content-Type", "text/html");
-        res.send(html);
+        res.type("html").send(renderSessionLoadingReportHtml(report));
       } catch (error: unknown) {
         res.status(500).json({ message: getErrorMessage(error) });
       }

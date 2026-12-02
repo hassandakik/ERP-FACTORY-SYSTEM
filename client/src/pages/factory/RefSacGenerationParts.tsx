@@ -4,6 +4,8 @@ import { confirmAction } from "@/components/ConfirmHost";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { formatKg } from "@/lib/formatNumber";
+import { formatUsd } from "@/lib/moneyDisplay";
 import {
   decimalUnits,
   formatDecimalUnits,
@@ -131,15 +133,17 @@ export function RefSacBatchTotals({
     <div className="grid grid-cols-2 gap-3 rounded-md bg-muted/40 p-3 sm:grid-cols-3" aria-live="polite">
       <div>
         <p className="text-xs text-muted-foreground">Draft weight</p>
-        <strong>{weightKg} kg</strong>
+        <strong className="tabular-nums">{formatKg(weightKg, 3, 3)}</strong>
       </div>
       <div>
         <p className="text-xs text-muted-foreground">Selling value</p>
-        <strong>${sellingValue}</strong>
+        <strong className="tabular-nums">{formatUsd(sellingValue)}</strong>
       </div>
       <div>
         <p className="text-xs text-muted-foreground">Remaining after batch</p>
-        <strong className={exceeds ? "text-destructive" : ""}>{formatDecimalUnits(remaining, 3)} kg</strong>
+        <strong className={exceeds ? "tabular-nums text-destructive" : "tabular-nums"}>
+          {formatKg(formatDecimalUnits(remaining, 3), 3, 3)}
+        </strong>
       </div>
     </div>
   );
@@ -179,19 +183,17 @@ export function RefSacBatchActions({
   pending,
   retrying,
   submitDisabled,
-  count,
   onStartNew,
 }: {
   pending: boolean;
   retrying: boolean;
   submitDisabled: boolean;
-  count: number;
   onStartNew: () => void;
 }) {
   return (
     <div className="flex flex-wrap gap-2">
       <Button type="submit" className="min-h-11" disabled={submitDisabled}>
-        {pending ? "Saving…" : retrying ? "Retry same batch" : "Generate " + count + " REF SACs"}
+        {pending ? "Saving…" : retrying ? "Retry same batch" : "Save"}
       </Button>
       {retrying && !pending && (
         <Button

@@ -3,7 +3,7 @@ import type Decimal from "decimal.js";
 import { and, eq } from "drizzle-orm";
 
 import { stockAdjustmentItems, stockAdjustmentVouchers, voucherEntries, vouchers } from "@shared/schema";
-import { db } from "../db";
+import { db, type DbTransaction } from "../db";
 import { voucherMutationBlockReason } from "../lib/migratedVoucherGuard";
 import { createDatabaseStockMovementAdapter } from "./inventory/databaseStockMovementAdapter";
 import {
@@ -54,7 +54,8 @@ export async function deleteStockAdjustmentVoucher(
     companyId: number;
     voucherId: number;
   },
-  auditTx?: AuditTxHook<StockAdjustmentDeletionResult>
+  auditTx?: AuditTxHook<StockAdjustmentDeletionResult>,
+  existingTx?: DbTransaction
 ): Promise<StockAdjustmentDeletionResult> {
   const companyId = Number(input.companyId);
   const voucherId = Number(input.voucherId);
@@ -65,7 +66,7 @@ export async function deleteStockAdjustmentVoucher(
     throw new StockAdjustmentDeletionError("VOUCHER_ID_INVALID", "Invalid voucher ID", 400);
   }
 
-  return db.transaction(async (tx) => {
+  const work = async (tx: DbTransaction) => {
     const finish = finishWithAudit(tx, auditTx);
     const [voucher] = await tx.select().from(vouchers).where(eq(vouchers.id, voucherId)).for("update");
     if (!voucher) {
@@ -204,5 +205,6 @@ export async function deleteStockAdjustmentVoucher(
       entries,
       adjustmentId: adjustment.id,
     });
-  });
+  };
+  return existingTx ? work(existingTx) : db.transaction(work);
 }

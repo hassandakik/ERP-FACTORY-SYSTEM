@@ -5,46 +5,52 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Users, UserRound } from "lucide-react";
 import FactoryCustomers from "@/pages/factory/FactoryCustomers";
 import FactorySuppliers from "@/pages/factory/FactorySuppliers";
-import { LoadingSkeleton } from "@/components/LoadingSkeleton";
 import { RestrictedTabsState } from "@/components/RestrictedTabsState";
 import { useHubQueryState } from "@/hooks/use-hub-query-state";
 import type { FactoryMyAccess } from "@shared/apiTypes";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
+import { FactoryHubAccessState, isFactoryHubAccessReady } from "./FactoryHubAccessState";
 
 type Section = "customers" | "suppliers";
-const SECTIONS = ["customers", "suppliers"] as const;
+const SECTIONS = ["suppliers", "customers"] as const;
 
 export default function FactoryPartiesHub() {
   const { selectedCompany } = useCompany();
-  const { data: myAccess } = useQuery<FactoryMyAccess>({
+  const accessQuery = useQuery<FactoryMyAccess>({
     queryKey: companyQueryKey("/api/factory/my-access", selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
     staleTime: 5 * 60000,
   });
+  const { data: myAccess } = accessQuery;
+
+  if (!isFactoryHubAccessReady(accessQuery, selectedCompany?.id)) {
+    return <FactoryHubAccessState query={accessQuery} companyId={selectedCompany?.id} />;
+  }
+
   const hidden =
     myAccess?.companyId === selectedCompany?.id && myAccess?.hasFactoryAccess === true
       ? myAccess.hiddenCostFields
       : ["hide_tab_parties_customers", "hide_tab_parties_suppliers"];
+
+  return <FactoryPartiesTabs hidden={hidden} />;
+}
+
+function FactoryPartiesTabs({ hidden }: { hidden: readonly string[] }) {
   const sections: Section[] = SECTIONS.filter((section) =>
     section === "customers"
       ? !hidden.includes("hide_tab_parties_customers")
       : !hidden.includes("hide_tab_parties_suppliers")
   );
-  const defaultSection: Section = sections[0] ?? "customers";
-  const allowedSections: readonly Section[] = sections;
+  const defaultSection: Section = sections[0] ?? "suppliers";
 
-  const accessReady = myAccess?.companyId === selectedCompany?.id;
   const [section, setSection] = useHubQueryState<Section>({
     key: "section",
-    // Until access loads, keep a deep-linked tab instead of stripping it.
-    allowedValues: accessReady ? allowedSections : SECTIONS,
+    allowedValues: sections,
     knownValues: SECTIONS,
     defaultValue: defaultSection,
     clearKeys: ["tab"],
   });
-
-  if (!accessReady) return <LoadingSkeleton variant="page" className="p-4" />;
 
   if (sections.length === 0) {
     return <RestrictedTabsState />;
@@ -63,7 +69,7 @@ export default function FactoryPartiesHub() {
         <div className="shrink-0 px-4 pt-4 [&>header]:mb-0 [&>header]:border-b-0 [&>header]:pb-0">
           <PageHeader
             title="Parties"
-            subtitle="Customers and suppliers of the factory"
+            subtitle="Suppliers and customers"
             icon={<Users className="h-5 w-5" />}
             showBackButton={false}
           />
@@ -74,16 +80,16 @@ export default function FactoryPartiesHub() {
         </div>
         <div className="erp-mobile-scroll-tabs border-b px-4 pt-3 pb-1 shrink-0">
           <TabsList className="w-max min-w-full sm:min-w-0 sm:w-fit" aria-label="Factory parties sections">
-            {showCustomers && (
-              <TabsTrigger value="customers" data-testid="tab-parties-customers">
-                <Users className="h-4 w-4 mr-2" />
-                Customers
-              </TabsTrigger>
-            )}
             {showSuppliers && (
               <TabsTrigger value="suppliers" data-testid="tab-parties-suppliers">
                 <UserRound className="h-4 w-4 mr-2" />
                 Suppliers
+              </TabsTrigger>
+            )}
+            {showCustomers && (
+              <TabsTrigger value="customers" data-testid="tab-parties-customers">
+                <Users className="h-4 w-4 mr-2" />
+                Customers
               </TabsTrigger>
             )}
           </TabsList>

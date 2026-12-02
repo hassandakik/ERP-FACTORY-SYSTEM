@@ -65,9 +65,15 @@ Hub tabs must be URL-backed, validated, synchronized with `popstate`, and change
 
 ### Tracking Hub
 
-| Canonical route | Owner | Intended behavior |
+| Canonical route | Selection | Compatible links |
 |---|---|---|
-| `/tracking` plus supported query state | Tracking Hub | Hub root; tab changes replace URL |
+| `/tracking?section=containers-otw` | Containers OTW, the default | `/tracking?tab=containers-otw` |
+| `/tracking?section=git-tracking&tab=detail` | GIT Tracking, with `detail`, `trucks`, or `agents` | `/tracking?tab=git-tracking` opens Detail |
+| `/tracking?section=transporter-statement` | Transporter Statement | `/tracking?tab=transporter-statement` |
+| `/git?tab=detail`, `/mock-git?tab=detail` | Standalone GIT with `detail`, `trucks`, or `agents` | Both standalone paths continue to work |
+| `/import-stock-items?tab=items` | Stock import with `items`, `barcodes`, or `categories` | The bare route opens New Items |
+
+Tracking also accepts recognized section hashes such as `#git-tracking` and `#tab=git-tracking`. Changing the Tracking section clears the previous child tab. A tab selection replaces the current history entry.
 
 ### Inventory Hub
 

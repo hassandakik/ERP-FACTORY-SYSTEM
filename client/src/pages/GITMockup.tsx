@@ -10,26 +10,37 @@
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PageHeader } from "@/components/PageHeader";
+import { useHubQueryState } from "@/hooks/use-hub-query-state";
 import { TabDetail } from "./git-mockup/TabDetail";
 import { TabTruckLocation } from "./git-mockup/TabTruckLocation";
 import { TabAgentDuty } from "./git-mockup/TabAgentDuty";
 
+const GIT_TABS = ["detail", "trucks", "agents"] as const;
+type GitTab = (typeof GIT_TABS)[number];
+
 export default function GITMockup({ embedded = false }: { embedded?: boolean } = {}) {
+  const [tab, setTab] = useHubQueryState<GitTab>({
+    key: "tab",
+    allowedValues: GIT_TABS,
+    defaultValue: "detail",
+    parentSection: embedded ? "git-tracking" : undefined,
+  });
+
   return (
     <div className="flex flex-col h-full overflow-hidden">
       {!embedded && <PageHeader title="GIT" subtitle="Daily goods-in-transit workbook — spreadsheet replacement" />}
 
       <div className="flex-1 overflow-y-auto px-3 pb-5 pt-2 sm:px-4">
-        <Tabs defaultValue="detail" className="min-w-0">
+        <Tabs value={tab} onValueChange={(value) => setTab(value as GitTab)} className="min-w-0">
           <div className="erp-mobile-scroll-tabs pb-1">
-            <TabsList className="h-auto w-max min-w-full gap-1 rounded-xl border border-border/70 bg-muted/60 p-1 shadow-sm sm:min-w-0 sm:w-fit" aria-label="GIT tracking sections">
-              <TabsTrigger value="detail" className="rounded-lg px-4 py-2 text-sm font-semibold transition-all data-[state=active]:bg-violet-600 data-[state=active]:bg-gradient-to-r data-[state=active]:from-violet-600 data-[state=active]:to-fuchsia-600 data-[state=active]:text-white data-[state=active]:shadow-sm dark:data-[state=active]:bg-violet-600" data-testid="tab-git-detail">
+            <TabsList className="w-max min-w-full sm:min-w-0 sm:w-fit" aria-label="GIT tracking sections">
+              <TabsTrigger value="detail" data-testid="tab-git-detail">
                 Detail
               </TabsTrigger>
-              <TabsTrigger value="trucks" className="rounded-lg px-4 py-2 text-sm font-semibold transition-all data-[state=active]:bg-violet-600 data-[state=active]:text-white data-[state=active]:shadow-sm dark:data-[state=active]:bg-violet-600" data-testid="tab-git-trucks">
+              <TabsTrigger value="trucks" data-testid="tab-git-trucks">
                 Truck / Location
               </TabsTrigger>
-              <TabsTrigger value="agents" className="rounded-lg px-4 py-2 text-sm font-semibold transition-all data-[state=active]:bg-violet-600 data-[state=active]:text-white data-[state=active]:shadow-sm dark:data-[state=active]:bg-violet-600" data-testid="tab-git-agents">
+              <TabsTrigger value="agents" data-testid="tab-git-agents">
                 Agent / Duty
               </TabsTrigger>
             </TabsList>

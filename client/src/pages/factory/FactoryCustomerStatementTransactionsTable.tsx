@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/ui/page-state";
 // Extracted from ./FactoryCustomerStatement.tsx to keep that module under the source-size cap.
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -76,7 +77,7 @@ export function FactoryCustomerStatementTransactionsTable({
                 className="text-center text-muted-foreground py-8"
                 data-testid="text-no-transactions"
               >
-                {hasFilters ? "No rows match the current filters" : "No transactions yet"}
+                <EmptyState title={hasFilters ? "No rows match the current filters" : "No transactions yet"} />
               </TableCell>
             </TableRow>
           ) : (

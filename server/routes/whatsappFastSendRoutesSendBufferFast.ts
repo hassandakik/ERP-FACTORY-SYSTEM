@@ -20,7 +20,7 @@ export async function sendBufferFast(
   fileName: string,
   caption: string,
   contentType = "application/pdf"
-): Promise<{ success: boolean; error?: string; mode: "url" | "upload" }> {
+): Promise<{ success: boolean; error?: string; mode: "url" | "upload"; uncertain?: boolean }> {
   const publicBaseUrl = resolvePublicBaseUrl(req);
   const settings = await getPosWaSettings();
   if (!settings?.instanceId || !settings?.apiToken) {
@@ -43,6 +43,15 @@ export async function sendBufferFast(
       size: buffer.length,
     });
     return { success: true, mode: "upload" };
+  }
+
+  if (uploadPrimary.deliveryOutcome === "uncertain") {
+    return {
+      success: false,
+      error: "WhatsApp upload outcome is unknown. Check the group or GREEN API queue before retrying.",
+      mode: "upload",
+      uncertain: true,
+    };
   }
 
   logger.warn("[WA fast send] Direct upload failed; trying URL fallback", {
@@ -70,6 +79,9 @@ export async function sendBufferFast(
     contentType,
   });
   if (primaryAttempt.success) return { success: true, mode: "url" };
+  if (primaryAttempt.uncertain) {
+    return { success: false, error: primaryAttempt.error, mode: "url", uncertain: true };
+  }
 
   logger.warn("[WA fast send] URL fallback rejected", {
     chatId,
@@ -86,8 +98,9 @@ export async function sendBufferFast(
     const [mainSettings, posSettings] = await Promise.all([getWaSettingsById(1), getWaSettingsById(2)]);
     const alternate = [mainSettings, posSettings].find(
       (candidate) =>
-        !!candidate?.instanceId &&
-        !!candidate?.apiToken &&
+        !!candidate?.enabled &&
+        !!candidate.instanceId &&
+        !!candidate.apiToken &&
         candidate.instanceId !== settings.instanceId &&
         candidate.apiToken !== settings.apiToken
     );
@@ -110,6 +123,9 @@ export async function sendBufferFast(
           alternateInstanceId: alternate.instanceId,
         });
         return { success: true, mode: "url" };
+      }
+      if (alternateAttempt.uncertain) {
+        return { success: false, error: alternateAttempt.error, mode: "url", uncertain: true };
       }
     }
   }

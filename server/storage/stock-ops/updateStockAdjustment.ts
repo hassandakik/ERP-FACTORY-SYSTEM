@@ -38,9 +38,10 @@ export async function updateStockAdjustment(
   voucherHeader?: { voucherDate?: string; description?: string },
   // Phase 21 (B): the caller's audit, written on this transaction so a failed
   // audit rolls the edit back.
-  afterWriteTx?: (tx: DbTransaction, result: UpdatedStockAdjustment) => Promise<void>
+  afterWriteTx?: (tx: DbTransaction, result: UpdatedStockAdjustment) => Promise<void>,
+  existingTx?: DbTransaction
 ) {
-  return await db.transaction(async (tx) => {
+  const work = async (tx: DbTransaction) => {
     // Follow the same lock order as stock-adjustment deletion: voucher first,
     // then the adjustment row. This serializes concurrent edit/delete requests
     // without creating a voucher<->adjustment deadlock.
@@ -264,5 +265,6 @@ export async function updateStockAdjustment(
       consumptionDelta,
       afterWriteTx
     );
-  });
+  };
+  return existingTx ? work(existingTx) : db.transaction(work);
 }

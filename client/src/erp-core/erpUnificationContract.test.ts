@@ -65,20 +65,26 @@ describe("ERP unification final regression contracts", () => {
     }
   });
   it("uses company-scoped ERP page grants in every remaining reader", () => {
-    const readers = [
+    const directReaders = [
       "client/src/pages/Daybook.tsx",
       "client/src/pages/Vouchers.tsx",
       "client/src/pages/stockitems/useStockItems.ts",
-      "client/src/pages/containers/useContainerQueries.ts",
+      "client/src/hooks/useErpCostFields.ts",
       "client/src/pages/daybook/DaybookFilters.tsx",
       "client/src/pages/transactionjournal/useTransactionJournalModel.ts",
       "client/src/pages/analyticslegacy/useAnalyticsLegacy.tsx",
       "client/src/pages/accountslegacy/useAccountsLegacyModel.ts",
       "client/src/pages/factory/daybook/useFactoryDaybookModel.ts",
     ];
-    for (const path of readers) {
+    const costFieldReaders = [
+      "client/src/pages/containers/useContainerQueries.ts",
+      "client/src/pages/useStockOTWContentState.ts",
+    ];
+    for (const path of [...directReaders, ...costFieldReaders]) {
       const file = source(path);
-      expect(file, path).toContain("erpPageAccessQueryOptions(");
+      expect(file, path).toContain(
+        costFieldReaders.includes(path) ? "useErpCostFields(" : "erpPageAccessQueryOptions("
+      );
       expect(file, path).not.toMatch(/queryKey:\s*\[\s*["']\/api\/my-erp-pages["']\s*\]/);
     }
     const boundary = source("client/src/app/ErpAccessBoundary.tsx");

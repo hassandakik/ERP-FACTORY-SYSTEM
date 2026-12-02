@@ -7,7 +7,7 @@
  *
  * Extracted from FactoryInvoiceLoadingScan.tsx during the god-file split.
  */
-import { FileDown, FileSpreadsheet, List, RotateCcw } from "lucide-react";
+import { List, RotateCcw } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -16,9 +16,10 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { StatusBadge } from "./StatusBadge";
 import type { SessionSummary } from "../types";
 import { fmtTime } from "../utils";
-import { ExportButton } from "@/components/export/ReportExportMenu";
+import { ReportExportMenu } from "@/components/export/ReportExportMenu";
 import { useToast } from "@/hooks/use-toast";
 import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
+import { downloadFactoryPdf } from "../../downloadFactoryPdf";
 
 export function SessionHistoryCard({
   invoiceId,
@@ -34,9 +35,9 @@ export function SessionHistoryCard({
   onResumeSession: (sessionId: number) => void;
 }) {
   const { toast } = useToast();
-  const downloadExport = async (url: string, fileName: string) => {
+  const downloadExcel = async (url: string, subject: string) => {
     try {
-      await downloadFromUrl(url, { fileName });
+      await downloadFromUrl(url, { fileName: exportFileName(subject, "xlsx") });
     } catch (error) {
       toast({
         title: "Export failed",
@@ -50,26 +51,36 @@ export function SessionHistoryCard({
       <CardHeader className="pb-2">
         <div className="flex items-center justify-between gap-2">
           <CardTitle className="text-sm font-medium">Loading Sessions</CardTitle>
-          <div className="flex items-center gap-2">
-            <ExportButton
-              size="sm"
-              label="Export Excel (Full Report)"
-              onClick={() =>
-                void downloadExport(
-                  `/api/factory/invoices/${invoiceId}/loading-report/export/excel`,
-                  exportFileName(`invoice ${invoiceId} loading report`, "xlsx")
-                )
-              }
-              data-testid="button-export-report-excel"
-            />
-            <ExportButton
-              kind="pdf"
-              size="sm"
-              label="Export PDF (Full Report)"
-              onClick={() => window.open(`/api/factory/invoices/${invoiceId}/loading-report/export/pdf`, "_blank")}
-              data-testid="button-export-report-pdf"
-            />
-          </div>
+          <ReportExportMenu
+            size="sm"
+            disabled={invoiceId === null}
+            data-testid="button-export-full-report"
+            options={[
+              {
+                id: "excel",
+                kind: "excel",
+                label: "Export Excel (Full Report)",
+                testId: "button-export-report-excel",
+                onSelect: () =>
+                  downloadExcel(
+                    `/api/factory/invoices/${invoiceId}/loading-report/export/excel`,
+                    `invoice ${invoiceId} loading report`
+                  ),
+              },
+              {
+                id: "pdf",
+                kind: "pdf",
+                label: "Export PDF (Full Report)",
+                testId: "button-export-report-pdf",
+                onSelect: () =>
+                  downloadFactoryPdf(
+                    `/api/factory/invoices/${invoiceId}/loading-report/export/pdf`,
+                    `invoice ${invoiceId} loading report`,
+                    toast
+                  ),
+              },
+            ]}
+          />
         </div>
       </CardHeader>
       <CardContent className="p-0">
@@ -132,33 +143,36 @@ export function SessionHistoryCard({
                           Resume
                         </Button>
                       )}
-                      <Button
+                      <ReportExportMenu
                         variant="ghost"
-                        size="icon"
-                        title="Export Excel (Session)"
-                        aria-label="Export Excel (Session)"
-                        onClick={() =>
-                          void downloadExport(
-                            `/api/factory/invoice-loading-sessions/${s.id}/export/excel`,
-                            exportFileName(`loading session ${s.id}`, "xlsx")
-                          )
-                        }
-                        data-testid={`button-session-excel-${s.id}`}
-                      >
-                        <FileSpreadsheet className="h-3.5 w-3.5" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        title="Export PDF (Session)"
-                        aria-label="Export PDF (Session)"
-                        onClick={() =>
-                          window.open(`/api/factory/invoice-loading-sessions/${s.id}/export/pdf`, "_blank")
-                        }
-                        data-testid={`button-session-pdf-${s.id}`}
-                      >
-                        <FileDown className="h-3.5 w-3.5" />
-                      </Button>
+                        size="sm"
+                        data-testid={`button-session-export-${s.id}`}
+                        options={[
+                          {
+                            id: "excel",
+                            kind: "excel",
+                            label: "Export Excel (Session)",
+                            testId: `button-session-excel-${s.id}`,
+                            onSelect: () =>
+                              downloadExcel(
+                                `/api/factory/invoice-loading-sessions/${s.id}/export/excel`,
+                                `loading session ${s.id}`
+                              ),
+                          },
+                          {
+                            id: "pdf",
+                            kind: "pdf",
+                            label: "Export PDF (Session)",
+                            testId: `button-session-pdf-${s.id}`,
+                            onSelect: () =>
+                              downloadFactoryPdf(
+                                `/api/factory/invoice-loading-sessions/${s.id}/export/pdf`,
+                                `loading session ${s.id}`,
+                                toast
+                              ),
+                          },
+                        ]}
+                      />
                     </div>
                   </TableCell>
                 </TableRow>

@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import type { FactoryDaybookModel } from "./useFactoryDaybookModel";
 import { formatTxType } from "./daybookUtils";
 
-const STATUS_LABELS = { all: "All Entries", exclude: "Exclude Optional", only: "Only Optional" } as const;
+const STATUS_LABELS = { all: "All entries", exclude: "Exclude optional", only: "Only optional" } as const;
 
 export function FactoryDaybookFilters({ model }: { model: FactoryDaybookModel }) {
   const chips: DaybookFilterChip[] = [

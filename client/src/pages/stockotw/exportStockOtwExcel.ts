@@ -11,6 +11,7 @@ export interface StockOtwExcelExportInput {
   otwContainerCount: number;
   totalQuantity: number;
   displayTotal: number;
+  canExportCosts: boolean;
   formatAmount: (amount: number) => string;
   searchTerm: string;
   selectedGrade: string;
@@ -23,6 +24,7 @@ export async function exportStockOtwExcel({
   otwContainerCount,
   totalQuantity,
   displayTotal,
+  canExportCosts,
   formatAmount,
   searchTerm,
   selectedGrade,
@@ -32,7 +34,7 @@ export async function exportStockOtwExcel({
   const wb = new ExcelJS.Workbook();
   const ws = wb.addWorksheet("Stock OTW");
 
-  const COLS = 8;
+  const COLS = canExportCosts ? 8 : 6;
   const BLUE_DARK = "1D4ED8";
   const BLUE_MID = "DBEAFE";
   const BLUE_LIGHT = "EFF6FF";
@@ -49,8 +51,10 @@ export async function exportStockOtwExcel({
   const mid: Partial<ExcelJS.Alignment> = { horizontal: "left", vertical: "middle" };
   // OTW payload values are USD, not the currently selected screen display currency.
   ws.getColumn(6).numFmt = excelNumberFormat("decimal");
-  ws.getColumn(7).numFmt = excelNumberFormat("unit-price", { currencyCode: "USD" });
-  ws.getColumn(8).numFmt = excelNumberFormat("money", { currencyCode: "USD" });
+  if (canExportCosts) {
+    ws.getColumn(7).numFmt = excelNumberFormat("unit-price", { currencyCode: "USD" });
+    ws.getColumn(8).numFmt = excelNumberFormat("money", { currencyCode: "USD" });
+  }
 
   // ── Title ──────────────────────────────────────────────────────────────
   ws.mergeCells(1, 1, 1, COLS);
@@ -76,7 +80,7 @@ export async function exportStockOtwExcel({
     `${otwContainerCount} container${otwContainerCount !== 1 ? "s" : ""} OTW`,
     `${filteredItems.length} unique item${filteredItems.length !== 1 ? "s" : ""}`,
     `Total qty: ${Math.round(totalQuantity).toLocaleString()}`,
-    `Total value: ${formatAmount(displayTotal)}`,
+    ...(canExportCosts ? [`Total value: ${formatAmount(displayTotal)}`] : []),
   ].join("     |     ");
   ws.mergeCells(4, 1, 4, COLS);
   const statsCell = ws.getCell("A4");
@@ -102,7 +106,8 @@ export async function exportStockOtwExcel({
 
   // ── Column headers ─────────────────────────────────────────────────────
   const HDR_ROW = 7;
-  const headers = ["Item Name", "Grade", "Category", "Container #", "Supplier", "Quantity", "Rate", "Total Cost"];
+  const headers = ["Item Name", "Grade", "Category", "Container #", "Supplier", "Quantity"];
+  if (canExportCosts) headers.push("Rate", "Total Cost");
   const hRow = ws.getRow(HDR_ROW);
   hRow.height = 22;
   headers.forEach((h, i) => {
@@ -132,8 +137,7 @@ export async function exportStockOtwExcel({
       `${item.containerCount} container${item.containerCount !== 1 ? "s" : ""}`,
       uniqueSuppliers.join(", "),
       item.totalQuantity,
-      null,
-      item.totalCost,
+      ...(canExportCosts ? [null, item.totalCost] : []),
     ];
     sCells.forEach((v, i) => {
       const cell = sRow.getCell(i + 1);
@@ -154,8 +158,7 @@ export async function exportStockOtwExcel({
         con.containerNumber,
         con.supplierName,
         con.quantity,
-        con.rate,
-        con.cost,
+        ...(canExportCosts ? [con.rate, con.cost] : []),
       ];
       cCells.forEach((v, i) => {
         const cell = cRow.getCell(i + 1);
@@ -181,8 +184,7 @@ export async function exportStockOtwExcel({
     "",
     "",
     totalQuantity,
-    null,
-    displayTotal,
+    ...(canExportCosts ? [null, displayTotal] : []),
   ];
   totCells.forEach((v, i) => {
     const cell = totRow.getCell(i + 1);
@@ -199,8 +201,10 @@ export async function exportStockOtwExcel({
   ws.getColumn(4).width = 18;
   ws.getColumn(5).width = 24;
   ws.getColumn(6).width = 12;
-  ws.getColumn(7).width = 18;
-  ws.getColumn(8).width = 20;
+  if (canExportCosts) {
+    ws.getColumn(7).width = 18;
+    ws.getColumn(8).width = 20;
+  }
 
   // Freeze rows above the header
   ws.views = [{ state: "frozen", xSplit: 0, ySplit: HDR_ROW }];

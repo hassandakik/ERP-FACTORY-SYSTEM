@@ -223,7 +223,7 @@ const PAGES: PageCase[] = [
   {
     name: "FactoryKpis",
     load: () => import("@/pages/factory/FactoryKpis"),
-    landmark: "input-date-from",
+    landmark: "period-filter-dropdown",
     factory: true,
     sweep: true,
   },

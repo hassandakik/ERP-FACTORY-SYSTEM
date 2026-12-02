@@ -48,7 +48,6 @@ vi.mock("./pressingOfflineQueue", async (importOriginal) => {
   };
 });
 const transport = vi.hoisted(() => ({ send: vi.fn() }));
-// Replace only the network send; the duplicate check stays the real one.
 vi.mock("./pressingConfirmClient", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./pressingConfirmClient")>()),
   sendQueuedPressingScan: transport.send,

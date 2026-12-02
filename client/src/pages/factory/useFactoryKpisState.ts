@@ -1,11 +1,23 @@
 // Extracted from ./FactoryKpis.tsx
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import type { PeriodFilterValue } from "@/components/ui/period-filter";
 import { useQuery } from "@tanstack/react-query";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { type RowsExportSheet } from "@/components/export/RowsExportMenu";
 import type { FactoryMyAccess } from "@shared/apiTypes";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
+import { useHubQueryState } from "@/hooks/use-hub-query-state";
+import { isFactoryHubAccessReady } from "./FactoryHubAccessState";
+
+const KPI_TABS = ["daily", "workers", "mixes"] as const;
+type KpiTab = (typeof KPI_TABS)[number];
+
+interface KpiSettings {
+  companyId: number;
+  kpisTabWorkerPerformanceEnabled?: boolean;
+  kpisTabMixEfficiencyEnabled?: boolean;
+}
 
 interface DailyProduction {
   date: string;
@@ -28,57 +40,70 @@ interface MixEfficiency {
   wastePercent: number;
 }
 
-function getDefaultDateRange() {
+function getDefaultDateRange(): PeriodFilterValue {
   const to = new Date();
   const from = new Date();
   from.setDate(from.getDate() - 30);
   return {
-    from: from.toLocaleDateString("en-CA"),
-    to: to.toLocaleDateString("en-CA"),
+    fromDate: from.toLocaleDateString("en-CA"),
+    toDate: to.toLocaleDateString("en-CA"),
+    preset: "custom",
   };
 }
 
 export function useFactoryKpisState() {
   const { selectedCompany } = useCompany();
   const { formatDisplayDate } = useDateFormat();
-  const defaults = getDefaultDateRange();
-  const [from, setFrom] = useState(defaults.from);
-  const [to, setTo] = useState(defaults.to);
-  const [requestedTab, setRequestedTab] = useState<"daily" | "workers" | "mixes">("daily");
+  const [period, setPeriod] = useState(getDefaultDateRange);
+  const { fromDate: from, toDate: to } = period;
 
-  const { data: settings } = useQuery({
+  const settingsQuery = useQuery<KpiSettings>({
     queryKey: companyQueryKey("/api/factory/settings", selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
     queryFn: async () => {
-      const r = await fetch("/api/factory/settings");
-      return r.ok ? r.json() : {};
+      const response = await fetch("/api/factory/settings");
+      if (!response.ok) throw new Error("Failed to load Factory settings");
+      return response.json();
     },
     staleTime: 60000,
+    // The shared cache can contain an empty fallback from another consumer.
+    refetchOnMount: (query) => (query.state.data?.companyId === selectedCompany?.id ? false : "always"),
   });
 
-  const { data: myAccess } = useQuery<FactoryMyAccess>({
+  const accessQuery = useQuery<FactoryMyAccess>({
     queryKey: companyQueryKey("/api/factory/my-access", selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
     staleTime: 5 * 60000,
   });
+  const { data: myAccess } = accessQuery;
+  const accessReady = isFactoryHubAccessReady(accessQuery, selectedCompany?.id);
   const hiddenTabs =
-    myAccess?.companyId === selectedCompany?.id && myAccess?.hasFactoryAccess === true
+    accessReady && myAccess?.hasFactoryAccess === true
       ? myAccess.hiddenCostFields
       : ["hide_tab_kpis_daily", "hide_tab_kpis_worker_performance", "hide_tab_kpis_mix_efficiency"];
 
   const showDaily = !hiddenTabs.includes("hide_tab_kpis_daily");
-  const showWorkers =
-    settings?.kpisTabWorkerPerformanceEnabled !== false && !hiddenTabs.includes("hide_tab_kpis_worker_performance");
-  const showMixes =
-    settings?.kpisTabMixEfficiencyEnabled !== false && !hiddenTabs.includes("hide_tab_kpis_mix_efficiency");
+  const permitsWorkers = !hiddenTabs.includes("hide_tab_kpis_worker_performance");
+  const permitsMixes = !hiddenTabs.includes("hide_tab_kpis_mix_efficiency");
+  const { data: settings } = settingsQuery;
+  const settingsReady =
+    settingsQuery.isSuccess && !settingsQuery.isPlaceholderData && settings?.companyId === selectedCompany?.id;
+  const settingsUnresolved = (permitsWorkers || permitsMixes) && !settingsReady;
+  const settingsError =
+    settingsUnresolved && (settingsQuery.isError || (settingsQuery.isSuccess && !settingsQuery.isFetching));
+  const showWorkers = permitsWorkers && settingsReady && settings?.kpisTabWorkerPerformanceEnabled !== false;
+  const showMixes = permitsMixes && settingsReady && settings?.kpisTabMixEfficiencyEnabled !== false;
   const visibleTabs = [showDaily ? "daily" : null, showWorkers ? "workers" : null, showMixes ? "mixes" : null].filter(
-    (value): value is "daily" | "workers" | "mixes" => value !== null
+    (value): value is KpiTab => value !== null
   );
+  const [requestedTab, setRequestedTab] = useHubQueryState<KpiTab>({
+    key: "tab",
+    allowedValues: visibleTabs,
+    knownValues: KPI_TABS,
+    defaultValue: "daily",
+    enabled: accessReady && !settingsUnresolved,
+  });
   const activeTab = visibleTabs.includes(requestedTab) ? requestedTab : visibleTabs[0];
-
-  useEffect(() => {
-    if (activeTab && requestedTab !== activeTab) setRequestedTab(activeTab);
-  }, [activeTab, requestedTab]);
 
   const dailyQuery = useQuery<DailyProduction[]>({
     queryKey: companyQueryKey("/api/factory/kpis/daily", selectedCompany?.id, from, to),
@@ -150,14 +175,20 @@ export function useFactoryKpisState() {
   return {
     formatDisplayDate,
     from,
-    setFrom,
     to,
-    setTo,
+    period,
+    setPeriod,
     setRequestedTab,
     showDaily,
     showWorkers,
     showMixes,
     activeTab,
+    accessQuery,
+    accessReady,
+    settingsQuery,
+    settingsUnresolved,
+    settingsError,
+    companyId: selectedCompany?.id,
     dailyQuery,
     workersQuery,
     mixesQuery,

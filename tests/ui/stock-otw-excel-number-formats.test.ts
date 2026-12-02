@@ -26,6 +26,7 @@ describe("Stock OTW number formats", () => {
       otwContainerCount: 1,
       totalQuantity: 600,
       displayTotal: 75,
+      canExportCosts: true,
       formatAmount: (amount) => "$" + amount.toFixed(2),
       searchTerm: "",
       selectedGrade: "all",
