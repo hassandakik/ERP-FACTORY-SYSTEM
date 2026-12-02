@@ -462,7 +462,7 @@ describe("file uploads", () => {
       deliveryOutcome: "sent",
     });
     const call = httpsCalls()[0];
-    expect(String(call.url)).toBe("https://api.greenapi.com/waInstance1101/sendFileByUpload/tok-main");
+    expect(String(call.url)).toBe("https://media.greenapi.com/waInstance1101/sendFileByUpload/tok-main");
     expect(call.options).toMatchObject({ method: "POST", family: 4, timeout: 30_000 });
     const headers = call.options.headers as Record<string, unknown>;
     expect(headers["Content-Length"]).toBe(call.body?.length);
@@ -481,17 +481,31 @@ describe("file uploads", () => {
     });
   });
 
-  it("omits an empty caption and tolerates a non-JSON success body", async () => {
+  it("omits an empty caption and rejects an ambiguous non-JSON acknowledgement", async () => {
     deps.settings.set(1, settingsRow());
     https({ status: 200, body: "OK" });
-    await expect(wa.sendWhatsAppFileToChatId("1@c.us", pdf, "a.zip", "")).resolves.toMatchObject({ success: true });
+    await expect(wa.sendWhatsAppFileToChatId("1@c.us", pdf, "a.zip", "")).resolves.toMatchObject({
+      success: false,
+      deliveryOutcome: "uncertain",
+    });
     const body = httpsCalls()[0].body?.toString() ?? "";
     expect(body).not.toContain('name="caption"');
     expect(body).toContain("Content-Type: application/octet-stream");
-    expect(logger.info).toHaveBeenCalledWith(
-      "[WA upload] Green API response",
-      expect.objectContaining({ response: {} })
+    expect(logger.warn).toHaveBeenCalledWith(
+      "[WA upload] Green API did not return a message ID",
+      { size: pdf.length }
     );
+  });
+
+  it("rejects the documented HTTP 200 upload error without reporting success", async () => {
+    deps.settings.set(1, settingsRow());
+    https({ status: 200, body: JSON.stringify({ error: "failed to upload file" }) });
+    await expect(wa.sendWhatsAppFileToChatId("1@c.us", pdf, "a.pdf", "")).resolves.toMatchObject({
+      success: false,
+      deliveryOutcome: "failed",
+      error: "Green API failed to upload file",
+    });
+    expect(httpsCalls()).toHaveLength(1);
   });
 
   it("marks a rejected upload failed and a broken connection uncertain", async () => {
@@ -529,11 +543,11 @@ describe("file uploads", () => {
   it("retries a 401 upload once with the backup instance", async () => {
     deps.settings.set(1, settingsRow());
     deps.settings.set(2, settingsRow({ instance_id: "2202", api_token: "tok-pos" }));
-    https({ status: 401, body: "no" }, { status: 200, body: "{}" });
+    https({ status: 401, body: "no" }, { status: 200, body: JSON.stringify({ idMessage: "BAE5-test" }) });
     await expect(wa.sendWhatsAppFileToChatId("1@c.us", pdf, "a.pdf", "")).resolves.toMatchObject({ success: true });
     expect(httpsCalls().map((c) => String(c.url))).toEqual([
-      "https://api.greenapi.com/waInstance1101/sendFileByUpload/tok-main",
-      "https://api.greenapi.com/waInstance2202/sendFileByUpload/tok-pos",
+      "https://media.greenapi.com/waInstance1101/sendFileByUpload/tok-main",
+      "https://media.greenapi.com/waInstance2202/sendFileByUpload/tok-pos",
     ]);
     expect(logger.warn).toHaveBeenCalledWith(
       "[WhatsApp] Green API upload credentials rejected; attempting configured backup instance",
@@ -568,7 +582,10 @@ describe("file uploads", () => {
 
   it("uploads POS files through the POS instance with a PDF default", async () => {
     deps.settings.set(2, settingsRow({ instance_id: "2202", api_token: "tok-pos" }));
-    https({ status: 200, body: "{}" }, { status: 200, body: "{}" });
+    https(
+      { status: 200, body: JSON.stringify({ idMessage: "BAE5-test" }) },
+      { status: 200, body: JSON.stringify({ idMessage: "BAE5-test" }) }
+    );
     await expect(wa.sendWhatsAppFileToChatIdPos("1@c.us", pdf, "r.pdf", "")).resolves.toMatchObject({ success: true });
     await expect(wa.sendWhatsAppFileByUploadPos("1@c.us", pdf, "r.pdf", "")).resolves.toMatchObject({ success: true });
     for (const call of httpsCalls()) {
@@ -597,7 +614,7 @@ describe("file uploads", () => {
       { id: 1, chat_id: "a@c.us", name: "A", is_group: false, active: true },
       { id: 2, chat_id: "b@c.us", name: "B", is_group: false, active: true },
     ];
-    https({ status: 200, body: "{}" }, { status: 400, body: "bad" });
+    https({ status: 200, body: JSON.stringify({ idMessage: "BAE5-test" }) }, { status: 400, body: "bad" });
     await expect(wa.sendWhatsAppFile(pdf, "n.xlsx", "")).resolves.toEqual({
       success: true,
       sent: 1,
@@ -628,13 +645,17 @@ describe("POS dedicated GREEN-API host and status", () => {
       const statusUrl = String(httpsCalls()[0].url);
       expect(statusUrl).toBe("https://7107.api.greenapi.com/waInstance7107601769/getStateInstance/pos-token");
 
-      https({ status: 200, body: "{}" });
+      https({ status: 200, body: JSON.stringify({ idMessage: "BAE5-test" }) });
       const sent = await wa.sendWhatsAppFileByUploadPos("123@g.us", Buffer.from("PDF"), "invoice.pdf", "");
       expect(sent).toMatchObject({ success: true });
       const uploadUrl = String(httpsCalls()[1].url);
       expect(uploadUrl).toBe("https://7107.api.greenapi.com/waInstance7107601769/sendFileByUpload/pos-token");
 
       expect(wa.getGreenApiHost("1101")).toBe("https://api.greenapi.com");
+      expect(wa.getGreenApiHost("1101", true)).toBe("https://media.greenapi.com");
+      process.env.GREEN_API_POS_MEDIA_URL = "https://7107.media.greenapi.com";
+      expect(wa.getGreenApiHost("7107601769", true)).toBe("https://7107.media.greenapi.com");
+      process.env.GREEN_API_POS_MEDIA_URL = "https://7107.api.greenapi.com";
       https({ status: 200, body: JSON.stringify({ stateInstance: "suspended" }) });
       await expect(wa.getStrictGreenMainInstanceState("7107601769", "pos-token")).resolves.toBe("suspended");
 
@@ -647,6 +668,37 @@ describe("POS dedicated GREEN-API host and status", () => {
         if (previous[i] === undefined) delete process.env[key];
         else process.env[key] = previous[i];
       });
+    }
+  });
+});
+
+describe("documented upload rejection fallback", () => {
+  it("retries only an explicit 200 upload rejection on the universal media host with the same instance", async () => {
+    vi.stubEnv("GREEN_API_POS_INSTANCE_ID", "2202");
+    vi.stubEnv("GREEN_API_POS_MEDIA_URL", "https://7107.api.greenapi.com");
+    try {
+      deps.settings.set(2, settingsRow({ instance_id: "2202", api_token: "tok-pos" }));
+      https(
+        { status: 200, body: "failed to upload file" },
+        { status: 200, body: JSON.stringify({ idMessage: "BAE5-test" }) }
+      );
+      expect(await wa.sendWhatsAppFileByUploadPos("123@g.us", Buffer.from("PDF"), "invoice.pdf", "")).toMatchObject({
+        success: true,
+      });
+      expect(httpsCalls().map((call) => call.url.origin)).toEqual([
+        "https://7107.api.greenapi.com",
+        "https://media.greenapi.com",
+      ]);
+      expect(httpsCalls()[0].body).toEqual(httpsCalls()[1].body);
+      expect(httpsCalls()[1].url.pathname).toBe("/waInstance2202/sendFileByUpload/tok-pos");
+      https({ status: 200, body: "{}" });
+      expect(await wa.sendWhatsAppFileByUploadPos("123@g.us", Buffer.from("PDF"), "invoice.pdf", "")).toMatchObject({
+        success: false,
+        deliveryOutcome: "uncertain",
+      });
+      expect(httpsCalls()).toHaveLength(3);
+    } finally {
+      vi.unstubAllEnvs();
     }
   });
 });

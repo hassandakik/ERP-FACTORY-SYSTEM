@@ -23,7 +23,9 @@ type GreenApiCredentials = {
   apiToken: string;
 };
 
-type FastUrlAttempt = { success: true } | { success: false; status?: number; body?: string; error: string };
+type FastUrlAttempt =
+  | { success: true }
+  | { success: false; status?: number; body?: string; error: string; uncertain?: boolean };
 
 export const fastAttachments = new Map<string, FastAttachment>();
 
@@ -132,15 +134,27 @@ export async function sendFileByUrlAttempt({
 
     if (!response.ok) {
       const body = await response.text();
-      deleteFastAttachment(token);
+      const uncertain = response.status >= 500 || response.status === 408 || response.status === 429;
+      if (!uncertain) deleteFastAttachment(token);
       return {
         success: false,
         status: response.status,
         body,
-        error: `Green API ${response.status}: ${body}`,
+        error: uncertain
+          ? "WhatsApp URL send outcome is unknown. Check the group or GREEN API queue before retrying."
+          : `Green API ${response.status}: ${body}`,
+        uncertain,
       };
     }
 
+    const reply = (await response.json().catch(() => null)) as { idMessage?: unknown } | null;
+    if (typeof reply?.idMessage !== "string" || !reply.idMessage.trim()) {
+      return {
+        success: false,
+        error: "Green API did not return a message ID. Check the group or queue before retrying.",
+        uncertain: true,
+      };
+    }
     logger.info("[WA fast send] Green API accepted queued URL delivery", {
       chatId,
       fileName,
@@ -150,16 +164,16 @@ export async function sendFileByUrlAttempt({
     });
     return { success: true };
   } catch (error: unknown) {
-    deleteFastAttachment(token);
-    const message = getErrorMessage(error) || "WhatsApp provider request timed out";
+    // The request may have been accepted; keep the attachment until its TTL.
+    const message = "WhatsApp URL send outcome is unknown. Check the group or GREEN API queue before retrying.";
     logger.error("[WA fast send] URL delivery failed", {
       chatId,
       fileName,
       instanceId: settings.instanceId,
       size: buffer.length,
       durationMs: Date.now() - startedAt,
-      error,
+      error: getErrorMessage(error),
     });
-    return { success: false, error: message };
+    return { success: false, error: message, uncertain: true };
   }
 }

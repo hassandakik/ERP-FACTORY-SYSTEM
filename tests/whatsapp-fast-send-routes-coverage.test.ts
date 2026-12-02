@@ -174,6 +174,10 @@ describe("POS invoice fast send", () => {
       const failed = await world.agent.post(INVOICE).send({ voucherId });
       expect(failed.status).toBe(502);
       expect(failed.body.message).toBe("quota exceeded");
+      hoisted.send.mockResolvedValueOnce({ success: false, mode: "upload", uncertain: true, error: "Check queue" });
+      const uncertain = await world.agent.post(INVOICE).send({ voucherId });
+      expect(uncertain.status).toBe(409);
+      expect(uncertain.body.message).toBe("Check queue");
       hoisted.send.mockResolvedValueOnce({ success: false, mode: "url" });
       expect((await world.agent.post(INVOICE).send({ voucherId })).body.message).toBe("WhatsApp send failed");
     }));
