@@ -1,10 +1,11 @@
 // Extracted from ./useBarcodeLookupModel.tsx
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ReferenceLookupResult, ReturnToStockOrderInfo } from "./types";
 import type { UseMutationResult } from "@tanstack/react-query";
 import type { useBarcodeLookupUiState } from "./useBarcodeLookupUiState";
 import type { useBarcodeLookupApi } from "./useBarcodeLookupApi";
 import { readError } from "./useBarcodeLookupScanActions";
+import { invalidateBaleCorrectionQueries } from "./invalidateBaleCorrectionQueries";
 
 export function useBarcodeLookupBaleCorrections(
   {
@@ -33,6 +34,7 @@ export function useBarcodeLookupBaleCorrections(
     Pick<ReturnType<typeof useBarcodeLookupApi>, "modeApiRequest">,
   referenceLookup: UseMutationResult<ReferenceLookupResult, unknown, string, unknown>
 ) {
+  const queryClient = useQueryClient();
   const changeProductMutation = useMutation({
     mutationFn: async ({ refNum, newProductId }: { refNum: string; newProductId: number }) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
@@ -45,6 +47,7 @@ export function useBarcodeLookupBaleCorrections(
       return response.json();
     },
     onSuccess: (_data, { refNum }) => {
+      invalidateBaleCorrectionQueries(queryClient);
       setShowChangeProductDialog(false);
       setSelectedNewProductId(null);
       setChangeProductSearch("");

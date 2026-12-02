@@ -3,15 +3,9 @@ import type { Request, Response } from "express";
 import { parseId } from "../../../lib/parseId";
 import { getExportPriceVisibility } from "../../../helpers/exportVisibility";
 import { db } from "../../../db";
-import {
-  customerOrderBales,
-  customerOrders,
-  factoryBaleProducts,
-  factoryBales,
-  factoryCategories,
-  factorySettings,
-} from "@shared/schema";
-import { and, eq, inArray, isNull, or } from "drizzle-orm";
+import { hasCurrentBaleOrder } from "../../../services/factory/baleCurrentOrderState";
+import { factoryBaleProducts, factoryBales, factoryCategories, factorySettings } from "@shared/schema";
+import { and, eq, inArray, isNull, not } from "drizzle-orm";
 
 export async function loadLocationInventoryExcelData(req: Request, res: Response) {
   const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
@@ -32,40 +26,19 @@ export async function loadLocationInventoryExcelData(req: Request, res: Response
   const includeCost = req.query.includeCost !== "0" && !fCfg?.hideAvgCost && !userVis.hideCost;
   const includeSellPrice = req.query.includeSellPrice !== "0" && !fCfg?.hideSellingPrice && !userVis.hideSelling;
 
-  // Only IN_STOCK — exclude FINALIZED and RESERVED
-  const allLocationBales = await db
+  // Export the same available physical bales shown on the inventory page.
+  const bales = await db
     .select()
     .from(factoryBales)
     .where(
       and(
         eq(factoryBales.companyId, companyId),
         eq(factoryBales.erpLocationId, locationId),
-        eq(factoryBales.status, "IN_STOCK")
+        eq(factoryBales.status, "IN_STOCK"),
+        isNull(factoryBales.deletedAt),
+        not(hasCurrentBaleOrder(companyId))
       )
     );
-
-  // Exclude bales in active orders: LOADING, PENDING_VERIFICATION, or VERIFIED
-  const allLocationBaleIds = allLocationBales.map((b) => b.id);
-  const loadingBaleIdsExport = new Set<number>();
-  if (allLocationBaleIds.length > 0) {
-    const loadingRows = await db
-      .select({ baleId: customerOrderBales.baleId })
-      .from(customerOrderBales)
-      .innerJoin(customerOrders, eq(customerOrderBales.orderId, customerOrders.id))
-      .where(
-        and(
-          or(
-            eq(customerOrders.status, "LOADING"),
-            eq(customerOrders.status, "PENDING_VERIFICATION"),
-            eq(customerOrders.status, "VERIFIED")
-          ),
-          inArray(customerOrderBales.baleId, allLocationBaleIds),
-          isNull(customerOrders.deletedAt)
-        )
-      );
-    for (const r of loadingRows) loadingBaleIdsExport.add(r.baleId);
-  }
-  const bales = allLocationBales.filter((b) => !loadingBaleIdsExport.has(b.id));
 
   const productIds = [...new Set(bales.map((b) => b.productId).filter((id): id is number => id != null && id > 0))];
   const products =
@@ -83,5 +56,14 @@ export async function loadLocationInventoryExcelData(req: Request, res: Response
 
   const categoryMap = new Map(categories.map((c) => [c.id, c.name]));
   const productCategoryNameMap = new Map(products.map((p) => [p.id, categoryMap.get(p.categoryId!) || ""]));
-  return { done: false as const, companyId, locationId, includeCost, includeSellPrice, bales, products, productCategoryNameMap };
+  return {
+    done: false as const,
+    companyId,
+    locationId,
+    includeCost,
+    includeSellPrice,
+    bales,
+    products,
+    productCategoryNameMap,
+  };
 }
