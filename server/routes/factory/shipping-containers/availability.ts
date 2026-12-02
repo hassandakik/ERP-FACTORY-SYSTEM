@@ -67,7 +67,8 @@ export function registerShippingAvailabilityRoutes(app: Express) {
         if (date !== undefined) {
           // A blank or unparseable date passed the !== undefined check and
           // reached the date column as-is, failing the query as a 500.
-          if (typeof date !== "string" || date.trim() === "" || Number.isNaN(Date.parse(date))) {
+          // (validateRequest has already required a string.)
+          if (date.trim() === "" || Number.isNaN(Date.parse(date))) {
             return res.status(400).json({ message: "Invalid request data", field: "date" });
           }
           updates.date = date;
@@ -85,9 +86,7 @@ export function registerShippingAvailabilityRoutes(app: Express) {
         if (note !== undefined) updates.note = note || null;
         if (details !== undefined) updates.details = details || null;
         if (isArchived !== undefined) {
-          if (typeof isArchived !== "boolean") {
-            return res.status(400).json({ message: "Invalid request data", field: "isArchived" });
-          }
+          // validateRequest has already required a boolean.
           updates.isArchived = isArchived;
           updates.archivedAt = isArchived ? new Date() : null;
         }
