@@ -12002,6 +12002,118 @@
         }
       ],
       "reason": "Executes the repository manual SQL handoff scripts to prove they are well formed and idempotent on the current schema. Test-only, inside a transaction that is always rolled back; no request or external data reaches the SQL text."
+    },
+    {
+      "id": "36671990c7daced67379",
+      "path": "tests/factory-weekly-bonus-route-access.test.ts",
+      "kind": "indirect-query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "query",
+          "source": "a literal query-string object from the reads list declared in the same test",
+          "validation": "Not SQL: never reaches a database client."
+        }
+      ],
+      "reason": "supertest's .query() sets the HTTP query string of a test request to the app; it is not a database call."
+    },
+    {
+      "id": "a1e506912edf296e1c0f",
+      "path": "tests/factory-weekly-bonus-route-access.test.ts",
+      "kind": "indirect-query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "query",
+          "source": "a literal query-string object from the reads list declared in the same test",
+          "validation": "Not SQL: never reaches a database client."
+        }
+      ],
+      "reason": "supertest's .query() sets the HTTP query string of a test request to the app; it is not a database call."
+    },
+    {
+      "id": "ad57acb0e78b473bbf36",
+      "path": "tests/factory-weekly-bonus-route-access.test.ts",
+      "kind": "indirect-query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "query",
+          "source": "a literal query-string object from the reads list declared in the same test",
+          "validation": "Not SQL: never reaches a database client."
+        }
+      ],
+      "reason": "supertest's .query() sets the HTTP query string of a test request to the app; it is not a database call."
+    },
+    {
+      "id": "54a249ee94718db52190",
+      "path": "tests/factory-weekly-bonus-route-access.test.ts",
+      "kind": "indirect-query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "query",
+          "source": "a literal query-string object from the reads list declared in the same test",
+          "validation": "Not SQL: never reaches a database client."
+        }
+      ],
+      "reason": "supertest's .query() sets the HTTP query string of a test request to the app; it is not a database call."
+    },
+    {
+      "id": "241196ce9da02872cd0f",
+      "path": "tests/login-rate-limit-configuration.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "JSON.stringify(value)",
+          "source": "the literal environment values iterated by the same test",
+          "validation": "Not SQL: never reaches a database client."
+        }
+      ],
+      "reason": "An assertion message naming the LOGIN_RATE_LIMIT_MAX value under test; it is never sent to a database."
+    },
+    {
+      "id": "0839e193b53a0bff1e2b",
+      "path": "tests/pressing-machine-http.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "encodeURIComponent(\"100%\")",
+          "source": "a literal search term in the same test",
+          "validation": "Not SQL: never reaches a database client."
+        }
+      ],
+      "reason": "An HTTP query string for the pressing report request (from/to/search); the route binds the search as a parameter. Not SQL text."
+    },
+    {
+      "id": "ac265de7183e316e3aad",
+      "path": "tests/pressing-machine-http.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "encodeURIComponent(\"%\")",
+          "source": "a literal search term in the same test",
+          "validation": "Not SQL: never reaches a database client."
+        }
+      ],
+      "reason": "An HTTP query string for the pressing report request (from/to/search); the route binds the search as a parameter. Not SQL text."
     }
   ]
 }
