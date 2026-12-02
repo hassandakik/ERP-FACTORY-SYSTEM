@@ -45,8 +45,7 @@ import { runPostStartupJobs } from "./startup/postStartupJobs";
 import { serveProductionClient } from "./startup/staticServing";
 import { listenWithRetry } from "./startup/listenWithRetry";
 import { registerProcessErrorHandlers } from "./startup/registerProcessErrorHandlers";
-import { startStockTransferOrderWaApprovalWorker } from "./services/stockTransferOrderWhatsAppApprovalWorker";
-import { startStockTransferOrderWaDeliveryWorker } from "./services/stockTransferOrderWaDeliveryWorker";
+import { startStockTransferOrderWaWorkers } from "./startup/stockTransferOrderWaWorkers";
 import { warmupDb } from "./startup/warmupDb";
 import { startSchedulersIfEnabled } from "./startSchedulersIfEnabled";
 import { prepareServerListen } from "./prepareServerListen";
@@ -265,11 +264,7 @@ let startupDataReady = false;
       listenWithRetry(server, port, () => {
         if (!pcLocalReadOnly() && shouldStartEdgeBackgroundJobs(readFactoryEdgeConfiguration())) {
           runPostStartupJobs();
-          // Run only on the authoritative scheduler, honoring production activation kill switch.
-          if (process.env.ENABLE_SCHEDULERS !== "false") {
-            startStockTransferOrderWaApprovalWorker();
-            startStockTransferOrderWaDeliveryWorker();
-          }
+          startStockTransferOrderWaWorkers();
         } else {
           logger.info("[FactoryEdge] Background startup jobs disabled by LAN mode or cloud writer fence");
         }

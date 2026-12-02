@@ -20,10 +20,12 @@ let sweepRunning = false;
 const backoffUntil = new Map<number, number>();
 
 export function stockTransferOrderWaExecutionEnabled(): boolean {
-  return process.env.STO_WA_PRODUCTION_ACTIVATED === "true" &&
+  return (
+    process.env.STO_WA_PRODUCTION_ACTIVATED === "true" &&
     process.env.STO_WA_APPROVAL_EXECUTION_ENABLED !== "false" &&
     process.env.ENABLE_SCHEDULERS !== "false" &&
-    shouldStartEdgeBackgroundJobs(readFactoryEdgeConfiguration());
+    shouldStartEdgeBackgroundJobs(readFactoryEdgeConfiguration())
+  );
 }
 
 async function processOne(batchId: number): Promise<void> {
@@ -59,7 +61,9 @@ export function queueStockTransferOrderWaDecision(batchId: number): void {
   if (!stockTransferOrderWaExecutionEnabled() || !Number.isSafeInteger(batchId) || batchId <= 0) return;
   // Fast path after HTTP webhook ACK. The sweep remains the durable path if
   // the process disappears before this callback is reached.
-  setImmediate(() => { void processOne(batchId); });
+  setImmediate(() => {
+    void processOne(batchId);
+  });
 }
 
 export async function sweepStockTransferOrderWaDecisions(): Promise<number> {
@@ -69,11 +73,11 @@ export async function sweepStockTransferOrderWaDecisions(): Promise<number> {
     return await runWithDatabaseMaintenanceScope("sto_whatsapp_decision_worker_scan", async () => {
       const results = await pool.query<{ id: string | number }>(
         "SELECT b.id FROM stock_transfer_order_approval_batches b " +
-        "WHERE b.status='requested' AND EXISTS (" +
-        "SELECT 1 FROM stock_transfer_order_approval_events e " +
-        "WHERE e.company_id=b.company_id AND e.batch_id=b.id " +
-        "AND e.event_type IN ('done_received','decline_received')) " +
-        "ORDER BY b.id ASC LIMIT $1",
+          "WHERE b.status='requested' AND EXISTS (" +
+          "SELECT 1 FROM stock_transfer_order_approval_events e " +
+          "WHERE e.company_id=b.company_id AND e.batch_id=b.id " +
+          "AND e.event_type IN ('done_received','decline_received')) " +
+          "ORDER BY b.id ASC LIMIT $1",
         [MAX_PER_SWEEP * 8]
       );
       let processed = 0;
@@ -100,10 +104,18 @@ export async function sweepStockTransferOrderWaDecisions(): Promise<number> {
 
 export function startStockTransferOrderWaApprovalWorker(): void {
   if (timer || !stockTransferOrderWaExecutionEnabled()) return;
-  timer = setInterval(() => { void sweepStockTransferOrderWaDecisions(); }, SWEEP_INTERVAL_MS);
+  timer = setInterval(() => {
+    void sweepStockTransferOrderWaDecisions();
+  }, SWEEP_INTERVAL_MS);
   timer.unref();
   void sweepStockTransferOrderWaDecisions();
   logger.info("[STO WA] Durable full-batch decision processor started", {
     intervalMs: SWEEP_INTERVAL_MS,
   });
+}
+
+/** Stops scheduling sweeps (graceful shutdown); a later start resumes them. */
+export function stopStockTransferOrderWaApprovalWorker(): void {
+  if (timer) clearInterval(timer);
+  timer = null;
 }
