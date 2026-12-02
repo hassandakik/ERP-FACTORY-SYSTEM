@@ -10,7 +10,7 @@ import { getErrorMessage } from "../../../lib/httpHandlers";
 import { getCompanyId, findOrCreateLedgerAccount } from "../shared";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
-import { eq, and, sql } from "drizzle-orm";
+import { eq, and, ne, sql } from "drizzle-orm";
 import { propertyUnits, propertyContracts, propertyPayments } from "@shared/schema";
 import { postErpVoucherTx, sessionPostingActor } from "../../../services/accounting/erpVoucherPosting";
 import { nextGuaranteeVoucherNumberTx } from "../shared/guarantee-number";
@@ -53,15 +53,20 @@ export function registerRentalContractEndRoutes(app: Express, ctx: RentalRoutesC
           module === "PROPERTIES" && contract.tenantName.trim() ? ` - Tenant: ${contract.tenantName.trim()}` : "";
         const tenantPays = module === "ERP" || module === "FACTORY";
 
-        await db.transaction(async (tx) => {
-          await tx
+        const ended = await db.transaction(async (tx) => {
+          const [claimed] = await tx
             .update(propertyContracts)
             .set({
               status: "ENDED",
               endDate: endDate,
               notes: notes ? `${contract.notes ? contract.notes + "\n" : ""}END: ${notes}` : contract.notes,
             })
-            .where(eq(propertyContracts.id, id));
+            .where(and(eq(propertyContracts.id, id), ne(propertyContracts.status, "ENDED")))
+            .returning({ id: propertyContracts.id });
+          // Ending twice would log a second guarantee refund (or fail on the refund
+          // voucher's idempotency key) and audit an ACTIVE -> ENDED change that never
+          // happened. Claiming the row here also stops two concurrent requests.
+          if (!claimed) return false;
 
           const end = new Date(endDate);
           const ey = end.getUTCFullYear(),
@@ -142,8 +147,10 @@ export function registerRentalContractEndRoutes(app: Express, ctx: RentalRoutesC
             },
             tx
           );
+          return true;
         });
 
+        if (!ended) return res.status(409).json({ message: "Contract is already ended" });
         res.json({ ok: true });
       } catch (e: unknown) {
         res.status(500).json({ message: getErrorMessage(e) });
