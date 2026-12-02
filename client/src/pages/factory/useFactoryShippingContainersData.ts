@@ -5,6 +5,8 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import type { ShippingRow, TrackingRow } from "./factoryshippingcontainers/types";
 import { LIST_KEY } from "./factoryshippingcontainers/utils";
+import { useOptionalCompany } from "@/contexts/CompanyContext";
+import { companyQueryKey } from "@/lib/companyQueryScope";
 import { useShippingColumnVisibility } from "./factoryshippingcontainers/hooks/useShippingColumnVisibility";
 import type { useFactoryShippingContainersFilters } from "./useFactoryShippingContainersFilters";
 
@@ -33,7 +35,7 @@ export function useFactoryShippingContainersData({
 
   // ── Data ──────────────────────────────────────────────────────────────────────
   const { data: activeRows = [], isLoading } = useQuery<ShippingRow[]>({
-    queryKey: [LIST_KEY, "active"],
+    queryKey: companyQueryKey(LIST_KEY, useOptionalCompany()?.selectedCompany?.id, "active"),
     queryFn: async () => {
       const response = await fetch(`${LIST_KEY}?isDone=false&pageSize=500`, { credentials: "include" });
       if (!response.ok) throw new Error("Failed to load active shipping containers");
@@ -46,7 +48,7 @@ export function useFactoryShippingContainersData({
     total: number;
     totalPages: number;
   }>({
-    queryKey: [LIST_KEY, "done", donePage],
+    queryKey: companyQueryKey(LIST_KEY, useOptionalCompany()?.selectedCompany?.id, "done", donePage),
     queryFn: async () => {
       const response = await fetch(`${LIST_KEY}?isDone=true&page=${donePage}&pageSize=100`, {
         credentials: "include",

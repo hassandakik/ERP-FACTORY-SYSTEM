@@ -10,6 +10,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient } from "@/lib/queryClient";
+import { companyQueryKey } from "@/lib/companyQueryScope";
+import { useOptionalCompany } from "@/contexts/CompanyContext";
 
 interface ProductOption {
   id: number;
@@ -46,9 +48,10 @@ export function FactoryCatalogTranslationEditor() {
   const [descriptionAr, setDescriptionAr] = useState("");
   const [categoryNameAr, setCategoryNameAr] = useState("");
   const { toast } = useToast();
+  const companyId = useOptionalCompany()?.selectedCompany?.id;
 
   const { data: products = [] } = useQuery<ProductOption[]>({
-    queryKey: ["/api/factory/bale-products", "translation-editor"],
+    queryKey: companyQueryKey("/api/factory/bale-products", companyId, "translation-editor"),
     queryFn: async () => {
       const response = await fetch("/api/factory/bale-products?lang=en", { credentials: "include" });
       if (!response.ok) throw new Error("Unable to load products");
@@ -57,7 +60,7 @@ export function FactoryCatalogTranslationEditor() {
     enabled: open,
   });
   const { data: categories = [] } = useQuery<CategoryOption[]>({
-    queryKey: ["/api/factory/categories", "translation-editor"],
+    queryKey: companyQueryKey("/api/factory/categories", companyId, "translation-editor"),
     queryFn: async () => {
       const response = await fetch("/api/factory/categories?lang=en", { credentials: "include" });
       if (!response.ok) throw new Error("Unable to load categories");

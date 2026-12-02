@@ -130,6 +130,14 @@ describe("Factory selections reset on a company switch", () => {
     expect(await screen.findByTestId("row-logo-41")).toBeInTheDocument();
     expect(screen.getByTestId("button-upload-logo")).toBeInTheDocument();
 
+    // Removing a logo refreshes this customer's list.
+    api.delete("/api/factory/customer-logos/41", { success: true });
+    api.get("/api/factory/customers/3/logos", []);
+    await user.click(screen.getByTestId("button-delete-logo-41"));
+    await waitFor(() => expect(screen.queryByTestId("row-logo-41")).not.toBeInTheDocument());
+    const logoReads = api.callsTo("GET", "/api/factory/customers/3/logos").length;
+    expect(logoReads).toBe(2);
+
     // Company B: the old customer's logos are no longer shown or managed.
     api.get("/api/factory/customers", [{ id: 8, legalName: "Beta Imports", code: "BETA", active: true }]);
     switchCompany();
@@ -137,5 +145,8 @@ describe("Factory selections reset on a company switch", () => {
     // No customer stays selected, so nothing can be uploaded to the old customer.
     expect(screen.queryByTestId("button-upload-logo")).not.toBeInTheDocument();
     expect(screen.getByTestId("select-logo-customer")).not.toHaveTextContent("Acme Trading");
+    // The old company's customer is never requested under the new company.
+    await waitFor(() => expect(api.callsTo("GET", "/api/factory/customers").length).toBeGreaterThan(1));
+    expect(api.callsTo("GET", "/api/factory/customers/3/logos")).toHaveLength(logoReads);
   });
 });
