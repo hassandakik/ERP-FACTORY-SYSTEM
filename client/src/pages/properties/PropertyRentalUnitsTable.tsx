@@ -60,6 +60,7 @@ export function PropertyRentalUnitsTable({
             <PropertyRentalGroupHeaderRow
               group={group}
               count={showGroupUnitCount ? groupUnits.length : undefined}
+              columnCount={isPropertiesRental ? 12 : 13}
               onRename={
                 isPropertiesRental && editableUnitInGroup(groupUnits)
                   ? () => openRenameGroup(group, groupUnits)
@@ -78,10 +79,8 @@ export function PropertyRentalUnitsTable({
                   ? isPropertiesRental
                     ? "text-green-600 dark:text-green-400"
                     : "text-red-600 dark:text-red-400"
-                  : prepaid > 0
-                    ? isPropertiesRental
-                      ? "text-red-600 dark:text-red-400"
-                      : "text-green-600 dark:text-green-400"
+                  : prepaid > 0 && isPropertiesRental
+                    ? "text-red-600 dark:text-red-400"
                     : "text-muted-foreground";
               return (
                 <TableRow
@@ -124,9 +123,14 @@ export function PropertyRentalUnitsTable({
                   <PropertyRentalGuaranteeCell u={u} isPropertiesRental={isPropertiesRental} />
                   <TableCell className={`text-right tabular-nums font-semibold ${balanceClass}`}>
                     {u.outstanding !== null
-                      ? fmtMoneyCurrency(outstanding > 0 ? outstanding : Math.max(prepaid, 0), contract?.currency)
+                      ? fmtMoneyCurrency(isPropertiesRental && outstanding <= 0 ? Math.max(prepaid, 0) : outstanding, contract?.currency)
                       : "—"}
                   </TableCell>
+                  {!isPropertiesRental && (
+                    <TableCell className={`text-right tabular-nums ${prepaid > 0 ? "text-green-600 dark:text-green-400" : "text-muted-foreground"}`}>
+                      {contract ? fmtMoneyCurrency(Math.max(prepaid, 0), contract.currency) : "—"}
+                    </TableCell>
+                  )}
                   <TableCell className="text-right tabular-nums text-muted-foreground">
                     {(u.scheduledAmount ?? 0) > 0 ? fmtMoneyCurrency(u.scheduledAmount, contract?.currency) : "—"}
                   </TableCell>
