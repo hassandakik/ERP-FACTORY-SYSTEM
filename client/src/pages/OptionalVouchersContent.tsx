@@ -127,7 +127,7 @@ export function OptionalVouchersContent({
               </ErpRecordAction>
               <ErpRecordAction
                 size="icon"
-                variant="ghost"
+                aria-label="Delete voucher"
                 onClick={() => setDeleteVoucherId(v.id)}
                 data-testid={`button-delete-mobile-${v.id}`}
                 className="h-8 w-8 text-destructive"

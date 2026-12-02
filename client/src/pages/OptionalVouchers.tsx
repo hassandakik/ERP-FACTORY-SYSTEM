@@ -76,7 +76,7 @@ export default function OptionalVouchers() {
         filters={
           <>
             <Select value={typeFilter} onValueChange={setTypeFilter}>
-              <SelectTrigger className="w-40" data-testid="select-voucher-type">
+              <SelectTrigger className="w-40" data-testid="select-voucher-type" aria-label="Voucher type">
                 <SelectValue placeholder="All Types" />
               </SelectTrigger>
               <SelectContent>
