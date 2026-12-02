@@ -7,6 +7,8 @@ import { validateRequest } from "../../lib/validateRequest";
 import { permanentDeleteInput } from "./deleted-items/permanent-delete";
 import { customerOrders, factoryContainers, factoryMixBatches } from "@shared/schema";
 import {
+  assertMixBatchNotConsumed,
+  ConsumedMixBatchError,
   executeRows,
   logPermanentDeleteFailure,
   type RestrictiveReference,
@@ -181,14 +183,8 @@ export function registerDependentDeletedItemPermanentRoutes(app: Express): void 
               .limit(1);
             if (!target) return false;
 
+            await assertMixBatchNotConsumed((query) => tx.execute(query), itemId);
             await tx.execute(sql`DELETE FROM factory_mix_batch_sources WHERE mix_batch_id = ${itemId}`);
-            await tx.execute(sql`
-              UPDATE factory_mix_batch_sources
-              SET source_batch_id = NULL,
-                  source_id = CASE WHEN source_type = 'BATCH' THEN NULL ELSE source_id END
-              WHERE source_batch_id = ${itemId}
-                 OR (source_type = 'BATCH' AND source_id = ${itemId})
-            `);
             await tx.execute(
               sql`DELETE FROM factory_daily_usages WHERE mix_batch_id = ${itemId} AND company_id = ${companyId}`
             );
@@ -286,6 +282,9 @@ export function registerDependentDeletedItemPermanentRoutes(app: Express): void 
 
         return res.json({ message: `${type} permanently deleted` });
       } catch (error: unknown) {
+        if (error instanceof ConsumedMixBatchError) {
+          return res.status(409).json({ message: error.message, code: error.code, consumers: error.consumers });
+        }
         const databaseError = logPermanentDeleteFailure(error, type, itemId, companyId);
         return res.status(500).json({
           message: databaseError.message || getErrorMessage(error),
