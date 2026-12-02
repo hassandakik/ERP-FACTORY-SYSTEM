@@ -11,6 +11,8 @@ import { AlertTriangle, Pencil } from "lucide-react";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { FactoryDocumentCompareButton } from "../FactoryDocumentPriceComparison";
+import { daybookComparisonOrderId } from "./daybookComparisonOrder";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -121,6 +123,7 @@ function CostEditDialog({ model }: { model: FactoryDaybookModel }) {
 
 export function FactoryDaybookDialogs({ model }: { model: FactoryDaybookModel }) {
   const { viewEntry, voidEntry, deleteEntry } = model;
+  const comparisonOrderId = model.showAmounts && viewEntry ? daybookComparisonOrderId(viewEntry) : null;
   return (
     <>
       <EditEntryDialog model={model} />
@@ -144,6 +147,11 @@ export function FactoryDaybookDialogs({ model }: { model: FactoryDaybookModel })
                 onNavigate={model.navigate}
                 formatDisplayDate={model.formatDisplayDate}
               />
+              {comparisonOrderId !== null && (
+                <div className="flex justify-end">
+                  <FactoryDocumentCompareButton kind="invoice" id={comparisonOrderId} />
+                </div>
+              )}
               <FactoryDaybookCostCenters entry={viewEntry} />
             </div>
           )}

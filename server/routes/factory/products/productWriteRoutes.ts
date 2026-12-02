@@ -7,9 +7,10 @@
 import type { Express, Request, Response } from "express";
 import { parseId } from "../../../lib/parseId";
 import { logger } from "../../../lib/logger";
-import { db } from "../../../db";
+import { db, type DatabaseOrTransaction } from "../../../db";
+import { syncLinkedBaleProductName } from "./syncLinkedBaleProductName";
 import { requireAuth } from "../../../auth";
-import { factoryBaleProducts } from "@shared/schema";
+import { factoryBaleProducts, factoryBales } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
 import { pickEditableProductFields, productWriteFailure } from "./productWriteHelpers";
 import { resolveNewProductCodes } from "./productArticleCodes";
@@ -72,11 +73,26 @@ export function registerFactoryProductWriteRoutes(app: Express) {
             code: "PRODUCT_FIELD_NOT_EDITABLE",
           });
         }
-        const [updated] = await db
-          .update(factoryBaleProducts)
-          .set({ ...fields, updatedAt: new Date() })
-          .where(and(eq(factoryBaleProducts.id, id), eq(factoryBaleProducts.companyId, companyId)))
-          .returning();
+        const scope = and(eq(factoryBaleProducts.id, id), eq(factoryBaleProducts.companyId, companyId));
+        const apply = async (writer: DatabaseOrTransaction) => {
+          const [updated] = await writer.update(factoryBaleProducts)
+            .set({ ...fields, updatedAt: new Date() }).where(scope).returning();
+          return updated;
+        };
+        const updated = typeof fields.name === "string"
+          ? await db.transaction(async (tx) => {
+              const [existing] = await tx.select().from(factoryBaleProducts).where(scope).for("update");
+              if (!existing) return undefined;
+              const updated = await apply(tx);
+              if (updated && updated.name !== existing.name) {
+                await tx.update(factoryBales)
+                  .set({ productName: updated.name, updatedAt: new Date() })
+                  .where(and(eq(factoryBales.productId, id), eq(factoryBales.companyId, companyId)));
+                await syncLinkedBaleProductName(tx, existing, updated.name);
+              }
+              return updated;
+            })
+          : await apply(db);
 
         if (!updated) return res.status(404).json({ message: "Product not found" });
         res.json(updated);

@@ -18,6 +18,8 @@ export interface ExcelNumberFormatOptions {
   /** Additional optional decimal digits (never changes stored precision). */
   maximumFractionDigits?: number;
   negativeStyle?: "minus" | "parentheses";
+  /** Opt-in sign colors: green positive, red negative, neutral zero. */
+  colorBySign?: boolean;
 }
 
 interface Precision {
@@ -86,5 +88,8 @@ export function excelNumberFormat(kind: ExcelNumberFormatKind, options: ExcelNum
   const numeric = (kind === "exchange-rate" || kind === "percentage" ? "0" : "#,##0") + fraction;
   const suffix = kind === "percentage" ? "%" : "";
   const positive = prefix + numeric + suffix;
-  return [positive, negativeFormat(positive, options.negativeStyle), prefix + "0" + fraction + suffix].join(";");
+  const negative = negativeFormat(positive, options.negativeStyle);
+  const zero = prefix + "0" + fraction + suffix;
+  return [options.colorBySign ? "[Green]" + positive : positive,
+    options.colorBySign ? "[Red]" + negative : negative, zero].join(";");
 }

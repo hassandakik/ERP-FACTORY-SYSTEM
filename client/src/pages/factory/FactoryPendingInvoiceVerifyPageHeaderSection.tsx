@@ -1,5 +1,6 @@
 // Extracted from ./FactoryPendingInvoiceVerify.tsx to keep that module under the source-size cap.
 import { Button } from "@/components/ui/button";
+import { FactoryDocumentCompareButton } from "./FactoryDocumentPriceComparison";
 import { Badge } from "@/components/ui/badge";
 import {
   DropdownMenu,
@@ -71,7 +72,8 @@ export function FactoryPendingInvoiceVerifyPageHeaderSection({
       subtitle="Review loaded bales against proforma"
       backTarget="/factory/invoicing?tab=invoices"
     >
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <FactoryDocumentCompareButton kind="invoice" id={Number(orderId)} />
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="outline" size="sm" className="gap-1.5" data-testid="button-verification-actions">
