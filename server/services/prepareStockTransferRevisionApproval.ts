@@ -42,7 +42,6 @@ export async function prepareStockTransferRevisionApproval(
       .select()
       .from(stockTransferRevisionItems)
       .where(eq(stockTransferRevisionItems.revisionId, revisionId));
-    // A repeated approval changes nothing, so it records no review or audit.
     return {
       done: true as const,
       value: Promise.resolve<ReviewImmutableRevisionResult>({

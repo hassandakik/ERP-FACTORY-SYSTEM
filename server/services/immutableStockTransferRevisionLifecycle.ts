@@ -61,7 +61,6 @@ export async function rejectImmutableStockTransferRevision(
         .select({ quantity: stockTransferItems.quantity, rate: stockTransferItems.rate })
         .from(stockTransferItems)
         .where(eq(stockTransferItems.transferId, transferId));
-      // A repeated rejection changes nothing, so it records no review or audit.
       return {
         revisionId,
         transferId,
