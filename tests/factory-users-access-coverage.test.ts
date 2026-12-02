@@ -51,12 +51,19 @@ describe("GET /api/factory/users", () => {
         worker,
         PAGE,
       ]);
+      // A legacy stored key is read back canonical, without widening access.
+      await w.q(`INSERT INTO factory_user_page_access (company_id, user_id, page_key) VALUES ($1, $2, $3)`, [
+        w.companyId,
+        worker,
+        `/${PAGE}`,
+      ]);
       const list = await w.agent.get("/api/factory/users");
       expect(list.status).toBe(200);
       const ids = list.body.map((u: { id: string }) => u.id);
       expect(ids).not.toContain(dev);
       expect(list.body.find((u: { id: string }) => u.id === worker)).toMatchObject({
         displayName: "Worky",
+        role: "Normal User",
         hasErpAccess: false,
         hasFactoryAccess: true,
         hideAllCosts: true,
@@ -277,10 +284,10 @@ describe("GET /api/factory/my-access", () => {
       expect((await normal.get("/api/factory/users")).status).toBe(403);
       expect((await other.get(path)).status).toBe(403);
 
-      await w.q(
-        `UPDATE factory_user_profiles SET has_factory_access = false WHERE company_id = $1 AND user_id = $2`,
-        [w.companyId, id]
-      );
+      await w.q(`UPDATE factory_user_profiles SET has_factory_access = false WHERE company_id = $1 AND user_id = $2`, [
+        w.companyId,
+        id,
+      ]);
       expect((await normal.get(path)).status).toBe(403);
     });
   });
