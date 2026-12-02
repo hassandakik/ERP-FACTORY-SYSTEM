@@ -219,7 +219,7 @@ export function FactoryInvoiceDetailHeader({
                 data-testid="button-unfinalize"
               >
                 <RotateCcw className="h-4 w-4" />
-                Revert to Draft
+                Revert invoice
               </DropdownMenuItem>
             )}
             {m.canChange && order.status !== "FINALIZED" && order.status !== "CANCELLED" && (
