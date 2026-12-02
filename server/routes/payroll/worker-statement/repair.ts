@@ -11,7 +11,7 @@ import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
-import { eq, and, sql } from "drizzle-orm";
+import { eq, and, isNull, sql } from "drizzle-orm";
 import { factoryPayrolls, factoryWorkerAdvances, factoryAdvanceRepayments, vouchers } from "@shared/schema";
 
 import { getFactoryCompanyId } from "./_helpers";
@@ -27,6 +27,8 @@ export function registerOrphanedVoucherRepairRoutes(app: Express) {
   // POST /api/factory/repair-orphaned-vouchers
   // Finds and deletes vouchers that were created for payroll/advance events that have
   // since been undone or deleted, leaving stale ledger entries (wrong cash balance etc).
+  // Only live vouchers are candidates: a retired voucher keeps its number prefix,
+  // so without the deleted_at filter every later run re-counted it as deleted.
   app.post(
     "/api/factory/repair-orphaned-vouchers",
     requireAuth,
@@ -50,7 +52,13 @@ export function registerOrphanedVoucherRepairRoutes(app: Express) {
           const payVouchers = await tx
             .select({ id: vouchers.id, voucherNumber: vouchers.voucherNumber })
             .from(vouchers)
-            .where(and(eq(vouchers.companyId, companyId), sql`${vouchers.voucherNumber} LIKE 'PAYMENT-PAY-%'`));
+            .where(
+              and(
+                eq(vouchers.companyId, companyId),
+                isNull(vouchers.deletedAt),
+                sql`${vouchers.voucherNumber} LIKE 'PAYMENT-PAY-%'`
+              )
+            );
 
           const orphanedPayVoucherIds: number[] = [];
           for (const v of payVouchers) {
@@ -86,7 +94,13 @@ export function registerOrphanedVoucherRepairRoutes(app: Express) {
           const advVouchers = await tx
             .select({ id: vouchers.id, voucherNumber: vouchers.voucherNumber })
             .from(vouchers)
-            .where(and(eq(vouchers.companyId, companyId), sql`${vouchers.voucherNumber} LIKE 'PAYMENT-ADV-%'`));
+            .where(
+              and(
+                eq(vouchers.companyId, companyId),
+                isNull(vouchers.deletedAt),
+                sql`${vouchers.voucherNumber} LIKE 'PAYMENT-ADV-%'`
+              )
+            );
 
           const orphanedAdvVoucherIds: number[] = [];
           for (const v of advVouchers) {
@@ -125,6 +139,7 @@ export function registerOrphanedVoucherRepairRoutes(app: Express) {
             .where(
               and(
                 eq(vouchers.companyId, companyId),
+                isNull(vouchers.deletedAt),
                 sql`(${vouchers.voucherNumber} LIKE 'REPAY-SAL-%' OR ${vouchers.voucherNumber} LIKE 'RECEIPT-REPAY-%')`
               )
             );
@@ -164,7 +179,13 @@ export function registerOrphanedVoucherRepairRoutes(app: Express) {
           const genVouchers = await tx
             .select({ id: vouchers.id, voucherDate: vouchers.voucherDate, description: vouchers.description })
             .from(vouchers)
-            .where(and(eq(vouchers.companyId, companyId), sql`${vouchers.voucherNumber} LIKE 'PAYROLL-GEN-%'`));
+            .where(
+              and(
+                eq(vouchers.companyId, companyId),
+                isNull(vouchers.deletedAt),
+                sql`${vouchers.voucherNumber} LIKE 'PAYROLL-GEN-%'`
+              )
+            );
 
           const orphanedGenVoucherIds: number[] = [];
           for (const v of genVouchers) {
