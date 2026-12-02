@@ -9,6 +9,10 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { QueryClientProvider, focusManager, onlineManager } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("@/contexts/CompanyContext", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/contexts/CompanyContext")>()),
+  useCompany: () => ({ selectedCompany: { id: 7 } }),
+}));
 vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
 
 import { queryClient } from "@/lib/queryClient";

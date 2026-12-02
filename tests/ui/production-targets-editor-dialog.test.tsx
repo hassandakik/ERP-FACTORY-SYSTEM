@@ -13,7 +13,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 type SavedRecord = Record<string, unknown> & { personId: number };
 type SentBody = { records: SavedRecord[] } & Record<string, unknown>;
 const sent = vi.hoisted(() => ({ calls: [] as Array<{ path: string; body: SentBody }> }));
-const linkControl = vi.hoisted(() => ({ Real: null as null | ((props: Record<string, unknown>) => React.ReactElement | null) }));
+const linkControl = vi.hoisted(() => ({
+  Real: null as null | ((props: Record<string, unknown>) => React.ReactElement | null),
+}));
 vi.mock("@/lib/factoryApi", () => ({
   factoryApiRequest: vi.fn(async (method: string, path: string, body?: unknown) => {
     if (method !== "GET") sent.calls.push({ path, body: body as SentBody });
@@ -28,6 +30,10 @@ vi.mock("@/lib/factoryApi", () => ({
       : { success: true };
     return { ok: true, status: 200, json: async () => payload };
   }),
+}));
+vi.mock("@/contexts/CompanyContext", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/contexts/CompanyContext")>()),
+  useCompany: () => ({ selectedCompany: { id: 7 } }),
 }));
 vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
 vi.mock("@/contexts/ApplicationLanguageContext", () => ({
