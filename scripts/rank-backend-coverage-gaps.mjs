@@ -12,6 +12,11 @@ const limit = Number(valueFor("--limit") ?? 30);
 const jsonOutput = valueFor("--json-output");
 const markdownOutput = valueFor("--markdown-output");
 const sourceSha = valueFor("--source-sha") ?? process.env.GITHUB_SHA ?? null;
+// --sort branches ranks by uncovered branches first; the default stays lines.
+const sortBy = valueFor("--sort") ?? "lines";
+if (sortBy !== "lines" && sortBy !== "branches") {
+  throw new Error(`--sort must be "lines" or "branches"; received ${String(sortBy)}`);
+}
 
 if (!Number.isInteger(limit) || limit < 1 || limit > 200) {
   throw new Error(`--limit must be an integer from 1 to 200; received ${String(limit)}`);
@@ -135,10 +140,16 @@ const files = Object.entries(summary)
   })
   .filter((entry) => entry.path.startsWith("server/"));
 
-const byGap = (a, b) =>
-  b.uncoveredLines - a.uncoveredLines ||
-  b.uncoveredBranches - a.uncoveredBranches ||
-  a.path.localeCompare(b.path);
+const byGap =
+  sortBy === "branches"
+    ? (a, b) =>
+        b.uncoveredBranches - a.uncoveredBranches ||
+        b.uncoveredLines - a.uncoveredLines ||
+        a.path.localeCompare(b.path)
+    : (a, b) =>
+        b.uncoveredLines - a.uncoveredLines ||
+        b.uncoveredBranches - a.uncoveredBranches ||
+        a.path.localeCompare(b.path);
 files.sort(byGap);
 
 const categories = [
@@ -173,7 +184,10 @@ const result = {
   sourceSha,
   source: input,
   totalCoverage: summary.total ?? null,
-  rankingOrder: "uncoveredLines desc, uncoveredBranches desc, path asc",
+  rankingOrder:
+    sortBy === "branches"
+      ? "uncoveredBranches desc, uncoveredLines desc, path asc"
+      : "uncoveredLines desc, uncoveredBranches desc, path asc",
   top: files
     .filter((entry) => entry.uncoveredLines > 0 || entry.uncoveredBranches > 0)
     .slice(0, limit),
