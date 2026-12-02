@@ -160,6 +160,25 @@ databaseDescribe("open loading proforma quantity synchronization (database)", ()
     }
   });
 
+  it("fetches only the scanned loading's contributions, not its siblings'", async () => {
+    // Both the ordinary loading and the continuation have a scanned HMD10027.
+    const fetched: Array<Array<Record<string, unknown>>> = [];
+    const recording = {
+      execute: async (query: Parameters<typeof db.execute>[0]) => {
+        const result = await db.execute(query);
+        fetched.push(result.rows as Array<Record<string, unknown>>);
+        return result;
+      },
+    } as unknown as typeof db;
+    const contributionOrders = async (currentOrderId: number | undefined) => {
+      fetched.length = 0;
+      await getProformaCapacitySnapshot(recording, { companyId: fixture.companyId, proformaId, currentOrderId });
+      return [...new Set(fetched.at(-1)!.map((row) => Number(row.orderId)))].sort((a, b) => a - b);
+    };
+    expect(await contributionOrders(orders.ordinary)).toEqual([orders.ordinary]);
+    expect(await contributionOrders(undefined)).toEqual([orders.ordinary, orders.continuation].sort((a, b) => a - b));
+  });
+
   it("the loading list reports live master expected bales only for open ordinary loadings", async () => {
     const expected = await listedExpectedBales();
     expect(expected[orders.ordinary]).toBe(7);
