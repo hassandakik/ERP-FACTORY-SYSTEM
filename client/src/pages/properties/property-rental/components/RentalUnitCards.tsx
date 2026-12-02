@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ErpMobileRecordCard, ErpMobileRecordGroup, ErpMobileRecordList } from "@/components/ui/erp-mobile-records";
 import type { Unit } from "../types";
-import { fmtMoneyCurrency } from "../utils";
+import { useRentalDisplayMoney } from "../rentalDisplayCurrency";
 import { NoteCell } from "./NoteCell";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 
@@ -95,6 +95,7 @@ function RentalUnitCard({
   onDelete: () => void;
 }) {
   // View Only and Create Only cannot delete existing units.
+  const fmtMoneyCurrency = useRentalDisplayMoney();
   const deleteDisabledReason = useExistingRecordChangeAccess().reason;
   const contract = unit.contract;
   const currency = contract?.currency;
