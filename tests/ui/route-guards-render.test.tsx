@@ -46,6 +46,9 @@ vi.mock("@/pages/factory/FactoryInvoiceDetailBilingual", () => ({
   default: () => <div data-testid="page-FactoryInvoiceDetailBilingual" />,
 }));
 vi.mock("@/pages/factory/WasteDispatchOptimized", () => ({ default: () => <div data-testid="page-WasteDispatch" /> }));
+vi.mock("@/pages/factory/FactoryProductionBonuses", () => ({
+  default: () => <div data-testid="page-FactoryProductionBonuses" />,
+}));
 
 function makeClient(seed: Array<[unknown[], unknown]> = []) {
   const client = new QueryClient({
@@ -266,6 +269,33 @@ describe("FactoryRoutes with mocked user/access props", () => {
     );
     await waitFor(() => expect(screen.queryByTestId("suspense-fallback")).not.toBeInTheDocument());
     expect(screen.queryByTestId("page-MySettings")).not.toBeInTheDocument();
+  });
+
+  it("opens Production Bonuses only for Admin and Owner with the Production Targets tab visible", async () => {
+    const { FactoryRoutes } = await import("@/components/FactoryRoutes");
+    const at = (role: string, hiddenCostFields: string[] = []) =>
+      mountAt(
+        "/factory/production-bonuses",
+        <FactoryRoutes
+          user={{ role } as any}
+          myAccess={{ ...access, hiddenCostFields }}
+          factoryDefaultPage="/factory/dashboard"
+        />
+      );
+    for (const role of ["Admin", "Owner"]) {
+      const view = at(role);
+      expect(await screen.findByTestId("page-FactoryProductionBonuses")).toBeInTheDocument();
+      view.unmount();
+    }
+    for (const [role, hidden] of [
+      ["Manager", []],
+      ["Admin", ["hide_tab_stockentry_production_targets"]],
+    ] as const) {
+      const view = at(role, [...hidden]);
+      await waitFor(() => expect(screen.queryByTestId("suspense-fallback")).not.toBeInTheDocument());
+      expect(screen.queryByTestId("page-FactoryProductionBonuses")).not.toBeInTheDocument();
+      view.unmount();
+    }
   });
 
   it("follows a legacy factory redirect", async () => {

@@ -11970,6 +11970,22 @@
         }
       ],
       "reason": "Test double that records the rows returned by the capacity query the service builds, then forwards the same drizzle SQL object to db.execute unchanged. Test-only code; it adds no SQL text of its own."
+    },
+    {
+      "id": "34d446017856fac77a52",
+      "path": "tests/factory-target-bonus-live-rows.test.ts",
+      "kind": "indirect-query-text",
+      "context": "explainingExecutor.execute",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "query",
+          "source": "the drizzle SQL object built by loadLiveTargetBonusRows under test",
+          "validation": "Run once under EXPLAIN (ANALYZE, FORMAT JSON) and then forwarded unchanged to db.execute; the application builds it with bound parameters."
+        }
+      ],
+      "reason": "Test double that captures the query plan of the live production bonus query to prove the physical bale scan does not repeat per worker, then runs the same drizzle SQL object unchanged. Test-only code in a rolled-back transaction; it adds no SQL text of its own beyond the EXPLAIN prefix."
     }
   ]
 }
