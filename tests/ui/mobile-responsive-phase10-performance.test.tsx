@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { act, renderHook } from "@testing-library/react";
+import { act, render, renderHook } from "@testing-library/react";
 import { focusManager } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -14,6 +14,24 @@ import {
 
 const source = (path: string) => readFileSync(resolve(process.cwd(), path), "utf8");
 
+const connectivity = vi.hoisted(() => ({
+  ping: vi.fn(async () => true),
+  counts: vi.fn(async () => ({ pending: 0, failed: 0, conflicts: 0 })),
+}));
+vi.mock("@/lib/featureFlags", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/featureFlags")>()),
+  OFFLINE_MODE_ENABLED: true,
+}));
+vi.mock("@/contexts/ConnectivityContextHelpers", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/contexts/ConnectivityContextHelpers")>()),
+  pingServer: connectivity.ping,
+}));
+vi.mock("@/contexts/offlineQueueCounts", () => ({ loadOfflineQueueCounts: connectivity.counts }));
+vi.mock("@/contexts/connectivitySyncState", () => ({
+  loadInitialSyncState: vi.fn(),
+  logConnectivityChange: vi.fn(),
+}));
+
 function setConnection(connection: { effectiveType?: string; saveData?: boolean } | undefined) {
   Object.defineProperty(navigator, "connection", { configurable: true, value: connection });
 }
@@ -23,6 +41,8 @@ function setVisibility(state: "visible" | "hidden") {
 }
 
 afterEach(() => {
+  connectivity.ping.mockClear();
+  connectivity.counts.mockClear();
   setConnection(undefined);
   setVisibility("visible");
   vi.useRealTimers();
@@ -106,27 +126,53 @@ describe("Mobile responsiveness Phase 10 performance and offline behavior", () =
     setFocused.mockRestore();
   });
 
-  it("schedules connectivity work adaptively instead of on fixed intervals", () => {
-    const connectivity = source("client/src/contexts/ConnectivityContext.tsx");
-    expect(connectivity).toContain("getConnectivityPollDelay(");
-    expect(connectivity).toContain("getQueueRefreshDelay(");
-    expect(connectivity).toContain('window.addEventListener("erp:app-visible"');
-    expect(connectivity).not.toContain("setInterval(async () =>");
-    expect(connectivity).not.toContain("15_000");
+  it("schedules connectivity work adaptively instead of on fixed intervals", async () => {
+    vi.useFakeTimers();
+    setConnection({ effectiveType: "4g" });
+    const { ConnectivityProvider } = await import("@/contexts/ConnectivityContext");
+    const { unmount } = render(
+      <ConnectivityProvider>
+        <span />
+      </ConnectivityProvider>
+    );
+    const settle = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
+
+    // Both run once at start, then follow the adaptive delays (60 s on a fast,
+    // visible tab), never the old 15-second interval.
+    await settle(0);
+    expect([connectivity.ping.mock.calls.length, connectivity.counts.mock.calls.length]).toEqual([1, 1]);
+    await settle(59_000);
+    expect([connectivity.ping.mock.calls.length, connectivity.counts.mock.calls.length]).toEqual([1, 1]);
+    await settle(1_000);
+    expect([connectivity.ping.mock.calls.length, connectivity.counts.mock.calls.length]).toEqual([2, 2]);
+
+    // A hidden, healthy tab does not wake the radio for the health check.
+    setVisibility("hidden");
+    await settle(5 * 60_000);
+    expect(connectivity.ping.mock.calls.length).toBe(2);
+
+    // Coming back to the app (now on a slow network) re-checks and refreshes
+    // the queue at once.
+    setConnection({ effectiveType: "2g" });
+    setVisibility("visible");
+    const countsBefore = connectivity.counts.mock.calls.length;
+    await act(async () => {
+      window.dispatchEvent(new Event("erp:app-visible"));
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(connectivity.ping.mock.calls.length).toBe(3);
+    expect(connectivity.counts.mock.calls.length).toBe(countsBefore + 1);
+
+    // On a slow network the next health check waits two minutes.
+    await settle(60_000);
+    expect(connectivity.ping.mock.calls.length).toBe(3);
+    await settle(60_000);
+    expect(connectivity.ping.mock.calls.length).toBe(4);
+    unmount();
   });
 
-  it("keeps the service worker versioned, preloading navigations and network-only for the API", () => {
-    const serviceWorker = source("client/public/sw.js");
-    expect(serviceWorker).toMatch(/CACHE_VERSION = "erp-v\d+"/);
-    for (const token of [
-      "navigationPreload",
-      "event.preloadResponse",
-      'url.pathname.startsWith("/api/")',
-      'cache: "no-store"',
-    ]) {
-      expect(serviceWorker).toContain(token);
-    }
-  });
+  // The service worker's versioned caches, navigation preload and network-only
+  // API requests are exercised in tests/service-worker-lifecycle.test.ts.
 
   it("pauses hidden-tab animations and honours data saver in the performance stylesheet", () => {
     const css = source("client/src/styles/mobile-performance.css");

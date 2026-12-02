@@ -9,6 +9,7 @@
 import { describe, expect, it } from "vitest";
 
 import { loadingWithBales } from "./helpers/dispatchFlowFixture";
+import { recordWorldQueries } from "./helpers/recordWorldQueries";
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 
 const scanUrl = (orderId: number) => `/api/factory/customer-orders/${orderId}/bales`;
@@ -196,6 +197,32 @@ describe("order bale scan, locked step", () => {
       expect(x.price_used).toBe("0.00");
       const statuses = await w.q(`SELECT DISTINCT status FROM factory_bales WHERE company_id = $1`, [w.companyId]);
       expect(statuses).toEqual([{ status: "IN_STOCK" }]);
+    });
+  });
+
+  it("keeps a successful scan's queries bounded and reads proforma capacity once, only when linked", async () => {
+    await withFactoryWorld(async (w) => {
+      const proformaId = await proforma(w, [{ code: "ART-A", qty: 50 }]);
+      const statements = async (orderId: number, reference: string, otherBales: number) => {
+        for (let i = 0; i < otherBales; i += 1) await inStock(w, `${reference}-other-${i}`, { product: "Shirts" });
+        await inStock(w, reference, { product: "Shirts" });
+        const issued = await recordWorldQueries(w.client, async () => {
+          const res = await scan(w, orderId, reference);
+          expect(res.status, res.text).toBe(200);
+        });
+        return {
+          total: issued.length,
+          capacityReads: issued.filter((sql) => /FROM customer_proformas\b/.test(sql)).length,
+        };
+      };
+
+      const unlinked = await statements(await order(w), `${w.tag}-U`, 0);
+      expect(unlinked.capacityReads).toBe(0);
+      const few = await statements(await order(w, "LOADING", proformaId), `${w.tag}-F`, 0);
+      const many = await statements(await order(w, "LOADING", proformaId), `${w.tag}-M`, 20);
+      expect(few.capacityReads).toBe(1);
+      // Twenty more same-named bales in stock add no lookups to the scan.
+      expect(many).toEqual(few);
     });
   });
 

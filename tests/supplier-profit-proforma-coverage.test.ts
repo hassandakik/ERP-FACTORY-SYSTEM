@@ -154,4 +154,22 @@ describe("update proforma items", () => {
       expect((await w.agent.put(update(saved.body.id)).send({ items: [] })).status).toBe(200);
       expect(await lines(w, saved.body.id)).toEqual([]);
     }));
+
+  it("keeps the previous lines when a replacement fails part-way", () =>
+    withFactoryWorld(async (w) => {
+      const f = await world(w);
+      const saved = await w.agent.post(SAVE).send({ supplierId: f.own, items: [{ code: `${w.tag}A`, qty: 1 }] });
+      expect(saved.status, saved.text).toBe(200);
+      const before = await lines(w, saved.body.id);
+      // The second line's barcode is longer than the column allows, so its
+      // insert fails after the old lines were deleted in the same transaction.
+      const failed = await w.agent.put(update(saved.body.id)).send({
+        items: [
+          { code: `${w.tag}B`, qty: 2 },
+          { code: "X".repeat(300), qty: 1 },
+        ],
+      });
+      expect(failed.status).toBe(500);
+      expect(await lines(w, saved.body.id)).toEqual(before);
+    }));
 });

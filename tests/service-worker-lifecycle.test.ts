@@ -1,0 +1,141 @@
+/**
+ * The service worker (client/public/sw.js) executed in a sandbox with fake
+ * caches: activation enables navigation preload and drops older versioned ERP
+ * caches only, navigations use the preloaded response and keep the HTML shell
+ * in the current versioned cache (served when offline), and API requests go
+ * to the network with no-store and are never cached.
+ */
+import { readFileSync } from "node:fs";
+import { runInNewContext } from "node:vm";
+import { describe, expect, it, vi } from "vitest";
+
+type Handler = (event: Record<string, unknown>) => void;
+const ORIGIN = "https://erp.example";
+
+/** The worker resolves relative URLs against its own origin. */
+class WorkerRequest extends Request {
+  constructor(input: RequestInfo | URL, init?: RequestInit) {
+    super(typeof input === "string" && input.startsWith("/") ? ORIGIN + input : input, init);
+  }
+}
+
+/** Node's Request refuses mode "navigate", so a browser navigation is described directly. */
+function navigationRequest(path: string) {
+  const request = {
+    url: ORIGIN + path,
+    method: "GET",
+    mode: "navigate",
+    cache: "default",
+    headers: new Headers(),
+    clone: () => request,
+  };
+  return request;
+}
+
+function loadServiceWorker(cacheNames: string[] = []) {
+  const handlers = new Map<string, Handler>();
+  const stores = new Map<string, Map<string, Response>>(cacheNames.map((name) => [name, new Map()]));
+  const caches = {
+    open: vi.fn(async (name: string) => {
+      if (!stores.has(name)) stores.set(name, new Map());
+      const store = stores.get(name)!;
+      return {
+        put: async (key: string | Request, value: Response) =>
+          void store.set(typeof key === "string" ? key : new URL(key.url).pathname, value),
+        match: async (key: string) => store.get(key),
+        addAll: async () => undefined,
+        keys: async () => [],
+        delete: async () => true,
+      };
+    }),
+    keys: vi.fn(async () => [...stores.keys()]),
+    delete: vi.fn(async (name: string) => stores.delete(name)),
+    match: vi.fn(async (key: string) => {
+      for (const store of stores.values()) if (store.has(key)) return store.get(key);
+      return undefined;
+    }),
+  };
+  const fetch = vi.fn(async (_request: Request, _init?: RequestInit) => new Response("network"));
+  const enablePreload = vi.fn(async () => undefined);
+  runInNewContext(readFileSync("client/public/sw.js", "utf8"), {
+    self: {
+      location: { origin: ORIGIN },
+      registration: { navigationPreload: { enable: enablePreload }, showNotification: vi.fn() },
+      clients: { claim: vi.fn(async () => undefined), matchAll: vi.fn(async () => []) },
+      skipWaiting: vi.fn(),
+      addEventListener: (name: string, handler: Handler) => handlers.set(name, handler),
+    },
+    caches,
+    fetch,
+    URL,
+    Request: WorkerRequest,
+    Response,
+    Headers,
+    console,
+    setTimeout,
+  });
+  const fire = async (name: string, extra: Record<string, unknown> = {}) => {
+    const waits: Array<Promise<unknown>> = [];
+    let response: Promise<Response> | undefined;
+    handlers.get(name)!({
+      ...extra,
+      waitUntil: (promise: Promise<unknown>) => waits.push(promise),
+      respondWith: (value: Promise<Response>) => (response = value),
+    });
+    await Promise.all(waits);
+    return response;
+  };
+  return { fire, fetch, caches, stores, enablePreload };
+}
+
+const isVersionedErpCache = (name: string) => /^erp-v\d+$/.test(name);
+
+describe("service worker", () => {
+  it("enables navigation preload and keeps only the current versioned ERP cache", async () => {
+    const sw = loadServiceWorker(["erp-v1", "erp-static-old", "hmd-force-update-keep", "third-party"]);
+    await sw.fire("install");
+    const current = [...sw.stores.keys()].filter(isVersionedErpCache).filter((name) => name !== "erp-v1");
+    expect(current).toHaveLength(1);
+    await sw.fire("activate");
+    expect(sw.enablePreload).toHaveBeenCalledTimes(1);
+    expect([...sw.stores.keys()].sort()).toEqual([current[0], "hmd-force-update-keep", "third-party"].sort());
+  });
+
+  it("serves navigations from the preloaded response and keeps the shell for offline use", async () => {
+    const sw = loadServiceWorker();
+    const html = () => new Response("<html>shell</html>", { headers: { "content-type": "text/html" } });
+    const navigate = (preloadResponse: Promise<Response | undefined>) =>
+      sw.fire("fetch", {
+        request: navigationRequest("/factory/daybook"),
+        preloadResponse,
+      });
+
+    const preloaded = await navigate(Promise.resolve(html()));
+    expect(await preloaded!.text()).toBe("<html>shell</html>");
+    expect(sw.fetch).not.toHaveBeenCalled();
+    const shellCache = [...sw.stores.entries()].find(([name]) => isVersionedErpCache(name));
+    expect(shellCache?.[1].has("/")).toBe(true);
+
+    sw.fetch.mockResolvedValueOnce(html());
+    await navigate(Promise.resolve(undefined));
+    expect(sw.fetch.mock.calls[0][1]).toEqual({ cache: "no-store" });
+
+    sw.fetch.mockRejectedValueOnce(new Error("offline"));
+    const offline = await navigate(Promise.resolve(undefined));
+    expect(await offline!.text()).toBe("<html>shell</html>");
+  });
+
+  it("sends API reads to the network with no-store and never caches them", async () => {
+    const sw = loadServiceWorker();
+    const api = () => sw.fire("fetch", { request: new Request(`${ORIGIN}/api/companies`) });
+    expect(await (await api())!.text()).toBe("network");
+    expect(sw.fetch.mock.calls[0][1]).toEqual({ cache: "no-store" });
+    expect(sw.caches.open).not.toHaveBeenCalled();
+    expect(sw.caches.match).not.toHaveBeenCalled();
+
+    sw.fetch.mockRejectedValueOnce(new Error("offline"));
+    const offline = await api();
+    expect(offline!.status).toBe(503);
+    expect(await offline!.json()).toEqual({ error: "Offline", offline: true });
+  });
+});

@@ -1,5 +1,5 @@
 import React, { createRef } from "react";
-import { readFileSync } from "node:fs";
+import { readModuleFamily } from "../../scripts/lib/readModuleFamily.mjs";
 import { resolve } from "node:path";
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -7,7 +7,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POSHeader } from "@/pages/pos/pos-components/POSHeader";
 import { PosMobileLayout } from "@/pages/pos/pos-components/PosMobileLayout";
 import { renderWithProviders } from "./helpers";
-import { readModuleFamily } from "../../scripts/lib/readModuleFamily.mjs";
 import { resetPageState, stubFetchRoutes } from "./pageMocks";
 
 vi.mock("wouter", async () => (await import("./pageMocks")).wouterMock);
@@ -19,7 +18,34 @@ vi.mock("@/contexts/ConnectivityContext", async () => (await import("./pageMocks
 vi.mock("@/contexts/LocationContext", async () => (await import("./pageMocks")).locationContextMock);
 vi.mock("@/contexts/CursorNavContext", async () => (await import("./pageMocks")).cursorNavMock);
 
-const source = (path: string) => readFileSync(resolve(process.cwd(), path), "utf8");
+// The POS shell's heavy children; its own landmarks and workspace are what is checked.
+vi.mock("@/components/AppTopBar", () => ({
+  AppTopBar: ({ showSearch }: { showSearch?: boolean }) => (
+    <div data-testid="pos-top-bar" data-show-search={String(Boolean(showSearch))} />
+  ),
+}));
+vi.mock("@/app/PosSidebar", () => ({ PosSidebar: () => <nav data-testid="pos-sidebar" /> }));
+vi.mock("@/components/CommandPalette", () => ({ CommandPalette: () => <div data-testid="pos-command-palette" /> }));
+vi.mock("@/components/DailyRateModal", () => ({ DailyRateModal: () => null }));
+vi.mock("@/components/OfflineBanner", () => ({ OfflineBanner: () => null }));
+vi.mock("@/routes/AppRoutes", () => ({ Router: () => <div data-testid="pos-routes" /> }));
+
+async function loadPosShell() {
+  return (await import("@/app/PosShell")).PosShell;
+}
+let PosShellComponent: Awaited<ReturnType<typeof loadPosShell>>;
+function posShell(role: string) {
+  return (
+    <PosShellComponent
+      user={{ id: "u1", username: "cashier", role } as never}
+      posImportEnabled={false}
+      chatUnread={undefined}
+      handleGoBack={vi.fn()}
+      handleLogout={vi.fn()}
+      leaveConfirmDialog={null}
+    />
+  );
+}
 
 const location = { id: 1, name: "Main Shop" } as any;
 const item = (id: number, name: string) =>
@@ -79,27 +105,37 @@ function mobileProps(overrides: Partial<React.ComponentProps<typeof PosMobileLay
   } as React.ComponentProps<typeof PosMobileLayout>;
 }
 
-beforeEach(() => {
+beforeEach(async () => {
   resetPageState();
   stubFetchRoutes();
+  PosShellComponent ??= await loadPosShell();
 });
 afterEach(cleanup);
 
 describe("Mobile responsiveness Phase 8 POS", () => {
   it("hardens the POS shell for phone and tablet workspaces", () => {
-    // The shell needs a signed-in user and the POS routes; its phone contract is the workspace
-    // class list and the two landmarks, checked where they are defined.
-    const shell = source("client/src/app/PosShell.tsx");
-    for (const token of [
-      'data-pos-shell="true"',
-      'data-pos-workspace="true"',
-      "max-sm:[&_button]:min-h-11",
-      "max-sm:[&_input]:text-base",
-      "<AppTopBar",
-      "<PosSidebar",
-    ]) {
-      expect(shell).toContain(token);
+    renderWithProviders(posShell("POS"));
+    const shell = document.querySelector('[data-pos-shell="true"]') as HTMLElement;
+    expect(shell).not.toBeNull();
+    const workspace = document.querySelector('[data-pos-workspace="true"]') as HTMLElement;
+    expect(workspace).not.toBeNull();
+    const classes = workspace.className.split(/\s+/);
+    expect(classes).toEqual(expect.arrayContaining(["max-sm:[&_button]:min-h-11", "max-sm:[&_input]:text-base"]));
+    expect(screen.getByTestId("pos-top-bar")).toBeInTheDocument();
+    expect(within(shell).getByTestId("pos-sidebar")).toBeInTheDocument();
+  });
+
+  it("offers the admin search palette only to Admin, Owner and Developer", async () => {
+    for (const role of ["Admin", "Owner", "Developer"]) {
+      const view = renderWithProviders(posShell(role));
+      expect(await screen.findByTestId("pos-command-palette"), role).toBeInTheDocument();
+      expect(screen.getByTestId("pos-top-bar")).toHaveAttribute("data-show-search", "true");
+      view.unmount();
     }
+    renderWithProviders(posShell("POS"));
+    await screen.findByTestId("pos-top-bar");
+    expect(screen.queryByTestId("pos-command-palette")).not.toBeInTheDocument();
+    expect(screen.getByTestId("pos-top-bar")).toHaveAttribute("data-show-search", "false");
   });
 
   it("renders one desktop header that only shows from lg", () => {
@@ -198,17 +234,26 @@ describe("Mobile responsiveness Phase 8 POS", () => {
   it("keeps the new POS chrome scoped to themes and existing seasonal settings", () => {
     const sidebar = readModuleFamily(resolve(process.cwd(), "client/src/styles/pos-sidebar-modern.css"));
     const orders = readModuleFamily(resolve(process.cwd(), "client/src/styles/pos-orders-premium.css"));
-    const shell = source("client/src/app/PosShell.tsx");
     expect(sidebar).toContain('html.dark [data-pos-shell="true"]');
     expect(sidebar).toContain('[data-pos-sidebar="modern"]');
     expect(orders).toContain("html.dark [data-pos-transfer-orders]");
     expect(orders).toContain('html[data-christmas-mode="on"][data-christmas-garlands="on"]');
-    expect(shell).toContain("hasAdminSearch &&");
   });
 
   it("keeps the mobile layout free from POS mutations", () => {
-    const mobile = source("client/src/pages/pos/pos-components/PosMobileLayout.tsx");
-    expect(mobile).not.toContain("apiRequest(");
-    expect(mobile).not.toContain("useMutation(");
+    // Every action goes through the page's callbacks; the layout itself sends nothing.
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    const updateRow = vi.fn();
+    const handleSaveSale = vi.fn();
+    const rows = [{ stockItemId: 1, itemName: "Blue Shirt", quantity: 2, rate: 10, amount: 20 }] as never[];
+    renderWithProviders(<PosMobileLayout {...mobileProps({ rows, updateRow, handleSaveSale, hasValidItems: true })} />);
+    fetchSpy.mockClear();
+    fireEvent.change(screen.getByTestId("input-mobile-qty-0"), { target: { value: "4" } });
+    fireEvent.click(screen.getByRole("button", { name: "Increase quantity for Blue Shirt" }));
+    fireEvent.click(screen.getByTestId("button-mobile-checkout"));
+    expect(updateRow).toHaveBeenCalled();
+    expect(handleSaveSale).toHaveBeenCalledTimes(1);
+    expect(fetchSpy).not.toHaveBeenCalled();
+    fetchSpy.mockRestore();
   });
 });

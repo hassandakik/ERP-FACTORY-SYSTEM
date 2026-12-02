@@ -72,6 +72,26 @@ describe("USD inter-company transfer retries", () => {
         { company_id: w.companyId, voucher_number: expect.stringMatching(/^ICT-FROM-[0-9a-f]{24}$/) },
         { company_id: p.other, voucher_number: expect.stringMatching(/^ICT-TO-[0-9a-f]{24}$/) },
       ]);
+
+      // Each side posts against its own inter-company clearing account: the
+      // sender holds a receivable from the receiver, the receiver a payable.
+      const lines = await w.q<{ voucher_id: number; code: string; account_type: string; debit: string }>(
+        `SELECT ve.voucher_id, la.code, la.account_type, ve.debit_amount::text AS debit
+           FROM voucher_entries ve JOIN ledger_accounts la ON la.id = ve.ledger_account_id
+          WHERE ve.voucher_id = ANY($1::int[]) AND ve.debit_amount > 0 ORDER BY ve.voucher_id`,
+        [[created.body.fromVoucherId, created.body.toVoucherId]]
+      );
+      const [{ code: otherCode }] = await w.q(`SELECT code FROM companies WHERE id = $1`, [p.other]);
+      expect(lines).toEqual([
+        { voucher_id: created.body.fromVoucherId, code: `IC-TO-${otherCode}`, account_type: "Asset", debit: "120.00" },
+        { voucher_id: created.body.toVoucherId, code: `${w.tag}T`, account_type: "Cash", debit: "120.00" },
+      ]);
+      const credits = await w.q<{ code: string; account_type: string }>(
+        `SELECT la.code, la.account_type FROM voucher_entries ve JOIN ledger_accounts la ON la.id = ve.ledger_account_id
+          WHERE ve.voucher_id = $1 AND ve.credit_amount > 0`,
+        [created.body.toVoucherId]
+      );
+      expect(credits).toEqual([{ code: `IC-FROM-${w.tag}`, account_type: "Liability" }]);
     }));
 
   it("posts a second transfer for a different clientRequestId", () =>
