@@ -6,7 +6,6 @@ import { toMoney } from "../../lib/money";
 import { type RentalModule } from "../../routes/rental/shared";
 import { type ErpVoucherLine, postErpVoucherTx, postErpEntriesTx } from "../accounting/erpVoucherPosting";
 import { priceKitwePaymentWithRealizedFx } from "./kitweRentPayableSettlement";
-import { isKitweCalendarMonthContract } from "./rentalPeriodService";
 import type { RentalContractRef, RentalPostingError, RentalUnitRef } from "./rentalPaymentPostingServiceTypes";
 
 export async function loadRentalPaymentGroupForPosting(
@@ -93,11 +92,15 @@ export async function loadRentalPaymentGroupForPosting(
       source: { type: "rental-payment", id: `${companyId}:${groupId}`, revision: input.phase },
     };
     if (input.useKitweBookedPayable) {
-      if (companyId !== 19 || mod !== "ERP" || contract.id !== 52 || currency !== "ZMW" ||
-        input.phase !== "payment" || !isKitweCalendarMonthContract(contract.id)) {
+      if (
+        mod !== "ERP" ||
+        contract.billingPolicy !== "CALENDAR_MONTH" ||
+        currency === "USD" ||
+        input.phase !== "payment"
+      ) {
         throw new Error("KITWE_RENT_SETTLEMENT_SCOPE_INVALID");
       }
-      const entries = await priceKitwePaymentWithRealizedFx(tx, input.lines);
+      const entries = await priceKitwePaymentWithRealizedFx(tx, input.lines, { companyId, currency });
       return (await postErpEntriesTx(tx, { ...header, entries })).voucher;
     }
     const posted = await postErpVoucherTx(tx, { ...header, lines: input.lines });

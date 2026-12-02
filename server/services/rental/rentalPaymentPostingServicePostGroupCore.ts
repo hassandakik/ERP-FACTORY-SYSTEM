@@ -19,6 +19,7 @@ import type { RentalContractRef, RentalPostingError, RentalUnitRef } from "./ren
 import { loadRentalPaymentGroupForPosting } from "./loadRentalPaymentGroupForPosting";
 import { postShopRentPaymentGroup } from "./shopRentPaymentGroupPosting";
 import type { KitwePayableAllocation } from "./kitweRentPayableSettlement";
+import type { RentalPayableSettlementScope } from "./kitweRentPayableSettlement";
 import { postRentIncomeReceiptGroup } from "./postRentIncomeReceiptGroup";
 
 // ── Core accounting engine ────────────────────────────────────────────────────
@@ -86,14 +87,16 @@ export async function postGroupCore(
     let prepaidAmt = new Decimal(0);
 
     const accrualLedgerIds: number[] = [];
-    const kitwePayableAllocations: KitwePayableAllocation[] | undefined =
-      companyId === 19 &&
+    const bookedPayableAllocations: KitwePayableAllocation[] | undefined =
       mod === "ERP" &&
-      contract.id === 52 &&
-      currency === "ZMW" &&
-      isKitweCalendarMonthContract(contract.id)
+      currency !== "USD" &&
+      (terms?.billingPolicy === "CALENDAR_MONTH" ||
+        (companyId === 19 && contract.id === 52 && isKitweCalendarMonthContract(contract.id)))
         ? []
         : undefined;
+    const payableSettlementScope: RentalPayableSettlementScope | undefined = bookedPayableAllocations
+      ? { companyId, contractId: contract.id, currency }
+      : undefined;
     const advanceLedgerIds: number[] = [];
     const prepaidLedgerIds: number[] = [];
 
@@ -235,7 +238,8 @@ export async function postGroupCore(
                 { ledgerAccountId: payableId, credit: remainingPayable, narration: desc },
               ],
               ledgerRowIds: [alloc.ledgerRowId],
-              kitweContractId: kitwePayableAllocations ? 52 : undefined,
+              kitweContractId:
+                companyId === 19 && contract.id === 52 && isKitweCalendarMonthContract(contract.id) ? 52 : undefined,
               options: { trigger: "route" },
             });
             wasAccrued = true;
@@ -266,7 +270,7 @@ export async function postGroupCore(
           accrualAmt = accrualAmt.plus(chunk);
           if (alloc.ledgerRowId) {
             accrualLedgerIds.push(alloc.ledgerRowId);
-            kitwePayableAllocations?.push({ ledgerRowId: alloc.ledgerRowId, amount: chunk.toFixed(2) });
+            bookedPayableAllocations?.push({ ledgerRowId: alloc.ledgerRowId, amount: chunk.toFixed(2) });
           }
         } else {
           advanceAmt = advanceAmt.plus(chunk);
@@ -288,7 +292,8 @@ export async function postGroupCore(
       advanceLedgerIds,
       prepaidLedgerIds,
       accrualLedgerIds,
-      kitwePayableAllocations
+      bookedPayableAllocations,
+      payableSettlementScope
     );
   } else {
     return await postRentIncomeReceiptGroup(

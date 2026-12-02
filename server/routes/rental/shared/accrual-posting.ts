@@ -60,6 +60,7 @@ export async function postAccrualPassTx(tx: DbTransaction, input: AccrualPassPos
   const locked = (
     await tx.execute(sql`
     SELECT ml.id,ml.company_id,ml.module,ml.contract_id,ml.accrual_voucher_id,ml.notes,
+      c.billing_policy,c.currency AS contract_currency,
       ml.used_prepaid_account,ml.used_advance_account,
       EXISTS(
         SELECT 1 FROM voucher_entries ve
@@ -100,6 +101,8 @@ export async function postAccrualPassTx(tx: DbTransaction, input: AccrualPassPos
     company_id: number;
     module: string;
     contract_id: number;
+    billing_policy: string | null;
+    contract_currency: string | null;
     accrual_voucher_id: number | null;
     used_prepaid_account: boolean;
     used_advance_account: boolean;
@@ -125,7 +128,18 @@ export async function postAccrualPassTx(tx: DbTransaction, input: AccrualPassPos
     throw new Error("RENTAL_ACCRUAL_ALREADY_POSTED_OR_ROW_CHANGED");
   }
   const rowsKey = createHash("sha256").update(rowIds.join(",")).digest("hex").slice(0, 24);
-  const pricing = input.kitweContractId ? await attachKitweAccrualFx(tx, input) : { lines: input.lines };
+  const verifiedCalendarForeign =
+    input.module === "ERP" &&
+    input.currency !== "USD" &&
+    locked.every(
+      (row) =>
+        row.billing_policy === "CALENDAR_MONTH" &&
+        (row.contract_currency ?? "USD").toUpperCase() === input.currency.toUpperCase()
+    );
+  const pricing =
+    input.kitweContractId || verifiedCalendarForeign
+      ? await attachKitweAccrualFx(tx, input, { verifiedCalendarForeign })
+      : { lines: input.lines };
   const posted = await postErpVoucherTx(tx, {
     companyId: input.companyId,
     voucherType: "Journal",

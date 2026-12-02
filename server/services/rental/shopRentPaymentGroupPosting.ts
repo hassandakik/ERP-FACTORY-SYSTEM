@@ -6,7 +6,11 @@ import Decimal from "decimal.js";
 import { toMoney } from "../../lib/money";
 import { findOrCreateLedgerAccount } from "../../routes/rental/shared";
 import { type ErpVoucherLine } from "../accounting/erpVoucherPosting";
-import { loadKitwePayableLines, type KitwePayableAllocation } from "./kitweRentPayableSettlement";
+import {
+  loadKitwePayableLines,
+  type KitwePayableAllocation,
+  type RentalPayableSettlementScope,
+} from "./kitweRentPayableSettlement";
 import { rentalPaymentVoucherSuffix } from "./rentalPostingIdentity";
 import type { RentalPostingError } from "./rentalPaymentPostingServiceTypes";
 import type { loadRentalPaymentGroupForPosting } from "./loadRentalPaymentGroupForPosting";
@@ -42,7 +46,8 @@ export async function postShopRentPaymentGroup(
   advanceLedgerIds: number[],
   prepaidLedgerIds: number[],
   accrualLedgerIds: number[],
-  kitwePayableAllocations?: KitwePayableAllocation[]
+  kitwePayableAllocations?: KitwePayableAllocation[],
+  payableSettlementScope?: RentalPayableSettlementScope
 ): Promise<number | null> {
   const sumCheck = accrualAmt.plus(advanceAmt).plus(prepaidAmt);
   if (sumCheck.minus(toMoney(totalAmountStr)).abs().gt("0.005")) {
@@ -64,7 +69,9 @@ export async function postShopRentPaymentGroup(
       "ACC-RENT-PAY"
     );
     if (kitwePayableAllocations?.length) {
-      payLines.push(...await loadKitwePayableLines(tx, accPayId, kitwePayableAllocations, narration));
+      payLines.push(
+        ...(await loadKitwePayableLines(tx, accPayId, kitwePayableAllocations, narration, payableSettlementScope))
+      );
     } else {
       payLines.push(line(accPayId, "debit", accrualAmt.toFixed(2), narration));
     }

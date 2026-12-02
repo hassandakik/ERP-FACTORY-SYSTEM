@@ -155,6 +155,58 @@ describe("new-company calendar rental flow", () => {
     expect(net.body.onUs.accounts.some((row: { name: string }) => row.name === "Rent Payable")).toBe(false);
   });
 
+  it("keeps USD payable visible beside a settled ZMW lease and refuses a missing rate only for a non-zero ZMW balance", async () => {
+    const company = await createCompany(`${PREFIX}MIXED`, "ZMW");
+    const usd = await createCalendarLease({
+      ...company,
+      code: "MIXED-USD",
+      currency: "USD",
+      monthly: "2100",
+      opening: "1050",
+    });
+    const settledZmw = await createCalendarLease({
+      ...company,
+      code: "MIXED-ZMW",
+      currency: "ZMW",
+      monthly: "13000",
+      opening: "6500",
+    });
+    expect(
+      (
+        await payment({
+          ...company,
+          contractId: settledZmw.contractId,
+          currency: "ZMW",
+          amount: "19500",
+          requestId: "mixed-zmw-settle",
+        })
+      ).status
+    ).toBe(200);
+    await q(`DELETE FROM exchange_rates WHERE company_id=$1`, [company.companyId]);
+
+    const net = await agent.get(`/api/stats/net-profit?toDate=${AS_OF}`);
+    expect(net.status).toBe(200);
+    expect(net.body.onUs.accounts.find((row: { name: string }) => row.name === "Rent Payable")).toMatchObject({
+      value: 3150,
+    });
+    expect(usd.contractId).toBeGreaterThan(0);
+
+    await createCalendarLease({
+      ...company,
+      code: "MIXED-ZMW-OPEN",
+      currency: "ZMW",
+      monthly: "4300",
+      opening: "2150",
+    });
+    const incomplete = await agent.get("/api/stats/net-profit?toDate=2026-12-03");
+    expect(incomplete.status).toBe(409);
+    expect(incomplete.body).toMatchObject({
+      code: "RENTAL_RATE_REQUIRED",
+      currency: "ZMW",
+      date: "2026-12-03",
+    });
+  });
+
   it("keeps ZMW native books, converts only the genuine advance, rolls over, and is idempotent", async () => {
     const company = await createCompany(`${PREFIX}ZMW`, "ZMW");
     const lease = await createCalendarLease({
@@ -252,4 +304,91 @@ describe("new-company calendar rental flow", () => {
     expect(refused.status).toBe(409);
     expect(refused.body.code).toBe("ACCOUNTING_PERIOD_CLOSED");
   });
+
+  it.each(["23", "21"])(
+    "clears accrued ZMW rent in both native and USD books when paid at rate %s",
+    async (paymentRate) => {
+      const code = `${PREFIX}FX${paymentRate}`;
+      const company = await createCompany(code, "ZMW");
+      await q(`DELETE FROM exchange_rates WHERE company_id=$1`, [company.companyId]);
+      await q(
+        `INSERT INTO exchange_rates (company_id,from_currency,to_currency,rate,effective_date)
+         VALUES ($1,'USD','ZMW','22','2026-11-01')`,
+        [company.companyId]
+      );
+      const lease = await createCalendarLease({
+        ...company,
+        code: `FX${paymentRate}`,
+        currency: "ZMW",
+        monthly: "13000",
+        opening: "6500",
+      });
+
+      const accrued = await agent.post("/api/erp/rental/accruals/post-due").send({ companyId: company.companyId });
+      expect(accrued.status).toBe(200);
+      expect(accrued.body.accrued).toBeGreaterThanOrEqual(2);
+      await q(
+        `INSERT INTO exchange_rates (company_id,from_currency,to_currency,rate,effective_date)
+         VALUES ($1,'USD','ZMW',$2,$3)`,
+        [company.companyId, paymentRate, AS_OF]
+      );
+      const posted = await payment({
+        ...company,
+        contractId: lease.contractId,
+        currency: "ZMW",
+        amount: "19500",
+        requestId: `zmw-accrued-${paymentRate}`,
+      });
+      expect(posted.status).toBe(200);
+
+      const [payable] = await q(
+        `SELECT id FROM ledger_accounts
+         WHERE company_id=$1 AND deleted_at IS NULL
+           AND (name='Accrued Rent Payable' OR code LIKE 'ACC-RENT-PAY%' OR code LIKE 'ACCR-RENT-PAY%')
+         ORDER BY id LIMIT 1`,
+        [company.companyId]
+      );
+      expect(payable?.id).toBeTruthy();
+      const [balance] = await q(
+        `SELECT
+           COALESCE(SUM(transaction_credit_amount-transaction_debit_amount),0)::text AS native_balance,
+           COALESCE(SUM(base_credit_amount-base_debit_amount),0)::text AS usd_balance
+         FROM voucher_entries e JOIN vouchers v ON v.id=e.voucher_id
+         WHERE e.company_id=$1 AND e.ledger_account_id=$2
+           AND v.deleted_at IS NULL AND v.optional=FALSE`,
+        [company.companyId, payable.id]
+      );
+      expect(Number(balance.native_balance)).toBeCloseTo(0, 6);
+      expect(Number(balance.usd_balance)).toBeCloseTo(0, 6);
+      const payableLines = await q(
+        `SELECT historical_exchange_rate::text,transaction_debit_amount::text,transaction_credit_amount::text
+         FROM voucher_entries e JOIN vouchers v ON v.id=e.voucher_id
+         WHERE e.company_id=$1 AND e.ledger_account_id=$2
+           AND v.deleted_at IS NULL AND v.optional=FALSE`,
+        [company.companyId, payable.id]
+      );
+      expect(new Set(payableLines.map((row) => Number(row.historical_exchange_rate)))).toEqual(new Set([22]));
+      expect(payableLines.reduce((sum, row) => sum + Number(row.transaction_debit_amount), 0)).toBe(19500);
+      expect(payableLines.reduce((sum, row) => sum + Number(row.transaction_credit_amount), 0)).toBe(19500);
+      const [cashLine] = await q(
+        `SELECT e.historical_exchange_rate::text
+         FROM voucher_entries e JOIN vouchers v ON v.id=e.voucher_id
+         WHERE e.company_id=$1 AND e.ledger_account_id=$2 AND v.voucher_type='Payment'
+           AND v.deleted_at IS NULL AND v.optional=FALSE
+         ORDER BY e.id DESC LIMIT 1`,
+        [company.companyId, company.cashAccountId]
+      );
+      expect(Number(cashLine.historical_exchange_rate)).toBe(Number(paymentRate));
+
+      const [realized] = await q(
+        `SELECT COALESCE(SUM(e.base_debit_amount-e.base_credit_amount),0)::text AS amount
+         FROM voucher_entries e JOIN ledger_accounts a ON a.id=e.ledger_account_id
+         JOIN vouchers v ON v.id=e.voucher_id
+         WHERE e.company_id=$1 AND a.code='FX-REALIZED'
+           AND v.deleted_at IS NULL AND v.optional=FALSE`,
+        [company.companyId]
+      );
+      expect(Math.abs(Number(realized.amount))).toBeGreaterThan(0.01);
+    }
+  );
 });

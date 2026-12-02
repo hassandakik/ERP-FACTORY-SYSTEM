@@ -14,9 +14,9 @@ import {
 } from "../../services/rental/tenantRentalContractPolicy";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
-import { recordedRentalPaymentRate } from "../../services/rental/rentalPaymentRate";
+import { isRentalRateRequiredError, recordedRentalPaymentRate } from "../../services/rental/rentalPaymentRate";
 import { toMoney } from "../../lib/money";
-import { getUtcTodayString, isKitweCalendarMonthContract } from "../../services/rental/rentalPeriodService";
+import { getUtcTodayString } from "../../services/rental/rentalPeriodService";
 
 export type { RentalOutstanding } from "../../services/rental/erpRentalPositionMath";
 
@@ -99,29 +99,25 @@ export async function computeRentalOutstanding(
         )
       )
       .groupBy(propertyPayments.contractId);
-    const hasUnsettledKitweZmw =
-      companyId === 19 &&
-      isKitweCalendarMonthContract(52) &&
-      activeContracts.some((c) => c.id === 52 && c.currency === "ZMW") &&
-      !toMoney(paidRows.find((p) => p.contractId === 52)?.paid ?? 0).eq(expectedMap.get(52)?.toString() ?? "0");
-    const kitweZmwRate = hasUnsettledKitweZmw ? await recordedRentalPaymentRate(19, "ZMW", asOf) : undefined;
+    const paidByContract = new Map(paidRows.map((row) => [row.contractId, toMoney(row.paid)]));
     const nativeRates = new Map<number, string>();
     await Promise.all(
       activeContracts.map(async (contract) => {
         const currency = (contract.currency ?? "USD").trim().toUpperCase();
         if (currency === "USD" || currency === "CFA") return;
+        const paid = paidByContract.get(contract.id) ?? toMoney(0);
+        const expected = toMoney(expectedMap.get(contract.id)?.toString() ?? 0);
+        // A settled native-currency contract contributes exactly zero. It does
+        // not need a report-date rate and must not blank unrelated balances.
+        if (paid.eq(expected)) return;
         nativeRates.set(contract.id, await recordedRentalPaymentRate(companyId, currency, asOf));
       })
     );
-    return calculateErpRentalPositions(
-      activeContracts,
-      expectedMap,
-      paidRows,
-      currentCfaRate,
-      kitweZmwRate,
-      nativeRates
-    );
+    return calculateErpRentalPositions(activeContracts, expectedMap, paidRows, currentCfaRate, undefined, nativeRates);
   } catch (rentalError: unknown) {
+    // Missing FX for a non-zero rental balance is a data-completeness refusal,
+    // not a zero balance. Let the report route return its structured rate error.
+    if (isRentalRateRequiredError(rentalError)) throw rentalError;
     logger.warn("[/api/stats/net-profit] Rental section skipped (schema or data error):", {
       module: "accounting",
       action: "net_position_rental_read",

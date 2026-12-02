@@ -10,6 +10,7 @@ import { getSupplierPartnerPosProfit } from "./realizedProfit";
 import { minusMoney, plusMoney, toMoney } from "../../lib/money";
 import { computeNetProfitIncomeStatement } from "./computeNetProfitIncomeStatement";
 import { computeNetProfitBalances } from "./computeNetProfitBalances";
+import { isRentalRateRequiredError } from "../../services/rental/rentalPaymentRate";
 
 export function registerStatsNetProfitRoutes(app: Express) {
   app.get("/api/stats/net-profit", requireAuth, requireNonPOS, async (req, res) => {
@@ -225,6 +226,14 @@ export function registerStatsNetProfitRoutes(app: Express) {
       if (toDate) _setCached(_cacheKey, _result);
       res.json(_result);
     } catch (error: unknown) {
+      if (isRentalRateRequiredError(error)) {
+        return res.status(error.status).json({
+          message: error.message,
+          code: error.code,
+          currency: error.currency,
+          date: error.date,
+        });
+      }
       logger.error("[/api/stats/net-profit] Unhandled error:", { error });
       res.status(500).json({ message: getErrorMessage(error) });
     }
