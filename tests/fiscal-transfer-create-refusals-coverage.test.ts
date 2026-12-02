@@ -305,4 +305,29 @@ describe("transfer onto an existing voucher", () => {
       expect(sendTransferWhatsApp).not.toHaveBeenCalled();
     });
   });
+
+  it("tags only transfers created from the Stock Transfer Order screen as orders", async () => {
+    await withFactoryWorld(async (w) => {
+      const t = await transferWorld(w);
+      const origins: string[] = [];
+      for (const [path, n] of [
+        ["/api/stock-transfers", 1],
+        ["/api/stock-transfer-orders", 2],
+      ] as const) {
+        const res = await w.agent.post(path).send({
+          destinationLocationId: t.destination,
+          items: [{ stockItemId: t.itemId, quantity: "1", sourceLocationId: t.source }],
+          clientRequestId: `${w.tag.toLowerCase()}-origin-000${n}`,
+          voucherDate: "2026-03-01",
+        });
+        expect(res.status, res.text).toBe(201);
+        const [row] = await w.q<{ workflow_origin: string }>(
+          `SELECT t.workflow_origin FROM stock_transfer_vouchers t WHERE t.voucher_id = $1`,
+          [res.body.voucher?.id ?? res.body.voucherId ?? res.body.id]
+        );
+        origins.push(row?.workflow_origin);
+      }
+      expect(origins).toEqual(["stock_transfer", "stock_transfer_order"]);
+    });
+  });
 });

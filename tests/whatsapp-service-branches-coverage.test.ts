@@ -119,6 +119,20 @@ describe("sendStockTransferOrderApprovalRequest", () => {
   });
 });
 
+describe("sendStockTransferOrderApprovalRequest credential refusal", () => {
+  it("never retries a rejected MAIN credential through the POS account", async () => {
+    h.getWaSettings.mockResolvedValue(settings());
+    h.getWaSettingsById.mockResolvedValue(settings({ instanceId: "2202", apiToken: "pos-token" }));
+    for (const status of [401, 403]) {
+      fetchMock.mockReset().mockResolvedValueOnce(fail(status));
+      const result = await sendStockTransferOrderApprovalRequest("120363123456@g.us", "hi");
+      expect(result).toMatchObject({ outcome: "failed", instanceId: "1101" });
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(String(fetchMock.mock.calls[0][0])).toBe("https://green.test/waInstance1101/sendMessage/token");
+    }
+  });
+});
+
 describe("sendApprovedStockTransferOrderWorkbook", () => {
   const chat = "120363123456@g.us";
   const book = Buffer.from("xlsx-bytes");

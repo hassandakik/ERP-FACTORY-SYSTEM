@@ -87,6 +87,10 @@ describe("webhook readiness", () => {
       const ready = await read();
       expect(ready).toMatchObject({ ready: true, providerChecked: true, selfApprovalAccount: false });
       expect(ready.message).toMatch(/configured for the authorized approval mode/);
+      // Diagnostics never echo credentials, the linked account or the webhook secret.
+      const text = JSON.stringify(ready);
+      for (const secret of ['"tok"', "1101", "243810000111", "w".repeat(40)]) expect(text).not.toContain(secret);
+      for (const key of ["apiToken", "webhookUrlToken", "mainAccountChatId"]) expect(ready).not.toHaveProperty(key);
 
       wa.readiness.mockResolvedValueOnce(provider({ webhookEndpointMatches: false }));
       expect((await read()).message).toMatch(/not sending callbacks/);
