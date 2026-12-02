@@ -7,8 +7,9 @@ describe("factory document current-price comparison", () => {
       { articleCode:"A",name:"A",quantity:100,documentAmount:5500 },
       { articleCode:"B",name:"B",quantity:50,documentAmount:1900 },
     ], [{articleCode:"A",sellingPrice:"50"},{articleCode:"B",sellingPrice:"40"}]);
-    expect(result.rows.map(r=>r.difference)).toEqual([500,-100]);
-    expect(result).toMatchObject({complete:true,documentTotal:7400,currentTotal:7000,difference:400,quantity:150});
+    expect(result.rows.map(r=>r.difference)).toEqual([-500,100]);
+    expect(result.rows.map(r=>r.status)).toEqual(["Current below document","Current above document"]);
+    expect(result).toMatchObject({complete:true,documentTotal:7400,currentTotal:7000,difference:-400,quantity:150});
   });
   it("converts kg-priced proformas to the same bale basis without substituting missing weights", () => {
     const input = {articleCode:"A",productName:"A",quantity:10,pricePerBale:"99",pricingMode:"per_kg",pricePerKg:"1.25",weightPerBaleKg:"40"};
@@ -21,7 +22,7 @@ describe("factory document current-price comparison", () => {
       {articleCode:"A",sellingPrice:40},{articleCode:"B",sellingPrice:0},
       {articleCode:"C",sellingPrice:10},{articleCode:"c",sellingPrice:20},
     ]);
-    expect(result).toMatchObject({complete:false,unmatched:3,documentTotal:400,matchedDocument:100,currentTotal:80,difference:20});
+    expect(result).toMatchObject({complete:false,unmatched:3,documentTotal:400,matchedDocument:100,currentTotal:80,difference:-20});
     expect(result.rows.slice(1).map(r=>r.difference)).toEqual([null,null,null]);
   });
   it("uses exact article identity, not a similar name, and refuses invalid numbers", () => {
