@@ -15,6 +15,10 @@ const harness = vi.hoisted(() => ({
   apiRequest: vi.fn(),
   invalidateQueries: vi.fn(),
   setQueryData: vi.fn(),
+  search: "?orderId=77",
+  orderDetailOverrides: {} as Record<string, unknown>,
+  capacityOverrides: {} as Record<string, unknown>,
+  capacityQueryFn: undefined as undefined | (() => Promise<unknown>),
 }));
 
 const orderDetail = {
@@ -77,11 +81,12 @@ vi.mock("@tanstack/react-query", () => ({
     if (root === "/api/factory/customers") return { data: [{ id: 1, legalName: "Buyer One" }] };
     if (root === "/api/locations") return { data: [{ id: 11, name: "Dock" }] };
     if (root === "/api/factory/customer-proformas/capacity") {
+      harness.capacityQueryFn = queryFn;
       // Phase 4 reads loading progress from the authoritative capacity snapshot
       // rather than recomputing it from the proforma lines. Without this branch
       // the prefix match below hands the page the proforma *list*, and it reads
       // an array as a snapshot.
-      return { data: capacitySnapshot, isLoading: false, isFetching: false };
+      return { data: { ...capacitySnapshot, ...harness.capacityOverrides }, isLoading: false, isFetching: false };
     }
     if (typeof root === "string" && root.startsWith("/api/factory/customer-proformas")) {
       return {
@@ -97,7 +102,7 @@ vi.mock("@tanstack/react-query", () => ({
     }
     if (root === "/api/factory/customer-orders" && queryKey?.[1] === 77 && queryKey?.length === 2) {
       harness.orderDetailQueryFn = queryFn;
-      return { data: harness.orderDetailReady ? orderDetail : undefined };
+      return { data: harness.orderDetailReady ? { ...orderDetail, ...harness.orderDetailOverrides } : undefined };
     }
     if (root === "/api/factory/bale-stock-count") return { data: { A1: 5 } };
     if (root === "/api/factory/customer-orders" && queryKey?.[2] === "bale-removals") {
@@ -139,8 +144,8 @@ vi.mock("@tanstack/react-query", () => ({
 }));
 vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: harness.toast }) }));
 vi.mock("wouter", () => ({
-  useLocation: () => ["/factory/sales/loading?orderId=77", harness.navigate],
-  useSearch: () => "?orderId=77",
+  useLocation: () => [`/factory/sales/loading${harness.search}`, harness.navigate],
+  useSearch: () => harness.search,
 }));
 vi.mock("@/contexts/AppModeContext", () => ({ useAppMode: () => "factory" }));
 vi.mock("@/contexts/ApplicationLanguageContext", () => ({
@@ -172,13 +177,29 @@ vi.mock("@/components/ui/textarea", () => ({ Textarea: (props: any) => <textarea
 vi.mock("@/components/ui/badge", () => ({
   Badge: ({ children, ...props }: any) => <span {...props}>{children}</span>,
 }));
-vi.mock("@/components/ui/select", () => ({
-  Select: ({ children }: any) => <div>{children}</div>,
-  SelectContent: ({ children }: any) => <div>{children}</div>,
-  SelectItem: ({ children }: any) => <div>{children}</div>,
-  SelectTrigger: ({ children, ...props }: any) => <div {...props}>{children}</div>,
-  SelectValue: ({ placeholder }: any) => <span>{placeholder}</span>,
-}));
+vi.mock("@/components/ui/select", () => {
+  // Items call the enclosing Select's onValueChange, so a test can pick a value.
+  const SelectChange = React.createContext<((value: string) => void) | undefined>(undefined);
+  return {
+    Select: ({ children, onValueChange }: any) => (
+      <SelectChange.Provider value={onValueChange}>
+        <div>{children}</div>
+      </SelectChange.Provider>
+    ),
+    SelectContent: ({ children }: any) => <div>{children}</div>,
+    SelectItem: ({ children, value, ...props }: any) => (
+      <SelectChange.Consumer>
+        {(change: ((value: string) => void) | undefined) => (
+          <div role="option" aria-selected="false" {...props} onClick={() => change?.(value)}>
+            {children}
+          </div>
+        )}
+      </SelectChange.Consumer>
+    ),
+    SelectTrigger: ({ children, ...props }: any) => <div {...props}>{children}</div>,
+    SelectValue: ({ placeholder }: any) => <span>{placeholder}</span>,
+  };
+});
 vi.mock("@/components/ui/table", () => ({
   Table: ({ children }: any) => <table>{children}</table>,
   TableBody: ({ children }: any) => <tbody>{children}</tbody>,
@@ -238,6 +259,8 @@ class FakeAudioContext {
 
 import FactoryContainerLoadingScan from "@/pages/factory/FactoryContainerLoadingScan";
 
+const reply = (body: unknown) => ({ ok: true, json: async () => body, text: async () => "" }) as unknown as Response;
+
 describe("factory container loading scan behavior", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -245,6 +268,9 @@ describe("factory container loading scan behavior", () => {
     harness.allowEmptyContainer = false;
     harness.allowedPageKeys = [];
     harness.orderDetailReady = true;
+    harness.search = "?orderId=77";
+    harness.orderDetailOverrides = {};
+    harness.capacityOverrides = {};
     harness.queryOptions = [];
     localStorage.clear();
     Object.defineProperty(window, "AudioContext", { configurable: true, value: FakeAudioContext });
@@ -586,5 +612,101 @@ describe("factory container loading scan behavior", () => {
       title: "Container emptied",
       description: "1 scanned bale was returned to stock. You can start scanning again.",
     });
+  });
+
+  it("clears the resumed loading when the orderId leaves the URL", async () => {
+    const { rerender } = render(<FactoryContainerLoadingScan />);
+    await waitFor(() => expect(screen.getByTestId("badge-resuming")).toBeInTheDocument());
+    harness.search = "";
+    rerender(<FactoryContainerLoadingScan />);
+    await waitFor(() => expect(screen.queryByTestId("badge-resuming")).not.toBeInTheDocument());
+    expect(screen.getByTestId("button-start-loading")).toBeInTheDocument();
+  });
+
+  it("refuses a capacity snapshot that belongs to another loading", async () => {
+    render(<FactoryContainerLoadingScan />);
+    await waitFor(() => expect(harness.capacityQueryFn).toBeTypeOf("function"));
+    vi.mocked(fetch).mockResolvedValueOnce(reply({ ...capacitySnapshot, currentOrderId: 99 }));
+    await expect(harness.capacityQueryFn!()).rejects.toThrow("Proforma capacity returned for the wrong loading order");
+    vi.mocked(fetch).mockResolvedValueOnce(reply(capacitySnapshot));
+    await expect(harness.capacityQueryFn!()).resolves.toMatchObject({ currentOrderId: 77 });
+    expect(fetch).toHaveBeenLastCalledWith("/api/factory/customer-proformas/5/capacity?currentOrderId=77", {
+      credentials: "include",
+    });
+  });
+
+  it("shows a reopened loading's confirmed date and overrides it only when the date is changed", async () => {
+    harness.orderDetailOverrides = { loadingFinalizedAt: "2026-03-05T12:00:00.000Z" };
+    render(<FactoryContainerLoadingScan />);
+    const finalizeCalls = () =>
+      harness.apiRequest.mock.calls.filter(
+        ([, url]: [string, string]) => url === "/api/factory/customer-orders/77/finalize-loading"
+      );
+
+    fireEvent.click(await screen.findByTestId("button-finalize-loading"));
+    const date = await screen.findByTestId("input-finalize-date");
+    expect(date).toHaveValue("2026-03-05");
+    expect(date).toBeEnabled();
+    fireEvent.click(screen.getByTestId("button-confirm-finalize"));
+    await waitFor(() => expect(finalizeCalls()).toHaveLength(1));
+    expect(finalizeCalls()[0][2]).toEqual({ txDate: "2026-03-05", overrideLoadingDate: false });
+
+    fireEvent.click(await screen.findByTestId("button-finalize-loading"));
+    fireEvent.change(await screen.findByTestId("input-finalize-date"), { target: { value: "2026-03-21" } });
+    // One article is still short, so the next loading can be opened from here.
+    fireEvent.click(screen.getByTestId("button-finalize-open-next-loading"));
+    await waitFor(() => expect(finalizeCalls()).toHaveLength(2));
+    expect(finalizeCalls()[1][2]).toEqual({ txDate: "2026-03-21", overrideLoadingDate: true, createNextLoading: true });
+  });
+
+  it("starts a fresh loading on its own URL even when the proforma is fully consumed, keeping the note", async () => {
+    harness.search = "";
+    harness.capacityOverrides = { currentOrderId: null, remainingTotalQty: 0 };
+    harness.apiRequest.mockImplementation(async (method: string, url: string) => {
+      if (method === "POST" && url === "/api/factory/customer-orders-loading")
+        return { json: async () => ({ id: 91 }) };
+      return { json: async () => ({ success: true }) };
+    });
+    // Another loading on this proforma is still open.
+    vi.mocked(fetch).mockImplementation(async (input: RequestInfo | URL) =>
+      reply(
+        String(input).startsWith("/api/factory/customer-orders?customerId=1&proformaId=5")
+          ? [{ id: 70, status: "LOADING" }]
+          : []
+      )
+    );
+    render(<FactoryContainerLoadingScan />);
+    fireEvent.click(await screen.findByTestId("select-customer-option-1"));
+    fireEvent.click(await screen.findByTestId("select-proforma-option-5"));
+    fireEvent.change(screen.getByTestId("input-loading-note"), { target: { value: "  Second truck  " } });
+    fireEvent.click(screen.getByTestId("button-start-loading"));
+
+    // The open sibling is offered, but a separate loading can still be created.
+    fireEvent.click(await screen.findByTestId("button-create-new-loading"));
+    await waitFor(() =>
+      expect(harness.apiRequest).toHaveBeenCalledWith(
+        "POST",
+        "/api/factory/customer-orders-loading",
+        expect.objectContaining({ customerId: 1, proformaIdUsed: 5, locationId: 11, containerNotes: "Second truck" })
+      )
+    );
+    expect(harness.navigate).toHaveBeenCalledWith("/factory/sales/loading/new?orderId=91");
+    expect(harness.toast).not.toHaveBeenCalledWith(expect.objectContaining({ title: "Proforma fully consumed" }));
+  });
+
+  it("sends a loading that has trucks to Dispatch Comparison instead of closing it", async () => {
+    harness.apiRequest.mockImplementation(async (method: string, url: string) => {
+      if (method === "POST" && url === "/api/factory/customer-orders/77/finalize-loading") {
+        throw Object.assign(new Error("DISPATCH_CONSOLIDATION_REQUIRED: This loading has dispatch trips."), {
+          code: "DISPATCH_CONSOLIDATION_REQUIRED",
+        });
+      }
+      return { json: async () => ({ success: true }) };
+    });
+    render(<FactoryContainerLoadingScan />);
+    fireEvent.click(await screen.findByTestId("button-finalize-loading"));
+    fireEvent.click(await screen.findByTestId("button-confirm-finalize"));
+    await waitFor(() => expect(harness.navigate).toHaveBeenCalledWith("/factory/sales/loading/dispatch/77/compare"));
+    expect(harness.toast).toHaveBeenCalledWith(expect.objectContaining({ title: "Continue in Dispatch Comparison" }));
   });
 });

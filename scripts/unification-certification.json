@@ -89,7 +89,7 @@
       "id": "factory-dispatch",
       "label": "Factory trip financials and dispatch lifecycle",
       "testPaths": [
-        "tests/factory-dispatch-financial-combined-invoice.test.ts"
+        "tests/factory-dispatch-combined-invoice-coverage.test.ts"
       ],
       "sourcePaths": [
         "server/services/factory/dispatchTripFinancialSource.ts",

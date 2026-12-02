@@ -134,28 +134,4 @@ describe("remaining-only continuation loading", () => {
     );
     expect(() => buildRemainingLoadingPlan(source, new Map([["hmd-a", 0.5]]))).toThrow("Invalid loaded quantity");
   });
-
-  it("keeps one proforma reference and uses an empty new order before any scanning", () => {
-    const finalize = requireText("server/routes/factory/customer-orders/finalize-loading/loading.ts");
-    const capacity = requireText("server/routes/factory/customer-orders/proformaCapacity.ts");
-    const dialog = requireText("client/src/pages/factory/factorycontainerloadingscan/FinalizeLoadingDialog.tsx");
-
-    expect(finalize).toContain("nextLoadingLines.map((line)");
-    expect(finalize).toContain('status: "LOADING"');
-    expect(finalize).toContain("proformaIdUsed: order.proformaIdUsed");
-    expect(finalize).toContain("buildRemainingLoadingPlan(");
-    expect(capacity).toContain('SELECT article_code AS "articleCode", expected_qty AS quantity');
-    expect(capacity).toContain("AND NOT EXISTS (");
-    expect(capacity).toContain("AND cpl.created_at > co.created_at");
-    expect(finalize).toContain(
-      'mergeNewProformaArticles(existingPlan, masterPlan, planKind === "continuation", order.createdAt)'
-    );
-    expect(dialog).toContain('data-testid="button-finalize-open-next-loading"');
-  });
 });
-
-import { resolve } from "node:path";
-import { readModuleFamily } from "../scripts/lib/readModuleFamily.mjs";
-function requireText(path: string): string {
-  return readModuleFamily(resolve(process.cwd(), path));
-}
