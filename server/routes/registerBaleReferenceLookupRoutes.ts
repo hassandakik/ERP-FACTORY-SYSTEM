@@ -33,18 +33,6 @@ export function registerBaleReferenceLookupRoutes(app: Express) {
       if (baleByReferenceResult.done) return baleByReferenceResult.value;
       const { loadedOnOrder, baleInfo, locationInfo, pressingBatch, mixBatch, containers_used } = baleByReferenceResult;
 
-      // If the bale's stored status is IN_STOCK but it's already on a finalized order,
-      // derive the correct effective status so the Bale Explorer shows it accurately.
-      if (baleInfo && baleInfo.status === "IN_STOCK" && loadedOnOrder?.status) {
-        if (["FINALIZED", "DISPATCHED", "SOLD"].includes(loadedOnOrder.status)) {
-          baleInfo.status = "SOLD";
-        } else if (loadedOnOrder.status === "LOADING") {
-          baleInfo.status = "LOADING";
-        } else if (["PENDING_VERIFICATION", "VERIFIED"].includes(loadedOnOrder.status)) {
-          baleInfo.status = "RESERVED_FOR_ORDER";
-        }
-      }
-
       // Fetch audit history for this bale
       let auditHistory: unknown[] = [];
       if (baleInfo?.id) {

@@ -14,6 +14,7 @@ import {
   locations,
 } from "@shared/schema";
 import type { Request, Response } from "express";
+import { effectiveBaleStatus } from "../services/factory/baleCurrentOrderState";
 
 export type BaleLookupInfo = Pick<
   typeof factoryBales.$inferSelect,
@@ -174,14 +175,12 @@ export async function baleLookupRoutesStep({ req, res }: { req: Request; res: Re
         sql`CASE ${customerOrders.status}
             WHEN 'FINALIZED' THEN 0 WHEN 'SOLD' THEN 1
             WHEN 'DISPATCHED' THEN 2 WHEN 'VERIFIED' THEN 3
-            WHEN 'PENDING_VERIFICATION' THEN 4 WHEN 'LOADING' THEN 5
+            WHEN 'PENDING_VERIFICATION' THEN 4 WHEN 'LOADING' THEN 5 WHEN 'DRAFT' THEN 6
             ELSE 9 END`
       )
       .limit(1);
     let directLoadedOnOrder = null;
-    let directIsInLoadingOrder = false;
     if (directOrderBale) {
-      if (directOrderBale.status === "LOADING") directIsInLoadingOrder = true;
       directLoadedOnOrder = {
         ...directOrderBale,
         bookingInfo: bookingInfoVisible ? directOrderBale.bookingInfo : null,
@@ -189,19 +188,7 @@ export async function baleLookupRoutesStep({ req, res }: { req: Request; res: Re
       };
     }
 
-    // If the bale's stored status is IN_STOCK but it's already on a finalized order,
-    // derive the correct effective status so the Bale Explorer shows it accurately.
-    const directOrderStatus = directLoadedOnOrder?.status;
-    const directEffectiveStatus =
-      directBale.status !== "IN_STOCK" || !directOrderStatus
-        ? directBale.status
-        : ["FINALIZED", "DISPATCHED", "SOLD"].includes(directOrderStatus)
-          ? "SOLD"
-          : directOrderStatus === "LOADING"
-            ? "LOADING"
-            : ["PENDING_VERIFICATION", "VERIFIED"].includes(directOrderStatus)
-              ? "RESERVED_FOR_ORDER"
-              : directBale.status;
+    const directEffectiveStatus = effectiveBaleStatus(directBale.status, directLoadedOnOrder?.status);
 
     // Fetch audit history for this bale
     const directAuditHistory = await db
@@ -228,7 +215,7 @@ export async function baleLookupRoutesStep({ req, res }: { req: Request; res: Re
           articleCode: product?.articleCode || directBale.articleCode || null,
           productName: directBale.productName,
           status: directEffectiveStatus,
-          isInLoadingOrder: directIsInLoadingOrder,
+          isInLoadingOrder: directEffectiveStatus === "LOADING",
           weightKg: directBale.weightKg,
           costPerKg: directBale.costPerKg,
           totalCost: directBale.totalCost,

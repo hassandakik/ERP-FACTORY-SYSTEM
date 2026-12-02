@@ -1,12 +1,14 @@
-import { useEffect, useEffectEvent } from "react";
+import { useEffect, useEffectEvent, useRef } from "react";
 import { useMutation } from "@tanstack/react-query";
 import type { ReferenceLookupResult, ReturnToStockResult, SwapResult } from "./types";
 import { isGloballyHandledError, readError } from "./useBarcodeLookupScanActions";
 import { useBarcodeLookupState } from "./useBarcodeLookupState";
 import { useBarcodeLookupActions } from "./useBarcodeLookupActions";
 import { useBarcodeSwapPreview } from "./useBarcodeSwapPreview";
+import { invalidateBaleCorrectionQueries } from "./invalidateBaleCorrectionQueries";
 
 export function useBarcodeLookupModel() {
+  const successfulReference = useRef<string | null>(null);
   const lookupState = useBarcodeLookupState();
   const {
     searchMode,
@@ -53,7 +55,8 @@ export function useBarcodeLookupModel() {
       if (!response.ok) throw await readError(response, "Lookup failed");
       return (await response.json()) as ReferenceLookupResult;
     },
-    onSuccess: (data) => {
+    onSuccess: (data, referenceNumber) => {
+      successfulReference.current = referenceNumber;
       setReferenceResult(data);
       setArticleResult(null);
     },
@@ -64,6 +67,7 @@ export function useBarcodeLookupModel() {
         description: error instanceof Error ? error.message : "Request failed",
         variant: "destructive",
       });
+      successfulReference.current = null;
       setReferenceResult(null);
     },
   });
@@ -112,20 +116,12 @@ export function useBarcodeLookupModel() {
       if (!response.ok) throw await readError(response, "Failed to return bale to stock");
       return (await response.json()) as ReturnToStockResult;
     },
-    onSuccess: (data) => {
+    onSuccess: (data, baleId) => {
       setShowReturnToStockDialog(false);
-      // Invalidate loading and inventory views so the released bale can be
-      // immediately scanned onto another outbound container.
-      for (const key of [
-        ["/api/factory/bales"],
-        ["/api/factory/customer-orders"],
-        ["/api/factory/customer-orders/loading-list"],
-        ["/api/factory/customer-orders/loading-list/priority-scan-configs"],
-        ["/api/factory/location-inventory"],
-        ["/api/factory/v5/location-summary"],
-      ])
-        queryClient.invalidateQueries({ queryKey: key });
-      const referenceNumber = referenceResult?.labelPrint?.referenceNumber;
+      invalidateBaleCorrectionQueries(queryClient);
+      // Direct factory-bale lookups may have no printed label. Keep the submitted
+      // reference, and do not let unsubmitted search input choose the refresh.
+      const referenceNumber = referenceResult?.baleInfo?.id === baleId ? successfulReference.current : null;
       if (referenceNumber) referenceLookup.mutate(referenceNumber);
       const invoiceMessage = data.invoiceNumber
         ? ` Invoice ${data.invoiceNumber} updated to $${parseFloat(data.newGrandTotal || "0").toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}.`
