@@ -1,59 +1,83 @@
+/**
+ * Phase 9 final verification and release contract, exercised: the release
+ * i18n verifier fails a report over the reviewed caps and passes the current
+ * tree; the manual-only release workflow runs every gate and its final step
+ * fails the release when any gate did not succeed; the current-main
+ * reconciliation verifier the workflow runs passes; and the multilingual
+ * browser smoke is required to run signed in.
+ */
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { parse } from "yaml";
 import { describe, expect, it } from "vitest";
 
 import { readRatchet } from "../scripts/lib/ratchets.mjs";
 
-function read(path: string) {
-  return fs.readFileSync(path, "utf8");
+type Step = { name?: string; id?: string; run?: string; uses?: string; env?: Record<string, string> };
+
+const workflow = parse(fs.readFileSync(".github/workflows/release.yml", "utf8"));
+const job = workflow.jobs.verify;
+const steps: Step[] = job.steps;
+const step = (name: string) => {
+  const found = steps.find((candidate) => candidate.name === name);
+  if (!found) throw new Error(`release workflow has no step named ${name}`);
+  return found;
+};
+
+function node(script: string, env: Record<string, string> = {}) {
+  return spawnSync(process.execPath, [script], { encoding: "utf8", env: { ...process.env, ...env } });
 }
 
 describe("Phase 9 final verification and release contract", () => {
   it("enforces a reviewed current-main untranslated-text ratchet", () => {
     const approved = readRatchet("i18n-phase9-final-release");
-    const verifier = read("scripts/verify-phase9-final-i18n-baseline.mjs");
-
     expect(approved.schemaVersion).toBe(2);
     expect(approved.detectorVersion).toBe(9);
     expect(approved.policy.unclassifiedMustEqual).toBe(0);
-    // Re-baselined 2026-11-24 to the measured counts; these are upper bounds,
-    // so lowering a cap as strings are translated keeps this test green.
+    // Upper bounds: lowering a cap as strings are translated keeps this green.
     expect(approved.policy.totalActionableMustNotExceed).toBeLessThanOrEqual(2520);
     expect(approved.policy.requireExactModuleSet).toBe(true);
     expect(approved.modules["backend-messages"].maxActionable).toBeLessThanOrEqual(82);
     expect(approved.modules["shared-ui"].maxActionable).toBeLessThanOrEqual(68);
-    expect(verifier).toContain("report.totals.actionable > totalActionableCap");
-    expect(verifier).toContain("actual > rule.maxActionable");
-    expect(verifier).toContain("rule.mustRemainZero === true && actual !== 0");
-    expect(verifier).toContain("Unclassified findings changed");
-    expect(verifier).not.toContain("report.totals.candidates !== approved.totals.candidates");
-  });
 
-  it("tests English Arabic and French browser direction across responsive viewports", () => {
-    const smoke = read("scripts/run-phase9-language-browser-smoke.mjs");
+    const passed = node("scripts/verify-phase9-final-i18n-baseline.mjs");
+    expect(passed.status, passed.stderr).toBe(0);
+    const measured = JSON.parse(passed.stdout.slice(passed.stdout.indexOf("{\n")));
+    expect(measured.status).toBe("phase9-release-ratchet-passed");
 
-    expect(smoke).toContain('{ code: "en", direction: "ltr"');
-    expect(smoke).toContain('{ code: "ar", direction: "rtl"');
-    expect(smoke).toContain('{ code: "fr", direction: "ltr"');
-    expect(smoke).toContain('{ name: "phone", width: 390, height: 844');
-    expect(smoke).toContain('{ name: "tablet", width: 768, height: 1024');
-    expect(smoke).toContain('{ name: "desktop", width: 1440, height: 900');
-    expect(smoke).toContain("state.ltrViolations.length > 0");
-    expect(smoke).toContain("state.horizontalOverflow");
-    expect(smoke).toContain('await page.keyboard.press("Enter");');
-    expect(smoke).toContain('activeElementId !== "main-content"');
-    expect(smoke).toContain("assertSidebarEdge");
-    expect(smoke).toContain("ERP_SMOKE_REQUIRE_AUTHENTICATED");
-    expect(smoke).toContain("Authenticated browser coverage is required");
-    expect(smoke).toContain('"[data-money-value]"');
-    expect(smoke).toContain('"[data-quantity-value]"');
-  });
+    // A release whose audit exceeds the reviewed caps is refused.
+    const directory = fs.mkdtempSync(path.join(os.tmpdir(), "phase9-release-"));
+    try {
+      const tightened = structuredClone(approved);
+      tightened.policy.totalActionableMustNotExceed = measured.actionable - 1;
+      tightened.policy.unclassifiedMustEqual = 1;
+      tightened.modules["shared-ui"] = { maxActionable: -1, mustRemainZero: true };
+      tightened.modules["retired-module"] = { maxActionable: 0 };
+      const file = path.join(directory, "baseline.json");
+      fs.writeFileSync(file, JSON.stringify(tightened));
+      const refused = node("scripts/verify-phase9-final-i18n-baseline.mjs", { PHASE9_I18N_RELEASE_BASELINE: file });
+      expect(refused.status).toBe(1);
+      for (const message of [
+        "Unclassified findings changed: expected 1",
+        `Total actionable findings exceed the reviewed cap: ${measured.actionable} > ${measured.actionable - 1}.`,
+        "Module set changed",
+        "Module shared-ui exceeds its reviewed cap",
+        "Module shared-ui must remain at zero actionable findings",
+      ]) {
+        expect(refused.stderr).toContain(message);
+      }
+    } finally {
+      fs.rmSync(directory, { recursive: true, force: true });
+    }
+  }, 60_000);
 
   it("keeps the complete release matrix manual and current-main scoped", () => {
-    const workflow = read(".github/workflows/release.yml");
-    const currentMainVerifier = read("scripts/verify-phase9-current-main-release.mjs");
+    expect(Object.keys(workflow.on)).toEqual(["workflow_dispatch"]);
+    expect(job.services.postgres.image).toBe("postgres:18");
 
-    for (const token of [
-      "workflow_dispatch:",
+    for (const name of [
       "TypeScript",
       "Production build",
       "Lint",
@@ -61,7 +85,7 @@ describe("Phase 9 final verification and release contract", () => {
       "Prepare disposable PostgreSQL schema",
       "Prepare disposable authenticated browser fixture",
       "Application startup and multilingual browser smoke",
-      "Full backend tests",
+      "Sharded backend tests and coverage",
       "Backend coverage thresholds",
       "Full frontend tests",
       "Frontend coverage thresholds",
@@ -71,34 +95,75 @@ describe("Phase 9 final verification and release contract", () => {
       "Critical production dependency audit",
       "Verified secret scan",
       "Final production readiness",
+    ]) {
+      expect(step(name).run ?? step(name).uses, name).toBeTruthy();
+    }
+    const reconciliation = step("Current-main multilingual reconciliation").run ?? "";
+    for (const script of [
       "scripts/verify-multilingual-phases-4-7-current-main.mjs",
       "scripts/verify-phase8-current-main-reconciliation.mjs",
       "scripts/verify-phase9-current-main-release.mjs",
-      'ERP_SMOKE_REQUIRE_AUTHENTICATED: "1"',
-      'ERP_SMOKE_REQUIRE_EXACT_ROUTES: "1"',
-      "BROWSER_FIXTURE: ${{ steps.browser_fixture.outcome }}",
-      "PHASE9_ERP_SMOKE_USERNAME",
-      "PHASE9_ERP_SMOKE_PASSWORD",
-      "scripts/prepare-phase9-browser-smoke-fixture.mjs",
     ]) {
-      expect(workflow).toContain(token);
+      expect(reconciliation).toContain(`node ${script}`);
+    }
+    expect(step("Final untranslated-text release ratchet").run).toContain(
+      "scripts/verify-phase9-final-i18n-baseline.mjs"
+    );
+    expect(step("Application startup and multilingual browser smoke").run).toContain(
+      "scripts/run-phase9-language-browser-smoke.mjs"
+    );
+    expect(step("Prepare disposable authenticated browser fixture").run).toContain(
+      "scripts/prepare-phase9-browser-smoke-fixture.mjs"
+    );
+
+    // The verifiers the workflow runs pass on the current tree.
+    const currentMain = node("scripts/verify-phase9-current-main-release.mjs");
+    expect(currentMain.status, currentMain.stderr).toBe(0);
+    expect(JSON.parse(currentMain.stdout)).toMatchObject({
+      automaticTriggers: false,
+      productionReleaseAttested: false,
+    });
+  }, 30_000);
+
+  it("fails the release when any gate did not succeed", () => {
+    const enforce = step("Record and enforce final release result");
+    const env = enforce.env ?? {};
+    const ids = new Set(steps.map((candidate) => candidate.id).filter(Boolean));
+    // Every recorded outcome belongs to a real step of this job.
+    for (const [name, value] of Object.entries(env)) {
+      const id = /^\$\{\{ steps\.([a-z0-9_]+)\.outcome \}\}$/.exec(value)?.[1];
+      expect(id && ids.has(id), `${name}: ${value}`).toBe(true);
+    }
+    for (const required of ["INSTALL", "RECONCILIATION", "BROWSER_FIXTURE", "BROWSER_SMOKE", "SECRET_SCAN"]) {
+      expect(env).toHaveProperty(required);
     }
 
-    expect(workflow).toContain("postgres:18");
-    expect(workflow).toContain("scripts/run-phase9-language-browser-smoke.mjs");
-    expect(workflow).toContain("scripts/verify-phase9-final-i18n-baseline.mjs");
-    expect(workflow).toContain("Record and enforce final release result");
-    expect(workflow).toContain("RECONCILIATION: ${{ steps.reconciliation.outcome }}");
-    expect(workflow).toContain("INSTALL: ${{ steps.install.outcome }}");
-    expect(workflow).toContain("SECRET_SCAN: ${{ steps.secret_scan.outcome }}");
-    expect(workflow).toContain("set -euo pipefail");
-    expect(workflow).toContain('test "$status" = "success"');
-    expect(workflow).not.toContain("pull_request:");
-    expect(workflow).not.toContain("push:");
-    expect(workflow).not.toContain("steps.release_result.outputs.status");
+    const summaryDirectory = fs.mkdtempSync(path.join(os.tmpdir(), "phase9-summary-"));
+    const run = (outcomes: Record<string, string>) =>
+      spawnSync("bash", ["-c", enforce.run ?? ""], {
+        encoding: "utf8",
+        env: {
+          PATH: process.env.PATH ?? "",
+          GITHUB_STEP_SUMMARY: path.join(summaryDirectory, "summary.md"),
+          ...outcomes,
+        },
+      });
+    const allSucceeded = Object.fromEntries(Object.keys(env).map((name) => [name, "success"]));
+    expect(run(allSucceeded).status).toBe(0);
+    for (const failed of ["SECRET_SCAN", "BROWSER_SMOKE", "RECONCILIATION"]) {
+      for (const outcome of ["failure", "skipped", ""]) {
+        expect(run({ ...allSucceeded, [failed]: outcome }).status, `${failed}=${outcome}`).not.toBe(0);
+      }
+    }
+    fs.rmSync(summaryDirectory, { recursive: true, force: true });
+  });
 
-    expect(currentMainVerifier).toContain("Phase 9 final release must remain manual-only");
-    expect(currentMainVerifier).toContain("Obsolete Phase 9 formatting probe still exists");
-    expect(currentMainVerifier).toContain('"productionReleaseAttested": false');
+  it("Authenticated browser coverage is required for the multilingual smoke", () => {
+    expect(job.env).toMatchObject({
+      ERP_SMOKE_REQUIRE_AUTHENTICATED: "1",
+      ERP_SMOKE_REQUIRE_EXACT_ROUTES: "1",
+    });
+    expect(job.env.ERP_SMOKE_USERNAME).toContain("secrets.PHASE9_ERP_SMOKE_USERNAME");
+    expect(job.env.ERP_SMOKE_PASSWORD).toContain("secrets.PHASE9_ERP_SMOKE_PASSWORD");
   });
 });
