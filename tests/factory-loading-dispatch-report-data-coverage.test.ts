@@ -118,6 +118,32 @@ describe("dispatch reports", () => {
       expect(trip.auditTruncated).toBe(false);
     }));
 
+  it("leaves a cancelled (deleted) trip out of the loading report and refuses its trip report", () =>
+    withFactoryWorld(async (w) => {
+      const { orderId, bales } = await loadingWithBales(w, ["10.00", "10.00"]);
+      const kept = await createTrip(w, orderId);
+      const deleted = await createTrip(w, orderId);
+      await scan(w, orderId, deleted, bales[1].reference);
+      const cancel = await w.agent
+        .post(`/api/factory/customer-orders/${orderId}/loading-dispatches/${deleted}/cancel`)
+        .send({ reason: "Wrong truck" });
+      expect(cancel.status, cancel.text).toBe(200);
+
+      const all = await loadFactoryDispatchReport({ companyId: w.companyId, orderId });
+      expect(all.scans.map((s) => s.dispatchId)).not.toContain(String(deleted));
+      const keptTrip = await loadFactoryDispatchReport({ companyId: w.companyId, orderId, dispatchId: kept });
+      expect(keptTrip.trip).toMatchObject({ id: String(kept), status: "OPEN" });
+      expect(
+        await refusal(loadFactoryDispatchReport({ companyId: w.companyId, orderId, dispatchId: deleted }))
+      ).toEqual({
+        status: 404,
+        code: "DISPATCH_NOT_FOUND",
+      });
+      // Deleting the trip archives it; it never touches the loading's own bales.
+      const [loaded] = await w.q(`SELECT count(*)::int AS n FROM customer_order_bales WHERE order_id = $1`, [orderId]);
+      expect(loaded.n).toBe(2);
+    }));
+
   it("builds the frozen closure report from the saved truck, loading and manifest", () =>
     withFactoryWorld(async (w) => {
       const { orderId, bales } = await loadingWithBales(w, ["10.00", "10.00"]);

@@ -693,4 +693,20 @@ describe("factory container loading scan behavior", () => {
     expect(harness.navigate).toHaveBeenCalledWith("/factory/sales/loading/new?orderId=91");
     expect(harness.toast).not.toHaveBeenCalledWith(expect.objectContaining({ title: "Proforma fully consumed" }));
   });
+
+  it("sends a loading that has trucks to Dispatch Comparison instead of closing it", async () => {
+    harness.apiRequest.mockImplementation(async (method: string, url: string) => {
+      if (method === "POST" && url === "/api/factory/customer-orders/77/finalize-loading") {
+        throw Object.assign(new Error("DISPATCH_CONSOLIDATION_REQUIRED: This loading has dispatch trips."), {
+          code: "DISPATCH_CONSOLIDATION_REQUIRED",
+        });
+      }
+      return { json: async () => ({ success: true }) };
+    });
+    render(<FactoryContainerLoadingScan />);
+    fireEvent.click(await screen.findByTestId("button-finalize-loading"));
+    fireEvent.click(await screen.findByTestId("button-confirm-finalize"));
+    await waitFor(() => expect(harness.navigate).toHaveBeenCalledWith("/factory/sales/loading/dispatch/77/compare"));
+    expect(harness.toast).toHaveBeenCalledWith(expect.objectContaining({ title: "Continue in Dispatch Comparison" }));
+  });
 });
