@@ -134,7 +134,7 @@ describe("useVoucherFxWalletPayment", () => {
     expect(apiRequest).not.toHaveBeenCalled();
   });
 
-  it("pays a factory supplier directly in EUR within its payable and never above it", async () => {
+  it("pays a native EUR supplier directly including an advance", async () => {
     const { result } = setup({ accountType: "factorySupplier", accountId: 31, amount: "800" });
     await waitFor(() => expect(result.current.hook.fxPayoutCurrency).toBe("EUR"));
     await post(result);
@@ -142,7 +142,8 @@ describe("useVoucherFxWalletPayment", () => {
 
     const over = setup({ accountType: "factorySupplier", accountId: 31, amount: "900" });
     await waitFor(() => expect(over.result.current.hook.fxPayoutCurrency).toBe("EUR"));
-    await expect(post(over.result)).rejects.toThrow("do not exceed its EUR balance");
+    await post(over.result);
+    expect(apiRequest.mock.calls[1][2]).toMatchObject({ targetCurrency: "EUR", eurAmount: "900.00", targetId: 31 });
   });
 
   it("asks for confirmation and blocks incomplete payments", async () => {
