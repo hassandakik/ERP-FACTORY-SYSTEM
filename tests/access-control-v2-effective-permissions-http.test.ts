@@ -307,6 +307,81 @@ describe("Permissions V2 effective engine over HTTP", () => {
     expect(self.body.code).toBe("SELF_ESCALATION_FORBIDDEN");
   });
 
+  it("keeps the policy control center to company administrators of the active company", async () => {
+    const manager = await signIn(ctx, `${PREFIX}_manager`);
+    const reads = [
+      "/api/permissions-v2/catalog",
+      "/api/permissions-v2/roles",
+      "/api/permissions-v2/users",
+      `/api/permissions-v2/users/${createOnly.id}/overrides`,
+      "/api/permissions-v2/preview?resource=erp.suppliers&action=view",
+      "/api/permissions-v2/audit",
+    ];
+    for (const path of reads) {
+      expect((await manager.get(path)).status, path).toBe(403);
+      expect((await admin.get(path)).status, path).toBe(200);
+    }
+    const write = { expectedRevision: 0, reason: "Manager tries a change", changes: [] };
+    expect(
+      (await manager.put("/api/permissions-v2/role-rules").send({ ...write, roleKey: "Manager" })).status
+    ).not.toBe(200);
+    expect(
+      (await manager.put("/api/permissions-v2/user-overrides").send({ ...write, userId: createOnly.id })).status
+    ).not.toBe(200);
+    // A company id in the request never chooses another company.
+    const forged = await admin.get("/api/permissions-v2/users").query({ companyId: String(otherCtx.companyId) });
+    expect(forged.status).not.toBe(200);
+  });
+
+  it("lists only the active company's members, refuses a fake role preview and stays in shadow", async () => {
+    const members = await admin.get("/api/permissions-v2/users");
+    expect(members.body).toMatchObject({ companyId: ctx.companyId, mode: "shadow", enforced: false });
+    const ids = members.body.users.map((user: { userId: string }) => String(user.userId));
+    expect(ids).toContain(String(createOnly.id));
+    expect(ids).not.toContain(String(otherCtx.userId));
+
+    const fake = await admin
+      .get("/api/permissions-v2/preview")
+      .query({ userId: createOnly.id, role: "Manager", resource: "erp.suppliers", action: "view" });
+    expect([fake.status, fake.body.code]).toEqual([400, "POLICY_ROLE_MISMATCH"]);
+    const real = await admin
+      .get("/api/permissions-v2/preview")
+      .query({ userId: createOnly.id, resource: "erp.suppliers", action: "view" });
+    expect(real.status, real.text).toBe(200);
+  });
+
+  it("saves a user override with the current revision only, audits it and leaves the company role alone", async () => {
+    const before = await revision(admin);
+    const change = { resource: "erp.suppliers", action: "view", decision: "deny" };
+    const stale = await admin.put("/api/permissions-v2/user-overrides").send({
+      userId: createOnly.id,
+      expectedRevision: before + 5,
+      reason: "Restrict supplier view for testing",
+      changes: [change],
+    });
+    expect([stale.status, stale.body.code]).toEqual([409, "POLICY_STALE_REVISION"]);
+
+    const saved = await admin.put("/api/permissions-v2/user-overrides").send({
+      userId: createOnly.id,
+      expectedRevision: before,
+      reason: "Restrict supplier view for testing",
+      changes: [change],
+    });
+    expect(saved.status, saved.text).toBe(200);
+    expect(await revision(admin)).toBeGreaterThan(before);
+    const [{ audits }] = (
+      await pool.query("SELECT count(*)::int AS audits FROM access_policy_change_audit WHERE company_id = $1", [
+        ctx.companyId,
+      ])
+    ).rows;
+    expect(audits).toBeGreaterThan(0);
+    const [membership] = await db
+      .select({ role: schema.userCompanyRoles.role })
+      .from(schema.userCompanyRoles)
+      .where(eq(schema.userCompanyRoles.id, createOnly.roleRowId));
+    expect(membership.role).toBe("Create Only");
+  });
+
   it("protects the last company administrator and refuses self role changes", async () => {
     const [ownRow] = await db
       .select({ id: schema.userCompanyRoles.id })

@@ -589,4 +589,87 @@ describe("Phase 33B account migration accounting routes", () => {
       destinationClosing: "-125.50",
     });
   }, 60_000);
+  it("lists an active migration for moving back until it is undone, and restores a renamed code", async () => {
+    const migratedAccountId = await makeAccount(ctx.companyId, "PEND");
+    const [{ code }] = await db
+      .select({ code: schema.ledgerAccounts.code })
+      .from(schema.ledgerAccounts)
+      .where(eq(schema.ledgerAccounts.id, migratedAccountId));
+    // The destination already uses the code, so the migrated account is renamed there.
+    await db.insert(schema.ledgerAccounts).values({
+      companyId: destinationCompanyId,
+      code,
+      name: `${TEST_PREFIX} destination owner of ${code}`,
+      accountType: "Asset",
+      openingBalance: "0",
+      openingBalanceSide: "Dr",
+    });
+
+    const execute = await agent.post("/api/admin/account-migration/execute").send({
+      accountIds: [migratedAccountId],
+      srcCompanyId: ctx.companyId,
+      destCompanyId: destinationCompanyId,
+    });
+    expect(execute.status, execute.text).toBe(200);
+    const [{ moved }] = await db
+      .select({ moved: schema.ledgerAccounts.code })
+      .from(schema.ledgerAccounts)
+      .where(eq(schema.ledgerAccounts.id, migratedAccountId));
+    expect(moved).not.toBe(code);
+
+    const pending = await agent.get("/api/admin/account-migration/pending");
+    expect(pending.status, pending.text).toBe(200);
+    const entry = pending.body.find((row: { accountIds: number[] }) => row.accountIds.includes(migratedAccountId));
+    expect(entry).toMatchObject({
+      srcCompanyId: ctx.companyId,
+      destCompanyId: destinationCompanyId,
+      accounts: [{ accountId: migratedAccountId, originalCode: code, finalCode: moved }],
+    });
+
+    await makeVoucher(
+      destinationCompanyId,
+      [
+        { accountId: migratedAccountId, debit: "10.00", credit: "0" },
+        { accountId: migratedAccountId, debit: "0", credit: "10.00" },
+      ],
+      "pending-activity"
+    );
+    const undo = await agent.post("/api/admin/account-migration/undo").send({
+      accounts: entry.accounts,
+      movedVoucherIds: entry.movedVoucherIds,
+      srcCompanyId: ctx.companyId,
+      destCompanyId: destinationCompanyId,
+    });
+    expect(undo.status, undo.text).toBe(200);
+    expect(undo.body).toMatchObject({ roundTrip: true });
+    const [restored] = await db
+      .select({ code: schema.ledgerAccounts.code, companyId: schema.ledgerAccounts.companyId })
+      .from(schema.ledgerAccounts)
+      .where(eq(schema.ledgerAccounts.id, migratedAccountId));
+    expect(restored).toEqual({ code, companyId: ctx.companyId });
+    const after = await agent.get("/api/admin/account-migration/pending");
+    expect(after.body.some((row: { accountIds: number[] }) => row.accountIds.includes(migratedAccountId))).toBe(false);
+  }, 60_000);
+
+  it("reads another member company's live ledgers for an Admin, and refuses non-members", async () => {
+    const live = await makeAccount(destinationCompanyId, "READ");
+    const removed = await makeAccount(destinationCompanyId, "GONE");
+    await db.update(schema.ledgerAccounts).set({ deletedAt: new Date() }).where(eq(schema.ledgerAccounts.id, removed));
+
+    const read = await agent.get(`/api/admin/account-migration/accounts/${destinationCompanyId}`);
+    expect(read.status, read.text).toBe(200);
+    const ids = read.body.map((account: { id: number }) => account.id);
+    expect(ids).toContain(live);
+    expect(ids).not.toContain(removed);
+    expect(read.body.every((account: { companyId: number }) => account.companyId === destinationCompanyId)).toBe(true);
+
+    const [stranger] = await db
+      .insert(schema.companies)
+      .values({ code: "P33BSTRG", name: `${TEST_PREFIX}_Stranger`, companyType: "erp", active: true })
+      .returning();
+    const refused = await agent.get(`/api/admin/account-migration/accounts/${stranger.id}`);
+    expect(refused.status).toBeGreaterThanOrEqual(400);
+    expect(refused.status).toBeLessThan(500);
+    expect((await agent.get("/api/admin/account-migration/accounts/abc")).status).toBe(400);
+  });
 });

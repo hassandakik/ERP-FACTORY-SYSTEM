@@ -138,6 +138,16 @@ describe("paired posting refusals", () => {
         .send(receipt(ctx, { intercompanyMirror: mirror(ctx) }));
       expect(missing.status).toBe(503);
       expect(missing.body.code).toBe("IC_VOUCHER_SCHEMA_UNAVAILABLE");
+      // Without the optional table nothing is matched: an ordinary receipt on the
+      // same account still posts as a single-company voucher.
+      const ordinary = await ctx.agent.post("/api/vouchers/payment-receipt").send(receipt(ctx));
+      expect(ordinary.status, ordinary.text).toBeLessThan(300);
+      expect(ordinary.body.code).toBeUndefined();
+      const [{ n }] = await ctx.q<{ n: number }>(
+        `SELECT count(*)::int AS n FROM vouchers WHERE company_id = $1 AND source_module = 'INTERCOMPANY_CONTAINER'`,
+        [ctx.destinationCompanyId]
+      );
+      expect(n).toBe(0);
       toggles.policyTable = true;
 
       const unlinked = await ctx.agent.post("/api/vouchers/payment-receipt").send(
@@ -208,6 +218,26 @@ describe("mirrored receipt", () => {
         .patch(`/api/vouchers/${first.body.destinationVoucherId}/payment-receipt`)
         .send(receipt(ctx));
       expect(other.body.code).not.toBe("IC_VOUCHER_IMMUTABLE");
+    }));
+
+  it("refuses the same bank transfer reference twice for the pair, ignoring case and spaces", () =>
+    inWorld(async (ctx) => {
+      const first = await ctx.agent
+        .post("/api/vouchers/payment-receipt")
+        .send(receipt(ctx, { intercompanyMirror: mirror(ctx), clientRequestId: `req-a-${ctx.tag}` }));
+      expect(first.status, first.text).toBe(201);
+      const again = await ctx.agent.post("/api/vouchers/payment-receipt").send(
+        receipt(ctx, {
+          entries: [{ accountType: "ledger", accountId: ctx.accounts.sourceReceivableAccountId, amount: "15.00" }],
+          intercompanyMirror: { ...mirror(ctx), transferReference: "  trf-778899 " },
+          clientRequestId: `req-b-${ctx.tag}`,
+        })
+      );
+      expect(again.status).toBeGreaterThanOrEqual(400);
+      const payments = await ctx.q(`SELECT id FROM intercompany_container_payments WHERE relationship_id = $1`, [
+        ctx.relationshipId,
+      ]);
+      expect(payments).toHaveLength(1);
     }));
 
   it("refuses a confirmed transfer when the counterpart cash account is not the partner's", () =>

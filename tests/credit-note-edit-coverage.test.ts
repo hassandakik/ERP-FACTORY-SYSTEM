@@ -58,6 +58,28 @@ const stock = async (w: FactoryWorld, shirt: number) =>
 const header = async (w: FactoryWorld, id: number) =>
   (await w.q(`SELECT voucher_date::text AS d, total_amount::text AS t FROM vouchers WHERE id = $1`, [id]))[0];
 
+describe("POST /api/credit-notes: audit", () => {
+  it("records the created note's lines with item, location, quantity, rate and total", async () => {
+    await withFactoryWorld(async (w) => {
+      const { id, shirt } = await note(w, "Credit Note");
+      const [row] = await w.q<{ changes: { items: { new: Array<Record<string, unknown>> } } }>(
+        `SELECT changes FROM audit_log WHERE table_name = 'vouchers' AND record_id = $1 AND action = 'create'`,
+        [id]
+      );
+      expect(row.changes.items.new).toEqual([
+        expect.objectContaining({
+          stockItemId: shirt,
+          stockItemName: expect.any(String),
+          sourceLocationId: w.locationId,
+          quantity: expect.stringMatching(/^2(\.0+)?$/),
+          rate: expect.stringMatching(/^20(\.0+)?$/),
+          totalAmount: expect.stringMatching(/^40(\.0+)?$/),
+        }),
+      ]);
+    });
+  });
+});
+
 describe("PATCH /api/credit-notes/:id: refusals", () => {
   it("refuses a bad id, a missing note, a non-note voucher and invalid lines", async () => {
     await withFactoryWorld(async (w) => {

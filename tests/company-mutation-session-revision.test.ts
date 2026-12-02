@@ -1,5 +1,4 @@
 import express from "express";
-import { readFileSync } from "node:fs";
 import request from "supertest";
 import { describe, expect, it } from "vitest";
 import { browserMutationFailClosedBoundary } from "../server/security/browserMutationBoundary";
@@ -108,17 +107,8 @@ describe("Phase 5 server company mutation scope", () => {
     expect(valid.status).toBe(200);
   });
 
-  it("rotates revisions at password login, passkey login and each committed company switch", () => {
-    const companyRoute = readFileSync("server/routes/auth/companyAccessRoutes.ts", "utf8");
-    const sessionRoute = readFileSync("server/routes/auth/registerCompanyCrudRoutes.ts", "utf8");
-    const passwordLogin = readFileSync("server/routes/auth/coreAuthRoutes.ts", "utf8");
-    const passkeyLogin = readFileSync("server/routes/passkeyRoutes.ts", "utf8");
-    expect(companyRoute).toContain("req.session.companyRevision = randomUUID()");
-    expect(companyRoute).toContain("companyRevision: req.session.companyRevision");
-    expect(sessionRoute).toContain("companyRevision: req.session.companyRevision");
-    expect(passwordLogin).toContain("req.session.companyRevision = randomUUID()");
-    expect(passkeyLogin).toContain("req.session.companyRevision = randomUUID()");
-  });
+  // Rotation at password login and at each committed switch is exercised over HTTP in
+  // tests/company-switch-auth.test.ts.
 
   it("reloads the persisted session before accepting a stamped write", async () => {
     const app = express();

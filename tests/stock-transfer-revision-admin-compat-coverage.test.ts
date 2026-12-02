@@ -86,11 +86,17 @@ describe("admin post-update revision lane records", () => {
         [created.body.id]
       );
       expect(items.map((i) => [Number(i.o), Number(i.n), Number(i.d)])).toEqual([[4, 5, 1]]);
-      const audit = await w.q(
-        `SELECT action FROM audit_log WHERE table_name = 'stock_transfer_revisions' AND record_id = $1`,
+      const audit = await w.q<{ action: string; changes: { items: { new: Array<Record<string, unknown>> } } }>(
+        `SELECT action, changes FROM audit_log WHERE table_name = 'stock_transfer_revisions' AND record_id = $1`,
         [created.body.id]
       );
       expect(audit.map((a) => a.action)).toEqual(["update"]);
+      expect(audit[0].changes.items.new).toEqual([
+        expect.objectContaining({ stockItemId: r.itemA, stockItemName: expect.any(String) }),
+      ]);
+      expect(
+        audit[0].changes.items.new.map((i) => [Number(i.originalQuantity), Number(i.newQuantity), Number(i.delta)])
+      ).toEqual([[4, 5, 1]]);
       // The editor saved the transfer itself; the lane only records history.
       expect(await transferQuantities(w, r.transferId)).toEqual([5, 2]);
     });
