@@ -473,6 +473,45 @@ describe("FX agent EUR wallet lifecycle", () => {
     expect(reverseAdvance.status, reverseAdvance.text).toBe(200);
     const reversedView = (await loadFactorySupplierLedgerViews(db, ctx.companyId, { ids: [supplierId] })).get(supplierId);
     expect(reversedView?.nativeBalances.find((x) => x.currencyCode === "EUR")?.balance).toBe("1000.00");
+
+    const fresh = await pool.query<{ id: number }>(
+      `INSERT INTO factory_suppliers (company_id, name, opening_balance, is_active)
+       VALUES ($1, $2, '0', true) RETURNING id`,
+      [ctx.companyId, `${PREFIX} Advance Supplier`]
+    );
+    const freshId = fresh.rows[0].id;
+    const eligibility = await agent.get(`/api/factory/suppliers/${freshId}/balance?fxEurPayout=true`);
+    expect(eligibility.status, eligibility.text).toBe(200);
+    expect(eligibility.body.fxEurPayable).toMatchObject({
+      basis: "native-ledger",
+      eligible: true,
+      balance: "0.00",
+    });
+    const first = await agent.post(`/api/factory/fx-agent-wallets/${eurWalletId}/settle`).send({
+      ...body,
+      targetId: freshId,
+      eurAmount: "200.00",
+      requestKey: `${PREFIX}-first-advance`,
+    });
+    expect(first.status, first.text).toBe(201);
+    expect(first.body.quote.gainUsd).toBe("0.000000");
+    const more = await agent.post(`/api/factory/fx-agent-wallets/${eurWalletId}/settle`).send({
+      ...body,
+      targetId: freshId,
+      eurAmount: "100.00",
+      requestKey: `${PREFIX}-more-advance`,
+    });
+    expect(more.status, more.text).toBe(201);
+    const freshView = (await loadFactorySupplierLedgerViews(db, ctx.companyId, { ids: [freshId] })).get(freshId);
+    expect(freshView?.nativeBalances.find((x) => x.currencyCode === "EUR")?.balance).toBe("-300.00");
+    const moreTotals = await voucherTotals(more.body.voucherId);
+    expect(toMoney(moreTotals.debit).eq(moreTotals.credit)).toBe(true);
+    const currentWallets = await agent.get("/api/factory/fx-agent-wallets");
+    const currentWallet = currentWallets.body.wallets.find((x: { wallet: { id: number } }) => x.wallet.id === eurWalletId);
+    expect(currentWallet.state.eur).toBe("900.000000");
+    expect(currentWallet.synchronized).toBe(true);
+    expect((await agent.delete(`/api/vouchers/${more.body.voucherId}`)).status).toBe(200);
+    expect((await agent.delete(`/api/vouchers/${first.body.voucherId}`)).status).toBe(200);
   });
 
   it("uses a broker's Parties EUR pool including OTW for direct wallet payments and reverses cleanly", async () => {
