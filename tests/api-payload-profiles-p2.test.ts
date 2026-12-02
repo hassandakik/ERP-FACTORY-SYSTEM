@@ -185,4 +185,52 @@ describe("P2 compact API response profiles", () => {
     expect(response.body.accounts[0]).not.toHaveProperty("openingBalance");
     expect(response.body.accounts[0]).not.toHaveProperty("active");
   });
+
+  it("keeps only OTW containers with their totals for the otw-summary profile", async () => {
+    const app = express();
+    app.get("/api/containers", (_req, res) => {
+      res.json([
+        { id: 1, status: "OTW", grandTotal: "1200.00", containerNumber: "MSCU1", notes: "large" },
+        { id: 2, status: "OFFLOADED", grandTotal: "800.00" },
+      ]);
+    });
+    const response = await request(app).get("/api/containers?profile=otw-summary").expect(200);
+    expect(response.body).toEqual([{ id: 1, status: "OTW", grandTotal: "1200.00" }]);
+  });
+
+  it("reduces a combined container detail to its purchase-order item lines", async () => {
+    const app = express();
+    app.get("/api/containers/:id", (_req, res) => {
+      res.json({
+        id: 9,
+        attachments: ["big"],
+        pos: [
+          {
+            supplier: "Acme",
+            items: [{ stockItemId: 4, itemName: "Shirts", stockGroupId: 2, quantity: "10", rate: "5", notes: "x" }],
+          },
+        ],
+      });
+    });
+    const response = await request(app).get("/api/containers/9?profile=combined-detail").expect(200);
+    expect(response.body).toEqual({
+      pos: [
+        {
+          items: [
+            {
+              stockItemId: 4,
+              stockItemName: "Shirts",
+              itemName: "Shirts",
+              stockGroupId: 2,
+              stockGroupName: "",
+              quantity: "10",
+              rate: "5",
+            },
+          ],
+        },
+      ],
+    });
+    // Without the profile the detail is untouched.
+    expect((await request(app).get("/api/containers/9").expect(200)).body.attachments).toEqual(["big"]);
+  });
 });

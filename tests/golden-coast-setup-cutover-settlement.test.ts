@@ -16,8 +16,8 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { pool } from "../server/db";
 import { closeTestServer } from "./setup";
-import { businessDate } from "../server/routes/sp/spGoldenCoastPhase3CutoverRoutes";
-import { GOLDEN_COAST_PHASE3_CUTOVER_DATE } from "../server/services/accounting/goldenCoastPhase3Cutover";
+import { businessDate } from "../server/routes/sp/spGoldenCoastCutoverRoutes";
+import { GOLDEN_COAST_PHASE3_CUTOVER_DATE } from "../server/services/accounting/goldenCoastCutover";
 import {
   GOLDEN_COAST_PHASE5_SALE_DATE,
   clearLots,
@@ -27,7 +27,7 @@ import {
   teardownGoldenCoastPhase5Fixture,
   voucherEntriesFor,
   type GoldenCoastPhase5Fixture,
-} from "./helpers/goldenCoastPhase5Fixture";
+} from "./helpers/goldenCoastFixture";
 
 const TEST_PREFIX = "gcsetupcut";
 let fixture: GoldenCoastPhase5Fixture;

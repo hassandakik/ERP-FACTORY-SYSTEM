@@ -26,7 +26,7 @@ import {
   type FilePatchDraft,
 } from "./chat/codeAgentContext";
 import { buildVerifyContainerDraft } from "./chat/verifyContainerDraft";
-import { runPhase1DataQuery } from "./chat/phase1DataQuery";
+import { runPhase1DataQuery } from "./chat/dataQuery";
 import type { AIProvider } from "./chat/aiProviders";
 
 export async function runChatWithProviders(

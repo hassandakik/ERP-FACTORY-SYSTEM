@@ -6,7 +6,7 @@ import type { PosSaleResponseItem, PosSaleVoucher } from "./posSaleTypes";
 import { buildSaleAccountingLines } from "./postSaleAccounting";
 import { postErpVoucherTx } from "../accounting/erpVoucherPosting";
 import { lockAndFindExistingPosSaleTx } from "./posSaleIdempotency";
-import { allocatePhase9PosInvoiceTx } from "../../edge/phase9PosOutbox";
+import { allocatePhase9PosInvoiceTx } from "../../edge/posOutbox";
 import type { DbTransaction } from "../../db";
 import type { resolvePosSaleContext } from "./resolvePosSaleContext";
 

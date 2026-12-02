@@ -23,7 +23,7 @@ type CentralPaymentReceiptBody = Omit<
 import { triggerIntercompanyNotifications } from "../intercompanyNotificationRoutes";
 import { buildVoucherChangesForCreate, logAudit, snapshotVoucherEntries } from "../_helpers";
 import { paymentReceiptWhatsAppPrompt } from "./paymentReceiptWhatsAppPrompt";
-import { isPhase9LanPrimary } from "../../edge/phase9PosOutbox";
+import { isPhase9LanPrimary } from "../../edge/posOutbox";
 import type { FactoryDaybookVoucherLike } from "../../services/accounting/daybookConvergence";
 
 const postingDependencies = createDatabasePostingDependencies();

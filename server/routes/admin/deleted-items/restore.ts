@@ -33,7 +33,7 @@ import {
 import { eq, and, sql } from "drizzle-orm";
 import { companyScopedSuppliers } from "@shared/schema/supplierCompanyScope";
 import { syncContainerCommissionJournalTx } from "../../../services/factory/containerCommissionJournal";
-import { MixLifecycleRefusal } from "../../../services/factory/mixLifecyclePhase6";
+import { MixLifecycleRefusal } from "../../../services/factory/mixLifecycle";
 import { restoreDeletedVoucher } from "./restoreDeletedVoucher";
 import { restoreDeletedMixBatch } from "./restoreDeletedMixBatch";
 

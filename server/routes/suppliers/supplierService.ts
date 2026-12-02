@@ -22,7 +22,7 @@ async function requireSupplier(supplierId: number, companyId: number) {
 /**
  * Retire a supplier (soft delete) with its audit row on the caller's
  * transaction: the one way the live route (DELETE /api/suppliers/:id) and the
- * replay of a delete made offline on a PC (server/edge/phase9PartyDeleteApply.ts)
+ * replay of a delete made offline on a PC (server/edge/partyDeleteApply.ts)
  * remove one. Wave 16 (B): retired and audited in one transaction.
  */
 export async function deleteSupplierTx(

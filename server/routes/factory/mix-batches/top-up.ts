@@ -20,7 +20,7 @@ import { MixCostAccumulator, sendFactoryCostBasisRefusal } from "../../../servic
 import { recordFactoryStockValueEventTx } from "../../../services/factory/factoryStockValueEvents";
 import { toMoney } from "../../../lib/money";
 import { MixRawStockShortageError } from "../../../services/factory/mixRawStockQuantityGuard";
-import { MixLifecycleRefusal, requireMixLifecycleAvailable } from "../../../services/factory/mixLifecyclePhase6";
+import { MixLifecycleRefusal, requireMixLifecycleAvailable } from "../../../services/factory/mixLifecycle";
 import { topUpMixBatchStep1, type TopUpSourceRecord } from "./top-upSteps";
 import { topUpBatchSourcesTx, topUpContainerSourcesTx, topUpSupplierSourcesTx } from "./top-upSources";
 

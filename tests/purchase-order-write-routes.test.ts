@@ -304,7 +304,7 @@ describe("DELETE /api/purchase-orders/:id", () => {
   });
 
   // The company boundary on container freight reads used to be pinned by name
-  // in tests/company-access-boundary-contract.test.ts, which asserted that the
+  // in a source-text contract test (since replaced by tests/company-access-boundary-http.test.ts), which asserted that the
   // route file mentions getAccessibleCompanyIds. It no longer does, and the
   // file is now mixed: some reads carry the session company into the WHERE
   // clause, one fetches and then rejects a foreign row. Asserting the outcome

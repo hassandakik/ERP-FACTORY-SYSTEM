@@ -1,4 +1,4 @@
-// Extracted from ./phase5Receipt.ts
+// Extracted from ./receipt.ts
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import {
   containerOffloads,
@@ -10,7 +10,7 @@ import {
 } from "@shared/schema";
 import { MoneyDecimal, sumMoney, toMoney } from "../../lib/money";
 import { INTERCOMPANY_PAYMENT_LOCK_NAMESPACE } from "./paymentAllocationCore";
-import { assertPhase5MirroredLines } from "./phase5LinkedLineGuard";
+import { assertPhase5MirroredLines } from "./linkedLineGuard";
 import { allocateByWeights, cents, exactPositiveQuantity, requireCostEqual } from "./tradeRevisionMath";
 import { loadTradeTx, rejectEdit, requireUnreceived } from "./tradeSync";
 import type { DbTransaction } from "../../db";

@@ -19,7 +19,7 @@ import {
 import { eq, and, isNull } from "drizzle-orm";
 import { withFactoryValuationEventTx } from "../../../services/factory/factoryStockValueEvents";
 import { toMoney } from "../../../lib/money";
-import { MixLifecycleRefusal, requireMixDeletionSafe } from "../../../services/factory/mixLifecyclePhase6";
+import { MixLifecycleRefusal, requireMixDeletionSafe } from "../../../services/factory/mixLifecycle";
 
 export function registerMixBatchDeleteRoute(app: Express) {
   app.delete(

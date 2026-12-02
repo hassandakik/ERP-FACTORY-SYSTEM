@@ -154,5 +154,64 @@ export default tseslint.config(
       ],
     },
   },
+  {
+    // Route composition roots only wire focused registrars together: no route
+    // handlers, no database access and no transactions of their own.
+    files: [
+      "server/routes.ts",
+      "server/routes/inventoryRoutes.ts",
+      "server/routes/customerRoutes.ts",
+      "server/routes/authRoutes.ts",
+      "server/routes/reportsRoutes.ts",
+    ],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "JSXAttribute[name.name='dangerouslySetInnerHTML']",
+          message:
+            "Do not use dangerouslySetInnerHTML. Render inline CSS with <SafeStyle css={...}/> from @/components/SafeStyle instead.",
+        },
+        {
+          selector:
+            "CallExpression[callee.object.name='app'][callee.property.name=/^(get|post|put|patch|delete|all|use)$/]",
+          message: "Composition roots register focused route modules; define the route in its own module.",
+        },
+        {
+          selector: "MemberExpression[property.name='transaction']",
+          message: "Composition roots do not open transactions; move the work into a service.",
+        },
+      ],
+    },
+  },
+  {
+    files: ["server/routes.ts"],
+    rules: { "max-lines": ["error", { max: 30, skipBlankLines: false, skipComments: false }] },
+  },
+  {
+    // Transport-only route modules reach data through their service, never the
+    // database, storage layer, schema tables or the ORM directly.
+    files: [
+      "server/routes.ts",
+      "server/routes/inventoryRoutes.ts",
+      "server/routes/customerRoutes.ts",
+      "server/routes/authRoutes.ts",
+      "server/routes/reportsRoutes.ts",
+      "server/routes/supplierRoutes.ts",
+    ],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["**/db", "**/storage", "@shared/schema", "@shared/schema/*", "drizzle-orm", "drizzle-orm/*"],
+              message: "Route transport modules call their service instead of the database layer.",
+            },
+          ],
+        },
+      ],
+    },
+  },
   configPrettier
 );

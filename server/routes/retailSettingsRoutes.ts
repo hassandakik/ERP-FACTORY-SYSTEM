@@ -63,7 +63,7 @@ const updateSettingsInput = {
     settingsPatchSchema
       .extend({
         // Allowed by the client's Partial<RetailSellingSettings> patch type
-        // (client/src/pages/pos/retailWave2Api.ts); not used.
+        // (client/src/pages/pos/retailApi.ts); not used.
         taxRatePercent: z.unknown().optional(),
         canManageSettings: z.unknown().optional(),
       })

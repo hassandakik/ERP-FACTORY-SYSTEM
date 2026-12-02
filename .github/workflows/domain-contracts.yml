@@ -68,7 +68,7 @@ jobs:
             tests/supertestXlsxParser.mjs
             tests/voucherRequestIdentityTestBridge.mjs
             scripts/lib/readModuleFamily.mjs
-            scripts/offline-phase5/**
+            scripts/offline/**
             scripts/edge/**
             deploy/lan/**
             server/edge/**
@@ -88,9 +88,9 @@ jobs:
             client/src/lib/offlineQueue.ts
             client/src/lib/db.ts
             client/src/lib/syncEngine.ts
-            tests/offline-phase*.mjs
-            tests/offline-phase7-postgres-fence.sh
-            tests/offline-phase*.ts
+            tests/offline-*.mjs
+            tests/offline-postgres-fence.sh
+            tests/offline-*.ts
             tests/factory-edge*.ts
             tests/ui/offline-*.ts
             tests/ui/offline-*.tsx
@@ -194,7 +194,7 @@ jobs:
             scripts/engineering-baseline.mjs
             scripts/audit-route-overlap.mjs
             scripts/audit-frontend-surface.mjs
-            scripts/verify-engineering-phase6.mjs
+            scripts/verify-engineering.mjs
             scripts/verify-raw-sql-allowlist.mjs
             scripts/run-program6d-query-review.mjs
             scripts/validate-program6d-query-classifications.mjs
@@ -205,7 +205,7 @@ jobs:
             server/routes/erp-payroll/loadUpdatedEmployeeBalances*
             tests/route-overlap-baseline.test.ts
             tests/ui/queryKeys.test.ts
-            tests/engineering-phase6.node.test.mjs
+            tests/engineering.node.test.mjs
             tests/central-posting-engine.test.ts
             tests/database-performance-audit.node.test.mjs
             tests/database-integrity-audit.node.test.mjs
@@ -215,7 +215,7 @@ jobs:
             server/routes/screenFeedRoutes.ts
             server/routes/screenFeedTransportHardening.ts
             shared/remoteSupportTransport.ts
-            scripts/verify-remote-support-phase17-invariants.mjs
+            scripts/verify-remote-support-invariants.mjs
             docs/operations/remote-support-phase-17-transport-resilience.md
             [posting-postgres]
             .github/workflows/**
@@ -227,7 +227,7 @@ jobs:
             vitest.config*.ts
             tsconfig*.json
             tests/central-posting-idempotency.test.ts
-            tests/accounting-cancel-reverse-phase8.test.ts
+            tests/accounting-cancel-reverse.test.ts
             tests/canonical-stock-movement-concurrency.test.ts
             tests/factory-dispatch-trip-posting-db.test.ts
         run: node scripts/ci-path-filter.mjs
@@ -266,38 +266,38 @@ jobs:
         run: npm ci --ignore-scripts --no-audit --bin-links=true
       - name: Check the offline certification CLI syntax and help
         run: |
-          node --check scripts/edge/certify-offline-phase6.mjs
-          node --check tests/offline-phase6-certification.node.test.mjs
-          node scripts/edge/certify-offline-phase6.mjs --help
+          node --check scripts/edge/certify-offline.mjs
+          node --check tests/offline-certification.node.test.mjs
+          node scripts/edge/certify-offline.mjs --help
         if: "!cancelled() && steps.install.outcome == 'success'"
       - name: Verify offline acceptance, writer fences, apply, receipts and status contracts
         run: |
           node --test \
-            tests/offline-phase5-acceptance.test.mjs \
-            tests/offline-phase6-certification.node.test.mjs \
-            tests/offline-phase7-writer-gate.test.mjs \
-            tests/offline-phase7-baseline.test.mjs \
-            tests/offline-phase8-contract.test.mjs \
-            tests/offline-phase8-posting-shape.test.mjs \
-            tests/offline-phase8-cash-box.node.test.mjs \
-            tests/offline-phase9-status.node.test.mjs \
-            tests/offline-phase9-write-coverage.node.test.mjs \
-            tests/offline-phase9-pressing-envelope.test.mjs \
-            tests/offline-phase9-event-protocol.node.test.mjs
+            tests/offline-acceptance.test.mjs \
+            tests/offline-certification.node.test.mjs \
+            tests/offline-writer-gate.test.mjs \
+            tests/offline-baseline.test.mjs \
+            tests/offline-contract.test.mjs \
+            tests/offline-posting-shape.test.mjs \
+            tests/offline-cash-box.node.test.mjs \
+            tests/offline-status.node.test.mjs \
+            tests/offline-write-coverage.node.test.mjs \
+            tests/offline-pressing-envelope.test.mjs \
+            tests/offline-event-protocol.node.test.mjs
         if: "!cancelled() && steps.install.outcome == 'success'"
       - name: Audit all registered business writes
-        run: node scripts/edge/audit-phase9-write-coverage.mjs
+        run: node scripts/edge/audit-write-coverage.mjs
         if: "!cancelled() && steps.install.outcome == 'success'"
       - name: Exercise restricted writer fences on isolated PostgreSQL 17
-        run: bash tests/offline-phase7-postgres-fence.sh
+        run: bash tests/offline-postgres-fence.sh
         if: "!cancelled() && steps.install.outcome == 'success'"
       - name: Verify LAN installation, write boundaries and operation identity
         run: |
           node node_modules/vitest/vitest.mjs run \
             tests/factory-edge-installation.test.ts \
-            tests/offline-phase9-pressing-outbox.test.ts \
-            tests/offline-phase9-outbox-identity.test.ts \
-            tests/offline-phase9-status-http.test.ts \
+            tests/offline-pressing-outbox.test.ts \
+            tests/offline-outbox-identity.test.ts \
+            tests/offline-status-http.test.ts \
             tests/factory-edge-boundary.test.ts \
             tests/factory-edge-policy.test.ts
         if: "!cancelled() && steps.install.outcome == 'success'"
@@ -307,13 +307,13 @@ jobs:
           node node_modules/vitest/vitest.mjs run --config vitest.config.frontend.ts \
             tests/ui/offline-read-cache.test.ts \
             tests/ui/offline-scoped-preparation.test.ts \
-            tests/ui/offline-phase5-snapshot-vault.test.ts \
-            tests/ui/offline-phase5-encrypted-cache.test.ts \
-            tests/ui/offline-phase9-status.test.ts \
-            tests/ui/offline-phase9-voucher-capture.test.ts \
-            tests/ui/offline-phase9-sync-event.test.ts \
-            tests/ui/offline-phase9-legacy-queue.test.ts \
-            tests/ui/offline-phase9-legacy-banner.test.tsx \
+            tests/ui/offline-snapshot-vault.test.ts \
+            tests/ui/offline-encrypted-cache.test.ts \
+            tests/ui/offline-status.test.ts \
+            tests/ui/offline-voucher-capture.test.ts \
+            tests/ui/offline-sync-event.test.ts \
+            tests/ui/offline-legacy-queue.test.ts \
+            tests/ui/offline-legacy-banner.test.tsx \
             tests/ui/offline-operation-contract.test.ts \
             tests/ui/offline-durable-outbox.test.ts
       - name: Preserve encrypted snapshot source formatting
@@ -324,22 +324,22 @@ jobs:
             client/src/lib/offline/scopedOfflinePrep.ts \
             client/src/lib/db.ts \
             client/src/components/OfflinePrepPanel.tsx \
-            tests/ui/offline-phase5-snapshot-vault.test.ts \
-            tests/ui/offline-phase5-encrypted-cache.test.ts
+            tests/ui/offline-snapshot-vault.test.ts \
+            tests/ui/offline-encrypted-cache.test.ts
         if: "!cancelled() && steps.install.outcome == 'success'"
       - name: Exercise exactly-once voucher posting on disposable PostgreSQL 17
         env:
           PHASE8_TEST_DATABASE_URL: postgresql://postgres:phase8-test-admin-pass@127.0.0.1:55433/postgres
-        run: node --test tests/offline-phase8-postgres.test.mjs
+        run: node --test tests/offline-postgres.test.mjs
         if: "!cancelled() && steps.install.outcome == 'success'"
       - name: Exercise immutable pressing capture and pressing/stock sync drills
         env:
           PHASE8_TEST_DATABASE_URL: postgresql://postgres:phase8-test-admin-pass@127.0.0.1:55433/postgres
         run: |
           node node_modules/vitest/vitest.mjs run \
-            tests/offline-phase9-pressing-postgres.test.ts \
-            tests/offline-phase9-pressing-sync-drill.test.ts \
-            tests/offline-phase9-stock-sync-drill.test.ts
+            tests/offline-pressing-postgres.test.ts \
+            tests/offline-pressing-sync-drill.test.ts \
+            tests/offline-stock-sync-drill.test.ts
         if: "!cancelled() && steps.install.outcome == 'success'"
       - name: Manual full repository TypeScript
         if: "!cancelled() && steps.install.outcome == 'success' && github.event_name == 'workflow_dispatch'"
@@ -393,16 +393,16 @@ jobs:
       - name: Run focused stock transfer approval and WhatsApp contracts
         run: |
           node node_modules/vitest/vitest.mjs run \
-            tests/stock-transfer-order-wa-phase1-schema.test.ts \
-            tests/stock-transfer-order-wa-phase2-contract.test.ts \
-            tests/stock-transfer-order-wa-phase3-contract.test.ts \
-            tests/stock-transfer-order-wa-phase3-incoming.test.ts \
-            tests/stock-transfer-order-wa-phase4-contract.test.ts \
-            tests/stock-transfer-order-wa-phase4-policy.test.ts \
-            tests/stock-transfer-order-wa-phase5-contract.test.ts \
-            tests/stock-transfer-order-wa-phase5-workbook.test.ts \
-            tests/stock-transfer-order-wa-phase6-contract.test.ts \
-            tests/stock-transfer-order-wa-phase6-policy.test.ts \
+            tests/stock-transfer-order-wa-schema.test.ts \
+            tests/stock-transfer-order-wa-approval-contract.test.ts \
+            tests/stock-transfer-order-wa-inbound-contract.test.ts \
+            tests/stock-transfer-order-wa-incoming.test.ts \
+            tests/stock-transfer-order-wa-atomic-batch-contract.test.ts \
+            tests/stock-transfer-order-wa-batch-selection-policy.test.ts \
+            tests/stock-transfer-order-wa-excel-delivery-contract.test.ts \
+            tests/stock-transfer-order-wa-workbook.test.ts \
+            tests/stock-transfer-order-wa-admin-reconciliation-contract.test.ts \
+            tests/stock-transfer-order-wa-admin-reconciliation-policy.test.ts \
             tests/stock-transfer-order-wa-request-db-error-regression.test.ts \
             tests/stock-transfer-order-wa-main-connection-contract.test.ts \
             tests/stock-transfer-order-wa-webhook-readiness.test.ts \
@@ -440,7 +440,7 @@ jobs:
           STO_WA_APPROVAL_EXECUTION_ENABLED: "false"
           STO_WA_DELIVERY_ENABLED: "false"
           STO_WA_E2E_DISPOSABLE_DB: "1"
-        run: node node_modules/vitest/vitest.mjs run tests/stock-transfer-order-wa-phase7-postgres.test.ts
+        run: node node_modules/vitest/vitest.mjs run tests/stock-transfer-order-wa-postgres.test.ts
         if: "!cancelled() && steps.schema.outcome == 'success'"
   intercompany:
     name: Intercompany Contracts
@@ -491,12 +491,12 @@ jobs:
         if: always() && steps.install.outcome == 'success'
         run: |
           node node_modules/prettier/bin/prettier.cjs --check \
-            server/services/intercompany/phase5Receipt.ts \
-            server/services/intercompany/phase5Cancel.ts \
-            server/services/intercompany/phase5LinkedLineGuard.ts \
+            server/services/intercompany/receipt.ts \
+            server/services/intercompany/cancel.ts \
+            server/services/intercompany/linkedLineGuard.ts \
             server/services/intercompany/tradeSync.ts \
             server/services/intercompany/sharedChargeSync.ts \
-            server/routes/import/intercompany-phase5.ts \
+            server/routes/import/intercompany-receiving.ts \
             server/routes/import/index.ts \
             shared/schema/intercompanyTrading.ts \
             client/src/pages/intercompany/IntercompanyLifecycle.tsx \
@@ -511,14 +511,14 @@ jobs:
             server/routes/import/intercompany-container-trading.ts \
             client/src/pages/poimport/PropertiesIntercompanyPOImport.tsx \
             client/src/i18n/propertiesPoImportTranslations.ts \
-            tests/intercompany-phase4-auto-stock.test.ts \
-            server/services/intercompany/phase5ReceivingAccess.ts \
+            tests/intercompany-auto-stock.test.ts \
+            server/services/intercompany/receivingAccess.ts \
             client/src/pages/intercompany/LinkedTradesEditor.tsx \
             client/src/pages/containerdetail/components/ContainerDetailErpView.tsx \
             client/src/pages/containerdetail/PropertiesIntercompanyContainerWorkflow.tsx \
             client/src/i18n/propertiesContainerIntercompanyTranslations.ts \
-            server/routes/import/intercompany-phase3.ts \
-            tests/intercompany-phase5-properties-container-integration.test.ts \
+            server/routes/import/intercompany-linked-edits.ts \
+            tests/intercompany-properties-container-integration.test.ts \
             server/services/intercompany/pairedPaymentAuthorization.ts \
             server/services/intercompany/paymentSync.ts \
             server/services/intercompany/paymentQueries.ts \
@@ -553,14 +553,14 @@ jobs:
             tests/intercompany-normal-voucher-auto-mirror.test.ts \
             tests/intercompany-paired-voucher-protection.test.ts \
             tests/stock-workspace-integration.test.ts \
-            tests/intercompany-phase7-navigation.test.ts \
-            tests/intercompany-phase6-voucher-payments.test.ts \
-            tests/intercompany-phase5-database-guards.test.ts \
+            tests/intercompany-navigation.test.ts \
+            tests/intercompany-voucher-payments.test.ts \
+            tests/intercompany-destination-receipt-database-guards.test.ts \
             tests/intercompany-linked-delete-contract.test.ts \
             tests/intercompany-linked-physical-delete-postgres.test.ts \
             tests/intercompany-accounts-simplification.test.ts \
-            tests/intercompany-phase5-lifecycle-math.test.ts \
-            tests/intercompany-phase5-mirrored-lines.test.ts
+            tests/intercompany-lifecycle-math.test.ts \
+            tests/intercompany-mirrored-lines.test.ts
       - name: Manual build client and server bundles for Phase 7 navigation
         if: always() && github.event_name == 'workflow_dispatch' && steps.install.outcome == 'success'
         run: npm run build
@@ -583,26 +583,26 @@ jobs:
         run: |
           set -euo pipefail
           node node_modules/vitest/vitest.mjs run --maxWorkers=2 \
-            tests/intercompany-phase1-foundation.test.ts \
-            tests/intercompany-phase2-container-pricing.test.ts \
-            tests/intercompany-phase2-database-guards.test.ts \
-            tests/intercompany-phase2-destination-supplier.test.ts \
-            tests/intercompany-phase3-database-guards.test.ts \
-            tests/intercompany-phase3-pricing.test.ts \
-            tests/intercompany-phase4-auto-stock.test.ts \
-            tests/intercompany-phase4-database-guards.test.ts \
-            tests/intercompany-phase4-payment-money.test.ts \
-            tests/intercompany-phase5-properties-container-integration.test.ts \
+            tests/intercompany-foundation.test.ts \
+            tests/intercompany-container-pricing.test.ts \
+            tests/intercompany-import-database-guards.test.ts \
+            tests/intercompany-destination-supplier.test.ts \
+            tests/intercompany-linked-edit-database-guards.test.ts \
+            tests/intercompany-pricing.test.ts \
+            tests/intercompany-auto-stock.test.ts \
+            tests/intercompany-paired-payment-database-guards.test.ts \
+            tests/intercompany-payment-money.test.ts \
+            tests/intercompany-properties-container-integration.test.ts \
             tests/intercompany-normal-voucher-auto-mirror.test.ts \
             tests/intercompany-paired-voucher-protection.test.ts \
             tests/stock-workspace-integration.test.ts \
             tests/properties-stock-workspace.test.ts \
             tests/properties-lazy-loading-performance.test.ts \
-            tests/intercompany-phase7-navigation.test.ts \
-            tests/intercompany-phase6-voucher-payments.test.ts \
-            tests/intercompany-phase5-database-guards.test.ts \
-            tests/intercompany-phase5-lifecycle-math.test.ts \
-            tests/intercompany-phase5-mirrored-lines.test.ts
+            tests/intercompany-navigation.test.ts \
+            tests/intercompany-voucher-payments.test.ts \
+            tests/intercompany-destination-receipt-database-guards.test.ts \
+            tests/intercompany-lifecycle-math.test.ts \
+            tests/intercompany-mirrored-lines.test.ts
   engineering:
     name: Engineering Evidence Gates
     needs: paths
@@ -642,7 +642,7 @@ jobs:
           node --check scripts/engineering-baseline.mjs
           node --check scripts/audit-route-overlap.mjs
           node --check scripts/audit-frontend-surface.mjs
-          node --check scripts/verify-engineering-phase6.mjs
+          node --check scripts/verify-engineering.mjs
       - name: Measure code and dependency structure
         if: "!cancelled() && steps.install.outcome == 'success'"
         run: node scripts/engineering-baseline.mjs --output artifacts/engineering/phase-1-runtime-metrics.json
@@ -658,7 +658,7 @@ jobs:
           npm run audit:toolchain
       - name: Remote-support transport and policy invariants
         if: "!cancelled() && steps.install.outcome == 'success'"
-        run: node scripts/verify-remote-support-phase17-invariants.mjs
+        run: node scripts/verify-remote-support-invariants.mjs
       - name: Enforce backend route-overlap non-growth
         if: "!cancelled() && steps.install.outcome == 'success'"
         run: node scripts/audit-route-overlap.mjs
@@ -694,7 +694,7 @@ jobs:
         run: node scripts/validate-program6d-query-classifications.mjs --report=artifacts/engineering/phase-5-query-risk-report.json --classifications=docs/engineering/program-6d-query-classifications.json --strict
       - name: Database integrity, performance, migration and release-evidence node tests
         if: "!cancelled() && steps.install.outcome == 'success'"
-        run: node --test tests/database-performance-audit.node.test.mjs tests/database-integrity-audit.node.test.mjs tests/db/migration-runner.node.test.mjs tests/engineering-phase6.node.test.mjs
+        run: node --test tests/database-performance-audit.node.test.mjs tests/database-integrity-audit.node.test.mjs tests/db/migration-runner.node.test.mjs tests/engineering.node.test.mjs
       - name: Upload engineering evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -768,6 +768,6 @@ jobs:
           MIGRATION_CONFIRMATION=APPLY_SCHEMA_MIGRATIONS node scripts/db/migrate.mjs apply
           node scripts/db/migrate.mjs verify
       - name: Execute accounting idempotency and reversal contracts
-        run: npx --no-install vitest run tests/central-posting-idempotency.test.ts tests/accounting-cancel-reverse-phase8.test.ts --config vitest.config.ts
+        run: npx --no-install vitest run tests/central-posting-idempotency.test.ts tests/accounting-cancel-reverse.test.ts --config vitest.config.ts
       - name: Execute canonical stock concurrency and dispatch posting contracts
         run: npx --no-install vitest run tests/canonical-stock-movement-concurrency.test.ts tests/factory-dispatch-trip-posting-db.test.ts --config vitest.config.ts

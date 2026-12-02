@@ -17,7 +17,7 @@ export function createHttpApp(): express.Express {
   const app = express();
   app.set("case sensitive routing", true);
   // Full offline mode (Phase E): factory requests made on a PC are replayed
-  // through this app (server/edge/phase9FactoryRequestApply.ts).
+  // through this app (server/edge/factoryRequestApply.ts).
   setReplayApp(app);
   return app;
 }

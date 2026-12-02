@@ -94,11 +94,11 @@ jobs:
             server/wsServer.ts
             shared/realtimeInvalidation.ts
             tests/ui/ws-invalidation-traffic.test.tsx
-            tests/ui/realtime-wave5-cache-policy.test.ts
-            tests/ui/realtime-wave6-hardening.test.ts
-            scripts/prepare-phase7-browser-e2e-fixture.mjs
-            scripts/run-wave6-realtime-browser-e2e.mjs
-            tests/e2e/company-cross-tab-phase6.mjs
+            tests/ui/realtime-cache-policy.test.ts
+            tests/ui/realtime-hardening.test.ts
+            scripts/prepare-browser-e2e-fixture.mjs
+            scripts/run-realtime-browser-e2e.mjs
+            tests/e2e/company-cross-tab.mjs
             package.json
             package-lock.json
             .github/workflows/e2e.yml
@@ -106,8 +106,8 @@ jobs:
             client/**
             server/**
             shared/**
-            scripts/prepare-phase7-browser-e2e-fixture.mjs
-            scripts/run-phase7-browser-e2e.mjs
+            scripts/prepare-browser-e2e-fixture.mjs
+            scripts/run-browser-e2e.mjs
             scripts/verify-factory-blue-theme-browser.mjs
             package.json
             package-lock.json
@@ -126,7 +126,7 @@ jobs:
             client/src/pages/factory/**
             client/src/app/FactoryShell.tsx
             client/src/components/FactorySidebar.tsx
-            tests/e2e/factory-theme-responsive-phase4.mjs
+            tests/e2e/factory-theme-responsive.mjs
             .github/workflows/domain-contracts.yml
             .github/workflows/e2e.yml
         run: node scripts/ci-path-filter.mjs
@@ -308,8 +308,8 @@ jobs:
         run: |
           node node_modules/vitest/vitest.mjs run --config vitest.config.frontend.ts \
             tests/ui/ws-invalidation-traffic.test.tsx \
-            tests/ui/realtime-wave5-cache-policy.test.ts \
-            tests/ui/realtime-wave6-hardening.test.ts
+            tests/ui/realtime-cache-policy.test.ts \
+            tests/ui/realtime-hardening.test.ts
 
       - name: Prepare disposable database schema
         run: MIGRATION_CONFIRMATION=APPLY_SCHEMA_MIGRATIONS node scripts/db/migrate.mjs apply
@@ -326,7 +326,7 @@ jobs:
           node scripts/verify-runtime-dependencies.mjs
 
       - name: Prepare disposable realtime fixture
-        run: node scripts/prepare-phase7-browser-e2e-fixture.mjs
+        run: node scripts/prepare-browser-e2e-fixture.mjs
 
       - name: Run two-session realtime browser verification
         run: |
@@ -355,9 +355,9 @@ jobs:
             sleep 1
           done
 
-          node scripts/run-wave6-realtime-browser-e2e.mjs
+          node scripts/run-realtime-browser-e2e.mjs
           # Real Chrome tabs in one session; uses the same disposable fixture.
-          node tests/e2e/company-cross-tab-phase6.mjs
+          node tests/e2e/company-cross-tab.mjs
 
       - name: Show server log on failure
         if: failure()
@@ -454,7 +454,7 @@ jobs:
       - name: Prepare disposable transactional fixture
         run: |
           MIGRATION_CONFIRMATION=APPLY_SCHEMA_MIGRATIONS node scripts/db/migrate.mjs apply
-          node scripts/prepare-phase7-browser-e2e-fixture.mjs
+          node scripts/prepare-browser-e2e-fixture.mjs
       - name: Run transactional browser E2E
         run: |
           mkdir -p artifacts/phase7-browser-startup
@@ -482,7 +482,7 @@ jobs:
             sleep 1
           done
 
-          node scripts/run-phase7-browser-e2e.mjs
+          node scripts/run-browser-e2e.mjs
       - name: Show server log on failure
         if: failure()
         run: cat artifacts/phase7-browser-startup/server.log || true
@@ -533,7 +533,7 @@ jobs:
 
       - name: Materialize reviewed Phase 10 evidence
         run: |
-          node scripts/materialize-program6d-phase10-review.mjs \
+          node scripts/materialize-program6d-review.mjs \
             --manifest=docs/engineering/program-6d-phase10-current-review.json \
             --output=tmp/phase10-current-query-classifications.json
 
@@ -562,19 +562,19 @@ jobs:
         id: scheduler_residency
         if: always()
         continue-on-error: true
-        run: node scripts/verify-render-phase2-lazy-schedulers.mjs
+        run: node scripts/verify-render-lazy-schedulers.mjs
 
       - name: Phase 3 route-residency invariants
         id: route_residency
         if: always()
         continue-on-error: true
-        run: node scripts/verify-render-phase3-lazy-routes.mjs
+        run: node scripts/verify-render-lazy-routes.mjs
 
       - name: Phase 4 operational-route residency invariants
         id: operational_route_residency
         if: always()
         continue-on-error: true
-        run: node scripts/verify-render-phase4-operational-routes.mjs
+        run: node scripts/verify-render-operational-routes.mjs
 
       - name: Upload query-audit evidence
         if: always()
@@ -636,7 +636,7 @@ jobs:
         run: npm ci --ignore-scripts --no-audit --no-fund
 
       - name: Factory unified theme regression contracts
-        run: node node_modules/vitest/vitest.mjs run --config vitest.config.frontend.ts client/src/styles/factory-unified-theme.test.ts client/src/styles/factory-unified-theme-phase4.test.ts
+        run: node node_modules/vitest/vitest.mjs run --config vitest.config.frontend.ts client/src/styles/factory-unified-theme.test.ts client/src/styles/factory-unified-theme-rendering.test.ts
 
       - name: Compile production frontend
         run: node --max-old-space-size=2048 node_modules/vite/bin/vite.js build
@@ -667,7 +667,7 @@ jobs:
         env:
           FACTORY_QA_BASE_URL: http://127.0.0.1:4174
           FACTORY_QA_SCREENSHOT_DIR: /tmp/factory-phase5-screenshots
-        run: node tests/e2e/factory-theme-responsive-phase4.mjs
+        run: node tests/e2e/factory-theme-responsive.mjs
 
       - name: Upload synthetic fixture screenshots
         if: always()
@@ -823,7 +823,7 @@ jobs:
       - name: Production release preflight stays fail-closed without evidence
         run: |
           set -euo pipefail
-          if node scripts/verify-database-phase9-release.mjs --commit="$GITHUB_SHA" > "$RUNNER_TEMP/release-preflight.json"; then
+          if node scripts/verify-database-release.mjs --commit="$GITHUB_SHA" > "$RUNNER_TEMP/release-preflight.json"; then
             echo "::error::Missing production evidence must block the release."
             exit 1
           fi

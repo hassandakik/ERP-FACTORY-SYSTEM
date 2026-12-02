@@ -1,7 +1,7 @@
 // Extracted from ./spMigrationCutoverReadiness.ts
 import { sql } from "drizzle-orm";
 import { db } from "../../db";
-import { pn } from "./spMigrationPhase2Common";
+import { pn } from "./spMigrationRehearsalCommon";
 import { resultRows, firstRow } from "../../lib/queryResult";
 import type { LocationMapRow } from "./spMigrationCutoverReadinessTypes";
 

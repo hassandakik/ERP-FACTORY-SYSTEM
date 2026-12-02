@@ -32,7 +32,9 @@ describe("Factory catalog language switch", () => {
     const listener = (event: Event) => events.push((event as CustomEvent).detail);
     window.addEventListener(FACTORY_CATALOG_LANGUAGE_EVENT, listener);
     try {
-      const { rerender } = render(<FactoryCatalogLanguageSwitch />);
+      const { container, rerender } = render(<FactoryCatalogLanguageSwitch />);
+      // A compatibility mount only: the visible selector is the application-wide one.
+      expect(container).toBeEmptyDOMElement();
       expect(window.localStorage.getItem("factory.catalog.language")).toBe("ar");
       expect(document.cookie).toContain("factory_catalog_language=ar");
       expect(events).toEqual(["ar"]);

@@ -13,7 +13,7 @@ import { checkIdempotentSale } from "./validateSaleRequest";
 import { isGoldenCoastPosCompany, postGoldenCoastPosAccountingTx } from "./goldenCoastPosAccounting";
 import { postSaleCogsTx } from "../accounting/perpetualInventory/saleCogs";
 import { spDeductionAmount, spPayableAfterDeduction } from "./spDeduction";
-import { capturePhase9PosSaleTx } from "../../edge/phase9PosOutbox";
+import { capturePhase9PosSaleTx } from "../../edge/posOutbox";
 import { resolvePosSaleContext } from "./resolvePosSaleContext";
 import { createPosSaleVoucher } from "./createPosSaleVoucher";
 import { createPosSaleItemsAndRelieveStock } from "./createPosSaleItemsAndRelieveStock";

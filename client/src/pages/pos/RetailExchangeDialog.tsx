@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { useCompany } from "@/contexts/CompanyContext";
 import { apiRequest } from "@/lib/queryClient";
-import { fetchRetailCartPreview } from "./retailWave2Api";
+import { fetchRetailCartPreview } from "./retailApi";
 import { paymentFromAccount, type RetailPaymentAccounts } from "./RetailPaymentAccountSelect";
 import {
   lookupRetailBarcode,

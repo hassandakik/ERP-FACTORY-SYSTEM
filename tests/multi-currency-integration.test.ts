@@ -1,3 +1,16 @@
+/**
+ * Multi-currency amount rules (pure functions), the schema columns, triggers
+ * and archived migrations behind them. The runtime behaviour is exercised
+ * elsewhere: separate native buckets, locked historical values, provisional
+ * legacy lines and the 409 report guard in tests/multi-currency-legacy-safety.test.ts;
+ * the backfill script in tests/backfill-voucher-entry-currency-script.test.ts;
+ * voucher-line currency edits in tests/voucher-entry-currency-edit-coverage.test.ts;
+ * never guessing an opening currency in tests/account-currency-route-behavior.test.ts;
+ * the resolution routes and screen in tests/opening-balance-resolution-routes-coverage.test.ts
+ * and tests/ui/historical-opening-resolver.test.tsx; the live-only monetary
+ * overlay in tests/monetary-fx-reconciliation.test.ts and
+ * tests/monetary-fx-valuation.database.test.ts.
+ */
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
@@ -197,58 +210,7 @@ describe("required database migrations", () => {
   });
 });
 
-describe("cash/bank revaluation safety source checks", () => {
-  it("keeps native currencies separate and uses Decimal calculations", () => {
-    const source = read("server/services/accounting/cashBankRevaluationService.ts");
-    expect(source).toContain("nativeBalancesByCurrency");
-    expect(source).toContain("openingBalanceNativeAmount");
-    expect(source).toContain("new Decimal");
-    expect(source).toContain("GROUP BY account_id, entry_currency");
-    expect(source).not.toContain("MAX(ve.transaction_currency)");
-  });
-
-  it("does not silently classify legacy non-USD rows as USD", () => {
-    const source = read("server/services/accounting/cashBankRevaluationService.ts");
-    expect(source).toContain("__UNRESOLVED_LEGACY__");
-    expect(source).toMatch(/COALESCE\(UPPER\(v\.currency\), 'USD'\) <> 'USD'/);
-    expect(source).toContain("unresolvedLegacyEntryCount");
-  });
-
-  it("returns null current values when translation is unresolved", () => {
-    const source = read("server/services/accounting/cashBankRevaluationService.ts");
-    expect(source).toContain("currentTranslatedBaseBalance = totalsProvisional");
-    expect(source).toContain("translationDifference = totalsProvisional");
-    expect(source).toContain("currentRateMissing");
-  });
-
-  it("applies current translation only to live monetary Net Position rows, by canonical owner", () => {
-    const source = read("server/routes/stats/statsMultiCurrencyRoutes.ts");
-    const overlay = read("server/services/accounting/monetaryFxReportOverlay.ts");
-    // Four monetary categories (cash/bank, customers, loans, approved monetary
-    // assets) replace their own row by owner key; nothing is appended twice.
-    expect(overlay).toContain("monetaryReportRowKey");
-    expect(overlay).toContain("duplicate_report_row");
-    expect(overlay).toContain("currencyRevalued: true");
-    expect(source).toContain("applyVerifiedMonetaryFxOverlay");
-    expect(source).toContain("req.query.toDate");
-    expect(source).not.toMatch(/incomeTotal\s*=/);
-    expect(source).not.toMatch(/expensesTotal\s*=/);
-  });
-});
-
 describe("legacy history safety", () => {
-  it("keeps Net Position historical values locked and reports native currency provenance", () => {
-    const route = read("server/routes/stats/statsNetProfitRoutes.ts");
-    const currencyService = read("server/services/accounting/netPositionCurrency.ts");
-    const middleware = read("server/routes/stats/statsMultiCurrencyRoutes.ts");
-    expect(route).toContain("getNetPositionCurrencySummary");
-    expect(route).toContain("historicalValuesLocked: true");
-    expect(route).not.toContain("oldVal / currentCfaRate");
-    expect(currencyService).toContain("TRANSACTION_PER_BASE");
-    expect(currencyService).toContain("UNRESOLVED_LEGACY_CURRENCY");
-    expect(middleware).toContain("currentCashBankTranslationApplied = true");
-  });
-
   it("returns separate native buckets and marks unresolved legacy rows provisional", () => {
     const summary = summarizeAccountStatementCurrency([
       {
@@ -275,67 +237,5 @@ describe("legacy history safety", () => {
     expect(summary.historicalBaseDebitTotal).toBe("1100.000000");
     expect(summary.unresolvedEntryCount).toBe(1);
     expect(summary.totalsProvisional).toBe(true);
-  });
-
-  it("exposes the currency response contract from account transaction routes", () => {
-    const source = read("server/routes/accountTransactionRoutes.ts");
-    expect(source).toContain("currencySummary");
-    expect(source).toContain("summarizeAccountStatementCurrency");
-    expect(source).toContain("No access to this account's company");
-  });
-
-  it("exposes dual-currency fields from every voucher account storage query", () => {
-    const source = read("server/storage/accounting/vouchers.ts");
-    // One pair per voucher-entry query (getVoucherEntriesByCustomer, which had the sixth, was
-    // never called and was removed by the dead-code cleanup).
-    const entryQueries = (source.match(/FROM voucher_entries/g) || []).length;
-    expect(entryQueries).toBeGreaterThanOrEqual(5);
-    expect((source.match(/transaction_debit_amount/g) || []).length).toBeGreaterThanOrEqual(entryQueries);
-    expect((source.match(/historical_exchange_rate/g) || []).length).toBeGreaterThanOrEqual(entryQueries);
-  });
-
-  it("blocks protected financial reports instead of guessing unresolved base values", () => {
-    const guard = read("server/routes/historicalCurrencyGuardRoutes.ts");
-    const readiness = read("server/services/accounting/historicalCurrencyReadiness.ts");
-    expect(guard).toContain("HISTORICAL_CURRENCY_DATA_UNRESOLVED");
-    expect(guard).toContain("/api/stats/net-profit");
-    expect(readiness).toMatch(/base_debit_amount IS NULL/);
-    expect(readiness).toContain("unresolved_customer_openings");
-    expect(readiness).toContain("unresolved_supplier_openings");
-    expect(readiness).toContain("unresolved_employee_openings");
-    expect(readiness).toContain("unresolved_fixed_assets");
-  });
-
-  it("normalizes generic voucher-entry amount edits", () => {
-    const source = read("server/routes/voucherEntryCurrencyEditRoutes.ts");
-    expect(source).toContain("normalizeVoucherEntryAmounts");
-    expect(source).toContain("historicalExchangeRate");
-    expect(source).toContain("HISTORICAL_CURRENCY_DATA_UNRESOLVED");
-  });
-
-  it("does not silently assign a missing opening-balance currency", () => {
-    const source = read("server/routes/accountCurrencyRoutes.ts");
-    expect(source).toContain("Never guess a non-zero opening balance's currency");
-    expect(source).toContain("openingBalanceCurrency: null");
-    expect(source).not.toContain("existing?.openingBalanceCurrency ?? baseCurrency");
-  });
-
-  it("provides an explicit admin resolution workflow", () => {
-    const route = read("server/routes/openingBalanceResolutionRoutes.ts");
-    const ui = read("client/src/pages/accounts/HistoricalOpeningResolver.tsx");
-    expect(route).toContain("/api/accounts/multi-currency/unresolved-openings");
-    expect(route).toContain("/api/accounts/multi-currency/opening-balance/:entityType/:id");
-    expect(route).toContain("normalizeOpeningBalanceCurrency");
-    expect(ui).toContain("Resolve Historical Opening & Asset Values");
-    expect(ui).toContain("historicalRate");
-  });
-});
-
-describe("historical repair remains explicit", () => {
-  it("keeps the backfill dry-run by default and does not use the latest rate", () => {
-    const source = read("scripts/backfill-voucher-entry-currency-amounts.mjs");
-    expect(source).toMatch(/Dry-run by default/i);
-    expect(source).toMatch(/Never uses the latest company exchange rate/i);
-    expect(source).toContain("timingSafeEqual");
   });
 });

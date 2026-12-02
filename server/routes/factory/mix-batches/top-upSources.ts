@@ -20,7 +20,7 @@ import {
   availableSupplierAddAllowance,
   splitSupplierShortfall,
 } from "../../../services/factory/mixRawStockQuantityGuard";
-import { requireMixLifecycleAvailable } from "../../../services/factory/mixLifecyclePhase6";
+import { requireMixLifecycleAvailable } from "../../../services/factory/mixLifecycle";
 import type { TopUpInput, TopUpSourceRecord } from "./top-upSteps";
 
 /** Supplier sources: locked rate, FIFO draw-down across the supplier's raw-stock rows. */

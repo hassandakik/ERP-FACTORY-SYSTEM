@@ -84,6 +84,17 @@ beforeEach(() => {
 });
 
 describe("login behavior", () => {
+  it("fills the dynamic viewport and lets the page scroll at any zoom level", () => {
+    renderWithProviders(<Login />);
+    const page = screen.getByTestId("input-username").closest(".min-h-dvh") as HTMLElement;
+    expect(page).toHaveClass("min-h-screen", "min-h-dvh", "flex-col");
+    // Clipping overflow on wide screens hid the form at high browser zoom.
+    for (const element of [page, ...Array.from(page.querySelectorAll<HTMLElement>("*"))]) {
+      expect(element.className.toString()).not.toMatch(/\bxl:overflow-hidden\b/);
+    }
+    expect(screen.getByTestId("input-username")).toBeVisible();
+  });
+
   it("renders credential controls and toggles password visibility", () => {
     renderWithProviders(<Login />);
 

@@ -3,7 +3,7 @@
  * mode is recorded for the cloud (`supplier.create.v1`, `supplier.update.v1`)
  * in the change's own transaction, so the change and its record commit or roll
  * back together. A supplier created here keeps its local id; the cloud creates
- * its own and records which is which (server/edge/phase9PcRecordMap.mjs).
+ * its own and records which is which (server/edge/pcRecordMap.mjs).
  * Anything the cloud could not replay (a stock group, an opening or code
  * edit) is refused and rolls back. Anywhere else this does nothing.
  */
@@ -18,7 +18,7 @@ import {
   type Phase9SupplierEditField,
   type Phase9SupplierEditValue,
   type Phase9SupplierUpdateEvidence,
-} from "../../edge/phase9SupplierEnvelope.mjs";
+} from "../../edge/supplierEnvelope.mjs";
 import { SupplierRouteError } from "./supplierErrors";
 import type { SupplierAuditActor } from "./supplierRequestContext";
 

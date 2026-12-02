@@ -216,6 +216,12 @@ describe("historical currency repair behavior", () => {
     expect(query).toHaveBeenCalledWith("COMMIT");
     expect(query).not.toHaveBeenCalledWith("ROLLBACK");
     expect(release).toHaveBeenCalled();
+    // Concurrent repairs of one company serialize on a transaction lock taken
+    // before any row is re-read or written.
+    const texts = query.mock.calls.map(([text]) => String(text));
+    const lock = texts.findIndex((text) => text.includes("pg_advisory_xact_lock"));
+    expect(lock).toBeGreaterThan(texts.indexOf("BEGIN"));
+    expect(lock).toBeLessThan(texts.findIndex((text) => text.includes("UPDATE voucher_entries")));
 
     // The UPDATE must carry the planned normalization, not the pre-repair values.
     const update = query.mock.calls.find(([text]) => String(text).includes("UPDATE voucher_entries"));

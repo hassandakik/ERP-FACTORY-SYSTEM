@@ -92,4 +92,58 @@ describe("Historical Replay dependency graph", () => {
     expect(plan.changedBatchCorrections.map((row) => row.batchId)).toEqual([10, 20]);
     expect([...plan.sourceCorrections.keys()].sort((a, b) => a - b)).toEqual([1, 2, 3]);
   });
+
+  it("blocks batches that consume each other instead of replaying a cycle", () => {
+    const batch = (batchId: number, createdAt: number): BatchInfo => ({
+      batchId,
+      batchCode: `B${batchId}`,
+      batchDate: "2026-01-01",
+      status: "ACTIVE",
+      createdAt,
+      storedCostPerKg: 1,
+      storedTotalCost: 100,
+      totalWeightKg: 100,
+    });
+    const source = (sourceId: number, batchId: number, from: Partial<SourceInfo>): SourceInfo => ({
+      sourceId,
+      batchId,
+      batchCode: `B${batchId}`,
+      batchDate: "2026-01-01",
+      supplierId: null,
+      containerId: null,
+      sourceBatchId: null,
+      weightKg: 50,
+      storedCostPerKg: 1,
+      storedTotalCost: 50,
+      pricingBasis: "BATCH",
+      inventorySupplierId: null,
+      ...from,
+    });
+    const plan = buildSelectedSupplierCorrectionPlan({
+      batchInfoMap: new Map([
+        [10, batch(10, 1)],
+        [20, batch(20, 2)],
+      ]),
+      sourceInfos: [
+        source(1, 10, {
+          supplierId: 1,
+          containerId: 100,
+          pricingBasis: "SUPPLIER_LOCKED_RATE",
+          inventorySupplierId: 1,
+        }),
+        source(2, 10, { sourceBatchId: 20 }),
+        source(3, 20, { sourceBatchId: 10 }),
+      ],
+      selectedSupplierIds: new Set([1]),
+      expectedRateAtBatch: new Map([["1:10", 2]]),
+      canonicalRateByContainer: new Map(),
+    });
+
+    expect(plan.blockedBatches.map((row) => [row.batchId, row.reasons])).toEqual(
+      expect.arrayContaining([
+        [10, ["BATCH_DEPENDENCY_CYCLE"]],
+        [20, ["BATCH_DEPENDENCY_CYCLE"]],
+      ])
+    );
+  });
 });
