@@ -67,7 +67,7 @@ export async function rejectImmutableStockTransferRevision(
         transferId,
         voucherId,
         revisionNumber,
-        transition: "no-op",
+        transition: "no-op" as const,
         changedItemCount: 0,
         inventoryApplied,
         totalAmount: currentItems
