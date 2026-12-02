@@ -8,7 +8,7 @@ import { sql } from "drizzle-orm";
 import { approvedDetachedHadiSourcePayment } from "./hadiRentalUnlinkPolicy";
 import type { DbTransaction } from "../../db";
 import { resultRows } from "../../lib/queryResult";
-import { getDuePeriods, getRentalBillingDay, getRentalPeriodDueDate } from "./rentalPeriodService";
+import { getDuePeriods, getRentalBillingDay, getRentalPeriodDueDate, getRentalPeriodExpectedAmount } from "./rentalPeriodService";
 import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";
 import { OpenItemError } from "../accounting/partyOpenItemService";
 
@@ -77,8 +77,8 @@ export async function loadRentalOpenItemsTx(
     throw new OpenItemError("RENTAL_CONTRACT_NOT_FOUND", "Rental contract does not belong to this company", 404);
   const until = contract.end_date && contract.end_date < input.asOfDate ? contract.end_date : input.asOfDate;
   const start = String(contract.start_date).slice(0, 10);
-  const billingDay = getRentalBillingDay(start);
-  const due = getDuePeriods(start, billingDay, until);
+  const billingDay = getRentalBillingDay(start, input.contractId);
+  const due = getDuePeriods(start, billingDay, until, input.contractId);
   const months = resultRows<RentMonth>(
     await tx.execute(sql`
     SELECT id,year,month,expected_amount::text FROM property_monthly_ledger
@@ -120,7 +120,7 @@ export async function loadRentalOpenItemsTx(
     const k = key(period.year, period.month);
     const row = saved.get(k);
     const amount = money(
-      row?.expected_amount && money(row.expected_amount).gt(0) ? row.expected_amount : contract.rental_amount
+      row?.expected_amount && money(row.expected_amount).gt(0) ? row.expected_amount : getRentalPeriodExpectedAmount(input.contractId, period.year, period.month, contract.rental_amount)
     );
     const paidAmount = paid.get(k) ?? new Decimal(0);
     expected = expected.plus(amount);
@@ -132,7 +132,7 @@ export async function loadRentalOpenItemsTx(
       ledgerRowId: row?.id ?? null,
       year: period.year,
       month: period.month,
-      dueDate: getRentalPeriodDueDate(period.year, period.month, billingDay),
+      dueDate: getRentalPeriodDueDate(period.year, period.month, billingDay, input.contractId),
       expectedAmount: asMoney(amount),
       paidAmount: asMoney(paidAmount),
       outstandingAmount: asMoney(remaining),
