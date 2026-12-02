@@ -1,7 +1,7 @@
 /**
  * Tests for rentalPeriodService billing-day and as-of date logic.
  */
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
   getRentalBillingDay,
   getRentalPeriodExpectedAmount,
@@ -138,6 +138,13 @@ describe("getDuePeriods", () => {
 
 
 describe("confirmed Kitwe calendar-month billing terms", () => {
+  beforeEach(() => vi.stubEnv("KITWE_CALENDAR_RENT_20261202_RECONCILED", "true"));
+  afterEach(() => vi.unstubAllEnvs());
+  it("keeps the existing billing schedule when the reconciliation gate is disabled", () => {
+    vi.stubEnv("KITWE_CALENDAR_RENT_20261202_RECONCILED", "");
+    expect(getRentalBillingDay("2026-11-15", 52)).toBe(15);
+    expect(getRentalPeriodExpectedAmount(52, 2026, 11, "13000")).toBe("13000.00");
+  });
   for (const [id, rent, first] of [[52, "13000", "6500.00"], [53, "2100", "1050.00"]] as const) {
     it("prorates November and bills from December 1 for contract " + id, () => {
       const day = getRentalBillingDay("2026-11-15", id);
