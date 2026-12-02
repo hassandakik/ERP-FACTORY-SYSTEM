@@ -11,6 +11,8 @@ import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAc
 import type { FactoryMyAccess } from "@shared/apiTypes";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
+import { useHubQueryState } from "@/hooks/use-hub-query-state";
+import { isFactoryHubAccessReady } from "./FactoryHubAccessState";
 import {
   LEGACY_PRICE_DESTINATION,
   normalizePriceDestination,
@@ -20,6 +22,9 @@ import {
   type StatementData,
 } from "./factorycustomerstatement/statementHelpers";
 import { confirmAction } from "@/components/ConfirmHost";
+
+const CUSTOMER_TABS = ["statement", "pricelist"] as const;
+type CustomerTab = (typeof CUSTOMER_TABS)[number];
 
 export function useFactoryCustomerStatementData() {
   const { selectedCompany } = useCompany();
@@ -36,25 +41,26 @@ export function useFactoryCustomerStatementData() {
     staleTime: 5 * 60000,
   });
   const myAccess = accessQuery.data;
+  const accessReady = isFactoryHubAccessReady(accessQuery, selectedCompany?.id);
   const hiddenTabs =
-    myAccess?.companyId === selectedCompany?.id && myAccess?.hasFactoryAccess === true
+    accessReady && myAccess?.hasFactoryAccess === true
       ? myAccess.hiddenCostFields
       : ["hide_tab_customer_statement", "hide_tab_customer_pricelist"];
   const showStatementTab = !hiddenTabs.includes("hide_tab_customer_statement");
   const showPriceListTab = !hiddenTabs.includes("hide_tab_customer_pricelist");
   const visibleCustomerTabs = [showStatementTab ? "statement" : null, showPriceListTab ? "pricelist" : null].filter(
-    (value): value is "statement" | "pricelist" => value !== null
+    (value): value is CustomerTab => value !== null
   );
-  const [requestedCustomerTab, setRequestedCustomerTab] = useState<"statement" | "pricelist">("statement");
+  const [requestedCustomerTab, setRequestedCustomerTab] = useHubQueryState<CustomerTab>({
+    key: "tab",
+    allowedValues: visibleCustomerTabs,
+    knownValues: CUSTOMER_TABS,
+    defaultValue: "statement",
+    enabled: accessReady,
+  });
   const activeCustomerTab = visibleCustomerTabs.includes(requestedCustomerTab)
     ? requestedCustomerTab
     : visibleCustomerTabs[0];
-
-  useEffect(() => {
-    if (activeCustomerTab && requestedCustomerTab !== activeCustomerTab) {
-      setRequestedCustomerTab(activeCustomerTab);
-    }
-  }, [activeCustomerTab, requestedCustomerTab]);
 
   const [draftNote, setDraftNote] = useState<string | null>(null);
   const [rowNotes, setRowNotes] = useState<Record<number | string, string>>({});
@@ -254,6 +260,8 @@ export function useFactoryCustomerStatementData() {
     filterDestination,
     formatDisplayDate,
     accessQuery,
+    accessReady,
+    companyId: selectedCompany?.id,
     statementQuery,
     navigate,
     newCode,

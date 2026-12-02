@@ -68,6 +68,7 @@ export default function Containers() {
     filteredOtwContainers: containers.filter((container) => container.status === "OTW"),
     getSupplierName,
     formatDisplayDate,
+    canExportFiltered: hasLoadedContainers,
   });
 
   const loadError = containersError || (isSupplierPartner ? spContainersQuery.error : null);
@@ -115,6 +116,7 @@ export default function Containers() {
           onExportExcel={importExport.exportToExcel}
           onExportAllFull={importExport.exportAllContainersFull}
           propertiesMode={isProperties}
+          canExportFiltered={hasLoadedContainers}
         />
       </PageHeader>
 

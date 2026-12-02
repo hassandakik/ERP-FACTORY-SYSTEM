@@ -1,5 +1,4 @@
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { PageHeader } from "@/components/PageHeader";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
 import { RENTAL_SECTION_DEFINITIONS, rentalUnitSection } from "@/properties/config/rentalSections";
@@ -265,12 +264,13 @@ export default function PropertyRentalPage(props: Props) {
 
         {/* Confirm delete unit dialog */}
         {confirmDeleteUnit && (
-          <Dialog open onOpenChange={(o) => !o && setConfirmDeleteUnitId(null)}>
-            <DialogContent data-testid={`dialog-${testIdPrefix}-confirm-delete`}>
-              <DialogHeader>
-                <DialogTitle>Delete Unit {confirmDeleteUnit.unitNumber}?</DialogTitle>
-              </DialogHeader>
-              <p className="text-sm text-muted-foreground">
+          <ConfirmDialog
+            returnFocusOnCancel
+            open
+            onOpenChange={(open) => !open && setConfirmDeleteUnitId(null)}
+            title={`Delete Unit ${confirmDeleteUnit.unitNumber}?`}
+            description={
+              <>
                 This will permanently remove unit{" "}
                 <span className="font-semibold text-foreground">{confirmDeleteUnit.unitNumber}</span> from the list.
                 {confirmDeleteUnit.contract ? (
@@ -280,22 +280,18 @@ export default function PropertyRentalPage(props: Props) {
                 ) : (
                   <span className="block mt-1">The unit is currently vacant and can be safely deleted.</span>
                 )}
-              </p>
-              <DialogFooter>
-                <Button variant="outline" onClick={() => setConfirmDeleteUnitId(null)}>
-                  Cancel
-                </Button>
-                <Button
-                  variant="destructive"
-                  onClick={() => deleteUnit.mutate(confirmDeleteUnit.id)}
-                  disabled={deleteUnit.isPending || !!confirmDeleteUnit.contract}
-                  data-testid={`button-${testIdPrefix}-confirm-delete-submit`}
-                >
-                  {deleteUnit.isPending ? "Deleting…" : "Delete Unit"}
-                </Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
+              </>
+            }
+            tone="destructive"
+            confirmText="Delete Unit"
+            loading={deleteUnit.isPending}
+            confirmDisabled={!!confirmDeleteUnit.contract}
+            confirmButtonTestId={`button-${testIdPrefix}-confirm-delete-submit`}
+            data-testid={`dialog-${testIdPrefix}-confirm-delete`}
+            onConfirm={async () => {
+              await deleteUnit.mutateAsync(confirmDeleteUnit.id);
+            }}
+          />
         )}
       </div>
     </ApiBaseCtx.Provider>

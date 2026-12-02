@@ -1,7 +1,8 @@
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/StatusBadge";
+import { formatUsd } from "@/lib/moneyDisplay";
 import { Card, CardContent } from "@/components/ui/card";
 import { ErrorState, LoadingState } from "@/components/ui/page-state";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -14,12 +15,9 @@ import { IntercompanyRequestActions } from "./IntercompanyRequestActions";
 import { IntercompanyRequestDismissDialog } from "./IntercompanyRequestDismissDialog";
 import { useIntercompanyRequestsData } from "./useIntercompanyRequestsData";
 
-function StatusBadge({ status }: { status: string }) {
-  if (status === "approved")
-    return <Badge className="bg-emerald-500/10 text-emerald-600 border-emerald-500/30">Approved</Badge>;
-  if (status === "dismissed")
-    return <Badge className="bg-rose-500/10 text-rose-600 border-rose-500/30">Dismissed</Badge>;
-  return <Badge className="bg-amber-500/10 text-amber-600 border-amber-500/30">Pending</Badge>;
+function formatRequestAmount(amount: string) {
+  const hasFraction = /\.\d*[1-9]/.test(amount);
+  return formatUsd(amount, hasFraction ? 2 : 0, 2);
 }
 
 export default function IntercompanyRequests() {
@@ -98,7 +96,9 @@ export default function IntercompanyRequests() {
                     <ArrowRight className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                     <span>{req.destCompanyName}</span>
                   </div>
-                  <StatusBadge status={req.status} />
+                  <StatusBadge
+                    status={req.status === "approved" || req.status === "dismissed" ? req.status : "pending"}
+                  />
                 </div>
 
                 <div className="mt-3 grid grid-cols-2 sm:grid-cols-3 gap-3 text-sm">
@@ -108,15 +108,7 @@ export default function IntercompanyRequests() {
                   </div>
                   <div>
                     <p className="text-muted-foreground text-xs">Amount</p>
-                    <p className="font-medium">
-                      $
-                      {Number.isInteger(parseFloat(req.amount))
-                        ? parseFloat(req.amount).toLocaleString()
-                        : parseFloat(req.amount).toLocaleString(undefined, {
-                            minimumFractionDigits: 2,
-                            maximumFractionDigits: 2,
-                          })}
-                    </p>
+                    <p className="font-medium tabular-nums">{formatRequestAmount(req.amount)}</p>
                   </div>
                   <div>
                     <p className="text-muted-foreground text-xs">IC Account (CR)</p>
@@ -177,13 +169,8 @@ export default function IntercompanyRequests() {
                   <span className="text-muted-foreground">From:</span> {approveDialogRequest.fromCompanyName}
                 </p>
                 <p>
-                  <span className="text-muted-foreground">Amount:</span> $
-                  {Number.isInteger(parseFloat(approveDialogRequest.amount))
-                    ? parseFloat(approveDialogRequest.amount).toLocaleString()
-                    : parseFloat(approveDialogRequest.amount).toLocaleString(undefined, {
-                        minimumFractionDigits: 2,
-                        maximumFractionDigits: 2,
-                      })}
+                  <span className="text-muted-foreground">Amount:</span>{" "}
+                  <span className="tabular-nums">{formatRequestAmount(approveDialogRequest.amount)}</span>
                 </p>
                 <p>
                   <span className="text-muted-foreground">CR side:</span> {approveDialogRequest.linkDestLedgerName}

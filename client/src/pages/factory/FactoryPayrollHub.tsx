@@ -80,23 +80,13 @@ function FactoryPayrollTabs({ hidden }: { hidden: readonly string[] }) {
         </div>
 
         <div className="erp-mobile-scroll-tabs px-4 pb-3 sm:px-6">
-          <TabsList
-            className="w-max min-w-full gap-1.5 rounded-2xl border-blue-500/15 bg-background/70 p-1.5 shadow-lg shadow-blue-950/5 backdrop-blur-md dark:border-slate-600/60 dark:bg-slate-900/70 sm:min-w-0 sm:w-fit"
-            aria-label="Factory sections"
-          >
+          <TabsList className="w-max min-w-full sm:min-w-0 sm:w-fit" aria-label="Factory sections">
             {tabs.map(({ key, label, Icon }) => {
               const active = activeSection === key;
               return (
                 <PillTabButton
                   key={key}
                   selected={active}
-                  className={
-                    active
-                      ? key === "employees"
-                        ? "bg-gradient-to-r from-emerald-700 to-emerald-600 text-white shadow-md shadow-emerald-600/20 hover:text-white"
-                        : "bg-gradient-to-r from-blue-600 to-blue-500 text-white shadow-md shadow-blue-600/20 hover:text-white"
-                      : "hover:bg-blue-500/10"
-                  }
                   data-testid={`tab-people-${key}`}
                   onClick={() => setActiveSection(key)}
                 >
@@ -109,7 +99,7 @@ function FactoryPayrollTabs({ hidden }: { hidden: readonly string[] }) {
         </div>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-auto bg-gradient-to-b from-blue-500/[0.035] via-background to-background dark:from-blue-950/25 dark:via-background dark:to-background">
+      <div className="min-h-0 flex-1 overflow-auto bg-background">
         {sections.length === 0 && <RestrictedTabsState />}
         {activeSection === "workers" && sections.includes("workers") && (
           <div className="p-4 sm:p-5">

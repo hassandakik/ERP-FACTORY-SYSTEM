@@ -10,12 +10,6 @@ export const newKey = () =>
 
 export const dateNow = () => new Date().toLocaleDateString("en-CA");
 
-export const money = (value: string) =>
-  new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-  }).format(Number(value));
-
 type Trade = {
   tradeId: number;
   physicalContainerId: number;

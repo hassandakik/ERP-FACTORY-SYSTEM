@@ -2,11 +2,9 @@
 import { exportFileName } from "@/lib/exportFile";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
-import { Calendar as CalendarPicker } from "@/components/ui/calendar";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Label } from "@/components/ui/label";
+import { PeriodFilter } from "@/components/ui/period-filter";
 import { ReportExportMenu } from "@/components/export/ReportExportMenu";
-import { Calendar, MessageSquare, RefreshCw, X } from "lucide-react";
+import { MessageSquare, RefreshCw } from "lucide-react";
 import { useNetProfitDetailsState } from "./useNetProfitDetailsState";
 
 export function NetProfitDetailsPageHeaderSection({
@@ -32,7 +30,7 @@ export function NetProfitDetailsPageHeaderSection({
               ? `Balances as of ${toDate}`
               : fromDate
                 ? `From ${fromDate} — today (change during period)`
-                : "Current balances — all time"}
+                : "Current balances"}
         </span>
       }
     >
@@ -91,64 +89,16 @@ export function NetProfitDetailsPageHeaderSection({
 
 export function NetProfitDetailsSection({
   clearDates,
-  fromDate,
   isFiltered,
-  parseLocalDate,
-  selectFrom,
-  selectTo,
-  toDate,
-}: Pick<
-  ReturnType<typeof useNetProfitDetailsState>,
-  "clearDates" | "fromDate" | "isFiltered" | "parseLocalDate" | "selectFrom" | "selectTo" | "toDate"
->) {
+  period,
+  setPeriod,
+}: Pick<ReturnType<typeof useNetProfitDetailsState>, "clearDates" | "isFiltered" | "period" | "setPeriod">) {
   return (
-    <div className="flex items-center gap-2 flex-wrap">
-      <Calendar className="h-4 w-4 text-muted-foreground shrink-0" />
-      <Label className="text-sm text-muted-foreground">From:</Label>
-      <Popover>
-        <PopoverTrigger asChild>
-          <Button variant="outline" className="w-40 justify-between font-normal" data-testid="input-from-date">
-            {fromDate ? parseLocalDate(fromDate)!.toLocaleDateString("en-US") : "Select date"}
-            <Calendar className="h-4 w-4 opacity-70" />
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent align="start" className="w-auto p-0">
-          <CalendarPicker
-            mode="single"
-            selected={parseLocalDate(fromDate)}
-            onSelect={selectFrom}
-            disabled={(date) => date > new Date()}
-            initialFocus
-          />
-        </PopoverContent>
-      </Popover>
-      <Label className="text-sm text-muted-foreground">To:</Label>
-      <Popover>
-        <PopoverTrigger asChild>
-          <Button variant="outline" className="w-40 justify-between font-normal" data-testid="input-to-date">
-            {toDate ? parseLocalDate(toDate)!.toLocaleDateString("en-US") : "Select date"}
-            <Calendar className="h-4 w-4 opacity-70" />
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent align="start" className="w-auto p-0">
-          <CalendarPicker
-            mode="single"
-            selected={parseLocalDate(toDate)}
-            onSelect={selectTo}
-            disabled={(date) => date > new Date()}
-            initialFocus
-          />
-        </PopoverContent>
-      </Popover>
+    <div className="flex flex-wrap items-center gap-2">
+      <PeriodFilter value={period} onChange={setPeriod} allTimeLabel="Current balances" maxDate={new Date()} />
       {isFiltered && (
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={clearDates}
-          data-testid="button-clear-date"
-          title="Clear date filter"
-        >
-          <X className="h-4 w-4" />
+        <Button variant="ghost" onClick={clearDates} data-testid="button-clear-date">
+          Clear filters
         </Button>
       )}
     </div>

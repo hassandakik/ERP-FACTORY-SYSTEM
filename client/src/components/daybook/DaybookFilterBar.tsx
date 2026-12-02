@@ -7,7 +7,6 @@
  */
 import type { ReactNode } from "react";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CoreErpFilterGrid } from "@/components/ui/core-erp-mobile";
 import { ErpMobileFilters } from "@/components/ui/erp-mobile-filters";
@@ -143,16 +142,19 @@ export function DaybookFilterBar({
           >
             <span className="shrink-0 text-xs text-muted-foreground">Active:</span>
             {chips.map((chip) => (
-              <Badge
+              <Button
                 key={chip.id}
+                type="button"
                 variant="secondary"
-                className="shrink-0 cursor-pointer gap-1 text-xs"
+                size="sm"
+                className="h-7 shrink-0 gap-1 rounded-full px-2 text-xs"
+                aria-label={`Remove ${typeof chip.label === "string" ? chip.label : `${chip.id} filter`}`}
                 onClick={chip.onRemove}
                 data-testid={chip.testId}
               >
                 {chip.label}
-                <X className="h-3 w-3" />
-              </Badge>
+                <X className="h-3 w-3" aria-hidden="true" />
+              </Button>
             ))}
             {onClearFilters && (
               <Button

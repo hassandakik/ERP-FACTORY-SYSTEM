@@ -1,5 +1,7 @@
+import { Table, TableHeader, TableHead, TableBody, TableRow, TableCell } from "@/components/ui/table";
 // Extracted from ./UnifiedAccountingDashboard.tsx to keep that module under the source-size cap.
 import { useState } from "react";
+import { useHubQueryState } from "@/hooks/use-hub-query-state";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -8,8 +10,8 @@ import { Button } from "@/components/ui/button";
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import { downloadBlob } from "@/lib/downloadBlob";
 import { exportFileName } from "@/lib/exportFile";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { PeriodFilter, type PeriodPreset } from "@/components/ui/period-filter";
+import { EmptyState } from "@/components/ui/page-state";
 import { money, read, type Dashboard, type Line } from "./UnifiedAccountingDashboardTypes";
 
 export function Details({ title, rows }: { title: string; rows: Line[] }) {
@@ -17,32 +19,32 @@ export function Details({ title, rows }: { title: string; rows: Line[] }) {
     <div className="space-y-2">
       <h3 className="font-semibold">{title}</h3>
       <div className="overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b text-left">
-              <th className="p-2">Account</th>
-              <th className="p-2">Source</th>
-              <th className="p-2 text-right">Booked USD</th>
-            </tr>
-          </thead>
-          <tbody>
+        <Table className="w-full text-sm">
+          <TableHeader>
+            <TableRow className="border-b text-left">
+              <TableHead className="p-2">Account</TableHead>
+              <TableHead className="p-2">Source</TableHead>
+              <TableHead className="p-2 text-right">Booked USD</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {rows.map((line, i) => (
-              <tr className="border-b" key={line.kind + ":" + line.id + ":" + i}>
-                <td className="p-2">
+              <TableRow className="border-b" key={line.kind + ":" + line.id + ":" + i}>
+                <TableCell className="p-2">
                   {line.code ? line.code + " · " : ""}
                   {line.name}
                   {line.openingSideAssumed && (
                     <span className="text-xs text-muted-foreground"> (opening side assumed)</span>
                   )}
-                </td>
-                <td className="p-2">{line.kind}</td>
-                <td className="p-2 text-right tabular-nums">{money(line.amountUsd)}</td>
-              </tr>
+                </TableCell>
+                <TableCell className="p-2">{line.kind}</TableCell>
+                <TableCell className="p-2 text-right tabular-nums">{money(line.amountUsd)}</TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
-      {rows.length === 0 && <p className="text-xs text-muted-foreground">No booked amounts in this section.</p>}
+      {rows.length === 0 && <EmptyState title="No booked amounts in this section" />}
     </div>
   );
 }
@@ -55,7 +57,11 @@ export function useUnifiedAccountingDashboardState() {
   const [fromDate, setFromDate] = useState("");
   const [asOfDate, setAsOfDate] = useState("");
   const [showOperations, setShowOperations] = useState(false);
-  const [tab, setTab] = useState<"position" | "profit" | "budgets" | "stock" | "controls">("position");
+  const [tab, setTab] = useHubQueryState({
+    key: "tab",
+    allowedValues: ["position", "profit", "budgets", "stock", "controls"] as const,
+    defaultValue: "position",
+  });
   const params = new URLSearchParams({
     valuationBasis: "cost",
     includeOperational: String(showOperations),
@@ -78,7 +84,7 @@ export function useUnifiedAccountingDashboardState() {
       : undefined;
   const nav = (url: string) => go(prefix + url);
   const csv = () => {
-    if (!x) return;
+    if (!x || data.isError) return;
     const rows: string[][] = [
       ["PROVISIONAL UNIFIED ACCOUNTING NET POSITION"],
       ["Company", String(x.companyId)],
@@ -170,22 +176,24 @@ export function UnifiedAccountingDashboardCardSection({
   | "showOperations"
   | "x"
 >) {
+  const [periodPreset, setPeriodPreset] = useState<PeriodPreset>(fromDate || asOfDate ? "custom" : "all_time");
   return (
     <Card>
       <CardContent className="pt-5 space-y-3">
-        <div className="grid sm:grid-cols-4 gap-3 items-end">
-          <div>
-            <Label>Period start</Label>
-            <Input type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} />
-          </div>
-          <div>
-            <Label>As-of date</Label>
-            <Input type="date" value={asOfDate} onChange={(e) => setAsOfDate(e.target.value)} />
-          </div>
+        <div className="flex flex-wrap gap-3 items-end">
+          <PeriodFilter
+            allTimeLabel="Default period"
+            value={{ fromDate, toDate: asOfDate, preset: periodPreset }}
+            onChange={(value) => {
+              setPeriodPreset(value.preset);
+              setFromDate(value.fromDate);
+              setAsOfDate(value.toDate);
+            }}
+          />
           <Button variant="outline" disabled={data.isFetching} onClick={() => data.refetch()}>
             Refresh
           </Button>
-          <ExportButton kind="csv" disabled={!x} onClick={csv} />
+          <ExportButton kind="csv" disabled={!x || data.isError} onClick={csv} />
         </div>
         <label className="text-sm flex gap-2 items-center">
           <input type="checkbox" checked={showOperations} onChange={(e) => setShowOperations(e.target.checked)} />

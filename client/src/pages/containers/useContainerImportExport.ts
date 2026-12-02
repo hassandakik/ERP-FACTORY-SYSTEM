@@ -13,6 +13,7 @@ interface ImportExportParams {
   filteredOtwContainers: Container[];
   getSupplierName: (supplierId: number) => string;
   formatDisplayDate: (date: string) => string;
+  canExportFiltered?: boolean;
 }
 
 export function useContainerImportExport({
@@ -20,6 +21,7 @@ export function useContainerImportExport({
   filteredOtwContainers,
   getSupplierName,
   formatDisplayDate,
+  canExportFiltered = true,
 }: ImportExportParams) {
   const { toast } = useToast();
   const recordChanges = useExistingRecordChangeAccess();
@@ -28,6 +30,7 @@ export function useContainerImportExport({
 
   const exportToExcel = async () => {
     try {
+      if (!canExportFiltered) throw new Error("Load container data before exporting the filtered list.");
       const data = containers.map((container) => ({
         "Container Number": container.containerNumber,
         Supplier: getSupplierName(container.supplierId),

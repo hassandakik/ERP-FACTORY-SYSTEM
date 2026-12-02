@@ -1,3 +1,4 @@
+import { PeriodFilter } from "@/components/ui/period-filter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -25,9 +26,9 @@ export default function FactoryWaste() {
     recordChanges,
     canAddWaste,
     from,
-    setFrom,
+    period,
+    setPeriod,
     to,
-    setTo,
     dialogOpen,
     setDialogOpen,
     setPendingDeleteId,
@@ -83,26 +84,7 @@ export default function FactoryWaste() {
           <PageHeader title="Factory Waste" subtitle="Track and manage waste entries" />
         </div>
         <div className="flex items-center gap-3 flex-wrap">
-          <div className="space-y-1">
-            <Label className="text-xs text-muted-foreground">From</Label>
-            <Input
-              type="date"
-              value={from}
-              onChange={(e) => setFrom(e.target.value)}
-              className="w-44"
-              data-testid="input-date-from"
-            />
-          </div>
-          <div className="space-y-1">
-            <Label className="text-xs text-muted-foreground">To</Label>
-            <Input
-              type="date"
-              value={to}
-              onChange={(e) => setTo(e.target.value)}
-              className="w-44"
-              data-testid="input-date-to"
-            />
-          </div>
+          <PeriodFilter value={period} onChange={setPeriod} />
           <RowsExportMenu
             title="Factory Waste"
             rows={wasteQuery.data ?? []}

@@ -14,6 +14,11 @@ import { Badge } from "@/components/ui/badge";
 import { Plus } from "lucide-react";
 import type { SheetsAndSacksItem } from "./factorysheetsandsacks/types";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
+import { useHubQueryState } from "@/hooks/use-hub-query-state";
+import { isFactoryHubAccessReady } from "./FactoryHubAccessState";
+
+const SHEETS_TABS = ["stock", "movements"] as const;
+type SheetsTab = (typeof SHEETS_TABS)[number];
 import type { RouteComponentProps } from "wouter";
 /** Routed standalone (receives route props) or embedded as a hub tab panel. */
 export type EmbeddablePageProps = { embedded?: boolean } & Partial<RouteComponentProps>;
@@ -45,7 +50,6 @@ function csvCell(value: string | number | null | undefined) {
 export function useFactorySheetsAndSacksState({ embedded = false }: EmbeddablePageProps) {
   const { selectedCompany } = useCompany();
   const { toast } = useToast();
-  const [activeTab, setActiveTab] = useState<"stock" | "movements">("stock");
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState<string>("all");
   const [showAddDialog, setShowAddDialog] = useState(false);
@@ -91,33 +95,33 @@ export function useFactorySheetsAndSacksState({ embedded = false }: EmbeddablePa
   });
 
   const myAccess = accessQuery.data;
-  const accessReady = myAccess?.companyId === selectedCompany?.id && myAccess?.hasFactoryAccess === true;
+  const accessReady = isFactoryHubAccessReady(accessQuery, selectedCompany?.id);
+  const hasFactoryAccess = accessReady && myAccess?.hasFactoryAccess === true;
   const recordChanges = useExistingRecordChangeAccess();
   // View Only and Create Only never add, edit, deduct, restock or delete stock items:
   // new items are not a verified Create Only signature. The server refuses them too.
   const canEdit = Boolean(
     recordChanges.allowed &&
-    accessReady &&
+    hasFactoryAccess &&
     (myAccess?.fullAccess || myAccess?.pageKeys.includes("factory/sheets-sacks"))
   );
-  const hiddenTabs =
-    accessReady && myAccess ? myAccess.hiddenCostFields : ["hide_tab_sheets_stock", "hide_tab_sheets_movements"];
+  const hiddenTabs = hasFactoryAccess
+    ? myAccess.hiddenCostFields
+    : ["hide_tab_sheets_stock", "hide_tab_sheets_movements"];
   const showStock = !hiddenTabs.includes("hide_tab_sheets_stock");
   const showMovements = !hiddenTabs.includes("hide_tab_sheets_movements");
-  const effectiveTab =
-    activeTab === "stock" && showStock
-      ? "stock"
-      : activeTab === "movements" && showMovements
-        ? "movements"
-        : showStock
-          ? "stock"
-          : showMovements
-            ? "movements"
-            : null;
-
-  useEffect(() => {
-    if (effectiveTab && activeTab !== effectiveTab) setActiveTab(effectiveTab);
-  }, [activeTab, effectiveTab]);
+  const visibleTabs = [showStock ? "stock" : null, showMovements ? "movements" : null].filter(
+    (value): value is SheetsTab => value !== null
+  );
+  const [activeTab, setActiveTab] = useHubQueryState<SheetsTab>({
+    key: "tab",
+    allowedValues: visibleTabs,
+    knownValues: SHEETS_TABS,
+    defaultValue: "stock",
+    enabled: accessReady,
+    parentSection: embedded ? "sheets-sacks" : undefined,
+  });
+  const effectiveTab = visibleTabs.includes(activeTab) ? activeTab : visibleTabs[0];
 
   const deleteMutation = useMutation({
     mutationFn: (id: number) => apiRequest("DELETE", `/api/factory/sheets-sacks/${id}`),
@@ -246,6 +250,8 @@ export function useFactorySheetsAndSacksState({ embedded = false }: EmbeddablePa
     exportStock,
     filtered,
     accessQuery,
+    accessReady,
+    companyId: selectedCompany?.id,
     itemsQuery,
     items,
     restockItem,

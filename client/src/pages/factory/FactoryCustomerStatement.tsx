@@ -10,9 +10,12 @@ import { fmtMoney } from "./factorycustomerstatement/statementHelpers";
 import { useFactoryCustomerStatementState } from "./useFactoryCustomerStatementState";
 import { FactoryCustomerStatementSection, FactoryCustomerPriceListTab } from "./FactoryCustomerStatementSection";
 import { FactoryCustomerStatementFilters, FactoryCustomerStatementTab } from "./FactoryCustomerStatementTab";
+import { FactoryHubAccessState } from "./FactoryHubAccessState";
 
 export default function FactoryCustomerStatement() {
   const {
+    accessReady,
+    companyId,
     activeCustomerTab,
     addPriceDestination,
     customerId,
@@ -167,17 +170,10 @@ export default function FactoryCustomerStatement() {
         </div>
       )}
 
-      {accessQuery.isLoading && <LoadingState title="Loading customer profile access…" />}
-      {accessQuery.isError && (
-        <ErrorState
-          title="Could not load customer profile access"
-          actionLabel="Retry"
-          onAction={() => void accessQuery.refetch()}
-          actionPending={accessQuery.isFetching}
-        />
-      )}
       {/* Tabs */}
-      {activeCustomerTab ? (
+      {!accessReady ? (
+        <FactoryHubAccessState query={accessQuery} companyId={companyId} className="m-0" />
+      ) : activeCustomerTab ? (
         <Tabs
           value={activeCustomerTab}
           onValueChange={(value) => setRequestedCustomerTab(value as "statement" | "pricelist")}
@@ -278,7 +274,7 @@ export default function FactoryCustomerStatement() {
           )}
         </Tabs>
       ) : (
-        accessQuery.isSuccess && <RestrictedTabsState />
+        <RestrictedTabsState />
       )}
     </div>
   );

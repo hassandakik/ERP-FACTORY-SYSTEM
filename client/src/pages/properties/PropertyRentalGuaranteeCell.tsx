@@ -1,19 +1,12 @@
 // Extracted from ./PropertyRentalUnitsTable.tsx
+import { TableCell } from "@/components/ui/table";
 import type { Unit } from "./property-rental/types";
 import { fmtMoneyCurrency } from "./property-rental/utils";
 
-export function PropertyRentalGuaranteeCell({
-  u,
-  isPropertiesRental,
-  isFactoryShopTable,
-}: {
-  u: Unit;
-  isPropertiesRental: boolean;
-  isFactoryShopTable: boolean;
-}) {
+export function PropertyRentalGuaranteeCell({ u, isPropertiesRental }: { u: Unit; isPropertiesRental: boolean }) {
   return (
-    <td
-      className={`px-3 py-2 text-right tabular-nums font-semibold ${
+    <TableCell
+      className={`text-right tabular-nums font-semibold ${
         u.contract && Number(u.contract.guaranteeAmount) > 0
           ? u.contract.guaranteePostedToStatement
             ? isPropertiesRental
@@ -25,26 +18,7 @@ export function PropertyRentalGuaranteeCell({
           : "text-muted-foreground"
       }`}
     >
-      <span
-        className={
-          isFactoryShopTable
-            ? "factory-rentals-money-pill"
-            : isPropertiesRental
-              ? "properties-rentals-money-pill"
-              : undefined
-        }
-      >
-        {u.contract
-          ? fmtMoneyCurrency(
-              (
-                u as unknown as Unit & {
-                  guaranteeRemaining: string | number | null | undefined;
-                }
-              ).guaranteeRemaining ?? u.contract.guaranteeAmount,
-              u.contract.currency
-            )
-          : "—"}
-      </span>
-    </td>
+      {u.contract ? fmtMoneyCurrency(u.guaranteeRemaining ?? u.contract.guaranteeAmount, u.contract.currency) : "—"}
+    </TableCell>
   );
 }

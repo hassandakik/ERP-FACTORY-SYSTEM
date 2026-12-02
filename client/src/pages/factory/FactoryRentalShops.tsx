@@ -1,7 +1,6 @@
 import PropertyRentalPage from "@/pages/properties/PropertyRentalPage";
 import { RoutedRentalsHub } from "@/pages/properties/RentalsHub";
 import { useFactoryRentalSections } from "./useFactoryRentalSections";
-import "./factory-rental-shops.css";
 
 export default function FactoryRentalShops() {
   const sections = useFactoryRentalSections();

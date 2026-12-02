@@ -1,3 +1,4 @@
+import { formatUsd } from "@/lib/moneyDisplay";
 import { PageHeader } from "@/components/PageHeader";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
@@ -6,7 +7,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { money, useIntercompanyLifecycleContentState } from "./useIntercompanyLifecycleContentState";
+import { useIntercompanyLifecycleContentState } from "./useIntercompanyLifecycleContentState";
 import { IntercompanyLifecycleContentCard } from "./IntercompanyLifecycleContentCard";
 
 export function IntercompanyLifecycleContent(props: { physicalContainerId?: number; embedded?: boolean }) {
@@ -98,7 +99,7 @@ export function IntercompanyLifecycleContent(props: { physicalContainerId?: numb
             <CardTitle>{trade.containerNumber} — verified company pair</CardTitle>
             <CardDescription>
               Properties #{trade.sourceCompanyId} / ERP #{trade.destinationCompanyId}. Confirmed landed cost{" "}
-              {money(trade.landedCost)}. Trade version {trade.version}.
+              {formatUsd(trade.landedCost)}. Trade version {trade.version}.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">

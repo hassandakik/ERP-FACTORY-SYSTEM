@@ -5,7 +5,7 @@ import { searchAny } from "@shared/searchNormalization";
  * Composes the agent list panel, the statement panel, and the add-account
  * dialog; data access lives in pages/agents/useAgentLedger.ts, statement
  * math in pages/agents/agentStatementMath.ts, and Excel export in
- * pages/agents/agentStatementExcel.ts. Behaviour is unchanged.
+ * pages/agents/agentStatementExcel.ts.
  */
 import { useState, useCallback, useMemo, Suspense, lazy } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -109,7 +109,12 @@ export default function Agents() {
 
   const openingBalanceRequired = !!periodFilter.fromDate;
   const statement = useMemo(() => {
-    if (!selectedAccount || !transactionsQuery.data || (openingBalanceRequired && !openingBalanceQuery.data)) {
+    if (
+      !selectedAccount ||
+      transactionsQuery.isError ||
+      !transactionsQuery.data ||
+      (openingBalanceRequired && (openingBalanceQuery.isError || !openingBalanceQuery.data))
+    ) {
       return undefined;
     }
     const openingBalance = computeOpeningBalance(selectedAccount, openingBalanceRequired, openingBalanceQuery.data);
@@ -124,7 +129,14 @@ export default function Agents() {
       closingBalance: computeClosingBalance(vouchersWithBalance, openingBalance),
       ...computePeriodTotals(vouchersWithBalance),
     };
-  }, [openingBalanceQuery.data, openingBalanceRequired, selectedAccount, transactionsQuery.data]);
+  }, [
+    openingBalanceQuery.data,
+    openingBalanceQuery.isError,
+    openingBalanceRequired,
+    selectedAccount,
+    transactionsQuery.data,
+    transactionsQuery.isError,
+  ]);
 
   const openingBalanceFailed = openingBalanceRequired && openingBalanceQuery.isError;
   const statementError = transactionsQuery.isError
@@ -170,6 +182,7 @@ export default function Agents() {
       data-testid="agent-list-column"
     >
       <AgentListPanel
+        key={selectedCompany?.id ?? "loading"}
         loadError={
           (accountsError || agentsError) && (
             <ErrorState
@@ -191,7 +204,9 @@ export default function Agents() {
         onSearchChange={setAgentSearch}
         selectedAccountId={selectedAccount?.id ?? null}
         onSelect={setSelectedAccount}
-        onRemove={(accountId) => removeMutation.mutate(accountId)}
+        onRemove={async (accountId) => {
+          await removeMutation.mutateAsync(accountId);
+        }}
         formatAmount={formatAmount}
         onOpenAddDialog={() => {
           setAddSearch("");
@@ -240,7 +255,7 @@ export default function Agents() {
   // Phones show one screen at a time: the agent list, then the selected agent's statement.
   if (isPhone) {
     return (
-      <div className="flex min-w-0 flex-col gap-3 bg-slate-50/50 dark:bg-[#071225]" data-testid="agents-phone-layout">
+      <div className="flex min-w-0 flex-col gap-3 bg-background" data-testid="agents-phone-layout">
         {statementPanel ?? listPanel}
         {addDialog}
       </div>
@@ -249,7 +264,7 @@ export default function Agents() {
 
   return (
     // Below md the panes stack: the list is a bounded pane above the statement.
-    <div className="flex h-full min-w-0 gap-3 bg-slate-50/70 p-3 dark:bg-[#071225] max-md:h-auto max-md:min-h-full max-md:flex-col max-md:overflow-visible max-md:p-0">
+    <div className="flex h-full min-w-0 gap-3 bg-background p-3 max-md:h-auto max-md:min-h-full max-md:flex-col max-md:overflow-visible max-md:p-0">
       {/* ── Left panel — agent list ─────────────────────────────────────── */}
       {listPanel}
 

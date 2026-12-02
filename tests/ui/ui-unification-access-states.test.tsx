@@ -143,7 +143,13 @@ const hubs = [
     tab: "Waste Tracking",
   },
   { name: "Bales", Page: FactoryBalesHub, url: "/factory/bales-hub?tab=barcode", tab: "Barcode Lookup" },
-  { name: "Import", Page: FactoryImport, url: "/factory/import", tab: "Supplier Balances" },
+  {
+    name: "Import",
+    Page: FactoryImport,
+    url: "/factory/import",
+    tab: "Supplier Balances",
+    permittedUrl: "/factory/import?tab=suppliers",
+  },
 ];
 
 beforeEach(() => {

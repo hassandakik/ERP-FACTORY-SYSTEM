@@ -7,9 +7,15 @@ interface ContainerToolbarProps {
   onExportExcel: () => void;
   onExportAllFull: () => void;
   propertiesMode?: boolean;
+  canExportFiltered?: boolean;
 }
 
-export function ContainerToolbar({ onExportExcel, onExportAllFull, propertiesMode = false }: ContainerToolbarProps) {
+export function ContainerToolbar({
+  onExportExcel,
+  onExportAllFull,
+  propertiesMode = false,
+  canExportFiltered = true,
+}: ContainerToolbarProps) {
   return (
     <div className="flex w-full flex-wrap gap-2 *:flex-auto sm:w-auto sm:*:flex-none">
       <ReportExportMenu
@@ -20,6 +26,7 @@ export function ContainerToolbar({ onExportExcel, onExportAllFull, propertiesMod
             id: "filtered",
             kind: "excel",
             label: "Export Excel (Filtered)",
+            disabled: !canExportFiltered,
             onSelect: onExportExcel,
             testId: "button-export-excel",
           },

@@ -1,6 +1,7 @@
 import type { ReactElement } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { fireEvent, screen, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { Route } from "wouter";
 import type { FactoryMyAccess } from "@shared/apiTypes";
 import { AppModeProvider } from "@/contexts/AppModeContext";
@@ -9,6 +10,7 @@ import { DateFormatProvider } from "@/contexts/DateFormatContext";
 import { StockOTWContent } from "@/pages/StockOTWContent";
 import StockItemDetail from "@/pages/StockItemDetail";
 import Agents from "@/pages/Agents";
+import Containers from "@/pages/Containers";
 import SalesReportDetail from "@/pages/SalesReportDetail";
 import FactoryContainers from "@/pages/factory/FactoryContainers";
 import FactoryCustomerStatement from "@/pages/factory/FactoryCustomerStatement";
@@ -196,6 +198,81 @@ it("separates failed ledger transactions from a successful empty period", async 
   fireEvent.click(within(screen.getByRole("alert")).getByRole("button", { name: "Retry" }));
   expect(await screen.findByText("No transactions")).toBeInTheDocument();
   expect(screen.getByTestId("row-opening-balance")).toHaveTextContent(/\$\s*25\b/);
+});
+
+it("withholds cached ledger totals when the opening refresh fails beside newer transactions", async () => {
+  let failed = false;
+  openAgentLedger(
+    () => (failed ? respond(503) : respond(200, { balance: 25 })),
+    () =>
+      respond(200, [
+        {
+          entryId: 1,
+          voucherId: 91,
+          debitAmount: failed ? "90" : "30",
+          creditAmount: "0",
+          narration: "Sale line",
+          voucherNumber: "JV-91",
+          voucherType: "Journal",
+          voucherDate: "2026-08-20",
+        },
+      ])
+  );
+  function RefreshLedger() {
+    const client = useQueryClient();
+    return (
+      <button
+        onClick={() =>
+          void client.invalidateQueries({
+            predicate: (query) => String(query.queryKey[0]).includes("/api/accounts/customer/101/"),
+          })
+        }
+      >
+        Refresh statement fixtures
+      </button>
+    );
+  }
+  mount(
+    <>
+      <Agents />
+      <RefreshLedger />
+    </>
+  );
+  fireEvent.click(await screen.findByTestId("button-select-agent-agent-101"));
+  expect(await screen.findByTestId("row-opening-balance")).toHaveTextContent(/\$\s*25\b/);
+  expect(screen.getByTestId("row-voucher-91")).toHaveTextContent(/\$\s*55\b/);
+  failed = true;
+  fireEvent.click(screen.getByRole("button", { name: "Refresh statement fixtures" }));
+  const error = await screen.findByText("Could not load the opening balance");
+  expect(screen.queryByTestId("row-opening-balance")).toBeNull();
+  expect(screen.queryByTestId("row-closing-balance")).toBeNull();
+  expect(screen.queryByTestId("row-voucher-91")).toBeNull();
+  expect(screen.getByTestId("button-print")).toBeDisabled();
+  failed = false;
+  fireEvent.click(within(error.closest('[role="alert"]') as HTMLElement).getByRole("button", { name: "Retry" }));
+  expect(await screen.findByTestId("row-opening-balance")).toHaveTextContent(/\$\s*25\b/);
+});
+
+it("disables only filtered Containers export until a list response succeeds", async () => {
+  let reply = respond(503);
+  installFakeApi()
+    .get("/api/containers/active", () => reply)
+    .get("/api/containers/sold", []);
+  mount(<Containers />);
+  const alert = await screen.findByRole("alert");
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("button", { name: "Export" }));
+  expect(screen.getByRole("menuitem", { name: "Export Excel (Filtered)" })).toHaveAttribute("aria-disabled", "true");
+  expect(screen.getByRole("menuitem", { name: "Export All (Full)" })).not.toHaveAttribute("aria-disabled", "true");
+  await user.keyboard("{Escape}");
+  reply = respond(200, []);
+  fireEvent.click(within(alert).getByRole("button", { name: "Retry loading containers" }));
+  await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+  await user.click(screen.getByRole("button", { name: "Export" }));
+  expect(screen.getByRole("menuitem", { name: "Export Excel (Filtered)" })).not.toHaveAttribute(
+    "aria-disabled",
+    "true"
+  );
 });
 
 it("reserves Customer not found for a 404 and offers retry for a service error", async () => {

@@ -1,11 +1,12 @@
 // Extracted from ./LinkedTradesEditor.tsx to keep that module under the source-size cap.
+import { formatUsd } from "@/lib/moneyDisplay";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { money, useLinkedTradesEditorContentState } from "./useLinkedTradesEditorContentState";
+import { useLinkedTradesEditorContentState } from "./useLinkedTradesEditorContentState";
 export { RedistributeInvoiceCard } from "./RedistributeInvoiceCard";
 
 export function LinkedTradesEditorContentCardSection({
@@ -73,7 +74,7 @@ export function LinkedTradesEditorContentCardSection({
                 variant={selected === t.tradeId ? "default" : "outline"}
                 onClick={() => setSelected(t.tradeId)}
               >
-                {t.containerNumber} · {money(t.landedCost)}
+                {t.containerNumber} · {formatUsd(t.landedCost || 0)}
               </Button>
             ))}
           </div>
@@ -92,73 +93,73 @@ export function LinkedTradesEditorContentCardSection({
           <>
             <div className="rounded-md border p-3 text-sm">
               <strong>{detail.data.containerNumber}</strong> · Revision {detail.data.version} · Confirmed landed cost{" "}
-              {money(detail.data.landedCost)} · Status {detail.data.physicalStatus}
+              {formatUsd(detail.data.landedCost || 0)} · Status {detail.data.physicalStatus}
             </div>
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Original PO</TableHead>
-                    <TableHead>Item description</TableHead>
-                    <TableHead>Quantity</TableHead>
-                    <TableHead>Rate (USD)</TableHead>
-                    <TableHead>Original line total</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {detail.data.lines.map((line) => {
-                    const edited = rows.find((row) => row.lineLinkId === line.lineLinkId);
-                    return (
-                      <TableRow key={line.lineLinkId}>
-                        <TableCell>{line.sourcePoNumber}</TableCell>
-                        <TableCell>
-                          <Input
-                            aria-label={"Description for " + line.sourcePoNumber + " line " + line.lineLinkId}
-                            value={edited?.itemName ?? line.itemName}
-                            onChange={(e) =>
-                              setRows((old) =>
-                                old.map((row) =>
-                                  row.lineLinkId === line.lineLinkId ? { ...row, itemName: e.target.value } : row
-                                )
+            <Table scrollLabel="Linked purchase-order lines">
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Original PO</TableHead>
+                  <TableHead>Item description</TableHead>
+                  <TableHead className="text-right">Quantity</TableHead>
+                  <TableHead className="text-right">Rate (USD)</TableHead>
+                  <TableHead className="text-right">Original line total</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {detail.data.lines.map((line) => {
+                  const edited = rows.find((row) => row.lineLinkId === line.lineLinkId);
+                  return (
+                    <TableRow key={line.lineLinkId}>
+                      <TableCell>{line.sourcePoNumber}</TableCell>
+                      <TableCell>
+                        <Input
+                          aria-label={"Description for " + line.sourcePoNumber + " line " + line.lineLinkId}
+                          value={edited?.itemName ?? line.itemName}
+                          onChange={(e) =>
+                            setRows((old) =>
+                              old.map((row) =>
+                                row.lineLinkId === line.lineLinkId ? { ...row, itemName: e.target.value } : row
                               )
-                            }
-                          />
-                        </TableCell>
-                        <TableCell>
-                          <Input
-                            aria-label={"Quantity for line " + line.lineLinkId}
-                            value={edited?.quantity ?? line.quantity}
-                            inputMode="decimal"
-                            onChange={(e) =>
-                              setRows((old) =>
-                                old.map((row) =>
-                                  row.lineLinkId === line.lineLinkId ? { ...row, quantity: e.target.value } : row
-                                )
+                            )
+                          }
+                        />
+                      </TableCell>
+                      <TableCell>
+                        <Input
+                          aria-label={"Quantity for line " + line.lineLinkId}
+                          value={edited?.quantity ?? line.quantity}
+                          inputMode="decimal"
+                          className="text-right tabular-nums"
+                          onChange={(e) =>
+                            setRows((old) =>
+                              old.map((row) =>
+                                row.lineLinkId === line.lineLinkId ? { ...row, quantity: e.target.value } : row
                               )
-                            }
-                          />
-                        </TableCell>
-                        <TableCell>
-                          <Input
-                            aria-label={"Rate for line " + line.lineLinkId}
-                            value={edited?.rate ?? line.rate}
-                            inputMode="decimal"
-                            onChange={(e) =>
-                              setRows((old) =>
-                                old.map((row) =>
-                                  row.lineLinkId === line.lineLinkId ? { ...row, rate: e.target.value } : row
-                                )
+                            )
+                          }
+                        />
+                      </TableCell>
+                      <TableCell>
+                        <Input
+                          aria-label={"Rate for line " + line.lineLinkId}
+                          value={edited?.rate ?? line.rate}
+                          inputMode="decimal"
+                          className="text-right tabular-nums"
+                          onChange={(e) =>
+                            setRows((old) =>
+                              old.map((row) =>
+                                row.lineLinkId === line.lineLinkId ? { ...row, rate: e.target.value } : row
                               )
-                            }
-                          />
-                        </TableCell>
-                        <TableCell>{money(line.lineTotal)}</TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            </div>
+                            )
+                          }
+                        />
+                      </TableCell>
+                      <TableCell className="text-right tabular-nums">{formatUsd(line.lineTotal || 0)}</TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
                 <Label htmlFor="ic-edit-date">Adjustment posting date</Label>

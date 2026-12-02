@@ -1,5 +1,6 @@
 // Extracted from ./IntercompanyLifecycle.tsx to keep that module under the source-size cap.
 import { useEffect, useState } from "react";
+import { formatUsd } from "@/lib/moneyDisplay";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useApplicationLanguageCode } from "@/contexts/ApplicationLanguageContext";
@@ -7,8 +8,8 @@ import { propertiesContainerIntercompanyText } from "@/i18n/propertiesContainerI
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { API, newKey, dateNow, money, load } from "./useIntercompanyLifecycleContentStateHelpers";
-export { newKey, money } from "./useIntercompanyLifecycleContentStateHelpers";
+import { API, newKey, dateNow, load } from "./useIntercompanyLifecycleContentStateHelpers";
+export { newKey } from "./useIntercompanyLifecycleContentStateHelpers";
 
 export function useIntercompanyLifecycleContentState({
   physicalContainerId,
@@ -146,7 +147,9 @@ export function useIntercompanyLifecycleContentState({
       toast({
         title: "Unreceived internal trade canceled",
         description:
-          "Original purchases and cash retained; " + money(result.releasedCredit) + " returned to same-pair credit.",
+          "Original purchases and cash retained; " +
+          formatUsd(result.releasedCredit) +
+          " returned to same-pair credit.",
       });
       setCancelKey(newKey());
       setSelectedTradeId(null);

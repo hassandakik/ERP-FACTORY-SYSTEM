@@ -1,9 +1,9 @@
-import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Users, Package, Boxes } from "lucide-react";
 import { TabsList, PillTabButton } from "@/components/ui/tabs";
 import { PageHeader } from "@/components/PageHeader";
 import { RestrictedTabsState } from "@/components/RestrictedTabsState";
+import { useHubQueryState } from "@/hooks/use-hub-query-state";
 
 import type { ImportTab } from "./factoryimport/types";
 import { SupplierImport } from "./factoryimport/components/SupplierImport";
@@ -23,10 +23,10 @@ const IMPORT_TABS: { key: ImportTab; label: string; icon: typeof Users; hiddenKe
   { key: "opening-stock", label: "Opening Raw Stock", icon: Package, hiddenKey: "hide_tab_import_opening_stock" },
   { key: "ob-edit", label: "Edit Opening Balance", icon: Users, hiddenKey: "hide_tab_import_ob_edit" },
 ];
+const IMPORT_TAB_KEYS = IMPORT_TABS.map((tab) => tab.key);
 
 export default function FactoryImport() {
   const { selectedCompany } = useCompany();
-  const [requestedTab, setRequestedTab] = useState<ImportTab>("suppliers");
   const accessQuery = useQuery<FactoryMyAccess>({
     queryKey: companyQueryKey("/api/factory/my-access", selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
@@ -39,16 +39,23 @@ export default function FactoryImport() {
       ? myAccess.hiddenCostFields
       : IMPORT_TABS.map((tab) => tab.hiddenKey);
   const tabs = accessReady ? IMPORT_TABS.filter((tab) => !hiddenTabs.includes(tab.hiddenKey)) : [];
-  const activeTab = tabs.some((tab) => tab.key === requestedTab) ? requestedTab : tabs[0]?.key;
-
-  useEffect(() => {
-    if (activeTab && requestedTab !== activeTab) setRequestedTab(activeTab);
-  }, [activeTab, requestedTab]);
 
   if (!accessReady) {
     return <FactoryHubAccessState query={accessQuery} companyId={selectedCompany?.id} />;
   }
 
+  return <FactoryImportTabs tabs={tabs} />;
+}
+
+function FactoryImportTabs({ tabs }: { tabs: typeof IMPORT_TABS }) {
+  const allowedTabs = tabs.map((tab) => tab.key);
+  const [requestedTab, setActiveTab] = useHubQueryState({
+    key: "tab",
+    allowedValues: allowedTabs,
+    knownValues: IMPORT_TAB_KEYS,
+    defaultValue: "suppliers",
+  });
+  const activeTab = allowedTabs.includes(requestedTab) ? requestedTab : allowedTabs[0];
   if (!activeTab) return <RestrictedTabsState />;
 
   return (
@@ -63,7 +70,7 @@ export default function FactoryImport() {
               <PillTabButton
                 key={tab.key}
                 selected={activeTab === tab.key}
-                onClick={() => setRequestedTab(tab.key)}
+                onClick={() => setActiveTab(tab.key)}
                 data-testid={`tab-import-${tab.key}`}
               >
                 <Icon className="h-4 w-4 shrink-0" />

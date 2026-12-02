@@ -62,13 +62,13 @@ Paths in the phase file lists below are relative to `client/src/` unless they be
 |---|---|
 | Query states | `components/ui/page-state.tsx`: `LoadingState`, `EmptyState`, `ErrorState`; retry uses the existing `onAction` and `actionLabel` props. |
 | Access restrictions | `components/RestrictedTabsState.tsx`; show it only after a successful access result establishes that no tabs are permitted. |
-| URL state | `hooks/use-hub-query-state.ts`: `useHubQueryState<T>({ key, allowedValues, knownValues, defaultValue, clearKeys, omitDefault })`, returning the selected value and its setter. Supported keys are `section`, `tab`, `mode`. Preserve the existing history-update contract. |
+| URL state | `useHubQueryState<T>({ key, allowedValues, defaultValue, ... })` from `hooks/use-hub-query-state.ts` returns the selected value and its setter. It also supports `knownValues`, `clearKeys`, `omitDefault`, `enabled`, `legacyQueryKey` and `parentSection`. Supported keys are `section`, `tab` and `mode`. Local selections replace the current URL, and Back and Forward restore existing entries. |
 | Page and tabs | `components/PageHeader.tsx`; `components/ui/tabs.tsx`: existing `Tabs` and `PillTabButton` patterns. |
 | Search / dropdowns | `components/ui/search-field.tsx`; `components/ui/select.tsx`. Preserve scanner and editable-combobox exceptions. |
 | Period | `components/ui/period-filter.tsx`: `PeriodFilterValue = { fromDate: string; toDate: string; preset: PeriodPreset }`; `onChange(value)`; `requireBoundedRange` only for reports that already require both dates. |
 | Pagination | `components/PaginationBar.tsx`: one-based `page`, `totalPages`, `total`, `pageSize`, `onPageChange`. Adapt existing zero-based local indices at the component boundary. |
 | Tables and formatting | Existing `Table` / `ErpListTable`; `lib/moneyDisplay.ts`; `lib/formatNumber.ts`; `components/StatusBadge.tsx`. |
-| Exports | `components/export/ReportExportMenu.tsx`: options have `id`, `label`, `kind`, `onSelect`, optional `disabled`; preserve page-owned handlers. `ExportButton` supports single-format actions. |
+| Exports | `ReportExportMenu` from `components/export/ReportExportMenu.tsx` takes page-owned options with `id`, `label` and `onSelect`, plus optional `kind` and `disabled`. `ExportButton` supports a single format. |
 | Download and filename | `lib/exportFile.ts`: `downloadFromUrl(url, { fileName, ...options }): Promise<string>`; `exportFileName(subject, extension, options)`. The caller catches rejection and displays “Export failed.” |
 | Confirmation | `components/ConfirmHost.tsx`: `confirmAction(options): Promise<boolean>`; `components/ConfirmDialog.tsx` for operation-specific content, pending states and stronger confirmations. |
 | Settings save state | `components/SectionSaveBar.tsx`: `isDirty`, `isSaving`, `onSave`, `onReset`, optional `disabled`. |
@@ -309,11 +309,15 @@ npm run test:frontend -- tests/ui/ui-unification-access-states.test.tsx
 npm run test:frontend -- tests/ui/ui-unification-export-behavior.test.tsx
 npm run test:frontend -- tests/ui/ui-unification-navigation.test.tsx
 npm run test:frontend -- tests/ui/ui-unification-filter-behavior.test.tsx
+npm run test:frontend -- tests/ui/ui-unification-table-values.test.tsx
+npm run test:frontend -- tests/ui/ui-unification-headers.test.tsx
 npm run test:frontend -- tests/ui/ui-unification-confirmation-accessibility.test.tsx
+npm run test:frontend -- tests/ui/daybook-page-behavior.test.tsx
+npm run test:frontend -- tests/ui/ui-unification-developer-screens.test.tsx
 npm run test:frontend -- tests/ui/ui-unification-settings-save.test.tsx
 ```
 
-These are proposed test files, not tests already written or run. Add the relevant behavior tests during their owning phase; Phase 10 consolidates coverage. Cosmetic-only changes receive visual verification, without implementation-mirroring tests.
+The unfiltered `npm run test:frontend` command discovers these suites through `vitest.config.frontend.ts`. `npm run test:backend -- tests/ui-unification-ratchet.test.ts` checks the static audit separately. The Chromium fixture matrix runs with `node tests/e2e/ui-unification-browser.mjs` after `npm run build` and Chrome installation. The [UI unification standards](../../ui-unification/plan.md#regression-coverage-and-retained-exceptions) describe the checks and the retained exceptions.
 
 Each phase's implementation record should name its SHA, affected screens, checks performed, results and remaining exceptions. A static source pass is not proof of runtime behavior or production deployment.
 

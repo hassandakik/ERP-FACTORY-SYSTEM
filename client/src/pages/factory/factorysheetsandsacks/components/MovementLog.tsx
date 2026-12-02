@@ -3,26 +3,21 @@
  *
  * Extracted from FactorySheetsAndSacks.tsx during the Phase 4 god-file split.
  */
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { PeriodFilter } from "@/components/ui/period-filter";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { History, ArrowDownCircle, ArrowUpCircle, TrendingDown, TrendingUp, BarChart3, Calendar } from "lucide-react";
+import { History, ArrowDownCircle, ArrowUpCircle, TrendingDown, TrendingUp, BarChart3 } from "lucide-react";
 
 import type { SheetsAndSacksItem } from "../types";
-import { DATE_PRESETS, fmtDateTime } from "../utils";
+import { fmtDateTime } from "../utils";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import { useMovementLogState } from "./useMovementLogState";
 import { MovementLogContent, usd } from "./MovementLogContent";
 
 export function MovementLog({ items }: { items: SheetsAndSacksItem[] }) {
   const {
-    preset,
-    setPreset,
-    customFrom,
-    setCustomFrom,
-    customTo,
-    setCustomTo,
+    period,
+    setPeriod,
     direction,
     setDirection,
     filterItemId,
@@ -45,56 +40,18 @@ export function MovementLog({ items }: { items: SheetsAndSacksItem[] }) {
     <div className="space-y-4">
       {/* Filter bar */}
       <div className="flex flex-wrap gap-2 items-center">
-        {/* Date presets */}
-        <div className="flex items-center gap-1 flex-wrap">
-          {DATE_PRESETS.map((p) => (
-            <Button
-              key={p.key}
-              size="sm"
-              variant={preset === p.key ? "default" : "outline"}
-              className="text-xs h-7 px-2.5"
-              onClick={() => setPreset(p.key)}
-            >
-              {p.label}
-            </Button>
-          ))}
-          <Button
-            size="sm"
-            variant={preset === "custom" ? "default" : "outline"}
-            className="text-xs h-7 px-2.5"
-            onClick={() => setPreset("custom")}
-          >
-            <Calendar className="h-3 w-3 mr-1" />
-            Custom
-          </Button>
-        </div>
-
-        {/* Custom date range */}
-        {preset === "custom" && (
-          <div className="flex items-center gap-1.5">
-            <Input
-              type="date"
-              value={customFrom}
-              onChange={(e) => setCustomFrom(e.target.value)}
-              className="h-7 text-xs w-36"
-            />
-            <span className="text-muted-foreground text-xs">→</span>
-            <Input
-              type="date"
-              value={customTo}
-              onChange={(e) => setCustomTo(e.target.value)}
-              className="h-7 text-xs w-36"
-            />
-          </div>
-        )}
-
-        <div className="flex items-center gap-1.5 ml-auto">
+        <PeriodFilter
+          value={period}
+          onChange={setPeriod}
+          shortcuts={["today", "yesterday", "last_7_days", "this_month"]}
+        />
+        <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
           {/* Direction filter */}
           <Select
             value={direction}
             onValueChange={(v) => setDirection(v as React.SetStateAction<"all" | "IN" | "OUT">)}
           >
-            <SelectTrigger className="h-7 text-xs w-28">
+            <SelectTrigger aria-label="Direction" className="w-32">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -106,7 +63,7 @@ export function MovementLog({ items }: { items: SheetsAndSacksItem[] }) {
 
           {/* Item filter */}
           <Select value={filterItemId} onValueChange={setFilterItemId}>
-            <SelectTrigger className="h-7 text-xs w-40">
+            <SelectTrigger aria-label="Item" className="w-40">
               <SelectValue placeholder="All Items" />
             </SelectTrigger>
             <SelectContent>
@@ -135,7 +92,6 @@ export function MovementLog({ items }: { items: SheetsAndSacksItem[] }) {
             ]}
             period={{ from: from || null, to: to || null }}
             resource="factory.production"
-            className="h-7 text-xs"
           />
         </div>
       </div>

@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
-import { Truck, Loader2, MessageCircle, SlidersHorizontal, MapPin, RotateCcw, Warehouse } from "lucide-react";
+import { Truck, Loader2, MessageCircle, SlidersHorizontal, RotateCcw, Warehouse } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { SearchField } from "@/components/ui/search-field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -34,27 +34,6 @@ export function TabTruckLocation() {
   return (
     <div className="space-y-4 pb-5">
       {containerError}
-      {/* Visual treatment adapts automatically to the application's light and dark themes. */}
-      <div className="relative isolate overflow-hidden rounded-2xl border border-violet-200/70 bg-gradient-to-r from-violet-50 via-background to-indigo-50 p-4 shadow-sm dark:border-violet-500/20 dark:from-[#21123d] dark:via-[#17142f] dark:to-[#101d37] sm:p-5">
-        <div className="pointer-events-none absolute -right-8 -top-24 h-64 w-64 rounded-full border border-violet-500/15 bg-violet-500/5" />
-        <div className="pointer-events-none absolute right-16 top-[-7rem] h-64 w-64 rounded-full border border-violet-500/10" />
-        <div className="relative flex items-center justify-between gap-4">
-          <div className="flex min-w-0 items-center gap-3">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-600 to-fuchsia-600 text-white shadow-lg shadow-violet-500/20">
-              <Truck className="h-6 w-6" />
-            </div>
-            <div className="min-w-0">
-              <h2 className="text-xl font-bold tracking-tight sm:text-2xl">Tracking</h2>
-              <p className="text-xs text-muted-foreground sm:text-sm">Container movement, trucks and locations</p>
-            </div>
-          </div>
-          <div className="hidden items-center gap-2 rounded-full border border-violet-300/50 bg-background/60 px-3 py-1.5 text-xs font-medium text-violet-700 dark:border-violet-400/25 dark:bg-white/5 dark:text-violet-200 sm:flex">
-            <MapPin className="h-3.5 w-3.5" />
-            Truck / Location
-          </div>
-        </div>
-      </div>
-
       <div className="grid gap-3 lg:grid-cols-3 xl:grid-cols-[minmax(280px,1fr)_repeat(3,minmax(0,190px))]">
         <div className="flex min-w-0 items-center rounded-xl border border-border/70 bg-card/70 px-3 py-2.5 shadow-sm lg:col-span-3 xl:col-span-1">
           {m.modeSelector}

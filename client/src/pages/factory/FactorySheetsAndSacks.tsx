@@ -19,6 +19,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { useFactorySheetsAndSacksState, type EmbeddablePageProps } from "./useFactorySheetsAndSacksState";
 import { FactorySheetsAndSacksCardSection } from "./FactorySheetsAndSacksCardSection";
 import { FactorySheetsAndSacksSection } from "./FactorySheetsAndSacksSection";
+import { FactoryHubAccessState } from "./FactoryHubAccessState";
 import { formatUsd } from "@/lib/moneyDisplay";
 // Optional workflows should not extend the initial stock tab's JavaScript load.
 const ItemFormDialog = lazy(() =>
@@ -37,6 +38,8 @@ const MovementLog = lazy(() =>
 /** `embedded`: rendered as the Overview hub "Sheets & Sacks" tab, whose PageHeader already titles the page. */
 export default function FactorySheetsAndSacks(props: EmbeddablePageProps) {
   const {
+    accessReady,
+    companyId,
     addItemButton,
     allVisibleSelected,
     canEdit,
@@ -165,51 +168,25 @@ export default function FactorySheetsAndSacks(props: EmbeddablePageProps) {
       )}
 
       {/* Tab switcher */}
-      {accessQuery.isLoading && <LoadingState title="Loading Sheets & Sacks access…" />}
-      {accessQuery.isError && (
-        <ErrorState
-          title="Could not load Sheets & Sacks access"
-          actionLabel="Retry"
-          onAction={() => void accessQuery.refetch()}
-          actionPending={accessQuery.isFetching}
-        />
-      )}
-      {effectiveTab ? (
-        <TabsList
-          aria-label="Sheets and sacks sections"
-          className="w-max max-w-full rounded-2xl border-indigo-200/70 bg-indigo-50/80 p-1.5 dark:border-indigo-400/20 dark:bg-card"
-        >
+      {!accessReady ? (
+        <FactoryHubAccessState query={accessQuery} companyId={companyId} className="m-0" />
+      ) : effectiveTab ? (
+        <TabsList aria-label="Sheets and sacks sections" className="w-max max-w-full">
           {showStock && (
-            <PillTabButton
-              onClick={() => setActiveTab("stock")}
-              selected={effectiveTab === "stock"}
-              className={
-                effectiveTab === "stock"
-                  ? "bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md hover:text-white"
-                  : "hover:bg-indigo-100/70 dark:hover:bg-indigo-500/10"
-              }
-            >
+            <PillTabButton onClick={() => setActiveTab("stock")} selected={effectiveTab === "stock"}>
               <Layers className="h-4 w-4" />
               Current Stock
             </PillTabButton>
           )}
           {showMovements && (
-            <PillTabButton
-              onClick={() => setActiveTab("movements")}
-              selected={effectiveTab === "movements"}
-              className={
-                effectiveTab === "movements"
-                  ? "bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md hover:text-white"
-                  : "hover:bg-indigo-100/70 dark:hover:bg-indigo-500/10"
-              }
-            >
+            <PillTabButton onClick={() => setActiveTab("movements")} selected={effectiveTab === "movements"}>
               <History className="h-4 w-4" />
               Movement Log
             </PillTabButton>
           )}
         </TabsList>
       ) : (
-        accessQuery.isSuccess && <RestrictedTabsState />
+        <RestrictedTabsState />
       )}
 
       {/* ─── CURRENT STOCK TAB ───────────────────────────────────────────── */}

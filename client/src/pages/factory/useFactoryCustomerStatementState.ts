@@ -11,6 +11,8 @@ import { useFactoryCustomerStatementData } from "./useFactoryCustomerStatementDa
 
 export function useFactoryCustomerStatementState() {
   const {
+    accessReady,
+    companyId,
     activeCustomerTab,
     addPriceDestination,
     customerId,
@@ -78,6 +80,8 @@ export function useFactoryCustomerStatementState() {
     toast,
   });
   return {
+    accessReady,
+    companyId,
     activeCustomerTab,
     addPriceDestination,
     customerId,

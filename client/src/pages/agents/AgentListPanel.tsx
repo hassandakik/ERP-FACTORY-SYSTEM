@@ -1,11 +1,13 @@
 /**
  * Agent list panel (left side of the Agent Ledger page).
  *
- * The panel uses premium light/dark styling while keeping agent selection,
- * add/remove controls, search behavior, and test ids unchanged.
+ * The shared page header keeps agent selection, add/remove controls,
+ * search behavior, and test ids consistent across both modes.
  */
 import { Plus, Trash2, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/PageHeader";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { SearchField } from "@/components/ui/search-field";
 import { EmptyState, LoadingState } from "@/components/ui/page-state";
 import type { Account } from "./agentStatementMath";
@@ -19,7 +21,7 @@ interface AgentListPanelProps {
   onSearchChange: (value: string) => void;
   selectedAccountId: string | null;
   onSelect: (account: Account) => void;
-  onRemove: (accountId: string) => void;
+  onRemove: (accountId: string) => void | Promise<void>;
   formatAmount: (value: number) => string;
   onOpenAddDialog: () => void;
   /** Phone layout: the list is the whole screen; tapping an agent opens the statement. */
@@ -44,44 +46,22 @@ export function AgentListPanel({
     <div
       className={
         phone
-          ? "flex w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm dark:border-blue-400/20 dark:bg-[#0b1b35]"
-          : "flex h-full w-80 shrink-0 flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm dark:border-blue-400/20 dark:bg-[#0b1b35] max-md:max-h-[min(42dvh,22rem)] max-md:w-full max-md:flex-none"
+          ? "flex w-full min-w-0 flex-col overflow-hidden rounded-lg border border-border bg-card"
+          : "flex h-full w-80 shrink-0 flex-col overflow-hidden rounded-lg border border-border bg-card max-md:max-h-[min(42dvh,22rem)] max-md:w-full max-md:flex-none"
       }
       data-testid="agent-list-panel"
     >
-      {/* Panel header */}
-      <div
-        className={`space-y-3 border-b border-slate-200/70 bg-gradient-to-b from-blue-50/80 to-white px-4 pb-4 pt-4 dark:border-blue-400/10 dark:from-[#10274a] dark:to-[#0b1b35] ${phone ? "rounded-t-2xl" : ""}`}
-      >
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-100 text-blue-600 shadow-sm ring-1 ring-blue-200/60 dark:bg-blue-500/15 dark:text-blue-400 dark:ring-blue-400/20">
-              <Users className="h-4 w-4" />
-            </div>
-            <span className="text-base font-bold tracking-tight text-slate-900 dark:text-white">Agent Ledger</span>
-          </div>
-          <Button
-            size="sm"
-            variant="outline"
-            className={
-              phone
-                ? "gap-1.5 border-blue-500 bg-blue-600 text-white shadow-sm hover:bg-blue-700 hover:text-white"
-                : "h-9 gap-1.5 rounded-xl border-blue-500 bg-blue-600 px-3 text-xs font-semibold text-white shadow-sm shadow-blue-600/20 hover:bg-blue-700 hover:text-white"
-            }
-            onClick={() => {
-              onOpenAddDialog();
-            }}
-            data-testid="button-add-agent"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            {phone ? "Add Account" : "Add"}
+      <div className="space-y-3 border-b p-4">
+        <PageHeader title="Agent Ledger" showBackButton={false} showCursorNavButtons={false}>
+          <Button size="sm" onClick={onOpenAddDialog} data-testid="button-add-agent">
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            Add Account
           </Button>
-        </div>
+        </PageHeader>
         <SearchField
           value={search}
           onValueChange={onSearchChange}
           placeholder="Search agents..."
-          className={`${phone ? "" : "h-10"} rounded-xl border-slate-200 bg-slate-100/80 text-sm shadow-inner shadow-slate-100/50 placeholder:text-slate-400 focus:border-blue-400 focus:bg-white dark:border-blue-400/15 dark:bg-[#142b4c] dark:shadow-none dark:placeholder:text-slate-400 dark:focus:bg-[#172f50]`}
           data-testid="input-agent-search"
         />
       </div>
@@ -96,7 +76,7 @@ export function AgentListPanel({
             <EmptyState
               icon={Users}
               title={hasAnyAgents ? "No results" : "No agents yet"}
-              description={hasAnyAgents ? "Try a different search" : "Click Add to pin an account as an agent"}
+              description={hasAnyAgents ? "Try a different search" : "Use Add Account to pin an account as an agent"}
             />
           )
         ) : (
@@ -152,14 +132,27 @@ export function AgentListPanel({
                     )}
                   </div>
                 </button>
-                <button
-                  className="shrink-0 rounded-lg p-1.5 text-muted-foreground opacity-0 transition-opacity hover:bg-destructive/10 hover:text-destructive focus:opacity-100 focus-visible:ring-2 focus-visible:ring-destructive group-hover:opacity-100 group-focus-within:opacity-100 touch:opacity-100"
-                  onClick={() => onRemove(account.id)}
-                  data-testid={`button-remove-agent-${account.id}`}
+                <ConfirmDialog
                   title="Remove from Agent Ledger"
+                  description="This removes the account from the Agent Ledger list. The account and its transactions will remain."
+                  confirmText="Remove"
+                  onConfirm={() => onRemove(account.id)}
+                  trigger={
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="shrink-0 text-muted-foreground opacity-0 transition-opacity focus:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100 touch:opacity-100"
+                      data-testid={`button-remove-agent-${account.id}`}
+                      aria-label={`Remove ${account.name} from Agent Ledger`}
+                      title="Remove from Agent Ledger"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    </Button>
+                  }
                 >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </button>
+                  <p className="text-sm font-medium">{account.name}</p>
+                </ConfirmDialog>
               </div>
             );
           })

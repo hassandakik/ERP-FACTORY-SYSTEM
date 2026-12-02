@@ -12,6 +12,12 @@ type HubQueryStateOptions<T extends string> = {
   defaultValue: T;
   clearKeys?: readonly string[];
   omitDefault?: boolean;
+  /** Defer URL reads and writes until the permitted choices are known. */
+  enabled?: boolean;
+  /** An old key that may also hold child state. Migrate only recognized parent values. */
+  legacyQueryKey?: "section" | "tab" | "mode";
+  /** A child only owns the URL while its parent section matches the location. */
+  parentSection?: string;
 };
 
 function fallbackValue<T extends string>(allowedValues: readonly T[], defaultValue: T): T {
@@ -26,7 +32,12 @@ function readLegacyHash<T extends string>(
 ): T | null {
   if (!url.hash) return null;
 
-  const rawHash = decodeURIComponent(url.hash.slice(1));
+  let rawHash: string;
+  try {
+    rawHash = decodeURIComponent(url.hash.slice(1));
+  } catch {
+    return null;
+  }
   if (!rawHash || rawHash === "main-content") return null;
 
   if (knownValues.includes(rawHash as T)) return rawHash as T;
@@ -44,19 +55,46 @@ function decodeValueKey<T extends string>(valueKey: string): T[] {
   return valueKey ? (valueKey.split("\u0000") as T[]) : [];
 }
 
+const pendingNavigationSyncs = new Map<() => void, boolean>();
+let navigationSyncTimer: ReturnType<typeof setTimeout> | undefined;
+
+function queueNavigationSync(sync: () => void, isChild: boolean) {
+  pendingNavigationSyncs.set(sync, isChild);
+  if (navigationSyncTimer !== undefined) return;
+  navigationSyncTimer = setTimeout(() => {
+    navigationSyncTimer = undefined;
+    // Canonicalize parent sections before their children read the URL.
+    const syncs = [...pendingNavigationSyncs].sort(([, left], [, right]) => Number(left) - Number(right));
+    pendingNavigationSyncs.clear();
+    for (const [run] of syncs) run();
+  }, 0);
+}
+
 export function canonicalizeHubLocation<T extends string>(options: HubQueryStateOptions<T>): T {
   const fallback = fallbackValue(options.allowedValues, options.defaultValue);
-  if (typeof window === "undefined") return fallback;
+  if (typeof window === "undefined" || options.enabled === false) return fallback;
 
   const url = new URL(window.location.href);
+  if (options.parentSection && url.searchParams.get("section") !== options.parentSection) return fallback;
+
   const knownValues = options.knownValues ?? options.allowedValues;
   const rawQueryValue = url.searchParams.get(options.key);
-  const legacyHashValue = readLegacyHash(url, options.key, knownValues);
-  const requestedValue = rawQueryValue ?? legacyHashValue;
+  const legacyKey = options.legacyQueryKey === options.key ? undefined : options.legacyQueryKey;
+  const rawLegacyValue = legacyKey ? url.searchParams.get(legacyKey) : null;
+  const legacyQueryValue =
+    rawLegacyValue !== null && knownValues.includes(rawLegacyValue as T) ? (rawLegacyValue as T) : null;
+  const legacyHashValue =
+    readLegacyHash(url, options.key, knownValues) ?? (legacyKey ? readLegacyHash(url, legacyKey, knownValues) : null);
+  const requestedValue = rawQueryValue ?? legacyQueryValue ?? legacyHashValue;
 
   const requestedAllowed = requestedValue !== null && options.allowedValues.includes(requestedValue as T);
   const nextValue = requestedAllowed ? (requestedValue as T) : fallback;
   let changed = false;
+
+  if (legacyKey && legacyQueryValue !== null) {
+    url.searchParams.delete(legacyKey);
+    changed = true;
+  }
 
   if (options.allowedValues.length === 0) {
     if (url.searchParams.has(options.key)) {
@@ -95,6 +133,9 @@ export function useHubQueryState<T extends string>(options: HubQueryStateOptions
     defaultValue,
     clearKeys = [],
     omitDefault = false,
+    enabled = true,
+    legacyQueryKey,
+    parentSection,
   } = options;
 
   const allowedValuesKey = allowedValues.join("\u0000");
@@ -102,10 +143,21 @@ export function useHubQueryState<T extends string>(options: HubQueryStateOptions
   const clearKeysKey = clearKeys.join("\u0000");
 
   const [value, setValue] = useState<T>(() =>
-    canonicalizeHubLocation({ key, allowedValues, knownValues, defaultValue, clearKeys, omitDefault })
+    canonicalizeHubLocation({
+      key,
+      allowedValues,
+      knownValues,
+      defaultValue,
+      clearKeys,
+      omitDefault,
+      enabled,
+      legacyQueryKey,
+      parentSection,
+    })
   );
 
   useEffect(() => {
+    if (!enabled) return;
     const effectAllowedValues = decodeValueKey<T>(allowedValuesKey);
     const effectKnownValues = decodeValueKey<T>(knownValuesKey);
     const effectClearKeys = decodeValueKey<string>(clearKeysKey);
@@ -118,6 +170,8 @@ export function useHubQueryState<T extends string>(options: HubQueryStateOptions
           defaultValue,
           clearKeys: effectClearKeys,
           omitDefault,
+          legacyQueryKey,
+          parentSection,
         })
       );
 
@@ -131,25 +185,36 @@ export function useHubQueryState<T extends string>(options: HubQueryStateOptions
     // the path is no longer its own, so it never rewrites another hub's URL.
     const ownPathname = window.location.pathname;
     let mounted = true;
-    const timers = new Set<ReturnType<typeof setTimeout>>();
-    const onNavigate = () => {
-      const timer = setTimeout(() => {
-        timers.delete(timer);
-        if (mounted && window.location.pathname === ownPathname) syncFromLocation();
-      }, 0);
-      timers.add(timer);
+    const syncOnOwnPath = () => {
+      if (mounted && window.location.pathname === ownPathname) syncFromLocation();
     };
+    const onNavigate = () => queueNavigationSync(syncOnOwnPath, Boolean(parentSection));
     const events = ["popstate", "hashchange", "pushState"] as const;
     for (const event of events) window.addEventListener(event, onNavigate);
     return () => {
       mounted = false;
-      for (const timer of timers) clearTimeout(timer);
+      pendingNavigationSyncs.delete(syncOnOwnPath);
+      if (pendingNavigationSyncs.size === 0 && navigationSyncTimer !== undefined) {
+        clearTimeout(navigationSyncTimer);
+        navigationSyncTimer = undefined;
+      }
       for (const event of events) window.removeEventListener(event, onNavigate);
     };
-  }, [key, defaultValue, allowedValuesKey, knownValuesKey, clearKeysKey, omitDefault]);
+  }, [
+    key,
+    defaultValue,
+    allowedValuesKey,
+    knownValuesKey,
+    clearKeysKey,
+    omitDefault,
+    enabled,
+    legacyQueryKey,
+    parentSection,
+  ]);
 
   const updateValue = useCallback(
     (nextValue: T) => {
+      if (!enabled) return;
       const currentAllowedValues = decodeValueKey<T>(allowedValuesKey);
       const currentKnownValues = decodeValueKey<T>(knownValuesKey);
       const currentClearKeys = decodeValueKey<string>(clearKeysKey);
@@ -160,9 +225,10 @@ export function useHubQueryState<T extends string>(options: HubQueryStateOptions
         return;
       }
 
-      setValue(nextValue);
-
       const url = new URL(window.location.href);
+      if (parentSection && url.searchParams.get("section") !== parentSection) return;
+
+      setValue(nextValue);
       if (omitDefault && nextValue === defaultValue) {
         url.searchParams.delete(key);
       } else {
@@ -175,13 +241,26 @@ export function useHubQueryState<T extends string>(options: HubQueryStateOptions
 
       // Once a hub uses canonical query state, discard any recognized legacy
       // tab/section hash so a stale hash cannot reopen a restricted child.
-      if (readLegacyHash(url, key, currentKnownValues) !== null) {
+      if (
+        readLegacyHash(url, key, currentKnownValues) !== null ||
+        (legacyQueryKey && readLegacyHash(url, legacyQueryKey, currentKnownValues) !== null)
+      ) {
         url.hash = "";
       }
 
       replaceBrowserUrl(url);
     },
-    [key, allowedValuesKey, knownValuesKey, defaultValue, clearKeysKey, omitDefault]
+    [
+      key,
+      allowedValuesKey,
+      knownValuesKey,
+      defaultValue,
+      clearKeysKey,
+      omitDefault,
+      enabled,
+      legacyQueryKey,
+      parentSection,
+    ]
   );
 
   return [value, updateValue] as const;

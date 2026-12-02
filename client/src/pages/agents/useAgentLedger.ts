@@ -151,7 +151,7 @@ export function useAgentLedger(
       if (selectedAccount?.id === accountId) setSelectedAccount(null);
       toast({ title: "Account removed from Agent Ledger" });
     },
-    onError: (e: Error) => toast({ title: "Delete failed", description: e.message, variant: "destructive" }),
+    onError: (e: Error) => toast({ title: "Remove failed", description: e.message, variant: "destructive" }),
   });
 
   return {

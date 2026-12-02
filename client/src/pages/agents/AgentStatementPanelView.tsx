@@ -114,14 +114,13 @@ export function AgentStatementPanel({
       {statementError && (
         <ErrorState
           title={statementError}
-          description={statement ? "Showing the last loaded statement." : undefined}
           actionLabel="Retry"
           onAction={retryStatement}
           actionPending={retryingStatement}
         />
       )}
       {!statementError && statementLoading && <LoadingState title="Loading agent statement…" />}
-      {statement && (
+      {!statementError && statement && (
         <AgentStatementBody
           companyName={companyName}
           selectedAccount={selectedAccount}

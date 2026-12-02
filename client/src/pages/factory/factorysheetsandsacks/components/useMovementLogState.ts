@@ -2,20 +2,15 @@
 import { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
+import { getDefaultPeriodValue } from "@/components/ui/period-filter";
 import type { LogEntry } from "../types";
-import { getPresetDates, localDayOf } from "../utils";
+import { localDayOf } from "../utils";
 
 export function useMovementLogState() {
-  const [preset, setPreset] = useState("week");
-  const [customFrom, setCustomFrom] = useState("");
-  const [customTo, setCustomTo] = useState("");
+  const [period, setPeriod] = useState(() => getDefaultPeriodValue("last_7_days"));
+  const { fromDate: from, toDate: to } = period;
   const [direction, setDirection] = useState<"all" | "IN" | "OUT">("all");
   const [filterItemId, setFilterItemId] = useState<string>("all");
-
-  const { from, to } = useMemo(() => {
-    if (preset === "custom") return { from: customFrom, to: customTo };
-    return getPresetDates(preset);
-  }, [preset, customFrom, customTo]);
 
   const {
     data: logEntriesData,
@@ -82,12 +77,8 @@ export function useMovementLogState() {
     return { inPcs, outPcs, net: inPcs - outPcs };
   };
   return {
-    preset,
-    setPreset,
-    customFrom,
-    setCustomFrom,
-    customTo,
-    setCustomTo,
+    period,
+    setPeriod,
     direction,
     setDirection,
     filterItemId,

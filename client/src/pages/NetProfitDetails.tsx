@@ -26,13 +26,12 @@ export default function NetProfitDetails() {
     isPending,
     isFetching,
     orderActions,
-    parseLocalDate,
+    period,
     refetch,
-    selectFrom,
-    selectTo,
     selectedCompany,
     sendWhatsApp,
     setFxHistorySide,
+    setPeriod,
     toDate,
   } = useNetProfitDetailsState();
   const { data: currentUser } = useQuery<{ role?: string; currentRole?: string; id: string }>({
@@ -60,15 +59,7 @@ export default function NetProfitDetails() {
         toDate={toDate}
       />
 
-      <NetProfitDetailsSection
-        clearDates={clearDates}
-        fromDate={fromDate}
-        isFiltered={isFiltered}
-        parseLocalDate={parseLocalDate}
-        selectFrom={selectFrom}
-        selectTo={selectTo}
-        toDate={toDate}
-      />
+      <NetProfitDetailsSection clearDates={clearDates} isFiltered={isFiltered} period={period} setPeriod={setPeriod} />
     </>
   );
 

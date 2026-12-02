@@ -25,13 +25,16 @@ vi.mock(import("../server/routes/factory/invoice-loading/_helpers"), async (orig
   buildLoadingSummary,
 }));
 
+const multilingualProduct = "Café – Προϊόν – товар – 货品";
+const arabicCustomer = "شركة النور";
+
 const session = {
   id: 19,
   invoiceId: 44,
   status: "COMPLETED",
   truckNo: "TRUCK-22",
   driverName: "Jean Martin",
-  notes: "Checked the seal",
+  notes: "Checked the seal · 货品 · شركة النور",
   startedAt: new Date("2026-08-27T14:00:00Z"),
   completedAt: new Date("2026-08-27T15:00:00Z"),
   cancelledAt: null,
@@ -49,7 +52,7 @@ const invoice = {
   grandTotal: "12345.67",
   containerNumber: "CON-19",
   destination: "Tema",
-  customerName: "Factory Buyer",
+  customerName: arabicCustomer,
   customerCode: "FB-02",
 };
 const invoiceBales = [
@@ -59,7 +62,7 @@ const invoiceBales = [
 ].map((bale) => ({
   ...bale,
   articleCode: "ART-85",
-  productName: "Café Cotton",
+  productName: multilingualProduct,
   priceUsed: "9876.54",
   loadedSessionId: bale.loaded ? session.id : null,
   loadedAt: bale.loaded ? session.startedAt : null,
@@ -70,7 +73,7 @@ const summary: LoadingSummary = {
     {
       lineId: 1,
       articleCode: "ART-85",
-      productName: "Café Cotton",
+      productName: multilingualProduct,
       invoiceQty: 3,
       invoiceWeight: 0.7,
       alreadyLoaded: 2,
@@ -110,10 +113,25 @@ async function getPdf(path: string) {
   expect(body.subarray(0, 5).toString()).toBe("%PDF-");
   const parser = new PDFParse({ data: body });
   try {
-    return (await parser.getText()).text;
+    // PDF cell wrapping may insert spaces or line breaks within a value.
+    return (await parser.getText()).text.replace(/\s+/gu, " ");
   } finally {
     await parser.destroy();
   }
+}
+
+function selectSessionReport(notes = session.notes) {
+  select
+    .mockReturnValueOnce({ from: () => ({ where: async () => [{ ...session, notes }] }) })
+    .mockReturnValueOnce({
+      from: () => ({
+        where: () => ({
+          orderBy: async () =>
+            invoiceBales.filter((bale) => bale.loaded).map((bale) => ({ ...bale, scannedAt: session.startedAt })),
+        }),
+      }),
+    })
+    .mockReturnValueOnce({ from: () => ({ leftJoin: () => ({ where: async () => [invoice] }) }) });
 }
 
 beforeEach(() => {
@@ -128,7 +146,7 @@ describe("Factory invoice loading PDF download", () => {
     for (const value of [
       "INVOICE LOADING REPORT",
       "INV-44",
-      "Factory Buyer",
+      arabicCustomer,
       "CONFIRMED",
       "SUMMARY BY ARTICLE",
       "LOADING SESSIONS (1)",
@@ -136,7 +154,7 @@ describe("Factory invoice loading PDF download", () => {
       "LOADED BALES (2)",
       "REMAINING BALES TO LOAD (1)",
       "ART-85",
-      "Café Cotton",
+      multilingualProduct,
       "67%",
       "BALE-LOADED-A",
       "BALE-LOADED-B",
@@ -150,24 +168,16 @@ describe("Factory invoice loading PDF download", () => {
   });
 
   it("returns the selected session's scanned bales and the invoice's remaining bales", async () => {
-    select
-      .mockReturnValueOnce({ from: () => ({ where: async () => [session] }) })
-      .mockReturnValueOnce({
-        from: () => ({
-          where: () => ({
-            orderBy: async () =>
-              invoiceBales.filter((bale) => bale.loaded).map((bale) => ({ ...bale, scannedAt: session.startedAt })),
-          }),
-        }),
-      })
-      .mockReturnValueOnce({ from: () => ({ leftJoin: () => ({ where: async () => [invoice] }) }) });
+    selectSessionReport();
     const text = await getPdf(sessionRoute);
     expect(buildLoadingSummary).toHaveBeenCalledExactlyOnceWith(44, 8, 19);
     for (const value of [
       "LOADING SESSION #19",
       "TRUCK-22",
       "Jean Martin",
-      "Checked the seal",
+      "Checked the seal · 货品 · شركة النور",
+      arabicCustomer,
+      multilingualProduct,
       "SCANNED BALES (2)",
       "BALE-LOADED-A",
       "BALE-LOADED-B",
@@ -180,6 +190,19 @@ describe("Factory invoice loading PDF download", () => {
       expect(text).toContain(value);
     }
     expect(text).not.toMatch(/12345\.67|9876\.54|7654\.32|Price/);
+  });
+
+  it.each([
+    { direction: "RTL paragraph", notes: "شركة (النور) - 123 - الشحن" },
+    { direction: "RTL isolate", notes: "Loading [\u2067شركة (النور) - 123 - الشحن\u2069]" },
+  ])("keeps paired brackets around the Arabic name in an $direction", async ({ notes }) => {
+    selectSessionReport(notes);
+
+    const text = await getPdf(sessionRoute);
+    expect(text).toMatch(/\(\s*النور\s*\)/u);
+    expect(text).toContain("123");
+    expect(text).toContain("شركة");
+    expect(text).toContain("الشحن");
   });
 
   it("keeps the final row and exact total when the remaining bales span pages", async () => {
@@ -199,6 +222,20 @@ describe("Factory invoice loading PDF download", () => {
     expect(text).toContain("REMAINING-001");
     expect(text).toContain("REMAINING-120");
     expect(text).toContain("15.000 kg · 120 bales");
+  });
+
+  it("reports an unsupported glyph without serving a corrupted PDF", async () => {
+    const unsupported = "Unsupported character 𞤀";
+    buildLoadingSummary.mockResolvedValue({ ...summary, invoice: { ...invoice, customerName: unsupported } });
+
+    const pdf = await request(app).get(fullRoute).set("Accept", "application/pdf");
+    expect(pdf.status).toBe(500);
+    expect(pdf.headers["content-disposition"]).toBeUndefined();
+    expect(pdf.body.message).toContain("contains text that the PDF fonts cannot render");
+
+    const html = await request(app).get(fullRoute).set("Accept", "text/html");
+    expect(html.status).toBe(200);
+    expect(html.text).toContain(unsupported);
   });
 
   it("retains the printable HTML and the company-scoped 404 response", async () => {

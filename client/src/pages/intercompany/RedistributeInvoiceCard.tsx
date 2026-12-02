@@ -1,10 +1,12 @@
 // Extracted from ./LinkedTradesEditorContentCardSection.tsx
+import { formatUsd } from "@/lib/moneyDisplay";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { money, toCents, useLinkedTradesEditorContentState } from "./useLinkedTradesEditorContentState";
+import { toCents, useLinkedTradesEditorContentState } from "./useLinkedTradesEditorContentState";
 
 export function RedistributeInvoiceCard({
   chargeReason,
@@ -77,14 +79,14 @@ export function RedistributeInvoiceCard({
           <>
             <p className="text-sm">
               <strong>{invoice.data.externalInvoiceKey}</strong> · Version {invoice.data.version} · Original face amount{" "}
-              {money(invoice.data.faceAmount)}
+              {formatUsd(invoice.data.faceAmount || 0)}
             </p>
             <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead>Container</TableHead>
                   <TableHead>Destination company</TableHead>
-                  <TableHead>Revised allocation (USD)</TableHead>
+                  <TableHead className="text-right">Revised allocation (USD)</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -96,6 +98,7 @@ export function RedistributeInvoiceCard({
                       <Input
                         aria-label={"Reallocate " + a.containerNumber}
                         inputMode="decimal"
+                        className="text-right tabular-nums"
                         value={newAmounts[a.tradeId] ?? a.amount}
                         onChange={(e) => setNewAmounts((old) => ({ ...old, [a.tradeId]: e.target.value }))}
                       />
@@ -105,7 +108,7 @@ export function RedistributeInvoiceCard({
               </TableBody>
             </Table>
             <p className="text-sm">
-              Reallocated {money(reallocatedTotal / 100)} of {money(invoice.data.faceAmount)}.
+              Reallocated {formatUsd(reallocatedTotal / 100)} of {formatUsd(invoice.data.faceAmount || 0)}.
             </p>
             <div>
               <Label htmlFor="ic-allocation-reason">Reason for redistribution</Label>
@@ -130,31 +133,37 @@ export function RedistributeInvoiceCard({
                 </div>
                 <div>
                   <Label htmlFor="ic-grant-relation">Involved company relationship</Label>
-                  <select
-                    id="ic-grant-relation"
-                    className="w-full rounded-md border bg-background px-3 py-2 text-sm"
-                    value={grantRelation}
-                    onChange={(e) => setGrantRelation(e.target.value)}
+                  <Select
+                    value={grantRelation || "__none__"}
+                    onValueChange={(value) => setGrantRelation(value === "__none__" ? "" : value)}
                   >
-                    <option value="">Choose relationship</option>
-                    {[...new Set(invoice.data.allocations.map((a) => a.relationshipId))].map((id) => (
-                      <option key={id} value={id}>
-                        {id}
-                      </option>
-                    ))}
-                  </select>
+                    <SelectTrigger id="ic-grant-relation">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="__none__">Choose relationship</SelectItem>
+                      {[...new Set(invoice.data.allocations.map((a) => a.relationshipId))].map((id) => (
+                        <SelectItem key={id} value={String(id)}>
+                          {id}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
                 <div>
                   <Label htmlFor="ic-grant-scope">Permission scope</Label>
-                  <select
-                    id="ic-grant-scope"
-                    className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+                  <Select
                     value={grantScope}
-                    onChange={(e) => setGrantScope(e.target.value as "invoice" | "relationship")}
+                    onValueChange={(value) => setGrantScope(value as "invoice" | "relationship")}
                   >
-                    <option value="invoice">This invoice only</option>
-                    <option value="relationship">All invoices on this company pair</option>
-                  </select>
+                    <SelectTrigger id="ic-grant-scope">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="invoice">This invoice only</SelectItem>
+                      <SelectItem value="relationship">All invoices on this company pair</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
               </div>
               <Button
