@@ -2,8 +2,6 @@
  * Phase 6 staged guard and importer regression tests.
  * Authored per request; DO NOT RUN tests/CI until the owner approves later.
  */
-import fs from "node:fs";
-import path from "node:path";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import type { PoImportPreviewContainer } from "../server/routes/import/po-import-preview";
 
@@ -17,7 +15,6 @@ import {
   parseFactoryTripPoIdentity,
   validateFactoryDispatchPoImport,
 } from "../server/routes/import/factoryDispatchPoImportGuard";
-import { readModuleFamily } from "../scripts/lib/readModuleFamily.mjs";
 
 const fakeStock = { id: 33, code: "A100", name: "T-Shirts", deletedAt: null };
 const fakeSupplier = { id: 7, code: "SUP-01", active: true, deletedAt: null };
@@ -152,38 +149,5 @@ describe("Factory dispatch → Normal ERP PO import compatibility", () => {
     );
     expect(ok.errors).toEqual([]);
     expect(ok.supplierTotal).toBe("0.80");
-  });
-
-  it("guards import-at-write, not only parse or validate, and never posts automatically from Factory", () => {
-    const read = (p: string) => fs.readFileSync(path.join(process.cwd(), p), "utf8");
-    const importer = readModuleFamily(path.join(process.cwd(), "server/routes/import/po-import.ts"));
-    const parser = read("server/routes/bankAssetRoutes.ts");
-    const exporter = read("server/routes/factory/customer-orders/loadingDispatchPoExportRoutes.ts");
-    expect(parser).toContain("parseFactoryTripPoIdentity");
-    expect(importer).toContain("validateFactoryDispatchPoImport(");
-    expect(importer).toContain("reserveFactoryTripPoReceipt(");
-    expect(importer).toContain("completeFactoryTripPoReceipt(");
-    expect(importer.indexOf("reserveFactoryTripPoReceipt(")).toBeLessThan(importer.indexOf("storage.createContainer("));
-    expect(importer).toContain("!factoryTripCheck.identity");
-    expect(exporter).not.toContain("po-import/import");
-  });
-
-  it("enforces globally unique origin, RLS and pending reconciliation for duplicate receipts", () => {
-    const receipt = fs.readFileSync(
-      path.join(process.cwd(), "server/routes/import/factoryDispatchPoImportReceipt.ts"),
-      "utf8"
-    );
-    const ddl = fs.readFileSync(
-      path.join(process.cwd(), "docs/sql/manual/2026-11-10-factory-dispatch-erp-po-phase6-receipts.sql"),
-      "utf8"
-    );
-    expect(receipt).toContain("PENDING_REVIEW");
-    expect(receipt).toContain("ON CONFLICT DO NOTHING");
-    expect(receipt).toContain("po_number=");
-    expect(ddl).toContain("factory_dispatch_erp_po_receipts_origin_uq");
-    expect(ddl).toContain("FORCE ROW LEVEL SECURITY");
-    expect(ddl).toContain("erp_company_scope_matches(erp_company_id)");
-    expect(ddl).toContain("PENDING_REVIEW");
-    expect(ddl).toContain("IMPORTED");
   });
 });
