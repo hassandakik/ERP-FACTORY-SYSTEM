@@ -9,6 +9,9 @@ export interface ComparisonLine {
 export interface CatalogPrice {
   articleCode?: string | null;
   sellingPrice?: string | number | null;
+  categoryId?: number | null;
+  active?: boolean;
+  weightPerBaleKg?: string | number | null;
 }
 export interface ComparisonRow extends ComparisonLine {
   documentUnit: number | null;
@@ -16,6 +19,9 @@ export interface ComparisonRow extends ComparisonLine {
   currentAmount: number | null;
   difference: number | null;
   status: string;
+  categoryId?: number | null;
+  active?: boolean;
+  weightPerBaleKg?: number | null;
 }
 export function numberOrNull(value: unknown): number | null {
   if (typeof value !== "number" && typeof value !== "string") return null;
@@ -56,10 +62,17 @@ export function compareDocument(lines: readonly ComparisonLine[], catalog: reado
     const difference = currentAmount !== null ? money(currentAmount - line.documentAmount!) : null;
     return { ...line, documentUnit: valid ? line.documentAmount! / line.quantity! : null,
       currentUnit: priced ? currentUnit : null, currentAmount, difference,
+      categoryId: candidates.length === 1 ? candidates[0].categoryId ?? null : null,
+      active: candidates.length === 1 ? candidates[0].active : undefined,
+      weightPerBaleKg: candidates.length === 1 ? numberOrNull(candidates[0].weightPerBaleKg) : null,
       status: !valid ? "Invalid document line" : candidates.length > 1 ? "Ambiguous article" :
         !candidates.length ? "Article not found" : !priced ? "Current price missing" :
         difference! > 0 ? "Current above document" : difference! < 0 ? "Current below document" : "On target" };
   });
+  return summarizeComparison(rows);
+}
+
+export function summarizeComparison(rows: readonly ComparisonRow[]) {
   const matched = rows.filter(r => r.difference !== null);
   const sum = (values: number[]) => money(values.reduce((a,b) => a+b, 0));
   const documentTotal = rows.every(r => r.documentAmount !== null) ? sum(rows.map(r => r.documentAmount!)) : null;
