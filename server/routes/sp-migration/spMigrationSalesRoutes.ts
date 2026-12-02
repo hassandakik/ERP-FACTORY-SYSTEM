@@ -11,7 +11,7 @@ import { requireAuth, requireRole } from "../../auth";
 import { sql } from "drizzle-orm";
 import { z } from "zod";
 import { pn, getCompanyRow, logRun, trackRow } from "./_helpers";
-import { parseMoneyInput } from "../../lib/money";
+import { parseMoneyInput, roundCents, toMoney } from "../../lib/money";
 import { validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 
 // The handler keeps its own required/range checks and messages, so every field is optional here.
@@ -82,9 +82,12 @@ export function registerSpMigrationSalesRoutes(app: Express) {
             return res.status(400).json({ message: "ourShareAmount must be a non-negative number" });
           if (isNaN(manualSupplierShare!) || manualSupplierShare! < 0)
             return res.status(400).json({ message: "supplierShareAmount must be a non-negative number" });
-          if (Math.abs(manualOurShare! + manualSupplierShare! - profit) > 0.01) {
+          // Compared in posted cents: a split that is off by a cent, or that only
+          // balances before each share is rounded, would post an unbalanced journal.
+          const manualTotal = toMoney(roundCents(manualOurShare)).plus(roundCents(manualSupplierShare));
+          if (!manualTotal.eq(roundCents(profit))) {
             return res.status(400).json({
-              message: `Our share + supplier share (${(manualOurShare! + manualSupplierShare!).toFixed(2)}) must equal accumulated profit (${profit.toFixed(2)}).`,
+              message: `Our share + supplier share (${manualTotal.toFixed(2)}) must equal accumulated profit (${toMoney(roundCents(profit)).toFixed(2)}).`,
             });
           }
         }
@@ -121,12 +124,14 @@ export function registerSpMigrationSalesRoutes(app: Express) {
           `User: ${req.session?.userId ?? "unknown"} | Target: ${targetComp.name}`
         );
 
+        // Every amount is rounded to cents once, so the two credits always equal the debit.
+        const profitCents = roundCents(profit);
         const ourShare = usingManualSplit
-          ? Math.round(manualOurShare! * 100) / 100
-          : Math.round(profit * (ourPct / 100) * 100) / 100;
+          ? roundCents(manualOurShare)
+          : roundCents(toMoney(profitCents).times(ourPct).div(100));
         const supplierShare = usingManualSplit
-          ? Math.round(manualSupplierShare! * 100) / 100
-          : Math.round((profit - ourShare) * 100) / 100;
+          ? roundCents(manualSupplierShare)
+          : toMoney(profitCents).minus(ourShare).toNumber();
         const splitDescLabel = usingManualSplit ? "manual split" : `${ourPct}% / ${100 - ourPct}% split`;
 
         // Deterministic voucher number (no timestamp) so re-running for the same
@@ -157,7 +162,7 @@ export function registerSpMigrationSalesRoutes(app: Express) {
           INSERT INTO vouchers (company_id, voucher_number, voucher_type, voucher_date, description, total_amount, currency, source_module)
           VALUES (${targetId}, ${voucherNumber}, 'Journal', ${cutoffDate},
                   ${`GC accumulated profit-share opening balance as of ${cutoffDate} (${splitDescLabel})${profitNotes ? " — " + profitNotes : ""}`},
-                  ${profit.toFixed(2)}, 'USD', 'SP_MIGRATION')
+                  ${profitCents.toFixed(2)}, 'USD', 'SP_MIGRATION')
           RETURNING id
         `)
           ).rows;
@@ -167,7 +172,7 @@ export function registerSpMigrationSalesRoutes(app: Express) {
           const clrEntry = (
             await tx.execute(sql`
           INSERT INTO voucher_entries (voucher_id, ledger_account_id, debit_amount, credit_amount, narration)
-          VALUES (${voucherId}, ${clrAcctId}, ${profit.toFixed(2)}, '0.00', 'Accumulated profit clearing')
+          VALUES (${voucherId}, ${clrAcctId}, ${profitCents.toFixed(2)}, '0.00', 'Accumulated profit clearing')
           RETURNING id
         `)
           ).rows[0];
