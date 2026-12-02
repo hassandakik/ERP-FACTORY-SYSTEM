@@ -306,6 +306,28 @@ describe("FactoryWorkersHub", () => {
     expect(tabs).toHaveAttribute("role", "tablist");
     expect(tabs).toHaveAccessibleName("Worker sections");
   });
+
+  it("keeps the desktop roster table in a sideways scroll container and toggles its filters", async () => {
+    const { default: FactoryWorkersHub } = await import("@/pages/factory/FactoryWorkersHub");
+    renderWithProviders(<FactoryWorkersHub />, {
+      seedQueries: [[[FACTORY_MY_ACCESS_URL, mockCompany.selectedCompany.id], factoryFullAccess()]],
+    });
+    const table = (await screen.findAllByRole("table"))[0];
+    expect(table).toHaveClass("table-fixed");
+    expect(within(table).getAllByRole("columnheader").length).toBeGreaterThan(4);
+    const scroller = table.closest(".overflow-x-auto") as HTMLElement;
+    expect(scroller).toHaveAttribute("data-horizontal-scroll", "true");
+    // The page scrolls, not a viewport-capped table box.
+    expect(scroller.className).not.toMatch(/max-h-\[calc\(100d?vh/);
+
+    const toggle = screen.getByTestId("button-toggle-filters");
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByTestId("people-filter-panel")).toBeInTheDocument();
+    fireEvent.click(toggle);
+    expect(screen.queryByTestId("people-filter-panel")).not.toBeInTheDocument();
+  });
 });
 
 // ── 10. FactoryCustomers ──────────────────────────────────────────────────────
