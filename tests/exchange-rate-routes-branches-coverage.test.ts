@@ -10,6 +10,7 @@
 import { describe, expect, it } from "vitest";
 
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
+import { _getCached, _invalidateCachedWhere, _setCached } from "../server/services/shared/ttlCache";
 
 const BASE = "/api/exchange-rates";
 
@@ -184,5 +185,130 @@ describe("exchange-rate saves", () => {
       expect(editor.status).toBe(200);
       expect(editor.body).toMatchObject({ fromCurrency: "USD", toCurrency: "EUR" });
       expect(await rateRows(w)).toBe(2);
+    }));
+});
+
+describe("audited, cache-clearing rate saves", () => {
+  const auditRows = (w: FactoryWorld) =>
+    w.q<{ action: string; changes: Record<string, { old: unknown; new: unknown }> }>(
+      `SELECT action, changes FROM audit_log WHERE table_name = 'exchange_rates' AND company_id = $1 ORDER BY id`,
+      [w.companyId]
+    );
+
+  it("audits a new and a revised rate, but not a resubmission of the same rate, and posts no voucher", () =>
+    withFactoryWorld(async (w) => {
+      await configure(w, "ZMW");
+      const body = { fromCurrency: "USD", toCurrency: "ZMW", rate: "21.25", effectiveDate: "2026-01-05" };
+      const [{ vouchers }] = await w.q<{ vouchers: number }>(
+        `SELECT count(*)::int AS vouchers FROM vouchers WHERE company_id = $1`,
+        [w.companyId]
+      );
+      expect((await w.agent.post(BASE).send(body)).status).toBe(200);
+      expect((await w.agent.post(BASE).send({ ...body, rate: "21.2500" })).status).toBe(200);
+      expect((await w.agent.post(BASE).send({ ...body, rate: "22" })).status).toBe(200);
+
+      const audits = await auditRows(w);
+      expect(audits.map((row) => row.action)).toEqual(["create", "update"]);
+      expect([Number(audits[1].changes.rate.old), Number(audits[1].changes.rate.new)]).toEqual([21.25, 22]);
+      expect(audits[1].changes).toMatchObject({
+        effectiveDate: { old: "2026-01-05", new: "2026-01-05" },
+        valuationScope: { new: "CURRENT_MANAGEMENT_USD_ONLY" },
+      });
+      expect(await rateRows(w)).toBe(1);
+      const [{ after }] = await w.q<{ after: number }>(
+        `SELECT count(*)::int AS after FROM vouchers WHERE company_id = $1`,
+        [w.companyId]
+      );
+      expect(after).toBe(vouchers);
+    }));
+
+  it("refuses to save over legacy duplicate rows for the same day and pair", () =>
+    withFactoryWorld(async (w) => {
+      await configure(w, "ZMW");
+      await w.q(`DROP INDEX exchange_rates_company_date_pair_unique`);
+      await addRate(w, "2026-01-05", "21");
+      await addRate(w, "2026-01-05", "22");
+      const res = await w.agent
+        .post(BASE)
+        .send({ fromCurrency: "USD", toCurrency: "ZMW", rate: "23", effectiveDate: "2026-01-05" });
+      expect([res.status, res.body.code]).toEqual([409, "FX_RATE_DUPLICATE_ROWS"]);
+      expect(await auditRows(w)).toEqual([]);
+    }));
+
+  it("clears this company's cached financial reads after the save, and nothing of other companies", () =>
+    withFactoryWorld(async (w) => {
+      await configure(w, "ZMW");
+      const other = w.companyId + 100000;
+      _setCached(`net-profit:${w.companyId}:live`, { stale: true }, 60_000);
+      _setCached(`group-net-position:2026-01-05:live:${other},${w.companyId}`, { stale: true }, 60_000);
+      _setCached(`net-profit:${other}:live`, { kept: true }, 60_000);
+      const res = await w.agent
+        .post(BASE)
+        .send({ fromCurrency: "USD", toCurrency: "ZMW", rate: "21.25", effectiveDate: "2026-01-05" });
+      expect(res.status).toBe(200);
+      expect(_getCached(`net-profit:${w.companyId}:live`)).toBeNull();
+      expect(_getCached(`group-net-position:2026-01-05:live:${other},${w.companyId}`)).toBeNull();
+      expect(_getCached(`net-profit:${other}:live`)).toEqual({ kept: true });
+    }));
+});
+
+describe("Net Position read caching", () => {
+  it("never caches a live read in this process, which a rate change would make stale; caches a dated one", () =>
+    withFactoryWorld(async (w) => {
+      const ours = (key: string) => key.startsWith(`net-profit:${w.companyId}:`);
+      _invalidateCachedWhere(ours);
+      const live = await w.agent.get("/api/stats/net-profit");
+      expect(live.status, live.text).toBe(200);
+      expect(live.headers["cache-control"]).toBe("private, no-store");
+      expect(_invalidateCachedWhere(ours)).toBe(0);
+      const dated = await w.agent.get("/api/stats/net-profit").query({ toDate: "2026-01-31" });
+      expect(dated.status, dated.text).toBe(200);
+      expect(_invalidateCachedWhere(ours)).toBe(1);
+    }));
+});
+
+describe("historical rate preview (rates as of a date)", () => {
+  const PREVIEW = "/api/accounts/multi-currency/rates-as-of";
+
+  it("uses the rate effective on the date, never a later one, without revaluing history", () =>
+    withFactoryWorld(async (w) => {
+      await configure(w, "ZMW");
+      const date = await today(w);
+      await addRate(w, "2026-01-01", "20");
+      await addRate(w, "2026-02-01", "25");
+      const res = await w.agent.get(PREVIEW).query({ asOf: "2026-01-15" });
+      expect(res.status, res.text).toBe(200);
+      expect(res.headers["cache-control"]).toBe("private, no-store");
+      expect(res.body).toMatchObject({
+        companyId: w.companyId,
+        requestedAsOf: "2026-01-15",
+        valuationMode: "EFFECTIVE_RATE_PREVIEW_ONLY",
+        historicalBookUsdLocked: true,
+        historicalBalancesRevalued: false,
+        unresolvedCurrencies: [],
+      });
+      expect(res.body.rates).toHaveLength(1);
+      expect(res.body.rates[0]).toMatchObject({ currency: "ZMW", status: "RESOLVED" });
+      // The January rate, not the later February one.
+      expect(res.body.rates[0].rate).toMatchObject({ effectiveDate: "2026-01-01" });
+      expect(Number(res.body.rates[0].rate.rateUnitPerBase)).toBe(20);
+
+      const before = await w.agent.get(PREVIEW).query({ asOf: "2025-12-31" });
+      expect(before.body).toMatchObject({ unresolvedCurrencies: ["ZMW"] });
+      expect(before.body.rates[0]).toMatchObject({ currency: "ZMW", status: "MISSING" });
+      expect(await rateRows(w)).toBe(2);
+
+      const tomorrow = new Date(`${date}T00:00:00Z`);
+      tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
+      const future = await w.agent.get(PREVIEW).query({ asOf: tomorrow.toISOString().slice(0, 10) });
+      expect([future.status, future.body.code]).toEqual([400, "FX_DATE_FUTURE"]);
+      expect((await w.agent.get(PREVIEW)).body.code).toBe("FX_DATE_INVALID");
+    }));
+
+  it("refuses a company whose base currency is not USD", () =>
+    withFactoryWorld(async (w) => {
+      await w.q(`UPDATE companies SET base_currency = 'EUR' WHERE id = $1`, [w.companyId]);
+      const res = await w.agent.get(PREVIEW).query({ asOf: "2026-01-15" });
+      expect([res.status, res.body.code]).toEqual([409, "FX_BASE_UNSUPPORTED"]);
     }));
 });
