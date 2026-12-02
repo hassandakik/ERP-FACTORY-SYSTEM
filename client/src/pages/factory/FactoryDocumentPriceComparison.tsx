@@ -4,7 +4,7 @@ import { useLocation } from "wouter";
 import { ArrowLeft, ArrowRightLeft, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/PageHeader";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { RowsExportMenu, type RowsExportColumn } from "@/components/export/RowsExportMenu";
 import { useOptionalCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
@@ -189,9 +189,11 @@ export default function FactoryDocumentPriceComparison({ kind, id }: { kind: Com
         {shown.rows.length > 0 && !shown.complete && <p className="rounded-md border border-amber-500/40 p-3 text-sm">Incomplete comparison: {shown.unmatched} unresolved line(s). Totals cover matched lines only; no overall winning/losing verdict.</p>}
         {shown.complete && <p className={`font-semibold ${tone(shown.difference)}`}>{shown.difference > 0 ? "Current selling value above document" : shown.difference < 0 ? "Current selling value below document" : "On target"}</p>}
         <p className="text-xs text-muted-foreground">Gain / shortfall = current selling value minus document value. Positive means current selling value is higher; negative means it is lower. Excludes freight, other charges and production costs; not posted accounting profit. Prices read at {new Date(data.comparedAt).toLocaleString()}.</p>
-        <div className="rounded-lg border overflow-x-auto">
-          <Table>
-            <TableHeader><TableRow>{reportColumns.map(c=><TableHead key={c.header}>{c.header}</TableHead>)}</TableRow></TableHeader>
+        <div className="min-w-0">
+          <Table maxHeight="clamp(12rem, 55dvh, 48rem)" mobileLayout="scroll"
+            wrapperClassName="touch-auto" className="border-separate border-spacing-0"
+            scrollLabel="Price comparison items" scrollDescription="Scroll vertically and horizontally; column headers and totals stay visible.">
+            <TableHeader className="shadow-[0_1px_0_hsl(var(--border))]"><TableRow>{reportColumns.map(c=><TableHead key={c.header}>{c.header}</TableHead>)}</TableRow></TableHeader>
             <TableBody>
               {visibleRows.length === 0 && <TableRow><TableCell colSpan={reportColumns.length} className="text-center text-muted-foreground">No lines match these filters.</TableCell></TableRow>}
               {visibleRows.map((r,i)=><TableRow key={i}>
@@ -205,13 +207,14 @@ export default function FactoryDocumentPriceComparison({ kind, id }: { kind: Com
                 <TableCell>{r.weightPerBaleKg ?? "—"}</TableCell><TableCell>{rangeValue(r,"totalWeight") ?? "—"}</TableCell>
                 <TableCell>{r.active===true?"Active":r.active===false?"Inactive":"Unknown"}</TableCell><TableCell>{r.status}</TableCell>
               </TableRow>)}
-              {visibleRows.length > 0 && <TableRow className="font-semibold bg-muted/50">
+              </TableBody>
+              {visibleRows.length > 0 && <TableFooter className="sticky bottom-0 z-30 bg-muted shadow-[0_-1px_0_hsl(var(--border))]">
+              <TableRow className="font-semibold bg-muted hover:bg-muted">
                 <TableCell colSpan={2}>{totalLabel}</TableCell><TableCell>{shown.complete?shown.quantity:"—"}</TableCell>
                 <TableCell colSpan={2}/><TableCell>{fmt(shown.matchedDocument)}</TableCell><TableCell>{fmt(shown.currentTotal)}</TableCell>
                 <TableCell className={tone(shown.difference)}>{fmt(shown.difference)}</TableCell><TableCell/>
                 <TableCell className={tone(shown.difference)}>{percent===null?"—":(percent*100).toFixed(2)+"%"}</TableCell><TableCell colSpan={5}/>
-              </TableRow>}
-            </TableBody>
+              </TableRow></TableFooter>}
           </Table>
         </div>
       </> : <p>No comparison data.</p>}
