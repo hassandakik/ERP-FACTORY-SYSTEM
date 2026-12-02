@@ -270,4 +270,33 @@ export const mainCatchUpTranslationsPart5: readonly Phase3SharedUiEntry[] = [
     fr: "Aucun ordre de transfert en attente d’approbation.",
   },
   { en: "Could not approve", ar: "تعذرت الموافقة", fr: "Approbation impossible" },
+  // Properties and rentals: payments log and payment history
+  {
+    en: "Recorded currency not verified",
+    ar: "لم يتم التحقق من العملة المسجلة",
+    fr: "Devise enregistrée non vérifiée",
+  },
+  { en: "Voucher-only guarantee receipt", ar: "إيصال ضمان بسند فقط", fr: "Reçu de garantie par pièce uniquement" },
+  { en: "Could not copy", ar: "تعذر النسخ", fr: "Copie impossible" },
+  {
+    en: "Please allow clipboard access and try again.",
+    ar: "يرجى السماح بالوصول إلى الحافظة والمحاولة مرة أخرى.",
+    fr: "Veuillez autoriser l’accès au presse-papiers et réessayer.",
+  },
+  { en: "History copied", ar: "تم نسخ السجل", fr: "Historique copié" },
+  { en: "Full history copied", ar: "تم نسخ السجل الكامل", fr: "Historique complet copié" },
+  { en: "Rental management tools", ar: "أدوات إدارة الإيجارات", fr: "Outils de gestion des locations" },
+  {
+    en: "Could not load rental units",
+    ar: "تعذر تحميل الوحدات المؤجرة",
+    fr: "Impossible de charger les unités locatives",
+  },
+  { en: "Payment overview", ar: "نظرة عامة على المدفوعات", fr: "Aperçu des paiements" },
+  { en: "Filter payment history", ar: "تصفية سجل المدفوعات", fr: "Filtrer l’historique des paiements" },
+  { en: "Search payment history", ar: "البحث في سجل المدفوعات", fr: "Rechercher dans l’historique des paiements" },
+  { en: "Unique Tenants", ar: "المستأجرون المميزون", fr: "Locataires distincts" },
+  { en: "Last 30 Days", ar: "آخر 30 يومًا", fr: "30 derniers jours" },
+  { en: "All Units", ar: "كل الوحدات", fr: "Toutes les unités" },
+  { en: "All Tenants", ar: "كل المستأجرين", fr: "Tous les locataires" },
+  { en: "Client / Tenant", ar: "العميل / المستأجر", fr: "Client / Locataire" },
 ];
