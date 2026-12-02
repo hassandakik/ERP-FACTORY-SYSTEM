@@ -38,6 +38,7 @@ export function buildCompany(overrides: Partial<Wire<Company>> = {}): Wire<Compa
     active: true,
     baseCurrency: "USD",
     displayCurrency: null,
+    rentalBillingDefault: "ANNIVERSARY",
     createdAt: CREATED_AT,
     transferWaGroupChatId: null,
     ...overrides,

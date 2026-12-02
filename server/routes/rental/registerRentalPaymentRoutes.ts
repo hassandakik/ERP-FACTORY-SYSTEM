@@ -1,6 +1,7 @@
 // Extracted from ./rentalPaymentsAccrualRoutes.ts to keep that module under the source-size cap.
 import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
+import { closedPeriodErrorResponse } from "../../lib/closedPeriodError";
 import { logger } from "../../lib/logger";
 import { getCompanyId, type RentalModule } from "./shared";
 import { createRentalPaymentGroup, isRentalRateRequiredError } from "../../services/rental/rentalPaymentPostingService";
@@ -191,6 +192,8 @@ export function registerRentalPaymentRoutes(
         }
         return res.json(result.payments[0] ?? { ok: true, paymentGroupId: result.paymentGroupId });
       } catch (e: unknown) {
+        const closedPeriod = closedPeriodErrorResponse(e);
+        if (closedPeriod) return res.status(closedPeriod.status).json(closedPeriod.body);
         // The rate refusal keeps its structured body (code, currency, date).
         if (isRentalRateRequiredError(e)) {
           return res.status(409).json({ message: e.message, code: e.code, currency: e.currency, date: e.date });
