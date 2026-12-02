@@ -191,11 +191,14 @@ export function useChatConversationData() {
     });
   }, [selectedUserId]);
 
+  // `mutate` is stable; the mutation result object is not, and depending on it
+  // re-ran this effect after every mark-read, looping requests while open.
+  const markRead = markReadMutation.mutate;
   useEffect(() => {
     if (selectedUserId) {
-      markReadMutation.mutate(selectedUserId);
+      markRead(selectedUserId);
     }
-  }, [selectedUserId, messages.length, markReadMutation]);
+  }, [selectedUserId, messages.length, markRead]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });

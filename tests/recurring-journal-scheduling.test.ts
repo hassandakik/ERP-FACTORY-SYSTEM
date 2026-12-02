@@ -1,12 +1,12 @@
+// Posting safety (row lock, rechecked next date, Factory daybook mirror) is
+// exercised against the database in tests/erp-writers-engine.test.ts.
 import { describe, expect, it } from "vitest";
-import path from "node:path";
 import {
   deriveRecurringDescriptionTemplate,
   firstRecurringRunDate,
   nextMonthEndIso,
   renderRecurringDescription,
 } from "../server/services/accounting/recurringJournalService";
-import { readModuleFamily } from "../scripts/lib/readModuleFamily.mjs";
 
 describe("recurring journal scheduling", () => {
   it("schedules a source-month voucher for the following month end", () => {
@@ -25,18 +25,5 @@ describe("recurring journal scheduling", () => {
     const template = deriveRecurringDescriptionTemplate("Savings Kinshasa September 2026", "2026-09-30");
     expect(template).toBe("Savings Kinshasa {{month}} {{year}}");
     expect(renderRecurringDescription(template, "2027-01-31")).toBe("Savings Kinshasa January 2027");
-  });
-});
-
-describe("recurring journal posting safety contract", () => {
-  it("locks and rechecks recurrence state and writes the factory daybook mirror", () => {
-    const sourcePath = path.resolve(process.cwd(), "server/services/accounting/recurringJournalService.ts");
-    const source = readModuleFamily(sourcePath);
-
-    expect(source).toContain('.for("update")');
-    expect(source).toContain("locked.nextRunDate !== scheduledFor");
-    expect(source).toContain("factoryDaybookEntries");
-    expect(source).toContain("amountCurrency: transactionTotal.toFixed()");
-    expect(source).toContain("erpRateToDaybookFxRateToUsd");
   });
 });

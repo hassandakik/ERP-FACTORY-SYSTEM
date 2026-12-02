@@ -22,7 +22,11 @@ import {
   registerRemoteControlTab,
   resetRemoteControlSessionStateForTests,
 } from "../server/services/remoteControlSessionService";
-import { updateRemoteSupportFlags } from "../server/services/remoteSupportRuntime";
+import {
+  getRemoteSupportRuntimeSnapshot,
+  resetRemoteSupportMetrics,
+  updateRemoteSupportFlags,
+} from "../server/services/remoteSupportRuntime";
 
 type Message = Record<string, unknown>;
 function fakeSocket(open = true) {
@@ -220,6 +224,25 @@ describe("frames and producer messages", () => {
     expect(await text(tab.socket, employee, { type: "screen-feed:failure", tabId: "tab-1" })).toBe(true);
     expect(await text(tab.socket, employee, { type: "screen-feed:other", tabId: "tab-1" })).toBe(false);
     expect(await text(stranger.socket, employee, { type: "screen-feed:cursor", tabId: "tab-1" })).toBe(false);
+  });
+
+  it("measures a relayed frame from capture to server and to the viewer's paint", async () => {
+    resetRemoteSupportMetrics();
+    const { tab, viewer } = await wired();
+    const capturedAt = new Date(Date.now() - 50).toISOString();
+    await handleScreenFeedWebSocketMessage(tab.socket, employee, frame("tab-1", capturedAt), true);
+    await text(viewer.socket, support, {
+      type: "screen-feed:viewer-rendered",
+      userId: "22",
+      tabId: "tab-1",
+      capturedAt,
+      viewerRenderedAt: Date.now(),
+    });
+    const { latency } = getRemoteSupportRuntimeSnapshot().metrics;
+    expect(latency.clientToServerMs.count).toBe(1);
+    expect(latency.serverToViewerMs.count).toBe(1);
+    expect(latency.clientToViewerMs.count).toBe(1);
+    expect(latency.clientToViewerMs.lastMs).toBeGreaterThanOrEqual(50);
   });
 
   it("accepts paint acknowledgements only from the bound viewer", async () => {

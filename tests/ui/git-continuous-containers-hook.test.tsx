@@ -101,6 +101,8 @@ describe("usePaginatedGITContainers continuous loading", () => {
     expect(firstUrl.searchParams.has("page")).toBe(false);
     expect(secondUrl.searchParams.get("cursor")).toBe("cursor-2");
     expect(secondUrl.searchParams.has("page")).toBe(false);
+    // Each chunk request is cancellable, so a filter change abandons the chain.
+    for (const [, init] of calls) expect((init as RequestInit | undefined)?.signal).toBeInstanceOf(AbortSignal);
   });
 
   it("restarts from the first chunk when the process-local snapshot expires mid-chain", async () => {

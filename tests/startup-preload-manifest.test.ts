@@ -9,45 +9,75 @@
  *     before anything else touches it.
  *   - Nothing in the chain changes the schema. Schema "bridges"
  *     (server/*Bridge.mjs) no longer exist; migrations/ owns the schema.
+ *
+ * The order is observed by loading the preload with each step stubbed.
  */
 import fs from "node:fs";
 import path from "node:path";
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
+import YAML from "yaml";
+
+const steps = vi.hoisted(() => [] as string[]);
+vi.mock("../server/deploymentPreflight.mjs", () => {
+  steps.push("load preflight");
+  return {};
+});
+vi.mock("../server/schema/startupSchemaGate.mjs", () => {
+  steps.push("load schema gate");
+  return { runStartupSchemaGateOnce: async () => void steps.push("run schema gate") };
+});
+vi.mock("../server/startup/startupDataOperations.mjs", () => {
+  steps.push("load data operations");
+  return { runStartupDataOperations: async () => void steps.push("run data operations") };
+});
+for (const runtime of ["fxFetchTimeout", "exportBuffer", "scheduledAttachment", "apiPagination"]) {
+  vi.doMock(`../server/runtime/${runtime}.mjs`, () => {
+    steps.push(`load ${runtime}`);
+    return {};
+  });
+}
 
 const root = process.cwd();
-const read = (file: string) => fs.readFileSync(path.join(root, file), "utf8");
 
-/** Every `await import("./x")`, whether bare or destructured, in order. */
-function awaitedImports(file: string): string[] {
-  return [...read(file).matchAll(/await import\("\.\/([^"]+)"\)/g)].map((match) => match[1]);
+/** The value that follows each `--import` flag in a node command line. */
+function preloads(command: string): string[] {
+  const words = command.split(/\s+/);
+  return words.flatMap((word, index) => (word === "--import" ? [words[index + 1]] : []));
 }
 
 describe("startup preload manifest", () => {
   it("is what production and development start with", () => {
-    const scripts = JSON.parse(read("package.json")).scripts as Record<string, string>;
+    const scripts = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8")).scripts as Record<
+      string,
+      string
+    >;
     // The migration release step runs in its own process first; the server
     // process itself only verifies the schema.
-    expect(scripts.start).toBe(
-      "node scripts/db/migrate.mjs deploy && node --expose-gc --import ./server/startupPreload.mjs --import ./server/runtimeMemoryGuard.mjs dist/index.js"
+    const [migrate, server] = scripts.start.split(" && ");
+    expect(migrate).toBe("node scripts/db/migrate.mjs deploy");
+    expect(preloads(server)).toEqual(["./server/startupPreload.mjs", "./server/runtimeMemoryGuard.mjs"]);
+    expect(preloads(scripts.dev)[0]).toBe("./server/startupPreload.mjs");
+
+    const workflow = YAML.parse(fs.readFileSync(path.join(root, ".github/workflows/pr-checks.yml"), "utf8"));
+    const runs = Object.values(workflow.jobs as Record<string, { steps?: Array<{ run?: string }> }>).flatMap((job) =>
+      (job.steps ?? []).map((step) => step.run ?? "")
     );
-    expect(scripts.dev).toContain("--import ./server/startupPreload.mjs ");
-    expect(read(".github/workflows/pr-checks.yml")).toContain("--import ./server/startupPreload.mjs");
+    expect(runs.some((run) => preloads(run).includes("./server/startupPreload.mjs"))).toBe(true);
   });
 
-  it("verifies the schema read-only before any other database work, then runs data operations and runtime patches", () => {
-    expect(awaitedImports("server/startupPreload.mjs")).toEqual([
-      "deploymentPreflight.mjs",
-      "schema/startupSchemaGate.mjs",
-      "startup/startupDataOperations.mjs",
-      "runtime/fxFetchTimeout.mjs",
-      "runtime/exportBuffer.mjs",
-      "runtime/scheduledAttachment.mjs",
-      "runtime/apiPagination.mjs",
+  it("verifies the schema read-only before any other database work, then runs data operations and runtime patches", async () => {
+    await import("../server/startupPreload.mjs");
+    expect(steps).toEqual([
+      "load preflight",
+      "load schema gate",
+      "run schema gate",
+      "load data operations",
+      "run data operations",
+      "load fxFetchTimeout",
+      "load exportBuffer",
+      "load scheduledAttachment",
+      "load apiPagination",
     ]);
-    const source = read("server/startupPreload.mjs");
-    expect(source).toContain("await runStartupSchemaGateOnce();");
-    expect(source.indexOf("runStartupSchemaGateOnce()")).toBeLessThan(source.indexOf("runStartupDataOperations()"));
-    expect(source).not.toMatch(/^import\s+["']/m);
   });
 
   it("has no schema bridges and no schema preload left", () => {
@@ -58,7 +88,10 @@ describe("startup preload manifest", () => {
     expect(fs.existsSync(path.join(root, "server/startup-schema"))).toBe(false);
   });
 
-  it("the server pool module does not import any startup side effects", () => {
-    expect(read("server/db.ts")).not.toMatch(/^import\s+["']\.\/[^"']+["'];$/m);
+  it("the server pool module does not run any startup step when imported", async () => {
+    steps.length = 0;
+    vi.resetModules();
+    await import("../server/db");
+    expect(steps).toEqual([]);
   });
 });

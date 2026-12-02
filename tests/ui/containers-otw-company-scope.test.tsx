@@ -59,6 +59,15 @@ describe("Containers OTW company scope", () => {
     expect(h.requests.at(-1)).toMatchObject({ companyIdentity: "all:u1", allCompanies: true });
   });
 
+  it("loads one continuous list in fixed chunks with no user-facing page state", () => {
+    h.company = { id: 7, companyType: "erp" };
+    const { result } = mount({ id: "u1", username: "rania", role: "Admin", currentRole: "Admin" });
+    expect(h.requests.at(-1)).toMatchObject({ pageSize: 50 });
+    expect(h.requests.at(-1)).not.toHaveProperty("page");
+    expect(result.current).not.toHaveProperty("page");
+    expect(result.current).not.toHaveProperty("setPage");
+  });
+
   it("never reads all companies for a Properties company and refuses roles without access", () => {
     h.company = { id: 4, companyType: "properties" };
     const { result } = mount({ id: "u2", username: "lina", role: "Admin", currentRole: "Admin" });
