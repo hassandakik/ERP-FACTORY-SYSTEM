@@ -51,14 +51,9 @@ export function registerShippingContainerDocumentRoutes(app: Express) {
           (req.body.displayName as string)?.trim() || req.file.originalname.replace(/\.[^.]+$/, "");
         const ext = path.extname(req.file.originalname);
         const generatedFilename = `${Date.now()}-${Math.random().toString(36).slice(2)}${ext}`;
-        if (!generatedFilename || generatedFilename.trim() === "") {
-          return res.status(400).json({ message: "Failed to generate file name" });
-        }
         const fileUrl = `/api/factory/shipping-container-docs/${generatedFilename}`;
+        // The buffer is non-empty (checked above), so its base64 is too.
         const fileData = req.file.buffer.toString("base64");
-        if (!fileData || fileData.trim() === "") {
-          return res.status(400).json({ message: "Failed to encode file data" });
-        }
 
         // Disk cache (non-fatal — DB is source of truth)
         try {

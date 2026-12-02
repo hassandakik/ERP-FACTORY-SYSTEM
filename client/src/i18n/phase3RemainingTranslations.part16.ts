@@ -21,7 +21,7 @@ export const phase3RemainingTranslationsPart16: readonly Phase3SharedUiEntry[] =
   { en: "OTW Reversal", ar: "OTW عكسي", fr: "OTW Reversal" },
   { en: "OTW Summary", ar: "OTW Summary", fr: "OTW Résumé" },
   {
-    en: "Our share + supplier share (${(manualOurShare! + manualSupplierShare!).toFixed(2)}) must equal accumulated profit (${profit.toFixed(2)}).",
+    en: "Our share + supplier share (${manualTotal.toFixed(2)}) must equal accumulated profit (${toMoney(roundCents(profit)).toFixed(2)}).",
     ar: "نصيبنا + حصة المورد{{0}}يجب أن يكون الربح المتراكم مساوياً للربح{{1}}).",
     fr: "Notre part + part de fournisseur ({{0}}) doit égaler le bénéfice cumulé ({{1}}).",
   },

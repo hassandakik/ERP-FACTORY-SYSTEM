@@ -116,7 +116,12 @@ describe("Factory catalog translation editor", () => {
 
 describe("Factory invoice detail exports", () => {
   it("downloads English and Arabic invoices, loading lists and no-charge PDFs for the open invoice", async () => {
-    render(<FactoryInvoiceDetailBilingual />);
+    // The detail page's price-comparison button reads access through React Query (#3595).
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <FactoryInvoiceDetailBilingual />
+      </QueryClientProvider>
+    );
     expect(screen.getByTestId("invoice-detail")).toBeInTheDocument();
     for (const label of [
       "Export Excel (English)",

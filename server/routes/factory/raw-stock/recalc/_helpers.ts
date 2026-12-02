@@ -109,6 +109,8 @@ export interface ApplyAllSafeTokenPayload {
   expiresAt: number;
   includeHistoricalContainers: boolean;
   includeCompletedBatches: boolean;
+  /** Each container's recalc inputs at dry-run; a container changed since is refused as stale. */
+  fingerprintByContainer: Record<number, string>;
 }
 
 export interface ZeroCostSourceTokenPayload {
