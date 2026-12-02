@@ -582,7 +582,10 @@ describe("file uploads", () => {
 
   it("uploads POS files through the POS instance with a PDF default", async () => {
     deps.settings.set(2, settingsRow({ instance_id: "2202", api_token: "tok-pos" }));
-    https({ status: 200, body: JSON.stringify({ idMessage: "BAE5-test" }) }, { status: 200, body: JSON.stringify({ idMessage: "BAE5-test" }) });
+    https(
+      { status: 200, body: JSON.stringify({ idMessage: "BAE5-test" }) },
+      { status: 200, body: JSON.stringify({ idMessage: "BAE5-test" }) }
+    );
     await expect(wa.sendWhatsAppFileToChatIdPos("1@c.us", pdf, "r.pdf", "")).resolves.toMatchObject({ success: true });
     await expect(wa.sendWhatsAppFileByUploadPos("1@c.us", pdf, "r.pdf", "")).resolves.toMatchObject({ success: true });
     for (const call of httpsCalls()) {
