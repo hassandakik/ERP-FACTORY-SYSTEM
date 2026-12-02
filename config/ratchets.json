@@ -1080,7 +1080,6 @@
           "client/src/pages/factory/ProductionSummary.tsx": 1,
           "client/src/pages/factory/useFactoryEmployeeDetailState.ts": 1,
           "client/src/pages/git-containers/ContainerTable.tsx": 4,
-          "client/src/pages/IntercompanyRequests.tsx": 2,
           "client/src/pages/MixBatches.tsx": 2,
           "client/src/pages/MixBatchesDialogSection.tsx": 1,
           "client/src/pages/payroll/usePayrollEmployeeEditing.tsx": 2,

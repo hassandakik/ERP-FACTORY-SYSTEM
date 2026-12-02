@@ -1,4 +1,4 @@
-import { Card, CardContent } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { PeriodFilter } from "@/components/ui/period-filter";
 import {
@@ -8,8 +8,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { ArrowLeft, Package, MapPin, X, Calendar, ChevronDown } from "lucide-react";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Package, MapPin, X, Calendar, ChevronDown } from "lucide-react";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
 import { PageHeader } from "@/components/PageHeader";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import {
@@ -29,6 +29,7 @@ export default function StockItemDetail() {
   const {
     applyPreset,
     detailsError,
+    detailsFetching,
     detailsLoading,
     filteredInventoryLocations,
     filteredSales,
@@ -47,20 +48,15 @@ export default function StockItemDetail() {
     setFromDate,
     setSelectedLocation,
     setToDate,
-    stockItems,
+    stockItemsQuery,
     toDate,
   } = useStockItemDetailState();
 
-  if (!itemId || (stockItems.length > 0 && !selectedItem)) {
+  if (!itemId || itemDetails === null) {
     return (
-      <div className="p-3 sm:p-6 space-y-6">
-        <Button variant="ghost" onClick={handleBack} className="gap-2">
-          <ArrowLeft className="h-4 w-4" />
-          Back to Stock Query
-        </Button>
-        <Card>
-          <CardContent className="p-6 text-center text-muted-foreground">Stock item not found</CardContent>
-        </Card>
+      <div className="space-y-4 sm:p-6">
+        <PageHeader title="Stock Item Detail" onBack={handleBack} backButtonTestId="button-back-to-stock-query" />
+        <EmptyState icon={Package} title="Stock item not found" />
       </div>
     );
   }
@@ -68,7 +64,7 @@ export default function StockItemDetail() {
   return (
     <div className="space-y-4 sm:space-y-6 sm:p-6">
       <PageHeader
-        title={selectedItem?.name || "Loading..."}
+        title={selectedItem?.name || "Stock Item Detail"}
         subtitle="Purchase history, sales history, and current inventory locations"
         onBack={handleBack}
         backButtonTestId="button-back-to-stock-query"
@@ -224,28 +220,26 @@ export default function StockItemDetail() {
         </div>
       </Card>
 
-      {detailsLoading ? (
-        <div className="space-y-6">
-          <Skeleton className="h-48 w-full" />
-          <Skeleton className="h-48 w-full" />
-          <Skeleton className="h-48 w-full" />
-        </div>
-      ) : detailsError ? (
-        <div className="flex flex-col items-center justify-center py-16 gap-3 text-muted-foreground">
-          <Package className="h-10 w-10 opacity-25" />
-          <p className="text-sm font-medium text-foreground">Failed to load stock item details</p>
-          <p className="text-xs text-destructive">{(detailsError as Error).message}</p>
-          <Button variant="outline" size="sm" onClick={() => refetchDetails()}>
-            Try again
-          </Button>
-        </div>
-      ) : !itemDetails ? (
-        <Card>
-          <CardContent className="p-6 text-center text-muted-foreground">
-            No details available for this stock item.
-          </CardContent>
-        </Card>
-      ) : (
+      {stockItemsQuery.isError && !selectedItem && (
+        <ErrorState
+          title="Could not load the stock item name"
+          description={stockItemsQuery.error?.message}
+          actionLabel="Retry"
+          onAction={() => void stockItemsQuery.refetch()}
+          actionPending={stockItemsQuery.isFetching}
+        />
+      )}
+      {detailsLoading && <LoadingState title="Loading stock item details…" />}
+      {detailsError && (
+        <ErrorState
+          title="Failed to load stock item details"
+          description={itemDetails ? "Showing the last loaded details for this period." : detailsError.message}
+          actionLabel="Retry"
+          onAction={() => void refetchDetails()}
+          actionPending={detailsFetching}
+        />
+      )}
+      {itemDetails && (
         <StockItemDetailMovementCards
           itemDetails={itemDetails}
           formatAmount={formatAmount}

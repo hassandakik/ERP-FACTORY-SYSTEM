@@ -93,7 +93,7 @@ export function DaybookFilters({
       ? [
           {
             id: "status",
-            label: filters.statusFilter === "active" ? "Active Only" : "Optional Only",
+            label: filters.statusFilter === "active" ? "Exclude optional" : "Only optional",
             onRemove: () => setFilters({ ...filters, statusFilter: "all" }),
             testId: "chip-status",
           },
@@ -181,9 +181,9 @@ export function DaybookFilters({
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="all">All Status</SelectItem>
-          <SelectItem value="active">Active Only</SelectItem>
-          <SelectItem value="optional">Optional Only</SelectItem>
+          <SelectItem value="all">All entries</SelectItem>
+          <SelectItem value="active">Exclude optional</SelectItem>
+          <SelectItem value="optional">Only optional</SelectItem>
         </SelectContent>
       </Select>
 

@@ -1,10 +1,12 @@
 // Extracted from ./LinkedTradesEditor.tsx to keep that module under the source-size cap.
+import { formatUsd } from "@/lib/moneyDisplay";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { money, useLinkedTradesEditorContentState } from "./useLinkedTradesEditorContentState";
+import { useLinkedTradesEditorContentState } from "./useLinkedTradesEditorContentState";
 export { RedistributeInvoiceCard } from "./RedistributeInvoiceCard";
 
 export function LinkedTradesEditorContentCardSection({
@@ -50,15 +52,18 @@ export function LinkedTradesEditorContentCardSection({
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        {list.isLoading && <p>Loading linked containers…</p>}
+        {list.isLoading && <LoadingState title="Loading linked containers…" />}
         {list.isError && (
-          <p role="alert" className="text-sm text-destructive">
-            Linked PO editing is restricted to authorized company Owners, Admins and Developers. Invoice-scoped editors
-            can use the invoice section below.
-          </p>
+          <ErrorState
+            title="Could not load linked containers"
+            description={list.data ? "Showing the last loaded linked containers." : list.error?.message}
+            actionLabel="Retry"
+            onAction={() => void list.refetch()}
+            actionPending={list.isFetching}
+          />
         )}
-        {embedded && list.isSuccess && editTrades.length === 0 && (
-          <p className="text-sm text-muted-foreground">{copy.noActiveLinked}</p>
+        {list.isSuccess && editTrades.length === 0 && (
+          <EmptyState title={embedded ? copy.noActiveLinked : "No active linked containers"} />
         )}
         {!embedded && (
           <div className="grid gap-2 sm:grid-cols-2 md:grid-cols-3">
@@ -69,87 +74,92 @@ export function LinkedTradesEditorContentCardSection({
                 variant={selected === t.tradeId ? "default" : "outline"}
                 onClick={() => setSelected(t.tradeId)}
               >
-                {t.containerNumber} · {money(t.landedCost)}
+                {t.containerNumber} · {formatUsd(t.landedCost || 0)}
               </Button>
             ))}
           </div>
         )}
+        {detail.isLoading && <LoadingState title="Loading linked purchase order…" />}
         {detail.isError && (
-          <p role="alert" className="text-destructive">
-            Could not load the linked PO; refresh the company and container selection.
-          </p>
+          <ErrorState
+            title="Could not load the linked purchase order"
+            description={detail.data ? "Showing the last loaded purchase order." : detail.error?.message}
+            actionLabel="Retry"
+            onAction={() => void detail.refetch()}
+            actionPending={detail.isFetching}
+          />
         )}
         {validScopedSelection && detail.data && (
           <>
             <div className="rounded-md border p-3 text-sm">
               <strong>{detail.data.containerNumber}</strong> · Revision {detail.data.version} · Confirmed landed cost{" "}
-              {money(detail.data.landedCost)} · Status {detail.data.physicalStatus}
+              {formatUsd(detail.data.landedCost || 0)} · Status {detail.data.physicalStatus}
             </div>
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Original PO</TableHead>
-                    <TableHead>Item description</TableHead>
-                    <TableHead>Quantity</TableHead>
-                    <TableHead>Rate (USD)</TableHead>
-                    <TableHead>Original line total</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {detail.data.lines.map((line) => {
-                    const edited = rows.find((row) => row.lineLinkId === line.lineLinkId);
-                    return (
-                      <TableRow key={line.lineLinkId}>
-                        <TableCell>{line.sourcePoNumber}</TableCell>
-                        <TableCell>
-                          <Input
-                            aria-label={"Description for " + line.sourcePoNumber + " line " + line.lineLinkId}
-                            value={edited?.itemName ?? line.itemName}
-                            onChange={(e) =>
-                              setRows((old) =>
-                                old.map((row) =>
-                                  row.lineLinkId === line.lineLinkId ? { ...row, itemName: e.target.value } : row
-                                )
+            <Table scrollLabel="Linked purchase-order lines">
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Original PO</TableHead>
+                  <TableHead>Item description</TableHead>
+                  <TableHead className="text-right">Quantity</TableHead>
+                  <TableHead className="text-right">Rate (USD)</TableHead>
+                  <TableHead className="text-right">Original line total</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {detail.data.lines.map((line) => {
+                  const edited = rows.find((row) => row.lineLinkId === line.lineLinkId);
+                  return (
+                    <TableRow key={line.lineLinkId}>
+                      <TableCell>{line.sourcePoNumber}</TableCell>
+                      <TableCell>
+                        <Input
+                          aria-label={"Description for " + line.sourcePoNumber + " line " + line.lineLinkId}
+                          value={edited?.itemName ?? line.itemName}
+                          onChange={(e) =>
+                            setRows((old) =>
+                              old.map((row) =>
+                                row.lineLinkId === line.lineLinkId ? { ...row, itemName: e.target.value } : row
                               )
-                            }
-                          />
-                        </TableCell>
-                        <TableCell>
-                          <Input
-                            aria-label={"Quantity for line " + line.lineLinkId}
-                            value={edited?.quantity ?? line.quantity}
-                            inputMode="decimal"
-                            onChange={(e) =>
-                              setRows((old) =>
-                                old.map((row) =>
-                                  row.lineLinkId === line.lineLinkId ? { ...row, quantity: e.target.value } : row
-                                )
+                            )
+                          }
+                        />
+                      </TableCell>
+                      <TableCell>
+                        <Input
+                          aria-label={"Quantity for line " + line.lineLinkId}
+                          value={edited?.quantity ?? line.quantity}
+                          inputMode="decimal"
+                          className="text-right tabular-nums"
+                          onChange={(e) =>
+                            setRows((old) =>
+                              old.map((row) =>
+                                row.lineLinkId === line.lineLinkId ? { ...row, quantity: e.target.value } : row
                               )
-                            }
-                          />
-                        </TableCell>
-                        <TableCell>
-                          <Input
-                            aria-label={"Rate for line " + line.lineLinkId}
-                            value={edited?.rate ?? line.rate}
-                            inputMode="decimal"
-                            onChange={(e) =>
-                              setRows((old) =>
-                                old.map((row) =>
-                                  row.lineLinkId === line.lineLinkId ? { ...row, rate: e.target.value } : row
-                                )
+                            )
+                          }
+                        />
+                      </TableCell>
+                      <TableCell>
+                        <Input
+                          aria-label={"Rate for line " + line.lineLinkId}
+                          value={edited?.rate ?? line.rate}
+                          inputMode="decimal"
+                          className="text-right tabular-nums"
+                          onChange={(e) =>
+                            setRows((old) =>
+                              old.map((row) =>
+                                row.lineLinkId === line.lineLinkId ? { ...row, rate: e.target.value } : row
                               )
-                            }
-                          />
-                        </TableCell>
-                        <TableCell>{money(line.lineTotal)}</TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            </div>
+                            )
+                          }
+                        />
+                      </TableCell>
+                      <TableCell className="text-right tabular-nums">{formatUsd(line.lineTotal || 0)}</TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
                 <Label htmlFor="ic-edit-date">Adjustment posting date</Label>
@@ -166,7 +176,7 @@ export function LinkedTradesEditorContentCardSection({
               </div>
             </div>
             <Button
-              disabled={editMutation.isPending || detail.data.physicalStatus !== "OTW"}
+              disabled={editMutation.isPending || detail.isError || detail.data.physicalStatus !== "OTW"}
               onClick={() => editMutation.mutate()}
             >
               {editMutation.isPending ? "Validating both companies…" : "Synchronize this linked purchase order"}

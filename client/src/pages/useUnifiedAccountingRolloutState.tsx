@@ -1,3 +1,4 @@
+import { useHubQueryState } from "@/hooks/use-hub-query-state";
 // Extracted from ./UnifiedAccountingRollout.tsx to keep that module under the source-size cap.
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -17,7 +18,11 @@ export function useUnifiedAccountingRolloutState() {
     companyId = selectedCompany?.id;
   const { toast } = useToast(),
     cache = useQueryClient();
-  const [tab, setTab] = useState<"readiness" | "reviews" | "release" | "phases">("readiness");
+  const [tab, setTab] = useHubQueryState({
+    key: "tab",
+    allowedValues: ["readiness", "reviews", "release", "phases"] as const,
+    defaultValue: "readiness",
+  });
   const [reviewKind, setReviewKind] = useState<Kind>("TECHNICAL");
   const [evidenceReference, setEvidenceReference] = useState("");
   const [reviewNotes, setReviewNotes] = useState("");
@@ -133,6 +138,7 @@ export function useUnifiedAccountingRolloutState() {
     launchReady,
     pageForPhase,
     policyReason,
+    policy,
     readiness,
     refresh,
     reviewKind,

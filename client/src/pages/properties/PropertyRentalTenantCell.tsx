@@ -1,16 +1,14 @@
 // Extracted from ./PropertyRentalUnitsTable.tsx
 import { Badge } from "@/components/ui/badge";
-import { UserRound } from "lucide-react";
+import { StatusBadge } from "@/components/StatusBadge";
+import { TableCell } from "@/components/ui/table";
 import type { Unit } from "./property-rental/types";
 
-export function PropertyRentalTenantCell({ u, isFactoryShopTable }: { u: Unit; isFactoryShopTable: boolean }) {
+export function PropertyRentalTenantCell({ u }: { u: Unit }) {
   return (
-    <td className="px-3 py-2">
+    <TableCell>
       {u.contract ? (
         <span className="font-medium flex items-center gap-1.5 flex-wrap">
-          {isFactoryShopTable && (
-            <UserRound className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-          )}
           {u.contract.tenantName}
           {u.contract.isInternal && <Badge className="text-xs bg-violet-600 text-white">Internal</Badge>}
           {u.isInternalLeaseProjection && (
@@ -28,10 +26,8 @@ export function PropertyRentalTenantCell({ u, isFactoryShopTable }: { u: Unit; i
           )}
         </span>
       ) : (
-        <Badge variant="secondary" className="text-xs">
-          Vacant
-        </Badge>
+        <StatusBadge status="vacant" />
       )}
-    </td>
+    </TableCell>
   );
 }

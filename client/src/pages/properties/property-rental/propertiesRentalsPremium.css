@@ -1,22 +1,17 @@
-/* Properties rentals body styling (table, KPI tiles). The page header is the shared PageHeader
+/* Properties rentals body styling (KPI tiles). The page header is the shared PageHeader
    and the section tabs are the shared RentalsHub in every module (Phase 9f). */
 .properties-rentals-premium {
   --rent-border: rgba(65, 83, 128, 0.18);
   --rent-surface: #ffffff;
-  --rent-surface-alt: #f5f7fc;
   --rent-ink: #111c34;
   --rent-muted: #657189;
-  --rent-row-hover: rgba(74, 102, 211, 0.08);
-  --rent-group-rgb: 48, 89, 204;
 }
 
 .dark .properties-rentals-premium {
   --rent-border: rgba(164, 181, 230, 0.15);
   --rent-surface: #1b2336;
-  --rent-surface-alt: #151d2e;
   --rent-ink: #f2f5ff;
   --rent-muted: #aeb9cf;
-  --rent-row-hover: rgba(107, 133, 230, 0.15);
 }
 
 .properties-rentals-premium {
@@ -124,94 +119,6 @@
   line-height: 1.35;
   color: var(--rent-muted);
   font-size: 11px;
-}
-
-.properties-rentals-table-shell {
-  overflow: hidden;
-  border: 1px solid var(--rent-border) !important;
-  border-radius: 17px !important;
-  color: var(--rent-ink);
-  background: var(--rent-surface) !important;
-  box-shadow: 0 12px 30px rgba(6, 17, 48, 0.06);
-}
-.properties-rentals-data-table {
-  border-collapse: separate;
-  border-spacing: 0;
-  font-variant-numeric: tabular-nums;
-}
-.properties-rentals-table-head {
-  background: var(--rent-surface-alt);
-}
-.properties-rentals-table-head th {
-  height: 53px;
-  border-bottom: 1px solid var(--rent-border);
-  font-size: 12px;
-  color: var(--rent-muted);
-  white-space: nowrap;
-  font-weight: 650;
-}
-.properties-rentals-group-cell {
-  background: linear-gradient(102deg, #2857bf, #263575);
-  color: #fff;
-  text-align: left;
-  border-top: 12px solid var(--rent-surface);
-  border-radius: 10px 10px 0 0;
-}
-.properties-rentals-group-cell button {
-  margin-left: 10px;
-}
-.properties-rentals-unit-row {
-  background: var(--rent-surface-alt);
-}
-.properties-rentals-unit-row:nth-child(even) {
-  background: var(--rent-surface);
-}
-.properties-rentals-unit-row:hover,
-.properties-rentals-unit-row:focus-within {
-  background: var(--rent-row-hover);
-}
-.properties-rentals-unit-row td {
-  padding-top: 13px;
-  padding-bottom: 13px;
-  border-bottom: 1px solid var(--rent-border);
-  vertical-align: middle;
-  line-height: 1.45;
-}
-.properties-rentals-unit-row td:nth-child(4) {
-  font-weight: 650;
-}
-.properties-rentals-unit-pill,
-.properties-rentals-money-pill,
-.properties-rentals-date {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 32px;
-  border-radius: 10px;
-  padding: 6px 10px;
-  font-weight: 680;
-  white-space: nowrap;
-  background: rgba(106, 122, 155, 0.12);
-}
-.properties-rentals-unit-pill {
-  background: rgba(49, 98, 230, 0.16);
-  color: #6099ff;
-  font-size: 12px;
-}
-.properties-rentals-money-pill {
-  font-size: 12px;
-}
-.properties-rentals-date {
-  font-size: 11px;
-  font-weight: 550;
-  color: var(--rent-muted);
-}
-.properties-rentals-data-table .text-red-600 .properties-rentals-money-pill {
-  background: rgba(233, 78, 108, 0.14);
-}
-.properties-rentals-data-table .text-green-600 .properties-rentals-money-pill {
-  background: rgba(25, 186, 129, 0.14);
 }
 
 .properties-rentals-mobile-stats {

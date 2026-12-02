@@ -7,6 +7,7 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { useHubQueryState } from "@/hooks/use-hub-query-state";
 import { canAccessErpFeature, type ErpFeatureAccess } from "@/app/erpAccess";
 import { RestrictedTabsState } from "@/components/RestrictedTabsState";
+import { PageHeader } from "@/components/PageHeader";
 
 const Suppliers = lazy(() => import("@/pages/Suppliers"));
 const Customers = lazy(() => import("@/pages/Customers"));
@@ -42,6 +43,9 @@ export default function PartiesHub({ access }: { access?: ErpFeatureAccess }) {
 
   return (
     <div className="flex min-w-0 flex-col h-full">
+      <div className="px-3 pt-3 sm:px-4">
+        <PageHeader title="Parties" subtitle="Suppliers and customers" showBackButton={false} />
+      </div>
       <Tabs
         value={activeTab}
         onValueChange={(value) => setTab(value as (typeof TAB_KEYS)[number])}
@@ -63,9 +67,9 @@ export default function PartiesHub({ access }: { access?: ErpFeatureAccess }) {
         {visibleTabs.map((t) => (
           <TabsContent key={t.key} value={t.key} className="flex-1 min-w-0 overflow-auto m-0 p-0">
             <Suspense fallback={<LoadingState className="m-4" />}>
-              {t.key === "suppliers" && <Suppliers />}
-              {t.key === "customers" && <Customers />}
-              {t.key === "profit-check" && <SupplierProfitCheck />}
+              {t.key === "suppliers" && <Suppliers embedded />}
+              {t.key === "customers" && <Customers embedded />}
+              {t.key === "profit-check" && <SupplierProfitCheck embedded />}
             </Suspense>
           </TabsContent>
         ))}

@@ -7,9 +7,13 @@ import { Upload, Download, CheckCircle2, Barcode, Package, Tag } from "lucide-re
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { PageHeader } from "@/components/PageHeader";
 import { Badge } from "@/components/ui/badge";
+import { useHubQueryState } from "@/hooks/use-hub-query-state";
 import { UpdateCategoriesTab } from "./import-stock-items/UpdateCategoriesTab";
 import { NewItemsTab } from "./ImportStockItemsNewItemsTab";
 import { useBarcodesTabState } from "./ImportStockItemsUseBarcodesTabState";
+
+const STOCK_IMPORT_TABS = ["items", "barcodes", "categories"] as const;
+type StockImportTab = (typeof STOCK_IMPORT_TABS)[number];
 
 // ═════════════════════════════════════════════════════════════════════════════
 // Barcodes tab
@@ -195,6 +199,12 @@ function BarcodesTab() {
 // ═════════════════════════════════════════════════════════════════════════════
 
 export default function ImportStockItems() {
+  const [tab, setTab] = useHubQueryState<StockImportTab>({
+    key: "tab",
+    allowedValues: STOCK_IMPORT_TABS,
+    defaultValue: "items",
+  });
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -203,7 +213,7 @@ export default function ImportStockItems() {
         backTarget="/create"
       />
 
-      <Tabs defaultValue="items">
+      <Tabs value={tab} onValueChange={(value) => setTab(value as StockImportTab)}>
         <div className="erp-mobile-scroll-tabs pb-1">
           <TabsList className="w-max min-w-full sm:min-w-0 sm:w-fit" aria-label="Stock import sections">
             <TabsTrigger value="items" data-testid="tab-new-items">

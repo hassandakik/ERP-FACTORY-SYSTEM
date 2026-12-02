@@ -1,6 +1,6 @@
 import { Plus, AlertCircle, Trash2, ArrowLeft, Container } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
+import { ErrorState, LoadingState } from "@/components/ui/page-state";
 import { PageHeader } from "@/components/PageHeader";
 import { OtwSummaryView } from "./factory-containers/OtwSummaryView";
 import { ContainerListView } from "./factory-containers/ContainerListView";
@@ -27,7 +27,11 @@ export default function FactoryContainers() {
     importOpen,
     importPreview,
     importResult,
-    isLoading,
+    error,
+    isError,
+    isFetching,
+    isPending,
+    refetch,
     ledgerAccounts,
     navigate,
     openEdit,
@@ -63,14 +67,7 @@ export default function FactoryContainers() {
     viewMode,
   } = useFactoryContainersState();
 
-  if (isLoading) {
-    return (
-      <div className="space-y-4">
-        <Skeleton className="h-12 w-full" />
-        <Skeleton className="h-64 w-full" />
-      </div>
-    );
-  }
+  const showContainers = !isPending && (!isError || (containers?.length ?? 0) > 0);
 
   return (
     <div className="space-y-5 pb-5 sm:space-y-6" data-testid="factory-containers-screen">
@@ -139,7 +136,18 @@ export default function FactoryContainers() {
         </div>
       </section>
 
-      {viewMode === "summary" && (
+      {isPending && <LoadingState title="Loading factory containers…" />}
+      {isError && (
+        <ErrorState
+          title="Could not load factory containers"
+          description={showContainers ? "Showing the last loaded factory containers." : error?.message}
+          actionLabel="Retry"
+          onAction={() => void refetch()}
+          actionPending={isFetching}
+        />
+      )}
+
+      {showContainers && viewMode === "summary" && (
         <OtwSummaryView
           otwContainers={otwContainers}
           otwSupplierGroups={otwSupplierGroups}
@@ -151,7 +159,7 @@ export default function FactoryContainers() {
         />
       )}
 
-      {viewMode === "list" && (
+      {showContainers && viewMode === "list" && (
         <ContainerListView
           containers={containers}
           filteredContainers={filteredContainers}

@@ -20,11 +20,35 @@ export type PeriodPreset =
   | "today"
   | "yesterday"
   | "this_week"
+  | "last_7_days"
   | "this_month"
   | "last_1_month"
   | "last_6_months"
   | "this_year"
   | "custom";
+
+export type PeriodShortcut = Exclude<PeriodPreset, "all_time" | "custom">;
+
+const DEFAULT_SHORTCUTS = [
+  "today",
+  "yesterday",
+  "this_week",
+  "this_month",
+  "last_1_month",
+  "last_6_months",
+  "this_year",
+] as const;
+
+const SHORTCUT_LABELS: Record<PeriodShortcut, string> = {
+  today: "Today",
+  yesterday: "Yesterday",
+  this_week: "This Week",
+  last_7_days: "Last 7 Days",
+  this_month: "This Month",
+  last_1_month: "Last 1 Month",
+  last_6_months: "Last 6 Months",
+  this_year: "This Year",
+};
 
 function PeriodPresetMenu({
   displayLabel,
@@ -32,6 +56,8 @@ function PeriodPresetMenu({
   isMobile,
   hideCustomInputs,
   requireBoundedRange,
+  shortcuts = DEFAULT_SHORTCUTS,
+  allTimeLabel,
   onPreset,
 }: {
   displayLabel: string;
@@ -39,6 +65,8 @@ function PeriodPresetMenu({
   isMobile: boolean;
   hideCustomInputs: boolean;
   requireBoundedRange: boolean;
+  shortcuts?: readonly PeriodShortcut[];
+  allTimeLabel: string;
   onPreset: (preset: PeriodPreset) => void;
 }) {
   return (
@@ -59,32 +87,20 @@ function PeriodPresetMenu({
         {!requireBoundedRange && (
           <>
             <DropdownMenuItem onClick={() => onPreset("all_time")} data-testid="period-preset-all-time">
-              All Time
+              {allTimeLabel}
             </DropdownMenuItem>
             <DropdownMenuSeparator />
           </>
         )}
-        <DropdownMenuItem onClick={() => onPreset("today")} data-testid="period-preset-today">
-          Today
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => onPreset("yesterday")} data-testid="period-preset-yesterday">
-          Yesterday
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => onPreset("this_week")} data-testid="period-preset-this-week">
-          This Week
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => onPreset("this_month")} data-testid="period-preset-this-month">
-          This Month
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => onPreset("last_1_month")} data-testid="period-preset-last-1-month">
-          Last 1 Month
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => onPreset("last_6_months")} data-testid="period-preset-last-6-months">
-          Last 6 Months
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => onPreset("this_year")} data-testid="period-preset-this-year">
-          This Year
-        </DropdownMenuItem>
+        {shortcuts.map((preset) => (
+          <DropdownMenuItem
+            key={preset}
+            onClick={() => onPreset(preset)}
+            data-testid={`period-preset-${preset.replaceAll("_", "-")}`}
+          >
+            {SHORTCUT_LABELS[preset]}
+          </DropdownMenuItem>
+        ))}
         {!hideCustomInputs && (
           <>
             <DropdownMenuSeparator />
@@ -107,6 +123,7 @@ function PeriodCustomRangeDialog({
   defaultMonth,
   awaitingEndDate,
   requireBoundedRange,
+  maxDate,
   onOpenRange,
 }: {
   open: boolean;
@@ -117,6 +134,7 @@ function PeriodCustomRangeDialog({
   defaultMonth: Date;
   awaitingEndDate: boolean;
   requireBoundedRange: boolean;
+  maxDate?: Date;
   onOpenRange: (side: "from" | "to") => void;
 }) {
   return (
@@ -133,6 +151,7 @@ function PeriodCustomRangeDialog({
             onDayClick={onDayClick}
             numberOfMonths={isMobile ? 1 : 2}
             defaultMonth={defaultMonth}
+            disabled={maxDate ? { after: maxDate } : undefined}
           />
         </DialogBody>
         {awaitingEndDate && (
@@ -178,6 +197,9 @@ export function PeriodFilterView({
   displayLabel,
   isMobile,
   requireBoundedRange,
+  shortcuts,
+  allTimeLabel,
+  maxDate,
   handlePresetChange,
   hideCustomInputs,
   calendarOpen,
@@ -194,6 +216,9 @@ export function PeriodFilterView({
   displayLabel: string;
   isMobile: boolean;
   requireBoundedRange: boolean;
+  shortcuts?: readonly PeriodShortcut[];
+  allTimeLabel: string;
+  maxDate?: Date;
   handlePresetChange: (preset: PeriodPreset) => void;
   hideCustomInputs: boolean;
   calendarOpen: boolean;
@@ -213,6 +238,8 @@ export function PeriodFilterView({
         isMobile={isMobile}
         hideCustomInputs={hideCustomInputs}
         requireBoundedRange={requireBoundedRange}
+        shortcuts={shortcuts}
+        allTimeLabel={allTimeLabel}
         onPreset={handlePresetChange}
       />
 
@@ -227,6 +254,7 @@ export function PeriodFilterView({
           defaultMonth={fromDateObj ?? toDateObj ?? new Date()}
           awaitingEndDate={Boolean(draftFromDate)}
           requireBoundedRange={requireBoundedRange}
+          maxDate={maxDate}
           onOpenRange={applyOpenRange}
         />
       )}

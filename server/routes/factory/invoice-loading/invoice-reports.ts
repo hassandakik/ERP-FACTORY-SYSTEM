@@ -8,9 +8,11 @@ import type { Express, Request, Response } from "express";
 import { parseId } from "../../../lib/parseId";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { requireAuth } from "../../../auth";
+import { buildSafeFilename, contentDisposition } from "../../../lib/contentDisposition";
 
 import { buildLoadingSummary, getCompanyId } from "./_helpers";
 import { renderInvoiceLoadingReportHtml } from "./reportHtml";
+import { renderInvoiceLoadingReportPdf } from "./reportPdf";
 import { registerInvoiceLoadingExcelExportRoute } from "./registerInvoiceLoadingExcelExportRoute";
 
 export function registerInvoiceLoadingReportRoutes(app: Express) {
@@ -33,10 +35,17 @@ export function registerInvoiceLoadingReportRoutes(app: Express) {
         const summary = await buildLoadingSummary(invoiceId, companyId);
         if (!summary) return res.status(404).json({ message: "Invoice not found" });
 
-        const html = renderInvoiceLoadingReportHtml(summary);
+        res.vary("Accept");
+        if (req.accepts(["html", "pdf"]) === "pdf") {
+          const pdf = await renderInvoiceLoadingReportPdf(summary);
+          res.setHeader(
+            "Content-Disposition",
+            contentDisposition(buildSafeFilename([`invoice-${invoiceId}-loading-report`], "pdf"))
+          );
+          return res.type("application/pdf").send(pdf);
+        }
 
-        res.setHeader("Content-Type", "text/html");
-        res.send(html);
+        res.type("html").send(renderInvoiceLoadingReportHtml(summary));
       } catch (error: unknown) {
         res.status(500).json({ message: getErrorMessage(error) });
       }

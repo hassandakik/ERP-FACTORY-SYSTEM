@@ -4,15 +4,19 @@ import { CheckCircle2, ChevronDown, ClipboardCheck, Package, ScanLine, Truck } f
 import { Button } from "@/components/ui/button";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { companyQueryKey } from "@/lib/companyQueryScope";
+import { useHubQueryState } from "@/hooks/use-hub-query-state";
 import FactoryDispatchOrderDashboard from "./FactoryDispatchOrderDashboard";
 import { json, type Overview, type ReleaseGate } from "./FactoryDispatchOrderDashboardTypes";
 import { printNumber, tripPath } from "./FactoryLoadingDispatchTripEditor";
 import { FactoryLoadingDispatchOverviewTabs, type Tab, type State } from "./FactoryLoadingDispatchOverviewTabs";
 
+const ALL_TABS = ["trips", "charges", "invoice"] as const;
+const TRIP_TABS = ["trips"] as const;
+
 export default function FactoryLoadingDispatchOverview({ state }: { state: State }) {
-  const [tab, setTab] = useState<Tab>("trips");
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const {
+    authReady,
     canCreate,
     canViewFinancialDashboard,
     companyId,
@@ -33,6 +37,13 @@ export default function FactoryLoadingDispatchOverview({ state }: { state: State
     verifiedWeight,
     visibleTrips,
   } = state;
+  const [tab, setTab] = useHubQueryState<Tab>({
+    key: "tab",
+    allowedValues: canViewFinancialDashboard ? ALL_TABS : TRIP_TABS,
+    knownValues: ALL_TABS,
+    defaultValue: "trips",
+    enabled: authReady && Boolean(companyId),
+  });
   const activeTab: Tab = canViewFinancialDashboard ? tab : "trips";
   const overviewBase = "/api/factory/customer-orders/" + orderId + "/loading-dispatches";
   const finance = useQuery<Overview>({

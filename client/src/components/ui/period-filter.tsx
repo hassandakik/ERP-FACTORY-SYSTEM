@@ -3,7 +3,7 @@ import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { format } from "date-fns";
 import type { DateRange } from "react-day-picker";
-import { PeriodFilterView, type PeriodPreset } from "./PeriodFilterView";
+import { PeriodFilterView, type PeriodPreset, type PeriodShortcut } from "./PeriodFilterView";
 import { getPresetDates, periodFilterLabel } from "./period-filter-presets";
 export type { PeriodPreset } from "./PeriodFilterView";
 
@@ -21,6 +21,12 @@ interface PeriodFilterProps {
   hideCustomInputs?: boolean;
   /** For reports that need both dates: hides "All Time" and the open-range (one-date) choices. */
   requireBoundedRange?: boolean;
+  /** The available date shortcuts. All Time and Custom Range are controlled separately. */
+  shortcuts?: readonly PeriodShortcut[];
+  /** Display text for the empty-range choice when the report uses API defaults. */
+  allTimeLabel?: string;
+  /** Last date that may be selected in the custom calendar. */
+  maxDate?: Date;
   "data-testid"?: string;
 }
 
@@ -104,6 +110,9 @@ export function PeriodFilter({
   className,
   hideCustomInputs = false,
   requireBoundedRange = false,
+  shortcuts,
+  allTimeLabel = "All Time",
+  maxDate,
   "data-testid": testId,
 }: PeriodFilterProps) {
   const { formatDisplayDate } = useDateFormat();
@@ -120,7 +129,10 @@ export function PeriodFilter({
   const calendarRange: DateRange | undefined =
     fromDateObj || toDateObj ? { from: fromDateObj, to: toDateObj } : undefined;
 
-  const displayLabel = periodFilterLabel(value.preset, fromDateObj, toDateObj, formatDisplayDate);
+  const displayLabel =
+    value.preset === "all_time"
+      ? allTimeLabel
+      : periodFilterLabel(value.preset, fromDateObj, toDateObj, formatDisplayDate);
 
   return (
     <PeriodFilterView
@@ -129,6 +141,9 @@ export function PeriodFilter({
       displayLabel={displayLabel}
       isMobile={isMobile}
       requireBoundedRange={requireBoundedRange}
+      shortcuts={shortcuts}
+      allTimeLabel={allTimeLabel}
+      maxDate={maxDate}
       handlePresetChange={handlePresetChange}
       hideCustomInputs={hideCustomInputs}
       calendarOpen={calendarOpen}

@@ -60,52 +60,16 @@ export function FactoryCustomerStatementTab({
 }) {
   return (
     <TabsContent value="statement">
-      {/* Filters */}
-      <div className="flex flex-wrap items-end gap-3 mb-4">
-        <div className="flex flex-col gap-1">
-          <label className="text-xs text-muted-foreground font-medium">Destination</label>
-          <SearchField
-            value={filterDestination}
-            onValueChange={setFilterDestination}
-            placeholder="Filter by destination…"
-            wrapperClassName="w-full sm:w-48"
-            data-testid="input-filter-destination"
-          />
-        </div>
-        <div className="flex flex-col gap-1">
-          <label className="text-xs text-muted-foreground font-medium">Period</label>
-          <PeriodFilter
-            value={{
-              fromDate: filterDateFrom,
-              toDate: filterDateTo,
-              preset: filterDateFrom || filterDateTo ? "custom" : "all_time",
-            }}
-            onChange={(v) => {
-              setFilterDateFrom(v.fromDate);
-              setFilterDateTo(v.toDate);
-            }}
-            data-testid="customer-statement-period"
-          />
-        </div>
-        {hasFilters && (
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => {
-              setFilterDestination("");
-              setFilterDateFrom("");
-              setFilterDateTo("");
-            }}
-            data-testid="button-clear-filters"
-          >
-            <X className="h-4 w-4 mr-1" />
-            Clear
-          </Button>
-        )}
-        <p className="text-xs text-muted-foreground ml-auto self-end">
-          {filteredHistory.length} of {statement.balanceHistory.length} rows
-        </p>
-      </div>
+      <FactoryCustomerStatementFilters
+        filterDestination={filterDestination}
+        setFilterDestination={setFilterDestination}
+        filterDateFrom={filterDateFrom}
+        filterDateTo={filterDateTo}
+        setFilterDateFrom={setFilterDateFrom}
+        setFilterDateTo={setFilterDateTo}
+        hasFilters={hasFilters}
+        rowCount={{ visible: filteredHistory.length, total: statement.balanceHistory.length }}
+      />
 
       {/* Totals bar */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
@@ -167,5 +131,75 @@ export function FactoryCustomerStatementTab({
         )}
       </div>
     </TabsContent>
+  );
+}
+
+export function FactoryCustomerStatementFilters({
+  filterDestination,
+  setFilterDestination,
+  filterDateFrom,
+  filterDateTo,
+  setFilterDateFrom,
+  setFilterDateTo,
+  hasFilters,
+  rowCount,
+}: Pick<
+  ReturnType<typeof useFactoryCustomerStatementState>,
+  | "filterDestination"
+  | "setFilterDestination"
+  | "filterDateFrom"
+  | "filterDateTo"
+  | "setFilterDateFrom"
+  | "setFilterDateTo"
+  | "hasFilters"
+> & { rowCount?: { visible: number; total: number } }) {
+  return (
+    <div className="flex flex-wrap items-end gap-3 mb-4">
+      <div className="flex flex-col gap-1">
+        <label className="text-xs text-muted-foreground font-medium">Destination</label>
+        <SearchField
+          value={filterDestination}
+          onValueChange={setFilterDestination}
+          placeholder="Filter by destination…"
+          wrapperClassName="w-full sm:w-48"
+          data-testid="input-filter-destination"
+        />
+      </div>
+      <div className="flex flex-col gap-1">
+        <label className="text-xs text-muted-foreground font-medium">Period</label>
+        <PeriodFilter
+          value={{
+            fromDate: filterDateFrom,
+            toDate: filterDateTo,
+            preset: filterDateFrom || filterDateTo ? "custom" : "all_time",
+          }}
+          onChange={(v) => {
+            setFilterDateFrom(v.fromDate);
+            setFilterDateTo(v.toDate);
+          }}
+          data-testid="customer-statement-period"
+        />
+      </div>
+      {hasFilters && (
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => {
+            setFilterDestination("");
+            setFilterDateFrom("");
+            setFilterDateTo("");
+          }}
+          data-testid="button-clear-filters"
+        >
+          <X className="h-4 w-4 mr-1" />
+          Clear filters
+        </Button>
+      )}
+      {rowCount && (
+        <p className="text-xs text-muted-foreground ml-auto self-end">
+          {rowCount.visible} of {rowCount.total} rows
+        </p>
+      )}
+    </div>
   );
 }

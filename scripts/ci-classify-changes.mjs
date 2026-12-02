@@ -36,6 +36,7 @@ const UI = {
     "scripts/verify-factory-mobile-*.mjs",
     "scripts/verify-factory-blue-theme-*.mjs",
     "scripts/lib/factory-mobile-*.mjs",
+    "tests/e2e/ui-unification-browser.mjs",
     "tests/ui/factory-mobile-*",
     "docs/navigation/factory-navigation-registry.md",
     "scripts/audit-ux-module-consistency.mjs",

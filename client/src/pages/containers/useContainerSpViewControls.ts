@@ -38,6 +38,9 @@ export interface ContainerSpViewProps {
   searchTerm: string;
   setSearchTerm: (v: string) => void;
   isSpLoading: boolean;
+  hasLoadedSources: boolean;
+  canExportCosts: boolean;
+  loadError: React.ReactNode;
   setLocation: (path: string) => void;
   formatDisplayDate: (date: string) => string;
 }

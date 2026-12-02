@@ -51,41 +51,9 @@ export function localDayOf(iso: string) {
   return isoDate(new Date(iso));
 }
 
-export function getPresetDates(preset: string): { from: string; to: string } {
-  const today = new Date();
-  const yesterday = new Date(today);
-  yesterday.setDate(today.getDate() - 1);
-  const weekStart = new Date(today);
-  weekStart.setDate(today.getDate() - 6);
-  const monthStart = new Date(today.getFullYear(), today.getMonth(), 1);
-  switch (preset) {
-    case "today":
-      return { from: isoDate(today), to: isoDate(today) };
-    case "yesterday":
-      return { from: isoDate(yesterday), to: isoDate(yesterday) };
-    case "week":
-      return { from: isoDate(weekStart), to: isoDate(today) };
-    case "month":
-      return { from: isoDate(monthStart), to: isoDate(today) };
-    default:
-      return { from: "", to: "" };
-  }
-}
-
 export function isLight(hex: string): boolean {
   const r = parseInt(hex.slice(1, 3), 16);
   const g = parseInt(hex.slice(3, 5), 16);
   const b = parseInt(hex.slice(5, 7), 16);
   return (r * 299 + g * 587 + b * 114) / 1000 > 155;
 }
-
-// ─── Color Picker ─────────────────────────────────────────────────────────────
-
-export // ─── Movement Log ─────────────────────────────────────────────────────────────
-const DATE_PRESETS = [
-  { key: "today", label: "Today" },
-  { key: "yesterday", label: "Yesterday" },
-  { key: "week", label: "Last 7 Days" },
-  { key: "month", label: "This Month" },
-  { key: "all", label: "All Time" },
-];

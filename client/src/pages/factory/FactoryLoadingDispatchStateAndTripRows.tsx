@@ -42,13 +42,14 @@ export function useFactoryLoadingDispatchState() {
   const [newTrip, setNewTrip] = useState<TripForm>(blankForm);
   const [editTrip, setEditTrip] = useState<TripForm>(blankForm);
 
-  const { data: user } = useQuery<{
+  const authQuery = useQuery<{
     currentCompanyId?: number | null;
     currentRole?: string | null;
     role?: string | null;
   }>({
     queryKey: ["/api/auth/me"],
   });
+  const { data: user } = authQuery;
   const companyId = user?.currentCompanyId;
   const listUrl = "/api/factory/customer-orders/" + orderId + "/loading-dispatches";
   const orderUrl = "/api/factory/customer-orders/" + orderId;
@@ -170,6 +171,7 @@ export function useFactoryLoadingDispatchState() {
 
   const backToLoading = () => navigate("/factory/sales/loading/new?orderId=" + orderId);
   return {
+    authReady: authQuery.isSuccess && !authQuery.isPlaceholderData && Boolean(user),
     backToLoading,
     canCreate,
     canDeleteDispatch,

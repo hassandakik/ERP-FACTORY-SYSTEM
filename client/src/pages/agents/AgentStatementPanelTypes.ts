@@ -24,12 +24,17 @@ export interface AgentStatementPanelProps {
   };
   periodFilter: PeriodFilterValue;
   onPeriodChange: (value: PeriodFilterValue) => void;
-  transactionsLoading: boolean;
-  vouchersWithBalance: GroupedVoucher[];
-  openingBalance: number;
-  periodDebit: number;
-  periodCredit: number;
-  closingBalance: number;
+  statement?: {
+    vouchersWithBalance: GroupedVoucher[];
+    openingBalance: number;
+    periodDebit: number;
+    periodCredit: number;
+    closingBalance: number;
+  };
+  statementLoading: boolean;
+  statementError?: string;
+  retryStatement: () => void;
+  retryingStatement: boolean;
   onExportExcel: () => void;
   onClearAccount: () => void;
   formatAmount: (value: number) => string;

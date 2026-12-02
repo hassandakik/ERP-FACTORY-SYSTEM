@@ -1,5 +1,6 @@
 // Extracted from ./PropertyRentalUnitsTable.tsx
 import { Checkbox } from "@/components/ui/checkbox";
+import { TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { Unit } from "./property-rental/types";
 
 export function PropertyRentalUnitsTableHead({
@@ -16,32 +17,28 @@ export function PropertyRentalUnitsTableHead({
   testIdPrefix: string;
 }) {
   return (
-    <thead
-      className={
-        isPropertiesRental ? "properties-rentals-table-head sticky top-0 z-30" : "bg-muted border-b sticky top-0 z-30"
-      }
-    >
-      <tr>
-        <th className="px-3 py-2 w-8" onClick={(e) => e.stopPropagation()}>
+    <TableHeader>
+      <TableRow>
+        <TableHead className="w-8" onClick={(e) => e.stopPropagation()}>
           <Checkbox
             checked={contractedUnits.length > 0 && selectedContractIds.size === contractedUnits.length}
             onCheckedChange={toggleSelectAll}
             data-testid={`checkbox-${testIdPrefix}-select-all`}
             aria-label="Select all"
           />
-        </th>
-        <th className="text-left px-3 py-2 font-semibold">Unit</th>
-        <th className="text-left px-3 py-2 font-semibold">Dimensions</th>
-        <th className="text-left px-3 py-2 font-semibold">Tenant</th>
-        <th className="text-left px-3 py-2 font-semibold">Note</th>
-        <th className="text-right px-3 py-2 font-semibold">Monthly Rent</th>
-        <th className="text-right px-3 py-2 font-semibold">Guarantee</th>
-        <th className="text-right px-3 py-2 font-semibold">{isPropertiesRental ? "Tenant Balance" : "Outstanding"}</th>
-        <th className="text-right px-3 py-2 font-semibold text-muted-foreground">Scheduled</th>
-        <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Next Billing</th>
-        <th className="text-left px-3 py-2 font-semibold">Start</th>
-        <th className="px-2 py-2"></th>
-      </tr>
-    </thead>
+        </TableHead>
+        <TableHead>Unit</TableHead>
+        <TableHead>Dimensions</TableHead>
+        <TableHead>Tenant</TableHead>
+        <TableHead>Note</TableHead>
+        <TableHead className="text-right">Monthly Rent</TableHead>
+        <TableHead className="text-right">Guarantee</TableHead>
+        <TableHead className="text-right">{isPropertiesRental ? "Tenant Balance" : "Outstanding"}</TableHead>
+        <TableHead className="text-right">Scheduled</TableHead>
+        <TableHead>Next Billing</TableHead>
+        <TableHead>Start</TableHead>
+        <TableHead className="text-right">Actions</TableHead>
+      </TableRow>
+    </TableHeader>
   );
 }

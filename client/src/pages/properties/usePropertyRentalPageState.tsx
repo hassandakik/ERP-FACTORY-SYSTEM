@@ -34,6 +34,7 @@ export function usePropertyRentalPageState({ rentalModule, unitType, testIdPrefi
     historyReconciliation,
     setHistoryReconciliation,
     units,
+    unitsQuery,
     isLoading,
     showHistoricalPaid,
     historicalPayments,
@@ -200,7 +201,7 @@ export function usePropertyRentalPageState({ rentalModule, unitType, testIdPrefi
     [units, selectedContractIds]
   );
 
-  const isFactoryShopTable = testIdPrefix === "factory-rental-shops";
+  const showGroupUnitCount = rentalModule === "FACTORY" && unitType === "SHOP";
   const isPhoneLayout = useErpPhoneLayout();
   // Phones in every mode: cards instead of the twelve-column table, and one primary action plus
   // a menu.
@@ -261,7 +262,7 @@ export function usePropertyRentalPageState({ rentalModule, unitType, testIdPrefi
     historicalLoading,
     historicalPayments,
     historyReconciliation,
-    isFactoryShopTable,
+    showGroupUnitCount,
     isLoading,
     isPropertiesRental,
     ledgerUsdMoney,
@@ -294,6 +295,7 @@ export function usePropertyRentalPageState({ rentalModule, unitType, testIdPrefi
     totals,
     unitType,
     units,
+    unitsQuery,
     usesRentExpensePaidBasis,
   };
 }

@@ -38,6 +38,10 @@ const PRESET_DATES: Partial<Record<PeriodPreset, (today: Date) => PeriodDates>> 
     fromDate: formatDate(startOfWeek(today, { weekStartsOn: 1 })),
     toDate: formatDate(today),
   }),
+  last_7_days: (today) => ({
+    fromDate: formatDate(subDays(today, 6)),
+    toDate: formatDate(today),
+  }),
   this_month: monthToDate,
   last_1_month: (today) => {
     const lastMonth = subMonths(today, 1);
@@ -68,6 +72,7 @@ const PRESET_LABELS: Partial<Record<PeriodPreset, string>> = {
   today: "Today",
   yesterday: "Yesterday",
   this_week: "This Week",
+  last_7_days: "Last 7 Days",
   this_month: "This Month",
   this_year: "This Year",
 };

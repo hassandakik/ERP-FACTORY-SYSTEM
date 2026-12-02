@@ -6,7 +6,6 @@ import { ExportButton } from "@/components/export/ReportExportMenu";
 import { Badge } from "@/components/ui/badge";
 import { drCrClass } from "@/lib/formatNumber";
 import type { Account } from "@/pages/agents/agentStatementMath";
-import type { GroupedVoucher } from "@/pages/agents/agentStatementMath";
 import type { UseReactToPrintFn } from "react-to-print";
 
 export function AgentStatementPanelHeader({
@@ -16,8 +15,8 @@ export function AgentStatementPanelHeader({
   fxWallet,
   formatAmount,
   onExportExcel,
-  transactionsLoading,
-  vouchersWithBalance,
+  statementUnavailable,
+  hasTransactions,
   handlePrint,
 }: {
   phone: boolean;
@@ -28,8 +27,8 @@ export function AgentStatementPanelHeader({
     | undefined;
   formatAmount: (value: number) => string;
   onExportExcel: () => void;
-  transactionsLoading: boolean;
-  vouchersWithBalance: GroupedVoucher[];
+  statementUnavailable: boolean;
+  hasTransactions: boolean;
   handlePrint: UseReactToPrintFn;
 }) {
   return (
@@ -101,14 +100,14 @@ export function AgentStatementPanelHeader({
               label: "Export Excel",
               icon: FileDown,
               onSelect: onExportExcel,
-              disabled: transactionsLoading || vouchersWithBalance.length === 0,
+              disabled: statementUnavailable || !hasTransactions,
               testId: "button-export-excel",
             },
             {
               label: "Print",
               icon: Printer,
               onSelect: () => handlePrint(),
-              disabled: transactionsLoading,
+              disabled: statementUnavailable,
               testId: "button-print",
             },
           ]}
@@ -118,14 +117,14 @@ export function AgentStatementPanelHeader({
           <ExportButton
             size="sm"
             onClick={onExportExcel}
-            disabled={transactionsLoading || vouchersWithBalance.length === 0}
+            disabled={statementUnavailable || !hasTransactions}
             data-testid="button-export-excel"
           />
           <ExportButton
             kind="print"
             size="sm"
             onClick={() => handlePrint()}
-            disabled={transactionsLoading}
+            disabled={statementUnavailable}
             data-testid="button-print"
           />
           <Button

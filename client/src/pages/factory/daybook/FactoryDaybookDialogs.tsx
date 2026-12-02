@@ -8,16 +8,7 @@
  * override wrapper where they did before.
  */
 import { AlertTriangle, Pencil } from "lucide-react";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -159,79 +150,67 @@ export function FactoryDaybookDialogs({ model }: { model: FactoryDaybookModel })
         </DialogContent>
       </Dialog>
 
-      {/* Void Alert */}
-      <AlertDialog
+      <ConfirmDialog
+        returnFocusOnCancel
         open={voidEntry !== null}
         onOpenChange={(open) => {
           if (!open) model.setVoidEntry(null);
         }}
-      >
-        <AlertDialogContent data-testid="dialog-void-voucher">
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete this voucher?</AlertDialogTitle>
-            <AlertDialogDescription>
-              {voidEntry?.description?.startsWith("FX agent payment:") ||
-              voidEntry?.description === "FX agent EUR settlement to USD beneficiary"
-                ? "The USD payment and FX gain/loss will be removed from posted balances, and the exact EUR amount returned to the agent. The cancelled payment remains in the audit trail."
-                : "This will reverse all accounting entries. This action cannot be undone."}
-              {voidEntry && <span className="block mt-2 font-medium text-foreground">{voidEntry.description}</span>}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel data-testid="button-cancel-void">Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() =>
-                model.wrapAdminAction(() => voidEntry && model.voidMutation.mutate(voidEntry.id), "Void Entry")
-              }
-              disabled={model.voidMutation.isPending}
-              className="bg-destructive text-destructive-foreground"
-              data-testid="button-confirm-void"
-            >
-              {model.voidMutation.isPending ? "Deleting..." : "Delete Voucher"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-      {/* Hard Delete Alert */}
-      <AlertDialog
+        title="Void voucher?"
+        description={
+          <>
+            {voidEntry?.description?.startsWith("FX agent payment:") ||
+            voidEntry?.description === "FX agent EUR settlement to USD beneficiary"
+              ? "The USD payment and FX gain/loss will be removed from posted balances, and the exact EUR amount returned to the agent. The cancelled payment remains in the audit trail."
+              : "This will reverse all accounting entries. This action cannot be undone."}
+            {voidEntry && <span className="block mt-2 font-medium text-foreground">{voidEntry.description}</span>}
+          </>
+        }
+        tone="destructive"
+        confirmText="Void Voucher"
+        loading={model.voidMutation.isPending}
+        confirmDisabled={!voidEntry}
+        confirmButtonTestId="button-confirm-void"
+        cancelButtonTestId="button-cancel-void"
+        data-testid="dialog-void-voucher"
+        onConfirm={() =>
+          model.wrapAdminAction(() => {
+            if (voidEntry) model.voidMutation.mutate(voidEntry.id);
+          }, "Void Entry")
+        }
+      />
+      <ConfirmDialog
+        returnFocusOnCancel
         open={deleteEntry !== null}
         onOpenChange={(open) => {
           if (!open) model.setDeleteEntry(null);
         }}
-      >
-        <AlertDialogContent data-testid="dialog-delete-entry">
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {deleteEntry?.txType.startsWith("PRODUCTION_TARGET_")
-                ? "Remove bonus payment and reverse accounting?"
-                : "Permanently delete this entry?"}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {deleteEntry?.txType.startsWith("PRODUCTION_TARGET_")
-                ? "This removes the posted bonus from the active Daybook and posts a reversing Receipt to restore Cash / Bank and Payroll Deposit Expense. The original voucher and reversal are retained for audit. The same worker bonus cannot be paid twice."
-                : "This will permanently remove the daybook entry. This action cannot be undone."}
-              {deleteEntry && (
-                <span className="block mt-2 font-medium text-foreground">{formatDaybookDescription(deleteEntry)}</span>
-              )}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel data-testid="button-cancel-delete">Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => deleteEntry && model.deleteMutation.mutate(deleteEntry.id)}
-              disabled={model.deleteMutation.isPending}
-              className="bg-destructive text-destructive-foreground"
-              data-testid="button-confirm-delete"
-            >
-              {model.deleteMutation.isPending
-                ? "Processing..."
-                : deleteEntry?.txType.startsWith("PRODUCTION_TARGET_")
-                  ? "Reverse & Remove"
-                  : "Delete Entry"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        title={
+          deleteEntry?.txType.startsWith("PRODUCTION_TARGET_")
+            ? "Remove bonus payment and reverse accounting?"
+            : "Permanently delete this entry?"
+        }
+        description={
+          <>
+            {deleteEntry?.txType.startsWith("PRODUCTION_TARGET_")
+              ? "This removes the posted bonus from the active Daybook and posts a reversing Receipt to restore Cash / Bank and Payroll Deposit Expense. The original voucher and reversal are retained for audit. The same worker bonus cannot be paid twice."
+              : "This will permanently remove the daybook entry. This action cannot be undone."}
+            {deleteEntry && (
+              <span className="block mt-2 font-medium text-foreground">{formatDaybookDescription(deleteEntry)}</span>
+            )}
+          </>
+        }
+        tone="destructive"
+        confirmText={deleteEntry?.txType.startsWith("PRODUCTION_TARGET_") ? "Reverse & Remove" : "Delete Entry"}
+        loading={model.deleteMutation.isPending}
+        confirmDisabled={!deleteEntry}
+        confirmButtonTestId="button-confirm-delete"
+        cancelButtonTestId="button-cancel-delete"
+        data-testid="dialog-delete-entry"
+        onConfirm={async () => {
+          if (deleteEntry) await model.deleteMutation.mutateAsync(deleteEntry.id);
+        }}
+      />
 
       <CostEditDialog model={model} />
     </>

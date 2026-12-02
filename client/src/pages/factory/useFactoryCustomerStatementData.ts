@@ -11,6 +11,8 @@ import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAc
 import type { FactoryMyAccess } from "@shared/apiTypes";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
+import { useHubQueryState } from "@/hooks/use-hub-query-state";
+import { isFactoryHubAccessReady } from "./FactoryHubAccessState";
 import {
   LEGACY_PRICE_DESTINATION,
   normalizePriceDestination,
@@ -21,6 +23,9 @@ import {
 } from "./factorycustomerstatement/statementHelpers";
 import { confirmAction } from "@/components/ConfirmHost";
 
+const CUSTOMER_TABS = ["statement", "pricelist"] as const;
+type CustomerTab = (typeof CUSTOMER_TABS)[number];
+
 export function useFactoryCustomerStatementData() {
   const { selectedCompany } = useCompany();
   const { formatDisplayDate } = useDateFormat();
@@ -30,30 +35,32 @@ export function useFactoryCustomerStatementData() {
   const params = useParams<{ id: string }>();
   const customerId = params.id;
   const recordChanges = useExistingRecordChangeAccess();
-  const { data: myAccess } = useQuery<FactoryMyAccess>({
+  const accessQuery = useQuery<FactoryMyAccess>({
     queryKey: companyQueryKey("/api/factory/my-access", selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
     staleTime: 5 * 60000,
   });
+  const myAccess = accessQuery.data;
+  const accessReady = isFactoryHubAccessReady(accessQuery, selectedCompany?.id);
   const hiddenTabs =
-    myAccess?.companyId === selectedCompany?.id && myAccess?.hasFactoryAccess === true
+    accessReady && myAccess?.hasFactoryAccess === true
       ? myAccess.hiddenCostFields
       : ["hide_tab_customer_statement", "hide_tab_customer_pricelist"];
   const showStatementTab = !hiddenTabs.includes("hide_tab_customer_statement");
   const showPriceListTab = !hiddenTabs.includes("hide_tab_customer_pricelist");
   const visibleCustomerTabs = [showStatementTab ? "statement" : null, showPriceListTab ? "pricelist" : null].filter(
-    (value): value is "statement" | "pricelist" => value !== null
+    (value): value is CustomerTab => value !== null
   );
-  const [requestedCustomerTab, setRequestedCustomerTab] = useState<"statement" | "pricelist">("statement");
+  const [requestedCustomerTab, setRequestedCustomerTab] = useHubQueryState<CustomerTab>({
+    key: "tab",
+    allowedValues: visibleCustomerTabs,
+    knownValues: CUSTOMER_TABS,
+    defaultValue: "statement",
+    enabled: accessReady,
+  });
   const activeCustomerTab = visibleCustomerTabs.includes(requestedCustomerTab)
     ? requestedCustomerTab
     : visibleCustomerTabs[0];
-
-  useEffect(() => {
-    if (activeCustomerTab && requestedCustomerTab !== activeCustomerTab) {
-      setRequestedCustomerTab(activeCustomerTab);
-    }
-  }, [activeCustomerTab, requestedCustomerTab]);
 
   const [draftNote, setDraftNote] = useState<string | null>(null);
   const [rowNotes, setRowNotes] = useState<Record<number | string, string>>({});
@@ -71,7 +78,7 @@ export function useFactoryCustomerStatementData() {
   const [newPrice, setNewPrice] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const { data: statement, isLoading } = useQuery<StatementData>({
+  const statementQuery = useQuery<StatementData | null>({
     queryKey: companyQueryKey(
       "/api/factory/customers",
       selectedCompany?.id,
@@ -90,11 +97,17 @@ export function useFactoryCustomerStatementData() {
       const res = await fetch(`/api/factory/customers/${customerId}/statement${query ? `?${query}` : ""}`, {
         credentials: "include",
       });
-      if (!res.ok) throw new Error((await res.json()).message || "Failed to fetch statement");
+      if (res.status === 404) return null;
+      if (!res.ok) {
+        const body = await res.json().catch(() => null);
+        throw new Error(body?.message || "Failed to fetch statement");
+      }
       return res.json();
     },
     enabled: !!customerId && Boolean(selectedCompany?.id),
   });
+
+  const statement = statementQuery.data ?? undefined;
 
   const priceDestinationsQuery = useQuery<string[]>({
     queryKey: companyQueryKey("/api/factory/customer-price-lists", selectedCompany?.id, customerId, "destinations"),
@@ -246,7 +259,10 @@ export function useFactoryCustomerStatementData() {
     filterDateTo,
     filterDestination,
     formatDisplayDate,
-    isLoading,
+    accessQuery,
+    accessReady,
+    companyId: selectedCompany?.id,
+    statementQuery,
     navigate,
     newCode,
     newDestination,
