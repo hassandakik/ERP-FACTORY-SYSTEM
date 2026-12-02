@@ -61,7 +61,8 @@ export async function rejectImmutableStockTransferRevision(
         .select({ quantity: stockTransferItems.quantity, rate: stockTransferItems.rate })
         .from(stockTransferItems)
         .where(eq(stockTransferItems.transferId, transferId));
-      return finish({
+      // A repeated rejection changes nothing, so it records no review or audit.
+      return {
         revisionId,
         transferId,
         voucherId,
@@ -73,7 +74,7 @@ export async function rejectImmutableStockTransferRevision(
           .reduce((sum, item) => sum.plus(lineAmount(item.quantity, item.rate)), new MoneyDecimal(0))
           .toFixed(2),
         items: toRevisionAuditItems(rejectedRevisionItems),
-      });
+      };
     }
     if (requested.status !== "pending") {
       throw lifecycleError(
