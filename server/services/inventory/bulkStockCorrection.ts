@@ -55,6 +55,7 @@ function production(row: DocumentRow) {
 
 function blockReason(doc: Document, closedThrough: string | null) {
   const { voucher, adjustment } = doc.rows[0];
+  if (!["production", "mixed", "stock adjustment"].includes(voucher.voucherType.trim().toLowerCase())) return "Not a supported production voucher.";
   if (voucher.optional) return "Optional/draft voucher: correct it separately.";
   if (voucherMutationBlockReason(voucher)) return "Protected voucher: use its originating workflow.";
   if (voucher.reversalOfVoucherId != null || voucher.postedByEngine) return "Engine-owned or reversal voucher: manual review required.";
@@ -64,6 +65,7 @@ function blockReason(doc: Document, closedThrough: string | null) {
     return "Linked, inconsistent or out-of-scope voucher: manual review required.";
   const type = adjustment.adjustmentType.trim().toLowerCase();
   if (!["production", "mixed", "consumption"].includes(type)) return "Unknown adjustment type.";
+  if (doc.rows.some(r => new Decimal(r.item.quantity).isZero() || new Decimal(r.item.rate).isNegative() || new Decimal(r.item.totalAmount).isNegative() || (type === "production" && new Decimal(r.item.quantity).isNegative()))) return "Invalid historical quantity or rate; manual review required.";
   const keys = doc.rows.map(r => r.item.stockItemId + ":" + production(r));
   if (new Set(keys).size !== keys.length) return "Duplicate item/direction in original voucher: manual review required.";
   return null;
