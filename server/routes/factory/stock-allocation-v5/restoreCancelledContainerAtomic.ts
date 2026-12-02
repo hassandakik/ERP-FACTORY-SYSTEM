@@ -2,6 +2,7 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import { db } from "../../../db";
 import { customerOrders, factoryBales } from "@shared/schema";
 import { firstRow, resultRows } from "../../../lib/queryResult";
+import { sqlArray } from "../../../lib/sqlArray";
 import { recalculateOrderTotals } from "../_helpers";
 import { getProformaCapacitySnapshot } from "../customer-orders/proformaCapacity";
 import { acquireProformaCapacityTransactionLock } from "../customer-orders/proformaCapacityConcurrency";
@@ -76,9 +77,13 @@ export async function restoreCancelledContainerAtomically(input: { companyId: nu
     );
 
     if (historyRows.length > 0) {
-      const baleIds = [...new Set(historyRows.map((row) => Number(row.baleId)).filter((id) => Number.isSafeInteger(id) && id > 0))];
+      const baleIds = [
+        ...new Set(historyRows.map((row) => Number(row.baleId)).filter((id) => Number.isSafeInteger(id) && id > 0)),
+      ];
       if (baleIds.length !== historyRows.length) {
-        throw new RestoreCancelledContainerError("Cancelled container history contains invalid or duplicate bale links");
+        throw new RestoreCancelledContainerError(
+          "Cancelled container history contains invalid or duplicate bale links"
+        );
       }
 
       // Lock physical bales before checking whether another active order reused
@@ -98,7 +103,7 @@ export async function restoreCancelledContainerAtomically(input: { companyId: nu
           SELECT cob.bale_reference AS "baleReference", cob.order_id AS "orderId"
           FROM customer_order_bales cob
           JOIN customer_orders co ON co.id = cob.order_id
-          WHERE cob.bale_id = ANY(${baleIds}::int[])
+          WHERE cob.bale_id = ANY(${sqlArray(baleIds)})
             AND cob.order_id <> ${input.orderId}
             AND co.status <> 'CANCELLED'
             AND co.deleted_at IS NULL
