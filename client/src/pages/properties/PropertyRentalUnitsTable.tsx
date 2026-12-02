@@ -6,7 +6,7 @@ import { ChevronRight, Trash2 } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { format } from "date-fns";
-import { fmtMoneyCurrency } from "./property-rental/utils";
+import { useRentalDisplayMoney } from "./property-rental/rentalDisplayCurrency";
 import { NoteCell } from "./property-rental/components/NoteCell";
 import type { PropertyRentalPageState } from "./usePropertyRentalPageState";
 import { PropertyRentalUnitsTableHead } from "./PropertyRentalUnitsTableHead";
@@ -36,6 +36,7 @@ export function PropertyRentalUnitsTable({
     setConfirmDeleteUnitId,
   } = m;
 
+  const fmtMoneyCurrency = useRentalDisplayMoney();
   if (unitsState) {
     return (
       <Card>
