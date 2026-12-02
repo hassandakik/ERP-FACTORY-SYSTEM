@@ -1,6 +1,4 @@
 import React, { createRef } from "react";
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -15,7 +13,6 @@ import {
 } from "@/components/ui/factory-mobile";
 import { StockEntryScanner } from "@/pages/factory/bale-stock-entry/StockEntryScanner";
 import { renderWithProviders } from "./helpers";
-import { readModuleFamily } from "../../scripts/lib/readModuleFamily.mjs";
 import { pageState, resetPageState, stubFetchRoutes } from "./pageMocks";
 
 vi.mock("wouter", async () => (await import("./pageMocks")).wouterMock);
@@ -27,10 +24,21 @@ vi.mock("@/contexts/ConnectivityContext", async () => (await import("./pageMocks
 vi.mock("@/contexts/LocationContext", async () => (await import("./pageMocks")).locationContextMock);
 vi.mock("@/contexts/CursorNavContext", async () => (await import("./pageMocks")).cursorNavMock);
 
-const source = (path: string) => readFileSync(resolve(process.cwd(), path), "utf8");
+const layout = vi.hoisted(() => ({ phone: false }));
+vi.mock("@/hooks/use-erp-phone-layout", () => ({ useErpPhoneLayout: () => layout.phone }));
+vi.mock("@/hooks/use-mobile", () => ({ useIsMobile: () => false }));
+// The Factory shell's heavy children; the workspace landmark is what is checked.
+vi.mock("@/components/FactorySidebar", () => ({ FactorySidebar: () => null }));
+vi.mock("@/components/FactoryRoutes", () => ({ FactoryRoutes: () => <div data-testid="factory-routes" /> }));
+vi.mock("@/components/AppTopBar", () => ({ AppTopBar: () => null }));
+vi.mock("@/components/OfflineBanner", () => ({ OfflineBanner: () => null }));
+vi.mock("@/components/DailyRateModal", () => ({ DailyRateModal: () => null }));
+vi.mock("@/components/CommandPalette", () => ({ CommandPalette: () => null }));
+vi.mock("@/components/FactoryMhdViewToggle", () => ({ FactoryMhdViewToggle: () => null }));
 
 /** Phase 7 contract for the Factory phone workflows, checked on rendered output. */
 beforeEach(() => {
+  layout.phone = false;
   resetPageState();
   pageState.appMode = "factory";
   pageState.companyType = "factory";
@@ -74,11 +82,20 @@ describe("Mobile responsiveness Phase 7 Factory workflows", () => {
     expect(screen.getByTestId("actions").className).toMatch(/min-\[360px\]:grid-cols-2/);
   });
 
-  it("keeps phone containment and touch floors on the Factory workspace", () => {
-    // The workspace classes are a module constant applied to #main-content; the shell itself
-    // needs a signed-in user and routes, so the constant is checked where it is defined.
-    const shell = source("client/src/app/FactoryShell.tsx");
-    expect(shell).toContain('data-factory-workspace="true"');
+  it("keeps phone containment and touch floors on the Factory workspace", async () => {
+    const { FactoryShell } = await import("@/app/FactoryShell");
+    renderWithProviders(
+      <FactoryShell
+        user={{ id: "u1", username: "owner", role: "Admin" } as never}
+        myAccess={undefined}
+        factoryDefaultPage="/factory"
+        handleLogout={vi.fn()}
+        leaveConfirmDialog={null}
+      />
+    );
+    const workspace = await screen.findByRole("main", { name: "Factory and inventory workspace" });
+    expect(workspace).toHaveAttribute("data-factory-workspace", "true");
+    const classes = workspace.className.split(/\s+/);
     for (const token of [
       "max-sm:[&_button]:min-h-11",
       "max-sm:[&_input]:min-h-11",
@@ -86,8 +103,9 @@ describe("Mobile responsiveness Phase 7 Factory workflows", () => {
       "[&_form]:max-w-full",
       "**:data-mobile-data-list:max-w-full",
     ]) {
-      expect(shell).toContain(token);
+      expect(classes).toContain(token);
     }
+    expect(screen.getByTestId("factory-routes")).toBeInTheDocument();
   });
 
   it("mounts bale stock entry on the Factory mobile page with its section tabs", async () => {
@@ -140,20 +158,83 @@ describe("Mobile responsiveness Phase 7 Factory workflows", () => {
     expect(input.getAttribute("aria-describedby") ?? "").toContain(status.id);
   });
 
-  it("keeps the stock-entry cart's card list on landscape phones and the table on desktop", () => {
-    // The cart may be split into sibling modules under the file-size policy; read them together.
-    const cart = readModuleFamily(
-      resolve(process.cwd(), "client/src/pages/factory/bale-stock-entry/StockEntryCart.tsx")
+  it("keeps the stock-entry cart's card list on landscape phones and the table on desktop", async () => {
+    const { StockEntryCart } = await import("@/pages/factory/bale-stock-entry/StockEntryCart");
+    const cart = [
+      {
+        productId: 5,
+        product: { id: 5, articleCode: "HMD5", name: "Shirts" },
+        qty: 2,
+        weightPerBaleKg: 40,
+        finalizedBy: null,
+        overrideLogoId: null,
+      },
+    ] as never[];
+    const props = {
+      cart,
+      workers: [],
+      workerCategoryFilter: "all",
+      onUpdateQty: vi.fn(),
+      onSetQty: vi.fn(),
+      onUpdateWeight: vi.fn(),
+      onRemoveItem: vi.fn(),
+      onAssignWorker: vi.fn(),
+      onSetLogoOverride: vi.fn(),
+      allCustomers: [],
+      logoPickerOpen: null,
+      onLogoPickerOpenChange: vi.fn(),
+      filteredWorkers: [],
+    };
+
+    // A landscape phone is wider than md, yet it gets the card list with phone keyboards.
+    layout.phone = true;
+    const phone = renderWithProviders(<StockEntryCart {...props} />);
+    const card = screen.getByTestId("card-cart-5");
+    expect(card.closest(".phone-land\\:block")).toHaveClass("md:hidden");
+    expect(screen.getByTestId("input-qty-5-mobile")).toHaveAttribute("inputMode", "numeric");
+    expect(screen.getByTestId("input-weight-5-mobile")).toHaveAttribute("inputMode", "decimal");
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    phone.unmount();
+
+    layout.phone = false;
+    renderWithProviders(<StockEntryCart {...props} />);
+    const table = screen.getByRole("table");
+    expect(table.closest(".stock-entry-desktop-table")).toHaveClass("md:block", "phone-land:hidden");
+    expect(screen.getByRole("region", { name: "Bales ready for stock entry" })).toContainElement(table);
+    expect(screen.queryByTestId("card-cart-5")).not.toBeInTheDocument();
+  });
+
+  it("puts the stock-entry confirmation in the Factory mobile action bar", async () => {
+    const { StockEntrySidebar } = await import("@/pages/factory/bale-stock-entry/StockEntrySidebar");
+    const onConfirm = vi.fn();
+    const sidebar = (totalQty: number) => (
+      <StockEntrySidebar
+        {...({
+          selectedLocationId: "3",
+          onLocationChange: vi.fn(),
+          activeLocations: [{ id: 3, name: "Yard" }],
+          entryDate: "2026-11-01",
+          onEntryDateChange: vi.fn(),
+          workerCategoryFilter: "all",
+          onWorkerCategoryFilterChange: vi.fn(),
+          workerCategoryGroups: [],
+          selectedCustomerId: "",
+          onCustomerIdChange: vi.fn(),
+          allCustomers: [],
+          totalQty,
+          totalKg: totalQty * 40,
+          isPending: false,
+          onConfirm,
+        } as never)}
+      />
     );
-    // The phone list hides from md but comes back on short coarse-pointer landscape phones.
-    expect(cart).toContain('className="md:hidden phone-land:block"');
-    expect(cart).toContain("md:block phone-land:hidden");
-    expect(cart).toContain('scrollLabel="Bales ready for stock entry"');
-    expect(cart).toContain('inputMode="numeric"');
-    expect(cart).toContain('inputMode="decimal"');
-    const sidebar = source("client/src/pages/factory/bale-stock-entry/StockEntrySidebar.tsx");
-    expect(sidebar).toContain("FactoryMobileActionBar");
-    expect(sidebar).toContain('data-testid="button-confirm-stock-entry"');
+    const { rerender } = renderWithProviders(sidebar(0));
+    const confirm = screen.getByTestId("button-confirm-stock-entry");
+    expect(confirm.closest("[data-factory-mobile-action-bar]")).not.toBeNull();
+    expect(confirm).toBeDisabled();
+    rerender(sidebar(2));
+    fireEvent.click(screen.getByTestId("button-confirm-stock-entry"));
+    expect(onConfirm).toHaveBeenCalledTimes(1);
   });
 
   it("keeps shared Factory layout primitives free from business behaviour", () => {

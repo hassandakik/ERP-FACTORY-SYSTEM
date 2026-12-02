@@ -77,13 +77,13 @@ No migration performs a historical data backfill.
   - separate native/base opening values
   - all required migration files and journal entries
   - database trigger behavior
-  - mixed-currency cash/bank safety
-  - unresolved legacy handling
-  - cash-only live Net Position translation
-  - protected report readiness
-  - generic entry edit normalization
-  - explicit opening/asset resolution
-  - backfill dry-run/token safeguards
+- `tests/multi-currency-legacy-safety.test.ts` (PostgreSQL) covers mixed-currency
+  cash/bank safety, unresolved legacy handling and protected report readiness;
+  `tests/backfill-voucher-entry-currency-script.test.ts` runs the backfill's
+  dry-run/token safeguards; `tests/ui/historical-opening-resolver.test.tsx` the
+  explicit opening resolution; `tests/voucher-entry-currency-edit-coverage.test.ts`
+  generic entry edit normalization; the monetary FX suites the live-only
+  Net Position translation.
 
 ## Deployment and execution status
 - Branch: `fix/complete-multi-currency`

@@ -51,7 +51,7 @@ requireAll("server/routes/ledgerRoutes.ts", [
 ]);
 
 for (const file of [
-  "tests/historical-currency-repair-center-contract.test.ts",
+  "tests/historical-currency-repair-center-routes-coverage.test.ts",
   "docs/archive/engineering/phase6-historical-accounting-fx-repair-center.md",
 ]) {
   if (!fs.existsSync(path.join(root, file))) failures.push(`missing ${file}`);

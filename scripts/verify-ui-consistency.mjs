@@ -68,7 +68,7 @@ for (const invariant of [
   if (!states.includes(invariant)) failures.push(`page-state missing ${invariant}`);
 }
 
-requireText("tests/ui/ui-consistency.test.ts", "Phase 10 UI consistency contracts");
+requireText("tests/ui/workspace-layout-behavior.test.tsx", "Phase 10 UI consistency contracts");
 
 const docs = read("docs/archive/engineering/phase10-ui-consistency.md").toLowerCase();
 for (const phrase of [

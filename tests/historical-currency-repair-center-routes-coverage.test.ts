@@ -6,9 +6,10 @@
  * a row changed after preview) before a successful apply. Rolled back per
  * test.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
+import { REPAIR_TOKEN_TTL_MS } from "../server/services/factory/repairToken";
 
 const BASE = "/api/accounts/multi-currency/repair-center";
 
@@ -91,6 +92,33 @@ describe("historical currency repair center routes", () => {
       expect(applied.body).toMatchObject({ dryRun: false, writePerformed: true });
       const after = await w.q(`SELECT 1 FROM audit_log WHERE company_id = $1 AND action = 'repair'`, [w.companyId]);
       expect(after).toHaveLength(1);
+    });
+  });
+
+  it("never guesses a rate and refuses an expired confirmation", async () => {
+    await withFactoryWorld(async (w) => {
+      const ledgerId = await openingLedger(w);
+      // A foreign-currency row needs an approved rate: none is looked up for it.
+      const { historicalRate: _omitted, ...unrated } = repairOf(ledgerId);
+      const guessed = await w.agent.post(`${BASE}/plan`).send({ repairs: [{ ...unrated, currency: "EUR" }] });
+      expect(guessed.status, guessed.text).toBe(400);
+
+      const repairs = [repairOf(ledgerId)];
+      const plan = await w.agent.post(`${BASE}/plan`).send({ repairs });
+      expect(plan.status).toBe(200);
+      const now = Date.now();
+      const clock = vi.spyOn(Date, "now").mockReturnValue(now + REPAIR_TOKEN_TTL_MS + 1_000);
+      try {
+        const expired = await w.agent
+          .post(`${BASE}/apply`)
+          .send({ repairs, confirmationToken: plan.body.confirmationToken });
+        expect(expired.status).toBe(409);
+        expect(expired.body.code).toBe("INVALID_REPAIR_CONFIRMATION");
+      } finally {
+        clock.mockRestore();
+      }
+      const audits = await w.q(`SELECT 1 FROM audit_log WHERE company_id = $1 AND action = 'repair'`, [w.companyId]);
+      expect(audits).toEqual([]);
     });
   });
 });

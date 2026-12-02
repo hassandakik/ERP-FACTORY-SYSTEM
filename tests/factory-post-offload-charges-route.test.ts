@@ -333,3 +333,66 @@ describe("DELETE /api/factory/containers/:id/post-offload-charges/:chargeId", ()
     expect(missing.status).toBe(404);
   });
 });
+
+describe("post-offload charges — preview, replay and reconciliation chain", () => {
+  const charges = () => [
+    { description: "Late duty", amount: "20", currencyCode: "USD", ledgerAccountId: chargeAccountId },
+  ];
+
+  it("previews read-only, then requires that reviewed preview from a refreshed client", async () => {
+    const id = await seedContainer();
+    const before = { container: await containerRow(id), stock: await rawStockFor(id) };
+
+    const preview = await agent
+      .post(`/api/factory/containers/${id}/post-offload-charges/preview`)
+      .send({ charges: charges(), txDate: "2026-06-10" });
+    expect(preview.status, preview.text).toBe(200);
+    expect(preview.body).toMatchObject({
+      dryRun: true,
+      preview: { currentContainerCostPerKgUsd: "2.000000", projectedContainerCostPerKgUsd: "2.200000" },
+    });
+    // The preview is not a mutation: nothing is saved and no replay runs.
+    expect(preview.body).not.toHaveProperty("historicalReplay");
+    expect(await chargeRows(id)).toEqual([]);
+    expect(await containerRow(id)).toEqual(before.container);
+
+    const unreviewed = await postCharges(id, { charges: charges(), txDate: "2026-06-10", impactPreviewVersion: 1 });
+    expect([unreviewed.status, unreviewed.body.code]).toEqual([400, "POST_OFFLOAD_IMPACT_PREVIEW_REQUIRED"]);
+    const changed = await postCharges(id, {
+      charges: [{ ...charges()[0], amount: "25" }],
+      txDate: "2026-06-10",
+      impactPreviewVersion: 1,
+      impactPreviewToken: preview.body.confirmationToken,
+    });
+    expect(changed.status).toBe(400);
+    expect(await chargeRows(id)).toEqual([]);
+
+    const saved = await postCharges(id, {
+      charges: charges(),
+      txDate: "2026-06-10",
+      impactPreviewVersion: 1,
+      impactPreviewToken: preview.body.confirmationToken,
+    });
+    expect(saved.status, saved.text).toBe(200);
+    expect(saved.body.impactPreview).toMatchObject({ containerId: id, projectedContainerCostPerKgUsd: "2.200000" });
+    expect(await chargeRows(id)).toHaveLength(1);
+
+    // The reviewed cost state has moved, so the same token is now stale.
+    const replayed = await postCharges(id, {
+      charges: charges(),
+      txDate: "2026-06-10",
+      impactPreviewVersion: 1,
+      impactPreviewToken: preview.body.confirmationToken,
+    });
+    expect([replayed.status, replayed.body.code]).toEqual([409, "POST_OFFLOAD_IMPACT_PREVIEW_STALE"]);
+    expect(await chargeRows(id)).toHaveLength(1);
+  });
+
+  it("does not replay or reconcile a refused charge", async () => {
+    const id = await seedContainer({ status: "IN_TRANSIT" });
+    const refused = await postCharges(id, { charges: charges(), txDate: "2026-06-10" });
+    expect(refused.status).toBeGreaterThanOrEqual(400);
+    expect(refused.body).not.toHaveProperty("historicalReplay");
+    expect(refused.body).not.toHaveProperty("postOffloadReconciliation");
+  });
+});

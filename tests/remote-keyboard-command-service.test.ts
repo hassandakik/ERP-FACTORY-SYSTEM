@@ -21,6 +21,14 @@ import {
   startRemoteControlSession,
   stopRemoteControlSession,
 } from "../server/services/remoteControlSessionService";
+import {
+  authorizations,
+  commandListeners,
+  commandReceipts,
+  rateWindows,
+  resultListeners,
+  sequenceBySession,
+} from "../server/services/activeSessionForController";
 import { restoreRemoteSupportBootDefaults, updateRemoteSupportFlags } from "../server/services/remoteSupportRuntime";
 import { resetRemoteSupportRolloutForTests, updateRemoteSupportRollout } from "../server/services/remoteSupportRollout";
 
@@ -152,6 +160,42 @@ describe("remote keyboard command safety", () => {
         now: now + 3,
       })
     ).toThrow();
+  });
+
+  it("keeps only correlation metadata after delivery and nothing once the session stops", () => {
+    installRemoteKeyboardSessionStopCleanup();
+    const session = buildSession();
+    const now = Date.now();
+    authorizeMouse(session.id, now);
+    authorizeRemoteKeyboardControl({ sessionId: session.id, controllerUserId: "1", passwordConfirmedAt: now, now });
+    const delivered: unknown[] = [];
+    subscribeRemoteKeyboardCommands({
+      sessionId: session.id,
+      targetUserId: "22",
+      targetTabId: "erp-tab-1",
+      listener: (command) => delivered.push(command),
+    });
+    subscribeRemoteKeyboardResults({ sessionId: session.id, controllerUserId: "1", listener: vi.fn() });
+    const command = publishRemoteKeyboardCommand({
+      sessionId: session.id,
+      controllerUserId: "1",
+      type: "insert-text",
+      text: "p@ssw0rd-typed-remotely",
+      now: now + 1,
+    });
+    // The target tab received the text; the server keeps only the receipt.
+    expect(delivered).toEqual([expect.objectContaining({ text: "p@ssw0rd-typed-remotely" })]);
+    expect(commandReceipts.get(command.id)).toEqual({ sessionId: session.id, createdAt: now + 1 });
+    const retained = JSON.stringify(
+      [authorizations, commandReceipts, sequenceBySession, rateWindows].map((map) => [...map.entries()])
+    );
+    expect(retained).not.toContain("p@ssw0rd");
+
+    stopRemoteControlSession(session.id, "test stop", now + 2);
+    for (const map of [authorizations, commandListeners, resultListeners, sequenceBySession, rateWindows]) {
+      expect(map.has(session.id)).toBe(false);
+    }
+    expect(commandReceipts.has(command.id)).toBe(false);
   });
 
   it("accepts bounded text and only explicitly allowed keys", () => {

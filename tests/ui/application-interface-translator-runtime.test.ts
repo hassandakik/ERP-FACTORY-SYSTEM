@@ -70,4 +70,25 @@ describe("application interface translator runtime behavior", () => {
     expect(surface.querySelector("[data-voucher-number]")?.textContent).toBe("Print Receipt");
     expect(surface.querySelector("[data-business-value]")?.textContent).toBe("Dashboard");
   });
+
+  it("uses the report/export and backend-message dictionaries and protects property, unit and tenant names", () => {
+    const surface = document.createElement("section");
+    surface.innerHTML = `
+      <h2 data-i18n-ui>Account Breakdown</h2>
+      <button data-i18n-ui>Search Stock Items</button>
+      <button data-property-name>Account Breakdown</button>
+      <button data-unit-name>Search Stock Items</button>
+      <button data-tenant-name>Account Breakdown</button>
+      <input data-account-code placeholder="Account Breakdown" />
+    `;
+    document.body.appendChild(surface);
+
+    translateInterfaceTree(surface, "ar");
+    expect(surface.querySelector("h2")?.textContent).toBe("تفصيل الحسابات");
+    expect(surface.querySelector("button")?.textContent).not.toBe("Search Stock Items");
+    expect(surface.querySelector("[data-property-name]")?.textContent).toBe("Account Breakdown");
+    expect(surface.querySelector("[data-unit-name]")?.textContent).toBe("Search Stock Items");
+    expect(surface.querySelector("[data-tenant-name]")?.textContent).toBe("Account Breakdown");
+    expect(surface.querySelector("input")?.getAttribute("placeholder")).toBe("Account Breakdown");
+  });
 });

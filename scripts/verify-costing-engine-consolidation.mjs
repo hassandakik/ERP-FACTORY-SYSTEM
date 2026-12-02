@@ -136,7 +136,7 @@ for (const invariant of [
 
 for (const testPath of [
   "tests/factory-costing-engine.test.ts",
-  "tests/factory-costing-engine-consolidation-contract.test.ts",
+  "tests/factory-costing-integrity-report.test.ts",
 ]) {
   if (!fs.existsSync(path.join(root, testPath))) failures.push(`missing focused test: ${testPath}`);
 }

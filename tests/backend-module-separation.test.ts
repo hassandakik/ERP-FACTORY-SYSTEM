@@ -1,68 +1,20 @@
-import { existsSync, readFileSync } from "node:fs";
+/**
+ * Phase 2 backend module separation. The composition roots (server/routes.ts,
+ * inventory, customer, auth and reports route registrars) and the
+ * transport-only supplier routes are held by ESLint rules in eslint.config.js
+ * (no route handlers, transactions or database imports; server/routes.ts at
+ * most 30 lines). Every registered route and its guard chain is pinned by
+ * config/route-manifest.json. The accounting behaviour those modules used to
+ * pin is exercised over HTTP: container sales in tests/container-sale-http.test.ts,
+ * inter-company clearing accounts in tests/transfers-inter-company-retry-coverage.test.ts
+ * and the simple transfer clearing account and reversal in
+ * tests/transfers-simple-company-transfer-coverage.test.ts.
+ */
+import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
-const read = (path: string) => readFileSync(resolve(process.cwd(), path), "utf8");
-
 describe("Phase 2 backend module separation", () => {
-  it("keeps the public route entry point as a composition root", () => {
-    const source = read("server/routes.ts");
-    expect(source).toContain("registerApplicationRoutes(app)");
-    expect(source).not.toContain("app.get(");
-    expect(source).not.toContain("app.post(");
-    expect(source.split("\n").length).toBeLessThanOrEqual(30);
-  });
-
-  it("keeps supplier routes transport-only", () => {
-    const source = read("server/routes/supplierRoutes.ts");
-    expect(source).toContain("supplierService");
-    expect(source).not.toContain('from "../db"');
-    expect(source).not.toContain('from "../storage"');
-    expect(source).not.toContain("@shared/schema");
-    expect(source).not.toContain("drizzle-orm");
-  });
-
-  it("composes inventory read, adjustment, and movement modules", () => {
-    const source = read("server/routes/inventoryRoutes.ts");
-    expect(source).toContain("registerInventoryListRoutes(app)");
-    expect(source).toContain("registerInventoryQuickAdjustRoutes(app)");
-    expect(source).toContain("registerInventoryMovementRoutes(app)");
-    expect(source).not.toContain("db.transaction");
-  });
-
-  it("composes focused customer domains without a compatibility registrar", () => {
-    const source = read("server/routes/customerRoutes.ts");
-    expect(source).toContain("registerCustomerMasterRoutes(app)");
-    expect(source).toContain("registerContainerSalesRoutes(app)");
-    expect(source).toContain("registerCompanyTransferRoutes(app)");
-    expect(source).not.toContain("registerCustomerLegacyRoutes");
-  });
-
-  it("preserves container-sale and transfer accounting invariants", () => {
-    const containerSales = read("server/routes/containers/containerSalesService.ts");
-    const interCompany = read("server/routes/transfers/interCompanyTransferService.ts");
-    const simpleTransfer = read("server/routes/transfers/simpleCompanyTransferService.ts");
-
-    expect(containerSales).toContain("db.transaction");
-    expect(containerSales).toContain('status: "SOLD"');
-    expect(interCompany).toContain("IC-TO-");
-    expect(interCompany).toContain("IC-FROM-");
-    expect(simpleTransfer).toContain("TRANSFER-CLEARING");
-    expect(simpleTransfer).toContain("deleteTransferVoucher");
-  });
-
-  it("composes session and focused reporting routes without compatibility registrars", () => {
-    const auth = read("server/routes/authRoutes.ts");
-    const reports = read("server/routes/reportsRoutes.ts");
-
-    expect(auth).toContain("registerSessionRoutes(app)");
-    expect(auth).not.toContain("registerLegacyAuthRoutes");
-    expect(reports).toContain("registerReportsNetProfitStatementRoutes(app)");
-    expect(reports).toContain("registerReportsClosingStockRoutes(app)");
-    expect(reports).toContain("registerDashboardAccountRoutes(app)");
-    expect(reports).not.toContain("registerLegacyReportsRoutes");
-  });
-
   it("keeps retired compatibility registries deleted", () => {
     for (const path of [
       "server/routesLegacy.ts",
