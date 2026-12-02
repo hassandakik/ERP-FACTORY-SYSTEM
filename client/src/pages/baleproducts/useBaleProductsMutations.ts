@@ -138,6 +138,14 @@ export function useBaleProductsMutations({
     onSuccess: (result: { product: FactoryBaleProduct; balesUpdated: number }) => {
       queryClient.invalidateQueries({ queryKey: ["/api/factory/bale-products"] });
       queryClient.invalidateQueries({ queryKey: ["/api/factory/location-inventory"], exact: false });
+      if (editingProduct && result.product.name !== editingProduct.name) {
+        // Factory query keys include URL suffixes and company scopes.
+        void queryClient.invalidateQueries({
+          predicate: ({ queryKey }) =>
+            queryKey.some((key) => typeof key === "string" && key.startsWith("/api/factory/")),
+          refetchType: "active",
+        });
+      }
       setEditingProduct(null);
       toast({
         title: "Product updated",
