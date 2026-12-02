@@ -5,8 +5,9 @@
  *
  * Pinned: a draft id is only accepted for a direct EUR payment and must still
  * match the wallet, supplier, amount and date; unknown wallets, amounts that
- * round to nothing, imprecise USD payouts, inactive or EUR-less beneficiaries
- * and dates before activation are refused - and every refusal leaves the
+ * round to nothing, imprecise USD payouts, inactive beneficiaries, brokers
+ * without EUR, payments beyond the wallet's EUR and dates before activation are
+ * refused (a native supplier may take an EUR advance beyond its balance) - and every refusal leaves the
  * wallet EUR, vouchers and wallet operations unchanged.
  */
 import { describe, expect, it } from "vitest";
@@ -90,13 +91,9 @@ describe("FX wallet settlement refusals", () => {
     });
   });
 
-  it("refuses inactive beneficiaries, suppliers and brokers without EUR, and dates before activation", async () => {
+  it("refuses inactive beneficiaries, brokers without EUR, overdrawn wallets and dates before activation", async () => {
     await withFactoryWorld(async (w) => {
       const world = await fxDraftWorld(w);
-      const plain = await w.one(
-        `INSERT INTO factory_suppliers (company_id, name, opening_balance, is_active) VALUES ($1, $2, '0', true) RETURNING id`,
-        [w.companyId, `${w.tag} No EUR`]
-      );
       const broker = await w.one(
         `INSERT INTO factory_suppliers (company_id, name, opening_balance, is_active, is_broker)
          VALUES ($1, $2, '0', true, true) RETURNING id`,
@@ -109,9 +106,8 @@ describe("FX wallet settlement refusals", () => {
       await w.q(`UPDATE factory_fx_agent_wallets SET activated_on = CURRENT_DATE WHERE id = $1`, [world.walletId]);
       await expectRefused(w, world, [
         [{ targetId: inactive }, /Beneficiary is not active/],
-        [{ targetId: plain }, /no confirmed native EUR payable/],
         [{ targetId: broker }, /broker has no positive EUR settlement balance/],
-        [{ eurAmount: "1000.01" }, /exceeds the supplier EUR balance \(1000/],
+        [{ eurAmount: "1000.01" }, /insufficient funds/],
         [{ date: "2020-01-01" }, /not active on this date/],
       ]);
     });

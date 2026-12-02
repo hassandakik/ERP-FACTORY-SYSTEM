@@ -110,12 +110,12 @@ describe("editing an Optional EUR wallet draft", () => {
     await withFactoryWorld(async (w) => {
       const world = await fxDraftWorld(w);
       const draftId = await createDraft(w, world);
-      // More than the supplier's EUR 1000 payable: saved, then refused to settle.
+      // More than the wallet's EUR 1000 (supplier advances are allowed, wallet funds are not): saved, then refused to settle.
       const res = await w.agent
         .patch(`/api/vouchers/${draftId}/payment-receipt`)
         .send(editBody(world, false, "1200.00"));
       expect(res.status).toBe(400);
-      expect(res.body.message).toMatch(/exceeds the supplier EUR balance/);
+      expect(res.body.message).toMatch(/insufficient funds/);
       const [draft] = await w.q(`SELECT optional, deleted_at FROM vouchers WHERE id = $1`, [draftId]);
       expect(draft).toMatchObject({ optional: true, deleted_at: null });
       expect(await ledgerState(w)).toMatchObject({ drafts: 1, settlements: 0 });
