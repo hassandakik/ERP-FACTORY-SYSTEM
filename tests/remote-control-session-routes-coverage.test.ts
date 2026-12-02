@@ -129,6 +129,28 @@ describe("controller-only reads", () => {
     );
     expect((await request(otherCompany).get("/api/screen-feed/control/sessions/active/22")).body.session).toBeNull();
   });
+
+  it("returns the keyboard authorization with the controller's active session, so no second read is needed", async () => {
+    const keyboard = await import("../server/services/remoteKeyboardCommandService");
+    keyboard.resetRemoteKeyboardCommandStateForTests();
+    try {
+      const session = startSession();
+      const now = Date.now();
+      commands.authorizeRemoteMouseControl({ sessionId: session.id, controllerUserId: "1", passwordConfirmedAt: now });
+      keyboard.authorizeRemoteKeyboardControl({
+        sessionId: session.id,
+        controllerUserId: "1",
+        passwordConfirmedAt: now,
+      });
+      const active = await request(controller()).get("/api/screen-feed/control/sessions/controller-active");
+      const [view] = active.body.sessions;
+      expect(view.keyboardAuthorization).toMatchObject({ sessionId: session.id, controllerUserId: "1" });
+      expect(Date.parse(view.keyboardAuthorization.expiresAt)).toBeGreaterThan(now);
+      expect(view.mouseAuthorization).toMatchObject({ sessionId: session.id });
+    } finally {
+      keyboard.resetRemoteKeyboardCommandStateForTests();
+    }
+  });
 });
 
 describe("session lifecycle", () => {
