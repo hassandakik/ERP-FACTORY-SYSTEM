@@ -11,6 +11,7 @@ import {
   DEFAULT_EXCEL_APPEARANCE_SETTINGS,
   type ExcelAppearanceSettings,
 } from "@shared/universal-excel/appearanceSettings";
+import { resolveUniversalExcelAppearance } from "@shared/universal-excel/design";
 import { useExcelAppearanceSettingsTabState, type Props } from "./useExcelAppearanceSettingsTabState";
 
 export function ExcelAppearanceSettingsTab({ company }: Props) {
@@ -46,6 +47,13 @@ function CompanyExcelAppearanceSettings({ company }: Props) {
         onAction={() => void refetch()}
       />
     );
+
+  const { palette } = resolveUniversalExcelAppearance({
+    preset: draft.preset,
+    accentColor: /^#[0-9A-Fa-f]{6}$/.test(draft.accentColor) ? draft.accentColor : undefined,
+  });
+  const cssColor = (argb: string) => `#${argb.slice(2)}`;
+  const accent = { backgroundColor: cssColor(palette.primary), color: cssColor(palette.onPrimary) };
 
   const toggles: Array<{
     key: keyof Pick<
@@ -204,17 +212,17 @@ function CompanyExcelAppearanceSettings({ company }: Props) {
             <CardDescription>{copy.previewDescription}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
-            <div className="rounded-md border overflow-hidden text-sm">
-              <div
-                className="p-3 flex justify-between items-center gap-2"
-                style={{ backgroundColor: draft.accentColor, color: "#fff" }}
-              >
+            <div
+              className="rounded-md border overflow-hidden text-sm"
+              style={{ backgroundColor: "#fff", color: cssColor(palette.bodyText) }}
+            >
+              <div className="p-3 flex justify-between items-center gap-2" style={accent}>
                 <strong>{copy.samplePreview}</strong>
                 {draft.showBranding && draft.logoDataUrl && (
                   <img src={draft.logoDataUrl} alt={copy.logoImage} className="max-h-10 max-w-32 object-contain" />
                 )}
               </div>
-              <div className="px-3 py-2 text-muted-foreground">
+              <div className="px-3 py-2" style={{ color: cssColor(palette.mutedText) }}>
                 {draft.showCompanyName && (
                   <span>
                     {copy.companyLabel}: {company.name} ·{" "}
@@ -228,17 +236,14 @@ function CompanyExcelAppearanceSettings({ company }: Props) {
                 )}
               </div>
               <div className="px-3 pb-2 font-semibold">{draft.showBranding ? draft.brandName : copy.sampleReport}</div>
-              <div
-                className="grid grid-cols-3 border-t px-3 py-2 font-semibold"
-                style={{ backgroundColor: draft.accentColor, color: "#fff" }}
-              >
+              <div className="grid grid-cols-3 border-t px-3 py-2 font-semibold" style={accent}>
                 <span>{copy.sampleArticle}</span>
                 <span>{copy.sampleQuantity}</span>
                 <span>{copy.sampleTotal}</span>
               </div>
               <div
                 className="grid grid-cols-3 px-3 py-2"
-                style={{ background: draft.alternateRows ? "#f4f7fb" : "transparent" }}
+                style={{ backgroundColor: draft.alternateRows ? cssColor(palette.alternating) : undefined }}
               >
                 <span>HMD10001</span>
                 <span>3</span>

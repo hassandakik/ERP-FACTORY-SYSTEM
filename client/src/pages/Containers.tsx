@@ -41,6 +41,7 @@ export default function Containers() {
     hasLoadedContainers,
     refetchContainers,
     hideContainerCosts,
+    canExportCosts,
   } = useContainerQueries(selectedCompany, isSupplierPartner, isFactory);
 
   const {
@@ -68,6 +69,7 @@ export default function Containers() {
     filteredOtwContainers: containers.filter((container) => container.status === "OTW"),
     getSupplierName,
     formatDisplayDate,
+    canExportCosts,
     canExportFiltered: hasLoadedContainers,
   });
 
@@ -102,6 +104,7 @@ export default function Containers() {
         loadError={containerErrorState}
         setLocation={setLocation}
         formatDisplayDate={formatDisplayDate}
+        canExportCosts={canExportCosts}
       />
     );
   }

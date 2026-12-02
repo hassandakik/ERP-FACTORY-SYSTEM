@@ -156,12 +156,44 @@ const scenarios = [
           url.searchParams.get("search") === "fixture"
         );
       });
-      await Promise.all([matched, page.type(`${list} input[aria-label="Search"]`, "fixture")]);
+      const search = `${list} input[aria-label="Search"]`;
+      const clear = `${list} button[aria-label="Clear search"]`;
+      await Promise.all([matched, page.type(search, "fixture")]);
       await page.waitForFunction(
         (list) => document.querySelector(list)?.innerText.includes("No master bales found."),
         {},
         list
       );
+      await page.waitForSelector(clear, { visible: true });
+      const geometry = await page.$eval(
+        search,
+        (input, clearSelector) => {
+          const field = input.getBoundingClientRect();
+          const wrapper = input.parentElement.getBoundingClientRect();
+          const magnifier = input.parentElement.querySelector(":scope > svg").getBoundingClientRect();
+          const button = document.querySelector(clearSelector).getBoundingClientRect();
+          return {
+            extraHeight: wrapper.height - field.height,
+            verticalOffset: Math.abs((button.top + button.bottom - field.top - field.bottom) / 2),
+            iconGap: button.left - magnifier.right,
+            trailingInset: field.right - button.right,
+          };
+        },
+        clear
+      );
+      assert.ok(geometry.extraHeight <= 1, `Clear search adds ${geometry.extraHeight}px to its input row`);
+      assert.ok(geometry.verticalOffset <= 1, `Clear search is vertically offset by ${geometry.verticalOffset}px`);
+      assert.ok(
+        geometry.iconGap > 0 && geometry.trailingInset >= -1 && geometry.trailingInset <= 12,
+        `Clear search overlaps the search icon or leaves the input's trailing edge: ${JSON.stringify(geometry)}`
+      );
+      await page.focus(clear);
+      await page.keyboard.press("Enter");
+      await page.waitForSelector(clear, { hidden: true });
+      assert.deepEqual(await page.$eval(search, (input) => [input.value, document.activeElement === input]), [
+        "",
+        true,
+      ]);
     },
   },
 ];

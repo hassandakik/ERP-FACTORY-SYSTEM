@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import type { Container, Supplier } from "@shared/schema";
 import { companyQueryKey } from "@/lib/companyQueryScope";
-import { erpPageAccessQueryOptions } from "@/app/erpAccessQuery";
+import { useErpCostFields } from "@/hooks/useErpCostFields";
+import { areErpExportCostsHidden } from "@shared/erpPageGrantInput";
 import type { SoldContainer, SpContainerWithLines } from "./types";
 
 interface SelectedCompany {
@@ -14,10 +15,9 @@ export function useContainerQueries(
   isSupplierPartner: boolean,
   isFactory: boolean
 ) {
-  const { data: myErpPages } = useQuery<{ hiddenErpCostFields?: string[] }>({
-    ...erpPageAccessQueryOptions(selectedCompany?.id, true),
-  });
-  const hideContainerCosts = (myErpPages?.hiddenErpCostFields ?? []).includes("container_costs");
+  const costFields = useErpCostFields();
+  const hideContainerCosts = !costFields || costFields.includes("container_costs");
+  const canExportCosts = !!costFields && !areErpExportCostsHidden(costFields, "container_costs");
 
   const { data: currentUser } = useQuery<{ role?: string; currentRole?: string | null }>({
     queryKey: ["/api/auth/me"],
@@ -58,7 +58,7 @@ export function useContainerQueries(
   });
 
   const spContainersQuery = useQuery<SpContainerWithLines[]>({
-    queryKey: ["/api/sp/containers"],
+    queryKey: companyQueryKey("/api/sp/containers", selectedCompany?.id),
     queryFn: async () => {
       const response = await fetch("/api/sp/containers", { credentials: "include" });
       if (!response.ok) {
@@ -112,6 +112,7 @@ export function useContainerQueries(
     refetchContainers,
     isSoldLoading,
     hideContainerCosts,
+    canExportCosts,
     isDeveloper,
     isPrivilegedRole,
   };

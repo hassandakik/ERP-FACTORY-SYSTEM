@@ -7,6 +7,8 @@ import { useLocation } from "wouter";
 import { useCompany } from "@/contexts/CompanyContext";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import { downloadBlob } from "@/lib/downloadBlob";
 import { exportFileName } from "@/lib/exportFile";
@@ -195,10 +197,17 @@ export function UnifiedAccountingDashboardCardSection({
           </Button>
           <ExportButton kind="csv" disabled={!x || data.isError} onClick={csv} />
         </div>
-        <label className="text-sm flex gap-2 items-center">
-          <input type="checkbox" checked={showOperations} onChange={(e) => setShowOperations(e.target.checked)} />
-          Load cost-valued ERP and Factory stock comparison (management memo)
-        </label>
+        <div className="flex flex-nowrap items-start gap-2">
+          <Checkbox
+            id="dashboard-stock-comparison"
+            className="mt-0.5"
+            checked={showOperations}
+            onCheckedChange={(checked) => setShowOperations(checked === true)}
+          />
+          <Label htmlFor="dashboard-stock-comparison" className="leading-5">
+            Load cost-valued ERP and Factory stock comparison (management memo)
+          </Label>
+        </div>
         <p className="text-xs text-muted-foreground">
           Operations are loaded separately. They do not alter the booked accounting statement or add assets twice. For a
           past date, Factory production stock cost is current, not historical.

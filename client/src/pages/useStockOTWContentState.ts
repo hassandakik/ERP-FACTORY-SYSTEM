@@ -7,6 +7,9 @@ import { isAbortError } from "@/lib/abortError";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import type { Container } from "@shared/schema";
 import { useCompany } from "@/contexts/CompanyContext";
+import { useErpCostFields } from "@/hooks/useErpCostFields";
+import { companyQueryKey } from "@/lib/companyQueryScope";
+import { areErpExportCostsHidden } from "@shared/erpPageGrantInput";
 import { useToast } from "@/hooks/use-toast";
 import type { SpContainerWithLines } from "./containers/types";
 import { exportStockOtwExcel } from "./stockotw/exportStockOtwExcel";
@@ -31,6 +34,8 @@ export function useStockOTWContentState({
 }) {
   const { formatAmount } = useCurrencyContext();
   const { selectedCompany } = useCompany();
+  const costFields = useErpCostFields();
+  const canExportCosts = !!costFields && !areErpExportCostsHidden(costFields, "stock_rates", "container_costs");
   const { toast } = useToast();
   const isSupplierPartner = selectedCompany?.companyType === "supplier_partner";
   const [searchTerm, setSearchTerm] = useView("searchTerm", "");
@@ -50,7 +55,8 @@ export function useStockOTWContentState({
     // This page only needs OTW id/status/grandTotal. Keep the compact profile
     // in queryKey[0] because the shared React Query fetcher uses that element
     // as the literal request URL.
-    queryKey: ["/api/containers?profile=otw-summary"],
+    queryKey: companyQueryKey("/api/containers?profile=otw-summary", selectedCompany?.id),
+    enabled: !!selectedCompany?.id,
   });
 
   // Single bulk query replaces the N-per-container useQueries fan-out
@@ -64,8 +70,9 @@ export function useStockOTWContentState({
     // Request the dictionary-compressed contract explicitly. Production data
     // has thousands of item/container pairs, so even the older flat compact
     // profile can exceed the operational response budget.
-    queryKey: ["/api/containers/otw-items?profile=stock-otw-v2"],
+    queryKey: companyQueryKey("/api/containers/otw-items?profile=stock-otw-v2", selectedCompany?.id),
     select: expandStockOtwWirePayload,
+    enabled: !!selectedCompany?.id,
   });
 
   // Native SP containers live outside regular ERP container/PO tables.
@@ -76,7 +83,7 @@ export function useStockOTWContentState({
     error: spContainersError,
     refetch: refetchSpContainers,
   } = useQuery<SpContainerWithLines[]>({
-    queryKey: ["/api/sp/containers"],
+    queryKey: companyQueryKey("/api/sp/containers", selectedCompany?.id),
     queryFn: async () => {
       const response = await fetch("/api/sp/containers", { credentials: "include" });
       if (!response.ok) throw new Error("Failed to load Supplier Partner containers");
@@ -265,6 +272,7 @@ export function useStockOTWContentState({
         otwContainerCount,
         totalQuantity,
         displayTotal,
+        canExportCosts,
         formatAmount: (amount) => formatAmount(amount, "USD"),
         searchTerm,
         selectedGrade,

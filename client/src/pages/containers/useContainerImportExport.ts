@@ -13,6 +13,7 @@ interface ImportExportParams {
   filteredOtwContainers: Container[];
   getSupplierName: (supplierId: number) => string;
   formatDisplayDate: (date: string) => string;
+  canExportCosts: boolean;
   canExportFiltered?: boolean;
 }
 
@@ -21,6 +22,7 @@ export function useContainerImportExport({
   filteredOtwContainers,
   getSupplierName,
   formatDisplayDate,
+  canExportCosts,
   canExportFiltered = true,
 }: ImportExportParams) {
   const { toast } = useToast();
@@ -35,7 +37,7 @@ export function useContainerImportExport({
         "Container Number": container.containerNumber,
         Supplier: getSupplierName(container.supplierId),
         Status: container.status,
-        Amount: parseFloat(container.grandTotal || "0"),
+        ...(canExportCosts ? { Amount: parseFloat(container.grandTotal || "0") } : {}),
         "Import Date": formatDisplayDate(container.importDate),
       }));
       const { columnsFromOperationalRows, exportOperationalWorkbook } = await import("@/lib/operationalExcelExport");
@@ -47,7 +49,13 @@ export function useContainerImportExport({
             name: "Containers",
             rows: data,
             columns: columnsFromOperationalRows(data, {
-              orderedHeaders: ["Container Number", "Supplier", "Status", "Amount", "Import Date"],
+              orderedHeaders: [
+                "Container Number",
+                "Supplier",
+                "Status",
+                ...(canExportCosts ? ["Amount"] : []),
+                "Import Date",
+              ],
               types: { Amount: "money" },
             }),
           },
@@ -77,17 +85,17 @@ export function useContainerImportExport({
     const data = filteredOtwContainers.map((c) => ({
       "Container #": c.containerNumber,
       Supplier: getSupplierName(c.supplierId),
-      Amount: parseFloat(c.grandTotal || "0"),
+      ...(canExportCosts ? { Amount: parseFloat(c.grandTotal || "0") } : {}),
       Shop: c.shopName || "",
       ETA: c.eta || "",
       Transporter: c.transporter || "",
-      "Transport Fee": c.transportFee || "",
+      ...(canExportCosts ? { "Transport Fee": c.transportFee || "" } : {}),
       "Number Plate": c.numberPlate || "",
       Location: c.trackingLocation || "",
       "Border Date": c.borderDate || "",
       "Offload Date": c.offloadDate || "",
       Agent: c.agent || "",
-      "Duty Fee": c.dutyFee || "",
+      ...(canExportCosts ? { "Duty Fee": c.dutyFee || "" } : {}),
       "Doc Received": c.docReceived ? "Yes" : "No",
       Description: c.trackingDescription || "",
     }));
@@ -106,17 +114,17 @@ export function useContainerImportExport({
             orderedHeaders: [
               "Container #",
               "Supplier",
-              "Amount",
+              ...(canExportCosts ? ["Amount"] : []),
               "Shop",
               "ETA",
               "Transporter",
-              "Transport Fee",
+              ...(canExportCosts ? ["Transport Fee"] : []),
               "Number Plate",
               "Location",
               "Border Date",
               "Offload Date",
               "Agent",
-              "Duty Fee",
+              ...(canExportCosts ? ["Duty Fee"] : []),
               "Doc Received",
               "Description",
             ],

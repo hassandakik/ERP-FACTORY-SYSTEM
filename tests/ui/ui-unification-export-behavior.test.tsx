@@ -328,6 +328,7 @@ describe("browser workbook export failures", () => {
         filteredOtwContainers: [],
         getSupplierName: () => "Supplier",
         formatDisplayDate: (date) => date,
+        canExportCosts: true,
       })
     );
 
@@ -355,11 +356,12 @@ describe("browser workbook export failures", () => {
         },
       },
     });
-    client.setQueryData(["/api/containers?profile=otw-summary"], [{ containerNumber: "OTW-1", status: "OTW" }]);
-    client.setQueryData<StockOtwWirePayload>(["/api/containers/otw-items?profile=stock-otw-v2"], {
+    client.setQueryData(["/api/containers?profile=otw-summary", 8], [{ containerNumber: "OTW-1", status: "OTW" }]);
+    client.setQueryData<StockOtwWirePayload>(["/api/containers/otw-items?profile=stock-otw-v2", 8], {
       c: [["OTW-1", "Supplier"]],
       i: [{ n: "Cotton", g: null, c: null, r: [[0, 2, 15.25]] }],
     });
+    client.setQueryData(["/api/my-erp-pages", 8], { hiddenErpCostFields: [] });
     downloadBlob.mockImplementationOnce(() => {
       throw new Error("Download blocked");
     });
