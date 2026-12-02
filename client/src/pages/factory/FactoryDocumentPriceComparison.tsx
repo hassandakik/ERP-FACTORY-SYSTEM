@@ -136,7 +136,7 @@ export default function FactoryDocumentPriceComparison({ kind, id }: { kind: Com
       </Button>
       {data && footer && !refreshing && <RowsExportMenu title={`${kind} ${data.label} price comparison`} sheetName="Price comparison"
         rows={data.rows} columns={columns} footer={footer} currencyCode="USD" resource="factory.customer_orders"
-        filters={[{label:"Compared at (UTC)",value:data.comparedAt},{label:"Basis",value:"Merchandise only; current catalogue price per bale"},{label:"Coverage",value:data.complete?"Complete":`Partial: ${data.unmatched} unresolved lines`}]}
+        filters={[{label:"Compared at (UTC)",value:data.comparedAt},{label:"Basis",value:"Merchandise only; gain / shortfall = current value minus document value"},{label:"Coverage",value:data.complete?"Complete":`Partial: ${data.unmatched} unresolved lines`}]}
         data-testid="button-export-price-comparison" />}
     </div>
     <PageHeader title={`Price comparison${data ? " — " + data.label : ""}`}
@@ -158,8 +158,8 @@ export default function FactoryDocumentPriceComparison({ kind, id }: { kind: Com
           </div>)}
         </div>
         {!data.complete && <p className="rounded-md border border-amber-500/40 p-3 text-sm">Incomplete comparison: {data.unmatched} unresolved line(s). Totals cover matched lines only; no overall winning/losing verdict.</p>}
-        {data.complete && <p className={`font-semibold ${tone(data.difference)}`}>{data.difference > 0 ? "Winning versus current prices" : data.difference < 0 ? "Losing versus current prices" : "On target"}</p>}
-        <p className="text-xs text-muted-foreground">Positive means the document earns more than current selling prices. Negative means a shortfall. Excludes freight, other charges and production costs; not posted accounting profit. Prices read at {new Date(data.comparedAt).toLocaleString()}.</p>
+        {data.complete && <p className={`font-semibold ${tone(data.difference)}`}>{data.difference > 0 ? "Current selling value above document" : data.difference < 0 ? "Current selling value below document" : "On target"}</p>}
+        <p className="text-xs text-muted-foreground">Gain / shortfall = current selling value minus document value. Positive means current selling value is higher; negative means it is lower. Excludes freight, other charges and production costs; not posted accounting profit. Prices read at {new Date(data.comparedAt).toLocaleString()}.</p>
         <div className="rounded-lg border overflow-x-auto">
           <Table>
             <TableHeader><TableRow>{columns.map(c=><TableHead key={c.header}>{c.header}</TableHead>)}</TableRow></TableHeader>
