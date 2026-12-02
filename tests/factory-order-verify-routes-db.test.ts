@@ -175,7 +175,12 @@ describe("verify", () => {
     });
     expect(response.statusCode).toBe(200);
     await new Promise((resolve) => setTimeout(resolve, 200));
-    expect(whatsapp.send).not.toHaveBeenCalled();
+    // The send runs after the response, so an earlier test's send can still land
+    // here under load; only sends for this test's two orders would be a failure.
+    const captions = whatsapp.send.mock.calls.map((args) => String(args[3]));
+    for (const orderId of [unplaced, pending]) {
+      expect(captions.filter((caption) => caption.includes(`Order #${orderId}\n`))).toEqual([]);
+    }
   });
 });
 
