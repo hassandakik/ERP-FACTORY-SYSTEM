@@ -1,26 +1,18 @@
-import { resolve } from "node:path";
+/**
+ * Weekly bonus schema: the one-time payment claim references its immutable
+ * review and allows one claim per company, week and worker. Route access is
+ * exercised in tests/factory-weekly-bonus-route-access.test.ts, the shared
+ * claim lock in tests/factory-bonus-claim-lock.test.ts, approval, posting and
+ * reversal in tests/factory-weekly-bonus-review-coverage.test.ts and
+ * tests/factory-weekly-bonus-payment-coverage.test.ts, and the Excel export in
+ * tests/ui/weekly-bonus-payments-excel.test.ts.
+ */
 import { describe, expect, it } from "vitest";
 
 import { hasTable, tableConstraints } from "../../../tests/helpers/schemaManifest";
-import { readModuleFamily } from "../../../scripts/lib/readModuleFamily.mjs";
 
-// Formatting-insensitive source check: compares code tokens, not layout, so a
-// Prettier reflow of the source cannot break the contract.
-const normalizeCode = (code: string) =>
-  code
-    .replace(/\s+/g, "")
-    .replace(/'/g, '"')
-    .replace(/\((\w+)\)=>/g, "$1=>")
-    .replace(/,([}\])])/g, "$1");
-const expectCode = (code: string, expected: string) => expect(normalizeCode(code)).toContain(normalizeCode(expected));
-
-const source = (path: string) => readModuleFamily(resolve(process.cwd(), path));
-
-/** Static wiring safety gate; real SQL and voucher-posting integration must run separately. */
-describe("Phase 16 weekly bonus end-to-end source wiring", () => {
-  it("migrations define the weekly review table that one-time payment claims reference", () => {
-    // The schema is created only by migrations (no startup DDL); the payment
-    // claim's foreign key proves the review table exists first.
+describe("weekly bonus schema", () => {
+  it("defines the weekly review table that one-time payment claims reference", () => {
     expect(hasTable("factory_target_bonus_weekly_reviews")).toBe(true);
     expect(hasTable("factory_target_bonus_weekly_payments")).toBe(true);
     const payment = tableConstraints("factory_target_bonus_weekly_payments");
@@ -28,61 +20,5 @@ describe("Phase 16 weekly bonus end-to-end source wiring", () => {
       "FOREIGN KEY (review_id) REFERENCES factory_target_bonus_weekly_reviews(id) ON DELETE RESTRICT"
     );
     expect(payment).toContain("UNIQUE (company_id, week_start, worker_id)");
-  });
-  it("routes approvals, payments and reconciliation behind company and role checks", () => {
-    const routes = source("server/routes/factory/factoryStaffTrackingRoutes.ts");
-    expectCode(routes, "registerProductionTargetBonusWeeklyReviewRoutes(app)");
-    expectCode(routes, "registerProductionTargetBonusWeeklyPaymentRoutes(app)");
-    expectCode(routes, "registerProductionTargetBonusWeeklyReconciliationRoutes(app)");
-    for (const file of [
-      "productionTargetBonusWeeklyReviewRoutes.ts",
-      "productionTargetBonusWeeklyPaymentRoutes.ts",
-      "productionTargetBonusWeeklyReconciliationRoutes.ts",
-    ]) {
-      const body = source("server/routes/factory/" + file);
-      expectCode(body, "requireAuth");
-      expectCode(body, "hide_tab_stockentry_production_targets");
-      expectCode(body, "factoryCompanyId");
-      expectCode(body, "Admin");
-      expectCode(body, "Owner");
-    }
-  });
-  it("serializes daily and weekly claims on one company-wide advisory lock", () => {
-    for (const file of [
-      "factoryTargetBonusRoutes.ts",
-      "productionBonusCategoryReviewRoutes.ts",
-      "productionTargetBonusWeeklyReviewRoutes.ts",
-    ]) {
-      expectCode(source("server/routes/factory/" + file), "pg_advisory_xact_lock(84023");
-    }
-    for (const file of ["targetBonusPaymentService.ts", "weeklyBonusPaymentService.ts"]) {
-      expectCode(source("server/services/factory/" + file), "pg_advisory_xact_lock(84023");
-    }
-    expectCode(source("server/services/factory/targetBonusPaymentService.ts"), "factory_target_bonus_weekly_reviews");
-    expectCode(source("server/services/factory/weeklyBonusPaymentService.ts"), "factory_target_bonus_reviews");
-  });
-  it("uses the approved immutable amount and balanced account posting", () => {
-    const payment = source("server/services/factory/weeklyBonusPaymentService.ts");
-    expectCode(payment, "weeklyBonusReviewToken(saved)");
-    expectCode(payment, "payingAccountTx(tx, companyId");
-    expectCode(payment, "expenseAccountTx(tx, companyId)");
-    expectCode(payment, "ledgerAccountId: expenseId, debit: review.amount");
-    expectCode(payment, "ledgerAccountId: cashId, credit: review.amount");
-    expectCode(payment, "ledgerAccountId: Number(row.cashAccountId), debit: amount");
-    expectCode(payment, "ledgerAccountId: Number(row.expenseAccountId), credit: amount");
-    expectCode(payment, "PRODUCTION_TARGET_WEEKLY_BONUS_PAYMENT");
-    expectCode(payment, "PRODUCTION_TARGET_WEEKLY_BONUS_REVERSAL");
-    const integrity = source("server/services/factory/daybookSourceIntegrity.ts");
-    expectCode(integrity, 'sourceTable: "factory_target_bonus_weekly_payments"');
-  });
-  it("has separate admin UI approval, payment, reversal and downloadable Excel", () => {
-    const review = source("client/src/pages/factory/productiontargets/ProductionBonusWeeklyPreviewPanel.tsx");
-    const payment = source("client/src/pages/factory/productiontargets/ProductionTargetWeeklyBonusPaymentsPanel.tsx");
-    expectCode(review, "Confirm decision");
-    expectCode(payment, "Approve Payment & Pay");
-    expectCode(payment, "Verify accounting");
-    expectCode(payment, "Confirm Reversal");
-    expectCode(payment, "Export Excel");
-    expectCode(source("client/src/pages/factory/productiontargets/weeklyBonusPaymentsExcel.ts"), "Worker Totals");
   });
 });

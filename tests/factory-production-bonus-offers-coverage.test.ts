@@ -66,6 +66,21 @@ describe("standard per-bale offers without a prior review", () => {
   });
 });
 
+describe("partial ranges", () => {
+  it("prices a selected day on its whole production week's net surplus", async () => {
+    await withBonus(async (b) => {
+      const worker = await b.worker("Mixed Week");
+      await b.rate("company", "1");
+      // Monday is 3 over target, Tuesday 2 under: the week is only 1 over.
+      await b.day(W2, worker, 5, 8);
+      await b.day("2026-01-13", worker, 5, 3);
+      const mondayOnly = await offers(b, W2, W2, "standard");
+      expect(mondayOnly.filter((o) => o.workerId === worker)).toHaveLength(1);
+      expect(pick(mondayOnly, worker)).toMatchObject({ date: W2, extra: 1, amount: "1.00" });
+    });
+  });
+});
+
 describe("weekly flat bonus weeks", () => {
   it("routes days to weekly payroll and shows the flat fee once per worker/week", async () => {
     await withBonus(async (b) => {

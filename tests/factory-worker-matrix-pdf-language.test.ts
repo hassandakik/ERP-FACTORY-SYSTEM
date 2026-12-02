@@ -79,5 +79,21 @@ describe("Worker Matrix PDF language", () => {
 
       const empty = await world.agent.post(SEND).send({ date: "2026-11-04", lang: "ar" });
       expect(empty.status).toBe(404);
+
+      // End Production records the session only: with a WhatsApp group
+      // configured it still sends nothing; sending stays the manual action above.
+      h.send.mockClear();
+      h.pdf.mockClear();
+      const ended = await world.agent.post("/api/factory/stock-entry/end-production").send({ date: DATE });
+      expect(ended.status, ended.text).toBe(200);
+      expect(ended.body).toMatchObject({
+        whatsappSent: false,
+        message: "Production ended. No WhatsApp message was sent.",
+      });
+      expect(ended.body.session.productionEndedAt).toBeTruthy();
+      expect(h.send).not.toHaveBeenCalled();
+      expect(h.pdf).not.toHaveBeenCalled();
+      const again = await world.agent.post("/api/factory/stock-entry/end-production").send({ date: DATE });
+      expect(again.status).toBe(409);
     }));
 });
