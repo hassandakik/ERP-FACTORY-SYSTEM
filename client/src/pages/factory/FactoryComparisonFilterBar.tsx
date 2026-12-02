@@ -1,14 +1,64 @@
+import { ChevronDown, SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { SearchField } from "@/components/ui/search-field";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { ComparisonRow } from "./factoryDocumentPriceComparison";
-import { activityOptions, categoryKey, categoryLabel, defaultComparisonFilters, outcomeOptions, rangeFields, type ComparisonFilters, type SortKey } from "./factoryComparisonFilters";
+import { categoryKey, categoryLabel, defaultComparisonFilters, outcomeOptions, type ComparisonFilters, type SortKey } from "./factoryComparisonFilters";
 
-const selectClass = "h-9 w-full rounded-md border border-input bg-background px-2 text-sm";
 const sortOptions = [
   {key:"original",label:"Document order"}, {key:"articleCode",label:"Article code"},
   {key:"name",label:"Item name"}, {key:"category",label:"Category"}, {key:"status",label:"Status"},
-  ...rangeFields,
+  {key:"quantity",label:"Quantity"}, {key:"documentUnit",label:"Document price"},
+  {key:"currentUnit",label:"Selling price"}, {key:"documentAmount",label:"Document value"},
+  {key:"currentAmount",label:"Selling value"}, {key:"difference",label:"Gain / shortfall"},
+  {key:"unitDifference",label:"Difference / bale"},
 ];
+
+function FilterSelect({ label, value, onChange, options, disabled }: {
+  label: string; value: string; onChange: (value: string) => void;
+  options: readonly (readonly [string, string])[]; disabled?: boolean;
+}) {
+  return <div className="min-w-0 space-y-1.5">
+    <div className="text-xs font-medium text-muted-foreground">{label}</div>
+    <Select value={value} onValueChange={onChange} disabled={disabled}>
+      <SelectTrigger aria-label={label}><SelectValue /></SelectTrigger>
+      <SelectContent>{options.map(([key, name])=><SelectItem key={key} value={key}>{name}</SelectItem>)}</SelectContent>
+    </Select>
+  </div>;
+}
+
+function FilterMultiSelect({ label, values, onChange, options, allLabel }: {
+  label: string; values: string[]; onChange: (values: string[]) => void;
+  options: readonly (readonly [string, string])[]; allLabel: string;
+}) {
+  const selectedLabel = values.length === 0 ? allLabel : values.length === 1
+    ? options.find(([key]) => key === values[0])?.[1] ?? values[0]
+    : `${values.length} selected`;
+  return <div className="min-w-0 space-y-1.5">
+    <div className="text-xs font-medium text-muted-foreground">{label}</div>
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button type="button" variant="outline" className="w-full min-w-0 justify-between font-normal"
+          aria-label={`${label}: ${selectedLabel}`}>
+          <span className="truncate">{selectedLabel}</span>
+          <ChevronDown className="h-4 w-4 shrink-0 opacity-50" aria-hidden="true" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="min-w-[var(--radix-dropdown-menu-trigger-width)]">
+        <DropdownMenuCheckboxItem checked={values.length === 0} onSelect={event => event.preventDefault()}
+          onCheckedChange={() => onChange([])}>{allLabel}</DropdownMenuCheckboxItem>
+        <DropdownMenuSeparator />
+        {options.map(([key, name]) => <DropdownMenuCheckboxItem key={key} checked={values.includes(key)}
+          onSelect={event => event.preventDefault()}
+          onCheckedChange={checked => onChange(checked ? [...values, key] : values.filter(value => value !== key))}>
+          {name}
+        </DropdownMenuCheckboxItem>)}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  </div>;
+}
+
 export function FactoryComparisonFilters({ rows, visibleCount, filters, onChange, names }: {
   rows: readonly ComparisonRow[];
   visibleCount: number;
@@ -19,48 +69,21 @@ export function FactoryComparisonFilters({ rows, visibleCount, filters, onChange
   const set = <K extends keyof ComparisonFilters>(key: K, value: ComparisonFilters[K]) => onChange({...filters,[key]:value});
   const categories = [...new Set(rows.map(categoryKey))].sort((a,b)=>categoryLabel(a,names).localeCompare(categoryLabel(b,names)));
   const statuses = [...new Set(rows.map(row=>row.status))].sort();
-  const activeRanges = rangeFields.filter(({key})=>filters.ranges[key]?.min || filters.ranges[key]?.max).length;
-  return <section className="rounded-lg border bg-card p-3 space-y-3" aria-label="Comparison filters">
+  return <section className="rounded-xl border bg-card p-3 sm:p-4 space-y-3" aria-label="Comparison filters">
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <div className="text-sm font-semibold">Filters <span className="font-normal text-muted-foreground">· {visibleCount} of {rows.length} lines</span></div>
-      <Button variant="outline" size="sm" onClick={()=>onChange(defaultComparisonFilters())}>Clear all filters</Button>
+      <div className="flex items-center gap-2 text-sm font-semibold"><SlidersHorizontal className="h-4 w-4 text-muted-foreground" aria-hidden="true" /> Filters <span className="font-normal text-muted-foreground">· {visibleCount} of {rows.length} lines</span></div>
+      <Button variant="ghost" size="sm" onClick={()=>onChange(defaultComparisonFilters())}>Clear all filters</Button>
     </div>
-    <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-      <label className="space-y-1 text-xs">Search item / article / category<Input className="h-9" value={filters.search} onChange={e=>set("search",e.target.value)} placeholder="Search…" /></label>
-      <label className="space-y-1 text-xs">Outcome<select className={selectClass} value={filters.outcome} onChange={e=>set("outcome",e.target.value)}>
-        {outcomeOptions.map(([key,label])=><option key={key} value={key}>{label}</option>)}
-      </select></label>
-      <label className="space-y-1 text-xs">Status<select className={selectClass} value={filters.status} onChange={e=>set("status",e.target.value)}>
-        <option value="all">All statuses</option>{statuses.map(s=><option key={s}>{s}</option>)}
-      </select></label>
-      <label className="space-y-1 text-xs">Category<select className={selectClass} value={filters.category} onChange={e=>set("category",e.target.value)}>
-        <option value="all">All categories</option>{categories.map(c=><option key={c} value={c}>{categoryLabel(c,names)}</option>)}
-      </select></label>
-      <label className="space-y-1 text-xs">Product activity<select className={selectClass} value={filters.activity} onChange={e=>set("activity",e.target.value)}>
-        {activityOptions.map(([key,label])=><option key={key} value={key}>{label}</option>)}
-      </select></label>
-      <label className="space-y-1 text-xs">Sort by<select className={selectClass} value={filters.sort} onChange={e=>set("sort",e.target.value as SortKey)}>
-        {sortOptions.map(({key,label})=><option key={key} value={key}>{label}</option>)}
-      </select></label>
-      <label className="space-y-1 text-xs">Sort direction<select className={selectClass} value={filters.descending?"desc":"asc"} disabled={filters.sort==="original"} onChange={e=>set("descending",e.target.value==="desc")}>
-        <option value="asc">Ascending / A–Z</option><option value="desc">Descending / Z–A</option>
-      </select></label>
-    </div>
-    <details className="rounded-md border p-2">
-      <summary className="cursor-pointer text-sm font-medium">Advanced numeric filters ({activeRanges} active)</summary>
-      <div className="grid gap-3 pt-3 sm:grid-cols-2 xl:grid-cols-3">
-        {rangeFields.map(({key,label})=>{
-          const range = filters.ranges[key] ?? {min:"",max:""};
-          const invalid = range.min!=="" && range.max!=="" && Number(range.min)>Number(range.max);
-          return <fieldset key={key} className="min-w-0 space-y-1">
-            <legend className="text-xs">{label}</legend>
-            <div className="grid grid-cols-2 gap-2">
-              {(["min","max"] as const).map(bound=><Input key={bound} type="number" step="any" className="h-8" aria-label={label+" "+bound} aria-invalid={invalid} placeholder={bound==="min"?"Min":"Max"} value={range[bound]} onChange={e=>set("ranges",{...filters.ranges,[key]:{...range,[bound]:e.target.value}})} />)}
-            </div>
-            {invalid && <p className="text-xs text-destructive">Minimum exceeds maximum.</p>}
-          </fieldset>;
-        })}
+    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+      <div className="min-w-0 space-y-1.5">
+        <div className="text-xs font-medium text-muted-foreground">Search</div>
+        <SearchField value={filters.search} onValueChange={value=>set("search",value)} placeholder="Item / article / category" aria-label="Search item / article / category" />
       </div>
-    </details>
+      <FilterMultiSelect label="Outcome" values={filters.outcome} onChange={v=>set("outcome",v)} allLabel="All outcomes" options={outcomeOptions.filter(([key])=>key!=="all")} />
+      <FilterMultiSelect label="Status" values={filters.status} onChange={v=>set("status",v)} allLabel="All statuses" options={statuses.map(s=>[s,s] as const)} />
+      <FilterMultiSelect label="Category" values={filters.category} onChange={v=>set("category",v)} allLabel="All categories" options={categories.map(c=>[c,categoryLabel(c,names)] as const)} />
+      <FilterSelect label="Sort by" value={filters.sort} onChange={v=>set("sort",v as SortKey)} options={sortOptions.map(({key,label})=>[key,label] as const)} />
+      <FilterSelect label="Sort direction" value={filters.descending?"desc":"asc"} disabled={filters.sort==="original"} onChange={v=>set("descending",v==="desc")} options={[["asc","Ascending / A–Z"],["desc","Descending / Z–A"]]} />
+    </div>
   </section>;
 }

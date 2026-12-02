@@ -8,6 +8,8 @@ import { useErpPhoneLayout } from "@/hooks/use-erp-phone-layout";
 import { authenticatedUserQueryOptions } from "@/contracts/sessionQueryContracts";
 import type { Props, Unit } from "./property-rental/types";
 import { formatMoneyDisplay } from "@/lib/moneyDisplay";
+import { useCurrencyContext } from "@/contexts/CurrencyContext";
+import { isKwachaRentalDisplay, rentalDisplayTotals } from "./property-rental/rentalDisplayCurrency";
 import { PropertyRentalPhoneHeaderActions } from "./PropertyRentalPhoneHeaderActions";
 import { PropertyRentalHeaderActions } from "./PropertyRentalHeaderActions";
 import { usePropertyRentalPageUiState } from "./usePropertyRentalPageUiState";
@@ -50,7 +52,7 @@ export function usePropertyRentalPageState({ rentalModule, unitType, testIdPrefi
   );
   const {
     grouped,
-    totals,
+    totals: nativeTotals,
     usesRentExpensePaidBasis,
     contractTotalsAreUsd,
     reconciledAccountTotalsReady,
@@ -59,10 +61,16 @@ export function usePropertyRentalPageState({ rentalModule, unitType, testIdPrefi
     paidLabel,
     paidFigure,
   } = overview;
+  const currencyState = useCurrencyContext();
+  const kwachaView = isKwachaRentalDisplay(currencyState);
+  const convertedTotals = kwachaView ? rentalDisplayTotals(units, currencyState) : null;
+  const totals = convertedTotals ?? nativeTotals;
+  const contractTotalsAvailable = kwachaView ? convertedTotals !== null : contractTotalsAreUsd;
   const ledgerUsdMoney = (amount: number) => formatMoneyDisplay(amount, { currency: "USD" });
   const summaryMoney = (amount: number) =>
-    contractTotalsAreUsd ? ledgerUsdMoney(amount) : "Non-USD or unverified currencies — see contracts";
+    contractTotalsAvailable ? formatMoneyDisplay(amount, { currency: kwachaView ? currencyState.selectedCurrency : "USD" }) : "Currency conversion unavailable — see contracts";
   const paidValue =
+    kwachaView && !showHistoricalPaid && !usesRentExpensePaidBasis ? summaryMoney(totals.totalPaid) :
     paidFigure.amount === null
       ? showHistoricalPaid || usesRentExpensePaidBasis
         ? "Unavailable"
@@ -72,7 +80,7 @@ export function usePropertyRentalPageState({ rentalModule, unitType, testIdPrefi
     ? reconciledAccountTotalsReady
       ? formatMoneyDisplay(summaryGuarantee, { currency: "USD" })
       : "Unavailable"
-    : summaryMoney(summaryGuarantee);
+    : summaryMoney(totals.totalGuarantee);
   const historicalAccountMismatch =
     reconciledAccountTotalsReady &&
     historyReconciliation!.reconciled !== null &&
@@ -81,7 +89,7 @@ export function usePropertyRentalPageState({ rentalModule, unitType, testIdPrefi
   const guaranteeLedgerMismatch =
     contractTotalsAreUsd &&
     reconciledAccountTotalsReady &&
-    Math.abs(historyReconciliation!.depositBalance! - Math.round(totals.totalGuarantee * 100)) > 1;
+    Math.abs(historyReconciliation!.depositBalance! - Math.round(nativeTotals.totalGuarantee * 100)) > 1;
 
   const runMonthly = useMutation({
     mutationFn: () => apiRequest("POST", apiBase + "/run-monthly"),
@@ -247,6 +255,8 @@ export function usePropertyRentalPageState({ rentalModule, unitType, testIdPrefi
     cashAccounts,
     confirmDeleteUnit,
     contractTotalsAreUsd,
+    contractTotalsAvailable,
+    kwachaView,
     contractedUnits,
     createUnitOpen,
     currentRole,

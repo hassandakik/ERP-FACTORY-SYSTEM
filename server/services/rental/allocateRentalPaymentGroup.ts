@@ -37,6 +37,11 @@ export async function allocateRentalPaymentGroup(opts: RentalPaymentGroupOptions
     isSharedPayment,
   } = opts;
 
+  const contractCurrency = (contract.currency || "USD").trim().toUpperCase();
+  const paymentCurrency = (currency || "USD").trim().toUpperCase();
+  if ((contractCurrency === "ZMW" || paymentCurrency === "ZMW") && contractCurrency !== paymentCurrency) {
+    throw Object.assign(new Error("Kwacha rental payments must use the contract currency; conversion is for display only."), { status: 409 });
+  }
   if (!isValidRentalBusinessDate(paymentDate) || !isValidRentalBusinessDate(clientDate)) {
     const error: RentalPostingError = new Error("RENTAL_PAYMENT_DATE_INVALID: use a real YYYY-MM-DD calendar date");
     error.status = 400;

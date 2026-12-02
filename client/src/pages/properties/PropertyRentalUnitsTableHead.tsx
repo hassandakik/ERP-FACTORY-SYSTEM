@@ -34,6 +34,7 @@ export function PropertyRentalUnitsTableHead({
         <TableHead className="text-right">Monthly Rent</TableHead>
         <TableHead className="text-right">Guarantee</TableHead>
         <TableHead className="text-right">{isPropertiesRental ? "Tenant Balance" : "Outstanding"}</TableHead>
+        {!isPropertiesRental && <TableHead className="text-right">Prepaid Credit</TableHead>}
         <TableHead className="text-right">Scheduled</TableHead>
         <TableHead>Next Billing</TableHead>
         <TableHead>Start</TableHead>
