@@ -1,4 +1,5 @@
 // Extracted from ./dependentDeletedItemPermanentRoutes.ts
+import { sql, type SQL } from "drizzle-orm";
 import { logger } from "../../lib/logger";
 
 export type RestrictiveReference = {
@@ -68,4 +69,37 @@ export function logPermanentDeleteFailure(
     dbDetail: databaseError.detail,
   });
   return databaseError;
+}
+
+/**
+ * A mix batch that a later batch consumed is that batch's raw-material
+ * provenance: its source row cannot be detached (the inventory-supplier
+ * trigger refuses an ownerless source), so Delete Forever is refused up front
+ * and names the later batches to erase or restore first.
+ */
+export class ConsumedMixBatchError extends Error {
+  readonly code = "MIX_BATCH_CONSUMED_BY_LATER_BATCH";
+  constructor(readonly consumers: string[]) {
+    super(
+      `This mix batch is a source of later batch${consumers.length === 1 ? "" : "es"} ${consumers.join(", ")}. ` +
+        "Erase those batches first; their history depends on it."
+    );
+  }
+}
+
+export async function assertMixBatchNotConsumed(
+  tx: { execute: (query: SQL) => Promise<unknown> },
+  mixBatchId: number
+): Promise<void> {
+  const consumers = executeRows<{ label: string }>(
+    await tx.execute(sql`
+      SELECT DISTINCT COALESCE(NULLIF(batch.batch_number, ''), batch.batch_code) AS label
+      FROM factory_mix_batch_sources source
+      JOIN factory_mix_batches batch ON batch.id = source.mix_batch_id
+      WHERE source.mix_batch_id <> ${mixBatchId}
+        AND (source.source_batch_id = ${mixBatchId} OR (source.source_type = 'BATCH' AND source.source_id = ${mixBatchId}))
+      ORDER BY 1
+    `)
+  );
+  if (consumers.length > 0) throw new ConsumedMixBatchError(consumers.map((row) => row.label));
 }

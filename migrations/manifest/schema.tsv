@@ -4265,6 +4265,17 @@ column	public.operational_voucher_requests.request_path	{"type":"text","notNull"
 column	public.operational_voucher_requests.response_body	{"type":"jsonb","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.operational_voucher_requests.response_status	{"type":"integer","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.operational_voucher_requests.state	{"type":"character varying(20)","notNull":true,"default":"'processing'::character varying","identity":null,"generated":null,"collation":null,"comment":null}
+column	public.party_account_whatsapp_rules.account_id	{"type":"integer","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.party_account_whatsapp_rules.account_type	{"type":"text","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.party_account_whatsapp_rules.company_id	{"type":"integer","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.party_account_whatsapp_rules.created_at	{"type":"timestamp without time zone","notNull":true,"default":"now()","identity":null,"generated":null,"collation":null,"comment":null}
+column	public.party_account_whatsapp_rules.enabled	{"type":"boolean","notNull":true,"default":"false","identity":null,"generated":null,"collation":null,"comment":null}
+column	public.party_account_whatsapp_rules.id	{"type":"integer","notNull":true,"default":"nextval('party_account_whatsapp_rules_id_seq'::regclass)","identity":null,"generated":null,"collation":null,"comment":null}
+column	public.party_account_whatsapp_rules.send_on_journal	{"type":"boolean","notNull":true,"default":"true","identity":null,"generated":null,"collation":null,"comment":null}
+column	public.party_account_whatsapp_rules.send_on_payment	{"type":"boolean","notNull":true,"default":"true","identity":null,"generated":null,"collation":null,"comment":null}
+column	public.party_account_whatsapp_rules.send_on_receipt	{"type":"boolean","notNull":true,"default":"true","identity":null,"generated":null,"collation":null,"comment":null}
+column	public.party_account_whatsapp_rules.updated_at	{"type":"timestamp without time zone","notNull":true,"default":"now()","identity":null,"generated":null,"collation":null,"comment":null}
+column	public.party_account_whatsapp_rules.whatsapp_chat_id	{"type":"text","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.passkey_credentials.counter	{"type":"bigint","notNull":true,"default":"0","identity":null,"generated":null,"collation":null,"comment":null}
 column	public.passkey_credentials.created_at	{"type":"timestamp without time zone","notNull":true,"default":"now()","identity":null,"generated":null,"collation":null,"comment":null}
 column	public.passkey_credentials.credential_id	{"type":"text","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
@@ -7459,6 +7470,9 @@ constraint	public.offline_negative_stock_flags.offline_negative_stock_flags_reso
 constraint	public.one_time_migrations.one_time_migrations_pkey	{"type":"p","def":"PRIMARY KEY (name)","validated":true}
 constraint	public.operational_voucher_requests.operational_voucher_requests_company_key_unique	{"type":"u","def":"UNIQUE (company_id, idempotency_key)","validated":true}
 constraint	public.operational_voucher_requests.operational_voucher_requests_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
+constraint	public.party_account_whatsapp_rules.party_account_whatsapp_rules_company_account_unique	{"type":"u","def":"UNIQUE (company_id, account_type, account_id)","validated":true}
+constraint	public.party_account_whatsapp_rules.party_account_whatsapp_rules_company_id_fkey	{"type":"f","def":"FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE RESTRICT","validated":true}
+constraint	public.party_account_whatsapp_rules.party_account_whatsapp_rules_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
 constraint	public.passkey_credentials.passkey_credentials_credential_id_key	{"type":"u","def":"UNIQUE (credential_id)","validated":true}
 constraint	public.passkey_credentials.passkey_credentials_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
 constraint	public.passkey_credentials.passkey_credentials_user_id_fkey	{"type":"f","def":"FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE","validated":true}
@@ -9303,6 +9317,10 @@ index	public.one_time_migrations_pkey	{"table":"public.one_time_migrations","def
 index	public.operational_voucher_requests_company_key_unique	{"table":"public.operational_voucher_requests","def":"CREATE UNIQUE INDEX operational_voucher_requests_company_key_unique ON public.operational_voucher_requests USING btree (company_id, idempotency_key)","valid":true,"constraint":true}
 index	public.operational_voucher_requests_pkey	{"table":"public.operational_voucher_requests","def":"CREATE UNIQUE INDEX operational_voucher_requests_pkey ON public.operational_voucher_requests USING btree (id)","valid":true,"constraint":true}
 index	public.operational_voucher_requests_state_idx	{"table":"public.operational_voucher_requests","def":"CREATE INDEX operational_voucher_requests_state_idx ON public.operational_voucher_requests USING btree (company_id, state, created_at)","valid":true,"constraint":false}
+index	public.party_account_whatsapp_rules_account_idx	{"table":"public.party_account_whatsapp_rules","def":"CREATE INDEX party_account_whatsapp_rules_account_idx ON public.party_account_whatsapp_rules USING btree (account_id)","valid":true,"constraint":false}
+index	public.party_account_whatsapp_rules_company_account_unique	{"table":"public.party_account_whatsapp_rules","def":"CREATE UNIQUE INDEX party_account_whatsapp_rules_company_account_unique ON public.party_account_whatsapp_rules USING btree (company_id, account_type, account_id)","valid":true,"constraint":true}
+index	public.party_account_whatsapp_rules_company_idx	{"table":"public.party_account_whatsapp_rules","def":"CREATE INDEX party_account_whatsapp_rules_company_idx ON public.party_account_whatsapp_rules USING btree (company_id)","valid":true,"constraint":false}
+index	public.party_account_whatsapp_rules_pkey	{"table":"public.party_account_whatsapp_rules","def":"CREATE UNIQUE INDEX party_account_whatsapp_rules_pkey ON public.party_account_whatsapp_rules USING btree (id)","valid":true,"constraint":true}
 index	public.passkey_credentials_credential_id_key	{"table":"public.passkey_credentials","def":"CREATE UNIQUE INDEX passkey_credentials_credential_id_key ON public.passkey_credentials USING btree (credential_id)","valid":true,"constraint":true}
 index	public.passkey_credentials_pkey	{"table":"public.passkey_credentials","def":"CREATE UNIQUE INDEX passkey_credentials_pkey ON public.passkey_credentials USING btree (id)","valid":true,"constraint":true}
 index	public.passkey_credentials_user_id_idx	{"table":"public.passkey_credentials","def":"CREATE INDEX passkey_credentials_user_id_idx ON public.passkey_credentials USING btree (user_id)","valid":true,"constraint":false}
@@ -10161,6 +10179,7 @@ sequence	public.notification_rules_id_seq	{"type":"integer","start":"1","increme
 sequence	public.notifications_id_seq	{"type":"integer","start":"1","increment":"1","min":"1","max":"2147483647","cache":"1","cycle":false,"ownedBy":"public.notifications.id"}
 sequence	public.offline_negative_stock_flags_id_seq	{"type":"integer","start":"1","increment":"1","min":"1","max":"2147483647","cache":"1","cycle":false,"ownedBy":"public.offline_negative_stock_flags.id"}
 sequence	public.operational_voucher_requests_id_seq	{"type":"bigint","start":"1","increment":"1","min":"1","max":"9223372036854775807","cache":"1","cycle":false,"ownedBy":"public.operational_voucher_requests.id"}
+sequence	public.party_account_whatsapp_rules_id_seq	{"type":"integer","start":"1","increment":"1","min":"1","max":"2147483647","cache":"1","cycle":false,"ownedBy":"public.party_account_whatsapp_rules.id"}
 sequence	public.passkey_credentials_id_seq	{"type":"integer","start":"1","increment":"1","min":"1","max":"2147483647","cache":"1","cycle":false,"ownedBy":"public.passkey_credentials.id"}
 sequence	public.pending_barcodes_id_seq	{"type":"integer","start":"1","increment":"1","min":"1","max":"2147483647","cache":"1","cycle":false,"ownedBy":"public.pending_barcodes.id"}
 sequence	public.phase3_inventory_valuation_baselines_id_seq	{"type":"bigint","start":"1","increment":"1","min":"1","max":"9223372036854775807","cache":"1","cycle":false,"ownedBy":"public.phase3_inventory_valuation_baselines.id"}
@@ -10669,6 +10688,7 @@ table	public.notifications	{"kind":"r","unlogged":false,"rls":false,"forceRls":f
 table	public.offline_negative_stock_flags	{"kind":"r","unlogged":false,"rls":false,"forceRls":false,"partitionKey":null,"comment":null}
 table	public.one_time_migrations	{"kind":"r","unlogged":false,"rls":false,"forceRls":false,"partitionKey":null,"comment":null}
 table	public.operational_voucher_requests	{"kind":"r","unlogged":false,"rls":false,"forceRls":false,"partitionKey":null,"comment":null}
+table	public.party_account_whatsapp_rules	{"kind":"r","unlogged":false,"rls":false,"forceRls":false,"partitionKey":null,"comment":null}
 table	public.passkey_credentials	{"kind":"r","unlogged":false,"rls":false,"forceRls":false,"partitionKey":null,"comment":null}
 table	public.pending_barcodes	{"kind":"r","unlogged":false,"rls":false,"forceRls":false,"partitionKey":null,"comment":null}
 table	public.phase3_inventory_valuation_baselines	{"kind":"r","unlogged":false,"rls":false,"forceRls":false,"partitionKey":null,"comment":null}

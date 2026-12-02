@@ -21,7 +21,7 @@ import {
   sendVoucherCorrectionRefusal,
 } from "../../services/accounting/voucherCorrection";
 import { rebalanceVoucherRoundingTx } from "../../services/accounting/engineRounding";
-import { checkAccountWhatsAppRule } from "../factoryWhatsappRoutes";
+import { checkVoucherWhatsAppPrompt } from "./voucherWhatsappPrompt";
 import { normalizeVoucherEntryAmounts } from "../../services/accounting/currencyAmounts";
 import { isVoucherAccountType, voucherEntryAccountLink } from "../../services/accounting/voucherEntryAccountLink";
 import { journalBaseTotal, journalRate, journalTotals, syncJournalToOrderCharge } from "./syncJournalToOrderCharge";
@@ -228,26 +228,13 @@ function registerVoucherJournalEditRoutes(app: Express) {
           prompt: false,
         };
         try {
-          let waAccountId = mainAccountIdPatch ? Number(mainAccountIdPatch) : null;
-          let waAccountType = mainAccountTypePatch ? String(mainAccountTypePatch) : "ledger";
-          if (!waAccountId) {
-            const firstLedgerDr = entries.find(
-              (e) => e.accountType === "ledger" && e.type === "DR" && Number(e.accountId) > 0
-            );
-            if (firstLedgerDr) {
-              waAccountId = Number(firstLedgerDr.accountId);
-              waAccountType = "ledger";
-            }
-          }
-          if (waAccountId) {
-            waJournalPatch = await checkAccountWhatsAppRule({
-              companyId: req.session.currentCompanyId!,
-              accountId: waAccountId,
-              accountType: waAccountType,
-              voucherType: "Journal",
-              voucherDate: voucherDate,
-            });
-          }
+          waJournalPatch = await checkVoucherWhatsAppPrompt({
+            companyId: req.session.currentCompanyId!,
+            voucherType: "Journal",
+            voucherDate,
+            preferred: mainAccountIdPatch ? { accountId: mainAccountIdPatch, accountType: mainAccountTypePatch || "ledger" } : undefined,
+            entries,
+          });
         } catch (waErr: unknown) {
           logger.error("WhatsApp rule check error (non-fatal):", { error: waErr });
         }

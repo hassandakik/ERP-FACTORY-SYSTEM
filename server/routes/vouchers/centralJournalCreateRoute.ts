@@ -16,7 +16,7 @@ import {
   type GoldenCoastOwnerWithdrawalTransform,
 } from "../../services/accounting/goldenCoastOwnerWithdrawalJournal";
 
-import { checkAccountWhatsAppRule } from "../factoryWhatsappRoutes";
+import { checkVoucherWhatsAppPrompt } from "./voucherWhatsappPrompt";
 import { buildVoucherChangesForCreate, logAudit, snapshotVoucherEntries } from "../_helpers";
 import {
   GC_OWNER_WITHDRAWAL_TEMPLATE_CONFIRM,
@@ -194,27 +194,13 @@ async function createActiveJournal(req: Request, res: Response, next: NextFuncti
       );
 
       try {
-        let accountId = mainAccountId ? Number(mainAccountId) : null;
-        let accountType = mainAccountType ? String(mainAccountType) : "ledger";
-        if (!accountId) {
-          const firstLedgerDebit = entries.find(
-            (entry) => entry.accountType === "ledger" && entry.type === "DR" && Number(entry.accountId) > 0
-          );
-          if (firstLedgerDebit) {
-            accountId = Number(firstLedgerDebit.accountId);
-            accountType = "ledger";
-          }
-        }
-
-        if (accountId) {
-          whatsapp = await checkAccountWhatsAppRule({
-            companyId,
-            accountId,
-            accountType,
-            voucherType: "Journal",
-            voucherDate,
-          });
-        }
+        whatsapp = await checkVoucherWhatsAppPrompt({
+          companyId,
+          voucherType: "Journal",
+          voucherDate,
+          preferred: mainAccountId ? { accountId: mainAccountId, accountType: mainAccountType || "ledger" } : undefined,
+          entries,
+        });
       } catch (error: unknown) {
         logger.error("Central journal WhatsApp rule check failed (non-fatal)", {
           companyId,

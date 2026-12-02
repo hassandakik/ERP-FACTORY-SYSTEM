@@ -131,7 +131,7 @@ describe("Delete Forever for records with dependents", () => {
       expect(kept.mix_batch_id).toBeNull();
     }));
 
-  it("refuses, with the database's reason, to erase a mix batch a later batch consumed", () =>
+  it("refuses to erase a mix batch a later batch consumed, naming it, until that batch is erased", () =>
     withFactoryWorld(async (w) => {
       const consumed = await mixBatch(w, "UP");
       const downstream = await mixBatch(w, "DOWN");
@@ -142,18 +142,28 @@ describe("Delete Forever for records with dependents", () => {
       );
       await w.q(`UPDATE factory_mix_batches SET deleted_at = now() WHERE id = $1`, [consumed]);
 
-      // Detaching the later batch's source would leave it with neither a
-      // batch nor a supplier owner, which the inventory guard refuses; the
-      // whole delete is rolled back.
-      const res = await forever(w, "factoryMixBatch", consumed);
-      expect(res.status).toBe(500);
-      expect(res.body).toMatchObject({ code: "23514" });
-      expect(res.body.message).toContain("INVENTORY_SUPPLIER_UNRESOLVED");
+      // The later batch's raw material came from this batch: its source row
+      // cannot lose that owner, so the delete is refused before any write.
+      const refused = await forever(w, "factoryMixBatch", consumed);
+      expect(refused.status, refused.text).toBe(409);
+      expect(refused.body).toMatchObject({ code: "MIX_BATCH_CONSUMED_BY_LATER_BATCH", consumers: [`${w.tag}DOWN`] });
+      expect(refused.body.message).toContain(`${w.tag}DOWN`);
       expect(await count(w, `SELECT count(*)::int AS n FROM factory_mix_batches WHERE id = $1`, [consumed])).toBe(1);
       const [source] = await w.q(`SELECT source_batch_id FROM factory_mix_batch_sources WHERE id = $1`, [
         downstreamSource,
       ]);
       expect(source.source_batch_id).toBe(consumed);
+
+      // Still refused while the later batch only sits in Deleted Items.
+      await w.q(`UPDATE factory_mix_batches SET deleted_at = now() WHERE id = $1`, [downstream]);
+      expect((await forever(w, "factoryMixBatch", consumed)).status).toBe(409);
+
+      // Erasing the later batch first removes its sources; then this batch can go.
+      const later = await forever(w, "factoryMixBatch", downstream);
+      expect(later.status, later.text).toBe(200);
+      const erased = await forever(w, "factoryMixBatch", consumed);
+      expect(erased.status, erased.text).toBe(200);
+      expect(await count(w, `SELECT count(*)::int AS n FROM factory_mix_batches WHERE id = $1`, [consumed])).toBe(0);
     }));
 
   it("removes a deleted customer order with its lines and charges", () =>

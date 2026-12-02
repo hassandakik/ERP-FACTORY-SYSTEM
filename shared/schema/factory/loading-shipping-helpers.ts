@@ -13,7 +13,7 @@ import {
   index,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
-import { locations } from "../common";
+import { companies, locations } from "../common";
 import { customers } from "../erp";
 import { factoryBales } from "./raw-stock-mix";
 
@@ -143,6 +143,29 @@ export const factoryAccountWhatsappRules = pgTable(
   (t) => ({
     uniqueAccountRule: uniqueIndex("factory_account_wa_rules_unique").on(t.companyId, t.ledgerAccountId),
     accountIdx: index("factory_account_wa_rules_account_idx").on(t.ledgerAccountId),
+  })
+);
+
+// Non-ledger rules have their own typed account identity.
+export const partyAccountWhatsappRules = pgTable(
+  "party_account_whatsapp_rules",
+  {
+    id: serial("id").primaryKey(),
+    companyId: integer("company_id").notNull().references(() => companies.id, { onDelete: "restrict" }),
+    accountType: text("account_type").notNull(),
+    accountId: integer("account_id").notNull(),
+    enabled: boolean("enabled").notNull().default(false),
+    whatsappChatId: text("whatsapp_chat_id"),
+    sendOnPayment: boolean("send_on_payment").notNull().default(true),
+    sendOnReceipt: boolean("send_on_receipt").notNull().default(true),
+    sendOnJournal: boolean("send_on_journal").notNull().default(true),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (t) => ({
+    uniqueAccountRule: uniqueIndex("party_account_whatsapp_rules_company_account_unique").on(t.companyId, t.accountType, t.accountId),
+    companyIdx: index("party_account_whatsapp_rules_company_idx").on(t.companyId),
+    accountIdx: index("party_account_whatsapp_rules_account_idx").on(t.accountId),
   })
 );
 
