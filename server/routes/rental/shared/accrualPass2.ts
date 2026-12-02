@@ -99,7 +99,11 @@ export async function rentAccrualPass2({
             "ACCR-RENT-PAY"
           );
 
-          for (const { rows: periodRows, voucherDate } of factoryRentPostingPeriods(locked15, moduleParam, effectiveAsOf)) {
+          for (const { rows: periodRows, voucherDate } of factoryRentPostingPeriods(
+            locked15,
+            moduleParam,
+            effectiveAsOf
+          )) {
             const months15 = [
               ...new Set(periodRows.map((r) => `${String(Number(r.month)).padStart(2, "0")}/${r.year}`)),
             ].sort();
@@ -128,6 +132,7 @@ export async function rentAccrualPass2({
               voucherDate,
               description: desc15,
               currency: batchCurrency,
+              kitweContractId: acx.kitweContractId,
               lines: [
                 ...debitEntries15,
                 { ledgerAccountId: advanceAcctId, credit: totalAdvCredit15, narration: desc15 },
@@ -141,6 +146,7 @@ export async function rentAccrualPass2({
         });
       }
     } catch (e: unknown) {
+      if (options.failOnError) throw e;
       const detail = (getErrorMessage(e) ?? String(e)).replace(/\n/g, " | ");
       logger.error(`[ERP/rental] advance recognition pass failed company ${companyId}: ${detail}`);
     }
