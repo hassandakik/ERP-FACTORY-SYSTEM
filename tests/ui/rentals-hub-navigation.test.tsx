@@ -21,6 +21,7 @@ import { RentalsHub, RoutedRentalsHub } from "@/pages/properties/RentalsHub";
 import { rentalSectionHref } from "@/properties/config/rentalSections";
 import RentalPaymentsLog from "@/pages/properties/RentalPaymentsLog";
 import PropertyRentalPage from "@/pages/properties/PropertyRentalPage";
+import { CurrencyProvider } from "@/contexts/CurrencyContext";
 
 describe("Phase 9f rentals hub", () => {
   beforeEach(() => {
@@ -95,7 +96,12 @@ describe("Phase 9f rentals hub", () => {
 
   it.each(["ERP", "FACTORY", "PROPERTIES"] as const)("uses the same unit-page header for %s", async (module) => {
     stubFetch();
-    renderWithProviders(<PropertyRentalPage rentalModule={module} unitType="WAREHOUSE" testIdPrefix="u" />);
+    // The page reads the display-currency choice (#3607), which the app shell provides.
+    renderWithProviders(
+      <CurrencyProvider>
+        <PropertyRentalPage rentalModule={module} unitType="WAREHOUSE" testIdPrefix="u" />
+      </CurrencyProvider>
+    );
     expect(await screen.findByTestId("text-page-title")).toHaveTextContent(/^Warehouse Rentals$/);
     expect(screen.getByTestId("button-u-add-unit")).toHaveTextContent("Add Warehouse");
   });
