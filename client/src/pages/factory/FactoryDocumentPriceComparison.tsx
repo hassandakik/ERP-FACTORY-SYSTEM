@@ -1,11 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
-import { ArrowLeft, GitCompareArrows, RefreshCw } from "lucide-react";
+import { ArrowLeft, ArrowRightLeft, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/PageHeader";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { RowsExportMenu, type RowsExportColumn } from "@/components/export/RowsExportMenu";
-import { useCompany } from "@/contexts/CompanyContext";
+import { useOptionalCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import type { FactoryMyAccess } from "@shared/apiTypes";
 import type { Proforma } from "./factoryproformas/types";
@@ -14,8 +14,7 @@ import { compareDocument, numberOrNull, proformaLine, type CatalogPrice, type Co
 
 const restrictedFields = ["hide_proforma_price", "hide_export_selling_price", "inventory_sell_price", "inventory_sell_value", "hide_all_costs"];
 function useComparisonAccess(kind: ComparisonKind) {
-  const { selectedCompany } = useCompany();
-  const companyId = selectedCompany?.id;
+  const companyId = useOptionalCompany()?.selectedCompany?.id;
   const access = useQuery<FactoryMyAccess>({
     queryKey: companyQueryKey("/api/factory/my-access", companyId),
     enabled: Boolean(companyId), staleTime: 300000,
@@ -33,10 +32,10 @@ function comparisonUrl(kind: ComparisonKind, id?: number) {
 export function FactoryDocumentCompareButton({ kind, id }: { kind: ComparisonKind; id: number }) {
   const [, navigate] = useLocation();
   const { allowed } = useComparisonAccess(kind);
-  if (!allowed) return null;
+  if (!allowed || !Number.isSafeInteger(id) || id <= 0) return null;
   return <Button variant="outline" size="sm" data-testid={`button-compare-${kind}-${id}`}
     onClick={event => { event.stopPropagation(); navigate(comparisonUrl(kind, id)); }}>
-    <GitCompareArrows className="mr-1 h-4 w-4" /> Compare
+    <ArrowRightLeft className="mr-1 h-4 w-4" /> Compare
   </Button>;
 }
 
