@@ -176,7 +176,6 @@ export default tseslint.config(
       "client/src/pages/pos/hooks/usePosQueries.ts",
       "client/src/pages/settings/ActiveUsersSection.tsx",
       "client/src/pages/settings/ExportCenter.tsx",
-      "client/src/pages/settings/WatchUserDialogModel.ts",
       "client/src/pages/settings/useScreenFeedDialogState.ts",
       "client/src/pages/transactionjournal/useTransactionJournalEntries.ts",
     ],
