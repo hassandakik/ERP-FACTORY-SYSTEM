@@ -144,7 +144,7 @@ export function registerRentalUnitDetailRoutes(
       if (contract) {
         // Phase 19 (B), PE2: a GET only reads; due months with no stored row
         // are computed in memory (it created and updated monthly rows).
-        const billingDay = getRentalBillingDay(contract.startDate as string);
+        const billingDay = getRentalBillingDay(contract.startDate as string, contract.id);
 
         const rawLedger = await monthlyLedgerRowsForRead(contract.id, asOfDate);
 
@@ -204,7 +204,7 @@ export function registerRentalUnitDetailRoutes(
 
         // Enrich each ledger row with backend-calculated fields
         ledger = rawLedger.map((r) => {
-          const dueDate = getRentalPeriodDueDate(r.year, r.month, billingDay);
+          const dueDate = getRentalPeriodDueDate(r.year, r.month, billingDay, contract.id);
           const isDue = dueDate <= asOfDate;
           // Exact decimals: the balance figures are differences of cent amounts,
           // and float subtraction left residue such as 0.09999999999999432.
