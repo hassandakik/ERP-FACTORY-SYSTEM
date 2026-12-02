@@ -1,0 +1,50 @@
+import { sql } from "drizzle-orm";
+import type { DbTransaction } from "../../db";
+import { toMoney } from "../../lib/money";
+import type { AccrualPassPosting } from "../../routes/rental/shared/accrual-posting";
+import { recordedRentalPaymentRate } from "./rentalPaymentRate";
+import { isKitweCalendarMonthContract } from "./rentalPeriodService";
+
+/** The legacy accrual batches carry base amounts; only the isolated Kitwe pass carries ZMW. */
+export async function attachKitweAccrualFx(tx: DbTransaction, input: AccrualPassPosting) {
+  if (
+    input.companyId !== 19 ||
+    input.module !== "ERP" ||
+    !isKitweCalendarMonthContract(input.kitweContractId) ||
+    input.currency !== (input.kitweContractId === 52 ? "ZMW" : "USD") ||
+    input.pass === "deferred-recognition"
+  ) {
+    throw new Error("KITWE_RENT_FX_SCOPE_INVALID");
+  }
+  if (input.currency === "USD") return { lines: input.lines };
+  const rate =
+    input.pass === "accrual"
+      ? await recordedRentalPaymentRate(19, "ZMW", input.voucherDate, tx)
+      : await bookedKitweRate(tx, input.ledgerRowIds, input.voucherDate);
+  const lines = input.lines
+    .filter((line) => !toMoney(line.debit ?? 0).isZero() || !toMoney(line.credit ?? 0).isZero())
+    .map((line) => ({
+      ...line,
+      transaction: { currency: "ZMW", amount: toMoney(line.debit ?? 0).plus(toMoney(line.credit ?? 0)), rate },
+    }));
+  return { exchangeRate: rate, lines };
+}
+
+async function bookedKitweRate(tx: DbTransaction, ids: number[], asOfDate: string): Promise<string> {
+  const found = await tx.execute(sql`
+    SELECT DISTINCT p.exchange_rate::text AS rate
+    FROM property_payments p JOIN vouchers v ON v.id=p.voucher_id AND v.company_id=p.company_id
+    WHERE p.company_id=19 AND p.contract_id=52 AND p.currency='ZMW'
+      AND p.posting_status='POSTED' AND p.payment_date<=${asOfDate}::date
+      AND v.deleted_at IS NULL AND v.optional=FALSE AND v.currency='ZMW'
+      AND p.ledger_row_id IN (${sql.join(
+        ids.map((id) => sql`${id}`),
+        sql`,`
+      )})
+  `);
+  const rate = found.rows[0]?.rate;
+  if (found.rows.length !== 1 || typeof rate !== "string" || !toMoney(rate).gt(0)) {
+    throw new Error("KITWE_RENT_PREPAY_BOOKED_RATE_NOT_UNIQUE");
+  }
+  return rate;
+}

@@ -4,7 +4,7 @@ import { db, type DatabaseOrTransaction } from "../../db";
 import * as schema from "@shared/schema";
 import type { StockTransferItem, StockAdjustmentItem } from "@shared/schema";
 import { getStockItemByCodeOrAlias } from "../inventory";
-import { moneyString, parseMoneyInput } from "../../lib/money";
+import { moneyString, parseMoneyInput, toMoney } from "../../lib/money";
 import { lockInventoryRow } from "../inventoryRowLock";
 import { recordInventoryValuationOverride } from "../../services/inventory/recordInventoryValuationOverride";
 import { writeAuditEvent } from "../../services/audit/auditService";
@@ -58,11 +58,8 @@ export async function updateCostPricesByBarcode(
         const inventory = await lockInventoryRow(tx, locationId, stockItem.id);
 
         if (inventory) {
-          const quantity = parseMoneyInput(String(inventory.quantity));
-          if (!quantity) {
-            errors.push(`Inventory quantity is not a number for barcode: ${update.barcode}`);
-            return;
-          }
+          // inventory.quantity is numeric(15,3) NOT NULL, so it always parses.
+          const quantity = toMoney(inventory.quantity);
           const newTotalValue = quantity.times(averageRate).toDecimalPlaces(2).toFixed(2);
           await tx
             .update(schema.inventory)

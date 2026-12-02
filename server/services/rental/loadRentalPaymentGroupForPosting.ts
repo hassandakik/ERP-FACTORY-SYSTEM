@@ -4,7 +4,9 @@ import { sql } from "drizzle-orm";
 import Decimal from "decimal.js";
 import { toMoney } from "../../lib/money";
 import { type RentalModule } from "../../routes/rental/shared";
-import { type ErpVoucherLine, postErpVoucherTx } from "../accounting/erpVoucherPosting";
+import { type ErpVoucherLine, postErpVoucherTx, postErpEntriesTx } from "../accounting/erpVoucherPosting";
+import { priceKitwePaymentWithRealizedFx } from "./kitweRentPayableSettlement";
+import { isKitweCalendarMonthContract } from "./rentalPeriodService";
 import type { RentalContractRef, RentalPostingError, RentalUnitRef } from "./rentalPaymentPostingServiceTypes";
 
 export async function loadRentalPaymentGroupForPosting(
@@ -78,8 +80,9 @@ export async function loadRentalPaymentGroupForPosting(
     description: string;
     phase: string;
     lines: ErpVoucherLine[];
+    useKitweBookedPayable?: boolean;
   }) {
-    const posted = await postErpVoucherTx(tx, {
+    const header = {
       companyId,
       voucherNumber: input.voucherNumber,
       voucherType: input.voucherType,
@@ -87,9 +90,17 @@ export async function loadRentalPaymentGroupForPosting(
       description: input.description,
       currency,
       exchangeRate: foreign ? exchangeRate : null,
-      lines: input.lines,
       source: { type: "rental-payment", id: `${companyId}:${groupId}`, revision: input.phase },
-    });
+    };
+    if (input.useKitweBookedPayable) {
+      if (companyId !== 19 || mod !== "ERP" || contract.id !== 52 || currency !== "ZMW" ||
+        input.phase !== "payment" || !isKitweCalendarMonthContract(contract.id)) {
+        throw new Error("KITWE_RENT_SETTLEMENT_SCOPE_INVALID");
+      }
+      const entries = await priceKitwePaymentWithRealizedFx(tx, input.lines);
+      return (await postErpEntriesTx(tx, { ...header, entries })).voucher;
+    }
+    const posted = await postErpVoucherTx(tx, { ...header, lines: input.lines });
     return posted.voucher;
   }
 
