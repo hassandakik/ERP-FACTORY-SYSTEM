@@ -35,7 +35,7 @@
       "testPaths": [
         "tests/pc-sync-offline-customer-edits.test.ts",
         "tests/pc-sync-offline-suppliers.test.ts",
-        "tests/unification-party-service-contracts.test.ts",
+        "tests/party-service-shared-workflows-http.test.ts",
         "tests/backend-coverage-factory-deep-reads.test.ts",
         "tests/pc-sync-offline-customers.test.ts"
       ],

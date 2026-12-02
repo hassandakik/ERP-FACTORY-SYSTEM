@@ -106,7 +106,7 @@ Tests cover filename compatibility, multiline/quoted CSV, formula-safe labels, p
 - Kept **company-scoped** access grants and supplier ledger query identities. Updated test fixtures to use the actual selected-company key rather than weakening production isolation. Isolated route tests supply a company context.
 - Hardened `ErpReportPrintFooter` for older embedded report tests that mock date-only preferences; the real date-format context retains full date/time formatting.
 - Removed the CSV filename sanitizer's ESLint control-regex warning while still replacing unsafe characters.
-- Added `erpUnificationContract.test.ts` to guard against reintroducing the eager form export, duplicated ERP imports, unscoped route grants, Stock Query's former 200-row cap, and loss of supplier/report export safeguards.
+- Added guards against reintroducing the eager form export, unscoped route grants and Stock Query's former 200-row cap (`tests/ui/erp-unification-behavior.test.tsx`), and duplicated ERP core imports (an ESLint rule in `eslint.config.js`).
 
 ### Validation and non-ERP blockers
 

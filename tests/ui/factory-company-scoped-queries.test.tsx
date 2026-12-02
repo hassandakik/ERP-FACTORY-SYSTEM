@@ -120,6 +120,66 @@ const SCREENS: Array<{ name: string; load: () => Promise<{ default: React.Compon
     load: () => import("@/pages/factory/FactoryPOS"),
     urls: ["/api/factory/customers", "/api/factory/pos/sales"],
   },
+  { name: "FactoryBalesHub", load: () => import("@/pages/factory/FactoryBalesHub"), urls: ["/api/factory/my-access"] },
+  {
+    name: "FactoryPayrollHub",
+    load: () => import("@/pages/factory/FactoryPayrollHub"),
+    urls: ["/api/factory/my-access"],
+  },
+  {
+    name: "FactoryEmployeesHub",
+    load: () => import("@/pages/factory/FactoryEmployeesHub"),
+    urls: ["/api/factory/my-access"],
+  },
+  {
+    name: "FactorySupplierHub",
+    load: () => import("@/pages/factory/FactorySupplierHub"),
+    urls: ["/api/factory/my-access"],
+  },
+  {
+    name: "FactoryPartiesHub",
+    load: () => import("@/pages/factory/FactoryPartiesHub"),
+    urls: ["/api/factory/my-access"],
+  },
+  {
+    name: "FactoryProductionIntelHub",
+    load: () => import("@/pages/factory/FactoryProductionIntelHub"),
+    urls: ["/api/factory/my-access"],
+  },
+  { name: "FactoryImport", load: () => import("@/pages/factory/FactoryImport"), urls: ["/api/factory/my-access"] },
+  { name: "FactoryKpis", load: () => import("@/pages/factory/FactoryKpis"), urls: ["/api/factory/my-access"] },
+  {
+    name: "FactoryInvoices",
+    load: () => import("@/pages/factory/FactoryInvoices"),
+    urls: ["/api/factory/customers", "/api/factory/customer-orders"],
+  },
+  { name: "FactoryPendingInvoices", load: () => import("@/pages/factory/FactoryPendingInvoices"), urls: [] },
+  {
+    name: "FactoryCustomerStatement",
+    load: () => import("@/pages/factory/FactoryCustomerStatement"),
+    urls: ["/api/factory/customers"],
+  },
+  {
+    name: "FactorySheetsAndSacks",
+    load: () => import("@/pages/factory/FactorySheetsAndSacks"),
+    urls: ["/api/factory/sheets-sacks", "/api/factory/my-access"],
+  },
+  {
+    name: "FactoryDashboard",
+    load: () => import("@/pages/factory/FactoryDashboard"),
+    urls: ["/api/factory/dashboard"],
+  },
+  {
+    name: "FactoryEmployeePayrollTab",
+    load: () => import("@/pages/factory/FactoryEmployeePayrollTab"),
+    urls: ["/api/factory/employees"],
+  },
+  { name: "BaleStockEntry", load: () => import("@/pages/factory/BaleStockEntry"), urls: ["/api/factory/my-access"] },
+  {
+    name: "FactoryBaleRelabeling",
+    load: () => import("@/pages/factory/FactoryBaleRelabeling"),
+    urls: ["/api/factory/my-access"],
+  },
 ];
 
 afterEach(() => cleanup());
@@ -188,6 +248,25 @@ describe("Factory hubs wait for access that names the selected company", () => {
     const { default: Screen } = await load();
     expect(await tabsShown(Screen, 999)).toBe(0);
     await waitFor(async () => expect(await tabsShown(Screen, COMPANY)).toBeGreaterThan(0));
+  });
+
+  it("offers Sheets & Sacks editing only with access that names the selected company", async () => {
+    const { default: FactorySheetsAndSacks } = await import("@/pages/factory/FactorySheetsAndSacks");
+    const render = (companyId: number) =>
+      renderPage(<FactorySheetsAndSacks />, {
+        company: { id: COMPANY, companyType: "factory" },
+        factoryAccess: access(companyId),
+        appMode: "factory",
+        axe: AXE,
+      });
+    render(COMPANY);
+    expect(await screen.findByTestId("button-add-item")).toBeInTheDocument();
+    cleanup();
+
+    const page = render(999);
+    await waitFor(() => expect(page.api.callsTo("GET", "/api/factory/my-access")).not.toHaveLength(0));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(screen.queryByTestId("button-add-item")).not.toBeInTheDocument();
   });
 
   it("keeps bale product selling prices hidden until same-company access is known", async () => {
