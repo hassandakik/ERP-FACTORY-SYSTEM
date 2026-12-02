@@ -65,14 +65,14 @@ async function read<T>(url: string, signal: AbortSignal): Promise<T> {
   }
 }
 
-const columns: RowsExportColumn<ComparisonRow>[] = [
+const comparisonColumns = (kind: ComparisonKind): RowsExportColumn<ComparisonRow>[] => [
   { header: "Article", value: r => r.articleCode },
   { header: "Item", value: r => r.name },
   { header: "Qty", value: r => r.quantity, type: "count" },
-  { header: "Document / bale", value: r => r.documentUnit, type: "unit-price" },
-  { header: "Current / bale", value: r => r.currentUnit, type: "unit-price" },
-  { header: "Document value", value: r => r.documentAmount, type: "money" },
-  { header: "Current value", value: r => r.currentAmount, type: "money" },
+  { header: kind === "proforma" ? "Proforma Price" : "Invoice Price", value: r => r.documentUnit, type: "unit-price" },
+  { header: "Selling Price", value: r => r.currentUnit, type: "unit-price" },
+  { header: kind === "proforma" ? "Proforma Value" : "Invoice Value", value: r => r.documentAmount, type: "money" },
+  { header: "Selling Value", value: r => r.currentAmount, type: "money" },
   { header: "Gain / shortfall", value: r => r.difference, type: "money", numberFormatOptions: { colorBySign: true } },
   { header: "Status", value: r => r.status },
 ];
@@ -140,19 +140,16 @@ export default function FactoryDocumentPriceComparison({ kind, id }: { kind: Com
   const shown = useMemo(() => summarizeComparison(visibleRows), [visibleRows]);
   const filtered = !!data && shown.rows.length !== data.rows.length;
   const totalLabel = (filtered ? "FILTERED " : "") + (shown.complete ? "TOTAL" : "MATCHED TOTAL");
+  const columns = comparisonColumns(kind);
+  const documentName = kind === "proforma" ? "Proforma" : "Invoice";
   const reportColumns: RowsExportColumn<ComparisonRow>[] = [
     ...columns.slice(0, 8),
     { header:"Difference / bale", value:r=>rangeValue(r,"unitDifference"), type:"unit-price", numberFormatOptions:{colorBySign:true} },
-    { header:"Difference (%)", value:r=>{const p=rangeValue(r,"percentDifference"); return p===null?null:p/100;}, type:"percentage", numberFormatOptions:{colorBySign:true} },
     { header:"Category", value:r=>categoryLabel(categoryKey(r),categoryNames) },
-    { header:"Catalogue kg / bale", value:r=>r.weightPerBaleKg, type:"weight" },
-    { header:"Catalogue total kg", value:r=>rangeValue(r,"totalWeight"), type:"weight" },
-    { header:"Activity", value:r=>r.active===true?"Active":r.active===false?"Inactive":"Unknown" },
     columns[8],
   ];
-  const percent = shown.matchedDocument > 0 ? shown.difference / shown.matchedDocument : null;
   const footer = data ? ["", totalLabel, shown.complete ? shown.quantity : null, null, null,
-    shown.matchedDocument, shown.currentTotal, shown.difference, null, percent, null, null, null, null, shown.complete ? "Complete" : "Partial"] : undefined;
+    shown.matchedDocument, shown.currentTotal, shown.difference, null, null, shown.complete ? "Complete" : "Partial"] : undefined;
 
   return <div className="h-full overflow-auto p-4 space-y-4">
     <div className="flex flex-wrap items-center gap-2">
@@ -166,7 +163,7 @@ export default function FactoryDocumentPriceComparison({ kind, id }: { kind: Com
         data-testid="button-export-price-comparison" />}
     </div>
     <PageHeader title={`Price comparison${data ? " — " + data.label : ""}`}
-      subtitle="Document merchandise value versus today's factory selling prices" showBackButton={false} />
+      subtitle={`${documentName} value versus today’s factory selling prices`} showBackButton={false} />
     {loading ? <p>Loading comparison…</p> :
       allowed && settings.isError ? <p role="alert">{settings.error.message} Refresh prices to try again.</p> :
       !priceVisible ? <p role="alert">Price comparison is unavailable or restricted for this company.</p> :
@@ -177,9 +174,9 @@ export default function FactoryDocumentPriceComparison({ kind, id }: { kind: Com
         {categories.isError && <p className="text-xs text-muted-foreground">Category names unavailable; category IDs remain filterable.</p>}
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {[
-            { label:"Document merchandise", value:shown.rows.length ? shown.documentTotal : null },
-            { label:"Matched document value", value:shown.rows.length ? shown.matchedDocument : null },
-            { label:"Current price value (matched)", value:shown.rows.length ? shown.currentTotal : null },
+            { label:documentName + " Value", value:shown.rows.length ? shown.documentTotal : null },
+            { label:"Matched " + documentName + " Value", value:shown.rows.length ? shown.matchedDocument : null },
+            { label:"Selling Value (matched)", value:shown.rows.length ? shown.currentTotal : null },
             { label:"Gain / shortfall (matched)", value:shown.rows.length ? shown.difference : null },
           ].map((item, i) => <div key={item.label} className="rounded-lg border bg-card p-4">
             <div className="text-sm text-muted-foreground">{item.label}</div>
@@ -190,30 +187,28 @@ export default function FactoryDocumentPriceComparison({ kind, id }: { kind: Com
         {shown.complete && <p className={`font-semibold ${tone(shown.difference)}`}>{shown.difference > 0 ? "Current selling value above document" : shown.difference < 0 ? "Current selling value below document" : "On target"}</p>}
         <p className="text-xs text-muted-foreground">Gain / shortfall = current selling value minus document value. Positive means current selling value is higher; negative means it is lower. Excludes freight, other charges and production costs; not posted accounting profit. Prices read at {new Date(data.comparedAt).toLocaleString()}.</p>
         <div className="min-w-0">
-          <Table maxHeight="clamp(12rem, 55dvh, 48rem)" mobileLayout="scroll"
-            wrapperClassName="touch-auto" className="border-separate border-spacing-0"
+          <Table maxHeight="clamp(12rem, 48dvh, 44rem)" mobileLayout="scroll" minimumWidth="1080px" density="compact"
+            wrapperClassName="touch-auto border-slate-400 dark:border-slate-500" className="table-fixed border-separate border-spacing-0 [&_th]:border-b [&_td]:border-b [&_th]:border-slate-400 [&_td]:border-slate-400 dark:[&_th]:border-slate-500 dark:[&_td]:border-slate-500 [&_th]:whitespace-normal [&_th]:leading-tight [&_td]:leading-tight [&_td]:py-1.5"
             scrollLabel="Price comparison items" scrollDescription="Scroll vertically and horizontally; column headers and totals stay visible.">
-            <TableHeader className="shadow-[0_1px_0_hsl(var(--border))]"><TableRow>{reportColumns.map(c=><TableHead key={c.header}>{c.header}</TableHead>)}</TableRow></TableHeader>
+            <colgroup>{[9, 18, 4, 9, 9, 9, 9, 9, 8, 8, 8].map((width,i)=><col key={i} style={{width:width+"%"}}/>)}</colgroup>
+            <TableHeader className="shadow-[0_1px_0_hsl(var(--border))]"><TableRow className="bg-muted hover:bg-muted">{reportColumns.map((c,i)=><TableHead key={c.header} className={i>=2 && i<=8?"text-right":undefined}>{c.header}</TableHead>)}</TableRow></TableHeader>
             <TableBody>
               {visibleRows.length === 0 && <TableRow><TableCell colSpan={reportColumns.length} className="text-center text-muted-foreground">No lines match these filters.</TableCell></TableRow>}
               {visibleRows.map((r,i)=><TableRow key={i}>
-                <TableCell>{r.articleCode}</TableCell><TableCell>{r.name}</TableCell><TableCell>{r.quantity ?? "—"}</TableCell>
-                <TableCell>{fmt(r.documentUnit)}</TableCell><TableCell>{fmt(r.currentUnit)}</TableCell>
-                <TableCell>{fmt(r.documentAmount)}</TableCell><TableCell>{fmt(r.currentAmount)}</TableCell>
-                <TableCell className={tone(r.difference)}>{fmt(r.difference)}</TableCell>
-                <TableCell className={tone(r.difference)}>{fmt(rangeValue(r,"unitDifference"))}</TableCell>
-                <TableCell className={tone(r.difference)}>{rangeValue(r,"percentDifference")===null?"—":rangeValue(r,"percentDifference")!.toFixed(2)+"%"}</TableCell>
+                <TableCell>{r.articleCode}</TableCell><TableCell className="font-medium">{r.name}</TableCell><TableCell className="text-right">{r.quantity ?? "—"}</TableCell>
+                <TableCell className="text-right">{fmt(r.documentUnit)}</TableCell><TableCell className="text-right">{fmt(r.currentUnit)}</TableCell>
+                <TableCell className="text-right">{fmt(r.documentAmount)}</TableCell><TableCell className="text-right">{fmt(r.currentAmount)}</TableCell>
+                <TableCell className={"text-right "+tone(r.difference)}>{fmt(r.difference)}</TableCell>
+                <TableCell className={"text-right "+tone(r.difference)}>{fmt(rangeValue(r,"unitDifference"))}</TableCell>
                 <TableCell>{categoryLabel(categoryKey(r),categoryNames)}</TableCell>
-                <TableCell>{r.weightPerBaleKg ?? "—"}</TableCell><TableCell>{rangeValue(r,"totalWeight") ?? "—"}</TableCell>
-                <TableCell>{r.active===true?"Active":r.active===false?"Inactive":"Unknown"}</TableCell><TableCell>{r.status}</TableCell>
+                <TableCell>{r.status}</TableCell>
               </TableRow>)}
               </TableBody>
               {visibleRows.length > 0 && <TableFooter className="sticky bottom-0 z-30 bg-muted shadow-[0_-1px_0_hsl(var(--border))]">
               <TableRow className="font-semibold bg-muted hover:bg-muted">
-                <TableCell colSpan={2}>{totalLabel}</TableCell><TableCell>{shown.complete?shown.quantity:"—"}</TableCell>
-                <TableCell colSpan={2}/><TableCell>{fmt(shown.matchedDocument)}</TableCell><TableCell>{fmt(shown.currentTotal)}</TableCell>
-                <TableCell className={tone(shown.difference)}>{fmt(shown.difference)}</TableCell><TableCell/>
-                <TableCell className={tone(shown.difference)}>{percent===null?"—":(percent*100).toFixed(2)+"%"}</TableCell><TableCell colSpan={5}/>
+                <TableCell colSpan={2}>{totalLabel}</TableCell><TableCell className="text-right">{shown.complete?shown.quantity:"—"}</TableCell>
+                <TableCell/><TableCell/><TableCell className="text-right">{fmt(shown.matchedDocument)}</TableCell><TableCell className="text-right">{fmt(shown.currentTotal)}</TableCell>
+                <TableCell className={"text-right "+tone(shown.difference)}>{fmt(shown.difference)}</TableCell><TableCell/><TableCell/><TableCell/>
               </TableRow></TableFooter>}
           </Table>
         </div>
