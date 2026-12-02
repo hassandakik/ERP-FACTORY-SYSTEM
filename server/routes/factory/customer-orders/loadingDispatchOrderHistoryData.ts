@@ -7,6 +7,7 @@
 import { sql } from "drizzle-orm";
 import type { DbTransaction } from "../../../db";
 import { resultRows } from "../../../lib/queryResult";
+import { cursorFor, readCursor } from "./loadingDispatchOrderHistoryCursor";
 
 export type DispatchHistorySource = "ALL" | "PHYSICAL" | "FINANCIAL" | "CLOSURE";
 export interface DispatchHistoryEntry {
@@ -26,41 +27,6 @@ export interface DispatchHistoryPage {
   sourceFilter: DispatchHistorySource;
   pageSize: number;
   financialSchemaInstalled: boolean;
-}
-interface Cursor {
-  at: string;
-  id: string;
-  source: "P" | "F" | "C";
-}
-function readCursor(value: string | null): Cursor | null {
-  if (!value) return null;
-  if (value.length > 256) throw new Error("HISTORY_CURSOR_INVALID");
-  let raw: unknown;
-  try {
-    raw = JSON.parse(Buffer.from(value, "base64url").toString("utf8"));
-  } catch {
-    throw new Error("HISTORY_CURSOR_INVALID");
-  }
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new Error("HISTORY_CURSOR_INVALID");
-  const c = raw as Record<string, unknown>;
-  if (
-    c.version !== 1 ||
-    typeof c.at !== "string" ||
-    !/^\d{4}-\d{2}-\d{2}T/.test(c.at) ||
-    Number.isNaN(Date.parse(c.at)) ||
-    typeof c.id !== "string" ||
-    !/^[1-9]\d{0,18}$/.test(c.id) ||
-    !["P", "F", "C"].includes(String(c.source))
-  ) {
-    throw new Error("HISTORY_CURSOR_INVALID");
-  }
-  return { at: c.at, id: c.id, source: c.source as Cursor["source"] };
-}
-function cursorFor(r: Record<string, unknown>): string {
-  return Buffer.from(
-    JSON.stringify({ version: 1, at: String(r.cursorAt), id: String(r.id), source: String(r.source) }),
-    "utf8"
-  ).toString("base64url");
 }
 export async function loadDispatchOrderHistoryPageTx(
   tx: DbTransaction,
