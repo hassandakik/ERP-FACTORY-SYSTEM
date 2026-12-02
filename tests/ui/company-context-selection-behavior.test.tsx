@@ -235,6 +235,24 @@ describe("initial company selection", () => {
     expect(prefetched()).toHaveLength(0);
   });
 
+  it("does not prefetch for a POS cashier when the session is switched or a company is selected", async () => {
+    harness.assignments = [assignment(1, { role: "POS" }), assignment(2, { role: "POS" })];
+    localStorage.setItem("selectedCompanyId", "2");
+    harness.apiRequest.mockImplementation(async (_method: string, url: string, body?: { companyId?: number }) => {
+      if (url === "/api/auth/set-company") sessionCompanyId = body?.companyId ?? sessionCompanyId;
+      return { ok: true, json: async () => ({ companyId: sessionCompanyId }) };
+    });
+    const { result } = renderHook(() => useCompany(), { wrapper });
+
+    await waitFor(() => expect(result.current.selectedCompany?.id).toBe(2));
+    expect(switchCalls()).toHaveLength(1);
+    await act(async () => {
+      await result.current.selectCompany(result.current.companies[0]);
+    });
+    await waitFor(() => expect(result.current.selectedCompany?.id).toBe(1));
+    expect(prefetched()).toHaveLength(0);
+  });
+
   it("reports a failed company list and selects nothing", async () => {
     harness.listError = new Error("companies unavailable");
     const { result } = renderHook(() => useCompany(), { wrapper });
