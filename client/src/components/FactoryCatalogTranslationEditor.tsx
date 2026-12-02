@@ -49,7 +49,6 @@ export function FactoryCatalogTranslationEditor() {
   const [categoryNameAr, setCategoryNameAr] = useState("");
   const { toast } = useToast();
   const companyId = useOptionalCompany()?.selectedCompany?.id;
-
   const { data: products = [] } = useQuery<ProductOption[]>({
     queryKey: companyQueryKey("/api/factory/bale-products", companyId, "translation-editor"),
     queryFn: async () => {
