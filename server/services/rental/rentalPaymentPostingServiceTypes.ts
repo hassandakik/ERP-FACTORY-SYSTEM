@@ -8,6 +8,7 @@ export type RentalContractRef = {
   unitId: number;
   tenantName?: string | null;
   rentalAmount: string;
+  currency?: string | null;
   startDate: string;
 };
 
