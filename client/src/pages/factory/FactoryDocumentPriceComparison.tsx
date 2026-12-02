@@ -23,7 +23,7 @@ function useComparisonAccess(kind: ComparisonKind) {
   const allowed = !!companyId && access.isSuccess && access.data?.companyId === companyId &&
     access.data.hasFactoryAccess === true && access.data.fullAccess === true &&
     !access.data.hideAllCosts && ![...restrictedFields, tab].some(field => access.data?.hiddenCostFields.includes(field));
-  return { companyId, allowed, pending: access.isPending };
+  return { companyId, allowed, pending: !!companyId && access.isPending };
 }
 function comparisonUrl(kind: ComparisonKind, id?: number) {
   return "/factory/invoicing?tab=" + (kind === "proforma" ? "proformas" : "invoices") +
@@ -40,9 +40,26 @@ export function FactoryDocumentCompareButton({ kind, id }: { kind: ComparisonKin
 }
 
 async function read<T>(url: string, signal: AbortSignal): Promise<T> {
-  const response = await fetch(url, { credentials: "include", cache: "no-store", signal });
-  if (!response.ok) throw new Error("Unable to load comparison data.");
-  return response.json();
+  // Bound each request and distinguish a timeout from a React Query cancellation.
+  const controller = new AbortController();
+  const cancel = () => controller.abort();
+  if (signal.aborted) cancel();
+  else signal.addEventListener("abort", cancel, { once: true });
+  const timer = setTimeout(cancel, 25000);
+  try {
+    const response = await fetch(url, { credentials: "include", cache: "no-store", signal: controller.signal });
+    if (!response.ok) throw new Error(`Unable to load comparison data (HTTP ${response.status}).`);
+    return await response.json();
+  } catch (error) {
+    if (controller.signal.aborted && !signal.aborted) throw new Error("Comparison request timed out. Refresh prices to retry.");
+    if (!signal.aborted && error instanceof Error && error.name === "AbortError") {
+      throw new Error("Comparison request was interrupted. Refresh prices to retry.");
+    }
+    throw error;
+  } finally {
+    clearTimeout(timer);
+    signal.removeEventListener("abort", cancel);
+  }
 }
 
 const columns: RowsExportColumn<ComparisonRow>[] = [
@@ -63,15 +80,19 @@ export default function FactoryDocumentPriceComparison({ kind, id }: { kind: Com
   const [, navigate] = useLocation();
   const { allowed, companyId, pending } = useComparisonAccess(kind);
   const settings = useQuery({
-    queryKey: companyQueryKey("/api/factory/settings", companyId, "document-comparison"),
+    queryKey: companyQueryKey("factory-document-comparison-settings", companyId),
     queryFn: ({ signal }) => read<{ hideSellingPrice?: boolean }>("/api/factory/settings", signal),
-    enabled: allowed, staleTime: 0,
+    enabled: allowed, staleTime: 60_000, refetchOnMount: true,
+    refetchOnWindowFocus: false, refetchOnReconnect: false, refetchInterval: false, retry: false,
   });
   const priceVisible = allowed && settings.isSuccess && settings.data.hideSellingPrice !== true;
   const report = useQuery({
-    queryKey: companyQueryKey("/api/factory/document-price-comparison", companyId, kind, id),
+    // This is a composite, explicitly refreshed snapshot, not a live API family.
+    // Keep it out of broad factory transactional invalidation/polling.
+    queryKey: companyQueryKey("factory-document-price-comparison", companyId, kind, id),
     enabled: priceVisible && Number.isSafeInteger(id) && id > 0,
-    staleTime: 0, refetchOnMount: "always", gcTime: 0,
+    staleTime: 60_000, refetchOnMount: true, gcTime: 5 * 60_000,
+    refetchOnWindowFocus: false, refetchOnReconnect: false, refetchInterval: false, retry: false,
     queryFn: async ({ signal }) => {
       const path = kind === "proforma" ? "customer-proformas" : "customer-orders";
       const [document, catalog] = await Promise.all([
@@ -91,26 +112,39 @@ export default function FactoryDocumentPriceComparison({ kind, id }: { kind: Com
     },
   });
   const back = () => navigate(comparisonUrl(kind));
-  const data = priceVisible && !report.isFetching && !report.isError ? report.data : undefined;
+  // Do not replace the report with a loading screen during a background fetch.
+  const data = priceVisible && !report.isError ? report.data : undefined;
+  const loading = pending || (allowed && settings.isPending && settings.isFetching) ||
+    (priceVisible && !data && report.isPending && report.isFetching);
+  const refreshing = !!data && report.isFetching;
+  const refresh = async () => {
+    if (!allowed) return;
+    if (!priceVisible) {
+      await settings.refetch();
+      return; // A successful settings read enables the report query automatically.
+    }
+    await report.refetch({ cancelRefetch: false });
+  };
   const footer = data ? ["", data.complete ? "TOTAL" : "MATCHED TOTAL", data.complete ? data.quantity : null, null, null,
     data.matchedDocument, data.currentTotal, data.difference, data.complete ? "Complete" : "Partial"] : undefined;
 
   return <div className="h-full overflow-auto p-4 space-y-4">
     <div className="flex flex-wrap items-center gap-2">
       <Button variant="outline" size="sm" onClick={back}><ArrowLeft className="mr-1 h-4 w-4" /> Back</Button>
-      <Button variant="outline" size="sm" onClick={() => void report.refetch()} disabled={!priceVisible || report.isFetching}>
-        <RefreshCw className="mr-1 h-4 w-4" /> Refresh prices
+      <Button variant="outline" size="sm" onClick={() => void refresh()} disabled={!allowed || settings.isFetching || report.isFetching}>
+        <RefreshCw className={`mr-1 h-4 w-4 ${refreshing ? "animate-spin" : ""}`} /> {refreshing ? "Refreshing…" : "Refresh prices"}
       </Button>
-      {data && footer && <RowsExportMenu title={`${kind} ${data.label} price comparison`} sheetName="Price comparison"
+      {data && footer && !refreshing && <RowsExportMenu title={`${kind} ${data.label} price comparison`} sheetName="Price comparison"
         rows={data.rows} columns={columns} footer={footer} currencyCode="USD" resource="factory.customer_orders"
         filters={[{label:"Compared at (UTC)",value:data.comparedAt},{label:"Basis",value:"Merchandise only; current catalogue price per bale"},{label:"Coverage",value:data.complete?"Complete":`Partial: ${data.unmatched} unresolved lines`}]}
         data-testid="button-export-price-comparison" />}
     </div>
     <PageHeader title={`Price comparison${data ? " — " + data.label : ""}`}
       subtitle="Document merchandise value versus today's factory selling prices" showBackButton={false} />
-    {pending || (allowed && settings.isPending) || (priceVisible && report.isFetching) ? <p>Loading comparison…</p> :
+    {loading ? <p>Loading comparison…</p> :
+      allowed && settings.isError ? <p role="alert">{settings.error.message} Refresh prices to try again.</p> :
       !priceVisible ? <p role="alert">Price comparison is unavailable or restricted for this company.</p> :
-      report.isError ? <p role="alert">Unable to load comparison. Refresh prices to try again.</p> :
+      report.isError ? <p role="alert">{report.error.message} Refresh prices to try again.</p> :
       data ? <>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {[
