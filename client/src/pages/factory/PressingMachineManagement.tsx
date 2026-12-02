@@ -115,7 +115,6 @@ export default function PressingMachineManagement({ active }: { active: boolean 
       });
       setLast({ barcode: value, outcome });
       if (outcome.kind === "confirmed") {
-        void queryClient.invalidateQueries({ queryKey: [ROOT + "/report"] });
         toast({ title: "Item scanned", description: value + " — pressing recorded" });
       } else if (outcome.kind === "duplicate" || outcome.kind === "rejected") {
         toast({ title: "Scan not accepted", description: outcome.message, variant: "destructive" });
@@ -128,9 +127,6 @@ export default function PressingMachineManagement({ active }: { active: boolean 
   const cameraRead = async (capture: Parameters<typeof scanner.submit>[0]) => {
     const result = await scanner.submit(capture);
     setLast({ barcode: capture.barcode, outcome: result });
-    if (result.kind === "confirmed") {
-      void queryClient.invalidateQueries({ queryKey: [ROOT + "/report"] });
-    }
     return result;
   };
   const outstanding = scanner.snapshot.pending + scanner.snapshot.syncing;
