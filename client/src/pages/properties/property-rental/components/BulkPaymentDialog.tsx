@@ -1,5 +1,4 @@
 import type { ClientErrorLike } from "@/lib/clientError";
-import { formatUsd } from "@/lib/moneyDisplay";
 /**
  * BulkPaymentDialog — extracted sub-component.
  *
@@ -82,6 +81,7 @@ function BulkPaymentDialog({
           contractId: u.contract!.id,
           cashAccountId: cashAccountId ? parseInt(cashAccountId) : null,
           amount: amounts[u.contract!.id],
+          currency: u.contract!.currency || "USD",
           paymentDate,
           notes: notes || undefined,
           scheduleFuturePayment,
@@ -140,7 +140,8 @@ function BulkPaymentDialog({
     onError: (e: ClientErrorLike) => toast({ title: "Save failed", description: e.message, variant: "destructive" }),
   });
 
-  const canSubmit = Object.values(amounts).some((v) => parseFloat(v) > 0) && !bulkPay.isPending;
+  const currencies = new Set(units.filter((u) => Number(amounts[u.contract!.id]) > 0).map((u) => u.contract!.currency || "USD"));
+  const canSubmit = Object.values(amounts).some((v) => parseFloat(v) > 0) && !bulkPay.isPending && currencies.size === 1 && !!cashAccountId;
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
@@ -251,7 +252,7 @@ function BulkPaymentDialog({
                   Total Payment
                 </td>
                 <td className="px-3 py-2 text-right font-bold text-lg tabular-nums">
-                  {formatUsd(totalSelected, 0, 2)}
+                  {currencies.size > 1 ? "Select one currency" : fmtMoneyCurrency(totalSelected, [...currencies][0] || "USD")}
                 </td>
               </tr>
             </tfoot>

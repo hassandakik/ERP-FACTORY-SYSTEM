@@ -34,8 +34,8 @@ export function StartContractForm({
 }) {
   const apiBase = useApiBase();
   const { toast } = useToast();
-  const { baseCurrency } = useCurrencyContext();
-  const defaultCurrency = baseCurrency === "CFA" || baseCurrency === "EUR" ? baseCurrency : "USD";
+  const { baseCurrency, selectedCurrency, displayCurrency } = useCurrencyContext();
+  const defaultCurrency = displayCurrency === "ZMW" && selectedCurrency === "ZMW" ? "ZMW" : baseCurrency === "CFA" || baseCurrency === "EUR" || baseCurrency === "ZMW" ? baseCurrency : "USD";
   const [form, setForm] = useState({
     tenantName: "",
     rentalAmount: "",

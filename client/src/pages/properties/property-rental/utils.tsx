@@ -9,7 +9,7 @@ import { getCurrencyDisplayMetadata } from "@shared/currencyCatalog";
 
 export const MONTH_NAMES = ["", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-export const CURRENCIES = ["USD", "EUR", "CFA"] as const;
+export const CURRENCIES = ["USD", "EUR", "CFA", "ZMW"] as const;
 
 export function currencySymbol(currency: string): string {
   return getCurrencyDisplayMetadata(currency).prefix;

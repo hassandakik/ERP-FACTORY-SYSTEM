@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ErpMobileRecordCard, ErpMobileRecordGroup, ErpMobileRecordList } from "@/components/ui/erp-mobile-records";
 import type { Unit } from "../types";
-import { fmtMoneyCurrency } from "../utils";
+import { useRentalDisplayMoney } from "../rentalDisplayCurrency";
 import { NoteCell } from "./NoteCell";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 
@@ -22,7 +22,7 @@ interface RentalUnitCardsProps {
 
 /**
  * Phone presentation of the rental units table: one card per unit, grouped by location. The card
- * shows the same figures as the table row (tenant, rent, outstanding or credit, guarantee, next
+ * shows the same figures as the table row (tenant, rent, outstanding and credit, guarantee, next
  * billing); tapping it opens the existing unit dialog, where payments and contract changes live.
  */
 export function RentalUnitCards({
@@ -95,6 +95,7 @@ function RentalUnitCard({
   onDelete: () => void;
 }) {
   // View Only and Create Only cannot delete existing units.
+  const fmtMoneyCurrency = useRentalDisplayMoney();
   const deleteDisabledReason = useExistingRecordChangeAccess().reason;
   const contract = unit.contract;
   const currency = contract?.currency;
@@ -121,7 +122,7 @@ function RentalUnitCard({
                 ? "text-green-600 dark:text-green-400"
                 : "text-red-600 dark:text-red-400",
           }
-        : credit > 0
+        : credit > 0 && landlordView
           ? {
               label: unit.isInternalLeaseProjection
                 ? "Source credit (reference)"
@@ -194,6 +195,7 @@ function RentalUnitCard({
       details={
         contract
           ? [
+              ...(!landlordView ? [{ label: "Prepaid Credit", value: fmtMoneyCurrency(Math.max(credit, 0), currency), numeric: true }] : []),
               {
                 label: "Scheduled",
                 value: (unit.scheduledAmount ?? 0) > 0 ? fmtMoneyCurrency(unit.scheduledAmount, currency) : "—",
