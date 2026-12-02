@@ -109,13 +109,17 @@ export async function rentAccrualPass3({
             )})
               AND p.posting_status='POSTED'
               AND p.payment_date<=${effectiveAsOf}::date
-              AND p.payment_date < MAKE_DATE(
+              AND p.payment_date < CASE
+                WHEN ${acx.kitweContractId ?? 0} = ml.contract_id
+                  THEN CASE WHEN ml.year=2026 AND ml.month=11 THEN DATE '2026-11-15'
+                           ELSE MAKE_DATE(ml.year,ml.month,1) END
+                ELSE MAKE_DATE(
                 ml.year, ml.month,
                 LEAST(EXTRACT(DAY FROM pc.start_date::date)::int,
                   EXTRACT(DAY FROM
                     DATE_TRUNC('MONTH', MAKE_DATE(ml.year,ml.month,1))
                     + INTERVAL '1 MONTH' - INTERVAL '1 DAY')::int)
-              )
+              ) END
             GROUP BY p.ledger_row_id
           `)
           ).rows as Array<{ ledger_row_id: number; paid: string }>;
@@ -149,7 +153,11 @@ export async function rentAccrualPass3({
             "ACCR-RENT-PAY"
           );
 
-          for (const { rows: periodRows, voucherDate } of factoryRentPostingPeriods(duePrepaid, moduleParam, effectiveAsOf)) {
+          for (const { rows: periodRows, voucherDate } of factoryRentPostingPeriods(
+            duePrepaid,
+            moduleParam,
+            effectiveAsOf
+          )) {
             const months = [...new Set(periodRows.map((r) => `${String(r.month).padStart(2, "0")}/${r.year}`))].sort();
             const periodLabel = months.length === 1 ? months[0] : `${months[0]}–${months[months.length - 1]}`;
 
@@ -172,6 +180,7 @@ export async function rentAccrualPass3({
               voucherDate,
               description: vDesc,
               currency: batchCurrency,
+              kitweContractId: acx.kitweContractId,
               lines: [
                 ...periodRows.map((r) => ({
                   ledgerAccountId: expenseId,
@@ -189,6 +198,7 @@ export async function rentAccrualPass3({
         });
       }
     } catch (e: unknown) {
+      if (options.failOnError) throw e;
       const detail = (getErrorMessage(e) ?? String(e)).replace(/\n/g, " | ");
       logger.error(`[ERP/rental] prepaid recognition failed company ${companyId}: ${detail}`);
     }

@@ -226,7 +226,11 @@ export async function rentAccrualPass1({
             "ACCR-RENT-PAY"
           );
 
-          for (const { rows: periodRows, voucherDate } of factoryRentPostingPeriods(entries, moduleParam, effectiveAsOf)) {
+          for (const { rows: periodRows, voucherDate } of factoryRentPostingPeriods(
+            entries,
+            moduleParam,
+            effectiveAsOf
+          )) {
             const totalAmount = periodRows.reduce((s, e) => s.plus(e.amount), new MoneyDecimal(0));
             // Build a period label for the voucher description
             const months = [...new Set(periodRows.map((e) => `${String(e.month).padStart(2, "0")}/${e.year}`))].sort();
@@ -242,6 +246,7 @@ export async function rentAccrualPass1({
               voucherDate,
               description: voucherDesc,
               currency: batchCurrency,
+              kitweContractId: acx.kitweContractId,
               lines: [
                 ...periodRows.map((e) => ({
                   ledgerAccountId: expenseAccountId,
@@ -258,6 +263,7 @@ export async function rentAccrualPass1({
           totals.accrued += entries.length;
         });
       } catch (e: unknown) {
+        if (options.failOnError) throw e;
         // Log the full error — Drizzle formats errors as "Failed query:\n<SQL>\n<pg error>",
         // so split("\n")[0] always shows the useless header.  Log all lines instead.
         const detail = (getErrorMessage(e) ?? String(e)).replace(/\n/g, " | ");

@@ -1,13 +1,13 @@
 {
   "generatedBy": "node scripts/verify-raw-sql-allowlist.mjs --write-register",
   "summary": {
-    "scannedFiles": 7210,
+    "scannedFiles": 7216,
     "perRoot": {
-      "server": 4077,
+      "server": 4079,
       "shared": 263,
-      "scripts": 312,
+      "scripts": 313,
       "migrations": 126,
-      "tests": 2429
+      "tests": 2432
     },
     "totalSites": 1411,
     "byCategory": {
@@ -10073,6 +10073,78 @@
     },
     {
       "findingId": "RSQL-0452",
+      "id": "a528a960b2a39fc80472",
+      "path": "server/routes/stockTransferOrderWaApprovalRoutes.ts",
+      "line": 47,
+      "category": "query-text",
+      "sink": "pool.query",
+      "context": "registerStockTransferOrderWaApprovalRoutes",
+      "dynamicInputs": [],
+      "userControlled": "no",
+      "validation": "All dynamic parts proven literal/const by the scanner",
+      "parameterization": "no dynamic value in SQL text",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "auto-verified:static",
+      "reason": null
+    },
+    {
+      "findingId": "RSQL-0453",
+      "id": "c33c59e706b7b95fd46a",
+      "path": "server/routes/stockTransferOrderWaApprovalRoutes.ts",
+      "line": 49,
+      "category": "query-text",
+      "sink": "pool.query",
+      "context": "registerStockTransferOrderWaApprovalRoutes",
+      "dynamicInputs": [],
+      "userControlled": "no",
+      "validation": "All dynamic parts proven literal/const by the scanner",
+      "parameterization": "no dynamic value in SQL text",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "auto-verified:static",
+      "reason": null
+    },
+    {
+      "findingId": "RSQL-0454",
+      "id": "8c4ae839665d9fe70592",
+      "path": "server/routes/stockTransferOrderWaApprovalRoutes.ts",
+      "line": 52,
+      "category": "query-text",
+      "sink": "pool.query",
+      "context": "registerStockTransferOrderWaApprovalRoutes",
+      "dynamicInputs": [],
+      "userControlled": "no",
+      "validation": "All dynamic parts proven literal/const by the scanner",
+      "parameterization": "no dynamic value in SQL text",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "auto-verified:static",
+      "reason": null
+    },
+    {
+      "findingId": "RSQL-0455",
+      "id": "25972b7a6518cbcc5c49",
+      "path": "server/routes/stockTransferOrderWaApprovalRoutes.ts",
+      "line": 75,
+      "category": "query-text",
+      "sink": "pool.query",
+      "context": "registerStockTransferOrderWaApprovalRoutes",
+      "dynamicInputs": [],
+      "userControlled": "no",
+      "validation": "All dynamic parts proven literal/const by the scanner",
+      "parameterization": "no dynamic value in SQL text",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "auto-verified:static",
+      "reason": null
+    },
+    {
+      "findingId": "RSQL-0456",
       "id": "1c4b49be5b8cc99cf755",
       "path": "server/routes/stock/merge/repointDocumentLines.ts",
       "line": 49,
@@ -10096,7 +10168,7 @@
       "reason": "table iterates a code-owned constant list and is double-quoted by sql.identifier; ids are bound parameters."
     },
     {
-      "findingId": "RSQL-0453",
+      "findingId": "RSQL-0457",
       "id": "fd22d9535ad39e4479e1",
       "path": "server/routes/stock/merge/repointDocumentLines.ts",
       "line": 79,
@@ -10118,78 +10190,6 @@
       "reviewStatus": "closed",
       "disposition": "reviewed:allowlisted-identifier",
       "reason": "The identifier comes from the constant table list, not from the stored merge-log JSON (which only supplies integer ids, validated and bound)."
-    },
-    {
-      "findingId": "RSQL-0454",
-      "id": "a528a960b2a39fc80472",
-      "path": "server/routes/stockTransferOrderWaApprovalRoutes.ts",
-      "line": 47,
-      "category": "query-text",
-      "sink": "pool.query",
-      "context": "registerStockTransferOrderWaApprovalRoutes",
-      "dynamicInputs": [],
-      "userControlled": "no",
-      "validation": "All dynamic parts proven literal/const by the scanner",
-      "parameterization": "no dynamic value in SQL text",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "auto-verified:static",
-      "reason": null
-    },
-    {
-      "findingId": "RSQL-0455",
-      "id": "c33c59e706b7b95fd46a",
-      "path": "server/routes/stockTransferOrderWaApprovalRoutes.ts",
-      "line": 49,
-      "category": "query-text",
-      "sink": "pool.query",
-      "context": "registerStockTransferOrderWaApprovalRoutes",
-      "dynamicInputs": [],
-      "userControlled": "no",
-      "validation": "All dynamic parts proven literal/const by the scanner",
-      "parameterization": "no dynamic value in SQL text",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "auto-verified:static",
-      "reason": null
-    },
-    {
-      "findingId": "RSQL-0456",
-      "id": "8c4ae839665d9fe70592",
-      "path": "server/routes/stockTransferOrderWaApprovalRoutes.ts",
-      "line": 52,
-      "category": "query-text",
-      "sink": "pool.query",
-      "context": "registerStockTransferOrderWaApprovalRoutes",
-      "dynamicInputs": [],
-      "userControlled": "no",
-      "validation": "All dynamic parts proven literal/const by the scanner",
-      "parameterization": "no dynamic value in SQL text",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "auto-verified:static",
-      "reason": null
-    },
-    {
-      "findingId": "RSQL-0457",
-      "id": "25972b7a6518cbcc5c49",
-      "path": "server/routes/stockTransferOrderWaApprovalRoutes.ts",
-      "line": 75,
-      "category": "query-text",
-      "sink": "pool.query",
-      "context": "registerStockTransferOrderWaApprovalRoutes",
-      "dynamicInputs": [],
-      "userControlled": "no",
-      "validation": "All dynamic parts proven literal/const by the scanner",
-      "parameterization": "no dynamic value in SQL text",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "auto-verified:static",
-      "reason": null
     },
     {
       "findingId": "RSQL-0458",
@@ -14980,1175 +14980,6 @@
     },
     {
       "findingId": "RSQL-0695",
-      "id": "a9c679ed9eb9ecf3445a",
-      "path": "server/services/factory/assertHardenedFinancialSchemaTx.ts",
-      "line": 30,
-      "category": "indirect-query-text",
-      "sink": "tx.execute",
-      "context": "rows",
-      "dynamicInputs": [
-        {
-          "expression": "q",
-          "source": "server/services/factory/dispatchTripFinancialPosting.ts:42 (callers :77-:488; ids bound via sql.join at :123) q is a drizzle sql`` template built at each call site in the same file",
-          "validation": "all call sites pass sql`...` templates whose ${} values are bound parameters; grep finds no sql.raw/sql.identifier in the file; list values use sql.join(ids.map(i=>sql`${i}`)) (bound)"
-        }
-      ],
-      "userControlled": "no",
-      "validation": "all call sites pass sql`...` templates whose ${} values are bound parameters; grep finds no sql.raw/sql.identifier in the file; list values use sql.join(ids.map(i=>sql`${i}`)) (bound)",
-      "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "reviewed:trusted-sql-fragment",
-      "reason": "q is always a drizzle tagged template whose interpolations become bind parameters, so even request-derived ids and companyId never become SQL text; the helper is module-private."
-    },
-    {
-      "findingId": "RSQL-0696",
-      "id": "7e31b6b84bf0ad58a26d",
-      "path": "server/services/factory/baleCostBasis.ts",
-      "line": 90,
-      "category": "indirect-query-text",
-      "sink": "executor.execute",
-      "context": "firstRow",
-      "dynamicInputs": [
-        {
-          "expression": "query",
-          "source": "Private helper parameter typed ReturnType<typeof sql> (server/services/factory/baleCostBasis.ts:124); every caller in the same file passes a drizzle sql`...` tagged template (all firstRow<...>(executor, sql`...`) calls in the file)",
-          "validation": "drizzle sql tag binds every ${} as a $n parameter; no sql.raw in server/services/factory/baleCostBasis.ts; helper not exported"
-        }
-      ],
-      "userControlled": "no",
-      "validation": "drizzle sql tag binds every ${} as a $n parameter; no sql.raw in server/services/factory/baleCostBasis.ts; helper not exported",
-      "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "reviewed:trusted-sql-fragment",
-      "reason": "The only argument is a drizzle sql template literal written in server/services/factory/baleCostBasis.ts; all interpolated values become bound parameters, so request data never becomes SQL text. The helper is module-private, so no external caller can pass a raw string."
-    },
-    {
-      "findingId": "RSQL-0697",
-      "id": "c88baeb35ad13ddf6d06",
-      "path": "server/services/factory/baleRecostTypes.ts",
-      "line": 83,
-      "category": "indirect-query-text",
-      "sink": "tx.execute",
-      "context": "rows",
-      "dynamicInputs": [
-        {
-          "expression": "query",
-          "source": "Private helper parameter typed ReturnType<typeof sql> (server/services/factory/baleRecost.ts:137); every caller in the same file passes a drizzle sql`...` tagged template (callers at lines 245, 269, 280; sql.join at 265 binds integer ids)",
-          "validation": "drizzle sql tag binds every ${} as a $n parameter; no sql.raw in server/services/factory/baleRecost.ts; helper not exported"
-        }
-      ],
-      "userControlled": "no",
-      "validation": "drizzle sql tag binds every ${} as a $n parameter; no sql.raw in server/services/factory/baleRecost.ts; helper not exported",
-      "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "reviewed:trusted-sql-fragment",
-      "reason": "The only argument is a drizzle sql template literal written in server/services/factory/baleRecost.ts; all interpolated values become bound parameters, so request data never becomes SQL text. The helper is module-private, so no external caller can pass a raw string."
-    },
-    {
-      "findingId": "RSQL-0698",
-      "id": "8dcbb973999fe97797f1",
-      "path": "server/services/factory/containerCommissionJournal.ts",
-      "line": 102,
-      "category": "indirect-query-text",
-      "sink": "executor.execute",
-      "context": "rowsOf",
-      "dynamicInputs": [
-        {
-          "expression": "query",
-          "source": "Private helper parameter typed ReturnType<typeof sql> (server/services/factory/containerCommissionJournal.ts:101); every caller in the same file passes a drizzle sql`...` tagged template (callers at lines 199, 220)",
-          "validation": "drizzle sql tag binds every ${} as a $n parameter; no sql.raw in server/services/factory/containerCommissionJournal.ts; helper not exported"
-        }
-      ],
-      "userControlled": "no",
-      "validation": "drizzle sql tag binds every ${} as a $n parameter; no sql.raw in server/services/factory/containerCommissionJournal.ts; helper not exported",
-      "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "reviewed:trusted-sql-fragment",
-      "reason": "The only argument is a drizzle sql template literal written in server/services/factory/containerCommissionJournal.ts; all interpolated values become bound parameters, so request data never becomes SQL text. The helper is module-private, so no external caller can pass a raw string."
-    },
-    {
-      "findingId": "RSQL-0699",
-      "id": "e8ebb636a41b473a0fef",
-      "path": "server/services/factory/daybookSourceIntegrity.ts",
-      "line": 63,
-      "category": "assembled-sql-text",
-      "sink": "string assembly",
-      "context": "buildPaginationIntegrityConditions",
-      "dynamicInputs": [
-        {
-          "expression": "group.sourceTable",
-          "source": "server/services/factory/daybookSourceIntegrity.ts:52-160 SOURCE_GROUPS literal entries (sourceTable string literals); iterated in buildPaginationIntegrityConditions server/services/factory/daybookSourceIntegrity.ts:228",
-          "validation": "fixed set of 15 code-owned table names in SOURCE_GROUPS server/services/factory/daybookSourceIntegrity.ts:52-160; only importer of the function is server/routes/factory/factoryDaybookPaginationRoutes.ts:204, nothing mutates SOURCE_GROUPS"
-        },
-        {
-          "expression": "txList",
-          "source": "server/services/factory/daybookSourceIntegrity.ts:229 built from group.txTypes, string literals in SOURCE_GROUPS server/services/factory/daybookSourceIntegrity.ts:52-160",
-          "validation": "fixed tx_type literals (uppercase A-Z_ constants) in SOURCE_GROUPS; no request data enters"
-        }
-      ],
-      "userControlled": "no",
-      "validation": "fixed set of 15 code-owned table names in SOURCE_GROUPS server/services/factory/daybookSourceIntegrity.ts:52-160; only importer of the function is server/routes/factory/factoryDaybookPaginationRoutes.ts:204, nothing mutates SOURCE_GROUPS / fixed tx_type literals (uppercase A-Z_ constants) in SOURCE_GROUPS; no request data enters",
-      "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "reviewed:allowlisted-identifier",
-      "reason": "Both the table name and the tx_type list are literals from the code-owned SOURCE_GROUPS registry; the only caller (factoryDaybookPaginationRoutes.ts:204) passes just a \"$n\" placeholder for companyParam, so no request value reaches the text."
-    },
-    {
-      "findingId": "RSQL-0700",
-      "id": "46e52fb9b2629550586d",
-      "path": "server/services/factory/daybookSourceIntegrity.ts",
-      "line": 64,
-      "category": "assembled-sql-text",
-      "sink": "string assembly",
-      "context": "buildPaginationIntegrityConditions",
-      "dynamicInputs": [
-        {
-          "expression": "group.sourceTable",
-          "source": "server/services/factory/daybookSourceIntegrity.ts:52-160 SOURCE_GROUPS literal entries (sourceTable string literals); iterated in buildPaginationIntegrityConditions server/services/factory/daybookSourceIntegrity.ts:228",
-          "validation": "fixed set of 15 code-owned table names in SOURCE_GROUPS server/services/factory/daybookSourceIntegrity.ts:52-160; only importer of the function is server/routes/factory/factoryDaybookPaginationRoutes.ts:204, nothing mutates SOURCE_GROUPS"
-        },
-        {
-          "expression": "txList",
-          "source": "server/services/factory/daybookSourceIntegrity.ts:229 built from group.txTypes, string literals in SOURCE_GROUPS server/services/factory/daybookSourceIntegrity.ts:52-160",
-          "validation": "fixed tx_type literals (uppercase A-Z_ constants) in SOURCE_GROUPS; no request data enters"
-        }
-      ],
-      "userControlled": "no",
-      "validation": "fixed set of 15 code-owned table names in SOURCE_GROUPS server/services/factory/daybookSourceIntegrity.ts:52-160; only importer of the function is server/routes/factory/factoryDaybookPaginationRoutes.ts:204, nothing mutates SOURCE_GROUPS / fixed tx_type literals (uppercase A-Z_ constants) in SOURCE_GROUPS; no request data enters",
-      "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "reviewed:allowlisted-identifier",
-      "reason": "Both the table name and the tx_type list are literals from the code-owned SOURCE_GROUPS registry; the only caller (factoryDaybookPaginationRoutes.ts:204) passes just a \"$n\" placeholder for companyParam, so no request value reaches the text."
-    },
-    {
-      "findingId": "RSQL-0701",
-      "id": "2a8662ea8ca0415ee851",
-      "path": "server/services/factory/daybookSourceIntegrity.ts",
-      "line": 66,
-      "category": "assembled-sql-text",
-      "sink": "string assembly",
-      "context": "buildPaginationIntegrityConditions",
-      "dynamicInputs": [
-        {
-          "expression": "group.sourceTable",
-          "source": "server/services/factory/daybookSourceIntegrity.ts:52-160 SOURCE_GROUPS literal entries (sourceTable string literals); iterated in buildPaginationIntegrityConditions server/services/factory/daybookSourceIntegrity.ts:228",
-          "validation": "fixed set of 15 code-owned table names in SOURCE_GROUPS server/services/factory/daybookSourceIntegrity.ts:52-160; only importer of the function is server/routes/factory/factoryDaybookPaginationRoutes.ts:204, nothing mutates SOURCE_GROUPS"
-        }
-      ],
-      "userControlled": "no",
-      "validation": "fixed set of 15 code-owned table names in SOURCE_GROUPS server/services/factory/daybookSourceIntegrity.ts:52-160; only importer of the function is server/routes/factory/factoryDaybookPaginationRoutes.ts:204, nothing mutates SOURCE_GROUPS",
-      "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "reviewed:allowlisted-identifier",
-      "reason": "group.sourceTable is one of the literal table names in SOURCE_GROUPS (daybookSourceIntegrity.ts:52-160); the appended company/deleted columns are also literals and the company value is a bound \"$n\" placeholder from bind() at factoryDaybookPaginationRoutes.ts:182."
-    },
-    {
-      "findingId": "RSQL-0702",
-      "id": "e2d48fdfec1a50b9dd18",
-      "path": "server/services/factory/daybookSourceIntegrity.ts",
-      "line": 75,
-      "category": "assembled-sql-text",
-      "sink": "string assembly",
-      "context": "buildPaginationIntegrityConditions",
-      "dynamicInputs": [
-        {
-          "expression": "typeCheck",
-          "source": "server/services/factory/daybookSourceIntegrity.ts:230-233 typeCheck assembled from SOURCE_GROUPS literals",
-          "validation": "only sourceTable/txTypes literals from server/services/factory/daybookSourceIntegrity.ts:52-160"
-        },
-        {
-          "expression": "existsClause",
-          "source": "server/services/factory/daybookSourceIntegrity.ts:235-237 existsClause from group.sourceTable/companyCol/deletedAtCol literals plus companyParam",
-          "validation": "companyParam is the placeholder string returned by bind(companyId) at server/routes/factory/factoryDaybookPaginationRoutes.ts:176-182 (\"$\"+values.length); companyId itself is bound"
-        }
-      ],
-      "userControlled": "no",
-      "validation": "only sourceTable/txTypes literals from server/services/factory/daybookSourceIntegrity.ts:52-160 / companyParam is the placeholder string returned by bind(companyId) at server/routes/factory/factoryDaybookPaginationRoutes.ts:176-182 (\"$\"+values.length); companyId itself is bound",
-      "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "reviewed:trusted-sql-fragment",
-      "reason": "Both fragments are composed by this module purely from SOURCE_GROUPS literals and a \"$n\" placeholder; the company id value travels in the params array, so request data never becomes SQL text."
-    },
-    {
-      "findingId": "RSQL-0703",
-      "id": "56d96a19fbaed9bcf23e",
-      "path": "server/services/factory/daybookSourceIntegrity.ts",
-      "line": 116,
-      "category": "assembled-sql-text",
-      "sink": "string assembly",
-      "context": "buildLegacyValidSourceIds",
-      "dynamicInputs": [
-        {
-          "expression": "sourceTable",
-          "source": "server/services/factory/daybookSourceIntegrity.ts:268-274 tableIds keys set only to group.sourceTable where group = REGISTRY_BY_TXTYPE.get(row.txType); rows come from factoryDaybookRoutes.ts:272",
-          "validation": "DB-derived txType is used only as a Map lookup key; unregistered txTypes are skipped (server/services/factory/daybookSourceIntegrity.ts:269), so the key is always one of the SOURCE_GROUPS literal table names (server/services/factory/daybookSourceIntegrity.ts:52-160)"
-        }
-      ],
-      "userControlled": "no",
-      "validation": "DB-derived txType is used only as a Map lookup key; unregistered txTypes are skipped (server/services/factory/daybookSourceIntegrity.ts:269), so the key is always one of the SOURCE_GROUPS literal table names (server/services/factory/daybookSourceIntegrity.ts:52-160)",
-      "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "reviewed:not-sql-text",
-      "reason": "Although rows are database-derived (stored tx_type), the stored value never reaches SQL: it only selects a registry entry, and the interpolated table name is the registry's code-owned literal. ids and companyId are bound as $1/$2."
-    },
-    {
-      "findingId": "RSQL-0704",
-      "id": "b576c728509bcce579fc",
-      "path": "server/services/factory/daybookSourceIntegrity.ts",
-      "line": 126,
-      "category": "indirect-query-text",
-      "sink": "pool.query",
-      "context": "buildLegacyValidSourceIds",
-      "dynamicInputs": [
-        {
-          "expression": "query",
-          "source": "server/services/factory/daybookSourceIntegrity.ts:285-293 query assembled from REGISTRY sourceTable/companyCol/deletedAtCol literals",
-          "validation": "table key restricted to SOURCE_GROUPS literals via REGISTRY_BY_TXTYPE (server/services/factory/daybookSourceIntegrity.ts:268-269); values bound via params [idArray, companyId] (server/services/factory/daybookSourceIntegrity.ts:286-289)"
-        }
-      ],
-      "userControlled": "no",
-      "validation": "table key restricted to SOURCE_GROUPS literals via REGISTRY_BY_TXTYPE (server/services/factory/daybookSourceIntegrity.ts:268-269); values bound via params [idArray, companyId] (server/services/factory/daybookSourceIntegrity.ts:286-289)",
-      "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "reviewed:trusted-sql-fragment",
-      "reason": "The query text consists solely of registry literals and $1/$2 placeholders; stored txType and referenceId values are only map keys or bound parameters."
-    },
-    {
-      "findingId": "RSQL-0705",
-      "id": "4a546c710b8a9e858d35",
-      "path": "server/services/factory/dispatchInvoiceIntegrity.ts",
-      "line": 29,
-      "category": "indirect-query-text",
-      "sink": "tx.execute",
-      "context": "query",
-      "dynamicInputs": [
-        {
-          "expression": "q",
-          "source": "server/services/factory/dispatchInvoiceIntegrity.ts:29 (callers :42,:61,:93,:107,:142,:162,:188,:208; voucher ids additionally regex-checked /^[1-9][0-9]{0,15}$/ at :207 and bound via sql.join at :211) q is a drizzle sql`` template built at each call site in the same file",
-          "validation": "all call sites pass sql`...` templates whose ${} values are bound parameters; grep finds no sql.raw/sql.identifier in the file; list values use sql.join(ids.map(i=>sql`${i}`)) (bound)"
-        }
-      ],
-      "userControlled": "no",
-      "validation": "all call sites pass sql`...` templates whose ${} values are bound parameters; grep finds no sql.raw/sql.identifier in the file; list values use sql.join(ids.map(i=>sql`${i}`)) (bound)",
-      "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "reviewed:trusted-sql-fragment",
-      "reason": "q is always a drizzle tagged template whose interpolations become bind parameters, so even request-derived ids and companyId never become SQL text; the helper is module-private."
-    },
-    {
-      "findingId": "RSQL-0706",
-      "id": "7e0726dcc0e649d29c30",
-      "path": "server/services/factory/factoryPosSaleBales.ts",
-      "line": 22,
-      "category": "indirect-query-text",
-      "sink": "tx.execute",
-      "context": "rows",
-      "dynamicInputs": [
-        {
-          "expression": "query",
-          "source": "server/services/factory/factoryPosSaleBales.ts:21 (callers :44,:62,:77) q is a drizzle sql`` template built at each call site in the same file",
-          "validation": "all call sites pass sql`...` templates whose ${} values are bound parameters; grep finds no sql.raw/sql.identifier in the file; list values use sql.join(ids.map(i=>sql`${i}`)) (bound)"
-        }
-      ],
-      "userControlled": "no",
-      "validation": "all call sites pass sql`...` templates whose ${} values are bound parameters; grep finds no sql.raw/sql.identifier in the file; list values use sql.join(ids.map(i=>sql`${i}`)) (bound)",
-      "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "reviewed:trusted-sql-fragment",
-      "reason": "q is always a drizzle tagged template whose interpolations become bind parameters, so even request-derived ids and companyId never become SQL text; the helper is module-private."
-    },
-    {
-      "findingId": "RSQL-0707",
-      "id": "80c30c2b7dc486484e74",
-      "path": "server/services/factory/historical-replay/authoritativeLocks.ts",
-      "line": 61,
-      "category": "query-text",
-      "sink": "executor.query",
-      "context": "lockSelectedReplayAuthoritativeInputs",
-      "dynamicInputs": [],
-      "userControlled": "no",
-      "validation": "All dynamic parts proven literal/const by the scanner",
-      "parameterization": "no dynamic value in SQL text",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "auto-verified:static",
-      "reason": null
-    },
-    {
-      "findingId": "RSQL-0708",
-      "id": "a684ebba8f4271038b64",
-      "path": "server/services/factory/historical-replay/baleClassification.ts",
-      "line": 39,
-      "category": "query-text",
-      "sink": "executor.query",
-      "context": "classifyReplayBales",
-      "dynamicInputs": [
-        {
-          "expression": "finalizedStatusSql()",
-          "source": "server/services/factory/historical-replay/baleClassification.ts:22-24 finalizedStatusSql() maps FINALIZED_BALE_STATUSES",
-          "validation": "server/services/factory/historical-replay/types.ts:381-387 FINALIZED_BALE_STATUSES = [\"SOLD\",\"DISPATCHED\",\"RESERVED_FOR_DISPATCH\",\"RESERVED_FOR_ORDER\",\"FINALIZED\"] as const"
-        },
-        {
-          "expression": "selectorSql",
-          "source": "server/services/factory/historical-replay/baleClassification.ts:108,:120 selectorSql literals \"fb.mix_batch_id = ANY($2)\" / \"fb.id = ANY($2)\"",
-          "validation": "classifyReplayBales is module-private (not exported); only these two literal callers; ids bound as $2"
-        }
-      ],
-      "userControlled": "no",
-      "validation": "server/services/factory/historical-replay/types.ts:381-387 FINALIZED_BALE_STATUSES = [\"SOLD\",\"DISPATCHED\",\"RESERVED_FOR_DISPATCH\",\"RESERVED_FOR_ORDER\",\"FINALIZED\"] as const / classifyReplayBales is module-private (not exported); only these two literal callers; ids bound as $2",
-      "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "reviewed:trusted-sql-fragment",
-      "reason": "The status list comes from an \"as const\" literal array and the selector is one of two hard-coded fragments chosen by private wrappers; company and id arrays are bound parameters."
-    },
-    {
-      "findingId": "RSQL-0709",
-      "id": "62550895a027d5345340",
-      "path": "server/services/factory/historical-replay/baleFinalizationSql.ts",
-      "line": 9,
-      "category": "assembled-sql-text",
-      "sink": "string assembly",
-      "context": "buildNotFinalizedClause",
-      "dynamicInputs": [
-        {
-          "expression": "FINALIZED_BALE_STATUSES.join(\"','\")",
-          "source": "server/services/factory/historical-replay/baleFinalizationSql.ts:9 FINALIZED_BALE_STATUSES.join(\"','\")",
-          "validation": "server/services/factory/historical-replay/types.ts:381-387 FINALIZED_BALE_STATUSES = [\"SOLD\",\"DISPATCHED\",\"RESERVED_FOR_DISPATCH\",\"RESERVED_FOR_ORDER\",\"FINALIZED\"] as const"
-        }
-      ],
-      "userControlled": "no",
-      "validation": "server/services/factory/historical-replay/types.ts:381-387 FINALIZED_BALE_STATUSES = [\"SOLD\",\"DISPATCHED\",\"RESERVED_FOR_DISPATCH\",\"RESERVED_FOR_ORDER\",\"FINALIZED\"] as const",
-      "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "reviewed:trusted-sql-fragment",
-      "reason": "The only interpolation is the join of a code-owned \"as const\" status list of uppercase literals; the boolean parameter merely chooses between two constant strings, so no external data enters the text."
-    },
-    {
-      "findingId": "RSQL-0710",
-      "id": "25f50b06b9c4a0e3692f",
-      "path": "server/services/factory/historical-replay/fingerprint.ts",
-      "line": 48,
-      "category": "assembled-sql-text",
-      "sink": "string assembly",
-      "context": "digestSql",
-      "dynamicInputs": [
-        {
-          "expression": "orderExpression",
-          "source": "server/services/factory/historical-replay/fingerprint.ts:68-190 every digestSql() call passes literal \"id, row_hash\"",
-          "validation": "digestSql is module-private; all 15 call sites use string literals"
-        },
-        {
-          "expression": "innerSql",
-          "source": "server/services/factory/historical-replay/fingerprint.ts:68-190 innerSql literal SELECT statements with $1/$2 placeholders",
-          "validation": "module-private, literal callers only; companyId passed via params (:196)"
-        }
-      ],
-      "userControlled": "no",
-      "validation": "digestSql is module-private; all 15 call sites use string literals / module-private, literal callers only; companyId passed via params (:196)",
-      "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "reviewed:trusted-sql-fragment",
-      "reason": "digestSql is a private helper whose inputs are all hard-coded SELECT/ORDER BY literals in the same function; values go through the params array at fingerprint.ts:196."
-    },
-    {
-      "findingId": "RSQL-0711",
-      "id": "f771f9baf51bda1c97f9",
-      "path": "server/services/factory/historical-replay/read-model/corrections.ts",
-      "line": 206,
-      "category": "query-text",
-      "sink": "executor.query",
-      "context": "loadBaleCountsByBatch",
-      "dynamicInputs": [
-        {
-          "expression": "finalizedIn",
-          "source": "server/services/factory/historical-replay/read-model/corrections.ts:195 finalizedIn = FINALIZED_BALE_STATUSES.map(s=>`'${s}'`).join(\",\")",
-          "validation": "server/services/factory/historical-replay/types.ts:381-387 FINALIZED_BALE_STATUSES = [\"SOLD\",\"DISPATCHED\",\"RESERVED_FOR_DISPATCH\",\"RESERVED_FOR_ORDER\",\"FINALIZED\"] as const"
-        }
-      ],
-      "userControlled": "no",
-      "validation": "server/services/factory/historical-replay/types.ts:381-387 FINALIZED_BALE_STATUSES = [\"SOLD\",\"DISPATCHED\",\"RESERVED_FOR_DISPATCH\",\"RESERVED_FOR_ORDER\",\"FINALIZED\"] as const",
-      "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "reviewed:trusted-sql-fragment",
-      "reason": "finalizedIn is a quoted join of a code-owned \"as const\" status list; batch/bale ids and companyId are bound as $1/$2."
-    },
-    {
-      "findingId": "RSQL-0712",
-      "id": "09aab962320c583076d3",
-      "path": "server/services/factory/historical-replay/scope.ts",
-      "line": 192,
-      "category": "query-text",
-      "sink": "executor.query",
-      "context": "buildHistoricalReplayScopeInternal",
-      "dynamicInputs": [
-        {
-          "expression": "finalizedIn",
-          "source": "server/services/factory/historical-replay/scope.ts:506 finalizedIn = FINALIZED_BALE_STATUSES.map(s=>`'${s}'`).join(\",\")",
-          "validation": "server/services/factory/historical-replay/types.ts:381-387 FINALIZED_BALE_STATUSES = [\"SOLD\",\"DISPATCHED\",\"RESERVED_FOR_DISPATCH\",\"RESERVED_FOR_ORDER\",\"FINALIZED\"] as const"
-        }
-      ],
-      "userControlled": "no",
-      "validation": "server/services/factory/historical-replay/types.ts:381-387 FINALIZED_BALE_STATUSES = [\"SOLD\",\"DISPATCHED\",\"RESERVED_FOR_DISPATCH\",\"RESERVED_FOR_ORDER\",\"FINALIZED\"] as const",
-      "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "reviewed:trusted-sql-fragment",
-      "reason": "finalizedIn is a quoted join of a code-owned \"as const\" status list; batch/bale ids and companyId are bound as $1/$2."
-    },
-    {
-      "findingId": "RSQL-0713",
-      "id": "93a16c9ff6adcb37ca54",
-      "path": "server/services/factory/historical-replay/scope.ts",
-      "line": 263,
-      "category": "query-text",
-      "sink": "executor.query",
-      "context": "classifyBalesByFinalization",
-      "dynamicInputs": [
-        {
-          "expression": "finalizedIn",
-          "source": "server/services/factory/historical-replay/scope.ts:577 finalizedIn = FINALIZED_BALE_STATUSES.map(s=>`'${s}'`).join(\",\")",
-          "validation": "server/services/factory/historical-replay/types.ts:381-387 FINALIZED_BALE_STATUSES = [\"SOLD\",\"DISPATCHED\",\"RESERVED_FOR_DISPATCH\",\"RESERVED_FOR_ORDER\",\"FINALIZED\"] as const"
-        }
-      ],
-      "userControlled": "no",
-      "validation": "server/services/factory/historical-replay/types.ts:381-387 FINALIZED_BALE_STATUSES = [\"SOLD\",\"DISPATCHED\",\"RESERVED_FOR_DISPATCH\",\"RESERVED_FOR_ORDER\",\"FINALIZED\"] as const",
-      "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "reviewed:trusted-sql-fragment",
-      "reason": "finalizedIn is a quoted join of a code-owned \"as const\" status list; batch/bale ids and companyId are bound as $1/$2."
-    },
-    {
-      "findingId": "RSQL-0714",
-      "id": "6c4fb193e11985e88089",
-      "path": "server/services/factory/historical-replay/scopeCaptureReplaySnapshot.ts",
-      "line": 102,
-      "category": "assembled-sql-text",
-      "sink": "string assembly",
-      "context": "buildNotFinalizedClause",
-      "dynamicInputs": [
-        {
-          "expression": "FINALIZED_BALE_STATUSES.join(\"','\")",
-          "source": "server/services/factory/historical-replay/scope.ts:105 FINALIZED_BALE_STATUSES.join(\"','\")",
-          "validation": "server/services/factory/historical-replay/types.ts:381-387 FINALIZED_BALE_STATUSES = [\"SOLD\",\"DISPATCHED\",\"RESERVED_FOR_DISPATCH\",\"RESERVED_FOR_ORDER\",\"FINALIZED\"] as const"
-        }
-      ],
-      "userControlled": "no",
-      "validation": "server/services/factory/historical-replay/types.ts:381-387 FINALIZED_BALE_STATUSES = [\"SOLD\",\"DISPATCHED\",\"RESERVED_FOR_DISPATCH\",\"RESERVED_FOR_ORDER\",\"FINALIZED\"] as const",
-      "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "reviewed:trusted-sql-fragment",
-      "reason": "The only interpolation is the join of a code-owned \"as const\" status list of uppercase literals; the boolean parameter merely chooses between two constant strings, so no external data enters the text."
-    },
-    {
-      "findingId": "RSQL-0715",
-      "id": "72dbc6792fe81843b39d",
-      "path": "server/services/factory/historical-replay/scopeCaptureReplaySnapshot.ts",
-      "line": 278,
-      "category": "query-text",
-      "sink": "executor.query",
-      "context": "computeReplayWriteScope",
-      "dynamicInputs": [
-        {
-          "expression": "buildNotFinalizedClause(opts.includeFinalizedBales)",
-          "source": "server/services/factory/historical-replay/scope.ts:103-109 buildNotFinalizedClause(boolean) returns one of two constant fragments",
-          "validation": "server/services/factory/historical-replay/types.ts:381-387 FINALIZED_BALE_STATUSES = [\"SOLD\",\"DISPATCHED\",\"RESERVED_FOR_DISPATCH\",\"RESERVED_FOR_ORDER\",\"FINALIZED\"] as const; opts.includeFinalizedBales only selects the branch"
-        }
-      ],
-      "userControlled": "no",
-      "validation": "server/services/factory/historical-replay/types.ts:381-387 FINALIZED_BALE_STATUSES = [\"SOLD\",\"DISPATCHED\",\"RESERVED_FOR_DISPATCH\",\"RESERVED_FOR_ORDER\",\"FINALIZED\"] as const; opts.includeFinalizedBales only selects the branch",
-      "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "reviewed:trusted-sql-fragment",
-      "reason": "The clause is a code-owned constant fragment (selected by a boolean); batch ids and companyId are bound as $1/$2."
-    },
-    {
-      "findingId": "RSQL-0716",
-      "id": "99c772eea72250d0f942",
-      "path": "server/services/factory/historical-replay/selectedScope.ts",
-      "line": 20,
-      "category": "assembled-sql-text",
-      "sink": "string assembly",
-      "context": "buildNotFinalizedClause",
-      "dynamicInputs": [
-        {
-          "expression": "FINALIZED_BALE_STATUSES.join(\"','\")",
-          "source": "server/services/factory/historical-replay/selectedScope.ts:24 FINALIZED_BALE_STATUSES.join(\"','\")",
-          "validation": "server/services/factory/historical-replay/types.ts:381-387 FINALIZED_BALE_STATUSES = [\"SOLD\",\"DISPATCHED\",\"RESERVED_FOR_DISPATCH\",\"RESERVED_FOR_ORDER\",\"FINALIZED\"] as const"
-        }
-      ],
-      "userControlled": "no",
-      "validation": "server/services/factory/historical-replay/types.ts:381-387 FINALIZED_BALE_STATUSES = [\"SOLD\",\"DISPATCHED\",\"RESERVED_FOR_DISPATCH\",\"RESERVED_FOR_ORDER\",\"FINALIZED\"] as const",
-      "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "reviewed:trusted-sql-fragment",
-      "reason": "The only interpolation is the join of a code-owned \"as const\" status list of uppercase literals; the boolean parameter merely chooses between two constant strings, so no external data enters the text."
-    },
-    {
-      "findingId": "RSQL-0717",
-      "id": "173eb665e7c72c6e112a",
-      "path": "server/services/factory/historical-replay/selectedScope.ts",
-      "line": 192,
-      "category": "query-text",
-      "sink": "executor.query",
-      "context": "buildHistoricalReplayScopeInternal",
-      "dynamicInputs": [
-        {
-          "expression": "finalizedIn",
-          "source": "server/services/factory/historical-replay/selectedScope.ts:330 finalizedIn = FINALIZED_BALE_STATUSES.map(s=>`'${s}'`).join(\",\")",
-          "validation": "server/services/factory/historical-replay/types.ts:381-387 FINALIZED_BALE_STATUSES = [\"SOLD\",\"DISPATCHED\",\"RESERVED_FOR_DISPATCH\",\"RESERVED_FOR_ORDER\",\"FINALIZED\"] as const"
-        }
-      ],
-      "userControlled": "no",
-      "validation": "server/services/factory/historical-replay/types.ts:381-387 FINALIZED_BALE_STATUSES = [\"SOLD\",\"DISPATCHED\",\"RESERVED_FOR_DISPATCH\",\"RESERVED_FOR_ORDER\",\"FINALIZED\"] as const",
-      "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "reviewed:trusted-sql-fragment",
-      "reason": "finalizedIn is a quoted join of a code-owned \"as const\" status list; batch/bale ids and companyId are bound as $1/$2."
-    },
-    {
-      "findingId": "RSQL-0718",
-      "id": "c866d64a93b76da67a0e",
-      "path": "server/services/factory/historicalMixBatchReconciliation.ts",
-      "line": 71,
-      "category": "query-text",
-      "sink": "client.query",
-      "context": "getHistoricalMixBatchReconciliation",
-      "dynamicInputs": [],
-      "userControlled": "no",
-      "validation": "All dynamic parts proven literal/const by the scanner",
-      "parameterization": "no dynamic value in SQL text",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "auto-verified:static",
-      "reason": null
-    },
-    {
-      "findingId": "RSQL-0719",
-      "id": "63579f5be833b6f29603",
-      "path": "server/services/factory/historicalMixBatchReconciliation.ts",
-      "line": 79,
-      "category": "query-text",
-      "sink": "client.query",
-      "context": "getHistoricalMixBatchReconciliation",
-      "dynamicInputs": [],
-      "userControlled": "no",
-      "validation": "All dynamic parts proven literal/const by the scanner",
-      "parameterization": "no dynamic value in SQL text",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "auto-verified:static",
-      "reason": null
-    },
-    {
-      "findingId": "RSQL-0720",
-      "id": "8dac9ef962db2875f592",
-      "path": "server/services/factory/historicalMixBatchReconciliation.ts",
-      "line": 104,
-      "category": "query-text",
-      "sink": "client.query",
-      "context": "getHistoricalMixBatchReconciliation",
-      "dynamicInputs": [],
-      "userControlled": "no",
-      "validation": "All dynamic parts proven literal/const by the scanner",
-      "parameterization": "no dynamic value in SQL text",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "auto-verified:static",
-      "reason": null
-    },
-    {
-      "findingId": "RSQL-0721",
-      "id": "c1e27d6c4b2551dae70d",
-      "path": "server/services/factory/mixDownstreamAudit.ts",
-      "line": 138,
-      "category": "query-text",
-      "sink": "client.query",
-      "context": "getPhase5MixDownstreamReconciliation",
-      "dynamicInputs": [],
-      "userControlled": "no",
-      "validation": "All dynamic parts proven literal/const by the scanner",
-      "parameterization": "no dynamic value in SQL text",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "auto-verified:static",
-      "reason": null
-    },
-    {
-      "findingId": "RSQL-0722",
-      "id": "fd698a240e0c83fa16d3",
-      "path": "server/services/factory/mixDownstreamAudit.ts",
-      "line": 159,
-      "category": "query-text",
-      "sink": "client.query",
-      "context": "getPhase5MixDownstreamReconciliation",
-      "dynamicInputs": [],
-      "userControlled": "no",
-      "validation": "All dynamic parts proven literal/const by the scanner",
-      "parameterization": "no dynamic value in SQL text",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "auto-verified:static",
-      "reason": null
-    },
-    {
-      "findingId": "RSQL-0723",
-      "id": "bb67cb6d6aec15aa8c0e",
-      "path": "server/services/factory/mixDownstreamAudit.ts",
-      "line": 183,
-      "category": "query-text",
-      "sink": "client.query",
-      "context": "getPhase5MixDownstreamReconciliation",
-      "dynamicInputs": [],
-      "userControlled": "no",
-      "validation": "All dynamic parts proven literal/const by the scanner",
-      "parameterization": "no dynamic value in SQL text",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "auto-verified:static",
-      "reason": null
-    },
-    {
-      "findingId": "RSQL-0724",
-      "id": "899137ec95167dde6562",
-      "path": "server/services/factory/mixDownstreamAudit.ts",
-      "line": 195,
-      "category": "query-text",
-      "sink": "client.query",
-      "context": "getPhase5MixDownstreamReconciliation",
-      "dynamicInputs": [],
-      "userControlled": "no",
-      "validation": "All dynamic parts proven literal/const by the scanner",
-      "parameterization": "no dynamic value in SQL text",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "auto-verified:static",
-      "reason": null
-    },
-    {
-      "findingId": "RSQL-0725",
-      "id": "c727738ff87735bc2ec1",
-      "path": "server/services/factory/mixIntegrityMonitor.ts",
-      "line": 66,
-      "category": "query-text",
-      "sink": "client.query",
-      "context": "persistMixMonitorSnapshot",
-      "dynamicInputs": [],
-      "userControlled": "no",
-      "validation": "All dynamic parts proven literal/const by the scanner",
-      "parameterization": "no dynamic value in SQL text",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "auto-verified:static",
-      "reason": null
-    },
-    {
-      "findingId": "RSQL-0726",
-      "id": "f7d6f770d0cc690b2c77",
-      "path": "server/services/factory/mixIntegrityMonitor.ts",
-      "line": 80,
-      "category": "query-text",
-      "sink": "client.query",
-      "context": "persistMixMonitorSnapshot",
-      "dynamicInputs": [],
-      "userControlled": "no",
-      "validation": "All dynamic parts proven literal/const by the scanner",
-      "parameterization": "no dynamic value in SQL text",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "auto-verified:static",
-      "reason": null
-    },
-    {
-      "findingId": "RSQL-0727",
-      "id": "4445d9b563525db9447c",
-      "path": "server/services/factory/mixIntegrityMonitor.ts",
-      "line": 98,
-      "category": "query-text",
-      "sink": "client.query",
-      "context": "persistMixMonitorSnapshot",
-      "dynamicInputs": [],
-      "userControlled": "no",
-      "validation": "All dynamic parts proven literal/const by the scanner",
-      "parameterization": "no dynamic value in SQL text",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "auto-verified:static",
-      "reason": null
-    },
-    {
-      "findingId": "RSQL-0728",
-      "id": "b743be8ed4fc504f4454",
-      "path": "server/services/factory/mixIntegrityMonitor.ts",
-      "line": 124,
-      "category": "query-text",
-      "sink": "client.query",
-      "context": "persistMixMonitorSnapshot",
-      "dynamicInputs": [],
-      "userControlled": "no",
-      "validation": "All dynamic parts proven literal/const by the scanner",
-      "parameterization": "no dynamic value in SQL text",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "auto-verified:static",
-      "reason": null
-    },
-    {
-      "findingId": "RSQL-0729",
-      "id": "4b27461a40f84000bcc7",
-      "path": "server/services/factory/mixIntegrityMonitor.ts",
-      "line": 150,
-      "category": "query-text",
-      "sink": "pool.query",
-      "context": "getMixMonitorStatus",
-      "dynamicInputs": [],
-      "userControlled": "no",
-      "validation": "All dynamic parts proven literal/const by the scanner",
-      "parameterization": "no dynamic value in SQL text",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "auto-verified:static",
-      "reason": null
-    },
-    {
-      "findingId": "RSQL-0730",
-      "id": "ffe9824c2c574bb16aff",
-      "path": "server/services/factory/mixIntegrityMonitor.ts",
-      "line": 187,
-      "category": "query-text",
-      "sink": "client.query",
-      "context": "recordFactoryMixMonitorFailure",
-      "dynamicInputs": [],
-      "userControlled": "no",
-      "validation": "All dynamic parts proven literal/const by the scanner",
-      "parameterization": "no dynamic value in SQL text",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "auto-verified:static",
-      "reason": null
-    },
-    {
-      "findingId": "RSQL-0731",
-      "id": "2ecb9e7add9be4e70daa",
-      "path": "server/services/factory/mixLifecycleAudit.ts",
-      "line": 205,
-      "category": "query-text",
-      "sink": "client.query",
-      "context": "getPhase6MixLifecycleReport",
-      "dynamicInputs": [],
-      "userControlled": "no",
-      "validation": "All dynamic parts proven literal/const by the scanner",
-      "parameterization": "no dynamic value in SQL text",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "auto-verified:static",
-      "reason": null
-    },
-    {
-      "findingId": "RSQL-0732",
-      "id": "ea4ebf936763897d865a",
-      "path": "server/services/factory/mixProvenanceAudit.ts",
-      "line": 229,
-      "category": "query-text",
-      "sink": "client.query",
-      "context": "getPhase4MixProvenanceReport",
-      "dynamicInputs": [],
-      "userControlled": "no",
-      "validation": "All dynamic parts proven literal/const by the scanner",
-      "parameterization": "no dynamic value in SQL text",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "auto-verified:static",
-      "reason": null
-    },
-    {
-      "findingId": "RSQL-0733",
-      "id": "44937a4b53451c2270f6",
-      "path": "server/services/factory/mixProvenanceAudit.ts",
-      "line": 240,
-      "category": "query-text",
-      "sink": "client.query",
-      "context": "getPhase4MixProvenanceReport",
-      "dynamicInputs": [],
-      "userControlled": "no",
-      "validation": "All dynamic parts proven literal/const by the scanner",
-      "parameterization": "no dynamic value in SQL text",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "auto-verified:static",
-      "reason": null
-    },
-    {
-      "findingId": "RSQL-0734",
-      "id": "89cd05d6853408ec5dc6",
-      "path": "server/services/factory/mixProvenanceAudit.ts",
-      "line": 256,
-      "category": "query-text",
-      "sink": "client.query",
-      "context": "getPhase4MixProvenanceReport",
-      "dynamicInputs": [],
-      "userControlled": "no",
-      "validation": "All dynamic parts proven literal/const by the scanner",
-      "parameterization": "no dynamic value in SQL text",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "auto-verified:static",
-      "reason": null
-    },
-    {
-      "findingId": "RSQL-0735",
-      "id": "fc69c8fb14b8b6c83da6",
-      "path": "server/services/factory/mixProvenanceAudit.ts",
-      "line": 266,
-      "category": "query-text",
-      "sink": "client.query",
-      "context": "getPhase4MixProvenanceReport",
-      "dynamicInputs": [],
-      "userControlled": "no",
-      "validation": "All dynamic parts proven literal/const by the scanner",
-      "parameterization": "no dynamic value in SQL text",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "auto-verified:static",
-      "reason": null
-    },
-    {
-      "findingId": "RSQL-0736",
-      "id": "1dcaafb6dbfab29db9f6",
-      "path": "server/services/factory/netPositionAsOf.ts",
-      "line": 103,
-      "category": "dynamic-identifier",
-      "sink": "drizzle sql.identifier",
-      "context": "netPositionLegacyScanKnown",
-      "dynamicInputs": [
-        {
-          "expression": "scanAlias",
-          "source": "server/services/factory/netPositionAsOf.ts:97 scanAlias param; callers netPositionHistoricalInventory.ts:436 (\"cob\"), netPositionHistoricalPipeline.ts:491,542,561 (\"cob\")",
-          "validation": "all callers pass string literals; sql.identifier double-quotes and escapes the value"
-        }
-      ],
-      "userControlled": "no",
-      "validation": "all callers pass string literals; sql.identifier double-quotes and escapes the value",
-      "parameterization": "identifier quoted by sql.identifier",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "reviewed:allowlisted-identifier",
-      "reason": "sql.identifier emits a quoted identifier, so even a hostile value could not inject syntax; in practice every caller passes the literal alias \"cob\"."
-    },
-    {
-      "findingId": "RSQL-0737",
-      "id": "dcb23361548ce9f93ee1",
-      "path": "server/services/factory/netPositionAsOf.ts",
-      "line": 104,
-      "category": "dynamic-identifier",
-      "sink": "drizzle sql.identifier",
-      "context": "netPositionLegacyScanKnown",
-      "dynamicInputs": [
-        {
-          "expression": "orderAlias",
-          "source": "server/services/factory/netPositionAsOf.ts:98 orderAlias param; callers netPositionHistoricalInventory.ts:436 (\"co\"), netPositionHistoricalPipeline.ts:491 (\"co\"), :542,:561 (\"o\")",
-          "validation": "literal callers only; sql.identifier quotes the value"
-        }
-      ],
-      "userControlled": "no",
-      "validation": "literal callers only; sql.identifier quotes the value",
-      "parameterization": "identifier quoted by sql.identifier",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "reviewed:allowlisted-identifier",
-      "reason": "Quoted via sql.identifier and supplied only as literals \"co\"/\"o\" by the three in-repo callers."
-    },
-    {
-      "findingId": "RSQL-0738",
-      "id": "078a37d0209b9c0fddb3",
-      "path": "server/services/factory/netPositionHistoricalOtw.ts",
-      "line": 38,
-      "category": "sql.raw",
-      "sink": "drizzle sql.raw",
-      "context": "isBefore",
-      "dynamicInputs": [
-        {
-          "expression": "fragment",
-          "source": "server/services/factory/netPositionHistoricalPipeline.ts:20-24 isBefore(scope, fragment) module-private; callers :35-:588 pass literals (\"r.created_at\", \"o.updated_at\", ...) or `${alias}.created_at` with alias \"nv\"/\"rv\" from voucherKnownBy",
-          "validation": "not exported; only literal alias.column values"
-        }
-      ],
-      "userControlled": "no",
-      "validation": "not exported; only literal alias.column values",
-      "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "reviewed:allowlisted-identifier",
-      "reason": "isBefore is private to the module and every fragment is a literal column reference (or built from the literal aliases nv/rv); no request input reaches it."
-    },
-    {
-      "findingId": "RSQL-0739",
-      "id": "060855704d4907b437b2",
-      "path": "server/services/factory/netPositionHistoricalOtw.ts",
-      "line": 48,
-      "category": "sql.raw",
-      "sink": "drizzle sql.raw",
-      "context": "voucherKnownBy.known",
-      "dynamicInputs": [
-        {
-          "expression": "alias",
-          "source": "server/services/factory/netPositionHistoricalPipeline.ts:33 known(alias) inside voucherKnownBy; called only with \"nv\" and \"rv\" (:37-:38)",
-          "validation": "closure-local helper; alias fixed to the two literals"
-        }
-      ],
-      "userControlled": "no",
-      "validation": "closure-local helper; alias fixed to the two literals",
-      "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "reviewed:allowlisted-identifier",
-      "reason": "alias is a closure-local parameter only ever given the literals \"nv\" or \"rv\" in the same function, so the raw fragment is code-owned."
-    },
-    {
-      "findingId": "RSQL-0740",
-      "id": "e208378254da1c41f94b",
-      "path": "server/services/factory/netPositionHistoricalOtw.ts",
-      "line": 50,
-      "category": "sql.raw",
-      "sink": "drizzle sql.raw",
-      "context": "voucherKnownBy.known",
-      "dynamicInputs": [
-        {
-          "expression": "alias",
-          "source": "server/services/factory/netPositionHistoricalPipeline.ts:33 known(alias) inside voucherKnownBy; called only with \"nv\" and \"rv\" (:37-:38)",
-          "validation": "closure-local helper; alias fixed to the two literals"
-        }
-      ],
-      "userControlled": "no",
-      "validation": "closure-local helper; alias fixed to the two literals",
-      "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "reviewed:allowlisted-identifier",
-      "reason": "alias is a closure-local parameter only ever given the literals \"nv\" or \"rv\" in the same function, so the raw fragment is code-owned."
-    },
-    {
-      "findingId": "RSQL-0741",
-      "id": "3db00eba5c1a5d506048",
-      "path": "server/services/factory/productionBalanceOnTable.ts",
-      "line": 23,
-      "category": "sql.raw",
-      "sink": "drizzle sql.raw",
-      "context": "getFactoryBalanceOnTableSnapshot.recorded",
-      "dynamicInputs": [
-        {
-          "expression": "column",
-          "source": "server/services/factory/productionBalanceOnTable.ts:22-25 recorded/notDeleted closures; callers :33-:35,:55,:56,:69,:70 pass literals (\"ms.created_at\",\"factory_mix_batches.deleted_at\",\"b.updated_at\",\"b.deleted_at\",\"b.created_at\")",
-          "validation": "closure-local helpers inside getFactoryBalanceOnTableSnapshot; only literal column references"
-        }
-      ],
-      "userControlled": "no",
-      "validation": "closure-local helpers inside getFactoryBalanceOnTableSnapshot; only literal column references",
-      "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "reviewed:allowlisted-identifier",
-      "reason": "The column strings are hard-coded literals within the same function; companyId/throughDate/knownAt cutoff are bound parameters."
-    },
-    {
-      "findingId": "RSQL-0742",
-      "id": "df965eff1350109409d3",
-      "path": "server/services/factory/productionBalanceOnTable.ts",
-      "line": 25,
-      "category": "sql.raw",
-      "sink": "drizzle sql.raw",
-      "context": "getFactoryBalanceOnTableSnapshot.notDeleted",
-      "dynamicInputs": [
-        {
-          "expression": "column",
-          "source": "server/services/factory/productionBalanceOnTable.ts:22-25 recorded/notDeleted closures; callers :33-:35,:55,:56,:69,:70 pass literals (\"ms.created_at\",\"factory_mix_batches.deleted_at\",\"b.updated_at\",\"b.deleted_at\",\"b.created_at\")",
-          "validation": "closure-local helpers inside getFactoryBalanceOnTableSnapshot; only literal column references"
-        }
-      ],
-      "userControlled": "no",
-      "validation": "closure-local helpers inside getFactoryBalanceOnTableSnapshot; only literal column references",
-      "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "reviewed:allowlisted-identifier",
-      "reason": "The column strings are hard-coded literals within the same function; companyId/throughDate/knownAt cutoff are bound parameters."
-    },
-    {
-      "findingId": "RSQL-0743",
-      "id": "b32158572606a4cb200b",
-      "path": "server/services/factory/productionBalanceOnTable.ts",
-      "line": 25,
-      "category": "sql.raw",
-      "sink": "drizzle sql.raw",
-      "context": "getFactoryBalanceOnTableSnapshot.notDeleted",
-      "dynamicInputs": [
-        {
-          "expression": "column",
-          "source": "server/services/factory/productionBalanceOnTable.ts:22-25 recorded/notDeleted closures; callers :33-:35,:55,:56,:69,:70 pass literals (\"ms.created_at\",\"factory_mix_batches.deleted_at\",\"b.updated_at\",\"b.deleted_at\",\"b.created_at\")",
-          "validation": "closure-local helpers inside getFactoryBalanceOnTableSnapshot; only literal column references"
-        }
-      ],
-      "userControlled": "no",
-      "validation": "closure-local helpers inside getFactoryBalanceOnTableSnapshot; only literal column references",
-      "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "reviewed:allowlisted-identifier",
-      "reason": "The column strings are hard-coded literals within the same function; companyId/throughDate/knownAt cutoff are bound parameters."
-    },
-    {
-      "findingId": "RSQL-0744",
-      "id": "ebd04f4e1ee817aa4c84",
-      "path": "server/services/factory/productionBaleScope.ts",
-      "line": 17,
-      "category": "assembled-sql-text",
-      "sink": "string assembly",
-      "context": "productionBaleEligibleSql",
-      "dynamicInputs": [
-        {
-          "expression": "alias",
-          "source": "server/services/factory/productionBaleScope.ts:9,15 alias parameter typed BaleAlias = \"b\" | \"fb\"",
-          "validation": "all callers pass string literals: server/routes/factory/factoryProductionDaybookProjection.ts:36 (\"b\") and server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts:104 (\"fb\")"
-        },
-        {
-          "expression": "excluded",
-          "source": "server/services/factory/productionBaleScope.ts:16 excluded built from the PRODUCTION_EXCLUDED_STATUSES as-const tuple (server/services/factory/productionBaleScope.ts:7)",
-          "validation": "four fixed uppercase status literals quoted by code; nothing external enters"
-        }
-      ],
-      "userControlled": "no",
-      "validation": "all callers pass string literals: server/routes/factory/factoryProductionDaybookProjection.ts:36 (\"b\") and server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts:104 (\"fb\") / four fixed uppercase status literals quoted by code; nothing external enters",
-      "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "reviewed:allowlisted-identifier",
-      "reason": "The eligibility predicate is assembled from a typed table-alias literal and a frozen tuple of status constants; no request or database value is interpolated."
-    },
-    {
-      "findingId": "RSQL-0745",
-      "id": "025a810304db1aa88a94",
-      "path": "server/services/factory/productionBaleScope.ts",
-      "line": 25,
-      "category": "assembled-sql-text",
-      "sink": "string assembly",
-      "context": "productionBalePriceSql",
-      "dynamicInputs": [
-        {
-          "expression": "product",
-          "source": "productionBalePriceSql parameter typed ProductAlias = \"p\" | \"fbp\"",
-          "validation": "TypeScript literal union; callers pass string literals only"
-        },
-        {
-          "expression": "bale",
-          "source": "productionBalePriceSql parameter typed BaleAlias = \"b\" | \"fb\"",
-          "validation": "TypeScript literal union; callers pass string literals only"
-        }
-      ],
-      "userControlled": "no",
-      "validation": "TypeScript literal union; callers pass string literals only / TypeScript literal union; callers pass string literals only",
-      "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "reviewed:trusted-sql-fragment",
-      "reason": "Builds a fixed price expression from two code-owned table aliases; no request value is interpolated."
-    },
-    {
-      "findingId": "RSQL-0746",
-      "id": "dfaa6a6ee8fdca5c0634",
-      "path": "server/services/factory/replayHistoricalRawEvents.ts",
-      "line": 21,
-      "category": "sql.raw",
-      "sink": "drizzle sql.raw",
-      "context": "nextCutoff",
-      "dynamicInputs": [
-        {
-          "expression": "column",
-          "source": "server/services/factory/netPositionHistoricalInventory.ts:39-40 nextCutoff(scope, column) module-private; callers :163-:479 pass literals like \"cr.created_at\", \"b.deleted_at\"",
-          "validation": "module-private const arrow; every call site passes an alias.column string literal"
-        }
-      ],
-      "userControlled": "no",
-      "validation": "module-private const arrow; every call site passes an alias.column string literal",
-      "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "reviewed:allowlisted-identifier",
-      "reason": "nextCutoff is not exported and all ~30 calls pass hard-coded \"alias.column\" literals; the cutoff timestamp in scope is bound inside netPositionRecordedThrough."
-    },
-    {
-      "findingId": "RSQL-0747",
       "id": "86715f645344bbc33c14",
       "path": "server/services/factoryBilingualSnapshotService.ts",
       "line": 98,
@@ -16172,7 +15003,7 @@
       "reason": "configFragment only wraps SQL expression strings written by developers in the frozen, module-owned target table (e.g. 't.company_id', '(SELECT o.company_id FROM customer_orders o WHERE o.id=t.order_id)'); no request, import or stored value is ever placed in these strings, and all company/product/scope ids are bound parameters."
     },
     {
-      "findingId": "RSQL-0748",
+      "findingId": "RSQL-0696",
       "id": "2e7d866107506a59b561",
       "path": "server/services/factoryBilingualSnapshotService.ts",
       "line": 103,
@@ -16206,7 +15037,7 @@
       "reason": "resolverSql only splices expression strings hard-coded in FACTORY_BILINGUAL_SNAPSHOT_TARGETS; no request, session, or stored value is part of the text. Hardening suggestion: declare the array readonly/Object.freeze since its expressions are raw SQL."
     },
     {
-      "findingId": "RSQL-0749",
+      "findingId": "RSQL-0697",
       "id": "5576a4e9dcc2eff03a04",
       "path": "server/services/factoryBilingualSnapshotService.ts",
       "line": 121,
@@ -16230,7 +15061,7 @@
       "reason": "scalarResolver is not exported and is only called with three literal column names of the resolver sub-select; the name is quoted as an identifier, so even an unexpected value could not break out of identifier position."
     },
     {
-      "findingId": "RSQL-0750",
+      "findingId": "RSQL-0698",
       "id": "5403ec14b3a538a1bbed",
       "path": "server/services/factoryBilingualSnapshotService.ts",
       "line": 152,
@@ -16254,7 +15085,7 @@
       "reason": "Table and Arabic-column names come only from the frozen, code-owned target table, are validated against a strict lower-case identifier pattern and emitted as quoted identifiers; company, product and scope ids are bound parameters (requirePositiveId / positiveScopeId)."
     },
     {
-      "findingId": "RSQL-0751",
+      "findingId": "RSQL-0699",
       "id": "eedd6b3e082a81e4faf9",
       "path": "server/services/factoryBilingualSnapshotService.ts",
       "line": 160,
@@ -16278,7 +15109,7 @@
       "reason": "Table and Arabic-column names come only from the frozen, code-owned target table, are validated against a strict lower-case identifier pattern and emitted as quoted identifiers; company, product and scope ids are bound parameters (requirePositiveId / positiveScopeId)."
     },
     {
-      "findingId": "RSQL-0752",
+      "findingId": "RSQL-0700",
       "id": "cc32379b357e2cdf8770",
       "path": "server/services/factoryBilingualSnapshotService.ts",
       "line": 216,
@@ -16302,7 +15133,7 @@
       "reason": "Table and Arabic-column names come only from the frozen, code-owned target table, are validated against a strict lower-case identifier pattern and emitted as quoted identifiers; company, product and scope ids are bound parameters (requirePositiveId / positiveScopeId)."
     },
     {
-      "findingId": "RSQL-0753",
+      "findingId": "RSQL-0701",
       "id": "f8fd414bd2f668325766",
       "path": "server/services/factoryBilingualSnapshotService.ts",
       "line": 222,
@@ -16326,7 +15157,7 @@
       "reason": "Table and Arabic-column names come only from the frozen, code-owned target table, are validated against a strict lower-case identifier pattern and emitted as quoted identifiers; company, product and scope ids are bound parameters (requirePositiveId / positiveScopeId)."
     },
     {
-      "findingId": "RSQL-0754",
+      "findingId": "RSQL-0702",
       "id": "c5bcab9627e6ca43a728",
       "path": "server/services/factoryBilingualSnapshotService.ts",
       "line": 223,
@@ -16348,6 +15179,1175 @@
       "reviewStatus": "closed",
       "disposition": "reviewed:allowlisted-identifier",
       "reason": "Table and Arabic-column names come only from the frozen, code-owned target table, are validated against a strict lower-case identifier pattern and emitted as quoted identifiers; company, product and scope ids are bound parameters (requirePositiveId / positiveScopeId)."
+    },
+    {
+      "findingId": "RSQL-0703",
+      "id": "a9c679ed9eb9ecf3445a",
+      "path": "server/services/factory/assertHardenedFinancialSchemaTx.ts",
+      "line": 30,
+      "category": "indirect-query-text",
+      "sink": "tx.execute",
+      "context": "rows",
+      "dynamicInputs": [
+        {
+          "expression": "q",
+          "source": "server/services/factory/dispatchTripFinancialPosting.ts:42 (callers :77-:488; ids bound via sql.join at :123) q is a drizzle sql`` template built at each call site in the same file",
+          "validation": "all call sites pass sql`...` templates whose ${} values are bound parameters; grep finds no sql.raw/sql.identifier in the file; list values use sql.join(ids.map(i=>sql`${i}`)) (bound)"
+        }
+      ],
+      "userControlled": "no",
+      "validation": "all call sites pass sql`...` templates whose ${} values are bound parameters; grep finds no sql.raw/sql.identifier in the file; list values use sql.join(ids.map(i=>sql`${i}`)) (bound)",
+      "parameterization": "dynamic text reviewed (values bound separately)",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:trusted-sql-fragment",
+      "reason": "q is always a drizzle tagged template whose interpolations become bind parameters, so even request-derived ids and companyId never become SQL text; the helper is module-private."
+    },
+    {
+      "findingId": "RSQL-0704",
+      "id": "7e31b6b84bf0ad58a26d",
+      "path": "server/services/factory/baleCostBasis.ts",
+      "line": 90,
+      "category": "indirect-query-text",
+      "sink": "executor.execute",
+      "context": "firstRow",
+      "dynamicInputs": [
+        {
+          "expression": "query",
+          "source": "Private helper parameter typed ReturnType<typeof sql> (server/services/factory/baleCostBasis.ts:124); every caller in the same file passes a drizzle sql`...` tagged template (all firstRow<...>(executor, sql`...`) calls in the file)",
+          "validation": "drizzle sql tag binds every ${} as a $n parameter; no sql.raw in server/services/factory/baleCostBasis.ts; helper not exported"
+        }
+      ],
+      "userControlled": "no",
+      "validation": "drizzle sql tag binds every ${} as a $n parameter; no sql.raw in server/services/factory/baleCostBasis.ts; helper not exported",
+      "parameterization": "dynamic text reviewed (values bound separately)",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:trusted-sql-fragment",
+      "reason": "The only argument is a drizzle sql template literal written in server/services/factory/baleCostBasis.ts; all interpolated values become bound parameters, so request data never becomes SQL text. The helper is module-private, so no external caller can pass a raw string."
+    },
+    {
+      "findingId": "RSQL-0705",
+      "id": "c88baeb35ad13ddf6d06",
+      "path": "server/services/factory/baleRecostTypes.ts",
+      "line": 83,
+      "category": "indirect-query-text",
+      "sink": "tx.execute",
+      "context": "rows",
+      "dynamicInputs": [
+        {
+          "expression": "query",
+          "source": "Private helper parameter typed ReturnType<typeof sql> (server/services/factory/baleRecost.ts:137); every caller in the same file passes a drizzle sql`...` tagged template (callers at lines 245, 269, 280; sql.join at 265 binds integer ids)",
+          "validation": "drizzle sql tag binds every ${} as a $n parameter; no sql.raw in server/services/factory/baleRecost.ts; helper not exported"
+        }
+      ],
+      "userControlled": "no",
+      "validation": "drizzle sql tag binds every ${} as a $n parameter; no sql.raw in server/services/factory/baleRecost.ts; helper not exported",
+      "parameterization": "dynamic text reviewed (values bound separately)",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:trusted-sql-fragment",
+      "reason": "The only argument is a drizzle sql template literal written in server/services/factory/baleRecost.ts; all interpolated values become bound parameters, so request data never becomes SQL text. The helper is module-private, so no external caller can pass a raw string."
+    },
+    {
+      "findingId": "RSQL-0706",
+      "id": "8dcbb973999fe97797f1",
+      "path": "server/services/factory/containerCommissionJournal.ts",
+      "line": 102,
+      "category": "indirect-query-text",
+      "sink": "executor.execute",
+      "context": "rowsOf",
+      "dynamicInputs": [
+        {
+          "expression": "query",
+          "source": "Private helper parameter typed ReturnType<typeof sql> (server/services/factory/containerCommissionJournal.ts:101); every caller in the same file passes a drizzle sql`...` tagged template (callers at lines 199, 220)",
+          "validation": "drizzle sql tag binds every ${} as a $n parameter; no sql.raw in server/services/factory/containerCommissionJournal.ts; helper not exported"
+        }
+      ],
+      "userControlled": "no",
+      "validation": "drizzle sql tag binds every ${} as a $n parameter; no sql.raw in server/services/factory/containerCommissionJournal.ts; helper not exported",
+      "parameterization": "dynamic text reviewed (values bound separately)",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:trusted-sql-fragment",
+      "reason": "The only argument is a drizzle sql template literal written in server/services/factory/containerCommissionJournal.ts; all interpolated values become bound parameters, so request data never becomes SQL text. The helper is module-private, so no external caller can pass a raw string."
+    },
+    {
+      "findingId": "RSQL-0707",
+      "id": "e8ebb636a41b473a0fef",
+      "path": "server/services/factory/daybookSourceIntegrity.ts",
+      "line": 63,
+      "category": "assembled-sql-text",
+      "sink": "string assembly",
+      "context": "buildPaginationIntegrityConditions",
+      "dynamicInputs": [
+        {
+          "expression": "group.sourceTable",
+          "source": "server/services/factory/daybookSourceIntegrity.ts:52-160 SOURCE_GROUPS literal entries (sourceTable string literals); iterated in buildPaginationIntegrityConditions server/services/factory/daybookSourceIntegrity.ts:228",
+          "validation": "fixed set of 15 code-owned table names in SOURCE_GROUPS server/services/factory/daybookSourceIntegrity.ts:52-160; only importer of the function is server/routes/factory/factoryDaybookPaginationRoutes.ts:204, nothing mutates SOURCE_GROUPS"
+        },
+        {
+          "expression": "txList",
+          "source": "server/services/factory/daybookSourceIntegrity.ts:229 built from group.txTypes, string literals in SOURCE_GROUPS server/services/factory/daybookSourceIntegrity.ts:52-160",
+          "validation": "fixed tx_type literals (uppercase A-Z_ constants) in SOURCE_GROUPS; no request data enters"
+        }
+      ],
+      "userControlled": "no",
+      "validation": "fixed set of 15 code-owned table names in SOURCE_GROUPS server/services/factory/daybookSourceIntegrity.ts:52-160; only importer of the function is server/routes/factory/factoryDaybookPaginationRoutes.ts:204, nothing mutates SOURCE_GROUPS / fixed tx_type literals (uppercase A-Z_ constants) in SOURCE_GROUPS; no request data enters",
+      "parameterization": "dynamic text reviewed (values bound separately)",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:allowlisted-identifier",
+      "reason": "Both the table name and the tx_type list are literals from the code-owned SOURCE_GROUPS registry; the only caller (factoryDaybookPaginationRoutes.ts:204) passes just a \"$n\" placeholder for companyParam, so no request value reaches the text."
+    },
+    {
+      "findingId": "RSQL-0708",
+      "id": "46e52fb9b2629550586d",
+      "path": "server/services/factory/daybookSourceIntegrity.ts",
+      "line": 64,
+      "category": "assembled-sql-text",
+      "sink": "string assembly",
+      "context": "buildPaginationIntegrityConditions",
+      "dynamicInputs": [
+        {
+          "expression": "group.sourceTable",
+          "source": "server/services/factory/daybookSourceIntegrity.ts:52-160 SOURCE_GROUPS literal entries (sourceTable string literals); iterated in buildPaginationIntegrityConditions server/services/factory/daybookSourceIntegrity.ts:228",
+          "validation": "fixed set of 15 code-owned table names in SOURCE_GROUPS server/services/factory/daybookSourceIntegrity.ts:52-160; only importer of the function is server/routes/factory/factoryDaybookPaginationRoutes.ts:204, nothing mutates SOURCE_GROUPS"
+        },
+        {
+          "expression": "txList",
+          "source": "server/services/factory/daybookSourceIntegrity.ts:229 built from group.txTypes, string literals in SOURCE_GROUPS server/services/factory/daybookSourceIntegrity.ts:52-160",
+          "validation": "fixed tx_type literals (uppercase A-Z_ constants) in SOURCE_GROUPS; no request data enters"
+        }
+      ],
+      "userControlled": "no",
+      "validation": "fixed set of 15 code-owned table names in SOURCE_GROUPS server/services/factory/daybookSourceIntegrity.ts:52-160; only importer of the function is server/routes/factory/factoryDaybookPaginationRoutes.ts:204, nothing mutates SOURCE_GROUPS / fixed tx_type literals (uppercase A-Z_ constants) in SOURCE_GROUPS; no request data enters",
+      "parameterization": "dynamic text reviewed (values bound separately)",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:allowlisted-identifier",
+      "reason": "Both the table name and the tx_type list are literals from the code-owned SOURCE_GROUPS registry; the only caller (factoryDaybookPaginationRoutes.ts:204) passes just a \"$n\" placeholder for companyParam, so no request value reaches the text."
+    },
+    {
+      "findingId": "RSQL-0709",
+      "id": "2a8662ea8ca0415ee851",
+      "path": "server/services/factory/daybookSourceIntegrity.ts",
+      "line": 66,
+      "category": "assembled-sql-text",
+      "sink": "string assembly",
+      "context": "buildPaginationIntegrityConditions",
+      "dynamicInputs": [
+        {
+          "expression": "group.sourceTable",
+          "source": "server/services/factory/daybookSourceIntegrity.ts:52-160 SOURCE_GROUPS literal entries (sourceTable string literals); iterated in buildPaginationIntegrityConditions server/services/factory/daybookSourceIntegrity.ts:228",
+          "validation": "fixed set of 15 code-owned table names in SOURCE_GROUPS server/services/factory/daybookSourceIntegrity.ts:52-160; only importer of the function is server/routes/factory/factoryDaybookPaginationRoutes.ts:204, nothing mutates SOURCE_GROUPS"
+        }
+      ],
+      "userControlled": "no",
+      "validation": "fixed set of 15 code-owned table names in SOURCE_GROUPS server/services/factory/daybookSourceIntegrity.ts:52-160; only importer of the function is server/routes/factory/factoryDaybookPaginationRoutes.ts:204, nothing mutates SOURCE_GROUPS",
+      "parameterization": "dynamic text reviewed (values bound separately)",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:allowlisted-identifier",
+      "reason": "group.sourceTable is one of the literal table names in SOURCE_GROUPS (daybookSourceIntegrity.ts:52-160); the appended company/deleted columns are also literals and the company value is a bound \"$n\" placeholder from bind() at factoryDaybookPaginationRoutes.ts:182."
+    },
+    {
+      "findingId": "RSQL-0710",
+      "id": "e2d48fdfec1a50b9dd18",
+      "path": "server/services/factory/daybookSourceIntegrity.ts",
+      "line": 75,
+      "category": "assembled-sql-text",
+      "sink": "string assembly",
+      "context": "buildPaginationIntegrityConditions",
+      "dynamicInputs": [
+        {
+          "expression": "typeCheck",
+          "source": "server/services/factory/daybookSourceIntegrity.ts:230-233 typeCheck assembled from SOURCE_GROUPS literals",
+          "validation": "only sourceTable/txTypes literals from server/services/factory/daybookSourceIntegrity.ts:52-160"
+        },
+        {
+          "expression": "existsClause",
+          "source": "server/services/factory/daybookSourceIntegrity.ts:235-237 existsClause from group.sourceTable/companyCol/deletedAtCol literals plus companyParam",
+          "validation": "companyParam is the placeholder string returned by bind(companyId) at server/routes/factory/factoryDaybookPaginationRoutes.ts:176-182 (\"$\"+values.length); companyId itself is bound"
+        }
+      ],
+      "userControlled": "no",
+      "validation": "only sourceTable/txTypes literals from server/services/factory/daybookSourceIntegrity.ts:52-160 / companyParam is the placeholder string returned by bind(companyId) at server/routes/factory/factoryDaybookPaginationRoutes.ts:176-182 (\"$\"+values.length); companyId itself is bound",
+      "parameterization": "dynamic text reviewed (values bound separately)",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:trusted-sql-fragment",
+      "reason": "Both fragments are composed by this module purely from SOURCE_GROUPS literals and a \"$n\" placeholder; the company id value travels in the params array, so request data never becomes SQL text."
+    },
+    {
+      "findingId": "RSQL-0711",
+      "id": "56d96a19fbaed9bcf23e",
+      "path": "server/services/factory/daybookSourceIntegrity.ts",
+      "line": 116,
+      "category": "assembled-sql-text",
+      "sink": "string assembly",
+      "context": "buildLegacyValidSourceIds",
+      "dynamicInputs": [
+        {
+          "expression": "sourceTable",
+          "source": "server/services/factory/daybookSourceIntegrity.ts:268-274 tableIds keys set only to group.sourceTable where group = REGISTRY_BY_TXTYPE.get(row.txType); rows come from factoryDaybookRoutes.ts:272",
+          "validation": "DB-derived txType is used only as a Map lookup key; unregistered txTypes are skipped (server/services/factory/daybookSourceIntegrity.ts:269), so the key is always one of the SOURCE_GROUPS literal table names (server/services/factory/daybookSourceIntegrity.ts:52-160)"
+        }
+      ],
+      "userControlled": "no",
+      "validation": "DB-derived txType is used only as a Map lookup key; unregistered txTypes are skipped (server/services/factory/daybookSourceIntegrity.ts:269), so the key is always one of the SOURCE_GROUPS literal table names (server/services/factory/daybookSourceIntegrity.ts:52-160)",
+      "parameterization": "dynamic text reviewed (values bound separately)",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:not-sql-text",
+      "reason": "Although rows are database-derived (stored tx_type), the stored value never reaches SQL: it only selects a registry entry, and the interpolated table name is the registry's code-owned literal. ids and companyId are bound as $1/$2."
+    },
+    {
+      "findingId": "RSQL-0712",
+      "id": "b576c728509bcce579fc",
+      "path": "server/services/factory/daybookSourceIntegrity.ts",
+      "line": 126,
+      "category": "indirect-query-text",
+      "sink": "pool.query",
+      "context": "buildLegacyValidSourceIds",
+      "dynamicInputs": [
+        {
+          "expression": "query",
+          "source": "server/services/factory/daybookSourceIntegrity.ts:285-293 query assembled from REGISTRY sourceTable/companyCol/deletedAtCol literals",
+          "validation": "table key restricted to SOURCE_GROUPS literals via REGISTRY_BY_TXTYPE (server/services/factory/daybookSourceIntegrity.ts:268-269); values bound via params [idArray, companyId] (server/services/factory/daybookSourceIntegrity.ts:286-289)"
+        }
+      ],
+      "userControlled": "no",
+      "validation": "table key restricted to SOURCE_GROUPS literals via REGISTRY_BY_TXTYPE (server/services/factory/daybookSourceIntegrity.ts:268-269); values bound via params [idArray, companyId] (server/services/factory/daybookSourceIntegrity.ts:286-289)",
+      "parameterization": "dynamic text reviewed (values bound separately)",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:trusted-sql-fragment",
+      "reason": "The query text consists solely of registry literals and $1/$2 placeholders; stored txType and referenceId values are only map keys or bound parameters."
+    },
+    {
+      "findingId": "RSQL-0713",
+      "id": "4a546c710b8a9e858d35",
+      "path": "server/services/factory/dispatchInvoiceIntegrity.ts",
+      "line": 29,
+      "category": "indirect-query-text",
+      "sink": "tx.execute",
+      "context": "query",
+      "dynamicInputs": [
+        {
+          "expression": "q",
+          "source": "server/services/factory/dispatchInvoiceIntegrity.ts:29 (callers :42,:61,:93,:107,:142,:162,:188,:208; voucher ids additionally regex-checked /^[1-9][0-9]{0,15}$/ at :207 and bound via sql.join at :211) q is a drizzle sql`` template built at each call site in the same file",
+          "validation": "all call sites pass sql`...` templates whose ${} values are bound parameters; grep finds no sql.raw/sql.identifier in the file; list values use sql.join(ids.map(i=>sql`${i}`)) (bound)"
+        }
+      ],
+      "userControlled": "no",
+      "validation": "all call sites pass sql`...` templates whose ${} values are bound parameters; grep finds no sql.raw/sql.identifier in the file; list values use sql.join(ids.map(i=>sql`${i}`)) (bound)",
+      "parameterization": "dynamic text reviewed (values bound separately)",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:trusted-sql-fragment",
+      "reason": "q is always a drizzle tagged template whose interpolations become bind parameters, so even request-derived ids and companyId never become SQL text; the helper is module-private."
+    },
+    {
+      "findingId": "RSQL-0714",
+      "id": "7e0726dcc0e649d29c30",
+      "path": "server/services/factory/factoryPosSaleBales.ts",
+      "line": 22,
+      "category": "indirect-query-text",
+      "sink": "tx.execute",
+      "context": "rows",
+      "dynamicInputs": [
+        {
+          "expression": "query",
+          "source": "server/services/factory/factoryPosSaleBales.ts:21 (callers :44,:62,:77) q is a drizzle sql`` template built at each call site in the same file",
+          "validation": "all call sites pass sql`...` templates whose ${} values are bound parameters; grep finds no sql.raw/sql.identifier in the file; list values use sql.join(ids.map(i=>sql`${i}`)) (bound)"
+        }
+      ],
+      "userControlled": "no",
+      "validation": "all call sites pass sql`...` templates whose ${} values are bound parameters; grep finds no sql.raw/sql.identifier in the file; list values use sql.join(ids.map(i=>sql`${i}`)) (bound)",
+      "parameterization": "dynamic text reviewed (values bound separately)",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:trusted-sql-fragment",
+      "reason": "q is always a drizzle tagged template whose interpolations become bind parameters, so even request-derived ids and companyId never become SQL text; the helper is module-private."
+    },
+    {
+      "findingId": "RSQL-0715",
+      "id": "80c30c2b7dc486484e74",
+      "path": "server/services/factory/historical-replay/authoritativeLocks.ts",
+      "line": 61,
+      "category": "query-text",
+      "sink": "executor.query",
+      "context": "lockSelectedReplayAuthoritativeInputs",
+      "dynamicInputs": [],
+      "userControlled": "no",
+      "validation": "All dynamic parts proven literal/const by the scanner",
+      "parameterization": "no dynamic value in SQL text",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "auto-verified:static",
+      "reason": null
+    },
+    {
+      "findingId": "RSQL-0716",
+      "id": "a684ebba8f4271038b64",
+      "path": "server/services/factory/historical-replay/baleClassification.ts",
+      "line": 39,
+      "category": "query-text",
+      "sink": "executor.query",
+      "context": "classifyReplayBales",
+      "dynamicInputs": [
+        {
+          "expression": "finalizedStatusSql()",
+          "source": "server/services/factory/historical-replay/baleClassification.ts:22-24 finalizedStatusSql() maps FINALIZED_BALE_STATUSES",
+          "validation": "server/services/factory/historical-replay/types.ts:381-387 FINALIZED_BALE_STATUSES = [\"SOLD\",\"DISPATCHED\",\"RESERVED_FOR_DISPATCH\",\"RESERVED_FOR_ORDER\",\"FINALIZED\"] as const"
+        },
+        {
+          "expression": "selectorSql",
+          "source": "server/services/factory/historical-replay/baleClassification.ts:108,:120 selectorSql literals \"fb.mix_batch_id = ANY($2)\" / \"fb.id = ANY($2)\"",
+          "validation": "classifyReplayBales is module-private (not exported); only these two literal callers; ids bound as $2"
+        }
+      ],
+      "userControlled": "no",
+      "validation": "server/services/factory/historical-replay/types.ts:381-387 FINALIZED_BALE_STATUSES = [\"SOLD\",\"DISPATCHED\",\"RESERVED_FOR_DISPATCH\",\"RESERVED_FOR_ORDER\",\"FINALIZED\"] as const / classifyReplayBales is module-private (not exported); only these two literal callers; ids bound as $2",
+      "parameterization": "dynamic text reviewed (values bound separately)",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:trusted-sql-fragment",
+      "reason": "The status list comes from an \"as const\" literal array and the selector is one of two hard-coded fragments chosen by private wrappers; company and id arrays are bound parameters."
+    },
+    {
+      "findingId": "RSQL-0717",
+      "id": "62550895a027d5345340",
+      "path": "server/services/factory/historical-replay/baleFinalizationSql.ts",
+      "line": 9,
+      "category": "assembled-sql-text",
+      "sink": "string assembly",
+      "context": "buildNotFinalizedClause",
+      "dynamicInputs": [
+        {
+          "expression": "FINALIZED_BALE_STATUSES.join(\"','\")",
+          "source": "server/services/factory/historical-replay/baleFinalizationSql.ts:9 FINALIZED_BALE_STATUSES.join(\"','\")",
+          "validation": "server/services/factory/historical-replay/types.ts:381-387 FINALIZED_BALE_STATUSES = [\"SOLD\",\"DISPATCHED\",\"RESERVED_FOR_DISPATCH\",\"RESERVED_FOR_ORDER\",\"FINALIZED\"] as const"
+        }
+      ],
+      "userControlled": "no",
+      "validation": "server/services/factory/historical-replay/types.ts:381-387 FINALIZED_BALE_STATUSES = [\"SOLD\",\"DISPATCHED\",\"RESERVED_FOR_DISPATCH\",\"RESERVED_FOR_ORDER\",\"FINALIZED\"] as const",
+      "parameterization": "dynamic text reviewed (values bound separately)",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:trusted-sql-fragment",
+      "reason": "The only interpolation is the join of a code-owned \"as const\" status list of uppercase literals; the boolean parameter merely chooses between two constant strings, so no external data enters the text."
+    },
+    {
+      "findingId": "RSQL-0718",
+      "id": "25f50b06b9c4a0e3692f",
+      "path": "server/services/factory/historical-replay/fingerprint.ts",
+      "line": 48,
+      "category": "assembled-sql-text",
+      "sink": "string assembly",
+      "context": "digestSql",
+      "dynamicInputs": [
+        {
+          "expression": "orderExpression",
+          "source": "server/services/factory/historical-replay/fingerprint.ts:68-190 every digestSql() call passes literal \"id, row_hash\"",
+          "validation": "digestSql is module-private; all 15 call sites use string literals"
+        },
+        {
+          "expression": "innerSql",
+          "source": "server/services/factory/historical-replay/fingerprint.ts:68-190 innerSql literal SELECT statements with $1/$2 placeholders",
+          "validation": "module-private, literal callers only; companyId passed via params (:196)"
+        }
+      ],
+      "userControlled": "no",
+      "validation": "digestSql is module-private; all 15 call sites use string literals / module-private, literal callers only; companyId passed via params (:196)",
+      "parameterization": "dynamic text reviewed (values bound separately)",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:trusted-sql-fragment",
+      "reason": "digestSql is a private helper whose inputs are all hard-coded SELECT/ORDER BY literals in the same function; values go through the params array at fingerprint.ts:196."
+    },
+    {
+      "findingId": "RSQL-0719",
+      "id": "f771f9baf51bda1c97f9",
+      "path": "server/services/factory/historical-replay/read-model/corrections.ts",
+      "line": 206,
+      "category": "query-text",
+      "sink": "executor.query",
+      "context": "loadBaleCountsByBatch",
+      "dynamicInputs": [
+        {
+          "expression": "finalizedIn",
+          "source": "server/services/factory/historical-replay/read-model/corrections.ts:195 finalizedIn = FINALIZED_BALE_STATUSES.map(s=>`'${s}'`).join(\",\")",
+          "validation": "server/services/factory/historical-replay/types.ts:381-387 FINALIZED_BALE_STATUSES = [\"SOLD\",\"DISPATCHED\",\"RESERVED_FOR_DISPATCH\",\"RESERVED_FOR_ORDER\",\"FINALIZED\"] as const"
+        }
+      ],
+      "userControlled": "no",
+      "validation": "server/services/factory/historical-replay/types.ts:381-387 FINALIZED_BALE_STATUSES = [\"SOLD\",\"DISPATCHED\",\"RESERVED_FOR_DISPATCH\",\"RESERVED_FOR_ORDER\",\"FINALIZED\"] as const",
+      "parameterization": "dynamic text reviewed (values bound separately)",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:trusted-sql-fragment",
+      "reason": "finalizedIn is a quoted join of a code-owned \"as const\" status list; batch/bale ids and companyId are bound as $1/$2."
+    },
+    {
+      "findingId": "RSQL-0720",
+      "id": "09aab962320c583076d3",
+      "path": "server/services/factory/historical-replay/scope.ts",
+      "line": 192,
+      "category": "query-text",
+      "sink": "executor.query",
+      "context": "buildHistoricalReplayScopeInternal",
+      "dynamicInputs": [
+        {
+          "expression": "finalizedIn",
+          "source": "server/services/factory/historical-replay/scope.ts:506 finalizedIn = FINALIZED_BALE_STATUSES.map(s=>`'${s}'`).join(\",\")",
+          "validation": "server/services/factory/historical-replay/types.ts:381-387 FINALIZED_BALE_STATUSES = [\"SOLD\",\"DISPATCHED\",\"RESERVED_FOR_DISPATCH\",\"RESERVED_FOR_ORDER\",\"FINALIZED\"] as const"
+        }
+      ],
+      "userControlled": "no",
+      "validation": "server/services/factory/historical-replay/types.ts:381-387 FINALIZED_BALE_STATUSES = [\"SOLD\",\"DISPATCHED\",\"RESERVED_FOR_DISPATCH\",\"RESERVED_FOR_ORDER\",\"FINALIZED\"] as const",
+      "parameterization": "dynamic text reviewed (values bound separately)",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:trusted-sql-fragment",
+      "reason": "finalizedIn is a quoted join of a code-owned \"as const\" status list; batch/bale ids and companyId are bound as $1/$2."
+    },
+    {
+      "findingId": "RSQL-0721",
+      "id": "93a16c9ff6adcb37ca54",
+      "path": "server/services/factory/historical-replay/scope.ts",
+      "line": 263,
+      "category": "query-text",
+      "sink": "executor.query",
+      "context": "classifyBalesByFinalization",
+      "dynamicInputs": [
+        {
+          "expression": "finalizedIn",
+          "source": "server/services/factory/historical-replay/scope.ts:577 finalizedIn = FINALIZED_BALE_STATUSES.map(s=>`'${s}'`).join(\",\")",
+          "validation": "server/services/factory/historical-replay/types.ts:381-387 FINALIZED_BALE_STATUSES = [\"SOLD\",\"DISPATCHED\",\"RESERVED_FOR_DISPATCH\",\"RESERVED_FOR_ORDER\",\"FINALIZED\"] as const"
+        }
+      ],
+      "userControlled": "no",
+      "validation": "server/services/factory/historical-replay/types.ts:381-387 FINALIZED_BALE_STATUSES = [\"SOLD\",\"DISPATCHED\",\"RESERVED_FOR_DISPATCH\",\"RESERVED_FOR_ORDER\",\"FINALIZED\"] as const",
+      "parameterization": "dynamic text reviewed (values bound separately)",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:trusted-sql-fragment",
+      "reason": "finalizedIn is a quoted join of a code-owned \"as const\" status list; batch/bale ids and companyId are bound as $1/$2."
+    },
+    {
+      "findingId": "RSQL-0722",
+      "id": "6c4fb193e11985e88089",
+      "path": "server/services/factory/historical-replay/scopeCaptureReplaySnapshot.ts",
+      "line": 102,
+      "category": "assembled-sql-text",
+      "sink": "string assembly",
+      "context": "buildNotFinalizedClause",
+      "dynamicInputs": [
+        {
+          "expression": "FINALIZED_BALE_STATUSES.join(\"','\")",
+          "source": "server/services/factory/historical-replay/scope.ts:105 FINALIZED_BALE_STATUSES.join(\"','\")",
+          "validation": "server/services/factory/historical-replay/types.ts:381-387 FINALIZED_BALE_STATUSES = [\"SOLD\",\"DISPATCHED\",\"RESERVED_FOR_DISPATCH\",\"RESERVED_FOR_ORDER\",\"FINALIZED\"] as const"
+        }
+      ],
+      "userControlled": "no",
+      "validation": "server/services/factory/historical-replay/types.ts:381-387 FINALIZED_BALE_STATUSES = [\"SOLD\",\"DISPATCHED\",\"RESERVED_FOR_DISPATCH\",\"RESERVED_FOR_ORDER\",\"FINALIZED\"] as const",
+      "parameterization": "dynamic text reviewed (values bound separately)",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:trusted-sql-fragment",
+      "reason": "The only interpolation is the join of a code-owned \"as const\" status list of uppercase literals; the boolean parameter merely chooses between two constant strings, so no external data enters the text."
+    },
+    {
+      "findingId": "RSQL-0723",
+      "id": "72dbc6792fe81843b39d",
+      "path": "server/services/factory/historical-replay/scopeCaptureReplaySnapshot.ts",
+      "line": 278,
+      "category": "query-text",
+      "sink": "executor.query",
+      "context": "computeReplayWriteScope",
+      "dynamicInputs": [
+        {
+          "expression": "buildNotFinalizedClause(opts.includeFinalizedBales)",
+          "source": "server/services/factory/historical-replay/scope.ts:103-109 buildNotFinalizedClause(boolean) returns one of two constant fragments",
+          "validation": "server/services/factory/historical-replay/types.ts:381-387 FINALIZED_BALE_STATUSES = [\"SOLD\",\"DISPATCHED\",\"RESERVED_FOR_DISPATCH\",\"RESERVED_FOR_ORDER\",\"FINALIZED\"] as const; opts.includeFinalizedBales only selects the branch"
+        }
+      ],
+      "userControlled": "no",
+      "validation": "server/services/factory/historical-replay/types.ts:381-387 FINALIZED_BALE_STATUSES = [\"SOLD\",\"DISPATCHED\",\"RESERVED_FOR_DISPATCH\",\"RESERVED_FOR_ORDER\",\"FINALIZED\"] as const; opts.includeFinalizedBales only selects the branch",
+      "parameterization": "dynamic text reviewed (values bound separately)",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:trusted-sql-fragment",
+      "reason": "The clause is a code-owned constant fragment (selected by a boolean); batch ids and companyId are bound as $1/$2."
+    },
+    {
+      "findingId": "RSQL-0724",
+      "id": "99c772eea72250d0f942",
+      "path": "server/services/factory/historical-replay/selectedScope.ts",
+      "line": 20,
+      "category": "assembled-sql-text",
+      "sink": "string assembly",
+      "context": "buildNotFinalizedClause",
+      "dynamicInputs": [
+        {
+          "expression": "FINALIZED_BALE_STATUSES.join(\"','\")",
+          "source": "server/services/factory/historical-replay/selectedScope.ts:24 FINALIZED_BALE_STATUSES.join(\"','\")",
+          "validation": "server/services/factory/historical-replay/types.ts:381-387 FINALIZED_BALE_STATUSES = [\"SOLD\",\"DISPATCHED\",\"RESERVED_FOR_DISPATCH\",\"RESERVED_FOR_ORDER\",\"FINALIZED\"] as const"
+        }
+      ],
+      "userControlled": "no",
+      "validation": "server/services/factory/historical-replay/types.ts:381-387 FINALIZED_BALE_STATUSES = [\"SOLD\",\"DISPATCHED\",\"RESERVED_FOR_DISPATCH\",\"RESERVED_FOR_ORDER\",\"FINALIZED\"] as const",
+      "parameterization": "dynamic text reviewed (values bound separately)",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:trusted-sql-fragment",
+      "reason": "The only interpolation is the join of a code-owned \"as const\" status list of uppercase literals; the boolean parameter merely chooses between two constant strings, so no external data enters the text."
+    },
+    {
+      "findingId": "RSQL-0725",
+      "id": "173eb665e7c72c6e112a",
+      "path": "server/services/factory/historical-replay/selectedScope.ts",
+      "line": 192,
+      "category": "query-text",
+      "sink": "executor.query",
+      "context": "buildHistoricalReplayScopeInternal",
+      "dynamicInputs": [
+        {
+          "expression": "finalizedIn",
+          "source": "server/services/factory/historical-replay/selectedScope.ts:330 finalizedIn = FINALIZED_BALE_STATUSES.map(s=>`'${s}'`).join(\",\")",
+          "validation": "server/services/factory/historical-replay/types.ts:381-387 FINALIZED_BALE_STATUSES = [\"SOLD\",\"DISPATCHED\",\"RESERVED_FOR_DISPATCH\",\"RESERVED_FOR_ORDER\",\"FINALIZED\"] as const"
+        }
+      ],
+      "userControlled": "no",
+      "validation": "server/services/factory/historical-replay/types.ts:381-387 FINALIZED_BALE_STATUSES = [\"SOLD\",\"DISPATCHED\",\"RESERVED_FOR_DISPATCH\",\"RESERVED_FOR_ORDER\",\"FINALIZED\"] as const",
+      "parameterization": "dynamic text reviewed (values bound separately)",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:trusted-sql-fragment",
+      "reason": "finalizedIn is a quoted join of a code-owned \"as const\" status list; batch/bale ids and companyId are bound as $1/$2."
+    },
+    {
+      "findingId": "RSQL-0726",
+      "id": "c866d64a93b76da67a0e",
+      "path": "server/services/factory/historicalMixBatchReconciliation.ts",
+      "line": 71,
+      "category": "query-text",
+      "sink": "client.query",
+      "context": "getHistoricalMixBatchReconciliation",
+      "dynamicInputs": [],
+      "userControlled": "no",
+      "validation": "All dynamic parts proven literal/const by the scanner",
+      "parameterization": "no dynamic value in SQL text",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "auto-verified:static",
+      "reason": null
+    },
+    {
+      "findingId": "RSQL-0727",
+      "id": "63579f5be833b6f29603",
+      "path": "server/services/factory/historicalMixBatchReconciliation.ts",
+      "line": 79,
+      "category": "query-text",
+      "sink": "client.query",
+      "context": "getHistoricalMixBatchReconciliation",
+      "dynamicInputs": [],
+      "userControlled": "no",
+      "validation": "All dynamic parts proven literal/const by the scanner",
+      "parameterization": "no dynamic value in SQL text",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "auto-verified:static",
+      "reason": null
+    },
+    {
+      "findingId": "RSQL-0728",
+      "id": "8dac9ef962db2875f592",
+      "path": "server/services/factory/historicalMixBatchReconciliation.ts",
+      "line": 104,
+      "category": "query-text",
+      "sink": "client.query",
+      "context": "getHistoricalMixBatchReconciliation",
+      "dynamicInputs": [],
+      "userControlled": "no",
+      "validation": "All dynamic parts proven literal/const by the scanner",
+      "parameterization": "no dynamic value in SQL text",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "auto-verified:static",
+      "reason": null
+    },
+    {
+      "findingId": "RSQL-0729",
+      "id": "c1e27d6c4b2551dae70d",
+      "path": "server/services/factory/mixDownstreamAudit.ts",
+      "line": 138,
+      "category": "query-text",
+      "sink": "client.query",
+      "context": "getPhase5MixDownstreamReconciliation",
+      "dynamicInputs": [],
+      "userControlled": "no",
+      "validation": "All dynamic parts proven literal/const by the scanner",
+      "parameterization": "no dynamic value in SQL text",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "auto-verified:static",
+      "reason": null
+    },
+    {
+      "findingId": "RSQL-0730",
+      "id": "fd698a240e0c83fa16d3",
+      "path": "server/services/factory/mixDownstreamAudit.ts",
+      "line": 159,
+      "category": "query-text",
+      "sink": "client.query",
+      "context": "getPhase5MixDownstreamReconciliation",
+      "dynamicInputs": [],
+      "userControlled": "no",
+      "validation": "All dynamic parts proven literal/const by the scanner",
+      "parameterization": "no dynamic value in SQL text",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "auto-verified:static",
+      "reason": null
+    },
+    {
+      "findingId": "RSQL-0731",
+      "id": "bb67cb6d6aec15aa8c0e",
+      "path": "server/services/factory/mixDownstreamAudit.ts",
+      "line": 183,
+      "category": "query-text",
+      "sink": "client.query",
+      "context": "getPhase5MixDownstreamReconciliation",
+      "dynamicInputs": [],
+      "userControlled": "no",
+      "validation": "All dynamic parts proven literal/const by the scanner",
+      "parameterization": "no dynamic value in SQL text",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "auto-verified:static",
+      "reason": null
+    },
+    {
+      "findingId": "RSQL-0732",
+      "id": "899137ec95167dde6562",
+      "path": "server/services/factory/mixDownstreamAudit.ts",
+      "line": 195,
+      "category": "query-text",
+      "sink": "client.query",
+      "context": "getPhase5MixDownstreamReconciliation",
+      "dynamicInputs": [],
+      "userControlled": "no",
+      "validation": "All dynamic parts proven literal/const by the scanner",
+      "parameterization": "no dynamic value in SQL text",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "auto-verified:static",
+      "reason": null
+    },
+    {
+      "findingId": "RSQL-0733",
+      "id": "c727738ff87735bc2ec1",
+      "path": "server/services/factory/mixIntegrityMonitor.ts",
+      "line": 66,
+      "category": "query-text",
+      "sink": "client.query",
+      "context": "persistMixMonitorSnapshot",
+      "dynamicInputs": [],
+      "userControlled": "no",
+      "validation": "All dynamic parts proven literal/const by the scanner",
+      "parameterization": "no dynamic value in SQL text",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "auto-verified:static",
+      "reason": null
+    },
+    {
+      "findingId": "RSQL-0734",
+      "id": "f7d6f770d0cc690b2c77",
+      "path": "server/services/factory/mixIntegrityMonitor.ts",
+      "line": 80,
+      "category": "query-text",
+      "sink": "client.query",
+      "context": "persistMixMonitorSnapshot",
+      "dynamicInputs": [],
+      "userControlled": "no",
+      "validation": "All dynamic parts proven literal/const by the scanner",
+      "parameterization": "no dynamic value in SQL text",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "auto-verified:static",
+      "reason": null
+    },
+    {
+      "findingId": "RSQL-0735",
+      "id": "4445d9b563525db9447c",
+      "path": "server/services/factory/mixIntegrityMonitor.ts",
+      "line": 98,
+      "category": "query-text",
+      "sink": "client.query",
+      "context": "persistMixMonitorSnapshot",
+      "dynamicInputs": [],
+      "userControlled": "no",
+      "validation": "All dynamic parts proven literal/const by the scanner",
+      "parameterization": "no dynamic value in SQL text",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "auto-verified:static",
+      "reason": null
+    },
+    {
+      "findingId": "RSQL-0736",
+      "id": "b743be8ed4fc504f4454",
+      "path": "server/services/factory/mixIntegrityMonitor.ts",
+      "line": 124,
+      "category": "query-text",
+      "sink": "client.query",
+      "context": "persistMixMonitorSnapshot",
+      "dynamicInputs": [],
+      "userControlled": "no",
+      "validation": "All dynamic parts proven literal/const by the scanner",
+      "parameterization": "no dynamic value in SQL text",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "auto-verified:static",
+      "reason": null
+    },
+    {
+      "findingId": "RSQL-0737",
+      "id": "4b27461a40f84000bcc7",
+      "path": "server/services/factory/mixIntegrityMonitor.ts",
+      "line": 150,
+      "category": "query-text",
+      "sink": "pool.query",
+      "context": "getMixMonitorStatus",
+      "dynamicInputs": [],
+      "userControlled": "no",
+      "validation": "All dynamic parts proven literal/const by the scanner",
+      "parameterization": "no dynamic value in SQL text",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "auto-verified:static",
+      "reason": null
+    },
+    {
+      "findingId": "RSQL-0738",
+      "id": "ffe9824c2c574bb16aff",
+      "path": "server/services/factory/mixIntegrityMonitor.ts",
+      "line": 187,
+      "category": "query-text",
+      "sink": "client.query",
+      "context": "recordFactoryMixMonitorFailure",
+      "dynamicInputs": [],
+      "userControlled": "no",
+      "validation": "All dynamic parts proven literal/const by the scanner",
+      "parameterization": "no dynamic value in SQL text",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "auto-verified:static",
+      "reason": null
+    },
+    {
+      "findingId": "RSQL-0739",
+      "id": "2ecb9e7add9be4e70daa",
+      "path": "server/services/factory/mixLifecycleAudit.ts",
+      "line": 205,
+      "category": "query-text",
+      "sink": "client.query",
+      "context": "getPhase6MixLifecycleReport",
+      "dynamicInputs": [],
+      "userControlled": "no",
+      "validation": "All dynamic parts proven literal/const by the scanner",
+      "parameterization": "no dynamic value in SQL text",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "auto-verified:static",
+      "reason": null
+    },
+    {
+      "findingId": "RSQL-0740",
+      "id": "ea4ebf936763897d865a",
+      "path": "server/services/factory/mixProvenanceAudit.ts",
+      "line": 229,
+      "category": "query-text",
+      "sink": "client.query",
+      "context": "getPhase4MixProvenanceReport",
+      "dynamicInputs": [],
+      "userControlled": "no",
+      "validation": "All dynamic parts proven literal/const by the scanner",
+      "parameterization": "no dynamic value in SQL text",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "auto-verified:static",
+      "reason": null
+    },
+    {
+      "findingId": "RSQL-0741",
+      "id": "44937a4b53451c2270f6",
+      "path": "server/services/factory/mixProvenanceAudit.ts",
+      "line": 240,
+      "category": "query-text",
+      "sink": "client.query",
+      "context": "getPhase4MixProvenanceReport",
+      "dynamicInputs": [],
+      "userControlled": "no",
+      "validation": "All dynamic parts proven literal/const by the scanner",
+      "parameterization": "no dynamic value in SQL text",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "auto-verified:static",
+      "reason": null
+    },
+    {
+      "findingId": "RSQL-0742",
+      "id": "89cd05d6853408ec5dc6",
+      "path": "server/services/factory/mixProvenanceAudit.ts",
+      "line": 256,
+      "category": "query-text",
+      "sink": "client.query",
+      "context": "getPhase4MixProvenanceReport",
+      "dynamicInputs": [],
+      "userControlled": "no",
+      "validation": "All dynamic parts proven literal/const by the scanner",
+      "parameterization": "no dynamic value in SQL text",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "auto-verified:static",
+      "reason": null
+    },
+    {
+      "findingId": "RSQL-0743",
+      "id": "fc69c8fb14b8b6c83da6",
+      "path": "server/services/factory/mixProvenanceAudit.ts",
+      "line": 266,
+      "category": "query-text",
+      "sink": "client.query",
+      "context": "getPhase4MixProvenanceReport",
+      "dynamicInputs": [],
+      "userControlled": "no",
+      "validation": "All dynamic parts proven literal/const by the scanner",
+      "parameterization": "no dynamic value in SQL text",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "auto-verified:static",
+      "reason": null
+    },
+    {
+      "findingId": "RSQL-0744",
+      "id": "1dcaafb6dbfab29db9f6",
+      "path": "server/services/factory/netPositionAsOf.ts",
+      "line": 103,
+      "category": "dynamic-identifier",
+      "sink": "drizzle sql.identifier",
+      "context": "netPositionLegacyScanKnown",
+      "dynamicInputs": [
+        {
+          "expression": "scanAlias",
+          "source": "server/services/factory/netPositionAsOf.ts:97 scanAlias param; callers netPositionHistoricalInventory.ts:436 (\"cob\"), netPositionHistoricalPipeline.ts:491,542,561 (\"cob\")",
+          "validation": "all callers pass string literals; sql.identifier double-quotes and escapes the value"
+        }
+      ],
+      "userControlled": "no",
+      "validation": "all callers pass string literals; sql.identifier double-quotes and escapes the value",
+      "parameterization": "identifier quoted by sql.identifier",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:allowlisted-identifier",
+      "reason": "sql.identifier emits a quoted identifier, so even a hostile value could not inject syntax; in practice every caller passes the literal alias \"cob\"."
+    },
+    {
+      "findingId": "RSQL-0745",
+      "id": "dcb23361548ce9f93ee1",
+      "path": "server/services/factory/netPositionAsOf.ts",
+      "line": 104,
+      "category": "dynamic-identifier",
+      "sink": "drizzle sql.identifier",
+      "context": "netPositionLegacyScanKnown",
+      "dynamicInputs": [
+        {
+          "expression": "orderAlias",
+          "source": "server/services/factory/netPositionAsOf.ts:98 orderAlias param; callers netPositionHistoricalInventory.ts:436 (\"co\"), netPositionHistoricalPipeline.ts:491 (\"co\"), :542,:561 (\"o\")",
+          "validation": "literal callers only; sql.identifier quotes the value"
+        }
+      ],
+      "userControlled": "no",
+      "validation": "literal callers only; sql.identifier quotes the value",
+      "parameterization": "identifier quoted by sql.identifier",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:allowlisted-identifier",
+      "reason": "Quoted via sql.identifier and supplied only as literals \"co\"/\"o\" by the three in-repo callers."
+    },
+    {
+      "findingId": "RSQL-0746",
+      "id": "078a37d0209b9c0fddb3",
+      "path": "server/services/factory/netPositionHistoricalOtw.ts",
+      "line": 38,
+      "category": "sql.raw",
+      "sink": "drizzle sql.raw",
+      "context": "isBefore",
+      "dynamicInputs": [
+        {
+          "expression": "fragment",
+          "source": "server/services/factory/netPositionHistoricalPipeline.ts:20-24 isBefore(scope, fragment) module-private; callers :35-:588 pass literals (\"r.created_at\", \"o.updated_at\", ...) or `${alias}.created_at` with alias \"nv\"/\"rv\" from voucherKnownBy",
+          "validation": "not exported; only literal alias.column values"
+        }
+      ],
+      "userControlled": "no",
+      "validation": "not exported; only literal alias.column values",
+      "parameterization": "dynamic text reviewed (values bound separately)",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:allowlisted-identifier",
+      "reason": "isBefore is private to the module and every fragment is a literal column reference (or built from the literal aliases nv/rv); no request input reaches it."
+    },
+    {
+      "findingId": "RSQL-0747",
+      "id": "060855704d4907b437b2",
+      "path": "server/services/factory/netPositionHistoricalOtw.ts",
+      "line": 48,
+      "category": "sql.raw",
+      "sink": "drizzle sql.raw",
+      "context": "voucherKnownBy.known",
+      "dynamicInputs": [
+        {
+          "expression": "alias",
+          "source": "server/services/factory/netPositionHistoricalPipeline.ts:33 known(alias) inside voucherKnownBy; called only with \"nv\" and \"rv\" (:37-:38)",
+          "validation": "closure-local helper; alias fixed to the two literals"
+        }
+      ],
+      "userControlled": "no",
+      "validation": "closure-local helper; alias fixed to the two literals",
+      "parameterization": "dynamic text reviewed (values bound separately)",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:allowlisted-identifier",
+      "reason": "alias is a closure-local parameter only ever given the literals \"nv\" or \"rv\" in the same function, so the raw fragment is code-owned."
+    },
+    {
+      "findingId": "RSQL-0748",
+      "id": "e208378254da1c41f94b",
+      "path": "server/services/factory/netPositionHistoricalOtw.ts",
+      "line": 50,
+      "category": "sql.raw",
+      "sink": "drizzle sql.raw",
+      "context": "voucherKnownBy.known",
+      "dynamicInputs": [
+        {
+          "expression": "alias",
+          "source": "server/services/factory/netPositionHistoricalPipeline.ts:33 known(alias) inside voucherKnownBy; called only with \"nv\" and \"rv\" (:37-:38)",
+          "validation": "closure-local helper; alias fixed to the two literals"
+        }
+      ],
+      "userControlled": "no",
+      "validation": "closure-local helper; alias fixed to the two literals",
+      "parameterization": "dynamic text reviewed (values bound separately)",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:allowlisted-identifier",
+      "reason": "alias is a closure-local parameter only ever given the literals \"nv\" or \"rv\" in the same function, so the raw fragment is code-owned."
+    },
+    {
+      "findingId": "RSQL-0749",
+      "id": "3db00eba5c1a5d506048",
+      "path": "server/services/factory/productionBalanceOnTable.ts",
+      "line": 23,
+      "category": "sql.raw",
+      "sink": "drizzle sql.raw",
+      "context": "getFactoryBalanceOnTableSnapshot.recorded",
+      "dynamicInputs": [
+        {
+          "expression": "column",
+          "source": "server/services/factory/productionBalanceOnTable.ts:22-25 recorded/notDeleted closures; callers :33-:35,:55,:56,:69,:70 pass literals (\"ms.created_at\",\"factory_mix_batches.deleted_at\",\"b.updated_at\",\"b.deleted_at\",\"b.created_at\")",
+          "validation": "closure-local helpers inside getFactoryBalanceOnTableSnapshot; only literal column references"
+        }
+      ],
+      "userControlled": "no",
+      "validation": "closure-local helpers inside getFactoryBalanceOnTableSnapshot; only literal column references",
+      "parameterization": "dynamic text reviewed (values bound separately)",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:allowlisted-identifier",
+      "reason": "The column strings are hard-coded literals within the same function; companyId/throughDate/knownAt cutoff are bound parameters."
+    },
+    {
+      "findingId": "RSQL-0750",
+      "id": "df965eff1350109409d3",
+      "path": "server/services/factory/productionBalanceOnTable.ts",
+      "line": 25,
+      "category": "sql.raw",
+      "sink": "drizzle sql.raw",
+      "context": "getFactoryBalanceOnTableSnapshot.notDeleted",
+      "dynamicInputs": [
+        {
+          "expression": "column",
+          "source": "server/services/factory/productionBalanceOnTable.ts:22-25 recorded/notDeleted closures; callers :33-:35,:55,:56,:69,:70 pass literals (\"ms.created_at\",\"factory_mix_batches.deleted_at\",\"b.updated_at\",\"b.deleted_at\",\"b.created_at\")",
+          "validation": "closure-local helpers inside getFactoryBalanceOnTableSnapshot; only literal column references"
+        }
+      ],
+      "userControlled": "no",
+      "validation": "closure-local helpers inside getFactoryBalanceOnTableSnapshot; only literal column references",
+      "parameterization": "dynamic text reviewed (values bound separately)",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:allowlisted-identifier",
+      "reason": "The column strings are hard-coded literals within the same function; companyId/throughDate/knownAt cutoff are bound parameters."
+    },
+    {
+      "findingId": "RSQL-0751",
+      "id": "b32158572606a4cb200b",
+      "path": "server/services/factory/productionBalanceOnTable.ts",
+      "line": 25,
+      "category": "sql.raw",
+      "sink": "drizzle sql.raw",
+      "context": "getFactoryBalanceOnTableSnapshot.notDeleted",
+      "dynamicInputs": [
+        {
+          "expression": "column",
+          "source": "server/services/factory/productionBalanceOnTable.ts:22-25 recorded/notDeleted closures; callers :33-:35,:55,:56,:69,:70 pass literals (\"ms.created_at\",\"factory_mix_batches.deleted_at\",\"b.updated_at\",\"b.deleted_at\",\"b.created_at\")",
+          "validation": "closure-local helpers inside getFactoryBalanceOnTableSnapshot; only literal column references"
+        }
+      ],
+      "userControlled": "no",
+      "validation": "closure-local helpers inside getFactoryBalanceOnTableSnapshot; only literal column references",
+      "parameterization": "dynamic text reviewed (values bound separately)",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:allowlisted-identifier",
+      "reason": "The column strings are hard-coded literals within the same function; companyId/throughDate/knownAt cutoff are bound parameters."
+    },
+    {
+      "findingId": "RSQL-0752",
+      "id": "ebd04f4e1ee817aa4c84",
+      "path": "server/services/factory/productionBaleScope.ts",
+      "line": 17,
+      "category": "assembled-sql-text",
+      "sink": "string assembly",
+      "context": "productionBaleEligibleSql",
+      "dynamicInputs": [
+        {
+          "expression": "alias",
+          "source": "server/services/factory/productionBaleScope.ts:9,15 alias parameter typed BaleAlias = \"b\" | \"fb\"",
+          "validation": "all callers pass string literals: server/routes/factory/factoryProductionDaybookProjection.ts:36 (\"b\") and server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts:104 (\"fb\")"
+        },
+        {
+          "expression": "excluded",
+          "source": "server/services/factory/productionBaleScope.ts:16 excluded built from the PRODUCTION_EXCLUDED_STATUSES as-const tuple (server/services/factory/productionBaleScope.ts:7)",
+          "validation": "four fixed uppercase status literals quoted by code; nothing external enters"
+        }
+      ],
+      "userControlled": "no",
+      "validation": "all callers pass string literals: server/routes/factory/factoryProductionDaybookProjection.ts:36 (\"b\") and server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts:104 (\"fb\") / four fixed uppercase status literals quoted by code; nothing external enters",
+      "parameterization": "dynamic text reviewed (values bound separately)",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:allowlisted-identifier",
+      "reason": "The eligibility predicate is assembled from a typed table-alias literal and a frozen tuple of status constants; no request or database value is interpolated."
+    },
+    {
+      "findingId": "RSQL-0753",
+      "id": "025a810304db1aa88a94",
+      "path": "server/services/factory/productionBaleScope.ts",
+      "line": 25,
+      "category": "assembled-sql-text",
+      "sink": "string assembly",
+      "context": "productionBalePriceSql",
+      "dynamicInputs": [
+        {
+          "expression": "product",
+          "source": "productionBalePriceSql parameter typed ProductAlias = \"p\" | \"fbp\"",
+          "validation": "TypeScript literal union; callers pass string literals only"
+        },
+        {
+          "expression": "bale",
+          "source": "productionBalePriceSql parameter typed BaleAlias = \"b\" | \"fb\"",
+          "validation": "TypeScript literal union; callers pass string literals only"
+        }
+      ],
+      "userControlled": "no",
+      "validation": "TypeScript literal union; callers pass string literals only / TypeScript literal union; callers pass string literals only",
+      "parameterization": "dynamic text reviewed (values bound separately)",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:trusted-sql-fragment",
+      "reason": "Builds a fixed price expression from two code-owned table aliases; no request value is interpolated."
+    },
+    {
+      "findingId": "RSQL-0754",
+      "id": "dfaa6a6ee8fdca5c0634",
+      "path": "server/services/factory/replayHistoricalRawEvents.ts",
+      "line": 21,
+      "category": "sql.raw",
+      "sink": "drizzle sql.raw",
+      "context": "nextCutoff",
+      "dynamicInputs": [
+        {
+          "expression": "column",
+          "source": "server/services/factory/netPositionHistoricalInventory.ts:39-40 nextCutoff(scope, column) module-private; callers :163-:479 pass literals like \"cr.created_at\", \"b.deleted_at\"",
+          "validation": "module-private const arrow; every call site passes an alias.column string literal"
+        }
+      ],
+      "userControlled": "no",
+      "validation": "module-private const arrow; every call site passes an alias.column string literal",
+      "parameterization": "dynamic text reviewed (values bound separately)",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:allowlisted-identifier",
+      "reason": "nextCutoff is not exported and all ~30 calls pass hard-coded \"alias.column\" literals; the cutoff timestamp in scope is bound inside netPositionRecordedThrough."
     },
     {
       "findingId": "RSQL-0755",
