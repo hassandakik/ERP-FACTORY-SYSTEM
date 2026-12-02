@@ -13,6 +13,13 @@ The page-by-page audit this plan is built on is archived in
 [`../archive/ui-unification-audit-2026-11-13/`](../archive/ui-unification-audit-2026-11-13/)
 (nine reports, about 350 pages and tab panels, about 240 numbered findings).
 
+The December ERP and Factory follow-up implements all eleven phases on one
+branch, `feature/ui-unification-all-phases-20261202`, for a single merge to
+`main`. All eleven phases are implemented and verified. The completion record
+identifies the checked revisions, retained exceptions and remote-CI limitation. [Follow-up plan](../superpowers/plans/2026-12-02-erp-factory-ui-unification.md) ·
+[Completion record](2026-12-02-completion.md) ·
+[Pull request #3585](https://github.com/Hassan-Merhi/ERP-FACTORY-SYSTEM/pull/3585)
+
 ## What the audit found
 
 | Area | Pages / panels | Findings | Headline |
@@ -51,6 +58,7 @@ pages to them.
 | Hub tabs | Use the default `Tabs` or `PillTabButton` styling from `components/ui/tabs.tsx`. `useHubQueryState({ key, allowedValues, defaultValue, ... })` from `hooks/use-hub-query-state.ts` returns the selection and its setter. Standalone views normally use `tab`. A nested hub uses `section` for the outer selection and clears the inner `tab` when switching sections. Pass `parentSection` to scope the child and use `legacyQueryKey` for recognized old links. For example, `?section=workers&tab=payroll` opens both levels. Keep the requested selection while permissions load or fail. Show `RestrictedTabsState` once a successful access response grants no tabs. |
 | Export | Use `ReportExportMenu` in `components/export/ReportExportMenu.tsx`. Supply page-owned options with `id`, `label`, `onSelect` and optional `kind` and `disabled`. The **Export** trigger uses the `Download` icon. List supported formats in the order **Excel**, **CSV**, **PDF**, **Print**, keeping existing variants such as Filtered, Full and Monthly. Use `ExportButton` for a single action. |
 | Export files | `exportFileName(subject, extension, { from, to })` from `lib/exportFile.ts` produces `subject-kebab-case_YYYY-MM-DD.ext` or `subject-kebab-case_FROM_TO.ext`. Call `downloadFromUrl(url, { fileName })` for server downloads. Catch rejected downloads and show an **Export failed** toast. |
+| Workbook cost visibility | Apply the active company's effective-role cost visibility to Containers and Stock OTW workbook headers, rows, subtotals and totals. A pending, failed or mismatched client grant withholds costs. The full Containers endpoint independently applies the existing export policy before creating its attachment. |
 | Print | **Print** opens the browser print dialog. **PDF** downloads a PDF file. If a PDF requires a server connection, the offline action shows **PDF needs a connection**. |
 | Confirm | `confirmAction()` (the `ConfirmHost` promise API) for simple yes/no; `ConfirmDialog` when the dialog needs custom content. No `window.confirm`. Every delete is confirmed. |
 | Action wording | **Add <thing>** to create a record, **Save** / **Saving…** on forms, **Update** when editing an existing voucher, **Delete**, **Refresh** (icon `RefreshCw`), **Export**, **Print**, **Clear filters**. Edit icon is `Pencil`. |
@@ -80,10 +88,11 @@ The [ERP and Factory follow-up plan](../superpowers/plans/2026-12-02-erp-factory
 | Nested URL ownership | Each independently navigable level retains its own key. Supported legacy links still open their intended view. |
 | Stock Allocation V5 styled workbook | Its workbook layout remains under the styling-parity exception recorded in [closeout.md](closeout.md). |
 
-## Phases
+## November 2026 phases
 
-Each phase is merged to `main` on its own after typecheck, lint, the frontend
-test suite and a production build pass.
+The November program merged phases separately after typecheck, lint, frontend
+tests and the production build. These phase numbers record that program's history.
+The December follow-up uses its own eleven-phase plan and one combined merge.
 
 | # | Phase | What it delivers | Status |
 |---|---|---|---|

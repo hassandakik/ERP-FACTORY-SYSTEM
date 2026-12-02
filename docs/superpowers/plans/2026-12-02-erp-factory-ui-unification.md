@@ -1,6 +1,6 @@
 # ERP and Factory UI Unification Follow-up Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Resolve the confirmed ERP and Factory presentation and interaction gaps from the 2 December 2026 audit, with evidence that equivalent controls behave consistently.
 
@@ -12,7 +12,7 @@
 
 **Reviewed baseline:** `Hassan-Merhi/ERP-FACTORY-SYSTEM`, main commit `357d2f11d69d574924ad7bebdd3bb0f087a271b4`.
 
-**Status:** Planning complete; every implementation phase is pending. This document does not record implementation, test execution, merge or deployment.
+**Status:** All eleven phases are implemented and verified on the unified branch. The [completion record](../../ui-unification/2026-12-02-completion.md) identifies the source revisions, results, retained exceptions and GitHub Actions startup limitation. Pull request #3585 tracks the single integration into `main` and its current merge status.
 
 ## Global Constraints
 
@@ -26,7 +26,7 @@
 - Preserve scanner-specific inputs and kiosk headers, print/label layouts, normal form date inputs, approved mobile header variants and the documented V5 workbook exception.
 - Preserve supported old links and intentional nested URL keys. A parent and its child must not both own the same query parameter.
 - Do not raise the UI ratchet baseline to make a newly introduced inconsistency pass.
-- This request authorizes writing the plan. Merge and deployment follow the user's execution instructions when implementation is requested.
+- The user authorized implementation of all eleven phases on the single branch `feature/ui-unification-all-phases-20261202`, followed by one merge to `main` after the combined work is complete. [Pull request #3585](https://github.com/Hassan-Merhi/ERP-FACTORY-SYSTEM/pull/3585) tracks that merge.
 
 ## Review Focus
 
@@ -38,21 +38,21 @@
 
 ## Delivery sequence
 
-| Phase | Deliverable | Depends on |
-|---|---|---|
-| 1 | Correct data loading, empty and error states | Updated baseline inventory |
-| 2 | Correct Factory access-loading and restricted states | Phase 1 conventions |
-| 3 | Standard exports and correct Print/PDF behavior | Existing shared export helpers |
-| 4 | Persistent page and hub navigation | Phase 2 access handling |
-| 5 | Shared filters, dropdowns and pagination | Phase 4 navigation |
-| 6 | Shared tables, numbers and statuses | Phase 5 controls |
-| 7 | Unified headers, tab appearance and wording | Phase 4 navigation; Phase 6 table presentation |
-| 8 | Shared confirmations and accessible controls | Existing operation contracts |
-| 9 | Complete developer-only screens | Phases 1–8 conventions |
-| 10 | Strengthen regression prevention | Tests added during Phases 1–9 |
-| 11 | Final integration and acceptance review | Phases 1–10 |
+| Phase | Deliverable | Depends on | Status |
+|---|---|---|---|
+| 1 | Correct data loading, empty and error states | Updated baseline inventory | Complete |
+| 2 | Correct Factory access-loading and restricted states | Phase 1 conventions | Complete |
+| 3 | Standard exports and correct Print/PDF behavior | Existing shared export helpers | Complete |
+| 4 | Persistent page and hub navigation | Phase 2 access handling | Complete |
+| 5 | Shared filters, dropdowns and pagination | Phase 4 navigation | Complete |
+| 6 | Shared tables, numbers and statuses | Phase 5 controls | Complete |
+| 7 | Unified headers, tab appearance and wording | Phase 4 navigation; Phase 6 table presentation | Complete |
+| 8 | Shared confirmations and accessible controls | Existing operation contracts | Complete |
+| 9 | Complete developer-only screens | Phases 1–8 conventions | Complete |
+| 10 | Strengthen regression prevention | Tests added during Phases 1–9 | Complete |
+| 11 | Final integration and acceptance review | Phases 1–10 | Complete |
 
-Run in this order by default. Independent tasks may run concurrently only when their edited files do not overlap. Give one owner responsibility for changes to shared primitives. Run focused checks during each phase and the repository's required gates whenever a phase is submitted for merge; Phase 11 verifies the final combined revision.
+The phases land as independently reviewable changes on one branch. Shared files have a single owner at each step. Focused checks accompany each phase, and Phase 11 runs the repository gates against the combined revision.
 
 ## Existing interfaces to reuse
 
@@ -95,13 +95,13 @@ No second UI framework or generic query wrapper is required by this plan.
 
 **Tasks and checks:**
 
-- [ ] Reconcile these findings against the implementation starting SHA. Record already-fixed items with current evidence.
-- [ ] Create `tests/ui/ui-unification-data-states.test.tsx`. Assert that failed initial requests render a retryable error and do not render the corresponding empty-success copy. Assert successful empty responses still render an empty state.
-- [ ] Include an Agent Ledger case where transactions succeed and the opening-balance fetch fails: no zero opening balance is displayed as a successful result.
-- [ ] Expose the existing query `error`, `isError`, loading and refetch values through the page models. Remove the failed-pre-period-request-to-zero fallback.
-- [ ] Render the shared states in the affected views. Preserve valid 404/not-found distinctions, existing retry controls and company/filter context.
-- [ ] Keep stale/refetch failures visibly distinct from fresh success; do not replace a previous valid report with silently fabricated zeros.
-- [ ] Run the focused test file. Commit the phase as an independently reviewable change.
+- [x] Reconcile these findings against the implementation starting SHA. Record already-fixed items with current evidence.
+- [x] Create `tests/ui/ui-unification-data-states.test.tsx`. Assert that failed initial requests render a retryable error and do not render the corresponding empty-success copy. Assert successful empty responses still render an empty state.
+- [x] Include an Agent Ledger case where transactions succeed and the opening-balance fetch fails: no zero opening balance is displayed as a successful result.
+- [x] Expose the existing query `error`, `isError`, loading and refetch values through the page models. Remove the failed-pre-period-request-to-zero fallback.
+- [x] Render the shared states in the affected views. Preserve valid 404/not-found distinctions, existing retry controls and company/filter context.
+- [x] Keep stale/refetch failures visibly distinct from fresh success; do not replace a previous valid report with silently fabricated zeros.
+- [x] Run the focused test file. Commit the phase as an independently reviewable change.
 
 **Complete when:** Failure, loading, successful-empty and successful-data cases are distinct for every listed screen; retry recovers without discarding the user's filters.
 
@@ -113,12 +113,12 @@ No second UI framework or generic query wrapper is required by this plan.
 
 **Tasks and checks:**
 
-- [ ] Create `tests/ui/ui-unification-access-states.test.tsx` for pending, failed, permitted and successful-no-tabs responses, including a company switch.
-- [ ] Carry access-query error/refetch state into each hub. A failed access request shows `ErrorState`; a pending request shows loading; a successful response with no permitted tabs shows `RestrictedTabsState`.
-- [ ] Keep protected content hidden until access for the selected company is established.
-- [ ] Preserve the requested tab while access is unresolved; do not normalize it to a different tab because the permission response has not arrived.
-- [ ] Replace the Factory Import message that currently conflates loading/failure with no permitted tabs, and align Accounts' restricted presentation.
-- [ ] Run the focused cases and commit.
+- [x] Create `tests/ui/ui-unification-access-states.test.tsx` for pending, failed, permitted and successful-no-tabs responses, including a company switch.
+- [x] Carry access-query error/refetch state into each hub. A failed access request shows `ErrorState`; a pending request shows loading; a successful response with no permitted tabs shows `RestrictedTabsState`.
+- [x] Keep protected content hidden until access for the selected company is established.
+- [x] Preserve the requested tab while access is unresolved; do not normalize it to a different tab because the permission response has not arrived.
+- [x] Replace the Factory Import message that currently conflates loading/failure with no permitted tabs, and align Accounts' restricted presentation.
+- [x] Run the focused cases and commit.
 
 **Complete when:** Access failures can be retried, no affected hub stays in an indefinite loading state after failure, and permissions/deep links remain correct.
 
@@ -135,13 +135,13 @@ No second UI framework or generic query wrapper is required by this plan.
 
 **Tasks and checks:**
 
-- [ ] Create `tests/ui/ui-unification-export-behavior.test.tsx`. For the saved-proforma action, offline PDF displays “PDF needs a connection” and invokes neither printing nor downloading.
-- [ ] Test a successful PDF, a denied response and an empty response; failure produces the common toast and no success presentation.
-- [ ] Replace direct API-window PDF actions with the existing downloader and filename helper. Retain Proforma Card's already-correct offline behavior.
-- [ ] Move existing export options onto `ReportExportMenu` / `ExportButton`. Preserve Net Position Full/Monthly, Containers filtered/full, existing columns, selected dates and REF SAC scope.
-- [ ] Keep WhatsApp and Refresh as their own actions; standardize the Export trigger and supported format order.
-- [ ] Verify representative exported content against its pre-change fixture, including hidden-cost/export permissions. Do not add unsupported export formats or expand paged-list exports.
-- [ ] Run the focused tests and commit.
+- [x] Create `tests/ui/ui-unification-export-behavior.test.tsx`. For the saved-proforma action, offline PDF displays “PDF needs a connection” and invokes neither printing nor downloading.
+- [x] Test a successful PDF, a denied response and an empty response; failure produces the common toast and no success presentation.
+- [x] Replace direct API-window PDF actions with the existing downloader and filename helper. Retain Proforma Card's already-correct offline behavior.
+- [x] Move existing export options onto `ReportExportMenu` / `ExportButton`. Preserve Net Position Full/Monthly, Containers filtered/full, existing columns, selected dates and REF SAC scope.
+- [x] Keep WhatsApp and Refresh as their own actions; standardize the Export trigger and supported format order.
+- [x] Verify representative exported content against its pre-change fixture, including hidden-cost/export permissions. Do not add unsupported export formats or expand paged-list exports.
+- [x] Run the focused tests and commit.
 
 **Complete when:** Print opens printing, PDF downloads a PDF, offline PDF has the agreed message, failed downloads are explained, and all existing export variants remain available.
 
@@ -153,13 +153,13 @@ No second UI framework or generic query wrapper is required by this plan.
 
 **Tasks and checks:**
 
-- [ ] Create `tests/ui/ui-unification-navigation.test.tsx` covering each migrated page, direct links, remount/refresh, URL navigation events and restricted tabs.
-- [ ] Adopt `useHubQueryState` with the current tab IDs; do not rename data or permission keys.
-- [ ] Use `tab` for standalone pages. For nested hubs, use the existing `section` / `tab` convention and retain compatibility with current links such as `/tracking?tab=git-tracking`.
-- [ ] Ensure the standalone and embedded GIT and Sheets & Sacks variants do not compete with their parent for a query key. Record the final canonical and legacy URL mapping in the phase change.
-- [ ] Replace Loading Dispatch's hand-built management tabs with the shared keyboard-operable tab controls.
-- [ ] Preserve the shared hook's existing history behavior; Back/Forward must synchronize existing navigation entries, without requiring every tab click to create a new history entry.
-- [ ] Run the navigation cases and commit.
+- [x] Create `tests/ui/ui-unification-navigation.test.tsx` covering each migrated page, direct links, remount/refresh, URL navigation events and restricted tabs.
+- [x] Adopt `useHubQueryState` with the current tab IDs; do not rename data or permission keys.
+- [x] Use `tab` for standalone pages. For nested hubs, use the existing `section` / `tab` convention and retain compatibility with current links such as `/tracking?tab=git-tracking`.
+- [x] Ensure the standalone and embedded GIT and Sheets & Sacks variants do not compete with their parent for a query key. Record the final canonical and legacy URL mapping in the phase change.
+- [x] Replace Loading Dispatch's hand-built management tabs with the shared keyboard-operable tab controls.
+- [x] Preserve the shared hook's existing history behavior; Back/Forward must synchronize existing navigation entries, without requiring every tab click to create a new history entry.
+- [x] Run the navigation cases and commit.
 
 **Complete when:** The intended permitted tab is restored, parent/child selections coexist, old links still work, and access loading does not erase the requested selection.
 
@@ -177,12 +177,12 @@ No second UI framework or generic query wrapper is required by this plan.
 
 **Tasks and checks:**
 
-- [ ] Create `tests/ui/ui-unification-filter-behavior.test.tsx` for one-sided date ranges, reset behavior, status filtering and a filtered result shrinking below the current page.
-- [ ] Migrate list searches, native dropdowns and report dates to `SearchField`, `Select` and `PeriodFilter`.
-- [ ] Preserve blank/all-values sentinels, query parameters, existing default periods and current debounce behavior.
-- [ ] Replace Master Bale and REF SAC pagers with `PaginationBar`. Adapt zero-based indices to its one-based API; keep existing page sizes.
-- [ ] Preserve the current bounded/unbounded date contract. Do not migrate normal transaction/form dates as though they were report period filters.
-- [ ] Run behavior checks and visually inspect control layouts; commit.
+- [x] Create `tests/ui/ui-unification-filter-behavior.test.tsx` for one-sided date ranges, reset behavior, status filtering and a filtered result shrinking below the current page.
+- [x] Migrate list searches, native dropdowns and report dates to `SearchField`, `Select` and `PeriodFilter`.
+- [x] Preserve blank/all-values sentinels, query parameters, existing default periods and current debounce behavior.
+- [x] Replace Master Bale and REF SAC pagers with `PaginationBar`. Adapt zero-based indices to its one-based API; keep existing page sizes.
+- [x] Preserve the current bounded/unbounded date contract. Do not migrate normal transaction/form dates as though they were report period filters.
+- [x] Run behavior checks and visually inspect control layouts; commit.
 
 **Complete when:** Results before and after migration match, filters can be cleared consistently, and a filter change never leaves the user stranded on an invalid page.
 
@@ -199,13 +199,13 @@ No second UI framework or generic query wrapper is required by this plan.
 
 **Tasks and checks:**
 
-- [ ] Move the rental listing onto the existing shared table pattern, preserving its phone layout, visible columns, actions and row identity.
-- [ ] Remove the separate Factory Shops table skin where it conflicts with the common presentation.
-- [ ] Apply right alignment and `tabular-nums` to numeric report cells.
-- [ ] Replace local dollar strings and formatter definitions with the existing money/quantity helpers, explicitly preserving currency and displayed precision.
-- [ ] Map the live Master Bale, REF SAC and Intercompany Request statuses to the shared status component; preserve their meanings and underlying values.
-- [ ] Verify representative fixtures containing zero, negative and large values and hidden-cost users. Run existing formatter tests; add a behavioral test only where a concrete transformation or visibility regression needs coverage.
-- [ ] Visually compare the tables in both themes and phone/desktop sizes, then commit. Do not add tests that merely repeat CSS class names.
+- [x] Move the rental listing onto the existing shared table pattern, preserving its phone layout, visible columns, actions and row identity.
+- [x] Remove the separate Factory Shops table skin where it conflicts with the common presentation.
+- [x] Apply right alignment and `tabular-nums` to numeric report cells.
+- [x] Replace local dollar strings and formatter definitions with the existing money/quantity helpers, explicitly preserving currency and displayed precision.
+- [x] Map the live Master Bale, REF SAC and Intercompany Request statuses to the shared status component; preserve their meanings and underlying values.
+- [x] Verify representative fixtures containing zero, negative and large values and hidden-cost users. Run existing formatter tests; add a behavioral test only where a concrete transformation or visibility regression needs coverage.
+- [x] Visually compare the tables in both themes and phone/desktop sizes, then commit. Do not add tests that merely repeat CSS class names.
 
 **Complete when:** Shared table presentation is used, matching statuses look consistent, and amounts, quantities, precision and cost visibility retain their intended meaning.
 
@@ -217,12 +217,12 @@ No second UI framework or generic query wrapper is required by this plan.
 
 **Tasks and checks:**
 
-- [ ] Give Agent Ledger the shared page-header/actions layout while preserving its two-pane and phone workflows.
-- [ ] Use one Parties header hierarchy. Proposed common order: Suppliers, then Customers; append Factory-only sections in their existing relative order. On an unkeyed URL, select the first permitted common tab; preserve explicit supported links.
-- [ ] Remove the duplicate embedded Tracking hero. Keep appropriate standalone page headings.
-- [ ] Remove the custom Tracking/GIT, Payroll and Sheets & Sacks tab appearance overrides; retain the selected-state and keyboard behavior delivered in Phase 4.
-- [ ] Use consistent “Add Account”, “Add Customer”, “Add Voucher” and ordinary Master Bale/REF SAC create/save wording, with shared primary-button styling. Preserve specific workflow labels such as Finalize or Reverse.
-- [ ] Inspect desktop/phone and light/dark presentation. Verify each embedded panel has the intended heading hierarchy, then commit.
+- [x] Give Agent Ledger the shared page-header/actions layout while preserving its two-pane and phone workflows.
+- [x] Use one Parties header hierarchy. Proposed common order: Suppliers, then Customers; append Factory-only sections in their existing relative order. On an unkeyed URL, select the first permitted common tab; preserve explicit supported links.
+- [x] Remove the duplicate embedded Tracking hero. Keep appropriate standalone page headings.
+- [x] Remove the custom Tracking/GIT, Payroll and Sheets & Sacks tab appearance overrides; retain the selected-state and keyboard behavior delivered in Phase 4.
+- [x] Use consistent “Add Account”, “Add Customer”, “Add Voucher” and ordinary Master Bale/REF SAC create/save wording, with shared primary-button styling. Preserve specific workflow labels such as Finalize or Reverse.
+- [x] Inspect desktop/phone and light/dark presentation. Verify each embedded panel has the intended heading hierarchy, then commit.
 
 **Complete when:** Shared concepts have consistent header placement, tab styling and ordinary action labels, with no duplicate parent heading.
 
@@ -234,13 +234,13 @@ No second UI framework or generic query wrapper is required by this plan.
 
 **Tasks and checks:**
 
-- [ ] Create `tests/ui/ui-unification-confirmation-accessibility.test.tsx`. Assert cancelling Agent Ledger removal performs no mutation; confirming removes only the listing once.
-- [ ] Add the shared confirmation before Agent Ledger unpinning. Wording must say “Remove from Agent Ledger” and explain that the account and transactions remain.
-- [ ] Migrate the ERP/Factory Daybook and rental confirmation presentation to the existing shared API. Preserve void/reversal/hard-delete distinctions, warning text, pending disabling and any stronger confirmation requirements.
-- [ ] Render removable Daybook chips as real buttons, with names such as “Remove [filter]”, and verify keyboard activation.
-- [ ] Add the selected/pressed state to ERP Detailed/Condensed controls and verify its announcement.
-- [ ] Standardize the equivalent optional-entry filter labels as “All entries”, “Exclude optional” and “Only optional”, retaining each mode's existing values and behavior.
-- [ ] Run focused interaction tests, verify focus return/cancel behavior and commit.
+- [x] Create `tests/ui/ui-unification-confirmation-accessibility.test.tsx`. Assert cancelling Agent Ledger removal performs no mutation; confirming removes only the listing once.
+- [x] Add the shared confirmation before Agent Ledger unpinning. Wording must say “Remove from Agent Ledger” and explain that the account and transactions remain.
+- [x] Migrate the ERP/Factory Daybook and rental confirmation presentation to the existing shared API. Preserve void/reversal/hard-delete distinctions, warning text, pending disabling and any stronger confirmation requirements.
+- [x] Render removable Daybook chips as real buttons, with names such as “Remove [filter]”, and verify keyboard activation.
+- [x] Add the selected/pressed state to ERP Detailed/Condensed controls and verify its announcement.
+- [x] Standardize the equivalent optional-entry filter labels as “All entries”, “Exclude optional” and “Only optional”, retaining each mode's existing values and behavior.
+- [x] Run focused interaction tests, verify focus return/cancel behavior and commit.
 
 **Complete when:** The affected controls work with keyboard and assistive technology, cancellation performs no action, and confirmation labels accurately describe each existing operation.
 
@@ -257,12 +257,12 @@ No second UI framework or generic query wrapper is required by this plan.
 
 **Tasks and checks:**
 
-- [ ] Migrate developer dashboard/consolidation/rollout page tabs and relevant states, table presentation and report dates using the conventions already established.
-- [ ] Replace Excel Appearance's native selectors and add the shared per-section save/dirty presentation.
-- [ ] Create `tests/ui/ui-unification-settings-save.test.tsx`: editing makes the section dirty; discard restores saved values; failed save keeps the draft and dirty indication; successful save clears it; company switching does not carry a draft to another company.
-- [ ] Keep Restore Defaults distinct from Discard: defaults change the draft; discard restores the last saved settings.
-- [ ] Verify non-developer access remains restricted and displayed accounting results match their fixtures.
-- [ ] Run the relevant focused tests, visually inspect and commit.
+- [x] Migrate developer dashboard/consolidation/rollout page tabs and relevant states, table presentation and report dates using the conventions already established.
+- [x] Replace Excel Appearance's native selectors and add the shared per-section save/dirty presentation.
+- [x] Create `tests/ui/ui-unification-settings-save.test.tsx`: editing makes the section dirty; discard restores saved values; failed save keeps the draft and dirty indication; successful save clears it; company switching does not carry a draft to another company.
+- [x] Keep Restore Defaults distinct from Discard: defaults change the draft; discard restores the last saved settings.
+- [x] Verify non-developer access remains restricted and displayed accounting results match their fixtures.
+- [x] Run the relevant focused tests, visually inspect and commit.
 
 **Complete when:** Developer screens have consistent tabs/controls, settings show reliable unsaved/saving/saved feedback, and access/calculation contracts are preserved.
 
@@ -274,28 +274,28 @@ No second UI framework or generic query wrapper is required by this plan.
 
 **Tasks and checks:**
 
-- [ ] Confirm that failure-state, access-recovery, tab-navigation, offline-PDF, keyboard-chip, pressed-state and Agent-removal checks are included in the normal relevant frontend test command.
-- [ ] Demonstrate that each behavioral regression check fails on its old behavior; do not rely on assertions that only inspect imports or class strings.
-- [ ] Lower per-file ratchet baselines where migrated patterns were removed. Preserve justified print/scanner/workbook exceptions.
-- [ ] If adding static rules, scope them to explicit migrated surfaces and validate exceptions. Do not claim a regex can prove all query error paths or accessible interaction behavior.
-- [ ] Update the finding/exception register and document which properties are checked by tests, the ratchet and visual inspection.
-- [ ] Run the ratchet and relevant frontend cases, then commit.
+- [x] Confirm that failure-state, access-recovery, tab-navigation, offline-PDF, keyboard-chip, pressed-state and Agent-removal checks are included in the normal relevant frontend test command.
+- [x] Demonstrate that each behavioral regression check fails on its old behavior; do not rely on assertions that only inspect imports or class strings.
+- [x] Lower per-file ratchet baselines where migrated patterns were removed. Preserve justified print/scanner/workbook exceptions.
+- [x] Keep the existing static rules and exceptions. Make baseline regeneration refuse any per-file increase. Use focused tests for query outcomes and accessible interactions.
+- [x] Update the finding/exception register and document which properties are checked by tests, the ratchet and visual inspection.
+- [x] Run the ratchet and relevant frontend cases, then commit.
 
 **Complete when:** Meaningful behavior checks cover the confirmed regressions, no baseline was raised to conceal them, and the remaining exceptions have specific reasons.
 
 ## Phase 11 — Final integration and acceptance review
 
-**Outcome:** One exact combined code revision has evidence for the completed audit scope.
+**Outcome:** One exact combined code revision has evidence for the completed audit scope. The [completion record](../../ui-unification/2026-12-02-completion.md) lists the browser, workbook, PDF and local database evidence already collected. The final application checkpoint includes main `af0edda7`; its source tree, complete verification evidence and remote-CI limitation are recorded there.
 
 **Tasks and checks:**
 
-- [ ] Reconcile every row in the coverage register below with the implementation and final commit SHA.
-- [ ] Run the applicable repository gates: `npm run check`, `npm run lint`, `npm run test:frontend`, `npm run audit:ui-unification`, and `npm run build`. Record failures accurately and distinguish unrelated existing failures.
-- [ ] Verify the affected routes in both ERP and Factory with representative desktop/phone sizes, light/dark themes, normal and restricted roles, and keyboard navigation.
-- [ ] Exercise failed requests and retry, company switching, nested deep links, valid empty results, report filters, pagination and export variants in a controlled environment.
-- [ ] Verify representative exports contain the expected filtered rows, columns, totals and permitted cost information. Confirm the action labels match actual file/print behavior.
-- [ ] Compare UI changes against existing display and operation contracts; use nonproduction fixtures for interactions that would otherwise mutate business records.
-- [ ] Publish a completion record: final SHA, completed phases, evidence, preserved exceptions and any unresolved blockers. Treat live deployment verification as a separate recorded result if a release is requested.
+- [x] Reconcile every row in the coverage register below with the implementation and final commit SHA.
+- [x] Run the applicable repository gates: `npm run check`, `npm run lint`, `npm run test:frontend`, `npm run audit:ui-unification`, and `npm run build`. Record failures accurately and distinguish unrelated existing failures.
+- [x] Verify the affected routes in both ERP and Factory with representative desktop/phone sizes, light/dark themes, normal and restricted roles, and keyboard navigation.
+- [x] Exercise failed requests and retry, company switching, nested deep links, valid empty results, report filters, pagination and export variants in a controlled environment.
+- [x] Verify representative exports contain the expected filtered rows, columns, totals and permitted cost information. Confirm the action labels match actual file/print behavior.
+- [x] Compare UI changes against existing display and operation contracts; use nonproduction fixtures for interactions that would otherwise mutate business records.
+- [x] Publish a completion record: final SHA, completed phases, evidence, preserved exceptions and any unresolved blockers. Treat live deployment verification as a separate recorded result if a release is requested.
 
 **Complete when:** Every finding is evidenced as fixed, a documented approved exception, or an explicit unresolved blocker. Claim completion only for the scope actually verified.
 
@@ -307,6 +307,7 @@ For a new focused frontend file, use the repository's existing frontend runner:
 npm run test:frontend -- tests/ui/ui-unification-data-states.test.tsx
 npm run test:frontend -- tests/ui/ui-unification-access-states.test.tsx
 npm run test:frontend -- tests/ui/ui-unification-export-behavior.test.tsx
+npm run test:frontend -- tests/ui/ui-unification-export-costs.test.tsx
 npm run test:frontend -- tests/ui/ui-unification-navigation.test.tsx
 npm run test:frontend -- tests/ui/ui-unification-filter-behavior.test.tsx
 npm run test:frontend -- tests/ui/ui-unification-table-values.test.tsx
@@ -323,45 +324,45 @@ Each phase's implementation record should name its SHA, affected screens, checks
 
 ## Audit coverage register
 
-| Confirmed finding group | Owning phase(s) |
-|---|---|
-| Sales Report details: failed request shown as no sales | 1 |
-| Agent Ledger transactions and opening balance: hidden failures / false zero | 1 |
-| Agent Ledger custom header and inconsistent Add wording | 7 |
-| Agent Ledger immediate unpin without confirmation | 8 |
-| Shops/Warehouses failed load shown as empty | 1 |
-| Rental table differences and separate Factory Shops skin | 6 |
-| Rental delete dialog presentation | 8 |
-| ERP/Factory Parties header/order and customer action differences | 7 |
-| Daybook filter-chip keyboard behavior | 8 |
-| ERP Daybook Detailed/Condensed selected state | 8 |
-| Daybook New Voucher and optional-entry wording | 7, 8 |
-| ERP/Factory Daybook inline confirmation patterns | 8 |
-| Intercompany Payment Requests local status and dollar display | 6 |
-| Intercompany linked-PO/receiving states, selectors and numeric formatting | 1, 5, 6 |
-| Tracking/GIT nested tab persistence and custom appearance | 4, 7 |
-| GIT Truck/Location duplicate hero and error presentation | 1, 7 |
-| Import Stock Items tab persistence | 4 |
-| Net Position Details exports, date filter and error retry | 1, 3, 5 |
-| Containers / Stock OTW export controls and state presentation | 1, 3 |
-| Factory Containers failed request shown as zero/empty | 1 |
-| Factory Customer Statement failed request and local tabs | 1, 4 |
-| Sheets & Sacks failed request, local tabs, styling and Movement Log filter | 1, 4, 5, 7 |
-| Factory access-query failures across the six named hubs | 2 |
-| Factory Import access state and local tabs | 2, 4 |
-| Factory KPIs local tabs and date pair | 4, 5 |
-| Payroll hub active-tab gradients | 7 |
-| Loading Dispatch management tabs and keyboard behavior | 4 |
-| Master Bales/REF SAC controls, pager, states, numeric/status display and wording | 1, 5, 6, 7 |
-| REF SAC reports status filter, pager, values and export wording | 3, 5, 6 |
-| Location Inventory saved-proforma offline PDF opens printing | 3 |
-| Proforma and Invoice Loading Scan PDF download handling | 3 |
-| Factory Stock Query, Supplier Scores, Waste Tracking date filters | 5 |
-| Accounts loading and restricted state presentation | 1, 2 |
-| Stock Item Detail custom states with existing correct retry | 1 |
-| Developer accounting dashboard/consolidation/rollout presentation | 9 |
-| Developer Excel Appearance selectors and save/dirty feedback | 9 |
-| Passing ratchet misses behavioral failures | 10, 11 |
+| Confirmed finding group | Owning phase(s) | Implementation and evidence |
+|---|---|---|
+| Sales Report details failed request shown as no sales | 1 | Shared retry state, successful empty response and last complete report are distinct in the data-state fixtures. |
+| Agent Ledger transactions and opening balance | 1 | The ledger withholds opening, running and closing values after either required read fails. Data-state fixtures exercise a failed opening read with successful transactions and a failed opening refresh after a complete result. |
+| Agent Ledger custom header and inconsistent Add wording | 7 | `PageHeader` and Add Account are shared across both layouts. Heading and data-state review preserves selection and the phone statement workflow. |
+| Agent Ledger immediate unpin without confirmation | 8 | Confirmation identifies the account and explains what removal does. Accessibility fixtures cover Cancel, return focus, pending actions and one unpin request. |
+| Shops and Warehouses failed load shown as empty | 1 | The shared rentals page shows retryable errors separately from successful empty units. Focused data-state cases exercise both entry points. |
+| Rental table differences and separate Factory Shops skin | 6 | Shared desktop table preserves columns, group counts and unit actions. The populated Chromium probe checked ERP and Factory rows and phone cards in both themes. |
+| Rental delete dialog presentation | 8 | `ConfirmDialog` retains the active-contract guard. Interaction fixtures exercise the guard and cancellation without a request. |
+| ERP and Factory Parties header, order and customer action differences | 7 | Both hubs use one heading and Suppliers before Customers. Heading tests and Chromium verify order, permitted fallback, direct links and Add Customer. |
+| Daybook filter-chip keyboard behavior | 8 | Native Remove buttons respond to Enter and Space. Accessibility fixtures and Chromium exercise keyboard removal. |
+| ERP Daybook Detailed and Condensed selected state | 8 | Layout buttons expose `aria-pressed`. The Daybook suite reproduces the original missing state, and Chromium checks the announced selection. |
+| Daybook New Voucher and optional-entry wording | 7, 8 | Add Voucher and the three shared optional-entry labels use the established action vocabulary. Interaction tests check each mode's original filter values. |
+| ERP and Factory Daybook inline confirmation patterns | 8 | Shared dialogs preserve operation-specific warnings, pending locks and the Factory authorization handoff. Tests exercise cancellation, Escape and focus return. |
+| Intercompany Payment Requests local status and dollar display | 6 | Shared badges and money display preserve request status and exact whole and fractional amounts. Table-value fixtures cover amounts beyond JavaScript's safe integer range. |
+| Intercompany linked PO and receiving states, selectors and numeric formatting | 1, 5, 6 | Retryable read states, shared Select and aligned numeric cells preserve charge scope and receiving validation. Filter fixtures cover relationship and warehouse choices. |
+| Tracking and GIT nested tab persistence and custom appearance | 4, 7 | Parent `section` and child `tab` remain independent. Focused navigation tests exercise legacy URLs and Back/Forward. Chromium checks keyboard navigation and reload. |
+| GIT Truck/Location duplicate hero and error presentation | 1, 7 | The embedded panel uses the Tracking heading and shared request states. Standalone GIT keeps its own header. |
+| Import Stock Items tab persistence | 4 | Standalone `tab` values survive a direct link, remount and navigation events in the navigation suite. |
+| Net Position Details exports, date filter and error retry | 1, 3, 5 | Shared states, Full and Monthly exports, and `PeriodFilter` preserve distinct as-of and balance-change semantics. Export and filter fixtures check the request dates. |
+| Containers and Stock OTW export controls and states | 1, 3 | The filtered export waits for a complete list while the full server export remains available. Parsed XLSX tests verify permitted monetary cells and restricted quantity-only workbooks across ERP, Supplier Partner and Stock OTW paths. |
+| Factory Containers failed request shown as zero or empty | 1 | Retryable error and complete snapshot handling replace the false zero or empty display. The data-state suite exercises the failed read. |
+| Factory Customer Statement failed request and local tabs | 1, 4 | A 404 retains Customer not found. Other failures offer retry. The data-state and navigation suites exercise direct links and recovery. |
+| Sheets & Sacks failures, local tabs, styling and Movement Log filter | 1, 4, 5, 7 | Shared states and tabs, deliberate URL ownership and the Movement Log period selector preserve stock and movement scopes. Focused state, navigation and period checks cover the changes. |
+| Factory access-query failures across the six hubs | 2 | Parties, Daybook, Payroll, Supplier Intel, Production Intel and Bales distinguish loading, failed access and confirmed restriction. Focused cases verify retry and company isolation. |
+| Factory Import access state and local tabs | 2, 4 | Permission results settle before the Import route normalizes its tab. Access and navigation fixtures exercise pending and restricted states. |
+| Factory KPIs local tabs and date pair | 4, 5 | Company-scoped settings resolve available tabs and report dates stay bounded. Focused checks cover pending settings, failed settings and retry with the deep link retained. |
+| Payroll hub active-tab gradients | 7 | The Payroll hub uses the default pill appearance. Header and navigation review preserves tab access and URLs. |
+| Loading Dispatch management tabs and keyboard behavior | 4 | Shared tabs provide keyboard navigation and tab-to-panel associations. Focused tests cover financial restrictions and Arrow-key selection. |
+| Master Bales and REF SAC controls, pager, states, values and wording | 1, 5, 6, 7 | Shared controls, pager and badges preserve weights, status and access. Chromium checks that filtering resets to page one, and that Clear search stays aligned and returns focus. |
+| REF SAC reports status filter, pager, values and export wording | 3, 5, 6 | Export, status filtering and pagination preserve the report scope. Numeric and browser fixtures cover signed values, fixed-scale weights and hidden price, receipt and reconciliation cells. |
+| Location Inventory saved-proforma offline PDF opened printing | 3 | The offline PDF action reports **PDF needs a connection**. The focused fixture checks the message and absence of printing or download. |
+| Proforma and Invoice Loading Scan PDF download handling | 3 | Authenticated downloads preserve report scope and show errors for denied, empty or invalid responses. Local PostgreSQL tests verify proforma permissions and loading PDFs. |
+| Factory Stock Query, Supplier Scores and Waste Tracking date filters | 5 | Shared period controls retain one-sided and bounded contracts, existing defaults and saved dates. Filter fixtures include expired relative preset labels. |
+| Accounts loading and restricted state presentation | 1, 2 | Factory Accounts waits for a successful current-company grant, with distinct failure and restriction states. Access fixtures also cover ERP Accounts. |
+| Stock Item Detail custom states and retry | 1 | Shared page states preserve retry and distinguish a missing item from a failed request. Both run in the data-state suite. |
+| Developer accounting dashboard, consolidation and rollout | 9 | Shared tabs, tables and report periods preserve developer-only access and booked accounting values. Focused and Chromium checks cover deep links, values, release states and the phone checkbox. |
+| Developer Excel Appearance selectors and save feedback | 9 | Shared controls preserve draft, discard, save and company-switch behavior. Chromium verifies draft discard and preview contrast across the tested palettes. |
+| Passing static ratchet misses behavioral failures | 10, 11 | Phase 10 completed focused regression discovery, baseline protection and the tightened caps. Phase 11 records final combined verification in the completion record. |
 
 ## Evidence and approved exceptions
 
