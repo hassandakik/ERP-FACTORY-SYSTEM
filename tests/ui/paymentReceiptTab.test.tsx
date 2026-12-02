@@ -360,8 +360,13 @@ describe("PaymentReceiptTab — FX agent payments", () => {
     expect(screen.getByTestId("fx-payment-voucher")).toHaveTextContent("EUR 50.00 will remain as a supplier advance.");
     view.unmount();
 
+    // A supplier with nothing owed can still be paid: the whole amount becomes an advance.
+    view = renderWithProviders(<Harness paymentAccountId={13} entries={[SUPPLIER_LINE]} extra={direct(0)} />);
+    expect(await screen.findByTestId("button-save-voucher")).toBeEnabled();
+    expect(screen.getByTestId("fx-payment-voucher")).toHaveTextContent("EUR 100.00 will remain as a supplier advance.");
+    view.unmount();
+
     for (const [balance, entries] of [
-      [0, [SUPPLIER_LINE]],
       [null, [SUPPLIER_LINE]],
       [250, [LINE]],
     ] as const) {
