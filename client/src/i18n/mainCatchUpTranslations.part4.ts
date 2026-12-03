@@ -164,4 +164,6 @@ export const mainCatchUpTranslationsPart4: readonly Phase3SharedUiEntry[] = [
     ar: "ابحث عن الأصناف في موقع المصدر",
     fr: "Rechercher des articles à l’emplacement source",
   },
+  // Retail product editor: accessible names added with the Retail inventory coverage tests
+  { en: "Remove location", ar: "إزالة الموقع", fr: "Retirer l’emplacement" },
 ];
