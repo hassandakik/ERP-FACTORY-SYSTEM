@@ -77,8 +77,15 @@ export default function StockItemDetail() {
             { header: "Container", value: (row) => row.containerNumber || row.supplierName || "-" },
             { header: "Qty", value: (row) => row.quantity, type: "number" },
             { header: "Rate", value: (row) => row.rate, type: "number" },
+            { header: "Amount", value: (row) => row.amount, type: "number" },
           ]}
-          footer={["Total", sumField(itemDetails?.purchases, "quantity"), sumField(itemDetails?.purchases, "amount")]}
+          // Totals line up under Qty and Amount; the amount total used to sit under Rate.
+          footer={[
+            "Total",
+            sumField(itemDetails?.purchases, "quantity"),
+            null,
+            sumField(itemDetails?.purchases, "amount"),
+          ]}
           extraSheets={[
             {
               name: "Sales",
@@ -88,8 +95,9 @@ export default function StockItemDetail() {
                 { header: "Location", value: (row: Sale) => row.locationName || "-" },
                 { header: "Qty", value: (row: Sale) => row.quantity, type: "number" },
                 { header: "Rate", value: (row: Sale) => row.sellingPrice, type: "number" },
+                { header: "Amount", value: (row: Sale) => row.totalSales, type: "number" },
               ],
-              footer: ["Total", null, sumField(filteredSales, "quantity"), sumField(filteredSales, "totalSales")],
+              footer: ["Total", null, sumField(filteredSales, "quantity"), null, sumField(filteredSales, "totalSales")],
             },
             {
               name: "Inventory Locations",

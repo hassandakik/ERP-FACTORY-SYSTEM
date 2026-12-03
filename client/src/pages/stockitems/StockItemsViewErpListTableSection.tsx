@@ -104,6 +104,7 @@ export function StockItemsViewErpListTableSection({
                   <Checkbox
                     checked={selectedIds.includes(item.id)}
                     onCheckedChange={(checked) => handleSelectItem(item.id, checked as boolean)}
+                    aria-label={`Select ${item.name}`}
                     data-testid={`checkbox-${item.id}`}
                   />
                 </TableCell>

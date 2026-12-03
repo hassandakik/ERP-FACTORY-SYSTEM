@@ -28,7 +28,7 @@ export function StockEntryHistoryWorkerEntries({
         <table className="w-full text-xs">
           <thead>
             <tr className="text-muted-foreground border-b bg-muted/20">
-              <th className="px-8 py-1.5 text-left w-6"></th>
+              <td className="px-8 py-1.5 text-left w-6" />
               <th className="px-3 py-1.5 text-left">Date</th>
               <th className="px-3 py-1.5 text-left">Location</th>
               <th className="px-3 py-1.5 text-left">Product</th>
@@ -94,7 +94,11 @@ export function StockEntryHistoryWorkerEntries({
                         seh.bulkAssignMutation.mutate({ baleIds, workerId });
                       }}
                     >
-                      <SelectTrigger className="h-6 w-36 text-xs" data-testid={`select-assign-worker-${key}`}>
+                      <SelectTrigger
+                        className="h-6 w-36 text-xs"
+                        aria-label="Reassign"
+                        data-testid={`select-assign-worker-${key}`}
+                      >
                         <SelectValue placeholder="Reassign…" />
                       </SelectTrigger>
                       <SelectContent>

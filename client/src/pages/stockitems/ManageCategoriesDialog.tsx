@@ -76,6 +76,7 @@ export function ManageCategoriesDialog({
                       }
                     }}
                     disabled={updateCategoryMutation.isPending}
+                    aria-label="Save"
                     data-testid={`button-save-category-${category.id}`}
                   >
                     <Check className="h-4 w-4 text-green-600" />
@@ -87,6 +88,7 @@ export function ManageCategoriesDialog({
                       setEditingCategoryId(null);
                       setEditingCategoryName("");
                     }}
+                    aria-label="Cancel"
                     data-testid={`button-cancel-category-${category.id}`}
                   >
                     <X className="h-4 w-4" />
@@ -104,6 +106,7 @@ export function ManageCategoriesDialog({
                       setEditingCategoryId(category.id);
                       setEditingCategoryName(category.name);
                     }}
+                    aria-label="Edit"
                     data-testid={`button-edit-category-${category.id}`}
                   >
                     <Pencil className="h-3.5 w-3.5" />
@@ -113,6 +116,7 @@ export function ManageCategoriesDialog({
                     variant="ghost"
                     onClick={() => deleteCategoryMutation.mutate(category.id)}
                     disabled={deleteCategoryMutation.isPending}
+                    aria-label="Delete"
                     data-testid={`button-delete-category-${category.id}`}
                   >
                     <Trash2 className="h-3.5 w-3.5 text-destructive" />

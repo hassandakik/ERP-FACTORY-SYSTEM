@@ -163,7 +163,10 @@ export function StockGroupItemsView({
           value={itemCategoryFilter[0] || "all"}
           onValueChange={(v) => setItemCategoryFilter(v === "all" ? [] : [v])}
         >
-          <SelectTrigger className="h-10 w-full rounded-xl border-border/70 bg-background/80 shadow-sm sm:w-56">
+          <SelectTrigger
+            aria-label="Category"
+            className="h-10 w-full rounded-xl border-border/70 bg-background/80 shadow-sm sm:w-56"
+          >
             <SelectValue placeholder="All Categories" />
           </SelectTrigger>
           <SelectContent>

@@ -141,6 +141,7 @@ export function useStockGroupsViewState({
               ? "h-10 w-full rounded-xl"
               : "h-10 w-52 rounded-xl border-violet-200/80 bg-background/90 shadow-sm dark:border-violet-500/25 dark:bg-slate-950/40"
           }
+          aria-label="Category"
           data-testid="select-category-filter"
         >
           <SelectValue placeholder="All Categories" />

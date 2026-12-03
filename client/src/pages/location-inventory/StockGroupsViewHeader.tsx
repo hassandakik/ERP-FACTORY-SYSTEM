@@ -58,6 +58,7 @@ export function StockGroupsViewSection({
                 variant="ghost"
                 size="icon"
                 onClick={() => openRenameDialog(selectedLocationLocal)}
+                aria-label="Rename location"
                 data-testid="button-rename-location"
               >
                 <Pencil className="h-4 w-4" />

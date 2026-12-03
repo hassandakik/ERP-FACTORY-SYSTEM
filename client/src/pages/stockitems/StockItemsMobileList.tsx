@@ -76,6 +76,7 @@ export function StockItemsMobileList({
                 <Checkbox
                   checked={selectedIds.includes(item.id)}
                   onCheckedChange={(checked) => handleSelectItem(item.id, checked as boolean)}
+                  aria-label={`Select ${item.name}`}
                   data-testid={`checkbox-mobile-${item.id}`}
                 />
               </div>

@@ -74,6 +74,7 @@ export function ManageGradesDialog({
                       }
                     }}
                     disabled={updateGradeMutation.isPending}
+                    aria-label="Save"
                     data-testid={`button-save-grade-${grade.id}`}
                   >
                     <Check className="h-4 w-4 text-green-600" />
@@ -85,6 +86,7 @@ export function ManageGradesDialog({
                       setEditingGradeId(null);
                       setEditingGradeName("");
                     }}
+                    aria-label="Cancel"
                     data-testid={`button-cancel-grade-${grade.id}`}
                   >
                     <X className="h-4 w-4" />
@@ -102,6 +104,7 @@ export function ManageGradesDialog({
                       setEditingGradeId(grade.id);
                       setEditingGradeName(grade.name);
                     }}
+                    aria-label="Edit"
                     data-testid={`button-edit-grade-${grade.id}`}
                   >
                     <Pencil className="h-3.5 w-3.5" />
@@ -111,6 +114,7 @@ export function ManageGradesDialog({
                     variant="ghost"
                     onClick={() => deleteGradeMutation.mutate(grade.id)}
                     disabled={deleteGradeMutation.isPending}
+                    aria-label="Delete"
                     data-testid={`button-delete-grade-${grade.id}`}
                   >
                     <Trash2 className="h-3.5 w-3.5 text-destructive" />

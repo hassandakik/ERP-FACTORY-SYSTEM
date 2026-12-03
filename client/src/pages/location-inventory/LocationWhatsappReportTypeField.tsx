@@ -21,7 +21,7 @@ export function LocationWhatsappReportTypeField({
         value={includeCost ? "with_cost" : "no_cost"}
         onValueChange={(value) => setIncludeCost(value === "with_cost")}
       >
-        <SelectTrigger data-testid="select-location-stock-report-type">
+        <SelectTrigger aria-label="Report type" data-testid="select-location-stock-report-type">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
