@@ -125,6 +125,11 @@ export function FactoryLoadingDispatchScannerCardSectionContent({
                   {scan.baleReference}
                 </p>
                 <p className="text-[11px] text-muted-foreground">{scan.articleCode || "—"}</p>
+                {embedded && (
+                  <p className="break-words font-medium" data-testid={"dispatch-scan-product-" + scan.id}>
+                    {scan.productName || "—"}
+                  </p>
+                )}
                 {embedded && !scan.stillInLoading && (
                   <span className="text-[11px] font-semibold text-amber-600">Removed from loading since scan</span>
                 )}
