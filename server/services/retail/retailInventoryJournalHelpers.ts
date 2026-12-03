@@ -67,4 +67,6 @@ export interface RetailInventoryReconciliation {
   subLedger: string;
   difference: string;
   stockRows: number;
+  sackValuation?:{trackedExactValue:string;trackedBookedValue:string;projectionResidual:string;submittedSacks:number};
+  pendingSackControl?:{pendingSacks:number;invalidReceipts:number;expected:string;ledger:string;difference:string;reconciled:boolean};
 }
