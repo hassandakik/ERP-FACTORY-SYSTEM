@@ -17,7 +17,8 @@ import { postBalancedVoucherTx } from "../accounting/centralPostingEngine";
 import { createDatabasePostingDependencies } from "../accounting/databasePostingDependencies";
 import { normalizeCurrencyCode, normalizeVoucherEntryAmounts, validateHistoricalRate } from "../accounting/currencyAmounts";
 import { ensureFirstRetailSupplierOpeningTx } from "./ensureFirstRetailSupplierOpeningTx";
-import { RETAIL_PENDING_SACK_ACCOUNT } from "./retailPendingSackService";
+import { RETAIL_PENDING_SACK_ACCOUNT, pendingSackLineSchema } from "./retailPendingSackService";
+import { validateSackCatalogTx, validateSackContentMediaTx } from "./validateSackContentsTx";
 import { retailSystemAccountIdTx, type RetailJournalActor } from "./retailLedgerPosting";
 import { assertSackReferenceUnclaimedTx, lockSackReceiptNamespaceTx } from "./retailSackReceiptReferenceGuard";
 import { reserveFactorySackSourceTx } from "./reserveFactorySackSourceTx";
@@ -174,11 +175,14 @@ export async function confirmSackIntake(companyId:number,operationId:number,acto
       if(posting.replayed)throw new Error("Unexpected accounting replay; reconcile sack");
       voucherId=posting.voucher.id;
     }
+    const contents=z.array(pendingSackLineSchema).max(50000).parse(row.metadata.contents??[]);
+    await validateSackContentMediaTx(tx,companyId,contents);
+    await validateSackCatalogTx(tx,companyId,contents);
     const metadata={...row.metadata,receiptKind:meta.sourceType,status:"pending",
       accountingStatus:"posted",confirmedVersion:meta.version,version:meta.version+1,
       confirmedBy:actor.userId,confirmedAt:new Date().toISOString(),sackCode:`SACK-ID-${operationId}`,
       invoiceReference,totalCost:total.toFixed(6),currency,exchangeRate:rateString,baseTotal,
-      voucherId,pendingAccountId,contents:[]};
+      voucherId,pendingAccountId,contents};
     await tx.update(retailStockOperations).set({operationType:"pending_sack",referenceId:invoiceReference,metadata})
       .where(and(eq(retailStockOperations.companyId,companyId),eq(retailStockOperations.id,operationId)));
     return {...metadata,operationId,replayed:false};
