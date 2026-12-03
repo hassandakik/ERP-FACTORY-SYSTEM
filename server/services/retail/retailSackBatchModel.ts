@@ -1,4 +1,5 @@
-import Decimal from "decimal.js";
+import type Decimal from "decimal.js";
+import { MoneyDecimal } from "../../lib/money";
 import { z } from "zod";
 import { retailSackRangeCost } from "./retailSackCostAllocation.mjs";
 
@@ -37,7 +38,7 @@ export function readSubmittedSack(sackId: number, metadata: unknown): SubmittedS
   if (lines.size !== sack.allocation.lines.length) throw new Error("Duplicate sack allocation line");
   const sorted = [...sack.batches].sort((a,b) => a.rowNumber-b.rowNumber || a.offset-b.offset);
   const coverage = new Map<number, { end: number; variantId: number; barcode: string }>();
-  let total = new Decimal(0);
+  let total = new MoneyDecimal(0);
   let quantity = 0;
   for (const range of sorted) {
     const line = lines.get(range.rowNumber);
@@ -50,6 +51,7 @@ export function readSubmittedSack(sackId: number, metadata: unknown): SubmittedS
     }
     total = total.plus(retailSackRangeCost(line, range.offset, range.quantity));
     quantity += range.quantity;
+    if(!Number.isSafeInteger(quantity))throw Error("Sack range quantity exceeds safe integer precision");
     coverage.set(range.rowNumber, { end: range.offset + range.quantity, variantId: range.variantId, barcode: range.barcode });
   }
   if (sack.allocation.lines.some(line => coverage.get(line.rowNumber)?.end !== line.quantity) ||
@@ -63,5 +65,5 @@ export function readSubmittedSack(sackId: number, metadata: unknown): SubmittedS
 export function exactSackRangeValue(sack: SubmittedSack, range: SackRange): Decimal {
   const line = sack.allocation.lines.find(line => line.rowNumber === range.rowNumber);
   if (!line) throw new Error("Missing original sack allocation");
-  return new Decimal(retailSackRangeCost(line, range.offset, range.quantity));
+  return new MoneyDecimal(retailSackRangeCost(line, range.offset, range.quantity));
 }
