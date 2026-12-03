@@ -13,6 +13,7 @@ import { MoneyDecimal } from "../../lib/money";
 import { companyBusinessDate } from "../accounting/companyBusinessDate";
 import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";
 import { pendingSackReceiptSchema } from "./retailPendingSackService";
+import { normalizeCurrencyCode, validateHistoricalRate } from "../accounting/currencyAmounts";
 import { lockSackReceiptNamespaceTx } from "./retailSackReceiptReferenceGuard";
 
 const kind = "sack_intake_draft";
@@ -84,11 +85,12 @@ export async function saveSackIntakeDraft(companyId: number, userId: string, raw
       if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0,10) !== input.invoiceDate ||
           input.invoiceDate > await companyBusinessDate(companyId, tx)) throw new Error("Invalid receipt date");
       if (!new MoneyDecimal(input.totalCost).isFinite()) throw new Error("Invalid sack cost");
-      if (input.currency !== "USD" && (!input.exchangeRate || !new MoneyDecimal(input.exchangeRate).gt(0))) {
-        throw new Error("A positive exchange rate is required");
-      }
-      const { idempotencyKey: _key, sourceType: _sourceType, ...fields } = input;
-      receipt = fields;
+      const currency = normalizeCurrencyCode(input.currency);
+      const rate = currency === "USD" ? new MoneyDecimal(1) : validateHistoricalRate(input.exchangeRate, "Sack receipt exchange rate");
+      if (!rate.isFinite() || rate.lte(0) || rate.gte("100000000000000") || rate.toDecimalPlaces(6).isZero()) throw new Error("Invalid receipt exchange rate");
+      receipt = { supplierId: input.supplierId, locationId: input.locationId,
+        sackReference: input.sackReference, invoiceReference: input.invoiceReference, invoiceDate: input.invoiceDate,
+        totalCost: input.totalCost, currency, exchangeRate: rate.toFixed(6) };
     }
     const [supplier] = await tx.select({ id: companyScopedSuppliers.id }).from(companyScopedSuppliers).where(and(
       eq(companyScopedSuppliers.companyId, companyId), eq(companyScopedSuppliers.id, Number(receipt.supplierId)),
@@ -155,7 +157,10 @@ export async function listFactorySackReservations(companyId: number) {
     metadata: retailStockOperations.metadata,
   }).from(retailStockOperations).where(and(
     eq(retailStockOperations.companyId, companyId),
-    eq(retailStockOperations.operationType, "sack_source_reservation")
+    eq(retailStockOperations.operationType, "sack_source_reservation"),
+    sql`NOT EXISTS (SELECT 1 FROM retail_stock_operations AS intake WHERE intake.company_id = ${companyId}
+      AND intake.operation_type IN ('sack_intake_draft','pending_sack')
+      AND intake.metadata->>'reservationId' = ${retailStockOperations.id}::text)`
   )).orderBy(desc(retailStockOperations.id)).limit(100);
   return records.map(row => ({
     reservationId: row.id, sackReference: row.reference, supplierId: row.metadata.supplierId,
