@@ -229,11 +229,9 @@ export function registerRentalContractRoutes(app: Express, ctx: RentalRoutesCont
           linkedCompanyId !== contract.linkedCompanyId &&
           (linkedCompanyId === 1 || contract.linkedCompanyId === 1)
         ) {
-          return res
-            .status(409)
-            .json({
-              message: "Use Unlink & Keep History from HADI L'SHI Rentals to preserve the independent statements.",
-            });
+          return res.status(409).json({
+            message: "Use Unlink & Keep History from HADI L'SHI Rentals to preserve the independent statements.",
+          });
         }
         // Re-sending the link already on the contract changes nothing to check.
         if (linkedCompanyId !== contract.linkedCompanyId) await assertLinkableCompany(req, companyId, linkedCompanyId);
