@@ -51,6 +51,17 @@ and application build verification remain pending. Financial confirmation
 remains disabled by default. See [Phase 3 handoff](./online-retail-sack-lifecycle-phase3.md).
 No new Phase 4 activation was performed.
 
+## Phase 4 focused status
+
+Exact allocation review, original pending asset/payable evidence validation,
+decimal receiving-stock projection, asset-only reclassification, persisted
+batch coverage checks and the gated submission UI/API are implemented in source.
+Four isolated projection tests and 20 static consistency checks passed.
+Full database, build and browser verification remain outstanding. Submission
+remains disabled pending later stock-writer protections and accounting
+verification. See [Phase 4 handoff](./online-retail-sack-lifecycle-phase4.md).
+No Phase 5 work was started during this pass.
+
 ## Workflow contract
 
 1. Factory dispatch continues unchanged. A retail receipt references a verified
