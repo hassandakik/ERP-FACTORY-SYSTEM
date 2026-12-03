@@ -61,7 +61,7 @@ export const pendingSackStoredMetadata = z.object({
   invoiceDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   voucherId: positiveId.nullable(),
   pendingAccountId: positiveId.nullable(),
-  contents: z.array(draftLine),
+  contents: z.array(pendingSackLineSchema).max(50000),
 }).passthrough();
 
 /**
