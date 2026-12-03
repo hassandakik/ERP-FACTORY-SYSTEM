@@ -11,6 +11,7 @@ import { assertTransactionCompanyScope } from "../security/transactionCompanySco
 import { assertHardenedFinancialSchemaTx } from "../factory/assertHardenedFinancialSchemaTx";
 import { findTripPoExportTx } from "../../routes/factory/customer-orders/loadingDispatchPoExportData";
 import { readFactorySackSourceTx } from "./readFactorySackSourceTx";
+import { lockSackReceiptNamespaceTx, assertSackReferenceUnclaimedTx } from "./retailSackReceiptReferenceGuard";
 import { retailSackSourceKey, assertSackSourceReplay } from "./retailSackSourceIdentity.mjs";
 import {
   FACTORY_RETAIL_CLAIM, RETAIL_SOURCE_RESERVATION, factoryRetailPairSchema,
@@ -41,6 +42,7 @@ export async function reserveFactorySackSourceTx(tx: DbTransaction, raw: unknown
   const request = await requireAuthorizedSackPairTx(tx, input);
   await validateSackPairOwnershipTx(tx, input);
   await requireSackReceivingLocationTx(tx, input.retailCompanyId, input.receivingLocationId);
+  await lockSackReceiptNamespaceTx(tx, input.retailCompanyId);
   const mappingId = await loadFactoryRetailSackPairTx(tx, input);
   await assertTransactionCompanyScope(tx, input.factoryCompanyId);
   await assertHardenedFinancialSchemaTx(tx);
@@ -95,6 +97,7 @@ export async function reserveFactorySackSourceTx(tx: DbTransaction, raw: unknown
   // Destination reservation stays distinct from a pending financial receipt.
   // A later phase consumes it in the same transaction as the one payable.
   await assertTransactionCompanyScope(tx, input.retailCompanyId);
+  await assertSackReferenceUnclaimedTx(tx, input.retailCompanyId, source.baleReference, "reserve");
   const [destination] = await tx.insert(retailStockOperations).values({
     companyId: input.retailCompanyId, operationType: RETAIL_SOURCE_RESERVATION,
     idempotencyKey: key, referenceId: source.baleReference,
