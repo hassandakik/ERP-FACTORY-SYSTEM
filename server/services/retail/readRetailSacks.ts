@@ -6,7 +6,7 @@ import { exactSackRangeValue, readSubmittedSack } from "./retailSackBatchModel";
 import { pendingSackStoredMetadata } from "./retailPendingSackService";
 
 export type SackListFilter = {
-  status?: "pending" | "submitted";
+  status?: "pending" | "submitted" | "reversed";
   reference?: string;
   supplierId?: number;
   limit?: number;
@@ -46,6 +46,9 @@ export async function getRetailSack(companyId: number, sackId: number) {
     eq(retailStockOperations.id, sackId)
   )).limit(1);
   if (!record) return null;
+  if (record.metadata.status === "reversed") {
+    return { ...record.metadata, operationId: record.id, stock: [], summary: null };
+  }
   if (record.metadata.status === "pending") {
     const pending = pendingSackStoredMetadata.parse(record.metadata);
     return { ...record.metadata, operationId: record.id, pending, stock: [], summary: null };
