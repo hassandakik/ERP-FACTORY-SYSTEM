@@ -17,6 +17,7 @@ import { writeDaybookEntry } from "../_helpers";
 import { BaleStatusChangeRefusal } from "../../../services/factory/baleStatusPolicy";
 import { restoreLegacyDeletedBaleTx } from "./restoreLegacyDeletedBaleTx";
 import { recoverPurgedBaleRecordTx } from "../../purgedBaleRecordRecovery";
+import { reconstructLegacyMissingBaleTx } from "../../legacyMissingBaleRecovery";
 import {
   factoryBaleProducts,
   factoryBales,
@@ -37,7 +38,16 @@ import {
 const restoreToStockInput = {
   params: stringIdParams,
   query: emptyQuery,
-  body: z.strictObject({ reason: z.string().optional(), recoverRecordOnly: z.boolean().optional() }),
+  body: z.strictObject({
+    reason: z.string().optional(), recoverRecordOnly: z.boolean().optional(),
+    legacyReconstruction: z.strictObject({
+      locationId: z.number().int().positive(),
+      weightKg: z.string().regex(/^\d{1,10}(\.\d{1,3})?$/),
+      totalCost: z.string().regex(/^\d{1,10}(\.\d{1,7})?$/),
+      stockEntryDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+      confirmedExistingStock: z.literal(true),
+    }).optional(),
+  }),
 } satisfies RequestSchemas;
 
 export function registerBaleRestoreToStockRoute(app: Express) {
@@ -77,7 +87,10 @@ export function registerBaleRestoreToStockRoute(app: Express) {
                 { id, from: bale.status, to: bale.status },
               ]);
             }
-            const recovered = await recoverPurgedBaleRecordTx(tx, companyId, id, actorId || "unknown", actorName, reason);
+            const archived = await recoverPurgedBaleRecordTx(tx, companyId, id, actorId || "unknown", actorName, reason);
+            const recovered = archived ?? (req.body.legacyReconstruction
+              ? await reconstructLegacyMissingBaleTx(tx, companyId, id, req.body.legacyReconstruction, actorId || "unknown", actorName, reason)
+              : null);
             return recovered
               ? { outcome: "recovered" as const, ...recovered }
               : { outcome: "missing" as const };
