@@ -5,6 +5,7 @@ import { db } from "../../db";
 import { toMoney } from "../../lib/money";
 import { trackRetailStockValueTx } from "./retailInventoryJournal";
 import { correctRetailSupplierPurchaseCostTx } from "./retailSupplierPurchaseCostCorrection";
+import {assertNoLiveSackStockTx} from "./retailSackStockGuard";
 
 type RetailTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -62,6 +63,10 @@ export async function writeVariantInventoryWithMovement(
   const costChanged = input.previousCost !== undefined && input.previousCost !== input.cost;
   const quantitiesUnchanged = locationIds.every(locationId =>
     (existing.get(locationId) ?? 0) === (desired.get(locationId) ?? 0));
+  if(costChanged)await assertNoLiveSackStockTx(tx,input.companyId,input.variantId);
+  for(const locationId of locationIds){
+    if((existing.get(locationId)??0)!==(desired.get(locationId)??0))await assertNoLiveSackStockTx(tx,input.companyId,input.variantId,locationId);
+  }
   const correctedPurchase = input.referenceType === "retail_product_edit" && input.previousCost !== undefined
     ? await correctRetailSupplierPurchaseCostTx(tx, {
         companyId: input.companyId, productId: Number(input.referenceId), variantId: input.variantId,
@@ -85,6 +90,8 @@ export async function writeVariantInventoryWithMovement(
     const averageCost = correctedPurchase || costChanged || !averageCosts.has(locationId)
       ? input.cost : averageCosts.get(locationId)!;
 
+    // An unchanged metadata/price edit must not rewrite exact inventory decimals.
+    if(!correctedPurchase&&!costChanged&&existing.has(locationId)&&before===after)continue;
     await tx
       .insert(retailVariantInventory)
       .values({
