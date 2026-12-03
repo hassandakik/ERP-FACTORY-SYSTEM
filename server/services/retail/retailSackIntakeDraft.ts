@@ -1,0 +1,165 @@
+/**
+ * Phase 2 receipt intake drafts. A draft is not a supplier purchase and must
+ * not contribute to inventory, payable or net position. Confirmed pending
+ * receipts are a separate state handled by the posting workflow.
+ */
+import { createHash } from "node:crypto";
+import { and, desc, eq, isNull, sql } from "drizzle-orm";
+import { z } from "zod";
+import { companies, locations, retailStockOperations } from "@shared/schema";
+import { companyScopedSuppliers } from "@shared/schema/supplierCompanyScope";
+import { db } from "../../db";
+import { MoneyDecimal } from "../../lib/money";
+import { companyBusinessDate } from "../accounting/companyBusinessDate";
+import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";
+import { pendingSackReceiptSchema } from "./retailPendingSackService";
+import { lockSackReceiptNamespaceTx } from "./retailSackReceiptReferenceGuard";
+
+const kind = "sack_intake_draft";
+const id = z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
+const externalDraft = pendingSackReceiptSchema.extend({ sourceType: z.literal("external") });
+const factoryDraft = z.strictObject({
+  sourceType: z.literal("factory"),
+  idempotencyKey: z.string().trim().min(12).max(191),
+  reservationId: id,
+});
+export const sackIntakeDraftSchema = z.discriminatedUnion("sourceType", [externalDraft, factoryDraft]);
+export const sackIntakeListSchema = z.strictObject({
+  limit: z.coerce.number().int().min(1).max(100).default(30),
+  offset: z.coerce.number().int().min(0).max(10000).default(0),
+});
+const fingerprintOf = (input: unknown) => createHash("sha256").update(JSON.stringify(input)).digest("hex");
+
+export async function saveSackIntakeDraft(companyId: number, userId: string, raw: unknown) {
+  const input = sackIntakeDraftSchema.parse(raw);
+  const fingerprint = fingerprintOf(input);
+  return db.transaction(async tx => {
+    await assertTransactionCompanyScope(tx, companyId);
+    await lockSackReceiptNamespaceTx(tx, companyId);
+    const [company] = await tx.select({ id: companies.id }).from(companies).where(and(
+      eq(companies.id, companyId), eq(companies.companyType, "retail"), eq(companies.active, true)
+    )).limit(1);
+    if (!company) throw new Error("Active Retail company required");
+    const [previous] = await tx.select().from(retailStockOperations).where(and(
+      eq(retailStockOperations.companyId, companyId),
+      eq(retailStockOperations.idempotencyKey, input.idempotencyKey)
+    )).limit(1);
+    if (previous) {
+      if (previous.operationType !== kind || previous.metadata.fingerprint !== fingerprint) {
+        throw new Error("Request already used for different sack details");
+      }
+      return { ...previous.metadata, operationId: previous.id, replayed: true };
+    }
+
+    let receipt: Record<string, unknown>;
+    if (input.sourceType === "factory") {
+      const [source] = await tx.select().from(retailStockOperations).where(and(
+        eq(retailStockOperations.companyId, companyId),
+        eq(retailStockOperations.id, input.reservationId),
+        eq(retailStockOperations.operationType, "sack_source_reservation")
+      )).limit(1).for("update");
+      if (!source) throw new Error("Factory reservation not found");
+      const meta = source.metadata;
+      const parsed = z.object({
+        factoryCompanyId: id, retailCompanyId: id, supplierId: id,
+        receivingLocationId: id, sourceClaimId: id, baleReference: z.string().min(1),
+        goodsCost: z.string().regex(/^\d{1,18}\.\d{2}$/), sourceFingerprint: z.string().regex(/^[a-f0-9]{64}$/),
+        orderId: id, dispatchId: id, baleId: id, financialId: id, revision: id,
+      }).parse(meta);
+      if (parsed.retailCompanyId !== companyId || parsed.factoryCompanyId === companyId) {
+        throw new Error("Factory reservation company mismatch");
+      }
+      const [used] = await tx.select({ id: retailStockOperations.id }).from(retailStockOperations).where(and(
+        eq(retailStockOperations.companyId, companyId),
+        sql`${retailStockOperations.operationType} IN ('sack_intake_draft','pending_sack')`,
+        sql`${retailStockOperations.metadata}->>'reservationId' = ${String(source.id)}`
+      )).limit(1);
+      if (used) throw new Error("Factory reservation already has a sack intake");
+      receipt = { ...parsed, reservationId: source.id, supplierId: parsed.supplierId,
+        locationId: parsed.receivingLocationId, sackReference: parsed.baleReference,
+        totalCost: parsed.goodsCost, currency: "USD", exchangeRate: "1",
+        invoiceDate: await companyBusinessDate(companyId, tx), invoiceReference: "" };
+    } else {
+      const date = new Date(input.invoiceDate + "T00:00:00Z");
+      if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0,10) !== input.invoiceDate ||
+          input.invoiceDate > await companyBusinessDate(companyId, tx)) throw new Error("Invalid receipt date");
+      if (!new MoneyDecimal(input.totalCost).isFinite()) throw new Error("Invalid sack cost");
+      if (input.currency !== "USD" && (!input.exchangeRate || !new MoneyDecimal(input.exchangeRate).gt(0))) {
+        throw new Error("A positive exchange rate is required");
+      }
+      const { idempotencyKey: _key, sourceType: _sourceType, ...fields } = input;
+      receipt = fields;
+    }
+    const [supplier] = await tx.select({ id: companyScopedSuppliers.id }).from(companyScopedSuppliers).where(and(
+      eq(companyScopedSuppliers.companyId, companyId), eq(companyScopedSuppliers.id, Number(receipt.supplierId)),
+      eq(companyScopedSuppliers.active, true), isNull(companyScopedSuppliers.deletedAt)
+    )).limit(1);
+    const [location] = await tx.select({ id: locations.id }).from(locations).where(and(
+      eq(locations.companyId, companyId), eq(locations.id, Number(receipt.locationId)),
+      eq(locations.active, true), isNull(locations.deletedAt)
+    )).limit(1);
+    if (!supplier || !location) throw new Error("Supplier and receiving location must be active in this company");
+    const reference = String(receipt.sackReference).trim();
+    const [duplicate] = await tx.select({ id: retailStockOperations.id }).from(retailStockOperations).where(and(
+      eq(retailStockOperations.companyId, companyId),
+      sql`${retailStockOperations.operationType} IN ('sack_intake_draft','pending_sack','supplier_purchase')`,
+      sql`lower(trim(${retailStockOperations.metadata}->>'sackReference')) = ${reference.toLowerCase()}`
+    )).limit(1);
+    if (duplicate) throw new Error("Sack reference already has an intake or receipt");
+    if (input.sourceType === "external") {
+      const [reserved] = await tx.select({ id: retailStockOperations.id }).from(retailStockOperations).where(and(
+        eq(retailStockOperations.companyId, companyId),
+        eq(retailStockOperations.operationType, "sack_source_reservation"),
+        sql`lower(trim(${retailStockOperations.referenceId})) = ${reference.toLowerCase()}`
+      )).limit(1);
+      if (reserved) throw new Error("Use the existing Factory reservation instead");
+    }
+    const metadata = { ...receipt, sourceType: input.sourceType, fingerprint, status: "draft",
+      version: 0, contents: [], voucherId: null, accountingStatus: "not_posted" };
+    const [saved] = await tx.insert(retailStockOperations).values({
+      companyId, operationType: kind, idempotencyKey: input.idempotencyKey,
+      referenceId: reference, createdBy: userId, metadata,
+    }).returning({ id: retailStockOperations.id });
+    if (!saved) throw new Error("Sack draft not saved");
+    return { ...metadata, operationId: saved.id, replayed: false };
+  });
+}
+
+export async function listSackIntakes(companyId: number, raw: unknown) {
+  const { limit, offset } = sackIntakeListSchema.parse(raw);
+  const records = await db.select({
+    id: retailStockOperations.id, type: retailStockOperations.operationType,
+    metadata: sql<Record<string, unknown>>`${retailStockOperations.metadata} - 'contents' - 'batches' - 'allocation' - 'fingerprint'`,
+    createdAt: retailStockOperations.createdAt,
+  }).from(retailStockOperations).where(and(
+    eq(retailStockOperations.companyId, companyId),
+    sql`${retailStockOperations.operationType} IN ('sack_intake_draft','pending_sack')`
+  )).orderBy(desc(retailStockOperations.id)).limit(limit + 1).offset(offset);
+  return { rows: records.slice(0,limit).map(row => ({ ...row.metadata, operationId: row.id, createdAt: row.createdAt })),
+    nextOffset: records.length > limit ? offset + limit : null };
+}
+
+export async function getSackIntake(companyId: number, operationId: number) {
+  const [row] = await db.select().from(retailStockOperations).where(and(
+    eq(retailStockOperations.companyId, companyId), eq(retailStockOperations.id, operationId),
+    sql`${retailStockOperations.operationType} IN ('sack_intake_draft','pending_sack')`
+  )).limit(1);
+  if (!row) return null;
+  return { ...row.metadata, operationId: row.id, createdAt: row.createdAt };
+}
+
+export async function listFactorySackReservations(companyId: number) {
+  const records = await db.select({
+    id: retailStockOperations.id,
+    reference: retailStockOperations.referenceId,
+    metadata: retailStockOperations.metadata,
+  }).from(retailStockOperations).where(and(
+    eq(retailStockOperations.companyId, companyId),
+    eq(retailStockOperations.operationType, "sack_source_reservation")
+  )).orderBy(desc(retailStockOperations.id)).limit(100);
+  return records.map(row => ({
+    reservationId: row.id, sackReference: row.reference, supplierId: row.metadata.supplierId,
+    locationId: row.metadata.receivingLocationId, totalCost: row.metadata.goodsCost,
+    factoryCompanyId: row.metadata.factoryCompanyId,
+  }));
+}
