@@ -229,7 +229,7 @@ export function FxAgentEurStatement(props: {
                   <Button
                     size="sm"
                     variant="outline"
-                    aria-label="Reverse Conversion"
+                    aria-label="Reverse conversion"
                     onClick={() => {
                       setReverseReason("");
                       setReverseId(op.id);

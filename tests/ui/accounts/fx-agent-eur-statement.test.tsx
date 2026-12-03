@@ -165,6 +165,6 @@ describe("FX agent EUR statement", () => {
     await screen.findByTestId("fx-agent-eur-operation-2");
     expect(screen.queryByRole("checkbox", { name: /Select EUR payment/ })).toBeNull();
     expect(screen.queryByTestId("fx-agent-eur-reverse-1")).toBeNull();
-    expect(screen.queryByRole("button", { name: "Reverse Conversion" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Reverse conversion" })).toBeNull();
   });
 });
