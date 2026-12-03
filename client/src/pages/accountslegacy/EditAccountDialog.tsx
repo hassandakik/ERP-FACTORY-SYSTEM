@@ -94,15 +94,7 @@ export function EditAccountDialog({ model }: { model: AccountsLegacyModel }) {
                 noValidate
               >
                 {/* Code — read only */}
-                <div className="space-y-1.5">
-                  <Label>Account Code</Label>
-                  <Input
-                    value={alterSelectedAccount.code}
-                    readOnly
-                    className="bg-muted font-mono text-sm"
-                    data-testid="input-alter-code"
-                  />
-                </div>
+                <ReadOnlyAccountCode code={alterSelectedAccount.code} />
 
                 {/* Name */}
                 <FormField
@@ -257,5 +249,20 @@ export function EditAccountDialog({ model }: { model: AccountsLegacyModel }) {
         </DialogContent>
       </Dialog>
     </>
+  );
+}
+
+function ReadOnlyAccountCode({ code }: { code: string }) {
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor="alter-account-code">Account Code</Label>
+      <Input
+        id="alter-account-code"
+        value={code}
+        readOnly
+        className="bg-muted font-mono text-sm"
+        data-testid="input-alter-code"
+      />
+    </div>
   );
 }

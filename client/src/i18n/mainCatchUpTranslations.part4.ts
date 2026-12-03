@@ -164,4 +164,5 @@ export const mainCatchUpTranslationsPart4: readonly Phase3SharedUiEntry[] = [
     ar: "ابحث عن الأصناف في موقع المصدر",
     fr: "Rechercher des articles à l’emplacement source",
   },
+  { en: "Reverse conversion", ar: "عكس التحويل", fr: "Annuler la conversion" },
 ];

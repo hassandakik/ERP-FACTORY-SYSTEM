@@ -4,15 +4,15 @@ import type { ClientErrorLike } from "@/lib/clientError";
  *
  * Extracted from TransporterStatement.tsx during the Phase 4 god-file split.
  */
-import {useState} from "react";
-import {useMutation} from "@tanstack/react-query";
-import {apiRequest} from "@/lib/queryClient";
-import {useToast} from "@/hooks/use-toast";
-import {Button} from "@/components/ui/button";
-import {Input} from "@/components/ui/input";
-import {Label} from "@/components/ui/label";
-import {Popover, PopoverContent, PopoverTrigger} from "@/components/ui/popover";
-import {Settings2} from "lucide-react";
+import { useState } from "react";
+import { useMutation } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Settings2 } from "lucide-react";
 
 export function SettingsPopover({
   accountId,
@@ -49,7 +49,7 @@ export function SettingsPopover({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button variant="outline" size="icon" data-testid="btn-transporter-settings">
+        <Button variant="outline" size="icon" aria-label="Settings" data-testid="btn-transporter-settings">
           <Settings2 className="h-4 w-4" />
         </Button>
       </PopoverTrigger>
