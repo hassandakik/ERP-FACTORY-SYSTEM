@@ -1,10 +1,11 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq,sql } from "drizzle-orm";
 import {
   retailInventoryOpenings,
   retailPosPayments,
   retailPosReturns,
   retailPosSaleItems,
   retailPosSales,
+  retailStockMovements,
   retailVariantInventory,
   type Voucher,
   type VoucherEntry,
@@ -16,6 +17,7 @@ import type { VoucherRetirementActor } from "../accounting/voucherRetirement";
 import { cents } from "./retailLedgerPosting";
 import { ensureRetailAccountingSettingsTx } from "./retailAccountingSettingsService";
 import { addMovement, lockInventoryRow } from "./retailStockLedger";
+import {assertNoLiveSackStockTx} from "./retailSackStockGuard";
 import { refundRetailPaymentsTx, validateRetailShiftTx } from "./retailFinancialService";
 
 function check(condition: unknown, message: string): asserts condition {
@@ -49,6 +51,11 @@ async function loadDeletableRetailSaleTx(tx: DbTransaction, voucher: Voucher, so
     sale.status === "completed",
     "This Retail sale was already canceled; its existing cancellation must remain linked"
   );
+  const [tracked]=await tx.select({id:retailStockMovements.id}).from(retailStockMovements).where(and(
+    eq(retailStockMovements.companyId,companyId),eq(retailStockMovements.referenceType,"retail_pos_sale"),
+    eq(retailStockMovements.referenceId,String(saleId)),sql`${retailStockMovements.metadata} ? 'sackAllocation'`
+  )).limit(1);
+  check(!tracked,"This sale has tracked sack allocations; cancel through Retail POS instead of deleting the voucher");
   const [returned] = await tx
     .select({ id: retailPosReturns.id })
     .from(retailPosReturns)
@@ -147,6 +154,7 @@ async function restoreRetailSaleItemTx(
   const unitCost = toMoney(item.unitCost);
   check(quantity.gt(0) && unitCost.gte(0), "Invalid original Retail sale item");
   await lockInventoryRow(tx, companyId, item.variantId, sale.locationId);
+  await assertNoLiveSackStockTx(tx,companyId,item.variantId,sale.locationId);
   const [stock] = await tx
     .select()
     .from(retailVariantInventory)
