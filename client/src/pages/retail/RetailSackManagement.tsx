@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import { invalidateCompanyApiFamily } from "@/lib/frontendDataArchitecture";
 import { useCompany } from "@/contexts/CompanyContext";
 import { confirmAction } from "@/components/ConfirmHost";
 import { getJson, type Location } from "./retailInventoryTypes";
@@ -18,6 +19,7 @@ type Intake = {
   invoiceDate:string; invoiceReference?:string; voucherId:number|null; version:number;
   factoryCompanyId?:number; dispatchId?:number; baleId?:number;
   contents?: Array<{quantity:number;name:string}>;
+  confirmationAvailable?: boolean;
 };
 type Reservation = {reservationId:number;sackReference:string;supplierId:number;locationId:number;totalCost:string;factoryCompanyId:number};
 const base="/api/retail/sack-intake";
@@ -96,12 +98,29 @@ function RetailSackManagement({companyId,onClose}:{companyId:number;onClose:()=>
     },
     onError:e=>setError(e.message),
   });
+  const confirm=useMutation<Intake>({
+    mutationFn:async(record:Intake)=>{
+      if(!active)throw new Error("Company changed; reopen Sack Management");
+      return (await apiRequest("POST",`${base}/${record.operationId}/confirm`,{
+        expectedVersion:record.version,confirmNewPayable:true,
+      })).json();
+    },
+    onSuccess:()=>{
+      setError("");
+      void queryClient.invalidateQueries({queryKey:["retail-sack-intakes",companyId]});
+      void queryClient.invalidateQueries({queryKey:["retail-sack-intake-detail",companyId,selected]});
+      void queryClient.invalidateQueries({queryKey:["/api/suppliers"]});
+      void invalidateCompanyApiFamily(queryClient,"/api/daybook",companyId);
+      void invalidateCompanyApiFamily(queryClient,"/api/vouchers",companyId);
+    },
+    onError:e=>setError(e.message),
+  });
   const supplierName=(id:number)=>{const match=suppliers.data?.find(s=>s.id===id);return match?.legalName||match?.name||`Supplier #${id}`;};
   const locationName=(id:number)=>locations.data?.find(l=>l.id===id)?.name||`Location #${id}`;
   const valid=active&&(source==="factory"?Boolean(reservation):Boolean(supplier&&location&&reference.trim()&&invoice.trim()&&date&&/^\d{1,14}(?:\.\d{1,6})?$/.test(cost.trim())));
   const chosen=reservations.data?.find(r=>String(r.reservationId)===reservation);
-  const disabled=save.isPending||discard.isPending||!active;
-  return <Dialog open onOpenChange={value=>{if(!value&&!save.isPending&&!discard.isPending)onClose();}}>
+  const disabled=save.isPending||discard.isPending||confirm.isPending||!active;
+  return <Dialog open onOpenChange={value=>{if(!value&&!save.isPending&&!discard.isPending&&!confirm.isPending)onClose();}}>
     <DialogContent className="max-h-[90vh] max-w-5xl overflow-y-auto">
       <DialogHeader><DialogTitle>Sack Management</DialogTitle>
         <DialogDescription>Register incoming sacks and reopen saved intakes. Drafts do not post stock or supplier balances.</DialogDescription>
@@ -162,7 +181,15 @@ function RetailSackManagement({companyId,onClose}:{companyId:number;onClose:()=>
             const record=detail.data;
             if(record&&await confirmAction({title:"Discard this intake draft?",description:"No stock or payable will be changed. The Factory reservation remains available for a new draft.",confirmText:"Discard draft",tone:"warning"}))discard.mutate(record);
           }}>{discard.isPending?"Discarding…":"Discard draft"}</Button>}
-          {detail.data.status==="draft"&&<p className="text-xs text-muted-foreground">Financial confirmation is not enabled in this phase build.</p>}
+          {detail.data.status==="draft"&&<>
+            <Button className="ml-2" disabled={disabled||!detail.data.confirmationAvailable} onClick={async()=>{
+              const record=detail.data;
+              if(record&&await confirmAction({title:"Confirm pending sack?",description:"Confirm this supplier has not already been credited for this sack. Confirmation records the pending inventory asset and supplier payable, but adds no sellable items.",confirmText:"Confirm pending receipt",tone:"warning"}))confirm.mutate(record);
+            }}>{confirm.isPending?"Confirming…":"Confirm pending receipt"}</Button>
+            {!detail.data.confirmationAvailable&&<p className="text-xs text-muted-foreground">Financial confirmation is disabled pending accounting integration verification.</p>}
+          </>}
+          {detail.data.status==="pending"&&<p className="text-sm">Confirmed pending sack — ready for item registration in the next phase.</p>}
+          {error&&<p role="alert" className="text-sm text-destructive">{error}</p>}
 
         </>}
       </section>}
