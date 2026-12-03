@@ -50,12 +50,16 @@ export const pendingSackContentsSchema = z.strictObject({
   lines: z.array(draftLine).max(50000),
 });
 type DraftLine = z.infer<typeof draftLine>;
-const storedMeta = z.object({
+export const pendingSackStoredMetadata = z.object({
   status: z.literal("pending"),
   version: z.number().int().nonnegative(),
   supplierId: positiveId,
   locationId: positiveId,
   baseTotal: money,
+  sackReference: identity,
+  invoiceDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  voucherId: positiveId.nullable(),
+  pendingAccountId: positiveId.nullable(),
   contents: z.array(draftLine),
 }).passthrough();
 
@@ -192,9 +196,9 @@ export async function savePendingSackContents(
       eq(retailStockOperations.companyId, companyId),
       eq(retailStockOperations.id, operationId),
       eq(retailStockOperations.operationType, operationType)
-    )).for("update").limit(1);
+    )).limit(1).for("update");
     if (!operation) throw new Error("Pending sack not found");
-    const meta = storedMeta.parse(operation.metadata);
+    const meta = pendingSackStoredMetadata.parse(operation.metadata);
     if (meta.version !== input.expectedVersion) throw new Error("Sack contents changed; reload before editing");
     const allocation = input.lines.length ? allocateRetailSackCost(meta.baseTotal, input.lines) : null;
     const metadata = { ...operation.metadata, contents: input.lines, version: meta.version + 1 };
