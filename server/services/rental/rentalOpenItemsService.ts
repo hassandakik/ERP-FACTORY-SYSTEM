@@ -8,7 +8,14 @@ import { sql } from "drizzle-orm";
 import { approvedDetachedHadiSourcePayment } from "./hadiRentalUnlinkPolicy";
 import type { DbTransaction } from "../../db";
 import { resultRows } from "../../lib/queryResult";
-import { getDuePeriods, getRentalBillingDay, getRentalPeriodDueDate, getRentalPeriodExpectedAmount } from "./rentalPeriodService";
+import {
+  getDuePeriods,
+  getRentalBillingDay,
+  getRentalPeriodDueDate,
+  getRentalPeriodExpectedAmount,
+  rentalBillingTerms,
+  type RentalBillingTerms,
+} from "./rentalPeriodService";
 import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";
 import { OpenItemError } from "../accounting/partyOpenItemService";
 
@@ -22,6 +29,9 @@ interface ContractRow extends Record<string, unknown> {
   rental_amount: string;
   start_date: string;
   end_date: string | null;
+  billing_policy: string;
+  opening_proration: string;
+  opening_amount: string | null;
 }
 interface RentMonth extends Record<string, unknown> {
   id: number;
@@ -39,15 +49,41 @@ interface RentPayment extends Record<string, unknown> {
 }
 const money = (value: unknown) => new Decimal(String(value ?? 0));
 const asMoney = (value: Decimal) => value.toFixed(2);
-export async function loadRentalOpenItemsTx(
-  tx: DbTransaction,
-  input: {
-    companyId: number;
-    contractId: number;
-    module: RentalOrigin;
-    asOfDate: string;
-  }
-) {
+type RentalOpenItemsInput = {
+  companyId: number;
+  contractId: number;
+  module: RentalOrigin;
+  asOfDate: string;
+};
+
+/** The contract visible to the company (owner or linked), or RENTAL_CONTRACT_NOT_FOUND. */
+async function loadOpenItemsContractTx(tx: DbTransaction, input: RentalOpenItemsInput): Promise<ContractRow> {
+  const contract = resultRows<ContractRow>(
+    await tx.execute(sql`
+    SELECT id,company_id,linked_company_id,module,currency,
+      rental_amount::text,start_date::text,end_date::text,
+      billing_policy,opening_proration,opening_amount::text
+    FROM property_contracts WHERE id=${input.contractId} AND module=${input.module}
+      AND (company_id=${input.companyId} OR linked_company_id=${input.companyId})
+    LIMIT 1
+  `)
+  )[0];
+  if (!contract)
+    throw new OpenItemError("RENTAL_CONTRACT_NOT_FOUND", "Rental contract does not belong to this company", 404);
+  return contract;
+}
+
+/** Billing terms snapshot of the contract, anchored to its YYYY-MM-DD start date. */
+function openItemsBillingTerms(contract: ContractRow, start: string): RentalBillingTerms {
+  return rentalBillingTerms({
+    billingPolicy: contract.billing_policy,
+    openingProration: contract.opening_proration,
+    openingAmount: contract.opening_amount,
+    startDate: start,
+  });
+}
+
+export async function loadRentalOpenItemsTx(tx: DbTransaction, input: RentalOpenItemsInput) {
   if (
     !Number.isSafeInteger(input.companyId) ||
     input.companyId <= 0 ||
@@ -64,21 +100,12 @@ export async function loadRentalOpenItemsTx(
   )
     throw new OpenItemError("RENTAL_OPEN_ITEMS_DATE_INVALID", "Invalid as-of date", 400);
   await assertTransactionCompanyScope(tx, input.companyId);
-  const contract = resultRows<ContractRow>(
-    await tx.execute(sql`
-    SELECT id,company_id,linked_company_id,module,currency,
-      rental_amount::text,start_date::text,end_date::text
-    FROM property_contracts WHERE id=${input.contractId} AND module=${input.module}
-      AND (company_id=${input.companyId} OR linked_company_id=${input.companyId})
-    LIMIT 1
-  `)
-  )[0];
-  if (!contract)
-    throw new OpenItemError("RENTAL_CONTRACT_NOT_FOUND", "Rental contract does not belong to this company", 404);
+  const contract = await loadOpenItemsContractTx(tx, input);
   const until = contract.end_date && contract.end_date < input.asOfDate ? contract.end_date : input.asOfDate;
   const start = String(contract.start_date).slice(0, 10);
-  const billingDay = getRentalBillingDay(start, input.contractId);
-  const due = getDuePeriods(start, billingDay, until, input.contractId);
+  const terms = openItemsBillingTerms(contract, start);
+  const billingDay = getRentalBillingDay(start, input.contractId, terms);
+  const due = getDuePeriods(start, billingDay, until, input.contractId, terms);
   const months = resultRows<RentMonth>(
     await tx.execute(sql`
     SELECT id,year,month,expected_amount::text FROM property_monthly_ledger
@@ -120,7 +147,9 @@ export async function loadRentalOpenItemsTx(
     const k = key(period.year, period.month);
     const row = saved.get(k);
     const amount = money(
-      row?.expected_amount && money(row.expected_amount).gt(0) ? row.expected_amount : getRentalPeriodExpectedAmount(input.contractId, period.year, period.month, contract.rental_amount)
+      row?.expected_amount && money(row.expected_amount).gt(0)
+        ? row.expected_amount
+        : getRentalPeriodExpectedAmount(input.contractId, period.year, period.month, contract.rental_amount, terms)
     );
     const paidAmount = paid.get(k) ?? new Decimal(0);
     expected = expected.plus(amount);
@@ -132,7 +161,7 @@ export async function loadRentalOpenItemsTx(
       ledgerRowId: row?.id ?? null,
       year: period.year,
       month: period.month,
-      dueDate: getRentalPeriodDueDate(period.year, period.month, billingDay, input.contractId),
+      dueDate: getRentalPeriodDueDate(period.year, period.month, billingDay, input.contractId, terms),
       expectedAmount: asMoney(amount),
       paidAmount: asMoney(paidAmount),
       outstandingAmount: asMoney(remaining),

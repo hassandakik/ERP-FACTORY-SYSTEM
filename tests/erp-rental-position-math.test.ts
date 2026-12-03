@@ -35,4 +35,13 @@ describe("ERP rental position projection", () => {
       rentPayable: 100,
     });
   });
+
+  it("converts a genuine ZMW advance to USD without changing settled native balances", () => {
+    const zmwContracts = [{ id: 9001, currency: "ZMW", startDate: "2026-11-15" }];
+    expect(
+      calculateErpRentalPositions(zmwContracts, new Map([[9001, "19500"]]), [{ contractId: 9001, paid: "21650" }], 1, {
+        nativeRatesByContract: new Map([[9001, "21.50"]]),
+      })
+    ).toEqual({ prepaidRent: 100, rentPayable: 0 });
+  });
 });

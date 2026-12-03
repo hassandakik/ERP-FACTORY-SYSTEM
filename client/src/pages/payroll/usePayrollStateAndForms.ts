@@ -1,5 +1,5 @@
 // Extracted from ./usePayrollModel.tsx to keep that module under the source-size cap.
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
@@ -8,6 +8,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@/lib/form-resolver";
 import { useAppMode } from "@/contexts/AppModeContext";
 import { getApiRequest } from "@/lib/factoryApi";
+import type { Employee } from "@shared/schema";
 import { usePayrollState } from "./usePayrollState";
 import { usePayrollData } from "./usePayrollData";
 import { errorMessage } from "./payrollUtils";
@@ -22,12 +23,30 @@ import {
   type WorkerFormData,
 } from "./payrollSchemas";
 
+/** Edit-worker form values; the rate is the live rate when the edit opens. */
+function workerEditDefaults(worker: Employee, exchangeRate: number | string | null | undefined): WorkerFormData {
+  return {
+    firstName: worker.firstName ?? "",
+    lastName: worker.lastName ?? "",
+    code: worker.code ?? "",
+    monthlySalary: worker.monthlySalaryZmw ?? worker.monthlySalary ?? "",
+    salaryCurrency: worker.monthlySalaryZmw != null ? "ZMW" : "USD",
+    salaryExchangeRate: worker.monthlySalaryZmw != null && exchangeRate != null ? String(exchangeRate) : undefined,
+    department: worker.department ?? "",
+    active: worker.active ?? true,
+  };
+}
+
 export function usePayrollStateAndForms() {
   const appMode = useAppMode();
   const modeApiRequest = getApiRequest(appMode);
   const { toast } = useToast();
   const { selectedCompany, companies } = useCompany();
   const { exchangeRate } = useCurrencyContext();
+  // Read the live rate when an edit opens without resetting an open edit form
+  // every time the rate refreshes.
+  const exchangeRateRef = useRef(exchangeRate);
+  exchangeRateRef.current = exchangeRate;
   const recordChanges = useExistingRecordChangeAccess();
   const assertCanChangeRecords = () => {
     if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
@@ -158,16 +177,7 @@ export function usePayrollStateAndForms() {
   // Pre-populate edit worker form when a worker is selected for editing
   useEffect(() => {
     if (selectedWorkerForEdit) {
-      editWorkerForm.reset({
-        firstName: selectedWorkerForEdit.firstName ?? "",
-        lastName: selectedWorkerForEdit.lastName ?? "",
-        code: selectedWorkerForEdit.code ?? "",
-        monthlySalary: selectedWorkerForEdit.monthlySalaryZmw ?? selectedWorkerForEdit.monthlySalary ?? "",
-        salaryCurrency: selectedWorkerForEdit.monthlySalaryZmw != null ? "ZMW" : "USD",
-        salaryExchangeRate: selectedWorkerForEdit.monthlySalaryZmw != null && exchangeRate != null ? String(exchangeRate) : undefined,
-        department: selectedWorkerForEdit.department ?? "",
-        active: selectedWorkerForEdit.active ?? true,
-      });
+      editWorkerForm.reset(workerEditDefaults(selectedWorkerForEdit, exchangeRateRef.current));
     }
   }, [editWorkerForm, selectedWorkerForEdit]);
   const createEmployeeForm = useForm<EmployeeFormData>();

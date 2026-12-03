@@ -133,7 +133,48 @@ async function seedRent(q: Q, companyId: number, one: (t: string, p?: unknown[])
   // Active contract prepaid 30; ended contract still owes 50.
 }
 
+async function seedCalendarAndAnniversaryDecemberRent(
+  q: Q,
+  companyId: number,
+  one: (t: string, p?: unknown[]) => Promise<number>
+) {
+  for (const [suffix, billingPolicy] of [
+    ["CAL", "CALENDAR_MONTH"],
+    ["ANN", "ANNIVERSARY"],
+  ] as const) {
+    const unitId = await one(
+      `INSERT INTO property_units (company_id, unit_number, unit_type, location_group, module, active, created_at)
+       VALUES ($1, $2, 'SHOP', 'Main', 'FACTORY', TRUE, '2026-11-01') RETURNING id`,
+      [companyId, `D-${suffix}`]
+    );
+    const contractId = await one(
+      `INSERT INTO property_contracts
+         (company_id, unit_id, tenant_name, start_date, status, module, billing_policy, opening_proration, created_at)
+       VALUES ($1, $2, $3, '2026-11-15', 'ACTIVE', 'FACTORY', $4, 'ACTUAL_DAYS', '2026-11-01')
+       RETURNING id`,
+      [companyId, unitId, `${suffix} Tenant`, billingPolicy]
+    );
+    await q(
+      `INSERT INTO property_monthly_ledger
+         (company_id, contract_id, unit_id, year, month, expected_amount, module, created_at)
+       VALUES ($1, $2, $3, 2026, 11, 50, 'FACTORY', '2026-11-01'),
+              ($1, $2, $3, 2026, 12, 100, 'FACTORY', '2026-11-01')`,
+      [companyId, contractId, unitId]
+    );
+  }
+}
+
 describe("historical net position assets before the row-history baseline", () => {
+  it("uses snapped calendar terms on December 1 while preserving anniversary timing", async () => {
+    await world(async (q, companyId, one) => {
+      await seedCalendarAndAnniversaryDecemberRent(q, companyId, one);
+      const result = await computeHistoricalFactoryAssetLiabilityOperations(companyId, scope("2026-12-01"));
+      // Calendar: Nov 50 + Dec 100. Anniversary: Nov 50 only; Dec is due Dec 15.
+      expect(result.rentPayable).toBe(200);
+      expect(result.prepaidRent).toBe(0);
+    });
+  });
+
   it("replays dated advances and rent with explicit limitation warnings", async () => {
     await world(async (q, companyId, one) => {
       const expected = await seedAdvances(q, companyId, one, "2026-01-01");
@@ -222,6 +263,18 @@ async function baselines(q: Q) {
 }
 
 describe("historical net position assets from recorded row history", () => {
+  it("uses recorded calendar terms in early December while preserving anniversary timing", async () => {
+    await world(async (q, companyId, one) => {
+      await baselines(q);
+      await seedCalendarAndAnniversaryDecemberRent(q, companyId, one);
+      // Dec 14 is after this test's recorded-at timestamp while still before
+      // the anniversary contract's Dec 15 due date.
+      const result = await computeHistoricalFactoryAssetLiabilityOperations(companyId, scope("2026-12-14"));
+      // Calendar: Nov 50 + Dec 100. Anniversary: Nov 50 only; Dec is due Dec 15.
+      expect(result).toEqual({ workerAdvancesValue: 0, prepaidRent: 0, rentPayable: 200, warnings: [] });
+    });
+  });
+
   it("rebuilds advances and rent from the recorded rows once every baseline exists", async () => {
     await world(async (q, companyId, one) => {
       await baselines(q);

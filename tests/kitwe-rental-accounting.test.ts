@@ -75,7 +75,7 @@ describe("Kitwe scoped rent accounting", () => {
         ]),
         [],
         0,
-        "22"
+        { kitweZmwRate: "22" }
       )
     ).toEqual({
       rentPayable: 2690.91,
