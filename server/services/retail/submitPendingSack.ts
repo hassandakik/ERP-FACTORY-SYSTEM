@@ -49,7 +49,7 @@ export async function submitPendingSack(
         const cost = allocations.get(line.rowNumber);
         if (!cost) throw new Error("Incomplete sack allocation");
         return { ...line, costPrice: new Decimal(cost.totalCost).div(cost.quantity).toDecimalPlaces(6).toNumber() };
-      })
+      }), { sack: true }
     );
     const variants = new Map<number, { quantity: number; value: Decimal }>();
     const batches = meta.contents.map((line, index) => {
