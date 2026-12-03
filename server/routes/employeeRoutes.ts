@@ -1,4 +1,4 @@
-import { resolveEmployeeSalaryInput } from "./employeeSalaryCurrency";
+import { resolveEmployeeSalaryFields } from "./employeeSalaryCurrency";
 import type { Express } from "express";
 import { getErrorMessage } from "../lib/httpHandlers";
 import { storage } from "../storage";
@@ -150,8 +150,8 @@ export function registerEmployeeRoutes(app: Express) {
       if (salaryCurrency === "ZMW" && (!req.session.currentCompanyId || employeeBody.companyId !== req.session.currentCompanyId)) {
         return res.status(400).json({ message: "Kwacha salary must belong to the active company." });
       }
-      const monthlySalary = await resolveEmployeeSalaryInput(req.session.currentCompanyId, { monthlySalary: employeeBody.monthlySalary, salaryCurrency, salaryExchangeRate });
-      const parsed = insertEmployeeSchema.parse({ ...employeeBody, ...(monthlySalary !== undefined ? { monthlySalary } : {}) });
+      const salaryFields = await resolveEmployeeSalaryFields(req.session.currentCompanyId, { monthlySalary: employeeBody.monthlySalary, salaryCurrency, salaryExchangeRate });
+      const parsed = insertEmployeeSchema.parse({ ...employeeBody, ...salaryFields });
       let resolvedCode: string;
 
       // Auto-generate code from name if not provided
