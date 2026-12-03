@@ -1,6 +1,7 @@
 import { and, eq, sql } from "drizzle-orm";
 import { retailStockMovements, retailVariantInventory } from "@shared/schema";
 import { db } from "../../db";
+import {assertNoLiveSackStockTx} from "./retailSackStockGuard";
 
 export type RetailTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -51,7 +52,7 @@ export async function lockInventoryRow(tx: RetailTransaction, companyId:number, 
   return { quantity: toNumber(row.quantity), averageCost: toNumber(row.averageCost) };
 }
 
-export async function setInventoryQuantity(
+export async function setSackInventoryQuantity(
   tx: RetailTransaction,
   companyId: number,
   variantId: number,
@@ -73,6 +74,15 @@ export async function setInventoryQuantity(
         eq(retailVariantInventory.locationId, locationId)
       )
     );
+}
+
+/** Legacy paths cannot silently alter a tracked batch's quantity or cost. */
+export async function setInventoryQuantity(
+  tx:RetailTransaction,companyId:number,variantId:number,locationId:number,
+  quantity:number|string,averageCost?:number|string
+):Promise<void>{
+  await assertNoLiveSackStockTx(tx,companyId,variantId,locationId);
+  await setSackInventoryQuantity(tx,companyId,variantId,locationId,quantity,averageCost);
 }
 
 /** Weighted average cost after receiving `quantity` units at `unitCost`. */
