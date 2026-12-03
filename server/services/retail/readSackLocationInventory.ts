@@ -52,11 +52,18 @@ export async function readSackLocationInventory(companyId:number,raw:unknown){
   if(filters.supplierId)conditions.push(sql`${retailStockOperations.metadata}->>'supplierId'=${String(filters.supplierId)}`);
   if(filters.sackReference)conditions.push(sql`(lower(trim(${retailStockOperations.metadata}->>'sackReference'))=lower(${filters.sackReference})
    OR lower(trim(COALESCE(${retailStockOperations.metadata}->>'sackCode','SACK-ID-'||${retailStockOperations.id}::text)))=lower(${filters.sackReference}))`);
+  // Narrow the source set by actual current/last range location, not by the
+  // original receiving location. Invalid or empty range arrays are still
+  // included for validation, never silently treated as zero stock.
+  if(filters.locationId)conditions.push(sql`(CASE WHEN jsonb_typeof(${retailStockOperations.metadata}->'batches')='array'
+    THEN jsonb_array_length(${retailStockOperations.metadata}->'batches')=0 OR
+      (${retailStockOperations.metadata}->'batches') @> jsonb_build_array(jsonb_build_object('locationId',${filters.locationId}::integer))
+    ELSE TRUE END)`);
   // Limit source material, not output totals. Refuse over-broad queries instead
   // of silently calculating a partial inventory. A reference always narrows it.
   const records=await tx.select({id:retailStockOperations.id,metadata:retailStockOperations.metadata})
    .from(retailStockOperations).where(and(...conditions)).orderBy(desc(retailStockOperations.id)).limit(501);
-  if(records.length>500)throw Error("Select a sack reference or supplier to narrow this inventory view (maximum 500 source sacks per query)");
+  if(records.length>500)throw Error("Select a location, sack reference or supplier to narrow this inventory view (maximum 500 source sacks per query)");
   let ranges=0;
   const sources=records.map(row=>{
    const source=asSackLocationSource(row.id,row.metadata);
