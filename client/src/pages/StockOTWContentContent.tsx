@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { useStockOTWContentState } from "./useStockOTWContentState";
+import type { GroupedStockItem } from "@/lib/stockOtwWirePayload";
 
 export function StockOTWContentContent({
   displayTotal,
@@ -31,16 +32,18 @@ export function StockOTWContentContent({
         <Table>
           <TableHeader className="bg-muted">
             <TableRow>
-              <TableHead className="w-10 pl-4"></TableHead>
+              <TableHead className="w-10 pl-4">
+                <span className="sr-only">Details</span>
+              </TableHead>
               <TableHead>Item Name</TableHead>
               <TableHead className="text-right">Quantity</TableHead>
               <TableHead className="text-right">Total Cost</TableHead>
+              <TableHead>Supplier</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {filteredItems.map((item, index) => {
               const isExpanded = expandedItems.has(item.stockItemName);
-              const uniqueSuppliers = Array.from(new Set(item.containers.map((c) => c.supplierName)));
               return (
                 <Fragment key={item.stockItemName}>
                   <TableRow
@@ -95,11 +98,7 @@ export function StockOTWContentContent({
                       {Math.round(item.totalQuantity).toLocaleString()}
                     </TableCell>
                     <TableCell className="text-right font-mono">{formatAmount(item.totalCost)}</TableCell>
-                    <TableCell className="text-sm text-muted-foreground">
-                      {uniqueSuppliers.length === 1
-                        ? uniqueSuppliers[0]
-                        : `${uniqueSuppliers[0]} +${uniqueSuppliers.length - 1}`}
-                    </TableCell>
+                    <TableCell className="text-sm text-muted-foreground">{supplierLabel(item)}</TableCell>
                   </TableRow>
                   {isExpanded &&
                     item.containers.map((container, containerIndex) => (
@@ -142,7 +141,6 @@ export function StockOTWContentContent({
       <div className="md:hidden phone-land:block space-y-2">
         {filteredItems.map((item, index) => {
           const isExpanded = expandedItems.has(item.stockItemName);
-          const uniqueSuppliers = Array.from(new Set(item.containers.map((c) => c.supplierName)));
           return (
             <div key={item.stockItemName} data-testid={`row-item-${index}`}>
               <div
@@ -173,10 +171,7 @@ export function StockOTWContentContent({
                         </div>
                       )}
                       <div className="text-xs text-muted-foreground mt-0.5">
-                        {item.containerCount} container{item.containerCount !== 1 ? "s" : ""} ·{" "}
-                        {uniqueSuppliers.length === 1
-                          ? uniqueSuppliers[0]
-                          : `${uniqueSuppliers[0]} +${uniqueSuppliers.length - 1}`}
+                        {item.containerCount} container{item.containerCount !== 1 ? "s" : ""} · {supplierLabel(item)}
                       </div>
                     </div>
                   </div>
@@ -224,4 +219,9 @@ export function StockOTWContentContent({
       </div>
     </>
   );
+}
+
+function supplierLabel(item: GroupedStockItem): string {
+  const names = Array.from(new Set(item.containers.map((c) => c.supplierName)));
+  return names.length === 1 ? names[0] : `${names[0]} +${names.length - 1}`;
 }

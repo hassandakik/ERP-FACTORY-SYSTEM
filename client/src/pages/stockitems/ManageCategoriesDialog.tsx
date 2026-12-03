@@ -7,6 +7,8 @@ import { Check, Layers, Pencil, Plus, Trash2, X } from "lucide-react";
 import type { StockCategory } from "@/pages/stockitems/types";
 import type { UseMutationResult } from "@tanstack/react-query";
 
+const ICON_BUTTON = { size: "icon", variant: "ghost" } as const;
+
 export function ManageCategoriesDialog({
   manageCategoriesOpen,
   setManageCategoriesOpen,
@@ -68,25 +70,25 @@ export function ManageCategoriesDialog({
                     data-testid={`input-edit-category-${category.id}`}
                   />
                   <Button
-                    size="icon"
-                    variant="ghost"
+                    {...ICON_BUTTON}
                     onClick={() => {
                       if (editingCategoryName.trim()) {
                         updateCategoryMutation.mutate({ id: category.id, name: editingCategoryName.trim() });
                       }
                     }}
                     disabled={updateCategoryMutation.isPending}
+                    aria-label="Save"
                     data-testid={`button-save-category-${category.id}`}
                   >
                     <Check className="h-4 w-4 text-green-600" />
                   </Button>
                   <Button
-                    size="icon"
-                    variant="ghost"
+                    {...ICON_BUTTON}
                     onClick={() => {
                       setEditingCategoryId(null);
                       setEditingCategoryName("");
                     }}
+                    aria-label="Cancel"
                     data-testid={`button-cancel-category-${category.id}`}
                   >
                     <X className="h-4 w-4" />
@@ -98,21 +100,21 @@ export function ManageCategoriesDialog({
                     {category.name}
                   </span>
                   <Button
-                    size="icon"
-                    variant="ghost"
+                    {...ICON_BUTTON}
                     onClick={() => {
                       setEditingCategoryId(category.id);
                       setEditingCategoryName(category.name);
                     }}
+                    aria-label="Edit"
                     data-testid={`button-edit-category-${category.id}`}
                   >
                     <Pencil className="h-3.5 w-3.5" />
                   </Button>
                   <Button
-                    size="icon"
-                    variant="ghost"
+                    {...ICON_BUTTON}
                     onClick={() => deleteCategoryMutation.mutate(category.id)}
                     disabled={deleteCategoryMutation.isPending}
+                    aria-label="Delete"
                     data-testid={`button-delete-category-${category.id}`}
                   >
                     <Trash2 className="h-3.5 w-3.5 text-destructive" />

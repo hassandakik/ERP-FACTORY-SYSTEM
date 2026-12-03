@@ -23,7 +23,7 @@ export function LocationWhatsappScheduleTiming({
       <div className="space-y-2">
         <Label>{releaseDebtEnglish("Frequency")}</Label>
         <Select value={frequency} onValueChange={(value) => setFrequency(value as ScheduleFrequency)}>
-          <SelectTrigger data-testid="select-location-stock-frequency">
+          <SelectTrigger aria-label={releaseDebtEnglish("Frequency")} data-testid="select-location-stock-frequency">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

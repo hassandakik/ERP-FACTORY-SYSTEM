@@ -21,6 +21,7 @@ export function StockEntryHistoryEditableDateCell({
       <input
         autoFocus
         type="date"
+        aria-label="Date"
         defaultValue={dateStr}
         className="border rounded-sm px-1 py-0.5 text-xs w-32"
         onBlur={(event) => {

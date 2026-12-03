@@ -103,7 +103,7 @@ export function useStockItemsViewState({ stockItems }: { stockItems: StockItemsM
           value={selectedGradeFilter === null ? "all" : String(selectedGradeFilter)}
           onValueChange={(value) => setSelectedGradeFilter(value === "all" ? null : parseInt(value))}
         >
-          <SelectTrigger className="stock-items-select w-36" data-testid="select-grade-filter">
+          <SelectTrigger className="stock-items-select w-36" aria-label="Grade" data-testid="select-grade-filter">
             <SelectValue placeholder="All Grades" />
           </SelectTrigger>
           <SelectContent>
@@ -123,7 +123,7 @@ export function useStockItemsViewState({ stockItems }: { stockItems: StockItemsM
             setSelectedCategoryFilter(value === "all" ? null : value === "none" ? "none" : parseInt(value))
           }
         >
-          <SelectTrigger className="stock-items-select w-40" data-testid="select-category-filter">
+          <SelectTrigger className="stock-items-select w-40" aria-label="Category" data-testid="select-category-filter">
             <SelectValue placeholder="All Categories" />
           </SelectTrigger>
           <SelectContent>

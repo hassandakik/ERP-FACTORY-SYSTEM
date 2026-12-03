@@ -97,7 +97,7 @@ export default function StockItemHistory() {
           <div className="flex min-w-0 items-center gap-2">
             <Calendar className="h-4 w-4 shrink-0 text-muted-foreground" />
             <Select value={selectedYear} onValueChange={setSelectedYear}>
-              <SelectTrigger className="w-full sm:w-[120px]" data-testid="select-year">
+              <SelectTrigger className="w-full sm:w-[120px]" data-testid="select-year" aria-label="Year">
                 <SelectValue placeholder="Year" />
               </SelectTrigger>
               <SelectContent>

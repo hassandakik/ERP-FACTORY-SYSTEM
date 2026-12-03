@@ -15,6 +15,23 @@ import type { useStockTransferOrderModel } from "./useStockTransferOrderModel";
 
 type Model = ReturnType<typeof useStockTransferOrderModel>;
 
+function AutosaveStatusText({ status }: { status: Model["autosaveStatus"] }) {
+  return (
+    <p
+      className={`text-xs text-center ${
+        status === "saved"
+          ? "text-green-600 dark:text-green-400"
+          : status === "failed"
+            ? "text-destructive"
+            : "text-muted-foreground"
+      }`}
+      data-testid="text-autosave-status"
+    >
+      {status === "saving" ? "Saving draft..." : status === "saved" ? "Draft saved" : "Draft save failed"}
+    </p>
+  );
+}
+
 export function StockTransferOrderPanel({ model }: { model: Model }) {
   const {
     mobileSheetOpen,
@@ -88,7 +105,9 @@ export function StockTransferOrderPanel({ model }: { model: Model }) {
               </div>
 
               <div className="space-y-2">
-                <Label className="text-sm font-medium">Source Location</Label>
+                <Label htmlFor="sto-mobile-source" className="text-sm font-medium">
+                  Source Location
+                </Label>
                 {selectedLocations.length === 0 ? (
                   <div className="rounded-md border border-dashed px-3 py-2 text-sm text-muted-foreground">
                     No source locations selected. Close this sheet and tap "Source Locations" to add some.
@@ -98,7 +117,7 @@ export function StockTransferOrderPanel({ model }: { model: Model }) {
                     value={mobileSourceLocationId?.toString() || ""}
                     onValueChange={(value) => setMobileSourceLocationId(parseInt(value))}
                   >
-                    <SelectTrigger data-testid="select-mobile-source">
+                    <SelectTrigger id="sto-mobile-source" data-testid="select-mobile-source">
                       <SelectValue placeholder="Pick source location" />
                     </SelectTrigger>
                     <SelectContent>
@@ -205,6 +224,7 @@ export function StockTransferOrderPanel({ model }: { model: Model }) {
                         variant="ghost"
                         size="icon"
                         onClick={() => removeFromOrder(index)}
+                        aria-label="Remove"
                         data-testid={`button-remove-order-item-${index}`}
                       >
                         <Trash2 className="h-4 w-4 text-destructive" />
@@ -220,24 +240,7 @@ export function StockTransferOrderPanel({ model }: { model: Model }) {
                   <span className="font-mono text-lg">{formatNumber(totalBales, 0)}</span>
                 </div>
 
-                {!editVoucherId && autosaveStatus !== "idle" && (
-                  <p
-                    className={`text-xs text-center ${
-                      autosaveStatus === "saved"
-                        ? "text-green-600 dark:text-green-400"
-                        : autosaveStatus === "failed"
-                          ? "text-destructive"
-                          : "text-muted-foreground"
-                    }`}
-                    data-testid="text-autosave-status"
-                  >
-                    {autosaveStatus === "saving"
-                      ? "Saving draft..."
-                      : autosaveStatus === "saved"
-                        ? "Draft saved"
-                        : "Draft save failed"}
-                  </p>
-                )}
+                {!editVoucherId && autosaveStatus !== "idle" && <AutosaveStatusText status={autosaveStatus} />}
               </div>
             </>
           )}

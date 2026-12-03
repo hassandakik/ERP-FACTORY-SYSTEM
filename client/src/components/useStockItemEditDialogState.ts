@@ -44,9 +44,9 @@ export function useStockItemEditDialogState({
   const [sellingPrice, setSellingPrice] = useState("");
   const [active, setActive] = useState(true);
 
-  // Fetch stock item details
+  // Fetch the item itself: the default query function fetches queryKey[0] only, so the id is in the URL.
   const { data: stockItem, isLoading } = useQuery<StockItem>({
-    queryKey: ["/api/stock-items", stockItemId],
+    queryKey: [`/api/stock-items/${stockItemId}`],
     enabled: open && !!stockItemId,
   });
 
@@ -77,7 +77,7 @@ export function useStockItemEditDialogState({
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/stock-items"] });
       queryClient.invalidateQueries({ queryKey: ["/api/stock-items/light"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-items", stockItemId] });
+      queryClient.invalidateQueries({ queryKey: [`/api/stock-items/${stockItemId}`] });
       queryClient.invalidateQueries({ queryKey: ["/api/pos/stock-items"] });
       toast({
         title: "Stock Item Updated",

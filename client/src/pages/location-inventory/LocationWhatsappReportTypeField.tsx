@@ -16,12 +16,12 @@ export function LocationWhatsappReportTypeField({
 }) {
   return (
     <div className="space-y-2">
-      <Label>Report type</Label>
+      <Label htmlFor="location-stock-report-type">Report type</Label>
       <Select
         value={includeCost ? "with_cost" : "no_cost"}
         onValueChange={(value) => setIncludeCost(value === "with_cost")}
       >
-        <SelectTrigger data-testid="select-location-stock-report-type">
+        <SelectTrigger id="location-stock-report-type" data-testid="select-location-stock-report-type">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
