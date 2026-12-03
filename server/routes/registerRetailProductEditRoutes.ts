@@ -15,12 +15,14 @@ import {
 } from "../services/retail/retailProductStockWrites";
 import { requireRetailCompany } from "./retailCompanyGuard";
 import { registerRetailSupplierImportRoutes } from "./retailSupplierImportRoutes";
+import { registerRetailSackIntakeRoutes } from "./retailSackIntakeRoutes";
 import { assertUniqueBarcodes, loadProducts, resolveBrand, validateLocations } from "./retailRoutesLoadProducts";
 import { registerRetailProductCatalogRoutes } from "./registerRetailProductCatalogRoutes";
 import { appendRetailVariantPhoto } from "../services/retail/appendRetailVariantPhoto";
 
 export function registerRetailProductEditRoutes(app: Express) {
   registerRetailSupplierImportRoutes(app);
+  registerRetailSackIntakeRoutes(app);
 
   app.get("/api/retail/brands", requireAuth, async (req, res) => {
     try {
