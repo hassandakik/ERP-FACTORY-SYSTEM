@@ -11,7 +11,8 @@ import { priceRetailCart, type RetailPricedCart } from "./retailPricing";
 import { RetailApprovalReuseError } from "./retailDiscountApproval";
 import { bestPromotionForLine } from "./retailPromotions";
 import { DEFAULT_RETAIL_SELLING_SETTINGS } from "./retailSettings";
-import { addMovement, lockInventoryRow, type RetailTransaction, setInventoryQuantity } from "./retailStockLedger";
+import { addMovement, lockInventoryRowExact, type RetailTransaction, setInventoryQuantity,setSackInventoryQuantity } from "./retailStockLedger";
+import {lockSackPosCompanyTx,prepareSackPosSaleTx,persistSackPosRangesTx} from "./retailSackPosStockTx";
 import { nextRetailSaleQuantity } from "./retailStockMath";
 import { db } from "../../db";
 import { lineAmount, MoneyDecimal } from "../../lib/money";
@@ -111,6 +112,7 @@ export async function createRetailSaleInTx(
   input: RetailSaleInput
 ): Promise<{ saleId: number; replayed: boolean }> {
   const { companyId } = input;
+  await lockSackPosCompanyTx(tx,companyId);
   const [createdSale] = await tx
     .insert(retailPosSales)
     .values({
@@ -160,16 +162,20 @@ export async function createRetailSaleInTx(
   for (const line of priced.lines) {
     const variant = variantsById.get(line.variantId);
     if (!variant) throw new Error("Retail variant not found or inactive");
-    const stock = await lockInventoryRow(tx, companyId, line.variantId, input.locationId);
-    let after: number;
-    try {
+    const exactStock=await lockInventoryRowExact(tx,companyId,line.variantId,input.locationId);
+    const stock={quantity:toNumber(exactStock.quantity),averageCost:toNumber(exactStock.averageCost)};
+    const sackSale=await prepareSackPosSaleTx(tx,companyId,line.variantId,input.locationId,exactStock,line.quantity);
+    let after: number|string;
+    if(sackSale)after=sackSale.plan.quantity;
+    else try {
       after = nextRetailSaleQuantity(stock.quantity, line.quantity, input.canSellNegativeStock);
     } catch {
       throw new Error(
         `Insufficient stock for ${variant.productName} / ${variant.color} / ${variant.size}. Available: ${stock.quantity}`
       );
     }
-    await setInventoryQuantity(tx, companyId, line.variantId, input.locationId, after);
+    if(sackSale)await setSackInventoryQuantity(tx,companyId,line.variantId,input.locationId,after,sackSale.plan.averageCost);
+    else await setInventoryQuantity(tx, companyId, line.variantId, input.locationId, after);
     const [saleItem] = await tx
       .insert(retailPosSaleItems)
       .values({
@@ -191,24 +197,26 @@ export async function createRetailSaleInTx(
         lineTotal: String(line.lineTotal),
         approvedByUserId: approval?.approvedByUserId ?? null,
         // Snapshot cost at sale time so profit reports use the cost of the exact unit sold.
-        unitCost: String(stock.averageCost > 0 ? stock.averageCost : toNumber(variant.cost)),
+        unitCost: sackSale?.plan.unitCost??String(stock.averageCost > 0 ? stock.averageCost : toNumber(variant.cost)),
       })
       .returning({ id: retailPosSaleItems.id });
+    if(!saleItem)throw Error("Sale item was not created");
+    if(sackSale)await persistSackPosRangesTx(tx,companyId,sackSale.sources,sackSale.plan.ranges,saleItem.id,"sale");
     await addMovement(tx, {
       companyId,
       variantId: line.variantId,
       locationId: input.locationId,
       movementType: "sale",
       quantityDelta: -line.quantity,
-      before: stock.quantity,
+      before: sackSale?exactStock.quantity:stock.quantity,
       after,
       eventKey: `sale:${createdSale.id}:${saleItem.id}`,
       referenceType: "retail_pos_sale",
       referenceId: createdSale.id,
       createdBy: input.userId,
-      metadata: { saleItemId: saleItem.id },
+      metadata: { saleItemId: saleItem.id,...(sackSale?{sackAllocation:sackSale.allocation}:{}) },
     });
-    totalCost = totalCost.plus(lineAmount(line.quantity, stock.averageCost > 0 ? stock.averageCost : variant.cost));
+    totalCost=totalCost.plus(sackSale?sackSale.allocation.bookedCost:lineAmount(line.quantity,stock.averageCost>0?stock.averageCost:variant.cost));
   }
 
   await tx
