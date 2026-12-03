@@ -12,9 +12,16 @@ import { RetailInventoryFilters } from "./RetailInventoryFilters";
 import { RetailInventoryCatalog } from "./RetailInventoryCatalog";
 import { RetailSackHistoryButton } from "./RetailSackHistoryButton";
 import { RetailSackManagementButton } from "./RetailSackManagement";
+import { RetailSackLocationInventory } from "./RetailSackLocationInventory";
+import { useCompany } from "@/contexts/CompanyContext";
 
 export default function RetailInventory() {
   const state = useRetailInventoryState();
+  const {selectedCompany}=useCompany();
+  const [sackView,setSackView]=useState<{companyId:number;location:string;reference:string}|null>(null);
+  const canViewSacks=["Owner","Admin","Developer"].includes(selectedCompany?.role??"")&&state.recordChanges.allowed;
+  const activeSackView=canViewSacks&&sackView?.companyId===state.companyKey?sackView:null;
+  const openSackView=()=>setSackView({companyId:state.companyKey,location:state.locationId,reference:state.receiptFilters?.sack??""});
   const [view, setView] = useState<"grid" | "table">("grid");
   const {
     actionDialogs,
@@ -100,6 +107,9 @@ export default function RetailInventory() {
         <Button variant="outline" className="h-11 gap-2" onClick={state.refreshInventory}>
           <RefreshCw className="h-4 w-4" /> Refresh
         </Button>
+        {canViewSacks && <Button variant={activeSackView?"default":"outline"} className="h-11 gap-2" onClick={()=>activeSackView?setSackView(null):openSackView()} aria-pressed={Boolean(activeSackView)}>
+          <Boxes className="h-4 w-4"/> Location Inventory by Sack
+        </Button>}
         {recordChanges.allowed && <RetailSackManagementButton key={state.companyKey} companyId={state.companyKey} />}
         {!recordChanges.isCreateOnly && <RetailSackHistoryButton key={state.companyKey} companyId={state.companyKey} />}
         {!recordChanges.isCreateOnly && (
@@ -115,6 +125,8 @@ export default function RetailInventory() {
           <Plus className="h-4 w-4" /> Add Product
         </Button>
       </PageHeader>
+      {activeSackView?<RetailSackLocationInventory key={state.companyKey} companyId={state.companyKey} locations={locations}
+        initialLocation={activeSackView.location} initialReference={activeSackView.reference} onBack={()=>setSackView(null)}/>:<>
       <RetailInventoryOverview
         overview={state.overview}
         locations={locations}
@@ -124,7 +136,12 @@ export default function RetailInventory() {
         failed={state.overviewFailed}
       />
       <RetailInventoryFilters state={state} view={view} onView={setView} />
+      {canViewSacks&&state.receiptFilters?.sack&&<div className="rounded-lg border p-3 flex flex-wrap items-center justify-between gap-2 text-sm">
+        <span>For exact remaining quantities from this sack, use the tracked batch view rather than historical receipt matching.</span>
+        <Button variant="outline" onClick={openSackView}>Open exact sack stock</Button>
+      </div>}
       <RetailInventoryCatalog state={state} view={view} />
+      </>}
       <ProductEditor open={editorOpen} onOpenChange={setEditorOpen} product={editingProduct} brands={brands} locations={locations} />
       <RetailSupplierImportDialog open={supplierImportOpen} onOpenChange={setSupplierImportOpen} />
       {bulkBar}
