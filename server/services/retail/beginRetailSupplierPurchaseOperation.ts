@@ -59,6 +59,20 @@ export async function beginRetailSupplierPurchaseOperation(
     }
     return { done: true as const, value: { replayed: true, ...responseOf(previous.metadata) } };
   }
+  // Pending sack receipts already carry supplier credit. Do not let the
+  // ordinary supplier import create a second receipt for the same physical
+  // sack or invoice; they must be submitted through the pending workflow.
+  const [pending] = await tx.select({ id: retailStockOperations.id }).from(retailStockOperations)
+    .where(and(
+      eq(retailStockOperations.companyId, companyId),
+      eq(retailStockOperations.operationType, "pending_sack"),
+      sql`((${input.sackReference || ""} <> '' AND
+        lower(trim(${retailStockOperations.metadata}->>'sackReference')) = ${(input.sackReference || "").toLowerCase()})
+        OR (${retailStockOperations.metadata}->>'supplierId' = ${String(input.supplierId)}
+        AND lower(trim(${retailStockOperations.referenceId})) = lower(${input.invoiceReference})))`
+    )).limit(1);
+  if (pending) throw new Error("Sack or invoice already received through pending sack management");
+
   if (input.sackReference) {
     const [existingSack] = await tx.select({ id: retailStockOperations.id }).from(retailStockOperations)
       .where(and(
