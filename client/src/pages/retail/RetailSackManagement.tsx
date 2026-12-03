@@ -13,6 +13,7 @@ import { localISODate } from "./retailSupplierImportSpreadsheet";
 import type { SupplierOption } from "./retailSupplierImportTypes";
 import { FactorySackIntakeLookup } from "./FactorySackIntakeLookup";
 import { RetailSackContents, type SackContentsRecord } from "./RetailSackContents";
+import { RetailSackSubmissionReview } from "./RetailSackSubmissionReview";
 
 type Intake = SackContentsRecord & {
   operationId:number; sackReference:string; sourceType?: "external"|"factory";
@@ -20,6 +21,9 @@ type Intake = SackContentsRecord & {
   invoiceDate:string; invoiceReference?:string; voucherId:number|null; version:number;
   factoryCompanyId?:number; dispatchId?:number; baleId?:number;
   confirmationAvailable?: boolean;
+  submissionAvailable?: boolean;
+  quantity?:number;
+  reclassificationVoucherId?:number|null;
 };
 type Reservation = {reservationId:number;sackReference:string;supplierId:number;locationId:number;totalCost:string;factoryCompanyId:number};
 const base="/api/retail/sack-intake";
@@ -192,7 +196,9 @@ function RetailSackManagement({companyId,onClose}:{companyId:number;onClose:()=>
           {(detail.data.status==="draft"||detail.data.status==="pending")&&<RetailSackContents
             key={companyId+":"+detail.data.operationId} companyId={companyId} record={detail.data}
             disabled={save.isPending||discard.isPending||confirm.isPending||detail.isFetching||!active} onBusyChange={setContentsBusy}/>}
-          {detail.data.status==="pending"&&<p className="text-sm">Confirmed pending sack — saved items stay unavailable for sale until stock submission.</p>}
+          {detail.data.status==="pending"&&<RetailSackSubmissionReview key={companyId+":"+detail.data.operationId+":"+detail.data.version}
+            companyId={companyId} record={detail.data} disabled={disabled||detail.isFetching} onBusyChange={setContentsBusy}/>}
+          {detail.data.status==="submitted"&&<p className="text-sm">Submitted to receiving inventory · {detail.data.quantity??0} pieces · Reclassification voucher #{detail.data.reclassificationVoucherId??"None (zero cost)"}. Original supplier credit preserved.</p>}
           {error&&<p role="alert" className="text-sm text-destructive">{error}</p>}
 
         </>}
