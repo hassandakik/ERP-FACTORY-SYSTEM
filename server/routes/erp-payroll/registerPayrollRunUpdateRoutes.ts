@@ -100,15 +100,26 @@ export function registerPayrollRunUpdateRoutes(app: Express) {
 
           const allAccounts = await storage.getAllLedgerAccounts(companyId);
 
-          // Group run items by worker group name so each group gets its own expense account
+          const payDate = run.date;
+          const fxRate = await payrollPaymentRate(companyId, payDate, req.body.currency, req.body.exchangeRate);
+          const hasNativeSalary = runItems.some(item => item.nativeSalaryZmw != null);
+          const nativeInput = !!fxRate && hasNativeSalary;
+          if (nativeInput && runItems.some(item => item.nativeSalaryZmw != null &&
+              (item.nativeNetPayZmw == null || item.salaryExchangeRate == null ||
+               !new MoneyDecimal(item.salaryExchangeRate).eq(fxRate!)))) {
+            throw new ZambiaVoucherRateError("Payroll draft's native salary rate differs from the approved rate. Regenerate the draft before payment.");
+          }
+          // For native payroll drafts, retain exact saved native net wages,
+          // converting only USD-denominated rows at the approved run date.
           const itemsByGroup = new Map<string, Decimal>();
           for (const item of runItems) {
             const grp = (item.groupName || "").trim() || "__default__";
-            itemsByGroup.set(grp, (itemsByGroup.get(grp) ?? new MoneyDecimal(0)).plus(toMoney(item.netPay)));
+            const amount = nativeInput
+              ? item.nativeNetPayZmw != null ? toMoney(item.nativeNetPayZmw) : toMoney(item.netPay).times(fxRate!).toDecimalPlaces(2)
+              : toMoney(item.netPay);
+            itemsByGroup.set(grp, (itemsByGroup.get(grp) ?? new MoneyDecimal(0)).plus(amount));
           }
-
-          const payDate = run.date;
-          const fxRate = await payrollPaymentRate(companyId, payDate, req.body.currency, req.body.exchangeRate);
+          const paymentTotal = sumMoney([...itemsByGroup.values()]);
 
           // Resolve one expense account per worker group before posting
           const runGroupDebits: ErpVoucherLine[] = [];
@@ -181,10 +192,10 @@ export function registerPayrollRunUpdateRoutes(app: Express) {
                 ...runGroupDebits,
                 {
                   ledgerAccountId: parseInt(paymentAccountId),
-                  credit: totalAmount,
+                  credit: paymentTotal,
                   narration: `Cash paid — payroll run #${runId}`,
                 },
-              ], fxRate, "usd"),
+              ], fxRate, nativeInput ? "native" : "usd"),
               source: { type: "erp-payroll-run", id: runId, revision: generation > 1 ? `g${generation}` : null },
               actor: sessionPostingActor(req, "Payroll run payment"),
             });
