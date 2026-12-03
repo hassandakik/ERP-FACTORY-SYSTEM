@@ -228,7 +228,7 @@ export function usePayrollData({
   );
 
   const selectedPaymentsSummary = useMemo(
-    () => selectedPayments.map((w) => ({ workerId: w.id, amount: workerPayments[w.id]?.amount || "0" })),
+    () => selectedPayments.map((w) => ({ workerId: w.id, amount: workerPayments[w.id]?.amount || "0", nativeSalary: workerPayments[w.id]?.manuallyEdited ? null : w.monthlySalaryZmw ?? null })),
     [selectedPayments, workerPayments]
   );
 
