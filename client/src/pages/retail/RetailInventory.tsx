@@ -11,6 +11,7 @@ import { RetailInventoryOverview } from "./RetailInventoryOverview";
 import { RetailInventoryFilters } from "./RetailInventoryFilters";
 import { RetailInventoryCatalog } from "./RetailInventoryCatalog";
 import { RetailSackHistoryButton } from "./RetailSackHistoryButton";
+import { RetailSackManagementButton } from "./RetailSackManagement";
 
 export default function RetailInventory() {
   const state = useRetailInventoryState();
@@ -99,6 +100,7 @@ export default function RetailInventory() {
         <Button variant="outline" className="h-11 gap-2" onClick={state.refreshInventory}>
           <RefreshCw className="h-4 w-4" /> Refresh
         </Button>
+        {recordChanges.allowed && <RetailSackManagementButton key={state.companyKey} companyId={state.companyKey} />}
         {!recordChanges.isCreateOnly && <RetailSackHistoryButton key={state.companyKey} companyId={state.companyKey} />}
         {!recordChanges.isCreateOnly && (
           <Button variant="outline" className="h-11 gap-2" onClick={() => setSupplierImportOpen(true)}
