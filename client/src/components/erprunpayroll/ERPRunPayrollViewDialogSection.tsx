@@ -1,3 +1,4 @@
+import { usePayrollPaymentCurrency, PayrollCurrencyControl } from "@/pages/payroll/PayrollCurrencyControl";
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 // Extracted from ./ERPRunPayrollViewTabsContentSection.tsx
 import { DollarSign, Loader2 } from "lucide-react";
@@ -32,6 +33,7 @@ export function ERPRunPayrollViewDialogSection({
   | "setPayAccountId"
   | "setPayDialogRun"
 >) {
+  const fx = usePayrollPaymentCurrency(payDialogRun?.date, !!payDialogRun);
   return (
     <Dialog
       open={!!payDialogRun}
@@ -67,6 +69,7 @@ export function ERPRunPayrollViewDialogSection({
               )}
             </div>
 
+            <PayrollCurrencyControl fx={fx} amount={payDialogRun.totalNet} input="usd" />
             <div className="space-y-2">
               <Label>Payment Account (Cash)</Label>
               <UnifiedAccountPicker
@@ -121,8 +124,8 @@ export function ERPRunPayrollViewDialogSection({
             Cancel
           </Button>
           <Button
-            onClick={() => payDialogRun && payRunMutation.mutate({ runId: payDialogRun.id, accountId: payAccountId })}
-            disabled={payRunMutation.isPending || !payAccountId}
+            onClick={() => payDialogRun && payRunMutation.mutate({ runId: payDialogRun.id, accountId: payAccountId, ...fx.payload })}
+            disabled={payRunMutation.isPending || !payAccountId || fx.blocked}
             data-testid="button-confirm-pay"
           >
             {payRunMutation.isPending ? (

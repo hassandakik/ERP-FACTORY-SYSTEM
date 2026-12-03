@@ -197,6 +197,8 @@ export function usePayrollDepositWithdrawal({
       return await modeApiRequest("POST", "/api/payroll/withdraw-employee", {
         employeeId: selectedEmployee.id,
         amount: data.amount,
+        currency: data.currency,
+        exchangeRate: data.exchangeRate,
         paymentAccountType: data.paymentAccountType,
         paymentAccountId: data.paymentAccountId,
         date: data.date,

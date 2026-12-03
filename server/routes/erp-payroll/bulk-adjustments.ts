@@ -1,3 +1,5 @@
+import { payrollPaymentRate, payrollPaymentLines, payrollPaymentMeta } from "./payrollPaymentCurrency";
+import { ZambiaVoucherRateError } from "../../services/accounting/zambiaVoucherRatePolicy";
 import { attachUpdatedEmployeeBalances } from "./loadUpdatedEmployeeBalances";
 /**
  * payrollRoutes: PayrollBulkAdjustment endpoints.
@@ -168,6 +170,8 @@ export function registerPayrollBulkAdjustmentRoutes(app: Express) {
           return res.status(400).json({ message: "Date, account type, and account are required" });
         }
 
+        const fxRate = await payrollPaymentRate(req.session.currentCompanyId, date, req.body.currency, req.body.exchangeRate);
+
         // Filter out empty/zero amounts and validate
         const validWithdrawals = await postableAdjustments(withdrawals, req.session.currentCompanyId);
 
@@ -176,7 +180,7 @@ export function registerPayrollBulkAdjustmentRoutes(app: Express) {
         }
 
         // Calculate total amount
-        const totalAmount = sumMoney(validWithdrawals.map((w) => w.amount)).toNumber();
+        const totalAmount = sumMoney(validWithdrawals.map((w) => fxRate ? w.amount.div(fxRate) : w.amount)).toDecimalPlaces(2).toNumber();
 
         // Get payment account (bank or cash)
         let paymentAccount;
@@ -206,7 +210,7 @@ export function registerPayrollBulkAdjustmentRoutes(app: Express) {
         const allAccounts = await storage.getAllLedgerAccounts(req.session.currentCompanyId);
         let paymentLedgerAccount;
 
-        if (paymentAccountType === "bank") {
+        if (paymentAccountType === "bank" && !fxRate) {
           // For bank accounts, find the corresponding ledger account
           // Ledger rows carry no bankAccountId column, so this predicate never matches and the
           // bank branch answers 404. Preserved as-is; wiring the bank-to-ledger link is a
@@ -217,7 +221,7 @@ export function registerPayrollBulkAdjustmentRoutes(app: Express) {
           if (!paymentLedgerAccount) {
             return res.status(404).json({ message: "Ledger account for bank account not found" });
           }
-        } else {
+        } else if (paymentAccountType !== "bank") {
           // For cash accounts (ledger accounts), find directly
           paymentLedgerAccount = allAccounts.find((a) => a.id === paymentAccountId_num);
           if (!paymentLedgerAccount) {
@@ -231,16 +235,17 @@ export function registerPayrollBulkAdjustmentRoutes(app: Express) {
           const results = validWithdrawals.map((withdrawal) => ({
             employeeId: withdrawal.employee.id,
             name: `${withdrawal.employee.firstName} ${withdrawal.employee.lastName}`,
-            amount: withdrawal.amount.toNumber(),
+            amount: fxRate ? withdrawal.amount.div(fxRate).toDecimalPlaces(2).toNumber() : withdrawal.amount.toNumber(),
           }));
           const { voucher } = await postEmployeeVoucherTx(tx, {
             companyId: req.session.currentCompanyId!,
             voucherType: "Journal",
             voucherDate: date,
             description: notes || `Bulk withdrawal for ${validWithdrawals.length} employees`,
-            lines: [
+            ...payrollPaymentMeta(fxRate),
+            lines: payrollPaymentLines([
               {
-                ledgerAccountId: paymentLedgerAccount.id,
+                ...(fxRate && paymentAccountType === "bank" ? { bankAccountId: paymentAccountId_num } : { ledgerAccountId: paymentLedgerAccount!.id }),
                 credit: sumMoney(validWithdrawals.map((w) => w.amount)),
                 narration: `Bulk withdrawal - ${validWithdrawals.length} employees`,
               },
@@ -249,7 +254,7 @@ export function registerPayrollBulkAdjustmentRoutes(app: Express) {
                 debit: withdrawal.amount,
                 narration: `Withdrawal for ${withdrawal.employee.firstName} ${withdrawal.employee.lastName}`,
               })),
-            ],
+            ], fxRate, "native"),
             source: { type: "employee-withdrawal-bulk", id: requestSourceId },
             actor: sessionPostingActor(req, "Bulk withdrawal"),
           });
@@ -265,7 +270,7 @@ export function registerPayrollBulkAdjustmentRoutes(app: Express) {
           totalAmount,
         });
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        res.status(error instanceof ZambiaVoucherRateError ? 409 : 500).json({ message: getErrorMessage(error) });
       }
     }
   );

@@ -1,3 +1,4 @@
+import { usePayrollPaymentCurrency, PayrollCurrencyControl } from "./PayrollCurrencyControl";
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 import type { usePayrollModel } from "./usePayrollModel";
 
@@ -30,6 +31,7 @@ export function WithdrawalDialog({
   bankAccounts,
   bankAccountsLoading,
 }: WithdrawalDialogProps) {
+  const fx = usePayrollPaymentCurrency(form.watch("date"), open);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent data-testid="dialog-withdrawal">
@@ -42,13 +44,14 @@ export function WithdrawalDialog({
         </DialogHeader>
 
         <Form {...form}>
-          <form noValidate onSubmit={form.handleSubmit((data) => mutation.mutate(data))} className="space-y-4">
+          <form noValidate onSubmit={form.handleSubmit((data) => { if (!fx.blocked) mutation.mutate({ ...data, ...fx.payload }); })} className="space-y-4">
+            <PayrollCurrencyControl fx={fx} amount={form.watch("amount")} input="native" />
             <FormField
               control={form.control}
               name="amount"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Amount</FormLabel>
+                  <FormLabel>Amount ({fx.currency})</FormLabel>
                   <FormControl>
                     <Input
                       type="number"
@@ -150,7 +153,7 @@ export function WithdrawalDialog({
               >
                 Cancel
               </Button>
-              <Button type="submit" disabled={mutation.isPending} data-testid="button-submit-withdrawal">
+              <Button type="submit" disabled={mutation.isPending || fx.blocked} data-testid="button-submit-withdrawal">
                 {mutation.isPending ? "Processing..." : "Withdraw"}
               </Button>
             </div>
