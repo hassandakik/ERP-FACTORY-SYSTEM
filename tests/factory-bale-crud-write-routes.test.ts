@@ -263,6 +263,34 @@ describe("PATCH /api/factory/bales/:id/status", () => {
 });
 
 describe("restoring historic status-only deleted bales from Barcode Lookup", () => {
+  it("restores a legacy deleted bale with no deleted_at through the barcode restore endpoint", async () => {
+    const id = await createBale({ status: "DELETED", costPerKg: "0" });
+    await pool.query("UPDATE factory_bales SET deleted_at = NULL, erp_location_id = $2 WHERE id = $1", [
+      id, ctx.locationId,
+    ]);
+    const movements = async () => (await pool.query<{ count: string }>(
+      "SELECT count(*)::text AS count FROM canonical_stock_movements WHERE company_id = $1 AND source_id = $2",
+      [ctx.companyId, String(id)]
+    )).rows[0].count;
+    const before = await movements();
+    const restored = await agent.post(`/api/factory/bales/${id}/restore-to-stock`)
+      .send({ reason: "Verified historical bale in stock" });
+    expect(restored.status, JSON.stringify(restored.body)).toBe(200);
+    expect(restored.body).toMatchObject({ status: "IN_STOCK", legacy: true });
+    expect((await baleRow(id))?.deleted_at).toBeNull();
+    expect(await movements()).toBe(before);
+    const retry = await agent.post(`/api/factory/bales/${id}/restore-to-stock`).send({ reason: "Retry" });
+    expect(retry.status).toBe(409);
+    expect(await movements()).toBe(before);
+  });
+
+  it("does not allow the restore endpoint to promote an unlocated legacy bale", async () => {
+    const id = await createBale({ status: "DELETED" });
+    const response = await agent.post(`/api/factory/bales/${id}/restore-to-stock`).send({ reason: "Test" });
+    expect(response.status).toBe(409);
+    expect((await baleRow(id))?.status).toBe("DELETED");
+  });
+
   it("restores a legacy DELETED bale without adding another ERP stock movement", async () => {
     const id = await createBale({ status: "DELETED", costPerKg: "0" });
     await pool.query("UPDATE factory_bales SET deleted_at = NOW(), erp_location_id = $2 WHERE id = $1", [
