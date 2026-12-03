@@ -11,6 +11,7 @@ import {
   RETAIL_SUPPLIER_ALLOWED_INVOICE_TYPES,
 } from "./retailSupplierImportFileValidation";
 import type { DbTransaction } from "../../db";
+import { assertSackReferenceUnclaimedTx, lockSackReceiptNamespaceTx } from "./retailSackReceiptReferenceGuard";
 import type { parseRetailSupplierPurchase } from "./parseRetailSupplierPurchase";
 
 export function responseOf(meta: Record<string, unknown>) {
@@ -42,7 +43,7 @@ export async function beginRetailSupplierPurchaseOperation(
   companyId: number,
   actor: { userId: string; username?: string | null }
 ) {
-  await tx.execute(sql`SELECT pg_advisory_xact_lock(${20261024}, ${companyId})`);
+  await lockSackReceiptNamespaceTx(tx, companyId);
   const [previous] = await tx
     .select({ metadata: retailStockOperations.metadata })
     .from(retailStockOperations)
@@ -74,6 +75,7 @@ export async function beginRetailSupplierPurchaseOperation(
   if (pending) throw new Error("Sack or invoice already received through pending sack management");
 
   if (input.sackReference) {
+    await assertSackReferenceUnclaimedTx(tx, companyId, input.sackReference, "ordinary-receipt");
     const [existingSack] = await tx.select({ id: retailStockOperations.id }).from(retailStockOperations)
       .where(and(
         eq(retailStockOperations.companyId, companyId),
