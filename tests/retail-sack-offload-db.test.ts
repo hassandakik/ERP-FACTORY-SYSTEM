@@ -74,8 +74,17 @@ describe("Phase 6 sack offload transaction",()=>{
   const latest=await previewSackOffload(w.companyId,{companyId:String(w.companyId),sackIds:String(sack.id)});
   expect(latest.sacks[0]).toMatchObject({remainingQuantity:120,priorQuantity:80,destinationLocationId:f.mainId});
   expect(latest.destinations.map(l=>l.id)).toEqual([f.mainId]);
-  const second=await f.send({companyId:w.companyId,idempotencyKey:w.tag+"-rest",toLocationId:f.mainId,
-    sacks:[{sackId:sack.id,expectedVersion:latest.sacks[0].version,mode:"all"}]});
+  const rest={companyId:w.companyId,idempotencyKey:w.tag+"-rest",toLocationId:f.mainId,
+    sacks:[{sackId:sack.id,expectedVersion:latest.sacks[0].version,mode:"all"}]};
+  // Corrupt only the disposable fixture's event metadata; no production data.
+  const eventId=first.sacks[0].operationId;
+  const [original]=await w.q("SELECT metadata FROM retail_stock_operations WHERE id=$1 AND company_id=$2",[eventId,w.companyId]);
+  await w.q("UPDATE retail_stock_operations SET metadata=jsonb_set(metadata,'{cumulativeValue}',to_jsonb('79.000000'::text)) WHERE id=$1 AND company_id=$2",[eventId,w.companyId]);
+  const badBefore=await f.counts(),badStock=await f.stock();
+  await expect(f.send(rest)).rejects.toThrow(/Prior offload cumulative value changed/);
+  expect(await f.counts()).toEqual(badBefore);expect(await f.stock()).toEqual(badStock);
+  await w.q("UPDATE retail_stock_operations SET metadata=$3::jsonb WHERE id=$1 AND company_id=$2",[eventId,w.companyId,JSON.stringify(original.metadata)]);
+  const second=await f.send(rest);
   expect(second).toMatchObject({movedQuantity:120,sacks:[{remainingQuantity:0,cumulativeBookedValue:"200.00"}]});
   const exact=await readSackLocationInventory(w.companyId,{companyId:String(w.companyId),sackId:String(sack.id),status:"remaining"});
   expect(exact.summary).toMatchObject({receivingQuantity:0,availableQuantity:200,remainingValue:"200.000000"});
@@ -83,7 +92,7 @@ describe("Phase 6 sack offload transaction",()=>{
   expect(await f.supplierBalance()).toBe(200);
   const value=await db.transaction(tx=>ledgerBalanceOf(tx,w.companyId,[mainAccount]));
   expect(value.toFixed(2)).toBe("200.00");
-  const sourceValue=await db.transaction(tx=>ledgerBalanceOf(tx,w.companyId,[Number(sack.receivingAccountId)]));
+  const sourceValue=await db.transaction(tx=>ledgerBalanceOf(tx,w.companyId,[sack.receivingAccountId]));
   expect(sourceValue.toFixed(2)).toBe("0.00");
   const history=await listSackOffloadHistory(w.companyId,sack.id,{companyId:String(w.companyId)});
   expect(history.rows).toHaveLength(2);
