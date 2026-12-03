@@ -1,0 +1,35 @@
+import { and, eq, inArray, sql } from "drizzle-orm";
+import { retailStockOperations } from "@shared/schema";
+import type { DbTransaction } from "../../db";
+
+/** All supplier receipts and Factory source reservations share this company lock.
+ * Acquire it before taking a Factory order/dispatch/financial lock. */
+export async function lockSackReceiptNamespaceTx(tx: DbTransaction, companyId: number) {
+  await tx.execute(sql`SELECT pg_advisory_xact_lock(${20261024}, ${companyId})`);
+}
+
+/** Match physical references only, never product names or invoice prices.
+ * An empty reference cannot be matched and is handled by the existing legacy
+ * import policy. A linked receipt must consume the source reservation instead. */
+export async function assertSackReferenceUnclaimedTx(
+  tx: DbTransaction,
+  companyId: number,
+  reference: string,
+  direction: "reserve" | "ordinary-receipt"
+) {
+  const normalized = reference.trim().toLowerCase();
+  if (!normalized) return;
+  const types = direction === "reserve" ? ["supplier_purchase", "pending_sack"] : ["sack_source_reservation"];
+  const [existing] = await tx.select({ id: retailStockOperations.id })
+    .from(retailStockOperations)
+    .where(and(
+      eq(retailStockOperations.companyId, companyId),
+      inArray(retailStockOperations.operationType, types),
+      direction === "reserve"
+        ? sql`lower(trim(${retailStockOperations.metadata}->>'sackReference')) = ${normalized}`
+        : sql`lower(trim(${retailStockOperations.referenceId})) = ${normalized}`
+    )).limit(1);
+  if (existing) throw new Error(direction === "reserve"
+    ? "Factory bale reference already received through ordinary supplier import; reconcile the existing receipt"
+    : "Factory bale reference already reserved; use the linked Retail sack workflow");
+}
