@@ -33,6 +33,7 @@ export function RetailSackContents({companyId,record,disabled,onBusyChange}:{
   const {selectedCompany}=useCompany();
   const [form,setForm]=useState<Form>(empty);
   const [edit,setEdit]=useState<number|null>(null);
+  const [editVersion,setEditVersion]=useState<number|null>(null);
   const [file,setFile]=useState<{name:string;digest:string;rows:RetailSupplierImportRow[]}|null>(null);
   const [reading,setReading]=useState(false);
   const [uploading,setUploading]=useState(false);
@@ -51,8 +52,10 @@ export function RetailSackContents({companyId,record,disabled,onBusyChange}:{
   const update=useMutation({
     mutationFn:async(change:Change)=>{
       if(!active)throw new Error("Company changed; reopen Sack Management");
-      const key=JSON.stringify({expectedVersion:record.version,change});
-      if(retry.current?.key!==key)retry.current={key,payload:{...change,expectedVersion:record.version,requestId:crypto.randomUUID()}};
+      const expectedVersion=change.kind==="edit"?editVersion:record.version;
+      if(expectedVersion===null)throw new Error("Reopen the item before editing");
+      const key=JSON.stringify({expectedVersion,change});
+      if(retry.current?.key!==key)retry.current={key,payload:{...change,expectedVersion,requestId:crypto.randomUUID()}};
       const payload=retry.current!.payload;
       return (await apiRequest("POST",`/api/retail/sack-intake/${record.operationId}/contents`,payload)).json();
     },
@@ -60,7 +63,7 @@ export function RetailSackContents({companyId,record,disabled,onBusyChange}:{
     onSuccess:async(_result,change)=>{
       retry.current=null;
       if(change.kind==="append"&&change.source==="excel")setFile(null);
-      else if(change.kind!=="remove"){setForm(empty());setEdit(null);}
+      else if(change.kind!=="remove"){setForm(empty());setEdit(null);setEditVersion(null);}
       setNotice("Sack contents saved.");
       await Promise.all([
         queryClient.invalidateQueries({queryKey:["retail-sack-intake-detail",companyId,record.operationId]}),
@@ -75,6 +78,7 @@ export function RetailSackContents({companyId,record,disabled,onBusyChange}:{
     /^\d+(?:\.\d{1,4})?$/.test(form.sellingPrice)&&Number(form.sellingPrice)<=1e9);
   function saveItem(){
     if(!valid||busy)return;
+    if(edit!==null&&editVersion!==record.version){setError("Sack changed while editing. Reopen the item before saving.");return;}
     const line:Item={...form,name:form.name.trim(),category:form.category.trim(),
       brand:form.brand.trim()||"Other / No Brand",size:form.size.trim()||"One Size",color:form.color.trim()||"Default",
       quantity:Number(form.quantity),sellingPrice:Number(form.sellingPrice)};
@@ -130,14 +134,14 @@ export function RetailSackContents({companyId,record,disabled,onBusyChange}:{
         </label>
       </div>
       <div className="flex gap-2"><Button disabled={busy||!valid} onClick={saveItem}>{update.isPending?"Saving…":edit===null?"Add item":"Save changes"}</Button>
-        {edit!==null&&<Button variant="outline" disabled={busy} onClick={()=>{setEdit(null);setForm(empty());}}>Cancel edit</Button>}</div>
+        {edit!==null&&<Button variant="outline" disabled={busy} onClick={()=>{setEdit(null);setEditVersion(null);setForm(empty());}}>Cancel edit</Button>}</div>
     </section>
     <section className="space-y-2 rounded-md border p-3">
       <h5 className="font-medium">Import items from Excel</h5>
       <p className="text-sm text-muted-foreground">Use the existing supplier import template. Cost Price is ignored; the confirmed sack cost determines the average. Files append to saved items.</p>
       <div className="flex flex-wrap gap-2">
         <Button variant="outline" disabled={busy} onClick={()=>void downloadSupplierTemplate().catch(e=>setError(String(e)))}>Download existing template</Button>
-        <Input className="max-w-sm" type="file" accept=".xlsx,.xls,.csv" disabled={busy} onChange={e=>{const input=e.target.files?.[0];e.target.value="";if(input)void readFile(input);}}/>
+        <Input className="max-w-sm" type="file" accept=".xlsx,.csv" disabled={busy} onChange={e=>{const input=e.target.files?.[0];e.target.value="";if(input)void readFile(input);}}/>
       </div>
       {reading&&<p className="text-sm">Reading spreadsheet…</p>}
       {file&&<>
@@ -162,7 +166,7 @@ export function RetailSackContents({companyId,record,disabled,onBusyChange}:{
         <tbody>{filtered.slice(pageIndex*50,pageIndex*50+50).map(r=><tr key={r.rowNumber} className="border-b">
           <td className="p-2">{r.name}<span className="block text-xs text-muted-foreground">#{r.rowNumber} · {r.brand}</span></td>
           <td>{r.category}</td><td>{r.size} / {r.color}</td><td>{r.quantity}</td><td>{r.sellingPrice}</td>
-          <td className="whitespace-nowrap"><Button size="sm" variant="ghost" disabled={busy} onClick={()=>{setEdit(r.rowNumber);setForm({name:r.name,category:r.category,brand:r.brand,size:r.size,color:r.color,sku:r.sku,barcode:r.barcode,imageUrls:[...r.imageUrls],quantity:String(r.quantity),sellingPrice:String(r.sellingPrice),description:r.description??""});}}>Edit</Button>
+          <td className="whitespace-nowrap"><Button size="sm" variant="ghost" disabled={busy} onClick={()=>{setEdit(r.rowNumber);setEditVersion(record.version);setForm({name:r.name,category:r.category,brand:r.brand,size:r.size,color:r.color,sku:r.sku,barcode:r.barcode,imageUrls:[...r.imageUrls],quantity:String(r.quantity),sellingPrice:String(r.sellingPrice),description:r.description??""});}}>Edit</Button>
             <Button size="sm" variant="ghost" disabled={busy} onClick={async()=>{
               if(await confirmAction({title:"Remove this item from the sack?",description:"Only the saved contents change. The sack cost stays the same.",confirmText:"Remove item",tone:"warning"}))update.mutate({kind:"remove",rowNumber:r.rowNumber});
             }}>Remove</Button></td>
