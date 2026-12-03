@@ -49,8 +49,10 @@ export function useBarcodeLookupScanActions({
   >) {
   const queryClient = useQueryClient();
   const articleLookup = useMutation({
-    mutationFn: async (articleCode: string): Promise<ArticleLookupResult> => {
-      const response = await modeApiRequest("GET", `/api/lookup/article/${encodeURIComponent(articleCode)}`);
+    mutationFn: async (lookup: string | { search: string; productId: number }): Promise<ArticleLookupResult> => {
+      const articleCode = typeof lookup === "string" ? lookup : lookup.search;
+      const selection = typeof lookup === "string" ? "" : `?factoryProductId=${lookup.productId}`;
+      const response = await modeApiRequest("GET", `/api/lookup/article/${encodeURIComponent(articleCode)}${selection}`);
       if (!response.ok) throw await readError(response, "Lookup failed");
       return (await response.json()) as ArticleLookupResult;
     },

@@ -1,5 +1,6 @@
 import { CheckCircle2, Package } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { BaleStatusBadge } from "./components/BaleStatusBadge";
 import type { ArticleLookupResult, SearchMode } from "./types";
@@ -10,6 +11,7 @@ interface BarcodeArticleResultsProps {
   setSearchMode: (mode: SearchMode) => void;
   setSearchValue: (value: string) => void;
   lookupReference: (referenceNumber: string) => void;
+  lookupProduct: (productId: number, name: string) => void;
   smartNum: (value: string | number) => string;
 }
 
@@ -19,12 +21,31 @@ export function BarcodeArticleResults({
   setSearchMode,
   setSearchValue,
   lookupReference,
+  lookupProduct,
   smartNum,
 }: BarcodeArticleResultsProps) {
+  if (articleResult.matchingProducts?.length) {
+    return (
+      <div className="space-y-2 rounded-2xl border border-indigo-200/80 p-4 dark:border-indigo-400/25">
+        <p className="text-sm font-semibold">Select a matching item</p>
+        {articleResult.matchingProducts.map((item) => (
+          <Button
+            key={item.id}
+            variant="outline"
+            className="h-auto w-full justify-start whitespace-normal text-left"
+            onClick={() => lookupProduct(item.id, item.name)}
+          >
+            {item.name} — {item.articleCode || item.code}
+          </Button>
+        ))}
+      </div>
+    );
+  }
+
   if (!articleResult.product && articleResult.labelPrints.length === 0) {
     return (
       <div className="rounded-2xl border border-blue-200/70 bg-blue-50/60 p-8 text-center text-sm text-muted-foreground shadow-sm dark:border-blue-400/25 dark:bg-slate-900/65">
-        No product or bales found for article code "<span className="font-mono">{searchValue}</span>"
+        No product or bales found for article code or item name "<span className="font-mono">{searchValue}</span>"
       </div>
     );
   }
@@ -142,7 +163,7 @@ export function BarcodeArticleResults({
         </Table>
       ) : (
         <div className="px-4 py-8 text-center text-sm text-muted-foreground">
-          No bale references found for this article code.
+          No bale references found for this item.
         </div>
       )}
     </div>

@@ -1,8 +1,8 @@
 /**
- * Bale lookup by article code (GET /api/lookup/article/:articleCode).
+ * Bale lookup by article code or factory product name (GET /api/lookup/article/:articleCode).
  *
  * Registered first by registerBaleLookupRoutes in baleLookupRoutes.ts, at the
- * original position; behaviour is unchanged.
+ * original position.
  */
 import { normalizeSearchText } from "@shared/searchNormalization";
 import type { Express } from "express";
@@ -15,7 +15,7 @@ import { requireAuth } from "../auth";
 import { factoryBaleProducts, factoryBales } from "@shared/schema";
 
 export function registerBaleLookupArticleRoutes(app: Express) {
-  // Lookup by ARTICLE code
+  // Lookup by article code or item name
   app.get("/api/lookup/article/:articleCode", requireAuth, async (req, res) => {
     try {
       const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
@@ -23,38 +23,65 @@ export function registerBaleLookupArticleRoutes(app: Express) {
         return res.status(400).json({ message: "No company selected" });
       }
 
-      const articleCode = decodeURIComponent(req.params.articleCode);
+      const search = req.params.articleCode.trim();
+      const normalized = normalizeSearchText(search);
+      if (!normalized) return res.json({ product: null, labelPrints: [] });
 
-      // Search for a matching product in BOTH catalogs in parallel
-      const [erpProduct, labelPrints, factoryProductRows] = await Promise.all([
-        storage.getBaleProductByArticleCode(articleCode, companyId),
-        storage.getBaleLabelPrintsByArticle(articleCode, companyId),
-        // factoryBales.productId points to factory_bale_products, not bale_products
-        // Use case-insensitive match so article codes with mixed case are still found.
+      const productSelection = {
+        id: factoryBaleProducts.id,
+        name: factoryBaleProducts.name,
+        code: factoryBaleProducts.code,
+        articleCode: factoryBaleProducts.articleCode,
+        active: factoryBaleProducts.active,
+      };
+      const companyScope = eq(factoryBaleProducts.companyId, companyId);
+      const normalizedName = sql`regexp_replace(lower(coalesce(${factoryBaleProducts.name}::text, '')), '[^[:alnum:]]+', '', 'g')`;
+      const normalizedArticle = sql`regexp_replace(lower(coalesce(${factoryBaleProducts.articleCode}::text, '')), '[^[:alnum:]]+', '', 'g')`;
+      const requestedId = req.query.factoryProductId;
+      const explicitSelection = requestedId !== undefined;
+      const productId = typeof requestedId === "string" ? Number(requestedId) : NaN;
+      if (explicitSelection && (!Number.isSafeInteger(productId) || productId <= 0)) {
+        return res.status(400).json({ message: "Invalid product selection" });
+      }
+
+      // Keep existing exact article-code lookup precedence.
+      let [erpProduct, labelPrints, factoryProductRows] = await Promise.all([
+        explicitSelection ? Promise.resolve(undefined) : storage.getBaleProductByArticleCode(search, companyId),
+        explicitSelection ? Promise.resolve([]) : storage.getBaleLabelPrintsByArticle(search, companyId),
         db
-          .select({
-            id: factoryBaleProducts.id,
-            name: factoryBaleProducts.name,
-            code: factoryBaleProducts.code,
-            articleCode: factoryBaleProducts.articleCode,
-            active: factoryBaleProducts.active,
-          })
+          .select(productSelection)
           .from(factoryBaleProducts)
-          .where(
-            and(
-              eq(factoryBaleProducts.companyId, companyId),
-              sql`regexp_replace(lower(coalesce(${factoryBaleProducts.articleCode}::text, '')), '[^[:alnum:]]+', '', 'g') = ${normalizeSearchText(articleCode)}`
-            )
-          ),
+          .where(and(companyScope, explicitSelection ? eq(factoryBaleProducts.id, productId) : sql`${normalizedArticle} = ${normalized}`)),
       ]);
+      if (explicitSelection && factoryProductRows.length !== 1) {
+        return res.status(404).json({ message: "Product not found in this company" });
+      }
 
-      // Use ERP product for display if found; fall back to factory product
+      let nameLookup = explicitSelection;
+      if (!explicitSelection && !erpProduct && !factoryProductRows.length && !labelPrints.length) {
+        const exactNames = await db.select(productSelection).from(factoryBaleProducts)
+          .where(and(companyScope, sql`${normalizedName} = ${normalized}`))
+          .orderBy(factoryBaleProducts.name, factoryBaleProducts.id).limit(50);
+        factoryProductRows = exactNames.length ? exactNames : await db.select(productSelection).from(factoryBaleProducts)
+          .where(and(companyScope, sql`${normalizedName} LIKE ${"%" + normalized + "%"}`))
+          .orderBy(factoryBaleProducts.name, factoryBaleProducts.id).limit(50);
+        if (factoryProductRows.length > 1) {
+          return res.json({ product: null, labelPrints: [], matchingProducts: factoryProductRows });
+        }
+        nameLookup = factoryProductRows.length === 1;
+      }
+
       const factoryProduct = factoryProductRows[0] ?? null;
+      // A name lookup must load the selected product's real article references, not
+      // use its name as an article code. Product-ID matching also includes unprinted bales.
+      const articleCode = nameLookup ? (factoryProduct?.articleCode || factoryProduct?.code || search) : search;
+      if (nameLookup && factoryProduct) {
+        labelPrints = await storage.getBaleLabelPrintsByArticle(articleCode, companyId);
+        erpProduct = undefined;
+      }
       const displayProduct =
         erpProduct ||
         (factoryProduct ? { ...factoryProduct, weightPerBaleKg: null, description: null, categoryId: null } : null);
-
-      // IDs in factory_bale_products that match this article code
       const factoryProductIds = factoryProductRows.map((p) => p.id);
 
       // Enrich each label print with bale status so non-admin users can see deleted bales
