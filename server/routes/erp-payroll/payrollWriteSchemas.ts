@@ -12,6 +12,7 @@ import { emptyBody, emptyQuery, stringParam, type RequestSchemas } from "../../l
 const numberOrString = z.union([z.number(), z.string()]);
 const money = numberOrString.nullable().optional();
 const id = numberOrString.nullable().optional();
+const paymentFx = { currency: z.enum(["USD", "ZMW"]).optional(), exchangeRate: money };
 const notes = z.string().nullable().optional();
 const date = z.string().nullable().optional();
 
@@ -42,6 +43,7 @@ export const singleEmployeeAdjustmentInput = {
 export const withdrawEmployeeInput = {
   query: emptyQuery,
   body: z.strictObject({
+    ...paymentFx,
     employeeId: id,
     amount: money,
     paymentAccountType: z.string().nullable().optional(),
@@ -56,7 +58,7 @@ export const withdrawEmployeeInput = {
 
 export const payWorkerInput = {
   query: emptyQuery,
-  body: z.strictObject({ employeeId: id, amount: money, bankAccountId: id, date, notes, clientRequestId }),
+  body: z.strictObject({ ...paymentFx, employeeId: id, amount: money, bankAccountId: id, date, notes, clientRequestId }),
 } satisfies RequestSchemas;
 
 const employeeAmountRows = z
@@ -77,6 +79,7 @@ export const bulkDepositInput = {
 export const bulkWithdrawInput = {
   query: emptyQuery,
   body: z.strictObject({
+    ...paymentFx,
     withdrawals: employeeAmountRows,
     date,
     notes,
@@ -89,6 +92,7 @@ export const bulkWithdrawInput = {
 export const bulkPayWorkersInput = {
   query: emptyQuery,
   body: z.strictObject({
+    ...paymentFx,
     payments: z
       .array(
         z.strictObject({
@@ -128,6 +132,7 @@ export const updatePayrollRunInput = {
   params: runIdParams,
   query: emptyQuery,
   body: z.strictObject({
+    ...paymentFx,
     action: z.string().nullable().optional(),
     items: z.array(payrollRunItem).nullable().optional(),
     paymentAccountId: id,

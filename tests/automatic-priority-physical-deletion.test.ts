@@ -552,6 +552,51 @@ describe("Phase 6 review fixes: every deletion path, live links only", () => {
     expect(await inventoryQty()).toBe(originalQty);
   }, 60000);
 
+  it("restores a deleted, relabelled bale into only its current SKU and supports later removal", async () => {
+    const [bale] = await newStockBales(1);
+    const newCode = ARTICLE + "-RELABEL";
+    const product = await pool.query<{ id: number }>(
+      "INSERT INTO factory_bale_products (company_id, code, article_code, name, production_price, selling_price) VALUES ($1,$2,$2,'Relabelled product',10,35) RETURNING id",
+      [ctx.companyId, newCode]
+    );
+    const newProductId = product.rows[0].id;
+    const seed = await agent.post("/api/factory/stock-entry").send({
+      erpLocationId: ctx.locationId, items: [{ productId: newProductId, quantity: 1, weightPerBale: "40" }],
+    });
+    expect(seed.status, JSON.stringify(seed.body)).toBe(200);
+    const targetQty = async () => Number((await pool.query(
+      "SELECT i.quantity FROM inventory i JOIN stock_items s ON s.id=i.stock_item_id WHERE i.company_id=$1 AND i.location_id=$2 AND s.code=$3",
+      [ctx.companyId, ctx.locationId, newCode]
+    )).rows[0].quantity);
+    const removed = await agent.delete(`/api/lookup/reference/${encodeURIComponent(bale.referenceNumber)}/delete-everywhere`);
+    expect(removed.status, JSON.stringify(removed.body)).toBe(200);
+    const oldQty = await inventoryQty();
+    const newQty = await targetQty();
+    const changed = await agent.patch(`/api/lookup/reference/${encodeURIComponent(bale.referenceNumber)}/change-product`)
+      .send({ newProductId });
+    expect(changed.status, JSON.stringify(changed.body)).toBe(200);
+    const restore = () => agent.post(`/api/factory/bales/${bale.id}/restore-to-stock`).send({ reason: "Verified relabelled bale" });
+    const restored = await restore();
+    expect(restored.status, JSON.stringify(restored.body)).toBe(200);
+    expect(restored.body).toMatchObject({ status: "IN_STOCK", reclassified: true });
+    expect(await inventoryQty()).toBe(oldQty);
+    expect(await targetQty()).toBe(newQty + 1);
+    const { rows } = await pool.query(
+      "SELECT s.code,m.quantity_delta,m.unit_cost,m.reversal_of_movement_id FROM canonical_stock_movements m JOIN stock_items s ON s.id=m.stock_item_id WHERE m.company_id=$1 AND m.source_id=$2 AND m.source_type IN ('factory_bale_reentry','factory_bale_reentry_reclassification') ORDER BY m.id",
+      [ctx.companyId, String(bale.id)]
+    );
+    expect(rows.map(row => [row.code, Number(row.quantity_delta)])).toEqual([[ARTICLE,1],[ARTICLE,-1],[newCode,1]]);
+    expect(rows[0].reversal_of_movement_id).toBeTruthy();
+    expect(rows.every(row => row.unit_cost === rows[0].unit_cost)).toBe(true);
+    expect((await restore()).status).toBe(409);
+    expect(await targetQty()).toBe(newQty + 1);
+    expect((await agent.delete(`/api/lookup/reference/${encodeURIComponent(bale.referenceNumber)}/delete-everywhere`)).status).toBe(200);
+    expect(await targetQty()).toBe(newQty);
+    expect((await restore()).status).toBe(200);
+    expect(await targetQty()).toBe(newQty + 1);
+    expect(await inventoryQty()).toBe(oldQty);
+  }, 60000);
+
   it("waste dispatch refuses a bale that is still on a live loading", async () => {
     const [loaded, free] = await newStockBales(2);
     const live = await newOrder("LOADING");

@@ -54,7 +54,7 @@ export function WorkersTable({
           <span>Salary</span>
           <span>Advances</span>
           <span>Deductions</span>
-          <span>Pay amount</span>
+          <span>Pay amount (USD)</span>
           <span className="text-right">Actions</span>
         </div>
 
@@ -226,7 +226,7 @@ export function WorkersTable({
 
               <div className="flex items-center justify-between gap-3">
                 <div>
-                  <p className="text-xs font-medium text-muted-foreground">Pay amount</p>
+                  <p className="text-xs font-medium text-muted-foreground">Pay amount (USD)</p>
                   <p className="text-[11px] text-muted-foreground">Amount used for this payment run</p>
                 </div>
                 <div className="flex items-center gap-1.5">

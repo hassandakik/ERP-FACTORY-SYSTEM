@@ -1,6 +1,6 @@
 // Extracted from ./useBarcodeLookupModel.tsx
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { ReferenceLookupResult, ReturnToStockOrderInfo } from "./types";
+import type { ReferenceLookupResult, ReturnToStockOrderInfo, LegacyMissingBaleReconstruction } from "./types";
 import type { UseMutationResult } from "@tanstack/react-query";
 import type { useBarcodeLookupUiState } from "./useBarcodeLookupUiState";
 import type { useBarcodeLookupApi } from "./useBarcodeLookupApi";
@@ -64,11 +64,12 @@ export function useBarcodeLookupBaleCorrections(
   });
 
   const restoreDeletedMutation = useMutation({
-    mutationFn: async ({ baleId, reason, recoverRecordOnly }: { baleId: number; reason: string; recoverRecordOnly?: boolean }) => {
+    mutationFn: async ({ baleId, reason, recoverRecordOnly, legacyReconstruction }: { baleId: number; reason: string; recoverRecordOnly?: boolean; legacyReconstruction?: LegacyMissingBaleReconstruction }) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const response = await modeApiRequest("POST", `/api/factory/bales/${baleId}/restore-to-stock`, {
         reason,
         ...(recoverRecordOnly ? { recoverRecordOnly: true } : {}),
+        ...(legacyReconstruction ? { legacyReconstruction } : {}),
       });
       if (!response.ok) throw await readError(response, "Failed to restore bale and stock");
       const result = (await response.json()) as { legacy?: boolean; outcome?: string };
@@ -83,7 +84,7 @@ export function useBarcodeLookupBaleCorrections(
       toast({
         title: result.recovered ? "Deleted Record Recovered" : "Restored to Stock",
         description: result.recovered
-          ? "Original deleted bale recovered. No stock or accounting quantities were changed. Review before restoring to stock."
+          ? "Deleted bale record recovered. No stock or accounting quantities were changed. Review before restoring to stock."
           : result.legacy
           ? "Legacy deleted bale restored. ERP stock quantity was already present and was not added twice."
           : "Bale and original ERP stock quantity restored. The original removal remains in the audit history.",

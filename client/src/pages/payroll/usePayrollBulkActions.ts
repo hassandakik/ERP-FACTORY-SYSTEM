@@ -170,6 +170,8 @@ export function usePayrollBulkActions({
       const payments = bulkPayWorkerLines(selectedPayments, workerPayments);
       return modeApiRequest("POST", "/api/payroll/bulk-pay-workers", {
         payments,
+        currency: data.currency,
+        exchangeRate: data.exchangeRate,
         paymentAccountType: data.paymentAccountType,
         paymentAccountId: data.paymentAccountId,
         date: data.date,

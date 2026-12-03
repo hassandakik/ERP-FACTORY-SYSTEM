@@ -1,3 +1,5 @@
+import { payrollPaymentRate, payrollPaymentLines, payrollPaymentMeta } from "./payrollPaymentCurrency";
+import { ZambiaVoucherRateError } from "../../services/accounting/zambiaVoucherRatePolicy";
 // Extracted from ./runs.ts
 import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
@@ -105,6 +107,7 @@ export function registerPayrollRunUpdateRoutes(app: Express) {
           }
 
           const payDate = run.date;
+          const fxRate = await payrollPaymentRate(companyId, payDate, req.body.currency, req.body.exchangeRate);
 
           // Resolve one expense account per worker group before posting
           const runGroupDebits: ErpVoucherLine[] = [];
@@ -172,14 +175,15 @@ export function registerPayrollRunUpdateRoutes(app: Express) {
               voucherNumber: `SAL-${runId}-${generation}`,
               voucherDate: payDate,
               description: run.notes || `Payroll run #${runId} — ${runItems.length} workers`,
-              lines: [
+              ...payrollPaymentMeta(fxRate),
+              lines: payrollPaymentLines([
                 ...runGroupDebits,
                 {
                   ledgerAccountId: parseInt(paymentAccountId),
                   credit: totalAmount,
                   narration: `Cash paid — payroll run #${runId}`,
                 },
-              ],
+              ], fxRate, "usd"),
               source: { type: "erp-payroll-run", id: runId, revision: generation > 1 ? `g${generation}` : null },
               actor: sessionPostingActor(req, "Payroll run payment"),
             });
@@ -288,7 +292,7 @@ export function registerPayrollRunUpdateRoutes(app: Express) {
 
         res.status(400).json({ message: "Unknown action" });
       } catch (e: unknown) {
-        res.status(500).json({ message: getErrorMessage(e) });
+        res.status(e instanceof ZambiaVoucherRateError ? 409 : 500).json({ message: getErrorMessage(e) });
       }
     }
   );

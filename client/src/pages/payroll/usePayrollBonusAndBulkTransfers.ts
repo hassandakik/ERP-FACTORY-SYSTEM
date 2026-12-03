@@ -1,3 +1,4 @@
+import type { PayrollPaymentFx } from "./PayrollCurrencyControl";
 // Extracted from ./usePayrollBulkActions.ts
 import { useMemo } from "react";
 import { useMutation } from "@tanstack/react-query";
@@ -252,13 +253,14 @@ export function usePayrollBonusAndBulkTransfers({
   });
 
   const bulkWithdrawalMutation = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (fx?: PayrollPaymentFx) => {
       assertCanChangeRecords();
       const withdrawals = Object.entries(bulkWithdrawalAmounts)
         .filter(([, amt]) => parseFloat(amt) > 0)
         .map(([empId, amount]) => ({ employeeId: parseInt(empId), amount }));
       return modeApiRequest("POST", "/api/payroll/bulk-withdraw-employees", {
         withdrawals,
+        ...fx,
         date: bulkWithdrawalDate,
         notes: bulkWithdrawalNotes || "",
         paymentAccountType: bulkWithdrawalAccountType,

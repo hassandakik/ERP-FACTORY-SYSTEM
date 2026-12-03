@@ -1,3 +1,4 @@
+import { usePayrollPaymentCurrency, PayrollCurrencyControl } from "./PayrollCurrencyControl";
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 // Extracted from ./BulkDialogs.tsx
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
@@ -47,6 +48,8 @@ export function BulkDialogsContent({
   | "setBulkWithdrawalNotes"
 > &
   Pick<ReturnType<typeof useCurrencyContext>, "formatAmount">) {
+  const fx = usePayrollPaymentCurrency(bulkWithdrawalDate, bulkWithdrawalDialogOpen);
+  const total = Object.values(bulkWithdrawalAmounts).reduce((sum, amt) => sum + (parseFloat(amt) || 0), 0);
   return (
     <Dialog open={bulkWithdrawalDialogOpen} onOpenChange={setBulkWithdrawalDialogOpen}>
       <DialogContent
@@ -108,6 +111,7 @@ export function BulkDialogsContent({
             </div>
           </div>
 
+          <PayrollCurrencyControl fx={fx} amount={total} input="native" />
           <div className="space-y-2">
             <Label>Notes (optional)</Label>
             <Input
@@ -125,7 +129,7 @@ export function BulkDialogsContent({
                   <TableRow>
                     <TableHead>Employee</TableHead>
                     <TableHead className="text-right">Balance</TableHead>
-                    <TableHead className="text-right w-40">Withdrawal Amount</TableHead>
+                    <TableHead className="text-right w-40">Withdrawal Amount ({fx.currency})</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -160,9 +164,7 @@ export function BulkDialogsContent({
             <div className="text-sm">
               <span className="text-muted-foreground">Total Withdrawal: </span>
               <span className="font-semibold font-mono">
-                {formatAmount(
-                  Object.values(bulkWithdrawalAmounts).reduce((sum, amt) => sum + (parseFloat(amt) || 0), 0)
-                )}
+                {total.toFixed(2)} {fx.currency}
               </span>
               <span className="text-muted-foreground ml-2">
                 ({Object.values(bulkWithdrawalAmounts).filter((amt) => parseFloat(amt) > 0).length} employees)
@@ -177,9 +179,9 @@ export function BulkDialogsContent({
                 Cancel
               </Button>
               <Button
-                onClick={() => bulkWithdrawalMutation.mutate()}
+                onClick={() => bulkWithdrawalMutation.mutate(fx.payload)}
                 disabled={
-                  bulkWithdrawalMutation.isPending ||
+                  bulkWithdrawalMutation.isPending || fx.blocked ||
                   Object.values(bulkWithdrawalAmounts).filter((amt) => parseFloat(amt) > 0).length === 0 ||
                   !bulkWithdrawalAccountId
                 }

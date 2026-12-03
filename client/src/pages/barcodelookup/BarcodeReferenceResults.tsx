@@ -56,7 +56,7 @@ export function BarcodeReferenceResults({ model }: { model: BarcodeLookupModel }
           </div>
           {model.isAdmin && model.canChangeExistingRecords && (
             <div className="flex flex-wrap items-center gap-2">
-              {(baleInfo?.status === "DELETED" || baleInfo?.status === "REMOVED") && (
+              {(result.legacyMissingRecord || baleInfo?.status === "DELETED" || baleInfo?.status === "REMOVED") && (
                 <Button
                   size="sm"
                   variant="outline"
@@ -66,7 +66,7 @@ export function BarcodeReferenceResults({ model }: { model: BarcodeLookupModel }
                   data-testid="button-restore-deleted"
                 >
                   <ArchiveRestore className="h-3.5 w-3.5 mr-1" />
-                  {model.restoreDeletedMutation.isPending ? "Restoring…" : baleInfo.archivedRecord ? "Recover Deleted Record" : "Restore to Stock"}
+                  {model.restoreDeletedMutation.isPending ? "Restoring…" : result.legacyMissingRecord ? "Recover Missing Bale" : baleInfo?.archivedRecord ? "Recover Deleted Record" : "Restore to Stock"}
                 </Button>
               )}
               {(baleInfo?.status === "RESERVED_FOR_ORDER" ||
@@ -99,7 +99,7 @@ export function BarcodeReferenceResults({ model }: { model: BarcodeLookupModel }
                 size="sm"
                 variant="outline"
                 className="h-9 rounded-lg border-slate-300 bg-white/70 font-medium dark:border-slate-500/50 dark:bg-slate-900/50"
-                disabled={!!baleInfo?.archivedRecord}
+                disabled={!baleInfo || !!baleInfo.archivedRecord}
                 onClick={openProductChange}
                 data-testid="button-change-product"
               >
@@ -110,7 +110,7 @@ export function BarcodeReferenceResults({ model }: { model: BarcodeLookupModel }
                 size="sm"
                 variant="destructive"
                 className="h-9 rounded-lg font-semibold shadow-sm shadow-red-500/15"
-                disabled={!!baleInfo?.archivedRecord}
+                disabled={!baleInfo || !!baleInfo.archivedRecord}
                 onClick={() => model.setShowDeleteDialog(true)}
                 data-testid="button-delete-bale-everywhere"
               >
