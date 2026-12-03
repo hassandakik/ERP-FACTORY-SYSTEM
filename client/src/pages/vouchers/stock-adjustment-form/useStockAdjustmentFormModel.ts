@@ -11,6 +11,7 @@ import { useStockAdjustmentFormData } from "./useStockAdjustmentFormData";
 import { useStockAdjustmentItemPicker } from "./useStockAdjustmentItemPicker";
 import { useStockAdjustmentItemFilter } from "./useStockAdjustmentItemFilter";
 
+// Save sends only the valid lines: a negative consumption quantity would otherwise be negated into stock added.
 export function useStockAdjustmentFormModel({ voucherIdToEdit }: StockAdjustmentFormProps) {
   const adjustmentFormData = useStockAdjustmentFormData(voucherIdToEdit);
   const {
@@ -256,7 +257,6 @@ export function useStockAdjustmentFormModel({ voucherIdToEdit }: StockAdjustment
       toast({ title: "Validation Error", description: "Please add at least one valid entry", variant: "destructive" });
       return;
     }
-    // Only the valid lines: a negative consumption quantity would otherwise be negated into stock added.
     stockAdjustmentMutation.mutate({ ...data, entries: validEntries });
   };
 

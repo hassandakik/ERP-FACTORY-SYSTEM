@@ -38,7 +38,6 @@ export function AdjustmentMobileRows({ model }: { model: StockAdjustmentFormMode
         const inventoryItem = adjustmentItemsWithInventory.find(
           (item) => item.stockItemId === currentEntry?.stockItemId
         );
-        const availableQty = inventoryItem?.quantity || "0";
         const rowAmount = parseFloat(currentEntry?.quantity || "0") * parseFloat(currentEntry?.rate || "0");
         const mobileAdjItems = activeAdjustmentRow === index ? filteredAdjustmentItems.slice(0, 10) : [];
         return (
@@ -81,7 +80,7 @@ export function AdjustmentMobileRows({ model }: { model: StockAdjustmentFormMode
                 <div className="space-y-1">
                   <label className="text-xs text-muted-foreground">Available</label>
                   <div className="px-3 py-2 text-sm font-mono text-muted-foreground">
-                    {formatNumber(parseFloat(availableQty))}
+                    {formatNumber(parseFloat(inventoryItem?.quantity || "0"))}
                   </div>
                 </div>
               )}

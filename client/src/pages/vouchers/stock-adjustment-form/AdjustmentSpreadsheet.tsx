@@ -67,7 +67,6 @@ export function AdjustmentSpreadsheet({ model }: { model: StockAdjustmentFormMod
             const inventoryItem = adjustmentItemsWithInventory.find(
               (item) => item.stockItemId === currentEntry?.stockItemId
             );
-            const availableQty = inventoryItem?.quantity || "0";
             return (
               <div key={field.id} className="flex border-b hover-elevate">
                 <div className="w-10 sm:w-12 flex items-center justify-center border-r h-9 sm:h-10 text-xs text-muted-foreground">
@@ -136,7 +135,7 @@ export function AdjustmentSpreadsheet({ model }: { model: StockAdjustmentFormMod
                   adjustmentFields={adjustmentFields}
                 />
                 <div className="w-16 sm:w-20 border-r h-9 sm:h-10 bg-muted/20 flex items-center justify-end px-2 sm:px-3 font-mono text-xs sm:text-sm text-muted-foreground">
-                  {formatNumber(parseFloat(availableQty))}
+                  {formatNumber(parseFloat(inventoryItem?.quantity || "0"))}
                 </div>
                 <div className="w-16 sm:w-24 border-r h-9 sm:h-10">
                   <input
