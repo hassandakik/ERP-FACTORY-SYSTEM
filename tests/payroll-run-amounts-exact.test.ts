@@ -25,14 +25,19 @@ vi.mock("../server/db", async () => {
       Promise.resolve(value).then(resolve, reject);
     return q;
   };
+  const insert = (table: never) => ({
+    values: (values: unknown) => {
+      harness.inserts.push([getTableName(table), values]);
+      return chain([{ id: 3 }]);
+    },
+  });
+  // Employee 1 has no native Kwacha salary, so the run keeps the submitted USD amounts.
+  const select = () => ({ from: () => ({ where: () => chain([{ id: 1, native: null }]) }) });
   return {
     db: {
-      insert: (table: never) => ({
-        values: (values: unknown) => {
-          harness.inserts.push([getTableName(table), values]);
-          return chain([{ id: 3 }]);
-        },
-      }),
+      insert,
+      select,
+      transaction: async (work: (tx: { insert: typeof insert }) => unknown) => work({ insert }),
     },
   };
 });
@@ -74,6 +79,9 @@ describe("payroll run amounts", () => {
         deduction: "1.01",
         payrollDeduction: "0.00",
         netPay: "332.33",
+        nativeSalaryZmw: null,
+        nativeNetPayZmw: null,
+        salaryExchangeRate: null,
       },
     ]);
   });
