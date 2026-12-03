@@ -29,11 +29,6 @@ function sessionCompanyId(req: Request): number {
   return Number(req.session?.factoryCompanyId || req.session?.currentCompanyId || 0);
 }
 
-async function walletTablesExist(): Promise<boolean> {
-  const table = await db.execute(sql`SELECT to_regclass('factory_fx_agent_wallets')::text AS name`);
-  return !!table.rows[0]?.name;
-}
-
 export type FxWalletDraft = {
   id: number;
   date: string;
@@ -53,7 +48,6 @@ export type FxWalletDraft = {
 /** The Optional Payment draft that credits an FX agent wallet ledger, if this voucher is one. */
 export async function loadFxWalletDraft(companyId: number, voucherId: number): Promise<FxWalletDraft | null> {
   if (!companyId || !Number.isSafeInteger(voucherId) || voucherId < 1) return null;
-  if (!(await walletTablesExist())) return null;
   const draft = await db.execute(sql`
     SELECT v.id, to_char(v.voucher_date, 'YYYY-MM-DD') AS date, v.description, v.currency,
       v.exchange_rate::text AS "exchangeRate",
@@ -148,9 +142,9 @@ export async function finalizeFxWalletDraft(req: Request, res: Response, next: N
  * voucher id, or null when the voucher is not a direct EUR wallet payment.
  */
 export async function revertFxEurPaymentToDraft(req: Request, voucherId: number): Promise<number | null> {
+  // The only caller (guardFxWalletDraftMutation) has already checked the
+  // session company and the voucher id.
   const cid = sessionCompanyId(req);
-  if (!cid || !Number.isSafeInteger(voucherId) || voucherId < 1) return null;
-  if (!(await walletTablesExist())) return null;
   const ops = await db.execute(sql`
     SELECT op.kind, op.target_currency AS "targetCurrency", op.target_kind AS "targetKind",
       op.target_id AS "targetId", op.source_amount::text AS eur,

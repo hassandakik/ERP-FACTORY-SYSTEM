@@ -31,10 +31,6 @@ export async function guardFxWalletPaymentSource(req: Request, res: Response, ne
   if (!companyId || !Number.isSafeInteger(ledgerId) || ledgerId < 1) return next();
 
   try {
-    const check = await db.execute(sql`
-      SELECT to_regclass('factory_fx_agent_wallets')::text AS wallet_table
-    `);
-    if (!check.rows[0]?.wallet_table) return next();
     const match = await db.execute(sql`
       SELECT id FROM factory_fx_agent_wallets
       WHERE company_id = ${companyId} AND ledger_account_id = ${ledgerId}

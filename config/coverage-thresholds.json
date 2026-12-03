@@ -2,15 +2,15 @@
   "description": "Coverage floors for the backend and frontend suites. Read by vitest.config.ts, vitest.config.frontend.ts, and scripts/audit-coverage-ratchet.mjs. Global floors sit just below measured coverage (10% of the measured value, capped at 2 points globally and 3 per file), so ordinary churn does not fail CI but deleting tests does. Raise a floor when the ratchet audit reports headroom; never lower one without saying why in the commit message.",
   "backend": {
     "global": {
-      "lines": 87,
-      "statements": 85,
+      "lines": 88,
+      "statements": 86,
       "functions": 88,
-      "branches": 78
+      "branches": 80
     },
     "perFile": {
       "server/services/accounting/centralPostingEngine.ts": {
-        "lines": 92,
-        "statements": 93,
+        "lines": 97,
+        "statements": 97,
         "functions": 98,
         "branches": 90
       },
@@ -69,10 +69,10 @@
         "branches": 98
       },
       "server/services/security/authorizationPolicy.ts": {
-        "lines": 91,
-        "statements": 91,
+        "lines": 97,
+        "statements": 97,
         "functions": 98,
-        "branches": 88
+        "branches": 97
       },
       "server/services/security/companyIsolationPolicy.ts": {
         "lines": 94,
@@ -102,7 +102,7 @@
         "lines": 95,
         "statements": 95,
         "functions": 98,
-        "branches": 92
+        "branches": 95
       },
       "server/services/security/requestCompanyScope.ts": {
         "lines": 99,
@@ -121,6 +121,138 @@
         "statements": 99,
         "functions": 99,
         "branches": 98
+      },
+      "server/edge/stagedVoucherOperatorApply.ts": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 97
+      },
+      "server/security/originGuard.ts": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 97
+      },
+      "server/security/access/validateRouteAccessRule.ts": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 97
+      },
+      "server/routes/vouchers/fxAgentPaymentSourceGuard.ts": {
+        "lines": 94,
+        "statements": 93,
+        "functions": 68,
+        "branches": 90
+      },
+      "server/routes/factory/fxAgentWalletDraftLifecycle.ts": {
+        "lines": 92,
+        "statements": 88,
+        "functions": 97,
+        "branches": 88
+      },
+      "server/routes/factory/createFxAgentSettlementHandlers.ts": {
+        "lines": 94,
+        "statements": 93,
+        "functions": 97,
+        "branches": 94
+      },
+      "server/services/accounting/fxRevaluationCorrection.ts": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 97
+      },
+      "server/services/accounting/manualFxCorrectionPreflight.ts": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 94
+      },
+      "server/services/rental/hadiRentalUnlinkService.ts": {
+        "lines": 96,
+        "statements": 96,
+        "functions": 97,
+        "branches": 88
+      },
+      "server/routes/rental/units-contracts/contract-end.ts": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 87
+      },
+      "server/routes/payroll/worker-statement/repair.ts": {
+        "lines": 94,
+        "statements": 92,
+        "functions": 97,
+        "branches": 94
+      },
+      "server/routes/payroll/advance-accounting/bulk-repay.ts": {
+        "lines": 97,
+        "statements": 95,
+        "functions": 97,
+        "branches": 91
+      },
+      "server/routes/sp-migration/spMigrationSalesRoutes.ts": {
+        "lines": 93,
+        "statements": 94,
+        "functions": 85,
+        "branches": 95
+      },
+      "server/routes/sp-migration/spMigrationReconciliationRoutes.ts": {
+        "lines": 93,
+        "statements": 93,
+        "functions": 97,
+        "branches": 97
+      },
+      "server/routes/factory/employee-pos/pos-financial/sale-write-helpers.ts": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 89
+      },
+      "server/routes/vouchers/sales-update/update.ts": {
+        "lines": 94,
+        "statements": 94,
+        "functions": 97,
+        "branches": 92
+      },
+      "server/services/factory/refSacPos.ts": {
+        "lines": 97,
+        "statements": 94,
+        "functions": 92,
+        "branches": 95
+      },
+      "server/storage/stock-ops/cost-prices.ts": {
+        "lines": 95,
+        "statements": 95,
+        "functions": 97,
+        "branches": 95
+      },
+      "server/services/accounting/perpetualInventory/erpInventoryAccountingAuditHelpers.ts": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 97
+      },
+      "server/routes/factory/customer-orders/bale-scanning/finalized-reference-correction.ts": {
+        "lines": 95,
+        "statements": 94,
+        "functions": 97,
+        "branches": 92
+      },
+      "server/services/factory/postOffloadSafetyImpl.ts": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 93
+      },
+      "server/routes/admin/registerAccountMigrationPendingRoutes.ts": {
+        "lines": 95,
+        "statements": 92,
+        "functions": 91,
+        "branches": 94
       }
     }
   },

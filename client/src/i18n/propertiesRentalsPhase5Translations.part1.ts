@@ -57,6 +57,7 @@ export const propertiesRentalsPhase5TranslationsPart1: readonly Phase5Properties
   { en: "Contract", ar: "العقد", fr: "Contrat" },
   { en: "Contract ended", ar: "تم إنهاء العقد", fr: "Contrat terminé" },
   { en: "Contract info updated", ar: "تم تحديث معلومات العقد", fr: "Informations du contrat mises à jour" },
+  { en: "Contract is already ended", ar: "العقد منتهٍ بالفعل", fr: "Le contrat est déjà terminé" },
   { en: "Contract not found", ar: "لم يتم العثور على العقد", fr: "Contrat introuvable" },
   { en: "Contract started", ar: "تم بدء العقد", fr: "Contrat démarré" },
   { en: "Current Month", ar: "الشهر الحالي", fr: "Mois en cours" },

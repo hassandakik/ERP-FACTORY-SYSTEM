@@ -133,8 +133,8 @@ export function registerAdvanceBulkRepayRoutes(app: Express) {
           let totalRepaid: Decimal = new MoneyDecimal(0);
 
           for (const advance of toRepay) {
+            // numeric(20,2) balances above 0.001 (toRepay), so every amount is at least 0.01.
             const effectiveAmount = toMoney(advance.remainingBalance).toDecimalPlaces(2);
-            if (effectiveAmount.lte(0)) continue;
 
             // Use per-advance date if provided (each loan on its own month), else fall back to global date
             const effectiveRepaymentDate = perAdvanceDates[advance.id] || repaymentDate;

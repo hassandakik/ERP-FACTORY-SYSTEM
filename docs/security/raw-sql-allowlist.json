@@ -12162,6 +12162,160 @@
         }
       ],
       "reason": "The expected HTTP query string (from/to) of a report request recorded by the fake API in a frontend test; it never reaches a database."
+    },
+    {
+      "id": "1041d76eeb7b633d0452",
+      "path": "tests/production-bonus-payment-routes-http.test.ts",
+      "kind": "indirect-query-text",
+      "context": "<module>",
+      "classification": "not-sql-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "query",
+          "source": "Literal query-string objects in the for-of list above tests/production-bonus-payment-routes-http.test.ts:102",
+          "validation": "Not SQL: supertest's .query() sets URL query parameters on GET ${sink}."
+        }
+      ],
+      "reason": "False positive: supertest Request.query() builds an HTTP query string, not SQL. Test-only code run by vitest against the disposable test database inside a rolled-back transaction; no HTTP request, cookie, import file or external data reaches this text."
+    },
+    {
+      "id": "2a5f66827127fc363c1c",
+      "path": "tests/bale-reference-lookup-provenance.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "bale",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "columns.join(\", \")",
+          "source": "Object.keys of the test's own literal column map; callers tests/bale-reference-lookup-provenance.test.ts:57,58,104,130,169 pass literal extra-column objects",
+          "validation": "Literal factory_bales column names written in the test source."
+        },
+        {
+          "expression": "values.map((_, i) => `$${i + 1}`).join(\", \")",
+          "source": "Generated $1..$n from the value count",
+          "validation": "Placeholders only; every value is bound."
+        }
+      ],
+      "reason": "Inserts a factory bale with company_id, reference_number, status plus literal extra columns; all values are bound. Test-only code run by vitest against the disposable test database inside a rolled-back transaction; no HTTP request, cookie, import file or external data reaches this text."
+    },
+    {
+      "id": "6020acdd0cd3539ba9bf",
+      "path": "tests/production-bonus-payment-routes-http.test.ts",
+      "kind": "indirect-query-text",
+      "context": "<module>",
+      "classification": "not-sql-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "query",
+          "source": "Literal query-string objects in the for-of list above tests/production-bonus-payment-routes-http.test.ts:181",
+          "validation": "Not SQL: supertest's .query() sets URL query parameters on GET ${sink}."
+        }
+      ],
+      "reason": "False positive: supertest Request.query() builds an HTTP query string, not SQL. Test-only code run by vitest against the disposable test database inside a rolled-back transaction; no HTTP request, cookie, import file or external data reaches this text."
+    },
+    {
+      "id": "71f784ee7a9717b9ac66",
+      "path": "tests/helpers/hadiUnlinkWorld.ts",
+      "kind": "indirect-query-text",
+      "context": "seedHadiUnlinkWorld.q",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "text",
+          "source": "Every caller of q/one in tests/helpers/hadiUnlinkWorld.ts passes a literal SQL template",
+          "validation": "Literal statements with every value bound as $n."
+        }
+      ],
+      "reason": "Local query helper for the Hadi rental unlink fixture; all statements are literals in the same file. Test-only code run by vitest against the disposable test database inside a rolled-back transaction; no HTTP request, cookie, import file or external data reaches this text."
+    },
+    {
+      "id": "793e21d4c8ebf6bdf9c4",
+      "path": "tests/stock-items-list-rename-create.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "catalogue.named",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "table",
+          "source": "Callers at tests/stock-items-list-rename-create.test.ts:24-27 pass the literals stock_groups, stock_grades, stock_categories",
+          "validation": "Literal table names at every call site; company id, name and code are bound."
+        }
+      ],
+      "reason": "Seeds catalogue rows (groups, grades, categories) for the stock items tests. Test-only code run by vitest against the disposable test database inside a rolled-back transaction; no HTTP request, cookie, import file or external data reaches this text."
+    },
+    {
+      "id": "7d4426f83f6c8d80eeaa",
+      "path": "tests/stock-cost-prices-and-line-edits.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "line",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "table",
+          "source": "Callers at tests/stock-cost-prices-and-line-edits.test.ts:161-214 pass the literal \"stock_transfer_items\" or \"stock_adjustment_items\"",
+          "validation": "One of two literal table names at every call site; the id is bound as $1."
+        }
+      ],
+      "reason": "Reads back a stock transfer or adjustment line by id. Test-only code run by vitest against the disposable test database inside a rolled-back transaction; no HTTP request, cookie, import file or external data reaches this text."
+    },
+    {
+      "id": "e14d14c6c0226a2788cd",
+      "path": "tests/restore-cancelled-container-atomic-db.test.ts",
+      "kind": "indirect-query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "change",
+          "source": "it.each table at tests/restore-cancelled-container-atomic-db.test.ts:143 onward (literal UPDATE statements)",
+          "validation": "Literal statements written in the test; the order id is bound as $1."
+        }
+      ],
+      "reason": "Applies a literal concurrent change from the test's it.each table while the restore waits on its advisory lock. Test-only code run by vitest against the disposable test database inside a rolled-back transaction; no HTTP request, cookie, import file or external data reaches this text."
+    },
+    {
+      "id": "e916a9cb3d7b9dd8cae0",
+      "path": "tests/helpers/finalizedInvoiceFixture.ts",
+      "kind": "assembled-sql-text",
+      "context": "finalizedInvoice.stockBale",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "names.join(\",\")",
+          "source": "Object.keys of the test's own literal column map; callers the fixture's defaults plus literal column overrides from tests/finalized-reference-correction-*.test.ts",
+          "validation": "Literal factory_bales column names written in the test source."
+        },
+        {
+          "expression": "names.map((_, i) => `$${i + 1}`).join(\",\")",
+          "source": "Generated $1..$n from the value count",
+          "validation": "Placeholders only; every value is bound."
+        }
+      ],
+      "reason": "Inserts a factory bale from the fixture's literal column defaults and overrides; all values are bound. Test-only code run by vitest against the disposable test database inside a rolled-back transaction; no HTTP request, cookie, import file or external data reaches this text."
+    },
+    {
+      "id": "f0c0378a54dac408a880",
+      "path": "tests/finalized-reference-correction-refusals.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "change",
+          "source": "it.each table at tests/finalized-reference-correction-refusals.test.ts:61-67 (three literal SET clauses)",
+          "validation": "Literal SET clauses written in the test; the order id is bound as $1."
+        }
+      ],
+      "reason": "Puts the fixture invoice into each ineligible state named by the test's literal it.each table. Test-only code run by vitest against the disposable test database inside a rolled-back transaction; no HTTP request, cookie, import file or external data reaches this text."
     }
   ]
 }

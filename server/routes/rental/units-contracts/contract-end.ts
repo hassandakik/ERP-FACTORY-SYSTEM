@@ -8,9 +8,9 @@ import type { RentalRoutesContext } from "./_helpers";
 import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { getCompanyId, findOrCreateLedgerAccount } from "../shared";
-import { db } from "../../../db";
+import { db, type DbTransaction } from "../../../db";
 import { requireAuth } from "../../../auth";
-import { eq, and, sql } from "drizzle-orm";
+import { eq, and, ne, sql } from "drizzle-orm";
 import { propertyUnits, propertyContracts, propertyPayments } from "@shared/schema";
 import { postErpVoucherTx, sessionPostingActor } from "../../../services/accounting/erpVoucherPosting";
 import { nextGuaranteeVoucherNumberTx } from "../shared/guarantee-number";
@@ -18,6 +18,51 @@ import { logAudit } from "../../_helpers";
 import { parseMoneyInput } from "../../../lib/money";
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import { endContractInput } from "../rentalWriteRouteSchemas";
+
+type Contract = typeof propertyContracts.$inferSelect;
+
+/**
+ * Post the guarantee refund voucher. Tenant (ERP, Factory): the guarantee comes back,
+ * Dr Cash / Cr Security Deposits Paid. Landlord (Properties): the deposit is returned,
+ * Dr Tenant Deposits / Cr Cash. One refund per contract end: the handler claims the
+ * contract row with a status-conditional UPDATE, so an ENDED contract is never ended
+ * again (a repeat would log a second refund and audit an ACTIVE -> ENDED change that
+ * never happened), and concurrent requests cannot both pass.
+ */
+async function postGuaranteeRefundVoucherTx(
+  tx: DbTransaction,
+  input: {
+    req: Request;
+    contract: Contract;
+    tenantPays: boolean;
+    cashAccountId: number;
+    refund: { amount: string; date: string; narration: string };
+  }
+): Promise<void> {
+  const { req, contract, tenantPays, cashAccountId } = input;
+  const { amount, date, narration } = input.refund;
+  const { companyId, id } = contract;
+  const depositAccountId = tenantPays
+    ? await findOrCreateLedgerAccount(tx, companyId, "Security Deposits Paid", "Asset", "SEC-DEP-PAID")
+    : await findOrCreateLedgerAccount(tx, companyId, "Tenant Deposits", "Liability", "TENANT-DEP");
+  const [debitAccountId, creditAccountId] = tenantPays
+    ? [cashAccountId, depositAccountId]
+    : [depositAccountId, cashAccountId];
+  await postErpVoucherTx(tx, {
+    companyId,
+    voucherType: tenantPays ? "Receipt" : "Payment",
+    voucherDate: date,
+    description: narration,
+    currency: contract.currency || "USD",
+    lines: [
+      { ledgerAccountId: debitAccountId, debit: amount, narration },
+      { ledgerAccountId: creditAccountId, credit: amount, narration },
+    ],
+    voucherNumber: await nextGuaranteeVoucherNumberTx(tx, { companyId, contractId: id, kind: "GUAR-REFUND" }),
+    source: { type: "rental-guarantee-refund", id },
+    actor: sessionPostingActor(req, "Guarantee refund on contract end"),
+  });
+}
 
 export function registerRentalContractEndRoutes(app: Express, ctx: RentalRoutesContext) {
   const { module, urlPrefix } = ctx;
@@ -53,15 +98,17 @@ export function registerRentalContractEndRoutes(app: Express, ctx: RentalRoutesC
           module === "PROPERTIES" && contract.tenantName.trim() ? ` - Tenant: ${contract.tenantName.trim()}` : "";
         const tenantPays = module === "ERP" || module === "FACTORY";
 
-        await db.transaction(async (tx) => {
-          await tx
+        const ended = await db.transaction(async (tx) => {
+          const [claimed] = await tx
             .update(propertyContracts)
             .set({
               status: "ENDED",
               endDate: endDate,
               notes: notes ? `${contract.notes ? contract.notes + "\n" : ""}END: ${notes}` : contract.notes,
             })
-            .where(eq(propertyContracts.id, id));
+            .where(and(eq(propertyContracts.id, id), ne(propertyContracts.status, "ENDED")))
+            .returning({ id: propertyContracts.id });
+          if (!claimed) return false; // already ENDED: see claim note above the handler
 
           const end = new Date(endDate);
           const ey = end.getUTCFullYear(),
@@ -81,34 +128,12 @@ export function registerRentalContractEndRoutes(app: Express, ctx: RentalRoutesC
               : `Guarantee refund on departure - ${unitLabel}${tenantSuffix}`;
 
             if (refundCashAccountId) {
-              // Tenant: the guarantee comes back — Dr Cash / Cr Security Deposits Paid.
-              // Landlord: the deposit is returned — Dr Tenant Deposits / Cr Cash.
-              const depositAccountId = tenantPays
-                ? await findOrCreateLedgerAccount(tx, companyId, "Security Deposits Paid", "Asset", "SEC-DEP-PAID")
-                : await findOrCreateLedgerAccount(tx, companyId, "Tenant Deposits", "Liability", "TENANT-DEP");
-              await postErpVoucherTx(tx, {
-                companyId,
-                voucherType: tenantPays ? "Receipt" : "Payment",
-                voucherDate: dateStr,
-                description: narration,
-                currency: contract.currency || "USD",
-                lines: tenantPays
-                  ? [
-                      { ledgerAccountId: refundCashAccountId, debit: amt, narration },
-                      { ledgerAccountId: depositAccountId, credit: amt, narration },
-                    ]
-                  : [
-                      { ledgerAccountId: depositAccountId, debit: amt, narration },
-                      { ledgerAccountId: refundCashAccountId, credit: amt, narration },
-                    ],
-                voucherNumber: await nextGuaranteeVoucherNumberTx(tx, {
-                  companyId,
-                  contractId: id,
-                  kind: "GUAR-REFUND",
-                }),
-                // One refund per contract end (an ended contract is not ended again).
-                source: { type: "rental-guarantee-refund", id },
-                actor: sessionPostingActor(req, "Guarantee refund on contract end"),
+              await postGuaranteeRefundVoucherTx(tx, {
+                req,
+                contract,
+                tenantPays,
+                cashAccountId: refundCashAccountId,
+                refund: { amount: amt, date: dateStr, narration },
               });
             }
 
@@ -142,8 +167,10 @@ export function registerRentalContractEndRoutes(app: Express, ctx: RentalRoutesC
             },
             tx
           );
+          return true;
         });
 
+        if (!ended) return res.status(409).json({ message: "Contract is already ended" });
         res.json({ ok: true });
       } catch (e: unknown) {
         res.status(500).json({ message: getErrorMessage(e) });
