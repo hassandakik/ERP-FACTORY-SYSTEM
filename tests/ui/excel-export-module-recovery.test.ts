@@ -17,7 +17,9 @@ describe("Excel export module recovery", () => {
   it("recovers a caught stale engine import without replaying the export", async () => {
     vi.spyOn(window.navigator, "onLine", "get").mockReturnValue(true);
     const dispatch = vi.spyOn(window, "dispatchEvent");
-    const load = vi.fn().mockRejectedValue(new TypeError("Failed to fetch dynamically imported module: /assets/engine-OLD.js"));
+    const load = vi
+      .fn()
+      .mockRejectedValue(new TypeError("Failed to fetch dynamically imported module: /assets/engine-OLD.js"));
     await expect(loadExcelExportModule(load)).rejects.toThrow(/export again/);
     expect(load).toHaveBeenCalledTimes(1);
     expect(dispatch).toHaveBeenCalledTimes(1);
@@ -27,7 +29,9 @@ describe("Excel export module recovery", () => {
   it("does not trigger reload when offline", async () => {
     vi.spyOn(window.navigator, "onLine", "get").mockReturnValue(false);
     const dispatch = vi.spyOn(window, "dispatchEvent");
-    await expect(loadExcelExportModule(() => Promise.reject(new Error("Loading chunk failed")))).rejects.toThrow(/offline/);
+    await expect(loadExcelExportModule(() => Promise.reject(new Error("Loading chunk failed")))).rejects.toThrow(
+      /offline/
+    );
     expect(dispatch).not.toHaveBeenCalled();
   });
 
