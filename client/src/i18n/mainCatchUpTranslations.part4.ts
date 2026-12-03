@@ -164,6 +164,7 @@ export const mainCatchUpTranslationsPart4: readonly Phase3SharedUiEntry[] = [
     ar: "ابحث عن الأصناف في موقع المصدر",
     fr: "Rechercher des articles à l’emplacement source",
   },
+  { en: "Reverse conversion", ar: "عكس التحويل", fr: "Annuler la conversion" },
   // Payroll: USD/ZMW salary entry and settlement, and advance reassignment (main, 2026-12-03)
   {
     en: "The approved rate changed or is unavailable. Regenerate this draft before paying.",

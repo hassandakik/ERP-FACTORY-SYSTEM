@@ -1,4 +1,5 @@
 import { exportFileName } from "@/lib/exportFile";
+import { loadExcelExportModule } from "@/lib/loadExcelExportModule";
 import type { FactoryWorker } from "@shared/schema";
 
 import { useFactoryWorkersHandlers } from "./useFactoryWorkersHandlers";
@@ -81,8 +82,8 @@ export function useFactoryWorkersModel() {
     });
     const totalSalary = rows.reduce((amount, row) => amount + row.salary, 0);
     const totalDueToday = rows.reduce((amount, row) => amount + (row.dueToday ?? 0), 0);
-    const { exportOperationalWorkbook } = await import("@/lib/operationalExcelExport");
     try {
+      const { exportOperationalWorkbook } = await loadExcelExportModule(() => import("@/lib/operationalExcelExport"));
       await exportOperationalWorkbook({
         title: "Factory Workers — Salaries",
         fileName: exportFileName("workers salaries", "xlsx"),
