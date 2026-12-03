@@ -11,6 +11,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useStockGroupsViewState } from "./useStockGroupsViewState";
 
+const ICON_BUTTON = { variant: "ghost", size: "icon" } as const;
+
 export function StockGroupsViewSection({
   activeInventoryLoading,
   canManageLocation,
@@ -55,8 +57,7 @@ export function StockGroupsViewSection({
             </span>
             {canManageLocation && (
               <Button
-                variant="ghost"
-                size="icon"
+                {...ICON_BUTTON}
                 onClick={() => openRenameDialog(selectedLocationLocal)}
                 aria-label="Rename location"
                 data-testid="button-rename-location"

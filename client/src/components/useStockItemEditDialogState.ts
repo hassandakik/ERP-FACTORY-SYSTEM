@@ -44,9 +44,8 @@ export function useStockItemEditDialogState({
   const [sellingPrice, setSellingPrice] = useState("");
   const [active, setActive] = useState(true);
 
-  // Fetch stock item details
+  // Fetch the item itself: the default query function fetches queryKey[0] only, so the id is in the URL.
   const { data: stockItem, isLoading } = useQuery<StockItem>({
-    // The default query function fetches queryKey[0] only, so the id belongs in the URL.
     queryKey: [`/api/stock-items/${stockItemId}`],
     enabled: open && !!stockItemId,
   });

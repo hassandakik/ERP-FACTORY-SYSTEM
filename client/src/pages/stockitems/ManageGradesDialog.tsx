@@ -7,6 +7,8 @@ import { Check, Pencil, Plus, Tag, Trash2, X } from "lucide-react";
 import type { StockGrade } from "@/pages/stockitems/types";
 import type { UseMutationResult } from "@tanstack/react-query";
 
+const ICON_BUTTON = { size: "icon", variant: "ghost" } as const;
+
 export function ManageGradesDialog({
   manageGradesOpen,
   setManageGradesOpen,
@@ -66,8 +68,7 @@ export function ManageGradesDialog({
                     data-testid={`input-edit-grade-${grade.id}`}
                   />
                   <Button
-                    size="icon"
-                    variant="ghost"
+                    {...ICON_BUTTON}
                     onClick={() => {
                       if (editingGradeName.trim()) {
                         updateGradeMutation.mutate({ id: grade.id, name: editingGradeName.trim() });
@@ -80,8 +81,7 @@ export function ManageGradesDialog({
                     <Check className="h-4 w-4 text-green-600" />
                   </Button>
                   <Button
-                    size="icon"
-                    variant="ghost"
+                    {...ICON_BUTTON}
                     onClick={() => {
                       setEditingGradeId(null);
                       setEditingGradeName("");
@@ -98,8 +98,7 @@ export function ManageGradesDialog({
                     {grade.name}
                   </span>
                   <Button
-                    size="icon"
-                    variant="ghost"
+                    {...ICON_BUTTON}
                     onClick={() => {
                       setEditingGradeId(grade.id);
                       setEditingGradeName(grade.name);
@@ -110,8 +109,7 @@ export function ManageGradesDialog({
                     <Pencil className="h-3.5 w-3.5" />
                   </Button>
                   <Button
-                    size="icon"
-                    variant="ghost"
+                    {...ICON_BUTTON}
                     onClick={() => deleteGradeMutation.mutate(grade.id)}
                     disabled={deleteGradeMutation.isPending}
                     aria-label="Delete"

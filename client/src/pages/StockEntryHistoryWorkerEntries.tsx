@@ -8,6 +8,8 @@ import { formatDailyNum, formatHistoryTime } from "./stockentryhistory/utils";
 import type { GroupRow } from "@/pages/stockentryhistory/types";
 import type { useStockEntryHistoryModel } from "./StockEntryHistoryModel";
 
+const REASSIGN_TRIGGER = { className: "h-6 w-36 text-xs", "aria-label": "Reassign" };
+
 export function StockEntryHistoryWorkerEntries({
   workerGroup,
   seh,
@@ -94,11 +96,7 @@ export function StockEntryHistoryWorkerEntries({
                         seh.bulkAssignMutation.mutate({ baleIds, workerId });
                       }}
                     >
-                      <SelectTrigger
-                        className="h-6 w-36 text-xs"
-                        aria-label="Reassign"
-                        data-testid={`select-assign-worker-${key}`}
-                      >
+                      <SelectTrigger {...REASSIGN_TRIGGER} data-testid={`select-assign-worker-${key}`}>
                         <SelectValue placeholder="Reassign…" />
                       </SelectTrigger>
                       <SelectContent>

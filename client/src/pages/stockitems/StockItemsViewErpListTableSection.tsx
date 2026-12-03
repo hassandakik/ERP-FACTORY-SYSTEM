@@ -1,6 +1,7 @@
 // Extracted from ./StockItemsView.tsx to keep that module under the source-size cap.
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
+import { selectItemCheckboxProps } from "./selectItemCheckboxProps";
 import { ErpListTable, ErpRecordAction } from "@/erp-core";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Edit, Package } from "lucide-react";
@@ -104,8 +105,7 @@ export function StockItemsViewErpListTableSection({
                   <Checkbox
                     checked={selectedIds.includes(item.id)}
                     onCheckedChange={(checked) => handleSelectItem(item.id, checked as boolean)}
-                    aria-label={`Select ${item.name}`}
-                    data-testid={`checkbox-${item.id}`}
+                    {...selectItemCheckboxProps(item, "checkbox")}
                   />
                 </TableCell>
                 <TableCell className="px-3 py-3" data-testid={`name-${item.id}`}>

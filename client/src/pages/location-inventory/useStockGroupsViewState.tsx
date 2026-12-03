@@ -46,6 +46,9 @@ export interface StockGroupsViewProps {
   setItemCategoryFilter: (cats: string[]) => void;
 }
 
+const DESKTOP_CATEGORY_TRIGGER_CLASS =
+  "h-10 w-52 rounded-xl border-violet-200/80 bg-background/90 shadow-sm dark:border-violet-500/25 dark:bg-slate-950/40";
+
 export function useStockGroupsViewState({
   selectedLocationLocal,
   posUser,
@@ -136,11 +139,7 @@ export function useStockGroupsViewState({
       />
       <Select value={groupCategoryFilter || "all"} onValueChange={(v) => setGroupCategoryFilter(v === "all" ? "" : v)}>
         <SelectTrigger
-          className={
-            isPhone
-              ? "h-10 w-full rounded-xl"
-              : "h-10 w-52 rounded-xl border-violet-200/80 bg-background/90 shadow-sm dark:border-violet-500/25 dark:bg-slate-950/40"
-          }
+          className={isPhone ? "h-10 w-full rounded-xl" : DESKTOP_CATEGORY_TRIGGER_CLASS}
           aria-label="Category"
           data-testid="select-category-filter"
         >

@@ -18,6 +18,7 @@ import {
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useStockItemHistoryState } from "./useStockItemHistoryState";
 
+// Phone month cards open through a real button in the title (a list item cannot take role="button").
 export function StockItemHistoryCardContent({
   data,
   formatAmount,
@@ -127,7 +128,6 @@ export function StockItemHistoryCardContent({
               >
                 <ResponsiveDataListHeader>
                   <ResponsiveDataListTitle>
-                    {/* A real button keeps keyboard access; a list item cannot take role="button". */}
                     {hasData ? (
                       <button type="button" className="text-left hover:underline">
                         {month.monthName}

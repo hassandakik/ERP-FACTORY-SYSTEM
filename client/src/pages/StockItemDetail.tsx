@@ -11,7 +11,7 @@ import {
 import { Package, MapPin, X, Calendar, ChevronDown } from "lucide-react";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
 import { PageHeader } from "@/components/PageHeader";
-import { RowsExportMenu } from "@/components/export/RowsExportMenu";
+import { RowsExportMenu, type RowsExportColumn } from "@/components/export/RowsExportMenu";
 import {
   PRESET_LABELS,
   useStockItemDetailState,
@@ -20,10 +20,28 @@ import {
   type Sale,
 } from "./useStockItemDetailState";
 import { StockItemDetailMovementCards } from "./StockItemDetailMovementCards";
+import type { StockItemDetails } from "./useStockItemDetailStateTypes";
 
 function sumField<Row>(rows: readonly Row[] | undefined, key: keyof Row): number {
   return (rows ?? []).reduce((sum, row) => sum + parseFloat(String(row[key] ?? "0") || "0"), 0);
 }
+
+type Purchase = StockItemDetails["purchases"][number];
+
+const PURCHASE_COLUMNS: RowsExportColumn<Purchase>[] = [
+  { header: "Container", value: (row) => row.containerNumber || row.supplierName || "-" },
+  { header: "Qty", value: (row) => row.quantity, type: "number" },
+  { header: "Rate", value: (row) => row.rate, type: "number" },
+  { header: "Amount", value: (row) => row.amount, type: "number" },
+];
+
+// Totals sit under Qty and Amount (the amount total used to land under Rate).
+const purchaseFooter = (rows: Purchase[] | undefined) => [
+  "Total",
+  sumField(rows, "quantity"),
+  null,
+  sumField(rows, "amount"),
+];
 
 export default function StockItemDetail() {
   const {
@@ -73,19 +91,8 @@ export default function StockItemDetail() {
           title={`${selectedItem?.name ?? "Stock Item"} Details`}
           sheetName="Purchases"
           rows={itemDetails?.purchases ?? []}
-          columns={[
-            { header: "Container", value: (row) => row.containerNumber || row.supplierName || "-" },
-            { header: "Qty", value: (row) => row.quantity, type: "number" },
-            { header: "Rate", value: (row) => row.rate, type: "number" },
-            { header: "Amount", value: (row) => row.amount, type: "number" },
-          ]}
-          // Totals line up under Qty and Amount; the amount total used to sit under Rate.
-          footer={[
-            "Total",
-            sumField(itemDetails?.purchases, "quantity"),
-            null,
-            sumField(itemDetails?.purchases, "amount"),
-          ]}
+          columns={PURCHASE_COLUMNS}
+          footer={purchaseFooter(itemDetails?.purchases)}
           extraSheets={[
             {
               name: "Sales",

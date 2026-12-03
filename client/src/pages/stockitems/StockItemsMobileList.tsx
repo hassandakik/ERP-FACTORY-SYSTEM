@@ -2,6 +2,7 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { selectItemCheckboxProps } from "./selectItemCheckboxProps";
 import { Edit } from "lucide-react";
 import { PAGE_SIZE } from "./utils";
 import { useStockItemsViewState } from "./useStockItemsViewState";
@@ -76,8 +77,7 @@ export function StockItemsMobileList({
                 <Checkbox
                   checked={selectedIds.includes(item.id)}
                   onCheckedChange={(checked) => handleSelectItem(item.id, checked as boolean)}
-                  aria-label={`Select ${item.name}`}
-                  data-testid={`checkbox-mobile-${item.id}`}
+                  {...selectItemCheckboxProps(item, "checkbox-mobile")}
                 />
               </div>
               <div className="flex-1 min-w-0 cursor-pointer" onClick={() => handleStockItemClick(item.id, item.name)}>
