@@ -99,3 +99,15 @@ test("body shape ignores Prettier rewrap punctuation but not logic", () => {
   assert.equal(a.functions[0].shape, b.functions[0].shape);
   assert.notEqual(a.functions[0].shape, c.functions[0].shape);
 });
+
+test("body shape ignores Prettier's JSX rewrap but not changed text or markup", () => {
+  const one = "function View({ busy }) { return <p><Icon /> Refresh prices at {time} now</p>; }";
+  const wrapped =
+    'function View({ busy }) {\n  return (\n    <p>\n      <Icon />{" "}\n      Refresh prices at {time}\n      now\n    </p>\n  );\n}';
+  const reworded = "function View({ busy }) { return <p><Icon /> Reload prices at {time} now</p>; }";
+  const remarked = "function View({ busy }) { return <p><Icon /> Refresh prices at <b>{time}</b> now</p>; }";
+  const shape = (name, text) => measureSource(name, text).functions[0].shape;
+  assert.equal(shape("a.tsx", one), shape("b.tsx", wrapped));
+  assert.notEqual(shape("a.tsx", one), shape("c.tsx", reworded));
+  assert.notEqual(shape("a.tsx", one), shape("d.tsx", remarked));
+});

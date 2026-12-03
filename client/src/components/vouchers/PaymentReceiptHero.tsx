@@ -147,7 +147,7 @@ export function PaymentReceiptHero({
                 }
                 onChange={(e) => field.onChange(e.target.value ? new Date(e.target.value + "T00:00:00") : new Date())}
                 data-testid="input-date-picker"
-                title="Entry Date"
+                aria-label="Entry date"
               />
             </FormControl>
           </FormItem>

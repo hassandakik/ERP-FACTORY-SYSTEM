@@ -1,5 +1,5 @@
 import React from "react";
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -252,7 +252,16 @@ describe("Wave H populated factory-invoice detail behavior", () => {
 
     await user.click(await screen.findByTestId("button-actions-menu"));
     await user.click(await screen.findByTestId("button-unfinalize"));
-    await user.click(await screen.findByTestId("button-confirm-unfinalize"));
+    // The dialog describes what reverting does: the order goes back to the stage it
+    // was finalized from, keeps its invoice number, and its bales return to Reserved.
+    const dialog = await screen.findByRole("alertdialog");
+    expect(within(dialog).getByText("Revert this invoice?")).toBeInTheDocument();
+    expect(dialog).toHaveTextContent("return it to Loading if it was loaded, otherwise to Draft");
+    expect(dialog).toHaveTextContent("The invoice number is kept");
+    expect(dialog).toHaveTextContent("its bales return to Reserved");
+    expect(dialog).toHaveTextContent("Any recorded payments must be reversed first");
+    expect(dialog).not.toHaveTextContent("number will be cleared");
+    await user.click(within(dialog).getByTestId("button-confirm-unfinalize"));
     await waitFor(() =>
       expect(
         fetchMock.mock.calls.some(

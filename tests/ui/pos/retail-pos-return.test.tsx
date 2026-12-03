@@ -93,8 +93,9 @@ describe("Retail POS returns", () => {
       ],
       refundDestination: "original",
     });
-    expect(await screen.findByText("Return completed")).toBeInTheDocument();
-    expect(screen.getByText(/Reversed \/ refunded against original tenders: .*65\.00/)).toBeInTheDocument();
+    // Scope to the toast itself: Radix also mounts a short-lived screen-reader copy of its text.
+    const toast = (await screen.findByText("Return completed")).closest("li");
+    expect(toast).toHaveTextContent(/Reversed \/ refunded against original tenders: .*65\.00/);
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 

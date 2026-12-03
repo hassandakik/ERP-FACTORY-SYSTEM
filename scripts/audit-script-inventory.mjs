@@ -85,6 +85,8 @@ export const ENVIRONMENT_DEPENDENT = {
     "Renders authenticated Factory pages; requires a built running test server, disposable PostgreSQL fixture, test company, and ERP_SMOKE_USERNAME/ERP_SMOKE_PASSWORD.",
   "verify-iphone-duo-browser.mjs":
     "Drives a real browser against a running deployment \u2014 requires ERP_SMOKE_USERNAME/ERP_SMOKE_PASSWORD and a reachable ERP_SMOKE_BASE_URL.",
+  "verify-retail-pos-layout-browser.mjs":
+    "Measures the Retail POS layout in a real browser against a running test server \u2014 requires the disposable fixture with ERP_DUO_CREATE_FIXTURES=1, ERP_SMOKE_USERNAME/ERP_SMOKE_PASSWORD and a reachable ERP_SMOKE_BASE_URL.",
   "verify-mobile-responsive-erp-browser.mjs":
     "Drives a real browser against a running deployment \u2014 requires ERP_SMOKE_USERNAME/ERP_SMOKE_PASSWORD and a reachable ERP_SMOKE_BASE_URL.",
   "verify-mobile-responsive-regression-browser.mjs":

@@ -2,9 +2,10 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FormControl, FormField, FormItem, FormMessage } from "@/components/ui/form";
-import { Plus, X } from "lucide-react";
+import { Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ENTRY_TYPE_BADGE } from "./VoucherEntriesTableTypes";
+import { VoucherAmountInputCell, VoucherNarrationInputCell, VoucherRemoveEntryButton } from "./VoucherEntryInputCells";
 import { useVoucherEntriesTableState } from "./useVoucherEntriesTableState";
 
 export function VoucherEntriesTableSection({
@@ -63,7 +64,9 @@ export function VoucherEntriesTableSection({
             </th>
             <th className="text-left px-2 py-2 font-semibold w-[24%] hidden md:table-cell">Narration</th>
             <th className="text-right px-2 py-2 font-semibold w-28 hidden lg:table-cell">Running</th>
-            <th className="w-10"></th>
+            <th className="w-10">
+              <span className="sr-only">Remove</span>
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -96,6 +99,7 @@ export function VoucherEntriesTableSection({
                             {...accountField}
                             placeholder="Type to search..."
                             className="text-sm h-8"
+                            aria-label={`Account, line ${index + 1}`}
                             data-testid={`input-account-${index}`}
                             onChange={(event) => {
                               accountField.onChange(event);
@@ -127,47 +131,16 @@ export function VoucherEntriesTableSection({
                   )}
                 </td>
                 <td className="px-2 py-1.5">
-                  <FormField
-                    control={form.control}
-                    name={`entries.${index}.amount`}
-                    render={({ field: amountField }) => (
-                      <FormItem>
-                        <FormControl>
-                          <Input
-                            {...amountField}
-                            type="number"
-                            step="0.01"
-                            placeholder="0.00"
-                            className="font-mono tabular-nums text-right h-8"
-                            data-testid={`input-amount-${index}`}
-                            onKeyDown={(event) => handleAmountKeyDown(event, index)}
-                            onBlur={(event) => handleAmountBlur(event, index)}
-                            onFocus={() => onRowFocus(index, "amount")}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
+                  <VoucherAmountInputCell
+                    form={form}
+                    index={index}
+                    onKeyDown={handleAmountKeyDown}
+                    onBlur={handleAmountBlur}
+                    onFocus={() => onRowFocus(index, "amount")}
                   />
                 </td>
                 <td className="px-2 py-1.5 hidden md:table-cell">
-                  <FormField
-                    control={form.control}
-                    name={`entries.${index}.narration`}
-                    render={({ field: narrationField }) => (
-                      <FormItem>
-                        <FormControl>
-                          <Input
-                            {...narrationField}
-                            placeholder="Optional note"
-                            className="text-sm h-8"
-                            data-testid={`input-narration-${index}`}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                  <VoucherNarrationInputCell form={form} index={index} />
                 </td>
                 <td className="px-2 py-1.5 align-top pt-3 text-right hidden lg:table-cell">
                   <span
@@ -179,16 +152,13 @@ export function VoucherEntriesTableSection({
                 </td>
                 <td className="px-1 py-1.5 align-top pt-2">
                   {fields.length > 1 && (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
+                    <VoucherRemoveEntryButton
+                      index={index}
+                      onRemove={remove}
+                      testId={`button-remove-${index}`}
                       className="h-8 w-8"
-                      onClick={() => remove(index)}
-                      data-testid={`button-remove-${index}`}
-                    >
-                      <X className="h-4 w-4 text-muted-foreground" />
-                    </Button>
+                      iconClassName="h-4 w-4 text-muted-foreground"
+                    />
                   )}
                 </td>
               </tr>

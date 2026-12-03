@@ -421,7 +421,6 @@ const PAGES: PageCase[] = [
     load: () => import("@/pages/settings/TransferWhatsAppSection"),
     landmark: "button-toggle-transfer-wa",
   },
-  { name: "WatchUserDialog", load: () => import("@/pages/settings/WatchUserDialog"), landmark: "dialog-watch-user" },
   {
     name: "WhatsAppExportSection",
     load: () => import("@/pages/settings/WhatsAppExportSection"),

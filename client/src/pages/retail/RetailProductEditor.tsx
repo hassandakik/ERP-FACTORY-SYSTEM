@@ -1,11 +1,12 @@
-import { Plus, Trash2 } from "lucide-react";
+import { useId } from "react";
+import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { retailImageDisplayUrl } from "@/lib/retailImageUrl";
-import { MAX_PRODUCT_IMAGES, NO_BRAND, type Brand, type Location, type RetailProduct } from "./retailInventoryTypes";
-import { putPhotoFirst, useProductEditorState } from "./useProductEditorState";
+import { NO_BRAND, type Brand, type Location, type RetailProduct } from "./retailInventoryTypes";
+import { useProductEditorState } from "./useProductEditorState";
+import { ProductImagesField } from "./ProductImagesField";
 import { ProductEditorSection } from "./ProductEditorSection";
 import { SelectContent, SelectItem, SelectTrigger, SelectValue, Select } from "@/components/ui/select";
 
@@ -40,6 +41,7 @@ export function ProductEditor(props: {
     uploadingImages,
     uploadingVariantIndex,
   } = useProductEditorState(props);
+  const fieldId = useId();
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -50,8 +52,12 @@ export function ProductEditor(props: {
 
         <div className="grid gap-4 md:grid-cols-2">
           <div className="space-y-2 md:col-span-2">
-            <Label>Item name *</Label>
-            <Input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
+            <Label htmlFor={`${fieldId}-name`}>Item name *</Label>
+            <Input
+              id={`${fieldId}-name`}
+              value={draft.name}
+              onChange={(e) => setDraft({ ...draft, name: e.target.value })}
+            />
           </div>
 
           <div className="space-y-2">
@@ -85,6 +91,7 @@ export function ProductEditor(props: {
               <div className="flex gap-2">
                 <Input
                   value={newBrandName}
+                  aria-label="New brand name"
                   placeholder="New brand name"
                   onChange={(e) => setNewBrandName(e.target.value)}
                   onKeyDown={(e) => {
@@ -106,80 +113,20 @@ export function ProductEditor(props: {
           </div>
 
           <div className="space-y-2">
-            <Label>Category</Label>
-            <Input value={draft.category} onChange={(e) => setDraft({ ...draft, category: e.target.value })} />
+            <Label htmlFor={`${fieldId}-category`}>Category</Label>
+            <Input
+              id={`${fieldId}-category`}
+              value={draft.category}
+              onChange={(e) => setDraft({ ...draft, category: e.target.value })}
+            />
           </div>
 
-          <div className="space-y-3 md:col-span-2">
-            <div>
-              <Label>Product images</Label>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Upload JPG, PNG, WEBP or GIF images. Up to 8 images. The first photo is the main inventory image.
-              </p>
-            </div>
-            <Input
-              type="file"
-              accept="image/jpeg,image/png,image/webp,image/gif"
-              multiple
-              disabled={uploadingImages || draft.imageUrls.length >= MAX_PRODUCT_IMAGES}
-              onChange={(e) => {
-                void uploadImages(e.target.files);
-                e.currentTarget.value = "";
-              }}
-            />
-            {uploadingImages && <p className="text-sm text-muted-foreground">Uploading image…</p>}
-            {draft.imageUrls.length > 0 && (
-              <div className="flex flex-wrap gap-3">
-                {draft.imageUrls.map((src, index) => (
-                  <div
-                    key={`${src}-${index}`}
-                    className="group relative h-28 w-28 overflow-hidden rounded-lg border bg-muted"
-                  >
-                    <img
-                      src={retailImageDisplayUrl(src, true)}
-                      alt={`Product photo ${index + 1}`}
-                      className="h-full w-full object-cover"
-                    />
-                    <Button
-                      type="button"
-                      size="icon"
-                      variant="destructive"
-                      className="no-default-hover-elevate no-default-active-elevate absolute right-1 top-1 z-10 h-9 w-9 shadow-sm hover:brightness-110"
-                      title="Delete photo"
-                      onClick={() =>
-                        setDraft((current) => ({
-                          ...current,
-                          imageUrls: current.imageUrls.filter((_, imageIndex) => imageIndex !== index),
-                        }))
-                      }
-                      aria-label={`Remove product photo ${index + 1}`}
-                    >
-                      <Trash2 className="h-4 w-4" aria-hidden="true" />
-                    </Button>
-                    {index === 0 ? (
-                      <span className="absolute bottom-1 left-1 rounded bg-primary px-1.5 py-0.5 text-[10px] font-semibold text-primary-foreground">
-                        Main
-                      </span>
-                    ) : (
-                      <button
-                        type="button"
-                        className="absolute bottom-1 left-1 rounded bg-background/95 px-1.5 py-1 text-[10px] font-semibold text-foreground shadow hover:bg-background"
-                        onClick={() =>
-                          setDraft((current) => ({
-                            ...current,
-                            imageUrls: putPhotoFirst(current.imageUrls, index),
-                          }))
-                        }
-                        aria-label={`Set product photo ${index + 1} as main image`}
-                      >
-                        Set main
-                      </button>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
+          <ProductImagesField
+            draft={draft}
+            setDraft={setDraft}
+            uploadImages={uploadImages}
+            uploadingImages={uploadingImages}
+          />
         </div>
 
         <ProductEditorSection

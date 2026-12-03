@@ -1,4 +1,5 @@
 // Extracted from ./ProductVariantCard.tsx: the photo upload and ordering of one variant.
+import { useId } from "react";
 import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -65,16 +66,18 @@ export function VariantImages({
   ...props
 }: VariantProps & Pick<EditorState, "uploadVariantImages" | "uploadingVariantIndex">) {
   const { variant, variantIndex } = props;
+  const inputId = useId();
   return (
     <div className="space-y-2">
       <div>
-        <Label>Variant images</Label>
+        <Label htmlFor={inputId}>Variant images</Label>
         <p className="mt-1 text-xs text-muted-foreground">
           Optional photos for this exact color and size. Up to {MAX_VARIANT_IMAGES} images. The first is the variant
           cover photo.
         </p>
       </div>
       <Input
+        id={inputId}
         type="file"
         accept="image/jpeg,image/png,image/webp,image/gif"
         multiple

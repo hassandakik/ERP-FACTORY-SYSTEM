@@ -77,6 +77,7 @@ Posting, vouchers, valuation, financial close and accounting runbooks.
 | [accounting-flow.md](accounting/accounting-flow.md) | Voucher types, posting, the ledger |
 | [company12-october-payroll-overpayment-reporting-exclusion-20261103.md](accounting/company12-october-payroll-overpayment-reporting-exclusion-20261103.md) | Company 12: the October 2026 payroll overpayment receivable is excluded from Accounts, Analytics and management Net Position views without changing ledger totals |
 | [factory-fx-agent-wallets.md](accounting/factory-fx-agent-wallets.md) | In-progress USD/EUR FX agent wallet design and review requirements |
+| [kitwe-calendar-rental-correction-2026-12-02.md](accounting/kitwe-calendar-rental-correction-2026-12-02.md) | Zambia Kitwe contracts 52–53: reviewed calendar-month billing candidate, disabled until the ledger repair is confirmed |
 | [factory-net-position-historical.md](accounting/factory-net-position-historical.md) | Factory Net Position as-of dates: known-at-cutoff rules, verification and history limits |
 | [factory-rent-open-exception.md](accounting/factory-rent-open-exception.md) | Factory Mode unresolved Warehouse 5001 November rent, preserved prepaid balance and safe-reconciliation rules |
 | [factory-worker-advance-ledger-audit-2026-11-03.md](accounting/factory-worker-advance-ledger-audit-2026-11-03.md) | Factory Worker Advances production reconciliation, verified accrual repair, and residual historical exceptions |
@@ -305,6 +306,8 @@ Audits and the repair procedures they define.
 | [2026-12-02-completion.md](ui-unification/2026-12-02-completion.md) | ERP and Factory UI unification — completion record of the eleven phases and their verification |
 | [closeout.md](ui-unification/closeout.md) | UI Unification — phases 1–4 close-out: status of every audit finding, exports added and what is still open |
 | [plan.md](ui-unification/plan.md) | UI Unification — standards, phased plan, owner decisions and progress tracker |
+| [2026-12-02-completion.md](ui-unification/2026-12-02-completion.md) | UI Unification — completion record for all eleven phases (#3585) |
+| [2026-12-02-erp-factory-ui-unification.md](superpowers/plans/2026-12-02-erp-factory-ui-unification.md) | UI Unification — follow-up implementation plan and audit coverage register |
 
 ## Plans and specs — [`superpowers/`](superpowers/)
 

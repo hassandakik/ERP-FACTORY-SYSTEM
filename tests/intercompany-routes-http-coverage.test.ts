@@ -133,6 +133,57 @@ describe("intercompany phase 5 routes", () => {
     });
   });
 
+  it("refuses a receipt from either side while either company of the pair is inactive", async () => {
+    await withRolledBackPool(async (client) => {
+      const w = await createIntercompanyTradeWorld(client);
+      const t = await w.trade("A");
+      const locationId = await w.one(
+        `INSERT INTO locations (company_id, code, name) VALUES ($1, $2, 'ERP Yard') RETURNING id`,
+        [w.destinationCompanyId, `${w.tag}Y`]
+      );
+      const inventoryAccountId = await inventoryAccount(w);
+      let key = 0;
+      const body = () => ({
+        expectedVersion: 1,
+        requestKey: `p5-inactive-${process.pid}-${Date.now()}-${++key}`,
+        postingDate: "2026-06-20",
+        locationId,
+        inventoryAccountId,
+        arrivalEvidence: "Gate pass 4411 signed",
+        reason: "Container arrived",
+        confirmPhysicalArrival: true,
+        confirmNoAdditionalUnpostedCharges: true,
+      });
+      // The fixture owner is an Owner of both companies, so only the inactive company stops them.
+      const fromErp = await signIn(w, w.userId, w.destinationCompanyId);
+      const fromProperties = await signIn(w, w.userId, w.sourceCompanyId);
+      for (const [side, agent] of [
+        ["ERP", fromErp],
+        ["Properties", fromProperties],
+      ] as const) {
+        for (const inactive of [w.sourceCompanyId, w.destinationCompanyId]) {
+          // The sessions already selected their company; deactivation happens afterwards.
+          if (inactive === (side === "ERP" ? w.destinationCompanyId : w.sourceCompanyId)) continue;
+          await w.q(`UPDATE companies SET active = FALSE WHERE id = $1`, [inactive]);
+          const res = await agent.post(`${BASE}/lifecycle/${t.tradeId}/receive`).send(body());
+          expect([res.status, res.body.code], `${side} side, company ${inactive} inactive`).toEqual([
+            403,
+            "IC_RECEIPT_DESTINATION_INACTIVE",
+          ]);
+          await w.q(`UPDATE companies SET active = TRUE WHERE id = $1`, [inactive]);
+        }
+      }
+      const [receipts] = await w.q<{ n: number }>(
+        `SELECT count(*)::int AS n FROM intercompany_destination_receipts WHERE trade_id = $1`,
+        [t.tradeId]
+      );
+      expect(receipts.n).toBe(0);
+      // With both companies active the ERP side receives the container.
+      const received = await fromErp.post(`${BASE}/lifecycle/${t.tradeId}/receive`).send(body());
+      expect(received.status, received.text).toBe(201);
+    });
+  });
+
   it("refuses another company's trade and validates every body", async () => {
     await withRolledBackPool(async (client) => {
       const w = await createIntercompanyTradeWorld(client);

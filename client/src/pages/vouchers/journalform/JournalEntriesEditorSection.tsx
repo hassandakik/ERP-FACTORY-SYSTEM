@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { focusInput, useJournalEntriesEditorState } from "./useJournalEntriesEditorState";
 import { JournalEntryRowInputs } from "./JournalEntryRowInputs";
+import { JournalEntriesTableHead } from "./JournalEntriesTableHead";
 
 export function JournalEntriesEditorSection({
   activeJournalRow,
@@ -57,26 +58,17 @@ export function JournalEntriesEditorSection({
   | "setJournalAccountSearchTerm"
   | "setShowAccountSidebar"
 >) {
+  // An amount typed in the display currency is stored in USD once the cell is left.
+  const storeAmountInUsd = (index: number, typed: string) => {
+    const value = Number(typed);
+    if (!isNaN(value) && value > 0 && selectedCurrency !== "USD") {
+      journalForm.setValue(`entries.${index}.amount`, convertToUSD(value).toFixed(2));
+    }
+  };
   return (
     <div className="voucher-journal-table hidden sm:block border rounded-xl overflow-hidden overflow-x-auto">
       <table className="w-full min-w-[500px]">
-        <thead className="bg-muted/40">
-          <tr className="h-9">
-            <th className="text-left px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide w-[10%]">
-              DR/CR
-            </th>
-            <th className="text-left px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide w-[35%]">
-              Account
-            </th>
-            <th className="text-right px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide w-[20%]">
-              Amount
-            </th>
-            <th className="text-left px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide w-[28%]">
-              Narration
-            </th>
-            <th className="w-[7%]"></th>
-          </tr>
-        </thead>
+        <JournalEntriesTableHead />
         <tbody>
           {journalFields.map((field, index) => {
             const entry = journalEntries[index];
@@ -197,14 +189,10 @@ export function JournalEntriesEditorSection({
                             min="0"
                             placeholder="0.00"
                             className="font-mono text-right"
+                            aria-label={`Amount, line ${index + 1}`}
                             data-testid={`input-journal-amount-${index}`}
                             onKeyDown={(event) => handleJournalKeyDown(event, index, "amount")}
-                            onBlur={(event) => {
-                              const value = Number(event.target.value);
-                              if (!isNaN(value) && value > 0 && selectedCurrency !== "USD") {
-                                journalForm.setValue(`entries.${index}.amount`, convertToUSD(value).toFixed(2));
-                              }
-                            }}
+                            onBlur={(event) => storeAmountInUsd(index, event.target.value)}
                           />
                         </FormControl>
                         <FormMessage />
@@ -225,6 +213,7 @@ export function JournalEntriesEditorSection({
                             value={narrationField.value ?? ""}
                             placeholder="Optional note…"
                             className="text-sm h-8"
+                            aria-label={`Narration, line ${index + 1}`}
                             data-testid={`input-journal-narration-${index}`}
                           />
                         </FormControl>
@@ -239,6 +228,7 @@ export function JournalEntriesEditorSection({
                       variant="ghost"
                       size="icon"
                       onClick={() => removeJournal(index)}
+                      aria-label={`Remove line ${index + 1}`}
                       data-testid={`button-journal-remove-${index}`}
                     >
                       <X className="h-4 w-4 text-muted-foreground" />
