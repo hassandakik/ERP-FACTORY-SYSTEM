@@ -10,6 +10,7 @@ import { ensureCompanyLocation, requireRetailCompany, toNumber } from "./retailP
 import { roundRetailMoney } from "../../services/retail/retailPricing";
 import { bestPromotionForLine, listActiveRetailPromotions } from "../../services/retail/retailPromotions";
 import { resolveRetailItemImages } from "../../services/retail/retailSaleService";
+import {retailSellableQuantitySql} from "../../services/retail/retailSackPosAvailability";
 
 export function registerRetailItemRoutes(app: Express) {
   app.get("/api/pos/retail/items", requireAuth, async (req, res) => {
@@ -24,6 +25,7 @@ export function registerRetailItemRoutes(app: Express) {
       const limit = Math.min(Math.max(Number(req.query.limit) || 40, 1), 100);
       const inStockOnly = req.query.inStockOnly === "true";
 
+      const sellable=retailSellableQuantitySql(companyId,sql`${retailProductVariants.id}`,sql`${locationId}`,sql`${retailVariantInventory.quantity}`);
       const rows = await db
         .select({
           variantId: retailProductVariants.id,
@@ -40,7 +42,7 @@ export function registerRetailItemRoutes(app: Express) {
           sku: retailProductVariants.sku,
           barcode: retailProductVariants.barcode,
           price: retailProductVariants.sellingPrice,
-          quantity: retailVariantInventory.quantity,
+          quantity:sellable,
         })
         .from(retailProductVariants)
         .innerJoin(retailProducts, eq(retailProducts.id, retailProductVariants.productId))
@@ -60,7 +62,7 @@ export function registerRetailItemRoutes(app: Express) {
             eq(retailProductVariants.active, true),
             eq(retailProducts.active, true),
             // Apply before LIMIT; missing inventory rows and nonpositive quantities are excluded.
-            inStockOnly ? sql`${retailVariantInventory.quantity} > 0` : undefined,
+            inStockOnly ? sql`${sellable} > 0` : undefined,
             search
               ? or(
                   punctuationInsensitiveSearch(retailProducts.name, search),
