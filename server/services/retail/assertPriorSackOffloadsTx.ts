@@ -11,7 +11,7 @@ import {z} from "zod";
 const id=z.number().int().positive();
 const money=z.string().regex(/^\d{1,14}\.\d{6}$/);
 const cents=z.string().regex(/^\d{1,14}\.\d{2}$/);
-const eventSchema=z.object({
+export const savedSackOffloadEventSchema=z.object({
  operationId:id,sackId:id,fromLocationId:id,toLocationId:id,sourceAccountId:id,destinationAccountId:id,
  movedQuantity:id,movedValue:money,bookedValue:cents,cumulativeQuantity:id,cumulativeValue:money,
  cumulativeBookedValue:cents,voucherId:id.nullable(),offloadDate:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
@@ -32,7 +32,7 @@ export async function assertPriorSackOffloadsTx(tx:DbTransaction,companyId:numbe
  const original=new Map(sack.batches.map(r=>[r.rowNumber,r]));
  let quantity=0,exact=new MoneyDecimal(0),booked=new MoneyDecimal(0);
  const events=records.map(record=>{
-   const e=eventSchema.parse(record.metadata);
+   const e=savedSackOffloadEventSchema.parse(record.metadata);
    if(e.operationId!==record.id||e.sackId!==sackId||e.fromLocationId!==sack.locationId||
       e.toLocationId!==state.destinationLocationId||e.sourceAccountId!==state.sourceAccountId||e.destinationAccountId!==state.destinationAccountId)
      throw Error("Prior offload event ownership or account mapping changed");
