@@ -16,7 +16,8 @@ import { pendingSackReceiptSchema } from "./retailPendingSackService";
 import { normalizeCurrencyCode, validateHistoricalRate } from "../accounting/currencyAmounts";
 import { lockSackReceiptNamespaceTx } from "./retailSackReceiptReferenceGuard";
 
-const kind = "sack_intake_draft";
+export const SACK_INTAKE_DRAFT = "sack_intake_draft";
+const kind = SACK_INTAKE_DRAFT;
 const id = z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
 const externalDraft = pendingSackReceiptSchema.extend({ sourceType: z.literal("external") });
 const factoryDraft = z.strictObject({
