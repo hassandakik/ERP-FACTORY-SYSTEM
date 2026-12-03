@@ -15,7 +15,7 @@ import { buildSafeFilename, contentDisposition } from "../../../lib/contentDispo
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { factoryBaleProducts, customerProformas, customerProformaLines, customers, companies } from "@shared/schema";
-import { eq, and, inArray } from "drizzle-orm";
+import { eq, and, inArray, isNull } from "drizzle-orm";
 import path from "path";
 import fs from "fs";
 import { toMoney } from "../../../lib/money";
@@ -56,7 +56,8 @@ export function registerFactoryCustomerProformaExportRoutes(app: Express) {
           .where(
             and(
               eq(factoryBaleProducts.companyId, companyId),
-              inArray(factoryBaleProducts.articleCode, articleCodes as string[])
+              inArray(factoryBaleProducts.articleCode, articleCodes as string[]),
+              isNull(factoryBaleProducts.deletedAt)
             )
           );
         prods.forEach((p) => {

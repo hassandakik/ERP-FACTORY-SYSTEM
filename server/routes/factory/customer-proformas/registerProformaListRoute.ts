@@ -7,7 +7,7 @@ import { resultRows } from "../../../lib/queryResult";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { factoryBaleProducts } from "@shared/schema";
-import { eq, and, sql, inArray } from "drizzle-orm";
+import { eq, and, sql, inArray, isNull } from "drizzle-orm";
 import { registerFactoryCustomerProformaCreateRoute } from "./createProforma";
 
 /** Row shape returned by the raw `customer_proformas` queries below. */
@@ -193,7 +193,8 @@ export function registerProformaListRoute(app: Express) {
           .where(
             and(
               eq(factoryBaleProducts.companyId, companyId),
-              inArray(factoryBaleProducts.articleCode, articleCodes as string[])
+              inArray(factoryBaleProducts.articleCode, articleCodes as string[]),
+              isNull(factoryBaleProducts.deletedAt)
             )
           );
         baleProds.forEach((p) => {

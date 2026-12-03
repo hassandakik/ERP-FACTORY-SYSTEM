@@ -21,7 +21,7 @@ import {
   customers,
   proformaStockReservations,
 } from "@shared/schema";
-import { eq, and, sql, inArray } from "drizzle-orm";
+import { eq, and, sql, inArray, isNull } from "drizzle-orm";
 import { getProformaCapacitySnapshot } from "../customer-orders/proformaCapacity";
 import { normalizeLoadingArticleCode } from "../customer-orders/bale-scanning/proformaScanPolicy";
 import { normalizeProformaDestination } from "./destination";
@@ -48,10 +48,21 @@ export function registerFactoryCustomerProformaCrudRoutes(app: Express) {
         .select({ articleCode: customerProformaLines.articleCode, productName: customerProformaLines.productName })
         .from(customerProformaLines)
         .where(eq(customerProformaLines.proformaId, proformaId));
+      const sourceCodes = [...new Set(sourceLines.map((line) => line.articleCode).filter(Boolean))];
+      const catalogueNames = new Map<string, string>();
+      if (sourceCodes.length > 0) {
+        const products = await db.select({ articleCode: factoryBaleProducts.articleCode, name: factoryBaleProducts.name })
+          .from(factoryBaleProducts)
+          .where(and(eq(factoryBaleProducts.companyId, companyId),
+            inArray(factoryBaleProducts.articleCode, sourceCodes), isNull(factoryBaleProducts.deletedAt)));
+        for (const product of products) {
+          if (product.articleCode && product.name) catalogueNames.set(product.articleCode, product.name);
+        }
+      }
       const productNames = new Map<string, string>();
       for (const line of sourceLines) {
         const normalized = normalizeLoadingArticleCode(line.articleCode);
-        const name = String(line.productName || "").trim();
+        const name = String(catalogueNames.get(line.articleCode) || line.productName || "").trim();
         if (normalized && name && !productNames.has(normalized)) productNames.set(normalized, name);
       }
 
@@ -108,6 +119,7 @@ export function registerFactoryCustomerProformaCrudRoutes(app: Express) {
       }));
       const articleCodes = [...new Set(lines.map((l) => l.articleCode).filter(Boolean))];
       const weightMap = new Map<string, string>();
+      const nameMap = new Map<string, string>();
       if (articleCodes.length > 0) {
         const baleProds = await db
           .select({
@@ -119,15 +131,23 @@ export function registerFactoryCustomerProformaCrudRoutes(app: Express) {
           .where(
             and(
               eq(factoryBaleProducts.companyId, companyId),
-              inArray(factoryBaleProducts.articleCode, articleCodes as string[])
+              inArray(factoryBaleProducts.articleCode, articleCodes as string[]),
+              isNull(factoryBaleProducts.deletedAt)
             )
           );
         baleProds.forEach((p) => {
-          if (p.articleCode) weightMap.set(p.articleCode, p.weightPerBaleKg || "0");
+          if (p.articleCode) {
+            weightMap.set(p.articleCode, p.weightPerBaleKg || "0");
+            if (p.name) nameMap.set(p.articleCode, p.name);
+          }
         });
       }
-      const enrichedLines = lines.map((l) => ({ ...l, weightPerBaleKg: weightMap.get(l.articleCode) || "0" }));
-      res.set("Cache-Control", "private, max-age=60");
+      const enrichedLines = lines.map((l) => ({
+        ...l,
+        weightPerBaleKg: weightMap.get(l.articleCode) || "0",
+        productName: nameMap.get(l.articleCode) || l.productName,
+      }));
+      res.set("Cache-Control", "private, no-store");
       res.json({ ...proforma, lines: enrichedLines });
     } catch (error: unknown) {
       res.status(500).json({ message: getErrorMessage(error) });
