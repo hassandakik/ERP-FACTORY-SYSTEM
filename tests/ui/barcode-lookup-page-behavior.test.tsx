@@ -40,7 +40,7 @@ vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: harness.toast })
 vi.mock("@/contexts/AppModeContext", () => ({ useAppMode: () => "factory" }));
 vi.mock("@/contexts/CompanyContext", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/contexts/CompanyContext")>()),
-  useCompany: () => ({ selectedCompany: { id: 1, name: "Factory" } }),
+  useCompany: () => ({ selectedCompany: { id: 7 } }),
 }));
 vi.mock("@/lib/factoryApi", () => ({ getApiRequest: () => harness.modeApiRequest }));
 vi.mock("@/hooks/use-admin-override", () => ({

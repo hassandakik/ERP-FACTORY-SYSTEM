@@ -266,4 +266,9 @@ export const mainCatchUpTranslationsPart4: readonly Phase3SharedUiEntry[] = [
     ar: "تاريخ إدخال المخزون الأصلي",
     fr: "Date d’entrée en stock d’origine",
   },
+  {
+    en: "and update the customer's balance. Admin authorisation required.",
+    ar: "وتحديث رصيد العميل. يلزم تفويض المسؤول.",
+    fr: "et mettra à jour le solde du client. Autorisation administrateur requise.",
+  },
 ];

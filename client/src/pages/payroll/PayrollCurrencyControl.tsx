@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import Decimal from "decimal.js";
-import { formatUsd } from "@/lib/moneyDisplay";
 import { useZmwVoucherRate } from "@/hooks/useZmwVoucherRate";
 import { useCompany } from "@/contexts/CompanyContext";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
+import { formatUsd } from "@/lib/moneyDisplay";
 
 export type PayrollPaymentFx = { currency?: "USD" | "ZMW"; exchangeRate?: string };
 export function usePayrollPaymentCurrency(date: string | undefined, open: boolean) {

@@ -1,6 +1,7 @@
 // Extracted from ./rentalPaymentsAccrualRoutes.ts to keep that module under the source-size cap.
 import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
+import { closedPeriodErrorResponse } from "../../lib/closedPeriodError";
 import { logger } from "../../lib/logger";
 import { getCompanyId, type RentalModule } from "./shared";
 import { createRentalPaymentGroup, isRentalRateRequiredError } from "../../services/rental/rentalPaymentPostingService";
@@ -53,6 +54,23 @@ export async function validatePropertiesReceiptAccount(
     return "Choose an active cash/bank asset account belonging to the current Properties company.";
   }
   return null;
+}
+
+/**
+ * Maps a failed rent-payment creation to its HTTP response: closed period,
+ * the structured rate refusal, a 400/409 business refusal, or a logged 500.
+ */
+function sendCreatePaymentError(res: Response, e: unknown, tag: string) {
+  const closedPeriod = closedPeriodErrorResponse(e);
+  if (closedPeriod) return res.status(closedPeriod.status).json(closedPeriod.body);
+  // The rate refusal keeps its structured body (code, currency, date).
+  if (isRentalRateRequiredError(e)) {
+    return res.status(409).json({ message: e.message, code: e.code, currency: e.currency, date: e.date });
+  }
+  if ([400, 409].includes((e as { status?: number }).status ?? 0))
+    return res.status((e as { status: number }).status).json({ message: getErrorMessage(e) });
+  logger.error(`${tag} payments:`, { error: e });
+  return res.status(500).json({ message: getErrorMessage(e) });
 }
 
 export function registerRentalPaymentRoutes(
@@ -191,14 +209,7 @@ export function registerRentalPaymentRoutes(
         }
         return res.json(result.payments[0] ?? { ok: true, paymentGroupId: result.paymentGroupId });
       } catch (e: unknown) {
-        // The rate refusal keeps its structured body (code, currency, date).
-        if (isRentalRateRequiredError(e)) {
-          return res.status(409).json({ message: e.message, code: e.code, currency: e.currency, date: e.date });
-        }
-        if ([400, 409].includes((e as { status?: number }).status ?? 0))
-          return res.status((e as { status: number }).status).json({ message: getErrorMessage(e) });
-        logger.error(`${tag} payments:`, { error: e });
-        res.status(500).json({ message: getErrorMessage(e) });
+        return sendCreatePaymentError(res, e, tag);
       }
     }
   );

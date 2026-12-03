@@ -6,7 +6,12 @@ import { propertyContracts, propertyMonthlyLedger } from "@shared/schema";
 import { db, type DbTransaction } from "../../db";
 import { resultRows } from "../../lib/queryResult";
 import { MoneyDecimal, toMoney, type MoneyInput } from "../../lib/money";
-import { clampRentalPeriodToContractStart, getRentalPeriodDueDate, getRentalPeriodExpectedAmount } from "./rentalPeriodService";
+import {
+  clampRentalPeriodToContractStart,
+  getRentalPeriodDueDate,
+  getRentalPeriodExpectedAmount,
+  rentalBillingTerms,
+} from "./rentalPeriodService";
 
 type PostedMonthTotal = { for_year: string; for_month: string; paid_total: string };
 
@@ -54,6 +59,27 @@ async function postedTotalsByMonth(contractId: number, tx?: DbTransaction): Prom
   );
 }
 
+type ContractBillingTermsRow = Parameters<typeof rentalBillingTerms>[0];
+
+/** Billing terms for a contract row, or undefined when the contract was not found. */
+function optionalBillingTerms(contract: ContractBillingTermsRow | undefined) {
+  return contract ? rentalBillingTerms(contract) : undefined;
+}
+
+/** Load the contract's billing terms snapshot (start date, calendar policy, opening proration/amount). */
+async function loadContractBillingTerms(contractId: number, tx?: DbTransaction) {
+  const [contract] = await (tx ?? db)
+    .select({
+      startDate: propertyContracts.startDate,
+      billingPolicy: propertyContracts.billingPolicy,
+      openingProration: propertyContracts.openingProration,
+      openingAmount: propertyContracts.openingAmount,
+    })
+    .from(propertyContracts)
+    .where(eq(propertyContracts.id, contractId));
+  return optionalBillingTerms(contract);
+}
+
 /**
  * Billing-day-aware "earliest outstanding month" finder.
  * Uses POSTED property_payments rows as the authoritative paid total —
@@ -74,11 +100,18 @@ export async function findEarliestOutstandingMonth(
 ): Promise<{ year: number; month: number }> {
   const runner = tx ?? db;
   const [contractRow] = await runner
-    .select({ startDate: propertyContracts.startDate, rentalAmount: propertyContracts.rentalAmount })
+    .select({
+      startDate: propertyContracts.startDate,
+      rentalAmount: propertyContracts.rentalAmount,
+      billingPolicy: propertyContracts.billingPolicy,
+      openingProration: propertyContracts.openingProration,
+      openingAmount: propertyContracts.openingAmount,
+    })
     .from(propertyContracts)
     .where(eq(propertyContracts.id, contractId));
 
   const contractStartDate = contractRow?.startDate as string | Date | undefined;
+  const terms = optionalBillingTerms(contractRow);
 
   const ledgerRows = await runner
     .select({
@@ -103,14 +136,16 @@ export async function findEarliestOutstandingMonth(
       if (clamped.year !== row.year || clamped.month !== row.month) continue;
     }
 
-    const billingDate = getRentalPeriodDueDate(row.year, row.month, billingDay, contractId);
+    const billingDate = getRentalPeriodDueDate(row.year, row.month, billingDay, contractId, terms);
     if (billingDate > paymentDate) continue;
     const posted = postedByMonth.get(`${row.year}-${row.month}`) ?? new MoneyDecimal(0);
     const persistedExpected = toMoney(row.expectedAmount as string);
     // A future prepaid month may still have a zero expected_amount cache
     // when it becomes due. Match the allocation builder's existing fallback
     // to the contract rent until its due-month upsert populates the amount.
-    const expected = persistedExpected.isZero() ? toMoney(getRentalPeriodExpectedAmount(contractId, row.year, row.month, contractRow?.rentalAmount ?? 0)) : persistedExpected;
+    const expected = persistedExpected.isZero()
+      ? toMoney(getRentalPeriodExpectedAmount(contractId, row.year, row.month, contractRow?.rentalAmount ?? 0, terms))
+      : persistedExpected;
     if (expected.minus(posted).gt("0.005")) {
       return { year: row.year, month: row.month };
     }
@@ -138,7 +173,9 @@ export async function buildAllocationsForPayment(
   paymentDate: string,
   tx?: DbTransaction
 ): Promise<Array<{ year: number; month: number; chunk: string }>> {
-  const ledgerRows = await (tx ?? db)
+  const runner = tx ?? db;
+  const terms = await loadContractBillingTerms(contractId, tx);
+  const ledgerRows = await runner
     .select({
       year: propertyMonthlyLedger.year,
       month: propertyMonthlyLedger.month,
@@ -152,7 +189,12 @@ export async function buildAllocationsForPayment(
   const ledgerMap = new Map<string, Decimal>();
   for (const r of ledgerRows) {
     const expected = toMoney(r.expectedAmount as string);
-    ledgerMap.set(`${r.year}-${r.month}`, expected.isZero() ? toMoney(getRentalPeriodExpectedAmount(contractId, r.year, r.month, rentalAmountInput)) : expected);
+    ledgerMap.set(
+      `${r.year}-${r.month}`,
+      expected.isZero()
+        ? toMoney(getRentalPeriodExpectedAmount(contractId, r.year, r.month, rentalAmountInput, terms))
+        : expected
+    );
   }
 
   const postedRows = await postedTotalsByMonth(contractId, tx);
@@ -168,9 +210,9 @@ export async function buildAllocationsForPayment(
   let skipped = 0;
 
   while (remaining.gt(0.005)) {
-    const billingDate = getRentalPeriodDueDate(ay, am, billingDay, contractId);
+    const billingDate = getRentalPeriodDueDate(ay, am, billingDay, contractId, terms);
     const isDue = billingDate <= paymentDate;
-    const periodRent = toMoney(getRentalPeriodExpectedAmount(contractId, ay, am, rentalAmountInput));
+    const periodRent = toMoney(getRentalPeriodExpectedAmount(contractId, ay, am, rentalAmountInput, terms));
     const expected = ledgerMap.get(`${ay}-${am}`) ?? periodRent;
     const posted = postedByMonth.get(`${ay}-${am}`) ?? new MoneyDecimal(0);
     const capacity = MoneyDecimal.max(0, (isDue ? expected : periodRent).minus(posted));

@@ -1,6 +1,6 @@
 import Decimal from "decimal.js";
-import { formatUsd } from "@/lib/moneyDisplay";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
+import { formatUsd } from "@/lib/moneyDisplay";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export function SalaryCurrencySelector({

@@ -888,7 +888,6 @@
           "client/src/components/FiscalPeriodTab.tsx": 3,
           "client/src/components/HistoricalReplayNetEffectPanel.tsx": 1,
           "client/src/pages/analyticslegacy/accountMath.ts": 2,
-          "client/src/pages/barcodelookup/BarcodeAdminDialogs.tsx": 1,
           "client/src/pages/barcodelookup/useBarcodeLookupModel.tsx": 2,
           "client/src/pages/containers/ContainerSpView.tsx": 1,
           "client/src/pages/factory/baleshistory/components/BalesHistoryDialog5.tsx": 1,

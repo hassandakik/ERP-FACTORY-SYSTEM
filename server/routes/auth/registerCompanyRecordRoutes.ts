@@ -30,6 +30,7 @@ const companyFields = {
   baseCurrency: z.string().nullable().optional(),
   displayCurrency: z.string().nullable().optional(),
   transferWaGroupChatId: z.string().nullable().optional(),
+  rentalBillingDefault: z.enum(["ANNIVERSARY", "CALENDAR_MONTH"]).optional(),
 };
 
 const createCompanyInput = { body: z.strictObject(companyFields) } satisfies RequestSchemas;
