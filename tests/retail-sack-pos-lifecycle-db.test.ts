@@ -11,6 +11,8 @@ import {offloadSubmittedSacks,readOffloadSource} from "../server/services/retail
 import {readSackLocationInventory} from "../server/services/retail/readSackLocationInventory";
 import {createRetailSaleInTx} from "../server/services/retail/createRetailSaleInTx";
 import {lockInventoryRowExact,setInventoryQuantity} from "../server/services/retail/retailStockLedger";
+import {retailStockSubLedgerValue} from "../server/services/retail/planRetailInventoryOpeningTx";
+import {retailInventoryReconciliationTx} from "../server/services/retail/retailInventoryJournal";
 
 async function fixture(w:FactoryWorld){
  await w.q("UPDATE companies SET company_type='retail' WHERE id=$1",[w.companyId]);
@@ -104,6 +106,11 @@ describe("Phase 7 tracked Retail POS lifecycle",()=>{
   expect(back.status).toBe(201);expect(back.body.costValue).toBe(0.34);
   expect(await f.balance("RETAIL-COGS")).toBe(0.66);expect(await f.balance("RETAIL-INVENTORY")).toBe(0.34);
   expect((await f.inventory(a.id)).summary).toMatchObject({availableQuantity:1,remainingValue:"0.333333"});
+  const stock=await retailStockSubLedgerValue(db,w.companyId);
+  expect(stock.value.toFixed(2)).toBe("0.34");
+  expect(stock.sackValuation).toMatchObject({trackedBookedValue:"0.34",trackedExactValue:"0.333333000000"});
+  const reconciliation=await retailInventoryReconciliationTx(db,w.companyId);
+  expect(reconciliation).toMatchObject({ledger:"0.34",subLedger:"0.34",difference:"0.00",pendingSackControl:{expected:"0.00",ledger:"0.00",reconciled:true}});
   expect(await f.supplierBalance()).toBe(1);
  }));
 });
