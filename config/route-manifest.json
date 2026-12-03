@@ -1,7 +1,7 @@
 {
   "formatVersion": 1,
   "description": "Ordered snapshot of every registered Express route (method, path, guard chain) and middleware mount. Regenerate with UPDATE_ROUTE_MANIFEST=1 only when a route change is intended; during a file split the manifest must not change at all.",
-  "routeCount": 2559,
+  "routeCount": 2561,
   "middlewareMountCount": 89,
   "routes": [
     "POST /api/stock-transfer-order/wa-approval/webhook [validateRequest > stockTransferOrderWaWebhookHandler]",
@@ -1477,6 +1477,8 @@
     "POST /api/retail/sack-intake/:id/discard [requireAuth > requireNonPOS > validateRequest > <anonymous>]",
     "POST /api/retail/sack-intake/:id/confirm [requireAuth > requireNonPOS > validateRequest > <anonymous>]",
     "POST /api/retail/sack-intake/:id/contents [requireAuth > requireNonPOS > validateRequest > <anonymous>]",
+    "GET /api/retail/sack-intake/:id/allocation [requireAuth > requireNonPOS > <anonymous>]",
+    "POST /api/retail/sack-intake/:id/submit [requireAuth > requireNonPOS > validateRequest > <anonymous>]",
     "GET /api/retail/brands [requireAuth > <anonymous>]",
     "POST /api/retail/brands [requireAuth > requireNonPOS > validateRequest > <anonymous>]",
     "GET /api/retail/products [requireAuth > <anonymous>]",
