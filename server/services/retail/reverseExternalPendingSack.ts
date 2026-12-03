@@ -56,7 +56,7 @@ export async function reverseExternalPendingSack(
     const meta = pendingSackStoredMetadata.parse(operation.metadata);
     if (meta.version !== input.expectedVersion) throw new Error("Sack changed; reload before reversing");
     await assertSackPendingAssetTx(tx,companyId,sackId,meta);
-    const [supplier]=await tx.select({id:companyScopedSuppliers.id}).from(companyScopedSuppliers).where(and(
+    const [supplier]=await tx.select({id:companyScopedSuppliers.id,openingBalance:companyScopedSuppliers.openingBalance}).from(companyScopedSuppliers).where(and(
       eq(companyScopedSuppliers.companyId,companyId),eq(companyScopedSuppliers.id,meta.supplierId),
       eq(companyScopedSuppliers.active,true),isNull(companyScopedSuppliers.deletedAt)
     )).limit(1).for("update");
@@ -64,6 +64,7 @@ export async function reverseExternalPendingSack(
       eq(locations.companyId,companyId),eq(locations.id,meta.locationId),eq(locations.active,true),isNull(locations.deletedAt)
     )).limit(1);
     if(!supplier||!location)throw Error("Original supplier and location must be active");
+    if(meta.voucherId&&!new MoneyDecimal(supplier.openingBalance??"0").isZero())throw Error("Supplier opening balance requires reconciliation before sack reversal");
     if(operation.metadata.reservationId!==undefined&&operation.metadata.reservationId!==null)throw Error("Factory-linked receipts require coordinated reversal");
     const today = await companyBusinessDate(companyId, tx);
     const closedThrough = await companyClosedThroughTx(tx, companyId);
@@ -85,8 +86,6 @@ export async function reverseExternalPendingSack(
         WHERE v.company_id=${companyId} AND ve.supplier_id=${meta.supplierId}
           AND v.deleted_at IS NULL AND COALESCE(v.optional,FALSE)=FALSE
           AND COALESCE(ve.debit_amount,0)>0
-          AND (COALESCE(v.effective_date,v.voucher_date)>=${meta.invoiceDate} OR v.id>${voucher.id})
-          AND NOT EXISTS (SELECT 1 FROM vouchers rv WHERE rv.company_id=v.company_id AND rv.reversal_of_voucher_id=v.id AND rv.deleted_at IS NULL)
         LIMIT 1
       `));
       if (settlement) throw new Error("Supplier settlement requires reconciliation before sack reversal");
