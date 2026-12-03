@@ -38,6 +38,8 @@ export async function rowValues(tx: DbTransaction, companyId: number, keys: Reta
 export interface RetailStockValueTracker {
   /** Takes the value of more rows before the writer changes them (rows already taken are kept). */
   include(keys: RetailStockKey[]): Promise<void>;
+  /** Replace the lossy aggregate delta of a tracked return with its immutable booked cents. */
+  adjustSackReturnDelta?(key:RetailStockKey,adjustment:Decimal):void;
   /**
    * Journals the value the writer moved since the tracker was taken. `contra`
    * lines are signed (debit positive): a receipt credits RETAIL-GRNI with the
