@@ -288,6 +288,8 @@ export async function retailInventoryReconciliationTx(
   const ledger = cents(await ledgerBalanceOf(executor, companyId, ids, asOf));
   const subLedger = cents(stock.value);
   const opening = await retailInventoryOpeningTx(executor, companyId);
+  const {readPendingSackControl}=await import("./readPendingSackControl");
+  const pendingSackControl=asOf?undefined:await readPendingSackControl(executor,companyId);
   return {
     companyId,
     applicable: stock.rows > 0 || ids.length > 0,
@@ -297,5 +299,7 @@ export async function retailInventoryReconciliationTx(
     subLedger: subLedger.toFixed(2),
     difference: ledger.minus(subLedger).toFixed(2),
     stockRows: stock.rows,
+    ...(stock.sackValuation?{sackValuation:stock.sackValuation}:{}),
+    ...(pendingSackControl?{pendingSackControl}:{}),
   };
 }
