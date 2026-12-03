@@ -48,7 +48,7 @@ export async function saveSackIntakeDraft(companyId: number, userId: string, raw
       eq(retailStockOperations.idempotencyKey, input.idempotencyKey)
     )).limit(1);
     if (previous) {
-      if (previous.operationType !== kind || previous.metadata.fingerprint !== fingerprint) {
+      if (![kind,"pending_sack"].includes(previous.operationType) || previous.metadata.fingerprint !== fingerprint) {
         throw new Error("Request already used for different sack details");
       }
       return { ...previous.metadata, operationId: previous.id, replayed: true };
