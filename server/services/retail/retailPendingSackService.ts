@@ -19,6 +19,7 @@ import { ensureFirstRetailSupplierOpeningTx } from "./ensureFirstRetailSupplierO
 import { retailSystemAccountIdTx, type RetailJournalActor } from "./retailLedgerPosting";
 import { retailSupplierPurchaseSchema } from "./parseRetailSupplierPurchase";
 import { allocateRetailSackCost } from "./retailSackCostAllocation.mjs";
+import { assertSackReferenceUnclaimedTx, lockSackReceiptNamespaceTx } from "./retailSackReceiptReferenceGuard";
 
 export const RETAIL_PENDING_SACK_ACCOUNT = "RETAIL-PENDING-SACK";
 const operationType = "pending_sack";
@@ -107,7 +108,7 @@ export async function receiveExternalPendingSack(
   }
   return db.transaction(async tx => {
     // Same company lock as the existing supplier purchase operation.
-    await tx.execute(sql`SELECT pg_advisory_xact_lock(${20261024}, ${companyId})`);
+    await lockSackReceiptNamespaceTx(tx, companyId);
     const [company] = await tx.select({ companyType: companies.companyType })
       .from(companies).where(eq(companies.id, companyId)).limit(1);
     if (company?.companyType !== "retail") throw new Error("Retail company required");
@@ -121,6 +122,7 @@ export async function receiveExternalPendingSack(
       }
       return { operationId: previous.id, replayed: true, ...previous.metadata };
     }
+    await assertSackReferenceUnclaimedTx(tx, companyId, input.sackReference, "ordinary-receipt");
     const [supplier] = await tx.select({ id: companyScopedSuppliers.id }).from(companyScopedSuppliers).where(and(
       eq(companyScopedSuppliers.companyId, companyId),
       eq(companyScopedSuppliers.id, input.supplierId),
