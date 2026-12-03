@@ -231,6 +231,7 @@ export const SYSTEM_ACCOUNTS: readonly SystemAccountDefinition[] = [
       ["RETAIL-OTHER", "Retail Other Clearing", "Asset", undefined, "Retail payments by other methods."],
       ["RETAIL-SALES", "Retail Sales Revenue", "Income", "Direct Income", "Retail POS sales."],
       ["RETAIL-INVENTORY", "Retail Inventory Asset", "Asset", undefined, "Retail stock at cost."],
+      ["RETAIL-PENDING-SACK", "Retail Pending Sack Inventory", "Asset", undefined, "Confirmed unopened supplier sacks awaiting item allocation."],
       [
         "RETAIL-IN-TRANSIT",
         "Retail Inventory In Transit",
