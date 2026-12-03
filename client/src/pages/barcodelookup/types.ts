@@ -88,6 +88,7 @@ export interface ReferenceLookupResult {
   labelPrint: LookupLabelPrint | null;
   product: LookupBaleProduct | null;
   baleInfo: BaleInfo | null;
+  legacyMissingRecord?: boolean;
   locationInfo: { id: number; name: string; city: string | null; state: string | null } | null;
   pressingBatch: {
     id: number;
@@ -144,4 +145,12 @@ export interface SwapResult {
   newGrandTotal?: string | null;
   replacedRef: string;
   replacementRef: string;
+}
+
+export interface LegacyMissingBaleReconstruction {
+  locationId: number;
+  weightKg: string;
+  totalCost: string;
+  stockEntryDate: string;
+  confirmedExistingStock: true;
 }
