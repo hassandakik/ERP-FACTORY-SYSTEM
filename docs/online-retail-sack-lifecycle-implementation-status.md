@@ -6,16 +6,17 @@ Status: **incomplete; do not merge or deploy**. The branch now contains:
 - Pending stock asset registry entry and legacy supplier-import duplicate guard.
 - Transaction-owned submission, catalog receipt, inventory reclassification and initial batch metadata.
 - Pure range transition planner for offload, transfer, FIFO sale, return and discard, with regression tests.
+- Persisted full/partial offload transaction service and internal inventory journal.
+- Exact submitted sack coverage validation and company-scoped list/detail stock query services.
+- Pending asset inclusion in the shared Retail Net Position read path.
+- Optional sack cost mode in the existing supplier spreadsheet reader.
 
 The new services are intentionally **not registered as HTTP routes**. They have
 not been database-integrated, built, or tested against the application. The
 pending receipt service is for external suppliers only and does not yet verify
 factory-linked payable identity. Submission deliberately refuses images until
 company file validation is integrated, and refuses aggregate costing mismatches.
-The movement planner is not connected to persisted stock events or POS; receiving
-stock must be prevented from sale by all existing stock-write paths before
-activation. Existing live net-position and profitability integration, route
-permissions, reversal workflows, and UI remain open. No production data changed.
+The movement planner is connected to the offload transaction service, but not to POS or other existing stock writers. Receiving stock must be prevented from sale by all existing stock-write paths before activation. Net Position and spreadsheet source changes remain unverified. Factory-source matching, write/read route permissions, reversal workflows, stock filter UI, profitability, and the complete Sack Management interface remain open. No production data changed.
 
 
 ## Workflow contract
