@@ -19,6 +19,10 @@ import { submitPendingSack } from "../services/retail/submitPendingSack";
 
 import { readSackLocationInventory, listSackInventoryOptions } from "../services/retail/readSackLocationInventory";
 
+import { offloadSubmittedSacks,sackBulkOffloadSchema,sackOffloadEnabled } from "../services/retail/offloadSubmittedSack";
+import { previewSackOffload,listSackOffloadHistory } from "../services/retail/readSackOffload";
+
+const offloadInput={query:emptyQuery,body:sackBulkOffloadSchema} satisfies RequestSchemas;
 const submissionInput={params:z.strictObject({id:z.coerce.number().int().positive().max(Number.MAX_SAFE_INTEGER)}),query:emptyQuery,body:submitSackInputSchema} satisfies RequestSchemas;
 const contentsInput = { params:z.strictObject({id:z.coerce.number().int().positive().max(Number.MAX_SAFE_INTEGER)}), query:emptyQuery, body:sackContentChangeSchema } satisfies RequestSchemas;
 const confirmInput = { params: z.strictObject({ id: z.coerce.number().int().positive().max(Number.MAX_SAFE_INTEGER) }), query: emptyQuery, body: confirmSackIntakeSchema } satisfies RequestSchemas;
@@ -137,6 +141,29 @@ export function registerRetailSackIntakeRoutes(app: Express) {
       const companyId=await intakeCompany(req,res);if(!companyId)return;
       res.set("Cache-Control","private, no-store");
       return res.json(await listSackInventoryOptions(companyId,req.query));
+    }catch(error){return errorResponse(res,error);}
+  });
+  app.get("/api/retail/sack-offload/preview",requireAuth,requireNonPOS,async(req,res)=>{
+    try{
+      const companyId=await intakeCompany(req,res);if(!companyId)return;
+      res.set("Cache-Control","private, no-store");
+      return res.json(await previewSackOffload(companyId,req.query));
+    }catch(error){return errorResponse(res,error);}
+  });
+  app.get("/api/retail/sack-intake/:id/offloads",requireAuth,requireNonPOS,async(req,res)=>{
+    try{
+      const companyId=await intakeCompany(req,res);if(!companyId)return;
+      const id=z.coerce.number().int().positive().max(2147483647).parse(req.params.id);
+      res.set("Cache-Control","private, no-store");
+      return res.json(await listSackOffloadHistory(companyId,id,req.query));
+    }catch(error){return errorResponse(res,error);}
+  });
+  app.post("/api/retail/sack-offload",requireAuth,requireNonPOS,validateRequest(offloadInput),async(req,res)=>{
+    try{
+      const companyId=await intakeCompany(req,res);if(!companyId)return;
+      if(!sackOffloadEnabled())return res.status(409).json({message:"Sack offload is disabled pending complete stock-writer and accounting verification"});
+      const result=await offloadSubmittedSacks(companyId,req.body,{userId:String(req.user!.id),username:req.user?.username});
+      return res.status(result.replayed?200:201).json(result);
     }catch(error){return errorResponse(res,error);}
   });
 }
