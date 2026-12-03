@@ -202,10 +202,8 @@ export function LedgerEntriesPanel({
   entryBalances: Record<number, string>;
 } & Pick<DetailPanelFormatters, "fmt">) {
   // A balanced voucher's value is one side of it, not debits plus credits.
-  const grandTotal = Math.max(
-    entries.reduce((s, e) => s + parseFloat(e.debitAmount || "0"), 0),
-    entries.reduce((s, e) => s + parseFloat(e.creditAmount || "0"), 0)
-  );
+  const side = (key: "debitAmount" | "creditAmount") => entries.reduce((s, e) => s + parseFloat(e[key] || "0"), 0);
+  const grandTotal = Math.max(side("debitAmount"), side("creditAmount"));
   return (
     <div>
       <p className="text-sm font-medium mb-2">Entries</p>

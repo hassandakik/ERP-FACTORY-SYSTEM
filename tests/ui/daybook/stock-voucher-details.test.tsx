@@ -4,7 +4,7 @@
  * production-minus-consumption value.
  */
 import React from "react";
-import { screen, waitFor, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { renderPage, respond, type RenderPageOptions } from "../pageHarness";
 import Daybook from "@/pages/Daybook";
 import { ADMIN, daybookApi, page, voucher } from "./daybookFixtures";

@@ -3,7 +3,7 @@
  * loading/empty/error states, and the read-only view for View Only users.
  */
 import React from "react";
-import { screen, waitFor, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { renderPage, respond } from "../pageHarness";
 import Daybook from "@/pages/Daybook";
 import { ADMIN, DAY, daybookApi, entry, page, voucher } from "./daybookFixtures";

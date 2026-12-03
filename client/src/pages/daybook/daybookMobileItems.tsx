@@ -133,8 +133,7 @@ export function buildDaybookMobileItems({
                 size="icon"
                 className="h-7 w-7"
                 onClick={() => navigate(`/offloads/${o.id}`)}
-                aria-label={`View offload ${o.containerNumber}`}
-                data-testid={`button-view-offload-mobile-${o.id}`}
+                aria-label={`View offload ${o.containerNumber}`} data-testid={`button-view-offload-mobile-${o.id}`}
               >
                 <Eye className="w-3.5 h-3.5" />
               </Button>
@@ -143,8 +142,7 @@ export function buildDaybookMobileItems({
                 size="icon"
                 className="h-7 w-7"
                 onClick={() => navigate(`/containers/${o.containerId}`)}
-                aria-label={`Open container ${o.containerNumber}`}
-                data-testid={`button-goto-container-mobile-${o.id}`}
+                aria-label={`Open container ${o.containerNumber}`} data-testid={`button-goto-container-mobile-${o.id}`}
               >
                 <ExternalLink className="w-3.5 h-3.5" />
               </Button>
@@ -216,8 +214,7 @@ export function buildDaybookMobileItems({
                   size="icon"
                   className="h-7 w-7"
                   onClick={() => handleView(voucher)}
-                  aria-label={`View ${voucher.voucherNumber}`}
-                  data-testid={`button-view-mobile-${voucher.id}`}
+                  aria-label={`View ${voucher.voucherNumber}`} data-testid={`button-view-mobile-${voucher.id}`}
                 >
                   <Eye className="w-3.5 h-3.5" />
                 </Button>
@@ -231,8 +228,7 @@ export function buildDaybookMobileItems({
                     size="icon"
                     className="h-7 w-7"
                     onClick={() => handleEdit(voucher)}
-                    aria-label={`Edit ${voucher.voucherNumber}`}
-                    data-testid={`button-edit-mobile-${voucher.id}`}
+                    aria-label={`Edit ${voucher.voucherNumber}`} data-testid={`button-edit-mobile-${voucher.id}`}
                   >
                     <Lock className="w-3.5 h-3.5 text-muted-foreground" />
                   </Button>
@@ -242,8 +238,7 @@ export function buildDaybookMobileItems({
                     size="icon"
                     className="h-7 w-7"
                     onClick={() => handleEdit(voucher)}
-                    aria-label={`Edit ${voucher.voucherNumber}`}
-                    data-testid={`button-edit-mobile-${voucher.id}`}
+                    aria-label={`Edit ${voucher.voucherNumber}`} data-testid={`button-edit-mobile-${voucher.id}`}
                   >
                     <Pencil className="w-3.5 h-3.5" />
                   </Button>
@@ -254,8 +249,7 @@ export function buildDaybookMobileItems({
                     size="icon"
                     className="h-7 w-7"
                     onClick={() => handleDelete(voucher)}
-                    aria-label={`Delete ${voucher.voucherNumber}`}
-                    data-testid={`button-delete-mobile-${voucher.id}`}
+                    aria-label={`Delete ${voucher.voucherNumber}`} data-testid={`button-delete-mobile-${voucher.id}`}
                   >
                     <Trash2 className="w-3.5 h-3.5 text-destructive" />
                   </Button>

@@ -218,8 +218,7 @@ export function buildDaybookDesktopRows({
                       e.stopPropagation();
                       handleEdit(voucher);
                     }}
-                    data-testid={`button-edit-${voucher.id}`}
-                    title="Edit voucher"
+                    data-testid={`button-edit-${voucher.id}`} title="Edit voucher"
                   >
                     <Pencil className="w-4 h-4" />
                   </Button>
@@ -261,8 +260,7 @@ export function buildDaybookDesktopRows({
                       e.stopPropagation();
                       handleDelete(voucher);
                     }}
-                    data-testid={`button-delete-${voucher.id}`}
-                    title="Delete voucher"
+                    data-testid={`button-delete-${voucher.id}`} title="Delete voucher"
                   >
                     <Trash2 className="w-4 h-4 text-destructive" />
                   </Button>
