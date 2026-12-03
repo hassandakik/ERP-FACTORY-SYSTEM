@@ -8,6 +8,9 @@ import { getErrorMessage } from "../lib/httpHandlers";
 import { getSackIntake, listFactorySackReservations, listSackIntakes, saveSackIntakeDraft,
   sackIntakeDraftSchema, discardSackIntakeSchema, discardSackIntakeDraft } from "../services/retail/retailSackIntakeDraft";
 
+import { findFactorySackCandidates, findFactorySackSchema, linkFactorySackForIntake, linkFactorySackSchema } from "../services/retail/factorySackIntakeLink";
+
+const factoryLinkInput = { query: emptyQuery, body: linkFactorySackSchema } satisfies RequestSchemas;
 const createInput = { query: emptyQuery, body: sackIntakeDraftSchema } satisfies RequestSchemas;
 const discardInput = { params: z.strictObject({ id: z.coerce.number().int().positive() }), query: emptyQuery, body: discardSackIntakeSchema } satisfies RequestSchemas;
 async function intakeCompany(req: Request, res: Response) {
@@ -41,6 +44,19 @@ export function registerRetailSackIntakeRoutes(app: Express) {
       const companyId = await intakeCompany(req,res); if (!companyId) return;
       res.set("Cache-Control","private, no-store");
       return res.json(await listFactorySackReservations(companyId));
+    } catch (error) { return errorResponse(res,error); }
+  });
+  app.get("/api/retail/sack-intake/factory-candidates", requireAuth, requireNonPOS, async (req,res) => {
+    try {
+      const companyId = await intakeCompany(req,res); if (!companyId) return;
+      res.set("Cache-Control","private, no-store");
+      return res.json(await findFactorySackCandidates(companyId,findFactorySackSchema.parse(req.query)));
+    } catch (error) { return errorResponse(res,error); }
+  });
+  app.post("/api/retail/sack-intake/factory-link", requireAuth, requireNonPOS, validateRequest(factoryLinkInput), async (req,res) => {
+    try {
+      const companyId = await intakeCompany(req,res); if (!companyId) return;
+      return res.json(await linkFactorySackForIntake(companyId,req.body));
     } catch (error) { return errorResponse(res,error); }
   });
   app.get("/api/retail/sack-intake/:id", requireAuth, requireNonPOS, async (req,res) => {
