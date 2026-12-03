@@ -19,6 +19,7 @@ import { reversePriorityAllocationForDeletedBaleTx } from "../customer-orders/pr
 import { type PriorityScanTransaction } from "../customer-orders/priorityScanQueue";
 import type { prepareBalesForPhysicalDeletionTx } from "./prepareBalesForPhysicalDeletionTx";
 import { liveOrderLink, PhysicalBaleDeletionError } from "./prepareBalesForPhysicalDeletionTx";
+import { baleRemovalKey, inspectBaleRemovalCyclesTx } from "./baleRemovalCycles";
 
 const movementAdapter = createDatabaseStockMovementAdapter();
 
@@ -116,6 +117,27 @@ export async function removePhysicalBalesTx(
       throw new PhysicalBaleDeletionError("Bale stock status or location changed during removal; retry.");
     }
 
+    const history = await tx.select({ id: factoryPhysicalBaleDeletions.id })
+      .from(factoryPhysicalBaleDeletions)
+      .where(and(eq(factoryPhysicalBaleDeletions.companyId, companyId), eq(factoryPhysicalBaleDeletions.baleId, baleId)));
+    const cycles = await inspectBaleRemovalCyclesTx(tx, companyId, baleId);
+    if (!cycles.valid || cycles.open.length || history.length !== cycles.removals.length) {
+      throw new PhysicalBaleDeletionError(
+        `Bale ${locked.referenceNumber} has an unresolved stock removal. Reconcile it before deleting again.`
+      );
+    }
+    const [deletion] = await tx.insert(factoryPhysicalBaleDeletions).values({
+      companyId,
+      baleId,
+      referenceNumber: locked.referenceNumber,
+      previousStatus: locked.status,
+      originalLocationId: locked.erpLocationId,
+      removedByUserId: actorId,
+      removedByName: actorName,
+      reason,
+    }).returning({ id: factoryPhysicalBaleDeletions.id });
+    if (!deletion) throw new Error("Unable to record bale deletion cycle");
+
     // V5 linked bales remain physically IN_STOCK, even though the customer
     // loading counts them. There must be ONE ERP decrement per physical bale.
     let erpInventoryAdjusted = false;
@@ -158,9 +180,8 @@ export async function removePhysicalBalesTx(
       if (item && balance) {
         const rawCost = toMoney(balance.averageRate || 0);
         const unitCost = rawCost.isNegative() ? "0" : rawCost.toString();
-        // Post the canonical movement FIRST: a pre-existing key means this
-        // physical bale was already removed from inventory once (legacy data),
-        // so refuse rather than decrement the balance a second time.
+        // Each new removal cycle has a distinct key. An existing key for this
+        // cycle still refuses a duplicate stock debit.
         const movement = await postStockMovementTx(
           tx,
           {
@@ -174,7 +195,7 @@ export async function removePhysicalBalesTx(
             source: {
               sourceType: "factory_bale_removal",
               sourceId: String(baleId),
-              idempotencyKey: `factory-bale-removal:${companyId}:${baleId}`,
+              idempotencyKey: baleRemovalKey(companyId, baleId, history.length ? deletion.id : undefined),
             },
             actor: { userId: actorId, username: actorName, reason },
             allowNegativeStock: true,
@@ -190,6 +211,9 @@ export async function removePhysicalBalesTx(
         erpInventoryAdjusted = true;
       }
     }
+    if (history.length && !erpInventoryAdjusted) {
+      throw new PhysicalBaleDeletionError("Previously restored bale has no verifiable ERP stock balance for removal.");
+    }
     inventoryEffects.set(baleId, erpInventoryAdjusted);
 
     // The daily scan table is an active count of produced/scanned bales. The
@@ -204,16 +228,7 @@ export async function removePhysicalBalesTx(
         )
       );
 
-    await tx.insert(factoryPhysicalBaleDeletions).values({
-      companyId,
-      baleId,
-      referenceNumber: locked.referenceNumber,
-      previousStatus: locked.status,
-      originalLocationId: locked.erpLocationId,
-      removedByUserId: actorId,
-      removedByName: actorName,
-      reason,
-    });
+
 
     const now = new Date();
     const [updated] = await tx
