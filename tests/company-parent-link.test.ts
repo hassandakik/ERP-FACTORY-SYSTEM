@@ -81,6 +81,7 @@ describe("company parent relationship", () => {
 
     expect(created.status).toBe(201);
     expect(created.body.parentCompanyId).toBeNull();
+    expect(created.body.rentalBillingDefault).toBe("CALENDAR_MONTH");
   });
 
   it("accepts an active parent when creating and preserves it on update", async () => {

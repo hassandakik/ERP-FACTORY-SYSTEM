@@ -57,6 +57,30 @@ const otherCompany = (w: FactoryWorld) =>
 const start = (w: FactoryWorld, body: Record<string, unknown>) => w.agent.post(`${BASE}/contracts`).send(body);
 
 describe("start a rental contract", () => {
+  it("snapshots company calendar terms and the agreed opening amount", () =>
+    withFactoryWorld(async (w) => {
+      await w.q(`UPDATE companies SET rental_billing_default = 'CALENDAR_MONTH' WHERE id = $1`, [w.companyId]);
+      const own = await unit(w);
+      const created = await start(w, {
+        unitId: own,
+        tenantName: "Calendar tenant",
+        startDate: "2026-11-15",
+        rentalAmount: "13000",
+        openingAmount: "6500",
+        currency: "ZMW",
+      });
+      expect(created.status).toBe(200);
+      const [row] = await w.q(
+        `SELECT billing_policy, opening_proration, opening_amount::text FROM property_contracts WHERE id = $1`,
+        [created.body.id]
+      );
+      expect(row).toMatchObject({
+        billing_policy: "CALENDAR_MONTH",
+        opening_proration: "ACTUAL_DAYS",
+        opening_amount: "6500.00",
+      });
+    }));
+
   it("refuses invalid bodies, foreign or other-module units and create-only fields", () =>
     withFactoryWorld(async (w) => {
       const own = await unit(w);

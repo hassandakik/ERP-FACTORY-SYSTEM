@@ -60,7 +60,15 @@ export async function getCompanyById(id: number): Promise<Company | undefined> {
 }
 
 export async function createCompany(company: InsertCompany): Promise<Company> {
-  const [created] = await db.insert(schema.companies).values(company).returning();
+  // Existing rows retain ANNIVERSARY via the migration default. Companies
+  // provisioned after this release start with calendar-month rental terms.
+  const [created] = await db
+    .insert(schema.companies)
+    .values({
+      ...company,
+      rentalBillingDefault: company.rentalBillingDefault ?? "CALENDAR_MONTH",
+    })
+    .returning();
   return created;
 }
 

@@ -20,6 +20,21 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { CURRENCIES, billingDayLabel } from "../utils";
 import { useApiBase } from "../shared";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
+import { StartContractOpeningAmountField } from "./StartContractOpeningAmountField";
+
+/** ZMW when the user is viewing ZMW; otherwise the company base currency when it is a lease currency, else USD. */
+function defaultContractCurrency(baseCurrency: string, selectedCurrency: string, displayCurrency: string | null) {
+  return displayCurrency === "ZMW" && selectedCurrency === "ZMW"
+    ? "ZMW"
+    : baseCurrency === "CFA" || baseCurrency === "EUR" || baseCurrency === "ZMW"
+      ? baseCurrency
+      : "USD";
+}
+
+/** One idempotency key per distinct create payload (see pendingCreate). */
+function newContractRequestId() {
+  return globalThis.crypto?.randomUUID?.() ?? `rental-contract-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
 
 export function StartContractForm({
   unitId,
@@ -35,10 +50,11 @@ export function StartContractForm({
   const apiBase = useApiBase();
   const { toast } = useToast();
   const { baseCurrency, selectedCurrency, displayCurrency } = useCurrencyContext();
-  const defaultCurrency = displayCurrency === "ZMW" && selectedCurrency === "ZMW" ? "ZMW" : baseCurrency === "CFA" || baseCurrency === "EUR" || baseCurrency === "ZMW" ? baseCurrency : "USD";
+  const defaultCurrency = defaultContractCurrency(baseCurrency, selectedCurrency, displayCurrency);
   const [form, setForm] = useState({
     tenantName: "",
     rentalAmount: "",
+    openingAmount: "",
     guaranteeAmount: "",
     guaranteePeriod: "",
     startDate: new Date().toISOString().slice(0, 10),
@@ -67,6 +83,7 @@ export function StartContractForm({
     mutationFn: () => {
       const payload = {
         ...form,
+        openingAmount: form.openingAmount.trim() || null,
         guaranteeAmount: form.guaranteeAmount.trim() || "0",
         unitId,
         isInternal,
@@ -74,11 +91,7 @@ export function StartContractForm({
       };
       const fingerprint = JSON.stringify(payload);
       if (pendingCreate.current?.payload !== fingerprint) {
-        pendingCreate.current = {
-          payload: fingerprint,
-          requestId:
-            globalThis.crypto?.randomUUID?.() ?? `rental-contract-${Date.now()}-${Math.random().toString(36).slice(2)}`,
-        };
+        pendingCreate.current = { payload: fingerprint, requestId: newContractRequestId() };
       }
       return apiRequest("POST", apiBase + "/contracts", {
         ...payload,
@@ -155,6 +168,7 @@ export function StartContractForm({
             data-testid={`input-${testIdPrefix}-rental-amount`}
           />
         </div>
+        <StartContractOpeningAmountField testIdPrefix={testIdPrefix} form={form} setForm={setForm} />
         <div>
           <Label>Guarantee Amount</Label>
           <Input

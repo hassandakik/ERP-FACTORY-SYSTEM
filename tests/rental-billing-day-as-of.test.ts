@@ -19,8 +19,42 @@ describe("getRentalBillingDay", () => {
     expect(getRentalBillingDay("2025-03-31")).toBe(31);
   });
 
+  it("uses stable calendar-month terms for a new contract", () => {
+    expect(getRentalBillingDay("2026-11-15", 9001, { billingPolicy: "CALENDAR_MONTH" })).toBe(1);
+  });
+
   it("handles a Date object", () => {
     expect(getRentalBillingDay(new Date("2026-07-15T00:00:00Z"))).toBe(15);
+  });
+});
+
+describe("calendar-month opening periods", () => {
+  const calendarTerms = { billingPolicy: "CALENDAR_MONTH" as const };
+
+  it("bills the opening period on move-in and later periods on day one", () => {
+    const openingTerms = { ...calendarTerms, startDate: "2026-11-15" };
+    expect(getRentalPeriodDueDate(2026, 11, 1, 9001, openingTerms)).toBe("2026-11-15");
+    expect(getRentalPeriodDueDate(2026, 12, 1, 9001, openingTerms)).toBe("2026-12-01");
+  });
+
+  it("uses an explicitly agreed opening amount", () => {
+    expect(
+      getRentalPeriodExpectedAmount(9001, 2026, 11, "13000", {
+        ...calendarTerms,
+        startDate: "2026-11-15",
+        openingAmount: "6500",
+      })
+    ).toBe("6500.00");
+  });
+
+  it("otherwise prorates the opening month by actual calendar days", () => {
+    expect(
+      getRentalPeriodExpectedAmount(9001, 2024, 2, "2900", {
+        ...calendarTerms,
+        startDate: "2024-02-15",
+        openingProration: "ACTUAL_DAYS",
+      })
+    ).toBe("1500.00");
   });
 });
 
@@ -136,7 +170,6 @@ describe("getDuePeriods", () => {
   });
 });
 
-
 describe("confirmed Kitwe calendar-month billing terms", () => {
   beforeEach(() => vi.stubEnv("KITWE_CALENDAR_RENT_20261202_RECONCILED", "true"));
   afterEach(() => vi.unstubAllEnvs());
@@ -145,14 +178,17 @@ describe("confirmed Kitwe calendar-month billing terms", () => {
     expect(getRentalBillingDay("2026-11-15", 52)).toBe(15);
     expect(getRentalPeriodExpectedAmount(52, 2026, 11, "13000")).toBe("13000.00");
   });
-  for (const [id, rent, first] of [[52, "13000", "6500.00"], [53, "2100", "1050.00"]] as const) {
+  for (const [id, rent, first] of [
+    [52, "13000", "6500.00"],
+    [53, "2100", "1050.00"],
+  ] as const) {
     it("prorates November and bills from December 1 for contract " + id, () => {
       const day = getRentalBillingDay("2026-11-15", id);
       expect(day).toBe(1);
       expect(getDuePeriods("2026-11-15", day, "2026-11-14", id)).toEqual([]);
       expect(getDuePeriods("2026-11-15", day, "2026-12-02", id)).toEqual([
-        {year:2026, month:11, dueDate:"2026-11-15"},
-        {year:2026, month:12, dueDate:"2026-12-01"},
+        { year: 2026, month: 11, dueDate: "2026-11-15" },
+        { year: 2026, month: 12, dueDate: "2026-12-01" },
       ]);
       expect(getRentalPeriodExpectedAmount(id, 2026, 11, rent)).toBe(first);
       expect(getRentalPeriodExpectedAmount(id, 2026, 12, rent)).toBe(Number(rent).toFixed(2));

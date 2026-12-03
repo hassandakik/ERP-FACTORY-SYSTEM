@@ -40,6 +40,40 @@ export interface AccrualPassPosting {
   kitweContractId?: 52 | 53;
 }
 
+/** A ledger row as locked by postAccrualPassTx, with its contract's billing policy and currency. */
+type LockedAccrualRow = {
+  id: number;
+  company_id: number;
+  module: string;
+  contract_id: number;
+  billing_policy: string | null;
+  contract_currency: string | null;
+  accrual_voucher_id: number | null;
+  used_prepaid_account: boolean;
+  used_advance_account: boolean;
+  prior_rent_accrual: boolean;
+  notes: string | null;
+};
+
+/**
+ * The journal lines and their FX pricing. Kitwe accruals, and ERP journals in
+ * a non-USD currency whose every row is a calendar-month contract in that
+ * currency, carry the dated rate; any other journal posts its lines as given.
+ */
+async function accrualVoucherPricing(tx: DbTransaction, input: AccrualPassPosting, locked: LockedAccrualRow[]) {
+  const verifiedCalendarForeign =
+    input.module === "ERP" &&
+    input.currency !== "USD" &&
+    locked.every(
+      (row) =>
+        row.billing_policy === "CALENDAR_MONTH" &&
+        (row.contract_currency ?? "USD").toUpperCase() === input.currency.toUpperCase()
+    );
+  return input.kitweContractId || verifiedCalendarForeign
+    ? await attachKitweAccrualFx(tx, input, { verifiedCalendarForeign })
+    : { lines: input.lines };
+}
+
 /** Posts the journal, stamps the ledger rows with it and audits it, all in `tx`. */
 export async function postAccrualPassTx(tx: DbTransaction, input: AccrualPassPosting): Promise<number> {
   const rowIds = [...input.ledgerRowIds].sort((a, b) => a - b);
@@ -60,6 +94,7 @@ export async function postAccrualPassTx(tx: DbTransaction, input: AccrualPassPos
   const locked = (
     await tx.execute(sql`
     SELECT ml.id,ml.company_id,ml.module,ml.contract_id,ml.accrual_voucher_id,ml.notes,
+      c.billing_policy,c.currency AS contract_currency,
       ml.used_prepaid_account,ml.used_advance_account,
       EXISTS(
         SELECT 1 FROM voucher_entries ve
@@ -95,17 +130,7 @@ export async function postAccrualPassTx(tx: DbTransaction, input: AccrualPassPos
       )
     ORDER BY ml.id FOR UPDATE OF ml
   `)
-  ).rows as Array<{
-    id: number;
-    company_id: number;
-    module: string;
-    contract_id: number;
-    accrual_voucher_id: number | null;
-    used_prepaid_account: boolean;
-    used_advance_account: boolean;
-    prior_rent_accrual: boolean;
-    notes: string | null;
-  }>;
+  ).rows as LockedAccrualRow[];
   if (
     locked.length !== rowIds.length ||
     locked.some(
@@ -125,7 +150,7 @@ export async function postAccrualPassTx(tx: DbTransaction, input: AccrualPassPos
     throw new Error("RENTAL_ACCRUAL_ALREADY_POSTED_OR_ROW_CHANGED");
   }
   const rowsKey = createHash("sha256").update(rowIds.join(",")).digest("hex").slice(0, 24);
-  const pricing = input.kitweContractId ? await attachKitweAccrualFx(tx, input) : { lines: input.lines };
+  const pricing = await accrualVoucherPricing(tx, input, locked);
   const posted = await postErpVoucherTx(tx, {
     companyId: input.companyId,
     voucherType: "Journal",
