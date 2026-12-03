@@ -57,7 +57,7 @@ export const pendingSackStoredMetadata = z.object({
   supplierId: positiveId,
   locationId: positiveId,
   baseTotal: money,
-  sackReference: identity,
+  sackReference: z.string().trim().min(1).max(191),
   invoiceDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   voucherId: positiveId.nullable(),
   pendingAccountId: positiveId.nullable(),
