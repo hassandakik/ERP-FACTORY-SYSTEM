@@ -3,7 +3,7 @@
  *
  * Extracted from TransporterStatement.tsx during the Phase 4 god-file split.
  */
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { Button } from "@/components/ui/button";
 import { Pencil, Check, X } from "lucide-react";
@@ -47,24 +47,12 @@ export function DueDateCell({
           aria-label="Date to be Paid"
           data-testid={`input-due-date-${row.id}`}
         />
-        <Button
-          size="icon"
-          variant="ghost"
-          onClick={handleSave}
-          aria-label="Save"
-          data-testid={`btn-due-save-${row.id}`}
-        >
+        <DueDateIconButton label="Save" onClick={handleSave} testId={`btn-due-save-${row.id}`}>
           <Check className="h-3.5 w-3.5 text-green-600" />
-        </Button>
-        <Button
-          size="icon"
-          variant="ghost"
-          onClick={handleCancel}
-          aria-label="Cancel"
-          data-testid={`btn-due-cancel-${row.id}`}
-        >
+        </DueDateIconButton>
+        <DueDateIconButton label="Cancel" onClick={handleCancel} testId={`btn-due-cancel-${row.id}`}>
           <X className="h-3.5 w-3.5 text-muted-foreground" />
-        </Button>
+        </DueDateIconButton>
       </div>
     );
   }
@@ -89,6 +77,14 @@ export function DueDateCell({
       )}
       <Pencil className="h-3 w-3 text-muted-foreground opacity-0 group-hover:opacity-100 touch:opacity-100 shrink-0 print:hidden" />
     </button>
+  );
+}
+
+function DueDateIconButton(props: { label: string; onClick: () => void; testId: string; children: ReactNode }) {
+  return (
+    <Button size="icon" variant="ghost" onClick={props.onClick} aria-label={props.label} data-testid={props.testId}>
+      {props.children}
+    </Button>
   );
 }
 

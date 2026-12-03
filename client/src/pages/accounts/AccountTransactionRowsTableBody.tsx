@@ -118,10 +118,10 @@ export function AccountTransactionRowsTableBody({
           >
             <TableCell className="py-3 print:hidden" onClick={(e) => e.stopPropagation()}>
               {isReference ? null : (
-                <Checkbox
+                <VoucherSelectCheckbox
+                  voucherNumber={v.voucherNumber}
                   checked={selectedVoucherIds.has(v.voucherId)}
-                  onCheckedChange={() => toggleVoucherSelection(v.voucherId)}
-                  aria-label={`Select ${v.voucherNumber}`}
+                  onToggle={() => toggleVoucherSelection(v.voucherId)}
                 />
               )}
             </TableCell>
@@ -264,5 +264,11 @@ export function AccountTransactionRowsTableBody({
         </>
       )}
     </TableBody>
+  );
+}
+
+function VoucherSelectCheckbox(props: { voucherNumber: string; checked: boolean; onToggle: () => void }) {
+  return (
+    <Checkbox checked={props.checked} onCheckedChange={props.onToggle} aria-label={`Select ${props.voucherNumber}`} />
   );
 }

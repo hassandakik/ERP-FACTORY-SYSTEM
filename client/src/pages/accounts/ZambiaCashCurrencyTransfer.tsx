@@ -205,24 +205,13 @@ export function ZambiaCashCurrencyTransfer() {
               ariaLabel="Destination cash or bank account"
             />
           </div>
-          <div className="space-y-1">
-            <Label htmlFor="zambia-transfer-currency">Source currency</Label>
-            <Select
-              value={fromCurrency}
-              onValueChange={(v) => {
-                setFromCurrency(v as Currency);
-                requestId.current = null;
-              }}
-            >
-              <SelectTrigger id="zambia-transfer-currency">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="USD">USD → ZMW</SelectItem>
-                <SelectItem value="ZMW">ZMW → USD</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+          <SourceCurrencySelect
+            value={fromCurrency}
+            onChange={(v) => {
+              setFromCurrency(v);
+              requestId.current = null;
+            }}
+          />
           <div className="space-y-1">
             <Label htmlFor="zambia-transfer-date">Transfer date</Label>
             <Input
@@ -287,5 +276,22 @@ export function ZambiaCashCurrencyTransfer() {
         </Button>
       </CardContent>
     </Card>
+  );
+}
+
+function SourceCurrencySelect({ value, onChange }: { value: Currency; onChange: (v: Currency) => void }) {
+  return (
+    <div className="space-y-1">
+      <Label htmlFor="zambia-transfer-currency">Source currency</Label>
+      <Select value={value} onValueChange={(v) => onChange(v as Currency)}>
+        <SelectTrigger id="zambia-transfer-currency">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="USD">USD → ZMW</SelectItem>
+          <SelectItem value="ZMW">ZMW → USD</SelectItem>
+        </SelectContent>
+      </Select>
+    </div>
   );
 }

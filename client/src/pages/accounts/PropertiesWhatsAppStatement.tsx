@@ -236,15 +236,7 @@ export function PropertiesWhatsAppStatement({
                     </SelectContent>
                   </Select>
                 </div>
-                <div className="space-y-1.5 col-span-2">
-                  <Label htmlFor="properties-wa-timezone">Time zone</Label>
-                  <Input
-                    id="properties-wa-timezone"
-                    value={draft.timezone}
-                    onChange={(event) => setField("timezone", event.target.value)}
-                    placeholder="Asia/Beirut"
-                  />
-                </div>
+                <TimeZoneField value={draft.timezone} onChange={(value) => setField("timezone", value)} />
               </div>
               <p className="text-xs text-muted-foreground">
                 Automatic sends are off until enabled and saved. A scheduled PDF is sent at most once per account per
@@ -265,5 +257,19 @@ export function PropertiesWhatsAppStatement({
         </DialogContent>
       </Dialog>
     </>
+  );
+}
+
+function TimeZoneField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  return (
+    <div className="space-y-1.5 col-span-2">
+      <Label htmlFor="properties-wa-timezone">Time zone</Label>
+      <Input
+        id="properties-wa-timezone"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        placeholder="Asia/Beirut"
+      />
+    </div>
   );
 }
