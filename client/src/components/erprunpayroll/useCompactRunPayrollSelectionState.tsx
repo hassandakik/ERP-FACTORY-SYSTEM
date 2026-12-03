@@ -1,4 +1,5 @@
 // Extracted from ./CompactRunPayrollSelection.tsx
+import { NativeSalaryDisplay } from "@/pages/payroll/NativeSalaryDisplay";
 import { useMemo, useState } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -150,7 +151,7 @@ export function useCompactRunPayrollSelectionState({ model }: Pick<CompactRunPay
                       </TableCell>
                       <TableCell className="text-sm text-muted-foreground">{worker.department || "—"}</TableCell>
                       <TableCell className="text-right text-sm font-medium tabular-nums">
-                        {formatAmount(salary)}
+                        {worker.monthlySalaryZmw != null ? <NativeSalaryDisplay employee={worker} /> : formatAmount(salary)}
                       </TableCell>
                       <TableCell className="text-right text-sm tabular-nums">
                         {advanceBalance > 0 ? (
