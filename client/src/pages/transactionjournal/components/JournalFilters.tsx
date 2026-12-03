@@ -199,7 +199,7 @@ export function JournalFilters({ model }: { model: TransactionJournalModel }) {
         </Button>
         {model.search && (
           <Button variant="ghost" size="icon" onClick={model.clearSearch} data-testid="button-clear-search">
-            <X className="h-4 w-4" />
+            <X className="h-4 w-4" aria-label="Clear search" />
           </Button>
         )}
       </div>

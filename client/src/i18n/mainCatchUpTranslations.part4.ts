@@ -156,4 +156,12 @@ export const mainCatchUpTranslationsPart4: readonly Phase3SharedUiEntry[] = [
     ar: "سجّل قيود مدينة ودائنة متوازنة",
     fr: "Enregistrez des écritures de débit et de crédit équilibrées",
   },
+  // Daybook: accessible names added with the Daybook coverage tests
+  { en: "Edit voucher", ar: "تعديل القيد", fr: "Modifier la pièce" },
+  { en: "Transfer notes", ar: "ملاحظات التحويل", fr: "Notes du transfert" },
+  {
+    en: "Search items at the source location",
+    ar: "ابحث عن الأصناف في موقع المصدر",
+    fr: "Rechercher des articles à l’emplacement source",
+  },
 ];
