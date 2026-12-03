@@ -11,6 +11,7 @@ import { pool } from "../db";
 import { getErrorMessage } from "../lib/httpHandlers";
 import { logger } from "../lib/logger";
 import { flushRemoteSupportCommandAudits } from "../services/remoteSupportCommandAuditQueue";
+import { stopStockTransferOrderWaWorkers } from "./stockTransferOrderWaWorkers";
 import { log } from "../vite";
 import { pcLocalReadOnly } from "../offline/pcLocal/localReadOnlyGuard";
 
@@ -54,6 +55,8 @@ export function registerGracefulShutdown(): void {
   // zombie connections that exhaust max_connections on the next instance.
   const shutdown = async (signal: string) => {
     logger.info(`[Shutdown] ${signal} received — closing DB pool...`);
+    // No background sweep may start against a pool that is being closed.
+    stopStockTransferOrderWaWorkers();
     try {
       // Remote-support command audits are batched off the request path, so a
       // pending batch must land before the pool goes away.

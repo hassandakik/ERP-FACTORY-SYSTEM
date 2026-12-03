@@ -64,34 +64,27 @@ export function useBarcodeLookupBaleCorrections(
   });
 
   const restoreDeletedMutation = useMutation({
-    mutationFn: async ({ baleId, reason }: { baleId: number; reason: string }) => {
+    mutationFn: async ({ baleId, reason, recoverRecordOnly }: { baleId: number; reason: string; recoverRecordOnly?: boolean }) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
-      let response = await modeApiRequest("POST", `/api/factory/bales/${baleId}/restore-to-stock`, {
+      const response = await modeApiRequest("POST", `/api/factory/bales/${baleId}/restore-to-stock`, {
         reason,
+        ...(recoverRecordOnly ? { recoverRecordOnly: true } : {}),
       });
-      if (response.status === 409) {
-        const body = (await response.clone().json()) as { code?: string };
-        if (body.code === "BALE_LEGACY_STATUS_RESTORE") {
-          // Old deletions without a physical ERP debit keep their original,
-          // no-extra-stock-movement path.
-          response = await modeApiRequest("PATCH", `/api/factory/bales/${baleId}/status`, {
-            status: "IN_STOCK",
-          });
-          if (!response.ok) throw await readError(response, "Failed to return bale to stock");
-          return { legacy: true };
-        }
-      }
       if (!response.ok) throw await readError(response, "Failed to restore bale and stock");
-      return { legacy: false };
+      const result = (await response.json()) as { legacy?: boolean; outcome?: string };
+      return { legacy: result.legacy === true, recovered: result.outcome === "recovered" };
     },
     onSuccess: (result) => {
+      invalidateBaleCorrectionQueries(queryClient);
       setShowRestoreDeletedDialog(false);
       setRestoreReason("");
       const referenceNumber = referenceResult?.labelPrint?.referenceNumber;
       if (referenceNumber) referenceLookup.mutate(referenceNumber);
       toast({
-        title: "Restored to Stock",
-        description: result.legacy
+        title: result.recovered ? "Deleted Record Recovered" : "Restored to Stock",
+        description: result.recovered
+          ? "Original deleted bale recovered. No stock or accounting quantities were changed. Review before restoring to stock."
+          : result.legacy
           ? "Legacy deleted bale restored. ERP stock quantity was already present and was not added twice."
           : "Bale and original ERP stock quantity restored. The original removal remains in the audit history.",
       });

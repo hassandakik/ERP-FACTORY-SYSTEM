@@ -1,9 +1,9 @@
 // Extracted from ./JournalEntriesEditor.tsx to keep that module under the source-size cap.
 import { Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { FormControl, FormField, FormItem, FormMessage } from "@/components/ui/form";
+import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { JournalTypeSelect } from "./JournalTypeSelect";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { useJournalEntriesEditorState } from "./useJournalEntriesEditorState";
 
@@ -90,25 +90,13 @@ export function JournalEntriesMobileCards({
                 name={`entries.${index}.type`}
                 render={({ field: typeField }) => (
                   <FormItem className="shrink-0">
-                    <Select
+                    <JournalTypeSelect
                       value={typeField.value}
-                      onValueChange={(value) => {
-                        if (value === "DR" || value === "CR") handleJournalTypeChange(index, value);
-                      }}
-                    >
-                      <FormControl>
-                        <SelectTrigger
-                          className="w-16 text-center font-medium"
-                          data-testid={`input-journal-type-mobile-${index}`}
-                        >
-                          <SelectValue placeholder="DR" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="DR">DR</SelectItem>
-                        <SelectItem value="CR">CR</SelectItem>
-                      </SelectContent>
-                    </Select>
+                      onChange={(type) => handleJournalTypeChange(index, type)}
+                      line={index + 1}
+                      testId={`input-journal-type-mobile-${index}`}
+                      className="w-16 text-center font-medium"
+                    />
                   </FormItem>
                 )}
               />
@@ -172,7 +160,7 @@ export function JournalEntriesMobileCards({
               render={({ field: amountField }) => (
                 <FormItem>
                   <div className="flex items-center gap-3">
-                    <span className="text-xs text-muted-foreground w-14 shrink-0">Amount</span>
+                    <FormLabel className="text-xs text-muted-foreground w-14 shrink-0">Amount</FormLabel>
                     <FormControl>
                       <Input
                         {...amountField}
@@ -202,7 +190,7 @@ export function JournalEntriesMobileCards({
               render={({ field: narrationField }) => (
                 <FormItem>
                   <div className="flex items-center gap-3">
-                    <span className="text-xs text-muted-foreground w-14 shrink-0">Narration</span>
+                    <FormLabel className="text-xs text-muted-foreground w-14 shrink-0">Narration</FormLabel>
                     <FormControl>
                       <Input
                         {...narrationField}

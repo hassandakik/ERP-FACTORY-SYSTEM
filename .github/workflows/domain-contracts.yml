@@ -524,7 +524,6 @@ jobs:
             client/src/i18n/intercompanyVoucherTranslations.ts \
             client/src/pages/vouchers/voucherSidebarGroups.ts \
             client/src/pages/Vouchers.tsx \
-            client/src/pages/intercompany/IntercompanyPayments.tsx \
             client/src/pages/StockHub.tsx \
             client/src/app/PropertiesShell.tsx \
             client/src/pages/properties/PropertiesRentalsHub.tsx \

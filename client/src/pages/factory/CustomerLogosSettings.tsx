@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
 import { useCompany } from "@/contexts/CompanyContext";
+import { useCompanyScopedSelection } from "@/hooks/useCompanyScopedSelection";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
@@ -27,11 +28,10 @@ export default function CustomerLogosSettings() {
   const { toast } = useToast();
   const { selectedCompany } = useCompany();
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [selectedCustomerId, setSelectedCustomerId] = useState<string>("");
+  const [selectedCustomerId, setSelectedCustomerId] = useCompanyScopedSelection(selectedCompany?.id);
   const [renamingId, setRenamingId] = useState<number | null>(null);
   const [renameValue, setRenameValue] = useState("");
   useEffect(() => {
-    setSelectedCustomerId("");
     setRenamingId(null);
     setRenameValue("");
   }, [selectedCompany?.id]);
@@ -42,13 +42,14 @@ export default function CustomerLogosSettings() {
     queryFn: () => fetch("/api/factory/customers", { credentials: "include" }).then((r) => r.json()),
   });
 
+  const logosKey = companyQueryKey("/api/factory/customers", selectedCompany?.id, selectedCustomerId, "logos");
   const {
     data: logosData,
     isLoading,
     isError,
     refetch,
   } = useQuery<CustomerLogo[]>({
-    queryKey: companyQueryKey("/api/factory/customers", selectedCompany?.id, selectedCustomerId, "logos"),
+    queryKey: logosKey,
     queryFn: () =>
       fetch(`/api/factory/customers/${selectedCustomerId}/logos`, { credentials: "include" }).then((r) => r.json()),
     enabled: Boolean(selectedCompany?.id) && !!selectedCustomerId,
@@ -70,7 +71,7 @@ export default function CustomerLogosSettings() {
     },
     onSuccess: () => {
       toast({ title: "Logo uploaded" });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/customers", selectedCustomerId, "logos"] });
+      queryClient.invalidateQueries({ queryKey: logosKey });
     },
     onError: (e: Error) => toast({ title: "Upload failed", description: e.message, variant: "destructive" }),
   });
@@ -89,7 +90,7 @@ export default function CustomerLogosSettings() {
     onSuccess: () => {
       toast({ title: "Logo renamed" });
       setRenamingId(null);
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/customers", selectedCustomerId, "logos"] });
+      queryClient.invalidateQueries({ queryKey: logosKey });
     },
     onError: (e: Error) => toast({ title: "Rename failed", description: e.message, variant: "destructive" }),
   });
@@ -105,7 +106,7 @@ export default function CustomerLogosSettings() {
     },
     onSuccess: () => {
       toast({ title: "Logo removed" });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/customers", selectedCustomerId, "logos"] });
+      queryClient.invalidateQueries({ queryKey: logosKey });
     },
     onError: (e: Error) => toast({ title: "Delete failed", description: e.message, variant: "destructive" }),
   });

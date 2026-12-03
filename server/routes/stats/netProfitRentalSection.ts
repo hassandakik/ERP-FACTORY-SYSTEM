@@ -14,7 +14,9 @@ import {
 } from "../../services/rental/tenantRentalContractPolicy";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
-import { getUtcTodayString } from "../../services/rental/rentalPeriodService";
+import { recordedRentalPaymentRate } from "../../services/rental/rentalPaymentRate";
+import { toMoney } from "../../lib/money";
+import { getUtcTodayString, isKitweCalendarMonthContract } from "../../services/rental/rentalPeriodService";
 
 export type { RentalOutstanding } from "../../services/rental/erpRentalPositionMath";
 
@@ -91,7 +93,13 @@ export async function computeRentalOutstanding(
         )
       )
       .groupBy(propertyPayments.contractId);
-    return calculateErpRentalPositions(activeContracts, expectedMap, paidRows, currentCfaRate);
+    const hasUnsettledKitweZmw =
+      companyId === 19 &&
+      isKitweCalendarMonthContract(52) &&
+      activeContracts.some((c) => c.id === 52 && c.currency === "ZMW") &&
+      !toMoney(paidRows.find((p) => p.contractId === 52)?.paid ?? 0).eq(expectedMap.get(52)?.toString() ?? "0");
+    const kitweZmwRate = hasUnsettledKitweZmw ? await recordedRentalPaymentRate(19, "ZMW", asOf) : undefined;
+    return calculateErpRentalPositions(activeContracts, expectedMap, paidRows, currentCfaRate, kitweZmwRate);
   } catch (rentalError: unknown) {
     logger.warn("[/api/stats/net-profit] Rental section skipped (schema or data error):", {
       module: "accounting",

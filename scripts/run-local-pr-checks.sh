@@ -222,6 +222,7 @@ if want browser; then
       ERP_DUO_OUTPUT_DIR=artifacts/ux-regression-browser/duo-developer
     smoke iphone-duo-pos scripts/verify-iphone-duo-browser.mjs "${FACTORY[@]}" "${DUO[@]}" "ERP_SMOKE_USERNAME=${ERP_SMOKE_USERNAME}_duo_pos" \
       ERP_DUO_ROLE=POS ERP_DUO_ROUTES=/pos-containers,/retail/pos,/retail/stock-count ERP_DUO_OUTPUT_DIR=artifacts/ux-regression-browser/duo-pos
+    smoke retail-pos-layout-browser scripts/verify-retail-pos-layout-browser.mjs
     stop_app
   fi
 fi

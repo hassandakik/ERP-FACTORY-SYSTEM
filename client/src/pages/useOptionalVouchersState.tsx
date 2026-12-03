@@ -274,7 +274,7 @@ export function OptionalVouchersTableBodySection({
               </ErpRecordAction>
               <ErpRecordAction
                 size="icon"
-                variant="ghost"
+                aria-label="Delete voucher"
                 onClick={() => setDeleteVoucherId(v.id)}
                 data-testid={`button-delete-voucher-${v.id}`}
                 className="h-8 w-8 text-destructive"

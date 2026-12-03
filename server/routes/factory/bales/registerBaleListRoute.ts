@@ -56,7 +56,7 @@ export function registerBaleListRoute(app: Express) {
         conditions.push(sql`COALESCE(${factoryBales.stockEntryDate}, ${factoryBales.createdAt}::date) = ${date}::date`);
       }
 
-      // Server-side text search: bale code, article code, product name, reference number.
+      // Match both the stored bale name and the current linked catalogue name before pagination.
       if (normalizedSearch) {
         const raw = normalizedSearch;
         const q = `%${raw}%`;
@@ -67,6 +67,17 @@ export function registerBaleListRoute(app: Express) {
             OR ${factoryBales.articleCode} ILIKE ${q}
             OR ${factoryBales.productName} ILIKE ${q}
             OR ${factoryBales.referenceNumber} ILIKE ${q}
+            OR EXISTS (
+              SELECT 1 FROM ${factoryBaleProducts}
+              WHERE ${factoryBaleProducts.id} = ${factoryBales.productId}
+                AND ${factoryBaleProducts.companyId} = ${factoryBales.companyId}
+                AND (
+                  ${factoryBaleProducts.name} ILIKE ${q}
+                  OR ${factoryBaleProducts.articleCode} ILIKE ${q}
+                  OR regexp_replace(lower(coalesce(${factoryBaleProducts.name}::text, '')), '[^[:alnum:]]+', '', 'g') LIKE ${compact}
+                  OR regexp_replace(lower(coalesce(${factoryBaleProducts.articleCode}::text, '')), '[^[:alnum:]]+', '', 'g') LIKE ${compact}
+                )
+            )
             OR regexp_replace(lower(coalesce(${factoryBales.baleCode}::text, '')), '[^[:alnum:]]+', '', 'g') LIKE ${compact}
             OR regexp_replace(lower(coalesce(${factoryBales.articleCode}::text, '')), '[^[:alnum:]]+', '', 'g') LIKE ${compact}
             OR regexp_replace(lower(coalesce(${factoryBales.productName}::text, '')), '[^[:alnum:]]+', '', 'g') LIKE ${compact}

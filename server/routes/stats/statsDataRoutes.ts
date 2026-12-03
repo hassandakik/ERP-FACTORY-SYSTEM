@@ -4,6 +4,7 @@ import { logger } from "../../lib/logger";
 import { subtractInventoryValues, toInventoryDecimal } from "../../lib/inventoryMath";
 import { db } from "../../db";
 import { loadRetailSalesReportRows } from "./retailSalesReportSource";
+import { attachSalesReportZmwAmounts } from "./salesReportZmwAmounts";
 import { createTenantDatabaseScope, runWithDatabaseScopeRuntimeContext } from "../../services/security/databaseScopeRuntimeContext";
 import { companyStockValue } from "../../services/inventory/stockValuation";
 import { isPerpetualInventoryActive } from "../../services/accounting/perpetualInventory/cutover";
@@ -120,6 +121,8 @@ async function loadCompanySalesReportRows(
       voucherId: salesItems.voucherId,
       voucherNumber: vouchers.voucherNumber,
       voucherDate: vouchers.voucherDate,
+      voucherCurrency: vouchers.currency,
+      voucherExchangeRate: vouchers.exchangeRate,
       locationId: vouchers.locationId,
       locationName: sql<string>`COALESCE(${locations.name}, ${vouchers.locationName})`.as("location_name"),
       stockItemId: salesItems.stockItemId,
@@ -245,7 +248,7 @@ export function registerStatsDataRoutes(app: Express) {
             companyName: company?.name || "Unknown",
           });
         }
-        for (const item of salesData) {
+        for (const item of await attachSalesReportZmwAmounts(salesData)) {
           allSalesData.push({
             ...enhanceSalesReportItem(item),
             companyId,

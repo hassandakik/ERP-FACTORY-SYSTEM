@@ -1,16 +1,16 @@
 // Extracted from ./CreditNoteTab.tsx to keep that module under the source-size cap.
 import { formatNumber } from "@/lib/formatNumber";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Form, FormControl, FormField, FormItem, FormLabel } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Package, Pencil, Trash2 } from "lucide-react";
+import { Table, TableBody, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Package, Pencil } from "lucide-react";
 import { AccountAutocomplete } from "@/components/AccountAutocomplete";
 import { VoucherActionBar } from "@/pages/vouchers/VoucherActionBar";
 import { useCreditNoteTabState } from "./useCreditNoteTabState";
+import { CreditNoteItemRow } from "./CreditNoteItemRow";
 
 export function CreditNoteTabCardSection({
   allAccounts,
@@ -151,54 +151,21 @@ export function CreditNoteTabCardSection({
                         <TableHead className="text-right">Refund Amt</TableHead>
                         <TableHead className="text-right">Inv. Cost (USD)</TableHead>
                         <TableHead className="text-right">Inv. Value (USD)</TableHead>
-                        <TableHead></TableHead>
+                        <TableHead>
+                          <span className="sr-only">Remove</span>
+                        </TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {items.map((item, index) => {
-                        const qty = parseFloat(item.quantity);
-                        const refundAmt = qty * parseFloat(item.refundRate);
-                        const invValue = qty * parseFloat(item.inventoryCost);
-                        return (
-                          <TableRow key={item.rowKey} data-testid={`credit-note-item-${index}`}>
-                            <TableCell className="font-medium">{item.stockItemName}</TableCell>
-                            <TableCell>{item.locationName}</TableCell>
-                            <TableCell className="text-right font-mono">
-                              {formatNumber(qty, 0)} {item.uom}
-                            </TableCell>
-                            <TableCell className="text-right font-mono">
-                              {formatNumber(parseFloat(item.refundRate))}
-                            </TableCell>
-                            <TableCell className="text-right font-mono text-primary">
-                              {formatNumber(refundAmt)}
-                            </TableCell>
-                            <TableCell className="text-right">
-                              <Input
-                                type="number"
-                                step="0.01"
-                                value={item.inventoryCost}
-                                onChange={(event) => updateItemInventoryCost(index, event.target.value)}
-                                className="w-20 h-8 text-right font-mono text-sm"
-                                data-testid={`input-inv-cost-${index}`}
-                              />
-                            </TableCell>
-                            <TableCell className="text-right font-mono text-muted-foreground">
-                              {formatNumber(invValue)}
-                            </TableCell>
-                            <TableCell>
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon"
-                                onClick={() => removeItem(index)}
-                                data-testid={`button-remove-item-${index}`}
-                              >
-                                <Trash2 className="h-4 w-4 text-destructive" />
-                              </Button>
-                            </TableCell>
-                          </TableRow>
-                        );
-                      })}
+                      {items.map((item, index) => (
+                        <CreditNoteItemRow
+                          key={item.rowKey}
+                          item={item}
+                          index={index}
+                          onInventoryCostChange={updateItemInventoryCost}
+                          onRemove={removeItem}
+                        />
+                      ))}
                     </TableBody>
                   </Table>
                 </CardContent>

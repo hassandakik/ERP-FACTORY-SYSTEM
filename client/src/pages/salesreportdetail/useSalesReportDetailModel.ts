@@ -6,11 +6,12 @@ import { useEscapeToParent } from "@/hooks/use-escape-to-parent";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import type { PLBasis, PLFilter, SalesReportItem } from "./types";
 import { LOCATION_PALETTE } from "./utils";
+import { projectSalesReportItemToZmw } from "./projectSalesReportItemToZmw";
 import { groupItemsByStockItem, groupItemsByVoucher } from "./useSalesReportDetailModelHelpers";
 
 export function useSalesReportDetailModel() {
   const handleBack = useBackToParent();
-  const { formatAmount } = useCurrencyContext();
+  const { formatAmount: formatBaseAmount, formatAmountRaw, selectedCurrency, exchangeRate } = useCurrencyContext();
   const [plFilter, setPlFilter] = useState<PLFilter>("all");
   const [plBasis, setPlBasis] = useState<PLBasis>("config");
   const [expandedItems, setExpandedItems] = useState<Set<string>>(new Set());
@@ -69,7 +70,7 @@ export function useSalesReportDetailModel() {
   const apiUrl = queryString ? `${apiBase}?${queryString}` : apiBase;
 
   const {
-    data: items = [],
+    data: baseItems = [],
     error,
     isError,
     isFetching,
@@ -79,6 +80,18 @@ export function useSalesReportDetailModel() {
     queryKey: [apiUrl],
     enabled: !!startDate,
   });
+
+  const rate = Number(exchangeRate);
+  const validRate = Number.isFinite(rate) && rate > 0;
+  const allLocked = baseItems.length > 0 && baseItems.every((item) =>
+    item.voucherCurrency === "ZMW" && Number.isFinite(Number(item.voucherExchangeRate)) && Number(item.voucherExchangeRate) > 0
+  );
+  const showZmw = selectedCurrency === "ZMW" && (validRate || allLocked);
+  const formatAmount = showZmw ? formatAmountRaw : formatBaseAmount;
+  const items = showZmw ? baseItems.map((item) => projectSalesReportItemToZmw(item, rate)) : baseItems;
+  const hasUnverifiedZmw = showZmw && baseItems.some((item) =>
+    item.voucherCurrency === "ZMW" && item.nativeZmwVerified !== true
+  );
 
   // Apply P/L filter, credit sale filter, and optional search term filter
   const filteredItems = items.filter((item) => {
@@ -191,6 +204,7 @@ export function useSalesReportDetailModel() {
   return {
     handleBack,
     formatAmount,
+    hasUnverifiedZmw,
     plFilter,
     setPlFilter,
     plBasis,

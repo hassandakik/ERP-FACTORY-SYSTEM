@@ -43,7 +43,8 @@ export function readPhase8OperatorConfig(env: NodeJS.ProcessEnv = process.env) {
 }
 
 export async function runPhase8OperatorApply(sequence: string) {
-  if (!POSITIVE.test(sequence) || BigInt(sequence) > 9223372036854775807n) {
+  // POSITIVE caps a sequence at 16 digits, which always fits a PostgreSQL bigint.
+  if (!POSITIVE.test(sequence)) {
     throw new EdgeRefusal("PHASE8_SEQUENCE_INVALID");
   }
   const config = readPhase8OperatorConfig();

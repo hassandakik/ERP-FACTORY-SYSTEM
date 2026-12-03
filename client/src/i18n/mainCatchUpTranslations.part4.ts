@@ -145,4 +145,15 @@ export const mainCatchUpTranslationsPart4: readonly Phase3SharedUiEntry[] = [
     ar: "تعذر تحميل أوامر التحويل ({{0}})",
     fr: "Impossible de charger les ordres de transfert ({{0}})",
   },
+  // Vouchers: journal form labels named during the frontend coverage programme
+  {
+    en: "Effective date (optional, used for ledger and accounts)",
+    ar: "تاريخ السريان (اختياري، يُستخدم في دفتر الأستاذ والحسابات)",
+    fr: "Date d'effet (facultative, utilisée pour le grand livre et les comptes)",
+  },
+  {
+    en: "Record balanced debit and credit entries",
+    ar: "سجّل قيود مدينة ودائنة متوازنة",
+    fr: "Enregistrez des écritures de débit et de crédit équilibrées",
+  },
 ];

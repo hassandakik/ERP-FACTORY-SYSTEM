@@ -13,11 +13,14 @@ import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { propertyMonthlyLedger } from "@shared/schema";
 import type { DbTransaction } from "../../../db";
 import { writeAuditEvent } from "../../../services/audit";
+import { assertTransactionCompanyScope } from "../../../services/security/transactionCompanyScope";
+import { attachKitweAccrualFx } from "../../../services/rental/kitweAccrualFx";
 import { isRentRecognitionHeld } from "../../../services/rental/rentRecognitionHold";
 import { postErpVoucherTx, type ErpVoucherLine } from "../../../services/accounting/erpVoucherPosting";
 
 /** Who posts an accrual run, and from where (wave 18 A: audited in the posting transaction). */
 export interface RentAccrualPostingOptions {
+  failOnError?: boolean;
   actor?: { userId: string; username: string };
   trigger?: "scheduler" | "manual" | "route";
 }
@@ -34,11 +37,13 @@ export interface AccrualPassPosting {
   lines: ErpVoucherLine[];
   ledgerRowIds: number[];
   options: RentAccrualPostingOptions;
+  kitweContractId?: 52 | 53;
 }
 
 /** Posts the journal, stamps the ledger rows with it and audits it, all in `tx`. */
 export async function postAccrualPassTx(tx: DbTransaction, input: AccrualPassPosting): Promise<number> {
   const rowIds = [...input.ledgerRowIds].sort((a, b) => a - b);
+  if (input.kitweContractId) await assertTransactionCompanyScope(tx, input.companyId);
 
   // Company/module scoped row-lock before posting. The old flow only read
   // accrualVoucherId before the transaction and stamped it after posting;
@@ -54,7 +59,7 @@ export async function postAccrualPassTx(tx: DbTransaction, input: AccrualPassPos
   }
   const locked = (
     await tx.execute(sql`
-    SELECT ml.id,ml.company_id,ml.module,ml.accrual_voucher_id,ml.notes,
+    SELECT ml.id,ml.company_id,ml.module,ml.contract_id,ml.accrual_voucher_id,ml.notes,
       ml.used_prepaid_account,ml.used_advance_account,
       EXISTS(
         SELECT 1 FROM voucher_entries ve
@@ -72,9 +77,9 @@ export async function postAccrualPassTx(tx: DbTransaction, input: AccrualPassPos
     JOIN property_contracts c ON c.id=ml.contract_id
     WHERE NOT EXISTS (SELECT 1 FROM property_payments hp WHERE hp.ledger_row_id=ml.id AND hp.posting_status='HISTORICAL')
       AND ml.id IN (${sql.join(
-      rowIds.map((id) => sql`${id}`),
-      sql`, `
-    )})
+        rowIds.map((id) => sql`${id}`),
+        sql`, `
+      )})
       AND (
         (ml.company_id=${input.companyId} AND ml.module=${input.module}
           AND c.company_id=${input.companyId} AND c.module=${input.module})
@@ -94,6 +99,7 @@ export async function postAccrualPassTx(tx: DbTransaction, input: AccrualPassPos
     id: number;
     company_id: number;
     module: string;
+    contract_id: number;
     accrual_voucher_id: number | null;
     used_prepaid_account: boolean;
     used_advance_account: boolean;
@@ -105,6 +111,7 @@ export async function postAccrualPassTx(tx: DbTransaction, input: AccrualPassPos
     locked.some(
       (r, i) =>
         Number(r.id) !== rowIds[i] ||
+        (input.kitweContractId !== undefined && Number(r.contract_id) !== input.kitweContractId) ||
         r.accrual_voucher_id !== null ||
         isRentRecognitionHeld(r.notes) ||
         // Catch legacy orphan journals even if somebody cleared the month link.
@@ -118,6 +125,7 @@ export async function postAccrualPassTx(tx: DbTransaction, input: AccrualPassPos
     throw new Error("RENTAL_ACCRUAL_ALREADY_POSTED_OR_ROW_CHANGED");
   }
   const rowsKey = createHash("sha256").update(rowIds.join(",")).digest("hex").slice(0, 24);
+  const pricing = input.kitweContractId ? await attachKitweAccrualFx(tx, input) : { lines: input.lines };
   const posted = await postErpVoucherTx(tx, {
     companyId: input.companyId,
     voucherType: "Journal",
@@ -125,7 +133,7 @@ export async function postAccrualPassTx(tx: DbTransaction, input: AccrualPassPos
     description: input.description,
     currency: input.currency,
     sourceModule: input.module,
-    lines: input.lines,
+    ...pricing,
     source: { type: `rental-${input.pass}`, id: `${input.companyId}:${input.voucherDate}:${rowsKey}` },
     actor: { ...(input.options.actor ?? SYSTEM_RENTAL_ACTOR), reason: `Rental ${input.pass}` },
   });

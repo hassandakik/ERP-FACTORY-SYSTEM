@@ -58,12 +58,12 @@ export function useCreditNoteFormState(editVoucherId: CreditNoteTabProps["editVo
   });
 
   const { data: locationInventory = [] } = useQuery<InventoryItem[]>({
-    queryKey: selectedLocationId ? ["/api/locations", selectedLocationId, "inventory"] : [],
+    queryKey: selectedLocationId ? [`/api/locations/${selectedLocationId}/inventory`] : [],
     enabled: selectedLocationId > 0,
   });
 
   const { data: editData, isLoading: editLoading } = useQuery<CreditNoteData>({
-    queryKey: editVoucherId ? ["/api/credit-notes", editVoucherId] : [],
+    queryKey: editVoucherId ? [`/api/credit-notes/${editVoucherId}`] : [],
     enabled: !!editVoucherId,
   });
 

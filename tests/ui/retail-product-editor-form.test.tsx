@@ -10,17 +10,15 @@ import { ProductEditor } from "@/pages/retail/RetailProductEditor";
 import { respond } from "./fakeApi";
 import { renderPage } from "./pageHarness";
 
-// The editor's <Label>s are not yet associated with their inputs (axe "label");
-// that is reported as a follow-up rather than fixed in this test conversion.
+// Every field is labelled (axe "label" runs); only the page-shell rules are off.
 const AXE = {
-  disableRules: ["region", "landmark-one-main", "page-has-heading-one", "label"],
-  reason: "dialog rendered outside the app shell; editor labels not yet associated",
+  disableRules: ["region", "landmark-one-main", "page-has-heading-one"],
+  reason: "dialog rendered outside the app shell",
 };
 
+// Finding a field by its visible label proves the label is linked to it.
 function fieldFor(label: string) {
-  const input = screen.getByText(label).parentElement?.querySelector("input");
-  if (!input) throw new Error(`No input for ${label}`);
-  return input;
+  return screen.getByLabelText(label);
 }
 
 describe("Retail product form", () => {

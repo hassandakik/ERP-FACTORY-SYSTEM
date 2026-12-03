@@ -11,6 +11,7 @@ export default function SalesReportDetail() {
   const {
     handleBack,
     formatAmount,
+    hasUnverifiedZmw,
     plFilter,
     setPlFilter,
     plBasis,
@@ -106,6 +107,11 @@ export default function SalesReportDetail() {
         )
       ) : (
         <div className="space-y-4">
+          {hasUnverifiedZmw && (
+            <p className="text-sm text-muted-foreground" role="status">
+              Some older Kwacha sales could not be reconciled to their original posted amounts. Their displayed values are estimates.
+            </p>
+          )}
           <SalesReportSummaryCards
             totalQty={totalQty}
             totalSales={totalSales}

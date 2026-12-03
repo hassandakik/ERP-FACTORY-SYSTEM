@@ -235,7 +235,8 @@ export async function purgeOldSoftDeletes(): Promise<void> {
       { table: "factory_containers", col: "deleted_at" },
       { table: "factory_raw_stock", col: "deleted_at" },
       { table: "factory_raw_material_adjustments", col: "deleted_at" },
-      { table: "factory_bales", col: "deleted_at" },
+      // Bale references and deletion evidence remain available for supervised re-entry.
+      // Never automatically purge factory_bales: printed labels are long-lived physical identifiers.
       { table: "customer_proformas", col: "deleted_at" },
       { table: "customer_orders", col: "deleted_at" },
     ];

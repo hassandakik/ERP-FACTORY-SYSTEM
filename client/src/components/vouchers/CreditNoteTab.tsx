@@ -90,7 +90,7 @@ export function CreditNoteTab(props: CreditNoteTabProps) {
               setHighlightedIndex(0);
             }}
           >
-            <SelectTrigger data-testid="select-location">
+            <SelectTrigger data-testid="select-location" aria-label="Location">
               <SelectValue placeholder="Choose location..." />
             </SelectTrigger>
             <SelectContent>

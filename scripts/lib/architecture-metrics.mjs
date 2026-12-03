@@ -37,8 +37,37 @@ const layoutPunctuation = new Set([kind.CommaToken, kind.SemicolonToken, kind.Op
 // code. Exact clone detection keeps using the full token stream.
 function shapeHash(tokens) {
   return hash(
-    JSON.stringify(tokens.filter(([k]) => !layoutPunctuation.has(k)).map(([k, value]) => [k, k === kind.Identifier ? "<id>" : value]))
+    JSON.stringify(
+      withoutJsxSpacers(tokens)
+        .filter(([k]) => !layoutPunctuation.has(k))
+        .map(([k, value]) => [k, k === kind.Identifier ? "<id>" : jsxLayoutText(k, value)])
+        .filter(([k, value]) => k !== kind.JsxText || value !== "")
+    )
   );
+}
+
+// Prettier rewraps JSX too: it moves text onto new indented lines and keeps a
+// space it would otherwise drop as {" "}. Neither changes what renders or how
+// the function branches, so JSX text is compared with its whitespace collapsed
+// and a whitespace-only {" "} expression is dropped.
+function jsxLayoutText(k, value) {
+  return k === kind.JsxText ? value.replace(/\s+/g, " ").trim() : value;
+}
+
+function withoutJsxSpacers(tokens) {
+  const result = [];
+  for (let i = 0; i < tokens.length; i += 1) {
+    const next = tokens[i + 1];
+    const close = tokens[i + 2];
+    const spacer =
+      tokens[i][0] === kind.OpenBraceToken &&
+      next?.[0] === kind.StringLiteral &&
+      /^(["'])\s+\1$/.test(next[1]) &&
+      close?.[0] === kind.CloseBraceToken;
+    if (spacer) i += 2;
+    else result.push(tokens[i]);
+  }
+  return result;
 }
 
 function isTypeOnlyImport(node) {

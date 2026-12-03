@@ -1,11 +1,12 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { Plus, X, Check } from "lucide-react";
+import { Plus, Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ENTRY_TYPE_BADGE, type VoucherEntriesTableProps } from "./VoucherEntriesTableTypes";
 import { useVoucherEntriesTableState } from "./useVoucherEntriesTableState";
 import { VoucherEntriesTableSection } from "./VoucherEntriesTableSection";
+import { VoucherRemoveEntryButton } from "./VoucherEntryInputCells";
 import { SearchField } from "@/components/ui/search-field";
 export type { VoucherEntry } from "./VoucherEntriesTableTypes";
 
@@ -110,18 +111,12 @@ export function VoucherEntriesTable(props: VoucherEntriesTableProps) {
               <div className="shrink-0 flex items-center gap-1.5">
                 {amount > 0 && <span className="text-sm font-semibold font-mono">{formatAmount(amount)}</span>}
                 {fields.length > 1 && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      remove(index);
-                    }}
-                    data-testid={`mobile-remove-entry-${index}`}
-                  >
-                    <X className="h-3.5 w-3.5 text-destructive" />
-                  </Button>
+                  <VoucherRemoveEntryButton
+                    index={index}
+                    onRemove={remove}
+                    testId={`mobile-remove-entry-${index}`}
+                    iconClassName="h-3.5 w-3.5 text-destructive"
+                  />
                 )}
               </div>
             </div>

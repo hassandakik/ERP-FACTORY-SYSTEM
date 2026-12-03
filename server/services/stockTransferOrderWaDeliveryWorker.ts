@@ -249,3 +249,9 @@ export function startStockTransferOrderWaDeliveryWorker():void{
   void sweepStockTransferOrderWaDeliveries();
   logger.info("[STO WA] Approved no-cost Excel delivery worker started");
 }
+
+/** Stops scheduling sweeps (graceful shutdown); a later start resumes them. */
+export function stopStockTransferOrderWaDeliveryWorker(): void {
+  if (timer) clearInterval(timer);
+  timer = null;
+}

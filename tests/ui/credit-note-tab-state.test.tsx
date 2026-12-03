@@ -35,11 +35,12 @@ const INVENTORY = [
 
 vi.mock("@tanstack/react-query", () => ({
   useQuery: ({ queryKey }: { queryKey: unknown[] }) => {
-    const [key, , part] = queryKey ?? [];
-    if (key === "/api/locations" && queryKey.length === 1) return { data: LOCATIONS };
-    if (key === "/api/locations" && part === "inventory") return { data: INVENTORY };
+    const [key] = queryKey ?? [];
+    if (key === "/api/locations") return { data: LOCATIONS };
+    if (typeof key === "string" && /^\/api\/locations\/\d+\/inventory$/.test(key)) return { data: INVENTORY };
     if (key === "/api/stock-items/light") return { data: STOCK_ITEMS };
-    if (key === "/api/credit-notes") return { data: harness.editData, isLoading: false };
+    if (typeof key === "string" && /^\/api\/credit-notes\/\d+$/.test(key))
+      return { data: harness.editData, isLoading: false };
     if (key === "/api/exchange-rates/latest") return { data: harness.zmwRate, isFetching: false };
     return { data: undefined, isLoading: false, isFetching: false };
   },
@@ -60,6 +61,7 @@ vi.mock("@tanstack/react-query", () => ({
 vi.mock("@/lib/queryClient", () => ({
   apiRequest: harness.apiRequest,
   queryClient: { invalidateQueries: harness.invalidateQueries },
+  keyStartsWith: (prefix: string) => (query: { queryKey: unknown[] }) => String(query.queryKey[0]).startsWith(prefix),
 }));
 vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: harness.toast }) }));
 vi.mock("@/contexts/CurrencyContext", () => ({ useCurrencyContext: () => harness.currency }));
@@ -363,7 +365,7 @@ describe("editing a saved note", () => {
       items: [{ refundRate: "5.000000", originalCurrencyRate: "105.00" }],
     });
     expect(toastTitles()).toContain("Updated");
-    expect(harness.invalidateQueries).toHaveBeenCalledWith({ queryKey: ["/api/credit-notes", 55] });
+    expect(harness.invalidateQueries).toHaveBeenCalledWith({ queryKey: ["/api/credit-notes/55"] });
     expect(window.location.search).toBe("?tab=credit-note");
   });
 
