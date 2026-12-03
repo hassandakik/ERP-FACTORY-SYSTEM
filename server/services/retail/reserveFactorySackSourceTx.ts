@@ -1,0 +1,117 @@
+/**
+ * Phase 1: reserve a posted physical bale exactly once across all Retail
+ * destinations, and record the reciprocal receiving identity. Both records
+ * share the caller's transaction; this is not a stock receipt or a payable.
+ */
+import { and, eq } from "drizzle-orm";
+import { z } from "zod";
+import { retailStockOperations } from "@shared/schema";
+import type { DbTransaction } from "../../db";
+import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";
+import { assertHardenedFinancialSchemaTx } from "../factory/assertHardenedFinancialSchemaTx";
+import { findTripPoExportTx } from "../../routes/factory/customer-orders/loadingDispatchPoExportData";
+import { readFactorySackSourceTx } from "./readFactorySackSourceTx";
+import { retailSackSourceKey, assertSackSourceReplay } from "./retailSackSourceIdentity.mjs";
+import {
+  FACTORY_RETAIL_CLAIM, RETAIL_SOURCE_RESERVATION, factoryRetailPairSchema,
+  requireAuthorizedSackPairTx, validateSackPairOwnershipTx, loadFactoryRetailSackPairTx,
+  requireSackReceivingLocationTx,
+} from "./factoryRetailSackPair";
+
+const id = z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
+export const reserveFactorySackSchema = factoryRetailPairSchema.extend({
+  receivingLocationId: id,
+  orderId: id,
+  dispatchId: id,
+  baleId: id,
+  expectedRevision: id,
+  expectedSourceFingerprint: z.string().regex(/^[a-f0-9]{64}$/),
+});
+const identitySchema = factoryRetailPairSchema.extend({
+  receivingLocationId: id, orderId: id, dispatchId: id, financialId: id, revision: id,
+  baleId: id, baleReference: z.string().min(1), sourceScanId: z.string().regex(/^\d+$/),
+  sourceFingerprint: z.string().regex(/^[a-f0-9]{64}$/),
+  goodsCost: z.string().regex(/^\d{1,18}\.\d{2}$/),
+});
+const claimSchema = identitySchema.extend({ mappingId: id, destinationReservationId: id });
+const reservationSchema = identitySchema.extend({ mappingId: id, sourceClaimId: id.optional() });
+
+export async function reserveFactorySackSourceTx(tx: DbTransaction, raw: unknown) {
+  const input = reserveFactorySackSchema.parse(raw);
+  const request = await requireAuthorizedSackPairTx(tx, input);
+  await validateSackPairOwnershipTx(tx, input);
+  await requireSackReceivingLocationTx(tx, input.retailCompanyId, input.receivingLocationId);
+  const mappingId = await loadFactoryRetailSackPairTx(tx, input);
+  await assertTransactionCompanyScope(tx, input.factoryCompanyId);
+  await assertHardenedFinancialSchemaTx(tx);
+  const scope = { companyId: input.factoryCompanyId, orderId: input.orderId,
+    dispatchId: input.dispatchId, userId: request.userId, username: request.userId };
+  // Locks the source order, physical dispatch and financial revision before
+  // examining the source. Factory reversal and export use these same locks.
+  const source = await readFactorySackSourceTx(tx, scope, input.baleId);
+  if (source.customerId !== input.customerId || source.revision !== input.expectedRevision ||
+      source.sourceFingerprint !== input.expectedSourceFingerprint) {
+    throw new Error("Factory customer or posted dispatch source changed");
+  }
+  if (await findTripPoExportTx(tx, scope, source.financialId)) {
+    throw new Error("Dispatch was already exported for ERP PO import; reconcile before reserving a Retail sack");
+  }
+  const identity = identitySchema.parse({
+    factoryCompanyId: source.factoryCompanyId, retailCompanyId: input.retailCompanyId,
+    customerId: source.customerId, supplierId: input.supplierId,
+    receivingLocationId: input.receivingLocationId, orderId: source.orderId,
+    dispatchId: source.dispatchId, financialId: source.financialId, revision: source.revision,
+    baleId: source.baleId, baleReference: source.baleReference, sourceScanId: source.sourceScanId,
+    sourceFingerprint: source.sourceFingerprint, goodsCost: source.goodsCost,
+  });
+  const key = retailSackSourceKey(source.factoryCompanyId, source.baleId);
+  // A claim is keyed by immutable physical bale, NOT by target company or
+  // revision; the unique index serializes competing destinations.
+  const [prior] = await tx.select().from(retailStockOperations).where(and(
+    eq(retailStockOperations.companyId, input.factoryCompanyId),
+    eq(retailStockOperations.idempotencyKey, key)
+  )).limit(1).for("update");
+  if (prior) {
+    if (prior.operationType !== FACTORY_RETAIL_CLAIM) throw new Error("Factory sack source key already used");
+    const claim = claimSchema.parse(prior.metadata);
+    assertSackSourceReplay(claim, identity);
+    if (claim.mappingId !== mappingId) throw new Error("Factory counterparty mapping changed");
+    await assertTransactionCompanyScope(tx, input.retailCompanyId);
+    const [destination] = await tx.select().from(retailStockOperations).where(and(
+      eq(retailStockOperations.companyId, input.retailCompanyId),
+      eq(retailStockOperations.id, claim.destinationReservationId),
+      eq(retailStockOperations.idempotencyKey, key),
+      eq(retailStockOperations.operationType, RETAIL_SOURCE_RESERVATION)
+    )).limit(1).for("update");
+    if (!destination) throw new Error("Reciprocal Retail reservation is missing; reconcile source claim");
+    const reciprocal = reservationSchema.parse(destination.metadata);
+    assertSackSourceReplay(reciprocal, identity);
+    if (reciprocal.sourceClaimId !== prior.id || reciprocal.mappingId !== mappingId) {
+      throw new Error("Reciprocal Retail reservation does not match source claim");
+    }
+    await assertTransactionCompanyScope(tx, request.companyId);
+    return { ...identity, mappingId, sourceClaimId: prior.id, destinationReservationId: destination.id, replayed: true };
+  }
+  // Destination reservation stays distinct from a pending financial receipt.
+  // A later phase consumes it in the same transaction as the one payable.
+  await assertTransactionCompanyScope(tx, input.retailCompanyId);
+  const [destination] = await tx.insert(retailStockOperations).values({
+    companyId: input.retailCompanyId, operationType: RETAIL_SOURCE_RESERVATION,
+    idempotencyKey: key, referenceId: source.baleReference,
+    createdBy: request.userId, metadata: { ...identity, mappingId },
+  }).returning({ id: retailStockOperations.id });
+  if (!destination) throw new Error("Retail reservation was not created");
+  await assertTransactionCompanyScope(tx, input.factoryCompanyId);
+  const [claim] = await tx.insert(retailStockOperations).values({
+    companyId: input.factoryCompanyId, operationType: FACTORY_RETAIL_CLAIM,
+    idempotencyKey: key, referenceId: String(source.financialId), createdBy: request.userId,
+    metadata: { ...identity, mappingId, destinationReservationId: destination.id },
+  }).returning({ id: retailStockOperations.id });
+  if (!claim) throw new Error("Factory source claim was not created");
+  await assertTransactionCompanyScope(tx, input.retailCompanyId);
+  await tx.update(retailStockOperations).set({ metadata: { ...identity, mappingId, sourceClaimId: claim.id } })
+    .where(and(eq(retailStockOperations.companyId, input.retailCompanyId),
+      eq(retailStockOperations.id, destination.id)));
+  await assertTransactionCompanyScope(tx, request.companyId);
+  return { ...identity, mappingId, sourceClaimId: claim.id, destinationReservationId: destination.id, replayed: false };
+}
