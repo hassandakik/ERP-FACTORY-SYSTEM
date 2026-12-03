@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/dialog";
 import { ChangeLinkedProductDialog, type BarcodeLookupModel } from "./ChangeLinkedProductDialog";
 import { SwapBaleDialog } from "./SwapBaleDialog";
-import { ReturnToStockDialog } from "./ReturnToStockDialog";
+import { ReturnToStockDialog } from "./BarcodeAdminReturnDialog";
 
 export function BarcodeAdminDialogs({ model }: { model: BarcodeLookupModel }) {
   const referenceNumber = model.referenceResult?.labelPrint?.referenceNumber;
