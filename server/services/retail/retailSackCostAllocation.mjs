@@ -25,8 +25,8 @@ function fromMicros(value) {
  */
 export function allocateRetailSackCost(totalCost, lines) {
   const total = toMicros(totalCost);
-  if (!Array.isArray(lines) || lines.length === 0 || lines.length > 5000) {
-    throw new Error("A sack requires 1–5000 item rows");
+  if (!Array.isArray(lines) || lines.length === 0) {
+    throw new Error("A sack requires at least one item row");
   }
   const seen = new Set();
   let quantity = 0;
@@ -39,6 +39,7 @@ export function allocateRetailSackCost(totalCost, lines) {
     }
     seen.add(row.rowNumber);
     quantity += row.quantity;
+    if (!Number.isSafeInteger(quantity)) throw new Error("Sack quantity exceeds safe integer precision");
   }
   const floor = total / BigInt(quantity);
   let remainder = total % BigInt(quantity);
