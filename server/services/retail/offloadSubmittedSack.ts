@@ -38,18 +38,19 @@ const stateSchema=z.strictObject({
  destinationLocationId:id,sourceAccountId:id,destinationAccountId:id,quantity,
  exactValue:z.string().regex(/^\d{1,14}\.\d{6}$/),bookedValue:z.string().regex(/^\d{1,14}\.\d{2}$/),
 });
+const offloadEvidence=z.object({submittedDate:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),receivingAccountId:id,pendingAccountId:id.nullable(),offloadState:stateSchema.optional()});
 export function readOffloadSource(sackId:number,raw:unknown){
  const sack=readSubmittedSack(sackId,raw);
- return {...sack,offloadState:stateSchema.optional().parse(sack.offloadState)};
+ return {...sack,...offloadEvidence.parse(raw)};
 }
-const resultSchema=z.object({
+export const sackOffloadResultSchema=z.object({
  operationId:id,sackId:id,sackReference:z.string(),fromLocationId:id,toLocationId:id,version,
  movedQuantity:quantity,movedValue:z.string(),bookedValue:z.string(),remainingQuantity:z.number().int().nonnegative(),
  remainingValue:z.string(),cumulativeQuantity:quantity,cumulativeValue:z.string(),cumulativeBookedValue:z.string(),
  voucherId:id.nullable(),
 }).passthrough();
 const bulkResultSchema=z.object({operationId:id,toLocationId:id,movedQuantity:quantity,movedValue:z.string(),
- sacks:z.array(resultSchema),fingerprint:z.string()}).passthrough();
+ sacks:z.array(sackOffloadResultSchema),fingerprint:z.string()}).passthrough();
 
 async function offloadOneTx(tx:DbTransaction,companyId:number,input:Selection,toLocationId:number,bulkId:number,date:string,actor:RetailJournalActor){
  const sackId=input.sackId;
@@ -60,8 +61,7 @@ async function offloadOneTx(tx:DbTransaction,companyId:number,input:Selection,to
  if(!record)throw Error("Submitted sack not found");
  const sack=readOffloadSource(sackId,record.metadata);
  if(sack.version!==input.expectedVersion)throw Error("Sack changed; reload before offloading");
- const submittedDate=z.string().regex(/^\d{4}-\d{2}-\d{2}$/).parse(sack.submittedDate);
- if(date<submittedDate)throw Error("Offload cannot precede sack submission");
+ if(date<sack.submittedDate)throw Error("Offload cannot precede sack submission");
  const plan=planSackOffload(sackId,sack,toLocationId,input);
  const owned=await tx.select({id:locations.id}).from(locations).where(and(
    eq(locations.companyId,companyId),eq(locations.active,true),isNull(locations.deletedAt),
@@ -135,7 +135,7 @@ async function offloadOneTx(tx:DbTransaction,companyId:number,input:Selection,to
    eq(retailStockOperations.companyId,companyId),eq(retailStockOperations.id,sackId)));
  await tx.update(retailStockOperations).set({metadata}).where(and(
    eq(retailStockOperations.companyId,companyId),eq(retailStockOperations.id,event.id)));
- return resultSchema.parse(metadata);
+ return sackOffloadResultSchema.parse(metadata);
 }
 
 /** Atomic all-or-nothing bulk offload, including single-sack moves. */
