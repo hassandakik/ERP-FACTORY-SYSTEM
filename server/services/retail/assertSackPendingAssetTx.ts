@@ -10,6 +10,11 @@ export async function assertSackPendingAssetTx(tx:DbTransaction,companyId:number
   supplierId:number;locationId:number;baseTotal:string;voucherId:number|null;pendingAccountId:number|null;invoiceDate:string;
 }){
   const total=new MoneyDecimal(meta.baseTotal);
+  const [priorSubmission]=await tx.select({id:accountingPostingRequests.voucherId}).from(accountingPostingRequests).where(and(
+    eq(accountingPostingRequests.companyId,companyId),
+    eq(accountingPostingRequests.idempotencyKey,`retail-sack-submission:${sackId}`)
+  )).limit(1);
+  if(priorSubmission)throw Error("Pending sack already has a reclassification posting; reconcile before submitting");
   const [marker]=await tx.select().from(accountingPostingRequests).where(and(
     eq(accountingPostingRequests.companyId,companyId),
     eq(accountingPostingRequests.idempotencyKey,`retail-pending-sack:${companyId}:${sackId}`)
@@ -44,7 +49,9 @@ export async function assertSackPendingAssetTx(tx:DbTransaction,companyId:number
   const payable=entries.find(e=>e.supplierId===meta.supplierId);
   const zero=(v:unknown)=>v!==null&&v!==undefined&&new MoneyDecimal(String(v)).isZero();
   const cents=total.toDecimalPlaces(2);
-  if(!asset||!payable||asset.id===payable.id||
+  const otherTarget=(entry:typeof entries[number])=>entry.bankAccountId!==null||entry.fixedAssetId!==null||entry.employeeId!==null||entry.customerId!==null||entry.factorySupplierId!==null;
+  if(!asset||!payable||asset.id===payable.id||otherTarget(asset)||otherTarget(payable)||
+    payable.ledgerAccountId!==null||
     !new MoneyDecimal(asset.baseDebitAmount??"-1").eq(total)||
     !new MoneyDecimal(payable.baseCreditAmount??"-1").eq(total)||
     !zero(asset.baseCreditAmount)||!zero(payable.baseDebitAmount)||
