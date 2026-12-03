@@ -1,9 +1,22 @@
 # Online Retail sack lifecycle — implementation status and release gates
 
-Status: **incomplete; do not merge or deploy**. The isolated exact-cost allocation
-module is implemented and six standalone Node tests passed. No runtime routes,
-database migrations, production data, accounting postings, or frontend behavior
-have been changed.
+Status: **incomplete; do not merge or deploy**. The branch now contains:
+- Exact cost allocation and typed interfaces.
+- External pending sack receipt and draft-content persistence service using the existing stock operation store and central posting engine.
+- Pending stock asset registry entry and legacy supplier-import duplicate guard.
+- Transaction-owned submission, catalog receipt, inventory reclassification and initial batch metadata.
+- Pure range transition planner for offload, transfer, FIFO sale, return and discard, with regression tests.
+
+The new services are intentionally **not registered as HTTP routes**. They have
+not been database-integrated, built, or tested against the application. The
+pending receipt service is for external suppliers only and does not yet verify
+factory-linked payable identity. Submission deliberately refuses images until
+company file validation is integrated, and refuses aggregate costing mismatches.
+The movement planner is not connected to persisted stock events or POS; receiving
+stock must be prevented from sale by all existing stock-write paths before
+activation. Existing live net-position and profitability integration, route
+permissions, reversal workflows, and UI remain open. No production data changed.
+
 
 ## Workflow contract
 
@@ -96,13 +109,14 @@ have been changed.
 - Full migration, backend/frontend regression, accounting and security checks
   pass in disposable environment. No production merge before all gates pass.
 
-## Executed verification
+## Verification evidence
 
-```
-node --test tests/retail-sack-cost-allocation.node.test.mjs
-# 6 passed, 0 failed (isolated local Node 22 test execution)
-```
-
-Local Git blob hashes matched the committed allocation module and test file.
-This is not an integration test, a production build, or evidence that the
-workflow can currently be used.
+The isolated movement planner was executed with eight assertions: partial offload,
+quantity conservation, immutable input, sale provenance, exact return, receiving
+sale rejection, oversell rejection, FIFO and specific selection, and overlapping
+range rejection (some assertions cover multiple conditions). All eight passed.
+Node regression cases are committed for repeatable execution. The earlier
+cost allocation test suite is also committed. Full checkout, dependency
+installation, TypeScript checking, repository CI and database tests were not
+available in this session. Do not treat the isolated assertions as release
+evidence for the transaction services.
