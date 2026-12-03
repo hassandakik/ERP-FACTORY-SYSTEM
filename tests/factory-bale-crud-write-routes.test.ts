@@ -263,13 +263,13 @@ describe("PATCH /api/factory/bales/:id/status", () => {
 });
 
 describe("restoring historic status-only deleted bales from Barcode Lookup", () => {
-  it("recovers a scheduler-purged bale as deleted, without making another stock receipt", async () => {
+  it.each([true, false])("recovers a scheduler-purged bale without another stock receipt (label linked: %s)", async (linked) => {
     const id = await createBale({ status: "DELETED", weightKg: "40", costPerKg: "70" });
     const ref = `${TEST_PREFIX}-B${baleSeq}`;
     await pool.query("UPDATE factory_bales SET deleted_at = NOW(), erp_location_id = $2 WHERE id = $1", [id, ctx.locationId]);
     await pool.query(
       "INSERT INTO bale_label_prints (company_id, reference_number, article_code, approx_weight_kg, production_bale_id) VALUES ($1,$2,$2,40,$3)",
-      [ctx.companyId, ref, id]
+      [ctx.companyId, ref, linked ? id : null]
     );
     await pool.query(`
       WITH removed AS (DELETE FROM factory_bales WHERE id=$1 AND company_id=$2 RETURNING to_jsonb(factory_bales) AS row)
@@ -278,6 +278,14 @@ describe("restoring historic status-only deleted bales from Barcode Lookup", () 
         jsonb_build_object('permanentDelete',jsonb_build_object('new',true),'row',jsonb_build_object('old',row))
       FROM removed`, [id,ctx.companyId]);
     expect(await baleRow(id)).toBeNull();
+    if (!linked) {
+      // A label with a conflicting article must not identify an archived bale.
+      await pool.query("UPDATE bale_label_prints SET article_code='UNRELATED' WHERE company_id=$1 AND reference_number=$2", [ctx.companyId, ref]);
+      const mismatched = await agent.get(`/api/lookup/reference/${ref}`);
+      expect(mismatched.body.baleInfo).toBeNull();
+      expect((await agent.post(`/api/factory/bales/${id}/restore-to-stock`).send({reason:"Mismatch", recoverRecordOnly:true})).status).toBe(404);
+      await pool.query("UPDATE bale_label_prints SET article_code=$2 WHERE company_id=$1 AND reference_number=$2", [ctx.companyId, ref]);
+    }
     const read = await agent.get(`/api/lookup/reference/${ref}`);
     expect(read.status, JSON.stringify(read.body)).toBe(200);
     expect(read.body.baleInfo).toMatchObject({ id, status: "DELETED", archivedRecord: true });
@@ -287,6 +295,7 @@ describe("restoring historic status-only deleted bales from Barcode Lookup", () 
     const recovered = await agent.post(path).send({ reason: "Recover original record", recoverRecordOnly: true });
     expect(recovered.status, JSON.stringify(recovered.body)).toBe(200);
     expect(recovered.body).toMatchObject({ id, status: "DELETED", outcome: "recovered" });
+    expect((await pool.query("SELECT production_bale_id FROM bale_label_prints WHERE company_id=$1 AND reference_number=$2", [ctx.companyId, ref])).rows[0].production_bale_id).toBe(id);
     expect(Number((await baleRow(id))?.total_cost)).toBe(2800);
     expect((await baleRow(id))?.deleted_at).not.toBeNull();
     expect((await agent.post(path).send({reason:"Retry",recoverRecordOnly:true})).status).toBe(409);

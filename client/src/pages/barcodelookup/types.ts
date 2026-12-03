@@ -113,6 +113,7 @@ export interface ReferenceLookupResult {
 }
 
 export interface ArticleLookupResult {
+  matchingProducts?: Pick<LookupBaleProduct, "id" | "name" | "code" | "articleCode" | "active">[];
   product: LookupBaleProduct | null;
   labelPrints: LookupLabelPrint[];
 }
