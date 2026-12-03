@@ -26,6 +26,7 @@ const factoryDraft = z.strictObject({
   reservationId: id,
 });
 export const sackIntakeDraftSchema = z.discriminatedUnion("sourceType", [externalDraft, factoryDraft]);
+export const discardSackIntakeSchema = z.strictObject({ expectedVersion: z.number().int().nonnegative() });
 export const sackIntakeListSchema = z.strictObject({
   limit: z.coerce.number().int().min(1).max(100).default(30),
   offset: z.coerce.number().int().min(0).max(10000).default(0),
@@ -74,6 +75,7 @@ export async function saveSackIntakeDraft(companyId: number, userId: string, raw
       const [used] = await tx.select({ id: retailStockOperations.id }).from(retailStockOperations).where(and(
         eq(retailStockOperations.companyId, companyId),
         sql`${retailStockOperations.operationType} IN ('sack_intake_draft','pending_sack')`,
+        sql`COALESCE(${retailStockOperations.metadata}->>'status','') <> 'discarded'`,
         sql`${retailStockOperations.metadata}->>'reservationId' = ${String(source.id)}`
       )).limit(1);
       if (used) throw new Error("Factory reservation already has a sack intake");
@@ -106,6 +108,7 @@ export async function saveSackIntakeDraft(companyId: number, userId: string, raw
     const [duplicate] = await tx.select({ id: retailStockOperations.id }).from(retailStockOperations).where(and(
       eq(retailStockOperations.companyId, companyId),
       sql`${retailStockOperations.operationType} IN ('sack_intake_draft','pending_sack','supplier_purchase')`,
+      sql`COALESCE(${retailStockOperations.metadata}->>'status','') <> 'discarded'`,
       sql`lower(trim(${retailStockOperations.metadata}->>'sackReference')) = ${reference.toLowerCase()}`
     )).limit(1);
     if (duplicate) throw new Error("Sack reference already has an intake or receipt");
@@ -161,6 +164,7 @@ export async function listFactorySackReservations(companyId: number) {
     eq(retailStockOperations.operationType, "sack_source_reservation"),
     sql`NOT EXISTS (SELECT 1 FROM retail_stock_operations AS intake WHERE intake.company_id = ${companyId}
       AND intake.operation_type IN ('sack_intake_draft','pending_sack')
+      AND COALESCE(intake.metadata->>'status','') <> 'discarded'
       AND intake.metadata->>'reservationId' = ${retailStockOperations.id}::text)`
   )).orderBy(desc(retailStockOperations.id)).limit(100);
   return records.map(row => ({
@@ -168,4 +172,33 @@ export async function listFactorySackReservations(companyId: number) {
     locationId: row.metadata.receivingLocationId, totalCost: row.metadata.goodsCost,
     factoryCompanyId: row.metadata.factoryCompanyId,
   }));
+}
+
+/** Abandon only an unposted intake; keep immutable evidence and release the
+ * reservation for a new intake draft. No receipt or voucher is reversed here. */
+export async function discardSackIntakeDraft(companyId: number, operationId: number, userId: string, raw: unknown) {
+  const input = discardSackIntakeSchema.parse(raw);
+  return db.transaction(async tx => {
+    await assertTransactionCompanyScope(tx, companyId);
+    await lockSackReceiptNamespaceTx(tx, companyId);
+    const [record] = await tx.select().from(retailStockOperations).where(and(
+      eq(retailStockOperations.companyId, companyId),
+      eq(retailStockOperations.id, operationId), eq(retailStockOperations.operationType, kind)
+    )).limit(1).for("update");
+    if (!record) throw new Error("Sack intake not found");
+    const meta = record.metadata;
+    if (meta.status === "discarded" && meta.discardedVersion === input.expectedVersion) {
+      return { operationId, status: "discarded", version: meta.version, replayed: true };
+    }
+    if (meta.status !== "draft" || meta.accountingStatus !== "not_posted" || meta.voucherId !== null) {
+      throw new Error("Only unposted sack intake drafts can be discarded");
+    }
+    if (meta.version !== input.expectedVersion) throw new Error("Sack intake changed; reopen it before discarding");
+    const version = input.expectedVersion + 1;
+    await tx.update(retailStockOperations).set({
+      metadata: { ...meta, status: "discarded", version, discardedVersion: input.expectedVersion,
+        discardedBy: userId, discardedAt: new Date().toISOString() },
+    }).where(and(eq(retailStockOperations.companyId, companyId), eq(retailStockOperations.id, operationId)));
+    return { operationId, status: "discarded", version, replayed: false };
+  });
 }
