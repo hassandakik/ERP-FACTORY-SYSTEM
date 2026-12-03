@@ -14,11 +14,11 @@ const submissionEvidence=z.object({
 export async function assertSubmittedSackAssetTx(tx:DbTransaction,companyId:number,sackId:number,raw:unknown,receivingAccountId:number){
  const meta=submissionEvidence.parse(raw);
  if(meta.receivingAccountId!==receivingAccountId)throw Error("Receiving inventory account changed since submission; reconcile before offloading");
- const [asset]=await tx.select({id:ledgerAccounts.id}).from(ledgerAccounts).where(and(
+ const [asset]=await tx.select({id:ledgerAccounts.id,code:ledgerAccounts.code}).from(ledgerAccounts).where(and(
    eq(ledgerAccounts.companyId,companyId),eq(ledgerAccounts.id,receivingAccountId),
    eq(ledgerAccounts.active,true),eq(ledgerAccounts.accountType,"Asset"),isNull(ledgerAccounts.deletedAt)
  )).limit(1);
- if(!asset)throw Error("Receiving inventory account is not an active company asset");
+ if(!asset||asset.code==="RETAIL-PENDING-SACK"||receivingAccountId===meta.pendingAccountId)throw Error("Receiving inventory account is not an active non-pending company asset");
  const total=new MoneyDecimal(meta.baseTotal).toDecimalPlaces(2);
  const [marker]=await tx.select().from(accountingPostingRequests).where(and(
    eq(accountingPostingRequests.companyId,companyId),
