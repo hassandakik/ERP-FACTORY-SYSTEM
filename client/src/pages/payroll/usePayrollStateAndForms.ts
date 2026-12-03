@@ -8,6 +8,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@/lib/form-resolver";
 import { useAppMode } from "@/contexts/AppModeContext";
 import { getApiRequest } from "@/lib/factoryApi";
+import type { Employee } from "@shared/schema";
 import { usePayrollState } from "./usePayrollState";
 import { usePayrollData } from "./usePayrollData";
 import { errorMessage } from "./payrollUtils";
@@ -21,6 +22,20 @@ import {
   withdrawalSchema,
   type WorkerFormData,
 } from "./payrollSchemas";
+
+/** Edit-worker form values; the rate is the live rate when the edit opens. */
+function workerEditDefaults(worker: Employee, exchangeRate: number | string | null | undefined): WorkerFormData {
+  return {
+    firstName: worker.firstName ?? "",
+    lastName: worker.lastName ?? "",
+    code: worker.code ?? "",
+    monthlySalary: worker.monthlySalaryZmw ?? worker.monthlySalary ?? "",
+    salaryCurrency: worker.monthlySalaryZmw != null ? "ZMW" : "USD",
+    salaryExchangeRate: worker.monthlySalaryZmw != null && exchangeRate != null ? String(exchangeRate) : undefined,
+    department: worker.department ?? "",
+    active: worker.active ?? true,
+  };
+}
 
 export function usePayrollStateAndForms() {
   const appMode = useAppMode();
@@ -162,19 +177,7 @@ export function usePayrollStateAndForms() {
   // Pre-populate edit worker form when a worker is selected for editing
   useEffect(() => {
     if (selectedWorkerForEdit) {
-      editWorkerForm.reset({
-        firstName: selectedWorkerForEdit.firstName ?? "",
-        lastName: selectedWorkerForEdit.lastName ?? "",
-        code: selectedWorkerForEdit.code ?? "",
-        monthlySalary: selectedWorkerForEdit.monthlySalaryZmw ?? selectedWorkerForEdit.monthlySalary ?? "",
-        salaryCurrency: selectedWorkerForEdit.monthlySalaryZmw != null ? "ZMW" : "USD",
-        salaryExchangeRate:
-          selectedWorkerForEdit.monthlySalaryZmw != null && exchangeRateRef.current != null
-            ? String(exchangeRateRef.current)
-            : undefined,
-        department: selectedWorkerForEdit.department ?? "",
-        active: selectedWorkerForEdit.active ?? true,
-      });
+      editWorkerForm.reset(workerEditDefaults(selectedWorkerForEdit, exchangeRateRef.current));
     }
   }, [editWorkerForm, selectedWorkerForEdit]);
   const createEmployeeForm = useForm<EmployeeFormData>();
