@@ -5,6 +5,7 @@ import {Input} from "@/components/ui/input";
 import {useCompany} from "@/contexts/CompanyContext";
 import {getJson,type Location} from "./retailInventoryTypes";
 import type {SupplierOption} from "./retailSupplierImportTypes";
+import {RetailSackOffloadDialog} from "./RetailSackOffloadDialog";
 
 type Status="remaining"|"receiving"|"available"|"sold"|"discarded"|"all";
 type Filters={sackId:string;sackReference:string;locationId:string;supplierId:string;search:string;status:Status;
@@ -36,6 +37,8 @@ export function RetailSackLocationInventory({companyId,locations,initialLocation
  const [offset,setOffset]=useState(0);
  const [optionSearch,setOptionSearch]=useState("");
  const [optionOffset,setOptionOffset]=useState(0);
+ const [selectedSacks,setSelectedSacks]=useState<number[]>([]);
+ const [offloadIds,setOffloadIds]=useState<number[]>([]);
  const set=(patch:Partial<Filters>)=>setDraft(previous=>({...previous,...patch}));
  const parameters=new URLSearchParams({companyId:String(companyId),offset:String(offset),limit:"50"});
  for(const [k,v] of Object.entries(filters))if(v.trim())parameters.set(k,v.trim());
@@ -53,9 +56,11 @@ export function RetailSackLocationInventory({companyId,locations,initialLocation
  });
  const locationName=(id:number)=>locations.find(l=>l.id===id)?.name??`Historical location #${id}`;
  const supplierName=(id:number)=>{const s=suppliers.data?.find(s=>s.id===id);return s?.legalName||s?.name||s?.code||`Supplier #${id}`;};
- const apply=()=>{setOffset(0);setFilters({...draft,sackReference:draft.sackReference.trim(),search:draft.search.trim()});};
+ const apply=()=>{setSelectedSacks([]);setOffset(0);setFilters({...draft,sackReference:draft.sackReference.trim(),search:draft.search.trim()});};
  const data=inventory.data;
  const summary=data?.summary;
+ const pageReceivingIds=[...new Set((data?.rows??[]).filter(r=>r.status==="receiving"&&r.remainingQuantity>0).map(r=>r.sackId))];
+ const toggleSack=(id:number)=>setSelectedSacks(p=>p.includes(id)?p.filter(n=>n!==id):p.length<50?[...p,id]:p);
  const changed=JSON.stringify(draft)!==JSON.stringify(filters);
  if(!active)return <div className="rounded border p-4">Verifying active company…</div>;
  return <section className="space-y-4" aria-label="Exact sack location inventory">
@@ -99,7 +104,7 @@ export function RetailSackLocationInventory({companyId,locations,initialLocation
        </div>
        {options.isError&&<p role="alert" className="text-sm text-destructive">Sack options unavailable. Enter the exact reference instead.</p>}
      </div>
-     <div className="flex gap-2"><Button onClick={apply}>Apply filters</Button><Button variant="outline" onClick={()=>{const f=defaults();setDraft(f);setFilters(f);setOffset(0);}}>Clear filters</Button>
+     <div className="flex gap-2"><Button onClick={apply}>Apply filters</Button><Button variant="outline" onClick={()=>{const f=defaults();setDraft(f);setFilters(f);setOffset(0);setSelectedSacks([]);}}>Clear filters</Button>
        {changed&&<span className="self-center text-xs text-muted-foreground">Unapplied filter changes</span>}</div>
    </div>
    {inventory.isError?<div role="alert" className="rounded border p-4 text-sm text-destructive">{inventory.error.message}</div>:inventory.isLoading?<p>Loading exact sack inventory…</p>:data&&summary&&<>
@@ -116,12 +121,20 @@ export function RetailSackLocationInventory({companyId,locations,initialLocation
          <span>Discarded: {pieces(summary.discardedQuantity)} · {usd(summary.discardedValue)} original cost</span></>}
      </div>
      <p className="text-xs text-muted-foreground">Totals include every matching row, not just the current page. History does not count as remaining stock.</p>
+     <div className="flex flex-wrap gap-2 items-center">
+       <Button variant="outline" size="sm" disabled={!pageReceivingIds.length||inventory.isFetching} onClick={()=>setSelectedSacks(p=>[...new Set([...p,...pageReceivingIds])].slice(0,50))}>Select receiving sacks on page</Button>
+       <Button variant="outline" size="sm" disabled={!selectedSacks.length} onClick={()=>setSelectedSacks([])}>Clear selection</Button>
+       <Button disabled={!selectedSacks.length||inventory.isFetching} onClick={()=>setOffloadIds([...selectedSacks])}>Offload {selectedSacks.length} selected sacks</Button>
+       <span className="text-xs text-muted-foreground">Select up to 50 sacks; review all remaining pieces before transfer.</span>
+     </div>
      <div className="overflow-x-auto rounded-lg border bg-card"><table className="w-full text-left text-sm">
-       <thead className="bg-muted/40"><tr><th className="p-2">Sack / origin</th><th>Item / barcode</th><th>Current or last location</th><th>Status</th>
+       <thead className="bg-muted/40"><tr><th className="p-2">Select</th><th className="p-2">Sack / origin</th><th>Item / barcode</th><th>Current or last location</th><th>Status</th>
          <th className="text-right">Pieces</th><th className="text-right">Remaining</th><th className="text-right">Unit cost</th><th className="p-2 text-right">Remaining cost</th></tr></thead>
        <tbody>{data.rows.map(r=><tr key={r.key} className="border-t">
-         <td className="p-2"><Button variant="link" className="h-auto p-0" onClick={()=>{const f={...filters,sackId:String(r.sackId),sackReference:"",status:"all" as const};setDraft(f);setFilters(f);setOffset(0);}}>{r.sackReference}</Button>
-           <span className="block text-xs text-muted-foreground">{r.sackCode} · {r.receivedDate}</span><span className="block text-xs">{supplierName(r.supplierId)} · From {locationName(r.originalLocationId)}</span></td>
+         <td className="p-2">{r.status==="receiving"&&r.remainingQuantity>0&&<input type="checkbox" aria-label={"Select sack "+r.sackReference} checked={selectedSacks.includes(r.sackId)} disabled={!selectedSacks.includes(r.sackId)&&selectedSacks.length>=50} onChange={()=>toggleSack(r.sackId)}/>}</td>
+         <td className="p-2"><Button variant="link" className="h-auto p-0" onClick={()=>{const f={...filters,sackId:String(r.sackId),sackReference:"",status:"all" as const};setDraft(f);setFilters(f);setOffset(0);setSelectedSacks([]);}}>{r.sackReference}</Button>
+           <span className="block text-xs text-muted-foreground">{r.sackCode} · {r.receivedDate}</span><span className="block text-xs">{supplierName(r.supplierId)} · From {locationName(r.originalLocationId)}</span>
+           <Button variant="link" size="sm" className="h-auto p-0" onClick={()=>setOffloadIds([r.sackId])}>{r.status==="receiving"?"Offload sack":"Movement history"}</Button></td>
          <td className="py-2">{r.name}<span className="block text-xs text-muted-foreground">{r.category} · {r.brand} · {r.size} / {r.color}</span>
            <span className="block text-xs">{r.barcode}{r.sku?" · "+r.sku:""}</span></td>
          <td>{locationName(r.locationId)}</td><td>{statusLabel[r.status]}</td><td className="text-right tabular-nums">{pieces(r.quantity)}</td>
@@ -132,6 +145,7 @@ export function RetailSackLocationInventory({companyId,locations,initialLocation
        <span>{data.total?offset+1:0}–{Math.min(offset+data.rows.length,data.total)} of {data.total.toLocaleString()} rows</span>
        <Button variant="outline" disabled={data.nextOffset===null||inventory.isFetching} onClick={()=>setOffset(data.nextOffset??0)}>Next</Button></div>
    </>}
+   {offloadIds.length>0&&<RetailSackOffloadDialog key={offloadIds.join(",")} companyId={companyId} sackIds={offloadIds} locations={locations} onClose={()=>setOffloadIds([])} onComplete={()=>setSelectedSacks([])}/>}
    <p className="text-xs text-muted-foreground">This view reports recorded batch provenance. Submission and subsequent stock-writer protections must be verified before enabling live sack movements.</p>
  </section>;
 }
