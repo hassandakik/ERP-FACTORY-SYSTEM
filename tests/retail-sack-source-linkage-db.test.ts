@@ -1,0 +1,88 @@
+/**
+ * Phase 1 integration: real posted dispatch, reciprocal source reservation,
+ * both-company membership and rollback-only accounting neutrality.
+ */
+import { describe, expect, it } from "vitest";
+import { db, type DbTransaction } from "../server/db";
+import { loadingWithBales, postedTrip, dispatchBase } from "./helpers/dispatchFlowFixture";
+import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
+import { createTenantDatabaseScope, runWithDatabaseScopeRuntimeContext } from "../server/services/security/databaseScopeRuntimeContext";
+import { runWithCompanyRequestRuntimeContext } from "../server/services/security/companyRequestRuntimeContext";
+import { registerFactoryRetailSackPairTx } from "../server/services/retail/factoryRetailSackPair";
+import { reserveFactorySackSourceTx } from "../server/services/retail/reserveFactorySackSourceTx";
+import { hasRetailSackClaimTx } from "../server/services/factory/hasRetailSackClaimTx";
+
+async function inPair<T>(w: FactoryWorld, retailCompanyId: number, work: (tx: DbTransaction) => Promise<T>, authorized = true) {
+  const secondary = authorized ? [retailCompanyId] : [];
+  return runWithCompanyRequestRuntimeContext({
+    userId: w.userId, companyId: w.companyId, authorizedCompanyIds: secondary,
+    role: "Admin", method: "POST", path: "/test/retail-sack-source", developerBypass: false,
+  }, () => runWithDatabaseScopeRuntimeContext(
+    createTenantDatabaseScope(w.companyId, secondary, "authorized-companies"),
+    () => db.transaction(work)
+  ));
+}
+
+describe("Factory to Retail sack source persistence", () => {
+  it("binds one physical bale once, rejects changed evidence, and posts no Retail stock or payable", () =>
+    withFactoryWorld(async w => {
+      const { customerId, orderId, bales } = await loadingWithBales(w, ["200.00"]);
+      const { dispatchId, posting, preview } = await postedTrip(w, orderId, [bales[0].reference]);
+      const retailCompanyId = await w.one(
+        "INSERT INTO companies (code,name,company_type,base_currency) VALUES ($1,$1,'retail','USD') RETURNING id",
+        [w.tag + "RT"]
+      );
+      const supplierId = await w.one(
+        "INSERT INTO suppliers (company_id,code,legal_name,email) VALUES ($1,$2,'Factory supplier','') RETURNING id",
+        [retailCompanyId, w.tag + "SUP"]
+      );
+      const receivingLocationId = await w.one(
+        "INSERT INTO locations (company_id,code,name) VALUES ($1,$2,'Retail receiving') RETURNING id",
+        [retailCompanyId, w.tag + "REC"]
+      );
+      await w.q("INSERT INTO user_company_roles (user_id,company_id,role) VALUES ($1,$2,'Admin')",
+        [w.userId, retailCompanyId]);
+      const pair = { factoryCompanyId: w.companyId, retailCompanyId, customerId, supplierId };
+      const input = { ...pair, receivingLocationId, orderId, dispatchId, baleId: bales[0].baleId,
+        expectedRevision: Number(posting.revision), expectedSourceFingerprint: preview.source!.sourceFingerprint };
+
+      await expect(inPair(w, retailCompanyId, tx => registerFactoryRetailSackPairTx(tx, pair), false))
+        .rejects.toThrow(/independently authorized/);
+      await expect(inPair(w, retailCompanyId, tx => reserveFactorySackSourceTx(tx, input)))
+        .rejects.toThrow(/No approved/);
+      const mapping = await inPair(w, retailCompanyId, tx => registerFactoryRetailSackPairTx(tx, pair));
+      await expect(inPair(w, retailCompanyId, tx => registerFactoryRetailSackPairTx(tx, pair)))
+        .resolves.toMatchObject({ mappingId: mapping.mappingId });
+      await expect(inPair(w, retailCompanyId, tx => reserveFactorySackSourceTx(tx, {
+        ...input, expectedSourceFingerprint: "0".repeat(64),
+      }))).rejects.toThrow(/source changed/);
+      const first = await inPair(w, retailCompanyId, tx => reserveFactorySackSourceTx(tx, input));
+      expect(first).toMatchObject({ mappingId: mapping.mappingId, goodsCost: "200.00",
+        baleReference: bales[0].reference, replayed: false });
+      const replay = await inPair(w, retailCompanyId, tx => reserveFactorySackSourceTx(tx, input));
+      expect(replay).toMatchObject({ sourceClaimId: first.sourceClaimId,
+        destinationReservationId: first.destinationReservationId, replayed: true });
+      const otherLocationId = await w.one(
+        "INSERT INTO locations (company_id,code,name) VALUES ($1,$2,'Other receiving') RETURNING id",
+        [retailCompanyId, w.tag + "ALT"]
+      );
+      await expect(inPair(w, retailCompanyId, tx => reserveFactorySackSourceTx(tx, {
+        ...input, receivingLocationId: otherLocationId,
+      }))).rejects.toThrow(/different receipt evidence/);
+      const rows = await w.q<{id:number;company_id:number;operation_type:string;metadata:Record<string,unknown>}>(
+        "SELECT id,company_id,operation_type,metadata FROM retail_stock_operations WHERE id IN ($1,$2)",
+        [first.sourceClaimId, first.destinationReservationId]
+      );
+      expect(rows).toHaveLength(2);
+      expect(rows.find(row => row.id === first.sourceClaimId)?.metadata.destinationReservationId)
+        .toBe(first.destinationReservationId);
+      expect(rows.find(row => row.id === first.destinationReservationId)?.metadata.sourceClaimId)
+        .toBe(first.sourceClaimId);
+      expect(await inPair(w, retailCompanyId, tx => hasRetailSackClaimTx(tx, w.companyId, first.financialId))).toBe(true);
+      expect((await w.q("SELECT COUNT(*)::int AS n FROM vouchers WHERE company_id=$1", [retailCompanyId]))[0].n).toBe(0);
+      expect((await w.q("SELECT COUNT(*)::int AS n FROM retail_variant_inventory WHERE company_id=$1", [retailCompanyId]))[0].n).toBe(0);
+      const reversed = await w.agent.post(`${dispatchBase(orderId)}/${dispatchId}/financial-reverse`)
+        .send({ confirm:true, reason:"Reverse after Retail reservation" });
+      expect([reversed.status,reversed.body.code]).toEqual([409,"TRIP_RETAIL_SACK_CLAIMED"]);
+    }));
+});
