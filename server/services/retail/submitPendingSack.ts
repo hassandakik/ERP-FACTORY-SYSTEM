@@ -12,6 +12,7 @@ import { ensureRetailAccountingSettingsTx } from "./retailAccountingSettingsServ
 import { addMovement, lockInventoryRow, setInventoryQuantity } from "./retailStockLedger";
 import { writeRetailSupplierCatalogBatchTx } from "./retailSupplierCatalogBatch";
 import { allocateRetailSackCost } from "./retailSackCostAllocation.mjs";
+import { validateSackContentMediaTx } from "./validateSackContentsTx";
 import { pendingSackStoredMetadata } from "./retailPendingSackService";
 import { postRetailJournalTx, type RetailJournalActor } from "./retailLedgerPosting";
 
@@ -32,9 +33,7 @@ export async function submitPendingSack(
     }
     const meta = pendingSackStoredMetadata.parse(operation.metadata);
     if (meta.version !== expectedVersion) throw new Error("Sack contents changed; reload before submitting");
-    if (meta.contents.some(line => line.imageUrls.length)) {
-      throw new Error("Validate company-owned receipt images before sack submission");
-    }
+    await validateSackContentMediaTx(tx, companyId, meta.contents);
     const [location] = await tx.select({ id: locations.id }).from(locations).where(and(
       eq(locations.companyId, companyId), eq(locations.id, meta.locationId), eq(locations.active, true)
     )).limit(1);
