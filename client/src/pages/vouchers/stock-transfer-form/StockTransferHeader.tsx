@@ -12,10 +12,10 @@ import { StockTransferSidebars } from "./StockTransferSidebars";
 import { StockTransferTotals } from "./StockTransferTotals";
 import type { StockTransferFormModel } from "./useStockTransferFormModel";
 
-export function StockTransferHeader({ model }: { model: StockTransferFormModel }) {
+/** The POS "From" location: a select when the cashier works at several locations. */
+function PosSourcePicker({ model }: { model: StockTransferFormModel }) {
   const {
     isPOS,
-    voucherIdToEdit,
     myLocations,
     posSelectedSourceId,
     setPosSelectedSourceId,
@@ -24,6 +24,59 @@ export function StockTransferHeader({ model }: { model: StockTransferFormModel }
     posLocationName,
     setTransferInventorySource,
     stockTransferForm,
+  } = model;
+  return (
+    <div className="flex items-center gap-2">
+      <span className="pos-transfer-field-label text-sm text-muted-foreground">
+        {isPOS && <Warehouse className="h-4 w-4" aria-hidden="true" />}From:
+      </span>
+      {myLocations.length > 1 ? (
+        <Select
+          value={posSelectedSourceId?.toString() || ""}
+          onValueChange={(v) => {
+            const newId = Number(v);
+            if (!Number.isInteger(newId) || newId <= 0) return;
+            const newName = locations.find((l) => l.id === newId)?.name || "";
+            setPosSelectedSourceId(newId);
+            setTransferInventorySource(newId);
+            const curEntries = stockTransferForm.getValues("entries");
+            curEntries.forEach((_, index) => {
+              stockTransferForm.setValue(`entries.${index}.sourceLocationId`, newId);
+              stockTransferForm.setValue(`entries.${index}.sourceLocationName`, newName);
+              stockTransferForm.setValue(`entries.${index}.stockItemId`, 0);
+              stockTransferForm.setValue(`entries.${index}.stockItemName`, "");
+              stockTransferForm.setValue(`entries.${index}.quantity`, "");
+            });
+          }}
+        >
+          <SelectTrigger
+            className="pos-transfer-control w-full sm:w-[180px]"
+            aria-label="From"
+            data-testid="select-source-location-pos"
+          >
+            <SelectValue placeholder="Select source..." />
+          </SelectTrigger>
+          <SelectContent>
+            {myLocations.map((l) => (
+              <SelectItem key={l.id} value={String(l.id)}>
+                {l.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      ) : (
+        <span className="pos-transfer-source-name font-medium">{posSelectedSourceName || posLocationName}</span>
+      )}
+    </div>
+  );
+}
+
+export function StockTransferHeader({ model }: { model: StockTransferFormModel }) {
+  const {
+    isPOS,
+    voucherIdToEdit,
+    locations,
+    stockTransferForm,
     transferInventorySource,
     setLocation,
     setImportDialogOpen,
@@ -31,45 +84,14 @@ export function StockTransferHeader({ model }: { model: StockTransferFormModel }
   } = model;
 
   return (
-    <div className={isPOS ? "pos-transfer-toolbar flex flex-wrap items-center gap-3 mb-4" : "flex flex-wrap items-center gap-2 sm:gap-4 mb-4"}>
-      {isPOS && (
-        <div className="flex items-center gap-2">
-          <span className="pos-transfer-field-label text-sm text-muted-foreground">{isPOS && <Warehouse className="h-4 w-4" aria-hidden="true" />}From:</span>
-          {myLocations.length > 1 ? (
-            <Select
-              value={posSelectedSourceId?.toString() || ""}
-              onValueChange={(v) => {
-                const newId = Number(v);
-                if (!Number.isInteger(newId) || newId <= 0) return;
-                const newName = locations.find((l) => l.id === newId)?.name || "";
-                setPosSelectedSourceId(newId);
-                setTransferInventorySource(newId);
-                const curEntries = stockTransferForm.getValues("entries");
-                curEntries.forEach((_, index) => {
-                  stockTransferForm.setValue(`entries.${index}.sourceLocationId`, newId);
-                  stockTransferForm.setValue(`entries.${index}.sourceLocationName`, newName);
-                  stockTransferForm.setValue(`entries.${index}.stockItemId`, 0);
-                  stockTransferForm.setValue(`entries.${index}.stockItemName`, "");
-                  stockTransferForm.setValue(`entries.${index}.quantity`, "");
-                });
-              }}
-            >
-              <SelectTrigger className="pos-transfer-control w-full sm:w-[180px]" data-testid="select-source-location-pos">
-                <SelectValue placeholder="Select source..." />
-              </SelectTrigger>
-              <SelectContent>
-                {myLocations.map((l) => (
-                  <SelectItem key={l.id} value={String(l.id)}>
-                    {l.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          ) : (
-            <span className="pos-transfer-source-name font-medium">{posSelectedSourceName || posLocationName}</span>
-          )}
-        </div>
-      )}
+    <div
+      className={
+        isPOS
+          ? "pos-transfer-toolbar flex flex-wrap items-center gap-3 mb-4"
+          : "flex flex-wrap items-center gap-2 sm:gap-4 mb-4"
+      }
+    >
+      {isPOS && <PosSourcePicker model={model} />}
       <FormField
         control={stockTransferForm.control}
         name="destinationLocationId"
@@ -77,7 +99,9 @@ export function StockTransferHeader({ model }: { model: StockTransferFormModel }
           const destinationId = Number(field.value);
           return (
             <FormItem className="flex items-center gap-2 space-y-0 max-sm:w-full max-sm:flex-col max-sm:items-stretch max-sm:gap-1">
-              <FormLabel className="pos-transfer-field-label text-sm text-muted-foreground whitespace-nowrap">{isPOS && <MapPin className="h-4 w-4" aria-hidden="true" />}To:</FormLabel>
+              <FormLabel className="pos-transfer-field-label text-sm text-muted-foreground whitespace-nowrap">
+                {isPOS && <MapPin className="h-4 w-4" aria-hidden="true" />}To:
+              </FormLabel>
               <Select
                 value={Number.isInteger(destinationId) && destinationId > 0 ? String(destinationId) : ""}
                 onValueChange={(value) => {
@@ -87,7 +111,10 @@ export function StockTransferHeader({ model }: { model: StockTransferFormModel }
                 }}
               >
                 <FormControl>
-                  <SelectTrigger className={isPOS ? "pos-transfer-control w-full sm:w-[240px]" : "w-full sm:w-[200px]"} data-testid="select-destination-location">
+                  <SelectTrigger
+                    className={isPOS ? "pos-transfer-control w-full sm:w-[240px]" : "w-full sm:w-[200px]"}
+                    data-testid="select-destination-location"
+                  >
                     <SelectValue placeholder="Select destination..." />
                   </SelectTrigger>
                 </FormControl>
@@ -111,7 +138,9 @@ export function StockTransferHeader({ model }: { model: StockTransferFormModel }
         name="voucherDate"
         render={({ field }) => (
           <FormItem className="flex items-center gap-2 space-y-0 max-sm:w-full max-sm:flex-col max-sm:items-stretch max-sm:gap-1">
-            <FormLabel className="pos-transfer-field-label text-sm text-muted-foreground whitespace-nowrap">{isPOS && <CalendarDays className="h-4 w-4" aria-hidden="true" />}Date:</FormLabel>
+            <FormLabel className="pos-transfer-field-label text-sm text-muted-foreground whitespace-nowrap">
+              {isPOS && <CalendarDays className="h-4 w-4" aria-hidden="true" />}Date:
+            </FormLabel>
             <FormControl>
               <Input
                 type="date"
@@ -158,6 +187,14 @@ export function StockTransferHeader({ model }: { model: StockTransferFormModel }
   );
 }
 
+/**
+ * A failed save is already reported by the mutation's onError toast; catching it here keeps the
+ * rejection from escaping react-hook-form's submit handler as an unhandled promise rejection.
+ */
+function submitReportingFailuresOnce(submit: StockTransferFormModel["onStockTransferSubmit"]) {
+  return (data: Parameters<typeof submit>[0]) => submit(data).catch(() => undefined);
+}
+
 export function StockTransferFormView({ model }: { model: StockTransferFormModel }) {
   const { stockTransferForm, onStockTransferSubmit, toast } = model;
 
@@ -167,7 +204,7 @@ export function StockTransferFormView({ model }: { model: StockTransferFormModel
         <form
           noValidate
           className={model.isPOS ? "pos-transfer-panel" : undefined}
-          onSubmit={stockTransferForm.handleSubmit(onStockTransferSubmit, (errors) => {
+          onSubmit={stockTransferForm.handleSubmit(submitReportingFailuresOnce(onStockTransferSubmit), (errors) => {
             console.error("Stock Transfer Form Validation Errors:", errors);
             toast({
               title: "Form Validation Error",
@@ -181,7 +218,11 @@ export function StockTransferFormView({ model }: { model: StockTransferFormModel
         >
           <StockTransferHeader model={model} />
           <div className="flex flex-col xl:flex-row gap-4">
-            <Card className={model.isPOS ? "pos-transfer-table flex-1 overflow-hidden min-w-0" : "flex-1 overflow-hidden min-w-0"}>
+            <Card
+              className={
+                model.isPOS ? "pos-transfer-table flex-1 overflow-hidden min-w-0" : "flex-1 overflow-hidden min-w-0"
+              }
+            >
               <StockTransferMobileEntries model={model} />
               <StockTransferDesktopEntries model={model} />
               <StockTransferTotals model={model} />

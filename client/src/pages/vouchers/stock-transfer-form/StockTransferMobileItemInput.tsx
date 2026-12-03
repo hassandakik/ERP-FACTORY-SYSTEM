@@ -127,7 +127,7 @@ export function StockTransferMobileItemInput({
             >
               <div className="font-medium truncate">{item.stockItemName}</div>
               <div className="text-xs text-muted-foreground">
-                Qty: {formatNumber(typeof item.quantity === "number" ? item.quantity : undefined, 0)}
+                Qty: {formatNumber(parseFloat(item.quantity || "0"), 0)}
               </div>
             </button>
           ))}
