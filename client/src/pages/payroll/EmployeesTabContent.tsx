@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { ChevronDown, TrendingUp, DollarSign, TrendingDown, Pencil, Trash2 } from "lucide-react";
 import { ConfirmationDialog } from "@/components/ConfirmationDialog";
+import { NativeSalaryDisplay } from "./NativeSalaryDisplay";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { getEmpAvatarColor, getEmpInitials } from "./payrollSchemas";
 import type { EmployeesTabProps } from "./EmployeesTabTypes";
@@ -89,7 +90,7 @@ export function EmployeesTabContent({
                   Salary
                 </p>
                 <p className="font-mono text-sm font-medium">
-                  {formatAmount(parseFloat(employee.monthlySalary || "0"))}
+                  {employee.monthlySalaryZmw != null ? <NativeSalaryDisplay employee={employee} /> : formatAmount(parseFloat(employee.monthlySalary || "0"))}
                 </p>
               </div>
               <div>

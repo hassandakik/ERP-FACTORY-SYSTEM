@@ -1,3 +1,4 @@
+import { SalaryCurrencySelector } from "./SalaryCurrencySelector";
 // Extracted from ./WorkerDialogs.tsx
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -90,7 +91,17 @@ export function EditWorkerDialog({
               name="monthlySalary"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Monthly Salary</FormLabel>
+                  <FormLabel>Monthly Salary ({editWorkerForm.watch("salaryCurrency") ?? "USD"})</FormLabel>
+                  <SalaryCurrencySelector
+                    currency={editWorkerForm.watch("salaryCurrency") ?? "USD"}
+                    rate={editWorkerForm.watch("salaryExchangeRate")}
+                    amount={field.value ?? ""}
+                    onChange={(currency, rate, amount) => {
+                      editWorkerForm.setValue("salaryCurrency", currency);
+                      editWorkerForm.setValue("salaryExchangeRate", rate);
+                      field.onChange(amount);
+                    }}
+                  />
                   <FormControl>
                     <Input type="number" step="0.01" {...field} data-testid="input-edit-worker-salary" />
                   </FormControl>

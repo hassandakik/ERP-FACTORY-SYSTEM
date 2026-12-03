@@ -1,3 +1,4 @@
+import { resolveEmployeeSalaryFields } from "./employeeSalaryCurrency";
 // Extracted from ./employeeRoutes.ts
 import type { Express } from "express";
 import { getErrorMessage } from "../lib/httpHandlers";
@@ -19,6 +20,8 @@ const updateEmployeeInput = {
     lastName: z.string().optional(),
     code: z.string().optional(),
     monthlySalary: z.union([z.string(), z.number()]).optional(),
+    salaryCurrency: z.enum(["USD", "ZMW"]).optional(),
+    salaryExchangeRate: z.string().optional(),
     department: z.string().nullable().optional(),
     active: z.boolean().optional(),
     joinDate: z.string().optional(),
@@ -188,6 +191,7 @@ export function registerEmployeeUpdateRoutes(app: Express) {
       if (isNaN(id)) return res.status(400).json({ message: "Invalid employee ID" });
 
       const updates = employeeUpdateFields(req.body);
+      Object.assign(updates, await resolveEmployeeSalaryFields(companyId, req.body));
 
       if (Object.keys(updates).length === 0) {
         return res.status(400).json({ message: "No fields to update" });

@@ -69,6 +69,8 @@ export type SalaryAdvanceFormData = z.infer<typeof salaryAdvanceSchema>;
 export type DeductionFormData = z.infer<typeof deductionSchema>;
 
 export const workerFormSchema = z.object({
+  salaryCurrency: z.enum(["USD", "ZMW"]).optional(),
+  salaryExchangeRate: z.string().optional(),
   firstName: z.string().min(1, "First name is required"),
   lastName: z.string().optional().default(""),
   code: z.string().optional(),
@@ -82,7 +84,9 @@ export const workerFormSchema = z.object({
 export type WorkerFormData = z.infer<typeof workerFormSchema>;
 
 // Employee form schema - omit companyId and employeeType since they're set in the mutation
-export const employeeFormSchema = insertEmployeeSchema.omit({ companyId: true, employeeType: true }).extend({
+export const employeeFormSchema = insertEmployeeSchema.omit({ companyId: true, employeeType: true, monthlySalaryZmw: true }).extend({
+  salaryCurrency: z.enum(["USD", "ZMW"]).optional(),
+  salaryExchangeRate: z.string().optional(),
   monthlySalary: z
     .string()
     .refine((val) => !isNaN(parseFloat(val)) && parseFloat(val) >= 0, "Monthly salary must be >= 0"),

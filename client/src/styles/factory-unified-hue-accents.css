@@ -1,6 +1,6 @@
 /* Extracted from ./factory-unified-theme.css */
 
-:root[data-app-shell="factory"] .production-targets-modern .pt-staff-table .pt-worker-row:hover {
+:root.dark[data-app-shell="factory"] .production-targets-modern .pt-staff-table .pt-worker-row:hover {
   background: hsl(var(--factory-hue) 43% 24%);
 }
 

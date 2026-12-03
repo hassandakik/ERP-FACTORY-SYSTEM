@@ -167,7 +167,10 @@ export function usePayrollBulkActions({
   const bulkPaymentMutation = useMutation({
     mutationFn: async (data: BulkPaymentFormData) => {
       assertCanChangeRecords();
-      const payments = bulkPayWorkerLines(selectedPayments, workerPayments);
+      const payments = bulkPayWorkerLines(selectedPayments, workerPayments).map(payment => ({
+        ...payment,
+        ...(selectedPayments.find(worker => worker.id === payment.employeeId)?.monthlySalaryZmw != null && !workerPayments[payment.employeeId]?.manuallyEdited ? { useNativeSalary: true } : {}),
+      }));
       return modeApiRequest("POST", "/api/payroll/bulk-pay-workers", {
         payments,
         currency: data.currency,

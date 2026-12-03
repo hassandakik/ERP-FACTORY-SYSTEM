@@ -18,6 +18,7 @@ export const employees = pgTable(
     department: text("department"),
     employeeType: text("employee_type").notNull().default("Employee"),
     monthlySalary: decimal("monthly_salary", { precision: 15, scale: 2 }).notNull().default("0"),
+    monthlySalaryZmw: decimal("monthly_salary_zmw", { precision: 15, scale: 2 }),
     openingBalance: decimal("opening_balance", { precision: 15, scale: 2 }).default("0"),
     currentBalance: decimal("current_balance", { precision: 15, scale: 2 }).notNull().default("0"),
     totalDeposits: decimal("total_deposits", { precision: 15, scale: 2 }).notNull().default("0"),
@@ -70,7 +71,9 @@ export const insertEmployeeSchema = createInsertSchema(employees)
   });
 
 export type InsertEmployee = z.infer<typeof insertEmployeeSchema>;
-export type Employee = typeof employees.$inferSelect;
+export type Employee = Omit<typeof employees.$inferSelect, "monthlySalaryZmw"> & {
+  monthlySalaryZmw?: string | null;
+};
 
 export const employeeGroups = pgTable(
   "employee_groups",

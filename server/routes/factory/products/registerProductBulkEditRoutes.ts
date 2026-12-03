@@ -6,7 +6,8 @@ import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { checkFactoryAdmin } from "../_helpers";
-import { factoryBaleProducts } from "@shared/schema";
+import { factoryBaleProducts, factoryBales } from "@shared/schema";
+import { syncLinkedBaleProductName } from "./syncLinkedBaleProductName";
 import { eq, and, or, inArray, ilike } from "drizzle-orm";
 import { validateRequest } from "../../../lib/validateRequest";
 import {
@@ -134,11 +135,19 @@ export function registerProductBulkEditRoutes(app: Express) {
 
         let updated = 0;
         for (const item of items) {
-          const [result] = await db
-            .update(factoryBaleProducts)
-            .set({ name: item.newName, updatedAt: new Date() })
-            .where(and(eq(factoryBaleProducts.id, item.id), eq(factoryBaleProducts.companyId, companyId)))
-            .returning();
+          const result = await db.transaction(async (tx) => {
+            const scope = and(eq(factoryBaleProducts.id, item.id), eq(factoryBaleProducts.companyId, companyId));
+            const [existing] = await tx.select().from(factoryBaleProducts).where(scope).for("update");
+            if (!existing) return undefined;
+            const [product] = await tx.update(factoryBaleProducts)
+              .set({ name: item.newName, updatedAt: new Date() }).where(scope).returning();
+            if (product && product.name !== existing.name) {
+              await tx.update(factoryBales).set({ productName: product.name, updatedAt: new Date() })
+                .where(and(eq(factoryBales.productId, product.id), eq(factoryBales.companyId, companyId)));
+              await syncLinkedBaleProductName(tx, product, product.name);
+            }
+            return product;
+          });
           if (result) updated++;
         }
 

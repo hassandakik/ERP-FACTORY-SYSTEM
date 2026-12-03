@@ -258,10 +258,10 @@
   },
   "frontend": {
     "global": {
-      "lines": 42,
-      "statements": 41,
-      "functions": 31,
-      "branches": 32
+      "lines": 47,
+      "statements": 45,
+      "functions": 35,
+      "branches": 36
     },
     "perFile": {
       "client/src/pages/StockHub.tsx": {
@@ -1181,6 +1181,144 @@
         "statements": 97,
         "functions": 97,
         "branches": 68
+      },
+      "client/src/pages/daybook/VoucherDetailsDialog.tsx": {
+        "lines": 93,
+        "statements": 89,
+        "functions": 77,
+        "branches": 82
+      },
+      "client/src/pages/daybook/voucherdetailsdialog/LedgerVoucherEntries.tsx": {
+        "lines": 94,
+        "statements": 91,
+        "functions": 97,
+        "branches": 77
+      },
+      "client/src/pages/daybook/voucherdetailsdialog/SalesVoucherEntries.tsx": {
+        "lines": 93,
+        "statements": 92,
+        "functions": 90,
+        "branches": 70
+      },
+      "client/src/pages/daybook/voucherdetailsdialog/RetailSaleVoucherDetails.tsx": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 85
+      },
+      "client/src/pages/daybook/FxRevaluationCorrectionDialog.tsx": {
+        "lines": 97,
+        "statements": 94,
+        "functions": 97,
+        "branches": 84
+      },
+      "client/src/pages/daybook/RetailTransferVoucherDialog.tsx": {
+        "lines": 97,
+        "statements": 94,
+        "functions": 97,
+        "branches": 88
+      },
+      "client/src/pages/daybook/voucherBalanceSelection.ts": {
+        "lines": 97,
+        "statements": 89,
+        "functions": 97,
+        "branches": 85
+      },
+      "client/src/pages/daybook/voucherGcOwnerWithdrawalDisplay.ts": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 81
+      },
+      "client/src/pages/daybook/DaybookCondensedView.tsx": {
+        "lines": 97,
+        "statements": 87,
+        "functions": 97,
+        "branches": 63
+      },
+      "client/src/pages/daybook/DaybookTable.tsx": {
+        "lines": 91,
+        "statements": 87,
+        "functions": 57,
+        "branches": 87
+      },
+      "client/src/pages/daybook/exportDaybook.ts": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 47
+      },
+      "client/src/pages/daybook/appendDaybookDateSeparator.tsx": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 62
+      },
+      "client/src/pages/useDaybookRows.ts": {
+        "lines": 89,
+        "statements": 87,
+        "functions": 92,
+        "branches": 75
+      },
+      "client/src/pages/useDaybookVoucherDetails.ts": {
+        "lines": 95,
+        "statements": 93,
+        "functions": 87,
+        "branches": 78
+      },
+      "client/src/pages/transactionjournal/components/detail/StockMovementPanel.tsx": {
+        "lines": 88,
+        "statements": 90,
+        "functions": 85,
+        "branches": 60
+      },
+      "client/src/pages/transactionjournal/components/JournalDetailDialog.tsx": {
+        "lines": 89,
+        "statements": 90,
+        "functions": 72,
+        "branches": 85
+      },
+      "client/src/pages/transactionjournal/components/JournalVoucherList.tsx": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 85
+      },
+      "client/src/pages/transactionjournal/components/JournalOverview.tsx": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 91
+      },
+      "client/src/pages/transactionjournal/useTransactionJournalEntries.ts": {
+        "lines": 92,
+        "statements": 88,
+        "functions": 84,
+        "branches": 75
+      },
+      "client/src/pages/transactionjournal/useTransactionJournalModel.ts": {
+        "lines": 91,
+        "statements": 84,
+        "functions": 75,
+        "branches": 67
+      },
+      "client/src/pages/daybook/FxRevaluationCorrectionParts.tsx": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 90
+      },
+      "client/src/pages/daybook/RetailTransferVoucherParts.tsx": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 82
+      },
+      "client/src/pages/daybook/useRetailTransferVoucher.ts": {
+        "lines": 97,
+        "statements": 92,
+        "functions": 97,
+        "branches": 89
       }
     }
   }

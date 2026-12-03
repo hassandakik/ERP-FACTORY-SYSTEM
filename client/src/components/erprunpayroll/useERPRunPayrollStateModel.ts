@@ -1,4 +1,6 @@
 // Extracted from ./useERPRunPayrollModel.ts: state, queries and mutations for useERPRunPayrollModel.
+import { currentEmployeeSalaryUsd, nativePayrollAmounts } from "@shared/nativeEmployeeSalary";
+import { useZmwVoucherRate } from "@/hooks/useZmwVoucherRate";
 import { searchAny } from "@shared/searchNormalization";
 import { useMemo } from "react";
 import { useMutation } from "@tanstack/react-query";
@@ -49,10 +51,11 @@ export function useERPRunPayrollStateModel() {
     runsLoading,
   } = erpRunPayrollWorkflowState;
 
+  const salaryFx = useZmwVoucherRate(previewDate);
   const cashAccounts = useMemo(() => ledgerAccounts.filter((a) => a.accountType === "Cash"), [ledgerAccounts]);
   const workers = useMemo(
-    () => (allEmployees || []).filter((e) => e.employeeType === "Worker" && e.active),
-    [allEmployees]
+    () => (allEmployees || []).filter((e) => e.employeeType === "Worker" && e.active).map(e => ({ ...e, monthlySalary: currentEmployeeSalaryUsd(e, salaryFx.rate) })),
+    [allEmployees, salaryFx.rate]
   );
   const workerGroups = useMemo(
     () =>
@@ -138,6 +141,10 @@ export function useERPRunPayrollStateModel() {
   }
 
   function enterPreview() {
+    if (workers.some(w => selectedWorkers.has(w.id) && w.monthlySalaryZmw != null) && salaryFx.rate == null) {
+      toast({ title: "Rate required", description: "An approved USD/ZMW rate is required for this payroll date.", variant: "destructive" });
+      return;
+    }
     const items: PreviewItem[] = [];
     // A worker can belong to more than one worker group. Payroll is per employee,
     // so never add the same employee twice just because they have multiple memberships.
@@ -150,6 +157,7 @@ export function useERPRunPayrollStateModel() {
         const salary = parseFloat(w.monthlySalary || "0");
         const deduction = Math.min(advanceBalanceByEmployee[id] || 0, salary);
         const pendingDeductions = pendingDeductionsByEmployee[id] || 0;
+        const native = w.monthlySalaryZmw != null && salaryFx.rate != null ? nativePayrollAmounts(w.monthlySalaryZmw, salaryFx.rate, deduction.toFixed(2), pendingDeductions.toFixed(2)) : null;
         items.push({
           employeeId: id,
           employeeName: `${w.firstName} ${w.lastName}`.trim(),
@@ -157,7 +165,8 @@ export function useERPRunPayrollStateModel() {
           baseSalary: salary,
           deduction,
           pendingDeductions,
-          netPay: Math.max(0, salary - deduction - pendingDeductions),
+          netPay: native ? Number(native.netPay) : Math.max(0, salary - deduction - pendingDeductions),
+          ...(native ? { nativeSalaryZmw: w.monthlySalaryZmw!, salaryExchangeRate: salaryFx.rate!, nativeNetPayZmw: native.nativeNetPayZmw } : {}),
         });
       }
     }
@@ -181,7 +190,8 @@ export function useERPRunPayrollStateModel() {
       prev.map((it, i) => {
         if (i !== idx) return it;
         const ded = Math.max(0, parseFloat(val) || 0);
-        return { ...it, deduction: ded, netPay: Math.max(0, it.baseSalary - ded - it.pendingDeductions) };
+        const native = it.nativeSalaryZmw != null && it.salaryExchangeRate != null ? nativePayrollAmounts(it.nativeSalaryZmw, it.salaryExchangeRate, ded.toFixed(2), it.pendingDeductions.toFixed(2)) : null;
+        return { ...it, deduction: ded, netPay: native ? Number(native.netPay) : Math.max(0, it.baseSalary - ded - it.pendingDeductions), ...(native ? { nativeNetPayZmw: native.nativeNetPayZmw } : {}) };
       })
     );
   }

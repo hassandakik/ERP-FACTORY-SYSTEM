@@ -1,3 +1,5 @@
+import Decimal from "decimal.js";
+import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { usePayrollPaymentCurrency, PayrollCurrencyControl } from "@/pages/payroll/PayrollCurrencyControl";
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 // Extracted from ./ERPRunPayrollViewTabsContentSection.tsx
@@ -34,6 +36,11 @@ export function ERPRunPayrollViewDialogSection({
   | "setPayDialogRun"
 >) {
   const fx = usePayrollPaymentCurrency(payDialogRun?.date, !!payDialogRun);
+  const { formatTransactionAmount } = useCurrencyContext();
+  const hasNative = payDialogRun?.items.some(item => item.nativeSalaryZmw != null) ?? false;
+  const nativeInput = hasNative && fx.currency === "ZMW" && fx.rate != null;
+  const staleNativeRate = hasNative && (fx.rate == null || payDialogRun!.items.some(item => item.nativeSalaryZmw != null && (item.salaryExchangeRate == null || !new Decimal(item.salaryExchangeRate).eq(fx.rate!))));
+  const nativeTotal = nativeInput ? payDialogRun!.items.reduce((sum, item) => sum.plus(item.nativeNetPayZmw ?? new Decimal(item.netPay).times(fx.rate!).toFixed(2)), new Decimal(0)).toFixed(2) : null;
   return (
     <Dialog
       open={!!payDialogRun}
@@ -46,7 +53,7 @@ export function ERPRunPayrollViewDialogSection({
           <DialogTitle>Pay Payroll Draft</DialogTitle>
           <DialogDescription>
             This will create ledger entries and mark the payroll as paid. Net total:{" "}
-            <strong>{payDialogRun ? formatAmount(parseFloat(payDialogRun.totalNet)) : ""}</strong>
+            <strong>{payDialogRun ? nativeTotal != null ? formatTransactionAmount(nativeTotal, "ZMW") : formatTransactionAmount(payDialogRun.totalNet, "USD") : ""}</strong>
           </DialogDescription>
         </DialogHeader>
 
@@ -69,7 +76,8 @@ export function ERPRunPayrollViewDialogSection({
               )}
             </div>
 
-            <PayrollCurrencyControl fx={fx} amount={payDialogRun.totalNet} input="usd" />
+            <PayrollCurrencyControl fx={fx} amount={nativeTotal ?? payDialogRun.totalNet} input={nativeInput ? "native" : "usd"} />
+            {staleNativeRate && <p className="text-sm text-destructive">The approved rate changed or is unavailable. Regenerate this draft before paying.</p>}
             <div className="space-y-2">
               <Label>Payment Account (Cash)</Label>
               <UnifiedAccountPicker
@@ -98,7 +106,7 @@ export function ERPRunPayrollViewDialogSection({
                     <TableRow key={idx}>
                       <TableCell className="text-sm py-2">{it.employeeName}</TableCell>
                       <TableCell className="text-right text-sm py-2">
-                        {formatAmount(parseFloat(it.baseSalary))}
+                        {nativeInput ? formatTransactionAmount(it.nativeSalaryZmw ?? new Decimal(it.baseSalary).times(fx.rate!).toFixed(2), "ZMW") : formatTransactionAmount(it.baseSalary, "USD")}
                       </TableCell>
                       <TableCell className="text-right text-sm py-2 text-amber-600 dark:text-amber-400">
                         {parseFloat(it.deduction) > 0 ? `-${formatAmount(parseFloat(it.deduction))}` : "—"}
@@ -109,7 +117,7 @@ export function ERPRunPayrollViewDialogSection({
                           : "—"}
                       </TableCell>
                       <TableCell className="text-right text-sm py-2 font-semibold">
-                        {formatAmount(parseFloat(it.netPay))}
+                        {nativeInput ? formatTransactionAmount(it.nativeNetPayZmw ?? new Decimal(it.netPay).times(fx.rate!).toFixed(2), "ZMW") : formatTransactionAmount(it.netPay, "USD")}
                       </TableCell>
                     </TableRow>
                   ))}
@@ -125,7 +133,7 @@ export function ERPRunPayrollViewDialogSection({
           </Button>
           <Button
             onClick={() => payDialogRun && payRunMutation.mutate({ runId: payDialogRun.id, accountId: payAccountId, ...fx.payload })}
-            disabled={payRunMutation.isPending || !payAccountId || fx.blocked}
+            disabled={payRunMutation.isPending || !payAccountId || fx.blocked || staleNativeRate}
             data-testid="button-confirm-pay"
           >
             {payRunMutation.isPending ? (

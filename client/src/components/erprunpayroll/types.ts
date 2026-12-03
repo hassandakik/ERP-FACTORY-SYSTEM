@@ -12,6 +12,7 @@ export interface Employee {
   department: string | null;
   employeeType: string;
   monthlySalary: string | null;
+  monthlySalaryZmw?: string | null;
   active: boolean;
 }
 
@@ -43,6 +44,9 @@ export interface PreviewItem {
   employeeName: string;
   groupName: string;
   baseSalary: number;
+  nativeSalaryZmw?: string;
+  salaryExchangeRate?: number;
+  nativeNetPayZmw?: string;
   deduction: number;
   pendingDeductions: number;
   netPay: number;
@@ -75,6 +79,9 @@ export interface PayrollRunItem {
   employeeName: string;
   groupName: string | null;
   baseSalary: string;
+  nativeSalaryZmw?: string | null;
+  nativeNetPayZmw?: string | null;
+  salaryExchangeRate?: string | null;
   deduction: string;
   payrollDeduction: string;
   netPay: string;

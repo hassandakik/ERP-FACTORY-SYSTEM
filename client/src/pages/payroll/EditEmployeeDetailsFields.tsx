@@ -1,3 +1,4 @@
+import { SalaryCurrencySelector } from "./SalaryCurrencySelector";
 // Extracted from ./EditEmployeeDialog.tsx
 import type { usePayrollModel } from "./usePayrollModel";
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -83,7 +84,17 @@ export function EditEmployeeDetailsFields({
           name="monthlySalary"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Monthly Salary</FormLabel>
+              <FormLabel>Monthly Salary ({editEmployeeForm.watch("salaryCurrency") ?? "USD"})</FormLabel>
+                  <SalaryCurrencySelector
+                    currency={editEmployeeForm.watch("salaryCurrency") ?? "USD"}
+                    rate={editEmployeeForm.watch("salaryExchangeRate")}
+                    amount={field.value ?? ""}
+                    onChange={(currency, rate, amount) => {
+                      editEmployeeForm.setValue("salaryCurrency", currency);
+                      editEmployeeForm.setValue("salaryExchangeRate", rate);
+                      field.onChange(amount);
+                    }}
+                  />
               <FormControl>
                 <Input
                   type="number"
