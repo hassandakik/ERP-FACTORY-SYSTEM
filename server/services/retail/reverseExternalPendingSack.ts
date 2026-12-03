@@ -3,13 +3,16 @@
  * No submitted/linked Factory sack is handled by this function. Callers
  * must enforce company/location authorization and financial reversal rights.
  */
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
-import { retailStockOperations } from "@shared/schema";
+import { companies, locations, retailStockOperations, voucherEntries } from "@shared/schema";
 import { db } from "../../db";
 import { MoneyDecimal } from "../../lib/money";
 import { resultRows } from "../../lib/queryResult";
-import { readVoucherAuditState } from "../../routes/helpers/voucherAuditTrail";
+import { companyScopedSuppliers } from "@shared/schema/supplierCompanyScope";
+import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";
+import { lockSackReceiptNamespaceTx } from "./retailSackReceiptReferenceGuard";
+import { assertSackPendingAssetTx } from "./assertSackPendingAssetTx";
 import { createDatabasePostingDependencies } from "../accounting/databasePostingDependencies";
 import { postBalancedVoucherTx } from "../accounting/centralPostingEngine";
 import { buildExactVoucherReversal } from "../accounting/voucherReversal";
@@ -23,14 +26,22 @@ const deps = createDatabasePostingDependencies();
 export const reversePendingSackSchema = z.strictObject({
   expectedVersion: z.number().int().nonnegative(),
   reason: z.string().trim().min(10).max(1000),
+  confirmSupplierCredit: z.literal(true),
 });
+
+export const sackReversalEnabled=()=>process.env.RETAIL_SACK_REVERSAL_ENABLED==="true";
 
 export async function reverseExternalPendingSack(
   companyId: number, sackId: number, raw: unknown, actor: RetailJournalActor
 ) {
   const input = reversePendingSackSchema.parse(raw);
   return db.transaction(async tx => {
-    await tx.execute(sql`SELECT pg_advisory_xact_lock(${20261024}, ${companyId})`);
+    await assertTransactionCompanyScope(tx,companyId);
+    await lockSackReceiptNamespaceTx(tx,companyId);
+    const [company]=await tx.select({id:companies.id}).from(companies).where(and(
+      eq(companies.id,companyId),eq(companies.companyType,"retail"),eq(companies.active,true),eq(companies.baseCurrency,"USD")
+    )).limit(1);
+    if(!company)throw Error("Active USD Retail company required");
     const [operation] = await tx.select().from(retailStockOperations).where(and(
       eq(retailStockOperations.companyId, companyId),
       eq(retailStockOperations.id, sackId),
@@ -44,9 +55,20 @@ export async function reverseExternalPendingSack(
     }
     const meta = pendingSackStoredMetadata.parse(operation.metadata);
     if (meta.version !== input.expectedVersion) throw new Error("Sack changed; reload before reversing");
+    await assertSackPendingAssetTx(tx,companyId,sackId,meta);
+    const [supplier]=await tx.select({id:companyScopedSuppliers.id}).from(companyScopedSuppliers).where(and(
+      eq(companyScopedSuppliers.companyId,companyId),eq(companyScopedSuppliers.id,meta.supplierId),
+      eq(companyScopedSuppliers.active,true),isNull(companyScopedSuppliers.deletedAt)
+    )).limit(1).for("update");
+    const [location]=await tx.select({id:locations.id}).from(locations).where(and(
+      eq(locations.companyId,companyId),eq(locations.id,meta.locationId),eq(locations.active,true),isNull(locations.deletedAt)
+    )).limit(1);
+    if(!supplier||!location)throw Error("Original supplier and location must be active");
+    if(operation.metadata.reservationId!==undefined&&operation.metadata.reservationId!==null)throw Error("Factory-linked receipts require coordinated reversal");
     const today = await companyBusinessDate(companyId, tx);
     const closedThrough = await companyClosedThroughTx(tx, companyId);
     if (closedThrough && today <= closedThrough) throw new Error("Current accounting period is closed");
+    if(today<meta.invoiceDate)throw Error("Reversal cannot precede the original receipt");
     let reversalVoucherId: number | null = null;
     if (meta.voucherId) {
       const voucher = await lockVoucherTx(tx, meta.voucherId, companyId);
@@ -63,11 +85,13 @@ export async function reverseExternalPendingSack(
         WHERE v.company_id=${companyId} AND ve.supplier_id=${meta.supplierId}
           AND v.deleted_at IS NULL AND COALESCE(v.optional,FALSE)=FALSE
           AND COALESCE(ve.debit_amount,0)>0
-          AND COALESCE(v.effective_date,v.voucher_date)>=${meta.invoiceDate}
+          AND (COALESCE(v.effective_date,v.voucher_date)>=${meta.invoiceDate} OR v.id>${voucher.id})
+          AND NOT EXISTS (SELECT 1 FROM vouchers rv WHERE rv.company_id=v.company_id AND rv.reversal_of_voucher_id=v.id AND rv.deleted_at IS NULL)
         LIMIT 1
       `));
       if (settlement) throw new Error("Supplier settlement requires reconciliation before sack reversal");
-      const state = await readVoucherAuditState(tx, voucher.id);
+      const entriesBefore=await tx.select().from(voucherEntries).where(and(eq(voucherEntries.companyId,companyId),eq(voucherEntries.voucherId,voucher.id))).for("update");
+      const state={entries:entriesBefore};
       const base = new MoneyDecimal(meta.baseTotal).toDecimalPlaces(2);
       const debit = state.entries.filter(line => line.ledgerAccountId === meta.pendingAccountId)
         .reduce((sum,line) => sum.plus(line.debitAmount ?? 0).minus(line.creditAmount ?? 0),new MoneyDecimal(0));
@@ -84,7 +108,7 @@ export async function reverseExternalPendingSack(
       const entries = reversed.entries.map(ledgerExactMirrorLine);
       const posted = await postBalancedVoucherTx(tx, {
         voucher: { ...reversed.voucher, reversalOfVoucherId: voucher.id, optional: false,
-          totalAmount: entries.reduce((sum,line) => sum.plus(line.debitAmount ?? 0),new MoneyDecimal(0)).toFixed() },
+          totalAmount: base.toFixed(2) },
         entries,
         source: { sourceType: "retail-sack-reversal", sourceId: String(sackId),
           idempotencyKey: `retail-sack-reversal:${companyId}:${sackId}` },
@@ -96,7 +120,7 @@ export async function reverseExternalPendingSack(
       throw new Error("Pending sack payable evidence is missing");
     }
     const metadata = { ...operation.metadata, status: "reversed", reversedVersion: meta.version,
-      version: meta.version + 1, reversedAt: new Date().toISOString(), reversedBy: actor.userId,
+      version: meta.version + 1, accountingStatus:"reversed", reversalDate:today, reversedAt: new Date().toISOString(), reversedBy: actor.userId,
       reversalReason: input.reason, reversalVoucherId };
     await tx.update(retailStockOperations).set({ metadata }).where(and(
       eq(retailStockOperations.companyId, companyId), eq(retailStockOperations.id, sackId)
