@@ -22,6 +22,9 @@ import { readSackLocationInventory, listSackInventoryOptions } from "../services
 import { offloadSubmittedSacks,sackBulkOffloadSchema,sackOffloadEnabled } from "../services/retail/offloadSubmittedSack";
 import { previewSackOffload,listSackOffloadHistory } from "../services/retail/readSackOffload";
 
+import {reverseExternalPendingSack,reversePendingSackSchema,sackReversalEnabled} from "../services/retail/reverseExternalPendingSack";
+
+const reverseSackInput={params:z.strictObject({id:z.coerce.number().int().positive().max(2147483647)}),query:emptyQuery,body:reversePendingSackSchema} satisfies RequestSchemas;
 const offloadInput={query:emptyQuery,body:sackBulkOffloadSchema} satisfies RequestSchemas;
 const submissionInput={params:z.strictObject({id:z.coerce.number().int().positive().max(Number.MAX_SAFE_INTEGER)}),query:emptyQuery,body:submitSackInputSchema} satisfies RequestSchemas;
 const contentsInput = { params:z.strictObject({id:z.coerce.number().int().positive().max(Number.MAX_SAFE_INTEGER)}), query:emptyQuery, body:sackContentChangeSchema } satisfies RequestSchemas;
@@ -82,7 +85,7 @@ export function registerRetailSackIntakeRoutes(app: Express) {
       const record = await getSackIntake(companyId,id);
       if (!record) return res.status(404).json({ message: "Sack intake not found" });
       res.set("Cache-Control","private, no-store");
-      return res.json({ ...record, confirmationAvailable: sackConfirmationEnabled(), submissionAvailable:sackSubmissionEnabled() });
+      return res.json({ ...record, confirmationAvailable: sackConfirmationEnabled(), submissionAvailable:sackSubmissionEnabled(), reversalAvailable:sackReversalEnabled() });
     } catch (error) { return errorResponse(res,error); }
   });
   app.post("/api/retail/sack-intake", requireAuth, requireNonPOS, validateRequest(createInput), async (req,res) => {
@@ -163,6 +166,16 @@ export function registerRetailSackIntakeRoutes(app: Express) {
       const companyId=await intakeCompany(req,res);if(!companyId)return;
       if(!sackOffloadEnabled())return res.status(409).json({message:"Sack offload is disabled pending complete stock-writer and accounting verification"});
       const result=await offloadSubmittedSacks(companyId,req.body,{userId:String(req.user!.id),username:req.user?.username});
+      return res.status(result.replayed?200:201).json(result);
+    }catch(error){return errorResponse(res,error);}
+  });
+  app.post("/api/retail/sack-intake/:id/reverse",requireAuth,requireNonPOS,validateRequest(reverseSackInput),async(req,res)=>{
+    try{
+      const companyId=await intakeCompany(req,res);if(!companyId)return;
+      if(!sackReversalEnabled())return res.status(409).json({message:"Sack reversal is disabled pending accounting integration verification"});
+      const context=await getActiveCompanyPermissionContext(req);
+      if(!["Owner","Developer"].includes(context.role))return res.status(403).json({message:"Owner approval is required for financial sack reversal"});
+      const result=await reverseExternalPendingSack(companyId,Number(req.params.id),req.body,{userId:context.userId,username:req.user?.username});
       return res.status(result.replayed?200:201).json(result);
     }catch(error){return errorResponse(res,error);}
   });
