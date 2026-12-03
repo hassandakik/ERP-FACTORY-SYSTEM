@@ -18,13 +18,39 @@ import type { BarcodeLookupModel } from "./ChangeLinkedProductDialog";
 
 type RecoveryLocation = { id: number; name: string; active?: boolean };
 
+function restoreTarget(model: BarcodeLookupModel) {
+  const result = model.referenceResult;
+  const legacyMissingRecord = result?.legacyMissingRecord === true;
+  return {
+    referenceNumber: result?.labelPrint?.referenceNumber,
+    legacyMissingRecord,
+    recoverRecordOnly: legacyMissingRecord || result?.baleInfo?.archivedRecord === true,
+    restoreBaleId: result?.baleInfo?.id ?? (legacyMissingRecord ? result?.labelPrint?.productionBaleId : null),
+    labelWeightKg: result?.labelPrint?.approxWeightKg,
+  };
+}
+
+type ReconstructionFields = {
+  locationId: string;
+  weightKg: string;
+  totalCost: string;
+  stockEntryDate: string;
+  confirmedStock: boolean;
+};
+function isReconstructionReady(f: ReconstructionFields) {
+  return (
+    Number(f.locationId) > 0 &&
+    /^\d{1,10}(\.\d{1,3})?$/.test(f.weightKg) &&
+    Number(f.weightKg) > 0 &&
+    /^\d{1,10}(\.\d{1,7})?$/.test(f.totalCost) &&
+    !!f.stockEntryDate &&
+    f.confirmedStock
+  );
+}
+
 function useRestoreDeletedBaleForm(model: BarcodeLookupModel) {
-  const referenceNumber = model.referenceResult?.labelPrint?.referenceNumber;
-  const legacyMissingRecord = model.referenceResult?.legacyMissingRecord === true;
-  const recoverRecordOnly = legacyMissingRecord || model.referenceResult?.baleInfo?.archivedRecord === true;
-  const restoreBaleId =
-    model.referenceResult?.baleInfo?.id ??
-    (legacyMissingRecord ? model.referenceResult?.labelPrint?.productionBaleId : null);
+  const target = restoreTarget(model);
+  const { referenceNumber, legacyMissingRecord, labelWeightKg } = target;
   const { selectedCompany } = useCompany();
   const [locationId, setLocationId] = useState("");
   const [weightKg, setWeightKg] = useState("");
@@ -35,7 +61,6 @@ function useRestoreDeletedBaleForm(model: BarcodeLookupModel) {
     queryKey: companyQueryKey("/api/locations", selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id && legacyMissingRecord && model.showRestoreDeletedDialog),
   });
-  const labelWeightKg = model.referenceResult?.labelPrint?.approxWeightKg;
   useEffect(() => {
     setLocationId("");
     setWeightKg(legacyMissingRecord ? String(labelWeightKg ?? "") : "");
@@ -43,22 +68,13 @@ function useRestoreDeletedBaleForm(model: BarcodeLookupModel) {
     setStockEntryDate("");
     setConfirmedStock(false);
   }, [referenceNumber, legacyMissingRecord, labelWeightKg, selectedCompany?.id, model.showRestoreDeletedDialog]);
-  const reconstructionReady =
-    !legacyMissingRecord ||
-    (Number(locationId) > 0 &&
-      /^\d{1,10}(\.\d{1,3})?$/.test(weightKg) &&
-      Number(weightKg) > 0 &&
-      /^\d{1,10}(\.\d{1,7})?$/.test(totalCost) &&
-      !!stockEntryDate &&
-      confirmedStock);
+  const fields = { locationId, weightKg, totalCost, stockEntryDate, confirmedStock };
+  const reconstructionReady = !legacyMissingRecord || isReconstructionReady(fields);
   return {
-    referenceNumber,
-    legacyMissingRecord,
-    recoverRecordOnly,
-    restoreBaleId,
+    ...target,
     recoveryLocations,
     reconstructionReady,
-    fields: { locationId, weightKg, totalCost, stockEntryDate, confirmedStock },
+    fields,
     setters: { setLocationId, setWeightKg, setTotalCost, setStockEntryDate, setConfirmedStock },
   };
 }
