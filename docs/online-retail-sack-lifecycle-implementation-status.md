@@ -30,6 +30,17 @@ See [Phase 1 handoff](./online-retail-sack-lifecycle-phase1.md) for database
 acceptance gates. The new database integration test has not run. No additional
 phase was started in this focused pass.
 
+## Phase 2 focused status
+
+Sack Management intake UI, exact Factory lookup and reservation, draft history,
+discard, and atomic pending confirmation are implemented in source. Eight new
+API routes and their manifests are committed. Financial confirmation defaults
+to disabled until real database verification. 41 static checks passed; full
+typecheck, build, browser and database tests are outstanding. Existing linked
+payable reuse and trip-level charge allocation remain unresolved. See
+[Phase 2 handoff](./online-retail-sack-lifecycle-phase2.md). No Phase 3 work
+was started during this focused pass.
+
 ## Workflow contract
 
 1. Factory dispatch continues unchanged. A retail receipt references a verified
