@@ -1,3 +1,4 @@
+import {isTrackedRetailPosVoucherTx} from "../retail/retailSackPosVoucherGuard";
 // Extracted from ./voucherCorrection.ts
 import { sql } from "drizzle-orm";
 import type { Voucher } from "@shared/schema";
@@ -156,7 +157,7 @@ export async function assertVoucherEditableTx(
   options: VoucherEditCheckOptions = {}
 ): Promise<VoucherEditContext> {
   const voucher = await lockVoucherTx(tx, voucherId, options.companyId);
-  if (isRetailSackVoucher(voucher)) {
+  if (isRetailSackVoucher(voucher) || await isTrackedRetailPosVoucherTx(tx,voucher.companyId,voucher)) {
     throw new VoucherCorrectionError(409, "RETAIL_SACK_VOUCHER_LOCKED", RETAIL_SACK_VOUCHER_LOCK_MESSAGE, { voucherId });
   }
   if (isIntercompanyPairedVoucher(voucher)) {
