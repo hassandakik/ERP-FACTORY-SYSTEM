@@ -62,6 +62,16 @@ remains disabled pending later stock-writer protections and accounting
 verification. See [Phase 4 handoff](./online-retail-sack-lifecycle-phase4.md).
 No Phase 5 work was started during this pass.
 
+## Phase 5 focused status
+
+Location Inventory by Sack, exact source-specific remaining quantity and
+original cost, current location and supplier/item/status filters, searchable
+sack selector and exhausted history are implemented in source. Five isolated
+projection tests and 21 static checks passed. PostgreSQL, build and browser
+verification remain outstanding; the later batch-writing integrations are
+not activated. See [Phase 5 handoff](./online-retail-sack-lifecycle-phase5.md).
+No Phase 6 work was started during this pass.
+
 ## Workflow contract
 
 1. Factory dispatch continues unchanged. A retail receipt references a verified
