@@ -14,6 +14,10 @@ import { confirmSackIntake, confirmSackIntakeSchema, sackConfirmationEnabled } f
 
 import { changeSackContents, sackContentChangeSchema } from "../services/retail/changeSackContents";
 
+import { previewSackSubmission, sackSubmissionEnabled, submitSackInputSchema } from "../services/retail/planSackSubmission";
+import { submitPendingSack } from "../services/retail/submitPendingSack";
+
+const submissionInput={params:z.strictObject({id:z.coerce.number().int().positive().max(Number.MAX_SAFE_INTEGER)}),query:emptyQuery,body:submitSackInputSchema} satisfies RequestSchemas;
 const contentsInput = { params:z.strictObject({id:z.coerce.number().int().positive().max(Number.MAX_SAFE_INTEGER)}), query:emptyQuery, body:sackContentChangeSchema } satisfies RequestSchemas;
 const confirmInput = { params: z.strictObject({ id: z.coerce.number().int().positive().max(Number.MAX_SAFE_INTEGER) }), query: emptyQuery, body: confirmSackIntakeSchema } satisfies RequestSchemas;
 const factoryLinkInput = { query: emptyQuery, body: linkFactorySackSchema } satisfies RequestSchemas;
@@ -72,7 +76,7 @@ export function registerRetailSackIntakeRoutes(app: Express) {
       const record = await getSackIntake(companyId,id);
       if (!record) return res.status(404).json({ message: "Sack intake not found" });
       res.set("Cache-Control","private, no-store");
-      return res.json({ ...record, confirmationAvailable: sackConfirmationEnabled() });
+      return res.json({ ...record, confirmationAvailable: sackConfirmationEnabled(), submissionAvailable:sackSubmissionEnabled() });
     } catch (error) { return errorResponse(res,error); }
   });
   app.post("/api/retail/sack-intake", requireAuth, requireNonPOS, validateRequest(createInput), async (req,res) => {
@@ -101,5 +105,22 @@ export function registerRetailSackIntakeRoutes(app: Express) {
       const companyId=await intakeCompany(req,res); if(!companyId)return;
       return res.json(await changeSackContents(companyId,Number(req.params.id),String(req.user!.id),req.body));
     } catch(error){return errorResponse(res,error);}
+  });
+  app.get("/api/retail/sack-intake/:id/allocation",requireAuth,requireNonPOS,async(req,res)=>{
+    try{
+      const companyId=await intakeCompany(req,res);if(!companyId)return;
+      const id=z.coerce.number().int().positive().max(Number.MAX_SAFE_INTEGER).parse(req.params.id);
+      res.set("Cache-Control","private, no-store");
+      return res.json(await previewSackSubmission(companyId,id));
+    }catch(error){return errorResponse(res,error);}
+  });
+  app.post("/api/retail/sack-intake/:id/submit",requireAuth,requireNonPOS,validateRequest(submissionInput),async(req,res)=>{
+    try{
+      const companyId=await intakeCompany(req,res);if(!companyId)return;
+      if(!sackSubmissionEnabled())return res.status(409).json({message:"Sack submission is disabled until receiving-stock protections and accounting verification are complete"});
+      const input=submitSackInputSchema.parse(req.body);
+      const result=await submitPendingSack(companyId,Number(req.params.id),input.expectedVersion,{userId:String(req.user!.id),username:req.user?.username},input.allocationFingerprint);
+      return res.status(result.replayed?200:201).json(result);
+    }catch(error){return errorResponse(res,error);}
   });
 }
