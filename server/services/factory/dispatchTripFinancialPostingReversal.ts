@@ -1,5 +1,6 @@
 // Extracted from ./dispatchTripFinancialPosting.ts
 import { sql } from "drizzle-orm";
+import { hasRetailSackClaimTx } from "./hasRetailSackClaimTx";
 import type { DbTransaction } from "../../db";
 import { mirroredUsdLines, postFactoryVoucherTx } from "./factoryVoucherPosting";
 import {
@@ -33,6 +34,9 @@ export async function reverseDispatchTripFinancialTx(
   const financial = await readFinancial(tx, scope);
   if (!financial || financial.status !== "POSTED") {
     return refuse("TRIP_NOT_POSTED", "Only a financially posted, unconsolidated trip can be reversed");
+  }
+  if (await hasRetailSackClaimTx(tx, scope.companyId, financial.id)) {
+    refuse("TRIP_RETAIL_SACK_CLAIMED", "This trip contains a bale reserved for Retail; use the linked sack correction workflow.");
   }
   const [exported] = await rows(tx, sql`
     SELECT id FROM factory_dispatch_trip_exports WHERE financial_id=${financial.id} LIMIT 1
