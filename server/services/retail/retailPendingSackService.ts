@@ -172,7 +172,7 @@ export async function receiveExternalPendingSack(
       voucherId = posting.voucher.id;
     }
     const metadata = {
-      fingerprint, status: "pending", version: 0, sackCode: `SACK-ID-${operation.id}`,
+      fingerprint, receiptKind: "external", status: "pending", version: 0, sackCode: `SACK-ID-${operation.id}`,
       sackReference: input.sackReference, supplierId: input.supplierId, locationId: input.locationId,
       invoiceReference: input.invoiceReference, invoiceDate: input.invoiceDate, currency,
       exchangeRate: rateString, totalCost, baseTotal, voucherId, pendingAccountId,
