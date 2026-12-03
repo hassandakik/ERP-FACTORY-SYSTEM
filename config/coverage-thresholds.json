@@ -258,10 +258,10 @@
   },
   "frontend": {
     "global": {
-      "lines": 47,
-      "statements": 45,
-      "functions": 35,
-      "branches": 36
+      "lines": 48,
+      "statements": 46,
+      "functions": 37,
+      "branches": 38
     },
     "perFile": {
       "client/src/pages/StockHub.tsx": {
@@ -1319,6 +1319,102 @@
         "statements": 92,
         "functions": 97,
         "branches": 89
+      },
+      "client/src/pages/ProfessionalFinancialStatementsExportedCsv.tsx": {
+        "lines": 92,
+        "statements": 91,
+        "functions": 82,
+        "branches": 61
+      },
+      "client/src/pages/useProfessionalFinancialStatementsQuery.ts": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 97
+      },
+      "client/src/pages/useTransporterStatementData.ts": {
+        "lines": 94,
+        "statements": 90,
+        "functions": 74,
+        "branches": 79
+      },
+      "client/src/pages/useTransporterStatementPdfExport.ts": {
+        "lines": 93,
+        "statements": 85,
+        "functions": 97,
+        "branches": 57
+      },
+      "client/src/pages/accounts/AccountStatementCards.tsx": {
+        "lines": 93,
+        "statements": 90,
+        "functions": 84,
+        "branches": 68
+      },
+      "client/src/pages/accounts/HistoricalOpeningResolver.tsx": {
+        "lines": 87,
+        "statements": 84,
+        "functions": 90,
+        "branches": 60
+      },
+      "client/src/pages/accounts/ZambiaCashCurrencyTransfer.tsx": {
+        "lines": 94,
+        "statements": 90,
+        "functions": 92,
+        "branches": 89
+      },
+      "client/src/pages/accounts/fxEurStatementUrl.tsx": {
+        "lines": 90,
+        "statements": 86,
+        "functions": 81,
+        "branches": 59
+      },
+      "client/src/pages/accounts/renderAccountTableRowGroup.tsx": {
+        "lines": 92,
+        "statements": 90,
+        "functions": 89,
+        "branches": 77
+      },
+      "client/src/pages/accounts/useAccountTableState.tsx": {
+        "lines": 95,
+        "statements": 94,
+        "functions": 94,
+        "branches": 83
+      },
+      "client/src/pages/accounts/useDisplayAccountGroupsState.ts": {
+        "lines": 88,
+        "statements": 80,
+        "functions": 85,
+        "branches": 54
+      },
+      "client/src/pages/accounts/usePropertiesWhatsAppStatementState.ts": {
+        "lines": 97,
+        "statements": 94,
+        "functions": 90,
+        "branches": 85
+      },
+      "client/src/pages/salesreportdetail/useSalesReportDetailModel.ts": {
+        "lines": 90,
+        "statements": 87,
+        "functions": 89,
+        "branches": 81
+      },
+      "client/src/pages/salesreportdetail/useSalesReportDetailModelHelpers.ts": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 56
+      },
+      "client/src/pages/salesreportdetail/components/SalesReportBySaleView.tsx": {
+        "lines": 93,
+        "statements": 93,
+        "functions": 88,
+        "branches": 80
+      },
+      "client/src/pages/salesreportdetail/components/SalesReportDetailHeader.tsx": {
+        "lines": 87,
+        "statements": 87,
+        "functions": 82,
+        "branches": 83
       }
     }
   }

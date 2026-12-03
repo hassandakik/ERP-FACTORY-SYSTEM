@@ -373,4 +373,14 @@ export const mainCatchUpTranslationsPart6: readonly Phase3SharedUiEntry[] = [
     fr: "Le brouillon facultatif a été modifié pendant le règlement",
   },
   { en: "Broker statement is unavailable", ar: "كشف الوسيط غير متاح", fr: "Le relevé du courtier est indisponible" },
+  {
+    en: "Excel export is unavailable offline. Reconnect and try again.",
+    ar: "تصدير Excel غير متاح دون اتصال. أعد الاتصال وحاول مرة أخرى.",
+    fr: "L'export Excel n'est pas disponible hors ligne. Reconnectez-vous et réessayez.",
+  },
+  {
+    en: "The Excel export module could not load. Save any changes, refresh the page if needed, and export again.",
+    ar: "تعذر تحميل وحدة تصدير Excel. احفظ أي تغييرات، وحدّث الصفحة إذا لزم الأمر، ثم صدّر مرة أخرى.",
+    fr: "Le module d'export Excel n'a pas pu se charger. Enregistrez vos modifications, actualisez la page si nécessaire, puis exportez à nouveau.",
+  },
 ];

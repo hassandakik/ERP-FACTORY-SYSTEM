@@ -23,6 +23,7 @@ export function FxAgentEurStatementTableHeader({
     <TableHeader className="sticky top-0 z-10 bg-background">
       <TableRow className="bg-muted/40 hover:bg-muted/40">
         <TableHead className="w-[40px]">
+          {!recordChanges.allowed && <span className="sr-only">Select</span>}
           {recordChanges.allowed && (
             <Checkbox
               aria-label="Select all EUR payments"

@@ -225,18 +225,14 @@ export function FxAgentEurStatement(props: {
                   </p>
                   <p className="font-medium">{op.description}</p>
                 </div>
-                {recordChanges.allowed && op.kind === "USD_TO_EUR" && (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => {
-                      setReverseReason("");
-                      setReverseId(op.id);
-                    }}
-                  >
-                    <RotateCcw className="w-4 h-4" />
-                  </Button>
-                )}
+                <MobileReverseButton
+                  op={op}
+                  allowed={recordChanges.allowed}
+                  onReverse={() => {
+                    setReverseReason("");
+                    setReverseId(op.id);
+                  }}
+                />
               </div>
               {op.detail && <p className="text-xs text-muted-foreground">{op.detail}</p>}
               <p className="text-xs text-muted-foreground">
@@ -277,5 +273,19 @@ export function FxAgentEurStatement(props: {
         setReverseReason={setReverseReason}
       />
     </section>
+  );
+}
+
+/** The mobile card's reverse action, offered only on live USD→EUR conversions the user may change. */
+function MobileReverseButton(props: {
+  op: { kind: string; deleted?: boolean };
+  allowed: boolean;
+  onReverse: () => void;
+}) {
+  if (!props.allowed || props.op.kind !== "USD_TO_EUR" || props.op.deleted) return null;
+  return (
+    <Button size="sm" variant="outline" aria-label="Reverse conversion" onClick={props.onReverse}>
+      <RotateCcw className="w-4 h-4" />
+    </Button>
   );
 }

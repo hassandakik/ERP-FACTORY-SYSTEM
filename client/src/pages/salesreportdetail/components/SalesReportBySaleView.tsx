@@ -10,6 +10,7 @@ import { Fragment } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { ExpandHeadCell } from "./ExpandHeadCell";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { formatNumber } from "@/lib/formatNumber";
 import { formatNumericValue, profitColor } from "../utils";
@@ -30,7 +31,7 @@ export function SalesReportBySaleView({
           <Table>
             <TableHeader className="sticky top-0 z-30 bg-background">
               <TableRow>
-                <TableHead className="w-6"></TableHead>
+                <ExpandHeadCell />
                 <TableHead>Location</TableHead>
                 {col("qty") && <TableHead className="text-right">Qty</TableHead>}
                 {col("costPrice") && <TableHead className="text-right">Cost Price</TableHead>}
