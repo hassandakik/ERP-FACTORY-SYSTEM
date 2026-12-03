@@ -89,7 +89,7 @@ export async function changeSackContents(companyId:number,operationId:number,use
     const preview=sackContentsPreview(meta,rows);
     const version=meta.version+1;
     await tx.update(retailStockOperations).set({metadata:{...record.metadata,contents:rows,nextContentRow:plan.nextRow,
-      version,contentsUpdatedBy:userId,contentsUpdatedAt:new Date().toISOString()}})
+      version,contentsPreview:preview,contentsUpdatedBy:userId,contentsUpdatedAt:new Date().toISOString()}})
       .where(and(eq(retailStockOperations.companyId,companyId),eq(retailStockOperations.id,operationId)));
     await tx.insert(retailStockOperations).values({companyId,operationType:"sack_contents_edit",idempotencyKey:eventKey,
       referenceId:String(operationId),createdBy:userId,metadata:{fingerprint,version,kind:input.kind,
