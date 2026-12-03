@@ -31,7 +31,9 @@ export function BarcodeReferenceResults({ model }: { model: BarcodeLookupModel }
   // V5 stores the bale as IN_STOCK until finalization, but a live order
   // assignment makes its effective status LOADING in Bale Explorer.
   const isOpenLoading = ["DRAFT", "LOADING"].includes(result.loadedOnOrder?.status ?? "");
-  const canReturnToStock = !baleInfo?.archivedRecord && (isOpenLoading || ["RESERVED_FOR_ORDER", "RESERVED", "SOLD"].includes(baleInfo?.status ?? ""));
+  const canReturnToStock =
+    !baleInfo?.archivedRecord &&
+    (isOpenLoading || ["RESERVED_FOR_ORDER", "RESERVED", "SOLD"].includes(baleInfo?.status ?? ""));
   const openSwap = () => {
     model.setSwapRef("");
     model.setSwapPreview(null);
@@ -66,7 +68,13 @@ export function BarcodeReferenceResults({ model }: { model: BarcodeLookupModel }
                   data-testid="button-restore-deleted"
                 >
                   <ArchiveRestore className="h-3.5 w-3.5 mr-1" />
-                  {model.restoreDeletedMutation.isPending ? "Restoring…" : result.legacyMissingRecord ? "Recover Missing Bale" : baleInfo?.archivedRecord ? "Recover Deleted Record" : "Restore to Stock"}
+                  {model.restoreDeletedMutation.isPending
+                    ? "Restoring…"
+                    : result.legacyMissingRecord
+                      ? "Recover Missing Bale"
+                      : baleInfo?.archivedRecord
+                        ? "Recover Deleted Record"
+                        : "Restore to Stock"}
                 </Button>
               )}
               {(baleInfo?.status === "RESERVED_FOR_ORDER" ||

@@ -1,5 +1,5 @@
 // Extracted from ./usePayrollModel.tsx to keep that module under the source-size cap.
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
@@ -11,6 +11,7 @@ import { getApiRequest } from "@/lib/factoryApi";
 import { usePayrollState } from "./usePayrollState";
 import { usePayrollData } from "./usePayrollData";
 import { errorMessage } from "./payrollUtils";
+import { useEditWorkerFormReset } from "./useEditWorkerFormReset";
 import {
   type BulkPaymentFormData,
   bulkPaymentSchema,
@@ -155,28 +156,7 @@ export function usePayrollStateAndForms() {
   const newWorkerForm = useForm<WorkerFormData>();
   const editWorkerForm = useForm<WorkerFormData>();
 
-  // The rate is read when a worker is selected, so a later rate refresh never resets edits in progress.
-  const exchangeRateRef = useRef(exchangeRate);
-  useEffect(() => {
-    exchangeRateRef.current = exchangeRate;
-  }, [exchangeRate]);
-  // Pre-populate edit worker form when a worker is selected for editing
-  useEffect(() => {
-    const exchangeRate = exchangeRateRef.current;
-    if (selectedWorkerForEdit) {
-      editWorkerForm.reset({
-        firstName: selectedWorkerForEdit.firstName ?? "",
-        lastName: selectedWorkerForEdit.lastName ?? "",
-        code: selectedWorkerForEdit.code ?? "",
-        monthlySalary: selectedWorkerForEdit.monthlySalaryZmw ?? selectedWorkerForEdit.monthlySalary ?? "",
-        salaryCurrency: selectedWorkerForEdit.monthlySalaryZmw != null ? "ZMW" : "USD",
-        salaryExchangeRate:
-          selectedWorkerForEdit.monthlySalaryZmw != null && exchangeRate != null ? String(exchangeRate) : undefined,
-        department: selectedWorkerForEdit.department ?? "",
-        active: selectedWorkerForEdit.active ?? true,
-      });
-    }
-  }, [editWorkerForm, selectedWorkerForEdit]);
+  useEditWorkerFormReset(editWorkerForm, selectedWorkerForEdit, exchangeRate);
   const createEmployeeForm = useForm<EmployeeFormData>();
   const editEmployeeForm = useForm<EmployeeFormData>();
 
