@@ -58,7 +58,7 @@ export function BalesHistorySection({
       <SearchField
         value={searchTerm}
         onValueChange={setSearchTerm}
-        placeholder="Search by ref #, code, product, batch..."
+        placeholder="Search by item name, ref #, code, batch..."
         wrapperClassName="bales-modern-search flex-1 min-w-[180px]"
         className="text-sm"
         data-testid="input-bales-search"
