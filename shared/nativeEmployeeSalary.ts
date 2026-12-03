@@ -14,3 +14,17 @@ export function employeeSalaryInZmw(employee: EmployeeSalaryBasis, rate: string 
   if (employee.monthlySalaryZmw != null) return new Decimal(employee.monthlySalaryZmw).toFixed(2);
   return new Decimal(employee.monthlySalary ?? "0").times(rate).toFixed(2);
 }
+
+/** Deduct USD-denominated advances and deductions from the native gross at
+ * the run's approved rate; round only each currency's final amount. */
+export function nativePayrollAmounts(nativeSalary: string, rate: string | number, deduction: string | number, payrollDeduction: string | number) {
+  const gross = new Decimal(nativeSalary);
+  const fx = new Decimal(rate);
+  if (!fx.isFinite() || fx.lte(0)) throw new Error("Approved salary exchange rate required");
+  const nativeNet = Decimal.max(0, gross.minus(new Decimal(deduction).plus(payrollDeduction).times(fx))).toDecimalPlaces(2);
+  return {
+    baseSalary: gross.div(fx).toFixed(2),
+    netPay: nativeNet.div(fx).toFixed(2),
+    nativeNetPayZmw: nativeNet.toFixed(2),
+  };
+}
