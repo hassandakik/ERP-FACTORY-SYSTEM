@@ -12316,6 +12316,22 @@
         }
       ],
       "reason": "Puts the fixture invoice into each ineligible state named by the test's literal it.each table. Test-only code run by vitest against the disposable test database inside a rolled-back transaction; no HTTP request, cookie, import file or external data reaches this text."
+    },
+    {
+      "id": "d0f2351c284bad73d908",
+      "path": "tests/rental-calendar-company-e2e.test.ts",
+      "kind": "indirect-query-text",
+      "context": "q",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "text",
+          "source": "text param of q() tests/rental-calendar-company-e2e.test.ts:13; all 17 callers pass static template literals with no interpolation in the SQL text.",
+          "validation": "Every value (company ids, codes, amounts) is bound through the params array as $n."
+        }
+      ],
+      "reason": "Thin pool.query wrapper used only by this vitest suite against the disposable test database (server/db.ts NODE_ENV=test); no HTTP request, cookie, import file or external data reaches the SQL text."
     }
   ]
 }
