@@ -14,6 +14,7 @@ import {ensureRetailAccountingSettingsTx} from "./retailAccountingSettingsServic
 import {postRetailJournalTx,type RetailJournalActor} from "./retailLedgerPosting";
 import {readSubmittedSack} from "./retailSackBatchModel";
 import {assertSubmittedSackAssetTx} from "./assertSubmittedSackAssetTx";
+import {assertPriorSackOffloadsTx} from "./assertPriorSackOffloadsTx";
 import {planSackOffload,summarizeSackOffload} from "./retailSackOffloadPlan.mjs";
 import {projectSackOffload,reconcileSackOffload} from "./retailSackOffloadProjection.mjs";
 
@@ -79,6 +80,7 @@ async function offloadOneTx(tx:DbTransaction,companyId:number,input:Selection,to
    throw Error("Destination inventory must be an active non-pending asset");
  if(sack.offloadState&&(sack.offloadState.sourceAccountId!==sourceAccountId||sack.offloadState.destinationAccountId!==destinationAccountId))
    throw Error("Offload account mapping changed; reconcile prior transfers first");
+ await assertPriorSackOffloadsTx(tx,companyId,sackId,sack);
  const [event]=await tx.insert(retailStockOperations).values({
    companyId,operationType:"sack_offload",idempotencyKey:`sack-offload-child:${bulkId}:${sackId}`,
    referenceId:String(sackId),createdBy:actor.userId,metadata:{},
