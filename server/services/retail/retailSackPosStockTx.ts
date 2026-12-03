@@ -6,6 +6,7 @@ import {assertTransactionCompanyScope} from "../security/transactionCompanyScope
 import {lockSackReceiptNamespaceTx} from "./retailSackReceiptReferenceGuard";
 import {readOffloadSource} from "./offloadSubmittedSack";
 import {readSubmittedSack} from "./retailSackBatchModel";
+import {savedSackSaleAllocationSchema} from "./retailSackPosEvidence";
 import {assertPriorSackOffloadsTx} from "./assertPriorSackOffloadsTx";
 import {ensureRetailAccountingSettingsTx} from "./retailAccountingSettingsService";
 import {planSackPosSale,applySackPosRangeChanges,bookedSackPieceCost,type AvailableRange,type SaleRange} from "./retailSackPosAllocation.mjs";
@@ -70,7 +71,7 @@ export async function prepareSackPosSaleTx(tx:DbTransaction,companyId:number,var
  const plan=planSackPosSale(stock,ranges,variantId,locationId,quantity);
  const legacyBooked=new MoneyDecimal(plan.legacyCost).toDecimalPlaces(2);
  const booked=(await bookedTrackedCostTx(tx,companyId,locationId,sources,plan.ranges)).plus(legacyBooked);
- const allocation={format:1,quantity,ranges:plan.ranges,legacyQuantity:plan.legacyQuantity,legacyCost:plan.legacyCost,
-   exactCost:plan.exactCost,bookedCost:booked.toFixed(2),legacyBookedCost:legacyBooked.toFixed(2)};
+ const allocation=savedSackSaleAllocationSchema.parse({format:1,quantity,ranges:plan.ranges,legacyQuantity:plan.legacyQuantity,legacyCost:plan.legacyCost,
+   exactCost:plan.exactCost,bookedCost:booked.toFixed(2),legacyBookedCost:legacyBooked.toFixed(2)});
  return {plan,allocation,sources};
 }
