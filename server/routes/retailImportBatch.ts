@@ -13,6 +13,8 @@ import { retailStockMovements } from "@shared/schema/retailPos";
 import type { DbTransaction } from "../db";
 import { getOrCreateBrand } from "../services/retail/retailBrands";
 import { trackRetailStockValueTx } from "../services/retail/retailInventoryJournal";
+import {assertNoLiveSackStockTx} from "../services/retail/retailSackStockGuard";
+import {lockInventoryRowExact} from "../services/retail/retailStockLedger";
 import { asNumber, normalize } from "./retailRoutesLoadProducts";
 
 type RetailImportRow = z.infer<typeof retailImportRowSchema>;
@@ -193,6 +195,8 @@ async function writeImportStock(
   locationId: number
 ) {
   const { companyId, importBatchKey, user } = context;
+  await lockInventoryRowExact(tx,companyId,variant.id,locationId);
+  await assertNoLiveSackStockTx(tx,companyId,variant.id);
   const [previousInventory] = await tx
     .select({ quantity: retailVariantInventory.quantity })
     .from(retailVariantInventory)
