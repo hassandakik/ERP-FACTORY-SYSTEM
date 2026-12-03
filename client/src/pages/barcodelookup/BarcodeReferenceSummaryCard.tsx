@@ -85,7 +85,7 @@ export function BarcodeReferenceSummaryCard({
           <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.09em] text-slate-500 dark:text-slate-400">
             {baleInfo ? "Actual Weight" : "Approx. Weight"}
           </p>
-          {baleInfo && model.canChangeExistingRecords ? (
+          {baleInfo && !baleInfo.archivedRecord && model.canChangeExistingRecords ? (
             <button
               className="group flex items-center gap-2 rounded-md text-left transition-colors hover:text-blue-600 focus-visible:outline-2 focus-visible:outline-blue-500 dark:hover:text-blue-300"
               onClick={() =>
@@ -116,6 +116,12 @@ export function BarcodeReferenceSummaryCard({
             <p className="font-semibold">{baleInfo.grade}</p>
           </div>
         )}
+        {baleInfo?.archivedRecord && (
+          <div className="text-xs text-muted-foreground flex items-center gap-1">
+            <AlertTriangle className="h-3.5 w-3.5 text-amber-500" />
+            Deleted record recovered from audit history for display. Recover the record before restoring stock.
+          </div>
+        )}
         {!baleInfo && (
           <div className="text-xs text-muted-foreground flex items-center gap-1">
             <AlertTriangle className="h-3.5 w-3.5 text-amber-500" />
@@ -127,7 +133,7 @@ export function BarcodeReferenceSummaryCard({
             <CheckCircle2 className="h-4 w-4 text-green-500" />
             Scanned {model.formatDateOnly(labelPrint.scannedAt)}
           </div>
-        ) : model.canChangeExistingRecords ? (
+        ) : model.canChangeExistingRecords && !baleInfo?.archivedRecord ? (
           <div className="ml-auto">
             <Button
               size="sm"

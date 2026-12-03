@@ -60,6 +60,17 @@ afterEach(() => {
 });
 
 describe("purgeOldSoftDeletes", () => {
+  it("retains deleted factory bale identities past the purge cutoff", async () => {
+    await withRolledBackPool(async (client) => {
+      const w = await seed(client);
+      const bale = await id(client,
+        `INSERT INTO factory_bales(company_id,bale_code,reference_number,weight_kg,status,deleted_at)
+         VALUES($1,$2,$2,40,'DELETED',${OLD}) RETURNING id`, [w.companyId, `${w.tag}-REF`]);
+      await purgeOldSoftDeletes();
+      expect(await exists(client, "factory_bales", bale)).toBe(true);
+    });
+  });
+
   it("removes old empty stock items with their empty rows and keeps items with stock", async () => {
     await withRolledBackPool(async (client) => {
       const w = await seed(client);
