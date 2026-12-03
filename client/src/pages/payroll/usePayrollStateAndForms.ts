@@ -2,6 +2,7 @@
 import { useEffect, useMemo } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
+import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@/lib/form-resolver";
@@ -26,6 +27,7 @@ export function usePayrollStateAndForms() {
   const modeApiRequest = getApiRequest(appMode);
   const { toast } = useToast();
   const { selectedCompany, companies } = useCompany();
+  const { exchangeRate } = useCurrencyContext();
   const recordChanges = useExistingRecordChangeAccess();
   const assertCanChangeRecords = () => {
     if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
@@ -160,7 +162,9 @@ export function usePayrollStateAndForms() {
         firstName: selectedWorkerForEdit.firstName ?? "",
         lastName: selectedWorkerForEdit.lastName ?? "",
         code: selectedWorkerForEdit.code ?? "",
-        monthlySalary: selectedWorkerForEdit.monthlySalary ?? "",
+        monthlySalary: selectedWorkerForEdit.monthlySalaryZmw ?? selectedWorkerForEdit.monthlySalary ?? "",
+        salaryCurrency: selectedWorkerForEdit.monthlySalaryZmw != null ? "ZMW" : "USD",
+        salaryExchangeRate: selectedWorkerForEdit.monthlySalaryZmw != null && exchangeRate != null ? String(exchangeRate) : undefined,
         department: selectedWorkerForEdit.department ?? "",
         active: selectedWorkerForEdit.active ?? true,
       });
