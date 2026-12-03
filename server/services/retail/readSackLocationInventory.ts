@@ -11,7 +11,7 @@ import { projectSackLocationInventory,type SackLocationSource } from "./retailSa
 const id=z.coerce.number().int().positive().max(2147483647);
 const label=z.string().trim().min(1).max(240).optional();
 export const sackLocationQuerySchema=z.strictObject({
- sackId:id.optional(),supplierId:id.optional(),locationId:id.optional(),sackReference:z.string().trim().min(1).max(191).optional(),
+ companyId:id.optional(),sackId:id.optional(),supplierId:id.optional(),locationId:id.optional(),sackReference:z.string().trim().min(1).max(191).optional(),
  status:z.enum(["remaining","all","receiving","available","sold","discarded"]).default("remaining"),
  search:label,category:label,brand:label,size:label,color:label,
  offset:z.coerce.number().int().min(0).max(500000).default(0),limit:z.coerce.number().int().min(1).max(100).default(50),
@@ -33,6 +33,7 @@ export function asSackLocationSource(sackId:number,metadata:unknown):SackLocatio
  * supplier receipt matching is deliberately a separate catalog view. */
 export async function readSackLocationInventory(companyId:number,raw:unknown){
  const filters=sackLocationQuerySchema.parse(raw);
+ if(filters.companyId!==undefined&&filters.companyId!==companyId)throw Error("Active company changed; reopen Location Inventory");
  return db.transaction(async tx=>{
   await assertTransactionCompanyScope(tx,companyId);
   const [company]=await tx.select({id:companies.id}).from(companies).where(and(eq(companies.id,companyId),eq(companies.companyType,"retail"),eq(companies.active,true))).limit(1);
@@ -70,11 +71,12 @@ export async function readSackLocationInventory(companyId:number,raw:unknown){
  });
 }
 export const sackInventoryOptionsSchema=z.strictObject({
- search:z.string().trim().max(191).optional(),offset:z.coerce.number().int().min(0).max(500000).default(0),
+ companyId:id.optional(),search:z.string().trim().max(191).optional(),offset:z.coerce.number().int().min(0).max(500000).default(0),
  limit:z.coerce.number().int().min(1).max(100).default(50),
 });
 export async function listSackInventoryOptions(companyId:number,raw:unknown){
  const input=sackInventoryOptionsSchema.parse(raw);
+ if(input.companyId!==undefined&&input.companyId!==companyId)throw Error("Active company changed; reopen Location Inventory");
  const filters=[eq(retailStockOperations.companyId,companyId),eq(retailStockOperations.operationType,"pending_sack"),
   sql`${retailStockOperations.metadata}->>'status'='submitted'`];
  if(input.search)filters.push(sql`(strpos(lower(COALESCE(${retailStockOperations.metadata}->>'sackReference','')),lower(${input.search}))>0
