@@ -16,7 +16,7 @@ import { companies, locations, retailStockOperations } from "@shared/schema";
 import { db } from "../../db";
 import { companyBusinessDate } from "../accounting/companyBusinessDate";
 import { ensureRetailAccountingSettingsTx } from "./retailAccountingSettingsService";
-import { addMovement, lockInventoryRowExact, setInventoryQuantity } from "./retailStockLedger";
+import { addMovement, lockInventoryRowExact, setSackInventoryQuantity } from "./retailStockLedger";
 import { writeRetailSupplierCatalogBatchTx } from "./retailSupplierCatalogBatch";
 import { validateSackCatalogTx, validateSackContentMediaTx } from "./validateSackContentsTx";
 import { pendingSackStoredMetadata } from "./retailPendingSackService";
@@ -91,7 +91,7 @@ export async function submitPendingSack(
       const before = await lockInventoryRowExact(tx, companyId, variantId, meta.locationId);
       const projected=projectSackReceipt(before.quantity,before.averageCost,addition.quantity,addition.value.toFixed(6));
       deltas.push(projected.valueDelta);
-      await setInventoryQuantity(tx,companyId,variantId,meta.locationId,projected.quantity,projected.averageCost);
+      await setSackInventoryQuantity(tx,companyId,variantId,meta.locationId,projected.quantity,projected.averageCost);
       await addMovement(tx, {
         companyId, variantId, locationId: meta.locationId, movementType: "receive",
         before: before.quantity, after: projected.quantity, quantityDelta: addition.quantity,
