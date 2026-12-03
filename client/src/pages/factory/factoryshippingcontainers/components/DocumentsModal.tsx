@@ -72,7 +72,7 @@ export function DocumentsModal({
       queryClient.setQueryData<ShippingDocument[]>(docsKey, (old = []) => [...old, doc]);
       // Invalidate the main row list to refresh document counts, but NOT docsKey
       // (docsKey already has the correct optimistic data from setQueryData above)
-      queryClient.invalidateQueries({ queryKey: [LIST_KEY], exact: true });
+      queryClient.invalidateQueries({ queryKey: [LIST_KEY] });
       setPendingFile(null);
       setNewDocName("");
       if (fileInputRef.current) fileInputRef.current.value = "";
@@ -93,7 +93,7 @@ export function DocumentsModal({
     onSuccess: ({ deletedId }) => {
       queryClient.setQueryData<ShippingDocument[]>(docsKey, (old = []) => old.filter((d) => d.id !== deletedId));
       // Invalidate the main row list to refresh document counts, but NOT docsKey
-      queryClient.invalidateQueries({ queryKey: [LIST_KEY], exact: true });
+      queryClient.invalidateQueries({ queryKey: [LIST_KEY] });
       toast({ title: "Document removed" });
     },
     onError: (e: ClientErrorLike) => toast({ title: "Delete failed", description: e.message, variant: "destructive" }),

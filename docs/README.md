@@ -77,6 +77,7 @@ Posting, vouchers, valuation, financial close and accounting runbooks.
 | [accounting-flow.md](accounting/accounting-flow.md) | Voucher types, posting, the ledger |
 | [company12-october-payroll-overpayment-reporting-exclusion-20261103.md](accounting/company12-october-payroll-overpayment-reporting-exclusion-20261103.md) | Company 12: the October 2026 payroll overpayment receivable is excluded from Accounts, Analytics and management Net Position views without changing ledger totals |
 | [factory-fx-agent-wallets.md](accounting/factory-fx-agent-wallets.md) | In-progress USD/EUR FX agent wallet design and review requirements |
+| [kitwe-calendar-rental-correction-2026-12-02.md](accounting/kitwe-calendar-rental-correction-2026-12-02.md) | Zambia Kitwe contracts 52–53: reviewed calendar-month billing candidate, disabled until the ledger repair is confirmed |
 | [factory-net-position-historical.md](accounting/factory-net-position-historical.md) | Factory Net Position as-of dates: known-at-cutoff rules, verification and history limits |
 | [factory-rent-open-exception.md](accounting/factory-rent-open-exception.md) | Factory Mode unresolved Warehouse 5001 November rent, preserved prepaid balance and safe-reconciliation rules |
 | [factory-worker-advance-ledger-audit-2026-11-03.md](accounting/factory-worker-advance-ledger-audit-2026-11-03.md) | Factory Worker Advances production reconciliation, verified accrual repair, and residual historical exceptions |
@@ -92,7 +93,6 @@ Posting, vouchers, valuation, financial close and accounting runbooks.
 | [hmd-kinshasa-shop-rent-phase1-audit-2026-11-10.md](accounting/hmd-kinshasa-shop-rent-phase1-audit-2026-11-10.md) | HMD Kinshasa rent source audit |
 | [hmd-kinshasa-shop-rent-phase2-execution-2026-11-10.md](accounting/hmd-kinshasa-shop-rent-phase2-execution-2026-11-10.md) | HMD Kinshasa rent execution controls |
 | [hmd-kinshasa-shop-rent-phase3-reconciliation-2026-11-10.md](accounting/hmd-kinshasa-shop-rent-phase3-reconciliation-2026-11-10.md) | HMD Kinshasa rent reconciliation |
-| [kitwe-calendar-rental-correction-2026-12-02.md](accounting/kitwe-calendar-rental-correction-2026-12-02.md) | Zambia Kitwe calendar-month rental correction — reviewed candidate, disabled pending ledger repair (#3610) |
 | [hmd-kinshasa-shop-rent-phase4-permanent-prevention-2026-11-10.md](accounting/hmd-kinshasa-shop-rent-phase4-permanent-prevention-2026-11-10.md) | HMD Kinshasa rent permanent safeguards |
 | [inventory-cost-memory-policy.md](accounting/inventory-cost-memory-policy.md) | Cost-memory rules for the current implementation |
 | [october-2026-paid-payroll-overlap-reclassification-20261103.md](accounting/october-2026-paid-payroll-overlap-reclassification-20261103.md) | Current safeguards and backdated accounting evidence for approved paid-payroll overlap reclassification |

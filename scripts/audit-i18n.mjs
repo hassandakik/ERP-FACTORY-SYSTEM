@@ -116,6 +116,7 @@ const compatibilityTranslationFiles = [
   "client/src/i18n/mainCatchUpTranslations.part3.ts",
   "client/src/i18n/mainCatchUpTranslations.part4.ts",
   "client/src/i18n/mainCatchUpTranslations.part5.ts",
+  "client/src/i18n/mainCatchUpTranslations.part6.ts",
 ];
 
 const reviewedTechnicalValues = new Set([
@@ -231,6 +232,22 @@ const reviewedTechnicalValues = new Set([
   "RENTAL_FUTURE_POSTING_PERIOD",
   // REF SAC is the product code printed on independent sack labels, identical in every language.
   "REF SAC",
+  // Detector false positives: JSX conditions in the FX wallet payment panel and the rental units
+  // table, and the `json<Overview>(…)` fetch helper call in the Factory loading-dispatch overview.
+  "Number(fxWallet.state.eur) && (",
+  "unit.isInternalLeaseProjection) && (",
+  "json",
+  // Dispatch history paging errors thrown by the cursor/limit parsers; the overview route maps
+  // them to DISPATCH_HISTORY_* responses with their own messages, so they are never rendered.
+  "HISTORY_CURSOR_INVALID",
+  "HISTORY_LIMIT_INVALID",
+  // Rental payment refusal codes thrown by the rental posting service, like the posting-period
+  // codes above.
+  "RENTAL_CONTRACT_BILLING_START_INVALID",
+  "RENTAL_PAYMENT_AMOUNT_MUST_BE_POSITIVE",
+  "RENTAL_PAYMENT_CASH_ACCOUNT_REQUIRED",
+  "RENTAL_PAYMENT_HISTORICAL_VOUCHER_MISSING",
+  "RENTAL_PAYMENT_ALLOCATION_INCOMPLETE",
 ]);
 
 function argumentValue(name) {

@@ -44,7 +44,7 @@ export async function prepareStockTransferRevisionApproval(
       .where(eq(stockTransferRevisionItems.revisionId, revisionId));
     return {
       done: true as const,
-      value: finish({
+      value: Promise.resolve<ReviewImmutableRevisionResult>({
         revisionId,
         transferId,
         voucherId,

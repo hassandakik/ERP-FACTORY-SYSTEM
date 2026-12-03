@@ -17,7 +17,7 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { translateRemoteSupportPhase5Text } from "@/i18n/remoteSupportPhase5Translations";
 import { apiRequest } from "@/lib/queryClient";
-import { getPageLabel } from "./WatchUserDialog";
+import { getPageLabel } from "./pageLabels";
 import { useScreenFeedDialogState } from "./useScreenFeedDialogState";
 import { ScreenFeedDialogSection } from "./ScreenFeedDialogSection";
 

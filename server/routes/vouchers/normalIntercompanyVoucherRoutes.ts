@@ -6,6 +6,10 @@
  * idempotent two-company journal (never post the ordinary voucher first).
  */
 import type { Express, Response, NextFunction } from "express";
+import {
+  DUPLICATE_TRANSFER_REFERENCE,
+  isDuplicateTransferReference,
+} from "../../services/intercompany/transferReferenceConflict";
 import { z } from "zod";
 import { and, eq } from "drizzle-orm";
 import { vouchers } from "@shared/schema";
@@ -95,6 +99,7 @@ export function fail(res: Response, error: unknown) {
       message: error.issues.map((issue) => issue.message).join("; "),
     });
   }
+  if (isDuplicateTransferReference(error)) return res.status(409).json(DUPLICATE_TRANSFER_REFERENCE);
   logger.error("Normal voucher paired intercompany posting failed without writing either voucher", { error });
   return res.status(500).json({
     code: "IC_VOUCHER_INTERNAL",

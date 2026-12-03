@@ -11,7 +11,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Building2, Eye } from "lucide-react";
 import { userPresence } from "@shared/schema";
 
-import { getPageLabel } from "./WatchUserDialog";
+import { getPageLabel } from "./pageLabels";
 import { RemoteSupportWatchDialog } from "./RemoteSupportWatchDialog";
 import type { AuthMe } from "@shared/apiTypes";
 

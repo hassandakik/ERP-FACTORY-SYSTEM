@@ -1,4 +1,5 @@
 // Extracted from ./ProductEditorSection.tsx: the editor card of one color/size variant.
+import { useId } from "react";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -26,11 +27,13 @@ function VariantBarcodeField({
   unlockedBarcodes,
   setUnlockedBarcodes,
 }: VariantProps & Pick<EditorState, "unlockedBarcodes" | "setUnlockedBarcodes">) {
+  const id = useId();
   return (
     <div className="space-y-1 md:col-span-2">
-      <Label>Barcode</Label>
+      <Label htmlFor={id}>Barcode</Label>
       <div className="flex gap-1">
         <Input
+          id={id}
           className="font-mono"
           placeholder="Auto-generate"
           value={variant.barcode}
@@ -67,20 +70,30 @@ function VariantBarcodeField({
 
 function VariantFields(props: VariantProps & Pick<EditorState, "unlockedBarcodes" | "setUnlockedBarcodes">) {
   const { variant, variantIndex, updateVariant } = props;
+  const id = useId();
   return (
     <div className="grid gap-3 md:grid-cols-7">
       <div className="space-y-1">
-        <Label>Color *</Label>
-        <Input value={variant.color} onChange={(e) => updateVariant(variantIndex, { color: e.target.value })} />
+        <Label htmlFor={`${id}-color`}>Color *</Label>
+        <Input
+          id={`${id}-color`}
+          value={variant.color}
+          onChange={(e) => updateVariant(variantIndex, { color: e.target.value })}
+        />
       </div>
       <div className="space-y-1">
-        <Label>Size *</Label>
-        <Input value={variant.size} onChange={(e) => updateVariant(variantIndex, { size: e.target.value })} />
+        <Label htmlFor={`${id}-size`}>Size *</Label>
+        <Input
+          id={`${id}-size`}
+          value={variant.size}
+          onChange={(e) => updateVariant(variantIndex, { size: e.target.value })}
+        />
       </div>
       <VariantBarcodeField {...props} />
       <div className="space-y-1">
-        <Label>Cost</Label>
+        <Label htmlFor={`${id}-cost`}>Cost</Label>
         <Input
+          id={`${id}-cost`}
           type="number"
           min="0"
           step="0.01"
@@ -89,8 +102,9 @@ function VariantFields(props: VariantProps & Pick<EditorState, "unlockedBarcodes
         />
       </div>
       <div className="space-y-1">
-        <Label>Selling price</Label>
+        <Label htmlFor={`${id}-price`}>Selling price</Label>
         <Input
+          id={`${id}-price`}
           type="number"
           min="0"
           step="0.01"
@@ -99,8 +113,9 @@ function VariantFields(props: VariantProps & Pick<EditorState, "unlockedBarcodes
         />
       </div>
       <div className="space-y-1">
-        <Label>Low stock</Label>
+        <Label htmlFor={`${id}-low-stock`}>Low stock</Label>
         <Input
+          id={`${id}-low-stock`}
           type="number"
           min="0"
           step="1"
@@ -147,6 +162,7 @@ function VariantStockRow({
       </Select>
       <Input
         className="w-36"
+        aria-label="Quantity at this location"
         type="number"
         step="0.001"
         value={stock.quantity}

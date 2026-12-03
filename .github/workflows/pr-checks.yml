@@ -1065,6 +1065,10 @@ jobs:
           ERP_DUO_OUTPUT_DIR=artifacts/ux-regression-browser/duo-pos \
             run_smoke scripts/verify-iphone-duo-browser.mjs
 
+          # Retail POS columns measured in Chromium (jsdom cannot lay out):
+          # stacked below xl, side by side from xl, no horizontal scroll.
+          run_smoke scripts/verify-retail-pos-layout-browser.mjs
+
       - name: Full responsive contract matrix
         run: node scripts/verify-mobile-responsive-release-regression.mjs
 
