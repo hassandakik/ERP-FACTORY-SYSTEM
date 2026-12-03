@@ -130,4 +130,11 @@ export const propertiesRentalsPhase5TranslationsPart2: readonly Phase5Properties
     fr: "Groupe de paiements programmés introuvable ou déjà comptabilisé",
   },
   { en: "Search accounts...", ar: "ابحث في الحسابات...", fr: "Rechercher des comptes..." },
+  { en: "Agreed Opening Amount", ar: "مبلغ الفترة الأولى المتفق عليه", fr: "Montant d'ouverture convenu" },
+  { en: "Leave blank to prorate", ar: "اتركه فارغًا للاحتساب النسبي", fr: "Laisser vide pour calculer au prorata" },
+  {
+    en: "For calendar-month leases, enter the exact agreed first-period charge; otherwise it is prorated by calendar days.",
+    ar: "لعقود الإيجار بالشهر التقويمي، أدخل مبلغ الفترة الأولى المتفق عليه بالضبط؛ وإلا فسيُحتسب نسبيًا حسب الأيام التقويمية.",
+    fr: "Pour les baux au mois civil, saisissez le montant exact convenu pour la première période ; sinon il est calculé au prorata des jours civils.",
+  },
 ];
