@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Input } from "@/components/ui/input";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useCompany } from "@/contexts/CompanyContext";
+import { confirmAction } from "@/components/ConfirmHost";
 import { getJson, type Location } from "./retailInventoryTypes";
 import { localISODate } from "./retailSupplierImportSpreadsheet";
 import type { SupplierOption } from "./retailSupplierImportTypes";
@@ -81,12 +82,25 @@ function RetailSackManagement({companyId,onClose}:{companyId:number;onClose:()=>
     },
     onError:e=>setError(e.message),
   });
+  const discard=useMutation({
+    mutationFn:async(record:Intake)=>{
+      if(!active)throw new Error("Company changed; reopen Sack Management");
+      return (await apiRequest("POST",`${base}/${record.operationId}/discard`,{expectedVersion:record.version})).json();
+    },
+    onSuccess:()=>{
+      setError("");
+      void queryClient.invalidateQueries({queryKey:["retail-sack-intakes",companyId]});
+      void queryClient.invalidateQueries({queryKey:["retail-sack-intake-detail",companyId,selected]});
+      void queryClient.invalidateQueries({queryKey:["retail-sack-reservations",companyId]});
+    },
+    onError:e=>setError(e.message),
+  });
   const supplierName=(id:number)=>{const match=suppliers.data?.find(s=>s.id===id);return match?.legalName||match?.name||`Supplier #${id}`;};
   const locationName=(id:number)=>locations.data?.find(l=>l.id===id)?.name||`Location #${id}`;
   const valid=active&&(source==="factory"?Boolean(reservation):Boolean(supplier&&location&&reference.trim()&&invoice.trim()&&date&&/^\d{1,14}(?:\.\d{1,6})?$/.test(cost.trim())));
   const chosen=reservations.data?.find(r=>String(r.reservationId)===reservation);
-  const disabled=save.isPending||!active;
-  return <Dialog open onOpenChange={value=>{if(!value&&!save.isPending)onClose();}}>
+  const disabled=save.isPending||discard.isPending||!active;
+  return <Dialog open onOpenChange={value=>{if(!value&&!save.isPending&&!discard.isPending)onClose();}}>
     <DialogContent className="max-h-[90vh] max-w-5xl overflow-y-auto">
       <DialogHeader><DialogTitle>Sack Management</DialogTitle>
         <DialogDescription>Register incoming sacks and reopen saved intakes. Drafts do not post stock or supplier balances.</DialogDescription>
@@ -142,6 +156,12 @@ function RetailSackManagement({companyId,onClose}:{companyId:number;onClose:()=>
           <p className="text-sm">Received date: {detail.data.invoiceDate} · Items: {detail.data.contents?.reduce((n,line)=>n+line.quantity,0)??0}</p>
           {detail.data.dispatchId&&<p className="text-sm">Factory dispatch #{detail.data.dispatchId} · Bale #{detail.data.baleId}</p>}
           <p className="text-sm text-muted-foreground">{detail.data.voucherId?`Accounting voucher #${detail.data.voucherId}`:"No supplier credit or inventory has been posted."}</p>
+          {detail.data.status==="draft"&&<Button variant="outline" disabled={disabled} onClick={async()=>{
+            const record=detail.data;
+            if(record&&await confirmAction({title:"Discard this intake draft?",description:"No stock or payable will be changed. The Factory reservation remains available for a new draft.",confirmText:"Discard draft",tone:"warning"}))discard.mutate(record);
+          }}>{discard.isPending?"Discarding…":"Discard draft"}</Button>}
+          {detail.data.status==="draft"&&<p className="text-xs text-muted-foreground">Financial confirmation is not enabled in this phase build.</p>}
+
         </>}
       </section>}
       </>}
