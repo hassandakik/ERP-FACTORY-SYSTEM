@@ -49,7 +49,10 @@ export async function downloadSupplierTemplate() {
 }
 
 /** Read the first worksheet of a supplier spreadsheet into validated draft rows; throws a user-facing message. */
-export async function parseRetailSupplierSpreadsheetFile(file: File): Promise<RetailSupplierImportRow[]> {
+export async function parseRetailSupplierSpreadsheetFile(
+  file: File,
+  options: { costMode?: "supplier" | "sack" } = {}
+): Promise<RetailSupplierImportRow[]> {
   const workbook = await read(await file.arrayBuffer());
   const worksheet = workbook.Sheets[workbook.SheetNames[0]];
   if (!worksheet) throw new Error("Spreadsheet has no worksheets");
@@ -78,7 +81,7 @@ export async function parseRetailSupplierSpreadsheetFile(file: File): Promise<Re
   if (!normalizedHeaders.includes("quantity") && !normalizedHeaders.includes("qty")) {
     throw new Error("Missing Quantity column");
   }
-  if (!normalizedHeaders.some((header) => header === "costprice" || header === "cost")) {
+  if (options.costMode !== "sack" && !normalizedHeaders.some((header) => header === "costprice" || header === "cost")) {
     throw new Error("Missing Cost Price column");
   }
   if (!normalizedHeaders.some((header) => header === "sellingprice" || header === "price")) {
@@ -87,6 +90,16 @@ export async function parseRetailSupplierSpreadsheetFile(file: File): Promise<Re
   if (!sourceRows.length) throw new Error("No stock rows found in the spreadsheet");
   if (sourceRows.length > RETAIL_SUPPLIER_IMPORT_LIMIT) {
     throw new Error(`Maximum ${RETAIL_SUPPLIER_IMPORT_LIMIT.toLocaleString()} rows per import`);
+  }
+  // Sack cost is allocated from the confirmed receipt by the server. Never
+  // use spreadsheet unit costs for this workflow, even if a value is present.
+  if (options.costMode === "sack") {
+    for (const row of sourceRows) {
+      for (const key of Object.keys(row.values)) {
+        if (["costprice", "cost"].includes(key.toLowerCase().replace(/[ _-]+/g, ""))) delete row.values[key];
+      }
+      row.values["Cost Price"] = 0;
+    }
   }
   return parseRetailSupplierImportRows(sourceRows);
 }
