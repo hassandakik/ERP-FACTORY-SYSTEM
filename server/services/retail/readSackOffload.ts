@@ -4,7 +4,7 @@ import {companies,locations,retailStockOperations} from "@shared/schema";
 import {db} from "../../db";
 import {assertTransactionCompanyScope} from "../security/transactionCompanyScope";
 import {pendingSackLineSchema} from "./retailPendingSackService";
-import {readOffloadSource,sackOffloadEnabled} from "./offloadSubmittedSack";
+import {readOffloadSource,sackOffloadEnabled,sackOffloadResultSchema} from "./offloadSubmittedSack";
 import {summarizeSackOffload} from "./retailSackOffloadPlan.mjs";
 
 const id=z.coerce.number().int().positive().max(2147483647);
@@ -77,7 +77,7 @@ export async function listSackOffloadHistory(companyId:number,sackId:number,raw:
    }).from(retailStockOperations).where(and(eq(retailStockOperations.companyId,companyId),
      eq(retailStockOperations.operationType,"sack_offload"),eq(retailStockOperations.referenceId,String(sackId))
    )).orderBy(desc(retailStockOperations.id)).limit(input.limit+1).offset(input.offset);
-   return {rows:rows.slice(0,input.limit).map(r=>({...r.metadata,operationId:r.id,createdAt:r.createdAt,createdBy:r.createdBy})),
+   return {rows:rows.slice(0,input.limit).map(r=>({...sackOffloadResultSchema.parse(r.metadata),operationId:r.id,createdAt:r.createdAt,createdBy:r.createdBy})),
      nextOffset:rows.length>input.limit?input.offset+input.limit:null};
  });
 }
