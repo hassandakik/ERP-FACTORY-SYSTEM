@@ -125,12 +125,7 @@ export function buildDaybookDesktopRows({
           )}
           onClick={() => {
             if (isDvPendingSync) return;
-            if (
-              voucher.retailTransferId ||
-              voucher.retailPurchaseId ||
-              /^RETAIL-SUP-[1-9]\d*$/.test(voucher.voucherNumber)
-            )
-              return handleView(voucher);
+            if (voucher.retailTransferId || voucher.retailPurchaseId || /^RETAIL-SUP-[1-9]\d*$/.test(voucher.voucherNumber)) return handleView(voucher);
             setSelectedRowId(dvid);
             setExpandedVoucherId(isExpanded ? null : voucher.id);
           }}
@@ -179,9 +174,7 @@ export function buildDaybookDesktopRows({
             </div>
           </TableCell>
           {!hideAmounts && (
-            <TableCell className="text-right font-mono font-medium">
-              {voucher.retailTransferId ? "—" : formatAmount(voucher.totalAmount)}
-            </TableCell>
+            <TableCell className="text-right font-mono font-medium">{voucher.retailTransferId ? "—" : formatAmount(voucher.totalAmount)}</TableCell>
           )}
           <TableCell className="text-right">
             {isDvPendingSync ? (
@@ -260,23 +253,20 @@ export function buildDaybookDesktopRows({
                     <EyeOff className="w-4 h-4 text-muted-foreground" />
                   )}
                 </Button>
-                {!voucher.retailPurchaseId &&
-                  (voucher.retailTransferId
-                    ? canEdit(voucher) && voucher.retailTransferStatus === "received"
-                    : canDelete() && (!voucherLocked || linkedVoucherIds.has(voucher.id))) && (
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleDelete(voucher);
-                      }}
-                      data-testid={`button-delete-${voucher.id}`}
-                      title="Delete voucher"
-                    >
-                      <Trash2 className="w-4 h-4 text-destructive" />
-                    </Button>
-                  )}
+                {!voucher.retailPurchaseId && (voucher.retailTransferId ? canEdit(voucher) && voucher.retailTransferStatus === "received" : canDelete() && (!voucherLocked || linkedVoucherIds.has(voucher.id))) && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleDelete(voucher);
+                    }}
+                    data-testid={`button-delete-${voucher.id}`}
+                    title="Delete voucher"
+                  >
+                    <Trash2 className="w-4 h-4 text-destructive" />
+                  </Button>
+                )}
               </div>
             )}
           </TableCell>

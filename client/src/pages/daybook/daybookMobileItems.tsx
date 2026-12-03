@@ -208,11 +208,7 @@ export function buildDaybookMobileItems({
 
           {/* Right: amount + actions */}
           <div className="flex flex-col items-end gap-1 shrink-0">
-            {!hideAmounts && (
-              <span className="font-mono text-sm font-medium">
-                {voucher.retailTransferId ? "—" : formatAmount(voucher.totalAmount)}
-              </span>
-            )}
+            {!hideAmounts && <span className="font-mono text-sm font-medium">{voucher.retailTransferId ? "—" : formatAmount(voucher.totalAmount)}</span>}
             {!isDvPendingSync && (
               <div className="flex gap-0.5">
                 <Button
@@ -252,21 +248,18 @@ export function buildDaybookMobileItems({
                     <Pencil className="w-3.5 h-3.5" />
                   </Button>
                 ) : null}
-                {!voucher.retailPurchaseId &&
-                  (voucher.retailTransferId
-                    ? canEdit(voucher) && voucher.retailTransferStatus === "received"
-                    : canDelete() && (!voucherLocked || linkedVoucherIds.has(voucher.id))) && (
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-7 w-7"
-                      onClick={() => handleDelete(voucher)}
-                      aria-label={`Delete ${voucher.voucherNumber}`}
-                      data-testid={`button-delete-mobile-${voucher.id}`}
-                    >
-                      <Trash2 className="w-3.5 h-3.5 text-destructive" />
-                    </Button>
-                  )}
+                {!voucher.retailPurchaseId && (voucher.retailTransferId ? canEdit(voucher) && voucher.retailTransferStatus === "received" : canDelete() && (!voucherLocked || linkedVoucherIds.has(voucher.id))) && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-7 w-7"
+                    onClick={() => handleDelete(voucher)}
+                    aria-label={`Delete ${voucher.voucherNumber}`}
+                    data-testid={`button-delete-mobile-${voucher.id}`}
+                  >
+                    <Trash2 className="w-3.5 h-3.5 text-destructive" />
+                  </Button>
+                )}
               </div>
             )}
           </div>
