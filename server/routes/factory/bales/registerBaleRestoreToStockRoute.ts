@@ -16,6 +16,7 @@ import { canonicalStockMovements } from "../../../services/inventory/canonicalSt
 import { writeDaybookEntry } from "../_helpers";
 import { BaleStatusChangeRefusal } from "../../../services/factory/baleStatusPolicy";
 import { restoreLegacyDeletedBaleTx } from "./restoreLegacyDeletedBaleTx";
+import { recoverPurgedBaleRecordTx } from "../../purgedBaleRecordRecovery";
 import {
   factoryBaleProducts,
   factoryBales,
@@ -36,7 +37,7 @@ import {
 const restoreToStockInput = {
   params: stringIdParams,
   query: emptyQuery,
-  body: z.strictObject({ reason: z.string().optional() }),
+  body: z.strictObject({ reason: z.string().optional(), recoverRecordOnly: z.boolean().optional() }),
 } satisfies RequestSchemas;
 
 export function registerBaleRestoreToStockRoute(app: Express) {
@@ -70,6 +71,17 @@ export function registerBaleRestoreToStockRoute(app: Express) {
             .from(factoryBales)
             .where(and(eq(factoryBales.id, id), eq(factoryBales.companyId, companyId)))
             .for("update");
+          if (req.body.recoverRecordOnly === true) {
+            if (bale) {
+              throw new BaleStatusChangeRefusal("The bale record already exists. Refresh the reference before continuing.", [
+                { id, from: bale.status, to: bale.status },
+              ]);
+            }
+            const recovered = await recoverPurgedBaleRecordTx(tx, companyId, id, actorId || "unknown", actorName, reason);
+            return recovered
+              ? { outcome: "recovered" as const, ...recovered }
+              : { outcome: "missing" as const };
+          }
           if (!bale) return { outcome: "missing" as const };
           // Older deletions can have DELETED status without a timestamp.
           // The physical movement/deletion evidence below determines the restoration path.
