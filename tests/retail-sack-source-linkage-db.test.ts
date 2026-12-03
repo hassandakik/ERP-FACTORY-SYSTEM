@@ -29,7 +29,7 @@ describe("Factory to Retail sack source persistence", () => {
       const { customerId, orderId, bales } = await loadingWithBales(w, ["200.00"]);
       const { dispatchId, posting, preview } = await postedTrip(w, orderId, [bales[0].reference]);
       const retailCompanyId = await w.one(
-        "INSERT INTO companies (code,name,company_type,base_currency) VALUES ($1,$1,'retail','USD') RETURNING id",
+        "INSERT INTO companies (code,name,company_type,base_currency) VALUES ($1::varchar,$1::text,'retail','USD') RETURNING id",
         [w.tag + "RT"]
       );
       const supplierId = await w.one(
