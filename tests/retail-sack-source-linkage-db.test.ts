@@ -14,6 +14,8 @@ import { hasRetailSackClaimTx } from "../server/services/factory/hasRetailSackCl
 import { assertSackReferenceUnclaimedTx, lockSackReceiptNamespaceTx } from "../server/services/retail/retailSackReceiptReferenceGuard";
 import { beginRetailSupplierPurchaseOperation } from "../server/services/retail/beginRetailSupplierPurchaseOperation";
 import { parseRetailSupplierPurchase } from "../server/services/retail/parseRetailSupplierPurchase";
+import { saveSackIntakeDraft } from "../server/services/retail/retailSackIntakeDraft";
+import { confirmSackIntake } from "../server/services/retail/confirmSackIntake";
 
 async function inPair<T>(w: FactoryWorld, retailCompanyId: number, work: (tx: DbTransaction) => Promise<T>, authorized = true) {
   const secondary = authorized ? [retailCompanyId] : [];
@@ -107,6 +109,18 @@ describe("Factory to Retail sack source persistence", () => {
       expect(await inPair(w, retailCompanyId, tx => hasRetailSackClaimTx(tx, w.companyId, first.financialId))).toBe(true);
       expect((await w.q("SELECT COUNT(*)::int AS n FROM vouchers WHERE company_id=$1", [retailCompanyId]))[0].n).toBe(0);
       expect((await w.q("SELECT COUNT(*)::int AS n FROM retail_variant_inventory WHERE company_id=$1", [retailCompanyId]))[0].n).toBe(0);
+      const intake=await saveSackIntakeDraft(retailCompanyId,w.userId,{
+        sourceType:"factory",idempotencyKey:w.tag+"-factory-confirm",reservationId:first.destinationReservationId,
+      });
+      const confirmed=await inPair(w,retailCompanyId,async tx=>{
+        // The public service owns a nested transaction on the rollback fixture.
+        // The authorized company context is inherited.
+        void tx;
+        return confirmSackIntake(retailCompanyId,intake.operationId,{userId:w.userId},{expectedVersion:0,confirmNewPayable:true});
+      });
+      expect(confirmed).toMatchObject({status:"pending",receiptKind:"factory",baseTotal:"200.000000"});
+      expect((await w.q("SELECT COUNT(*)::int AS n FROM vouchers WHERE company_id=$1 AND voucher_number=$2",[retailCompanyId,`RETAIL-SACK-${intake.operationId}`]))[0].n).toBe(1);
+      expect((await w.q("SELECT COUNT(*)::int AS n FROM retail_variant_inventory WHERE company_id=$1",[retailCompanyId]))[0].n).toBe(0);
       const reversed = await w.agent.post(`${dispatchBase(orderId)}/${dispatchId}/financial-reverse`)
         .send({ confirm:true, reason:"Reverse after Retail reservation" });
       expect([reversed.status,reversed.body.code]).toEqual([409,"TRIP_RETAIL_SACK_CLAIMED"]);
