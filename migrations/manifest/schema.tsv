@@ -1202,6 +1202,7 @@ column	public.employees.id	{"type":"integer","notNull":true,"default":"nextval('
 column	public.employees.join_date	{"type":"date","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.employees.last_name	{"type":"text","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.employees.monthly_salary	{"type":"numeric(15,2)","notNull":true,"default":"'0'::numeric","identity":null,"generated":null,"collation":null,"comment":null}
+column	public.employees.monthly_salary_zmw	{"type":"numeric(15,2)","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.employees.opening_balance	{"type":"numeric(15,2)","notNull":false,"default":"'0'::numeric","identity":null,"generated":null,"collation":null,"comment":null}
 column	public.employees.opening_balance_base_amount	{"type":"numeric(20,6)","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.employees.opening_balance_currency	{"type":"character varying(10)","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
