@@ -25,7 +25,7 @@ export async function assertPriorSackOffloadsTx(tx:DbTransaction,companyId:numbe
    .orderBy(retailStockOperations.id).limit(5001);
  if(records.length>5000)throw Error("Offload history exceeds supported verification size");
  const state=sack.offloadState;
- if(!state){if(records.length)throw Error("Unexpected prior offload events");return;}
+ if(!state){if(records.length)throw Error("Unexpected prior offload events");return [];}
  if(!records.length)throw Error("Prior offload events are missing");
  const allocations=new Map(sack.allocation.lines.map(l=>[l.rowNumber,l]));
  const intervals=new Map<number,Array<{start:number;end:number}>>();
@@ -107,4 +107,5 @@ export async function assertPriorSackOffloadsTx(tx:DbTransaction,companyId:numbe
         await liveReversalOfTx(tx,companyId,v.id))throw Error("Prior offload journal is missing, reversed or inconsistent");
    }
  }
+ return events;
 }
