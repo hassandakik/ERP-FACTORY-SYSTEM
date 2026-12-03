@@ -15,6 +15,7 @@ import { auditLog, baleLabelPrints, factoryBales } from "@shared/schema";
 import { baleLookupRoutesStep } from "./baleLookupRoutesStep";
 import { lookupBaleByReference } from "./lookupBaleByReference";
 import { loadPurgedBaleInfo } from "./purgedBaleRecordRecovery";
+import { hasLegacyMissingBale } from "./legacyMissingBaleRecovery";
 
 // Both actions take only the reference number from the path; clients send {}.
 const referenceActionInput = {
@@ -35,6 +36,9 @@ export function registerBaleReferenceLookupRoutes(app: Express) {
       const { loadedOnOrder, locationInfo, pressingBatch, mixBatch, containers_used } = baleByReferenceResult;
       const baleInfo = baleByReferenceResult.baleInfo ??
         await loadPurgedBaleInfo(blr1.companyId, labelPrint.productionBaleId, blr1.referenceNumber);
+
+      const legacyMissingRecord = !baleInfo && labelPrint.productionBaleId != null &&
+        await hasLegacyMissingBale(blr1.companyId, labelPrint.productionBaleId, blr1.referenceNumber);
 
       // Fetch audit history for this bale
       let auditHistory: unknown[] = [];
@@ -57,6 +61,7 @@ export function registerBaleReferenceLookupRoutes(app: Express) {
         labelPrint: { ...labelPrint, printedByName, scannedByName },
         product: product || null,
         baleInfo,
+        legacyMissingRecord,
         locationInfo,
         pressingBatch,
         mixBatch,
