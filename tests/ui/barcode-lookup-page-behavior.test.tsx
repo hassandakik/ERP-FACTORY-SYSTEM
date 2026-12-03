@@ -38,6 +38,10 @@ vi.mock("@tanstack/react-query", async (importOriginal) => ({
 }));
 vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: harness.toast }) }));
 vi.mock("@/contexts/AppModeContext", () => ({ useAppMode: () => "factory" }));
+vi.mock("@/contexts/CompanyContext", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/contexts/CompanyContext")>()),
+  useCompany: () => ({ selectedCompany: { id: 1, name: "Factory" } }),
+}));
 vi.mock("@/lib/factoryApi", () => ({ getApiRequest: () => harness.modeApiRequest }));
 vi.mock("@/hooks/use-admin-override", () => ({
   useAdminOverride: () => ({ wrapAdminAction: (action: () => void) => action(), AdminDialog: () => null }),
@@ -208,20 +212,25 @@ describe("barcode lookup page behavior", () => {
   it("lets the user select a specific product when an item name is ambiguous", async () => {
     harness.modeApiRequest.mockImplementation(async (_method: string, path: string) => ({
       ok: true,
-      json: async () => path.includes("factoryProductId=7") ? articlePayload : {
-        product: null,
-        labelPrints: [],
-        matchingProducts: [
-          { id: 7, name: "Shirts", code: "SH", articleCode: "SH-1", active: true },
-          { id: 8, name: "Shirts Cream", code: "SC", articleCode: "SH-2", active: true },
-        ],
-      },
+      json: async () =>
+        path.includes("factoryProductId=7")
+          ? articlePayload
+          : {
+              product: null,
+              labelPrints: [],
+              matchingProducts: [
+                { id: 7, name: "Shirts", code: "SH", articleCode: "SH-1", active: true },
+                { id: 8, name: "Shirts Cream", code: "SC", articleCode: "SH-2", active: true },
+              ],
+            },
     }));
     render(<BarcodeLookup />);
     fireEvent.change(screen.getByTestId("input-lookup-search"), { target: { value: "shirt" } });
     fireEvent.click(screen.getByTestId("button-lookup-search"));
     fireEvent.click(await screen.findByRole("button", { name: "Shirts — SH-1" }));
-    await waitFor(() => expect(harness.modeApiRequest).toHaveBeenCalledWith("GET", "/api/lookup/article/Shirts?factoryProductId=7"));
+    await waitFor(() =>
+      expect(harness.modeApiRequest).toHaveBeenCalledWith("GET", "/api/lookup/article/Shirts?factoryProductId=7")
+    );
     expect(await screen.findByTestId("row-label-1")).toBeInTheDocument();
   });
 
