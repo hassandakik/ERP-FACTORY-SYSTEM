@@ -93,6 +93,29 @@ describe("Sales Report detail by sale", () => {
     expect(screen.getByText("Total (2 sales)")).toBeInTheDocument();
   });
 
+  it("expands a sale into its lines, and Expand All / Collapse All toggles every sale", async () => {
+    const page = open();
+    await page.user.click(await screen.findByTestId("button-view-by-sale"));
+    await page.user.click(screen.getByTestId("row-voucher-41"));
+    expect(screen.getByTestId("row-vitem-1")).toHaveTextContent("Linen Shirt");
+    expect(screen.getByTestId("row-vitem-2")).toHaveTextContent("Slim Jeans");
+    expect(screen.queryByTestId("row-vitem-3")).toBeNull();
+    await page.user.click(screen.getByRole("button", { name: "Expand All" }));
+    expect(screen.getByTestId("row-vitem-3")).toHaveTextContent("Linen Shirt");
+    await page.user.click(screen.getByRole("button", { name: "Collapse All" }));
+    expect(screen.queryByTestId(/^row-vitem-/)).toBeNull();
+  });
+
+  it("expands and collapses every item at once", async () => {
+    const page = open();
+    await screen.findByTestId("row-item-101");
+    await page.user.click(screen.getByRole("button", { name: "Expand All" }));
+    expect(screen.getByTestId("row-loc-101-5")).toBeInTheDocument();
+    expect(screen.getByTestId("row-loc-102-5")).toBeInTheDocument();
+    await page.user.click(screen.getByRole("button", { name: "Collapse All" }));
+    expect(screen.queryByTestId(/^row-loc-/)).toBeNull();
+  });
+
   it("hides and shows columns", async () => {
     const page = open();
     await page.user.click(await screen.findByTestId("button-view-by-sale"));
