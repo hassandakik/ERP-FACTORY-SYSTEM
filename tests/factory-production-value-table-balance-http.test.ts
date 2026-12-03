@@ -54,6 +54,23 @@ describe("Production Value report Balance on Table", () => {
       });
       expect(res.body.summary.remainingMaterialValue).toBe(res.body.balanceOnTable.value);
 
+      // The display-only calculation must leave every existing reporting field identical.
+      const before = await w.q(
+        "SELECT id, total_cost, cost_per_kg FROM factory_mix_batches WHERE company_id = $1 ORDER BY id",
+        [w.companyId],
+      );
+      const production = await w.agent
+        .get("/api/factory/production-value-report")
+        .query({ from: "2026-01-05", to: "2026-01-06", view: "production" });
+      expect(production.status, production.text).toBe(200);
+      const { runningTableBalance, ...legacyPayload } = production.body;
+      expect(legacyPayload).toEqual(res.body);
+      expect(runningTableBalance).toEqual({ weightKg: 400, costPerKg: 0.5222222222, value: 208.89 });
+      expect(await w.q(
+        "SELECT id, total_cost, cost_per_kg FROM factory_mix_batches WHERE company_id = $1 ORDER BY id",
+        [w.companyId],
+      )).toEqual(before);
+
       const restricted = await w.agentFor("Manager");
       const [user] = await w.q<{ id: string }>(
         `SELECT user_id AS id FROM user_company_roles WHERE company_id = $1 AND role = 'Manager'`,
@@ -72,5 +89,6 @@ describe("Production Value report Balance on Table", () => {
       expect(hidden.body.balanceOnTable).toEqual({ weightKg: 400, costPerKg: 0, value: 0 });
       expect(hidden.body.filteredBalanceOnTable).toMatchObject({ weightKg: 300, costPerKg: 0, value: 0 });
       expect(hidden.body.summary.remainingMaterialValue).toBe(0);
+      expect(hidden.body).not.toHaveProperty("runningTableBalance");
     }));
 });

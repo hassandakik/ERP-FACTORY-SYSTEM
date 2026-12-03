@@ -12,6 +12,7 @@ import { toMoney } from "../../../lib/money";
 import { productionValueReportStep } from "./productionValueReportStep";
 import { computeProductionValueTotals } from "./computeProductionValueTotals";
 import { summarizeProductionValueReport } from "./summarizeProductionValueReport";
+import { readRollingTableBalance } from "./readRollingTableBalance";
 
 export function registerFactoryProductionValueReportRoutes(app: Express) {
   // ───────────────────────────────────────────────
@@ -61,7 +62,16 @@ export function registerFactoryProductionValueReportRoutes(app: Express) {
         safeSupplierMixBreakdown,
       } = reportSummary;
 
+      // Deliberately independent of balanceOnTable, summary and Net Position.
+      const runningTableBalance = req.query.view === "production" && !hideReportCosts
+        ? await readRollingTableBalance(reportInputs.companyId, to).catch((error: unknown) => {
+            logger.warn("Running Balance on Table estimate unavailable", { error: getErrorMessage(error) });
+            return null;
+          })
+        : undefined;
+
       res.json({
+        ...(runningTableBalance !== undefined ? { runningTableBalance } : {}),
         from: from || null,
         to: to || null,
         costsHidden: hideReportCosts,
