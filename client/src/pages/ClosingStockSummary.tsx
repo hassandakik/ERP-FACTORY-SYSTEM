@@ -26,6 +26,7 @@ import { ErpPage, formatErpFixedQuantity } from "@/erp-core";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import { erpCompanyDataKey, erpRequestUrl, invalidateErpDataFamilies } from "@/erp-core/erpData";
 import { EmptyState, LoadingRows } from "@/components/ui/display-state";
+import { ErrorState } from "@/components/ui/page-state";
 import { PageActions, financialNumberClassName } from "@/components/ui/page-shell";
 import { cn } from "@/lib/utils";
 
@@ -72,7 +73,7 @@ export default function ClosingStockSummary() {
     fromDate: periodFilter.fromDate,
     toDate: periodFilter.toDate,
   });
-  const { data, isLoading } = useQuery<ClosingStockData>({
+  const { data, isLoading, isError, refetch } = useQuery<ClosingStockData>({
     queryKey: erpCompanyDataKey(closingQueryUrl, selectedCompany?.id),
     queryFn: async () => {
       const response = await fetch(closingQueryUrl);
@@ -225,39 +226,14 @@ export default function ClosingStockSummary() {
           </div>
         </div>
 
-        <div className="divide-y">
-          {isLoading ? (
-            <LoadingRows />
-          ) : data?.stockGroups?.length ? (
-            data.stockGroups.map((group) => (
-              <button
-                type="button"
-                key={group.id}
-                className="grid w-full grid-cols-2 p-2 text-left hover-elevate focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset sm:grid-cols-4 phone-land:grid-cols-2 sm:p-3"
-                onClick={() => handleGroupClick(group.id, group.name)}
-                data-testid={`row-stock-group-${group.id}`}
-              >
-                <span className="flex min-w-0 items-center gap-1 truncate text-xs font-medium sm:text-sm">
-                  <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
-                  <span className="truncate">{group.name}</span>
-                </span>
-                <span className={cn(financialNumberClassName, "text-sm")}>{formatQty(group.closing.quantity)}</span>
-                <span className={cn(financialNumberClassName, "hidden text-sm sm:block")}>
-                  {group.closing.rate > 0 ? formatAmount(group.closing.rate) : ""}
-                </span>
-                <span className={cn(financialNumberClassName, "hidden text-sm sm:block")}>
-                  {group.closing.value > 0 ? formatAmount(group.closing.value) : ""}
-                </span>
-              </button>
-            ))
-          ) : (
-            <EmptyState
-              title="No closing stock data"
-              description="Closing stock balances will appear here for the selected period once inventory values are available."
-              icon={<Package className="h-5 w-5" />}
-            />
-          )}
-        </div>
+        <ClosingStockGroupRows
+          isLoading={isLoading}
+          isError={isError}
+          onRetry={() => void refetch()}
+          groups={data?.stockGroups}
+          formatAmount={formatAmount}
+          onOpenGroup={handleGroupClick}
+        />
 
         {data?.grandTotal ? (
           <div className="border-t-2 border-primary bg-muted/50">
@@ -275,5 +251,59 @@ export default function ClosingStockSummary() {
         ) : null}
       </Card>
     </ErpPage>
+  );
+}
+
+function ClosingStockGroupRows({
+  isLoading,
+  isError,
+  onRetry,
+  groups,
+  formatAmount,
+  onOpenGroup,
+}: {
+  isLoading: boolean;
+  isError: boolean;
+  onRetry: () => void;
+  groups: StockGroupSummary[] | undefined;
+  formatAmount: (amount: number) => string;
+  onOpenGroup: (groupId: number, groupName: string) => void;
+}) {
+  return (
+    <div className="divide-y">
+      {isLoading ? (
+        <LoadingRows />
+      ) : isError && !groups ? (
+        <ErrorState onAction={onRetry} actionLabel="Try again" className="m-4" />
+      ) : groups?.length ? (
+        groups.map((group) => (
+          <button
+            type="button"
+            key={group.id}
+            className="grid w-full grid-cols-2 p-2 text-left hover-elevate focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset sm:grid-cols-4 phone-land:grid-cols-2 sm:p-3"
+            onClick={() => onOpenGroup(group.id, group.name)}
+            data-testid={`row-stock-group-${group.id}`}
+          >
+            <span className="flex min-w-0 items-center gap-1 truncate text-xs font-medium sm:text-sm">
+              <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+              <span className="truncate">{group.name}</span>
+            </span>
+            <span className={cn(financialNumberClassName, "text-sm")}>{formatQty(group.closing.quantity)}</span>
+            <span className={cn(financialNumberClassName, "hidden text-sm sm:block")}>
+              {group.closing.rate > 0 ? formatAmount(group.closing.rate) : ""}
+            </span>
+            <span className={cn(financialNumberClassName, "hidden text-sm sm:block")}>
+              {group.closing.value > 0 ? formatAmount(group.closing.value) : ""}
+            </span>
+          </button>
+        ))
+      ) : (
+        <EmptyState
+          title="No closing stock data"
+          description="Closing stock balances will appear here for the selected period once inventory values are available."
+          icon={<Package className="h-5 w-5" />}
+        />
+      )}
+    </div>
   );
 }

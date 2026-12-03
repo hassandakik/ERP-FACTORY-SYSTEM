@@ -77,7 +77,7 @@ export function CombinedStockView({
             value={allStockGroupFilter || "__all__"}
             onValueChange={(v) => setAllStockGroupFilter(v === "__all__" ? "" : v)}
           >
-            <SelectTrigger className="w-full sm:w-48" data-testid="select-all-stock-group">
+            <SelectTrigger className="w-full sm:w-48" aria-label="Stock Group" data-testid="select-all-stock-group">
               <SelectValue placeholder="All Groups" />
             </SelectTrigger>
             <SelectContent>
@@ -93,7 +93,7 @@ export function CombinedStockView({
             value={allStockLocationFilter || "__all__"}
             onValueChange={(v) => setAllStockLocationFilter(v === "__all__" ? "" : v)}
           >
-            <SelectTrigger className="w-full sm:w-48" data-testid="select-all-stock-location">
+            <SelectTrigger className="w-full sm:w-48" aria-label="Location" data-testid="select-all-stock-location">
               <SelectValue placeholder="All Locations" />
             </SelectTrigger>
             <SelectContent>

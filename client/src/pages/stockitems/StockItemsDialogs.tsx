@@ -143,7 +143,7 @@ export function StockItemsDialogs({ stockItems }: { stockItems: StockItemsModel 
           <div className="py-4">
             <Label className="mb-2 block">Category</Label>
             <Select value={pendingCategoryId} onValueChange={setPendingCategoryId}>
-              <SelectTrigger data-testid="select-assign-category">
+              <SelectTrigger aria-label="Category" data-testid="select-assign-category">
                 <SelectValue placeholder="Select a category..." />
               </SelectTrigger>
               <SelectContent>
@@ -187,7 +187,7 @@ export function StockItemsDialogs({ stockItems }: { stockItems: StockItemsModel 
             <div className="space-y-2">
               <Label>Stock Item</Label>
               <Select value={adjustStockItemId} onValueChange={setAdjustStockItemId}>
-                <SelectTrigger data-testid="select-adjust-stock-item">
+                <SelectTrigger aria-label="Stock Item" data-testid="select-adjust-stock-item">
                   <SelectValue placeholder="Select stock item..." />
                 </SelectTrigger>
                 <SelectContent>
@@ -202,7 +202,7 @@ export function StockItemsDialogs({ stockItems }: { stockItems: StockItemsModel 
             <div className="space-y-2">
               <Label>Location</Label>
               <Select value={adjustLocationId} onValueChange={setAdjustLocationId}>
-                <SelectTrigger data-testid="select-adjust-location">
+                <SelectTrigger aria-label="Location" data-testid="select-adjust-location">
                   <SelectValue placeholder="Select location..." />
                 </SelectTrigger>
                 <SelectContent>

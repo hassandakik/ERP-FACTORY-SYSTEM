@@ -104,7 +104,7 @@ export default function StockEntryHistory({ onActiveDateChange }: StockEntryHist
           <table className="w-full text-sm">
             <thead className="sticky top-0 z-30 bg-muted border-b-2 border-border/60">
               <tr className="text-left">
-                <th className="px-3 py-2.5 w-6"></th>
+                <td className="px-3 py-2.5 w-6" />
                 <th className="px-3 py-2.5 text-right text-xs font-semibold text-muted-foreground tracking-wide">
                   No. Workers
                 </th>

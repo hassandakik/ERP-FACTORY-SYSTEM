@@ -4,6 +4,22 @@ import { Button } from "@/components/ui/button";
 import type { StockTransferFormModel } from "./useStockTransferFormModel";
 import { StockTransferMobileItemInput } from "./StockTransferMobileItemInput";
 
+function MobileRemoveRowButton({ onRemove, index }: { onRemove: () => void; index: number }) {
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon"
+      onClick={onRemove}
+      className="h-7 w-7"
+      aria-label="Remove"
+      data-testid={`button-remove-transfer-mobile-${index}`}
+    >
+      <X className="h-3.5 w-3.5" />
+    </Button>
+  );
+}
+
 export function StockTransferMobileEntries({ model }: { model: StockTransferFormModel }) {
   const {
     transferFields,
@@ -74,16 +90,7 @@ export function StockTransferMobileEntries({ model }: { model: StockTransferForm
             <div className="flex items-center justify-between">
               <span className="text-xs text-muted-foreground font-medium">#{index + 1}</span>
               {transferFields.length > 1 && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => removeTransfer(index)}
-                  className="h-7 w-7"
-                  data-testid={`button-remove-transfer-mobile-${index}`}
-                >
-                  <X className="h-3.5 w-3.5" />
-                </Button>
+                <MobileRemoveRowButton onRemove={() => removeTransfer(index)} index={index} />
               )}
             </div>
             {!isPOS && (
