@@ -106,6 +106,7 @@ export function RetailLastSaleSummary({
         {sale.items.map((item) => (
           <div key={item.id}>
             {item.quantity} × {item.name} · {item.color} · {item.size}
+            {item.sackOrigin&&<div className="text-xs text-muted-foreground">{item.sackOrigin.sacks.map(s=>`${s.sackReference}: ${s.quantity}`).join(" · ")}{item.sackOrigin.legacyQuantity? ` · Untracked: ${item.sackOrigin.legacyQuantity}`:""}</div>}
           </div>
         ))}
       </div>
@@ -216,6 +217,7 @@ export function RetailRecentSalesCard({
                     <span className="min-w-0 flex-1 truncate" data-no-translate>
                       {item.name} · {item.color} · {item.size}{" "}
                       <span className="text-muted-foreground">× {item.quantity}</span>
+                      {item.sackOrigin&&<span className="block text-xs text-muted-foreground">{item.sackOrigin.sacks.map(s=>`${s.sackReference}: ${s.quantity}`).join(" · ")}{item.sackOrigin.legacyQuantity? ` · Untracked: ${item.sackOrigin.legacyQuantity}`:""}</span>}
                     </span>
                     {item.returnedQuantity > 0 && (
                       <span className="text-xs text-muted-foreground">Returned {item.returnedQuantity}</span>
