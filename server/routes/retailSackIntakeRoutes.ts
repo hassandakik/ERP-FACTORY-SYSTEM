@@ -6,9 +6,10 @@ import { requireRetailCompany } from "./retailCompanyGuard";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../lib/validateRequest";
 import { getErrorMessage } from "../lib/httpHandlers";
 import { getSackIntake, listFactorySackReservations, listSackIntakes, saveSackIntakeDraft,
-  sackIntakeDraftSchema } from "../services/retail/retailSackIntakeDraft";
+  sackIntakeDraftSchema, discardSackIntakeSchema, discardSackIntakeDraft } from "../services/retail/retailSackIntakeDraft";
 
 const createInput = { query: emptyQuery, body: sackIntakeDraftSchema } satisfies RequestSchemas;
+const discardInput = { params: z.strictObject({ id: z.coerce.number().int().positive() }), query: emptyQuery, body: discardSackIntakeSchema } satisfies RequestSchemas;
 async function intakeCompany(req: Request, res: Response) {
   const companyId = await requireRetailCompany(req, res);
   if (!companyId) return null;
@@ -57,6 +58,12 @@ export function registerRetailSackIntakeRoutes(app: Express) {
       const companyId = await intakeCompany(req,res); if (!companyId) return;
       const result = await saveSackIntakeDraft(companyId,String(req.user!.id),req.body);
       return res.status(result.replayed ? 200 : 201).json(result);
+    } catch (error) { return errorResponse(res,error); }
+  });
+  app.post("/api/retail/sack-intake/:id/discard", requireAuth, requireNonPOS, validateRequest(discardInput), async (req,res) => {
+    try {
+      const companyId = await intakeCompany(req,res); if (!companyId) return;
+      return res.json(await discardSackIntakeDraft(companyId,Number(req.params.id),String(req.user!.id),req.body));
     } catch (error) { return errorResponse(res,error); }
   });
 }
