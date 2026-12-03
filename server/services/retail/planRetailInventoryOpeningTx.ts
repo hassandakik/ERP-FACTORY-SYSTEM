@@ -2,7 +2,7 @@
 import { createHash } from "node:crypto";
 import type Decimal from "decimal.js";
 import { eq, sql } from "drizzle-orm";
-import { retailAccountingSettings, retailInventoryOpenings } from "@shared/schema";
+import { retailInventoryOpenings } from "@shared/schema";
 import type { DatabaseOrTransaction, DbTransaction } from "../../db";
 import { HttpError } from "../../lib/httpHandlers";
 import { MoneyDecimal, toMoney } from "../../lib/money";
@@ -60,24 +60,33 @@ export async function retailInventoryOpeningTx(executor: DatabaseOrTransaction, 
   return opening ?? null;
 }
 
-/** Exact Σ quantity × average_cost of the company's Retail stock rows. */
+/** Live stock: legacy weighted average plus original booked sack cost. */
 export async function retailStockSubLedgerValue(executor: DatabaseOrTransaction, companyId: number) {
-  const [row] = await rows<{ value: string; rows: number; negative_rows: number }>(
-    executor,
-    sql`SELECT COALESCE(SUM(quantity * average_cost), 0)::text AS value, COUNT(*)::int AS rows,
-               COUNT(*) FILTER (WHERE quantity < 0)::int AS negative_rows
-          FROM retail_variant_inventory WHERE company_id = ${companyId}`
-  );
-  return { value: toMoney(row?.value ?? 0), rows: row?.rows ?? 0, negativeRows: row?.negative_rows ?? 0 };
+  const {readSackAwareRetailValue}=await import("./readSackAwareRetailValue");
+  return readSackAwareRetailValue(executor,companyId);
 }
 
-/** The Retail inventory accounts of the company: every account its Retail settings rows name. */
+/** Current settings and historical pinned sack accounts, all company-owned.
+ * Keep a former inventory account excluded from ordinary Net Position account
+ * classification even after a location's account settings change. */
 export async function retailInventoryAccountIds(executor: DatabaseOrTransaction, companyId: number): Promise<number[]> {
-  const found = await executor
-    .selectDistinct({ id: retailAccountingSettings.inventoryAssetLedgerAccountId })
-    .from(retailAccountingSettings)
-    .where(eq(retailAccountingSettings.companyId, companyId));
-  return found.map((row) => row.id).filter((id): id is number => typeof id === "number");
+  const found=await rows<{id:number}>(executor,sql`
+    SELECT DISTINCT account.id FROM ledger_accounts account
+    JOIN (
+      SELECT inventory_asset_ledger_account_id AS id FROM retail_accounting_settings WHERE company_id=${companyId}
+      UNION
+      SELECT pinned.value::int AS id FROM retail_stock_operations operation
+        CROSS JOIN LATERAL (VALUES(operation.metadata->>'receivingAccountId'),
+          (operation.metadata->'offloadState'->>'sourceAccountId'),
+          (operation.metadata->'offloadState'->>'destinationAccountId')) AS pinned(value)
+      WHERE operation.company_id=${companyId} AND operation.operation_type='pending_sack'
+        AND pinned.value ~ '^[1-9][0-9]{0,9}$'
+        AND CASE WHEN pinned.value ~ '^[1-9][0-9]{0,9}$' THEN pinned.value::bigint<=2147483647 ELSE false END
+    ) AS inventory ON inventory.id=account.id
+    WHERE account.company_id=${companyId}
+    ORDER BY account.id
+  `);
+  return found.map(row=>row.id);
 }
 
 /** Σ signed opening + debit − credit of live, non-optional lines on the accounts (voucher date ≤ asOf when given). */
