@@ -198,6 +198,7 @@ export async function trackRetailStockValueTx(
   if (!opening) return { include: async () => {}, post: async () => null };
   const unique: RetailStockKey[] = [];
   const before = new Map<string, Decimal>();
+  const batchAdjustments=new Map<string,Decimal>();
   const include = async (more: RetailStockKey[]) => {
     const fresh = [...new Map(more.map((key) => [keyOf(key), key])).values()].filter((key) => !before.has(keyOf(key)));
     if (!fresh.length) return;
@@ -207,12 +208,17 @@ export async function trackRetailStockValueTx(
   await include(keys);
   return {
     include,
+    adjustSackReturnDelta(key,adjustment){
+      const id=keyOf(key);
+      if(!before.has(id))throw Error("Missing tracked return stock snapshot");
+      batchAdjustments.set(id,(batchAdjustments.get(id)??new MoneyDecimal(0)).plus(adjustment));
+    },
     async post(input) {
       const sourceId = retailStockSourceId(input.sourceId);
       const after = await rowValues(tx, companyId, unique);
       const deltaByLocation = new Map<number, Decimal>();
       for (const key of unique) {
-        const delta = (after.get(keyOf(key)) ?? new MoneyDecimal(0)).minus(before.get(keyOf(key)) ?? 0);
+        const delta = (after.get(keyOf(key)) ?? new MoneyDecimal(0)).minus(before.get(keyOf(key)) ?? 0).plus(batchAdjustments.get(keyOf(key))??0);
         deltaByLocation.set(key.locationId, (deltaByLocation.get(key.locationId) ?? new MoneyDecimal(0)).plus(delta));
       }
       const lines: RetailJournalLine[] = [];
