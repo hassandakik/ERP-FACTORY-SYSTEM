@@ -1,3 +1,4 @@
+import { z } from "zod";
 import type { RetailTransaction } from "./retailStockLedger";
 import { allocateRetailBarcodes } from "./retailBarcodeService";
 import {
@@ -66,7 +67,7 @@ export async function resolveRetailSupplierBarcodesTx(
   if (!Number.isSafeInteger(companyId) || companyId < 1) {
     throw new Error("A valid Retail company is required for barcode resolution");
   }
-  const rows = (options.sack ? retailSupplierCatalogPreviewRowsSchema.max(50000) : retailSupplierCatalogPreviewRowsSchema).parse(rawRows);
+  const rows = (options.sack ? z.array(retailSupplierCatalogPreviewRowsSchema.element).min(1).max(50000) : retailSupplierCatalogPreviewRowsSchema).parse(rawRows);
   const snapshot = await loadRetailSupplierCatalogSnapshot(tx, companyId);
   const plan = planRetailSupplierCatalog(rows, snapshot);
   if (plan.summary.conflicts) {
