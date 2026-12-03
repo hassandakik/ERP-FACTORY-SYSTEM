@@ -97,6 +97,6 @@ export function reconcileSackBookValue(aggregateValue,stockRows,sacks){
   else value-=t.value;
  }
  value+=booked;
- return {value:fixed(value,12),trackedExactValue:fixed(exact,12),trackedBookedValue:fixed(booked,2),
+ return {value:fixed(value,12),trackedExactValue:fixed(exact,12),trackedBookedValue:fixed(booked/(D/100n),2),
   projectionResidual:fixed(fullyTrackedResidual,12)};
 }
