@@ -39,7 +39,8 @@ export async function ensureFirstRetailSupplierOpeningTx(
     tx,
     sql`SELECT
       EXISTS (SELECT 1 FROM retail_stock_movements WHERE company_id = ${companyId})
-      OR EXISTS (SELECT 1 FROM retail_stock_operations WHERE company_id = ${companyId})
+      OR EXISTS (SELECT 1 FROM retail_stock_operations WHERE company_id = ${companyId}
+        AND operation_type <> 'sack_source_reservation')
       OR EXISTS (SELECT 1 FROM vouchers WHERE company_id = ${companyId})
       OR EXISTS (
         SELECT 1 FROM ledger_accounts
