@@ -84,6 +84,19 @@ default pending full stock-writer protections. The first offload pins its main
 destination. See [Phase 6 handoff](./online-retail-sack-lifecycle-phase6.md).
 No Phase 7 work was started during this pass.
 
+## Phase 7 focused status
+
+POS checkout and original sack allocation, receiving-stock availability
+protection, historical return/cancellation costs, sale-origin display and
+known legacy mutation guards are implemented in source. Seven isolated
+regression cases and 23 static source assertions passed. Full database,
+typecheck and browser tests remain unverified because Actions failed at
+startup. Shared variant barcodes use deterministic FIFO, not unique physical
+piece identity. Ordinary tracked-stock movement integration and booked-cent
+Net Position reconciliation remain outstanding. See
+[Phase 7 handoff](./online-retail-sack-lifecycle-phase7.md).
+No production activation or Phase 8 work was performed.
+
 ## Workflow contract
 
 1. Factory dispatch continues unchanged. A retail receipt references a verified
