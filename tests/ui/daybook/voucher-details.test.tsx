@@ -130,4 +130,28 @@ describe("Daybook voucher details", () => {
     expect(await screen.findByRole("dialog", { name: "Correct FX Revaluation" })).toBeInTheDocument();
     expect(screen.queryByRole("dialog", { name: "Voucher Details" })).toBeNull();
   });
+
+  it("shows a GC owner withdrawal as cash leaving GC Sales Cash, without the clearing leg", async () => {
+    const { dialog } = await openDetails(
+      voucher(10, "Journal", "500.00", { description: "Owner withdrawal" }),
+      [
+        entry(101, "Owner Drawings", "500.00", "0", { ledgerAccountId: 20 }),
+        entry(102, "GC Owner Withdrawal Clearing", "0", "500.00", { ledgerAccountId: 21 }),
+        entry(103, "GC Sales Cash", "500.00", "0", { ledgerAccountId: 22 }),
+      ],
+      { 20: "500.00", 21: "0", 22: "-1250.00" }
+    );
+    expect(within(dialog).queryByText("GC Owner Withdrawal Clearing")).toBeNull();
+    const cash = rowOf(dialog, "GC Sales Cash");
+    expect(
+      within(cash)
+        .getAllByRole("cell")
+        .map((c) => c.textContent?.replace(/Balance.*$/, ""))
+    ).toEqual(["GC Sales Cash", "-", "$ 500", "-"]);
+    expect(await within(cash).findByText("Balance: $ 1,250")).toBeInTheDocument();
+    const total = within(rowOf(dialog, "Total"))
+      .getAllByRole("cell")
+      .map((c) => c.textContent);
+    expect(total.slice(0, 3)).toEqual(["Total", "$ 500", "$ 500"]);
+  });
 });
