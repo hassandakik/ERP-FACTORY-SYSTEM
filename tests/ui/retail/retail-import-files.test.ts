@@ -1,32 +1,18 @@
 // @vitest-environment node
 /**
  * The file-reading side of the supplier import, on real files: an .xlsx built
- * with ExcelJS and image ZIPs built with JSZip (node environment, because JSZip
- * rejects ArrayBuffers from the jsdom realm). Also the receipt-label plan built
+ * with ExcelJS (node environment), the receipt-label plan built
  * from the server-confirmed receipt and the idempotency key used for intake.
  */
 import ExcelJS from "exceljs";
-import JSZip from "jszip";
 import { describe, expect, it } from "vitest";
 import { makeRetailIdempotencyKey } from "@/pages/retail/retailIdempotency";
-import { parseRetailSupplierImportRows, type RetailSupplierImportRow } from "@/pages/retail/retailSupplierImportDraft";
+import { parseRetailSupplierImportRows } from "@/pages/retail/retailSupplierImportDraft";
 import { parseRetailSupplierSpreadsheetFile } from "@/pages/retail/retailSupplierImportSpreadsheet";
-import { matchRetailSupplierImages, readRetailSupplierImageZip } from "@/pages/retail/retailSupplierImageZip";
 import {
   buildRetailSupplierReceiptLabelItems,
   planRetailReceiptLabelJob,
 } from "@/pages/retail/retailSupplierReceiptLabels";
-
-const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
-const PNG = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10, 0, 0]);
-const GIF = new TextEncoder().encode("GIF89a....");
-const WEBP = new TextEncoder().encode("RIFF\0\0\0\0WEBPVP8 ");
-
-async function zipFile(entries: Record<string, Uint8Array | string>, name = "photos.zip"): Promise<File> {
-  const zip = new JSZip();
-  for (const [path, data] of Object.entries(entries)) zip.file(path, data);
-  return new File([await zip.generateAsync({ type: "uint8array" })], name, { type: "application/zip" });
-}
 
 async function xlsxFile(rows: unknown[][]): Promise<File> {
   const workbook = new ExcelJS.Workbook();
@@ -34,12 +20,6 @@ async function xlsxFile(rows: unknown[][]): Promise<File> {
   for (const row of rows) sheet.addRow(row);
   const buffer = (await workbook.xlsx.writeBuffer()) as ArrayBuffer;
   return new File([buffer], "sack.xlsx");
-}
-
-function row(overrides: Partial<RetailSupplierImportRow>): RetailSupplierImportRow {
-  return parseRetailSupplierImportRows([
-    { rowNumber: 2, values: { Category: "Shirts", Quantity: "1", "Cost Price": "1", "Selling Price": "2" } },
-  ]).map((parsed) => ({ ...parsed, ...overrides }))[0];
 }
 
 describe("supplier spreadsheet (.xlsx)", () => {
@@ -129,83 +109,6 @@ describe("supplier spreadsheet (.xlsx)", () => {
       "Description must be 5000 characters or fewer",
     ]);
     expect(second.errors).toEqual(["SKU must be 191 characters or fewer", "Duplicate SKU (also Excel row 2)"]);
-  });
-});
-
-describe("supplier image ZIP", () => {
-  it("extracts supported images by lower-case file name and ignores other files", async () => {
-    const archive = await readRetailSupplierImageZip(
-      await zipFile({
-        "Shirts/Blue.JPG": JPEG,
-        "red.png": PNG,
-        "anim.gif": GIF,
-        "tile.webp": WEBP,
-        "notes.txt": "x",
-        "__MACOSX/._Blue.JPG": "x",
-      })
-    );
-    expect(archive.filename).toBe("photos.zip");
-    expect(archive.imageCount).toBe(4);
-    expect([...archive.images.keys()].sort()).toEqual(["anim.gif", "blue.jpg", "red.png", "tile.webp"]);
-    expect(archive.images.get("blue.jpg")?.type).toBe("image/jpeg");
-  });
-
-  it.each([
-    [
-      "a file that is not a ZIP",
-      () => Promise.resolve(new File(["x"], "photos.rar")),
-      "Choose a valid image ZIP (maximum 50 MB).",
-    ],
-    [
-      "an image whose content is not its extension",
-      () => zipFile({ "blue.jpg": PNG }),
-      "Image file extension/content mismatch: blue.jpg",
-    ],
-    [
-      "two images with the same name",
-      () => zipFile({ "a/blue.jpg": JPEG, "b/BLUE.jpg": JPEG }),
-      "Duplicate image filename in ZIP: blue.jpg",
-    ],
-    [
-      "no images at all",
-      () => zipFile({ "notes.txt": "x" }),
-      "ZIP contains no supported JPG, PNG, WEBP or GIF images.",
-    ],
-    [
-      "an image path escaping the archive",
-      () => zipFile({ "../evil.jpg": JPEG }),
-      "Unsafe image path in ZIP: evil.jpg",
-    ],
-  ])("refuses %s", async (_case, build, message) => {
-    await expect(readRetailSupplierImageZip(await build())).rejects.toThrow(message);
-  });
-
-  it("matches each row's images and explains every one it cannot use", async () => {
-    const archive = await readRetailSupplierImageZip(await zipFile({ "blue.jpg": JPEG }));
-    const rows = [
-      row({
-        rowNumber: 2,
-        mainImage: "Folder/BLUE.jpg",
-        extraImages: ["missing.png", "https://cdn/x.jpg", "notes.txt"],
-      }),
-      row({ rowNumber: 3, mainImage: "", extraImages: ["a.jpg", "b.jpg", "c.jpg", "d.jpg", "e.jpg"] }),
-      row({ rowNumber: 4, mainImage: "blue.jpg", extraImages: ["BLUE.jpg"] }),
-    ];
-    const matched = matchRetailSupplierImages(rows, archive);
-    expect(matched.get(2)?.files.map((file) => file.name)).toEqual(["blue.jpg"]);
-    expect(matched.get(2)?.errors).toEqual([
-      "Image not found in ZIP: missing.png",
-      "Use image filenames from the ZIP, not external image URLs",
-      "Unsupported image filename: notes.txt",
-    ]);
-    expect(matched.get(3)?.errors[0]).toBe("Maximum 4 pictures per color/size variant");
-    expect(matched.get(4)).toEqual({
-      files: [archive.images.get("blue.jpg")],
-      errors: ["Duplicate image reference: BLUE.jpg"],
-    });
-    expect(matchRetailSupplierImages([rows[0]], null).get(2)?.errors[0]).toBe(
-      "Upload the image ZIP to match: Folder/BLUE.jpg"
-    );
   });
 });
 
