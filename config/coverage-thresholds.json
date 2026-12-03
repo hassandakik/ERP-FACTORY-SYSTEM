@@ -1301,6 +1301,24 @@
         "statements": 84,
         "functions": 75,
         "branches": 67
+      },
+      "client/src/pages/daybook/FxRevaluationCorrectionParts.tsx": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 90
+      },
+      "client/src/pages/daybook/RetailTransferVoucherParts.tsx": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 82
+      },
+      "client/src/pages/daybook/useRetailTransferVoucher.ts": {
+        "lines": 97,
+        "statements": 92,
+        "functions": 97,
+        "branches": 89
       }
     }
   }

@@ -19,6 +19,21 @@ function mobileVoucherDescription(voucher: Voucher, accountNameCache: DaybookTab
   );
 }
 
+function MobileIconButton(props: { onClick: () => void; label: string; testId: string; children: React.ReactNode }) {
+  return (
+    <Button
+      variant="ghost"
+      size="icon"
+      className="h-7 w-7"
+      onClick={props.onClick}
+      aria-label={props.label}
+      data-testid={props.testId}
+    >
+      {props.children}
+    </Button>
+  );
+}
+
 export function buildDaybookMobileItems({
   daybookMobileWindow,
   mobileRows,
@@ -128,24 +143,20 @@ export function buildDaybookMobileItems({
               <span className="font-mono text-sm font-medium">{formatAmount(Number(o.itemsTotal))}</span>
             )}
             <div className="flex gap-0.5">
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-7 w-7"
+              <MobileIconButton
                 onClick={() => navigate(`/offloads/${o.id}`)}
-                aria-label={`View offload ${o.containerNumber}`} data-testid={`button-view-offload-mobile-${o.id}`}
+                label={`View offload ${o.containerNumber}`}
+                testId={`button-view-offload-mobile-${o.id}`}
               >
                 <Eye className="w-3.5 h-3.5" />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-7 w-7"
+              </MobileIconButton>
+              <MobileIconButton
                 onClick={() => navigate(`/containers/${o.containerId}`)}
-                aria-label={`Open container ${o.containerNumber}`} data-testid={`button-goto-container-mobile-${o.id}`}
+                label={`Open container ${o.containerNumber}`}
+                testId={`button-goto-container-mobile-${o.id}`}
               >
                 <ExternalLink className="w-3.5 h-3.5" />
-              </Button>
+              </MobileIconButton>
             </div>
           </div>
         </div>
@@ -206,54 +217,53 @@ export function buildDaybookMobileItems({
 
           {/* Right: amount + actions */}
           <div className="flex flex-col items-end gap-1 shrink-0">
-            {!hideAmounts && <span className="font-mono text-sm font-medium">{voucher.retailTransferId ? "—" : formatAmount(voucher.totalAmount)}</span>}
+            {!hideAmounts && (
+              <span className="font-mono text-sm font-medium">
+                {voucher.retailTransferId ? "—" : formatAmount(voucher.totalAmount)}
+              </span>
+            )}
             {!isDvPendingSync && (
               <div className="flex gap-0.5">
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-7 w-7"
+                <MobileIconButton
                   onClick={() => handleView(voucher)}
-                  aria-label={`View ${voucher.voucherNumber}`} data-testid={`button-view-mobile-${voucher.id}`}
+                  label={`View ${voucher.voucherNumber}`}
+                  testId={`button-view-mobile-${voucher.id}`}
                 >
                   <Eye className="w-3.5 h-3.5" />
-                </Button>
+                </MobileIconButton>
                 {voucherLocked ? (
                   <Button variant="ghost" size="icon" className="h-7 w-7" disabled title={lockLabel ?? undefined}>
                     <Lock className="w-3.5 h-3.5 text-muted-foreground" />
                   </Button>
                 ) : isLockedType ? (
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-7 w-7"
+                  <MobileIconButton
                     onClick={() => handleEdit(voucher)}
-                    aria-label={`Edit ${voucher.voucherNumber}`} data-testid={`button-edit-mobile-${voucher.id}`}
+                    label={`Edit ${voucher.voucherNumber}`}
+                    testId={`button-edit-mobile-${voucher.id}`}
                   >
                     <Lock className="w-3.5 h-3.5 text-muted-foreground" />
-                  </Button>
+                  </MobileIconButton>
                 ) : canEdit(voucher) ? (
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-7 w-7"
+                  <MobileIconButton
                     onClick={() => handleEdit(voucher)}
-                    aria-label={`Edit ${voucher.voucherNumber}`} data-testid={`button-edit-mobile-${voucher.id}`}
+                    label={`Edit ${voucher.voucherNumber}`}
+                    testId={`button-edit-mobile-${voucher.id}`}
                   >
                     <Pencil className="w-3.5 h-3.5" />
-                  </Button>
+                  </MobileIconButton>
                 ) : null}
-                {!voucher.retailPurchaseId && (voucher.retailTransferId ? canEdit(voucher) && voucher.retailTransferStatus === "received" : canDelete() && (!voucherLocked || linkedVoucherIds.has(voucher.id))) && (
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-7 w-7"
-                    onClick={() => handleDelete(voucher)}
-                    aria-label={`Delete ${voucher.voucherNumber}`} data-testid={`button-delete-mobile-${voucher.id}`}
-                  >
-                    <Trash2 className="w-3.5 h-3.5 text-destructive" />
-                  </Button>
-                )}
+                {!voucher.retailPurchaseId &&
+                  (voucher.retailTransferId
+                    ? canEdit(voucher) && voucher.retailTransferStatus === "received"
+                    : canDelete() && (!voucherLocked || linkedVoucherIds.has(voucher.id))) && (
+                    <MobileIconButton
+                      onClick={() => handleDelete(voucher)}
+                      label={`Delete ${voucher.voucherNumber}`}
+                      testId={`button-delete-mobile-${voucher.id}`}
+                    >
+                      <Trash2 className="w-3.5 h-3.5 text-destructive" />
+                    </MobileIconButton>
+                  )}
               </div>
             )}
           </div>
