@@ -1,0 +1,108 @@
+# Online Retail sack lifecycle — implementation status and release gates
+
+Status: **incomplete; do not merge or deploy**. The isolated exact-cost allocation
+module is implemented and six standalone Node tests passed. No runtime routes,
+database migrations, production data, accounting postings, or frontend behavior
+have been changed.
+
+## Workflow contract
+
+1. Factory dispatch continues unchanged. A retail receipt references a verified
+   dispatched bale and its immutable source company/document/bale identity.
+   An external supplier receipt may instead carry its supplier invoice identity.
+2. Confirm receipt into Pending: capture supplier, receiving location, physical
+   sack reference, transaction currency, rate, cost, and receipt date. Use the
+   central posting engine in the same database transaction. Debit pending stock,
+   credit supplier once. For an already mirrored factory transaction reuse and
+   validate its exact linked payable rather than creating another one. A draft
+   before confirmation has no financial effect.
+3. Pending contents can be edited or appended manually or via the existing
+   supplier spreadsheet parser and catalog preview. Imported line identities are
+   immutable; duplicate file replay must be blocked. Confirmation of contents
+   uses an expected version and an idempotency key.
+4. Allocate the persisted base amount across all physical pieces with
+   retailSackCostAllocation.mjs. Store exact allocation and receipt line identity
+   (not only product-level average). Freeze the amount and rate at posting.
+5. Submit: atomically reclassify pending inventory to receiving location
+   inventory, create catalog variants and batches, and write stock movements.
+   No second supplier credit. Pending items cannot be sold.
+6. Offload: move specified batches/ranges to the configured main location.
+   Full, partial and multiple sacks supported. Preserve source sack ID and
+   original allocation. If accounts differ, post a balanced internal transfer;
+   if they are shared, record stock movement without a redundant GL posting.
+7. Sale: use scanned specific item provenance when available, otherwise
+   deterministic FIFO. Record allocations on sale lines; restore the original
+   allocation on return/cancellation. No cross-company/location consumption.
+   Historical untracked inventory remains explicitly untracked, not assigned a
+   fabricated sack.
+8. Show true batch balances, dates, costs and history in Location Inventory;
+   export the same filtered dataset. Sack reporting includes revenue net of
+   returns, actual COGS, remaining inventory and adjustments.
+9. Reversal: use linked reversal vouchers and compensating movements; prevent
+   destructive editing of submitted stock with downstream events. Preserve
+   audit evidence and request replay guarantees.
+
+## Existing integration points discovered
+
+- Supplier receipt and payable: server/services/retail/retailSupplierPurchaseService.ts,
+  beginRetailSupplierPurchaseOperation.ts and parseRetailSupplierPurchase.ts.
+  Existing receipt posts catalog, quantity and payable together. Refactor into
+  reusable transaction-level operations; pending confirmation and submission
+  must not each call this complete purchase posting.
+- Import UI: client/src/pages/retail/useRetailSupplierImportForm.ts and
+  useRetailSupplierImportSave.ts. Reuse existing template and validation.
+  Current per-request schema limit is 5000 rows; accumulate multiple validated
+  uploads without applying that limit to the whole sack.
+- Stock: server/services/retail/retailStockLedger.ts currently maintains
+  aggregate quantity and weighted-average cost. Introduce persisted batch
+  quantities/costs and atomic event allocations; do not treat an aggregate
+  row's average as the exact cost of an identified sack.
+- Transfers: server/routes/pos/retailTransferWorkflowRoutes.ts supports
+  dispatch/receive and in-transit accounting. Extend immediate and deferred
+  movements, preserving original batch identity in transit.
+- Sale and return: server/services/retail/createRetailSaleInTx.ts and
+  retailSaleService.ts. Extend all stock mutation routes, returns, cancellation,
+  adjustment, deletion, counts and cost correction, not just the new UI.
+- Net Position: server/services/retail/retailNetPositionStock.ts switches
+  between live stock subledger and historical ledger balances. Ensure pending
+  sacks are included once in both reporting modes and in inventory
+  reconciliation/opening logic. Historical ledger dates must not use current
+  pending stock.
+- Existing receipt filter: client/src/pages/retail/RetailInventoryFilters.tsx
+  explicitly reports current stock of matching variants, not remaining sack
+  quantities. Do not relabel it as exact stock until the batch integration
+  is complete.
+- Database migrations, schema manifest, route authorization, audit/write
+  declarations, client query invalidation and report cost permissions must be
+  integrated using repository conventions.
+
+## Minimum end-to-end release acceptance
+
+- Import $200 sack: pending asset $200 and supplier credit $200; no sellable units.
+- Add 150 and 50 pieces: submit 200 pieces at $1; pending asset goes to zero,
+  receiving inventory $200; supplier remains credited $200.
+- Offload 80 and then 120 pieces: total stock stays 200/$200 and supplier stays
+  $200; batch origin survives; replay each request without duplicates.
+- Sell 120 at $5: revenue $600, COGS $120, remaining $80, gross profit $480.
+  Return one piece: original $1 cost restored, with correct historical refund.
+- Pay $200 supplier: payable zero; mirror linked factory settlement only once.
+- Two sacks of identical variants with different costs: exact sack filter,
+  FIFO/scanned allocation, transfer, partial returns and reversals reconcile.
+- $1 across three pieces, multiple uploads above 5000 rows, zero-cost sacks,
+  fractional FX conversion, invalid quantities, duplicate physical sack,
+  concurrent submit/offload/sale, missing source, and repeated delivery tested.
+- Cross-company/location access denied; legacy retail imports and factory
+  dispatch unchanged; pending and historic reports agree with vouchers.
+- Full migration, backend/frontend regression, accounting and security checks
+  pass in disposable environment. No production merge before all gates pass.
+
+## Executed verification
+
+```
+node --test tests/retail-sack-cost-allocation.node.test.mjs
+# 6 passed, 0 failed (isolated local Node 22 test execution)
+```
+
+Local Git blob hashes matched the committed allocation module and test file.
+This is not an integration test, a production build, or evidence that the
+workflow can currently be used.
