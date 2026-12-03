@@ -53,7 +53,7 @@ export function RetailSackContents({companyId,record,disabled,onBusyChange}:{
       if(!active)throw new Error("Company changed; reopen Sack Management");
       const key=JSON.stringify({expectedVersion:record.version,change});
       if(retry.current?.key!==key)retry.current={key,payload:{...change,expectedVersion:record.version,requestId:crypto.randomUUID()}};
-      const payload=retry.current.payload;
+      const payload=retry.current!.payload;
       return (await apiRequest("POST",`/api/retail/sack-intake/${record.operationId}/contents`,payload)).json();
     },
     onMutate:()=>{onBusyChange(true);setError("");setNotice("");},
@@ -162,7 +162,7 @@ export function RetailSackContents({companyId,record,disabled,onBusyChange}:{
         <tbody>{filtered.slice(pageIndex*50,pageIndex*50+50).map(r=><tr key={r.rowNumber} className="border-b">
           <td className="p-2">{r.name}<span className="block text-xs text-muted-foreground">#{r.rowNumber} · {r.brand}</span></td>
           <td>{r.category}</td><td>{r.size} / {r.color}</td><td>{r.quantity}</td><td>{r.sellingPrice}</td>
-          <td className="whitespace-nowrap"><Button size="sm" variant="ghost" disabled={busy} onClick={()=>{setEdit(r.rowNumber);setForm({...empty(),...r,quantity:String(r.quantity),sellingPrice:String(r.sellingPrice),description:r.description??""});}}>Edit</Button>
+          <td className="whitespace-nowrap"><Button size="sm" variant="ghost" disabled={busy} onClick={()=>{setEdit(r.rowNumber);setForm({name:r.name,category:r.category,brand:r.brand,size:r.size,color:r.color,sku:r.sku,barcode:r.barcode,imageUrls:[...r.imageUrls],quantity:String(r.quantity),sellingPrice:String(r.sellingPrice),description:r.description??""});}}>Edit</Button>
             <Button size="sm" variant="ghost" disabled={busy} onClick={async()=>{
               if(await confirmAction({title:"Remove this item from the sack?",description:"Only the saved contents change. The sack cost stays the same.",confirmText:"Remove item",tone:"warning"}))update.mutate({kind:"remove",rowNumber:r.rowNumber});
             }}>Remove</Button></td>
