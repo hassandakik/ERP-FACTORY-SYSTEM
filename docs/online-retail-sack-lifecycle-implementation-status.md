@@ -72,6 +72,18 @@ verification remain outstanding; the later batch-writing integrations are
 not activated. See [Phase 5 handoff](./online-retail-sack-lifecycle-phase5.md).
 No Phase 6 work was started during this pass.
 
+## Phase 6 focused status
+
+Full, partial and atomic bulk offload, whole-sack review, destination selection,
+immutable piece ranges, paired stock movements, cumulative ledger-cent
+reclassification, prior journal integrity, exact history and the UI/API
+integration are implemented in source. Seven isolated Node tests passed and
+29 static assertions passed. PostgreSQL, full build and browser verification
+remain outstanding; GitHub Actions failed at startup. Offload is disabled by
+default pending full stock-writer protections. The first offload pins its main
+destination. See [Phase 6 handoff](./online-retail-sack-lifecycle-phase6.md).
+No Phase 7 work was started during this pass.
+
 ## Workflow contract
 
 1. Factory dispatch continues unchanged. A retail receipt references a verified
