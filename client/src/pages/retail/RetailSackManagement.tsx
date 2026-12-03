@@ -10,6 +10,7 @@ import { confirmAction } from "@/components/ConfirmHost";
 import { getJson, type Location } from "./retailInventoryTypes";
 import { localISODate } from "./retailSupplierImportSpreadsheet";
 import type { SupplierOption } from "./retailSupplierImportTypes";
+import { FactorySackIntakeLookup } from "./FactorySackIntakeLookup";
 
 type Intake = {
   operationId:number; sackReference:string; sourceType?: "external"|"factory";
@@ -113,6 +114,7 @@ function RetailSackManagement({companyId,onClose}:{companyId:number;onClose:()=>
           <Button variant={source==="external"?"default":"outline"} disabled={disabled} onClick={()=>setSource("external")}>External supplier</Button>
         </div>
         {source==="factory"?<>
+          <FactorySackIntakeLookup companyId={companyId} suppliers={suppliers.data??[]} locations={locations.data??[]} disabled={disabled} onReserved={id=>setReservation(String(id))}/>
           <label className="block text-sm">Reserved Factory bale
             <select className={fieldClass} value={reservation} disabled={disabled} onChange={e=>setReservation(e.target.value)}>
               <option value="">Select a reservation</option>
