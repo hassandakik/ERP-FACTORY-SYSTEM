@@ -121,6 +121,7 @@ export function AccountTransactionRowsTableBody({
                 <Checkbox
                   checked={selectedVoucherIds.has(v.voucherId)}
                   onCheckedChange={() => toggleVoucherSelection(v.voucherId)}
+                  aria-label={`Select ${v.voucherNumber}`}
                 />
               )}
             </TableCell>

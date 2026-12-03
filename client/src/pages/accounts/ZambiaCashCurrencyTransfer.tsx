@@ -206,7 +206,7 @@ export function ZambiaCashCurrencyTransfer() {
             />
           </div>
           <div className="space-y-1">
-            <Label>Source currency</Label>
+            <Label htmlFor="zambia-transfer-currency">Source currency</Label>
             <Select
               value={fromCurrency}
               onValueChange={(v) => {
@@ -214,7 +214,7 @@ export function ZambiaCashCurrencyTransfer() {
                 requestId.current = null;
               }}
             >
-              <SelectTrigger>
+              <SelectTrigger id="zambia-transfer-currency">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -224,8 +224,9 @@ export function ZambiaCashCurrencyTransfer() {
             </Select>
           </div>
           <div className="space-y-1">
-            <Label>Transfer date</Label>
+            <Label htmlFor="zambia-transfer-date">Transfer date</Label>
             <Input
+              id="zambia-transfer-date"
               type="date"
               value={transferDate}
               max={daily?.today}
@@ -236,8 +237,9 @@ export function ZambiaCashCurrencyTransfer() {
             />
           </div>
           <div className="space-y-1">
-            <Label>Source amount ({fromCurrency})</Label>
+            <Label htmlFor="zambia-transfer-amount">Source amount ({fromCurrency})</Label>
             <Input
+              id="zambia-transfer-amount"
               inputMode="decimal"
               value={amount}
               onChange={(e) => {
@@ -248,8 +250,9 @@ export function ZambiaCashCurrencyTransfer() {
             />
           </div>
           <div className="space-y-1">
-            <Label>Purpose (optional)</Label>
+            <Label htmlFor="zambia-transfer-purpose">Purpose (optional)</Label>
             <Input
+              id="zambia-transfer-purpose"
               value={note}
               maxLength={400}
               onChange={(e) => {

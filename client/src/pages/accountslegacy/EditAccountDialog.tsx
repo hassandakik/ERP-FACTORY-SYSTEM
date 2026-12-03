@@ -95,8 +95,9 @@ export function EditAccountDialog({ model }: { model: AccountsLegacyModel }) {
               >
                 {/* Code — read only */}
                 <div className="space-y-1.5">
-                  <Label>Account Code</Label>
+                  <Label htmlFor="alter-account-code">Account Code</Label>
                   <Input
+                    id="alter-account-code"
                     value={alterSelectedAccount.code}
                     readOnly
                     className="bg-muted font-mono text-sm"

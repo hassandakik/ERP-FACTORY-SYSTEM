@@ -213,19 +213,24 @@ export function SalesReportDetailHeader(props: SalesReportDetailHeaderProps) {
                     )}
                   </Button>
                 </PopoverTrigger>
-                <PopoverContent className="w-56 p-2" align="end">
-                  <p className="text-xs font-medium text-muted-foreground px-2 pb-1">Show / hide columns</p>
+                <PopoverContent className="w-56 p-2" align="end" aria-labelledby="sales-detail-columns-title">
+                  <p id="sales-detail-columns-title" className="text-xs font-medium text-muted-foreground px-2 pb-1">
+                    Show / hide columns
+                  </p>
                   <div className="space-y-1">
                     {ITEM_COLUMNS.map((c) => (
-                      <div
+                      <label
                         key={c.id}
                         className="flex items-center gap-2 px-2 py-1.5 rounded-sm hover-elevate cursor-pointer"
-                        onClick={() => toggleColumn(c.id)}
                         data-testid={`toggle-col-${c.id}`}
                       >
-                        <Checkbox checked={!hiddenColumns.has(c.id)} className="h-4 w-4 pointer-events-none" />
+                        <Checkbox
+                          checked={!hiddenColumns.has(c.id)}
+                          onCheckedChange={() => toggleColumn(c.id)}
+                          className="h-4 w-4"
+                        />
                         <span className="text-sm">{c.label}</span>
-                      </div>
+                      </label>
                     ))}
                   </div>
                   {hiddenColumns.size > 0 && (

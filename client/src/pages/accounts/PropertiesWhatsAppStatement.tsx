@@ -157,12 +157,12 @@ export function PropertiesWhatsAppStatement({
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <Label>Frequency</Label>
+                  <Label htmlFor="properties-wa-frequency">Frequency</Label>
                   <Select
                     value={draft.frequency}
                     onValueChange={(value) => setField("frequency", value as PropertiesWaSettings["frequency"])}
                   >
-                    <SelectTrigger>
+                    <SelectTrigger id="properties-wa-frequency">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -173,8 +173,9 @@ export function PropertiesWhatsAppStatement({
                   </Select>
                 </div>
                 <div className="space-y-1.5">
-                  <Label>Send time</Label>
+                  <Label htmlFor="properties-wa-send-time">Send time</Label>
                   <Input
+                    id="properties-wa-send-time"
                     type="time"
                     value={draft.sendTime}
                     onChange={(event) => setField("sendTime", event.target.value)}
@@ -182,12 +183,12 @@ export function PropertiesWhatsAppStatement({
                 </div>
                 {draft.frequency === "weekly" && (
                   <div className="space-y-1.5">
-                    <Label>Day of week</Label>
+                    <Label htmlFor="properties-wa-day-of-week">Day of week</Label>
                     <Select
                       value={String(draft.dayOfWeek)}
                       onValueChange={(value) => setField("dayOfWeek", Number(value))}
                     >
-                      <SelectTrigger>
+                      <SelectTrigger id="properties-wa-day-of-week">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -202,12 +203,12 @@ export function PropertiesWhatsAppStatement({
                 )}
                 {draft.frequency === "monthly" && (
                   <div className="space-y-1.5">
-                    <Label>Day of month</Label>
+                    <Label htmlFor="properties-wa-day-of-month">Day of month</Label>
                     <Select
                       value={String(draft.dayOfMonth)}
                       onValueChange={(value) => setField("dayOfMonth", Number(value))}
                     >
-                      <SelectTrigger>
+                      <SelectTrigger id="properties-wa-day-of-month">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -221,12 +222,12 @@ export function PropertiesWhatsAppStatement({
                   </div>
                 )}
                 <div className="space-y-1.5">
-                  <Label>PDF statement period</Label>
+                  <Label htmlFor="properties-wa-period">PDF statement period</Label>
                   <Select
                     value={draft.periodMode}
                     onValueChange={(value) => setField("periodMode", value as PropertiesWaSettings["periodMode"])}
                   >
-                    <SelectTrigger>
+                    <SelectTrigger id="properties-wa-period">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -236,8 +237,9 @@ export function PropertiesWhatsAppStatement({
                   </Select>
                 </div>
                 <div className="space-y-1.5 col-span-2">
-                  <Label>Time zone</Label>
+                  <Label htmlFor="properties-wa-timezone">Time zone</Label>
                   <Input
+                    id="properties-wa-timezone"
                     value={draft.timezone}
                     onChange={(event) => setField("timezone", event.target.value)}
                     placeholder="Asia/Beirut"

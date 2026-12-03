@@ -44,12 +44,25 @@ export function DueDateCell({
           autoFocus
           onChange={(e) => setValue(e.target.value)}
           className="w-[130px] h-8 rounded-md border border-input bg-background px-2 text-sm focus:outline-hidden focus:ring-1 focus:ring-ring"
+          aria-label="Date to be Paid"
           data-testid={`input-due-date-${row.id}`}
         />
-        <Button size="icon" variant="ghost" onClick={handleSave} data-testid={`btn-due-save-${row.id}`}>
+        <Button
+          size="icon"
+          variant="ghost"
+          onClick={handleSave}
+          aria-label="Save"
+          data-testid={`btn-due-save-${row.id}`}
+        >
           <Check className="h-3.5 w-3.5 text-green-600" />
         </Button>
-        <Button size="icon" variant="ghost" onClick={handleCancel} data-testid={`btn-due-cancel-${row.id}`}>
+        <Button
+          size="icon"
+          variant="ghost"
+          onClick={handleCancel}
+          aria-label="Cancel"
+          data-testid={`btn-due-cancel-${row.id}`}
+        >
           <X className="h-3.5 w-3.5 text-muted-foreground" />
         </Button>
       </div>
@@ -57,8 +70,9 @@ export function DueDateCell({
   }
 
   return (
-    <div
-      className="flex items-center gap-1.5 group cursor-pointer"
+    <button
+      type="button"
+      className="flex items-center gap-1.5 group cursor-pointer text-left"
       onClick={() => {
         setValue(row.dateToBePaid ?? "");
         setEditing(true);
@@ -74,7 +88,7 @@ export function DueDateCell({
         <span className="text-xs text-muted-foreground/60 italic">set date</span>
       )}
       <Pencil className="h-3 w-3 text-muted-foreground opacity-0 group-hover:opacity-100 touch:opacity-100 shrink-0 print:hidden" />
-    </div>
+    </button>
   );
 }
 

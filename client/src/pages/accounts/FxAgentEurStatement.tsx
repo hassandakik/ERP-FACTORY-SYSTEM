@@ -225,10 +225,11 @@ export function FxAgentEurStatement(props: {
                   </p>
                   <p className="font-medium">{op.description}</p>
                 </div>
-                {recordChanges.allowed && op.kind === "USD_TO_EUR" && (
+                {recordChanges.allowed && op.kind === "USD_TO_EUR" && !op.deleted && (
                   <Button
                     size="sm"
                     variant="outline"
+                    aria-label="Reverse Conversion"
                     onClick={() => {
                       setReverseReason("");
                       setReverseId(op.id);

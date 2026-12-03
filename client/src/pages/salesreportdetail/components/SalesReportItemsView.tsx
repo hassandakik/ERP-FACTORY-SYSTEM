@@ -38,7 +38,9 @@ export function SalesReportItemsView({
         <Table mobileLayout="cards">
           <TableHeader className="sticky top-0 z-30 bg-background">
             <TableRow>
-              <TableHead className="w-6"></TableHead>
+              <TableHead className="w-6">
+                <span className="sr-only">Details</span>
+              </TableHead>
               <TableHead>Item / Location</TableHead>
               {col("qty") && <TableHead className="text-right">Qty</TableHead>}
               {col("costPrice") && <TableHead className="text-right">Cost Price</TableHead>}
