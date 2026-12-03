@@ -44,6 +44,16 @@ are used to establish identity.
 - ensureFirstRetailSupplierOpeningTx.ts: inert source reservation is not historical
   financial activity and must not prevent opening an unused Retail company's stock.
 
+## Follow-up hardening
+
+Factory source reservation and ordinary supplier receipts now acquire the same
+Retail company advisory lock. A previously received matching physical reference
+blocks reservation; a reserved reference blocks ordinary supplier imports and
+the external pending receipt service. Matching is case-insensitive and scoped
+to the receiving company. Legacy imports with no physical reference cannot
+be matched and remain outside this guarantee. New regression cases cover both
+directions and revoked administrative membership.
+
 ## Deliberate boundaries
 
 Phase 1 targets financially posted or consolidated closed Factory dispatch trips.
@@ -78,3 +88,9 @@ claims against the database uniqueness constraint, test cross-company
 denial, and run existing Factory dispatch/PO export regressions. Confirm that
 any future source-claim mutation/release is a controlled, audited operation.
 No production DB should be used. Phase 2 is not started in this pass.
+
+Follow-up verification: the two committed Node identity tests were re-executed
+with matching Git blob hashes and passed. GitHub Actions run 47113191356
+ended in startup_failure with zero jobs; retry returned HTTP 403. The expanded
+real database fixture remains unexecuted. No full typecheck or database acceptance
+is claimed.
