@@ -14,6 +14,7 @@ import { RetailSackHistoryButton } from "./RetailSackHistoryButton";
 import { RetailSackManagementButton } from "./RetailSackManagement";
 import { RetailSackLocationInventory } from "./RetailSackLocationInventory";
 import { useCompany } from "@/contexts/CompanyContext";
+import { queryClient } from "@/lib/queryClient";
 
 export default function RetailInventory() {
   const state = useRetailInventoryState();
@@ -104,7 +105,7 @@ export default function RetailInventory() {
         subtitle="Manage products, variants and stock across every location."
         icon={<Boxes className="h-6 w-6" />}
       >
-        <Button variant="outline" className="h-11 gap-2" onClick={state.refreshInventory}>
+        <Button variant="outline" className="h-11 gap-2" onClick={()=>{if(activeSackView){void queryClient.invalidateQueries({queryKey:["retail-sack-location-inventory",state.companyKey]});void queryClient.invalidateQueries({queryKey:["retail-sack-location-options",state.companyKey]});}else state.refreshInventory();}}>
           <RefreshCw className="h-4 w-4" /> Refresh
         </Button>
         {canViewSacks && <Button variant={activeSackView?"default":"outline"} className="h-11 gap-2" onClick={()=>activeSackView?setSackView(null):openSackView()} aria-pressed={Boolean(activeSackView)}>
