@@ -1,5 +1,5 @@
 import {and,eq,sql} from "drizzle-orm";
-import {retailStockMovements,retailStockOperations,retailPosSales} from "@shared/schema";
+import {retailStockMovements,retailStockOperations,retailPosSales,retailPosSaleItems,voucherEntries} from "@shared/schema";
 import type {DbTransaction} from "../../db";
 import {MoneyDecimal,lineAmount} from "../../lib/money";
 import {loadSackPosSourcesTx,findOriginalAllocation,bookedTrackedCostTx,persistSackPosRangesTx} from "./retailSackPosStockTx";
@@ -7,6 +7,7 @@ import {planSackPosReturn} from "./retailSackPosAllocation.mjs";
 import {projectSackReceipt} from "./retailSackReceiptProjection.mjs";
 import {setSackInventoryQuantity} from "./retailStockLedger";
 import {lockVoucherTx,liveReversalOfTx} from "../accounting/voucherCorrectionHelpers";
+import {ensureRetailAccountingSettingsTx} from "./retailAccountingSettingsService";
 
 import {savedSackSaleAllocationSchema,type SackSaleAllocation} from "./retailSackPosEvidence";
 
@@ -55,6 +56,28 @@ async function verifySaleVoucherTx(tx:DbTransaction,companyId:number,saleId:numb
  if(v.deletedAt||v.optional||v.reversalOfVoucherId||!v.postedByEngine||v.locationId!==locationId||
    v.voucherNumber!==`RETAIL-SALE-${saleId}`||v.sourceModule!=="Retail"||await liveReversalOfTx(tx,companyId,v.id))
    throw Error("Original tracked sale accounting voucher is unavailable");
+ const lines=await tx.select().from(retailPosSaleItems).where(and(eq(retailPosSaleItems.companyId,companyId),eq(retailPosSaleItems.saleId,saleId)));
+ const moves=await tx.select({metadata:retailStockMovements.metadata}).from(retailStockMovements).where(and(
+   eq(retailStockMovements.companyId,companyId),eq(retailStockMovements.referenceType,"retail_pos_sale"),
+   eq(retailStockMovements.referenceId,String(saleId)),eq(retailStockMovements.movementType,"sale")));
+ const byItem=new Map<number,SackSaleAllocation>();
+ for(const move of moves){
+   if(move.metadata.sackAllocation===undefined)continue;
+   const itemId=Number(move.metadata.saleItemId);
+   if(byItem.has(itemId)||!lines.some(l=>l.id===itemId))throw Error("Duplicate or orphaned tracked sale evidence");
+   byItem.set(itemId,savedSackSaleAllocationSchema.parse(move.metadata.sackAllocation));
+ }
+ const expected=lines.reduce((sum,line)=>sum.plus(byItem.get(line.id)?.bookedCost??lineAmount(line.quantity,line.unitCost)),new MoneyDecimal(0)).toDecimalPlaces(2);
+ const entries=await tx.select().from(voucherEntries).where(and(eq(voucherEntries.companyId,companyId),eq(voucherEntries.voucherId,v.id)));
+ const cost=entries.filter(e=>e.narration===`Retail sale #${saleId} · COGS`);
+ const asset=entries.filter(e=>e.narration===`Retail sale #${saleId} · inventory`);
+ const settings=await ensureRetailAccountingSettingsTx(tx,companyId,locationId);
+ const debit=cost.reduce((sum,e)=>sum.plus(e.debitAmount??"0").minus(e.creditAmount??"0"),new MoneyDecimal(0));
+ const credit=asset.reduce((sum,e)=>sum.plus(e.creditAmount??"0").minus(e.debitAmount??"0"),new MoneyDecimal(0));
+ if(!debit.eq(expected)||!credit.eq(expected)||cost.some(e=>e.ledgerAccountId!==settings.cogsLedgerAccountId)||
+   asset.some(e=>e.ledgerAccountId!==settings.inventoryAssetLedgerAccountId)||
+   (expected.gt(0)&&(cost.length!==1||asset.length!==1)))
+   throw Error("Original sale COGS and inventory journal do not reconcile to saved sack allocations");
 }
 
 export async function returnSackPosStockTx(tx:DbTransaction,input:{
