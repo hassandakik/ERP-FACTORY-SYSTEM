@@ -517,6 +517,39 @@ describe("Phase 6 review fixes: every deletion path, live links only", () => {
       [ctx.companyId, String(bale.id)]
     );
     expect(repeated).toHaveLength(1);
+
+    // A fully reversed historical debit must not block a fresh physical removal.
+    const removeAgain = await agent.delete(
+      `/api/lookup/reference/${encodeURIComponent(bale.referenceNumber)}/delete-everywhere`
+    );
+    expect(removeAgain.status, JSON.stringify(removeAgain.body)).toBe(200);
+    expect(await inventoryQty()).toBe(originalQty - 1);
+    expect((await baleStatus(bale.id)).status).toBe("DELETED");
+    const secondDelete = await agent.delete(
+      `/api/lookup/reference/${encodeURIComponent(bale.referenceNumber)}/delete-everywhere`
+    );
+    expect(secondDelete.status).toBeGreaterThanOrEqual(400);
+    expect(await inventoryQty()).toBe(originalQty - 1);
+    const restoreAgain = await agent.post(`/api/factory/bales/${bale.id}/restore-to-stock`)
+      .send({ reason: "Second physical return" });
+    expect(restoreAgain.status, JSON.stringify(restoreAgain.body)).toBe(200);
+    expect(await inventoryQty()).toBe(originalQty);
+    const { rows: cycles } = await pool.query<{ id: number; reversal_of_movement_id: number | null; quantity_delta: string }>(
+      `SELECT id, reversal_of_movement_id, quantity_delta FROM canonical_stock_movements
+       WHERE company_id=$1 AND source_id=$2 AND source_type IN ('factory_bale_removal','factory_bale_reentry')
+       ORDER BY id`, [ctx.companyId, String(bale.id)]
+    );
+    expect(cycles).toHaveLength(4);
+    expect(cycles.map(row => Number(row.quantity_delta))).toEqual([-1,1,-1,1]);
+    expect(cycles[1].reversal_of_movement_id).toBe(cycles[0].id);
+    expect(cycles[3].reversal_of_movement_id).toBe(cycles[2].id);
+    const { rows: deletionHistory } = await pool.query(
+      "SELECT id FROM factory_physical_bale_deletions WHERE company_id=$1 AND bale_id=$2 ORDER BY id",
+      [ctx.companyId, bale.id]
+    );
+    expect(deletionHistory).toHaveLength(2);
+    expect((await agent.post(`/api/factory/bales/${bale.id}/restore-to-stock`).send({reason:"Retry"})).status).toBe(409);
+    expect(await inventoryQty()).toBe(originalQty);
   }, 60000);
 
   it("waste dispatch refuses a bale that is still on a live loading", async () => {

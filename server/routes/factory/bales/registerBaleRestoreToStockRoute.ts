@@ -12,9 +12,11 @@ import { adjustInventory } from "../../../inventoryHelper";
 import { companyBusinessDate } from "../../../services/accounting/companyBusinessDate";
 import { createDatabaseStockMovementAdapter } from "../../../services/inventory/databaseStockMovementAdapter";
 import { postStockMovementTx } from "../../../services/inventory/stockMovementIntegrityService";
-import { canonicalStockMovements } from "../../../services/inventory/canonicalStockMovementTables";
+import { baleRemovalKey, inspectBaleRemovalCyclesTx } from "../stock/baleRemovalCycles";
 import { writeDaybookEntry } from "../_helpers";
 import { BaleStatusChangeRefusal } from "../../../services/factory/baleStatusPolicy";
+import { restoreLegacyDeletedBaleTx } from "./restoreLegacyDeletedBaleTx";
+import { recoverPurgedBaleRecordTx } from "../../purgedBaleRecordRecovery";
 import {
   factoryBaleProducts,
   factoryBales,
@@ -23,7 +25,7 @@ import {
   customerOrders,
   stockItems,
 } from "@shared/schema";
-import { eq, and, inArray, not, isNull } from "drizzle-orm";
+import { eq, and, inArray, not, isNull, desc } from "drizzle-orm";
 import {
   assertNoLiveLoadingLinkOutsideLoadingStatusTx,
   assertNotOnFinalizedOrderTx,
@@ -35,7 +37,7 @@ import {
 const restoreToStockInput = {
   params: stringIdParams,
   query: emptyQuery,
-  body: z.strictObject({ reason: z.string().optional() }),
+  body: z.strictObject({ reason: z.string().optional(), recoverRecordOnly: z.boolean().optional() }),
 } satisfies RequestSchemas;
 
 export function registerBaleRestoreToStockRoute(app: Express) {
@@ -69,24 +71,38 @@ export function registerBaleRestoreToStockRoute(app: Express) {
             .from(factoryBales)
             .where(and(eq(factoryBales.id, id), eq(factoryBales.companyId, companyId)))
             .for("update");
+          if (req.body.recoverRecordOnly === true) {
+            if (bale) {
+              throw new BaleStatusChangeRefusal("The bale record already exists. Refresh the reference before continuing.", [
+                { id, from: bale.status, to: bale.status },
+              ]);
+            }
+            const recovered = await recoverPurgedBaleRecordTx(tx, companyId, id, actorId || "unknown", actorName, reason);
+            return recovered
+              ? { outcome: "recovered" as const, ...recovered }
+              : { outcome: "missing" as const };
+          }
           if (!bale) return { outcome: "missing" as const };
-          if (bale.status !== "DELETED" || !bale.deletedAt) {
+          // Older deletions can have DELETED status without a timestamp.
+          // The physical movement/deletion evidence below determines the restoration path.
+          if (bale.status !== "DELETED") {
             throw new BaleStatusChangeRefusal("Only a deleted bale can be restored to stock.", [
               { id, from: bale.status, to: "IN_STOCK" },
             ]);
           }
 
-          const [physicalDeletion] = await tx
+          const physicalDeletions = await tx
             .select()
             .from(factoryPhysicalBaleDeletions)
             .where(
               and(eq(factoryPhysicalBaleDeletions.companyId, companyId), eq(factoryPhysicalBaleDeletions.baleId, id))
             )
-            .limit(1);
+            .orderBy(desc(factoryPhysicalBaleDeletions.id));
+          const physicalDeletion = physicalDeletions[0];
           if (!physicalDeletion) {
-            // The existing PATCH /status endpoint handles historic status-only
-            // deletions and must NOT create a new ERP receipt.
-            return { outcome: "legacy" as const };
+            const restored = await restoreLegacyDeletedBaleTx(tx, companyId, bale, actorId || "unknown", actorName, reason);
+            if (!restored) throw new Error("Bale status changed while restoring; transaction cancelled");
+            return { outcome: "restored" as const, ...restored, legacy: true };
           }
 
           const locationId = physicalDeletion.originalLocationId;
@@ -121,42 +137,13 @@ export function registerBaleRestoreToStockRoute(app: Express) {
             ]);
           }
 
-          const removals = await tx
-            .select()
-            .from(canonicalStockMovements)
-            .where(
-              and(
-                eq(canonicalStockMovements.companyId, companyId),
-                eq(canonicalStockMovements.sourceType, "factory_bale_removal"),
-                eq(canonicalStockMovements.sourceId, String(id))
-              )
-            )
-            .for("update");
-          if (
-            removals.length !== 1 ||
-            Number(removals[0].quantityDelta) !== -1 ||
-            removals[0].locationId !== locationId ||
-            removals[0].reversalOfMovementId
-          ) {
+          const cycles = await inspectBaleRemovalCyclesTx(tx, companyId, id);
+          const expectedKey = baleRemovalKey(companyId, id, physicalDeletions.length > 1 ? physicalDeletion.id : undefined);
+          const original = cycles.open[0];
+          if (!cycles.valid || cycles.open.length !== 1 || cycles.removals.length !== physicalDeletions.length ||
+              !original || original.locationId !== locationId || original.idempotencyKey !== expectedKey) {
             throw new BaleStatusChangeRefusal(
-              "The original stock debit is missing or inconsistent. Reconcile inventory before restoring this bale.",
-              [{ id, from: bale.status, to: "IN_STOCK" }]
-            );
-          }
-          const original = removals[0];
-          const [previousReversal] = await tx
-            .select({ id: canonicalStockMovements.id })
-            .from(canonicalStockMovements)
-            .where(
-              and(
-                eq(canonicalStockMovements.companyId, companyId),
-                eq(canonicalStockMovements.reversalOfMovementId, original.id)
-              )
-            )
-            .limit(1);
-          if (previousReversal) {
-            throw new BaleStatusChangeRefusal(
-              "The original stock removal was already reversed. Check the stock movement ledger.",
+              "The current stock debit is missing, already reversed, or inconsistent. Reconcile inventory before restoring this bale.",
               [{ id, from: bale.status, to: "IN_STOCK" }]
             );
           }
@@ -264,15 +251,9 @@ export function registerBaleRestoreToStockRoute(app: Express) {
             },
             tx
           );
-          return { outcome: "restored" as const, ...restored, movementIds: movement.movements.map((row) => row.id) };
+          return { outcome: "restored" as const, ...restored, legacy: false, movementIds: movement.movements.map((row) => row.id) };
         });
         if (result.outcome === "missing") return res.status(404).json({ message: "Bale not found" });
-        if (result.outcome === "legacy") {
-          return res.status(409).json({
-            code: "BALE_LEGACY_STATUS_RESTORE",
-            message: "This bale has only a legacy status deletion; use the status restoration path.",
-          });
-        }
         res.json(result);
       } catch (error: unknown) {
         baleWriteErrorResponse(res, error);

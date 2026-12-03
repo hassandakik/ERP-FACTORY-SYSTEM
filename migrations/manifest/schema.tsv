@@ -6805,7 +6805,6 @@ constraint	public.factory_payrolls.factory_payrolls_cash_account_id_fkey	{"type"
 constraint	public.factory_payrolls.factory_payrolls_company_id_fkey	{"type":"f","def":"FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE RESTRICT","validated":true}
 constraint	public.factory_payrolls.factory_payrolls_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
 constraint	public.factory_physical_bale_deletions.factory_physical_bale_deletions_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
-constraint	public.factory_physical_bale_deletions.fpbd_company_bale_unique	{"type":"u","def":"UNIQUE (company_id, bale_id)","validated":true}
 constraint	public.factory_pos_sale_bales.factory_pos_sale_bales_bale_id_factory_bales_id_fk	{"type":"f","def":"FOREIGN KEY (bale_id) REFERENCES factory_bales(id) ON DELETE RESTRICT","validated":true}
 constraint	public.factory_pos_sale_bales.factory_pos_sale_bales_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
 constraint	public.factory_pos_sale_bales.factory_pos_sale_bales_sale_id_factory_pos_sales_id_fk	{"type":"f","def":"FOREIGN KEY (sale_id) REFERENCES factory_pos_sales(id) ON DELETE RESTRICT","validated":true}
@@ -9082,7 +9081,7 @@ index	public.fixed_assets_company_idx	{"table":"public.fixed_assets","def":"CREA
 index	public.fixed_assets_pkey	{"table":"public.fixed_assets","def":"CREATE UNIQUE INDEX fixed_assets_pkey ON public.fixed_assets USING btree (id)","valid":true,"constraint":true}
 index	public.fpaa_company_bale_active_unique	{"table":"public.factory_priority_auto_allocations","def":"CREATE UNIQUE INDEX fpaa_company_bale_active_unique ON public.factory_priority_auto_allocations USING btree (company_id, bale_id) WHERE (reversed_at IS NULL)","valid":true,"constraint":false}
 index	public.fpaa_company_order_active_idx	{"table":"public.factory_priority_auto_allocations","def":"CREATE INDEX fpaa_company_order_active_idx ON public.factory_priority_auto_allocations USING btree (company_id, order_id) WHERE (reversed_at IS NULL)","valid":true,"constraint":false}
-index	public.fpbd_company_bale_unique	{"table":"public.factory_physical_bale_deletions","def":"CREATE UNIQUE INDEX fpbd_company_bale_unique ON public.factory_physical_bale_deletions USING btree (company_id, bale_id)","valid":true,"constraint":true}
+index	public.fpbd_company_bale_idx	{"table":"public.factory_physical_bale_deletions","def":"CREATE INDEX fpbd_company_bale_idx ON public.factory_physical_bale_deletions USING btree (company_id, bale_id)","valid":true,"constraint":false}
 index	public.fpbd_company_removed_idx	{"table":"public.factory_physical_bale_deletions","def":"CREATE INDEX fpbd_company_removed_idx ON public.factory_physical_bale_deletions USING btree (company_id, removed_at DESC, id DESC)","valid":true,"constraint":false}
 index	public.fpsh_company_bale_timeline_idx	{"table":"public.factory_priority_scan_history","def":"CREATE INDEX fpsh_company_bale_timeline_idx ON public.factory_priority_scan_history USING btree (company_id, bale_id, id DESC)","valid":true,"constraint":false}
 index	public.fpsh_company_date_scanned_idx	{"table":"public.factory_priority_scan_history","def":"CREATE INDEX fpsh_company_date_scanned_idx ON public.factory_priority_scan_history USING btree (company_id, business_date, scanned_at DESC, id DESC)","valid":true,"constraint":false}

@@ -14,6 +14,7 @@ import { PRIORITY_SCAN_LOCK_NAMESPACE } from "./factory/customer-orders/priority
 import { auditLog, baleLabelPrints, factoryBales } from "@shared/schema";
 import { baleLookupRoutesStep } from "./baleLookupRoutesStep";
 import { lookupBaleByReference } from "./lookupBaleByReference";
+import { loadPurgedBaleInfo } from "./purgedBaleRecordRecovery";
 
 // Both actions take only the reference number from the path; clients send {}.
 const referenceActionInput = {
@@ -31,7 +32,10 @@ export function registerBaleReferenceLookupRoutes(app: Express) {
       const { labelPrint, printedByName, scannedByName, product } = blr1;
       const baleByReferenceResult = await lookupBaleByReference({ blr1, res });
       if (baleByReferenceResult.done) return baleByReferenceResult.value;
-      const { loadedOnOrder, baleInfo, locationInfo, pressingBatch, mixBatch, containers_used } = baleByReferenceResult;
+      const { loadedOnOrder, locationInfo, pressingBatch, mixBatch, containers_used } = baleByReferenceResult;
+      const baleInfo = baleByReferenceResult.baleInfo ?? (labelPrint.productionBaleId
+        ? await loadPurgedBaleInfo(blr1.companyId, labelPrint.productionBaleId, blr1.referenceNumber)
+        : null);
 
       // Fetch audit history for this bale
       let auditHistory: unknown[] = [];
@@ -45,7 +49,7 @@ export function registerBaleReferenceLookupRoutes(app: Express) {
             createdAt: auditLog.createdAt,
           })
           .from(auditLog)
-          .where(and(eq(auditLog.tableName, "factory_bales"), eq(auditLog.recordId, baleInfo.id)))
+          .where(and(eq(auditLog.companyId, blr1.companyId), eq(auditLog.tableName, "factory_bales"), eq(auditLog.recordId, baleInfo.id)))
           .orderBy(desc(auditLog.createdAt))
           .limit(30);
       }

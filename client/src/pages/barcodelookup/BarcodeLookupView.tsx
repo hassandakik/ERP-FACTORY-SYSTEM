@@ -27,7 +27,7 @@ export function BarcodeLookupView({ model }: { model: BarcodeLookupModel }) {
           <div className="min-w-0">
             <h2 id="bale-lookup-heading" className="text-lg font-bold tracking-tight text-slate-900 dark:text-white sm:text-xl">Bale Lookup</h2>
             <p className="text-xs leading-relaxed text-slate-600 dark:text-blue-100/70 sm:text-sm">
-              Search by reference number or article code
+              Search by reference number, article code or item name
             </p>
           </div>
           <div className="ml-auto hidden items-center gap-2 rounded-full border border-blue-300/60 bg-blue-100/70 px-3 py-1.5 text-[11px] font-semibold text-blue-700 dark:border-blue-400/20 dark:bg-blue-400/10 dark:text-blue-200 sm:flex">
@@ -42,14 +42,14 @@ export function BarcodeLookupView({ model }: { model: BarcodeLookupModel }) {
               className="flex h-12 w-full shrink-0 items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white/90 px-4 text-left text-sm font-semibold text-slate-900 shadow-sm transition-colors hover:border-blue-400 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 dark:border-blue-300/25 dark:bg-slate-950/50 dark:text-slate-100 dark:hover:border-blue-400/70 dark:hover:bg-blue-950/50 md:w-36"
               onClick={() => model.setSearchMode(model.searchMode === "reference" ? "article" : "reference")}
               data-testid="button-toggle-search-mode"
-              title="Click to switch between Ref # and Article Code mode"
+              title="Click to switch between Ref # and Article / Item mode"
             >
-              <span>{model.searchMode === "reference" ? "Ref #" : "Article"}</span>
+              <span>{model.searchMode === "reference" ? "Ref #" : "Article / Item"}</span>
               <ChevronDown className="h-4 w-4 text-blue-600 dark:text-blue-300" />
             </button>
             <div className="flex min-w-0 flex-1 items-stretch gap-2">
               <Input
-                placeholder="Scan or type a reference (REF…) or article code…"
+                placeholder="Scan or type a reference, article code or item name…"
                 value={model.searchValue}
                 onChange={(event) => model.setSearchValue(event.target.value)}
                 onKeyDown={model.handleKeyDown}
@@ -78,7 +78,7 @@ export function BarcodeLookupView({ model }: { model: BarcodeLookupModel }) {
             <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-current text-[10px] font-bold" aria-hidden="true">i</span>
             <span>
               Mode auto-detects: inputs starting with <span className="font-mono font-semibold">REF</span> search by
-              reference number, everything else by article code. Use the selector to override.
+              reference number, everything else by article code or item name. Use the selector to override.
             </span>
           </p>
         </div>
@@ -98,6 +98,10 @@ export function BarcodeLookupView({ model }: { model: BarcodeLookupModel }) {
           setSearchMode={model.setSearchMode}
           setSearchValue={model.setSearchValue}
           lookupReference={(referenceNumber) => model.referenceLookup.mutate(referenceNumber)}
+          lookupProduct={(productId, name) => {
+            model.setSearchValue(name);
+            model.articleLookup.mutate({ search: name, productId });
+          }}
           smartNum={model.smartNum}
         />
       )}

@@ -15,6 +15,7 @@ import { SwapBaleDialog } from "./SwapBaleDialog";
 
 export function BarcodeAdminDialogs({ model }: { model: BarcodeLookupModel }) {
   const referenceNumber = model.referenceResult?.labelPrint?.referenceNumber;
+  const recoverRecordOnly = model.referenceResult?.baleInfo?.archivedRecord === true;
   const releasingOpenLoading = ["DRAFT", "LOADING"].includes(model.returnToStockOrderInfo?.status ?? "");
 
   return (
@@ -29,14 +30,17 @@ export function BarcodeAdminDialogs({ model }: { model: BarcodeLookupModel }) {
       >
         <DialogContent className="max-w-md" data-testid="dialog-restore-deleted-bale">
           <DialogHeader>
-            <DialogTitle>Restore Deleted Bale to Stock</DialogTitle>
+            <DialogTitle>{recoverRecordOnly ? "Recover Deleted Bale Record" : "Restore Deleted Bale to Stock"}</DialogTitle>
             <DialogDescription>
               <span className="block">
-                Restore <span className="font-mono font-semibold">{referenceNumber}</span> to its original location.
+                {recoverRecordOnly ? "Recover the deleted record for " : "Restore "}
+                <span className="font-mono font-semibold">{referenceNumber}</span>
+                {recoverRecordOnly ? " from audit history." : " to its original location."}
               </span>
               <span className="mt-2 block">
-                The original stock debit will be reversed exactly once. The deletion record remains in the audit
-                history.
+                {recoverRecordOnly
+                  ? "The bale will remain deleted. No inventory or accounting amounts will change."
+                  : "The original stock debit will be reversed exactly once when applicable. The deletion record remains in the audit history."}
               </span>
             </DialogDescription>
           </DialogHeader>
@@ -70,12 +74,12 @@ export function BarcodeAdminDialogs({ model }: { model: BarcodeLookupModel }) {
               onClick={() => {
                 const baleId = model.referenceResult?.baleInfo?.id;
                 if (baleId && model.restoreReason.trim()) {
-                  model.restoreDeletedMutation.mutate({ baleId, reason: model.restoreReason.trim() });
+                  model.restoreDeletedMutation.mutate({ baleId, reason: model.restoreReason.trim(), ...(recoverRecordOnly ? { recoverRecordOnly: true } : {}) });
                 }
               }}
               data-testid="button-confirm-restore-deleted-bale"
             >
-              {model.restoreDeletedMutation.isPending ? "Restoring..." : "Confirm Restore to Stock"}
+              {model.restoreDeletedMutation.isPending ? "Restoring..." : recoverRecordOnly ? "Confirm Recover Record" : "Confirm Restore to Stock"}
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -48,6 +48,8 @@ export function useBalesHistorySummary({
         bale.referenceNumber,
         bale.barcodeValue,
         bale.category,
+        bale.productName,
+        bale.articleCode,
         product?.name,
         product?.articleCode,
         batch?.name
