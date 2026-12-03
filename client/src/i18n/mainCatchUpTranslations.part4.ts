@@ -165,4 +165,111 @@ export const mainCatchUpTranslationsPart4: readonly Phase3SharedUiEntry[] = [
     fr: "Rechercher des articles à l’emplacement source",
   },
   { en: "Reverse conversion", ar: "عكس التحويل", fr: "Annuler la conversion" },
+  // Payroll: USD/ZMW salary entry and settlement, and advance reassignment (main, 2026-12-03)
+  {
+    en: "The approved rate changed or is unavailable. Regenerate this draft before paying.",
+    ar: "تغيّر السعر المعتمد أو أنه غير متاح. أعد إنشاء هذه المسودة قبل الدفع.",
+    fr: "Le taux approuvé a changé ou n’est pas disponible. Régénérez ce brouillon avant de payer.",
+  },
+  {
+    en: "An approved USD/ZMW rate is required for this payroll date.",
+    ar: "يلزم سعر USD/ZMW معتمد لتاريخ كشف الرواتب هذا.",
+    fr: "Un taux USD/ZMW approuvé est requis pour cette date de paie.",
+  },
+  {
+    en: "An approved exchange rate is required for the native salaries on this payment date.",
+    ar: "يلزم سعر صرف معتمد للرواتب بالعملة المحلية في تاريخ الدفع هذا.",
+    fr: "Un taux de change approuvé est requis pour les salaires en devise locale à cette date de paiement.",
+  },
+  {
+    en: "Payment currency",
+    ar: "عملة الدفع",
+    fr: "Devise de paiement",
+  },
+  {
+    en: "USD — US Dollar",
+    ar: "USD — الدولار الأمريكي",
+    fr: "USD — Dollar américain",
+  },
+  {
+    en: "Monthly salary currency",
+    ar: "عملة الراتب الشهري",
+    fr: "Devise du salaire mensuel",
+  },
+  {
+    en: "Approved rate unavailable.",
+    ar: "السعر المعتمد غير متاح.",
+    fr: "Taux approuvé indisponible.",
+  },
+  {
+    en: "Pay amount (USD)",
+    ar: "مبلغ الدفع (USD)",
+    fr: "Montant à payer (USD)",
+  },
+  {
+    en: "Change Advance Worker",
+    ar: "تغيير عامل السلفة",
+    fr: "Changer le travailleur de l’avance",
+  },
+  {
+    en: "Correct Worker",
+    ar: "العامل الصحيح",
+    fr: "Travailleur correct",
+  },
+  {
+    en: "Advance updated",
+    ar: "تم تحديث السلفة",
+    fr: "Avance mise à jour",
+  },
+  {
+    en: "The advance is now assigned to the selected worker.",
+    ar: "أصبحت السلفة الآن مخصصة للعامل المحدد.",
+    fr: "L’avance est maintenant attribuée au travailleur sélectionné.",
+  },
+  {
+    en: "Unable to change worker",
+    ar: "تعذّر تغيير العامل",
+    fr: "Impossible de changer de travailleur",
+  },
+  {
+    en: "Change worker for this advance",
+    ar: "تغيير العامل لهذه السلفة",
+    fr: "Changer le travailleur de cette avance",
+  },
+  // Barcode lookup: restoring a deleted bale whose original row is missing (main, 2026-12-03)
+  {
+    en: "Enter verified cost",
+    ar: "أدخل التكلفة المتحقق منها",
+    fr: "Saisissez le coût vérifié",
+  },
+  {
+    en: "The original row is missing. Enter only verified historical details. This reconstructs a deleted record, not an additional stock receipt.",
+    ar: "السجل الأصلي مفقود. أدخل التفاصيل التاريخية المتحقق منها فقط. هذا يعيد بناء سجل محذوف، وليس استلام مخزون إضافيًا.",
+    fr: "La ligne d’origine est introuvable. Saisissez uniquement des données historiques vérifiées. Cela reconstitue un enregistrement supprimé, pas une réception de stock supplémentaire.",
+  },
+  {
+    en: "Original stock location",
+    ar: "موقع المخزون الأصلي",
+    fr: "Emplacement de stock d’origine",
+  },
+  {
+    en: "Verified weight (kg)",
+    ar: "الوزن المتحقق منه (كغ)",
+    fr: "Poids vérifié (kg)",
+  },
+  {
+    en: "Original total bale cost (company base currency)",
+    ar: "التكلفة الإجمالية الأصلية للبالة (العملة الأساسية للشركة)",
+    fr: "Coût total d’origine de la balle (devise de base de la société)",
+  },
+  {
+    en: "Original stock entry date",
+    ar: "تاريخ إدخال المخزون الأصلي",
+    fr: "Date d’entrée en stock d’origine",
+  },
+  {
+    en: "and update the customer's balance. Admin authorisation required.",
+    ar: "وتحديث رصيد العميل. يلزم تفويض المسؤول.",
+    fr: "et mettra à jour le solde du client. Autorisation administrateur requise.",
+  },
 ];
