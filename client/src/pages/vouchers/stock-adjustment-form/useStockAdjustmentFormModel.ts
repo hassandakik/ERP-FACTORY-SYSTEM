@@ -256,7 +256,8 @@ export function useStockAdjustmentFormModel({ voucherIdToEdit }: StockAdjustment
       toast({ title: "Validation Error", description: "Please add at least one valid entry", variant: "destructive" });
       return;
     }
-    stockAdjustmentMutation.mutate(data);
+    // Only the valid lines: a negative consumption quantity would otherwise be negated into stock added.
+    stockAdjustmentMutation.mutate({ ...data, entries: validEntries });
   };
 
   return {

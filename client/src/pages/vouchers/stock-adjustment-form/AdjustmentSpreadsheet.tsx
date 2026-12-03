@@ -233,6 +233,7 @@ export function AdjustmentSpreadsheet({ model }: { model: StockAdjustmentFormMod
                       size="icon"
                       onClick={() => removeAdjustment(index)}
                       className="h-8 w-8"
+                      aria-label="Remove item"
                       data-testid={`button-remove-adjustment-${index}`}
                     >
                       <X className="h-4 w-4 text-destructive" />

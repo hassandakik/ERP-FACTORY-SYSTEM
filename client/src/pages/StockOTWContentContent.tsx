@@ -31,10 +31,13 @@ export function StockOTWContentContent({
         <Table>
           <TableHeader className="bg-muted">
             <TableRow>
-              <TableHead className="w-10 pl-4"></TableHead>
+              <TableHead className="w-10 pl-4">
+                <span className="sr-only">Details</span>
+              </TableHead>
               <TableHead>Item Name</TableHead>
               <TableHead className="text-right">Quantity</TableHead>
               <TableHead className="text-right">Total Cost</TableHead>
+              <TableHead>Supplier</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>

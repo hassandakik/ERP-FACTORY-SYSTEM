@@ -52,6 +52,7 @@ export function AdjustmentMobileRows({ model }: { model: StockAdjustmentFormMode
                   size="icon"
                   onClick={() => removeAdjustment(index)}
                   className="h-7 w-7"
+                  aria-label="Remove item"
                   data-testid={`button-remove-adjustment-mobile-${index}`}
                 >
                   <X className="h-3.5 w-3.5" />
