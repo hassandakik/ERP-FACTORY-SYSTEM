@@ -45,10 +45,11 @@ export const entry = (
   voucherDescription: `${voucherNumber} description`,
 });
 
+type Entry = { debitAmount: string; creditAmount: string };
 /** One continuous statement chunk, as GET /api/accounts/:type/:id/transactions returns it. */
-export const statement = (transactions: unknown[], opening: number, over: Record<string, unknown> = {}) => {
-  const debit = transactions.reduce((s: number, t: any) => s + Number(t.debitAmount), 0);
-  const credit = transactions.reduce((s: number, t: any) => s + Number(t.creditAmount), 0);
+export const statement = (transactions: Entry[], opening: number, over: Record<string, unknown> = {}) => {
+  const debit = transactions.reduce((s, t) => s + Number(t.debitAmount), 0);
+  const credit = transactions.reduce((s, t) => s + Number(t.creditAmount), 0);
   return {
     transactions,
     preNetBalance: opening,
