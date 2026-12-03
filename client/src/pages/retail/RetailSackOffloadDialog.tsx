@@ -114,6 +114,7 @@ export function RetailSackOffloadDialog({companyId,sackIds,locations,onClose,onC
    setResult(data);setRetryPayload(null);setError("");
    await Promise.all([
     queryClient.invalidateQueries({queryKey:["retail-sack-offload-history",companyId]}),
+    queryClient.invalidateQueries({queryKey:["retail-sack-offload-preview",companyId]}),
     queryClient.invalidateQueries({queryKey:["retail-sack-intakes",companyId]}),
     queryClient.invalidateQueries({queryKey:["retail-sack-intake-detail",companyId]}),
     queryClient.invalidateQueries({queryKey:["retail-sack-location-inventory",companyId]}),
@@ -181,7 +182,7 @@ export function RetailSackOffloadDialog({companyId,sackIds,locations,onClose,onC
     {retryPayload&&!result&&!save.isPending&&<div className="space-y-2 rounded border p-3">
      <p className="text-sm">The previous request did not return a confirmed result. Retry the identical request to avoid duplicate movement, or reload the saved stock before making a new selection.</p>
      <div className="flex gap-2"><Button disabled={busy||!data.offloadAvailable} onClick={()=>perform(retryPayload)}>Retry same request</Button>
-      <Button variant="outline" disabled={busy} onClick={async()=>{await preview.refetch();setChoices({});setRetryPayload(null);setError("");}}>Reload and review stock</Button></div>
+      <Button variant="outline" disabled={busy} onClick={async()=>{const refreshed=await preview.refetch();if(refreshed.isSuccess){setChoices({});setRetryPayload(null);setError("");}else setError("Could not reload current stock. Retry the original request or refresh again.");}}>Reload and review stock</Button></div>
     </div>}
    </>}
    {save.isPending&&<p role="status">Offloading selected sacks…</p>}
