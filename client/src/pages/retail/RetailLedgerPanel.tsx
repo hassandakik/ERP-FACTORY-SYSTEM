@@ -44,6 +44,8 @@ interface InventoryReconciliation {
   ledger: string;
   subLedger: string;
   difference: string;
+  sackValuation?:{trackedExactValue:string;trackedBookedValue:string;projectionResidual:string;submittedSacks:number};
+  pendingSackControl?:{pendingSacks:number;invalidReceipts:number;expected:string;ledger:string;difference:string;reconciled:boolean};
 }
 
 const targetValue = (reason: { ledgerAccountId: number | null; bankAccountId: number | null }) =>
@@ -202,6 +204,18 @@ export function RetailLedgerPanel({
               </div>
             </div>
           ) : null}
+          {reconciliation?.sackValuation&&<div className="rounded-md border p-3 space-y-1">
+            <strong>Tracked sack inventory</strong>
+            <div>Original exact remaining cost: USD {Number(reconciliation.sackValuation.trackedExactValue).toFixed(6)}</div>
+            <div>Booked remaining cost (used in Net Position): USD {reconciliation.sackValuation.trackedBookedValue}</div>
+            <div className="text-xs text-muted-foreground">{reconciliation.sackValuation.submittedSacks} submitted sacks. Ordinary inventory remains separately valued.</div>
+          </div>}
+          {reconciliation?.pendingSackControl&&<div className="rounded-md border p-3 space-y-1">
+            <strong>Pending sack reconciliation</strong>
+            <div>{reconciliation.pendingSackControl.pendingSacks} open pending receipts · Expected USD {reconciliation.pendingSackControl.expected}</div>
+            <div>Ledger USD {reconciliation.pendingSackControl.ledger} · Difference <span className={reconciliation.pendingSackControl.reconciled?"":"text-destructive"}>{reconciliation.pendingSackControl.difference}</span></div>
+            {!reconciliation.pendingSackControl.reconciled&&<div className="text-destructive">Review required · {reconciliation.pendingSackControl.invalidReceipts} receipts with missing or inconsistent posting evidence.</div>}
+          </div>}
           {reconciliation?.opening ? (
             <div>Opening applied on {reconciliation.opening.openingDate}.</div>
           ) : (
