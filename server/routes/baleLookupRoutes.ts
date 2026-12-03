@@ -151,12 +151,12 @@ export function registerBaleLookupRoutes(app: Express) {
           if (linkedBaleIds.length === 1) {
             await tx
               .update(baleLabelPrints)
-              .set({ articleCode: newArticleCode })
+              .set({ articleCode: newArticleCode, productId: newProduct.id })
               .where(and(eq(baleLabelPrints.productionBaleId, bale.id), eq(baleLabelPrints.companyId, companyId)));
           } else if (labelMatches.length === 1) {
             await tx
               .update(baleLabelPrints)
-              .set({ articleCode: newArticleCode })
+              .set({ articleCode: newArticleCode, productId: newProduct.id })
               .where(eq(baleLabelPrints.id, labelMatches[0].id));
           }
         });
