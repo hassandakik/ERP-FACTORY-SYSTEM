@@ -19,12 +19,18 @@ export function TransporterStatementTransporterSelect({
 }) {
   return (
     <div className="flex w-full flex-col gap-1 sm:w-auto sm:min-w-[220px]">
-      <Label className="text-xs text-muted-foreground">Transporter Account</Label>
+      <Label htmlFor="transporter-statement-account" className="text-xs text-muted-foreground">
+        Transporter Account
+      </Label>
       {loadingTransporters ? (
         <Skeleton className="h-9 w-[220px]" />
       ) : (
         <Select value={selectedAccountId} onValueChange={setSelectedAccountId} data-testid="select-transporter">
-          <SelectTrigger className="w-full sm:w-[220px]" data-testid="trigger-transporter">
+          <SelectTrigger
+            id="transporter-statement-account"
+            className="w-full sm:w-[220px]"
+            data-testid="trigger-transporter"
+          >
             <SelectValue placeholder="Select transporter…" />
           </SelectTrigger>
           <SelectContent>

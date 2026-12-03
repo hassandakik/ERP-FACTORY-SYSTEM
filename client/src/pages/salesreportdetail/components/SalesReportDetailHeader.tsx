@@ -213,21 +213,15 @@ export function SalesReportDetailHeader(props: SalesReportDetailHeaderProps) {
                     )}
                   </Button>
                 </PopoverTrigger>
-                <PopoverContent className="w-56 p-2" align="end">
-                  <p className="text-xs font-medium text-muted-foreground px-2 pb-1">Show / hide columns</p>
-                  <div className="space-y-1">
-                    {ITEM_COLUMNS.map((c) => (
-                      <div
-                        key={c.id}
-                        className="flex items-center gap-2 px-2 py-1.5 rounded-sm hover-elevate cursor-pointer"
-                        onClick={() => toggleColumn(c.id)}
-                        data-testid={`toggle-col-${c.id}`}
-                      >
-                        <Checkbox checked={!hiddenColumns.has(c.id)} className="h-4 w-4 pointer-events-none" />
-                        <span className="text-sm">{c.label}</span>
-                      </div>
-                    ))}
-                  </div>
+                <PopoverContent className="w-56 p-2" align="end" aria-labelledby="sales-detail-columns-title">
+                  <p id="sales-detail-columns-title" className="text-xs font-medium text-muted-foreground px-2 pb-1">
+                    Show / hide columns
+                  </p>
+                  <ColumnToggleList
+                    ITEM_COLUMNS={ITEM_COLUMNS}
+                    hiddenColumns={hiddenColumns}
+                    toggleColumn={toggleColumn}
+                  />
                   {hiddenColumns.size > 0 && (
                     <div className="border-t mt-1 pt-1 px-2">
                       <button
@@ -268,6 +262,27 @@ export function SalesReportDetailHeader(props: SalesReportDetailHeaderProps) {
           )}
         </div>
       </div>
+    </div>
+  );
+}
+
+function ColumnToggleList({
+  ITEM_COLUMNS,
+  hiddenColumns,
+  toggleColumn,
+}: Pick<SalesReportDetailHeaderProps, "ITEM_COLUMNS" | "hiddenColumns" | "toggleColumn">) {
+  return (
+    <div className="space-y-1">
+      {ITEM_COLUMNS.map((c) => (
+        <label
+          key={c.id}
+          className="flex items-center gap-2 px-2 py-1.5 rounded-sm hover-elevate cursor-pointer"
+          data-testid={`toggle-col-${c.id}`}
+        >
+          <Checkbox checked={!hiddenColumns.has(c.id)} onCheckedChange={() => toggleColumn(c.id)} className="h-4 w-4" />
+          <span className="text-sm">{c.label}</span>
+        </label>
+      ))}
     </div>
   );
 }

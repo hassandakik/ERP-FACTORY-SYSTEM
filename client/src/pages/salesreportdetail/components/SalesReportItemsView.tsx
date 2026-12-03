@@ -9,6 +9,7 @@
  */
 
 import { Table, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { ExpandHeadCell } from "./ExpandHeadCell";
 import { formatNumber } from "@/lib/formatNumber";
 import { profitColor } from "../utils";
 import type { SalesReportItemsViewProps } from "./SalesReportItemsViewTypes";
@@ -38,7 +39,7 @@ export function SalesReportItemsView({
         <Table mobileLayout="cards">
           <TableHeader className="sticky top-0 z-30 bg-background">
             <TableRow>
-              <TableHead className="w-6"></TableHead>
+              <ExpandHeadCell />
               <TableHead>Item / Location</TableHead>
               {col("qty") && <TableHead className="text-right">Qty</TableHead>}
               {col("costPrice") && <TableHead className="text-right">Cost Price</TableHead>}
