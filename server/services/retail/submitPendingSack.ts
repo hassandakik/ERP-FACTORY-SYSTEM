@@ -126,6 +126,7 @@ export async function submitPendingSack(
       version: meta.version + 1, submittedAt: new Date().toISOString(), submittedBy: actor.userId,
       quantity: allocation.quantity, allocation, batches, reclassificationVoucherId,
       allocationFingerprint,reconciliation,submittedDate:date,
+      receivingAccountId:settings.inventoryAssetLedgerAccountId,
     };
     readSubmittedSack(operationId,metadata);
     await tx.update(retailStockOperations).set({ metadata }).where(and(
