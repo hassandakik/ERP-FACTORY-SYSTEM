@@ -7,14 +7,20 @@ import { recordFactoryStockValueEventTx } from "../../../services/factory/factor
 import { BaleStatusChangeRefusal } from "../../../services/factory/baleStatusPolicy";
 import { assertNotOnFinalizedOrderTx } from "./baleStatusWriteGuards";
 
-type LegacyBale = Pick<typeof factoryBales.$inferSelect,
-  "id" | "status" | "deletedAt" | "referenceNumber" | "totalCost" | "erpLocationId">;
+type LegacyBale = Pick<
+  typeof factoryBales.$inferSelect,
+  "id" | "status" | "deletedAt" | "referenceNumber" | "totalCost" | "erpLocationId"
+>;
 
 /** Caller holds the company queue lock and the bale row lock. No ERP receipt
  * is created for a historical status-only deletion. */
 export async function restoreLegacyDeletedBaleTx(
-  tx: DbTransaction, companyId: number, bale: LegacyBale,
-  actorId: string, actorName: string, reason?: string
+  tx: DbTransaction,
+  companyId: number,
+  bale: LegacyBale,
+  actorId: string,
+  actorName: string,
+  reason?: string
 ) {
   const { id } = bale;
   const status = "IN_STOCK";
@@ -100,7 +106,7 @@ export async function restoreLegacyDeletedBaleTx(
         status: { old: "DELETED", new: "IN_STOCK" },
         deletedAt: { old: bale.deletedAt, new: null },
         source: { new: "legacy-status-only-restore; ERP inventory unchanged" },
-          ...(reason ? { reason: { new: reason } } : {}),
+        ...(reason ? { reason: { new: reason } } : {}),
       },
     },
     tx
