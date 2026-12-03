@@ -3,7 +3,7 @@ import { sql } from "drizzle-orm";
 import type { Voucher } from "@shared/schema";
 import type { DbTransaction } from "../../db";
 import { HttpError } from "../../lib/httpError";
-import { isIntercompanyPairedVoucher, INTERCOMPANY_PAIRED_VOUCHER_LOCK_MESSAGE } from "../../lib/migratedVoucherGuard";
+import { isIntercompanyPairedVoucher, INTERCOMPANY_PAIRED_VOUCHER_LOCK_MESSAGE, isRetailSackVoucher, RETAIL_SACK_VOUCHER_LOCK_MESSAGE } from "../../lib/migratedVoucherGuard";
 import { resultRows } from "../../lib/queryResult";
 import { readCompanyVoucherForUpdate } from "./companyVoucherLock";
 import { exactVoucherReversalKey } from "./exactVoucherReversalIdentity";
@@ -156,6 +156,9 @@ export async function assertVoucherEditableTx(
   options: VoucherEditCheckOptions = {}
 ): Promise<VoucherEditContext> {
   const voucher = await lockVoucherTx(tx, voucherId, options.companyId);
+  if (isRetailSackVoucher(voucher)) {
+    throw new VoucherCorrectionError(409, "RETAIL_SACK_VOUCHER_LOCKED", RETAIL_SACK_VOUCHER_LOCK_MESSAGE, { voucherId });
+  }
   if (isIntercompanyPairedVoucher(voucher)) {
     throw new VoucherCorrectionError(409, "IC_VOUCHER_IMMUTABLE", INTERCOMPANY_PAIRED_VOUCHER_LOCK_MESSAGE, {
       voucherId,
