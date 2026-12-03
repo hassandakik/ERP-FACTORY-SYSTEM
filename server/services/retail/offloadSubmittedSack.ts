@@ -9,7 +9,7 @@ import {assertTransactionCompanyScope} from "../security/transactionCompanyScope
 import {companyBusinessDate} from "../accounting/companyBusinessDate";
 import {companyClosedThroughTx} from "../accounting/voucherCorrectionHelpers";
 import {lockSackReceiptNamespaceTx} from "./retailSackReceiptReferenceGuard";
-import {addMovement,lockInventoryRowExact,setInventoryQuantity} from "./retailStockLedger";
+import {addMovement,lockInventoryRowExact,setSackInventoryQuantity} from "./retailStockLedger";
 import {ensureRetailAccountingSettingsTx} from "./retailAccountingSettingsService";
 import {postRetailJournalTx,type RetailJournalActor} from "./retailLedgerPosting";
 import {readSubmittedSack} from "./retailSackBatchModel";
@@ -95,8 +95,8 @@ async function offloadOneTx(tx:DbTransaction,companyId:number,input:Selection,to
    const source=firstId===sack.locationId?first:second,destination=firstId===sack.locationId?second:first;
    const p=projectSackOffload(source,destination,quantity,value);
    projections.push(p);
-   await setInventoryQuantity(tx,companyId,variantId,sack.locationId,p.source.quantity,p.source.averageCost);
-   await setInventoryQuantity(tx,companyId,variantId,toLocationId,p.destination.quantity,p.destination.averageCost);
+   await setSackInventoryQuantity(tx,companyId,variantId,sack.locationId,p.source.quantity,p.source.averageCost);
+   await setSackInventoryQuantity(tx,companyId,variantId,toLocationId,p.destination.quantity,p.destination.averageCost);
    for(const m of [
      {locationId:sack.locationId,movementType:"transfer_out",before:source.quantity,after:p.source.quantity,quantityDelta:-quantity},
      {locationId:toLocationId,movementType:"transfer_in",before:destination.quantity,after:p.destination.quantity,quantityDelta:quantity},
