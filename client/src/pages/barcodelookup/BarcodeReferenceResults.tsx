@@ -31,7 +31,7 @@ export function BarcodeReferenceResults({ model }: { model: BarcodeLookupModel }
   // V5 stores the bale as IN_STOCK until finalization, but a live order
   // assignment makes its effective status LOADING in Bale Explorer.
   const isOpenLoading = ["DRAFT", "LOADING"].includes(result.loadedOnOrder?.status ?? "");
-  const canReturnToStock = isOpenLoading || ["RESERVED_FOR_ORDER", "RESERVED", "SOLD"].includes(baleInfo?.status ?? "");
+  const canReturnToStock = !baleInfo?.archivedRecord && (isOpenLoading || ["RESERVED_FOR_ORDER", "RESERVED", "SOLD"].includes(baleInfo?.status ?? ""));
   const openSwap = () => {
     model.setSwapRef("");
     model.setSwapPreview(null);
@@ -66,7 +66,7 @@ export function BarcodeReferenceResults({ model }: { model: BarcodeLookupModel }
                   data-testid="button-restore-deleted"
                 >
                   <ArchiveRestore className="h-3.5 w-3.5 mr-1" />
-                  {model.restoreDeletedMutation.isPending ? "Restoring…" : "Restore to Stock"}
+                  {model.restoreDeletedMutation.isPending ? "Restoring…" : baleInfo.archivedRecord ? "Recover Deleted Record" : "Restore to Stock"}
                 </Button>
               )}
               {(baleInfo?.status === "RESERVED_FOR_ORDER" ||
@@ -99,6 +99,7 @@ export function BarcodeReferenceResults({ model }: { model: BarcodeLookupModel }
                 size="sm"
                 variant="outline"
                 className="h-9 rounded-lg border-slate-300 bg-white/70 font-medium dark:border-slate-500/50 dark:bg-slate-900/50"
+                disabled={!!baleInfo?.archivedRecord}
                 onClick={openProductChange}
                 data-testid="button-change-product"
               >
@@ -109,6 +110,7 @@ export function BarcodeReferenceResults({ model }: { model: BarcodeLookupModel }
                 size="sm"
                 variant="destructive"
                 className="h-9 rounded-lg font-semibold shadow-sm shadow-red-500/15"
+                disabled={!!baleInfo?.archivedRecord}
                 onClick={() => model.setShowDeleteDialog(true)}
                 data-testid="button-delete-bale-everywhere"
               >

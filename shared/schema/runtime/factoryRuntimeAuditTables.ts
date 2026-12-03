@@ -74,7 +74,7 @@ export const factoryReplayConsumedTokens = pgTable(
 /**
  * Audit trail of physical stock deletion. The historical row has no foreign
  * keys to bale or customer order, so cleanup cannot destroy this evidence.
- * A unique company/bale key makes a second physical deletion impossible.
+ * Each removal cycle has its own row; prior removals must be reversed before re-deletion.
  */
 export const factoryPhysicalBaleDeletions = pgTable(
   "factory_physical_bale_deletions",
@@ -91,7 +91,7 @@ export const factoryPhysicalBaleDeletions = pgTable(
     removedAt: timestamp("removed_at", { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [
-    uniqueIndex("fpbd_company_bale_unique").on(table.companyId, table.baleId),
+    index("fpbd_company_bale_idx").on(table.companyId, table.baleId),
     index("fpbd_company_removed_idx").on(table.companyId, table.removedAt.desc(), table.id.desc()),
   ]
 );

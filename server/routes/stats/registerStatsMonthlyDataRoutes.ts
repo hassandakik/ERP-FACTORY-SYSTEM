@@ -11,6 +11,7 @@ import {
 } from "../../lib/inventoryMath";
 import { db } from "../../db";
 import { loadRetailSalesReportRows } from "./retailSalesReportSource";
+import { attachSalesReportZmwAmounts } from "./salesReportZmwAmounts";
 import { requireAuth, requireNonPOS } from "../../auth";
 import {
   stockItems,
@@ -143,6 +144,8 @@ export function registerStatsMonthlyDataRoutes(app: Express) {
           voucherId: salesItems.voucherId,
           voucherNumber: vouchers.voucherNumber,
           voucherDate: vouchers.voucherDate,
+          voucherCurrency: vouchers.currency,
+          voucherExchangeRate: vouchers.exchangeRate,
           locationId: vouchers.locationId,
           locationName: sql<string>`COALESCE(${locations.name}, ${vouchers.locationName})`.as("location_name"),
           stockItemId: salesItems.stockItemId,
@@ -187,7 +190,7 @@ export function registerStatsMonthlyDataRoutes(app: Express) {
       const retailRows = await loadRetailSalesReportRows(companyId, {
         startDate, endDate, locationId, stockItemId, stockGroupId,
       });
-      res.json([...salesData.map(enhanceSalesReportItem), ...retailRows]);
+      res.json([...(await attachSalesReportZmwAmounts(salesData)).map(enhanceSalesReportItem), ...retailRows]);
     } catch (error: unknown) {
       logger.error("Sales report error:", { error });
       res.status(500).json({ message: getErrorMessage(error), details: String(error) });

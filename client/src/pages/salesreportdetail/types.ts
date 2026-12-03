@@ -13,6 +13,11 @@ export interface SalesReportItem {
   voucherId: number;
   voucherNumber: string;
   voucherDate: string;
+  voucherCurrency?: string;
+  voucherExchangeRate?: string | null;
+  nativeZmwUnitPrice?: string;
+  nativeZmwLineTotal?: string;
+  nativeZmwVerified?: boolean;
   locationId: number | null;
   locationName: string | null;
   stockItemId: number;
