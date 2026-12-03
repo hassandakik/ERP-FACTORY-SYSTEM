@@ -572,9 +572,35 @@ describe("Phase 6 review fixes: every deletion path, live links only", () => {
     expect(removed.status, JSON.stringify(removed.body)).toBe(200);
     const oldQty = await inventoryQty();
     const newQty = await targetQty();
+    // Simulate the legacy mismatch: the printed label points to the new
+    // catalogue product but its article and physical bale link are stale.
+    await pool.query(
+      `INSERT INTO bale_label_prints
+        (company_id, production_bale_id, product_id, article_code, reference_number, approx_weight_kg)
+       VALUES ($1, NULL, $2, $3, $4, 40)
+       ON CONFLICT (company_id, reference_number) DO UPDATE
+       SET production_bale_id=NULL, product_id=EXCLUDED.product_id, article_code=EXCLUDED.article_code`,
+      [ctx.companyId, newProductId, ARTICLE, bale.referenceNumber]
+    );
     const changed = await agent.patch(`/api/lookup/reference/${encodeURIComponent(bale.referenceNumber)}/change-product`)
       .send({ newProductId });
     expect(changed.status, JSON.stringify(changed.body)).toBe(200);
+    expect(changed.body).toMatchObject({ baleId: bale.id, newArticleCode: newCode, newProductName: "Relabelled product" });
+    const lookup = await agent.get(`/api/lookup/reference/${encodeURIComponent(bale.referenceNumber)}`);
+    expect(lookup.status, JSON.stringify(lookup.body)).toBe(200);
+    expect(lookup.body).toMatchObject({
+      labelPrint: { productionBaleId: bale.id, productId: newProductId, articleCode: newCode },
+      product: { id: newProductId, articleCode: newCode, name: "Relabelled product" },
+      baleInfo: { id: bale.id, productName: "Relabelled product", baleCode: newCode, status: "DELETED" },
+    });
+    const { rows: synced } = await pool.query(
+      "SELECT product_id, article_code, bale_code, product_name FROM factory_bales WHERE company_id=$1 AND id=$2",
+      [ctx.companyId, bale.id]
+    );
+    expect(synced[0]).toMatchObject({ product_id: newProductId, article_code: newCode, bale_code: newCode, product_name: "Relabelled product" });
+    // Changing the product does not silently restore a deleted bale.
+    expect(await inventoryQty()).toBe(oldQty);
+    expect(await targetQty()).toBe(newQty);
     const restore = () => agent.post(`/api/factory/bales/${bale.id}/restore-to-stock`).send({ reason: "Verified relabelled bale" });
     const restored = await restore();
     expect(restored.status, JSON.stringify(restored.body)).toBe(200);
