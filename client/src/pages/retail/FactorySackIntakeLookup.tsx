@@ -1,0 +1,94 @@
+import { useState } from "react";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useCompany } from "@/contexts/CompanyContext";
+import { confirmAction } from "@/components/ConfirmHost";
+import { getJson, type Location } from "./retailInventoryTypes";
+import type { SupplierOption } from "./retailSupplierImportTypes";
+
+type Candidate={factoryCompanyId:number;baleId:number;baleReference:string;productName:string;
+  goodsCost:string;orderId:number;dispatchId:number;financialId:number;revision:number;
+  sourceFingerprint:string;customerId:number;customerName:string};
+const fieldClass="h-10 w-full rounded-md border border-input bg-background px-3 text-sm";
+
+export function FactorySackIntakeLookup({companyId,suppliers,locations,disabled,onReserved}:{
+  companyId:number;suppliers:SupplierOption[];locations:Location[];disabled:boolean;
+  onReserved:(reservationId:number)=>void;
+}){
+  const {companies,selectedCompany}=useCompany();
+  const [factory,setFactory]=useState("");
+  const [reference,setReference]=useState("");
+  const [search,setSearch]=useState<{factoryCompanyId:number;reference:string}|null>(null);
+  const [chosen,setChosen]=useState<Candidate|null>(null);
+  const [supplier,setSupplier]=useState("");
+  const [location,setLocation]=useState("");
+  const [error,setError]=useState("");
+  const active=selectedCompany?.id===companyId;
+  const candidates=useQuery<Candidate[]>({
+    queryKey:["retail-sack-factory-candidates",companyId,search],
+    queryFn:()=>getJson("/api/retail/sack-intake/factory-candidates?"+new URLSearchParams({
+      factoryCompanyId:String(search!.factoryCompanyId),reference:search!.reference,
+    })),
+    enabled:active&&search!==null,
+  });
+  const link=useMutation<{destinationReservationId:number}>({
+    mutationFn:async()=>{
+      if(!active||!chosen||!supplier||!location)throw new Error("Choose a Factory bale, supplier and receiving location");
+      return (await apiRequest("POST","/api/retail/sack-intake/factory-link",{
+        factoryCompanyId:chosen.factoryCompanyId,customerId:chosen.customerId,
+        supplierId:Number(supplier),receivingLocationId:Number(location),orderId:chosen.orderId,
+        dispatchId:chosen.dispatchId,baleId:chosen.baleId,expectedRevision:chosen.revision,
+        expectedSourceFingerprint:chosen.sourceFingerprint,confirmCounterparty:true,
+      })).json();
+    },
+    onSuccess:result=>{
+      setError("");setSearch(null);setChosen(null);setReference("");
+      void queryClient.invalidateQueries({queryKey:["retail-sack-reservations",companyId]});
+      onReserved(result.destinationReservationId);
+    },
+    onError:e=>setError(e.message),
+  });
+  const locked=disabled||link.isPending||!active;
+  return <div className="space-y-3 rounded-md border p-3">
+    <h4 className="text-sm font-semibold">Find dispatched Factory bale</h4>
+    <div className="grid gap-2 sm:grid-cols-2">
+      <label className="text-sm">Factory company
+        <select className={fieldClass} value={factory} disabled={locked} onChange={e=>{setFactory(e.target.value);setSearch(null);setChosen(null);}}>
+          <option value="">Select Factory</option>
+          {companies.filter(c=>["factory","factory_v2"].includes(c.companyType)&&["Owner","Admin","Developer"].includes(c.role??"")).map(c=>
+            <option key={c.id} value={c.id}>{c.name}</option>)}
+        </select>
+      </label>
+      <label className="text-sm">Exact bale reference
+        <Input value={reference} disabled={locked} onChange={e=>{setReference(e.target.value);setSearch(null);setChosen(null);}} maxLength={191}/>
+      </label>
+    </div>
+    <Button variant="outline" disabled={locked||!factory||!reference.trim()||candidates.isFetching}
+      onClick={()=>{setError("");setChosen(null);setSearch({factoryCompanyId:Number(factory),reference:reference.trim()});if(search?.factoryCompanyId===Number(factory)&&search.reference===reference.trim())void candidates.refetch();}}>
+      {candidates.isFetching?"Searching…":"Find bale"}
+    </Button>
+    {candidates.isError&&<p role="alert" className="text-sm text-destructive">{candidates.error.message}</p>}
+    {search&&candidates.isSuccess&&!candidates.data.length&&<p className="text-sm text-muted-foreground">No unreserved, financially posted dispatch matches this bale reference.</p>}
+    {search&&candidates.data?.map(c=><Button key={c.financialId+":"+c.baleId} variant={chosen?.financialId===c.financialId&&chosen.baleId===c.baleId?"default":"outline"}
+      disabled={locked} className="mr-2 h-auto whitespace-normal text-left" onClick={()=>setChosen(c)}>
+      {c.baleReference} — {c.productName} — USD {c.goodsCost} — Dispatch #{c.dispatchId}
+    </Button>)}
+    {chosen&&<div className="space-y-2">
+      <p className="text-sm">Factory customer: {chosen.customerName}. Select its corresponding Retail supplier.</p>
+      <div className="grid gap-2 sm:grid-cols-2">
+        <label className="text-sm">Retail supplier<select className={fieldClass} value={supplier} disabled={locked} onChange={e=>setSupplier(e.target.value)}>
+          <option value="">Select supplier</option>{suppliers.map(s=><option key={s.id} value={s.id}>{s.legalName||s.name||s.code||s.id}</option>)}
+        </select></label>
+        <label className="text-sm">Receiving location<select className={fieldClass} value={location} disabled={locked} onChange={e=>setLocation(e.target.value)}>
+          <option value="">Select location</option>{locations.filter(l=>l.active!==false).map(l=><option key={l.id} value={l.id}>{l.name}</option>)}
+        </select></label>
+      </div>
+      <Button disabled={locked||!supplier||!location} onClick={async()=>{
+        if(await confirmAction({title:"Reserve this dispatched bale?",description:"Confirm the Factory customer and Retail supplier represent the same counterparty. The source price is locked. No stock or payable is posted.",confirmText:"Reserve bale",tone:"warning"}))link.mutate();
+      }}>{link.isPending?"Reserving…":"Reserve for Retail"}</Button>
+    </div>}
+    {error&&<p role="alert" className="text-sm text-destructive">{error}</p>}
+  </div>;
+}
