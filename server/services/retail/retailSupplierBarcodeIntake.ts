@@ -61,11 +61,12 @@ export async function resolveRetailSupplierBarcodesTx(
   tx: RetailTransaction,
   companyId: number,
   rawRows: RetailSupplierCatalogInput,
+  options: { sack?: boolean } = {},
 ): Promise<RetailSupplierBarcodeAssignment[]> {
   if (!Number.isSafeInteger(companyId) || companyId < 1) {
     throw new Error("A valid Retail company is required for barcode resolution");
   }
-  const rows = retailSupplierCatalogPreviewRowsSchema.parse(rawRows);
+  const rows = (options.sack ? retailSupplierCatalogPreviewRowsSchema.max(50000) : retailSupplierCatalogPreviewRowsSchema).parse(rawRows);
   const snapshot = await loadRetailSupplierCatalogSnapshot(tx, companyId);
   const plan = planRetailSupplierCatalog(rows, snapshot);
   if (plan.summary.conflicts) {
