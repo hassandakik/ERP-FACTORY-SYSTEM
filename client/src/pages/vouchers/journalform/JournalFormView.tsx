@@ -13,6 +13,12 @@ import type { useJournalFormModel } from "./useJournalFormModel";
 
 type Model = ReturnType<typeof useJournalFormModel>;
 
+/** The voucher date as the yyyy-MM-dd text a date input takes. */
+function dateInputValue(value: unknown): string {
+  if (value instanceof Date) return format(value, "yyyy-MM-dd");
+  return typeof value === "string" ? value : "";
+}
+
 export function JournalFormView({ model }: { model: Model }) {
   const {
     isPOS,
@@ -82,7 +88,11 @@ export function JournalFormView({ model }: { model: Model }) {
             )}
 
             <Form {...journalForm}>
-              <form noValidate onSubmit={journalForm.handleSubmit(onJournalSubmit)} className="voucher-journal-form space-y-5">
+              <form
+                noValidate
+                onSubmit={journalForm.handleSubmit(onJournalSubmit)}
+                className="voucher-journal-form space-y-5"
+              >
                 <div className="voucher-journal-meta flex items-center justify-between gap-4 flex-wrap">
                   <div>
                     <p className="text-sm font-semibold">
@@ -100,13 +110,7 @@ export function JournalFormView({ model }: { model: Model }) {
                         <FormControl>
                           <Input
                             type="date"
-                            value={
-                              field.value instanceof Date
-                                ? format(field.value, "yyyy-MM-dd")
-                                : typeof field.value === "string"
-                                  ? field.value
-                                  : ""
-                            }
+                            value={dateInputValue(field.value)}
                             onChange={(event) =>
                               field.onChange(
                                 event.target.value ? new Date(event.target.value + "T00:00:00") : new Date()
@@ -130,6 +134,7 @@ export function JournalFormView({ model }: { model: Model }) {
                       onChange={(event) => setJournalEffectiveDate(event.target.value)}
                       data-testid="input-journal-effective-date"
                       title="Effective Date (optional — used for ledger/accounts)"
+                      aria-label="Effective date (optional, used for ledger and accounts)"
                     />
                   </div>
                 </div>

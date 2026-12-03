@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo } from "react";
 import { format } from "date-fns";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import { invalidateLocationInventoryQueries } from "@/api/inventoryApi";
 import { nextCreditNoteRowKey } from "./CreditNoteTabTypes";
 import type { useCreditNoteFormState } from "./useCreditNoteFormState";
 
@@ -125,7 +126,7 @@ export function useCreditNoteCartActions({
       toast({ title: "Created", description: data.message || "Credit/Debit note created successfully" });
       resetForm();
       queryClient.invalidateQueries({ queryKey: ["/api/vouchers"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/locations", selectedLocationId, "inventory"] });
+      invalidateLocationInventoryQueries(selectedLocationId);
     },
     onError: (error: ClientErrorLike) => {
       if (error?._handledGlobally) return;
@@ -159,8 +160,8 @@ export function useCreditNoteCartActions({
       resetForm();
       window.history.pushState({}, "", "/vouchers?tab=credit-note");
       queryClient.invalidateQueries({ queryKey: ["/api/vouchers"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/locations", selectedLocationId, "inventory"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/credit-notes", editingVoucherId] });
+      invalidateLocationInventoryQueries(selectedLocationId);
+      queryClient.invalidateQueries({ queryKey: [`/api/credit-notes/${editingVoucherId}`] });
     },
     onError: (error: ClientErrorLike) => {
       if (error?._handledGlobally) return;

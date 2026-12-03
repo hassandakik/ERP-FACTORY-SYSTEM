@@ -71,8 +71,9 @@ describe("Retail POS exchanges", () => {
       payments: [{ method: "cash", amount: 40, tenderedAmount: 40, ledgerAccountId: 31 }],
       refundDestination: "original",
     });
-    expect(await screen.findByText("Exchange completed")).toBeInTheDocument();
-    expect(screen.getByText(/^Customer pays: .*15\.00$/)).toBeInTheDocument();
+    // Scope to the toast itself: Radix also mounts a short-lived screen-reader copy of its text.
+    const toast = (await screen.findByText("Exchange completed")).closest("li");
+    expect(toast).toHaveTextContent(/Customer pays: .*15\.00$/);
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
