@@ -11,6 +11,9 @@ import { runWithCompanyRequestRuntimeContext } from "../server/services/security
 import { registerFactoryRetailSackPairTx } from "../server/services/retail/factoryRetailSackPair";
 import { reserveFactorySackSourceTx } from "../server/services/retail/reserveFactorySackSourceTx";
 import { hasRetailSackClaimTx } from "../server/services/factory/hasRetailSackClaimTx";
+import { assertSackReferenceUnclaimedTx, lockSackReceiptNamespaceTx } from "../server/services/retail/retailSackReceiptReferenceGuard";
+import { beginRetailSupplierPurchaseOperation } from "../server/services/retail/beginRetailSupplierPurchaseOperation";
+import { parseRetailSupplierPurchase } from "../server/services/retail/parseRetailSupplierPurchase";
 
 async function inPair<T>(w: FactoryWorld, retailCompanyId: number, work: (tx: DbTransaction) => Promise<T>, authorized = true) {
   const secondary = authorized ? [retailCompanyId] : [];
@@ -50,12 +53,24 @@ describe("Factory to Retail sack source persistence", () => {
         .rejects.toThrow(/independently authorized/);
       await expect(inPair(w, retailCompanyId, tx => reserveFactorySackSourceTx(tx, input)))
         .rejects.toThrow(/No approved/);
+      await w.q("UPDATE user_company_roles SET role='View Only' WHERE user_id=$1 AND company_id=$2", [w.userId, retailCompanyId]);
+      await expect(inPair(w, retailCompanyId, tx => registerFactoryRetailSackPairTx(tx, pair)))
+        .rejects.toThrow(/Administrative membership/);
+      await w.q("UPDATE user_company_roles SET role='Admin' WHERE user_id=$1 AND company_id=$2", [w.userId, retailCompanyId]);
       const mapping = await inPair(w, retailCompanyId, tx => registerFactoryRetailSackPairTx(tx, pair));
       await expect(inPair(w, retailCompanyId, tx => registerFactoryRetailSackPairTx(tx, pair)))
         .resolves.toMatchObject({ mappingId: mapping.mappingId });
       await expect(inPair(w, retailCompanyId, tx => reserveFactorySackSourceTx(tx, {
         ...input, expectedSourceFingerprint: "0".repeat(64),
       }))).rejects.toThrow(/source changed/);
+      // An already received external sack cannot also become a source claim.
+      const priorReceipt = await w.one(
+        "INSERT INTO retail_stock_operations (company_id,operation_type,idempotency_key,created_by,metadata) VALUES ($1,'supplier_purchase',$2,$3,$4::jsonb) RETURNING id",
+        [retailCompanyId, w.tag + "-legacy", w.userId, JSON.stringify({ sackReference: bales[0].reference.toLowerCase() })]
+      );
+      await expect(inPair(w, retailCompanyId, tx => reserveFactorySackSourceTx(tx, input)))
+        .rejects.toThrow(/already received through ordinary supplier import/);
+      await w.q("DELETE FROM retail_stock_operations WHERE id=$1", [priorReceipt]);
       const first = await inPair(w, retailCompanyId, tx => reserveFactorySackSourceTx(tx, input));
       expect(first).toMatchObject({ mappingId: mapping.mappingId, goodsCost: "200.00",
         baleReference: bales[0].reference, replayed: false });
@@ -69,6 +84,17 @@ describe("Factory to Retail sack source persistence", () => {
       await expect(inPair(w, retailCompanyId, tx => reserveFactorySackSourceTx(tx, {
         ...input, receivingLocationId: otherLocationId,
       }))).rejects.toThrow(/different receipt evidence/);
+      const parsed = parseRetailSupplierPurchase({
+        idempotencyKey: w.tag + "-ordinary-receipt", supplierId, locationId: receivingLocationId,
+        invoiceReference: w.tag + "-invoice", sackReference: bales[0].reference.toLowerCase(),
+        invoiceDate: "2026-06-01", lines: [{rowNumber:2,name:"Example",category:"Clothing",quantity:1,costPrice:200,sellingPrice:250}],
+      });
+      await expect(inPair(w, retailCompanyId, tx => beginRetailSupplierPurchaseOperation(parsed, tx, retailCompanyId, {userId:w.userId})))
+        .rejects.toThrow(/already reserved/);
+      await expect(inPair(w, retailCompanyId, async tx => {
+        await lockSackReceiptNamespaceTx(tx, retailCompanyId);
+        await assertSackReferenceUnclaimedTx(tx, retailCompanyId, "Unrelated reference", "ordinary-receipt");
+      })).resolves.toBeUndefined();
       const rows = await w.q<{id:number;company_id:number;operation_type:string;metadata:Record<string,unknown>}>(
         "SELECT id,company_id,operation_type,metadata FROM retail_stock_operations WHERE id IN ($1,$2)",
         [first.sourceClaimId, first.destinationReservationId]
