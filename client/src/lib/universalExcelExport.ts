@@ -5,6 +5,7 @@
 import type { UniversalExcelWorkbookSpec, UniversalExcelSheetResult } from "@shared/universal-excel/engine";
 import { validateUniversalExcelFilename } from "@shared/universal-excel/filename";
 import { fetchExcelAppearance } from "./excelAppearanceClient";
+import { loadExcelExportModule } from "./loadExcelExportModule";
 
 export async function downloadUniversalExcelWorkbook(
   spec: UniversalExcelWorkbookSpec,
@@ -22,10 +23,10 @@ export async function downloadUniversalExcelWorkbook(
         dateFormat: spec.dateFormat ?? saved.appearance.dateFormat,
       }
     : spec;
-  const [{ buildUniversalExcelWorkbook }, { writeFile }] = await Promise.all([
+  const [{ buildUniversalExcelWorkbook }, { writeFile }] = await loadExcelExportModule(() => Promise.all([
     import("@shared/universal-excel/engine"),
     import("@/lib/excelHelper"),
-  ]);
+  ]));
   const { workbook, results } = buildUniversalExcelWorkbook(resolvedSpec);
   await writeFile(workbook, safeName);
   return results;
