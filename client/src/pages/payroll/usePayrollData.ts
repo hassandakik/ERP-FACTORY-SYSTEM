@@ -1,3 +1,5 @@
+import { currentEmployeeSalaryUsd } from "@shared/nativeEmployeeSalary";
+import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { Employee } from "@shared/schema";
@@ -77,13 +79,16 @@ export function usePayrollData({
   empSearch: string;
   empStatusFilter: string;
 }) {
+  const { exchangeRate } = useCurrencyContext();
   // Queries
-  const { data: employees = [], isLoading: employeesLoading } = useQuery<
+  const { data: employeeRows = [], isLoading: employeesLoading } = useQuery<
     Array<Employee & { calculatedBalance: string }>
   >({
     queryKey: ["/api/employees", selectedCompany?.id],
     enabled: !!selectedCompany,
   });
+
+  const employees = useMemo(() => employeeRows.map(row => ({ ...row, monthlySalary: currentEmployeeSalaryUsd(row, exchangeRate) })), [employeeRows, exchangeRate]);
 
   const { data: bankAccounts = [], isLoading: bankAccountsLoading } = useQuery<AccountOption[]>({
     queryKey: ["/api/bank-accounts"],
@@ -178,10 +183,12 @@ export function usePayrollData({
     return buildPayrollLocationViews(payrollCompanyLocations, selectedCompany.id, otherCompanies);
   }, [payrollCompanyLocations, selectedCompany?.id, otherCompanies]);
 
-  const { data: workerGroupsData = [] } = useQuery<WorkerGroup[]>({
+  const { data: rawWorkerGroups = [] } = useQuery<WorkerGroup[]>({
     queryKey: ["/api/worker-groups/with-members", selectedCompany?.id],
     enabled: !!selectedCompany,
   });
+
+  const workerGroupsData = useMemo(() => { const byId = new Map(employees.map(e => [e.id,e])); return rawWorkerGroups.map(group => ({ ...group, members: group.members.map(member => ({ ...member, ...byId.get(member.id) })) })); }, [rawWorkerGroups, employees]);
 
   const { data: workerPaymentSummary = null } = useQuery<unknown>({
     queryKey: ["/api/payroll/worker-payments-summary", selectedCompany?.id],
