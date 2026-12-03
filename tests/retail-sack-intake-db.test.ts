@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { withFactoryWorld } from "./helpers/rolledBackFactoryApp";
+import { companyBusinessDate } from "../server/services/accounting/companyBusinessDate";
+import { confirmSackIntake } from "../server/services/retail/confirmSackIntake";
+import { db } from "../server/db";
 import { saveSackIntakeDraft, getSackIntake, listSackIntakes, discardSackIntakeDraft, listFactorySackReservations } from "../server/services/retail/retailSackIntakeDraft";
 
 describe("Retail Sack Management intake lifecycle", () => {
@@ -45,5 +48,32 @@ describe("Retail Sack Management intake lifecycle", () => {
       await discardSackIntakeDraft(w.companyId,draft.operationId,w.userId,{expectedVersion:0});
       expect(await listFactorySackReservations(w.companyId)).toHaveLength(1);
       expect(await getSackIntake(factoryCompanyId,draft.operationId)).toBeNull();
+    }));
+  it("confirms one pending inventory asset and supplier credit, preserves sack ID, and never creates sellable inventory", () =>
+    withFactoryWorld(async w => {
+      await w.q("UPDATE companies SET company_type='retail' WHERE id=$1",[w.companyId]);
+      const supplierId=await w.one("INSERT INTO suppliers(company_id,code,legal_name,email) VALUES($1,$2,'Test supplier','') RETURNING id",[w.companyId,w.tag+"SUP"]);
+      const invoiceDate=await db.transaction(tx=>companyBusinessDate(w.companyId,tx));
+      const input={sourceType:"external",idempotencyKey:w.tag+"-confirm-intake",supplierId,locationId:w.locationId,
+        sackReference:w.tag+"-B",invoiceReference:w.tag+"-INV",invoiceDate,currency:"USD",exchangeRate:"1",totalCost:"200"};
+      const draft=await saveSackIntakeDraft(w.companyId,w.userId,input);
+      const actor={userId:w.userId};
+      await expect(confirmSackIntake(w.companyId,draft.operationId,actor,{expectedVersion:1,confirmNewPayable:true})).rejects.toThrow(/changed/);
+      const confirmed=await confirmSackIntake(w.companyId,draft.operationId,actor,{expectedVersion:0,confirmNewPayable:true});
+      expect(confirmed).toMatchObject({operationId:draft.operationId,status:"pending",baseTotal:"200.000000",version:1,replayed:false});
+      expect(confirmed.voucherId).not.toBeNull();
+      const entries=await w.q<{supplier_id:number|null;debit_amount:string;credit_amount:string;code:string|null}>(
+        "SELECT e.supplier_id,e.debit_amount,e.credit_amount,a.code FROM voucher_entries e LEFT JOIN ledger_accounts a ON a.id=e.ledger_account_id WHERE e.voucher_id=$1 ORDER BY e.id",[confirmed.voucherId]
+      );
+      expect(entries).toHaveLength(2);
+      expect(entries).toEqual(expect.arrayContaining([
+        expect.objectContaining({code:"RETAIL-PENDING-SACK",debit_amount:"200.00"}),
+        expect.objectContaining({supplier_id:supplierId,credit_amount:"200.00"}),
+      ]));
+      expect(await confirmSackIntake(w.companyId,draft.operationId,actor,{expectedVersion:0,confirmNewPayable:true})).toMatchObject({voucherId:confirmed.voucherId,replayed:true});
+      expect(await saveSackIntakeDraft(w.companyId,w.userId,input)).toMatchObject({operationId:draft.operationId,status:"pending",replayed:true});
+      expect((await w.q("SELECT COUNT(*)::int AS n FROM vouchers WHERE company_id=$1 AND voucher_number=$2",[w.companyId,`RETAIL-SACK-${draft.operationId}`]))[0].n).toBe(1);
+      expect((await w.q("SELECT COUNT(*)::int AS n FROM retail_variant_inventory WHERE company_id=$1",[w.companyId]))[0].n).toBe(0);
+      await expect(discardSackIntakeDraft(w.companyId,draft.operationId,w.userId,{expectedVersion:1})).rejects.toThrow();
     }));
 });
