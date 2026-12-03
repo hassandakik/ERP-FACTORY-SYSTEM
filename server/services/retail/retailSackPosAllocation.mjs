@@ -110,3 +110,68 @@ export function planSackPosReturn(sale,alreadyReturned,quantity,resolveAllocatio
  if(ranges.reduce((n,r)=>n+r.quantity,0)+legacyQuantity!==quantity)throw Error("Return allocation incomplete");
  return {ranges,legacyQuantity,legacyCost:fixed(legacyCost),exactCost:fixed(cost),unitCost:fixed(round(cost,BigInt(quantity)))};
 }
+
+/** Apply exact subranges rather than re-running FIFO against today's stock.
+ * Caller owns full source validation and persists the result atomically. */
+export function applySackPosRangeChanges(batches,changes,saleItemId,disposition){
+ count(saleItemId);
+ if(!["sale","restock","discard"].includes(disposition))throw Error("Invalid POS range disposition");
+ const wanted=new Map();
+ for(const c of changes){
+   count(c.quantity);
+   if(!Number.isSafeInteger(c.offset)||c.offset<0)throw Error("Invalid POS range offset");
+   const list=wanted.get(key(c))??[];
+   list.push({...c,remaining:c.quantity});wanted.set(key(c),list);
+ }
+ for(const list of wanted.values()){
+   list.sort((a,b)=>a.offset-b.offset);
+   for(let i=1;i<list.length;i++)if(list[i-1].offset+list[i-1].quantity>list[i].offset)throw Error("Overlapping POS movement");
+ }
+ const result=[];
+ for(const original of batches){
+   const list=wanted.get(key(original));
+   if(!list){result.push({...original});continue;}
+   const start=original.offset,end=start+original.quantity;
+   let cursor=start;
+   for(const c of list){
+     const a=Math.max(start,c.offset),b=Math.min(end,c.offset+c.quantity);
+     if(a>=b)continue;
+     if(a<cursor||original.variantId!==c.variantId||original.locationId!==c.locationId||
+       (disposition==="sale"?original.status!=="available":original.status!=="sold"||original.saleItemId!==saleItemId))
+       throw Error("Requested POS piece is no longer in its original sale/stock range");
+     if(a>cursor)result.push({...original,offset:cursor,quantity:a-cursor});
+     const next={...original,offset:a,quantity:b-a,status:disposition==="sale"?"sold":disposition==="restock"?"available":"discarded"};
+     if(disposition==="sale")next.saleItemId=saleItemId;else delete next.saleItemId;
+     result.push(next);cursor=b;c.remaining-=b-a;
+   }
+   if(cursor<end)result.push({...original,offset:cursor,quantity:end-cursor});
+ }
+ if([...wanted.values()].some(list=>list.some(c=>c.remaining!==0)))throw Error("Original POS piece range is missing");
+ return result.sort((a,b)=>a.sackId-b.sackId||a.rowNumber-b.rowNumber||a.offset-b.offset);
+}
+
+/** Stable cents allocated when pieces are offloaded. A later sale or return
+ * of any subset carries those same cents, independent of selling order. */
+export function bookedSackPieceCost(events,selected,resolveAllocation){
+ let prefix=0n,booked=0n,covered=0;
+ const cent=n=>round(n,10000n);
+ for(const event of events){
+   for(const moved of event.movedRanges){
+     const line=resolveAllocation(moved);
+     const full=rangeMicros(line,moved.offset,moved.quantity);
+     if(full!==micros(moved.value))throw Error("Offload cost evidence changed");
+     for(const r of selected){
+       if(key(r)!==key(moved))continue;
+       const a=Math.max(r.offset,moved.offset),b=Math.min(r.offset+r.quantity,moved.offset+moved.quantity);
+       if(a>=b)continue;
+       const before=a===moved.offset?0n:rangeMicros(line,moved.offset,a-moved.offset);
+       const portion=rangeMicros(line,a,b-a);
+       booked+=cent(prefix+before+portion)-cent(prefix+before);
+       covered+=b-a;
+     }
+     prefix+=full;
+   }
+ }
+ if(covered!==selected.reduce((n,r)=>n+r.quantity,0))throw Error("Offload evidence does not cover the sold pieces");
+ return fixed(booked,2);
+}
