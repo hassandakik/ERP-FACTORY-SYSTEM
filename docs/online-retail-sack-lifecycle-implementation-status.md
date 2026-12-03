@@ -22,6 +22,14 @@ company file validation is integrated, and refuses aggregate costing mismatches.
 The movement planner is connected to the offload transaction service, but not to POS or other existing stock writers. Receiving stock must be prevented from sale by all existing stock-write paths before activation. Net Position and spreadsheet source changes remain unverified. Factory counterparty and payable matching, write/read route permissions, submitted sack reversal, POS/stock-writer integration, stock filter UI, profitability, and the complete Sack Management interface remain open. No production data changed.
 
 
+## Phase 1 focused status
+
+Source mapping and reciprocal physical-bale reservation are now implemented on the
+existing operation store. The exact identity test suite passed (2 tests, 0 failures).
+See [Phase 1 handoff](./online-retail-sack-lifecycle-phase1.md) for database
+acceptance gates. The new database integration test has not run. No additional
+phase was started in this focused pass.
+
 ## Workflow contract
 
 1. Factory dispatch continues unchanged. A retail receipt references a verified
