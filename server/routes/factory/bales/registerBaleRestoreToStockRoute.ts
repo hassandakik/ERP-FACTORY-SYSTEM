@@ -15,6 +15,7 @@ import { postStockMovementTx } from "../../../services/inventory/stockMovementIn
 import { canonicalStockMovements } from "../../../services/inventory/canonicalStockMovementTables";
 import { writeDaybookEntry } from "../_helpers";
 import { BaleStatusChangeRefusal } from "../../../services/factory/baleStatusPolicy";
+import { restoreLegacyDeletedBaleTx } from "./restoreLegacyDeletedBaleTx";
 import {
   factoryBaleProducts,
   factoryBales,
@@ -70,7 +71,9 @@ export function registerBaleRestoreToStockRoute(app: Express) {
             .where(and(eq(factoryBales.id, id), eq(factoryBales.companyId, companyId)))
             .for("update");
           if (!bale) return { outcome: "missing" as const };
-          if (bale.status !== "DELETED" || !bale.deletedAt) {
+          // Older deletions can have DELETED status without a timestamp.
+          // The physical movement/deletion evidence below determines the restoration path.
+          if (bale.status !== "DELETED") {
             throw new BaleStatusChangeRefusal("Only a deleted bale can be restored to stock.", [
               { id, from: bale.status, to: "IN_STOCK" },
             ]);
@@ -84,9 +87,9 @@ export function registerBaleRestoreToStockRoute(app: Express) {
             )
             .limit(1);
           if (!physicalDeletion) {
-            // The existing PATCH /status endpoint handles historic status-only
-            // deletions and must NOT create a new ERP receipt.
-            return { outcome: "legacy" as const };
+            const restored = await restoreLegacyDeletedBaleTx(tx, companyId, bale, actorId || "unknown", actorName, reason);
+            if (!restored) throw new Error("Bale status changed while restoring; transaction cancelled");
+            return { outcome: "restored" as const, ...restored, legacy: true };
           }
 
           const locationId = physicalDeletion.originalLocationId;
@@ -264,15 +267,9 @@ export function registerBaleRestoreToStockRoute(app: Express) {
             },
             tx
           );
-          return { outcome: "restored" as const, ...restored, movementIds: movement.movements.map((row) => row.id) };
+          return { outcome: "restored" as const, ...restored, legacy: false, movementIds: movement.movements.map((row) => row.id) };
         });
         if (result.outcome === "missing") return res.status(404).json({ message: "Bale not found" });
-        if (result.outcome === "legacy") {
-          return res.status(409).json({
-            code: "BALE_LEGACY_STATUS_RESTORE",
-            message: "This bale has only a legacy status deletion; use the status restoration path.",
-          });
-        }
         res.json(result);
       } catch (error: unknown) {
         baleWriteErrorResponse(res, error);

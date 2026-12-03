@@ -66,25 +66,15 @@ export function useBarcodeLookupBaleCorrections(
   const restoreDeletedMutation = useMutation({
     mutationFn: async ({ baleId, reason }: { baleId: number; reason: string }) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
-      let response = await modeApiRequest("POST", `/api/factory/bales/${baleId}/restore-to-stock`, {
+      const response = await modeApiRequest("POST", `/api/factory/bales/${baleId}/restore-to-stock`, {
         reason,
       });
-      if (response.status === 409) {
-        const body = (await response.clone().json()) as { code?: string };
-        if (body.code === "BALE_LEGACY_STATUS_RESTORE") {
-          // Old deletions without a physical ERP debit keep their original,
-          // no-extra-stock-movement path.
-          response = await modeApiRequest("PATCH", `/api/factory/bales/${baleId}/status`, {
-            status: "IN_STOCK",
-          });
-          if (!response.ok) throw await readError(response, "Failed to return bale to stock");
-          return { legacy: true };
-        }
-      }
       if (!response.ok) throw await readError(response, "Failed to restore bale and stock");
-      return { legacy: false };
+      const result = (await response.json()) as { legacy?: boolean };
+      return { legacy: result.legacy === true };
     },
     onSuccess: (result) => {
+      invalidateBaleCorrectionQueries(queryClient);
       setShowRestoreDeletedDialog(false);
       setRestoreReason("");
       const referenceNumber = referenceResult?.labelPrint?.referenceNumber;
