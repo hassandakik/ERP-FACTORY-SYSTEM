@@ -40,3 +40,11 @@ test("invalid quantities, duplicate rows, and unsupported amounts fail closed", 
     assert.throws(() => allocateRetailSackCost("1", lines));
   }
 });
+
+test("a sack can accumulate more rows than one supplier import", () => {
+  const rows = Array.from({ length: 5001 }, (_, index) => ({ rowNumber: index + 2, quantity: 1 }));
+  const result = allocateRetailSackCost("5001", rows);
+  assert.equal(result.quantity, 5001);
+  assert.equal(result.lines.length, 5001);
+  assert.equal(result.unitCostFloor, "1.000000");
+});
