@@ -10,13 +10,16 @@ Status: **incomplete; do not merge or deploy**. The branch now contains:
 - Exact submitted sack coverage validation and company-scoped list/detail stock query services.
 - Pending asset inclusion in the shared Retail Net Position read path.
 - Optional sack cost mode in the existing supplier spreadsheet reader.
+- Factory-scoped immutable posted dispatch bale evidence reader (not a mirrored-payable integration).
+- Controlled unopened external sack reversal using original voucher sides and an explicit settlement check.
+- Sack-owned voucher generic mutation/reversal protections and regression cases.
 
 The new services are intentionally **not registered as HTTP routes**. They have
 not been database-integrated, built, or tested against the application. The
 pending receipt service is for external suppliers only and does not yet verify
 factory-linked payable identity. Submission deliberately refuses images until
 company file validation is integrated, and refuses aggregate costing mismatches.
-The movement planner is connected to the offload transaction service, but not to POS or other existing stock writers. Receiving stock must be prevented from sale by all existing stock-write paths before activation. Net Position and spreadsheet source changes remain unverified. Factory-source matching, write/read route permissions, reversal workflows, stock filter UI, profitability, and the complete Sack Management interface remain open. No production data changed.
+The movement planner is connected to the offload transaction service, but not to POS or other existing stock writers. Receiving stock must be prevented from sale by all existing stock-write paths before activation. Net Position and spreadsheet source changes remain unverified. Factory counterparty and payable matching, write/read route permissions, submitted sack reversal, POS/stock-writer integration, stock filter UI, profitability, and the complete Sack Management interface remain open. No production data changed.
 
 
 ## Workflow contract
