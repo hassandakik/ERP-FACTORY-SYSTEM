@@ -93,9 +93,11 @@ export async function receiveExternalPendingSack(
     transactionCreditAmount: debit ? "0" : totalCost,
     historicalRate: rateString,
   });
-  const debit = amounts(true);
-  const credit = amounts(false);
-  const baseTotal = debit.baseDebitAmount;
+  const hasCost = new Decimal(totalCost).gt(0);
+  const debit = hasCost ? amounts(true) : null;
+  const credit = hasCost ? amounts(false) : null;
+  const baseTotal = debit?.baseDebitAmount ?? "0.000000";
+  if (!money.safeParse(baseTotal).success) throw new Error("Sack value exceeds supported base ledger precision");
   if (new Decimal(totalCost).gt(0) && new Decimal(baseTotal).toDecimalPlaces(2).isZero()) {
     throw new Error("Sack value is below supported ledger precision");
   }
@@ -145,7 +147,7 @@ export async function receiveExternalPendingSack(
     if (!operation) throw new Error("Pending receipt was not created");
     let voucherId: number | null = null;
     let pendingAccountId: number | null = null;
-    if (new Decimal(totalCost).gt(0)) {
+    if (debit && credit) {
       pendingAccountId = await retailSystemAccountIdTx(tx, companyId, RETAIL_PENDING_SACK_ACCOUNT);
       const posting = await postBalancedVoucherTx(tx, {
         voucher: {
