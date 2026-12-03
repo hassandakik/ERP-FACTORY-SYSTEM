@@ -1,153 +1,188 @@
-/**
- * Persist a partial or full offload and its internal accounting movement.
- * This is not an HTTP route. Activation depends on all stock writers honoring
- * the same batch ledger and company/location permissions.
- */
-import Decimal from "decimal.js";
-import { and, eq, inArray, sql } from "drizzle-orm";
-import { z } from "zod";
-import { locations, retailStockOperations } from "@shared/schema";
-import { db } from "../../db";
-import { addMovement, lockInventoryRow, setInventoryQuantity } from "./retailStockLedger";
-import { ensureRetailAccountingSettingsTx } from "./retailAccountingSettingsService";
-import { postRetailJournalTx, type RetailJournalActor } from "./retailLedgerPosting";
-import { readSubmittedSack, exactSackRangeValue } from "./retailSackBatchModel";
-import { transitionRetailSackRanges } from "./retailSackRangeTransitions.mjs";
-import { createHash } from "node:crypto";
+/** All offload effects share one transaction. No supplier posting. */
+import {createHash} from "node:crypto";
+import {and,eq,inArray,isNull} from "drizzle-orm";
+import {z} from "zod";
+import {companies,ledgerAccounts,locations,retailStockOperations} from "@shared/schema";
+import {db,type DbTransaction} from "../../db";
+import {MoneyDecimal} from "../../lib/money";
+import {assertTransactionCompanyScope} from "../security/transactionCompanyScope";
+import {companyBusinessDate} from "../accounting/companyBusinessDate";
+import {companyClosedThroughTx} from "../accounting/voucherCorrectionHelpers";
+import {lockSackReceiptNamespaceTx} from "./retailSackReceiptReferenceGuard";
+import {addMovement,lockInventoryRowExact,setInventoryQuantity} from "./retailStockLedger";
+import {ensureRetailAccountingSettingsTx} from "./retailAccountingSettingsService";
+import {postRetailJournalTx,type RetailJournalActor} from "./retailLedgerPosting";
+import {readSubmittedSack} from "./retailSackBatchModel";
+import {assertSubmittedSackAssetTx} from "./assertSubmittedSackAssetTx";
+import {planSackOffload,summarizeSackOffload} from "./retailSackOffloadPlan.mjs";
+import {projectSackOffload,reconcileSackOffload} from "./retailSackOffloadProjection.mjs";
 
-const id = z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
-export const sackOffloadSchema = z.strictObject({
-  idempotencyKey: z.string().trim().min(12).max(191),
-  expectedVersion: z.number().int().nonnegative(),
-  toLocationId: id,
-  lines: z.array(z.strictObject({ variantId: id, quantity: id })).min(1).max(50000),
+const id=z.number().int().positive().max(2147483647);
+const quantity=z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
+const version=z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
+const line=z.strictObject({variantId:id,quantity});
+const key=z.string().trim().min(12).max(100);
+const identity={sackId:id,expectedVersion:version};
+const selection=z.discriminatedUnion("mode",[
+ z.strictObject({...identity,mode:z.literal("all")}),
+ z.strictObject({...identity,mode:z.literal("partial"),lines:z.array(line).min(1).max(50000)}),
+]);
+export const sackBulkOffloadSchema=z.strictObject({
+ companyId:id,idempotencyKey:key,toLocationId:id,sacks:z.array(selection).min(1).max(50),
 });
+export const sackOffloadSchema=z.strictObject({idempotencyKey:key,expectedVersion:version,toLocationId:id,lines:z.array(line).min(1).max(50000)});
+export const sackOffloadEnabled=()=>process.env.RETAIL_SACK_OFFLOAD_ENABLED==="true";
+type Selection=z.infer<typeof selection>;
+const stateSchema=z.strictObject({
+ destinationLocationId:id,sourceAccountId:id,destinationAccountId:id,quantity,
+ exactValue:z.string().regex(/^\d{1,14}\.\d{6}$/),bookedValue:z.string().regex(/^\d{1,14}\.\d{2}$/),
+});
+export function readOffloadSource(sackId:number,raw:unknown){
+ const sack=readSubmittedSack(sackId,raw);
+ return {...sack,offloadState:stateSchema.optional().parse(sack.offloadState)};
+}
+const resultSchema=z.object({
+ operationId:id,sackId:id,sackReference:z.string(),fromLocationId:id,toLocationId:id,version,
+ movedQuantity:quantity,movedValue:z.string(),bookedValue:z.string(),remainingQuantity:z.number().int().nonnegative(),
+ remainingValue:z.string(),cumulativeQuantity:quantity,cumulativeValue:z.string(),cumulativeBookedValue:z.string(),
+ voucherId:id.nullable(),
+}).passthrough();
+const bulkResultSchema=z.object({operationId:id,toLocationId:id,movedQuantity:quantity,movedValue:z.string(),
+ sacks:z.array(resultSchema),fingerprint:z.string()}).passthrough();
 
-export async function offloadSubmittedSack(
-  companyId: number, sackId: number, raw: unknown, actor: RetailJournalActor
-) {
-  const input = sackOffloadSchema.parse(raw);
-  const totals = new Map<number, number>();
-  for (const line of input.lines) {
-    if (totals.has(line.variantId)) throw new Error("Duplicate offload variant");
-    totals.set(line.variantId, line.quantity);
-  }
-  const lines = [...totals].sort((a,b) => a[0]-b[0]);
-  const fingerprint = createHash("sha256").update(JSON.stringify({ sackId, ...input, lines })).digest("hex");
-  return db.transaction(async tx => {
-    await tx.execute(sql`SELECT pg_advisory_xact_lock(${20261024}, ${companyId})`);
-    const [previous] = await tx.select().from(retailStockOperations).where(and(
-      eq(retailStockOperations.companyId, companyId),
-      eq(retailStockOperations.idempotencyKey, input.idempotencyKey)
-    )).limit(1);
-    if (previous) {
-      if (previous.operationType !== "sack_offload" || previous.metadata.fingerprint !== fingerprint) {
-        throw new Error("Request ID already used");
-      }
-      return { ...previous.metadata, replayed: true };
-    }
-    const [operation] = await tx.select().from(retailStockOperations).where(and(
-      eq(retailStockOperations.companyId, companyId),
-      eq(retailStockOperations.id, sackId),
-      eq(retailStockOperations.operationType, "pending_sack")
-    )).limit(1).for("update");
-    if (!operation) throw new Error("Sack not found");
-    const sack = readSubmittedSack(sackId, operation.metadata);
-    if (sack.version !== input.expectedVersion) throw new Error("Sack changed; reload before offloading");
-    if (sack.locationId === input.toLocationId) throw new Error("Main location must differ from receiving location");
-    const ownedLocations = await tx.select({ id: locations.id }).from(locations).where(and(
-      eq(locations.companyId, companyId), eq(locations.active, true),
-      inArray(locations.id, [sack.locationId, input.toLocationId])
-    ));
-    if (ownedLocations.length !== 2) throw new Error("Both locations must be active in the company");
+async function offloadOneTx(tx:DbTransaction,companyId:number,input:Selection,toLocationId:number,bulkId:number,date:string,actor:RetailJournalActor){
+ const sackId=input.sackId;
+ const [record]=await tx.select().from(retailStockOperations).where(and(
+   eq(retailStockOperations.companyId,companyId),eq(retailStockOperations.id,sackId),
+   eq(retailStockOperations.operationType,"pending_sack")
+ )).limit(1).for("update");
+ if(!record)throw Error("Submitted sack not found");
+ const sack=readOffloadSource(sackId,record.metadata);
+ if(sack.version!==input.expectedVersion)throw Error("Sack changed; reload before offloading");
+ const submittedDate=z.string().regex(/^\d{4}-\d{2}-\d{2}$/).parse(sack.submittedDate);
+ if(date<submittedDate)throw Error("Offload cannot precede sack submission");
+ const plan=planSackOffload(sackId,sack,toLocationId,input);
+ const owned=await tx.select({id:locations.id}).from(locations).where(and(
+   eq(locations.companyId,companyId),eq(locations.active,true),isNull(locations.deletedAt),
+   inArray(locations.id,[sack.locationId,toLocationId])
+ )).orderBy(locations.id).for("update");
+ if(owned.length!==2)throw Error("Both locations must be active in this company");
+ const sourceAccounts=await ensureRetailAccountingSettingsTx(tx,companyId,sack.locationId);
+ const destAccounts=await ensureRetailAccountingSettingsTx(tx,companyId,toLocationId);
+ const sourceAccountId=sourceAccounts.inventoryAssetLedgerAccountId,destinationAccountId=destAccounts.inventoryAssetLedgerAccountId;
+ await assertSubmittedSackAssetTx(tx,companyId,sackId,record.metadata,sourceAccountId);
+ const [destinationAsset]=await tx.select({id:ledgerAccounts.id,code:ledgerAccounts.code}).from(ledgerAccounts).where(and(
+   eq(ledgerAccounts.companyId,companyId),eq(ledgerAccounts.id,destinationAccountId),eq(ledgerAccounts.accountType,"Asset"),
+   eq(ledgerAccounts.active,true),isNull(ledgerAccounts.deletedAt)
+ )).limit(1);
+ if(!destinationAsset||destinationAsset.code==="RETAIL-PENDING-SACK"||destinationAccountId===sack.pendingAccountId)
+   throw Error("Destination inventory must be an active non-pending asset");
+ if(sack.offloadState&&(sack.offloadState.sourceAccountId!==sourceAccountId||sack.offloadState.destinationAccountId!==destinationAccountId))
+   throw Error("Offload account mapping changed; reconcile prior transfers first");
+ const [event]=await tx.insert(retailStockOperations).values({
+   companyId,operationType:"sack_offload",idempotencyKey:`sack-offload-child:${bulkId}:${sackId}`,
+   referenceId:String(sackId),createdBy:actor.userId,metadata:{},
+ }).returning({id:retailStockOperations.id});
+ if(!event)throw Error("Offload event was not created");
+ const projections:ReturnType<typeof projectSackOffload>[]=[];
+ for(const transfer of plan.transfers){
+   const {variantId,quantity,value}=transfer;
+   const firstId=Math.min(sack.locationId,toLocationId),secondId=Math.max(sack.locationId,toLocationId);
+   const first=await lockInventoryRowExact(tx,companyId,variantId,firstId);
+   const second=await lockInventoryRowExact(tx,companyId,variantId,secondId);
+   const source=firstId===sack.locationId?first:second,destination=firstId===sack.locationId?second:first;
+   const p=projectSackOffload(source,destination,quantity,value);
+   projections.push(p);
+   await setInventoryQuantity(tx,companyId,variantId,sack.locationId,p.source.quantity,p.source.averageCost);
+   await setInventoryQuantity(tx,companyId,variantId,toLocationId,p.destination.quantity,p.destination.averageCost);
+   for(const m of [
+     {locationId:sack.locationId,movementType:"transfer_out",before:source.quantity,after:p.source.quantity,quantityDelta:-quantity},
+     {locationId:toLocationId,movementType:"transfer_in",before:destination.quantity,after:p.destination.quantity,quantityDelta:quantity},
+   ]){
+     await addMovement(tx,{companyId,variantId,...m,eventKey:`sack-offload:${event.id}:${variantId}:${m.movementType}`,
+       referenceType:"sack_offload",referenceId:event.id,createdBy:actor.userId,
+       metadata:{sackId,sackReference:sack.sackReference,bulkId,baseValue:value}});
+   }
+ }
+ const reconciliation=reconcileSackOffload(projections,plan.movedValue);
+ // Cumulative cents preserve the originally booked asset even if the sack
+ // is moved in many fractional-cent batches. Shared GL account means no JV.
+ const booked=new MoneyDecimal(plan.bookedValue);
+ let voucherId:number|null=null;
+ if(sourceAccountId!==destinationAccountId&&!booked.isZero()){
+   voucherId=await postRetailJournalTx(tx,{
+     companyId,locationId:toLocationId,voucherNumber:`RETAIL-SACK-OFF-${event.id}`,sourceType:"retail-sack-offload",
+     sourceId:String(event.id),description:`Offload sack ${sack.sackReference}`,voucherDate:date,actor,reason:"Internal sack transfer",
+     lines:[{ledgerAccountId:sourceAccountId,amount:booked.negated(),narration:"Receiving stock out"},
+       {ledgerAccountId:destinationAccountId,amount:booked,narration:"Main stock in"}],
+   });
+   if(!voucherId)throw Error("Offload transfer journal missing");
+ }
+ const offloadState={destinationLocationId:toLocationId,sourceAccountId,destinationAccountId,quantity:plan.cumulativeQuantity,
+   exactValue:plan.cumulativeValue,bookedValue:plan.cumulativeBookedValue};
+ const updated={...record.metadata,batches:plan.batches,version:sack.version+1,offloadState,
+   lastOffloadAt:new Date().toISOString(),lastOffloadBy:actor.userId};
+ summarizeSackOffload(sackId,readOffloadSource(sackId,updated));
+ const metadata={operationId:event.id,bulkId,sackId,sackReference:sack.sackReference,fromLocationId:sack.locationId,
+   toLocationId,version:sack.version+1,mode:input.mode,transfers:plan.transfers,movedRanges:plan.moved,
+   movedQuantity:plan.movedQuantity,movedValue:plan.movedValue,bookedValue:plan.bookedValue,
+   remainingQuantity:plan.remainingQuantity,remainingValue:plan.remainingValue,cumulativeQuantity:plan.cumulativeQuantity,
+   cumulativeValue:plan.cumulativeValue,cumulativeBookedValue:plan.cumulativeBookedValue,sourceAccountId,destinationAccountId,
+   voucherId,reconciliation,offloadDate:date};
+ await tx.update(retailStockOperations).set({metadata:updated}).where(and(
+   eq(retailStockOperations.companyId,companyId),eq(retailStockOperations.id,sackId)));
+ await tx.update(retailStockOperations).set({metadata}).where(and(
+   eq(retailStockOperations.companyId,companyId),eq(retailStockOperations.id,event.id)));
+ return resultSchema.parse(metadata);
+}
 
-    let batches = sack.batches;
-    const valueByVariant = new Map<number, Decimal>();
-    let movedQuantity = 0;
-    let movedValue = new Decimal(0);
-    for (const [variantId, quantity] of lines) {
-      const plan = transitionRetailSackRanges(batches, {
-        type: "offload", sackId, variantId, locationId: sack.locationId,
-        toLocationId: input.toLocationId, quantity,
-      });
-      // The planner preserves extra fields at runtime, including barcode.
-      batches = readSubmittedSack(sackId, { ...sack, batches: plan.ranges }).batches;
-      const movedKeys = new Set(plan.moved.map(r => `${r.rowNumber}:${r.offset}`));
-      const value = batches.filter(r => movedKeys.has(`${r.rowNumber}:${r.offset}`))
-        .reduce((sum, range) => sum.plus(exactSackRangeValue(sack, range)), new Decimal(0));
-      valueByVariant.set(variantId, value);
-      movedQuantity += quantity;
-      movedValue = movedValue.plus(value);
-    }
-    const [event] = await tx.insert(retailStockOperations).values({
-      companyId, operationType: "sack_offload", idempotencyKey: input.idempotencyKey,
-      referenceId: String(sackId), createdBy: actor.userId, metadata: {},
-    }).returning({ id: retailStockOperations.id });
-    if (!event) throw new Error("Offload event was not created");
-    let sourceDelta = new Decimal(0), destinationDelta = new Decimal(0);
-    for (const [variantId, quantity] of lines) {
-      // Lock both location rows in stable order to avoid inversion.
-      const firstId = Math.min(sack.locationId, input.toLocationId);
-      const secondId = Math.max(sack.locationId, input.toLocationId);
-      const first = await lockInventoryRow(tx, companyId, variantId, firstId);
-      const second = await lockInventoryRow(tx, companyId, variantId, secondId);
-      const source = firstId === sack.locationId ? first : second;
-      const destination = firstId === sack.locationId ? second : first;
-      if (source.quantity < quantity || destination.quantity < 0) throw new Error("Insufficient or negative aggregate stock");
-      const value = valueByVariant.get(variantId);
-      if (!value) throw new Error("Missing offload valuation");
-      const oldSourceValue = new Decimal(source.quantity).times(source.averageCost);
-      const oldDestinationValue = new Decimal(destination.quantity).times(destination.averageCost);
-      const sourceQty = new Decimal(source.quantity).minus(quantity);
-      const destQty = new Decimal(destination.quantity).plus(quantity);
-      const sourceValue = oldSourceValue.minus(value);
-      if (sourceValue.toDecimalPlaces(2).lt(0) || (sourceQty.isZero() && !sourceValue.toDecimalPlaces(2).isZero())) {
-        throw new Error("Existing aggregate stock value disagrees with sack allocation");
-      }
-      const sourceAverage = sourceQty.isZero() ? new Decimal(0) :
-        Decimal.max(0, sourceValue).div(sourceQty).toDecimalPlaces(6);
-      const destAverage = oldDestinationValue.plus(value).div(destQty).toDecimalPlaces(6);
-      sourceDelta = sourceDelta.plus(sourceQty.times(sourceAverage).minus(oldSourceValue));
-      destinationDelta = destinationDelta.plus(destQty.times(destAverage).minus(oldDestinationValue));
-      await setInventoryQuantity(tx, companyId, variantId, sack.locationId, sourceQty.toNumber(), sourceAverage.toNumber());
-      await setInventoryQuantity(tx, companyId, variantId, input.toLocationId, destQty.toNumber(), destAverage.toNumber());
-      for (const movement of [
-        { locationId: sack.locationId, movementType: "transfer_out", before: source.quantity, after: sourceQty.toNumber(), quantityDelta: -quantity },
-        { locationId: input.toLocationId, movementType: "transfer_in", before: destination.quantity, after: destQty.toNumber(), quantityDelta: quantity },
-      ]) {
-        await addMovement(tx, {
-          companyId, variantId, ...movement, eventKey: `sack-offload:${event.id}:${variantId}:${movement.movementType}`,
-          referenceType: "sack_offload", referenceId: event.id, createdBy: actor.userId,
-          metadata: { sackId, sackReference: sack.sackReference, baseValue: value.toFixed(6) },
-        });
-      }
-    }
-    if (!sourceDelta.toDecimalPlaces(2).eq(movedValue.negated().toDecimalPlaces(2)) ||
-        !destinationDelta.toDecimalPlaces(2).eq(movedValue.toDecimalPlaces(2))) {
-      throw new Error("Offload cannot reconcile exact cost to aggregate stock");
-    }
-    const sourceAccounts = await ensureRetailAccountingSettingsTx(tx, companyId, sack.locationId);
-    const destAccounts = await ensureRetailAccountingSettingsTx(tx, companyId, input.toLocationId);
-    const voucherId = await postRetailJournalTx(tx, {
-      companyId, locationId: input.toLocationId, voucherNumber: `RETAIL-SACK-OFF-${event.id}`,
-      sourceType: "retail-sack-offload", sourceId: String(event.id),
-      description: `Offload sack ${sack.sackReference}`, actor, reason: "Internal sack transfer",
-      lines: [
-        { ledgerAccountId: sourceAccounts.inventoryAssetLedgerAccountId, amount: movedValue.negated(), narration: "Receiving stock out" },
-        { ledgerAccountId: destAccounts.inventoryAssetLedgerAccountId, amount: movedValue, narration: "Main stock in" },
-      ],
-    });
-    const metadata = {
-      fingerprint, operationId: event.id, sackId, fromLocationId: sack.locationId,
-      toLocationId: input.toLocationId, lines: input.lines, movedQuantity, movedValue: movedValue.toFixed(6),
-      version: sack.version + 1, voucherId,
-    };
-    await tx.update(retailStockOperations).set({
-      metadata: { ...operation.metadata, batches, version: sack.version + 1 },
-    }).where(and(eq(retailStockOperations.companyId, companyId), eq(retailStockOperations.id, sackId)));
-    await tx.update(retailStockOperations).set({ metadata }).where(and(
-      eq(retailStockOperations.companyId, companyId), eq(retailStockOperations.id, event.id)
-    ));
-    return { ...metadata, replayed: false };
-  });
+/** Atomic all-or-nothing bulk offload, including single-sack moves. */
+export async function offloadSubmittedSacks(companyId:number,raw:unknown,actor:RetailJournalActor){
+ const input=sackBulkOffloadSchema.parse(raw);
+ if(input.companyId!==companyId)throw Error("Active company changed; reopen sack offload");
+ const sacks=[...input.sacks].sort((a,b)=>a.sackId-b.sackId).map(s=>s.mode==="partial"?
+   {...s,lines:[...s.lines].sort((a,b)=>a.variantId-b.variantId)}:s);
+ if(new Set(sacks.map(s=>s.sackId)).size!==sacks.length)throw Error("Duplicate sack selection");
+ if(sacks.reduce((n,s)=>n+(s.mode==="partial"?s.lines.length:0),0)>50000)throw Error("Too many partial item rows; split the bulk offload");
+ const fingerprint=createHash("sha256").update(JSON.stringify({companyId,toLocationId:input.toLocationId,sacks})).digest("hex");
+ const idempotencyKey=`sack-offload-bulk:${input.idempotencyKey}`;
+ return db.transaction(async tx=>{
+   await assertTransactionCompanyScope(tx,companyId);
+   await lockSackReceiptNamespaceTx(tx,companyId);
+   const [company]=await tx.select().from(companies).where(and(eq(companies.id,companyId),eq(companies.active,true))).limit(1);
+   if(!company||company.companyType!=="retail"||company.baseCurrency!=="USD")throw Error("Active USD Retail company required");
+   const [previous]=await tx.select().from(retailStockOperations).where(and(eq(retailStockOperations.companyId,companyId),
+     eq(retailStockOperations.idempotencyKey,idempotencyKey))).limit(1);
+   if(previous){
+     if(previous.operationType!=="sack_offload_bulk"||previous.metadata.fingerprint!==fingerprint)throw Error("Request ID already used for different offload");
+     return {...bulkResultSchema.parse(previous.metadata),replayed:true};
+   }
+   const date=await companyBusinessDate(companyId,tx),closed=await companyClosedThroughTx(tx,companyId);
+   if(closed&&date<=closed)throw Error("Offload date is in a closed accounting period");
+   const [batch]=await tx.insert(retailStockOperations).values({
+     companyId,operationType:"sack_offload_bulk",idempotencyKey,referenceId:null,createdBy:actor.userId,metadata:{},
+   }).returning({id:retailStockOperations.id});
+   if(!batch)throw Error("Bulk offload event missing");
+   const results=[];
+   let totalQuantity=0,totalValue=new MoneyDecimal(0),totalRows=0;
+   for(const sack of sacks){
+     const result=await offloadOneTx(tx,companyId,sack,input.toLocationId,batch.id,date,actor);
+     totalQuantity+=result.movedQuantity;totalValue=totalValue.plus(result.movedValue);
+     totalRows+=(Array.isArray(result.transfers)?result.transfers.length:0);
+     if(!Number.isSafeInteger(totalQuantity)||totalRows>50000)throw Error("Bulk offload exceeds supported size; split into smaller groups");
+     results.push(result);
+   }
+   const metadata={operationId:batch.id,fingerprint,toLocationId:input.toLocationId,movedQuantity:totalQuantity,
+     movedValue:totalValue.toFixed(6),offloadDate:date,sacks:results};
+   await tx.update(retailStockOperations).set({metadata}).where(and(eq(retailStockOperations.companyId,companyId),eq(retailStockOperations.id,batch.id)));
+   return {...bulkResultSchema.parse(metadata),replayed:false};
+ });
+}
+
+/** Compatibility adapter for callers of the original internal service. */
+export async function offloadSubmittedSack(companyId:number,sackId:number,raw:unknown,actor:RetailJournalActor){
+ const input=sackOffloadSchema.parse(raw);
+ const result=await offloadSubmittedSacks(companyId,{companyId,idempotencyKey:input.idempotencyKey,toLocationId:input.toLocationId,
+   sacks:[{sackId,expectedVersion:input.expectedVersion,mode:"partial",lines:input.lines}]},actor);
+ return {...result.sacks[0],bulkOperationId:result.operationId,replayed:result.replayed};
 }
