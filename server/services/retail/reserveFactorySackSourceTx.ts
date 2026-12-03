@@ -29,7 +29,7 @@ export const reserveFactorySackSchema = factoryRetailPairSchema.extend({
 });
 const identitySchema = factoryRetailPairSchema.extend({
   receivingLocationId: id, orderId: id, dispatchId: id, financialId: id, revision: id,
-  baleId: id, baleReference: z.string().min(1), sourceScanId: z.string().regex(/^\d+$/),
+  baleId: id, baleReference: z.string().trim().min(1).max(191), sourceScanId: z.string().regex(/^\d+$/),
   sourceFingerprint: z.string().regex(/^[a-f0-9]{64}$/),
   goodsCost: z.string().regex(/^\d{1,18}\.\d{2}$/),
 });
