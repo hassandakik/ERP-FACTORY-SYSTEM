@@ -15,37 +15,61 @@ type Snapshot = {
 type Archive = { audit_id: number; snapshot: Snapshot };
 
 /** Only the scheduler's immutable, company-scoped deleted-row snapshot is
- * eligible. A surviving label must independently name the same ID and ref. */
-export async function findPurgedBaleSnapshot(executor: Pick<DbTransaction, "execute">, companyId: number, id: number) {
+ * eligible. A surviving label must independently identify the same reference.
+ * Older orphaned labels can lack a bale ID; accept those only when exactly one
+ * archived ID owns the reference and no conflicting label or live bale exists. */
+export async function findPurgedBaleSnapshot(
+  executor: Pick<DbTransaction, "execute">, companyId: number, id: number | null, reference?: string
+) {
+  if (id === null && !reference?.trim()) return null;
   const result = await executor.execute<Archive>(sql`
-    SELECT a.id AS audit_id, a.changes->'row'->'old' AS snapshot
-    FROM audit_log a
-    WHERE a.company_id = ${companyId} AND a.record_id = ${id}
-      AND a.table_name = 'factory_bales' AND a.action = 'delete'
-      AND a.username = 'scheduler:soft-delete-purge'
-      AND a.changes->'permanentDelete'->>'new' = 'true'
-      AND a.changes->'row'->'old'->>'id' = ${String(id)}
-      AND a.changes->'row'->'old'->>'company_id' = ${String(companyId)}
-      AND a.changes->'row'->'old'->>'status' = 'DELETED'
-      AND a.changes->'row'->'old'->>'deleted_at' IS NOT NULL
+    WITH archives AS (
+      SELECT a.id AS audit_id, a.record_id, a.created_at, a.changes->'row'->'old' AS snapshot
+      FROM audit_log a
+      WHERE a.company_id = ${companyId}
+        AND a.table_name = 'factory_bales' AND a.action = 'delete'
+        AND a.username = 'scheduler:soft-delete-purge'
+        AND a.changes->'permanentDelete'->>'new' = 'true'
+        AND a.changes->'row'->'old'->>'id' = a.record_id::text
+        AND a.changes->'row'->'old'->>'company_id' = ${String(companyId)}
+        AND a.changes->'row'->'old'->>'status' = 'DELETED'
+        AND a.changes->'row'->'old'->>'deleted_at' IS NOT NULL
+        AND nullif(trim(a.changes->'row'->'old'->>'reference_number'), '') IS NOT NULL
+    )
+    SELECT a.audit_id, a.snapshot FROM archives a
+    WHERE ${id === null ? sql`TRUE` : sql`a.record_id = ${id}`}
+      AND ${reference === undefined ? sql`TRUE` : sql`upper(trim(a.snapshot->>'reference_number')) = upper(trim(${reference}))`}
+      AND (
+        SELECT count(*) FROM bale_label_prints l
+        WHERE l.company_id = ${companyId}
+          AND upper(trim(l.reference_number)) = upper(trim(a.snapshot->>'reference_number'))
+      ) = 1
       AND EXISTS (
         SELECT 1 FROM bale_label_prints l
-        WHERE l.company_id = ${companyId} AND l.production_bale_id = ${id}
-          AND upper(trim(l.reference_number)) = upper(trim(a.changes->'row'->'old'->>'reference_number'))
+        WHERE l.company_id = ${companyId}
+          AND upper(trim(l.reference_number)) = upper(trim(a.snapshot->>'reference_number'))
+          AND (l.production_bale_id = a.record_id OR (
+            l.production_bale_id IS NULL
+            AND upper(trim(l.article_code)) = upper(trim(coalesce(nullif(a.snapshot->>'article_code', ''), a.snapshot->>'bale_code')))
+            AND NOT EXISTS (
+              SELECT 1 FROM archives other WHERE other.record_id <> a.record_id
+                AND upper(trim(other.snapshot->>'reference_number')) = upper(trim(a.snapshot->>'reference_number'))
+            )
+          ))
       )
       AND NOT EXISTS (
-        SELECT 1 FROM factory_bales b WHERE b.id = ${id}
+        SELECT 1 FROM factory_bales b WHERE b.id = a.record_id
           OR (b.company_id = ${companyId} AND upper(trim(b.reference_number)) =
-              upper(trim(a.changes->'row'->'old'->>'reference_number')))
+              upper(trim(a.snapshot->>'reference_number')))
       )
-    ORDER BY a.created_at DESC, a.id DESC LIMIT 1
+    ORDER BY a.created_at DESC, a.audit_id DESC LIMIT 1
   `);
   return result.rows[0] ?? null;
 }
 
-export async function loadPurgedBaleInfo(companyId: number, id: number, reference: string) {
-  const archive = await findPurgedBaleSnapshot(db, companyId, id);
-  if (!archive || archive.snapshot.reference_number.trim().toUpperCase() !== reference.trim().toUpperCase()) return null;
+export async function loadPurgedBaleInfo(companyId: number, id: number | null, reference: string) {
+  const archive = await findPurgedBaleSnapshot(db, companyId, id, reference);
+  if (!archive) return null;
   const b = archive.snapshot;
   return {
     id: b.id, baleCode: b.bale_code, status: "DELETED", archivedRecord: true,
@@ -78,6 +102,23 @@ export async function recoverPurgedBaleRecordTx(
   `);
   const restored = result.rows[0];
   if (!restored) throw new BaleStatusChangeRefusal("The original bale ID or reference is already in use.", [
+    { id, from: "DELETED", to: "DELETED" },
+  ]);
+  // Restore the original label link, not a new label or stock receipt.
+  // Recheck the surviving label in the same transaction so a concurrent
+  // conflicting relink cannot silently turn a recovered record into stock.
+  const linked = await tx.execute<{ id: number }>(sql`
+    UPDATE bale_label_prints
+    SET production_bale_id = ${id}
+    WHERE company_id = ${companyId}
+      AND upper(trim(reference_number)) = upper(trim(${b.reference_number}))
+      AND (production_bale_id = ${id} OR (
+        production_bale_id IS NULL
+        AND upper(trim(article_code)) = upper(trim(coalesce(nullif(${JSON.stringify(b)}::jsonb->>'article_code', ''), ${b.bale_code})))
+      ))
+    RETURNING id
+  `);
+  if (linked.rows.length !== 1) throw new BaleStatusChangeRefusal("The original label link changed; refresh and reconcile before recovery.", [
     { id, from: "DELETED", to: "DELETED" },
   ]);
   await writeAuditEvent({

@@ -33,9 +33,8 @@ export function registerBaleReferenceLookupRoutes(app: Express) {
       const baleByReferenceResult = await lookupBaleByReference({ blr1, res });
       if (baleByReferenceResult.done) return baleByReferenceResult.value;
       const { loadedOnOrder, locationInfo, pressingBatch, mixBatch, containers_used } = baleByReferenceResult;
-      const baleInfo = baleByReferenceResult.baleInfo ?? (labelPrint.productionBaleId
-        ? await loadPurgedBaleInfo(blr1.companyId, labelPrint.productionBaleId, blr1.referenceNumber)
-        : null);
+      const baleInfo = baleByReferenceResult.baleInfo ??
+        await loadPurgedBaleInfo(blr1.companyId, labelPrint.productionBaleId, blr1.referenceNumber);
 
       // Fetch audit history for this bale
       let auditHistory: unknown[] = [];
