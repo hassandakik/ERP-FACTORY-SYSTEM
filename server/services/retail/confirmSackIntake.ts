@@ -182,7 +182,7 @@ export async function confirmSackIntake(companyId:number,operationId:number,acto
       accountingStatus:"posted",confirmedVersion:meta.version,version:meta.version+1,
       confirmedBy:actor.userId,confirmedAt:new Date().toISOString(),sackCode:`SACK-ID-${operationId}`,
       invoiceReference,totalCost:total.toFixed(6),currency,exchangeRate:rateString,baseTotal,
-      voucherId,pendingAccountId,contents};
+      voucherId,pendingAccountId,contents,contentsPreview:undefined};
     await tx.update(retailStockOperations).set({operationType:"pending_sack",referenceId:invoiceReference,metadata})
       .where(and(eq(retailStockOperations.companyId,companyId),eq(retailStockOperations.id,operationId)));
     return {...metadata,operationId,replayed:false};
