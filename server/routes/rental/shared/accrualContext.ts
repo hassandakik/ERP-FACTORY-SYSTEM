@@ -3,10 +3,7 @@ import { db } from "../../../db";
 import {
   getUtcTodayString,
   isRentalPeriodDue,
-  getRentalBillingDay,
-  getRentalPeriodDueDate,
   isKitweCalendarMonthContract,
-  rentalBillingTerms,
 } from "../../../services/rental/rentalPeriodService";
 import { propertyUnits, propertyContracts } from "@shared/schema";
 import { eq } from "drizzle-orm";
@@ -15,7 +12,21 @@ import {
   mergeTenantRentalContracts,
   ownedTenantShopContractFilter,
 } from "../../../services/rental/tenantRentalContractPolicy";
+import { contractBillingTermColumns, contractPeriodDueDates } from "./contractPeriodDueDates";
 import { isFutureHadiLinkedRentMonth, isHadiProtectedRentMonth } from "../../../services/rental/hadiRentLedgerPolicy";
+
+/**
+ * The dominant currency of a batch of contracts (a contract without one counts
+ * as USD); USD for an empty batch.
+ */
+export function dominantContractCurrency(contracts: ReadonlyArray<{ currency: string | null }>): string {
+  const currencyCount = new Map<string, number>();
+  for (const c of contracts) {
+    const cur = c.currency || "USD";
+    currencyCount.set(cur, (currencyCount.get(cur) ?? 0) + 1);
+  }
+  return currencyCount.size > 0 ? [...currencyCount.entries()].sort((a, b) => b[1] - a[1])[0][0] : "USD";
+}
 
 export async function loadRentAccrualContext({
   asOfDate,
@@ -41,9 +52,7 @@ export async function loadRentAccrualContext({
       unitNumber: propertyUnits.unitNumber,
       startDate: propertyContracts.startDate,
       currency: propertyContracts.currency,
-      billingPolicy: propertyContracts.billingPolicy,
-      openingProration: propertyContracts.openingProration,
-      openingAmount: propertyContracts.openingAmount,
+      ...contractBillingTermColumns,
     })
     .from(propertyContracts)
     .innerJoin(propertyUnits, eq(propertyUnits.id, propertyContracts.unitId))
@@ -63,9 +72,7 @@ export async function loadRentAccrualContext({
           unitNumber: propertyUnits.unitNumber,
           startDate: propertyContracts.startDate,
           currency: propertyContracts.currency,
-          billingPolicy: propertyContracts.billingPolicy,
-          openingProration: propertyContracts.openingProration,
-          openingAmount: propertyContracts.openingAmount,
+          ...contractBillingTermColumns,
         })
         .from(propertyContracts)
         .innerJoin(propertyUnits, eq(propertyUnits.id, propertyContracts.unitId))
@@ -80,13 +87,7 @@ export async function loadRentAccrualContext({
   // their own guards (contractIds.length === 0), but pass 3 (landlord deferred)
   // must still run for landlord-only companies outside PROPERTIES mode.
 
-  // Determine the dominant currency for this batch of contracts (fallback USD).
-  const currencyCount = new Map<string, number>();
-  for (const c of allContracts) {
-    const cur = c.currency || "USD";
-    currencyCount.set(cur, (currencyCount.get(cur) ?? 0) + 1);
-  }
-  const batchCurrency = currencyCount.size > 0 ? [...currencyCount.entries()].sort((a, b) => b[1] - a[1])[0][0] : "USD";
+  const batchCurrency = dominantContractCurrency(allContracts);
 
   const contractIds = allContracts.map((c) => c.id);
   const hadiLinkedContractIds = new Set(
@@ -102,11 +103,8 @@ export async function loadRentAccrualContext({
   // Unit name (display label) keyed by unitId
   const unitNameById = new Map(allContracts.map((c) => [c.unitId, c.unitNumber]));
 
-  // Billing day (day-of-month) keyed by contractId
-  const contractById = new Map(allContracts.map((c) => [c.id, c]));
-  const billingDayByContract = new Map(
-    allContracts.map((c) => [c.id, getRentalBillingDay(c.startDate, c.id, rentalBillingTerms(c))])
-  );
+  // Due date of a row's period under its contract's billing terms (null: not one of allContracts)
+  const contractDueDate = contractPeriodDueDates(allContracts);
 
   const [asY, asM, asD] = effectiveAsOf.split("-").map(Number);
   const curYear = asY;
@@ -115,18 +113,11 @@ export async function loadRentAccrualContext({
 
   // isDue: billing-day-aware using explicit effectiveAsOf (not server-local now())
   const isDue = (row: { year: number; month: number; contractId: number }) => {
-    const billingDay = billingDayByContract.get(row.contractId) ?? 1;
-    const contract = contractById.get(row.contractId);
-    return contract
-      ? getRentalPeriodDueDate(
-          row.year,
-          row.month,
-          billingDay,
-          row.contractId,
-          rentalBillingTerms(contract),
-          contract.startDate
-        ) <= effectiveAsOf
-      : isRentalPeriodDue(row.year, row.month, billingDay, effectiveAsOf, row.contractId);
+    const dueDate = contractDueDate(row);
+    // Without a known contract the billing day defaults to 1.
+    return dueDate !== null
+      ? dueDate <= effectiveAsOf
+      : isRentalPeriodDue(row.year, row.month, 1, effectiveAsOf, row.contractId);
   };
 
   const totals = { accrued: 0, alreadyDone: 0 };

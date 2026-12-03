@@ -116,18 +116,18 @@ export function clampRentalPeriodToContractStart(
  * Returns the exact due date (YYYY-MM-DD) for a given (year, month, billingDay).
  * If billingDay is greater than the last day of the month (e.g. 31 in February),
  * the last calendar day of that month is used instead.
+ * For calendar-month terms, the opening period (the month of terms.startDate)
+ * is due on the move-in date itself.
  */
 export function getRentalPeriodDueDate(
   year: number,
   month: number,
   billingDay: number,
   contractId?: number,
-  terms?: RentalBillingTerms,
-  startDate?: string | Date
+  terms?: RentalBillingTerms
 ): string {
-  const effectiveStart = startDate ?? terms?.startDate ?? undefined;
-  if (calendarTerms(terms) && effectiveStart && isOpeningPeriod(year, month, { ...terms, startDate: effectiveStart })) {
-    return isoDate(effectiveStart);
+  if (calendarTerms(terms) && terms?.startDate && isOpeningPeriod(year, month, terms)) {
+    return isoDate(terms.startDate);
   }
   if (isKitweCalendarMonthContract(contractId) && year === 2026 && month === 11) return "2026-11-15";
   // Last day of the target month
@@ -223,12 +223,14 @@ export function getDuePeriods(
   const asOfYear = asOf.getUTCFullYear();
   const asOfMonth = asOf.getUTCMonth() + 1;
 
+  // The opening period is always anchored to this schedule's own start date.
+  const termsWithStart = terms ? { ...terms, startDate } : undefined;
   const result: Array<{ year: number; month: number; dueDate: string }> = [];
   let y = startYear,
     m = startMonth;
 
   while (y < asOfYear || (y === asOfYear && m <= asOfMonth)) {
-    const dueDate = getRentalPeriodDueDate(y, m, billingDay, contractId, terms, startDate);
+    const dueDate = getRentalPeriodDueDate(y, m, billingDay, contractId, termsWithStart);
     if (dueDate <= asOfDate) {
       result.push({ year: y, month: m, dueDate });
     }

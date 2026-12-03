@@ -32,8 +32,9 @@ describe("calendar-month opening periods", () => {
   const calendarTerms = { billingPolicy: "CALENDAR_MONTH" as const };
 
   it("bills the opening period on move-in and later periods on day one", () => {
-    expect(getRentalPeriodDueDate(2026, 11, 1, 9001, calendarTerms, "2026-11-15")).toBe("2026-11-15");
-    expect(getRentalPeriodDueDate(2026, 12, 1, 9001, calendarTerms, "2026-11-15")).toBe("2026-12-01");
+    const openingTerms = { ...calendarTerms, startDate: "2026-11-15" };
+    expect(getRentalPeriodDueDate(2026, 11, 1, 9001, openingTerms)).toBe("2026-11-15");
+    expect(getRentalPeriodDueDate(2026, 12, 1, 9001, openingTerms)).toBe("2026-12-01");
   });
 
   it("uses an explicitly agreed opening amount", () => {

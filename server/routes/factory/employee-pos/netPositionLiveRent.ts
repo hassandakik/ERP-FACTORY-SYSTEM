@@ -16,6 +16,21 @@ import {
 } from "../../../services/rental/rentalPeriodService";
 import { sumRentalContractPositions } from "../../../services/factory/netPositionHistoricalAssets";
 
+type LiveRentContract = typeof propertyContracts.$inferSelect;
+type LiveRentLedgerRow = { year: number; month: number; expectedAmount: unknown };
+
+/** Sum of a contract's ledger expectations whose billing-day-aware due date is on or before `asOf`. */
+function expectedDueAsOf(c: LiveRentContract, rows: LiveRentLedgerRow[], asOf: string): Decimal {
+  const terms = rentalBillingTerms(c);
+  const billingDay = getRentalBillingDay(c.startDate as string, c.id, terms);
+  let expected = new MoneyDecimal(0);
+  for (const row of rows) {
+    const billingDate = getRentalPeriodDueDate(row.year, row.month, billingDay, c.id, terms);
+    if (billingDate <= asOf) expected = expected.plus(toMoney(row.expectedAmount as string));
+  }
+  return expected;
+}
+
 export async function computeLiveFactoryRentalPositions(
   companyId: number,
   asOf: string
@@ -70,15 +85,7 @@ export async function computeLiveFactoryRentalPositions(
 
       const expectedAsOfByContract = new Map<number, Decimal>();
       for (const c of activeContracts) {
-        const terms = rentalBillingTerms(c);
-        const billingDay = getRentalBillingDay(c.startDate as string, c.id, terms);
-        const rows = ledgerByContract.get(c.id) ?? [];
-        let expected = new MoneyDecimal(0);
-        for (const row of rows) {
-          const billingDate = getRentalPeriodDueDate(row.year, row.month, billingDay, c.id, terms, c.startDate);
-          if (billingDate <= asOf) expected = expected.plus(toMoney(row.expectedAmount as string));
-        }
-        expectedAsOfByContract.set(c.id, expected);
+        expectedAsOfByContract.set(c.id, expectedDueAsOf(c, ledgerByContract.get(c.id) ?? [], asOf));
       }
 
       // POSTED payments only — same authoritative source as the dashboard

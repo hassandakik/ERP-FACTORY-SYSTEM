@@ -31,9 +31,11 @@ export function computeNextBillingDate(
   const d = new Date(asOf + "T00:00:00Z");
   const y = d.getUTCFullYear();
   const m = d.getUTCMonth() + 1;
-  const thisMonthBilling = getRentalPeriodDueDate(y, m, billingDay, contractId, terms, startDate);
+  // An explicit start date anchors the opening period over terms.startDate.
+  const dueTerms = terms && startDate ? { ...terms, startDate } : terms;
+  const thisMonthBilling = getRentalPeriodDueDate(y, m, billingDay, contractId, dueTerms);
   if (thisMonthBilling >= asOf) return thisMonthBilling;
   const nextM = m === 12 ? 1 : m + 1;
   const nextY = m === 12 ? y + 1 : y;
-  return getRentalPeriodDueDate(nextY, nextM, billingDay, contractId, terms, startDate);
+  return getRentalPeriodDueDate(nextY, nextM, billingDay, contractId, dueTerms);
 }

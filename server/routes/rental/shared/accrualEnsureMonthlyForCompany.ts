@@ -2,17 +2,14 @@
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
-import {
-  getUtcTodayString,
-  getRentalPeriodDueDate,
-  getRentalBillingDay,
-  rentalBillingTerms,
-} from "../../../services/rental/rentalPeriodService";
+import { getUtcTodayString } from "../../../services/rental/rentalPeriodService";
 import { propertyContracts, propertyMonthlyLedger, propertyUnits } from "@shared/schema";
 import { and, eq, inArray, isNull, ne } from "drizzle-orm";
 import { findOrCreateLedgerAccount, RentalModule } from "./ledger";
 import { ensureMonthlyLedgerRows } from "./monthly-rows";
 import { MoneyDecimal, toMoney } from "../../../lib/money";
+import { contractBillingTermColumns, contractPeriodDueDates } from "./contractPeriodDueDates";
+import { dominantContractCurrency } from "./accrualContext";
 import { postAccrualPassTx, type RentAccrualPostingOptions } from "./accrual-posting";
 
 export async function ensureMonthlyForCompany(companyId: number, module: RentalModule, asOfDate?: string) {
@@ -66,9 +63,7 @@ export async function recognizeDeferredLandlordRent(
         unitNumber: propertyUnits.unitNumber,
         startDate: propertyContracts.startDate,
         currency: propertyContracts.currency,
-        billingPolicy: propertyContracts.billingPolicy,
-        openingProration: propertyContracts.openingProration,
-        openingAmount: propertyContracts.openingAmount,
+        ...contractBillingTermColumns,
       })
       .from(propertyContracts)
       .innerJoin(propertyUnits, eq(propertyUnits.id, propertyContracts.unitId))
@@ -83,24 +78,10 @@ export async function recognizeDeferredLandlordRent(
     if (landlordContracts.length > 0) {
       const landlordIds = landlordContracts.map((c) => c.id);
       const landlordUnitNames = new Map(landlordContracts.map((c) => [c.unitId, c.unitNumber]));
-      const landlordById = new Map(landlordContracts.map((c) => [c.id, c]));
-      const landlordBillingDay = new Map(
-        landlordContracts.map((c) => [c.id, getRentalBillingDay(c.startDate, c.id, rentalBillingTerms(c))])
-      );
+      const landlordDueDate = contractPeriodDueDates(landlordContracts);
       const isLandlordDue = (row: { year: number; month: number; contractId: number }) => {
-        const bd = landlordBillingDay.get(row.contractId) ?? 1;
-        const contract = landlordById.get(row.contractId);
-        return (
-          !!contract &&
-          getRentalPeriodDueDate(
-            row.year,
-            row.month,
-            bd,
-            row.contractId,
-            rentalBillingTerms(contract),
-            contract.startDate
-          ) <= effectiveAsOf
-        );
+        const dueDate = landlordDueDate(row);
+        return dueDate !== null && dueDate <= effectiveAsOf;
       };
       const deferredUnaccrued = await db
         .select()
@@ -114,12 +95,8 @@ export async function recognizeDeferredLandlordRent(
         );
       const dueDeferred = deferredUnaccrued.filter((r) => isLandlordDue(r));
       if (dueDeferred.length > 0) {
-        const lCurrCount = new Map<string, number>();
-        for (const c of landlordContracts) {
-          const cur = c.currency || "USD";
-          lCurrCount.set(cur, (lCurrCount.get(cur) ?? 0) + 1);
-        }
-        const lBatchCurrency = [...lCurrCount.entries()].sort((a, b) => b[1] - a[1])[0][0];
+        // landlordContracts is not empty here, so the USD empty-batch fallback never applies.
+        const lBatchCurrency = dominantContractCurrency(landlordContracts);
         await db.transaction(async (tx) => {
           // Recognize only the collected (deferred) portion — paidAmount, not expectedAmount.
           // Uncollected rent has no deferred account entry, so no recognition needed for it.

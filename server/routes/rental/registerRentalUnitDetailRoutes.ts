@@ -4,11 +4,6 @@ import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { getCompanyId, monthlyLedgerRowsForRead, type RentalModule } from "./shared";
 import { db, pool } from "../../db";
-import {
-  getRentalBillingDay,
-  getRentalPeriodDueDate,
-  rentalBillingTerms,
-} from "../../services/rental/rentalPeriodService";
 import { requireAuth } from "../../auth";
 import { and, desc, eq, or } from "drizzle-orm";
 import { propertyContracts, propertyMonthlyLedger, propertyPayments, propertyUnits } from "@shared/schema";
@@ -16,6 +11,7 @@ import { parseId } from "../../lib/parseId";
 import { getClientDate } from "../../lib/dateUtils";
 import { MoneyDecimal, toMoney } from "../../lib/money";
 import { registerRentalPaymentRoutes } from "./registerRentalPaymentRoutes";
+import { contractBillingSchedule } from "./units-contracts/contractBillingSchedule";
 
 export function registerRentalUnitDetailRoutes(
   { tag }: Pick<Awaited<ReturnType<typeof registerRentalPaymentRoutes>>, "tag">,
@@ -148,8 +144,7 @@ export function registerRentalUnitDetailRoutes(
       if (contract) {
         // Phase 19 (B), PE2: a GET only reads; due months with no stored row
         // are computed in memory (it created and updated monthly rows).
-        const terms = rentalBillingTerms(contract);
-        const billingDay = getRentalBillingDay(contract.startDate as string, contract.id, terms);
+        const schedule = contractBillingSchedule(contract);
 
         const rawLedger = await monthlyLedgerRowsForRead(contract.id, asOfDate);
 
@@ -209,7 +204,7 @@ export function registerRentalUnitDetailRoutes(
 
         // Enrich each ledger row with backend-calculated fields
         ledger = rawLedger.map((r) => {
-          const dueDate = getRentalPeriodDueDate(r.year, r.month, billingDay, contract.id, terms, contract.startDate);
+          const dueDate = schedule.dueDate(r.year, r.month);
           const isDue = dueDate <= asOfDate;
           // Exact decimals: the balance figures are differences of cent amounts,
           // and float subtraction left residue such as 0.09999999999999432.

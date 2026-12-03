@@ -59,6 +59,27 @@ async function postedTotalsByMonth(contractId: number, tx?: DbTransaction): Prom
   );
 }
 
+type ContractBillingTermsRow = Parameters<typeof rentalBillingTerms>[0];
+
+/** Billing terms for a contract row, or undefined when the contract was not found. */
+function optionalBillingTerms(contract: ContractBillingTermsRow | undefined) {
+  return contract ? rentalBillingTerms(contract) : undefined;
+}
+
+/** Load the contract's billing terms snapshot (start date, calendar policy, opening proration/amount). */
+async function loadContractBillingTerms(contractId: number, tx?: DbTransaction) {
+  const [contract] = await (tx ?? db)
+    .select({
+      startDate: propertyContracts.startDate,
+      billingPolicy: propertyContracts.billingPolicy,
+      openingProration: propertyContracts.openingProration,
+      openingAmount: propertyContracts.openingAmount,
+    })
+    .from(propertyContracts)
+    .where(eq(propertyContracts.id, contractId));
+  return optionalBillingTerms(contract);
+}
+
 /**
  * Billing-day-aware "earliest outstanding month" finder.
  * Uses POSTED property_payments rows as the authoritative paid total —
@@ -90,7 +111,7 @@ export async function findEarliestOutstandingMonth(
     .where(eq(propertyContracts.id, contractId));
 
   const contractStartDate = contractRow?.startDate as string | Date | undefined;
-  const terms = contractRow ? rentalBillingTerms(contractRow) : undefined;
+  const terms = optionalBillingTerms(contractRow);
 
   const ledgerRows = await runner
     .select({
@@ -115,7 +136,7 @@ export async function findEarliestOutstandingMonth(
       if (clamped.year !== row.year || clamped.month !== row.month) continue;
     }
 
-    const billingDate = getRentalPeriodDueDate(row.year, row.month, billingDay, contractId, terms, contractStartDate);
+    const billingDate = getRentalPeriodDueDate(row.year, row.month, billingDay, contractId, terms);
     if (billingDate > paymentDate) continue;
     const posted = postedByMonth.get(`${row.year}-${row.month}`) ?? new MoneyDecimal(0);
     const persistedExpected = toMoney(row.expectedAmount as string);
@@ -153,16 +174,7 @@ export async function buildAllocationsForPayment(
   tx?: DbTransaction
 ): Promise<Array<{ year: number; month: number; chunk: string }>> {
   const runner = tx ?? db;
-  const [contract] = await runner
-    .select({
-      startDate: propertyContracts.startDate,
-      billingPolicy: propertyContracts.billingPolicy,
-      openingProration: propertyContracts.openingProration,
-      openingAmount: propertyContracts.openingAmount,
-    })
-    .from(propertyContracts)
-    .where(eq(propertyContracts.id, contractId));
-  const terms = contract ? rentalBillingTerms(contract) : undefined;
+  const terms = await loadContractBillingTerms(contractId, tx);
   const ledgerRows = await runner
     .select({
       year: propertyMonthlyLedger.year,
@@ -198,7 +210,7 @@ export async function buildAllocationsForPayment(
   let skipped = 0;
 
   while (remaining.gt(0.005)) {
-    const billingDate = getRentalPeriodDueDate(ay, am, billingDay, contractId, terms, contract?.startDate);
+    const billingDate = getRentalPeriodDueDate(ay, am, billingDay, contractId, terms);
     const isDue = billingDate <= paymentDate;
     const periodRent = toMoney(getRentalPeriodExpectedAmount(contractId, ay, am, rentalAmountInput, terms));
     const expected = ledgerMap.get(`${ay}-${am}`) ?? periodRent;

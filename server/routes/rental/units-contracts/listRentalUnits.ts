@@ -1,17 +1,12 @@
 // Extracted from ./units-read.ts
 import type { Request, Response } from "express";
 import { getCompanyId } from "../shared";
-import {
-  getRentalBillingDay,
-  getRentalPeriodDueDate,
-  rentalBillingTerms,
-} from "../../../services/rental/rentalPeriodService";
 import { getClientDate } from "../../../lib/dateUtils";
 import { db } from "../../../db";
 import { eq, and, sql, inArray } from "drizzle-orm";
 import { propertyUnits, propertyContracts, propertyMonthlyLedger } from "@shared/schema";
-import { computeNextBillingDate } from "./_helpers";
-import { sumMoney, toMoney } from "../../../lib/money";
+import { contractBillingSchedule, expectedDueAsOf } from "./contractBillingSchedule";
+import { toMoney } from "../../../lib/money";
 import type { RentalModule } from "../shared/ledger";
 import { loadRentalPaymentTotals } from "./loadRentalPaymentTotals";
 
@@ -127,15 +122,7 @@ export async function listRentalUnits(req: Request, res: Response, module: Renta
 
     const expectedAsOfByContract = new Map<number, number>();
     for (const c of contracts) {
-      const terms = rentalBillingTerms(c);
-      const billingDay = getRentalBillingDay(c.startDate as string, c.id, terms);
-      const rows = ledgerByContract.get(c.id) ?? [];
-      const expected = sumMoney(
-        rows
-          .filter((row) => getRentalPeriodDueDate(row.year, row.month, billingDay, c.id, terms, c.startDate) <= asOf)
-          .map((row) => row.expectedAmount as string)
-      );
-      expectedAsOfByContract.set(c.id, expected.toNumber());
+      expectedAsOfByContract.set(c.id, expectedDueAsOf(c, ledgerByContract.get(c.id) ?? [], asOf));
     }
 
     // The posted, scheduled and guarantee totals have different eligibility
@@ -167,10 +154,9 @@ export async function listRentalUnits(req: Request, res: Response, module: Renta
     const scheduledAmount = c ? (scheduledAmountByContract.get(c.id) ?? 0) : null;
     const outstanding = rawOutstanding !== null ? Math.max(0, rawOutstanding) : null;
     const prepaidCredit = rawOutstanding !== null && rawOutstanding < 0 ? Math.abs(rawOutstanding) : null;
-    const terms = c ? rentalBillingTerms(c) : undefined;
-    const billingDay = c ? getRentalBillingDay(c.startDate as string, c.id, terms) : null;
-    const nextBillingDate =
-      c && billingDay !== null ? computeNextBillingDate(billingDay, asOf, c.id, terms, c.startDate) : null;
+    const schedule = c ? contractBillingSchedule(c) : null;
+    const billingDay = schedule ? schedule.billingDay : null;
+    const nextBillingDate = schedule ? schedule.nextBillingDate(asOf) : null;
     return {
       ...u,
       contract: c ?? null,

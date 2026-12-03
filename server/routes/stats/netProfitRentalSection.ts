@@ -20,6 +20,44 @@ import { getUtcTodayString } from "../../services/rental/rentalPeriodService";
 
 export type { RentalOutstanding } from "../../services/rental/erpRentalPositionMath";
 
+/** Contract columns needed to bill tenant rent by the contract's own rental terms. */
+const tenantRentContractColumns = {
+  id: propertyContracts.id,
+  currency: propertyContracts.currency,
+  startDate: propertyContracts.startDate,
+  billingPolicy: propertyContracts.billingPolicy,
+  openingProration: propertyContracts.openingProration,
+  openingAmount: propertyContracts.openingAmount,
+};
+
+/**
+ * Report-date FX rates for every unsettled native-currency (non USD/CFA)
+ * contract, keyed by contract id.
+ */
+async function loadNativeRentalRates(
+  companyId: number,
+  activeContracts: readonly { id: number; currency: string | null }[],
+  expectedMap: ReturnType<typeof expectedTenantRentByContract>,
+  paidRows: readonly { contractId: number | null; paid: string }[],
+  asOf: string
+): Promise<Map<number, string>> {
+  const paidByContract = new Map(paidRows.map((row) => [row.contractId, toMoney(row.paid)]));
+  const nativeRates = new Map<number, string>();
+  await Promise.all(
+    activeContracts.map(async (contract) => {
+      const currency = (contract.currency ?? "USD").trim().toUpperCase();
+      if (currency === "USD" || currency === "CFA") return;
+      const paid = paidByContract.get(contract.id) ?? toMoney(0);
+      const expected = toMoney(expectedMap.get(contract.id)?.toString() ?? 0);
+      // A settled native-currency contract contributes exactly zero. It does
+      // not need a report-date rate and must not blank unrelated balances.
+      if (paid.eq(expected)) return;
+      nativeRates.set(contract.id, await recordedRentalPaymentRate(companyId, currency, asOf));
+    })
+  );
+  return nativeRates;
+}
+
 /**
  * ERP Net Position uses the same tenant-side contract population as the ERP
  * rent-accrual writer: owned ERP shops PLUS active leases linked to this
@@ -36,27 +74,13 @@ export async function computeRentalOutstanding(
 
   try {
     const ownedShops = await db
-      .select({
-        id: propertyContracts.id,
-        currency: propertyContracts.currency,
-        startDate: propertyContracts.startDate,
-        billingPolicy: propertyContracts.billingPolicy,
-        openingProration: propertyContracts.openingProration,
-        openingAmount: propertyContracts.openingAmount,
-      })
+      .select(tenantRentContractColumns)
       .from(propertyContracts)
       .innerJoin(propertyUnits, eq(propertyUnits.id, propertyContracts.unitId))
       .where(ownedTenantShopContractFilter(companyId, "ERP"));
 
     const linkedLeases = await db
-      .select({
-        id: propertyContracts.id,
-        currency: propertyContracts.currency,
-        startDate: propertyContracts.startDate,
-        billingPolicy: propertyContracts.billingPolicy,
-        openingProration: propertyContracts.openingProration,
-        openingAmount: propertyContracts.openingAmount,
-      })
+      .select(tenantRentContractColumns)
       .from(propertyContracts)
       .where(linkedTenantContractFilter(companyId));
 
@@ -99,21 +123,10 @@ export async function computeRentalOutstanding(
         )
       )
       .groupBy(propertyPayments.contractId);
-    const paidByContract = new Map(paidRows.map((row) => [row.contractId, toMoney(row.paid)]));
-    const nativeRates = new Map<number, string>();
-    await Promise.all(
-      activeContracts.map(async (contract) => {
-        const currency = (contract.currency ?? "USD").trim().toUpperCase();
-        if (currency === "USD" || currency === "CFA") return;
-        const paid = paidByContract.get(contract.id) ?? toMoney(0);
-        const expected = toMoney(expectedMap.get(contract.id)?.toString() ?? 0);
-        // A settled native-currency contract contributes exactly zero. It does
-        // not need a report-date rate and must not blank unrelated balances.
-        if (paid.eq(expected)) return;
-        nativeRates.set(contract.id, await recordedRentalPaymentRate(companyId, currency, asOf));
-      })
-    );
-    return calculateErpRentalPositions(activeContracts, expectedMap, paidRows, currentCfaRate, undefined, nativeRates);
+    const nativeRates = await loadNativeRentalRates(companyId, activeContracts, expectedMap, paidRows, asOf);
+    return calculateErpRentalPositions(activeContracts, expectedMap, paidRows, currentCfaRate, {
+      nativeRatesByContract: nativeRates,
+    });
   } catch (rentalError: unknown) {
     // Missing FX for a non-zero rental balance is a data-completeness refusal,
     // not a zero balance. Let the report route return its structured rate error.

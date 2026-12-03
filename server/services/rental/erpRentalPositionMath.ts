@@ -48,14 +48,7 @@ export function expectedTenantRentByContract(
     if (
       !billingDay ||
       !contract ||
-      getRentalPeriodDueDate(
-        row.year,
-        row.month,
-        billingDay,
-        row.contractId,
-        rentalBillingTerms(contract),
-        contract.startDate
-      ) > asOf
+      getRentalPeriodDueDate(row.year, row.month, billingDay, row.contractId, rentalBillingTerms(contract)) > asOf
     )
       continue;
     expected.set(
@@ -66,14 +59,36 @@ export function expectedTenantRentByContract(
   return expected;
 }
 
+/** Native-currency rates (foreign units per USD) used to report non-USD rent balances in USD. */
+export interface ErpRentalFxRates {
+  /** Legacy Kitwe House (contract 52) ZMW rate. */
+  kitweZmwRate?: string;
+  /** Per-contract native rates for calendar-month foreign-currency leases. */
+  nativeRatesByContract?: ReadonlyMap<number, InventoryNumericInput>;
+}
+
+/** The rate that converts a contract's native balance to USD, or null when it is already USD. */
+function contractUsdRate(
+  contract: TenantRentalContract,
+  cfaRate: ReturnType<typeof toInventoryDecimal>,
+  fx: ErpRentalFxRates | undefined
+): ReturnType<typeof toInventoryDecimal> | null {
+  const nativeRate = fx?.nativeRatesByContract?.get(contract.id);
+  if (contract.currency === "CFA" && cfaRate.isPositive()) return cfaRate;
+  if (nativeRate) return toInventoryDecimal(nativeRate);
+  if (contract.id === 52 && contract.currency === "ZMW" && fx?.kitweZmwRate) {
+    return toInventoryDecimal(fx.kitweZmwRate);
+  }
+  return null;
+}
+
 /** ERP's existing report policy: do not net one contract's credit against another's debt. */
 export function calculateErpRentalPositions(
   contracts: readonly TenantRentalContract[],
   expected: ReadonlyMap<number, InventoryNumericInput>,
   payments: readonly PostedPaymentTotal[],
   currentCfaRate: number,
-  kitweZmwRate?: string,
-  nativeRatesByContract?: ReadonlyMap<number, InventoryNumericInput>
+  fx?: ErpRentalFxRates
 ): RentalOutstanding {
   const paidMap = new Map(payments.map((row) => [row.contractId, toInventoryDecimal(row.paid)]));
   let prepaidRent = toInventoryDecimal(0);
@@ -82,14 +97,7 @@ export function calculateErpRentalPositions(
   for (const contract of contracts) {
     const net = subtractInventoryValues(paidMap.get(contract.id), expected.get(contract.id) ?? 0);
     if (net.isZero()) continue;
-    const rate =
-      contract.currency === "CFA" && cfaRate.isPositive()
-        ? cfaRate
-        : nativeRatesByContract?.get(contract.id)
-          ? toInventoryDecimal(nativeRatesByContract.get(contract.id)!)
-          : contract.id === 52 && contract.currency === "ZMW" && kitweZmwRate
-            ? toInventoryDecimal(kitweZmwRate)
-            : null;
+    const rate = contractUsdRate(contract, cfaRate, fx);
     const usd = rate?.isPositive() ? divideInventoryValues(net, rate) : net;
     if (usd.isPositive()) prepaidRent = prepaidRent.plus(usd);
     else if (usd.isNegative()) rentPayable = rentPayable.plus(usd.abs());

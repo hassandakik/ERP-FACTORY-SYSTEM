@@ -17,6 +17,7 @@ import {
   getRentalBillingDay,
   getRentalPeriodExpectedAmount,
   rentalBillingTerms,
+  type RentalBillingTerms,
 } from "./rentalPeriodService";
 import { listRentalExpenseLinksTx } from "./rentalExpenseAttributionService";
 import { RentalAccountingError } from "./rentalExpenseAttributionService";
@@ -33,6 +34,43 @@ import {
   depositJournalTx,
 } from "./unifiedRentalAccountingServiceHelpers";
 export { listRentalAccountingContractsTx, type RentalContractRecord } from "./unifiedRentalAccountingServiceHelpers";
+import type { RentalContractRecord } from "./unifiedRentalAccountingServiceHelpers";
+
+type ContractBillingFields = Pick<
+  RentalContractRecord,
+  "billing_policy" | "opening_proration" | "opening_amount" | "start_date"
+>;
+
+/** Billing terms snapshot plus the due periods up to `until` for one contract. */
+function contractDuePeriods(contract: ContractBillingFields, contractId: number, until: string) {
+  const terms = rentalBillingTerms({
+    billingPolicy: contract.billing_policy,
+    openingProration: contract.opening_proration,
+    openingAmount: contract.opening_amount,
+    startDate: contract.start_date,
+  });
+  const billDay = getRentalBillingDay(contract.start_date, contractId, terms);
+  const allDue =
+    until < contract.start_date ? [] : getDuePeriods(contract.start_date, billDay, until, contractId, terms);
+  return { terms, allDue };
+}
+
+/**
+ * Expected amount 0 in a pre-created advance month means not billed yet;
+ * use the contract's *current* rate as a provisional fallback, flagging
+ * that the contract history may have changed.
+ */
+function periodExpectedAmount(
+  stored: { expected_amount: string } | undefined,
+  contractId: number,
+  period: { year: number; month: number },
+  rentalAmount: string,
+  terms: RentalBillingTerms
+): Decimal {
+  return stored && d(stored.expected_amount).gt(0)
+    ? d(stored.expected_amount)
+    : d(getRentalPeriodExpectedAmount(contractId, period.year, period.month, rentalAmount, terms));
+}
 
 export async function rentalContractAccountingTx(
   tx: DbTransaction,
@@ -50,15 +88,7 @@ export async function rentalContractAccountingTx(
     .trim()
     .toUpperCase();
   const until = contract.end_date && contract.end_date < date ? contract.end_date : date;
-  const terms = rentalBillingTerms({
-    billingPolicy: contract.billing_policy,
-    openingProration: contract.opening_proration,
-    openingAmount: contract.opening_amount,
-    startDate: contract.start_date,
-  });
-  const billDay = getRentalBillingDay(contract.start_date, input.contractId, terms);
-  const allDue =
-    until < contract.start_date ? [] : getDuePeriods(contract.start_date, billDay, until, input.contractId, terms);
+  const { terms, allDue } = contractDuePeriods(contract, input.contractId, until);
   const [saved, payments, deposits, expenses] = await Promise.all([
     monthsTx(tx, input.companyId, input.module, input.contractId),
     paymentsTx(tx, input.companyId, input.module, input.contractId, date),
@@ -100,13 +130,8 @@ export async function rentalContractAccountingTx(
   const periods = allDue.map((period) => {
     const k = key(period.year, period.month);
     const stored = monthly.get(k);
-    // Expected amount 0 in a pre-created advance month means not billed yet;
-    // use the contract's *current* rate as a provisional fallback, flagging
-    // that the contract history may have changed.
-    const amount =
-      stored && d(stored.expected_amount).gt(0)
-        ? d(stored.expected_amount)
-        : d(getRentalPeriodExpectedAmount(input.contractId, period.year, period.month, contract.rental_amount, terms));
+    // Unbilled advance months fall back to the current rate (see periodExpectedAmount).
+    const amount = periodExpectedAmount(stored, input.contractId, period, contract.rental_amount, terms);
     const paid = posted.get(k) ?? new Decimal(0);
     const due = Decimal.max(new Decimal(0), amount.minus(paid));
     const booked = stored?.accrual_live_id !== null && stored?.accrual_live_id !== undefined;

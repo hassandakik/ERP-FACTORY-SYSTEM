@@ -6,7 +6,7 @@ import { db } from "../../db";
 import { MoneyDecimal, toMoney } from "../../lib/money";
 import { getRentalBillingDay, getRentalPeriodDueDate, rentalBillingTerms } from "../rental/rentalPeriodService";
 import { netPositionRecordedThrough } from "./netPositionAsOf";
-import { loadFactoryRowsKnownAt } from "./netPositionRowHistoryReader";
+import { loadFactoryRowsKnownAt, type HistoricalRow } from "./netPositionRowHistoryReader";
 
 export const value = (v: string | number | null | undefined) => toMoney(v);
 
@@ -49,6 +49,46 @@ export type DatedWorkerAdvance = {
   repaymentType: string;
 };
 
+type RentalSums = { expected: InstanceType<typeof MoneyDecimal>; paid: InstanceType<typeof MoneyDecimal> };
+
+/** Zero expected/paid accumulators keyed by contract id, in the given order. */
+function zeroRentalSums(contractIds: readonly number[]): Map<number, RentalSums> {
+  const sums = new Map<number, RentalSums>();
+  for (const id of contractIds) sums.set(id, { expected: new MoneyDecimal(0), paid: new MoneyDecimal(0) });
+  return sums;
+}
+
+type RentalTermsContract = Parameters<typeof rentalBillingTerms>[0] & { id: number; startDate: string | Date };
+
+/**
+ * Contract-id keyed rental due-date lookup that applies each contract's own
+ * billing terms (billing policy, opening proration and agreed opening amount).
+ */
+function rentalDueDateLookup(contracts: readonly RentalTermsContract[]) {
+  const billingTerms = new Map(contracts.map((contract) => [contract.id, rentalBillingTerms(contract)]));
+  const billingDays = new Map(
+    contracts.map((contract) => [
+      contract.id,
+      getRentalBillingDay(contract.startDate, contract.id, billingTerms.get(contract.id)),
+    ])
+  );
+  return (contractId: number, year: number, month: number): string => {
+    const terms = billingTerms.get(contractId);
+    return getRentalPeriodDueDate(year, month, billingDays.get(contractId)!, contractId, terms);
+  };
+}
+
+/** Recorded property_contracts history row → the contract fields rent billing needs. */
+function historicalRentContract(r: HistoricalRow) {
+  return {
+    id: Number(r.id),
+    startDate: String(r.start_date).slice(0, 10),
+    billingPolicy: typeof r.billing_policy === "string" ? r.billing_policy : null,
+    openingProration: typeof r.opening_proration === "string" ? r.opening_proration : null,
+    openingAmount: r.opening_amount as string | number | null | undefined,
+  };
+}
+
 /** Post-baseline Factory rent, reconstructed from recorded unit, contract,
  * monthly-ledger and posted-payment state. Earlier dates fall back to the
  * existing dated-source calculations and their explicit limitations.
@@ -85,27 +125,17 @@ async function recordedFactoryRentalAsOf(
         ? activeUnitIds.has(Number(r.unit_id))
         : r.end_date != null && String(r.end_date).slice(0, 10) >= scope.asOf
     )
-    .map((r) => ({
-      id: Number(r.id),
-      startDate: String(r.start_date).slice(0, 10),
-      billingPolicy: typeof r.billing_policy === "string" ? r.billing_policy : null,
-      openingProration: typeof r.opening_proration === "string" ? r.opening_proration : null,
-      openingAmount: r.opening_amount as string | number | null | undefined,
-    }));
+    .map(historicalRentContract);
   if (!selected.length) return { prepaidRent: 0, rentPayable: 0, warnings: [] };
   const sums = new Map<
     number,
     { expected: InstanceType<typeof MoneyDecimal>; paid: InstanceType<typeof MoneyDecimal> }
   >();
-  const billingTerms = new Map<number, ReturnType<typeof rentalBillingTerms>>();
-  const billingDays = new Map<number, number>();
   for (const contract of selected) {
     if (!Number.isSafeInteger(contract.id) || contract.id <= 0) throw new Error("HISTORICAL_RENT_CONTRACT_ID_INVALID");
-    const terms = rentalBillingTerms(contract);
     sums.set(contract.id, { expected: new MoneyDecimal(0), paid: new MoneyDecimal(0) });
-    billingTerms.set(contract.id, terms);
-    billingDays.set(contract.id, getRentalBillingDay(contract.startDate, contract.id, terms));
   }
+  const dueDate = rentalDueDateLookup(selected);
   for (const r of monthly.rows.values()) {
     if (r.module !== "FACTORY" || r.deleted_at != null) continue;
     const contractId = Number(r.contract_id);
@@ -116,16 +146,7 @@ async function recordedFactoryRentalAsOf(
     if (!Number.isSafeInteger(year) || !Number.isSafeInteger(month) || month < 1 || month > 12) {
       throw new Error("HISTORICAL_RENT_PERIOD_INVALID");
     }
-    if (
-      getRentalPeriodDueDate(
-        year,
-        month,
-        billingDays.get(contractId)!,
-        contractId,
-        billingTerms.get(contractId),
-        billingTerms.get(contractId)?.startDate ?? undefined
-      ) <= scope.asOf
-    ) {
+    if (dueDate(contractId, year, month) <= scope.asOf) {
       row.expected = row.expected.plus(value(r.expected_amount as string | number | null | undefined));
     }
   }
@@ -245,28 +266,10 @@ export async function factoryRentalAsOf(companyId: number, scope: FactoryNetPosi
   // Status ACTIVE/EXPIRED/CANCELLED is mutable with no reliable transition
   // timestamps. Even currently ACTIVE contracts may have been reopened.
   warnings.add("HISTORICAL_RENT_CONTRACT_STATUS_UNVERSIONED");
-  const sums = new Map<
-    number,
-    { expected: InstanceType<typeof MoneyDecimal>; paid: InstanceType<typeof MoneyDecimal> }
-  >();
-  for (const contract of contracts) sums.set(contract.id, { expected: new MoneyDecimal(0), paid: new MoneyDecimal(0) });
-  const billingTerms = new Map(contracts.map((contract) => [contract.id, rentalBillingTerms(contract)]));
-  const billingDays = new Map(
-    contracts.map((contract) => [
-      contract.id,
-      getRentalBillingDay(contract.startDate, contract.id, billingTerms.get(contract.id)),
-    ])
-  );
+  const sums = zeroRentalSums(contracts.map((contract) => contract.id));
+  const dueDate = rentalDueDateLookup(contracts);
   for (const row of ledger) {
-    const terms = billingTerms.get(row.contractId);
-    const due = getRentalPeriodDueDate(
-      row.year,
-      row.month,
-      billingDays.get(row.contractId)!,
-      row.contractId,
-      terms,
-      terms?.startDate ?? undefined
-    );
+    const due = dueDate(row.contractId, row.year, row.month);
     if (due > scope.asOf) continue;
     const sumsRow = sums.get(row.contractId);
     if (sumsRow) sumsRow.expected = sumsRow.expected.plus(value(row.expectedAmount));

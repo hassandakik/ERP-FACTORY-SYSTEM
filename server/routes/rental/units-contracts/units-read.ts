@@ -8,18 +8,13 @@ import type { RentalRoutesContext } from "./_helpers";
 import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
-import {
-  getRentalBillingDay,
-  getRentalPeriodDueDate,
-  rentalBillingTerms,
-} from "../../../services/rental/rentalPeriodService";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { eq, and, inArray, isNull, or } from "drizzle-orm";
 import { propertyUnits, propertyContracts, propertyMonthlyLedger, companies } from "@shared/schema";
-import { computeNextBillingDate } from "./_helpers";
+import { contractBillingSchedule, expectedDueAsOf } from "./contractBillingSchedule";
 import { isPropertiesInternalSourceReference, sharedRentalDisplayTab } from "./internalProjection";
-import { sumMoney, toMoney } from "../../../lib/money";
+import { toMoney } from "../../../lib/money";
 import { listRentalUnits } from "./listRentalUnits";
 import { loadRentalPaymentTotals } from "./loadRentalPaymentTotals";
 
@@ -117,19 +112,10 @@ export function registerRentalUnitsReadRoutes(app: Express, ctx: RentalRoutesCon
                 sharedLedgerByContract.set(row.contractId, arr);
               }
               for (const c of sharedContracts) {
-                const terms = rentalBillingTerms(c);
-                const billingDay = getRentalBillingDay(c.startDate as string, c.id, terms);
-                const rows = sharedLedgerByContract.get(c.id) ?? [];
-                const expected = sumMoney(
-                  rows
-                    .filter(
-                      (row) => getRentalPeriodDueDate(row.year, row.month, billingDay, c.id, terms, c.startDate) <= asOf
-                    )
-                    .map((row) => row.expectedAmount as string)
-                );
+                const expected = expectedDueAsOf(c, sharedLedgerByContract.get(c.id) ?? [], asOf);
                 // Will set outstanding after loading paid
-                sharedExpected.set(c.id, expected.toNumber());
-                sharedOutstanding.set(c.id, expected.toNumber());
+                sharedExpected.set(c.id, expected);
+                sharedOutstanding.set(c.id, expected);
               }
 
               const sharedGuaranteeApplied = new Map<number, number>();
@@ -168,9 +154,8 @@ export function registerRentalUnitsReadRoutes(app: Express, ctx: RentalRoutesCon
                   const scheduledAmount = sharedScheduled.get(c.id) ?? 0;
                   const outstanding = Math.max(0, rawOutstanding);
                   const prepaidCredit = rawOutstanding < 0 ? Math.abs(rawOutstanding) : null;
-                  const terms = rentalBillingTerms(c);
-                  const billingDay = getRentalBillingDay(c.startDate as string, c.id, terms);
-                  const nextBillingDate = computeNextBillingDate(billingDay, asOf, c.id, terms, c.startDate);
+                  const { billingDay, nextBillingDate: nextBillingDateFrom } = contractBillingSchedule(c);
+                  const nextBillingDate = nextBillingDateFrom(asOf);
                   return {
                     ...u,
                     contract: c,

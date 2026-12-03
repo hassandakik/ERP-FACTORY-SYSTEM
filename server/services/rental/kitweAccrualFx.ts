@@ -5,22 +5,31 @@ import type { AccrualPassPosting } from "../../routes/rental/shared/accrual-post
 import { recordedRentalPaymentRate } from "./rentalPaymentRate";
 import { isKitweCalendarMonthContract } from "./rentalPeriodService";
 
-/** Attach audited native/base pricing to verified foreign-currency calendar-rent accruals. */
-export async function attachKitweAccrualFx(
-  tx: DbTransaction,
-  input: AccrualPassPosting,
-  options?: { verifiedCalendarForeign?: boolean }
-) {
-  const legacyKitwe =
+type AccrualFxOptions = { verifiedCalendarForeign?: boolean };
+
+/** The reviewed Kitwe House (ZMW) / Shop (USD) calendar-month accruals. */
+function isLegacyKitweAccrual(input: AccrualPassPosting): boolean {
+  return (
     input.companyId === 19 &&
     input.module === "ERP" &&
     isKitweCalendarMonthContract(input.kitweContractId) &&
-    input.currency === (input.kitweContractId === 52 ? "ZMW" : "USD");
+    input.currency === (input.kitweContractId === 52 ? "ZMW" : "USD")
+  );
+}
+
+/** Only legacy Kitwe or verified foreign calendar-month ERP accruals; never deferred recognition. */
+function assertAccrualFxScope(input: AccrualPassPosting, options: AccrualFxOptions | undefined): void {
+  const legacyKitwe = isLegacyKitweAccrual(input);
   const calendarForeign =
     options?.verifiedCalendarForeign === true && input.module === "ERP" && input.currency !== "USD";
   if ((!legacyKitwe && !calendarForeign) || input.pass === "deferred-recognition") {
     throw new Error("KITWE_RENT_FX_SCOPE_INVALID");
   }
+}
+
+/** Attach audited native/base pricing to verified foreign-currency calendar-rent accruals. */
+export async function attachKitweAccrualFx(tx: DbTransaction, input: AccrualPassPosting, options?: AccrualFxOptions) {
+  assertAccrualFxScope(input, options);
   if (input.currency === "USD") return { lines: input.lines };
   const rate =
     input.pass === "accrual"

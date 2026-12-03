@@ -17,10 +17,69 @@ import { postAccrualPassTx } from "../../routes/rental/shared/accrual-posting";
 import { factoryRentPostingPeriods } from "../../routes/rental/shared/factoryRentPostingPeriods";
 import type { RentalContractRef, RentalPostingError, RentalUnitRef } from "./rentalPaymentPostingServiceTypes";
 import { loadRentalPaymentGroupForPosting } from "./loadRentalPaymentGroupForPosting";
-import { postShopRentPaymentGroup } from "./shopRentPaymentGroupPosting";
-import type { KitwePayableAllocation } from "./kitweRentPayableSettlement";
-import type { RentalPayableSettlementScope } from "./kitweRentPayableSettlement";
+import { postShopRentPaymentGroup, type BookedRentPayableSettlement } from "./shopRentPaymentGroupPosting";
 import { postRentIncomeReceiptGroup } from "./postRentIncomeReceiptGroup";
+
+// ── Billing-term helpers ──────────────────────────────────────────────────────
+
+type ContractBillingTerms = ReturnType<typeof rentalBillingTerms>;
+type ShopPaymentAlloc = { forYear: number; forMonth: number };
+
+/** Contract billing terms snapshot and the billing day used to classify due months. */
+function shopBillingSchedule(contract: RentalContractRef | null | undefined) {
+  const terms = contract ? rentalBillingTerms(contract) : undefined;
+  const billingDay = contract ? getRentalBillingDay(contract.startDate as string, contract.id, terms) : 1;
+  return { terms, billingDay };
+}
+
+/** Company 19 / contract 52 (Kitwe) legacy calendar-month contract. */
+function isKitweCalendarContract(companyId: number, contractId: number): boolean {
+  return companyId === 19 && contractId === 52 && isKitweCalendarMonthContract(contractId);
+}
+
+/**
+ * Non-USD ERP calendar-month rent settles accrued payable at each month's
+ * booked rate; returns the (initially empty) allocation collector and its scope.
+ */
+function bookedPayableSettlement(args: {
+  companyId: number;
+  mod: RentalModule;
+  currency: string;
+  contract: RentalContractRef;
+  terms: ContractBillingTerms | undefined;
+}): BookedRentPayableSettlement | undefined {
+  const { companyId, mod, currency, contract, terms } = args;
+  const usesBookedPayable =
+    mod === "ERP" &&
+    currency !== "USD" &&
+    (terms?.billingPolicy === "CALENDAR_MONTH" || isKitweCalendarContract(companyId, contract.id));
+  return usesBookedPayable ? { allocations: [], scope: { companyId, contractId: contract.id, currency } } : undefined;
+}
+
+function allocationDueDate(
+  alloc: ShopPaymentAlloc,
+  billingDay: number,
+  contract: RentalContractRef | null | undefined,
+  terms: ContractBillingTerms | undefined
+): string {
+  return getRentalPeriodDueDate(alloc.forYear, alloc.forMonth, billingDay, contract?.id, terms);
+}
+
+function isAllocationDue(
+  alloc: ShopPaymentAlloc,
+  billingDay: number,
+  paymentDate: string,
+  contract: RentalContractRef | null | undefined,
+  terms: ContractBillingTerms | undefined
+): boolean {
+  return contract
+    ? allocationDueDate(alloc, billingDay, contract, terms) <= paymentDate
+    : isRentalPeriodDue(alloc.forYear, alloc.forMonth, billingDay, paymentDate);
+}
+
+function prepaidRecognitionVoucherDate(alloc: ShopPaymentAlloc, mod: string, paymentDate: string): string {
+  return factoryRentPostingPeriods([{ year: alloc.forYear, month: alloc.forMonth }], mod, paymentDate)[0].voucherDate;
+}
 
 // ── Core accounting engine ────────────────────────────────────────────────────
 
@@ -76,8 +135,7 @@ export async function postGroupCore(
   } = rentalPaymentGroupForPosting;
 
   if (isShop) {
-    const terms = contract ? rentalBillingTerms(contract) : undefined;
-    const billingDay = contract ? getRentalBillingDay(contract.startDate as string, contract.id, terms) : 1;
+    const { terms, billingDay } = shopBillingSchedule(contract);
 
     let accrualAmt = new Decimal(0);
     let advanceAmt = new Decimal(0);
@@ -87,25 +145,13 @@ export async function postGroupCore(
     let prepaidAmt = new Decimal(0);
 
     const accrualLedgerIds: number[] = [];
-    const bookedPayableAllocations: KitwePayableAllocation[] | undefined =
-      mod === "ERP" &&
-      currency !== "USD" &&
-      (terms?.billingPolicy === "CALENDAR_MONTH" ||
-        (companyId === 19 && contract.id === 52 && isKitweCalendarMonthContract(contract.id)))
-        ? []
-        : undefined;
-    const payableSettlementScope: RentalPayableSettlementScope | undefined = bookedPayableAllocations
-      ? { companyId, contractId: contract.id, currency }
-      : undefined;
+    const bookedPayable = bookedPayableSettlement({ companyId, mod, currency, contract, terms });
     const advanceLedgerIds: number[] = [];
     const prepaidLedgerIds: number[] = [];
 
     for (const alloc of allocs) {
       const chunk = new Decimal(alloc.chunk);
-      const due = contract
-        ? getRentalPeriodDueDate(alloc.forYear, alloc.forMonth, billingDay, contract.id, terms, contract.startDate) <=
-          paymentDate
-        : isRentalPeriodDue(alloc.forYear, alloc.forMonth, billingDay, paymentDate);
+      const due = isAllocationDue(alloc, billingDay, paymentDate, contract, terms);
 
       if (due) {
         // A non-null monthly accrual link does NOT establish an AP liability.
@@ -177,14 +223,7 @@ export async function postGroupCore(
             // months are accrued, and no existing voucher is modified.
             const prior = toMoney(evidence[0].paid_amount).toDecimalPlaces(2);
             const expected = toMoney(evidence[0].expected_amount).toDecimalPlaces(2);
-            const dueDate = getRentalPeriodDueDate(
-              alloc.forYear,
-              alloc.forMonth,
-              billingDay,
-              contract?.id,
-              terms,
-              contract?.startDate
-            );
+            const dueDate = allocationDueDate(alloc, billingDay, contract, terms);
             const paidBeforeBilling = (
               await tx.execute(sql`
               SELECT COALESCE(SUM(p.amount::numeric),0) AS amount
@@ -225,11 +264,7 @@ export async function postGroupCore(
               companyId,
               module: mod,
               pass: "prepaid-recognition",
-              voucherDate: factoryRentPostingPeriods(
-                [{ year: alloc.forYear, month: alloc.forMonth }],
-                mod,
-                paymentDate
-              )[0].voucherDate,
+              voucherDate: prepaidRecognitionVoucherDate(alloc, mod, paymentDate),
               description: desc,
               currency,
               lines: [
@@ -238,8 +273,7 @@ export async function postGroupCore(
                 { ledgerAccountId: payableId, credit: remainingPayable, narration: desc },
               ],
               ledgerRowIds: [alloc.ledgerRowId],
-              kitweContractId:
-                companyId === 19 && contract.id === 52 && isKitweCalendarMonthContract(contract.id) ? 52 : undefined,
+              kitweContractId: isKitweCalendarContract(companyId, contract.id) ? 52 : undefined,
               options: { trigger: "route" },
             });
             wasAccrued = true;
@@ -270,7 +304,7 @@ export async function postGroupCore(
           accrualAmt = accrualAmt.plus(chunk);
           if (alloc.ledgerRowId) {
             accrualLedgerIds.push(alloc.ledgerRowId);
-            bookedPayableAllocations?.push({ ledgerRowId: alloc.ledgerRowId, amount: chunk.toFixed(2) });
+            bookedPayable?.allocations.push({ ledgerRowId: alloc.ledgerRowId, amount: chunk.toFixed(2) });
           }
         } else {
           advanceAmt = advanceAmt.plus(chunk);
@@ -292,8 +326,7 @@ export async function postGroupCore(
       advanceLedgerIds,
       prepaidLedgerIds,
       accrualLedgerIds,
-      bookedPayableAllocations,
-      payableSettlementScope
+      bookedPayable
     );
   } else {
     return await postRentIncomeReceiptGroup(
