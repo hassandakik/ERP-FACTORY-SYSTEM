@@ -12,6 +12,7 @@ import { retailStockSourceId, RETAIL_INVENTORY_ADJUSTMENT_ACCOUNT } from "./reta
 import { cents, retailSystemAccountIdTx } from "./retailLedgerPosting";
 import { ensureRetailAccountingSettingsTx } from "./retailAccountingSettingsService";
 import { addMovement } from "./retailStockLedger";
+import {assertNoLiveSackStockTx} from "./retailSackStockGuard";
 import { reverseRetailSaleForDeletionTx } from "./retailSaleVoucherDeletion";
 
 import { isRetailReversibleVoucher } from "./retailVoucherDeletionPolicy";
@@ -85,6 +86,7 @@ async function reverseProductStockTx(
   const stocks = await tx.select().from(retailVariantInventory)
     .where(and(eq(retailVariantInventory.companyId, companyId), eq(retailVariantInventory.variantId, variantId)))
     .orderBy(retailVariantInventory.locationId).for("update");
+  await assertNoLiveSackStockTx(tx,companyId,variantId);
   const movements = await tx.select().from(retailStockMovements)
     .where(and(eq(retailStockMovements.companyId, companyId), eq(retailStockMovements.variantId, variantId)))
     .orderBy(retailStockMovements.id);
