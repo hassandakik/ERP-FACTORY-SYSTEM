@@ -11,7 +11,7 @@ export function salaryZmwToUsd(amount: unknown, rate: string): string {
   return new Decimal(text).div(fx).toFixed(2);
 }
 
-/** Salary master data remains USD. Only explicit native salary input is converted. */
+/** Store the contractual ZMW amount separately; USD is only its current equivalent. */
 export async function resolveEmployeeSalaryInput(companyId: number | undefined, body: {
   monthlySalary?: unknown; salaryCurrency?: "USD" | "ZMW"; salaryExchangeRate?: string;
 }) {
@@ -21,4 +21,14 @@ export async function resolveEmployeeSalaryInput(companyId: number | undefined, 
   const rate = await assertApprovedZmwVoucherRate(companyId, date, "ZMW", body.salaryExchangeRate);
   if (!rate) throw new ZambiaVoucherRateError("Approved USD/ZMW salary rate required.");
   return salaryZmwToUsd(body.monthlySalary, rate);
+}
+
+/** Only an explicit salary edit changes the currency denomination. */
+export async function resolveEmployeeSalaryFields(companyId: number | undefined, body: {
+  monthlySalary?: unknown; salaryCurrency?: "USD" | "ZMW"; salaryExchangeRate?: string;
+}) {
+  if (body.monthlySalary === undefined && body.salaryCurrency === undefined) return {};
+  if (body.monthlySalary === undefined) throw new ZambiaVoucherRateError("Enter a salary amount when changing salary currency.");
+  const monthlySalary = await resolveEmployeeSalaryInput(companyId, body);
+  return { monthlySalary: String(monthlySalary), monthlySalaryZmw: body.salaryCurrency === "ZMW" ? new Decimal(String(body.monthlySalary)).toFixed(2) : null };
 }
