@@ -97,6 +97,18 @@ Net Position reconciliation remain outstanding. See
 [Phase 7 handoff](./online-retail-sack-lifecycle-phase7.md).
 No production activation or Phase 8 work was performed.
 
+## Phase 8 focused status
+
+Phase 8 has started. Booked sack valuation is integrated into the live
+inventory sub-ledger/Net Position reader; pending asset reconciliation and
+guarded unopened external receipt reversal are implemented in source.
+Seven pure regression cases and 19 static source checks passed. Full
+PostgreSQL, build and browser verification is blocked by Actions startup
+failure. Factory existing-payable adoption, paired settlement and submitted
+or offloaded corrections remain outstanding. See
+[Phase 8 handoff](./online-retail-sack-lifecycle-phase8.md).
+No production activation or Phase 9 work was performed.
+
 ## Workflow contract
 
 1. Factory dispatch continues unchanged. A retail receipt references a verified
