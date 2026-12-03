@@ -1,4 +1,4 @@
-import { resolveEmployeeSalaryInput } from "./employeeSalaryCurrency";
+import { resolveEmployeeSalaryFields } from "./employeeSalaryCurrency";
 // Extracted from ./employeeRoutes.ts
 import type { Express } from "express";
 import { getErrorMessage } from "../lib/httpHandlers";
@@ -191,9 +191,7 @@ export function registerEmployeeUpdateRoutes(app: Express) {
       if (isNaN(id)) return res.status(400).json({ message: "Invalid employee ID" });
 
       const updates = employeeUpdateFields(req.body);
-      if (req.body.salaryCurrency === "ZMW") {
-        updates.monthlySalary = await resolveEmployeeSalaryInput(companyId, req.body);
-      }
+      Object.assign(updates, await resolveEmployeeSalaryFields(companyId, req.body));
 
       if (Object.keys(updates).length === 0) {
         return res.status(400).json({ message: "No fields to update" });

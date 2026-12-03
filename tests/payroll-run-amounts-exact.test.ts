@@ -25,16 +25,18 @@ vi.mock("../server/db", async () => {
       Promise.resolve(value).then(resolve, reject);
     return q;
   };
-  return {
-    db: {
-      insert: (table: never) => ({
-        values: (values: unknown) => {
-          harness.inserts.push([getTableName(table), values]);
-          return chain([{ id: 3 }]);
-        },
-      }),
-    },
+  const db = {
+    insert: (table: never) => ({
+      values: (values: unknown) => {
+        harness.inserts.push([getTableName(table), values]);
+        return chain([{ id: 3 }]);
+      },
+    }),
+    // Employee masters read by the native salary snapshot: USD-paid, no native salary.
+    select: () => ({ from: () => ({ where: () => chain([{ id: 1, native: null }]) }) }),
+    transaction: (run: (tx: unknown) => unknown) => run(db),
   };
+  return { db };
 });
 
 import { registerPayrollRunRoutes } from "../server/routes/erp-payroll/runs";
@@ -74,6 +76,9 @@ describe("payroll run amounts", () => {
         deduction: "1.01",
         payrollDeduction: "0.00",
         netPay: "332.33",
+        nativeSalaryZmw: null,
+        nativeNetPayZmw: null,
+        salaryExchangeRate: null,
       },
     ]);
   });

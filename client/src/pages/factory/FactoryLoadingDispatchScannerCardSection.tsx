@@ -107,7 +107,7 @@ export function FactoryLoadingDispatchScannerCardSection({
           <SearchField
             wrapperClassName="max-w-sm"
             className="h-9"
-            placeholder="Search reference, article, operator"
+            placeholder="Search reference, article, product, operator"
             value={filterText}
             onValueChange={(v) => {
               setFilterText(v);

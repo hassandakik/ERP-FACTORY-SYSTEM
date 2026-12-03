@@ -14,6 +14,8 @@ import { validateRequest } from "../../lib/validateRequest";
 import { createPayrollRunInput } from "./payrollWriteSchemas";
 import { erpPayrollRunItems, erpPayrollRuns } from "@shared/schema";
 import { moneyString, sumMoney } from "../../lib/money";
+import { snapshotNativePayrollRows } from "./nativePayrollRun";
+import { ZambiaVoucherRateError } from "../../services/accounting/zambiaVoucherRatePolicy";
 import { payrollItemRows, payrollDeductionOf } from "./runsHelpers";
 import { registerPayrollRunUpdateRoutes } from "./registerPayrollRunUpdateRoutes";
 
@@ -36,15 +38,16 @@ export function registerPayrollRunRoutes(app: Express) {
         const checked = payrollItemRows(items, 0);
         if ("invalidEmployee" in checked)
           return res.status(400).json({ message: "Invalid payroll salary amounts", employee: checked.invalidEmployee });
+        const rows = await snapshotNativePayrollRows(companyId, date, checked.rows);
         const createdAt = new Date().toISOString();
-        const [run] = await db
-          .insert(erpPayrollRuns)
-          .values({ companyId, status: "DRAFT", date, notes: notes || null, createdAt })
-          .returning();
-        await db.insert(erpPayrollRunItems).values(checked.rows.map((row) => ({ ...row, runId: run.id })));
-        res.json({ ...run, items });
+        const result = await db.transaction(async tx => {
+          const [run] = await tx.insert(erpPayrollRuns).values({ companyId, status: "DRAFT", date, notes: notes || null, createdAt }).returning();
+          const saved = await tx.insert(erpPayrollRunItems).values(rows.map(row => ({ ...row, runId: run.id }))).returning();
+          return { ...run, items: saved };
+        });
+        res.json(result);
       } catch (e: unknown) {
-        res.status(500).json({ message: getErrorMessage(e) });
+        res.status(e instanceof ZambiaVoucherRateError ? 409 : 500).json({ message: getErrorMessage(e) });
       }
     }
   );

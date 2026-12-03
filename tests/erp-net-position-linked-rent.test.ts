@@ -13,10 +13,15 @@ const harness = vi.hoisted(() => {
     };
     return { from: () => query };
   });
-  return { responses, select };
+  const recordedRate = vi.fn();
+  return { responses, select, recordedRate };
 });
 
 vi.mock("../server/db", () => ({ db: { select: harness.select } }));
+vi.mock("../server/services/rental/rentalPaymentRate", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../server/services/rental/rentalPaymentRate")>();
+  return { ...actual, recordedRentalPaymentRate: harness.recordedRate };
+});
 
 import { computeRentalOutstanding } from "../server/routes/stats/netProfitRentalSection";
 
@@ -63,6 +68,14 @@ describe("ERP Net Position rental payable: owned shops and linked Properties", (
   beforeEach(() => {
     vi.clearAllMocks();
     harness.responses.splice(0);
+    harness.recordedRate.mockRejectedValue(
+      Object.assign(new Error("missing rate"), {
+        status: 409,
+        code: "RENTAL_RATE_REQUIRED",
+        currency: "ZMW",
+        date: "2026-11-06",
+      })
+    );
   });
 
   it("reconciles HADI L'SHI's $13,950 owned + $18,000 linked liabilities and $7,000 prepaid", async () => {
@@ -117,5 +130,42 @@ describe("ERP Net Position rental payable: owned shops and linked Properties", (
       prepaidRent: 0,
       rentPayable: 4200,
     });
+  });
+
+  it("keeps an unsettled USD payable when a settled ZMW contract has no report-date rate", async () => {
+    harness.responses.push(
+      [
+        { id: 100, startDate: "2026-01-01", currency: "USD" },
+        { id: 101, startDate: "2026-01-01", currency: "ZMW" },
+      ],
+      [],
+      [
+        { contractId: 100, expectedAmount: "2100", year: 2026, month: 11 },
+        { contractId: 101, expectedAmount: "13000", year: 2026, month: 11 },
+      ],
+      [{ contractId: 101, paid: "13000" }]
+    );
+
+    await expect(computeRentalOutstanding(1, "2026-11-06", 0)).resolves.toEqual({
+      prepaidRent: 0,
+      rentPayable: 2100,
+    });
+    expect(harness.recordedRate).not.toHaveBeenCalled();
+  });
+
+  it("refuses an unconvertible non-zero native balance instead of returning zero or relabeling it", async () => {
+    harness.responses.push(
+      [{ id: 101, startDate: "2026-01-01", currency: "ZMW" }],
+      [],
+      [{ contractId: 101, expectedAmount: "13000", year: 2026, month: 11 }],
+      []
+    );
+
+    await expect(computeRentalOutstanding(1, "2026-11-06", 0)).rejects.toMatchObject({
+      code: "RENTAL_RATE_REQUIRED",
+      currency: "ZMW",
+      date: "2026-11-06",
+    });
+    expect(harness.recordedRate).toHaveBeenCalledOnce();
   });
 });

@@ -1,0 +1,113 @@
+/**
+ * All Daybook (Transaction Journal): every company's vouchers in one list, the
+ * per-company debit summaries, the filters that shape the request, hidden rows
+ * saved as a user preference, and the error state.
+ */
+import React from "react";
+import { screen, waitFor, within } from "@testing-library/react";
+import { renderPage, respond } from "../pageHarness";
+import TransactionJournal from "@/pages/TransactionJournal";
+import { JOURNAL, journalApi } from "./journalFixtures";
+
+const open = (api: ReturnType<typeof journalApi>) => renderPage(<TransactionJournal />, { route: "/all-daybook", api });
+const lastQuery = (view: ReturnType<typeof open>) =>
+  Object.fromEntries(view.api.callsTo("GET", "/api/global/transactions").at(-1)!.query);
+const table = () => screen.getByRole("table");
+
+describe("All Daybook (Transaction Journal)", () => {
+  beforeEach(() => {
+    sessionStorage.clear();
+    window.history.replaceState(null, "");
+  });
+
+  it("lists every company's vouchers in their own currency and summarises debits per company", async () => {
+    const view = open(journalApi(JOURNAL));
+    expect(await within(await screen.findByRole("table")).findByText("Receipt for 102")).toBeInTheDocument();
+    expect(within(table()).getByText("Payment for 101").closest("tr")).toHaveTextContent("USD250.00");
+    expect(within(table()).getByText("Receipt for 102").closest("tr")).toHaveTextContent("CFA150,000.00");
+    expect(screen.getByText("3 total")).toBeInTheDocument();
+
+    const lshi = screen.getByRole("button", { name: "Filter transactions for GC Lshi" });
+    expect(lshi).toHaveTextContent("USD Dr: 660");
+    expect(lshi).toHaveTextContent("2Transactions");
+    expect(screen.getByRole("button", { name: "Filter transactions for GC Kitwe" })).toHaveTextContent(
+      "CFA Dr: 150,000"
+    );
+
+    expect(lastQuery(view)).toMatchObject({
+      voucherType: "all",
+      currency: "all",
+      optional: "active",
+      includeFactory: "false",
+      page: "1",
+      limit: "50",
+    });
+    expect(view.writes()).toEqual([]);
+  });
+
+  it("narrows the request by company, type and search", async () => {
+    const view = open(journalApi(JOURNAL));
+    await view.user.click(await screen.findByRole("button", { name: "Filter transactions for GC Kitwe" }));
+    await waitFor(() => expect(lastQuery(view).companyIds).toBe("5"));
+    expect(screen.getByRole("button", { name: "Filter transactions for GC Kitwe" })).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+
+    await view.user.click(within(screen.getByTestId("type-chips")).getByRole("button", { name: "Receipt" }));
+    await waitFor(() => expect(lastQuery(view).voucherType).toBe("Receipt"));
+
+    await view.user.type(screen.getByRole("searchbox", { name: "Search" }), "REC-102");
+    await view.user.click(screen.getByRole("button", { name: "Search" }));
+    await waitFor(() =>
+      expect(lastQuery(view)).toMatchObject({ search: "REC-102", companyIds: "5", voucherType: "Receipt", page: "1" })
+    );
+    await view.user.click(screen.getByRole("button", { name: "Clear search" }));
+    expect(screen.getByRole("searchbox", { name: "Search" })).toHaveValue("");
+    expect(screen.queryByRole("button", { name: "Clear search" })).toBeNull();
+  });
+
+  it("hides a row, saves that as a preference, and can bring it back", async () => {
+    const view = open(journalApi(JOURNAL, (api) => api.put("/api/user-preferences", {})));
+    const row = (await within(await screen.findByRole("table")).findByText("Sales for 103")).closest("tr")!;
+    await view.user.click(within(row).getByTitle("Hide row"));
+    expect(within(table()).queryByText("Sales for 103")).toBeNull();
+    await waitFor(() =>
+      expect(view.sent("PUT", "/api/user-preferences")).toEqual([{ hiddenTransactionJournalVoucherIds: [103] }])
+    );
+
+    await view.user.click(screen.getByRole("button", { name: /Show hidden/ }));
+    expect(within(table()).getByText("Sales for 103")).toBeInTheDocument();
+    await view.user.click(screen.getByTitle("Clear all hidden rows"));
+    await waitFor(() =>
+      expect(view.sent("PUT", "/api/user-preferences").at(-1)).toEqual({ hiddenTransactionJournalVoucherIds: [] })
+    );
+  });
+
+  it("warns when the hidden rows could not be saved", async () => {
+    const view = open(
+      journalApi(JOURNAL, (api) => api.put("/api/user-preferences", respond(500, { message: "nope" })))
+    );
+    const row = (await within(await screen.findByRole("table")).findByText("Sales for 103")).closest("tr")!;
+    await view.user.click(within(row).getByTitle("Hide row"));
+    expect(await screen.findAllByText("Could not save hidden rows")).not.toHaveLength(0);
+  });
+
+  it("masks amounts on request", async () => {
+    const view = open(journalApi(JOURNAL));
+    await within(await screen.findByRole("table")).findByText("Payment for 101");
+    await view.user.click(screen.getByRole("button", { name: "Hide amounts" }));
+    expect(within(table()).queryByText("250.00")).toBeNull();
+    expect(screen.getByRole("button", { name: "Amounts hidden" })).toBeInTheDocument();
+  });
+
+  it("explains a load failure and retries", async () => {
+    let calls = 0;
+    const view = open(journalApi(() => (calls++ === 0 ? respond(500, {}) : JOURNAL)));
+    const error = await screen.findByTestId("journal-error");
+    expect(error).toHaveTextContent("Could not load All Daybook");
+    expect(error).toHaveTextContent("Failed to load transactions");
+    await view.user.click(within(error).getByRole("button", { name: "Retry" }));
+    expect(await within(await screen.findByRole("table")).findByText("Payment for 101")).toBeInTheDocument();
+  });
+});

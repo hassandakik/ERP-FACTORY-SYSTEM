@@ -1,4 +1,5 @@
 // Extracted from ./usePayrollEmployeeEditing.tsx
+import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { useMutation } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
 import type { EmployeeFormData } from "./payrollSchemas";
@@ -34,6 +35,7 @@ export function usePayrollEmployeeMutations({
   | "showError"
   | "toast"
 >) {
+  const { exchangeRate } = useCurrencyContext();
   const editEmployeeMutation = useMutation({
     mutationFn: async (data: EmployeeFormData) => {
       assertCanChangeRecords();
@@ -43,7 +45,10 @@ export function usePayrollEmployeeMutations({
       // employeeGroupId is not a column on employees; membership is stored in
       // employee_group_members. Sending it through the employee PATCH caused
       // the entire details update to fail at the database layer.
-      await modeApiRequest("PATCH", `/api/employees/${editingEmployee.id}`, employeeDetails);
+      await modeApiRequest("PATCH", `/api/employees/${editingEmployee.id}`, {
+        ...employeeDetails,
+        ...(data.salaryCurrency === "ZMW" ? { salaryExchangeRate: exchangeRate == null ? undefined : String(exchangeRate) } : {}),
+      });
 
       const baleRates = editBaleRates
         .filter((row) => row.locationId && row.rate)
@@ -94,6 +99,7 @@ export function usePayrollEmployeeMutations({
     mutationFn: async (data: EmployeeFormData) =>
       modeApiRequest("POST", "/api/employees", {
         ...data,
+        ...(data.salaryCurrency === "ZMW" ? { salaryExchangeRate: exchangeRate == null ? undefined : String(exchangeRate) } : {}),
         companyId: selectedCompany?.id,
         employeeType: "Employee",
       }),

@@ -16,6 +16,21 @@ import { appendDaybookExpandedEntries } from "./appendDaybookExpandedEntries";
 import { createDaybookTableRows } from "./createDaybookTableRows";
 import { appendDaybookBottomSpacer } from "./appendDaybookBottomSpacer";
 
+/** A row button's click that must not also select or expand the row. */
+const stopThen = (action: () => void) => (event: React.MouseEvent) => {
+  event.stopPropagation();
+  action();
+};
+
+function toggleHiddenRow(setHiddenRowIds: DaybookTableProps["setHiddenRowIds"], id: string, hidden: boolean) {
+  setHiddenRowIds((prev) => {
+    const next = new Set(prev);
+    if (hidden) next.delete(id);
+    else next.add(id);
+    return next;
+  });
+}
+
 export function buildDaybookDesktopRows({
   daybookDesktopWindow,
   hideAmounts,
@@ -125,7 +140,12 @@ export function buildDaybookDesktopRows({
           )}
           onClick={() => {
             if (isDvPendingSync) return;
-            if (voucher.retailTransferId || voucher.retailPurchaseId || /^RETAIL-SUP-[1-9]\d*$/.test(voucher.voucherNumber)) return handleView(voucher);
+            if (
+              voucher.retailTransferId ||
+              voucher.retailPurchaseId ||
+              /^RETAIL-SUP-[1-9]\d*$/.test(voucher.voucherNumber)
+            )
+              return handleView(voucher);
             setSelectedRowId(dvid);
             setExpandedVoucherId(isExpanded ? null : voucher.id);
           }}
@@ -174,7 +194,9 @@ export function buildDaybookDesktopRows({
             </div>
           </TableCell>
           {!hideAmounts && (
-            <TableCell className="text-right font-mono font-medium">{voucher.retailTransferId ? "—" : formatAmount(voucher.totalAmount)}</TableCell>
+            <TableCell className="text-right font-mono font-medium">
+              {voucher.retailTransferId ? "—" : formatAmount(voucher.totalAmount)}
+            </TableCell>
           )}
           <TableCell className="text-right">
             {isDvPendingSync ? (
@@ -184,10 +206,7 @@ export function buildDaybookDesktopRows({
                 <Button
                   variant="ghost"
                   size="icon"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleView(voucher);
-                  }}
+                  onClick={stopThen(() => handleView(voucher))}
                   data-testid={`button-view-${voucher.id}`}
                   title="View detail"
                 >
@@ -201,10 +220,7 @@ export function buildDaybookDesktopRows({
                   <Button
                     variant="ghost"
                     size="icon"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleEdit(voucher);
-                    }}
+                    onClick={stopThen(() => handleEdit(voucher))}
                     data-testid={`button-edit-${voucher.id}`}
                     title={`Edit in ${voucher.voucherType === "Sales" ? "Sales" : "Containers"}`}
                   >
@@ -214,11 +230,9 @@ export function buildDaybookDesktopRows({
                   <Button
                     variant="ghost"
                     size="icon"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleEdit(voucher);
-                    }}
+                    onClick={stopThen(() => handleEdit(voucher))}
                     data-testid={`button-edit-${voucher.id}`}
+                    title="Edit voucher"
                   >
                     <Pencil className="w-4 h-4" />
                   </Button>
@@ -226,23 +240,10 @@ export function buildDaybookDesktopRows({
                 <Button
                   variant="ghost"
                   size="icon"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    if (isDvHidden) {
-                      setHiddenRowIds((prev) => {
-                        const next = new Set(prev);
-                        next.delete(dvid);
-                        return next;
-                      });
-                    } else {
-                      setHiddenRowIds((prev) => {
-                        const next = new Set(prev);
-                        next.add(dvid);
-                        return next;
-                      });
-                      if (selectedRowId === dvid) setSelectedRowId(null);
-                    }
-                  }}
+                  onClick={stopThen(() => {
+                    toggleHiddenRow(setHiddenRowIds, dvid, isDvHidden);
+                    if (!isDvHidden && selectedRowId === dvid) setSelectedRowId(null);
+                  })}
                   data-testid={isDvHidden ? `button-unhide-${voucher.id}` : `button-hide-${voucher.id}`}
                   title={isDvHidden ? "Unhide row" : "Hide row"}
                 >
@@ -252,19 +253,20 @@ export function buildDaybookDesktopRows({
                     <EyeOff className="w-4 h-4 text-muted-foreground" />
                   )}
                 </Button>
-                {!voucher.retailPurchaseId && (voucher.retailTransferId ? canEdit(voucher) && voucher.retailTransferStatus === "received" : canDelete() && (!voucherLocked || linkedVoucherIds.has(voucher.id))) && (
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleDelete(voucher);
-                    }}
-                    data-testid={`button-delete-${voucher.id}`}
-                  >
-                    <Trash2 className="w-4 h-4 text-destructive" />
-                  </Button>
-                )}
+                {!voucher.retailPurchaseId &&
+                  (voucher.retailTransferId
+                    ? canEdit(voucher) && voucher.retailTransferStatus === "received"
+                    : canDelete() && (!voucherLocked || linkedVoucherIds.has(voucher.id))) && (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={stopThen(() => handleDelete(voucher))}
+                      data-testid={`button-delete-${voucher.id}`}
+                      title="Delete voucher"
+                    >
+                      <Trash2 className="w-4 h-4 text-destructive" />
+                    </Button>
+                  )}
               </div>
             )}
           </TableCell>

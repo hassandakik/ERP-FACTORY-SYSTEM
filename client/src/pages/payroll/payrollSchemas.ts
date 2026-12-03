@@ -84,7 +84,7 @@ export const workerFormSchema = z.object({
 export type WorkerFormData = z.infer<typeof workerFormSchema>;
 
 // Employee form schema - omit companyId and employeeType since they're set in the mutation
-export const employeeFormSchema = insertEmployeeSchema.omit({ companyId: true, employeeType: true }).extend({
+export const employeeFormSchema = insertEmployeeSchema.omit({ companyId: true, employeeType: true, monthlySalaryZmw: true }).extend({
   salaryCurrency: z.enum(["USD", "ZMW"]).optional(),
   salaryExchangeRate: z.string().optional(),
   monthlySalary: z

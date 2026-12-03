@@ -1,3 +1,4 @@
+import Decimal from "decimal.js";
 import { usePayrollPaymentCurrency, PayrollCurrencyControl } from "./PayrollCurrencyControl";
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 import type { usePayrollModel } from "./usePayrollModel";
@@ -36,8 +37,19 @@ export function BulkPaymentDialog({
   bankAccounts,
   bankAccountsLoading,
 }: BulkPaymentDialogProps) {
-  const { formatAmount } = useCurrencyContext();
+  
   const fx = usePayrollPaymentCurrency(form.watch("date"), open);
+  const hasNative = selectedPayments.some(p => p.nativeSalary != null);
+  const missingSalaryRate = hasNative && fx.rate == null;
+  const nativeInput = hasNative && fx.currency === "ZMW" && fx.rate != null;
+  const amountFor = (payment: (typeof selectedPayments)[number]) => {
+    if (payment.nativeSalary != null && fx.rate != null) return nativeInput ? new Decimal(payment.nativeSalary) : new Decimal(payment.nativeSalary).div(fx.rate).toDecimalPlaces(2);
+    const base = new Decimal(payment.amount || "0");
+    return nativeInput ? base.times(fx.rate!).toDecimalPlaces(2) : base;
+  };
+  const displayTotal = hasNative ? selectedPayments.reduce((sum,p) => sum.plus(amountFor(p)), new Decimal(0)).toNumber() : totalAmount;
+  const displayCurrency = nativeInput ? "ZMW" : "USD";
+  const { formatTransactionAmount } = useCurrencyContext();
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -45,7 +57,7 @@ export function BulkPaymentDialog({
         <DialogHeader>
           <DialogTitle>Process Bulk Payment</DialogTitle>
           <DialogDescription>
-            Pay {selectedPayments.length} workers - Total amount: {formatAmount(totalAmount, "USD")}
+            Pay {selectedPayments.length} workers - Total amount: {formatTransactionAmount(displayTotal, displayCurrency)}
           </DialogDescription>
         </DialogHeader>
 
@@ -59,20 +71,21 @@ export function BulkPaymentDialog({
                   <span>
                     {worker?.firstName} {worker?.lastName} ({worker?.code})
                   </span>
-                  <span className="font-mono">{formatAmount(parseFloat(payment.amount), "USD")}</span>
+                  <span className="font-mono">{formatTransactionAmount(amountFor(payment).toFixed(2), displayCurrency)}</span>
                 </div>
               );
             })}
             <div className="pt-2 border-t mt-3 flex justify-between font-semibold">
               <span>Total</span>
-              <span className="font-mono">{formatAmount(totalAmount, "USD")}</span>
+              <span className="font-mono">{formatTransactionAmount(displayTotal, displayCurrency)}</span>
             </div>
           </div>
         </div>
 
         <Form {...form}>
-          <form noValidate onSubmit={form.handleSubmit((data) => { if (!fx.blocked) mutation.mutate({ ...data, ...fx.payload }); })} className="space-y-4">
-            <PayrollCurrencyControl fx={fx} amount={totalAmount} input="usd" />
+          <form noValidate onSubmit={form.handleSubmit((data) => { if (!fx.blocked && !missingSalaryRate) mutation.mutate({ ...data, ...fx.payload }); })} className="space-y-4">
+            <PayrollCurrencyControl fx={fx} amount={displayTotal} input={nativeInput ? "native" : "usd"} />
+            {missingSalaryRate && <p className="text-sm text-destructive">An approved exchange rate is required for the native salaries on this payment date.</p>}
             <FormField
               control={form.control}
               name="paymentAccountType"
@@ -160,7 +173,7 @@ export function BulkPaymentDialog({
               >
                 Cancel
               </Button>
-              <Button type="submit" disabled={mutation.isPending || fx.blocked} data-testid="button-submit-bulk">
+              <Button type="submit" disabled={mutation.isPending || fx.blocked || missingSalaryRate} data-testid="button-submit-bulk">
                 {mutation.isPending ? "Processing..." : `Pay ${selectedPayments.length} Workers`}
               </Button>
             </div>

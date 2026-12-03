@@ -1,4 +1,5 @@
 import { payrollPaymentRate, payrollPaymentLines, payrollPaymentMeta } from "./payrollPaymentCurrency";
+import { getExchangeRateForDate } from "../../storage/accounting/exchange-rates";
 import { ZambiaVoucherRateError } from "../../services/accounting/zambiaVoucherRatePolicy";
 /**
  * payrollRoutes: PayrollWorkerPayment endpoints.
@@ -146,7 +147,7 @@ export function registerPayrollWorkerPaymentRoutes(app: Express) {
         }
 
         // Validate all payment amounts (exact cents, as the voucher stores them)
-        const parsedPayments: { employeeId: number; amount: Decimal }[] = [];
+        const parsedPayments: { employeeId: number; amount: Decimal; useNativeSalary: boolean }[] = [];
         for (const payment of payments) {
           const parsed = parseMoneyInput(payment.amount);
           if (!parsed || parsed.lte(0)) {
@@ -157,6 +158,7 @@ export function registerPayrollWorkerPaymentRoutes(app: Express) {
           parsedPayments.push({
             employeeId: Number(payment.employeeId),
             amount: new MoneyDecimal(moneyString(parsed)),
+            useNativeSalary: payment.useNativeSalary === true,
           });
         }
         const companyId = req.session.currentCompanyId;
@@ -165,11 +167,27 @@ export function registerPayrollWorkerPaymentRoutes(app: Express) {
         // Every worker paid must belong to this company.
         const employeeIds = [...new Set(parsedPayments.map((payment) => payment.employeeId))];
         const ownEmployees = await db
-          .select({ id: employees.id })
+          .select({ id: employees.id, monthlySalaryZmw: employees.monthlySalaryZmw })
           .from(employees)
           .where(and(eq(employees.companyId, companyId), inArray(employees.id, employeeIds)));
         if (ownEmployees.length !== employeeIds.length) {
           return res.status(404).json({ message: "Worker not found" });
+        }
+
+        // Resolve contractual native salaries from the server master, not rounded UI USD.
+        const usesNative = parsedPayments.some(p => p.useNativeSalary);
+        const salaryRate = fxRate ?? (usesNative ? (await getExchangeRateForDate(companyId, "USD", "ZMW", date))?.rate : null);
+        if (usesNative && (!salaryRate || !new MoneyDecimal(salaryRate).isFinite() || new MoneyDecimal(salaryRate).lte(0)))
+          throw new ZambiaVoucherRateError("Approved salary exchange rate unavailable for payment date.");
+        const nativeInput = !!fxRate && usesNative;
+        for (const p of parsedPayments) {
+          if (p.useNativeSalary) {
+            const salary = ownEmployees.find(e => e.id === p.employeeId)?.monthlySalaryZmw;
+            if (salary == null) throw new ZambiaVoucherRateError("Native salary changed. Reload payroll before paying.");
+            const native = new MoneyDecimal(salary);
+            p.amount = nativeInput ? native : native.div(salaryRate!).toDecimalPlaces(2);
+          } else if (nativeInput) p.amount = p.amount.times(fxRate!).toDecimalPlaces(2);
+          if (p.amount.lte(0)) throw new ZambiaVoucherRateError("Payroll payment must be positive.");
         }
 
         // The credited cash or bank account must belong to this company.
@@ -239,7 +257,7 @@ export function registerPayrollWorkerPaymentRoutes(app: Express) {
             voucherDate: date,
             description: notes || `Bulk salary payment for ${payments.length} workers`,
             ...payrollPaymentMeta(fxRate),
-            lines: payrollPaymentLines(lines, fxRate, "usd"),
+            lines: payrollPaymentLines(lines, fxRate, nativeInput ? "native" : "usd"),
             source: { type: "worker-salary-payment-bulk", id: requestSourceId },
             actor: sessionPostingActor(req, "Bulk salary payment"),
           });

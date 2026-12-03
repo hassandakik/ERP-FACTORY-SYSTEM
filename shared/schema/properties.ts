@@ -77,6 +77,9 @@ export const propertyContracts = pgTable(
     isInternal: boolean("is_internal").notNull().default(false),
     linkedCompanyId: integer("linked_company_id"),
     currency: text("currency").notNull().default("USD"),
+    billingPolicy: text("billing_policy").notNull().default("ANNIVERSARY"),
+    openingProration: text("opening_proration").notNull().default("ACTUAL_DAYS"),
+    openingAmount: decimal("opening_amount", { precision: 20, scale: 2 }),
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },
   (t) => ({
@@ -104,6 +107,13 @@ export const insertPropertyContractSchema = createInsertSchema(propertyContracts
       .optional(),
     startDate: z.string().min(1, "Start date required"),
     currency: z.string().optional(),
+    billingPolicy: z.enum(["ANNIVERSARY", "CALENDAR_MONTH"]).optional(),
+    openingProration: z.enum(["ACTUAL_DAYS"]).optional(),
+    openingAmount: z
+      .union([z.string(), z.number()])
+      .transform((v) => String(v))
+      .nullable()
+      .optional(),
   });
 
 export type InsertPropertyContract = z.infer<typeof insertPropertyContractSchema>;

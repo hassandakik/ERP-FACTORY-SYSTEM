@@ -59,6 +59,7 @@ export function useRentalDisplayMoney() {
     if (!currency) return "Unverified currency";
     const factor = rentalDisplayFactor(currency, state);
     if (factor === null) return formatMoneyDisplay(amount, { currency });
+    if (factor === 1) return formatMoneyDisplay(amount, { currency: state.selectedCurrency });
     return formatMoneyDisplay(Number(amount) * factor, { currency: state.selectedCurrency });
   };
 }

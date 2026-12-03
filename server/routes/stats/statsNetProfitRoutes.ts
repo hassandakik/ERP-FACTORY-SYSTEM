@@ -1,5 +1,5 @@
 import { readErpNetPositionReconciliation } from "./erpNetPositionReconciliation";
-import type { Express } from "express";
+import type { Express, Response } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { requireAuth, requireNonPOS } from "../../auth";
@@ -10,6 +10,25 @@ import { getSupplierPartnerPosProfit } from "./realizedProfit";
 import { minusMoney, plusMoney, toMoney } from "../../lib/money";
 import { computeNetProfitIncomeStatement } from "./computeNetProfitIncomeStatement";
 import { computeNetProfitBalances } from "./computeNetProfitBalances";
+import { isRentalRateRequiredError } from "../../services/rental/rentalPaymentRate";
+
+/**
+ * Missing FX for a non-zero rental balance returns its structured rate error;
+ * anything else is an unhandled 500.
+ */
+function sendNetProfitError(res: Response, error: unknown): void {
+  if (isRentalRateRequiredError(error)) {
+    res.status(error.status).json({
+      message: error.message,
+      code: error.code,
+      currency: error.currency,
+      date: error.date,
+    });
+    return;
+  }
+  logger.error("[/api/stats/net-profit] Unhandled error:", { error });
+  res.status(500).json({ message: getErrorMessage(error) });
+}
 
 export function registerStatsNetProfitRoutes(app: Express) {
   app.get("/api/stats/net-profit", requireAuth, requireNonPOS, async (req, res) => {
@@ -225,8 +244,7 @@ export function registerStatsNetProfitRoutes(app: Express) {
       if (toDate) _setCached(_cacheKey, _result);
       res.json(_result);
     } catch (error: unknown) {
-      logger.error("[/api/stats/net-profit] Unhandled error:", { error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendNetProfitError(res, error);
     }
   });
 

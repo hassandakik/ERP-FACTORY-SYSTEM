@@ -38,6 +38,11 @@ async function seed(w: FactoryWorld) {
     `INSERT INTO companies (code, name, company_type) VALUES ($1::varchar, $1::text, 'factory') RETURNING id`,
     [`${w.tag}O`]
   );
+  await w.q(
+    `INSERT INTO factory_bale_products (company_id, code, name, article_code, weight_per_bale_kg)
+     VALUES ($1, $2, 'Wrong Company Name', 'ART-1', '99')`,
+    [otherCompany, `${w.tag}OP`]
+  );
   const otherCustomer = await w.one(
     `INSERT INTO customers (company_id, code, legal_name) VALUES ($1, $2, 'Other Buyer') RETURNING id`,
     [otherCompany, `${w.tag}OC`]
@@ -67,7 +72,7 @@ describe("reads", () => {
       expect(list.body.message).toBe("customerId is required");
     }));
 
-  it("returns the capacity snapshot with product names from the proforma lines", () =>
+  it("returns current company catalogue names in capacity with saved-name fallback", () =>
     withFactoryWorld(async (w) => {
       const { proformaId } = await seed(w);
       const res = await w.agent.get(`${BASE}/${proformaId}/capacity`).query({ currentOrderId: "" });
@@ -76,7 +81,7 @@ describe("reads", () => {
       const names = Object.fromEntries(
         res.body.articles.map((a: { articleCode: string; productName: string }) => [a.articleCode, a.productName])
       );
-      expect(names).toMatchObject({ "ART-1": "Shirts", "ART-2": "Shoes" });
+      expect(names).toMatchObject({ "ART-1": "Catalog Shirts", "ART-2": "Shoes" });
     }));
 
   it("returns one proforma with its lines and catalogue weights", () =>
@@ -87,8 +92,20 @@ describe("reads", () => {
       expect(res.body).toMatchObject({ id: proformaId, name: "Alpha", destination: "KALEME", isActive: true });
       const byCode = Object.fromEntries(res.body.lines.map((l: { articleCode: string }) => [l.articleCode, l]));
       expect(Number(byCode["ART-1"].weightPerBaleKg)).toBe(45);
-      expect(byCode["ART-1"]).toMatchObject({ pricingMode: "per_kg", quantity: 10 });
-      expect(byCode["ART-2"]).toMatchObject({ weightPerBaleKg: "0", pricePerKg: null });
+      expect(byCode["ART-1"]).toMatchObject({ productName: "Catalog Shirts", pricingMode: "per_kg", quantity: 10 });
+      expect(byCode["ART-2"]).toMatchObject({ productName: "Shoes", weightPerBaleKg: "0", pricePerKg: null });
+    }));
+
+  it("reads renamed catalogue names immediately and ignores deleted catalogue rows", () =>
+    withFactoryWorld(async (w) => {
+      const { proformaId } = await seed(w);
+      await w.q(`UPDATE factory_bale_products SET name='CCR EXTRA 40KG' WHERE company_id=$1 AND article_code='ART-1'`, [w.companyId]);
+      const renamed = await w.agent.get(`${BASE}/${proformaId}`);
+      expect(renamed.body.lines.find((l: { articleCode: string }) => l.articleCode === "ART-1"))
+        .toMatchObject({ productName: "CCR EXTRA 40KG", quantity: 10, pricingMode: "per_kg" });
+      await w.q(`UPDATE factory_bale_products SET deleted_at=now() WHERE company_id=$1 AND article_code='ART-1'`, [w.companyId]);
+      const deleted = await w.agent.get(`${BASE}/${proformaId}`);
+      expect(deleted.body.lines.find((l: { articleCode: string }) => l.articleCode === "ART-1").productName).toBe("Shirts");
     }));
 
   it("lists summaries with SQL totals and the full list with catalogue names", () =>

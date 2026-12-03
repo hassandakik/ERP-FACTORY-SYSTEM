@@ -99,6 +99,7 @@ export const bulkPayWorkersInput = {
           // Required: a line without it would pay nobody (Number(undefined) is NaN).
           employeeId: numberOrString,
           amount: money,
+          useNativeSalary: z.boolean().optional(),
         })
       )
       .nullable()

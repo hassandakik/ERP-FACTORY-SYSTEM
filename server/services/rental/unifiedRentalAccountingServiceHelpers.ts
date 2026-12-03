@@ -30,6 +30,9 @@ export interface RentalContractRecord extends Record<string, unknown> {
   is_internal: boolean;
   linked_company_id: number | null;
   currency: string;
+  billing_policy: string;
+  opening_proration: string;
+  opening_amount: string | null;
   unit_number: string;
   unit_type: string;
   location_group: string;
@@ -87,7 +90,8 @@ export async function contractTx(tx: DbTransaction, companyId: number, module: R
  SELECT c.id,c.company_id,c.unit_id,c.module,c.tenant_name,c.start_date::text,
   c.end_date::text,c.status,c.rental_amount::text,c.guarantee_amount::text,
   c.guarantee_posted_to_statement,c.guarantee_posted_amount::text,
-  c.is_internal,c.linked_company_id,c.currency,
+  c.is_internal,c.linked_company_id,c.currency,c.billing_policy,
+  c.opening_proration,c.opening_amount::text,
   u.unit_number,u.unit_type,u.location_group,u.active
  FROM property_contracts c JOIN property_units u ON u.id=c.unit_id
   AND u.company_id=c.company_id AND u.module=c.module
