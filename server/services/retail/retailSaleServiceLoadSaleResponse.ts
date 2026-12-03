@@ -14,7 +14,7 @@ import type { RetailSellingSettings } from "./retailSettings";
 import { db } from "../../db";
 import type { RetailPaymentInput } from "./retailFinancialService";
 import { loadRetailSalePayments } from "./retailFinancialQueries";
-import {savedSackSaleAllocationSchema} from "./retailSackPosReturnTx";
+import {savedSackSaleAllocationSchema} from "./retailSackPosEvidence";
 
 export function toNumber(value: string | number | null | undefined): number {
   const parsed = Number(value ?? 0);
