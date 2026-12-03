@@ -1,4 +1,5 @@
 import { payrollPaymentRate, payrollPaymentLines, payrollPaymentMeta } from "./payrollPaymentCurrency";
+import { getExchangeRateForDate } from "../../storage/accounting/exchange-rates";
 import { ZambiaVoucherRateError } from "../../services/accounting/zambiaVoucherRatePolicy";
 // Extracted from ./runs.ts
 import type { Express, Request, Response } from "express";
@@ -104,9 +105,10 @@ export function registerPayrollRunUpdateRoutes(app: Express) {
           const fxRate = await payrollPaymentRate(companyId, payDate, req.body.currency, req.body.exchangeRate);
           const hasNativeSalary = runItems.some(item => item.nativeSalaryZmw != null);
           const nativeInput = !!fxRate && hasNativeSalary;
-          if (nativeInput && runItems.some(item => item.nativeSalaryZmw != null &&
+          const approvedSalaryRate = fxRate ?? (hasNativeSalary ? (await getExchangeRateForDate(companyId, "USD", "ZMW", payDate))?.rate : null);
+          if (hasNativeSalary && (!approvedSalaryRate || runItems.some(item => item.nativeSalaryZmw != null &&
               (item.nativeNetPayZmw == null || item.salaryExchangeRate == null ||
-               !new MoneyDecimal(item.salaryExchangeRate).eq(fxRate!)))) {
+               !new MoneyDecimal(item.salaryExchangeRate).eq(approvedSalaryRate))))) {
             throw new ZambiaVoucherRateError("Payroll draft's native salary rate differs from the approved rate. Regenerate the draft before payment.");
           }
           // For native payroll drafts, retain exact saved native net wages,
@@ -291,6 +293,12 @@ export function registerPayrollRunUpdateRoutes(app: Express) {
             return res
               .status(400)
               .json({ message: "Invalid payroll salary amounts", employee: checked.invalidEmployee });
+          if (!checked && date && date !== run.date) {
+            const previousItems = await db.select({ nativeSalaryZmw: erpPayrollRunItems.nativeSalaryZmw })
+              .from(erpPayrollRunItems).where(eq(erpPayrollRunItems.runId, runId));
+            if (previousItems.some(item => item.nativeSalaryZmw != null))
+              throw new ZambiaVoucherRateError("Regenerate native salary items when changing the payroll date.");
+          }
           const refreshed = checked ? await snapshotNativePayrollRows(companyId, date || run.date, checked.rows) : null;
           if (!refreshed && date && date !== run.date) {
             const existing = await db.select({ native: erpPayrollRunItems.nativeSalaryZmw }).from(erpPayrollRunItems).where(eq(erpPayrollRunItems.runId,runId));
