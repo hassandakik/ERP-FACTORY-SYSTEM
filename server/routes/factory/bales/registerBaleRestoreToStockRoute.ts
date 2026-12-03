@@ -12,7 +12,7 @@ import { adjustInventory } from "../../../inventoryHelper";
 import { companyBusinessDate } from "../../../services/accounting/companyBusinessDate";
 import { createDatabaseStockMovementAdapter } from "../../../services/inventory/databaseStockMovementAdapter";
 import { postStockMovementTx } from "../../../services/inventory/stockMovementIntegrityService";
-import { canonicalStockMovements } from "../../../services/inventory/canonicalStockMovementTables";
+import { baleRemovalKey, inspectBaleRemovalCyclesTx } from "../stock/baleRemovalCycles";
 import { writeDaybookEntry } from "../_helpers";
 import { BaleStatusChangeRefusal } from "../../../services/factory/baleStatusPolicy";
 import { restoreLegacyDeletedBaleTx } from "./restoreLegacyDeletedBaleTx";
@@ -25,7 +25,7 @@ import {
   customerOrders,
   stockItems,
 } from "@shared/schema";
-import { eq, and, inArray, not, isNull } from "drizzle-orm";
+import { eq, and, inArray, not, isNull, desc } from "drizzle-orm";
 import {
   assertNoLiveLoadingLinkOutsideLoadingStatusTx,
   assertNotOnFinalizedOrderTx,
@@ -91,13 +91,14 @@ export function registerBaleRestoreToStockRoute(app: Express) {
             ]);
           }
 
-          const [physicalDeletion] = await tx
+          const physicalDeletions = await tx
             .select()
             .from(factoryPhysicalBaleDeletions)
             .where(
               and(eq(factoryPhysicalBaleDeletions.companyId, companyId), eq(factoryPhysicalBaleDeletions.baleId, id))
             )
-            .limit(1);
+            .orderBy(desc(factoryPhysicalBaleDeletions.id));
+          const physicalDeletion = physicalDeletions[0];
           if (!physicalDeletion) {
             const restored = await restoreLegacyDeletedBaleTx(tx, companyId, bale, actorId || "unknown", actorName, reason);
             if (!restored) throw new Error("Bale status changed while restoring; transaction cancelled");
@@ -136,42 +137,13 @@ export function registerBaleRestoreToStockRoute(app: Express) {
             ]);
           }
 
-          const removals = await tx
-            .select()
-            .from(canonicalStockMovements)
-            .where(
-              and(
-                eq(canonicalStockMovements.companyId, companyId),
-                eq(canonicalStockMovements.sourceType, "factory_bale_removal"),
-                eq(canonicalStockMovements.sourceId, String(id))
-              )
-            )
-            .for("update");
-          if (
-            removals.length !== 1 ||
-            Number(removals[0].quantityDelta) !== -1 ||
-            removals[0].locationId !== locationId ||
-            removals[0].reversalOfMovementId
-          ) {
+          const cycles = await inspectBaleRemovalCyclesTx(tx, companyId, id);
+          const expectedKey = baleRemovalKey(companyId, id, physicalDeletions.length > 1 ? physicalDeletion.id : undefined);
+          const original = cycles.open[0];
+          if (!cycles.valid || cycles.open.length !== 1 || cycles.removals.length !== physicalDeletions.length ||
+              !original || original.locationId !== locationId || original.idempotencyKey !== expectedKey) {
             throw new BaleStatusChangeRefusal(
-              "The original stock debit is missing or inconsistent. Reconcile inventory before restoring this bale.",
-              [{ id, from: bale.status, to: "IN_STOCK" }]
-            );
-          }
-          const original = removals[0];
-          const [previousReversal] = await tx
-            .select({ id: canonicalStockMovements.id })
-            .from(canonicalStockMovements)
-            .where(
-              and(
-                eq(canonicalStockMovements.companyId, companyId),
-                eq(canonicalStockMovements.reversalOfMovementId, original.id)
-              )
-            )
-            .limit(1);
-          if (previousReversal) {
-            throw new BaleStatusChangeRefusal(
-              "The original stock removal was already reversed. Check the stock movement ledger.",
+              "The current stock debit is missing, already reversed, or inconsistent. Reconcile inventory before restoring this bale.",
               [{ id, from: bale.status, to: "IN_STOCK" }]
             );
           }
