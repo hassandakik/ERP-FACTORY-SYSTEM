@@ -79,10 +79,13 @@ export async function reconstructLegacyMissingBaleTx(
       AND p.active=true AND p.deleted_at IS NULL AND s.active=true AND s.deleted_at IS NULL
       AND l.active=true AND l.deleted_at IS NULL
       AND upper(trim(coalesce(nullif(p.article_code,''),p.code)))=upper(trim(${evidence.article_code}))
-      AND i.quantity>=1
+      AND i.quantity >= 1 + (SELECT count(*) FROM factory_bales b
+        WHERE b.company_id=p.company_id AND b.erp_location_id=l.id AND b.deleted_at IS NULL
+          AND b.status IN ('IN_STOCK','RESERVED_FOR_ORDER')
+          AND (b.product_id=p.id OR (b.product_id IS NULL AND coalesce(b.article_code,b.bale_code)=s.code)))
     FOR UPDATE OF i
   `);
-  if (result.rows.length!==1) refuse("The selected location does not have a verified existing ERP stock balance for this product.");
+  if (result.rows.length!==1) refuse("The selected location has no unmatched ERP stock unit for this product. Reconcile its stock balance before recovering.");
   const product = result.rows[0];
   const [row] = await tx.insert(factoryBales).values({
     id, companyId, referenceNumber: evidence.reference_number, productId: product.id,
