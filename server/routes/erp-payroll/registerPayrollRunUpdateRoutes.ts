@@ -27,6 +27,7 @@ import {
   sessionPostingActor,
   type ErpVoucherLine,
 } from "../../services/accounting/erpVoucherPosting";
+import { snapshotNativePayrollRows } from "./nativePayrollRun";
 import { payrollItemRows, payrollDeductionOf } from "./runsHelpers";
 
 export function registerPayrollRunUpdateRoutes(app: Express) {
@@ -279,12 +280,18 @@ export function registerPayrollRunUpdateRoutes(app: Express) {
             return res
               .status(400)
               .json({ message: "Invalid payroll salary amounts", employee: checked.invalidEmployee });
-          if (Object.keys(updates).length)
-            await db.update(erpPayrollRuns).set(updates).where(eq(erpPayrollRuns.id, runId));
-          if (checked) {
-            await db.delete(erpPayrollRunItems).where(eq(erpPayrollRunItems.runId, runId));
-            await db.insert(erpPayrollRunItems).values(checked.rows);
+          const refreshed = checked ? await snapshotNativePayrollRows(companyId, date || run.date, checked.rows) : null;
+          if (!refreshed && date && date !== run.date) {
+            const existing = await db.select({ native: erpPayrollRunItems.nativeSalaryZmw }).from(erpPayrollRunItems).where(eq(erpPayrollRunItems.runId,runId));
+            if (existing.some(item => item.native != null)) throw new ZambiaVoucherRateError("Regenerate the native salary preview when changing the payroll date.");
           }
+          await db.transaction(async tx => {
+            if (Object.keys(updates).length) await tx.update(erpPayrollRuns).set(updates).where(eq(erpPayrollRuns.id, runId));
+            if (refreshed) {
+              await tx.delete(erpPayrollRunItems).where(eq(erpPayrollRunItems.runId, runId));
+              await tx.insert(erpPayrollRunItems).values(refreshed);
+            }
+          });
           const [updated] = await db.select().from(erpPayrollRuns).where(eq(erpPayrollRuns.id, runId));
           const updatedItems = await db.select().from(erpPayrollRunItems).where(eq(erpPayrollRunItems.runId, runId));
           return res.json({ ...updated, items: updatedItems });
