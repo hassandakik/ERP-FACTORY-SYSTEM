@@ -17,6 +17,8 @@ import { changeSackContents, sackContentChangeSchema } from "../services/retail/
 import { previewSackSubmission, sackSubmissionEnabled, submitSackInputSchema } from "../services/retail/planSackSubmission";
 import { submitPendingSack } from "../services/retail/submitPendingSack";
 
+import { readSackLocationInventory, listSackInventoryOptions } from "../services/retail/readSackLocationInventory";
+
 const submissionInput={params:z.strictObject({id:z.coerce.number().int().positive().max(Number.MAX_SAFE_INTEGER)}),query:emptyQuery,body:submitSackInputSchema} satisfies RequestSchemas;
 const contentsInput = { params:z.strictObject({id:z.coerce.number().int().positive().max(Number.MAX_SAFE_INTEGER)}), query:emptyQuery, body:sackContentChangeSchema } satisfies RequestSchemas;
 const confirmInput = { params: z.strictObject({ id: z.coerce.number().int().positive().max(Number.MAX_SAFE_INTEGER) }), query: emptyQuery, body: confirmSackIntakeSchema } satisfies RequestSchemas;
@@ -121,6 +123,20 @@ export function registerRetailSackIntakeRoutes(app: Express) {
       const input=submitSackInputSchema.parse(req.body);
       const result=await submitPendingSack(companyId,Number(req.params.id),input.expectedVersion,{userId:String(req.user!.id),username:req.user?.username},input.allocationFingerprint);
       return res.status(result.replayed?200:201).json(result);
+    }catch(error){return errorResponse(res,error);}
+  });
+  app.get("/api/retail/sack-location-inventory",requireAuth,requireNonPOS,async(req,res)=>{
+    try{
+      const companyId=await intakeCompany(req,res);if(!companyId)return;
+      res.set("Cache-Control","private, no-store");
+      return res.json(await readSackLocationInventory(companyId,req.query));
+    }catch(error){return errorResponse(res,error);}
+  });
+  app.get("/api/retail/sack-location-inventory/options",requireAuth,requireNonPOS,async(req,res)=>{
+    try{
+      const companyId=await intakeCompany(req,res);if(!companyId)return;
+      res.set("Cache-Control","private, no-store");
+      return res.json(await listSackInventoryOptions(companyId,req.query));
     }catch(error){return errorResponse(res,error);}
   });
 }
