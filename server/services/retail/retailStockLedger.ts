@@ -14,12 +14,12 @@ function toNumber(value: string | number | null | undefined): number {
  * Every retail stock write goes through this so sales, returns, transfers,
  * receipts and adjustments serialize on the exact variant + location.
  */
-export async function lockInventoryRow(
+export async function lockInventoryRowExact(
   tx: RetailTransaction,
   companyId: number,
   variantId: number,
   locationId: number
-): Promise<{ quantity: number; averageCost: number }> {
+): Promise<{ quantity: string; averageCost: string }> {
   await tx
     .insert(retailVariantInventory)
     .values({ companyId, variantId, locationId, quantity: "0", averageCost: "0" })
@@ -42,7 +42,13 @@ export async function lockInventoryRow(
     .limit(1);
 
   if (!inventory) throw new Error("Retail inventory row could not be created");
-  return { quantity: toNumber(inventory.quantity), averageCost: toNumber(inventory.averageCost) };
+  return { quantity: inventory.quantity, averageCost: inventory.averageCost };
+}
+
+/** Legacy quantity readers retain their numeric interface. */
+export async function lockInventoryRow(tx: RetailTransaction, companyId:number, variantId:number, locationId:number) {
+  const row = await lockInventoryRowExact(tx,companyId,variantId,locationId);
+  return { quantity: toNumber(row.quantity), averageCost: toNumber(row.averageCost) };
 }
 
 export async function setInventoryQuantity(
@@ -50,8 +56,8 @@ export async function setInventoryQuantity(
   companyId: number,
   variantId: number,
   locationId: number,
-  quantity: number,
-  averageCost?: number
+  quantity: number | string,
+  averageCost?: number | string
 ): Promise<void> {
   await tx
     .update(retailVariantInventory)
@@ -89,9 +95,9 @@ export async function addMovement(
     variantId: number;
     locationId: number;
     movementType: string;
-    quantityDelta: number;
-    before: number;
-    after: number;
+    quantityDelta: number | string;
+    before: number | string;
+    after: number | string;
     eventKey: string;
     referenceType?: string;
     referenceId?: string | number;
