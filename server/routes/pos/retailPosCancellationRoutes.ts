@@ -16,11 +16,13 @@ import { currentUserId, ensureCompanyLocation, requireRetailCompany } from "./re
 import { lineAmount, MoneyDecimal, toMoney } from "../../lib/money";
 import {
   addMovement,
-  lockInventoryRow,
+  lockInventoryRowExact,
   nextAverageCost,
   setInventoryQuantity,
 } from "../../services/retail/retailStockLedger";
 import { trackRetailStockValueTx } from "../../services/retail/retailInventoryJournal";
+import {lockSackPosCompanyTx} from "../../services/retail/retailSackPosStockTx";
+import {returnSackPosStockTx,restoreLegacyReturnAlongsideSacksTx} from "../../services/retail/retailSackPosReturnTx";
 
 import { loadSaleResponse } from "../../services/retail/retailSaleService";
 import {
@@ -58,6 +60,7 @@ export function registerRetailPosCancellationRoute(app: Express): void {
       await ensureCompanyLocation(companyId, body.locationId);
       const userId = currentUserId(req);
       const result = await db.transaction(async (tx) => {
+        await lockSackPosCompanyTx(tx,companyId);
         const [operation] = await tx
           .insert(retailStockOperations)
           .values({
@@ -70,7 +73,14 @@ export function registerRetailPosCancellationRoute(app: Express): void {
           })
           .onConflictDoNothing({ target: [retailStockOperations.companyId, retailStockOperations.idempotencyKey] })
           .returning({ id: retailStockOperations.id });
-        if (!operation) return { replayed: true };
+        if(!operation){
+          const [prior]=await tx.select().from(retailStockOperations).where(and(
+            eq(retailStockOperations.companyId,companyId),eq(retailStockOperations.idempotencyKey,body.idempotencyKey)
+          )).limit(1);
+          if(!prior||prior.operationType!=="cancellation"||prior.referenceId!==String(saleId))
+            throw Error("Cancellation request ID already used for a different operation");
+          return {replayed:true};
+        }
 
         await tx.execute(
           sql`select id from retail_pos_sales where id = ${saleId} and company_id = ${companyId} for update`
@@ -103,6 +113,7 @@ export function registerRetailPosCancellationRoute(app: Express): void {
         let refundAmount = new MoneyDecimal(0);
         let refundTaxAmount = new MoneyDecimal(0);
         let restoredCost = new MoneyDecimal(0);
+        for(const variantId of [...new Set(saleItems.map(item=>item.variantId))].sort((a,b)=>a-b))await lockInventoryRowExact(tx,companyId,variantId,sale.locationId);
         const stockValue = await trackRetailStockValueTx(
           tx,
           companyId,
@@ -120,31 +131,34 @@ export function registerRetailPosCancellationRoute(app: Express): void {
           if (sold > 0) {
             refundTaxAmount = refundTaxAmount.plus(toMoney(item.taxAmount).times(quantityToRestore).div(sold));
           }
-          restoredCost = restoredCost.plus(lineAmount(quantityToRestore, item.unitCost));
-          const stock = await lockInventoryRow(tx, companyId, item.variantId, sale.locationId);
-          const after = stock.quantity + quantityToRestore;
-          // Wave 17 (D): the units come back at the cost they left with, blended into the average.
-          await setInventoryQuantity(
-            tx,
-            companyId,
-            item.variantId,
-            sale.locationId,
-            after,
-            nextAverageCost(stock.quantity, stock.averageCost, quantityToRestore, toNumber(item.unitCost))
-          );
+          const exactStock=await lockInventoryRowExact(tx,companyId,item.variantId,sale.locationId);
+          const stock={quantity:toNumber(exactStock.quantity),averageCost:toNumber(exactStock.averageCost)};
+          const tracked=await returnSackPosStockTx(tx,{companyId,saleId,saleItemId:item.id,variantId:item.variantId,locationId:sale.locationId,
+            sold:item.quantity,alreadyReturned:item.returnedQuantity,unitCost:item.unitCost,quantity:quantityToRestore,restock:true,stock:exactStock});
+          restoredCost=restoredCost.plus(tracked?.costValue??lineAmount(quantityToRestore,item.unitCost));
+          let after:number|string=tracked?.after??(stock.quantity+quantityToRestore);
+          if(tracked){
+            stockValue.adjustSackReturnDelta?.({variantId:item.variantId,locationId:sale.locationId},tracked.projectionAdjustment);
+          }else{
+            const legacyAfter=await restoreLegacyReturnAlongsideSacksTx(tx,{companyId,variantId:item.variantId,locationId:sale.locationId,
+              quantity:quantityToRestore,unitCost:item.unitCost,stock:exactStock});
+            if(legacyAfter!==null)after=legacyAfter;
+            else await setInventoryQuantity(tx,companyId,item.variantId,sale.locationId,after,
+              nextAverageCost(stock.quantity,stock.averageCost,quantityToRestore,toNumber(item.unitCost)));
+          }
           await addMovement(tx, {
             companyId,
             variantId: item.variantId,
             locationId: sale.locationId,
             movementType: "cancellation",
             quantityDelta: quantityToRestore,
-            before: stock.quantity,
+            before:tracked?exactStock.quantity:stock.quantity,
             after,
             eventKey: `cancellation:${operation.id}:${item.id}`,
             referenceType: "retail_pos_sale",
             referenceId: saleId,
             createdBy: userId,
-            metadata: { saleItemId: item.id, reason: body.reason ?? null },
+            metadata:{saleItemId:item.id,reason:body.reason??null,returnedQuantity:quantityToRestore,restocked:true,...(tracked?{sackReturnAllocation:tracked.evidence}:{})},
           });
         }
         await tx
