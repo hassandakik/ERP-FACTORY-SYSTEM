@@ -14,6 +14,7 @@ import type { SupplierOption } from "./retailSupplierImportTypes";
 import { FactorySackIntakeLookup } from "./FactorySackIntakeLookup";
 import { RetailSackContents, type SackContentsRecord } from "./RetailSackContents";
 import { RetailSackSubmissionReview } from "./RetailSackSubmissionReview";
+import { RetailSackOffloadDialog } from "./RetailSackOffloadDialog";
 
 type Intake = SackContentsRecord & {
   operationId:number; sackReference:string; sourceType?: "external"|"factory";
@@ -57,6 +58,7 @@ function RetailSackManagement({companyId,onClose}:{companyId:number;onClose:()=>
   const [offset,setOffset]=useState(0);
   const [error,setError]=useState("");
   const [contentsBusy,setContentsBusy]=useState(false);
+  const [offloadSack,setOffloadSack]=useState<number|null>(null);
   const active=selectedCompany?.id===companyId;
   const list=useQuery<{rows:Intake[];nextOffset:number|null}>({
     queryKey:["retail-sack-intakes",companyId,offset],queryFn:()=>getJson(`${base}?limit=30&offset=${offset}`),enabled:active,
@@ -124,8 +126,8 @@ function RetailSackManagement({companyId,onClose}:{companyId:number;onClose:()=>
   const locationName=(id:number)=>locations.data?.find(l=>l.id===id)?.name||`Location #${id}`;
   const valid=active&&(source==="factory"?Boolean(reservation):Boolean(supplier&&location&&reference.trim()&&invoice.trim()&&date&&/^\d{1,14}(?:\.\d{1,6})?$/.test(cost.trim())));
   const chosen=reservations.data?.find(r=>String(r.reservationId)===reservation);
-  const disabled=save.isPending||discard.isPending||confirm.isPending||contentsBusy||!active;
-  return <Dialog open onOpenChange={value=>{if(!value&&!save.isPending&&!discard.isPending&&!confirm.isPending&&!contentsBusy)onClose();}}>
+  const disabled=save.isPending||discard.isPending||confirm.isPending||contentsBusy||offloadSack!==null||!active;
+  return <Dialog open onOpenChange={value=>{if(!value&&!save.isPending&&!discard.isPending&&!confirm.isPending&&!contentsBusy&&offloadSack===null)onClose();}}>
     <DialogContent className="max-h-[90vh] max-w-5xl overflow-y-auto">
       <DialogHeader><DialogTitle>Sack Management</DialogTitle>
         <DialogDescription>Register incoming sacks and reopen saved intakes. Drafts do not post stock or supplier balances.</DialogDescription>
@@ -167,7 +169,7 @@ function RetailSackManagement({companyId,onClose}:{companyId:number;onClose:()=>
         <div className="overflow-x-auto"><table className="w-full text-left text-sm">
           <thead><tr className="border-b"><th className="p-2">Reference</th><th>Status</th><th>Supplier</th><th>Location</th><th>Cost</th><th>Voucher</th></tr></thead>
           <tbody>{list.data?.rows.map(row=><tr key={row.operationId} className="border-b">
-            <td className="p-2"><Button variant="link" className="h-auto p-0" disabled={contentsBusy} onClick={()=>setSelected(row.operationId)}>{row.sackReference}</Button></td>
+            <td className="p-2"><Button variant="link" className="h-auto p-0" disabled={contentsBusy||offloadSack!==null} onClick={()=>setSelected(row.operationId)}>{row.sackReference}</Button></td>
             <td className="capitalize">{row.status}</td><td>{supplierName(row.supplierId)}</td><td>{locationName(row.locationId)}</td>
             <td>{row.currency} {row.totalCost}</td><td>{row.voucherId??"Not posted"}</td></tr>)}</tbody>
         </table>{list.isSuccess&&!list.data.rows.length&&<p className="p-3 text-muted-foreground">No sack intakes yet.</p>}</div>}
@@ -199,11 +201,13 @@ function RetailSackManagement({companyId,onClose}:{companyId:number;onClose:()=>
           {detail.data.status==="pending"&&<RetailSackSubmissionReview key={companyId+":"+detail.data.operationId+":"+detail.data.version}
             companyId={companyId} record={detail.data} disabled={disabled||detail.isFetching} onBusyChange={setContentsBusy}/>}
           {detail.data.status==="submitted"&&<p className="text-sm">Submitted to receiving inventory · {detail.data.quantity??0} pieces · Reclassification voucher #{detail.data.reclassificationVoucherId??"None (zero cost)"}. Original supplier credit preserved.</p>}
+          {detail.data.status==="submitted"&&<Button variant="outline" disabled={disabled} onClick={()=>setOffloadSack(detail.data!.operationId)}>Offload / movement history</Button>}
           {error&&<p role="alert" className="text-sm text-destructive">{error}</p>}
 
         </>}
       </section>}
       </>}
     </DialogContent>
+    {offloadSack!==null&&<RetailSackOffloadDialog key={companyId+":"+offloadSack} companyId={companyId} sackIds={[offloadSack]} locations={locations.data??[]} onClose={()=>setOffloadSack(null)}/>}
   </Dialog>;
 }
