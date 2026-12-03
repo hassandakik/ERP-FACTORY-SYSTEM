@@ -1,0 +1,150 @@
+import { useState } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { Boxes, Plus } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useCompany } from "@/contexts/CompanyContext";
+import { getJson, type Location } from "./retailInventoryTypes";
+import { localISODate } from "./retailSupplierImportSpreadsheet";
+import type { SupplierOption } from "./retailSupplierImportTypes";
+
+type Intake = {
+  operationId:number; sackReference:string; sourceType?: "external"|"factory";
+  status:string; supplierId:number; locationId:number; totalCost:string; currency:string;
+  invoiceDate:string; invoiceReference?:string; voucherId:number|null; version:number;
+  factoryCompanyId?:number; dispatchId?:number; baleId?:number;
+  contents?: Array<{quantity:number;name:string}>;
+};
+type Reservation = {reservationId:number;sackReference:string;supplierId:number;locationId:number;totalCost:string;factoryCompanyId:number};
+const base="/api/retail/sack-intake";
+const freshKey=()=>`sack-intake-${crypto.randomUUID()}`;
+const fieldClass="h-10 w-full rounded-md border border-input bg-background px-3 text-sm";
+
+export function RetailSackManagementButton({companyId}:{companyId:number}) {
+  const {selectedCompany}=useCompany();
+  const [open,setOpen]=useState(false);
+  if (!["Owner","Admin","Developer"].includes(selectedCompany?.role ?? "")) return null;
+  return <>
+    <Button variant="outline" className="h-11 gap-2" onClick={()=>setOpen(true)}>
+      <Boxes className="h-4 w-4"/> Sack Management
+    </Button>
+    {open && <RetailSackManagement key={companyId} companyId={companyId} onClose={()=>setOpen(false)}/>}
+  </>;
+}
+
+function RetailSackManagement({companyId,onClose}:{companyId:number;onClose:()=>void}) {
+  const {selectedCompany}=useCompany();
+  const [source,setSource]=useState<"external"|"factory">("factory");
+  const [supplier,setSupplier]=useState("");
+  const [location,setLocation]=useState("");
+  const [reference,setReference]=useState("");
+  const [invoice,setInvoice]=useState("");
+  const [date,setDate]=useState(localISODate);
+  const [cost,setCost]=useState("");
+  const [reservation,setReservation]=useState("");
+  const [key,setKey]=useState(freshKey);
+  const [selected,setSelected]=useState<number|null>(null);
+  const [offset,setOffset]=useState(0);
+  const [error,setError]=useState("");
+  const active=selectedCompany?.id===companyId;
+  const list=useQuery<{rows:Intake[];nextOffset:number|null}>({
+    queryKey:["retail-sack-intakes",companyId,offset],queryFn:()=>getJson(`${base}?limit=30&offset=${offset}`),enabled:active,
+  });
+  const reservations=useQuery<Reservation[]>({
+    queryKey:["retail-sack-reservations",companyId],queryFn:()=>getJson(base+"/reservations"),enabled:active,
+  });
+  const suppliers=useQuery<SupplierOption[]>({
+    queryKey:["retail-supplier-import-suppliers",companyId],queryFn:()=>getJson("/api/suppliers"),enabled:active,
+  });
+  const locations=useQuery<Location[]>({
+    queryKey:["retail-locations",companyId],queryFn:()=>getJson("/api/locations"),enabled:active,
+  });
+  const detail=useQuery<Intake>({
+    queryKey:["retail-sack-intake-detail",companyId,selected],queryFn:()=>getJson(base+"/"+selected),enabled:active&&selected!==null,
+  });
+  const save=useMutation<Intake>({
+    mutationFn:async()=>{
+      if(!active)throw new Error("Company changed; reopen Sack Management");
+      const payload=source==="factory"?{sourceType:source,idempotencyKey:key,reservationId:Number(reservation)}:{
+        sourceType:source,idempotencyKey:key,supplierId:Number(supplier),locationId:Number(location),
+        sackReference:reference.trim(),invoiceReference:invoice.trim(),invoiceDate:date,totalCost:cost.trim(),currency:"USD",exchangeRate:"1",
+      };
+      return (await apiRequest("POST",base,payload)).json();
+    },
+    onSuccess:result=>{
+      setError("");setSelected(result.operationId);setOffset(0);setKey(freshKey());
+      setReference("");setInvoice("");setCost("");setReservation("");
+      void queryClient.invalidateQueries({queryKey:["retail-sack-intakes",companyId]});
+      void queryClient.invalidateQueries({queryKey:["retail-sack-reservations",companyId]});
+    },
+    onError:e=>setError(e.message),
+  });
+  const supplierName=(id:number)=>{const match=suppliers.data?.find(s=>s.id===id);return match?.legalName||match?.name||`Supplier #${id}`;};
+  const locationName=(id:number)=>locations.data?.find(l=>l.id===id)?.name||`Location #${id}`;
+  const valid=active&&(source==="factory"?Boolean(reservation):Boolean(supplier&&location&&reference.trim()&&invoice.trim()&&date&&/^\d{1,14}(?:\.\d{1,6})?$/.test(cost.trim())));
+  const chosen=reservations.data?.find(r=>String(r.reservationId)===reservation);
+  const disabled=save.isPending||!active;
+  return <Dialog open onOpenChange={value=>{if(!value&&!save.isPending)onClose();}}>
+    <DialogContent className="max-h-[90vh] max-w-5xl overflow-y-auto">
+      <DialogHeader><DialogTitle>Sack Management</DialogTitle>
+        <DialogDescription>Register incoming sacks and reopen saved intakes. Drafts do not post stock or supplier balances.</DialogDescription>
+      </DialogHeader>
+      {!active?<p role="alert">Company changed. Close and reopen this window.</p>:<>
+      <section className="space-y-3 rounded-lg border p-4">
+        <h3 className="font-semibold">Import sack</h3>
+        <div className="flex flex-wrap gap-2">
+          <Button variant={source==="factory"?"default":"outline"} disabled={disabled} onClick={()=>setSource("factory")}>Factory dispatch</Button>
+          <Button variant={source==="external"?"default":"outline"} disabled={disabled} onClick={()=>setSource("external")}>External supplier</Button>
+        </div>
+        {source==="factory"?<>
+          <label className="block text-sm">Reserved Factory bale
+            <select className={fieldClass} value={reservation} disabled={disabled} onChange={e=>setReservation(e.target.value)}>
+              <option value="">Select a reservation</option>
+              {reservations.data?.map(r=><option key={r.reservationId} value={r.reservationId}>{r.sackReference} — USD {r.totalCost}</option>)}
+            </select>
+          </label>
+          {reservations.isError&&<p role="alert">Could not load Factory reservations.</p>}
+          {reservations.isSuccess&&!reservations.data.length&&<p className="text-sm text-muted-foreground">No Factory reservations are available.</p>}
+          {chosen&&<p className="text-sm">Supplier: {supplierName(chosen.supplierId)} · Receiving: {locationName(chosen.locationId)} · USD {chosen.totalCost}</p>}
+        </>:<div className="grid gap-3 sm:grid-cols-2">
+          <label className="text-sm">Supplier<select className={fieldClass} disabled={disabled} value={supplier} onChange={e=>setSupplier(e.target.value)}>
+            <option value="">Select supplier</option>{suppliers.data?.map(s=><option value={s.id} key={s.id}>{s.legalName||s.name||s.code||s.id}</option>)}</select></label>
+          <label className="text-sm">Receiving location<select className={fieldClass} disabled={disabled} value={location} onChange={e=>setLocation(e.target.value)}>
+            <option value="">Select location</option>{locations.data?.filter(l=>l.active!==false).map(l=><option value={l.id} key={l.id}>{l.name}</option>)}</select></label>
+          <label className="text-sm">Sack reference<Input value={reference} maxLength={100} disabled={disabled} onChange={e=>setReference(e.target.value)}/></label>
+          <label className="text-sm">Supplier invoice reference<Input value={invoice} maxLength={100} disabled={disabled} onChange={e=>setInvoice(e.target.value)}/></label>
+          <label className="text-sm">Receipt date<Input type="date" value={date} disabled={disabled} onChange={e=>setDate(e.target.value)}/></label>
+          <label className="text-sm">Total sack cost (USD)<Input inputMode="decimal" value={cost} disabled={disabled} onChange={e=>setCost(e.target.value)}/></label>
+        </div>}
+        <Button disabled={!valid||disabled} onClick={()=>save.mutate()}><Plus className="mr-2 h-4 w-4"/>{save.isPending?"Saving…":"Save intake draft"}</Button>
+        {error&&<p role="alert" className="text-sm text-destructive">{error}</p>}
+      </section>
+      <section className="space-y-3 rounded-lg border p-4">
+        <h3 className="font-semibold">Saved sacks</h3>
+        {list.isLoading?<p>Loading…</p>:list.isError?<p role="alert">Could not load sacks. <Button variant="outline" onClick={()=>void list.refetch()}>Retry</Button></p>:
+        <div className="overflow-x-auto"><table className="w-full text-left text-sm">
+          <thead><tr className="border-b"><th className="p-2">Reference</th><th>Status</th><th>Supplier</th><th>Location</th><th>Cost</th><th>Voucher</th></tr></thead>
+          <tbody>{list.data?.rows.map(row=><tr key={row.operationId} className="border-b">
+            <td className="p-2"><Button variant="link" className="h-auto p-0" onClick={()=>setSelected(row.operationId)}>{row.sackReference}</Button></td>
+            <td className="capitalize">{row.status}</td><td>{supplierName(row.supplierId)}</td><td>{locationName(row.locationId)}</td>
+            <td>{row.currency} {row.totalCost}</td><td>{row.voucherId??"Not posted"}</td></tr>)}</tbody>
+        </table>{list.isSuccess&&!list.data.rows.length&&<p className="p-3 text-muted-foreground">No sack intakes yet.</p>}</div>}
+        <div className="flex gap-2"><Button variant="outline" disabled={offset===0} onClick={()=>setOffset(Math.max(0,offset-30))}>Previous</Button>
+          <Button variant="outline" disabled={list.data?.nextOffset==null} onClick={()=>setOffset(list.data?.nextOffset??0)}>Next</Button></div>
+      </section>
+      {selected!==null&&<section className="space-y-2 rounded-lg border p-4">
+        <h3 className="font-semibold">Sack details</h3>
+        {detail.isLoading?<p>Loading…</p>:detail.isError?<p role="alert">Could not reopen this sack.</p>:detail.data&&<>
+          <p className="font-medium">{detail.data.sackReference} · {detail.data.status}</p>
+          <p className="text-sm">{supplierName(detail.data.supplierId)} · {locationName(detail.data.locationId)} · {detail.data.currency} {detail.data.totalCost}</p>
+          <p className="text-sm">Received date: {detail.data.invoiceDate} · Items: {detail.data.contents?.reduce((n,line)=>n+line.quantity,0)??0}</p>
+          {detail.data.dispatchId&&<p className="text-sm">Factory dispatch #{detail.data.dispatchId} · Bale #{detail.data.baleId}</p>}
+          <p className="text-sm text-muted-foreground">{detail.data.voucherId?`Accounting voucher #${detail.data.voucherId}`:"No supplier credit or inventory has been posted."}</p>
+        </>}
+      </section>}
+      </>}
+    </DialogContent>
+  </Dialog>;
+}
