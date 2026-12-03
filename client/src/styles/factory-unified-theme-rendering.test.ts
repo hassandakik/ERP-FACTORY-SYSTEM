@@ -57,6 +57,25 @@ describe("Factory blue theme Phase 4 rendering contracts", () => {
     expect(css).toMatch(/\[data-factory-workspace="true"\]\s*\{\s*background-color:\s*hsl\(var\(--background\)\)/);
   });
 
+  it("does not apply dark Production Targets surfaces in light Factory mode", () => {
+    const css = read("styles/factory-production-targets-palette.css");
+    const selectors = [...css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{/g)]
+      .flatMap((match) => match[1].split(",").map((selector) => selector.trim()));
+    const surfaces = selectors.filter((selector) =>
+      selector.includes(".production-targets-modern") && !/\.pt-btn-(primary|violet)(:hover|$)/.test(selector)
+    );
+    expect(surfaces.length).toBeGreaterThan(10);
+    for (const selector of surfaces) {
+      expect(selector).toMatch(/^:root\.dark\[data-app-shell="factory"\]/);
+    }
+    const accents = read("styles/factory-unified-hue-accents.css");
+    expect(accents).toContain(':root.dark[data-app-shell="factory"] .production-targets-modern .pt-staff-table .pt-worker-row:hover');
+    const light = read("pages/factory/productiontargets/productionTargetsTableAndLightTheme.css");
+    expect(light).toContain(".light .production-targets-modern .pt-hero");
+    expect(light).toContain(".light .production-targets-modern .pt-kpi");
+    expect(light).toContain(".light .production-targets-modern .pt-staff-table");
+  });
+
   it("keeps Factory phone layout and dialogs attached to the same shell", () => {
     const shell = read("app/FactoryShell.tsx");
     expect(shell).toContain("useVisualViewportMetrics()");
