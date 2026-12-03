@@ -41,6 +41,16 @@ payable reuse and trip-level charge allocation remain unresolved. See
 [Phase 2 handoff](./online-retail-sack-lifecycle-phase2.md). No Phase 3 work
 was started during this focused pass.
 
+## Phase 3 focused status
+
+Manual item entry, existing supplier spreadsheet append, item editing/removal,
+company-owned photos, stable row identity, duplicate and replay protection,
+catalog checks, and a saved contents preview are implemented in source.
+Two isolated Node tests and 18 static source checks passed. PostgreSQL, browser
+and application build verification remain pending. Financial confirmation
+remains disabled by default. See [Phase 3 handoff](./online-retail-sack-lifecycle-phase3.md).
+No new Phase 4 activation was performed.
+
 ## Workflow contract
 
 1. Factory dispatch continues unchanged. A retail receipt references a verified
