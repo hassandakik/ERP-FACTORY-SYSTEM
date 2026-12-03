@@ -4,6 +4,7 @@ import {
   retailBrands,
   retailPosSaleItems,
   retailPosSales,
+  retailStockMovements,
   retailProducts,
   retailProductVariants,
 } from "@shared/schema";
@@ -13,6 +14,7 @@ import type { RetailSellingSettings } from "./retailSettings";
 import { db } from "../../db";
 import type { RetailPaymentInput } from "./retailFinancialService";
 import { loadRetailSalePayments } from "./retailFinancialQueries";
+import {savedSackSaleAllocationSchema} from "./retailSackPosReturnTx";
 
 export function toNumber(value: string | number | null | undefined): number {
   const parsed = Number(value ?? 0);
@@ -69,6 +71,24 @@ export async function loadSaleResponse(companyId: number, saleId: number) {
     .innerJoin(retailProducts, eq(retailProducts.id, retailProductVariants.productId))
     .leftJoin(retailBrands, eq(retailBrands.id, retailProducts.brandId))
     .where(and(eq(retailPosSaleItems.saleId, saleId), eq(retailPosSaleItems.companyId, companyId)));
+  const movements=await db.select({metadata:retailStockMovements.metadata}).from(retailStockMovements).where(and(
+    eq(retailStockMovements.companyId,companyId),eq(retailStockMovements.referenceType,"retail_pos_sale"),
+    eq(retailStockMovements.referenceId,String(saleId)),eq(retailStockMovements.movementType,"sale")
+  ));
+  // Cashiers may see source identities, never purchase values or COGS.
+  const origins=new Map<number,{sacks:Array<{sackId:number;sackReference:string;quantity:number}>;legacyQuantity:number}>();
+  for(const move of movements){
+    if(move.metadata.sackAllocation===undefined)continue;
+    const parsed=savedSackSaleAllocationSchema.parse(move.metadata.sackAllocation);
+    const byId=new Map<number,{sackId:number;sackReference:string;quantity:number}>();
+    for(const range of parsed.ranges){
+      const prev=byId.get(range.sackId);
+      byId.set(range.sackId,{sackId:range.sackId,sackReference:range.sackReference,quantity:(prev?.quantity??0)+range.quantity});
+    }
+    const itemId=Number(move.metadata.saleItemId);
+    if(!items.some(item=>item.id===itemId)||origins.has(itemId))throw Error("Invalid sale source identity");
+    origins.set(itemId,{sacks:[...byId.values()],legacyQuantity:parsed.legacyQuantity});
+  }
   const payments = await loadRetailSalePayments(companyId, saleId);
   return {
     ...sale,
@@ -94,6 +114,7 @@ export async function loadSaleResponse(companyId: number, saleId: number) {
       const { variantImageUrls, productImageUrls, ...rest } = item;
       return {
         ...rest,
+        ...(origins.has(item.id)?{sackOrigin:origins.get(item.id)}:{}),
         imageUrls: resolveRetailItemImages(variantImageUrls, productImageUrls),
         quantity: toNumber(item.quantity),
         returnedQuantity: toNumber(item.returnedQuantity),
