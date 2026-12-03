@@ -24,6 +24,7 @@ import {
   type RetailSaleLineRequest,
 } from "../../services/retail/retailSaleService";
 import { registerRetailItemRoutes } from "./registerRetailItemRoutes";
+import {retailSellableQuantitySql} from "../../services/retail/retailSackPosAvailability";
 
 const idempotencyKeySchema = z.string().trim().min(8).max(191);
 
@@ -207,6 +208,7 @@ export function registerRetailCartRoutes(app: Express) {
       const barcode = String(req.params.barcode ?? "").trim();
       if (!barcode) return res.status(400).json({ message: "Barcode is required" });
 
+      const sellable=retailSellableQuantitySql(companyId,sql`${retailProductVariants.id}`,sql`${locationId}`,sql`${retailVariantInventory.quantity}`);
       const lookup = (match: ReturnType<typeof eq>) =>
         db
           .select({
@@ -223,7 +225,7 @@ export function registerRetailCartRoutes(app: Express) {
             sku: retailProductVariants.sku,
             barcode: retailProductVariants.barcode,
             price: retailProductVariants.sellingPrice,
-            quantity: retailVariantInventory.quantity,
+            quantity:sellable,
             variantActive: retailProductVariants.active,
             productActive: retailProducts.active,
           })
@@ -246,11 +248,12 @@ export function registerRetailCartRoutes(app: Express) {
       if (!row) return res.status(404).json({ code: "BARCODE_NOT_FOUND", message: "Barcode not found" });
 
       const { variantImageUrls, productImageUrls, variantActive, productActive, ...rest } = row;
+      const otherSellable=retailSellableQuantitySql(companyId,sql`${retailVariantInventory.variantId}`,sql`${retailVariantInventory.locationId}`,sql`${retailVariantInventory.quantity}`);
       const otherLocations = await db
         .select({
           locationId: retailVariantInventory.locationId,
           locationName: locations.name,
-          quantity: retailVariantInventory.quantity,
+          quantity:otherSellable,
         })
         .from(retailVariantInventory)
         .innerJoin(locations, eq(locations.id, retailVariantInventory.locationId))
@@ -259,7 +262,7 @@ export function registerRetailCartRoutes(app: Express) {
             eq(retailVariantInventory.companyId, companyId),
             eq(retailVariantInventory.variantId, row.variantId),
             sql`${retailVariantInventory.locationId} <> ${locationId}`,
-            sql`${retailVariantInventory.quantity} > 0`
+            sql`${otherSellable} > 0`
           )
         )
         .orderBy(locations.name);
