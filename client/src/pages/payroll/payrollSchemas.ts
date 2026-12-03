@@ -8,6 +8,8 @@ export const depositSchema = z.object({
 });
 
 export const withdrawalSchema = z.object({
+  currency: z.enum(["USD", "ZMW"]).optional(),
+  exchangeRate: z.string().optional(),
   amount: z.string().min(1, "Amount is required"),
   paymentAccountType: z.enum(["bank", "cash"]),
   paymentAccountId: z.string().min(1, "Payment account is required"),
@@ -16,6 +18,8 @@ export const withdrawalSchema = z.object({
 });
 
 export const bulkPaymentSchema = z.object({
+  currency: z.enum(["USD", "ZMW"]).optional(),
+  exchangeRate: z.string().optional(),
   paymentAccountType: z.enum(["bank", "cash"]),
   paymentAccountId: z.string().min(1, "Payment account is required"),
   date: z.string().min(1, "Date is required"),

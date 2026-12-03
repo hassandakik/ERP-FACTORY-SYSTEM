@@ -1,3 +1,4 @@
+import type { PayrollPaymentFx } from "@/pages/payroll/PayrollCurrencyControl";
 // Extracted from ./useERPRunPayrollModel.ts
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -8,10 +9,12 @@ export function useERPRunPayrollMutations(printRun: (run: PayrollRun) => void) {
   const hs = useERPRunPayrollStateModel();
 
   const payRunMutation = useMutation({
-    mutationFn: async ({ runId, accountId }: { runId: number; accountId: string }) => {
+    mutationFn: async ({ runId, accountId, currency, exchangeRate }: { runId: number; accountId: string } & PayrollPaymentFx) => {
       if (!hs.recordChanges.allowed) throw new Error(hs.recordChanges.reason ?? "");
       const res = await apiRequest("PATCH", `/api/payroll/runs/${runId}`, {
         action: "pay",
+        currency,
+        exchangeRate,
         paymentAccountId: parseInt(accountId),
       });
       const data = await res.json();

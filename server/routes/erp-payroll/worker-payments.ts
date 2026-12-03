@@ -1,3 +1,5 @@
+import { payrollPaymentRate, payrollPaymentLines, payrollPaymentMeta } from "./payrollPaymentCurrency";
+import { ZambiaVoucherRateError } from "../../services/accounting/zambiaVoucherRatePolicy";
 /**
  * payrollRoutes: PayrollWorkerPayment endpoints.
  *
@@ -68,6 +70,7 @@ export function registerPayrollWorkerPaymentRoutes(app: Express) {
       }
       const paymentAmount = moneyString(parsedAmount);
       const companyId = req.session.currentCompanyId;
+      const fxRate = await payrollPaymentRate(companyId, date, req.body.currency, req.body.exchangeRate);
 
       // Get employee/worker (of this company only)
       const [employee] = await db
@@ -94,12 +97,13 @@ export function registerPayrollWorkerPaymentRoutes(app: Express) {
           voucherType: "Payment",
           voucherDate: date,
           description: notes || `Salary payment for ${employee.firstName} ${employee.lastName}`,
-          lines: pairLines(
+          ...payrollPaymentMeta(fxRate),
+          lines: payrollPaymentLines(pairLines(
             { ledgerAccountId: salaryExpenseAccountId },
             { bankAccountId: Number(bankAccountId) },
             paymentAmount,
             "Salary payment"
-          ),
+          ), fxRate, "native"),
           source: { type: "worker-salary-payment", id: `${employee.id}:${requestSourceId}` },
           actor: sessionPostingActor(req, "Salary payment"),
         });
@@ -111,7 +115,7 @@ export function registerPayrollWorkerPaymentRoutes(app: Express) {
         employee,
       });
     } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      res.status(error instanceof ZambiaVoucherRateError ? 409 : 500).json({ message: getErrorMessage(error) });
     }
   });
 
@@ -156,6 +160,7 @@ export function registerPayrollWorkerPaymentRoutes(app: Express) {
           });
         }
         const companyId = req.session.currentCompanyId;
+        const fxRate = await payrollPaymentRate(companyId, date, req.body.currency, req.body.exchangeRate);
 
         // Every worker paid must belong to this company.
         const employeeIds = [...new Set(parsedPayments.map((payment) => payment.employeeId))];
@@ -233,7 +238,8 @@ export function registerPayrollWorkerPaymentRoutes(app: Express) {
             voucherType: "Payment",
             voucherDate: date,
             description: notes || `Bulk salary payment for ${payments.length} workers`,
-            lines,
+            ...payrollPaymentMeta(fxRate),
+            lines: payrollPaymentLines(lines, fxRate, "usd"),
             source: { type: "worker-salary-payment-bulk", id: requestSourceId },
             actor: sessionPostingActor(req, "Bulk salary payment"),
           });
@@ -246,7 +252,7 @@ export function registerPayrollWorkerPaymentRoutes(app: Express) {
           totalAmount: moneyString(totalAmount),
         });
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        res.status(error instanceof ZambiaVoucherRateError ? 409 : 500).json({ message: getErrorMessage(error) });
       }
     }
   );

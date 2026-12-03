@@ -1,3 +1,5 @@
+import { payrollPaymentRate, payrollPaymentLines, payrollPaymentMeta } from "./payrollPaymentCurrency";
+import { ZambiaVoucherRateError } from "../../services/accounting/zambiaVoucherRatePolicy";
 /**
  * payrollRoutes: PayrollWithdrawal endpoints.
  *
@@ -51,6 +53,8 @@ export function registerPayrollWithdrawalRoutes(app: Express) {
           return res.status(400).json({ message: "Amount must be a positive number" });
         }
 
+        const fxRate = await payrollPaymentRate(req.session.currentCompanyId, date, req.body.currency, req.body.exchangeRate);
+
         // Get employee
         const [employee] = await db
           .select()
@@ -89,12 +93,13 @@ export function registerPayrollWithdrawalRoutes(app: Express) {
             voucherType: "Payment",
             voucherDate: date,
             description: notes || `Salary withdrawal for ${employee.firstName} ${employee.lastName}`,
-            lines: pairLines(
+            ...payrollPaymentMeta(fxRate),
+            lines: payrollPaymentLines(pairLines(
               { employeeId: employee.id },
               accountType === "cash" ? { ledgerAccountId: Number(accountId) } : { bankAccountId: Number(accountId) },
               withdrawalAmount,
               narration
-            ),
+            ), fxRate, "native"),
             source: { type: "employee-salary-withdrawal", id: `${employee.id}:${requestSourceId}` },
             actor: sessionPostingActor(req, "Salary withdrawal"),
           });
@@ -106,7 +111,7 @@ export function registerPayrollWithdrawalRoutes(app: Express) {
               {
                 ledgerAccountId: null,
                 employeeId: employee.id,
-                debitAmount: withdrawalAmount.toFixed(2),
+                debitAmount: fxRate ? (posted.entries.find((entry) => entry.employeeId === employee.id)?.debitAmount ?? "0") : withdrawalAmount.toFixed(2),
                 creditAmount: "0",
               },
             ],
@@ -125,7 +130,7 @@ export function registerPayrollWithdrawalRoutes(app: Express) {
           employee: updatedEmployee || employee,
         });
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        res.status(error instanceof ZambiaVoucherRateError ? 409 : 500).json({ message: getErrorMessage(error) });
       }
     }
   );
