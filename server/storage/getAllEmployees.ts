@@ -4,6 +4,8 @@ import { db } from "../db";
 import * as schema from "@shared/schema";
 import { type Employee, type InsertEmployee } from "@shared/schema";
 import { MoneyDecimal, toMoney } from "../lib/money";
+import { currentEmployeeSalaryUsd } from "@shared/nativeEmployeeSalary";
+import { getLatestExchangeRate } from "./accounting/exchange-rates";
 import { loadEmployeeLedgerAmounts } from "../services/accounting/employeeLedgerAmounts";
 
 // Employees
@@ -17,10 +19,13 @@ export async function getAllEmployees(companyId: number): Promise<Employee[]> {
     .from(schema.employees)
     .where(and(eq(schema.employees.companyId, companyId), isNull(schema.employees.deletedAt)))
     .orderBy(asc(schema.employees.firstName), asc(schema.employees.lastName));
+  const rate = employees.some((emp) => emp.monthlySalaryZmw != null)
+    ? (await getLatestExchangeRate(companyId, "USD", "ZMW"))?.rate : undefined;
   return employees.map((emp) => {
     const row = emp as EmployeeRowWithSnakeCaseNames;
     return {
       ...emp,
+      monthlySalary: currentEmployeeSalaryUsd(emp, rate),
       firstName: row.firstName || row.first_name,
       lastName: row.lastName || row.last_name,
     };

@@ -81,5 +81,5 @@ export function formatNativeMoney(amount: number | string | null | undefined, cu
     return "$ " + number.toLocaleString(undefined, { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 });
   }
   if (code === "CFA") return "CFA " + Math.round(number).toLocaleString(undefined, { maximumFractionDigits: 0 });
-  return formatMoneyDisplay(number, { currency: code });
+  return formatMoneyDisplay(code === "ZMW" ? amount : number, { currency: code });
 }

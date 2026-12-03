@@ -1,4 +1,5 @@
 import { payrollPaymentRate, payrollPaymentLines, payrollPaymentMeta } from "./payrollPaymentCurrency";
+import { getExchangeRateForDate } from "../../storage/accounting/exchange-rates";
 import { ZambiaVoucherRateError } from "../../services/accounting/zambiaVoucherRatePolicy";
 // Extracted from ./runs.ts
 import type { Express, Request, Response } from "express";
@@ -27,6 +28,7 @@ import {
   sessionPostingActor,
   type ErpVoucherLine,
 } from "../../services/accounting/erpVoucherPosting";
+import { snapshotNativePayrollRows } from "./nativePayrollRun";
 import { payrollItemRows, payrollDeductionOf } from "./runsHelpers";
 
 export function registerPayrollRunUpdateRoutes(app: Express) {
@@ -99,15 +101,27 @@ export function registerPayrollRunUpdateRoutes(app: Express) {
 
           const allAccounts = await storage.getAllLedgerAccounts(companyId);
 
-          // Group run items by worker group name so each group gets its own expense account
+          const payDate = run.date;
+          const fxRate = await payrollPaymentRate(companyId, payDate, req.body.currency, req.body.exchangeRate);
+          const hasNativeSalary = runItems.some(item => item.nativeSalaryZmw != null);
+          const nativeInput = !!fxRate && hasNativeSalary;
+          const approvedSalaryRate = fxRate ?? (hasNativeSalary ? (await getExchangeRateForDate(companyId, "USD", "ZMW", payDate))?.rate : null);
+          if (hasNativeSalary && (!approvedSalaryRate || runItems.some(item => item.nativeSalaryZmw != null &&
+              (item.nativeNetPayZmw == null || item.salaryExchangeRate == null ||
+               !new MoneyDecimal(item.salaryExchangeRate).eq(approvedSalaryRate))))) {
+            throw new ZambiaVoucherRateError("Payroll draft's native salary rate differs from the approved rate. Regenerate the draft before payment.");
+          }
+          // For native payroll drafts, retain exact saved native net wages,
+          // converting only USD-denominated rows at the approved run date.
           const itemsByGroup = new Map<string, Decimal>();
           for (const item of runItems) {
             const grp = (item.groupName || "").trim() || "__default__";
-            itemsByGroup.set(grp, (itemsByGroup.get(grp) ?? new MoneyDecimal(0)).plus(toMoney(item.netPay)));
+            const amount = nativeInput
+              ? item.nativeNetPayZmw != null ? toMoney(item.nativeNetPayZmw) : toMoney(item.netPay).times(fxRate!).toDecimalPlaces(2)
+              : toMoney(item.netPay);
+            itemsByGroup.set(grp, (itemsByGroup.get(grp) ?? new MoneyDecimal(0)).plus(amount));
           }
-
-          const payDate = run.date;
-          const fxRate = await payrollPaymentRate(companyId, payDate, req.body.currency, req.body.exchangeRate);
+          const paymentTotal = sumMoney([...itemsByGroup.values()]);
 
           // Resolve one expense account per worker group before posting
           const runGroupDebits: ErpVoucherLine[] = [];
@@ -180,10 +194,10 @@ export function registerPayrollRunUpdateRoutes(app: Express) {
                 ...runGroupDebits,
                 {
                   ledgerAccountId: parseInt(paymentAccountId),
-                  credit: totalAmount,
+                  credit: paymentTotal,
                   narration: `Cash paid — payroll run #${runId}`,
                 },
-              ], fxRate, "usd"),
+              ], fxRate, nativeInput ? "native" : "usd"),
               source: { type: "erp-payroll-run", id: runId, revision: generation > 1 ? `g${generation}` : null },
               actor: sessionPostingActor(req, "Payroll run payment"),
             });
@@ -279,12 +293,24 @@ export function registerPayrollRunUpdateRoutes(app: Express) {
             return res
               .status(400)
               .json({ message: "Invalid payroll salary amounts", employee: checked.invalidEmployee });
-          if (Object.keys(updates).length)
-            await db.update(erpPayrollRuns).set(updates).where(eq(erpPayrollRuns.id, runId));
-          if (checked) {
-            await db.delete(erpPayrollRunItems).where(eq(erpPayrollRunItems.runId, runId));
-            await db.insert(erpPayrollRunItems).values(checked.rows);
+          if (!checked && date && date !== run.date) {
+            const previousItems = await db.select({ nativeSalaryZmw: erpPayrollRunItems.nativeSalaryZmw })
+              .from(erpPayrollRunItems).where(eq(erpPayrollRunItems.runId, runId));
+            if (previousItems.some(item => item.nativeSalaryZmw != null))
+              throw new ZambiaVoucherRateError("Regenerate native salary items when changing the payroll date.");
           }
+          const refreshed = checked ? await snapshotNativePayrollRows(companyId, date || run.date, checked.rows) : null;
+          if (!refreshed && date && date !== run.date) {
+            const existing = await db.select({ native: erpPayrollRunItems.nativeSalaryZmw }).from(erpPayrollRunItems).where(eq(erpPayrollRunItems.runId,runId));
+            if (existing.some(item => item.native != null)) throw new ZambiaVoucherRateError("Regenerate the native salary preview when changing the payroll date.");
+          }
+          await db.transaction(async tx => {
+            if (Object.keys(updates).length) await tx.update(erpPayrollRuns).set(updates).where(eq(erpPayrollRuns.id, runId));
+            if (refreshed) {
+              await tx.delete(erpPayrollRunItems).where(eq(erpPayrollRunItems.runId, runId));
+              await tx.insert(erpPayrollRunItems).values(refreshed);
+            }
+          });
           const [updated] = await db.select().from(erpPayrollRuns).where(eq(erpPayrollRuns.id, runId));
           const updatedItems = await db.select().from(erpPayrollRunItems).where(eq(erpPayrollRunItems.runId, runId));
           return res.json({ ...updated, items: updatedItems });

@@ -1,3 +1,4 @@
+import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -23,6 +24,7 @@ export function WorkersTable({
   setEditWorkerDialogOpen,
   canChangeExistingRecords,
 }: WorkersTableProps) {
+  const { selectedCurrency, formatTransactionAmount } = useCurrencyContext();
   const workersOnly = workers.filter((worker) => worker.employeeType === "Worker");
 
   if (workersOnly.length === 0) {
@@ -109,7 +111,7 @@ export function WorkersTable({
                   </div>
                 </div>
 
-                <p className="font-mono text-sm font-medium">{formatAmount(monthlySalary)}</p>
+                <p className="font-mono text-sm font-medium">{selectedCurrency === "ZMW" && worker.monthlySalaryZmw != null ? formatTransactionAmount(worker.monthlySalaryZmw, "ZMW") : formatAmount(monthlySalary)}</p>
 
                 <p
                   className={cn(
@@ -198,7 +200,7 @@ export function WorkersTable({
               <div className="grid grid-cols-3 gap-3 rounded-xl bg-muted/20 p-3">
                 <div>
                   <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Salary</p>
-                  <p className="mt-1 font-mono text-sm font-medium">{formatAmount(monthlySalary)}</p>
+                  <p className="mt-1 font-mono text-sm font-medium">{selectedCurrency === "ZMW" && worker.monthlySalaryZmw != null ? formatTransactionAmount(worker.monthlySalaryZmw, "ZMW") : formatAmount(monthlySalary)}</p>
                 </div>
                 <div>
                   <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Advances</p>

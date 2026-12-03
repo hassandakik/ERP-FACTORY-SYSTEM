@@ -1,3 +1,4 @@
+import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { confirmAction } from "@/components/ConfirmHost";
 import { useMutation } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
@@ -39,6 +40,7 @@ export function usePayrollWorkerMutations({
   setDeleteWorkerConflict,
 }: UsePayrollWorkerMutationsArgs) {
   const { toast } = useToast();
+  const { exchangeRate } = useCurrencyContext();
   const recordChanges = useExistingRecordChangeAccess();
   // The toast title names the action that failed ("Save failed", "Delete failed", ...).
   const showError = (title: string) => (error: unknown) =>
@@ -74,6 +76,7 @@ export function usePayrollWorkerMutations({
     mutationFn: async (data: WorkerFormData & { joinDate?: string }) =>
       modeApiRequest("POST", "/api/employees", {
         ...data,
+        ...(data.salaryCurrency === "ZMW" ? { salaryExchangeRate: exchangeRate == null ? undefined : String(exchangeRate) } : {}),
         companyId: selectedCompanyId,
         employeeType: "Worker",
         joinDate: data.joinDate || new Date().toLocaleDateString("en-CA"),
@@ -91,10 +94,15 @@ export function usePayrollWorkerMutations({
     mutationFn: async (data: WorkerFormData) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       if (!selectedWorkerForEdit) throw new Error("No worker selected");
-      return modeApiRequest("PATCH", `/api/employees/${selectedWorkerForEdit.id}`, data);
+      return modeApiRequest("PATCH", `/api/employees/${selectedWorkerForEdit.id}`, {
+        ...data,
+        ...(data.salaryCurrency === "ZMW" ? { salaryExchangeRate: exchangeRate == null ? undefined : String(exchangeRate) } : {}),
+      });
     },
     onSuccess: () => {
       toast({ title: "Worker updated" });
+      queryClient.invalidateQueries({ queryKey: ["/api/worker-groups/with-members", selectedCompanyId] });
+      queryClient.invalidateQueries({ queryKey: ["/api/payroll/employees-with-balances", selectedCompanyId] });
       queryClient.invalidateQueries({ queryKey: ["/api/employees", selectedCompanyId] });
       setEditWorkerDialogOpen(false);
     },
