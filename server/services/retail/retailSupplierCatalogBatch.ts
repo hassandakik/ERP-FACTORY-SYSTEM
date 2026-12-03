@@ -38,7 +38,8 @@ export interface RetailSupplierCatalogBatchResult {
 export async function writeRetailSupplierCatalogBatchTx(
   tx: RetailTransaction,
   companyId: number,
-  lines: RetailSupplierPreparedCatalogLine[]
+  lines: RetailSupplierPreparedCatalogLine[],
+  options: { sack?: boolean } = {}
 ): Promise<RetailSupplierCatalogBatchResult> {
   const seen = new Set<number>();
   for (const line of lines) {
@@ -61,7 +62,7 @@ export async function writeRetailSupplierCatalogBatchTx(
       size: line.size,
       sku: line.sku ?? "",
       barcode: line.barcode ?? "",
-    }))
+    })), options
   );
   if (resolutions.length !== lines.length) throw new Error("Supplier barcode allocations are incomplete");
 
