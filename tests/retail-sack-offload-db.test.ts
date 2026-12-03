@@ -1,0 +1,140 @@
+import {describe,expect,it} from "vitest";
+import {withFactoryWorld,type FactoryWorld} from "./helpers/rolledBackFactoryApp";
+import {db} from "../server/db";
+import {companyBusinessDate} from "../server/services/accounting/companyBusinessDate";
+import {saveSackIntakeDraft,getSackIntake} from "../server/services/retail/retailSackIntakeDraft";
+import {changeSackContents} from "../server/services/retail/changeSackContents";
+import {confirmSackIntake} from "../server/services/retail/confirmSackIntake";
+import {previewSackSubmission} from "../server/services/retail/planSackSubmission";
+import {submitPendingSack} from "../server/services/retail/submitPendingSack";
+import {offloadSubmittedSacks,readOffloadSource,sackBulkOffloadSchema} from "../server/services/retail/offloadSubmittedSack";
+import {previewSackOffload,listSackOffloadHistory} from "../server/services/retail/readSackOffload";
+import {readSackLocationInventory} from "../server/services/retail/readSackLocationInventory";
+import {ensureRetailAccountingSettingsTx} from "../server/services/retail/retailAccountingSettingsService";
+import {ledgerBalanceOf} from "../server/services/retail/planRetailInventoryOpeningTx";
+
+const item=(name:string,quantity:number)=>({name,quantity,category:"Clothing",brand:"Other / No Brand",
+ size:"One Size",color:"Default",sellingPrice:5,sku:"",barcode:"",imageUrls:[]});
+async function fixture(w:FactoryWorld){
+ await w.q("UPDATE companies SET company_type='retail' WHERE id=$1",[w.companyId]);
+ const supplierId=await w.one("INSERT INTO suppliers(company_id,code,legal_name,email) VALUES($1,$2,'Test supplier','') RETURNING id",[w.companyId,w.tag+"SUP"]);
+ const mainId=await w.one("INSERT INTO locations(company_id,code,name) VALUES($1,$2,'Main') RETURNING id",[w.companyId,w.tag+"MAIN"]);
+ const otherId=await w.one("INSERT INTO locations(company_id,code,name) VALUES($1,$2,'Other') RETURNING id",[w.companyId,w.tag+"ALT"]);
+ const actor={userId:w.userId};
+ const date=await db.transaction(tx=>companyBusinessDate(w.companyId,tx));
+ const make=async(suffix:string,cost:string,lines:ReturnType<typeof item>[])=>{
+  const draft=await saveSackIntakeDraft(w.companyId,w.userId,{sourceType:"external",idempotencyKey:w.tag+"-sack-"+suffix,
+    supplierId,locationId:w.locationId,sackReference:w.tag+"-B-"+suffix,invoiceReference:w.tag+"-INV-"+suffix,
+    invoiceDate:date,currency:"USD",totalCost:cost,exchangeRate:"1"});
+  await changeSackContents(w.companyId,draft.operationId,w.userId,{kind:"append",source:"excel",expectedVersion:0,
+    requestId:w.tag+"-items-"+suffix,fileDigest:(suffix==="A"?"a":"b").repeat(64),lines});
+  await confirmSackIntake(w.companyId,draft.operationId,actor,{expectedVersion:1,confirmNewPayable:true});
+  const review=await previewSackSubmission(w.companyId,draft.operationId);
+  const saved=await submitPendingSack(w.companyId,draft.operationId,review.version,actor,review.fingerprint);
+  return {id:draft.operationId,...readOffloadSource(draft.operationId,saved)};
+ };
+ const send=(raw:unknown)=>offloadSubmittedSacks(w.companyId,raw,actor);
+ const supplierBalance=async()=>Number((await w.q("SELECT COALESCE(sum(e.credit_amount-e.debit_amount),0)::text AS total FROM voucher_entries e JOIN vouchers v ON v.id=e.voucher_id WHERE v.company_id=$1 AND e.supplier_id=$2 AND v.deleted_at IS NULL AND NOT v.optional",[w.companyId,supplierId]))[0].total);
+ const counts=async()=>({
+  vouchers:Number((await w.q("SELECT count(*) n FROM vouchers WHERE company_id=$1",[w.companyId]))[0].n),
+  operations:Number((await w.q("SELECT count(*) n FROM retail_stock_operations WHERE company_id=$1",[w.companyId]))[0].n),
+  movements:Number((await w.q("SELECT count(*) n FROM retail_stock_movements WHERE company_id=$1",[w.companyId]))[0].n),
+ });
+ const stock=async()=> (await w.q("SELECT location_id,variant_id,quantity,average_cost FROM retail_variant_inventory WHERE company_id=$1 ORDER BY location_id,variant_id",[w.companyId]));
+ const distinctMainAccount=async()=>{
+  const id=await w.one("INSERT INTO ledger_accounts(company_id,code,name,account_type,opening_balance) VALUES($1,$2,'Main inventory','Asset',0) RETURNING id",[w.companyId,w.tag+"MAININV"]);
+  await db.transaction(tx=>ensureRetailAccountingSettingsTx(tx,w.companyId,mainId));
+  await w.q("UPDATE retail_accounting_settings SET inventory_asset_ledger_account_id=$3 WHERE company_id=$1 AND location_id=$2",[w.companyId,mainId,id]);
+  return id;
+ };
+ return {make,send,stock,counts,supplierBalance,mainId,otherId,distinctMainAccount};
+}
+
+describe("Phase 6 sack offload transaction",()=>{
+ it("rejects cross-company overrides and unknown cost inputs in the strict API contract",()=>{
+  const p={companyId:1,idempotencyKey:"offload-request-1",toLocationId:2,sacks:[{sackId:3,expectedVersion:4,mode:"all"}]};
+  expect(sackBulkOffloadSchema.safeParse(p).success).toBe(true);
+  expect(sackBulkOffloadSchema.safeParse({...p,sacks:[{...p.sacks[0],costPrice:0}]}).success).toBe(false);
+  expect(sackBulkOffloadSchema.safeParse({...p,sacks:[{sackId:3,expectedVersion:4,mode:"partial",lines:[{variantId:4,quantity:0}]}]}).success).toBe(false);
+ });
+ it("offloads 80 then 120, retains source identities, never double posts and keeps the original supplier credit",()=>withFactoryWorld(async w=>{
+  const f=await fixture(w),sack=await f.make("A","200",[item("Shirt",150),item("Trouser",50)]);
+  const mainAccount=await f.distinctMainAccount();
+  const preview=await previewSackOffload(w.companyId,{companyId:String(w.companyId),sackIds:String(sack.id)});
+  expect(preview.sacks[0]).toMatchObject({remainingQuantity:200,remainingValue:"200.000000"});
+  const firstInput={companyId:w.companyId,idempotencyKey:w.tag+"-partial",toLocationId:f.mainId,
+    sacks:[{sackId:sack.id,expectedVersion:sack.version,mode:"partial",lines:[{variantId:sack.batches[0].variantId,quantity:80}]}]};
+  const first=await f.send(firstInput);
+  expect(first).toMatchObject({movedQuantity:80,movedValue:"80.000000",sacks:[{remainingQuantity:120,bookedValue:"80.00"}]});
+  const checkpoint=await f.counts();
+  expect(await f.send(firstInput)).toMatchObject({operationId:first.operationId,replayed:true});
+  expect(await f.counts()).toEqual(checkpoint);
+  await expect(f.send({...firstInput,toLocationId:f.otherId})).rejects.toThrow(/Request ID already used/);
+  await expect(f.send({...firstInput,idempotencyKey:w.tag+"-stale"})).rejects.toThrow(/changed/);
+  const latest=await previewSackOffload(w.companyId,{companyId:String(w.companyId),sackIds:String(sack.id)});
+  expect(latest.sacks[0]).toMatchObject({remainingQuantity:120,priorQuantity:80,destinationLocationId:f.mainId});
+  expect(latest.destinations.map(l=>l.id)).toEqual([f.mainId]);
+  const second=await f.send({companyId:w.companyId,idempotencyKey:w.tag+"-rest",toLocationId:f.mainId,
+    sacks:[{sackId:sack.id,expectedVersion:latest.sacks[0].version,mode:"all"}]});
+  expect(second).toMatchObject({movedQuantity:120,sacks:[{remainingQuantity:0,cumulativeBookedValue:"200.00"}]});
+  const exact=await readSackLocationInventory(w.companyId,{companyId:String(w.companyId),sackId:String(sack.id),status:"remaining"});
+  expect(exact.summary).toMatchObject({receivingQuantity:0,availableQuantity:200,remainingValue:"200.000000"});
+  expect(exact.rows.every(r=>r.sackId===sack.id&&r.locationId===f.mainId&&r.originalLocationId===w.locationId)).toBe(true);
+  expect(await f.supplierBalance()).toBe(200);
+  const value=await db.transaction(tx=>ledgerBalanceOf(tx,w.companyId,[mainAccount]));
+  expect(value.toFixed(2)).toBe("200.00");
+  const sourceValue=await db.transaction(tx=>ledgerBalanceOf(tx,w.companyId,[Number(sack.receivingAccountId)]));
+  expect(sourceValue.toFixed(2)).toBe("0.00");
+  const history=await listSackOffloadHistory(w.companyId,sack.id,{companyId:String(w.companyId)});
+  expect(history.rows).toHaveLength(2);
+  expect(history.rows.map(r=>r.movedQuantity)).toEqual([120,80]);
+  expect(history.rows.every(r=>r.voucherId!==null)).toBe(true);
+  const rows=await f.stock();
+  expect(rows.filter(r=>r.location_id===w.locationId).every(r=>Number(r.quantity)===0)).toBe(true);
+  expect(rows.filter(r=>r.location_id===f.mainId).reduce((n,r)=>n+Number(r.quantity),0)).toBe(200);
+ }));
+ it("bulk rollback on a later invalid sack, two sacks of the same variant, shared-account transfer without JV",()=>withFactoryWorld(async w=>{
+  const f=await fixture(w),a=await f.make("A","200",[item("Shirt",200)]),b=await f.make("B","60",[item("Shirt",30)]);
+  expect(a.batches[0].variantId).toBe(b.batches[0].variantId);
+  const p={companyId:w.companyId,idempotencyKey:w.tag+"-bulk",toLocationId:f.mainId,
+    sacks:[{sackId:a.id,expectedVersion:a.version,mode:"all"},{sackId:b.id,expectedVersion:b.version+1,mode:"all"}]};
+  const before=await f.stock(),counts=await f.counts();
+  await expect(f.send(p)).rejects.toThrow(/changed/);
+  expect(await f.stock()).toEqual(before);
+  expect(await f.counts()).toEqual(counts);
+  expect((await getSackIntake(w.companyId,a.id) as {version?:number}|null)?.version).toBe(a.version);
+  const corrected={...p,sacks:[p.sacks[0],{...p.sacks[1],expectedVersion:b.version}]};
+  const result=await f.send(corrected);
+  expect(result).toMatchObject({movedQuantity:230,movedValue:"260.000000"});
+  expect(result.sacks.every(s=>s.voucherId===null)).toBe(true);
+  expect((await f.counts()).vouchers).toBe(counts.vouchers);
+  expect(await f.supplierBalance()).toBe(260);
+  expect(await f.send({...corrected,sacks:[...corrected.sacks].reverse()})).toMatchObject({operationId:result.operationId,replayed:true});
+  for(const [sackId,quantity,value] of [[a.id,200,"200.000000"],[b.id,30,"60.000000"]] as const){
+   const result=await readSackLocationInventory(w.companyId,{sackId:String(sackId),locationId:String(f.mainId)});
+   expect(result.summary).toMatchObject({availableQuantity:quantity,remainingValue:value});
+  }
+  const foreign=await w.one("INSERT INTO companies(code,name,company_type,base_currency) VALUES($1::varchar,$1::text,'retail','USD') RETURNING id",[w.tag+"X"]);
+  await expect(f.send({...corrected,companyId:foreign,idempotencyKey:w.tag+"-foreign"})).rejects.toThrow(/company changed/);
+  await expect(previewSackOffload(foreign,{companyId:String(foreign),sackIds:String(a.id)})).rejects.toThrow(/not found/);
+ }));
+ it("carries fractional cents through three distinct journals; zero-cost and stale history are not silently posted",()=>withFactoryWorld(async w=>{
+  const f=await fixture(w),sack=await f.make("A","1",[item("Small item",3)]);
+  const main=await f.distinctMainAccount();
+  const booked:string[]=[];
+  for(let i=0;i<3;i++){
+   const result=await f.send({companyId:w.companyId,idempotencyKey:w.tag+"-cent-"+i,toLocationId:f.mainId,
+    sacks:[{sackId:sack.id,expectedVersion:sack.version+i,mode:"partial",lines:[{variantId:sack.batches[0].variantId,quantity:1}]}]});
+   booked.push(result.sacks[0].bookedValue);
+  }
+  expect(booked).toEqual(["0.33","0.34","0.33"]);
+  expect((await db.transaction(tx=>ledgerBalanceOf(tx,w.companyId,[main]))).toFixed(2)).toBe("1.00");
+  expect(await f.supplierBalance()).toBe(1);
+  const zero=await f.make("B","0",[item("Free item",2)]);
+  const before=await f.counts();
+  const result=await f.send({companyId:w.companyId,idempotencyKey:w.tag+"-zero",toLocationId:f.mainId,
+   sacks:[{sackId:zero.id,expectedVersion:zero.version,mode:"all"}]});
+  expect(result).toMatchObject({movedQuantity:2,movedValue:"0.000000",sacks:[{voucherId:null}]});
+  expect((await f.counts()).vouchers).toBe(before.vouchers);
+ }));
+});
