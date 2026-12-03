@@ -7,6 +7,7 @@ import { assertTransactionCompanyScope } from "../security/transactionCompanySco
 import { assertHardenedFinancialSchemaTx } from "../factory/assertHardenedFinancialSchemaTx";
 import { requireAuthorizedSackPairTx, registerFactoryRetailSackPairTx } from "./factoryRetailSackPair";
 import { reserveFactorySackSchema, reserveFactorySackSourceTx } from "./reserveFactorySackSourceTx";
+import { lockSackReceiptNamespaceTx } from "./retailSackReceiptReferenceGuard";
 
 const id=z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
 export const findFactorySackSchema=z.strictObject({
@@ -68,6 +69,7 @@ export async function linkFactorySackForIntake(retailCompanyId:number,raw:unknow
   const input=linkFactorySackSchema.parse(raw);
   return db.transaction(async tx=>{
     await authorizeFactoryIntakeTx(tx,retailCompanyId,input.factoryCompanyId);
+    await lockSackReceiptNamespaceTx(tx,retailCompanyId);
     const pair={factoryCompanyId:input.factoryCompanyId,retailCompanyId,customerId:input.customerId,supplierId:input.supplierId};
     await registerFactoryRetailSackPairTx(tx,pair);
     return reserveFactorySackSourceTx(tx,{...pair,receivingLocationId:input.receivingLocationId,
