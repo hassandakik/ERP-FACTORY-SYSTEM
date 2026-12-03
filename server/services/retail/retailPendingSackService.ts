@@ -41,16 +41,16 @@ export const pendingSackReceiptSchema = z.strictObject({
   totalCost: money,
 });
 
-const draftLine = retailSupplierPurchaseSchema.shape.lines.element
+export const pendingSackLineSchema = retailSupplierPurchaseSchema.shape.lines.element
   .omit({ costPrice: true })
   .strict();
 export const pendingSackContentsSchema = z.strictObject({
   expectedVersion: z.number().int().nonnegative(),
   // The caller may append validated spreadsheet rows, then save a complete
   // snapshot using the current version. Cost is deliberately not client input.
-  lines: z.array(draftLine).max(50000),
+  lines: z.array(pendingSackLineSchema).max(50000),
 });
-type DraftLine = z.infer<typeof draftLine>;
+type DraftLine = z.infer<typeof pendingSackLineSchema>;
 export const pendingSackStoredMetadata = z.object({
   status: z.literal("pending"),
   version: z.number().int().nonnegative(),
