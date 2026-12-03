@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { invalidateCompanyApiFamily } from "@/lib/frontendDataArchitecture";
 import { useCompany } from "@/contexts/CompanyContext";
-import { confirmAction } from "@/components/ConfirmHost";
+import { confirmAction,promptText } from "@/components/ConfirmHost";
 import { getJson, type Location } from "./retailInventoryTypes";
 import { localISODate } from "./retailSupplierImportSpreadsheet";
 import type { SupplierOption } from "./retailSupplierImportTypes";
@@ -23,6 +23,10 @@ type Intake = SackContentsRecord & {
   factoryCompanyId?:number; dispatchId?:number; baleId?:number;
   confirmationAvailable?: boolean;
   submissionAvailable?: boolean;
+  reversalAvailable?:boolean;
+  receiptKind?:"external"|"factory";
+  reversalVoucherId?:number|null;
+  reversalReason?:string;
   quantity?:number;
   reclassificationVoucherId?:number|null;
 };
@@ -122,12 +126,33 @@ function RetailSackManagement({companyId,onClose}:{companyId:number;onClose:()=>
     },
     onError:e=>setError(e.message),
   });
+  const reverse=useMutation<Intake,Error,{record:Intake;reason:string}>({
+    mutationFn:async({record,reason})=>{
+      if(!active||record.status!=="pending"||record.receiptKind!=="external"||!record.reversalAvailable)
+        throw Error("Sack reversal is unavailable; reopen Sack Management");
+      return (await apiRequest("POST",`${base}/${record.operationId}/reverse`,{
+        expectedVersion:record.version,reason,confirmSupplierCredit:true
+      })).json();
+    },
+    onSuccess:async()=>{
+      setError("");
+      await Promise.all([
+        queryClient.invalidateQueries({queryKey:["retail-sack-intakes",companyId]}),
+        queryClient.invalidateQueries({queryKey:["retail-sack-intake-detail",companyId,selected]}),
+        queryClient.invalidateQueries({queryKey:["retail-inventory-reconciliation",companyId]}),
+        queryClient.invalidateQueries({queryKey:["/api/suppliers"]}),
+        invalidateCompanyApiFamily(queryClient,"/api/daybook",companyId),
+        invalidateCompanyApiFamily(queryClient,"/api/vouchers",companyId)
+      ]);
+    },
+    onError:e=>setError(e.message),
+  });
   const supplierName=(id:number)=>{const match=suppliers.data?.find(s=>s.id===id);return match?.legalName||match?.name||`Supplier #${id}`;};
   const locationName=(id:number)=>locations.data?.find(l=>l.id===id)?.name||`Location #${id}`;
   const valid=active&&(source==="factory"?Boolean(reservation):Boolean(supplier&&location&&reference.trim()&&invoice.trim()&&date&&/^\d{1,14}(?:\.\d{1,6})?$/.test(cost.trim())));
   const chosen=reservations.data?.find(r=>String(r.reservationId)===reservation);
-  const disabled=save.isPending||discard.isPending||confirm.isPending||contentsBusy||offloadSack!==null||!active;
-  return <Dialog open onOpenChange={value=>{if(!value&&!save.isPending&&!discard.isPending&&!confirm.isPending&&!contentsBusy&&offloadSack===null)onClose();}}>
+  const disabled=save.isPending||discard.isPending||confirm.isPending||reverse.isPending||contentsBusy||offloadSack!==null||!active;
+  return <Dialog open onOpenChange={value=>{if(!value&&!save.isPending&&!discard.isPending&&!confirm.isPending&&!reverse.isPending&&!contentsBusy&&offloadSack===null)onClose();}}>
     <DialogContent className="max-h-[90vh] max-w-5xl overflow-y-auto">
       <DialogHeader><DialogTitle>Sack Management</DialogTitle>
         <DialogDescription>Register incoming sacks and reopen saved intakes. Drafts do not post stock or supplier balances.</DialogDescription>
@@ -197,9 +222,25 @@ function RetailSackManagement({companyId,onClose}:{companyId:number;onClose:()=>
           </>}
           {(detail.data.status==="draft"||detail.data.status==="pending")&&<RetailSackContents
             key={companyId+":"+detail.data.operationId} companyId={companyId} record={detail.data}
-            disabled={save.isPending||discard.isPending||confirm.isPending||detail.isFetching||!active} onBusyChange={setContentsBusy}/>}
+            disabled={save.isPending||discard.isPending||confirm.isPending||reverse.isPending||detail.isFetching||!active} onBusyChange={setContentsBusy}/>}
           {detail.data.status==="pending"&&<RetailSackSubmissionReview key={companyId+":"+detail.data.operationId+":"+detail.data.version}
             companyId={companyId} record={detail.data} disabled={disabled||detail.isFetching} onBusyChange={setContentsBusy}/>}
+          {detail.data.status==="pending"&&detail.data.receiptKind==="external"&&["Owner","Developer"].includes(selectedCompany?.role??"")&&<div className="rounded-md border p-3 space-y-2">
+            <p className="text-sm font-medium">Reverse unopened external sack</p>
+            <p className="text-xs text-muted-foreground">Only unsettled, unsubmitted receipts qualify. The original supplier credit and pending inventory asset are reversed together; the original record remains in history.</p>
+            <Button variant="outline" disabled={disabled||!detail.data.reversalAvailable||detail.isFetching} onClick={async()=>{
+              const record=detail.data;if(!record)return;
+              const reason=await promptText({title:"Reason for returning this unopened sack",label:"Reversal reason",minLength:10,confirmText:"Review reversal"});
+              if(!reason||reason.trim().length>1000)return;
+              if(await confirmAction({title:"Reverse supplier credit and pending inventory?",description:"Confirm the external supplier has accepted this unopened sack reversal and no payment or advance needs allocation. No sellable stock is created.",confirmText:"Reverse receipt",tone:"warning"}))reverse.mutate({record,reason:reason.trim()});
+            }}>{reverse.isPending?"Reversing…":"Reverse pending sack"}</Button>
+            {!detail.data.reversalAvailable&&<p className="text-xs text-muted-foreground">Financial reversal is disabled pending integration verification.</p>}
+          </div>}
+          {detail.data.status==="reversed"&&<div className="rounded border p-3 text-sm">
+            <strong>Reversed receipt retained for audit</strong>
+            <p>Reversal voucher: {detail.data.reversalVoucherId??"None (zero cost)"}</p>
+            <p>{detail.data.reversalReason}</p>
+          </div>}
           {detail.data.status==="submitted"&&<p className="text-sm">Submitted to receiving inventory · {detail.data.quantity??0} pieces · Reclassification voucher #{detail.data.reclassificationVoucherId??"None (zero cost)"}. Original supplier credit preserved.</p>}
           {detail.data.status==="submitted"&&<Button variant="outline" disabled={disabled} onClick={()=>setOffloadSack(detail.data!.operationId)}>Offload / movement history</Button>}
           {error&&<p role="alert" className="text-sm text-destructive">{error}</p>}
