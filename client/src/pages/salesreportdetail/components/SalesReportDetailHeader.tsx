@@ -217,7 +217,11 @@ export function SalesReportDetailHeader(props: SalesReportDetailHeaderProps) {
                   <p id="sales-detail-columns-title" className="text-xs font-medium text-muted-foreground px-2 pb-1">
                     Show / hide columns
                   </p>
-                  <ColumnToggleList hiddenColumns={hiddenColumns} toggleColumn={toggleColumn} />
+                  <ColumnToggleList
+                    ITEM_COLUMNS={ITEM_COLUMNS}
+                    hiddenColumns={hiddenColumns}
+                    toggleColumn={toggleColumn}
+                  />
                   {hiddenColumns.size > 0 && (
                     <div className="border-t mt-1 pt-1 px-2">
                       <button
@@ -263,9 +267,10 @@ export function SalesReportDetailHeader(props: SalesReportDetailHeaderProps) {
 }
 
 function ColumnToggleList({
+  ITEM_COLUMNS,
   hiddenColumns,
   toggleColumn,
-}: Pick<SalesReportDetailHeaderProps, "hiddenColumns" | "toggleColumn">) {
+}: Pick<SalesReportDetailHeaderProps, "ITEM_COLUMNS" | "hiddenColumns" | "toggleColumn">) {
   return (
     <div className="space-y-1">
       {ITEM_COLUMNS.map((c) => (
