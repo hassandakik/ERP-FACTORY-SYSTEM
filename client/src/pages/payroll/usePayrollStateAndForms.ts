@@ -1,5 +1,5 @@
 // Extracted from ./usePayrollModel.tsx to keep that module under the source-size cap.
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
@@ -28,6 +28,10 @@ export function usePayrollStateAndForms() {
   const { toast } = useToast();
   const { selectedCompany, companies } = useCompany();
   const { exchangeRate } = useCurrencyContext();
+  // Read the live rate when an edit opens without resetting an open edit form
+  // every time the rate refreshes.
+  const exchangeRateRef = useRef(exchangeRate);
+  exchangeRateRef.current = exchangeRate;
   const recordChanges = useExistingRecordChangeAccess();
   const assertCanChangeRecords = () => {
     if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
@@ -164,7 +168,10 @@ export function usePayrollStateAndForms() {
         code: selectedWorkerForEdit.code ?? "",
         monthlySalary: selectedWorkerForEdit.monthlySalaryZmw ?? selectedWorkerForEdit.monthlySalary ?? "",
         salaryCurrency: selectedWorkerForEdit.monthlySalaryZmw != null ? "ZMW" : "USD",
-        salaryExchangeRate: selectedWorkerForEdit.monthlySalaryZmw != null && exchangeRate != null ? String(exchangeRate) : undefined,
+        salaryExchangeRate:
+          selectedWorkerForEdit.monthlySalaryZmw != null && exchangeRateRef.current != null
+            ? String(exchangeRateRef.current)
+            : undefined,
         department: selectedWorkerForEdit.department ?? "",
         active: selectedWorkerForEdit.active ?? true,
       });
