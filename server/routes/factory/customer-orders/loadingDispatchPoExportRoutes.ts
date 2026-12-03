@@ -10,6 +10,7 @@
 import type { Express, Request } from "express";
 import { sql } from "drizzle-orm";
 import { db } from "../../../db";
+import { hasRetailSackClaimTx } from "../../../services/factory/hasRetailSackClaimTx";
 import { requireAuth } from "../../../auth";
 import { requireFactoryTabAccess } from "../../../lib/factoryAccessControl";
 import { resultRows } from "../../../lib/queryResult";
@@ -172,6 +173,9 @@ export function registerFactoryLoadingDispatchPoExportRoutes(app: Express): void
           // Recheck the signed trip and exact export content under the SAME
           // order->trip->financial lock before saving the irreversible identity.
           const source = await loadPostedTripPoSourceTx(tx, scope, true);
+          if (await hasRetailSackClaimTx(tx, scope.companyId, source.financialId)) {
+            fail("TRIP_RETAIL_SACK_CLAIMED", "This trip contains a Retail sack reservation and cannot also be exported as an ERP PO", 409);
+          }
           if (
             source.sourceFingerprint !== initial.source.sourceFingerprint ||
             source.revision !== initial.source.revision ||
