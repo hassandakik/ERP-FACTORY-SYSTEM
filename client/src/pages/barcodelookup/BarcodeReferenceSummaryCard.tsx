@@ -125,9 +125,7 @@ export function BarcodeReferenceSummaryCard({
         {!baleInfo && (
           <div className="text-xs text-muted-foreground flex items-center gap-1">
             <AlertTriangle className="h-3.5 w-3.5 text-amber-500" />
-            {result.legacyMissingRecord
-              ? "Legacy deleted bale record is missing — use Recover Missing Bale to reconcile it."
-              : "No linked bale record — showing label-print details only."}
+            {result.legacyMissingRecord ? "Legacy deleted bale record is missing — use Recover Missing Bale to reconcile it." : "No linked bale record — showing label-print details only."}
           </div>
         )}
         {labelPrint.scannedAt ? (
