@@ -12,6 +12,9 @@ import { findFactorySackCandidates, findFactorySackSchema, linkFactorySackForInt
 
 import { confirmSackIntake, confirmSackIntakeSchema, sackConfirmationEnabled } from "../services/retail/confirmSackIntake";
 
+import { changeSackContents, sackContentChangeSchema } from "../services/retail/changeSackContents";
+
+const contentsInput = { params:z.strictObject({id:z.coerce.number().int().positive().max(Number.MAX_SAFE_INTEGER)}), query:emptyQuery, body:sackContentChangeSchema } satisfies RequestSchemas;
 const confirmInput = { params: z.strictObject({ id: z.coerce.number().int().positive().max(Number.MAX_SAFE_INTEGER) }), query: emptyQuery, body: confirmSackIntakeSchema } satisfies RequestSchemas;
 const factoryLinkInput = { query: emptyQuery, body: linkFactorySackSchema } satisfies RequestSchemas;
 const createInput = { query: emptyQuery, body: sackIntakeDraftSchema } satisfies RequestSchemas;
@@ -92,5 +95,11 @@ export function registerRetailSackIntakeRoutes(app: Express) {
       const result = await confirmSackIntake(companyId,Number(req.params.id),{ userId:String(req.user!.id), username:req.user?.username },req.body);
       return res.status(result.replayed ? 200 : 201).json(result);
     } catch (error) { return errorResponse(res,error); }
+  });
+  app.post("/api/retail/sack-intake/:id/contents", requireAuth, requireNonPOS, validateRequest(contentsInput), async (req,res) => {
+    try {
+      const companyId=await intakeCompany(req,res); if(!companyId)return;
+      return res.json(await changeSackContents(companyId,Number(req.params.id),String(req.user!.id),req.body));
+    } catch(error){return errorResponse(res,error);}
   });
 }
