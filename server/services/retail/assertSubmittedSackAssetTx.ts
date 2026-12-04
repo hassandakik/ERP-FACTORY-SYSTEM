@@ -4,15 +4,19 @@ import type {DbTransaction} from "../../db";
 import {MoneyDecimal} from "../../lib/money";
 import {lockVoucherTx,liveReversalOfTx} from "../accounting/voucherCorrectionHelpers";
 import {z} from "zod";
+import {assertOriginalSackReceiptAssetTx} from "./assertSackPendingAssetTx";
 
 const submissionEvidence=z.object({
  receivingAccountId:z.number().int().positive(),reclassificationVoucherId:z.number().int().positive().nullable(),
  pendingAccountId:z.number().int().positive().nullable(),locationId:z.number().int().positive(),
+ supplierId:z.number().int().positive(),voucherId:z.number().int().positive().nullable(),
+ invoiceDate:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
  baseTotal:z.string().regex(/^\d{1,14}(?:\.\d{1,6})?$/),
  submittedDate:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
 });
 export async function assertSubmittedSackAssetTx(tx:DbTransaction,companyId:number,sackId:number,raw:unknown,receivingAccountId:number){
  const meta=submissionEvidence.parse(raw);
+ await assertOriginalSackReceiptAssetTx(tx,companyId,sackId,meta);
  if(meta.receivingAccountId!==receivingAccountId)throw Error("Receiving inventory account changed since submission; reconcile before offloading");
  const [asset]=await tx.select({id:ledgerAccounts.id,code:ledgerAccounts.code}).from(ledgerAccounts).where(and(
    eq(ledgerAccounts.companyId,companyId),eq(ledgerAccounts.id,receivingAccountId),
