@@ -76,6 +76,7 @@ export function FactoryPendingInvoiceVerifyCardSection({
                       variant="ghost"
                       size="icon"
                       onClick={() => removeChargeMutation.mutate(charge.id)}
+                      aria-label="Delete"
                       disabled={removeChargeMutation.isPending || !canChange}
                       title={recordChanges.reason ?? undefined}
                       data-testid={`button-remove-charge-${charge.id}`}
@@ -92,7 +93,7 @@ export function FactoryPendingInvoiceVerifyCardSection({
         <div className="space-y-2 pt-2 border-t">
           <p className="text-xs font-medium text-muted-foreground">Add Charge</p>
           <Select value={chargeType} onValueChange={setChargeType}>
-            <SelectTrigger data-testid="select-charge-type">
+            <SelectTrigger aria-label="Type" data-testid="select-charge-type">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -137,6 +138,7 @@ export function FactoryPendingInvoiceVerifyCardSection({
             <Button
               variant="outline"
               onClick={handleAddCharge}
+              aria-label="Add Charge"
               disabled={
                 !canChange ||
                 !chargeAmount ||
