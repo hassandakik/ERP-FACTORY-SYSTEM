@@ -66,15 +66,15 @@ export function MultiSelectFilter({
           <span className="truncate">{label}</span>
           <div className="flex items-center gap-1 shrink-0">
             {selected.length > 0 && (
+              // A pointer shortcut only: a control nested in the trigger button cannot be focused or named,
+              // so keyboard and screen-reader users clear by unticking the options in the list.
               <span
-                role="button"
-                tabIndex={0}
+                aria-hidden="true"
                 className="rounded-full hover:bg-muted p-0.5"
                 onClick={(e) => {
                   e.stopPropagation();
                   onChange([]);
                 }}
-                onKeyDown={(e) => e.key === "Enter" && (e.stopPropagation(), onChange([]))}
               >
                 <X className="h-3 w-3 text-muted-foreground" />
               </span>
@@ -83,7 +83,7 @@ export function MultiSelectFilter({
           </div>
         </button>
       </PopoverTrigger>
-      <PopoverContent className={cn("w-52 p-0", contentClassName)} align="start">
+      <PopoverContent className={cn("w-52 p-0", contentClassName)} align="start" aria-label={placeholder}>
         <Command>
           <CommandInput placeholder={`Search ${placeholder.toLowerCase()}…`} />
           <CommandList>

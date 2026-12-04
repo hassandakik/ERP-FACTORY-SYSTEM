@@ -78,7 +78,7 @@ export function FactoryProductionTargetsContent({
             }}
             disabled={busy}
           >
-            <SelectTrigger className="w-[130px]" data-testid="select-production-period-type">
+            <SelectTrigger className="w-[130px]" aria-label={tr("period")} data-testid="select-production-period-type">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -97,6 +97,7 @@ export function FactoryProductionTargetsContent({
               onChange={(event) => setReferenceDate(event.target.value)}
               className="w-[155px]"
               disabled={busy}
+              aria-label={tr("referenceDate")}
             />
           ) : (
             <div className="flex items-center gap-1.5">
