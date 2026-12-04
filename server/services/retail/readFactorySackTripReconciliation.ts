@@ -1,0 +1,114 @@
+/** Read-only reconciliation of gross posted Factory trip receivable against
+ * actual Retail supplier receipt vouchers. Not a current outstanding-balance
+ * certification: cash settlements and historical credits need their own
+ * matched ledger evidence. Caller must authorize both companies. */
+import {and,eq,sql} from "drizzle-orm";
+import {z} from "zod";
+import {retailStockOperations} from "@shared/schema";
+import {db} from "../../db";
+import {MoneyDecimal} from "../../lib/money";
+import {assertTransactionCompanyScope} from "../security/transactionCompanyScope";
+import {requireAuthorizedSackPairTx,validateSackPairOwnershipTx,loadFactoryRetailSackPairTx,factoryRetailPairSchema} from "./factoryRetailSackPair";
+import {lockSackReceiptNamespaceTx} from "./retailSackReceiptReferenceGuard";
+import {readFactorySackSourceTx} from "./readFactorySackSourceTx";
+import {loadPostedTripPoSourceTx} from "../../routes/factory/customer-orders/loadingDispatchPoExportData";
+import {allocateFactorySackTrip} from "./allocateFactorySackTrip.mjs";
+import {assertOriginalSackReceiptAssetTx} from "./assertSackPendingAssetTx";
+import {resultRows} from "../../lib/queryResult";
+
+const id=z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
+const amount=z.string().regex(/^\d{1,14}(?:\.\d{1,6})?$/);
+export const factorySackTripReconciliationSchema=factoryRetailPairSchema.extend({orderId:id,dispatchId:id});
+const claimSchema=z.object({factoryCompanyId:id,retailCompanyId:id,customerId:id,supplierId:id,receivingLocationId:id,
+  orderId:id,dispatchId:id,financialId:id,revision:id,baleId:id,baleReference:z.string().min(1),
+  sourceFingerprint:z.string(),sourceScanId:z.string(),goodsCost:amount,payableCost:amount.optional(),billableChargeCost:amount.optional(),
+  discountCost:amount.optional(),mappingId:id,destinationReservationId:id});
+const receiptSchema=z.object({receiptKind:z.literal("factory"),status:z.enum(["pending","submitted"]),accountingStatus:z.literal("posted"),
+  reservationId:id,factoryCompanyId:id,supplierId:id,locationId:id,baleId:id,financialId:id,revision:id,sourceFingerprint:z.string(),
+  sackReference:z.string(),baseTotal:amount,voucherId:id.nullable(),pendingAccountId:id.nullable(),
+  invoiceDate:z.string().regex(/^\d{4}-\d{2}-\d{2}$/)});
+const money=(v:string)=>new MoneyDecimal(v);
+
+export async function readFactorySackTripReconciliation(raw:unknown){
+ const input=factorySackTripReconciliationSchema.parse(raw);
+ return db.transaction(async tx=>{
+   const request=await requireAuthorizedSackPairTx(tx,input);
+   await validateSackPairOwnershipTx(tx,input);
+   await lockSackReceiptNamespaceTx(tx,input.retailCompanyId);
+   const mappingId=await loadFactoryRetailSackPairTx(tx,input);
+   await assertTransactionCompanyScope(tx,input.factoryCompanyId);
+   const scope={companyId:input.factoryCompanyId,orderId:input.orderId,dispatchId:input.dispatchId,userId:request.userId,username:request.userId};
+   const source=await loadPostedTripPoSourceTx(tx,scope,true);
+   const allocations=allocateFactorySackTrip(source);
+   const verified=await readFactorySackSourceTx(tx,scope,allocations[0].baleId);
+   if(verified.customerId!==input.customerId)throw Error("Factory trip belongs to another customer");
+   const claims=await tx.select().from(retailStockOperations).where(and(eq(retailStockOperations.companyId,input.factoryCompanyId),
+     eq(retailStockOperations.operationType,"sack_factory_claim"),eq(retailStockOperations.referenceId,String(source.financialId)))).orderBy(retailStockOperations.id).for("update");
+   const byBale=new Map<number,{id:number;claim:z.infer<typeof claimSchema>}>();
+   for(const record of claims){
+     const claim=claimSchema.parse(record.metadata);
+     if(claim.factoryCompanyId!==input.factoryCompanyId||claim.retailCompanyId!==input.retailCompanyId||claim.customerId!==input.customerId||
+       claim.supplierId!==input.supplierId||claim.mappingId!==mappingId||claim.orderId!==input.orderId||claim.dispatchId!==input.dispatchId||
+       claim.financialId!==source.financialId||claim.revision!==source.revision||claim.sourceFingerprint!==source.sourceFingerprint||
+       !allocations.some(line=>line.baleId===claim.baleId)||byBale.has(claim.baleId))
+       throw Error("Factory trip claim ownership or frozen identity does not reconcile");
+     byBale.set(claim.baleId,{id:record.id,claim});
+   }
+   await assertTransactionCompanyScope(tx,input.retailCompanyId);
+   let confirmed=money("0"),confirmedCount=0,reservedCount=0;
+   const lines=[];
+   const voucherIds=new Set<number>();
+   for(const line of allocations){
+     const linked=byBale.get(line.baleId);
+     if(!linked){lines.push({...line,status:"unreserved" as const,receiptId:null,voucherId:null});continue;}
+     const {id:claimId,claim}=linked;
+     if(!money(claim.goodsCost).eq(line.goodsCost)||!money(claim.payableCost??claim.goodsCost).eq(line.payableCost)||
+        !money(claim.billableChargeCost??"0").eq(line.billableChargeCost)||!money(claim.discountCost??"0").eq(line.discountCost))
+       throw Error("Stored Factory allocation does not reconcile to frozen trip");
+     const [reservation]=await tx.select().from(retailStockOperations).where(and(eq(retailStockOperations.companyId,input.retailCompanyId),
+       eq(retailStockOperations.id,claim.destinationReservationId),eq(retailStockOperations.operationType,"sack_source_reservation"))).limit(1).for("update");
+     if(!reservation||reservation.metadata.sourceClaimId!==claimId||reservation.metadata.mappingId!==mappingId||
+       reservation.metadata.baleId!==line.baleId||reservation.metadata.sourceFingerprint!==source.sourceFingerprint||
+       reservation.metadata.supplierId!==input.supplierId||reservation.metadata.receivingLocationId!==claim.receivingLocationId||
+       reservation.metadata.factoryCompanyId!==input.factoryCompanyId||reservation.metadata.retailCompanyId!==input.retailCompanyId||
+       reservation.metadata.baleReference!==claim.baleReference||reservation.metadata.sourceScanId!==claim.sourceScanId||
+       !money(String(reservation.metadata.payableCost??reservation.metadata.goodsCost)).eq(line.payableCost))
+       throw Error("Reciprocal Retail reservation does not reconcile");
+     reservedCount++;
+     const receipts=await tx.select().from(retailStockOperations).where(and(eq(retailStockOperations.companyId,input.retailCompanyId),
+       eq(retailStockOperations.operationType,"pending_sack"),sql`${retailStockOperations.metadata}->>'reservationId'=${String(reservation.id)}`)).limit(2).for("update");
+     if(!receipts.length){lines.push({...line,status:"reserved" as const,receiptId:null,voucherId:null});continue;}
+     if(receipts.length!==1)throw Error("Duplicate Retail receipts for Factory bale");
+     const record=receipts[0],meta=receiptSchema.parse(record.metadata);
+     if(meta.factoryCompanyId!==input.factoryCompanyId||meta.supplierId!==input.supplierId||meta.locationId!==claim.receivingLocationId||
+       meta.baleId!==line.baleId||meta.financialId!==source.financialId||meta.revision!==source.revision||
+       meta.sourceFingerprint!==source.sourceFingerprint||meta.sackReference!==claim.baleReference||
+       !money(meta.baseTotal).eq(line.payableCost)||meta.voucherId!==null&&voucherIds.has(meta.voucherId))
+       throw Error("Retail receipt identity or original payable disagrees with Factory allocation");
+     await assertOriginalSackReceiptAssetTx(tx,input.retailCompanyId,record.id,meta);
+     if(meta.voucherId!==null)voucherIds.add(meta.voucherId);
+     confirmed=confirmed.plus(meta.baseTotal);confirmedCount++;
+     lines.push({...line,status:"confirmed" as const,receiptId:record.id,voucherId:meta.voucherId});
+   }
+   const expected=money(source.customerTotal),unreceived=expected.minus(confirmed);
+   if(unreceived.lt(0))throw Error("Confirmed Retail payables exceed posted Factory receivable");
+   // Separate gross receipt proof from whole-party settlement. Existing
+   // unrelated or unallocated credits/debits cannot be matched automatically.
+   const [supplier]=resultRows(await tx.execute(sql`
+     SELECT opening_balance::text AS opening FROM suppliers WHERE company_id=${input.retailCompanyId} AND id=${input.supplierId}
+   `));
+   const [partyTotals]=resultRows(await tx.execute(sql`
+     SELECT COALESCE(SUM(ve.credit_amount),0)::text AS credit,COALESCE(SUM(ve.debit_amount),0)::text AS debit
+     FROM voucher_entries ve JOIN vouchers v ON v.id=ve.voucher_id AND v.company_id=ve.company_id
+     WHERE v.company_id=${input.retailCompanyId} AND ve.supplier_id=${input.supplierId}
+       AND v.deleted_at IS NULL AND NOT COALESCE(v.optional,FALSE)
+   `));
+   await assertTransactionCompanyScope(tx,request.companyId);
+   return {financialId:source.financialId,revision:source.revision,sourceFingerprint:source.sourceFingerprint,
+     expectedFactoryReceivable:expected.toFixed(2),confirmedRetailPayables:confirmed.toFixed(2),
+     unreceivedValue:unreceived.toFixed(2),totalBales:allocations.length,reservedCount,confirmedCount,
+     allReceiptsReconciled:confirmedCount===allocations.length&&unreceived.isZero(),
+     supplierOpeningBalance:String(supplier?.opening??"0"),supplierGrossCredit:String(partyTotals?.credit??"0"),
+     supplierGrossDebit:String(partyTotals?.debit??"0"),settlementReconciled:false as const,lines};
+ });
+}
