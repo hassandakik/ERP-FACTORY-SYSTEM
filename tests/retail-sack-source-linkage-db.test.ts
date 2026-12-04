@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { db, type DbTransaction } from "../server/db";
-import { loadingWithBales, postedTrip, dispatchBase } from "./helpers/dispatchFlowFixture";
+import { loadingWithBales, postedTrip, dispatchBase, closedTrip, addCharge, ledger, financialPreview, finalizeTrip } from "./helpers/dispatchFlowFixture";
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 import { createTenantDatabaseScope, runWithDatabaseScopeRuntimeContext } from "../server/services/security/databaseScopeRuntimeContext";
 import { runWithCompanyRequestRuntimeContext } from "../server/services/security/companyRequestRuntimeContext";
@@ -29,10 +29,28 @@ async function inPair<T>(w: FactoryWorld, retailCompanyId: number, work: (tx: Db
 }
 
 describe("Factory to Retail sack source persistence", () => {
-  it("binds one physical bale once, rejects changed evidence, and posts no Retail stock or payable", () =>
+  it.each([false,true])("binds physical bale once and confirms exact payable (charges: %s)", (charged) =>
     withFactoryWorld(async w => {
       const { customerId, orderId, bales } = await loadingWithBales(w, ["200.00"]);
-      const { dispatchId, posting, preview } = await postedTrip(w, orderId, [bales[0].reference]);
+      const createPosted=async()=>{
+        if(!charged)return postedTrip(w,orderId,[bales[0].reference]);
+        const dispatchId=await closedTrip(w,orderId,[bales[0].reference]);
+        const chargeAccount=await ledger(w,"CH","Income");
+        const discountAccount=await ledger(w,"DISC","Expense");
+        const expenseAccount=await ledger(w,"EXP","Expense");
+        const offsetAccount=await ledger(w,"PAY","Liability");
+        for(const charge of [
+          {kind:"BILLABLE",name:"Freight",amount:"30.01",ledgerAccountId:chargeAccount,erpChargeType:"freight"},
+          {kind:"DISCOUNT",name:"Discount",amount:"10.01",ledgerAccountId:discountAccount},
+          {kind:"INTERNAL",name:"Internal handling",amount:"99.00",ledgerAccountId:expenseAccount,offsetLedgerAccountId:offsetAccount},
+        ])expect((await addCharge(w,orderId,dispatchId,charge)).status).toBe(201);
+        const preview=await financialPreview(w,orderId,dispatchId);
+        const res=await finalizeTrip(w,orderId,dispatchId,{confirm:true,sourceFingerprint:preview.source!.sourceFingerprint,chargeFingerprint:preview.chargeFingerprint});
+        expect(res.status).toBe(200);
+        return {dispatchId,posting:res.body,preview};
+      };
+      const { dispatchId, posting, preview }=await createPosted();
+      const payableCost=charged?"220.00":"200.00";
       const retailCompanyId = await w.one(
         "INSERT INTO companies (code,name,company_type,base_currency) VALUES ($1::varchar,$1::text,'retail','USD') RETURNING id",
         [w.tag + "RT"]
@@ -49,7 +67,7 @@ describe("Factory to Retail sack source persistence", () => {
         [w.userId, retailCompanyId]);
       const pair = { factoryCompanyId: w.companyId, retailCompanyId, customerId, supplierId };
       const input = { ...pair, receivingLocationId, orderId, dispatchId, baleId: bales[0].baleId,
-        expectedRevision: Number(posting.revision), expectedSourceFingerprint: preview.source!.sourceFingerprint };
+        expectedRevision: Number(posting.revision), expectedSourceFingerprint: preview.source!.sourceFingerprint,expectedPayableCost:payableCost };
 
       await expect(inPair(w, retailCompanyId, tx => registerFactoryRetailSackPairTx(tx, pair), false))
         .rejects.toThrow(/independently authorized/);
@@ -65,6 +83,10 @@ describe("Factory to Retail sack source persistence", () => {
       await expect(inPair(w, retailCompanyId, tx => reserveFactorySackSourceTx(tx, {
         ...input, expectedSourceFingerprint: "0".repeat(64),
       }))).rejects.toThrow(/source changed/);
+      if(charged){
+        await expect(inPair(w,retailCompanyId,tx=>reserveFactorySackSourceTx(tx,{...input,expectedPayableCost:undefined}))).rejects.toThrow(/Review the allocated/);
+        await expect(inPair(w,retailCompanyId,tx=>reserveFactorySackSourceTx(tx,{...input,expectedPayableCost:"200.00"}))).rejects.toThrow(/payable changed/);
+      }
       // An already received external sack cannot also become a source claim.
       const priorReceipt = await w.one(
         "INSERT INTO retail_stock_operations (company_id,operation_type,idempotency_key,created_by,metadata) VALUES ($1,'supplier_purchase',$2,$3,$4::jsonb) RETURNING id",
@@ -74,7 +96,7 @@ describe("Factory to Retail sack source persistence", () => {
         .rejects.toThrow(/already received through ordinary supplier import/);
       await w.q("DELETE FROM retail_stock_operations WHERE id=$1", [priorReceipt]);
       const first = await inPair(w, retailCompanyId, tx => reserveFactorySackSourceTx(tx, input));
-      expect(first).toMatchObject({ mappingId: mapping.mappingId, goodsCost: "200.00",
+      expect(first).toMatchObject({ mappingId: mapping.mappingId, goodsCost: "200.00",payableCost,
         baleReference: bales[0].reference, replayed: false });
       const replay = await inPair(w, retailCompanyId, tx => reserveFactorySackSourceTx(tx, input));
       expect(replay).toMatchObject({ sourceClaimId: first.sourceClaimId,
@@ -112,6 +134,7 @@ describe("Factory to Retail sack source persistence", () => {
       const intake=await saveSackIntakeDraft(retailCompanyId,w.userId,{
         sourceType:"factory",idempotencyKey:w.tag+"-factory-confirm",reservationId:first.destinationReservationId,
       });
+      expect(intake).toMatchObject({totalCost:payableCost});
       // An opening balance can already include this physical bale, even when
       // the supplier has no current vouchers. Never create a second payable.
       const attempt=()=>inPair(w,retailCompanyId,async()=>confirmSackIntake(
@@ -131,7 +154,9 @@ describe("Factory to Retail sack source persistence", () => {
         void tx;
         return confirmSackIntake(retailCompanyId,intake.operationId,{userId:w.userId},{expectedVersion:0,confirmNewPayable:true});
       });
-      expect(confirmed).toMatchObject({status:"pending",receiptKind:"factory",baseTotal:"200.000000"});
+      expect(confirmed).toMatchObject({status:"pending",receiptKind:"factory",baseTotal:payableCost+"0000"});
+      const [actual]=await w.q("SELECT SUM(ve.credit_amount-ve.debit_amount)::text AS balance FROM vouchers v JOIN voucher_entries ve ON ve.voucher_id=v.id AND ve.company_id=v.company_id WHERE v.company_id=$1 AND ve.supplier_id=$2 AND v.deleted_at IS NULL AND NOT COALESCE(v.optional,FALSE)",[retailCompanyId,supplierId]);
+      expect(Number(actual.balance)).toBe(Number(payableCost));
       expect((await w.q("SELECT COUNT(*)::int AS n FROM vouchers WHERE company_id=$1 AND voucher_number=$2",[retailCompanyId,`RETAIL-SACK-${intake.operationId}`]))[0].n).toBe(1);
       expect((await w.q("SELECT COUNT(*)::int AS n FROM retail_variant_inventory WHERE company_id=$1",[retailCompanyId]))[0].n).toBe(0);
       const reversed = await w.agent.post(`${dispatchBase(orderId)}/${dispatchId}/financial-reverse`)
