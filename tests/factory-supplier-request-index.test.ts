@@ -30,4 +30,42 @@ describe("request-local supplier indexes", () => {
       );
     }
   });
+
+  it("preserves all supplier memberships on a large deterministic mixed-ownership dataset", () => {
+    const supplierCount = 180;
+    const rows = Array.from({ length: 7200 }, (_, index) => ({
+      sequence: index,
+      supplierId: index % 13 === 0 ? null : ((index * 37) % supplierCount) + 1,
+    }));
+    const indexed = indexSupplierRows(rows, (row) => row.supplierId);
+    for (let supplierId = 1; supplierId <= supplierCount; supplierId++) {
+      expect(indexed.get(supplierId) ?? []).toEqual(
+        rows.filter((row) => row.supplierId === supplierId)
+      );
+    }
+    expect([...indexed.values()].flat()).toHaveLength(rows.filter((row) => row.supplierId != null).length);
+    expect(indexed.has(0)).toBe(false);
+  });
+
+  it("matches directional transfer membership across null, self, and cross-supplier transfers", () => {
+    const supplierCount = 120;
+    const rows = Array.from({ length: 4800 }, (_, index) => {
+      const fromSupplierId = index % 17 === 0 ? null : ((index * 29) % supplierCount) + 1;
+      const toSupplierId = index % 19 === 0 ? null : index % 11 === 0 ? fromSupplierId : ((index * 31 + 7) % supplierCount) + 1;
+      return { sequence: index, fromSupplierId, toSupplierId };
+    });
+    const indexed = indexSupplierTransfers(rows);
+    for (let supplierId = 1; supplierId <= supplierCount; supplierId++) {
+      expect(indexed.get(supplierId) ?? []).toEqual(
+        rows.filter((row) => row.fromSupplierId === supplierId || row.toSupplierId === supplierId)
+      );
+    }
+    const expectedMemberships = rows.reduce(
+      (total, row) => total + new Set([row.fromSupplierId, row.toSupplierId].filter((id) => id != null)).size,
+      0
+    );
+    const actualMemberships = [...indexed.values()].reduce((total, bucket) => total + bucket.length, 0);
+    expect(actualMemberships).toBe(expectedMemberships);
+    expect(indexed.has(0)).toBe(false);
+  });
 });
