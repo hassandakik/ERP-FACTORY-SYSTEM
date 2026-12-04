@@ -231,9 +231,20 @@ describe("product renames with posted dispatch evidence", () => {
       await postedTrip(w, orderId, [bales[0].reference]);
 
       const frozen = async () => ({
-        physical: (await w.q("SELECT product_name, status, weight_kg, total_cost FROM factory_bales WHERE id = $1", [postedBaleId]))[0],
-        loading: (await w.q("SELECT bale_name, price_used FROM customer_order_bales WHERE order_id = $1", [orderId]))[0],
-        snapshot: (await w.q("SELECT product_name, unit_price, line_total FROM factory_dispatch_trip_financial_bales WHERE bale_id = $1", [postedBaleId]))[0],
+        physical: (
+          await w.q("SELECT product_name, status, weight_kg, total_cost FROM factory_bales WHERE id = $1", [
+            postedBaleId,
+          ])
+        )[0],
+        loading: (
+          await w.q("SELECT bale_name, price_used FROM customer_order_bales WHERE order_id = $1", [orderId])
+        )[0],
+        snapshot: (
+          await w.q(
+            "SELECT product_name, unit_price, line_total FROM factory_dispatch_trip_financial_bales WHERE bale_id = $1",
+            [postedBaleId]
+          )
+        )[0],
       });
       const before = await frozen();
       expect(before.snapshot.product_name).toBe("Mixed Rags");
@@ -244,7 +255,9 @@ describe("product renames with posted dispatch evidence", () => {
       expect((await state(w, productId, stockId)).bale.product_name).toBe("Updated stock name");
       expect(await frozen()).toEqual(before);
 
-      const patched = await w.agent.patch(`/api/factory/bale-products/${productId}`).send({ name: "Patched stock name" });
+      const patched = await w.agent
+        .patch(`/api/factory/bale-products/${productId}`)
+        .send({ name: "Patched stock name" });
       expect(patched.status, patched.text).toBe(200);
       expect((await state(w, productId, stockId)).bale.product_name).toBe("Patched stock name");
       expect(await frozen()).toEqual(before);
