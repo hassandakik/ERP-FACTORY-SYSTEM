@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { TabsContent } from "@/components/ui/tabs";
 import { ChevronRight, ChevronLeft, CalendarDays, Tag } from "lucide-react";
 import type { Preset } from "../types";
+import { labelled } from "../../factoryA11yProps";
 import { GRADE_COLORS, GRADE_ORDER, classifyByGrade } from "../utils";
 import { ExpandableCard } from "./ExpandableCard";
 import { CategoryProductBreakdown } from "./CategoryProductBreakdown";
@@ -94,7 +95,7 @@ export function ProductionTabPanel(props: { report: DailyProductionReportState }
                   value={customFrom}
                   onChange={(e) => setCustomFrom(e.target.value)}
                   className="border rounded-md px-2 py-1 text-sm bg-background text-foreground"
-                  data-testid="input-custom-from"
+                  {...labelled("From", "input-custom-from")}
                 />
                 <span className="text-muted-foreground text-sm">to</span>
                 <input
@@ -102,7 +103,7 @@ export function ProductionTabPanel(props: { report: DailyProductionReportState }
                   value={customTo}
                   onChange={(e) => setCustomTo(e.target.value)}
                   className="border rounded-md px-2 py-1 text-sm bg-background text-foreground"
-                  data-testid="input-custom-to"
+                  {...labelled("To", "input-custom-to")}
                 />
               </div>
             )}

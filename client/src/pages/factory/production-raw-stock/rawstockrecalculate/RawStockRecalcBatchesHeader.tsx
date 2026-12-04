@@ -1,11 +1,12 @@
 // Extracted from ./RawStockOperationsPanelSection.tsx
 import { TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { ActionsTableHead } from "../../ActionsTableHead";
 
 export function RawStockRecalcBatchesHeader() {
   return (
     <TableHeader className="bg-muted">
       <TableRow>
-        <TableHead className="w-6" />
+        <ActionsTableHead className="w-6" />
         <TableHead>Batch</TableHead>
         <TableHead>Date</TableHead>
         <TableHead>Status</TableHead>

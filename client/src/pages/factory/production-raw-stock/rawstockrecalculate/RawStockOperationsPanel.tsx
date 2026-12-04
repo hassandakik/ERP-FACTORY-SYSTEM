@@ -10,6 +10,14 @@ import { formatNumber } from "@/lib/formatNumber";
 import { useRawStockOperationsPanelState, type RawStockOperationsPanelProps } from "./useRawStockOperationsPanelState";
 import { RawStockOperationsPanelSection } from "./RawStockOperationsPanelSection";
 import { RawStockFullAuditTab } from "./RawStockFullAuditTab";
+import type { SourceMismatchRow } from "./types";
+
+/** Checkbox props that carry each control's accessible name with its disabled state. */
+const selectAllSources = (disabled: boolean) => ({ disabled, "aria-label": "Select all" });
+const sourceCheckbox = (r: SourceMismatchRow) => ({
+  disabled: !r.fixable && r.containerId != null,
+  "aria-label": `Select ${r.batchCode}`,
+});
 
 export function RawStockOperationsPanel(props: RawStockOperationsPanelProps) {
   const {
@@ -117,7 +125,7 @@ export function RawStockOperationsPanel(props: RawStockOperationsPanelProps) {
                         <Checkbox
                           checked={allSourceMismatchSelected}
                           onCheckedChange={toggleAllSourceMismatches}
-                          disabled={fixableSourceMismatches.length === 0}
+                          {...selectAllSources(fixableSourceMismatches.length === 0)}
                         />
                       </TableHead>
                       <TableHead>Batch</TableHead>
@@ -135,7 +143,7 @@ export function RawStockOperationsPanel(props: RawStockOperationsPanelProps) {
                           <Checkbox
                             checked={selectedZeroCostSources.has(r.sourceId)}
                             onCheckedChange={() => toggleSourceMismatch(r.sourceId)}
-                            disabled={!r.fixable && r.containerId != null}
+                            {...sourceCheckbox(r)}
                           />
                         </TableCell>
                         <TableCell
