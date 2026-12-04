@@ -6,9 +6,9 @@ import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { getClientDate } from "../../../lib/dateUtils";
 import { customerProformas, customerProformaLines, customerOrders, customerOrderExpectedLines } from "@shared/schema";
-import { sql } from "drizzle-orm";
-import { resultRows } from "../../../lib/queryResult";
 import { normalizeProformaDestination } from "../customer-proformas/destination";
+import { loadProformaPriceDefaults } from "../customer-proformas/proformaPriceDefaults";
+import { normalizeFactoryPriceCode, resolveFactoryProformaPricing } from "@shared/factoryPriceFallback";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
 
@@ -83,58 +83,19 @@ export function registerV5ProformaWithLoadingRoute(app: Express) {
             .values({ companyId, customerId: Number(customerId), name, destination, isActive: isActive ?? false })
             .returning();
 
-          // Resolve initial prices on the server too: a slow catalog/price-list
-          // response must not make newly created proformas silently cost zero.
-          // Agreed rates are scoped to this customer AND destination; catalogue
-          // selling price is only the fallback. A truly unpriced article stays 0.
-          const pricingRows = resultRows(
-            await tx.execute(sql`
-          SELECT fbp.article_code, fbp.code, fbp.selling_price,
-                 cdpl.price_per_bale AS agreed_price
-          FROM factory_bale_products fbp
-          LEFT JOIN customer_destination_price_lists cdpl
-            ON cdpl.company_id = fbp.company_id
-           AND cdpl.customer_id = ${Number(customerId)}
-           AND cdpl.destination = ${destination}
-           AND upper(trim(cdpl.article_code)) = upper(trim(fbp.article_code))
-          WHERE fbp.company_id = ${companyId}
-            AND fbp.deleted_at IS NULL
-        `)
-          );
-          const pricingByArticle = new Map<string, { catalog: string; agreed: string | null }>();
-          for (const row of pricingRows) {
-            const entry = {
-              catalog: String(row.selling_price ?? "0"),
-              agreed: row.agreed_price == null ? null : String(row.agreed_price),
-            };
-            if (row.article_code) pricingByArticle.set(String(row.article_code).trim().toUpperCase(), entry);
-            if (row.code) pricingByArticle.set(String(row.code).trim().toUpperCase(), entry);
-          }
+          // Apply the same fallback used when adding, importing or editing lines.
+          const pricingByArticle = await loadProformaPriceDefaults(tx, {
+            companyId, customerId: Number(customerId), destination,
+          });
           const lineValues = validLines.map((l) => {
-            const existing = pricingByArticle.get(String(l.articleCode).trim().toUpperCase());
-            const supplied = Number(l.pricePerBale ?? 0);
-            const agreed = existing?.agreed == null ? null : Number(existing.agreed);
-            const catalog = Number(existing?.catalog ?? 0);
-            const price =
-              l.pricingMode === "per_kg"
-                ? (l.pricePerBale ?? "0")
-                : Number.isFinite(supplied) && supplied > 0
-                  ? l.pricePerBale
-                  : agreed !== null && Number.isFinite(agreed)
-                    ? String(agreed)
-                    : Number.isFinite(catalog) && catalog > 0
-                      ? String(catalog)
-                      : "0";
+            const pricing = resolveFactoryProformaPricing(l, pricingByArticle.get(normalizeFactoryPriceCode(l.articleCode)) ?? {});
             return {
               proformaId: proforma.id,
               articleCode: l.articleCode,
               productName: l.productName,
               quantity: parseInt(l.quantity),
-              pricePerBale: String(price),
               productionPricePerBale: String(l.productionPricePerBale ?? "0"),
-              pricingMode: l.pricingMode ?? "per_bale",
-              pricePerKg:
-                l.pricingMode === "per_kg" && l.pricePerKg != null && l.pricePerKg !== "" ? String(l.pricePerKg) : null,
+              ...pricing,
             };
           });
           const insertedLines = await tx.insert(customerProformaLines).values(lineValues).returning();
@@ -191,3 +152,4 @@ export function registerV5ProformaWithLoadingRoute(app: Express) {
     }
   );
 }
+

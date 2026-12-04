@@ -178,6 +178,7 @@ function VariantStockRow({
           type="button"
           size="icon"
           variant="ghost"
+          aria-label="Remove location"
           onClick={() => updateVariant(variantIndex, { stocks: variant.stocks.filter((_, i) => i !== stockIndex) })}
         >
           <X className="h-4 w-4" />

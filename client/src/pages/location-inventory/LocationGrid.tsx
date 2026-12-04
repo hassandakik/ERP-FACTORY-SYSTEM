@@ -128,15 +128,6 @@ export function LocationGrid({
           filteredLocations.map((loc) => (
             <div
               key={loc.id}
-              role="button"
-              tabIndex={0}
-              aria-label={`Open inventory for ${loc.name}`}
-              onKeyDown={(e) => {
-                if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
-                  e.preventDefault();
-                  setSelectedLocationLocal(loc);
-                }
-              }}
               onClick={() => setSelectedLocationLocal(loc)}
               className={cn(
                 "group relative isolate flex min-h-[122px] cursor-pointer flex-col justify-between overflow-hidden rounded-[18px] border border-violet-200/90 bg-gradient-to-br from-white via-violet-50/55 to-indigo-100/60 p-4 shadow-[0_7px_18px_-15px_rgba(81,45,153,.7)] transition-all duration-200 hover:-translate-y-0.5 hover:border-violet-400/65 hover:shadow-[0_14px_30px_-16px_rgba(112,66,206,.4)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500 dark:border-violet-300/20 dark:from-[#212445] dark:via-[#191d38] dark:to-[#14152b] dark:shadow-[0_10px_25px_-19px_rgba(161,103,255,.4)] dark:hover:border-violet-400/65 dark:hover:shadow-[0_14px_30px_-15px_rgba(147,51,234,.5)]",
@@ -167,9 +158,18 @@ export function LocationGrid({
                 <ChevronRight className="mt-1 h-4 w-4 shrink-0 text-violet-600 transition-transform group-hover:translate-x-1 dark:text-violet-200" />
               </div>
               <div className="relative mt-3 flex items-center justify-between gap-2 border-t border-violet-200/80 pt-2.5 dark:border-violet-300/15">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-violet-200/70 bg-violet-100/95 px-3 py-1 text-xs font-semibold text-violet-800 transition-colors group-hover:bg-violet-200 dark:border-violet-400/20 dark:bg-violet-600/35 dark:text-violet-100 dark:group-hover:bg-violet-600/55">
+                {/* The card's one keyboard target; the rename/WhatsApp buttons sit beside it, not inside it. */}
+                <button
+                  type="button"
+                  aria-label={`Open inventory for ${loc.name}`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setSelectedLocationLocal(loc);
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-violet-200/70 bg-violet-100/95 px-3 py-1 text-xs font-semibold text-violet-800 transition-colors group-hover:bg-violet-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500 dark:border-violet-400/20 dark:bg-violet-600/35 dark:text-violet-100 dark:group-hover:bg-violet-600/55"
+                >
                   Open Inventory <ArrowUpRight className="h-3.5 w-3.5" />
-                </span>
+                </button>
                 <div className="flex items-center gap-1">
                   {!posUser && openRenameDialog && (
                     <button

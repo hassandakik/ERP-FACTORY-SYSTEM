@@ -71,6 +71,12 @@ export async function postDispatchTripFinancialTx(
   if (source.sourceFingerprint !== req.sourceFingerprint) {
     refuse("TRIP_SOURCE_CHANGED", "Signed barcodes or prices have changed. Refresh the financial preview.");
   }
+  const unpricedBales = source.bales.filter((bale) => !money(bale.lineTotal).gt(0));
+  if (unpricedBales.length > 0) {
+    const references = unpricedBales.slice(0, 8).map((bale) => bale.baleReference).join(", ");
+    refuse("TRIP_PRICE_UNRESOLVED",
+      `${unpricedBales.length} bale(s) have no price: ${references}${unpricedBales.length > 8 ? ", …" : ""}. Set an agreed or selling price and apply it to the loading before posting this trip.`);
+  }
   const revision = (financial?.postingRevision ?? 0) + 1;
   const charges = financial ? await readCharges(tx, financial.id, revision, scope) : [];
   if (tripChargeFingerprint(charges) !== req.chargeFingerprint) {
@@ -218,3 +224,4 @@ export async function postDispatchTripFinancialTx(
   });
   return { financialId, status: "POSTED", revision, ...totals, voucherIds, replayed: false };
 }
+

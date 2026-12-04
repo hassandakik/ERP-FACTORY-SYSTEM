@@ -3,7 +3,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { firstRow } from "../../../lib/queryResult";
 import { getCompanyBusinessDate } from "../../../lib/dateUtils";
 import { storage } from "../../../storage";
-import { toMoney } from "../../../lib/money";
+import { resolveScannedBalePrice } from "./bale-scanning/scannedBalePrice";
 import {
   customerOrderBales,
   customerOrders,
@@ -121,11 +121,19 @@ export async function allocateAutomaticPriorityBaleTx(
       )
     )
     .limit(1);
-  const priceUsed = proformaPrice
-    ? proformaPrice.pricingMode === "per_kg" && proformaPrice.pricePerKg
-      ? toMoney(lockedBale.weightKg).times(toMoney(proformaPrice.pricePerKg)).toFixed(2)
-      : proformaPrice.pricePerBale || "0"
-    : product?.sellingPrice || "0";
+  const containerPrice = firstRow<{ price: string }>(await tx.execute(sql`
+    SELECT price_per_bale::text AS price
+      FROM customer_order_extra_expected_lines
+     WHERE company_id=${companyId} AND order_id=${target.orderId}
+       AND UPPER(TRIM(article_code))=UPPER(TRIM(${articleCode}))
+     LIMIT 1
+  `));
+  const priceUsed = resolveScannedBalePrice({
+    weightKg: lockedBale.weightKg,
+    containerPrice: containerPrice?.price,
+    proformaPrice,
+    sellingPrice: product?.sellingPrice,
+  });
 
   await tx.insert(customerOrderBales).values({
     orderId: target.orderId,
@@ -188,3 +196,4 @@ export async function allocateAutomaticPriorityBaleTx(
     existing: false,
   };
 }
+

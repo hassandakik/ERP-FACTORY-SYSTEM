@@ -1,0 +1,159 @@
+/**
+ * Physical stock count lifecycle: review, recount, cancel and finalize send the
+ * exact transition, the finalized count shows its variance report, the history
+ * exports as CSV, and read-only roles can look but not change anything.
+ */
+import { screen, waitFor, within } from "@testing-library/react";
+import { respond } from "../pageHarness";
+import type { RenderedPage } from "../pageHarness";
+import { BASE, openStockCount, session } from "./retail-stock-count-page";
+
+const mocks = vi.hoisted(() => ({ downloadFromUrl: vi.fn(async () => undefined) }));
+vi.mock("@/lib/exportFile", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/exportFile")>()),
+  downloadFromUrl: mocks.downloadFromUrl,
+}));
+
+beforeEach(() => mocks.downloadFromUrl.mockClear());
+
+async function openSession(page: RenderedPage) {
+  await page.user.click(await screen.findByTestId("stock-count-session"));
+  await screen.findByRole("heading", { name: /SC-0077/ });
+}
+
+describe("Retail stock count — review and finalize", () => {
+  it.each([
+    ["Send to review", "review", {}],
+    ["Recount flagged", "recount", {}],
+    ["Cancel", "cancel", { reason: "Canceled from stock count screen" }],
+  ])("sends %s as the %s transition", async (button, action, body) => {
+    const page = openStockCount({ api: (api) => api.post(`${BASE}/:id/:action`, { session: session() }) });
+    await openSession(page);
+    await page.user.click(screen.getByRole("button", { name: button }));
+    expect(await screen.findByText(`Stock count ${action}`)).toBeInTheDocument();
+    expect(page.api.callsTo("POST", `${BASE}/:id/:action`).map((call) => [call.path, call.body])).toEqual([
+      [`${BASE}/77/${action}`, body],
+    ]);
+  });
+
+  it("starts counting a draft and reports a failed transition", async () => {
+    const page = openStockCount({
+      detail: session({ status: "draft", lines: [] }),
+      api: (api) => api.post(`${BASE}/:id/:action`, respond(409, { message: "Already started" })),
+    });
+    await openSession(page);
+    expect(
+      screen.getByText("No lines yet — send the draft into counting to snapshot expected quantities.")
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId("stock-count-scan")).toBeNull();
+    await page.user.click(screen.getByRole("button", { name: "Start counting" }));
+    expect(await screen.findByText("Action failed")).toBeInTheDocument();
+    expect(page.api.callsTo("POST", `${BASE}/:id/:action`)[0].path).toBe(`${BASE}/77/start`);
+  });
+
+  it("finalizes with the uncounted and variance confirmations and the trimmed note", async () => {
+    const page = openStockCount({
+      api: (api) => api.post(`${BASE}/:id/finalize`, { session: session({ status: "finalized", movementCount: 2 }) }),
+    });
+    await openSession(page);
+    await page.user.click(screen.getByRole("button", { name: "Finalize" }));
+    const dialog = screen.getByRole("dialog", { name: "Finalize SC-0077" });
+    expect(dialog).toHaveTextContent(
+      "2/3 lines counted · variance 0 units. Finalization writes one stock movement per counted line and cannot be repeated."
+    );
+    await page.user.click(within(dialog).getByLabelText("Leave 1 uncounted lines untouched"));
+    await page.user.click(within(dialog).getByLabelText("I confirm the 2 variance lines are correct"));
+    await page.user.type(within(dialog).getByLabelText("Notes (optional)"), "  Shelf A  ");
+    await page.user.click(within(dialog).getByRole("button", { name: "Finalize count" }));
+    expect(await screen.findByText("2 inventory movements were written by this count.")).toBeInTheDocument();
+    expect(page.sent("POST", `${BASE}/:id/finalize`)).toEqual([
+      { allowUncounted: true, confirmVariance: true, notes: "Shelf A" },
+    ]);
+    expect(screen.queryByRole("dialog", { name: "Finalize SC-0077" })).toBeNull();
+  });
+
+  it("keeps the finalize dialog open with the server's reason when finalization is refused", async () => {
+    const page = openStockCount({
+      api: (api) => api.post(`${BASE}/:id/finalize`, respond(422, { message: "Confirm the variance lines" })),
+    });
+    await openSession(page);
+    await page.user.click(screen.getByRole("button", { name: "Finalize" }));
+    const dialog = screen.getByRole("dialog", { name: "Finalize SC-0077" });
+    await page.user.click(within(dialog).getByRole("button", { name: "Finalize count" }));
+    expect(await screen.findByText("Finalize failed")).toBeInTheDocument();
+    expect(page.sent("POST", `${BASE}/:id/finalize`)).toEqual([{ allowUncounted: false, confirmVariance: false }]);
+    await page.user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog", { name: "Finalize SC-0077" })).toBeNull();
+  });
+
+  it("shows the variance report of a finalized count", async () => {
+    const page = openStockCount({
+      sessions: [session({ status: "finalized" })],
+      detail: session({ status: "finalized", finalizedAt: "2026-12-02T10:00:00Z", movementCount: 2 }),
+    });
+    await openSession(page);
+    expect(await screen.findByText("Variance report — SC-0077")).toBeInTheDocument();
+    const report = screen.getByRole("columnheader", { name: "Sales during count" }).closest("table")!;
+    const rows = within(report).getAllByRole("row").slice(1);
+    expect(rows.map((row) => row.textContent)).toEqual([
+      "Linen ShirtBlue · M · ZR-000153-2-1-1",
+      "Silk ScarfRed · One Size · ZR-00031————",
+    ]);
+    expect(screen.getByTestId("stock-count-finalized")).toHaveTextContent(
+      /2 movements written to the ledger · 2 variance lines\./
+    );
+    expect(screen.queryByRole("button", { name: "Finalize" })).toBeNull();
+    expect(screen.getAllByTestId("stock-count-line-recount").every((box) => (box as HTMLInputElement).disabled)).toBe(
+      true
+    );
+  });
+
+  it("lists the count history with its variance totals and opens a past count", async () => {
+    const page = openStockCount();
+    const summary = await screen.findByText("Net variance (units)");
+    expect(summary.parentElement).toHaveTextContent("Net variance (units)-3");
+    expect(screen.getByText("Variance value").parentElement).toHaveTextContent("Variance value-42.75");
+    const history = screen.getByRole("columnheader", { name: "Finalized" }).closest("table")!;
+    const rows = within(history).getAllByRole("row").slice(1);
+    expect(rows[0]).toHaveTextContent(/^SC-0070FinalizedDowntown Store32-3 · -42.75/);
+    expect(rows[1]).toHaveTextContent(/^SC-0077Counting#4320 · -12.5—$/);
+    await page.user.click(rows[1]);
+    expect(await screen.findByRole("heading", { name: /SC-0077/ })).toBeInTheDocument();
+  });
+
+  it("exports the count history for the chosen location as CSV", async () => {
+    const page = openStockCount();
+    await screen.findByText("Net variance (units)");
+    await page.user.click(screen.getByRole("button", { name: "Export CSV" }));
+    await waitFor(() => expect(mocks.downloadFromUrl).toHaveBeenCalledTimes(1));
+    expect(mocks.downloadFromUrl).toHaveBeenCalledWith("/api/pos/retail/stock-counts/report?format=csv&locationId=4", {
+      fileName: expect.stringMatching(/^stock-count-report.*\.csv$/),
+    });
+    mocks.downloadFromUrl.mockRejectedValueOnce(new Error("Disk full"));
+    await page.user.click(screen.getByRole("button", { name: "Export CSV" }));
+    expect(await screen.findByText("Export failed")).toBeInTheDocument();
+    expect(screen.getByText("Disk full")).toBeInTheDocument();
+  });
+
+  it("lets a View Only user read a count but not start, count or finalize", async () => {
+    const page = openStockCount({ role: "View Only" });
+    await openSession(page);
+    expect(screen.queryByRole("button", { name: "New count" })).toBeNull();
+    expect(screen.queryByTestId("stock-count-scan")).toBeNull();
+    expect(screen.queryByTestId("stock-count-line-quantity")).toBeNull();
+    for (const name of ["Send to review", "Recount flagged", "Finalize", "Cancel"]) {
+      expect(screen.queryByRole("button", { name })).toBeNull();
+    }
+    expect(screen.getAllByTestId("stock-count-line-recount").every((box) => (box as HTMLInputElement).disabled)).toBe(
+      true
+    );
+    expect(screen.getAllByTestId("stock-count-line")[0]).toHaveTextContent("53-2");
+    expect(page.writes()).toEqual([]);
+  });
+
+  it("shows nothing for a company that is not a retail company", async () => {
+    const page = openStockCount({ company: { companyType: "erp" } });
+    await waitFor(() => expect(screen.queryByText("Physical stock count")).toBeNull());
+    expect(page.api.callsTo("GET", BASE)).toEqual([]);
+  });
+});

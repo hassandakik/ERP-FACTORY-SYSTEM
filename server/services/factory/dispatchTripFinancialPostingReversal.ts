@@ -1,3 +1,4 @@
+import { isJnah27, jnah27 } from "./jnahDispatch27PriceAmendment";
 // Extracted from ./dispatchTripFinancialPosting.ts
 import { sql } from "drizzle-orm";
 import type { DbTransaction } from "../../db";
@@ -34,6 +35,14 @@ export async function reverseDispatchTripFinancialTx(
   if (!financial || financial.status !== "POSTED") {
     return refuse("TRIP_NOT_POSTED", "Only a financially posted, unconsolidated trip can be reversed");
   }
+  if (isJnah27(scope)) {
+    const [amendment] = await rows(tx, sql`
+      SELECT id FROM factory_dispatch_financial_events
+       WHERE company_id=${scope.companyId} AND order_id=${scope.orderId} AND dispatch_id=${scope.dispatchId}
+         AND event_type=${jnah27.event} LIMIT 1
+    `);
+    if (amendment) refuse("TRIP_EXPORTED_LOCKED", "Jnah has already received the purchase; this corrected trip requires accounting review before any further reversal");
+  }
   const [exported] = await rows(tx, sql`
     SELECT id FROM factory_dispatch_trip_exports WHERE financial_id=${financial.id} LIMIT 1
   `);
@@ -47,6 +56,9 @@ export async function reverseDispatchTripFinancialTx(
   // A receipt or credit may be recorded directly against the customer's
   // ledger rather than the order-specific customer_balances cache. Refuse a
   // potentially settled reversal instead of guessing which credit applied.
+  // An earlier receipt on the same business date predates this trip; compare
+  // later business dates strictly, while created_at catches same-day and
+  // backdated credits entered after the financial posting.
   const [customerCredit] = await rows(tx, sql`
     SELECT 1
       FROM customer_orders o
@@ -59,7 +71,7 @@ export async function reverseDispatchTripFinancialTx(
        AND COALESCE(v.optional, FALSE)=FALSE
        AND COALESCE(ve.credit_amount, 0) > 0
        AND (
-         COALESCE(v.effective_date,v.voucher_date) >= f.valuation_date
+         COALESCE(v.effective_date,v.voucher_date) > f.valuation_date
          OR v.created_at >= f.posted_at
        )
      LIMIT 1
@@ -137,3 +149,4 @@ export async function reverseDispatchTripFinancialTx(
   }, args.reason.trim());
   return { status: "REVERSED" as const, revision: financial.postingRevision, reversedVoucherIds };
 }
+

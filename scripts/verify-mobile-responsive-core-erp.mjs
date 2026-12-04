@@ -76,9 +76,9 @@ for (const token of [
   "CoreErpSummaryGrid",
   "ResponsiveDataList",
   "ResponsiveDataListField",
-  'role={hasData ? "button" : undefined}',
-  'event.key !== "Enter"',
-  'event.key !== " "',
+  // Phone month cards open through a native button, which handles Enter and Space itself.
+  'hasData ? (\n                      <button type="button"',
+  "onClick={() => hasData && handleMonthClick(month.month)}",
   'minimumWidth="52rem"',
   'scrollLabel="Stock item monthly summary"',
 ]) {

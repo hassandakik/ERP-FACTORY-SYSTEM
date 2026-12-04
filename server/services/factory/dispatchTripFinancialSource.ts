@@ -1,3 +1,4 @@
+import { amendJnahSource, isJnah27, jnah27 } from "./jnahDispatch27PriceAmendment";
 /**
  * Phase 2 — signed physical dispatch -> immutable financial source snapshot.
  *
@@ -271,7 +272,7 @@ export async function loadDispatchTripFinancialSource(
   `)
   );
 
-  return createDispatchTripFinancialSource({
+  const source = createDispatchTripFinancialSource({
     companyId,
     orderId,
     dispatchId,
@@ -294,4 +295,23 @@ export async function loadDispatchTripFinancialSource(
       dispatchId: String(row.dispatchId ?? ""),
     })),
   });
+  if (!isJnah27(source)) return source;
+  const amendments = resultRows(await tx.execute(sql`
+    SELECT e.details->>'original' AS original, e.details->>'amended' AS amended
+      FROM factory_dispatch_financial_events e
+      JOIN factory_dispatch_trip_financials f
+        ON f.id=e.financial_id AND f.company_id=e.company_id
+       AND f.order_id=e.order_id AND f.dispatch_id=e.dispatch_id
+     WHERE e.company_id=${companyId} AND e.order_id=${orderId} AND e.dispatch_id=${dispatchId}
+       AND e.event_type=${jnah27.event}
+       AND ((f.status='REVERSED' AND f.posting_revision=1)
+         OR (f.status IN ('POSTED','CONSOLIDATED') AND f.posting_revision=2))
+  `));
+  if (!amendments.length) return source;
+  const amended = amendJnahSource(source);
+  if (amendments.length !== 1 || amendments[0].original !== source.sourceFingerprint ||
+      amendments[0].amended !== amended.sourceFingerprint) {
+    throw new Error("Dispatch #27 amendment evidence is missing or inconsistent");
+  }
+  return amended;
 }

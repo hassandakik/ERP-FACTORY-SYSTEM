@@ -258,10 +258,10 @@
   },
   "frontend": {
     "global": {
-      "lines": 48,
-      "statements": 46,
-      "functions": 37,
-      "branches": 38
+      "lines": 53,
+      "statements": 51,
+      "functions": 42,
+      "branches": 42
     },
     "perFile": {
       "client/src/pages/StockHub.tsx": {
@@ -1415,6 +1415,738 @@
         "statements": 87,
         "functions": 82,
         "branches": 83
+      },
+      "client/src/pages/BulkStockCorrection.tsx": {
+        "lines": 97,
+        "statements": 93,
+        "functions": 97,
+        "branches": 89
+      },
+      "client/src/pages/ClosingStockDetail.tsx": {
+        "lines": 97,
+        "statements": 89,
+        "functions": 97,
+        "branches": 84
+      },
+      "client/src/pages/ClosingStockSummary.tsx": {
+        "lines": 97,
+        "statements": 90,
+        "functions": 92,
+        "branches": 83
+      },
+      "client/src/pages/ImportStockItems.tsx": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 85
+      },
+      "client/src/pages/ImportStockItemsUseBarcodesTabState.ts": {
+        "lines": 89,
+        "statements": 89,
+        "functions": 97,
+        "branches": 69
+      },
+      "client/src/pages/InventoryRepair.tsx": {
+        "lines": 92,
+        "statements": 92,
+        "functions": 97,
+        "branches": 77
+      },
+      "client/src/pages/OpeningStockDetail.tsx": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 88
+      },
+      "client/src/pages/OpeningStockSummary.tsx": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 88
+      },
+      "client/src/pages/SmartStockTransferOrderPage.tsx": {
+        "lines": 91,
+        "statements": 89,
+        "functions": 97,
+        "branches": 59
+      },
+      "client/src/pages/StockEntryHistory.tsx": {
+        "lines": 91,
+        "statements": 91,
+        "functions": 87,
+        "branches": 90
+      },
+      "client/src/pages/StockEntryHistoryModel.ts": {
+        "lines": 90,
+        "statements": 88,
+        "functions": 85,
+        "branches": 78
+      },
+      "client/src/pages/StockEntryHistoryWorkerEntries.tsx": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 69
+      },
+      "client/src/pages/StockItemHistory.tsx": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 81
+      },
+      "client/src/pages/StockOTWContentSection.tsx": {
+        "lines": 97,
+        "statements": 91,
+        "functions": 88,
+        "branches": 92
+      },
+      "client/src/pages/StockTransfers.tsx": {
+        "lines": 90,
+        "statements": 90,
+        "functions": 89,
+        "branches": 87
+      },
+      "client/src/pages/StockTransfersContent.tsx": {
+        "lines": 90,
+        "statements": 90,
+        "functions": 90,
+        "branches": 85
+      },
+      "client/src/pages/useOpeningStockDetailState.ts": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 89
+      },
+      "client/src/pages/useStockItemHistoryState.ts": {
+        "lines": 97,
+        "statements": 93,
+        "functions": 82,
+        "branches": 97
+      },
+      "client/src/pages/useStockOTWContentState.ts": {
+        "lines": 95,
+        "statements": 92,
+        "functions": 97,
+        "branches": 74
+      },
+      "client/src/pages/useStockTransfersState.tsx": {
+        "lines": 95,
+        "statements": 90,
+        "functions": 91,
+        "branches": 70
+      },
+      "client/src/pages/import-stock-items/UpdateCategoriesTab.tsx": {
+        "lines": 94,
+        "statements": 93,
+        "functions": 97,
+        "branches": 75
+      },
+      "client/src/pages/location-inventory/CombinedStockViewContent.tsx": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 78
+      },
+      "client/src/pages/location-inventory/LocationWhatsappScheduleDialogView.tsx": {
+        "lines": 92,
+        "statements": 93,
+        "functions": 91,
+        "branches": 84
+      },
+      "client/src/pages/location-inventory/StockMovementMonthlyTable.tsx": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 77
+      },
+      "client/src/pages/location-inventory/combinedStockExport.ts": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 97
+      },
+      "client/src/pages/location-inventory/useLocationDialogsState.ts": {
+        "lines": 87,
+        "statements": 84,
+        "functions": 84,
+        "branches": 68
+      },
+      "client/src/pages/location-inventory/useLocationInventoryExports.ts": {
+        "lines": 87,
+        "statements": 77,
+        "functions": 97,
+        "branches": 59
+      },
+      "client/src/pages/location-inventory/useLocationInventoryHeaderState.ts": {
+        "lines": 89,
+        "statements": 83,
+        "functions": 97,
+        "branches": 68
+      },
+      "client/src/pages/location-inventory/useLocationInventoryMutations.ts": {
+        "lines": 89,
+        "statements": 78,
+        "functions": 73,
+        "branches": 47
+      },
+      "client/src/pages/location-inventory/useLocationInventoryQueries.ts": {
+        "lines": 90,
+        "statements": 78,
+        "functions": 77,
+        "branches": 76
+      },
+      "client/src/pages/location-inventory/useLocationInventoryState.ts": {
+        "lines": 89,
+        "statements": 88,
+        "functions": 87,
+        "branches": 73
+      },
+      "client/src/pages/location-inventory/useLocationWhatsappDeliveryHistoryDialogState.ts": {
+        "lines": 87,
+        "statements": 79,
+        "functions": 72,
+        "branches": 58
+      },
+      "client/src/pages/location-inventory/useLocationWhatsappScheduleState.ts": {
+        "lines": 95,
+        "statements": 88,
+        "functions": 74,
+        "branches": 58
+      },
+      "client/src/pages/location-inventory/useStockGroupSummaries.ts": {
+        "lines": 93,
+        "statements": 86,
+        "functions": 92,
+        "branches": 62
+      },
+      "client/src/pages/location-inventory/useStockGroupsViewState.tsx": {
+        "lines": 91,
+        "statements": 91,
+        "functions": 82,
+        "branches": 78
+      },
+      "client/src/pages/stock-transfer-order/StockTransferOrderMatrix.tsx": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 89
+      },
+      "client/src/pages/stock-transfer-order/StockTransferOrderPanel.tsx": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 75
+      },
+      "client/src/pages/stock-transfer-order/exportStockTransferOrderWorkbook.ts": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 97
+      },
+      "client/src/pages/stock-transfer-order/useMatrixDerived.ts": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 84
+      },
+      "client/src/pages/stock-transfer-order/useMobileOrderItemAdder.ts": {
+        "lines": 97,
+        "statements": 93,
+        "functions": 82,
+        "branches": 86
+      },
+      "client/src/pages/stock-transfer-order/useStockTransferOrderDraftEffects.ts": {
+        "lines": 94,
+        "statements": 94,
+        "functions": 97,
+        "branches": 73
+      },
+      "client/src/pages/stock-transfer-order/useStockTransferOrderFormState.ts": {
+        "lines": 92,
+        "statements": 89,
+        "functions": 97,
+        "branches": 80
+      },
+      "client/src/pages/stock-transfer-order/useStockTransferOrderItemActions.ts": {
+        "lines": 92,
+        "statements": 91,
+        "functions": 97,
+        "branches": 85
+      },
+      "client/src/pages/stock-transfer-order/useStockTransferOrderProcessing.ts": {
+        "lines": 97,
+        "statements": 92,
+        "functions": 97,
+        "branches": 79
+      },
+      "client/src/pages/stock-transfer-order/useStockTransferOrderQueries.ts": {
+        "lines": 93,
+        "statements": 88,
+        "functions": 97,
+        "branches": 72
+      },
+      "client/src/pages/stock-transfer-order/useStockTransferOrderRevisionAndImport.ts": {
+        "lines": 94,
+        "statements": 95,
+        "functions": 97,
+        "branches": 71
+      },
+      "client/src/pages/stock-transfer-order/useStockTransferOrderSelection.ts": {
+        "lines": 94,
+        "statements": 92,
+        "functions": 97,
+        "branches": 85
+      },
+      "client/src/pages/stock-transfer-order/useStockTransferOrderWorkflows.ts": {
+        "lines": 93,
+        "statements": 92,
+        "functions": 97,
+        "branches": 77
+      },
+      "client/src/pages/stock-transfer-order/dialogs/DetailDialog.tsx": {
+        "lines": 89,
+        "statements": 87,
+        "functions": 97,
+        "branches": 74
+      },
+      "client/src/pages/stock-transfer-order/dialogs/ImportDialog.tsx": {
+        "lines": 92,
+        "statements": 90,
+        "functions": 89,
+        "branches": 86
+      },
+      "client/src/pages/stock-transfer-order/dialogs/StockMovementDialog.tsx": {
+        "lines": 97,
+        "statements": 91,
+        "functions": 97,
+        "branches": 89
+      },
+      "client/src/pages/stockitems/stockExportCurrency.ts": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 78
+      },
+      "client/src/pages/stockitems/useStockItemsFilters.ts": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 47
+      },
+      "client/src/pages/stockitems/useStockItemsUiState.ts": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 97
+      },
+      "client/src/pages/stockitems/useStockItemsViewState.tsx": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 77
+      },
+      "client/src/pages/vouchers/stock-adjustment-form/AdjustmentItemSidebar.tsx": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 75
+      },
+      "client/src/pages/vouchers/stock-adjustment-form/AdjustmentSpreadsheet.tsx": {
+        "lines": 92,
+        "statements": 90,
+        "functions": 87,
+        "branches": 76
+      },
+      "client/src/pages/vouchers/stock-adjustment-form/StockAdjustmentFormView.tsx": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 63
+      },
+      "client/src/pages/vouchers/stock-adjustment-form/useStockAdjustmentFormData.ts": {
+        "lines": 97,
+        "statements": 88,
+        "functions": 97,
+        "branches": 59
+      },
+      "client/src/pages/vouchers/stock-adjustment-form/useStockAdjustmentFormModel.ts": {
+        "lines": 93,
+        "statements": 92,
+        "functions": 93,
+        "branches": 64
+      },
+      "client/src/pages/vouchers/stock-adjustment-form/useStockAdjustmentItemFilter.ts": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 89
+      },
+      "client/src/pages/vouchers/stock-adjustment-form/useStockAdjustmentItemPicker.ts": {
+        "lines": 97,
+        "statements": 92,
+        "functions": 97,
+        "branches": 88
+      },
+      "client/src/pages/vouchers/stock-transfer-form/PosStockTransferImportDialog.tsx": {
+        "lines": 94,
+        "statements": 89,
+        "functions": 97,
+        "branches": 73
+      },
+      "client/src/pages/vouchers/stock-transfer-form/StockTransferDesktopItemCell.tsx": {
+        "lines": 94,
+        "statements": 91,
+        "functions": 97,
+        "branches": 81
+      },
+      "client/src/pages/vouchers/stock-transfer-form/StockTransferDesktopQuantityCells.tsx": {
+        "lines": 95,
+        "statements": 94,
+        "functions": 97,
+        "branches": 80
+      },
+      "client/src/pages/vouchers/stock-transfer-form/StockTransferMobileEntries.tsx": {
+        "lines": 97,
+        "statements": 95,
+        "functions": 97,
+        "branches": 86
+      },
+      "client/src/pages/vouchers/stock-transfer-form/StockTransferMobileItemInput.tsx": {
+        "lines": 94,
+        "statements": 89,
+        "functions": 97,
+        "branches": 60
+      },
+      "client/src/pages/vouchers/stock-transfer-form/StockTransferSidebars.tsx": {
+        "lines": 93,
+        "statements": 89,
+        "functions": 97,
+        "branches": 75
+      },
+      "client/src/pages/vouchers/stock-transfer-form/posTransferExcelImport.ts": {
+        "lines": 89,
+        "statements": 86,
+        "functions": 97,
+        "branches": 77
+      },
+      "client/src/pages/vouchers/stock-transfer-form/transferRevisionDiff.ts": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 67
+      },
+      "client/src/pages/vouchers/stock-transfer-form/useStockTransferFormEntryState.ts": {
+        "lines": 97,
+        "statements": 95,
+        "functions": 97,
+        "branches": 94
+      },
+      "client/src/pages/vouchers/stock-transfer-form/useStockTransferFormMutations.ts": {
+        "lines": 90,
+        "statements": 86,
+        "functions": 83,
+        "branches": 60
+      },
+      "client/src/pages/vouchers/stock-transfer-form/useStockTransferFormQueries.ts": {
+        "lines": 97,
+        "statements": 90,
+        "functions": 97,
+        "branches": 79
+      },
+      "client/src/pages/vouchers/stock-transfer-form/useStockTransferFormState.ts": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 72
+      },
+      "client/src/pages/vouchers/stock-transfer-form/useTransferFormDerived.ts": {
+        "lines": 97,
+        "statements": 91,
+        "functions": 89,
+        "branches": 78
+      },
+      "client/src/pages/retail/ProductVariantCard.tsx": {
+        "lines": 94,
+        "statements": 94,
+        "functions": 93,
+        "branches": 92
+      },
+      "client/src/pages/retail/RetailCatalogList.tsx": {
+        "lines": 94,
+        "statements": 91,
+        "functions": 92,
+        "branches": 84
+      },
+      "client/src/pages/retail/RetailDashboard.tsx": {
+        "lines": 90,
+        "statements": 91,
+        "functions": 83,
+        "branches": 88
+      },
+      "client/src/pages/retail/RetailDashboardRankingTable.tsx": {
+        "lines": 97,
+        "statements": 91,
+        "functions": 84,
+        "branches": 81
+      },
+      "client/src/pages/retail/RetailFinancialPanel.tsx": {
+        "lines": 97,
+        "statements": 92,
+        "functions": 97,
+        "branches": 82
+      },
+      "client/src/pages/retail/RetailInlineSellingPrices.tsx": {
+        "lines": 97,
+        "statements": 91,
+        "functions": 97,
+        "branches": 78
+      },
+      "client/src/pages/retail/RetailInventory.tsx": {
+        "lines": 90,
+        "statements": 90,
+        "functions": 77,
+        "branches": 97
+      },
+      "client/src/pages/retail/RetailInventoryCatalog.tsx": {
+        "lines": 89,
+        "statements": 91,
+        "functions": 88,
+        "branches": 88
+      },
+      "client/src/pages/retail/RetailInventoryFilters.tsx": {
+        "lines": 95,
+        "statements": 95,
+        "functions": 94,
+        "branches": 92
+      },
+      "client/src/pages/retail/RetailLedgerPanel.tsx": {
+        "lines": 97,
+        "statements": 91,
+        "functions": 97,
+        "branches": 82
+      },
+      "client/src/pages/retail/RetailPhotoCamera.tsx": {
+        "lines": 93,
+        "statements": 86,
+        "functions": 80,
+        "branches": 68
+      },
+      "client/src/pages/retail/RetailPhotoZoom.tsx": {
+        "lines": 93,
+        "statements": 87,
+        "functions": 93,
+        "branches": 78
+      },
+      "client/src/pages/retail/RetailProductEditor.tsx": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 82
+      },
+      "client/src/pages/retail/RetailProductImage.tsx": {
+        "lines": 94,
+        "statements": 93,
+        "functions": 91,
+        "branches": 86
+      },
+      "client/src/pages/retail/RetailQuickPhotoButton.tsx": {
+        "lines": 94,
+        "statements": 87,
+        "functions": 87,
+        "branches": 83
+      },
+      "client/src/pages/retail/RetailReceiptFilterFields.tsx": {
+        "lines": 97,
+        "statements": 93,
+        "functions": 97,
+        "branches": 89
+      },
+      "client/src/pages/retail/RetailSalesHistory.tsx": {
+        "lines": 91,
+        "statements": 89,
+        "functions": 87,
+        "branches": 89
+      },
+      "client/src/pages/retail/RetailStockCountSessionCard.tsx": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 87
+      },
+      "client/src/pages/retail/RetailSupplierImportDetailsFields.tsx": {
+        "lines": 88,
+        "statements": 88,
+        "functions": 89,
+        "branches": 81
+      },
+      "client/src/pages/retail/RetailSupplierImportHistory.tsx": {
+        "lines": 97,
+        "statements": 94,
+        "functions": 97,
+        "branches": 94
+      },
+      "client/src/pages/retail/RetailSupplierImportPreview.tsx": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 84
+      },
+      "client/src/pages/retail/RetailVariantReports.tsx": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 93
+      },
+      "client/src/pages/retail/productEditorSave.ts": {
+        "lines": 93,
+        "statements": 92,
+        "functions": 89,
+        "branches": 92
+      },
+      "client/src/pages/retail/retailCatalogQuery.ts": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 97
+      },
+      "client/src/pages/retail/retailDashboardExport.ts": {
+        "lines": 97,
+        "statements": 92,
+        "functions": 91,
+        "branches": 72
+      },
+      "client/src/pages/retail/retailInventoryBulkLabelSelection.ts": {
+        "lines": 94,
+        "statements": 85,
+        "functions": 97,
+        "branches": 67
+      },
+      "client/src/pages/retail/retailInventoryRecordActions.ts": {
+        "lines": 97,
+        "statements": 88,
+        "functions": 97,
+        "branches": 75
+      },
+      "client/src/pages/retail/retailLabels.tsx": {
+        "lines": 97,
+        "statements": 92,
+        "functions": 97,
+        "branches": 85
+      },
+      "client/src/pages/retail/retailLabelsParts.tsx": {
+        "lines": 90,
+        "statements": 84,
+        "functions": 92,
+        "branches": 70
+      },
+      "client/src/pages/retail/retailPhotoUpload.ts": {
+        "lines": 90,
+        "statements": 75,
+        "functions": 72,
+        "branches": 61
+      },
+      "client/src/pages/retail/retailPhotoZoomGeometry.ts": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 97
+      },
+      "client/src/pages/retail/retailSupplierImportDraft.ts": {
+        "lines": 94,
+        "statements": 92,
+        "functions": 97,
+        "branches": 88
+      },
+      "client/src/pages/retail/retailSupplierImportSpreadsheet.ts": {
+        "lines": 95,
+        "statements": 92,
+        "functions": 97,
+        "branches": 82
+      },
+      "client/src/pages/retail/retailSupplierReceiptLabels.ts": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 97
+      },
+      "client/src/pages/retail/useProductEditorDraft.ts": {
+        "lines": 93,
+        "statements": 90,
+        "functions": 89,
+        "branches": 79
+      },
+      "client/src/pages/retail/useProductEditorState.ts": {
+        "lines": 97,
+        "statements": 92,
+        "functions": 97,
+        "branches": 72
+      },
+      "client/src/pages/retail/useRetailCompanyReset.ts": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 97
+      },
+      "client/src/pages/retail/useRetailInventoryFacets.ts": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 97
+      },
+      "client/src/pages/retail/useRetailInventoryFilterState.ts": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 97
+      },
+      "client/src/pages/retail/useRetailInventoryState.tsx": {
+        "lines": 95,
+        "statements": 93,
+        "functions": 78,
+        "branches": 93
+      },
+      "client/src/pages/retail/useRetailInventoryViewEffects.ts": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 97
+      },
+      "client/src/pages/retail/useRetailSalesHistoryExport.ts": {
+        "lines": 90,
+        "statements": 91,
+        "functions": 97,
+        "branches": 86
+      },
+      "client/src/pages/retail/useRetailSalesHistoryState.ts": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 97
+      },
+      "client/src/pages/retail/useRetailStockCountState.ts": {
+        "lines": 95,
+        "statements": 92,
+        "functions": 97,
+        "branches": 79
+      },
+      "client/src/pages/retail/useRetailSupplierImportForm.ts": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 87
+      },
+      "client/src/pages/retail/useRetailSupplierImportSave.ts": {
+        "lines": 92,
+        "statements": 89,
+        "functions": 85,
+        "branches": 66
+      },
+      "client/src/pages/retail/useRetailSupplierImportSpreadsheet.ts": {
+        "lines": 88,
+        "statements": 85,
+        "functions": 97,
+        "branches": 72
       }
     }
   }

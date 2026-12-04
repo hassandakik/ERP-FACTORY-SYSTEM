@@ -54,7 +54,7 @@ export function StockOTWContentSection({
       />
       {gradeOptions.length > 0 && (
         <Select value={selectedGrade} onValueChange={setSelectedGrade}>
-          <SelectTrigger className="w-[140px]" data-testid="select-grade-filter">
+          <SelectTrigger className="w-[140px]" aria-label="Grade" data-testid="select-grade-filter">
             <SelectValue placeholder="All Grades" />
           </SelectTrigger>
           <SelectContent>
