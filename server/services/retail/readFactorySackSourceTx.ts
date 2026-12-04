@@ -31,6 +31,51 @@ export async function readFactorySackSourceTx(tx: DbTransaction, scope: TripPoSc
   `));
   const customerId = Number(order?.customerId);
   if (!Number.isSafeInteger(customerId) || customerId < 1) throw new Error("Factory customer identity is missing");
+  // The signed trip header is not sufficient: tie its total to the live
+  // original receivable journal, not an arbitrary voucher or balance cache.
+  const postings=resultRows(await tx.execute(sql`
+    SELECT p.id,p.voucher_ids AS "voucherIds"
+    FROM factory_dispatch_trip_postings p
+    WHERE p.company_id=${scope.companyId} AND p.order_id=${scope.orderId}
+      AND p.dispatch_id=${scope.dispatchId} AND p.financial_id=${source.financialId}
+      AND p.posting_revision=${source.revision} AND p.kind='POST'
+      AND p.source_fingerprint=${source.sourceFingerprint}
+      AND NOT EXISTS (SELECT 1 FROM factory_dispatch_trip_postings r
+        WHERE r.company_id=p.company_id AND r.financial_id=p.financial_id AND r.kind='REVERSAL'
+          AND r.reverses_posting_id=p.id)
+    LIMIT 2
+  `));
+  if(postings.length!==1||!Array.isArray(postings[0].voucherIds))throw Error("Factory receivable posting identity is missing or reversed");
+  const voucherIds=postings[0].voucherIds.map(Number);
+  if(voucherIds.some(id=>!Number.isSafeInteger(id)||id<1)||new Set(voucherIds).size!==voucherIds.length)
+    throw Error("Invalid Factory posting voucher identities");
+  const expectedCustomer=new MoneyDecimal(source.customerTotal),expectedGoods=new MoneyDecimal(source.goodsSubtotal);
+  const receivableRows=voucherIds.length?resultRows(await tx.execute(sql`
+    SELECT v.id,
+      COALESCE(SUM(CASE WHEN ve.customer_id=${customerId} THEN ve.debit_amount-ve.credit_amount ELSE 0 END),0)::text AS "customerDebit",
+      COALESCE(SUM(CASE WHEN ve.customer_id IS NOT NULL AND ve.customer_id<>${customerId}
+        THEN ABS(ve.debit_amount)+ABS(ve.credit_amount) ELSE 0 END),0)::text AS "otherCustomer",
+      COALESCE(SUM(CASE WHEN a.code='FACTORY_DISPATCH_CLEARING' AND ve.customer_id IS NULL
+        THEN ve.credit_amount-ve.debit_amount ELSE 0 END),0)::text AS "goodsClearing",
+      COALESCE(SUM(ve.debit_amount-ve.credit_amount),0)::text AS "net"
+    FROM vouchers v JOIN voucher_entries ve ON ve.voucher_id=v.id AND ve.company_id=v.company_id
+    LEFT JOIN ledger_accounts a ON a.id=ve.ledger_account_id AND a.company_id=v.company_id
+    WHERE v.company_id=${scope.companyId}
+      AND v.id IN (${sql.join(voucherIds.map(id=>sql`${id}`),sql`,`)})
+      AND v.voucher_number=${`FDTR-${scope.companyId}-${scope.dispatchId}-${source.revision}`}
+      AND v.source_module='FACTORY' AND v.deleted_at IS NULL AND COALESCE(v.optional,FALSE)=FALSE
+      AND v.reversal_of_voucher_id IS NULL
+      AND NOT EXISTS(SELECT 1 FROM vouchers r WHERE r.company_id=v.company_id AND r.reversal_of_voucher_id=v.id
+        AND r.deleted_at IS NULL AND COALESCE(r.optional,FALSE)=FALSE)
+    GROUP BY v.id
+  `)):[];
+  const needsJournal=!expectedCustomer.isZero()||!expectedGoods.isZero()||
+    !new MoneyDecimal(source.billableChargesTotal).isZero()||!new MoneyDecimal(source.discountTotal).isZero();
+  if(receivableRows.length>1||(needsJournal&&receivableRows.length!==1)||
+    receivableRows.some(r=>!new MoneyDecimal(String(r.customerDebit)).eq(expectedCustomer)||
+      !new MoneyDecimal(String(r.goodsClearing)).eq(expectedGoods)||
+      !new MoneyDecimal(String(r.otherCustomer)).isZero()||!new MoneyDecimal(String(r.net)).isZero()))
+    throw Error("Actual Factory customer receivable does not reconcile to the frozen trip");
   const frozen = resultRows(await tx.execute(sql`
     SELECT id, bale_reference AS "baleReference", source_scan_id::text AS "sourceScanId",
            line_total::text AS "lineTotal", article_code AS "articleCode",
