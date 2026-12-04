@@ -93,8 +93,14 @@ describe("Stock allocation overview", () => {
       expect(page.api.callsTo("GET", ALLOCATION_URL).some((call) => call.query.get("hideZero") === "true")).toBe(true)
     );
     const before = page.api.callsTo("GET", ALLOCATION_URL).length;
-    await page.user.click(screen.getByTestId("button-v5-refresh"));
+    const refresh = screen.getByTestId("button-v5-refresh");
+    await page.user.click(refresh);
     await waitFor(() => expect(page.api.callsTo("GET", ALLOCATION_URL).length).toBe(before + 1));
+    // Once the refetch settles the button confirms with a check for 1.5 s, then
+    // returns to the refresh icon. Waiting for both keeps the test from ending
+    // before the refetch resolves on a slow machine.
+    await waitFor(() => expect(refresh.querySelector(".text-emerald-500")).not.toBeNull());
+    await waitFor(() => expect(refresh.querySelector(".text-emerald-500")).toBeNull(), { timeout: 4000 });
   });
 
   it("shows the load error and retries", async () => {
