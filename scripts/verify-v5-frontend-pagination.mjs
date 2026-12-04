@@ -76,7 +76,8 @@ assert.match(plugin, /Ambiguous transform target/, "ambiguous replacements must 
 const exactSourceMarkers = [
   'import { fetchAllV5AllocationData } from "@/lib/v5AllocationPaginationClient";',
   'async function openEditDraft(proformaId: number, proformaName: string, _currentRows: V5Row[]) {',
-  'const filtered = exportRows.filter((r) => {',
+  // Complete export rows are narrowed by the same table and sign filters (#3496).
+  'const filtered = exportableRows(exportRows, hs);',
   '`/factory/stock-allocation-v5/proformas/${proforma.proformaId}/edit`',
 ];
 // Markers are checked per module: each must exist somewhere in the page or model

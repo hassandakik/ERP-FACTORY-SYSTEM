@@ -40,7 +40,12 @@
       "P6D-7a9e808ab772",
       "P6D-f97590b26b58",
       "P6D-b20041c1af7c",
-      "P6D-c81281a36667"
+      "P6D-c81281a36667",
+      "P6D-d757768c1e37",
+      "P6D-b0e82ba3798a",
+      "P6D-aec9b343fe5b",
+      "P6D-90a642395870",
+      "P6D-ef4e27097540"
     ],
     "transaction-order-dependency": [
       "P6D-97f84dd925c0",
@@ -85,7 +90,18 @@
       "P6D-4fccd3f5f680",
       "P6D-18b436687b2f",
       "P6D-c451eb148b8a",
-      "P6D-1fe40f003410"
+      "P6D-1fe40f003410",
+      "P6D-bede2fe7735a",
+      "P6D-1cf5df810376",
+      "P6D-a716af5d0601",
+      "P6D-427ad3d6aa90",
+      "P6D-9bd71e47a908",
+      "P6D-e16abc524a5e",
+      "P6D-391dd7a95a35",
+      "P6D-8de11d7fbf13",
+      "P6D-d41c6b3dca08",
+      "P6D-0673336f0684",
+      "P6D-90da45405edb"
     ],
     "false-positive": [
       "P6D-94dd2f11ecdd",
@@ -106,7 +122,9 @@
       "P6D-d60ad46e2768",
       "P6D-49058141465d",
       "P6D-e8d4bb609a1c",
-      "P6D-03f81373add5"
+      "P6D-03f81373add5",
+      "P6D-b3a0cf84dc0f",
+      "P6D-17c4f06edec9"
     ]
   },
   "reviewEvidence": {
@@ -199,6 +217,83 @@
         "tests/notification-foundation.test.ts: serializes concurrent unkeyed deliveries for the same recipient and entity; observes two distinct blocked PostgreSQL sessions before releasing the lock and verifies one inbox row",
         "migrations/0016_notification_foundation.sql: notifications_company_recipient_idempotency_uidx is partial WHERE idempotency_key IS NOT NULL"
       ]
+    },
+    "P6D-bede2fe7735a": {
+      "rationale": "Factory edge replay locks each row the PC changed (factory_edge_lock_row_json) inside the replay transaction before comparing it with the PC's view.",
+      "orderingDependency": "Rows are locked in the PC's write order and deduplicated; a bulk prefetch would read unlocked rows and could let a concurrent writer change a row between the conflict check and the replay."
+    },
+    "P6D-1cf5df810376": {
+      "rationale": "The stored digest for a PC-written row is read immediately after that row is locked so the conflict decision compares the locked cloud row with the digest the last replay left.",
+      "orderingDependency": "The digest read must follow the row lock in the same transaction; prefetching digests before the locks could compare against a digest a concurrent replay is about to overwrite."
+    },
+    "P6D-a716af5d0601": {
+      "rationale": "The serial position of every table the PC inserted into is captured once per table before the live route is replayed, bounded by the distinct tables in one request.",
+      "orderingDependency": "Positions must be read before the replay runs on the pinned transaction so the rows the replay creates can be identified afterwards; moving or merging the reads would misattribute inserted rows."
+    },
+    "P6D-427ad3d6aa90": {
+      "rationale": "After the replay, rows inserted since each captured serial position are read per table to file cloud IDs against the PC's local IDs.",
+      "orderingDependency": "This read must run after the replay inside the same transaction and per captured position; it is bounded by the distinct tables of one request and cannot be hoisted before the replay."
+    },
+    "P6D-d757768c1e37": {
+      "rationale": "Read-back verification checks that each row filed for one operation still exists, using a key point lookup per filed record.",
+      "maximumRows": 1000,
+      "boundingEvidence": "Records are filtered by a single operation_id and company; one replayed request files at most a handful of rows, each checked by primary key."
+    },
+    "P6D-b0e82ba3798a": {
+      "rationale": "Reference checks for a single stock item edit validate at most one referenced row (location, category or stock group) by id and company.",
+      "maximumRows": 3,
+      "boundingEvidence": "The checks array holds at most one entry per change; each query is a primary-key existence check scoped to the company."
+    },
+    "P6D-aec9b343fe5b": {
+      "rationale": "Stock item creation validates up to three fixed references (stock group, category, grade) by id and company.",
+      "maximumRows": 3,
+      "boundingEvidence": "The loop iterates a fixed three-element list and each query is a primary-key existence check scoped to the company."
+    },
+    "P6D-90a642395870": {
+      "rationale": "HADI remittance replay detection reads the voucher entries of the voucher an idempotency marker points to, once per posting role.",
+      "maximumRows": 4,
+      "boundingEvidence": "The loop runs over exactly two roles (golden_coast and hadi); each read is keyed by one voucher id and must hold two entries."
+    },
+    "P6D-ef4e27097540": {
+      "rationale": "The SP write guard loads the latest migration cutover per company on a cache miss; results are cached for three seconds.",
+      "maximumRows": 10,
+      "boundingEvidence": "companyIds come from one request (source and target company ids) and each query is ORDER BY id DESC LIMIT 1 on the cutover table."
+    },
+    "P6D-b3a0cf84dc0f": {
+      "rationale": "Sales report ZMW amounts already batch: voucher ids are processed in chunks of 200 and sales items are loaded with one inArray query per chunk.",
+      "falsePositiveReason": "The loop is the batching loop itself (offset += 200); there is no per-row query, so further batching would not remove a repeated fetch."
+    },
+    "P6D-9bd71e47a908": {
+      "rationale": "The HADI rental unlink takes one advisory transaction lock per reviewed contract before locking contracts, ledger rows and payments FOR UPDATE.",
+      "orderingDependency": "Advisory locks are taken over a fixed list of five contract ids in a set order shared with payment allocation; merging or reordering them would change lock order and risk deadlocks."
+    },
+    "P6D-17c4f06edec9": {
+      "rationale": "Recomputing ledger paid totals issues one UPDATE ... WITH remaining AS (SELECT SUM) per affected ledger row inside the payment deletion transaction.",
+      "falsePositiveReason": "Each statement is a mutation of one ledger row from its own payments, not a repeated application-data load; the ledger row set is the payments being deleted."
+    },
+    "P6D-e16abc524a5e": {
+      "rationale": "Retail supplier purchase cost correction locks each legacy adjustment journal's entries FOR UPDATE after asserting the voucher is editable.",
+      "orderingDependency": "Each journal is checked editable and then its entries are locked in journal order within the correction transaction; a bulk prefetch would read entries before the editability check and without the row locks."
+    },
+    "P6D-391dd7a95a35": {
+      "rationale": "Verifying reversed POS sales reads each sale's row inside the purchase correction transaction that already holds the variant and inventory locks.",
+      "orderingDependency": "The function documents that sale and voucher locks must not be taken in reverse order; reads are per sale in the order movements were grouped, and each failed check aborts the correction before any further reads."
+    },
+    "P6D-8de11d7fbf13": {
+      "rationale": "Per sale, the correction checks there is no POS return for that sale before trusting the cancellation.",
+      "orderingDependency": "Runs after the sale-status check for the same sale inside the correction transaction; a failed check aborts before later reads, and prefetching all sales would change the documented lock-order behavior."
+    },
+    "P6D-d41c6b3dca08": {
+      "rationale": "Per sale, the correction loads the sale's line items to confirm nothing was returned and that stock movements pair with the affected items.",
+      "orderingDependency": "The item read depends on the sale and return checks for the same sale and runs in the correction transaction that holds the variant locks; reordering would weaken the documented lock-order guarantee."
+    },
+    "P6D-0673336f0684": {
+      "rationale": "Per sale, the correction loads the sale's payments to prove they were fully reversed.",
+      "orderingDependency": "Payment verification follows the item checks for the same sale in the correction transaction; each check aborts the correction on failure, and the read order follows the documented lock order."
+    },
+    "P6D-90da45405edb": {
+      "rationale": "Per sale, the correction loads the cancellation stock operations for that sale once accounting verification proves it was canceled.",
+      "orderingDependency": "The read depends on the accounting mode resolved for the same sale and only runs when it is 'canceled'; it cannot be prefetched before that verification without reading operations for sales that do not qualify."
     }
   }
 }
