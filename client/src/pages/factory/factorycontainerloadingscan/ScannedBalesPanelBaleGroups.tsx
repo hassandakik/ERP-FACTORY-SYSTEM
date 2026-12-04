@@ -8,12 +8,7 @@ import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { formatNumber } from "../customerLoadingFormat";
 import type { FactoryContainerLoadingScanModel } from "./useFactoryContainerLoadingScanModel";
 
-const IMPORT_INPUT = {
-  type: "file",
-  accept: ".xlsx",
-  className: "hidden",
-  "data-testid": "input-import-file",
-} as const;
+const IMPORT_INPUT = { type: "file", accept: ".xlsx", className: "hidden" } as const;
 const placeholderLabel = (text: string) => ({ placeholder: text, "aria-label": text });
 
 export interface BaleScanAudit {
@@ -112,6 +107,7 @@ export function ScanControls({ model }: { model: FactoryContainerLoadingScanMode
             {...IMPORT_INPUT}
             onChange={model.handleImportFile}
             aria-label={model.tr("importExcel")}
+            data-testid="input-import-file"
           />
         )}
       </div>
