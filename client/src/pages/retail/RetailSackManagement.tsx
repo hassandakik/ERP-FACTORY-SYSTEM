@@ -15,6 +15,7 @@ import { FactorySackIntakeLookup } from "./FactorySackIntakeLookup";
 import { RetailSackContents, type SackContentsRecord } from "./RetailSackContents";
 import { RetailSackSubmissionReview } from "./RetailSackSubmissionReview";
 import { RetailSackOffloadDialog } from "./RetailSackOffloadDialog";
+import {RetailSackFactoryReconciliation} from "./RetailSackFactoryReconciliation";
 
 type Intake = SackContentsRecord & {
   operationId:number; sackReference:string; sourceType?: "external"|"factory";
@@ -221,6 +222,7 @@ function RetailSackManagement({companyId,onClose}:{companyId:number;onClose:()=>
           <p className="text-sm">{supplierName(detail.data.supplierId)} · {locationName(detail.data.locationId)} · {detail.data.currency} {detail.data.totalCost}</p>
           <p className="text-sm">Received date: {detail.data.invoiceDate} · Items: {detail.data.contents?.reduce((n,line)=>n+line.quantity,0)??0}</p>
           {detail.data.dispatchId&&<p className="text-sm">Factory dispatch #{detail.data.dispatchId} · Bale #{detail.data.baleId}</p>}
+          {detail.data.sourceType==="factory"&&<RetailSackFactoryReconciliation key={companyId+":"+detail.data.operationId} companyId={companyId} sackId={detail.data.operationId} version={detail.data.version} disabled={disabled||detail.isFetching}/> }
           <p className="text-sm text-muted-foreground">{detail.data.voucherId?`Accounting voucher #${detail.data.voucherId}`:"No supplier credit or inventory has been posted."}</p>
           {detail.data.status==="draft"&&<Button variant="outline" disabled={disabled} onClick={async()=>{
             const record=detail.data;
