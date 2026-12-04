@@ -9,7 +9,7 @@ import { evaluateProformaArticleCapacity } from "../proformaCapacityEnforcement"
 import { factoryBales, customerProformaLines, customerOrders, customerOrderBales } from "@shared/schema";
 import { eq, and, sql } from "drizzle-orm";
 import { resultRows, firstRow } from "../../../../lib/queryResult";
-import { toMoney } from "../../../../lib/money";
+import { resolveScannedBalePrice, type ScannedBaleProformaPrice } from "./scannedBalePrice";
 import { bulkImportStep } from "./bulkImportStep";
 
 export async function bulkImportOrderBales(req: Request, res: Response) {
@@ -125,7 +125,7 @@ export async function bulkImportOrderBales(req: Request, res: Response) {
         const bulkCrossOrderRow = firstRow(bulkCrossOrderCheck);
         if (bulkCrossOrderRow) return { kind: "notFound" as const };
 
-        let priceUsed = "0";
+        let proformaPrice: ScannedBaleProformaPrice | null = null;
         if (order.proformaIdUsed) {
           const [pl] = await tx
             .select()
@@ -136,18 +136,9 @@ export async function bulkImportOrderBales(req: Request, res: Response) {
                 sql`LOWER(TRIM(${customerProformaLines.articleCode})) = ${normalizeLoadingArticleCode(effectiveArticleCode)}`
               )
             );
-          if (pl) {
-            const pMode = pl.pricingMode ?? "per_bale";
-            const pkgRate = toMoney(pl.pricePerKg);
-            if (pMode === "per_kg" && pkgRate.gt(0)) {
-              // Exact: 3 kg at 1.115/kg is 3.345, which the float product rounded to 3.34.
-              priceUsed = toMoney(bale.weightKg).times(pkgRate).toFixed(2);
-            } else {
-              priceUsed = pl.pricePerBale;
-            }
-          }
+          proformaPrice = pl ?? null;
         }
-        let hasContainerPrice = false;
+        let containerPrice: string | undefined;
         if (order.proformaIdUsed && effectiveArticleCode) {
           const extra = resultRows<{ price: string }>(
             await tx.execute(sql`
@@ -159,17 +150,16 @@ export async function bulkImportOrderBales(req: Request, res: Response) {
               `)
           )[0];
           // Container-local agreed price wins over the reusable proforma.
-          if (extra) {
-            priceUsed = extra.price;
-            hasContainerPrice = true;
-          }
-        }
-        if (priceUsed === "0" && !hasContainerPrice && bale.productId) {
-          const product = allProducts.find((p) => p.id === bale.productId);
-          if (product?.sellingPrice) priceUsed = product.sellingPrice;
+          containerPrice = extra?.price;
         }
 
         const baleProductForName1 = bale.productId ? allProducts.find((p) => p.id === bale.productId) : null;
+        const priceUsed = resolveScannedBalePrice({
+          weightKg: bale.weightKg,
+          containerPrice,
+          proformaPrice,
+          sellingPrice: baleProductForName1?.sellingPrice,
+        });
 
         await tx.insert(customerOrderBales).values({
           orderId,
@@ -233,3 +223,4 @@ export async function bulkImportOrderBales(req: Request, res: Response) {
     notFound,
   };
 }
+

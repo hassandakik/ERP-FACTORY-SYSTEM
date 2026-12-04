@@ -1,10 +1,10 @@
 // Extracted from ./useCreateProformaV5DataModel.ts
-import type React from "react";
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import type { BaleProduct, FactoryCustomer, Props } from "./types";
 import { clearDraft, loadDraft } from "./utils";
+import { normalizeFactoryPriceCode, applyFactoryPriceSuggestions, resolveFactoryBalePrice } from "@shared/factoryPriceFallback";
 
 export function useCreateProformaV5FormState(
   articleRows: {
@@ -51,7 +51,7 @@ export function useCreateProformaV5FormState(
   const draftStatusTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const qtyRefs = useRef<(HTMLInputElement | null)[]>([]);
   const lastPriceScopeRef = useRef<string | null>(null);
-  const lastAgreedScopeRef = useRef<string | null>(null);
+  const lastSuggestedPricesRef = useRef<Record<string, string>>({});
 
   // Reset to blank every time the dialog opens
   useEffect(() => {
@@ -76,6 +76,8 @@ export function useCreateProformaV5FormState(
       setShowGarbageWipers(false);
       setArticleSearch("");
       setCatalogFilter("__all__");
+      lastPriceScopeRef.current = null;
+      lastSuggestedPricesRef.current = {};
     }
   }, [open]);
 
@@ -126,48 +128,42 @@ export function useCreateProformaV5FormState(
     staleTime: 30_000,
   });
 
-  // Auto-fill only the chosen customer/destination prices.
+  // Start a fresh price scope when the customer or destination changes.
   useEffect(() => {
+    if (!open) return;
     const scope = `${customerId}:${destination.trim().toUpperCase()}`;
     if (lastPriceScopeRef.current === scope) return;
     lastPriceScopeRef.current = scope;
-    lastAgreedScopeRef.current = null;
-    if (!customerId || !destination.trim()) return;
-    // Switching destinations must not retain the previous destination's prices.
-    // Start with catalog defaults, then apply the matching destination's rates.
-    const products = productsQuery.data || [];
-    const catalog = new Map<string, string>();
-    for (const product of products) {
-      if (product.sellingPrice && Number(product.sellingPrice) > 0) {
-        catalog.set(product.code, product.sellingPrice);
-        if (product.articleCode) catalog.set(product.articleCode, product.sellingPrice);
-      }
-    }
-    const next: Record<string, string> = {};
-    for (const row of articleRows) {
-      const price = catalog.get(row.articleCode);
-      if (price) next[row.articleCode] = price;
-    }
-    setSellingPrices(next);
+    lastSuggestedPricesRef.current = {};
+    setSellingPrices({});
     setAppliedPrice(null);
-  }, [customerId, destination, productsQuery.data, articleRows]);
+  }, [open, customerId, destination]);
 
   useEffect(() => {
-    if (!customerPriceListQuery.data || customerPriceListQuery.data.length === 0) return;
-    const scope = `${customerId}:${destination.trim().toUpperCase()}`;
-    if (lastAgreedScopeRef.current === scope) return;
-    lastAgreedScopeRef.current = scope;
-    const priceMap = new Map(customerPriceListQuery.data.map((r) => [r.article_code, r.price_per_bale]));
-    setSellingPrices((prev) => {
-      const next = { ...prev };
-      for (const row of articleRows) {
-        const agreed = priceMap.get(row.articleCode);
-        if (agreed && parseFloat(agreed) > 0) next[row.articleCode] = agreed;
-      }
-      return next;
-    });
-    setAppliedPrice("customer" as React.SetStateAction<"sell" | "prod" | null>);
-  }, [customerPriceListQuery.data, articleRows, customerId, destination]);
+    if (!open || !productsQuery.data) return;
+    // Wait for this destination's agreement before displaying a catalog fallback.
+    // Submitting earlier remains safe because the server also resolves prices.
+    if (customerId && destination.trim() && !customerPriceListQuery.isSuccess) return;
+    const agreements = new Map((customerPriceListQuery.data ?? []).map((r) => [normalizeFactoryPriceCode(r.article_code), r.price_per_bale]));
+    const products = new Map<string, BaleProduct>();
+    for (const product of productsQuery.data) {
+      products.set(normalizeFactoryPriceCode(product.code), product);
+      if (product.articleCode) products.set(normalizeFactoryPriceCode(product.articleCode), product);
+    }
+    const suggestions: Record<string, string> = {};
+    for (const row of articleRows) {
+      const key = normalizeFactoryPriceCode(row.articleCode);
+      const product = products.get(key);
+      const price = resolveFactoryBalePrice({
+        agreedPrice: agreements.get(key) ?? agreements.get(normalizeFactoryPriceCode(product?.articleCode)) ?? agreements.get(normalizeFactoryPriceCode(product?.code)),
+        sellingPrice: product?.sellingPrice,
+      });
+      if (price) suggestions[row.articleCode] = price;
+    }
+    const previousSuggestions = lastSuggestedPricesRef.current;
+    setSellingPrices((prev) => applyFactoryPriceSuggestions(prev, previousSuggestions, suggestions));
+    lastSuggestedPricesRef.current = suggestions;
+  }, [open, productsQuery.data, customerPriceListQuery.data, customerPriceListQuery.isSuccess, articleRows, customerId, destination]);
   return {
     toast,
     qc,
@@ -220,3 +216,4 @@ export function useCreateProformaV5FormState(
     customerPriceListQuery,
   };
 }
+

@@ -72,7 +72,7 @@ describe("V5 proforma with loading", () => {
         name: "Spring order",
         destination: " lubumbashi ",
         isActive: true,
-        lines,
+        lines: lines.filter((line) => line.articleCode !== "ART-FREE"),
         sendToLoading: true,
         containerNames: ["CONT-1", "", "CONT-2"],
       });
@@ -84,7 +84,7 @@ describe("V5 proforma with loading", () => {
           Number(line.pricePerBale),
         ])
       );
-      expect(priced).toEqual({ "ART-AG": 55, "ART-CAT": 45, "ART-FREE": 0, "ART-MANUAL": 12.5, "ART-KG": 0 });
+      expect(priced).toEqual({ "ART-AG": 55, "ART-CAT": 45, "ART-MANUAL": 12.5, "ART-KG": 0 });
       const kilo = res.body.lines.find((line: { articleCode: string }) => line.articleCode === "ART-KG");
       expect(kilo).toMatchObject({ pricingMode: "per_kg" });
       expect(Number(kilo.pricePerKg)).toBe(1.75);
@@ -101,7 +101,21 @@ describe("V5 proforma with loading", () => {
         `SELECT COUNT(*)::int AS n FROM customer_order_expected_lines WHERE proforma_id = $1`,
         [res.body.proforma.id]
       );
-      expect(expected[0].n).toBe(10);
+      expect(expected[0].n).toBe(8);
+    });
+  });
+
+  it("rejects unpriced articles and creates neither a proforma nor loadings", async () => {
+    await withFactoryWorld(async (w) => {
+      const customerId = await seedCatalog(w);
+      const res = await w.agent.post(CREATE).send({
+        customerId, name: "Unpriced", destination: "Mali", lines,
+        sendToLoading: true, containerNames: ["UNPRICED"],
+      });
+      expect(res.status).toBe(400);
+      expect(res.body.message).toContain("No price is available for ART-FREE");
+      expect(await proformaCount(w)).toBe(0);
+      expect(await w.q(`SELECT id FROM customer_orders WHERE company_id = $1 AND container_number = 'UNPRICED'`, [w.companyId])).toEqual([]);
     });
   });
 
@@ -181,3 +195,4 @@ describe("V5 add containers to a proforma", () => {
     });
   });
 });
+

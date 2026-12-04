@@ -6,6 +6,7 @@ import { apiRequest } from "@/lib/queryClient";
 import type { BaleProduct, Draft, Props } from "./types";
 import { clearDraft, saveDraft } from "./utils";
 import { useCreateProformaV5FormState } from "./useCreateProformaV5FormState";
+import { normalizeFactoryPriceCode } from "@shared/factoryPriceFallback";
 
 export function useCreateProformaV5DataModel({
   open,
@@ -75,25 +76,16 @@ export function useCreateProformaV5DataModel({
     const m = new Map<string, BaleProduct>();
     for (const p of productsQuery.data || []) {
       m.set(p.code, p);
+      m.set(normalizeFactoryPriceCode(p.code), p);
       if (p.articleCode) m.set(p.articleCode, p);
+      if (p.articleCode) m.set(normalizeFactoryPriceCode(p.articleCode), p);
+    }
+    for (const row of articleRows) {
+      const product = m.get(normalizeFactoryPriceCode(row.articleCode));
+      if (product) m.set(row.articleCode, product);
     }
     return m;
-  }, [productsQuery.data]);
-
-  useEffect(() => {
-    if (!productsQuery.data) return;
-    const map = productMap();
-    setSellingPrices((prev) => {
-      const next = { ...prev };
-      for (const row of articleRows) {
-        if (!next[row.articleCode]) {
-          const p = map.get(row.articleCode);
-          if (p?.sellingPrice && parseFloat(p.sellingPrice) > 0) next[row.articleCode] = p.sellingPrice;
-        }
-      }
-      return next;
-    });
-  }, [productsQuery.data, articleRows, productMap, setSellingPrices]);
+  }, [productsQuery.data, articleRows]);
 
   function resetForm() {
     setCustomerId("");
@@ -206,3 +198,4 @@ export function useCreateProformaV5DataModel({
     triggerAutosave,
   };
 }
+
