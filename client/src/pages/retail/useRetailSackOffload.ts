@@ -37,17 +37,13 @@ export function useRetailSackOffload({ companyId, sackIds, locations, onClose, o
   });
   const data = canOffload ? preview.data : undefined;
   const selectedDestination = destination || defaultDestination(data);
-  const locationName = (id: number) =>
-    locations.find((l) => l.id === id)?.name ?? data?.destinations.find((l) => l.id === id)?.name ?? `Location #${id}`;
+  const locationName = locationLabel(locations, data);
   const { total, valid, selections } = offloadSelection(data?.sacks ?? [], choices);
-  const busy = save.isPending || !canOffload || preview.isFetching;
-  const reviewIsCurrent = useSackReviewApproval(
-    companyId,
-    canOffload && !save.isPending && !preview.isError,
-    data,
-    preview.isFetching
-  );
-  const editable = !busy && !retryPayload && !result;
+  const canEdit = canOffload && !save.isPending;
+  const busy = !canEdit || preview.isFetching;
+  const reviewIsCurrent = useSackReviewApproval(companyId, canEdit && !preview.isError, data, preview.isFetching);
+  // Keep local draft controls editable while the posting preview refreshes.
+  const editable = canEdit && !retryPayload && !result;
   function perform(payload: Payload) {
     if (inFlight.current || !canOffload) return;
     inFlight.current = true;
@@ -137,6 +133,11 @@ function useOffloadPreview(companyId: number, ids: number[], canOffload: boolean
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   });
+}
+
+function locationLabel(locations: Location[], data: Preview | undefined) {
+  return (id: number) =>
+    locations.find((l) => l.id === id)?.name ?? data?.destinations.find((l) => l.id === id)?.name ?? `Location #${id}`;
 }
 
 function defaultDestination(data: Preview | undefined) {

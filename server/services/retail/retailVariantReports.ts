@@ -1,4 +1,6 @@
-import { pool } from "../../db";
+import { sql, type SQL } from "drizzle-orm";
+import { db } from "../../db";
+import { resultRows } from "../../lib/queryResult";
 
 /** Filters shared by the exact-variant stock and sales reports. */
 export interface RetailVariantReportFilters {
@@ -20,55 +22,72 @@ const numberValue = (value: unknown): number => {
   return Number.isFinite(parsed) ? parsed : 0;
 };
 
-function variantWhere(filters: RetailVariantReportFilters, params: unknown[], includeArchived = false): string[] {
-  const add = (value: unknown) => {
-    params.push(value);
-    return `$${params.length}`;
-  };
-  const where = [`v.company_id = ${add(filters.companyId)}`];
-  if (!includeArchived) where.push("v.active = true", "p.active = true");
-  if (filters.brandId) where.push(`p.brand_id = ${add(filters.brandId)}`);
-  if (filters.color) where.push(`LOWER(v.color) = LOWER(${add(filters.color)})`);
-  if (filters.size) where.push(`LOWER(v.size) = LOWER(${add(filters.size)})`);
+function variantWhere(filters: RetailVariantReportFilters, includeArchived = false): SQL {
+  const where = [sql`v.company_id = ${filters.companyId}`];
+  if (!includeArchived) where.push(sql`v.active AND p.active`);
+  if (filters.brandId) where.push(sql`p.brand_id = ${filters.brandId}`);
+  if (filters.color) where.push(sql`LOWER(v.color) = LOWER(${filters.color})`);
+  if (filters.size) where.push(sql`LOWER(v.size) = LOWER(${filters.size})`);
   if (filters.search) {
-    const token = add(`%${filters.search.trim().toLowerCase()}%`);
+    const word = "%" + filters.search.trim().toLowerCase() + "%";
     where.push(
-      `LOWER(CONCAT_WS(' ', p.name, p.code, COALESCE(b.name, ''), v.color, v.size, v.barcode, COALESCE(v.sku, ''))) LIKE ${token}`
+      sql`LOWER(CONCAT_WS(' ', p.name, p.code, COALESCE(b.name, ''), v.color, v.size, v.barcode, COALESCE(v.sku, ''))) LIKE ${word}`
     );
   }
-  return where;
+  return sql.join(where, sql` AND `);
 }
+
+function stockStatus(filters: RetailVariantReportFilters): SQL {
+  switch (filters.status) {
+    case "in":
+      return sql`HAVING COALESCE(SUM(i.quantity), 0) > 0`;
+    case "out":
+      return sql`HAVING COALESCE(SUM(i.quantity), 0) <= 0`;
+    case "low":
+      return sql`HAVING COALESCE(SUM(i.quantity), 0) > 0 AND COALESCE(SUM(i.quantity), 0) <= v.low_stock_threshold`;
+    case "slow": {
+      const days = Math.min(Math.max(filters.slowMovingDays ?? 60, 1), 3650);
+      return sql`HAVING COALESCE(SUM(i.quantity), 0) > 0 AND (MAX(ls.last_sale_at) IS NULL OR MAX(ls.last_sale_at) < now() - (${days}::integer * interval '1 day'))`;
+    }
+    default:
+      return sql``;
+  }
+}
+
+type VariantRow = {
+  variant_id: number;
+  brand: string;
+  style: string;
+  color: string;
+  size: string;
+  barcode: string;
+  sku: string | null;
+};
+type StockRow = VariantRow & {
+  product_id: number;
+  category: string;
+  cost: string;
+  selling_price: string;
+  low_stock_threshold: string;
+  quantity: string;
+  stock_value: string;
+  locations: string | null;
+  last_sale_at: Date | string | null;
+};
+type SalesRow = VariantRow & { sold_qty: string; returned_qty: string; net_revenue: string; net_cost: string };
+const rowLimit = (filters: RetailVariantReportFilters) => Math.min(Math.max(filters.limit ?? 2000, 1), 10000);
 
 /**
  * One row per exact variant (and per location when a location is chosen):
  * brand, style, color, size, barcode, SKU, stock, value and last sale.
  */
 export async function getRetailStockReport(filters: RetailVariantReportFilters) {
-  const params: unknown[] = [];
-  const where = variantWhere(filters, params);
-  const locationParam = filters.locationId ? `$${params.push(filters.locationId)}` : null;
-  const locationJoin = locationParam ? `AND i.location_id = ${locationParam}` : "";
-  const slowDays = Math.min(Math.max(filters.slowMovingDays ?? 60, 1), 3650);
-  const limit = Math.min(Math.max(filters.limit ?? 2000, 1), 10000);
-  const having: string[] = [];
-  if (filters.status === "in") having.push("COALESCE(SUM(i.quantity), 0) > 0");
-  if (filters.status === "out") having.push("COALESCE(SUM(i.quantity), 0) <= 0");
-  if (filters.status === "low") {
-    having.push("COALESCE(SUM(i.quantity), 0) > 0 AND COALESCE(SUM(i.quantity), 0) <= v.low_stock_threshold");
-  }
-  if (filters.status === "slow") {
-    const slowParam = `$${params.push(slowDays)}`;
-    having.push(
-      `COALESCE(SUM(i.quantity), 0) > 0 AND (MAX(ls.last_sale_at) IS NULL OR MAX(ls.last_sale_at) < now() - (${slowParam} || ' days')::interval)`
-    );
-  }
-  // Built outside the SQL template: the production artifact verifier's tokenizer cannot follow nested template literals.
-  const havingClause = having.length ? "HAVING " + having.join(" AND ") : "";
-  const result = await pool.query(
-    `WITH last_sales AS (
+  const locationJoin = filters.locationId ? sql`AND i.location_id=${filters.locationId}` : sql``;
+  const saleLocation = filters.locationId ? sql`AND location_id=${filters.locationId}` : sql``;
+  const result = await db.execute(sql`WITH last_sales AS (
        SELECT variant_id, MAX(created_at) AS last_sale_at
        FROM retail_stock_movements
-       WHERE company_id = $1 AND movement_type = 'sale' ${locationParam ? `AND location_id = ${locationParam}` : ""}
+       WHERE company_id = ${filters.companyId} AND movement_type = 'sale' ${saleLocation}
        GROUP BY variant_id
      )
      SELECT
@@ -95,14 +114,16 @@ export async function getRetailStockReport(filters: RetailVariantReportFilters) 
      LEFT JOIN retail_variant_inventory i ON i.variant_id = v.id AND i.company_id = v.company_id ${locationJoin}
      LEFT JOIN locations l ON l.id = i.location_id AND l.company_id = v.company_id
      LEFT JOIN last_sales ls ON ls.variant_id = v.id
-     WHERE ${where.join(" AND ")}
+     WHERE ${variantWhere(filters)}
      GROUP BY v.id, p.id, b.name
-     ${havingClause}
+     ${stockStatus(filters)}
      ORDER BY LOWER(COALESCE(b.name, '')), LOWER(p.name), LOWER(v.color), v.size
-     LIMIT ${limit}`,
-    params
-  );
-  return result.rows.map((row) => ({
+     LIMIT ${rowLimit(filters)}`);
+  return resultRows<StockRow>(result).map(stockReportRow);
+}
+
+function stockReportRow(row: StockRow) {
+  return {
     variantId: row.variant_id,
     productId: row.product_id,
     brand: row.brand,
@@ -119,20 +140,15 @@ export async function getRetailStockReport(filters: RetailVariantReportFilters) 
     stockValue: numberValue(row.stock_value),
     locations: row.locations ?? "",
     lastSaleAt: row.last_sale_at ? new Date(row.last_sale_at).toISOString() : null,
-  }));
+  };
 }
 
 /** Sold / returned / net quantity, revenue, cost and profit per exact variant in a period. */
 export async function getRetailVariantSalesReport(filters: RetailVariantReportFilters) {
-  const params: unknown[] = [];
-  // Archived variants keep their sales history in reports.
-  const where = variantWhere(filters, params, true);
-  const fromParam = `$${params.push((filters.from ?? new Date(Date.now() - 30 * 86400000)).toISOString())}`;
-  const toParam = `$${params.push((filters.to ?? new Date()).toISOString())}`;
-  const locationClause = filters.locationId ? `AND s.location_id = $${params.push(filters.locationId)}` : "";
-  const limit = Math.min(Math.max(filters.limit ?? 2000, 1), 10000);
-  const result = await pool.query(
-    `WITH sold AS (
+  const from = (filters.from ?? new Date(Date.now() - 30 * 86400000)).toISOString();
+  const to = (filters.to ?? new Date()).toISOString();
+  const locationClause = filters.locationId ? sql`AND s.location_id = ${filters.locationId}` : sql``;
+  const result = await db.execute(sql`WITH sold AS (
        SELECT si.variant_id,
               SUM(si.quantity) AS sold_qty,
               SUM(si.quantity * si.unit_price) AS gross_revenue,
@@ -143,8 +159,8 @@ export async function getRetailVariantSalesReport(filters: RetailVariantReportFi
          AND m.event_key = 'sale:' || s.id::text || ':' || si.id::text
          AND m.movement_type = 'sale' AND m.reference_type = 'retail_pos_sale'
          AND m.variant_id = si.variant_id AND m.location_id = s.location_id
-       WHERE si.company_id = $1 AND s.status = 'completed'
-         AND s.created_at >= ${fromParam} AND s.created_at < ${toParam} ${locationClause}
+       WHERE si.company_id = ${filters.companyId} AND s.status = 'completed'
+         AND s.created_at >= ${from} AND s.created_at < ${to} ${locationClause}
        GROUP BY si.variant_id
      ), returned AS (
        SELECT ri.variant_id,
@@ -162,8 +178,8 @@ export async function getRetailVariantSalesReport(filters: RetailVariantReportFi
          AND m.movement_type = 'return' AND m.reference_type = 'retail_pos_return'
          AND m.variant_id = ri.variant_id AND m.location_id = s.location_id
        -- Canceled sales are left out of the sold CTE, so their earlier returns are left out too.
-       WHERE ri.company_id = $1 AND s.status = 'completed'
-         AND r.created_at >= ${fromParam} AND r.created_at < ${toParam} ${locationClause}
+       WHERE ri.company_id = ${filters.companyId} AND s.status = 'completed'
+         AND r.created_at >= ${from} AND r.created_at < ${to} ${locationClause}
        GROUP BY ri.variant_id
      )
      SELECT
@@ -183,31 +199,31 @@ export async function getRetailVariantSalesReport(filters: RetailVariantReportFi
      LEFT JOIN retail_brands b ON b.id = p.brand_id AND b.company_id = p.company_id
      LEFT JOIN sold ON sold.variant_id = v.id
      LEFT JOIN returned ON returned.variant_id = v.id
-     WHERE ${where.join(" AND ")}
+     WHERE ${variantWhere(filters, true)}
        AND (sold.variant_id IS NOT NULL OR returned.variant_id IS NOT NULL)
      ORDER BY net_revenue DESC, LOWER(p.name), v.color, v.size
-     LIMIT ${limit}`,
-    params
-  );
-  return result.rows.map((row) => {
-    const netRevenue = numberValue(row.net_revenue);
-    const netCost = numberValue(row.net_cost);
-    return {
-      variantId: row.variant_id,
-      brand: row.brand,
-      style: row.style,
-      color: row.color,
-      size: row.size,
-      barcode: row.barcode,
-      sku: row.sku,
-      soldQuantity: numberValue(row.sold_qty),
-      returnedQuantity: numberValue(row.returned_qty),
-      netQuantity: numberValue(row.sold_qty) - numberValue(row.returned_qty),
-      netRevenue,
-      netCost,
-      profit: netRevenue - netCost,
-    };
-  });
+     LIMIT ${rowLimit(filters)}`);
+  return resultRows<SalesRow>(result).map(salesReportRow);
+}
+
+function salesReportRow(row: SalesRow) {
+  const netRevenue = numberValue(row.net_revenue);
+  const netCost = numberValue(row.net_cost);
+  return {
+    variantId: row.variant_id,
+    brand: row.brand,
+    style: row.style,
+    color: row.color,
+    size: row.size,
+    barcode: row.barcode,
+    sku: row.sku,
+    soldQuantity: numberValue(row.sold_qty),
+    returnedQuantity: numberValue(row.returned_qty),
+    netQuantity: numberValue(row.sold_qty) - numberValue(row.returned_qty),
+    netRevenue,
+    netCost,
+    profit: netRevenue - netCost,
+  };
 }
 
 function csvCell(value: unknown): string {

@@ -136,7 +136,7 @@ export function registerRetailLedgerRoutes(app: Express): void {
     try {
       const scope = await inventoryLedgerScope(req, res);
       if (!scope) return;
-      const {companyId} = scope;
+      const { companyId } = scope;
       const openingDate = String(req.query.openingDate ?? "");
       if (!ISO_DATE.test(openingDate)) return res.status(400).json({ message: "Invalid date" });
       res.json(await previewRetailInventoryOpening(companyId, openingDate));
@@ -154,7 +154,7 @@ export function registerRetailLedgerRoutes(app: Express): void {
       try {
         const scope = await inventoryLedgerScope(req, res);
         if (!scope) return;
-        const {companyId} = scope;
+        const { companyId } = scope;
         if (req.body?.confirm !== true) return res.status(400).json({ message: "Confirmation is required" });
         const openingDate = String(req.body?.openingDate ?? "");
         if (!ISO_DATE.test(openingDate)) return res.status(400).json({ message: "Invalid date" });
@@ -175,19 +175,23 @@ export function registerRetailLedgerRoutes(app: Express): void {
     }
   );
 
-  app.get("/api/retail/financial/inventory-reconciliation", requireAuth, requireNonPOS, async (req, res) => {
-    try {
-      const scope = await inventoryLedgerScope(req, res);
-      if (!scope) return;
-      const {companyId} = scope;
-      const include = ["Owner", "Admin", "Developer"].includes(scope.role);
-      const totals = await db.transaction(tx => retailInventoryReconciliationTx(tx, companyId, undefined, include),
-        {isolationLevel: "repeatable read", accessMode: "read only"});
-      if (include) return res.json(totals);
-      const {sackValuation, pendingSackControl, locationControl, ...summary} = totals;
-      res.json(summary);
-    } catch (error) {
-      sendError(res, error);
-    }
-  });
+  app.get("/api/retail/financial/inventory-reconciliation", requireAuth, requireNonPOS, getLedgerReconciliation);
+}
+
+async function getLedgerReconciliation(req: Request, res: Response) {
+  try {
+    const scope = await inventoryLedgerScope(req, res);
+    if (!scope) return;
+    const { companyId } = scope;
+    const include = ["Owner", "Admin", "Developer"].includes(scope.role);
+    const totals = await db.transaction((tx) => retailInventoryReconciliationTx(tx, companyId, undefined, include), {
+      isolationLevel: "repeatable read",
+      accessMode: "read only",
+    });
+    if (include) return res.json(totals);
+    const { sackValuation, pendingSackControl, locationControl, ...summary } = totals;
+    res.json(summary);
+  } catch (error) {
+    sendError(res, error);
+  }
 }

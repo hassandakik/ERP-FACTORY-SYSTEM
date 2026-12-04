@@ -10,7 +10,6 @@ import { reserveFactorySackSchema, reserveFactorySackSourceTx } from "./reserveF
 import { readFactorySackSourceTx } from "./readFactorySackSourceTx";
 import { lockSackReceiptNamespaceTx } from "./retailSackReceiptReferenceGuard";
 
-const id = z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
 export const findFactorySackSchema = z.strictObject({
   factoryCompanyId: z.coerce.number().int().positive().max(Number.MAX_SAFE_INTEGER),
   reference: z.string().trim().min(1).max(191),

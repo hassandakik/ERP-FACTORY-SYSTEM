@@ -1,3 +1,4 @@
+import type { z } from "zod";
 // Extracted from ./registerRetailSaleReturnRoutes.ts
 import { requireRetailLocationScope } from "./retailLocationAccess";
 import type { Express } from "express";
@@ -46,22 +47,7 @@ export function registerRetailSaleCreateRoutes(app: Express) {
 
       // One line per variant keeps line discounts unambiguous; plain Wave 1 carts may still
       // contain duplicate variants and keep working through the legacy aggregation.
-      const hasAdjustments = body.items.some(
-        (item) =>
-          (item.priceOverride ?? null) !== null ||
-          (item.discountType ?? "none") !== "none" ||
-          Number(item.discountValue ?? 0) > 0
-      );
-      const requestedLines: RetailSaleLineRequest[] = hasAdjustments
-        ? body.items.map((item) => ({
-            variantId: item.variantId,
-            quantity: item.quantity,
-            priceOverride: item.priceOverride ?? null,
-            discountType: item.discountType ?? "none",
-            discountValue: item.discountValue ?? 0,
-            discountReason: item.discountReason ?? null,
-          }))
-        : aggregateRetailCartItems(body.items).map((item) => ({ variantId: item.variantId, quantity: item.quantity }));
+      const { hasAdjustments, requestedLines } = requestedSaleLines(body);
       if (hasAdjustments && new Set(requestedLines.map((line) => line.variantId)).size !== requestedLines.length) {
         return res.status(400).json({ message: "Each variant may appear only once when a discount is applied" });
       }
@@ -202,4 +188,24 @@ export function registerRetailSaleCreateRoutes(app: Express) {
       res.status(message.includes("Insufficient stock") ? 409 : 400).json({ message });
     }
   });
+}
+
+function requestedSaleLines(body: z.infer<typeof saleInput.body>) {
+  const hasAdjustments = body.items.some(
+    (item) =>
+      (item.priceOverride ?? null) !== null ||
+      (item.discountType ?? "none") !== "none" ||
+      Number(item.discountValue ?? 0) > 0
+  );
+  const requestedLines: RetailSaleLineRequest[] = hasAdjustments
+    ? body.items.map((item) => ({
+        variantId: item.variantId,
+        quantity: item.quantity,
+        priceOverride: item.priceOverride ?? null,
+        discountType: item.discountType ?? "none",
+        discountValue: item.discountValue ?? 0,
+        discountReason: item.discountReason ?? null,
+      }))
+    : aggregateRetailCartItems(body.items).map((item) => ({ variantId: item.variantId, quantity: item.quantity }));
+  return { hasAdjustments, requestedLines };
 }

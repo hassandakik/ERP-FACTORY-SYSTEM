@@ -99,6 +99,7 @@ function OffloadSubmit({ view, data }: { view: OffloadView; data: Preview }) {
     result,
     retryPayload,
     editable,
+    busy,
     valid,
     total,
     selectedDestination,
@@ -114,6 +115,7 @@ function OffloadSubmit({ view, data }: { view: OffloadView; data: Preview }) {
       <Button
         disabled={
           !editable ||
+          busy ||
           !valid ||
           !total ||
           !Number.isSafeInteger(total) ||

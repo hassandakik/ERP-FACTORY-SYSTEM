@@ -1,5 +1,5 @@
 // Extracted from ./retailRoutes.ts to keep that module under the source-size cap.
-import type { Express } from "express";
+import type { Express, Response } from "express";
 import { and, asc, eq } from "drizzle-orm";
 import { retailBrands, retailProducts, retailProductVariants, retailProductWriteSchema } from "@shared/schema";
 import { requireAuth, requireNonPOS } from "../auth";
@@ -52,7 +52,10 @@ export function registerRetailProductEditRoutes(app: Express) {
         const companyId = await requireRetailCompany(req, res);
         if (!companyId) return;
 
-        const { params: { id: productId }, body } = validatedInput(req, updateRetailProductInput);
+        const {
+          params: { id: productId },
+          body,
+        } = validatedInput(req, updateRetailProductInput);
         // The quick-photo action uses the same existing edit authorization, but
         // intentionally bypasses the full product/stock write workflow.
         if ("appendPhoto" in body) {
@@ -63,18 +66,7 @@ export function registerRetailProductEditRoutes(app: Express) {
 
         // Price-only updates share existing edit permissions and never write stock.
         if ("updateSellingPrice" in body) {
-          const { variantId, sellingPrice, expectedSellingPrice } = body.updateSellingPrice;
-          const [updated] = await db.update(retailProductVariants)
-            .set({ sellingPrice: String(sellingPrice), updatedAt: new Date() })
-            .where(and(
-              eq(retailProductVariants.id, variantId),
-              eq(retailProductVariants.productId, productId),
-              eq(retailProductVariants.companyId, companyId),
-              eq(retailProductVariants.sellingPrice, String(expectedSellingPrice)),
-            ))
-            .returning({ sellingPrice: retailProductVariants.sellingPrice });
-          if (!updated) return res.status(409).json({ message: "Variant is unavailable or its price has changed. Refresh inventory and try again." });
-          return res.json({ sellingPrice: Number(updated.sellingPrice) });
+          return await updateRetailSellingPrice(res, companyId, productId, body.updateSellingPrice);
         }
 
         const input = retailProductWriteSchema.parse(req.body);
@@ -118,7 +110,11 @@ export function registerRetailProductEditRoutes(app: Express) {
             .where(and(eq(retailProducts.id, productId), eq(retailProducts.companyId, companyId)));
 
           const existingVariants = await tx
-            .select({ id: retailProductVariants.id, barcode: retailProductVariants.barcode, cost: retailProductVariants.cost })
+            .select({
+              id: retailProductVariants.id,
+              barcode: retailProductVariants.barcode,
+              cost: retailProductVariants.cost,
+            })
             .from(retailProductVariants)
             .where(and(eq(retailProductVariants.productId, productId), eq(retailProductVariants.companyId, companyId)));
           const submittedIds = new Set<number>();
@@ -209,4 +205,30 @@ export function registerRetailProductEditRoutes(app: Express) {
       }
     }
   );
+}
+
+async function updateRetailSellingPrice(
+  res: Response,
+  companyId: number,
+  productId: number,
+  price: { variantId: number; sellingPrice: number; expectedSellingPrice: number }
+) {
+  const { variantId, sellingPrice, expectedSellingPrice } = price;
+  const [updated] = await db
+    .update(retailProductVariants)
+    .set({ sellingPrice: String(sellingPrice), updatedAt: new Date() })
+    .where(
+      and(
+        eq(retailProductVariants.id, variantId),
+        eq(retailProductVariants.productId, productId),
+        eq(retailProductVariants.companyId, companyId),
+        eq(retailProductVariants.sellingPrice, String(expectedSellingPrice))
+      )
+    )
+    .returning({ sellingPrice: retailProductVariants.sellingPrice });
+  if (!updated)
+    return res
+      .status(409)
+      .json({ message: "Variant is unavailable or its price has changed. Refresh inventory and try again." });
+  return res.json({ sellingPrice: Number(updated.sellingPrice) });
 }

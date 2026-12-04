@@ -42,8 +42,7 @@ async function reportScope(req: Request, res: Response) {
   if (
     context.companyId !== companyId ||
     context.role === "POS" ||
-    (req.query.companyId !== undefined &&
-      Number(req.query.companyId) !== companyId)
+    (req.query.companyId !== undefined && Number(req.query.companyId) !== companyId)
   ) {
     res.status(403).json({
       message: "This report is available only in the active Retail company.",
@@ -51,60 +50,41 @@ async function reportScope(req: Request, res: Response) {
     return null;
   }
   const locationId = context.assignedLocationId;
-  if (
-    locationId !== null &&
-    req.query.locationId !== undefined &&
-    Number(req.query.locationId) !== locationId
-  ) {
-    res
-      .status(403)
-      .json({ message: "This report is limited to your assigned location." });
+  if (locationId !== null && req.query.locationId !== undefined && Number(req.query.locationId) !== locationId) {
+    res.status(403).json({ message: "This report is limited to your assigned location." });
     return null;
   }
-  const filters =
-    locationId === null
-      ? { ...req.query }
-      : { ...req.query, locationId: String(locationId) };
+  const filters = locationId === null ? { ...req.query } : { ...req.query, locationId: String(locationId) };
   return { companyId, filters };
 }
 
 function sendFailure(res: Response, error: unknown) {
   if (res.headersSent || res.destroyed) return;
   if (error instanceof SackProfitEvidenceError) {
-    res
-      .status(409)
-      .json({
-        code: "SACK_PROFIT_EVIDENCE_INCOMPLETE",
-        message: error.message,
-      });
+    res.status(409).json({
+      code: "SACK_PROFIT_EVIDENCE_INCOMPLETE",
+      message: error.message,
+    });
     return;
   }
   if (error instanceof ActiveCompanyPermissionContextError) {
     res.status(error.status).json({ code: error.code, message: error.message });
     return;
   }
-  res
-    .status(500)
-    .json({ message: "Unable to prepare the sack profitability report." });
+  res.status(500).json({ message: "Unable to prepare the sack profitability report." });
 }
 
 export function registerRetailSackProfitabilityRoutes(app: Express) {
-  app.get(
-    "/api/retail/sack-profitability",
-    requireAuth,
-    requireNonPOS,
-    validateRequest(input),
-    async (req, res) => {
-      try {
-        const scope = await reportScope(req, res);
-        if (!scope) return;
-        res.set("Cache-Control", "private, no-store");
-        res.json(await readSackProfitability(scope.companyId, scope.filters));
-      } catch (error) {
-        sendFailure(res, error);
-      }
-    },
-  );
+  app.get("/api/retail/sack-profitability", requireAuth, requireNonPOS, validateRequest(input), async (req, res) => {
+    try {
+      const scope = await reportScope(req, res);
+      if (!scope) return;
+      res.set("Cache-Control", "private, no-store");
+      res.json(await readSackProfitability(scope.companyId, scope.filters));
+    } catch (error) {
+      sendFailure(res, error);
+    }
+  });
 
   app.get(
     "/api/retail/sack-profitability/export",
@@ -115,16 +95,9 @@ export function registerRetailSackProfitabilityRoutes(app: Express) {
       try {
         const scope = await reportScope(req, res);
         if (!scope) return;
-        const report = await readSackProfitability(
-          scope.companyId,
-          scope.filters,
-          { exportAll: true },
-        );
+        const report = await readSackProfitability(scope.companyId, scope.filters, { exportAll: true });
         const filters = Object.entries(scope.filters)
-          .filter(
-            ([key, value]) =>
-              filterLabels[key] && value !== undefined && value !== "",
-          )
+          .filter(([key, value]) => filterLabels[key] && value !== undefined && value !== "")
           .map(([key, value]) => ({
             label: filterLabels[key],
             value: String(value),
@@ -136,11 +109,11 @@ export function registerRetailSackProfitabilityRoutes(app: Express) {
         await writeWorkbookToResponse(
           workbook,
           res,
-          `sack-profitability-${scope.companyId}-${report.asOf.slice(0, 10)}.xlsx`,
+          `sack-profitability-${scope.companyId}-${report.asOf.slice(0, 10)}.xlsx`
         );
       } catch (error) {
         sendFailure(res, error);
       }
-    },
+    }
   );
 }

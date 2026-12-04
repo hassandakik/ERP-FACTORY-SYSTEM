@@ -234,7 +234,7 @@ async function verifySupplierSettlement({ tx, companyId, meta, verifiedFactory }
   }
 }
 
-async function readOriginalJournal({ tx, companyId, sackId, meta }: ReversalReceipt, voucherId: number) {
+async function readOriginalJournal({ tx, companyId, sackId }: ReversalReceipt, voucherId: number) {
   const voucher = await lockVoucherTx(tx, voucherId, companyId);
   if (
     voucher.deletedAt ||

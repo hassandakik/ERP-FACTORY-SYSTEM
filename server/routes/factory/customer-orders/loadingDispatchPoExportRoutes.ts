@@ -20,9 +20,11 @@ import { buildSafeFilename } from "../../../lib/contentDisposition";
 import {
   buildTripPoExport,
   groupFrozenTripArticles,
+  type PostedTripPoSource,
   suggestedErpPoCharges,
   tripErpContainerNumber,
   tripErpPoNumber,
+  type TripPoExportResult,
   type TripPoExportChoice,
 } from "./loadingDispatchPoExportModel";
 import { findTripPoExportTx, loadPostedTripPoSourceTx } from "./loadingDispatchPoExportData";
@@ -174,7 +176,11 @@ export function registerFactoryLoadingDispatchPoExportRoutes(app: Express): void
           // order->trip->financial lock before saving the irreversible identity.
           const source = await loadPostedTripPoSourceTx(tx, scope, true);
           if (await hasRetailSackClaimTx(tx, scope.companyId, source.financialId)) {
-            fail("TRIP_RETAIL_SACK_CLAIMED", "This trip contains a Retail sack reservation and cannot also be exported as an ERP PO", 409);
+            fail(
+              "TRIP_RETAIL_SACK_CLAIMED",
+              "This trip contains a Retail sack reservation and cannot also be exported as an ERP PO",
+              409
+            );
           }
           if (
             source.sourceFingerprint !== initial.source.sourceFingerprint ||
@@ -191,25 +197,7 @@ export function registerFactoryLoadingDispatchPoExportRoutes(app: Express): void
           if (await ensureExistingIsSame(previous, source, exact)) {
             return { exportId: previous!.id, replayed: true };
           }
-          const previewJson = {
-            format: "ERP-PO-IMPORT-v1",
-            version: 1,
-            financialId: source.financialId,
-            sourceFingerprint: source.sourceFingerprint,
-            revision: source.revision,
-            rates: exact.rates,
-            charges: exact.charges,
-            supplierCode: exact.supplierCode,
-            poNumber: exact.poNumber,
-            containerNumber: exact.containerNumber,
-            goodsTotal: exact.erpGoodsTotal,
-            chargesTotal: exact.erpChargesTotal,
-            supplierInvoiceTotal: exact.erpSupplierInvoiceTotal,
-            factoryCustomerTotal: exact.frozenFactoryCustomerTotal,
-            articleCount: exact.articles.length,
-            rowCount: exact.rows.length,
-            status: "FILE_GENERATED_NOT_ERP_IMPORTED",
-          };
+          const previewJson = tripExportPreview(source, exact);
           const [inserted] = resultRows(
             await tx.execute(sql`
           INSERT INTO factory_dispatch_trip_exports
@@ -271,4 +259,26 @@ export function registerFactoryLoadingDispatchPoExportRoutes(app: Express): void
       }
     }
   );
+}
+
+function tripExportPreview(source: PostedTripPoSource, exact: TripPoExportResult) {
+  return {
+    format: "ERP-PO-IMPORT-v1",
+    version: 1,
+    financialId: source.financialId,
+    sourceFingerprint: source.sourceFingerprint,
+    revision: source.revision,
+    rates: exact.rates,
+    charges: exact.charges,
+    supplierCode: exact.supplierCode,
+    poNumber: exact.poNumber,
+    containerNumber: exact.containerNumber,
+    goodsTotal: exact.erpGoodsTotal,
+    chargesTotal: exact.erpChargesTotal,
+    supplierInvoiceTotal: exact.erpSupplierInvoiceTotal,
+    factoryCustomerTotal: exact.frozenFactoryCustomerTotal,
+    articleCount: exact.articles.length,
+    rowCount: exact.rows.length,
+    status: "FILE_GENERATED_NOT_ERP_IMPORTED",
+  };
 }

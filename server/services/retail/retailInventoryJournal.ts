@@ -61,7 +61,6 @@ import {
   retailInventoryAccountIds,
   retailInventoryOpeningTx,
   retailInventoryOpeningVoucherNumber,
-  retailStockSubLedgerValue,
   rows,
 } from "./planRetailInventoryOpeningTx";
 import {

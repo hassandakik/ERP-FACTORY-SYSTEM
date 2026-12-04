@@ -127,14 +127,12 @@ export async function listSackOffloadHistory(companyId: number, sackId: number, 
       .limit(input.limit + 1)
       .offset(input.offset);
     return {
-      rows: rows
-        .slice(0, input.limit)
-        .map((r) => ({
-          ...sackOffloadResultSchema.parse(r.metadata),
-          operationId: r.id,
-          createdAt: r.createdAt,
-          createdBy: r.createdBy,
-        })),
+      rows: rows.slice(0, input.limit).map((r) => ({
+        ...sackOffloadResultSchema.parse(r.metadata),
+        operationId: r.id,
+        createdAt: r.createdAt,
+        createdBy: r.createdBy,
+      })),
       nextOffset: rows.length > input.limit ? input.offset + input.limit : null,
     };
   });

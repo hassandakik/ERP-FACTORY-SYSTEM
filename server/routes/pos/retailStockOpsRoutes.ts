@@ -44,8 +44,13 @@ export function registerRetailStockOpsRoutes(app: Express): void {
         .from(retailStockMovements)
         .leftJoin(locations, eq(locations.id, retailStockMovements.locationId))
         .leftJoin(users, eq(users.id, retailStockMovements.createdBy))
-        .where(and(eq(retailStockMovements.companyId, companyId), eq(retailStockMovements.variantId, variantId),
-          scope.locations ? inArray(retailStockMovements.locationId, scope.locations) : undefined))
+        .where(
+          and(
+            eq(retailStockMovements.companyId, companyId),
+            eq(retailStockMovements.variantId, variantId),
+            scope.locations ? inArray(retailStockMovements.locationId, scope.locations) : undefined
+          )
+        )
         .orderBy(desc(retailStockMovements.createdAt), desc(retailStockMovements.id))
         .limit(limit);
       const locationNames = new Map(

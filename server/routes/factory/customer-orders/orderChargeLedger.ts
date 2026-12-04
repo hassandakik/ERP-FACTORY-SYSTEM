@@ -51,20 +51,23 @@ export async function recalculateFinalizedOrderChargesTx(tx: DbTransaction, orde
   const charges = await tx.select().from(customerOrderCharges).where(eq(customerOrderCharges.orderId, order.id));
   const freight = sumMoney(charges.filter((c) => c.chargeType === "FREIGHT").map((c) => c.amount));
   const other = sumMoney(charges.filter((c) => c.chargeType !== "FREIGHT").map((c) => c.amount));
-  await tx.update(customerOrders).set({
-    freightAmount: moneyString(freight),
-    otherChargesTotal: moneyString(other),
-    grandTotal: moneyString(toMoney(order.subtotalBales).plus(freight).plus(other)),
-    updatedAt: new Date(),
-  }).where(and(eq(customerOrders.id, order.id), eq(customerOrders.companyId, order.companyId)));
+  await tx
+    .update(customerOrders)
+    .set({
+      freightAmount: moneyString(freight),
+      otherChargesTotal: moneyString(other),
+      grandTotal: moneyString(toMoney(order.subtotalBales).plus(freight).plus(other)),
+      updatedAt: new Date(),
+    })
+    .where(and(eq(customerOrders.id, order.id), eq(customerOrders.companyId, order.companyId)));
 }
 
 /** The order is already locked by every charge writer. Retail's frozen cost can
  * no longer be rewritten by charging a live order after a physical source claim. */
-export async function orderHasRetailSackClaimTx(tx:DbTransaction,companyId:number,orderId:number){
- const found=await tx.execute(sql`SELECT 1 FROM retail_stock_operations WHERE company_id=${companyId}
+export async function orderHasRetailSackClaimTx(tx: DbTransaction, companyId: number, orderId: number) {
+  const found = await tx.execute(sql`SELECT 1 FROM retail_stock_operations WHERE company_id=${companyId}
    AND operation_type IN ('sack_factory_claim','sack_combined_trip_credit') AND metadata->>'orderId'=${String(orderId)} LIMIT 1`);
- return found.rows.length>0;
+  return found.rows.length > 0;
 }
 
 export const ORDER_CHARGE_SOURCE = "factory-order-charge";

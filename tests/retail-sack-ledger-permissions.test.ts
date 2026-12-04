@@ -59,7 +59,9 @@ describe("Company-wide Retail inventory ledger access", () => {
         w.userId,
         f.mainId,
       ]);
-      for (const request of [w.agent.get(ledger), w.agent.get(ledger).query({ locationId: f.mainId })]) {
+      for (const includeLocation of [false, true]) {
+        const request = w.agent.get(ledger);
+        if (includeLocation) request.query({ locationId: f.mainId });
         const res = await request;
         expect(res.status).toBe(403);
         expect(res.body).not.toHaveProperty("subLedger");

@@ -97,9 +97,17 @@ export async function requireStockCountSessionCompany(req: Request, res: Respons
     return null;
   }
   if (scope.locations) {
-    const [session] = await db.select({ id: retailStockCountSessions.id }).from(retailStockCountSessions)
-      .where(and(eq(retailStockCountSessions.companyId, companyId), eq(retailStockCountSessions.id, sessionId),
-        inArray(retailStockCountSessions.locationId, scope.locations))).limit(1);
+    const [session] = await db
+      .select({ id: retailStockCountSessions.id })
+      .from(retailStockCountSessions)
+      .where(
+        and(
+          eq(retailStockCountSessions.companyId, companyId),
+          eq(retailStockCountSessions.id, sessionId),
+          inArray(retailStockCountSessions.locationId, scope.locations)
+        )
+      )
+      .limit(1);
     if (!session) {
       res.status(404).json({ message: "Stock count session not found" });
       return null;
@@ -117,14 +125,13 @@ export function registerRetailStockCountSessionRoutes(app: Express) {
       const locationId = Number.isInteger(location) && location > 0 ? location : undefined;
       const scope = await requireRetailLocationScope(req, res, companyId, locationId);
       if (!scope) return;
-      const sessions = await listRetailStockCountSessions(companyId, {
+      const sessions = await loadCountReportSessions(
+        companyId,
         locationId,
-        allowedLocationIds: scope.locations,
-        status: typeof req.query.status === "string" && req.query.status ? req.query.status : undefined,
-        from: typeof req.query.from === "string" && req.query.from ? new Date(req.query.from) : undefined,
-        to: typeof req.query.to === "string" && req.query.to ? new Date(req.query.to) : undefined,
-        limit: Number(req.query.limit) || undefined,
-      });
+        scope.locations,
+        req,
+        Number(req.query.limit) || undefined
+      );
       res.json(sessions);
     } catch (error) {
       res.status(400).json({ message: getErrorMessage(error) });
@@ -140,14 +147,7 @@ export function registerRetailStockCountSessionRoutes(app: Express) {
       const locationId = Number.isInteger(location) && location > 0 ? location : undefined;
       const scope = await requireRetailLocationScope(req, res, companyId, locationId);
       if (!scope) return;
-      const sessions = await listRetailStockCountSessions(companyId, {
-        locationId,
-        allowedLocationIds: scope.locations,
-        status: typeof req.query.status === "string" && req.query.status ? req.query.status : undefined,
-        from: typeof req.query.from === "string" && req.query.from ? new Date(req.query.from) : undefined,
-        to: typeof req.query.to === "string" && req.query.to ? new Date(req.query.to) : undefined,
-        limit: 200,
-      });
+      const sessions = await loadCountReportSessions(companyId, locationId, scope.locations, req, 200);
       if (req.query.format === "csv") {
         return sendCsv(
           res,
@@ -174,7 +174,7 @@ export function registerRetailStockCountSessionRoutes(app: Express) {
       const companyId = await requireRetailCompany(req, res);
       if (!companyId) return;
       const body = validatedInput(req, createInput).body;
-      if (!await requireRetailLocationScope(req, res, companyId, body.locationId)) return;
+      if (!(await requireRetailLocationScope(req, res, companyId, body.locationId))) return;
       await ensureCompanyLocation(companyId, body.locationId);
       const session = await createRetailStockCountSession({
         companyId,
@@ -195,7 +195,6 @@ export function registerRetailStockCountSessionRoutes(app: Express) {
       const companyId = await requireStockCountSessionCompany(req, res);
       if (!companyId) return;
       const sessionId = Number(req.params.id);
-      if (!Number.isInteger(sessionId) || sessionId <= 0) return res.status(400).json({ message: "Invalid session" });
       const session = await loadRetailStockCountSession(companyId, sessionId);
       if (!session) return res.status(404).json({ message: "Stock count session not found" });
       res.json(session);
@@ -209,7 +208,6 @@ export function registerRetailStockCountSessionRoutes(app: Express) {
       const companyId = await requireStockCountSessionCompany(req, res);
       if (!companyId) return;
       const sessionId = Number(req.params.id);
-      if (!Number.isInteger(sessionId) || sessionId <= 0) return res.status(400).json({ message: "Invalid session" });
       const report = await loadRetailStockCountVarianceReport(companyId, sessionId);
       if (!report) return res.status(404).json({ message: "Stock count session not found" });
       res.json(report);
@@ -276,5 +274,22 @@ export function registerRetailStockCountSessionRoutes(app: Express) {
     } catch (error) {
       respondStockCountError(res, error);
     }
+  });
+}
+
+async function loadCountReportSessions(
+  companyId: number,
+  locationId: number | undefined,
+  allowedLocations: number[] | null,
+  req: Request,
+  limit: number | undefined
+) {
+  return await listRetailStockCountSessions(companyId, {
+    locationId,
+    allowedLocationIds: allowedLocations,
+    status: typeof req.query.status === "string" && req.query.status ? req.query.status : undefined,
+    from: typeof req.query.from === "string" && req.query.from ? new Date(req.query.from) : undefined,
+    to: typeof req.query.to === "string" && req.query.to ? new Date(req.query.to) : undefined,
+    limit,
   });
 }

@@ -228,7 +228,9 @@ function applyRefund(bookedSale: BookedSale, state: ReturnCursor, refund: Refund
   const { tracking, cursor, legacyBooked, sale } = bookedSale;
   const { already } = state;
   const returned = returnTracking(refund, sale, already);
-  let { bookedRefund, allReturnedSources } = matchRefundRanges(bookedSale, returned, state, refund);
+  const matched = matchRefundRanges(bookedSale, returned, state, refund);
+  const { allReturnedSources } = matched;
+  let { bookedRefund } = matched;
   if (returned.legacyQuantity > 0) {
     const units = BigInt(tracking.legacyQuantity),
       start = BigInt(Math.max(0, already - cursor));

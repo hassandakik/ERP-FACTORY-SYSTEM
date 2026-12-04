@@ -488,13 +488,11 @@ describe("Factory to Retail sack source persistence", () => {
       const preview = await w.agent.get(url);
       expect(preview.status, JSON.stringify(preview.body)).toBe(200);
       expect(preview.body.ready, JSON.stringify(preview.body.blockingReasons)).toBe(true);
-      const approve = await w.agent
-        .post(url + "/approve")
-        .send({
-          confirm: true,
-          reason: "All signed truck receipts have been reviewed",
-          expectedFingerprint: preview.body.fingerprint,
-        });
+      const approve = await w.agent.post(url + "/approve").send({
+        confirm: true,
+        reason: "All signed truck receipts have been reviewed",
+        expectedFingerprint: preview.body.fingerprint,
+      });
       expect(approve.status, JSON.stringify(approve.body)).toBe(200);
       const invoice = await db.transaction((tx) =>
         finalizeCombinedInvoiceTx(

@@ -9,9 +9,13 @@ import { db } from "../../db";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { ensureCompanyLocation, requireRetailCompany, toNumber } from "./retailPosContext";
 import { roundRetailMoney } from "../../services/retail/retailPricing";
-import { bestPromotionForLine, listActiveRetailPromotions } from "../../services/retail/retailPromotions";
+import {
+  bestPromotionForLine,
+  listActiveRetailPromotions,
+  type RetailPromotionRow,
+} from "../../services/retail/retailPromotions";
 import { resolveRetailItemImages } from "../../services/retail/retailSaleService";
-import {retailSellableQuantitySql} from "../../services/retail/retailSackPosAvailability";
+import { retailSellableQuantitySql } from "../../services/retail/retailSackPosAvailability";
 
 export function registerRetailItemRoutes(app: Express) {
   app.get("/api/pos/retail/items", requireAuth, async (req, res) => {
@@ -28,7 +32,12 @@ export function registerRetailItemRoutes(app: Express) {
       const limit = Math.min(Math.max(Number(req.query.limit) || 40, 1), 100);
       const inStockOnly = req.query.inStockOnly === "true";
 
-      const sellable=retailSellableQuantitySql(companyId,sql`${retailProductVariants.id}`,sql`${locationId}`,sql`${retailVariantInventory.quantity}`);
+      const sellable = retailSellableQuantitySql(
+        companyId,
+        sql`${retailProductVariants.id}`,
+        sql`${locationId}`,
+        sql`${retailVariantInventory.quantity}`
+      );
       const rows = await db
         .select({
           variantId: retailProductVariants.id,
@@ -45,7 +54,7 @@ export function registerRetailItemRoutes(app: Express) {
           sku: retailProductVariants.sku,
           barcode: retailProductVariants.barcode,
           price: retailProductVariants.sellingPrice,
-          quantity:sellable,
+          quantity: sellable,
         })
         .from(retailProductVariants)
         .innerJoin(retailProducts, eq(retailProducts.id, retailProductVariants.productId))
@@ -88,19 +97,7 @@ export function registerRetailItemRoutes(app: Express) {
         rows.map((row) => {
           const { variantImageUrls, productImageUrls, ...rest } = row;
           const price = toNumber(row.price);
-          const promotion = promotions.length
-            ? bestPromotionForLine(
-                promotions,
-                { variantId: row.variantId, productId: row.productId, brandId: row.brandId ?? null },
-                price
-              )
-            : null;
-          const promotionRow = promotion ? (promotions.find((entry) => entry.id === promotion.id) ?? null) : null;
-          const promotionPrice = promotion
-            ? promotion.discountType === "percent"
-              ? roundRetailMoney(price * (1 - promotion.value / 100), 2)
-              : Math.max(0, roundRetailMoney(price - promotion.value, 2))
-            : null;
+          const { promotion, promotionPrice, promotionRow } = promotionForRetailItem(promotions, row, price);
           return {
             ...rest,
             imageUrls: resolveRetailItemImages(variantImageUrls, productImageUrls),
@@ -124,4 +121,25 @@ export function registerRetailItemRoutes(app: Express) {
       res.status(400).json({ message: getErrorMessage(error) });
     }
   });
+}
+
+function promotionForRetailItem(
+  promotions: RetailPromotionRow[],
+  row: { variantId: number; productId: number; brandId: number | null },
+  price: number
+) {
+  const promotion = promotions.length
+    ? bestPromotionForLine(
+        promotions,
+        { variantId: row.variantId, productId: row.productId, brandId: row.brandId ?? null },
+        price
+      )
+    : null;
+  const promotionRow = promotion ? (promotions.find((entry) => entry.id === promotion.id) ?? null) : null;
+  const promotionPrice = promotion
+    ? promotion.discountType === "percent"
+      ? roundRetailMoney(price * (1 - promotion.value / 100), 2)
+      : Math.max(0, roundRetailMoney(price - promotion.value, 2))
+    : null;
+  return { promotion, promotionPrice, promotionRow };
 }

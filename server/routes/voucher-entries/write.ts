@@ -34,12 +34,13 @@ import { assertPostingLedgerLeavesTx } from "../../services/accounting/postableL
  * After a single-line write, the voucher's stored lines must still satisfy the
  * rules for its type and state (an active balanced voucher must balance).
  */
-async function assertStoredVoucherLinesValid(
+async function assertEditedVoucherPostingTx(
   tx: DbTransaction,
-  voucher: { id: number; voucherType: string; optional: boolean }
+  voucher: { id: number; companyId: number; voucherType: string; optional: boolean }
 ): Promise<void> {
   const lines = await tx.select().from(voucherEntries).where(eq(voucherEntries.voucherId, voucher.id));
   assertReplacementEntryAmounts(voucher.voucherType, voucher.optional, storedEntriesAsAmountInput(lines));
+  await assertStoredPairedCashOwnershipTx(tx, voucher.companyId, voucher.id);
 }
 
 /** The fields of a line an audit row records. */
@@ -150,8 +151,7 @@ export function registerVoucherEntryWriteRoutes(app: Express) {
             .returning();
           // Perpetual inventory (wave 8.3): a stock adjustment voucher carries its inventory line.
           await syncStockAdjustmentInventoryTx(tx, voucher.companyId, voucher.id);
-          await assertStoredVoucherLinesValid(tx, voucher);
-          await assertStoredPairedCashOwnershipTx(tx, voucher.companyId, voucher.id);
+          await assertEditedVoucherPostingTx(tx, voucher);
           // Wave 16 (B): audited in the writing transaction.
           await logAudit(
             {

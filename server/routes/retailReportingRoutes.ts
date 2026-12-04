@@ -186,7 +186,7 @@ export function registerRetailReportingRoutes(app: Express): void {
     try {
       const companyId = await requireRetailCompany(req, res);
       if (!companyId) return;
-      if (!await reportLocation(req, res, companyId, true)) return;
+      if (!(await reportLocation(req, res, companyId, true))) return;
       res.json(await runRetailAudit(companyId));
     } catch (error) {
       res.status(500).json({ message: getErrorMessage(error) });
@@ -197,26 +197,30 @@ export function registerRetailReportingRoutes(app: Express): void {
     try {
       const companyId = await requireRetailCompany(req, res);
       if (!companyId) return;
-      if (!await reportLocation(req, res, companyId, true)) return;
+      if (!(await reportLocation(req, res, companyId, true))) return;
       const audit = await runRetailAudit(companyId);
-      res.status(audit.ready ? 200 : 409).json({
-        ready: audit.ready,
-        blockingErrors: audit.errors,
-        warnings: audit.warnings,
-        checks: {
-          posToStock: !audit.issues.some((issue) => issue.code === "duplicate_pos_deductions"),
-          returnsToStock: !audit.issues.some((issue) => issue.code === "return_stock_restoration"),
-          transferConservation: !audit.issues.some((issue) => issue.code === "transfer_conservation"),
-          inventoryToMovementHistory: !audit.issues.some(
-            (issue) => issue.code === "incorrect_inventory_totals" || issue.code === "movement_chain_break"
-          ),
-          variantIntegrity: !audit.issues.some(
-            (issue) => issue.code === "duplicate_barcodes" || issue.code === "orphan_variants"
-          ),
-        },
-      });
+      sendRetailReadiness(res, audit);
     } catch (error) {
       res.status(500).json({ message: getErrorMessage(error) });
     }
+  });
+}
+
+function sendRetailReadiness(res: Response, audit: Awaited<ReturnType<typeof runRetailAudit>>) {
+  res.status(audit.ready ? 200 : 409).json({
+    ready: audit.ready,
+    blockingErrors: audit.errors,
+    warnings: audit.warnings,
+    checks: {
+      posToStock: !audit.issues.some((issue) => issue.code === "duplicate_pos_deductions"),
+      returnsToStock: !audit.issues.some((issue) => issue.code === "return_stock_restoration"),
+      transferConservation: !audit.issues.some((issue) => issue.code === "transfer_conservation"),
+      inventoryToMovementHistory: !audit.issues.some(
+        (issue) => issue.code === "incorrect_inventory_totals" || issue.code === "movement_chain_break"
+      ),
+      variantIntegrity: !audit.issues.some(
+        (issue) => issue.code === "duplicate_barcodes" || issue.code === "orphan_variants"
+      ),
+    },
   });
 }

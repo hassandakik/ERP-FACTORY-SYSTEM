@@ -30,15 +30,8 @@ export function resolveRetailItemImages(variantImageUrls: unknown, productImageU
   return variantImages.length ? variantImages : stringArray(productImageUrls);
 }
 
-/** Sale with its exact-variant lines (color, size, barcode, photo) as shown on receipts and history. */
-export async function loadSaleResponse(companyId: number, saleId: number) {
-  const [sale] = await db
-    .select()
-    .from(retailPosSales)
-    .where(and(eq(retailPosSales.id, saleId), eq(retailPosSales.companyId, companyId)))
-    .limit(1);
-  if (!sale) return null;
-  const items = await db
+async function saleItems(companyId: number, saleId: number) {
+  return db
     .select({
       id: retailPosSaleItems.id,
       variantId: retailPosSaleItems.variantId,
@@ -71,6 +64,9 @@ export async function loadSaleResponse(companyId: number, saleId: number) {
     .innerJoin(retailProducts, eq(retailProducts.id, retailProductVariants.productId))
     .leftJoin(retailBrands, eq(retailBrands.id, retailProducts.brandId))
     .where(and(eq(retailPosSaleItems.saleId, saleId), eq(retailPosSaleItems.companyId, companyId)));
+}
+
+async function saleOrigins(companyId: number, saleId: number, items: { id: number }[]) {
   const movements = await db
     .select({ metadata: retailStockMovements.metadata })
     .from(retailStockMovements)
@@ -103,6 +99,19 @@ export async function loadSaleResponse(companyId: number, saleId: number) {
     if (!items.some((item) => item.id === itemId) || origins.has(itemId)) throw Error("Invalid sale source identity");
     origins.set(itemId, { sacks: [...byId.values()], legacyQuantity: parsed.legacyQuantity });
   }
+  return origins;
+}
+
+/** Sale with its exact-variant lines (color, size, barcode, photo) as shown on receipts and history. */
+export async function loadSaleResponse(companyId: number, saleId: number) {
+  const [sale] = await db
+    .select()
+    .from(retailPosSales)
+    .where(and(eq(retailPosSales.id, saleId), eq(retailPosSales.companyId, companyId)))
+    .limit(1);
+  if (!sale) return null;
+  const items = await saleItems(companyId, saleId);
+  const origins = await saleOrigins(companyId, saleId, items);
   const payments = await loadRetailSalePayments(companyId, saleId);
   return {
     ...sale,

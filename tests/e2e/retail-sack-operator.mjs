@@ -35,9 +35,13 @@ async function postFromUi(page, url, click) {
   return payload;
 }
 
-async function confirmPosting(page, buttonName, url) {
+async function confirmPosting(page, buttonName, url, reviewedDescription) {
   await clickButton(page, buttonName);
   await page.waitForSelector('[data-testid="dialog-confirm-action"]', { visible: true });
+  if (reviewedDescription) {
+    const dialog = await page.$eval('[data-testid="dialog-confirm-action"]', (element) => element.textContent);
+    assert.ok(dialog.includes(reviewedDescription), "Unexpected confirmation: " + dialog);
+  }
   return postFromUi(page, url, () =>
     page.locator('[data-testid="dialog-confirm-action"] [data-testid="button-confirm-confirm"]').click()
   );
@@ -99,9 +103,26 @@ export async function runRetailSackOperator(page, fixture, queryOne, outputDir) 
     await select(page, "Main destination", shopId);
     if (partial) {
       await clickButton(page, "Partial");
-      await page.locator('input[aria-label="Move quantity for Browser shirt"]').fill(String(expected));
+      const selector = 'input[aria-label="Move quantity for Browser shirt"]';
+      const field = await page.waitForSelector(selector, { visible: true });
+      await page.waitForFunction((el) => el.isConnected && !el.disabled, {}, field);
+      await field.click();
+      await page.keyboard.type(String(expected));
+      assert.equal(await field.evaluate((el) => el.value), String(expected), "Reviewed partial quantity");
     }
-    const movement = await confirmPosting(page, "Offload " + expected + " pieces", "/api/retail/sack-offload");
+    const destination = await page.$eval('::-p-aria([name="Main destination"][role="combobox"])', (el) => ({
+      id: Number(el.value),
+      name: el.selectedOptions[0].textContent.trim(),
+    }));
+    assert.equal(destination.id, shopId);
+    const movement = await confirmPosting(
+      page,
+      "Offload " + expected + " pieces",
+      "/api/retail/sack-offload",
+      "Move " + expected + " pieces to " + destination.name + "."
+    );
+    assert.equal(movement.toLocationId, shopId);
+    assert.ok(movement.sacks.every((event) => event.toLocationId === shopId));
     assert.equal(movement.movedQuantity, expected);
     assert.equal(Number(movement.movedValue), expected);
     await clickButton(page, "Done");
