@@ -8,6 +8,7 @@ import { MobileBarcodeScanner } from "@/components/MobileBarcodeScanner";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { ActionsTableHead } from "./ActionsTableHead";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { ScanLine, Trash2 } from "lucide-react";
@@ -240,11 +241,7 @@ export function FactoryDispatchBatchScannedBales({
                   <TableHead className="text-right">Weight (kg)</TableHead>
                   <TableHead className="text-right">Price</TableHead>
                   <TableHead className="text-right">Amount</TableHead>
-                  {canScan && (
-                    <TableHead>
-                      <span className="sr-only">Actions</span>
-                    </TableHead>
-                  )}
+                  {canScan && <ActionsTableHead />}
                 </TableRow>
               </TableHeader>
               <TableBody>

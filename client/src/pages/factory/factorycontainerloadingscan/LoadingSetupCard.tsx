@@ -2,11 +2,47 @@
  * Setup card of the container loading scan page: customer, loading location,
  * proforma, note and the Start Loading action.
  */
-import { ClipboardList, FileText, MapPin, Play, Save, UserRound } from "lucide-react";
+import type { ReactNode } from "react";
+import { ClipboardList, FileText, MapPin, Play, Save, UserRound, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import type { FactoryContainerLoadingScanModel } from "./useFactoryContainerLoadingScanModel";
+
+const SETUP_TRIGGER_CLASS =
+  "h-11 rounded-xl border-blue-200/90 bg-slate-50/60 shadow-sm focus:ring-blue-500/30 dark:border-blue-500/25 dark:bg-[hsl(var(--factory-hue)_59%_11%)]";
+const CUSTOMER_TRIGGER = {
+  className: SETUP_TRIGGER_CLASS,
+  id: "loading-setup-customer",
+  "data-testid": "select-customer",
+};
+const LOCATION_TRIGGER = {
+  className: SETUP_TRIGGER_CLASS,
+  id: "loading-setup-location",
+  "data-testid": "select-location",
+};
+const PROFORMA_TRIGGER = {
+  className: SETUP_TRIGGER_CLASS,
+  id: "loading-setup-proforma",
+  "data-testid": "select-proforma",
+};
+const NOTE_FIELD = { id: "loading-setup-note", "data-testid": "input-loading-note" } as const;
+const NOTE_LABEL = {
+  className: "mb-1.5 block text-xs font-medium uppercase tracking-wide text-muted-foreground",
+  htmlFor: NOTE_FIELD.id,
+} as const;
+
+function SetupLabel({ htmlFor, icon: Icon, children }: { htmlFor: string; icon: LucideIcon; children: ReactNode }) {
+  return (
+    <label
+      className="mb-1.5 flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground"
+      htmlFor={htmlFor}
+    >
+      <Icon className="h-3.5 w-3.5" />
+      {children}
+    </label>
+  );
+}
 
 export function LoadingSetupCard({ model }: { model: FactoryContainerLoadingScanModel }) {
   const { orderId, customerId, activeProformas } = model;
@@ -27,19 +63,11 @@ export function LoadingSetupCard({ model }: { model: FactoryContainerLoadingScan
 
       <div className="space-y-4 bg-gradient-to-b from-white to-slate-50/30 p-4 dark:from-[hsl(var(--factory-hue)_50%_13%)] dark:to-[hsl(var(--factory-hue)_53%_12%)] sm:p-5">
         <div>
-          <label
-            className="mb-1.5 flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground"
-            htmlFor="loading-setup-customer"
-          >
-            <UserRound className="h-3.5 w-3.5" />
+          <SetupLabel htmlFor="loading-setup-customer" icon={UserRound}>
             {model.tr("customer")}
-          </label>
+          </SetupLabel>
           <Select value={model.selectedCustomerId} onValueChange={model.setSelectedCustomerId} disabled={!!orderId}>
-            <SelectTrigger
-              className="h-11 rounded-xl border-blue-200/90 bg-slate-50/60 shadow-sm focus:ring-blue-500/30 dark:border-blue-500/25 dark:bg-[hsl(var(--factory-hue)_59%_11%)]"
-              id="loading-setup-customer"
-              data-testid="select-customer"
-            >
+            <SelectTrigger {...CUSTOMER_TRIGGER}>
               <SelectValue placeholder={model.tr("selectCustomer")} />
             </SelectTrigger>
             <SelectContent>
@@ -53,19 +81,11 @@ export function LoadingSetupCard({ model }: { model: FactoryContainerLoadingScan
         </div>
 
         <div>
-          <label
-            className="mb-1.5 flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground"
-            htmlFor="loading-setup-location"
-          >
-            <MapPin className="h-3.5 w-3.5" />
+          <SetupLabel htmlFor="loading-setup-location" icon={MapPin}>
             {model.tr("loadingLocation")}
-          </label>
+          </SetupLabel>
           <Select value={model.selectedLocationId} onValueChange={model.setSelectedLocationId} disabled={!!orderId}>
-            <SelectTrigger
-              className="h-11 rounded-xl border-blue-200/90 bg-slate-50/60 shadow-sm focus:ring-blue-500/30 dark:border-blue-500/25 dark:bg-[hsl(var(--factory-hue)_59%_11%)]"
-              id="loading-setup-location"
-              data-testid="select-location"
-            >
+            <SelectTrigger {...LOCATION_TRIGGER}>
               <SelectValue placeholder={model.tr("selectLocation")} />
             </SelectTrigger>
             <SelectContent>
@@ -80,19 +100,11 @@ export function LoadingSetupCard({ model }: { model: FactoryContainerLoadingScan
 
         {customerId && !orderId && activeProformas.length > 0 && (
           <div>
-            <label
-              className="mb-1.5 flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground"
-              htmlFor="loading-setup-proforma"
-            >
-              <FileText className="h-3.5 w-3.5" />
+            <SetupLabel htmlFor="loading-setup-proforma" icon={FileText}>
               {model.tr("proforma")}
-            </label>
+            </SetupLabel>
             <Select value={model.selectedProformaId} onValueChange={model.setSelectedProformaId}>
-              <SelectTrigger
-                className="h-11 rounded-xl border-blue-200/90 bg-slate-50/60 shadow-sm focus:ring-blue-500/30 dark:border-blue-500/25 dark:bg-[hsl(var(--factory-hue)_59%_11%)]"
-                id="loading-setup-proforma"
-                data-testid="select-proforma"
-              >
+              <SelectTrigger {...PROFORMA_TRIGGER}>
                 <SelectValue placeholder={model.tr("selectProforma")} />
               </SelectTrigger>
               <SelectContent>
@@ -119,12 +131,7 @@ export function LoadingSetupCard({ model }: { model: FactoryContainerLoadingScan
         )}
 
         <div>
-          <label
-            className="mb-1.5 block text-xs font-medium uppercase tracking-wide text-muted-foreground"
-            htmlFor="loading-setup-note"
-          >
-            {model.tr("note")}
-          </label>
+          <label {...NOTE_LABEL}>{model.tr("note")}</label>
           {orderId ? (
             <div className="flex items-start gap-2">
               <Textarea
@@ -135,8 +142,7 @@ export function LoadingSetupCard({ model }: { model: FactoryContainerLoadingScan
                 rows={2}
                 readOnly={!model.canChangeExistingRecords}
                 title={model.changeDisabledReason ?? undefined}
-                id="loading-setup-note"
-                data-testid="input-loading-note"
+                {...NOTE_FIELD}
               />
               {model.canChangeExistingRecords && (
                 <Button
@@ -159,8 +165,7 @@ export function LoadingSetupCard({ model }: { model: FactoryContainerLoadingScan
               placeholder={model.tr("optionalNote")}
               className="min-h-[88px] resize-none rounded-xl border-blue-200/90 bg-slate-50/60 text-sm shadow-sm focus-visible:ring-blue-500/30 dark:border-blue-500/25 dark:bg-[hsl(var(--factory-hue)_59%_11%)]"
               rows={2}
-              id="loading-setup-note"
-              data-testid="input-loading-note"
+              {...NOTE_FIELD}
             />
           )}
         </div>

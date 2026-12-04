@@ -21,8 +21,21 @@ import { fmt, fmtKg } from "../utils";
 import type { useWasteDispatchModel } from "../useWasteDispatchModel";
 import type { WasteBale } from "../optimizedTypes";
 import { SearchField } from "@/components/ui/search-field";
+import { ActionsTableHead } from "../../ActionsTableHead";
 
 type WasteDispatchModel = ReturnType<typeof useWasteDispatchModel>;
+
+const groupCheckboxProps = (group: WasteDispatchModel["groups"][number]) => ({
+  "aria-label": `Select ${group.productName}`,
+  "data-testid": `checkbox-group-${group.productId}`,
+});
+
+function BaleCheckbox(props: { bale: WasteBale; checked: boolean; onToggle: (bale: WasteBale) => void }) {
+  const { bale, checked, onToggle } = props;
+  return (
+    <Checkbox checked={checked} onCheckedChange={() => onToggle(bale)} aria-label={`Select ${bale.referenceNumber}`} />
+  );
+}
 
 export function WasteBaleGroupTable({ model }: { model: WasteDispatchModel }) {
   const {
@@ -98,9 +111,7 @@ export function WasteBaleGroupTable({ model }: { model: WasteDispatchModel }) {
               >
                 <TableHeader className="bg-slate-100 dark:bg-slate-800/95">
                   <TableRow className="border-b border-slate-300 bg-slate-100 dark:border-slate-700 dark:bg-slate-800/95">
-                    <TableHead className="w-8 px-3 py-2">
-                      <span className="sr-only">Select</span>
-                    </TableHead>
+                    <ActionsTableHead className="w-8 px-3 py-2" label="Select" />
                     <TableHead className="px-3 py-2 text-xs">Product</TableHead>
                     <TableHead className="px-3 py-2 text-xs">Category</TableHead>
                     <TableHead className="px-3 py-2 text-right text-xs">Bales</TableHead>
@@ -192,8 +203,7 @@ function WasteBaleGroupRow({
           <Checkbox
             checked={groupCheckState}
             onCheckedChange={() => void toggleGroupSelection(group)}
-            aria-label={`Select ${group.productName}`}
-            data-testid={`checkbox-group-${group.productId}`}
+            {...groupCheckboxProps(group)}
           />
         </TableCell>
         <TableCell className="cursor-pointer px-3 py-2.5" onClick={() => toggleExpandGroup(group.productId)}>
@@ -269,11 +279,7 @@ function WasteBaleGroupRow({
             data-testid={`row-bale-${bale.id}`}
           >
             <TableCell className="px-3 py-1.5 pl-5" onClick={(event) => event.stopPropagation()}>
-              <Checkbox
-                checked={selected.has(bale.id)}
-                onCheckedChange={() => toggleBale(bale)}
-                aria-label={`Select ${bale.referenceNumber}`}
-              />
+              <BaleCheckbox bale={bale} checked={selected.has(bale.id)} onToggle={toggleBale} />
             </TableCell>
             <TableCell className="px-3 py-1.5 pl-8" colSpan={2}>
               <div className="flex items-center gap-2">

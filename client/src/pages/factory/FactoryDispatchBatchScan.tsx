@@ -15,6 +15,8 @@ import { AlertTriangle, Truck, ArrowLeft } from "lucide-react";
 import { fmt, useFactoryDispatchBatchScanState } from "./useFactoryDispatchBatchScanState";
 import { FactoryDispatchBatchScanSummary } from "./FactoryDispatchBatchScanSummary";
 
+const BACK_BUTTON = { variant: "ghost", size: "icon", "data-testid": "button-back", "aria-label": "Back" } as const;
+
 export default function FactoryDispatchBatchScan() {
   const {
     batch,
@@ -96,13 +98,7 @@ export default function FactoryDispatchBatchScan() {
   return (
     <div className="flex h-full min-w-0 flex-col" data-testid="factory-dispatch-batch-scan-page">
       <div className="flex flex-wrap items-start gap-2 border-b px-3 py-3 sm:items-center sm:gap-3 sm:px-4">
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={() => navigate(`/factory/dispatch-batches/${batchId}`)}
-          data-testid="button-back"
-          aria-label="Back"
-        >
+        <Button {...BACK_BUTTON} onClick={() => navigate(`/factory/dispatch-batches/${batchId}`)}>
           <ArrowLeft className="w-4 h-4" />
         </Button>
         <div className="min-w-0 flex-1">

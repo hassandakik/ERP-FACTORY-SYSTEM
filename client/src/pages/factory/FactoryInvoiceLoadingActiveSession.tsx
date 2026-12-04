@@ -5,6 +5,7 @@ import { FactoryMobileActionBar } from "@/components/ui/factory-mobile";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { ActionsTableHead } from "./ActionsTableHead";
 import { ScanLine, CheckCircle, XCircle, Trash2, AlertTriangle, Truck } from "lucide-react";
 import { StatusBadge } from "./factoryinvoiceloadingscan/components/StatusBadge";
 import { ReportExportMenu } from "@/components/export/ReportExportMenu";
@@ -15,6 +16,14 @@ import type { useFactoryInvoiceLoadingScanState } from "./useFactoryInvoiceLoadi
 import type { CameraScanFeedback } from "@/components/useMobileBarcodeScannerState";
 import type { LoadingSummaryResponse } from "@/pages/factory/factoryinvoiceloadingscan/types";
 import { downloadFactoryPdf } from "./downloadFactoryPdf";
+
+const SCAN_SUBMIT = {
+  type: "submit",
+  size: "default",
+  className: "h-12 px-5",
+  "data-testid": "button-scan-submit",
+  "aria-label": "Scan",
+} as const;
 
 export function FactoryInvoiceLoadingActiveSession({
   currentSession,
@@ -121,14 +130,7 @@ export function FactoryInvoiceLoadingActiveSession({
             disabled={!activeSessionId || scanBaleMutation.isPending}
             className="h-12 w-12 shrink-0"
           />
-          <Button
-            type="submit"
-            size="default"
-            className="h-12 px-5"
-            disabled={!scanInput.trim() || scanBaleMutation.isPending}
-            data-testid="button-scan-submit"
-            aria-label="Scan"
-          >
+          <Button {...SCAN_SUBMIT} disabled={!scanInput.trim() || scanBaleMutation.isPending}>
             <ScanLine className="h-5 w-5" />
           </Button>
         </form>
@@ -166,9 +168,7 @@ export function FactoryInvoiceLoadingActiveSession({
                   <TableHead>Article</TableHead>
                   <TableHead>Product</TableHead>
                   <TableHead className="text-right">Weight (kg)</TableHead>
-                  <TableHead className="text-right w-8">
-                    <span className="sr-only">Actions</span>
-                  </TableHead>
+                  <ActionsTableHead className="text-right w-8" />
                 </TableRow>
               </TableHeader>
               <TableBody>

@@ -25,6 +25,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/page-state";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { ActionsTableHead } from "../../ActionsTableHead";
 
 import { StatusBadge } from "./StatusBadge";
 import type { InvoiceBale, SessionSummary } from "../types";
@@ -151,9 +152,7 @@ export function SessionBalesDialog({
                     <TableHead>Article</TableHead>
                     <TableHead>Product</TableHead>
                     <TableHead className="text-right">Weight (kg)</TableHead>
-                    <TableHead className="w-8">
-                      <span className="sr-only">Actions</span>
-                    </TableHead>
+                    <ActionsTableHead className="w-8" />
                   </TableRow>
                 </TableHeader>
                 <TableBody>

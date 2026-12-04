@@ -21,6 +21,13 @@ import { ErrorState } from "@/components/ui/page-state";
 import { FactoryPendingLoadingsSummary } from "./FactoryPendingLoadingsSummary";
 import { FactoryPendingLoadingsToolbar } from "./FactoryPendingLoadingsToolbar";
 
+const DISMISS_BUTTON = {
+  size: "icon",
+  variant: "ghost",
+  className: "text-amber-700 dark:text-amber-300",
+  "aria-label": "Dismiss",
+} as const;
+
 export default function FactoryPendingLoadings({ allowNewLoading = true }: { allowNewLoading?: boolean } = {}) {
   const {
     refetchLoads,
@@ -103,12 +110,9 @@ export default function FactoryPendingLoadings({ allowNewLoading = true }: { all
                     Undo
                   </Button>
                   <Button
-                    size="icon"
-                    variant="ghost"
-                    className="text-amber-700 dark:text-amber-300"
+                    {...DISMISS_BUTTON}
                     onClick={() => dismissUndo(item)}
                     data-testid={`button-dismiss-undo-${item.load.id}`}
-                    aria-label="Dismiss"
                   >
                     <X className="h-3.5 w-3.5" />
                   </Button>
