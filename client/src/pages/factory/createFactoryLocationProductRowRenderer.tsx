@@ -50,6 +50,7 @@ export function createFactoryLocationProductRowRenderer(
             <Checkbox
               checked={isSelected}
               onCheckedChange={() => toggleSelection(prod)}
+              aria-label={nameFor(prod.articleCode, prod.productName)}
               data-testid={`checkbox-product${testIdSuffix}-${prod.productId}`}
             />
           </td>
@@ -94,6 +95,7 @@ export function createFactoryLocationProductRowRenderer(
                 value={selection.selectedQty}
                 onChange={(e) => updateSelectionQty(prod.productId, e.target.value)}
                 className="w-[70px] text-right ml-auto"
+                aria-label="Qty"
                 min={1}
                 data-testid={`input-qty${testIdSuffix}-${prod.productId}`}
               />
@@ -110,6 +112,7 @@ export function createFactoryLocationProductRowRenderer(
                 value={selection.pricePerBale}
                 onChange={(e) => updateSelectionPrice(prod.productId, e.target.value)}
                 className="w-[90px] text-right ml-auto"
+                aria-label="Price/Bale"
                 step="0.01"
                 data-testid={`input-price${testIdSuffix}-${prod.productId}`}
               />

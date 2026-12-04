@@ -49,6 +49,7 @@ export function createFactoryLocationProductRenderers(
             <Checkbox
               checked={isSelected}
               onCheckedChange={() => toggleSelection(prod)}
+              aria-label={nameFor(prod.articleCode, prod.productName)}
               data-testid={`checkbox-mobile${testIdSuffix}-${prod.productId}`}
             />
           )}
@@ -75,6 +76,7 @@ export function createFactoryLocationProductRenderers(
                   variant="ghost"
                   className="h-7 w-7"
                   onClick={() => handleReprintProduct(prod)}
+                  aria-label="Reprint"
                   data-testid={`button-reprint-mobile${testIdSuffix}-${prod.productId}`}
                 >
                   <Tag className="h-3.5 w-3.5" />
@@ -90,6 +92,7 @@ export function createFactoryLocationProductRenderers(
                     setDeleteQty(1);
                     setDeleteDialogOpen(true);
                   }}
+                  aria-label="Delete"
                   data-testid={`button-delete-mobile${testIdSuffix}-${prod.productId}`}
                 >
                   <Trash2 className="h-3.5 w-3.5" />
@@ -132,6 +135,7 @@ export function createFactoryLocationProductRenderers(
               value={selection.selectedQty}
               onChange={(e) => updateSelectionQty(prod.productId, e.target.value)}
               className="w-20 text-right"
+              aria-label="Qty"
               min={1}
               data-testid={`input-qty-mobile${testIdSuffix}-${prod.productId}`}
             />
@@ -142,6 +146,7 @@ export function createFactoryLocationProductRenderers(
               value={selection.pricePerBale}
               onChange={(e) => updateSelectionPrice(prod.productId, e.target.value)}
               className="w-24 text-right"
+              aria-label="Price/Bale"
               step="0.01"
               data-testid={`input-price-mobile${testIdSuffix}-${prod.productId}`}
             />

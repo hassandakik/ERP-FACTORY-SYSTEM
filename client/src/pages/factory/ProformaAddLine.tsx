@@ -48,7 +48,7 @@ export default function ProformaAddLine() {
           (previously pinned 57px down) sliding underneath it. */}
       <div className="sticky top-0 z-20 bg-background">
         <div className="flex flex-wrap items-center gap-3 border-b px-4 py-3">
-          <Button size="icon" variant="ghost" onClick={goBack} data-testid="button-back">
+          <Button size="icon" variant="ghost" onClick={goBack} aria-label="Back" data-testid="button-back">
             <ArrowLeft className="h-4 w-4" />
           </Button>
           <div className="min-w-40 flex-1">
@@ -234,6 +234,7 @@ export default function ProformaAddLine() {
                   setSelectedItem(null);
                   clearAutoSaveTimers();
                 }}
+                aria-label="Clear selection"
                 data-testid="button-deselect"
               >
                 <X className="h-4 w-4" />

@@ -34,7 +34,11 @@ export function InventoryTableColumns({
       </colgroup>
       <thead className="inventory-table-head bg-muted border-b-2 border-border/60 sticky top-0 z-30">
         <tr className="h-10">
-          {proformaMode && <th className="px-2"></th>}
+          {proformaMode && (
+            <th className="px-2">
+              <span className="sr-only">Select</span>
+            </th>
+          )}
           <th className="text-left px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide whitespace-nowrap">
             Product
           </th>
