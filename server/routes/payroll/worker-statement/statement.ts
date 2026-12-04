@@ -15,7 +15,7 @@ import { factoryPayrolls, factoryWorkerAdvances } from "@shared/schema";
 
 import { getFactoryCompanyId } from "./_helpers";
 import { MoneyDecimal, toMoney } from "../../../lib/money";
-import { loadWorkerStatementData } from "./loadWorkerStatementData";
+import { loadWorkerAdvanceReceipts, loadWorkerStatementData } from "./loadWorkerStatementData";
 import { buildWorkerStatementEntries } from "./buildWorkerStatementEntries";
 import { renderWorkerStatementPdf } from "./renderWorkerStatementPdf";
 
@@ -29,7 +29,7 @@ export function registerWorkerStatementReadRoutes(app: Express) {
       const companyId = getFactoryCompanyId(req);
       if (!companyId) return res.status(400).json({ message: "No company selected" });
 
-      const { startDate, endDate } = req.query;
+      const { startDate, endDate } = req.query as { startDate?: string; endDate?: string };
 
       const advanceConditions = [
         eq(factoryWorkerAdvances.workerId, workerId),
@@ -90,6 +90,24 @@ export function registerWorkerStatementReadRoutes(app: Express) {
         });
       }
 
+      const receipts = await loadWorkerAdvanceReceipts(companyId, workerId, startDate, endDate);
+      for (const receipt of receipts) {
+        const description = receipt.description || `Repayment of advance #${receipt.advanceId}`;
+        entries.push({
+          entryId: -receipt.id,
+          voucherId: receipt.voucherId,
+          date: receipt.date,
+          debitAmount: "0",
+          creditAmount: receipt.amount,
+          narration: description,
+          voucherNumber: receipt.voucherNumber,
+          voucherType: "Receipt",
+          voucherDate: receipt.date,
+          voucherDescription: description,
+          currency: "USD",
+        });
+      }
+
       for (const pr of payrolls) {
         const paidDate = pr.paidAt ? new Date(pr.paidAt).toISOString().split("T")[0] : pr.periodEnd;
         entries.push({
@@ -128,9 +146,14 @@ export function registerWorkerStatementReadRoutes(app: Express) {
     try {
       const workerStatementDataResult = await loadWorkerStatementData(req, res);
       if (workerStatementDataResult.done) return workerStatementDataResult.value;
-      const { companyId, startDate, endDate, workerName, advances, payrolls } = workerStatementDataResult;
+      const { companyId, startDate, endDate, workerName, advances, payrolls, receipts } = workerStatementDataResult;
 
-      const workerStatementEntriesResult = await buildWorkerStatementEntries({ advances, payrolls, companyId });
+      const workerStatementEntriesResult = await buildWorkerStatementEntries({
+        advances,
+        payrolls,
+        receipts,
+        companyId,
+      });
       const { rowsWithBalance, co } = workerStatementEntriesResult;
       const workerStatementPdfResult = await renderWorkerStatementPdf({ co, startDate, endDate, workerName }, res);
       const { sym, fmtAmt, fmtDate, doc, wRenderText } = workerStatementPdfResult;

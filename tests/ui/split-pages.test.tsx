@@ -114,6 +114,7 @@ vi.mock("@/contexts/CurrencyContext", () => ({
     formatAmount: money,
     formatAmountRaw: money,
     formatCashAmount: money,
+    formatTransactionAmount: money,
     convertToDisplay: (v: number) => v,
     convertToUSD: (v: number) => v,
     setCurrency: vi.fn(),

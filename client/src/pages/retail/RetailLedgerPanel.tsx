@@ -53,6 +53,8 @@ interface InventoryReconciliation {
   pendingSackControl?:{pendingSacks:number;invalidReceipts:number;expected:string;ledger:string;difference:string;reconciled:boolean};
 }
 
+const DATE_INPUT = { type: "date", "aria-label": "Opening Date" } as const;
+
 const targetValue = (reason: { ledgerAccountId: number | null; bankAccountId: number | null }) =>
   reason.bankAccountId
     ? `bank:${reason.bankAccountId}`
@@ -262,7 +264,7 @@ function InventoryLedgerCard({ companyKey, role, canPreview, canApply }: {
           ) : canPreview && reconciliation ? (
             <>
               <div className="grid gap-2 sm:grid-cols-[1fr_auto_auto]">
-                <Input type="date" value={openingDate} onChange={(event) => setOpeningDate(event.target.value)} />
+                <Input {...DATE_INPUT} value={openingDate} onChange={(event) => setOpeningDate(event.target.value)} />
                 <Button variant="outline" disabled={preview.isPending} onClick={() => preview.mutate()}>
                   Preview opening
                 </Button>

@@ -84,24 +84,26 @@ export function registerAdvanceBulkRepayRoutes(app: Express) {
           .where(eq(factoryWorkers.id, workerId));
         if (!worker) return res.status(404).json({ message: "Worker not found" });
 
-        const outstandingAdvances = await db
-          .select()
-          .from(factoryWorkerAdvances)
-          .where(
-            and(
-              eq(factoryWorkerAdvances.companyId, companyId),
-              eq(factoryWorkerAdvances.workerId, workerId),
-              eq(factoryWorkerAdvances.repaymentType, "manual_repayment"),
-              eq(factoryWorkerAdvances.fullyPaid, false)
-            )
-          );
-
-        const toRepay = outstandingAdvances.filter((a) => toMoney(a.remainingBalance).gt("0.001"));
-        if (toRepay.length === 0) {
-          return res.status(400).json({ message: "No outstanding manual repayment advances found for this worker" });
-        }
-
         const result = await db.transaction(async (tx) => {
+          const outstandingAdvances = await tx
+            .select()
+            .from(factoryWorkerAdvances)
+            .where(
+              and(
+                eq(factoryWorkerAdvances.companyId, companyId),
+                eq(factoryWorkerAdvances.workerId, workerId),
+                eq(factoryWorkerAdvances.repaymentType, "manual_repayment"),
+                eq(factoryWorkerAdvances.fullyPaid, false)
+              )
+            )
+            .orderBy(factoryWorkerAdvances.advanceDate, factoryWorkerAdvances.id)
+            .for("update");
+
+          const toRepay = outstandingAdvances.filter((a) => toMoney(a.remainingBalance).gt("0.001"));
+          if (toRepay.length === 0) {
+            return null;
+          }
+
           let advancesAccountId: number | null = null;
           if (cashAccountId) {
             let [found] = await tx
@@ -199,6 +201,8 @@ export function registerAdvanceBulkRepayRoutes(app: Express) {
           return { count: repaymentResults.length, totalRepaid: totalRepaid.toNumber(), repayments: repaymentResults };
         });
 
+        if (!result)
+          return res.status(400).json({ message: "No outstanding manual repayment advances found for this worker" });
         res.json(result);
       } catch (error: unknown) {
         logger.error("Error bulk repaying advances:", { error: error });

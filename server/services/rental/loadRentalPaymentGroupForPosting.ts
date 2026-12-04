@@ -6,8 +6,22 @@ import { toMoney } from "../../lib/money";
 import { type RentalModule } from "../../routes/rental/shared";
 import { type ErpVoucherLine, postErpVoucherTx, postErpEntriesTx } from "../accounting/erpVoucherPosting";
 import { priceKitwePaymentWithRealizedFx } from "./kitweRentPayableSettlement";
-import { isKitweCalendarMonthContract } from "./rentalPeriodService";
 import type { RentalContractRef, RentalPostingError, RentalUnitRef } from "./rentalPaymentPostingServiceTypes";
+
+/**
+ * Booked-payable settlement (realized FX against the accrued payable) applies
+ * only to the payment phase of a non-USD ERP calendar-month landlord lease.
+ */
+function assertBookedPayableSettlementScope(
+  mod: RentalModule,
+  contract: RentalContractRef,
+  currency: string,
+  phase: string
+): void {
+  if (mod !== "ERP" || contract.billingPolicy !== "CALENDAR_MONTH" || currency === "USD" || phase !== "payment") {
+    throw new Error("KITWE_RENT_SETTLEMENT_SCOPE_INVALID");
+  }
+}
 
 export async function loadRentalPaymentGroupForPosting(
   opts: {
@@ -93,11 +107,8 @@ export async function loadRentalPaymentGroupForPosting(
       source: { type: "rental-payment", id: `${companyId}:${groupId}`, revision: input.phase },
     };
     if (input.useKitweBookedPayable) {
-      if (companyId !== 19 || mod !== "ERP" || contract.id !== 52 || currency !== "ZMW" ||
-        input.phase !== "payment" || !isKitweCalendarMonthContract(contract.id)) {
-        throw new Error("KITWE_RENT_SETTLEMENT_SCOPE_INVALID");
-      }
-      const entries = await priceKitwePaymentWithRealizedFx(tx, input.lines);
+      assertBookedPayableSettlementScope(mod, contract, currency, input.phase);
+      const entries = await priceKitwePaymentWithRealizedFx(tx, input.lines, { companyId, currency });
       return (await postErpEntriesTx(tx, { ...header, entries })).voucher;
     }
     const posted = await postErpVoucherTx(tx, { ...header, lines: input.lines });

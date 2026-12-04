@@ -526,6 +526,7 @@ column	public.companies.logo_url	{"type":"text","notNull":false,"default":null,"
 column	public.companies.name	{"type":"text","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.companies.parent_company_id	{"type":"integer","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.companies.parent_credit_account_id	{"type":"integer","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.companies.rental_billing_default	{"type":"text","notNull":true,"default":"'ANNIVERSARY'::text","identity":null,"generated":null,"collation":null,"comment":null}
 column	public.companies.transfer_wa_group_chat_id	{"type":"text","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.company_settings.allow_negative_inventory	{"type":"boolean","notNull":false,"default":"false","identity":null,"generated":null,"collation":null,"comment":null}
 column	public.company_settings.company_id	{"type":"integer","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
@@ -4418,6 +4419,7 @@ column	public.properties_account_wa_schedules.period_mode	{"type":"text","notNul
 column	public.properties_account_wa_schedules.send_time	{"type":"character varying(5)","notNull":true,"default":"'09:00'::character varying","identity":null,"generated":null,"collation":null,"comment":null}
 column	public.properties_account_wa_schedules.timezone	{"type":"text","notNull":true,"default":"'Asia/Beirut'::text","identity":null,"generated":null,"collation":null,"comment":null}
 column	public.properties_account_wa_schedules.updated_at	{"type":"timestamp with time zone","notNull":true,"default":"now()","identity":null,"generated":null,"collation":null,"comment":null}
+column	public.property_contracts.billing_policy	{"type":"text","notNull":true,"default":"'ANNIVERSARY'::text","identity":null,"generated":null,"collation":null,"comment":null}
 column	public.property_contracts.company_id	{"type":"integer","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.property_contracts.created_at	{"type":"timestamp without time zone","notNull":true,"default":"now()","identity":null,"generated":null,"collation":null,"comment":null}
 column	public.property_contracts.currency	{"type":"text","notNull":true,"default":"'USD'::text","identity":null,"generated":null,"collation":null,"comment":null}
@@ -4431,6 +4433,8 @@ column	public.property_contracts.is_internal	{"type":"boolean","notNull":true,"d
 column	public.property_contracts.linked_company_id	{"type":"integer","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.property_contracts.module	{"type":"text","notNull":true,"default":"'PROPERTIES'::text","identity":null,"generated":null,"collation":null,"comment":null}
 column	public.property_contracts.notes	{"type":"text","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.property_contracts.opening_amount	{"type":"numeric(20,2)","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.property_contracts.opening_proration	{"type":"text","notNull":true,"default":"'ACTUAL_DAYS'::text","identity":null,"generated":null,"collation":null,"comment":null}
 column	public.property_contracts.rental_amount	{"type":"numeric(20,2)","notNull":true,"default":"0","identity":null,"generated":null,"collation":null,"comment":null}
 column	public.property_contracts.start_date	{"type":"date","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.property_contracts.statement_note	{"type":"text","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
@@ -6239,6 +6243,7 @@ constraint	public.chat_messages.chat_messages_pkey	{"type":"p","def":"PRIMARY KE
 constraint	public.code_patch_history.code_patch_history_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
 constraint	public.companies.companies_code_unique	{"type":"u","def":"UNIQUE (code)","validated":true}
 constraint	public.companies.companies_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
+constraint	public.companies.companies_rental_billing_default_check	{"type":"c","def":"CHECK (rental_billing_default = ANY (ARRAY['ANNIVERSARY'::text, 'CALENDAR_MONTH'::text]))","validated":true}
 constraint	public.company_settings.company_settings_company_id_fkey	{"type":"f","def":"FOREIGN KEY (company_id) REFERENCES companies(id)","validated":true}
 constraint	public.company_settings.company_settings_company_id_key	{"type":"u","def":"UNIQUE (company_id)","validated":true}
 constraint	public.company_settings.company_settings_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
@@ -7531,8 +7536,11 @@ constraint	public.properties_account_wa_schedules.properties_account_wa_schedule
 constraint	public.properties_account_wa_schedules.properties_account_wa_schedules_period_mode_check	{"type":"c","def":"CHECK (period_mode = ANY (ARRAY['current_month'::text, 'previous_month'::text]))","validated":true}
 constraint	public.properties_account_wa_schedules.properties_account_wa_schedules_pkey	{"type":"p","def":"PRIMARY KEY (company_id, account_id)","validated":true}
 constraint	public.properties_account_wa_schedules.properties_account_wa_schedules_send_time_check	{"type":"c","def":"CHECK (send_time::text ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'::text)","validated":true}
+constraint	public.property_contracts.property_contracts_billing_policy_check	{"type":"c","def":"CHECK (billing_policy = ANY (ARRAY['ANNIVERSARY'::text, 'CALENDAR_MONTH'::text]))","validated":true}
 constraint	public.property_contracts.property_contracts_company_id_fkey	{"type":"f","def":"FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE RESTRICT","validated":true}
 constraint	public.property_contracts.property_contracts_linked_company_id_fkey	{"type":"f","def":"FOREIGN KEY (linked_company_id) REFERENCES companies(id) ON DELETE SET NULL","validated":true}
+constraint	public.property_contracts.property_contracts_opening_amount_check	{"type":"c","def":"CHECK (opening_amount IS NULL OR opening_amount >= 0::numeric)","validated":true}
+constraint	public.property_contracts.property_contracts_opening_proration_check	{"type":"c","def":"CHECK (opening_proration = 'ACTUAL_DAYS'::text)","validated":true}
 constraint	public.property_contracts.property_contracts_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
 constraint	public.property_contracts.property_contracts_unit_id_property_units_id_fk	{"type":"f","def":"FOREIGN KEY (unit_id) REFERENCES property_units(id) ON DELETE RESTRICT","validated":true}
 constraint	public.property_monthly_ledger.property_monthly_ledger_company_id_fkey	{"type":"f","def":"FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE RESTRICT","validated":true}

@@ -27,6 +27,36 @@ interface StockTransferOrderHeaderProps {
   onSwitchToNormalView?: () => void;
 }
 
+function SourceLocationOption({
+  location,
+  checked,
+  onToggle,
+}: {
+  location: Model["locations"][number];
+  checked: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <div
+      className="flex items-center gap-3 p-2 rounded-md hover-elevate cursor-pointer"
+      onClick={onToggle}
+      data-testid={`location-checkbox-${location.id}`}
+    >
+      <Checkbox
+        aria-label={location.name}
+        checked={checked}
+        // The row toggles on click too; stop the checkbox's click from toggling it back.
+        onClick={(event) => event.stopPropagation()}
+        onCheckedChange={onToggle}
+      />
+      <div className="flex-1">
+        <p className="text-sm font-medium">{location.name}</p>
+        <p className="text-xs text-muted-foreground">{location.code}</p>
+      </div>
+    </div>
+  );
+}
+
 export function StockTransferOrderHeader({ model, onSwitchToNormalView }: StockTransferOrderHeaderProps) {
   const [sendWhatsAppOpen, setSendWhatsAppOpen] = useState(false);
   const {
@@ -75,24 +105,28 @@ export function StockTransferOrderHeader({ model, onSwitchToNormalView }: StockT
 
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  data-testid="button-export-order"
-                >
+                <Button variant="outline" size="sm" data-testid="button-export-order">
                   <FileDown className="h-4 w-4 mr-1" />
                   Export
                   <ChevronDown className="h-4 w-4 ml-1" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                <DropdownMenuItem disabled={orderItems.length === 0} onClick={() => handleExportOrder(false)} data-testid="export-order-no-cost">
+                <DropdownMenuItem
+                  disabled={orderItems.length === 0}
+                  onClick={() => handleExportOrder(false)}
+                  data-testid="export-order-no-cost"
+                >
                   Export without Cost
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => setSendWhatsAppOpen(true)} data-testid="send-export-no-cost-whatsapp">
                   <MessageCircle className="mr-2 h-4 w-4" /> Send to WhatsApp (without Cost)
                 </DropdownMenuItem>
-                <DropdownMenuItem disabled={orderItems.length === 0} onClick={() => handleExportOrder(true)} data-testid="export-order-with-cost">
+                <DropdownMenuItem
+                  disabled={orderItems.length === 0}
+                  onClick={() => handleExportOrder(true)}
+                  data-testid="export-order-with-cost"
+                >
                   Export with Cost
                 </DropdownMenuItem>
               </DropdownMenuContent>
@@ -130,12 +164,14 @@ export function StockTransferOrderHeader({ model, onSwitchToNormalView }: StockT
         data-testid="stock-transfer-order-settings"
       >
         <div className="flex min-w-0 items-center gap-2 min-[420px]:col-span-2 sm:col-span-1">
-          <Label className="text-sm whitespace-nowrap">Destination:</Label>
+          <Label htmlFor="sto-destination" className="text-sm whitespace-nowrap">
+            Destination:
+          </Label>
           <Select
             value={destinationLocationId?.toString() || ""}
             onValueChange={(value) => setDestinationLocationId(parseInt(value))}
           >
-            <SelectTrigger className="w-full sm:w-[200px]" data-testid="select-destination">
+            <SelectTrigger id="sto-destination" className="w-full sm:w-[200px]" data-testid="select-destination">
               <SelectValue placeholder="Choose destination" />
             </SelectTrigger>
             <SelectContent>
@@ -163,21 +199,12 @@ export function StockTransferOrderHeader({ model, onSwitchToNormalView }: StockT
             </DialogHeader>
             <div className="space-y-2 max-h-[400px] overflow-y-auto">
               {locations.map((location) => (
-                <div
+                <SourceLocationOption
                   key={location.id}
-                  className="flex items-center gap-3 p-2 rounded-md hover-elevate cursor-pointer"
-                  onClick={() => toggleLocation(location.id)}
-                  data-testid={`location-checkbox-${location.id}`}
-                >
-                  <Checkbox
-                    checked={selectedLocationIds.includes(location.id)}
-                    onCheckedChange={() => toggleLocation(location.id)}
-                  />
-                  <div className="flex-1">
-                    <p className="text-sm font-medium">{location.name}</p>
-                    <p className="text-xs text-muted-foreground">{location.code}</p>
-                  </div>
-                </div>
+                  location={location}
+                  checked={selectedLocationIds.includes(location.id)}
+                  onToggle={() => toggleLocation(location.id)}
+                />
               ))}
             </div>
             <DialogFooter>

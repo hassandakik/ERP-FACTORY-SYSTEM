@@ -5,11 +5,13 @@ import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
+import type { AdvanceRecord } from "../types";
 import { fmt } from "../utils";
 import { useAdvancesPanelState } from "./useAdvancesPanelState";
 
 export function AdvancesPanelSection({
   canChangeExistingRecords,
+  onRepay,
   filterStatus,
   filterWorker,
   filtered,
@@ -31,7 +33,7 @@ export function AdvancesPanelSection({
   | "setDeleteTarget"
   | "setReverseTarget"
   | "setSelectedIds"
->) {
+> & { onRepay: (advance: AdvanceRecord) => void }) {
   return (
     <div className="border rounded-xl overflow-x-auto">
       <Table mobileLayout="cards">
@@ -177,6 +179,16 @@ export function AdvancesPanelSection({
                 <TableCell className="py-3">
                   {canChangeExistingRecords && (
                     <div className="flex items-center gap-1">
+                      {!adv.fullyPaid && Number(adv.remainingBalance) > 0 && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => onRepay(adv)}
+                          data-testid={`button-receive-repayment-${adv.id}`}
+                        >
+                          Receive Repayment
+                        </Button>
+                      )}
                       {adv.fullyPaid ? (
                         <Button
                           variant="ghost"

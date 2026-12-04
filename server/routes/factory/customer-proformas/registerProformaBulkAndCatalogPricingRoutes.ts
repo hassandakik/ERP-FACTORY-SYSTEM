@@ -15,6 +15,8 @@ import { eq, and } from "drizzle-orm";
 import { toMoney } from "../../../lib/money";
 import { normalizeProformaDestination } from "./destination";
 import { customerBelongsToCompany } from "./_helpers";
+import { loadProformaPriceDefaults } from "./proformaPriceDefaults";
+import { normalizeFactoryPriceCode, resolveFactoryProformaPricing } from "@shared/factoryPriceFallback";
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import {
   applyCatalogPricesInput,
@@ -81,17 +83,17 @@ export function registerProformaBulkAndCatalogPricingRoutes(app: Express) {
 
         const result = await db.transaction(async (tx) => {
           const [proforma] = await tx.insert(customerProformas).values(parsed).returning();
+          const pricingByArticle = await loadProformaPriceDefaults(tx, {
+            companyId, customerId: Number(customerId), destination,
+          });
 
           const lineValues = validLines.map((l) => ({
             proformaId: proforma.id,
             articleCode: l.articleCode,
             productName: l.productName,
             quantity: parseInt(l.quantity),
-            pricePerBale: String(l.pricePerBale || "0"),
             productionPricePerBale: String(l.productionPricePerBale || "0"),
-            pricingMode: l.pricingMode ?? "per_bale",
-            pricePerKg:
-              l.pricingMode === "per_kg" && l.pricePerKg != null && l.pricePerKg !== "" ? String(l.pricePerKg) : null,
+            ...resolveFactoryProformaPricing(l, pricingByArticle.get(normalizeFactoryPriceCode(l.articleCode)) ?? {}),
           }));
 
           const insertedLines = await tx.insert(customerProformaLines).values(lineValues).returning();
@@ -147,17 +149,17 @@ export function registerProformaBulkAndCatalogPricingRoutes(app: Express) {
         }
 
         const result = await db.transaction(async (tx) => {
-          await tx.delete(customerProformaLines).where(eq(customerProformaLines.proformaId, id));
+          const pricingByArticle = await loadProformaPriceDefaults(tx, {
+            companyId, customerId: proforma.customerId, destination: proforma.destination,
+          });
           const lineValues = validLines.map((l) => ({
             proformaId: id,
             articleCode: l.articleCode,
             productName: l.productName,
             quantity: parseInt(l.quantity),
-            pricePerBale: String(l.pricePerBale || "0"),
-            pricingMode: l.pricingMode ?? "per_bale",
-            pricePerKg:
-              l.pricingMode === "per_kg" && l.pricePerKg != null && l.pricePerKg !== "" ? String(l.pricePerKg) : null,
+            ...resolveFactoryProformaPricing(l, pricingByArticle.get(normalizeFactoryPriceCode(l.articleCode)) ?? {}),
           }));
+          await tx.delete(customerProformaLines).where(eq(customerProformaLines.proformaId, id));
           const insertedLines = await tx.insert(customerProformaLines).values(lineValues).returning();
           return { ...proforma, lines: insertedLines };
         });
@@ -167,7 +169,7 @@ export function registerProformaBulkAndCatalogPricingRoutes(app: Express) {
         res.json(result);
       } catch (error: unknown) {
         logger.error("Error replacing proforma lines:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        res.status(400).json({ message: getErrorMessage(error) });
       }
     }
   );
@@ -231,3 +233,4 @@ export function registerProformaBulkAndCatalogPricingRoutes(app: Express) {
     }
   );
 }
+

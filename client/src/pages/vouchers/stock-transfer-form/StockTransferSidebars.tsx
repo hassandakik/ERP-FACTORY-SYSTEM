@@ -3,6 +3,32 @@ import { Card } from "@/components/ui/card";
 import { SearchField } from "@/components/ui/search-field";
 import type { StockTransferFormModel } from "./useStockTransferFormModel";
 
+/**
+ * Focusing a sidebar's own search box blurs the row field, whose delayed close would hide the
+ * sidebar mid-search. Moving the focus id on cancels that close; the row keeps its place as the
+ * pick target but shows its saved value again while the user searches in the sidebar.
+ */
+function keepSidebarOpen(model: StockTransferFormModel) {
+  return () => {
+    model.transferFocusIdRef.current += 1;
+    model.setActiveFieldType(null);
+  };
+}
+
+/** A sidebar's ✕. A plain button inside the form would submit it, so it is explicitly type="button". */
+function SidebarCloseButton({ onClose, testId }: { onClose: () => void; testId: string }) {
+  return (
+    <button
+      type="button"
+      onClick={onClose}
+      className="text-xs text-muted-foreground hover:text-foreground"
+      data-testid={testId}
+    >
+      ✕
+    </button>
+  );
+}
+
 export function StockTransferSidebars({ model }: { model: StockTransferFormModel }) {
   const {
     showItemSidebar,
@@ -45,13 +71,7 @@ export function StockTransferSidebars({ model }: { model: StockTransferFormModel
           <div className="p-4 border-b">
             <div className="flex items-center justify-between gap-2 mb-2">
               <h3 className="text-sm font-semibold">Search Items</h3>
-              <button
-                onClick={() => setShowItemSidebar(false)}
-                className="text-xs text-muted-foreground hover:text-foreground"
-                data-testid="button-close-item-sidebar"
-              >
-                ✕
-              </button>
+              <SidebarCloseButton onClose={() => setShowItemSidebar(false)} testId="button-close-item-sidebar" />
             </div>
             {transferInventorySource && (
               <p className="text-xs text-muted-foreground mb-3">
@@ -65,6 +85,7 @@ export function StockTransferSidebars({ model }: { model: StockTransferFormModel
                 setTransferSearchTerm(value);
                 setTransferHighlightedIndex(0);
               }}
+              onFocus={keepSidebarOpen(model)}
               data-testid="input-transfer-sidebar-search"
             />
           </div>
@@ -157,13 +178,7 @@ export function StockTransferSidebars({ model }: { model: StockTransferFormModel
           <div className="p-4 border-b">
             <div className="flex items-center justify-between gap-2 mb-2">
               <h3 className="text-sm font-semibold">Select Source</h3>
-              <button
-                onClick={() => setShowSourceSidebar(false)}
-                className="text-xs text-muted-foreground hover:text-foreground"
-                data-testid="button-close-source-sidebar"
-              >
-                ✕
-              </button>
+              <SidebarCloseButton onClose={() => setShowSourceSidebar(false)} testId="button-close-source-sidebar" />
             </div>
             <SearchField
               placeholder="Search locations..."
@@ -172,6 +187,7 @@ export function StockTransferSidebars({ model }: { model: StockTransferFormModel
                 setTransferSourceSearchTerm(value);
                 setTransferSourceHighlightedIndex(0);
               }}
+              onFocus={keepSidebarOpen(model)}
               data-testid="input-transfer-source-search"
             />
           </div>

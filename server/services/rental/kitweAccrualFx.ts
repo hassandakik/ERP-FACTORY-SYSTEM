@@ -5,22 +5,36 @@ import type { AccrualPassPosting } from "../../routes/rental/shared/accrual-post
 import { recordedRentalPaymentRate } from "./rentalPaymentRate";
 import { isKitweCalendarMonthContract } from "./rentalPeriodService";
 
-/** The legacy accrual batches carry base amounts; only the isolated Kitwe pass carries ZMW. */
-export async function attachKitweAccrualFx(tx: DbTransaction, input: AccrualPassPosting) {
-  if (
-    input.companyId !== 19 ||
-    input.module !== "ERP" ||
-    !isKitweCalendarMonthContract(input.kitweContractId) ||
-    input.currency !== (input.kitweContractId === 52 ? "ZMW" : "USD") ||
-    input.pass === "deferred-recognition"
-  ) {
+type AccrualFxOptions = { verifiedCalendarForeign?: boolean };
+
+/** The reviewed Kitwe House (ZMW) / Shop (USD) calendar-month accruals. */
+function isLegacyKitweAccrual(input: AccrualPassPosting): boolean {
+  return (
+    input.companyId === 19 &&
+    input.module === "ERP" &&
+    isKitweCalendarMonthContract(input.kitweContractId) &&
+    input.currency === (input.kitweContractId === 52 ? "ZMW" : "USD")
+  );
+}
+
+/** Only legacy Kitwe or verified foreign calendar-month ERP accruals; never deferred recognition. */
+function assertAccrualFxScope(input: AccrualPassPosting, options: AccrualFxOptions | undefined): void {
+  const legacyKitwe = isLegacyKitweAccrual(input);
+  const calendarForeign =
+    options?.verifiedCalendarForeign === true && input.module === "ERP" && input.currency !== "USD";
+  if ((!legacyKitwe && !calendarForeign) || input.pass === "deferred-recognition") {
     throw new Error("KITWE_RENT_FX_SCOPE_INVALID");
   }
+}
+
+/** Attach audited native/base pricing to verified foreign-currency calendar-rent accruals. */
+export async function attachKitweAccrualFx(tx: DbTransaction, input: AccrualPassPosting, options?: AccrualFxOptions) {
+  assertAccrualFxScope(input, options);
   if (input.currency === "USD") return { lines: input.lines };
   const rate =
     input.pass === "accrual"
-      ? await recordedRentalPaymentRate(19, "ZMW", input.voucherDate, tx)
-      : await bookedKitweRate(tx, input.ledgerRowIds, input.voucherDate);
+      ? await recordedRentalPaymentRate(input.companyId, input.currency, input.voucherDate, tx)
+      : await bookedKitweRate(tx, input.companyId, input.currency, input.ledgerRowIds, input.voucherDate);
   const lines = input.lines
     .filter((line) => !toMoney(line.debit ?? 0).isZero() || !toMoney(line.credit ?? 0).isZero())
     .map((line) => ({
@@ -30,13 +44,19 @@ export async function attachKitweAccrualFx(tx: DbTransaction, input: AccrualPass
   return { exchangeRate: rate, lines };
 }
 
-async function bookedKitweRate(tx: DbTransaction, ids: number[], asOfDate: string): Promise<string> {
+async function bookedKitweRate(
+  tx: DbTransaction,
+  companyId: number,
+  currency: string,
+  ids: number[],
+  asOfDate: string
+): Promise<string> {
   const found = await tx.execute(sql`
     SELECT DISTINCT p.exchange_rate::text AS rate
     FROM property_payments p JOIN vouchers v ON v.id=p.voucher_id AND v.company_id=p.company_id
-    WHERE p.company_id=19 AND p.contract_id=52 AND p.currency='ZMW'
+    WHERE p.company_id=${companyId} AND p.currency=${currency}
       AND p.posting_status='POSTED' AND p.payment_date<=${asOfDate}::date
-      AND v.deleted_at IS NULL AND v.optional=FALSE AND v.currency='ZMW'
+      AND v.deleted_at IS NULL AND v.optional=FALSE AND v.currency=${currency}
       AND p.ledger_row_id IN (${sql.join(
         ids.map((id) => sql`${id}`),
         sql`,`

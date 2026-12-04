@@ -27,7 +27,10 @@ export function LocationWhatsappStockFilters({
       <div className="space-y-2">
         <Label>{releaseDebtEnglish("Stock group filter")}</Label>
         <Select value={stockGroupId} onValueChange={setStockGroupId}>
-          <SelectTrigger data-testid="select-location-stock-group-filter">
+          <SelectTrigger
+            aria-label={releaseDebtEnglish("Stock group filter")}
+            data-testid="select-location-stock-group-filter"
+          >
             <SelectValue placeholder={releaseDebtEnglish("All stock groups")} />
           </SelectTrigger>
           <SelectContent>
@@ -45,7 +48,10 @@ export function LocationWhatsappStockFilters({
       <div className="space-y-2">
         <Label>{releaseDebtEnglish("Category filter")}</Label>
         <Select value={categoryId} onValueChange={setCategoryId}>
-          <SelectTrigger data-testid="select-location-stock-category-filter">
+          <SelectTrigger
+            aria-label={releaseDebtEnglish("Category filter")}
+            data-testid="select-location-stock-category-filter"
+          >
             <SelectValue placeholder={releaseDebtEnglish("All categories")} />
           </SelectTrigger>
           <SelectContent>

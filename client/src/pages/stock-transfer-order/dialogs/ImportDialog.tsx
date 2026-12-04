@@ -20,6 +20,17 @@ type ImportDialogProps = {
   setImportPreview: Dispatch<SetStateAction<ImportPreviewRow[]>>;
 };
 
+function ImportRowStatus({ status }: { status: ImportPreviewRow["status"] }) {
+  if (status === "ok") return <Check className="h-4 w-4 text-emerald-500 mx-auto" />;
+  if (status === "remove") return <AlertCircle className="h-4 w-4 text-destructive mx-auto" />;
+  if (status === "not_found") return <AlertCircle className="h-4 w-4 text-muted-foreground mx-auto" />;
+  return (
+    <span className="text-xs bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 px-1.5 py-0.5 rounded-full">
+      +New
+    </span>
+  );
+}
+
 export function ImportDialog({
   applyImport,
   downloadImportTemplate,
@@ -151,7 +162,9 @@ export function ImportDialog({
                         <th className="text-right p-2 font-medium">Current</th>
                         <th className="text-right p-2 font-medium">Change</th>
                         <th className="text-right p-2 font-medium">New Qty</th>
-                        <th className="p-2"></th>
+                        <th className="p-2">
+                          <span className="sr-only">Status</span>
+                        </th>
                       </tr>
                     </thead>
                     <tbody>
@@ -194,16 +207,7 @@ export function ImportDialog({
                             {row.status !== "not_found" ? formatNumber(row.newQty, 0) : "—"}
                           </td>
                           <td className="p-2 text-center">
-                            {row.status === "ok" && <Check className="h-4 w-4 text-emerald-500 mx-auto" />}
-                            {row.status === "new_item" && (
-                              <span className="text-xs bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 px-1.5 py-0.5 rounded-full">
-                                +New
-                              </span>
-                            )}
-                            {row.status === "remove" && <AlertCircle className="h-4 w-4 text-destructive mx-auto" />}
-                            {row.status === "not_found" && (
-                              <AlertCircle className="h-4 w-4 text-muted-foreground mx-auto" />
-                            )}
+                            <ImportRowStatus status={row.status} />
                           </td>
                         </tr>
                       ))}

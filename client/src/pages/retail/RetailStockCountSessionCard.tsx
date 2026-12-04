@@ -13,6 +13,9 @@ import type { SetStateAction } from "react";
 import type { RefObject } from "react";
 import type { RetailStockCountSessionLine } from "@/pages/pos/retailTypes";
 
+const COUNT_INPUT = { type: "number", min: "0", step: "1", "aria-label": "Counted" } as const;
+const RECOUNT_CHECKBOX = { type: "checkbox", "aria-label": "Recount" } as const;
+
 export function RetailStockCountSessionCard({
   session,
   canChangeCounts,
@@ -177,9 +180,7 @@ export function RetailStockCountSessionCard({
                     <td className="p-2 text-right">
                       {canCount ? (
                         <Input
-                          type="number"
-                          min="0"
-                          step="1"
+                          {...COUNT_INPUT}
                           defaultValue={line.countedQuantity ?? ""}
                           className="h-8 w-24 text-right"
                           onBlur={(event) => {
@@ -208,7 +209,7 @@ export function RetailStockCountSessionCard({
                     </td>
                     <td className="p-2">
                       <input
-                        type="checkbox"
+                        {...RECOUNT_CHECKBOX}
                         checked={line.recountRequired}
                         disabled={!canChangeCounts || session.status === "finalized" || session.status === "canceled"}
                         onChange={(event) => lineMutation.mutate({ line, recountRequired: event.target.checked })}

@@ -1,0 +1,123 @@
+/**
+ * Retail inventory workspace: what the list shows (stock units, inventory value,
+ * per-card quantities, stock status, locations) and its loading, empty, error
+ * and non-retail states.
+ */
+import { screen, waitFor, within } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import RetailInventory from "@/pages/retail/RetailInventory";
+import { respond } from "../fakeApi";
+import { renderPage } from "../pageHarness";
+import { catalogPage, findCard, JACKET, openInventory, TEE } from "./retail-inventory-fixtures";
+
+describe("Retail inventory list", () => {
+  it("shows the company stock units and cost value, per location and per product card", async () => {
+    openInventory();
+    const overview = screen.getByRole("region", { name: "Company inventory overview" });
+    expect(await within(overview).findByText("18")).toBeTruthy();
+    expect(within(overview).getAllByText("$1,234.50")).toHaveLength(2);
+    expect(within(overview).getByRole("button", { name: /Main Store\s*MAIN\s*4 units\s*\$40\.00/ })).toBeTruthy();
+    expect(within(overview).getByRole("button", { name: /City Mall\s*MALL\s*14 units\s*\$1,194\.50/ })).toBeTruthy();
+
+    // Default "in stock" filter: the out-of-stock Red M is not counted.
+    const jacket = await findCard("Linen Jacket");
+    expect(jacket.getByText("6 units")).toBeTruthy();
+    expect(jacket.getByText("2 variants")).toBeTruthy();
+    expect(jacket.getByText("Low stock")).toBeTruthy();
+    expect(jacket.getByText("Main Store · City Mall")).toBeTruthy();
+    expect(jacket.getByRole("button", { name: "Zara" })).toBeTruthy();
+
+    const tee = await findCard("Cotton Tee");
+    expect(tee.getByText("12 units")).toBeTruthy();
+    expect(tee.getByText("1 variants")).toBeTruthy();
+    expect(tee.getByText("In stock")).toBeTruthy();
+    expect(tee.getByText("City Mall")).toBeTruthy();
+    expect(screen.getByText("2 products found")).toBeTruthy();
+    expect(screen.getByText("Page 1 of 1")).toBeTruthy();
+  });
+
+  it("totals only the chosen location's stock once a location card is picked", async () => {
+    const page = openInventory();
+    await findCard("Linen Jacket");
+    await page.user.click(screen.getByRole("button", { name: /Main Store\s*MAIN/ }));
+    await waitFor(() =>
+      expect(page.api.callsTo("GET", "/api/retail/products-page").at(-1)?.query.get("locationId")).toBe("1")
+    );
+    const jacket = await findCard("Linen Jacket");
+    await waitFor(() => expect(jacket.getByText("4 units")).toBeTruthy());
+    expect(jacket.getByText("Main Store")).toBeTruthy();
+    // Cotton Tee has no stock row at Main Store, so none of its variants match.
+    const tee = await findCard("Cotton Tee");
+    expect(tee.getByText("0 units")).toBeTruthy();
+    expect(tee.getByText("Out of stock")).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Main Store\s*MAIN/ }).getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("shows archived and out-of-stock badges and a range of selling prices for read-only users", async () => {
+    const archived = { ...JACKET, id: 13, name: "Old Coat", active: false };
+    openInventory({
+      role: "View Only",
+      products: [archived, TEE, { ...JACKET, id: 14, name: "Sold Out", variants: [JACKET.variants[2]] }],
+    });
+    const old = await findCard("Old Coat");
+    // Archived products' variants are hidden unless archived items are shown.
+    expect(old.getByText("Archived")).toBeTruthy();
+    expect(old.getByText("—")).toBeTruthy();
+    const soldOut = await findCard("Sold Out");
+    expect(soldOut.getByText("Out of stock")).toBeTruthy();
+    const tee = await findCard("Cotton Tee");
+    expect(tee.getByText("$9.50")).toBeTruthy();
+    expect(screen.queryByRole("textbox", { name: /Selling price for/ })).toBeNull();
+  });
+
+  it("shows a loading placeholder, then an empty-result message", async () => {
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    openInventory({
+      api: (api) =>
+        api.get("/api/retail/products-page", async () => {
+          await gate;
+          return catalogPage([]);
+        }),
+    });
+    expect(await screen.findByText("Loading products")).toBeTruthy();
+    release();
+    expect(await screen.findByText("No matching products")).toBeTruthy();
+    expect(screen.getByText("No pages")).toBeTruthy();
+    expect(screen.getByText("0 products found")).toBeTruthy();
+    expect((screen.getByRole("button", { name: "Select current page" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("reports a failed product and summary load, and Retry fetches them again", async () => {
+    let fail = true;
+    const page = openInventory({
+      api: (api) => {
+        api.get("/api/retail/products-page", () =>
+          fail ? respond(500, { message: "catalog down" }) : catalogPage([TEE])
+        );
+        api.get("/api/retail/catalog-facets", ({ query }) =>
+          query.get("overview") === "1" && fail
+            ? respond(500, { message: "down" })
+            : { colors: [], sizes: [], categories: [], brandKeys: [], hasUncategorized: false }
+        );
+      },
+    });
+    const alert = await screen.findByText(/Could not load products/);
+    expect(screen.getByText("Unavailable")).toBeTruthy();
+    expect(await screen.findByText("Inventory summary unavailable. Use Refresh to retry.")).toBeTruthy();
+    const before = page.api.callsTo("GET", "/api/retail/products-page").length;
+    fail = false;
+    await page.user.click(within(alert.closest("[role=alert]") as HTMLElement).getByRole("button", { name: "Retry" }));
+    expect(await findCard("Cotton Tee")).toBeTruthy();
+    expect(page.api.callsTo("GET", "/api/retail/products-page").length).toBeGreaterThan(before);
+    await waitFor(() => expect(screen.queryByText("Inventory summary unavailable. Use Refresh to retry.")).toBeNull());
+  });
+
+  it("refuses to show the workspace for a non-retail company", () => {
+    const other = renderPage(<RetailInventory />, { company: { companyType: "erp" } });
+    expect(
+      screen.getByText("Retail inventory is only available when a Retail / Variant Inventory company is selected.")
+    ).toBeTruthy();
+    expect(other.api.callsTo("GET", "/api/retail/products-page")).toEqual([]);
+  });
+});

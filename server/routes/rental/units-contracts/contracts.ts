@@ -9,12 +9,12 @@ import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { HADI_UNLINK_CONTRACT_IDS } from "../../../services/rental/hadiRentalUnlinkPolicy";
 import { logger } from "../../../lib/logger";
-import { getCompanyId, ensureMonthlyLedgerRows } from "../shared";
+import { getCompanyId, ensureMonthlyLedgerRows, type RentalModule } from "../shared";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { z } from "zod";
 import { eq, and, sql } from "drizzle-orm";
-import { propertyUnits, propertyContracts, insertPropertyContractSchema } from "@shared/schema";
+import { companies, propertyUnits, propertyContracts, insertPropertyContractSchema } from "@shared/schema";
 import { logAudit } from "../../_helpers";
 import { requireCreateOnlyVerifiedCreate } from "../../../services/security/createOnlyVerifiedCreates";
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
@@ -34,6 +34,50 @@ import {
 async function assertLinkableCompany(req: Request, companyId: number, linkedCompanyId: number | null | undefined) {
   if (linkedCompanyId === null || linkedCompanyId === undefined || linkedCompanyId === companyId) return;
   await assertCompanyAccess(String(req.session.userId ?? ""), linkedCompanyId);
+}
+
+/**
+ * The rental terms a new contract keeps for its whole life: the form's choice,
+ * else the company's billing default, else anniversary billing.
+ */
+async function stableContractTerms(
+  companyId: number,
+  data: Pick<z.infer<typeof insertPropertyContractSchema>, "billingPolicy" | "openingProration" | "openingAmount">
+) {
+  const [company] = await db
+    .select({ rentalBillingDefault: companies.rentalBillingDefault })
+    .from(companies)
+    .where(eq(companies.id, companyId));
+  return {
+    billingPolicy: data.billingPolicy ?? company?.rentalBillingDefault ?? "ANNIVERSARY",
+    openingProration: data.openingProration ?? "ACTUAL_DAYS",
+    openingAmount: data.openingAmount ?? null,
+  } as const;
+}
+
+const HADI_UNLINK_KEEP_HISTORY_MESSAGE =
+  "Use Unlink & Keep History from HADI L'SHI Rentals to preserve the independent statements.";
+
+/**
+ * A reviewed HADI L'SHI Properties contract may not be linked to or unlinked
+ * from company 1 by editing the link: Unlink & Keep History preserves the
+ * independent statements.
+ */
+function isHadiReviewedLinkChange(
+  companyId: number,
+  module: RentalModule,
+  id: number,
+  linkedCompanyId: number | null | undefined,
+  currentLinkedCompanyId: number | null
+): boolean {
+  return (
+    companyId === 13 &&
+    module === "PROPERTIES" &&
+    HADI_UNLINK_CONTRACT_IDS.some((reviewed) => reviewed === id) &&
+    linkedCompanyId !== undefined &&
+    linkedCompanyId !== currentLinkedCompanyId &&
+    (linkedCompanyId === 1 || currentLinkedCompanyId === 1)
+  );
 }
 
 export function registerRentalContractRoutes(app: Express, ctx: RentalRoutesContext) {
@@ -76,12 +120,14 @@ export function registerRentalContractRoutes(app: Express, ctx: RentalRoutesCont
           );
         if (existing) return res.status(400).json({ message: "Unit already has an active contract" });
 
+        const stableTerms = await stableContractTerms(companyId, data);
+
         // Phase 21 (B): the contract and its create audit commit together; the
         // monthly ledger rows are still written after commit, as before.
         const created = await db.transaction(async (tx) => {
           const [contractRow] = await tx
             .insert(propertyContracts)
-            .values({ ...data, module })
+            .values({ ...data, ...stableTerms, module })
             .returning();
           await logAudit(
             {
@@ -211,10 +257,8 @@ export function registerRentalContractRoutes(app: Express, ctx: RentalRoutesCont
             )
           );
         if (!contract) return res.status(404).json({ message: "Contract not found" });
-        if (companyId === 13 && module === "PROPERTIES" && HADI_UNLINK_CONTRACT_IDS.some(reviewed => reviewed === id) &&
-          linkedCompanyId !== undefined && linkedCompanyId !== contract.linkedCompanyId &&
-          (linkedCompanyId === 1 || contract.linkedCompanyId === 1)) {
-          return res.status(409).json({ message: "Use Unlink & Keep History from HADI L'SHI Rentals to preserve the independent statements." });
+        if (isHadiReviewedLinkChange(companyId, module, id, linkedCompanyId, contract.linkedCompanyId)) {
+          return res.status(409).json({ message: HADI_UNLINK_KEEP_HISTORY_MESSAGE });
         }
         // Re-sending the link already on the contract changes nothing to check.
         if (linkedCompanyId !== contract.linkedCompanyId) await assertLinkableCompany(req, companyId, linkedCompanyId);

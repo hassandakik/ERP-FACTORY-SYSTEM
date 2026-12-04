@@ -10,6 +10,9 @@ export type RentalContractRef = {
   rentalAmount: string;
   currency?: string | null;
   startDate: string;
+  billingPolicy?: string | null;
+  openingProration?: string | null;
+  openingAmount?: string | null;
 };
 
 /** The rental unit fields this posting flow reads. */

@@ -167,12 +167,6 @@ export function useStockTransferOrderWorkflows({
         existingDescription?.trim() ||
         `Stock Transfer Order - ${nonZeroItems.length} items`;
 
-      await apiRequest("PATCH", `/api/vouchers/${editVoucherId}`, {
-        voucherDate: format(transferDate, "yyyy-MM-dd"),
-        description: persistedDescription,
-        optional: isOptional,
-      });
-
       if (nonZeroItems.length === 0) {
         toast({
           title: "Cannot Save",
@@ -182,6 +176,12 @@ export function useStockTransferOrderWorkflows({
         setRevisionDialogOpen(false);
         return;
       }
+
+      await apiRequest("PATCH", `/api/vouchers/${editVoucherId}`, {
+        voucherDate: format(transferDate, "yyyy-MM-dd"),
+        description: persistedDescription,
+        optional: isOptional,
+      });
 
       await apiRequest("PUT", `/api/stock-transfers/${existingTransfer.id}`, {
         destinationLocationId,

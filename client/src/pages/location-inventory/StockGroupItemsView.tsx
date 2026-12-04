@@ -29,6 +29,8 @@ interface StockGroupItemsViewProps {
   inventory: InventoryItem[];
 }
 
+const CATEGORY_TRIGGER_CLASS = "h-10 w-full rounded-xl border-border/70 bg-background/80 shadow-sm sm:w-56";
+
 export function StockGroupItemsView({
   stockQueryEnabled = false,
   selectedGroup,
@@ -163,7 +165,7 @@ export function StockGroupItemsView({
           value={itemCategoryFilter[0] || "all"}
           onValueChange={(v) => setItemCategoryFilter(v === "all" ? [] : [v])}
         >
-          <SelectTrigger className="h-10 w-full rounded-xl border-border/70 bg-background/80 shadow-sm sm:w-56">
+          <SelectTrigger aria-label="Category" className={CATEGORY_TRIGGER_CLASS}>
             <SelectValue placeholder="All Categories" />
           </SelectTrigger>
           <SelectContent>

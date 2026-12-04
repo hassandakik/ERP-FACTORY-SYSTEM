@@ -115,6 +115,8 @@ export interface StockMovementMonthlySummary {
   outwardQty: number;
   outwardRate: number;
   outwardValue: number;
+  soldQty?: number;
+  soldValue?: number;
   closingQty: number;
   closingRate: number;
   closingValue: number;
@@ -128,6 +130,8 @@ export interface StockMovementResponse {
     inwardValue: number;
     outwardQty: number;
     outwardValue: number;
+    soldQty?: number;
+    soldValue?: number;
     closingQty: number;
     closingValue: number;
   };
@@ -146,6 +150,7 @@ export interface StockMovementDrillTx {
   outwardQty: number;
   outwardRate: number;
   outwardValue: number;
+  saleValue?: number;
   isPOS: boolean;
   posSellingRate: number;
   posSellingValue: number;
@@ -165,6 +170,8 @@ export interface StockMovementDrillResponse {
     outwardQty: number;
     outwardRate: number;
     outwardValue: number;
+    soldQty?: number;
+    soldValue?: number;
   };
 }
 

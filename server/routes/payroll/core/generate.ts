@@ -17,7 +17,7 @@ import {
 import { eq, and, sql, gte, lte, inArray } from "drizzle-orm";
 import { MoneyDecimal, toMoney } from "../../../lib/money";
 import { factoryPayrolls, factoryWorkerDeductions } from "@shared/schema";
-import { settleAdvancesForPayroll, writeDaybookEntry } from "./_helpers";
+import { lockPayrollAdvances, settleAdvancesForPayroll, writeDaybookEntry } from "./_helpers";
 import { computeWorkerPayAmounts } from "./workerPayAmounts";
 import {
   assertNoOverlappingPayroll,
@@ -53,7 +53,6 @@ export function registerPayrollGenerateRoutes(app: Express) {
 
         const {
           attendanceByWorker,
-          advanceByWorker,
           deductionByWorker,
           deductionAmtByWorker,
           payableAccGen,
@@ -88,12 +87,14 @@ export function registerPayrollGenerateRoutes(app: Express) {
               .for("update");
             assertNoOverlappingPayroll(lockedExisting, workerIdList, periodStart, periodEnd);
           }
+          const advancesByWorker = await lockPayrollAdvances(tx, companyId, workerIdList);
           let count = 0;
           let totalNetCents = 0;
           let totalAdvanceDeductionsCents = 0;
           // Track the exact persisted two-decimal worker values used by accounting.
           const workerExpenses: PayrollWorkerExpense[] = [];
           for (const worker of targetWorkers) {
+            const advances = advancesByWorker.get(worker.id) ?? [];
             const {
               base,
               transport,
@@ -108,7 +109,10 @@ export function registerPayrollGenerateRoutes(app: Express) {
               attendance: attendanceByWorker.get(worker.id) || [],
               bonus,
               transportOverride: overrideFor(transportOverrides, worker.id),
-              advanceBalance: advanceByWorker[worker.id] ?? new MoneyDecimal(0),
+              advanceBalance: advances.reduce(
+                (sum, advance) => sum.plus(advance.remainingBalance),
+                new MoneyDecimal(0)
+              ),
               advanceOverride: overrideFor(advanceOverrides, worker.id),
               pendingDeductions: deductionAmtByWorker[worker.id] ?? new MoneyDecimal(0),
             });
@@ -156,7 +160,7 @@ export function registerPayrollGenerateRoutes(app: Express) {
                 .where(inArray(factoryWorkerDeductions.id, deductionByWorker[worker.id]));
             }
             // Settle the same cent-exact advance amount persisted on the payroll.
-            await settleAdvancesForPayroll(tx, companyId, worker.id, Number(accounting.advances));
+            await settleAdvancesForPayroll(tx, advances, accounting.advances);
             totalNetCents += accounting.netCents;
             totalAdvanceDeductionsCents += accounting.advanceCents;
             count++;

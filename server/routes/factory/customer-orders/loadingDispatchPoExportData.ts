@@ -3,6 +3,7 @@ import { sql } from "drizzle-orm";
 import type { DbTransaction } from "../../../db";
 import { resultRows } from "../../../lib/queryResult";
 import { MoneyDecimal } from "../../../lib/money";
+import { isJnah27, jnah27 } from "../../../services/factory/jnahDispatch27PriceAmendment";
 import {
   TripPoExportError, type FrozenTripPoBale, type FrozenTripPoCharge,
   type PostedTripPoSource,
@@ -44,6 +45,17 @@ export async function loadPostedTripPoSourceTx(
      WHERE company_id=${scope.companyId} AND id=${scope.orderId}
      ${lock ? sql`FOR UPDATE` : sql``}
   `);
+  if (isJnah27(scope)) {
+    const [amendment] = await query(tx, sql`
+      SELECT id FROM factory_dispatch_financial_events
+       WHERE company_id=${scope.companyId} AND order_id=${scope.orderId} AND dispatch_id=${scope.dispatchId}
+         AND event_type=${jnah27.event} LIMIT 1
+    `);
+    if (amendment) {
+      throw new TripPoExportError("PO_ALREADY_RECEIVED",
+        "Jnah already received PO-2024-0116553. This Factory-only correction must not be exported or imported again.");
+    }
+  }
   if (!o || o.deletedAt || o.status === "CANCELLED") {
     throw new TripPoExportError("PO_ORDER_UNAVAILABLE", "Original Factory loading is unavailable");
   }

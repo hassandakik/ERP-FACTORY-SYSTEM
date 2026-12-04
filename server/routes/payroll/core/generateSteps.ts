@@ -4,13 +4,7 @@ import { db } from "../../../db";
 import { eq, and, gte, lte, inArray } from "drizzle-orm";
 import type Decimal from "decimal.js";
 import { MoneyDecimal, parseMoneyInput, toMoney } from "../../../lib/money";
-import {
-  factoryWorkers,
-  factoryPayrolls,
-  factoryWorkerAdvances,
-  factoryWorkerDeductions,
-  factoryAttendance,
-} from "@shared/schema";
+import { factoryWorkers, factoryPayrolls, factoryWorkerDeductions, factoryAttendance } from "@shared/schema";
 import { findOrCreateLedger, getFactoryCompanyId } from "./_helpers";
 import { assertNoOverlappingPayroll } from "../../../services/payroll/payrollPeriodOverlapPolicy";
 
@@ -108,7 +102,7 @@ export async function payrollGenerateStep1(req: Request, res: Response) {
 
 type PayrollGenerateRequest = Extract<Awaited<ReturnType<typeof payrollGenerateStep1>>, { done: false }>;
 
-/** Attendance, outstanding advances, pending deductions and the per-worker ledger accounts. */
+/** Attendance, pending deductions and the per-worker ledger accounts. */
 export async function payrollGenerateStep2({
   companyId,
   periodStart,
@@ -135,23 +129,6 @@ export async function payrollGenerateStep2({
     const list = attendanceByWorker.get(att.workerId) || [];
     list.push(att);
     attendanceByWorker.set(att.workerId, list);
-  }
-
-  const allOutstandingAdvances = await db
-    .select()
-    .from(factoryWorkerAdvances)
-    .where(
-      and(
-        eq(factoryWorkerAdvances.companyId, companyId),
-        eq(factoryWorkerAdvances.fullyPaid, false),
-        eq(factoryWorkerAdvances.repaymentType, "salary_deduction")
-      )
-    );
-  const advanceByWorker: Record<number, Decimal> = {};
-  for (const adv of allOutstandingAdvances) {
-    advanceByWorker[adv.workerId] = (advanceByWorker[adv.workerId] ?? new MoneyDecimal(0)).plus(
-      toMoney(adv.remainingBalance)
-    );
   }
 
   // Fetch pending (unapplied) deductions per worker
@@ -197,7 +174,6 @@ export async function payrollGenerateStep2({
 
   return {
     attendanceByWorker,
-    advanceByWorker,
     deductionByWorker,
     deductionAmtByWorker,
     payableAccGen,

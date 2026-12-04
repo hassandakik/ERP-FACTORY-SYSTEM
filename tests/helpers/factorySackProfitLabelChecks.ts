@@ -13,7 +13,7 @@ export async function checkFactorySackProfitLabels(
 ) {
   const migration = readFileSync(
     new URL(
-      "../../migrations/0033_retail_sack_profitability_labels.sql",
+      "../../migrations/0034_retail_sack_profitability_labels.sql",
       import.meta.url,
     ),
     "utf8",

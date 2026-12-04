@@ -17,6 +17,20 @@ type RevisionHistoryPanelProps = {
   setRevisionsExpanded: Dispatch<SetStateAction<boolean>>;
 };
 
+function RevisionItemsHead() {
+  return (
+    <thead className="bg-muted/30">
+      <tr>
+        <th className="text-left p-2 font-medium">Item</th>
+        <th className="text-left p-2 font-medium hidden sm:table-cell">From</th>
+        <th className="text-right p-2 font-medium">Was</th>
+        <th className="text-right p-2 font-medium">Change</th>
+        <th className="text-right p-2 font-medium">Now</th>
+      </tr>
+    </thead>
+  );
+}
+
 export function RevisionHistoryPanel({
   editVoucherId,
   transferId,
@@ -76,6 +90,7 @@ export function RevisionHistoryPanel({
                     <div className="flex items-center gap-2 text-xs">
                       <span className="text-muted-foreground">Reference only:</span>
                       <Switch
+                        aria-label="Reference Only"
                         checked={revision.optional}
                         onCheckedChange={async (checked) => {
                           try {
@@ -95,6 +110,7 @@ export function RevisionHistoryPanel({
                       size="icon"
                       variant="ghost"
                       className="text-destructive hover:text-destructive"
+                      aria-label="Delete"
                       onClick={async () => {
                         if (
                           !(await confirmAction({
@@ -118,15 +134,7 @@ export function RevisionHistoryPanel({
                 {revision.items && revision.items.length > 0 && (
                   <div className="table-responsive">
                     <table className="w-full text-sm">
-                      <thead className="bg-muted/30">
-                        <tr>
-                          <th className="text-left p-2 font-medium">Item</th>
-                          <th className="text-left p-2 font-medium hidden sm:table-cell">From</th>
-                          <th className="text-right p-2 font-medium">Was</th>
-                          <th className="text-right p-2 font-medium">Change</th>
-                          <th className="text-right p-2 font-medium">Now</th>
-                        </tr>
-                      </thead>
+                      <RevisionItemsHead />
                       <tbody>
                         {revision.items.map((item, index) => {
                           const delta = parseFloat(String(item.delta));

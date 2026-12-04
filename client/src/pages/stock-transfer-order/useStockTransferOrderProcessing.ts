@@ -241,18 +241,17 @@ export function useStockTransferOrderSubmission({
     if (!destinationLocationId) return;
 
     setIsProcessing(true);
-    try {
-      await processOrderMutation.mutateAsync({
-        orderItems,
-        destinationLocationId,
-        voucherDate: format(transferDate, "yyyy-MM-dd"),
-        optional: isOptional,
-      });
-      if (!editVoucherId) setOrderItems([]);
-      setValidationErrors([]);
-    } finally {
-      setIsProcessing(false);
-    }
+    // A failed save is reported by the mutation's onError and keeps the order for another try.
+    processOrderMutation.mutate(
+      { orderItems, destinationLocationId, voucherDate: format(transferDate, "yyyy-MM-dd"), optional: isOptional },
+      {
+        onSuccess: () => {
+          if (!editVoucherId) setOrderItems([]);
+          setValidationErrors([]);
+        },
+        onSettled: () => setIsProcessing(false),
+      }
+    );
   };
 
   const totalBales = orderItems.reduce((sum, item) => sum + item.quantity, 0);
