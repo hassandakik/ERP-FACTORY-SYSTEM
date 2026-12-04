@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Plus, Trash2 } from "lucide-react";
 import { useFactoryInvoiceCreateState } from "./useFactoryInvoiceCreateState";
+import { labelled } from "./factoryA11yProps";
 
 export function FactoryInvoiceCreateSectionCard({
   addChargeMutation,
@@ -124,7 +125,7 @@ export function FactoryInvoiceCreateSectionCard({
                   size="icon"
                   onClick={() => removeChargeMutation.mutate(charge.id)}
                   disabled={removeChargeMutation.isPending}
-                  data-testid={`button-remove-charge-${charge.id}`}
+                  {...labelled("Delete", `button-remove-charge-${charge.id}`)}
                 >
                   <Trash2 className="h-3 w-3" />
                 </Button>
@@ -136,7 +137,7 @@ export function FactoryInvoiceCreateSectionCard({
 
       <div className="space-y-2">
         <Select value={chargeType} onValueChange={setChargeType}>
-          <SelectTrigger data-testid="select-charge-type">
+          <SelectTrigger aria-label="Type" data-testid="select-charge-type">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -186,7 +187,7 @@ export function FactoryInvoiceCreateSectionCard({
               (chargeType !== "FREIGHT" && !chargeLedgerAccountId) ||
               addChargeMutation.isPending
             }
-            data-testid="button-add-charge"
+            {...labelled("Add Charge", "button-add-charge")}
           >
             <Plus className="h-4 w-4" />
           </Button>

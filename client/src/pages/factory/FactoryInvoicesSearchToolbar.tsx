@@ -11,6 +11,7 @@ import type { SetStateAction } from "react";
 import type { InvoiceColumnKey } from "@/pages/factory/factoryinvoices/InvoiceOrderRowParts";
 import type { TablePrefs } from "@/hooks/use-table-prefs";
 import type { CustomerOrderGroup } from "@/pages/factory/factoryinvoices/invoiceCalculations";
+import { labelled } from "./factoryA11yProps";
 
 export function FactoryInvoicesSearchToolbar({
   searchTerm,
@@ -78,7 +79,7 @@ export function FactoryInvoicesSearchToolbar({
             </span>
           </Button>
         </PopoverTrigger>
-        <PopoverContent align="end" className="w-64 p-3" data-testid="invoice-columns-menu">
+        <PopoverContent align="end" className="w-64 p-3" {...labelled("Visible columns", "invoice-columns-menu")}>
           <div className="text-sm font-semibold">Visible columns</div>
           <p className="mt-0.5 text-xs text-muted-foreground">Your choices are saved on this device.</p>
           <div className="mt-3 max-h-72 space-y-1 overflow-y-auto">

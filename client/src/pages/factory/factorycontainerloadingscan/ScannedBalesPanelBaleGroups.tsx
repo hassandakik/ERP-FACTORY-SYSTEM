@@ -8,6 +8,9 @@ import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { formatNumber } from "../customerLoadingFormat";
 import type { FactoryContainerLoadingScanModel } from "./useFactoryContainerLoadingScanModel";
 
+const IMPORT_INPUT = { type: "file", accept: ".xlsx", className: "hidden" } as const;
+const placeholderLabel = (text: string) => ({ placeholder: text, "aria-label": text });
+
 export interface BaleScanAudit {
   id: number;
   scannedBy: string | null;
@@ -101,10 +104,9 @@ export function ScanControls({ model }: { model: FactoryContainerLoadingScanMode
         {model.canChangeExistingRecords && (
           <input
             ref={model.importFileRef}
-            type="file"
-            accept=".xlsx"
-            className="hidden"
+            {...IMPORT_INPUT}
             onChange={model.handleImportFile}
+            aria-label={model.tr("importExcel")}
             data-testid="input-import-file"
           />
         )}
@@ -118,7 +120,7 @@ export function ScanControls({ model }: { model: FactoryContainerLoadingScanMode
             value={model.scanCode}
             onChange={(e) => model.setScanCode(e.target.value)}
             onKeyDown={model.handleScan}
-            placeholder={model.tr("scanPlaceholder")}
+            {...placeholderLabel(model.tr("scanPlaceholder"))}
             disabled={
               !model.canChangeExistingRecords ||
               !model.orderId ||

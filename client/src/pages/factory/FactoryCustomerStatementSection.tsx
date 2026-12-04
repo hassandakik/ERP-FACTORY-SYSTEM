@@ -5,7 +5,17 @@ import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Plus, Trash2 } from "lucide-react";
 import { useFactoryCustomerStatementState } from "./useFactoryCustomerStatementState";
+import { labelled } from "./factoryA11yProps";
 export { FactoryCustomerPriceListTab } from "./FactoryCustomerPriceListTab";
+
+/** Header of the row-actions column, named for screen readers. */
+function ActionsHead() {
+  return (
+    <TableHead className="w-[50px] py-2">
+      <span className="sr-only">Actions</span>
+    </TableHead>
+  );
+}
 
 export function FactoryCustomerStatementSection({
   deletePriceMutation,
@@ -54,7 +64,7 @@ export function FactoryCustomerStatementSection({
             <TableHead className="text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
               Last Updated
             </TableHead>
-            <TableHead className="w-[50px] py-2"></TableHead>
+            <ActionsHead />
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -115,7 +125,7 @@ export function FactoryCustomerStatementSection({
                       }
                     }}
                     className="w-32 ml-auto text-right font-mono"
-                    data-testid={`input-price-${entry.article_code}`}
+                    {...labelled("Price per Bale", `input-price-${entry.article_code}`)}
                   />
                 </TableCell>
                 <TableCell className="text-right text-xs text-muted-foreground whitespace-nowrap">
@@ -134,7 +144,7 @@ export function FactoryCustomerStatementSection({
                         })
                       }
                       disabled={!priceDestination || deletePriceMutation.isPending || savePricesMutation.isPending}
-                      data-testid={`button-delete-price-${entry.article_code}`}
+                      {...labelled(`Delete ${entry.article_code}`, `button-delete-price-${entry.article_code}`)}
                     >
                       <Trash2 className="h-4 w-4" />
                     </Button>
@@ -153,7 +163,7 @@ export function FactoryCustomerStatementSection({
                   value={newCode}
                   onChange={(e) => setNewCode(e.target.value)}
                   className="font-mono"
-                  data-testid="input-new-price-code"
+                  {...labelled("Article Code", "input-new-price-code")}
                 />
               </TableCell>
               <TableCell />
@@ -166,7 +176,7 @@ export function FactoryCustomerStatementSection({
                   value={newPrice}
                   onChange={(e) => setNewPrice(e.target.value)}
                   className="w-32 ml-auto text-right font-mono"
-                  data-testid="input-new-price-value"
+                  {...labelled("Price per Bale", "input-new-price-value")}
                 />
               </TableCell>
               <TableCell />
@@ -182,7 +192,7 @@ export function FactoryCustomerStatementSection({
                     savePricesMutation.isPending ||
                     deletePriceMutation.isPending
                   }
-                  data-testid="button-add-price"
+                  {...labelled("Add", "button-add-price")}
                 >
                   <Plus className="h-4 w-4" />
                 </Button>

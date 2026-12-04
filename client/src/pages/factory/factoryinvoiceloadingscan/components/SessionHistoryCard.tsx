@@ -12,6 +12,7 @@ import { List, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { ActionsTableHead } from "../../ActionsTableHead";
 
 import { StatusBadge } from "./StatusBadge";
 import type { SessionSummary } from "../types";
@@ -94,7 +95,7 @@ export function SessionHistoryCard({
                 <TableHead>Started</TableHead>
                 <TableHead>Completed</TableHead>
                 <TableHead className="text-right">Bales</TableHead>
-                <TableHead className="text-right w-16"></TableHead>
+                <ActionsTableHead className="text-right w-16" />
               </TableRow>
             </TableHeader>
             <TableBody>

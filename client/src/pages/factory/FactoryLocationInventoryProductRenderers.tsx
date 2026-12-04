@@ -8,6 +8,7 @@ import {
   createFactoryLocationProductRowRenderer,
   type FactoryLocationInventoryModel,
 } from "./createFactoryLocationProductRowRenderer";
+import { DELETE_BUTTON, labelledCheck, PRICE_INPUT, QTY_INPUT, REPRINT_BUTTON } from "./proformaA11y";
 
 export function createFactoryLocationProductRenderers(
   inventory: FactoryLocationInventoryModel,
@@ -47,7 +48,7 @@ export function createFactoryLocationProductRenderers(
         <div className="flex items-center gap-2 mb-2">
           {proformaMode && (
             <Checkbox
-              checked={isSelected}
+              {...labelledCheck(isSelected, nameFor(prod.articleCode, prod.productName))}
               onCheckedChange={() => toggleSelection(prod)}
               data-testid={`checkbox-mobile${testIdSuffix}-${prod.productId}`}
             />
@@ -73,7 +74,7 @@ export function createFactoryLocationProductRenderers(
                 <Button
                   size="icon"
                   variant="ghost"
-                  className="h-7 w-7"
+                  {...REPRINT_BUTTON}
                   onClick={() => handleReprintProduct(prod)}
                   data-testid={`button-reprint-mobile${testIdSuffix}-${prod.productId}`}
                 >
@@ -84,7 +85,7 @@ export function createFactoryLocationProductRenderers(
                 <Button
                   size="icon"
                   variant="ghost"
-                  className="h-7 w-7 text-destructive"
+                  {...DELETE_BUTTON}
                   onClick={() => {
                     setDeleteProduct(prod);
                     setDeleteQty(1);
@@ -132,7 +133,7 @@ export function createFactoryLocationProductRenderers(
               value={selection.selectedQty}
               onChange={(e) => updateSelectionQty(prod.productId, e.target.value)}
               className="w-20 text-right"
-              min={1}
+              {...QTY_INPUT}
               data-testid={`input-qty-mobile${testIdSuffix}-${prod.productId}`}
             />
             <span className="text-xs text-muted-foreground">/ {prod.baleCount}</span>
@@ -142,7 +143,7 @@ export function createFactoryLocationProductRenderers(
               value={selection.pricePerBale}
               onChange={(e) => updateSelectionPrice(prod.productId, e.target.value)}
               className="w-24 text-right"
-              step="0.01"
+              {...PRICE_INPUT}
               data-testid={`input-price-mobile${testIdSuffix}-${prod.productId}`}
             />
           </div>

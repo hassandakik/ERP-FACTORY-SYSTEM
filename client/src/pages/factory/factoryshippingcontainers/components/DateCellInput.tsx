@@ -3,9 +3,9 @@
  *
  * Extracted from FactoryShippingContainers.tsx during the Phase 4 god-file split.
  */
-import {useState, useEffect} from "react";
-import {Input} from "@/components/ui/input";
-import {fmtDate} from "../utils";
+import { useState, useEffect } from "react";
+import { Input } from "@/components/ui/input";
+import { fmtDate } from "../utils";
 
 export function DateCellInput({
   value,
@@ -45,6 +45,7 @@ export function DateCellInput({
       autoFocus
       type="date"
       className="h-7 text-xs w-36"
+      aria-label={placeholder}
       value={draft}
       onChange={(e) => setDraft(e.target.value)}
       onBlur={() => {

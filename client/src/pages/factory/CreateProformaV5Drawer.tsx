@@ -12,6 +12,7 @@ import { CreateProformaV5DetailsForm } from "./CreateProformaV5DetailsForm";
 import { SearchField } from "@/components/ui/search-field";
 import { CreateProformaV5DrawerHeader } from "./CreateProformaV5DrawerHeader";
 import { CreateProformaV5DrawerFooter } from "./CreateProformaV5DrawerFooter";
+import { CATALOG_TRIGGER, V5_CONTAINER_NAME_INPUT, V5_REMOVE_CONTAINER_BUTTON } from "./proformaA11y";
 
 export default function CreateProformaV5Drawer(props: Props) {
   const {
@@ -152,13 +153,13 @@ export default function CreateProformaV5Drawer(props: Props) {
                 <Input
                   value={name}
                   onChange={(e) => updateContainerName(idx, e.target.value)}
-                  className="h-6 text-xs border-0 p-0 w-28 bg-transparent focus-visible:ring-0"
+                  {...V5_CONTAINER_NAME_INPUT}
                   data-testid={`input-v5-container-name-${idx}`}
                 />
                 {containerNames.length > 1 && (
                   <button
                     onClick={() => removeContainer(idx)}
-                    className="text-muted-foreground/60 hover-elevate rounded-sm"
+                    {...V5_REMOVE_CONTAINER_BUTTON}
                     data-testid={`button-v5-remove-container-${idx}`}
                   >
                     <Trash2 className="h-3 w-3" />
@@ -190,7 +191,7 @@ export default function CreateProformaV5Drawer(props: Props) {
         <div className="w-full sm:w-56">
           <Label className="mb-1 block text-xs font-medium">Catalog</Label>
           <Select value={catalogFilter} onValueChange={setCatalogFilter}>
-            <SelectTrigger className="h-10 rounded-lg" data-testid="select-v5-create-catalog">
+            <SelectTrigger {...CATALOG_TRIGGER} data-testid="select-v5-create-catalog">
               <SelectValue placeholder="All Catalogs" />
             </SelectTrigger>
             <SelectContent>

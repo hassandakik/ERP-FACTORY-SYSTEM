@@ -5,6 +5,7 @@
  *
  * Extracted from FactoryLocationInventoryProductView.tsx during the god-file split.
  */
+import { SrTh } from "@/pages/factory/proformaA11y";
 
 export function InventoryTableColumns({
   proformaMode,
@@ -34,7 +35,7 @@ export function InventoryTableColumns({
       </colgroup>
       <thead className="inventory-table-head bg-muted border-b-2 border-border/60 sticky top-0 z-30">
         <tr className="h-10">
-          {proformaMode && <th className="px-2"></th>}
+          {proformaMode && <SrTh className="px-2" label="Select" />}
           <th className="text-left px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide whitespace-nowrap">
             Product
           </th>

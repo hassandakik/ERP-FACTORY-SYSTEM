@@ -1,6 +1,7 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/page-state";
+import { ActionsHead } from "./ActionsHead";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ChevronDown, ChevronRight, Eye, RotateCcw, Trash2 } from "lucide-react";
 
@@ -22,6 +23,8 @@ interface DoneContainersSectionProps {
 }
 
 /** Collapsible "Done / Hidden Containers" list with its own server-side pagination. */
+const deleteDoneButton = (id: number) => ({ "aria-label": "Delete", "data-testid": `button-delete-done-${id}` });
+
 export function DoneContainersSection({
   expanded,
   onToggleExpanded,
@@ -68,7 +71,7 @@ export function DoneContainersSection({
                     <TableHead className="text-xs">Done Date</TableHead>
                     <TableHead className="text-xs">WA Sent</TableHead>
                     <TableHead className="text-xs">Done By</TableHead>
-                    <TableHead className="w-28" />
+                    <ActionsHead className="w-28" />
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -110,7 +113,7 @@ export function DoneContainersSection({
                             size="icon"
                             variant="ghost"
                             onClick={() => onDelete(r.id)}
-                            data-testid={`button-delete-done-${r.id}`}
+                            {...deleteDoneButton(r.id)}
                           >
                             <Trash2 className="h-3.5 w-3.5 text-destructive" />
                           </Button>
