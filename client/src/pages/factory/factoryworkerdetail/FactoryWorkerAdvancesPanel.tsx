@@ -129,7 +129,7 @@ export function FactoryWorkerAdvancesPanel(props: FactoryWorkerDetailModelProps)
                 <Dialog
                   open={true}
                   onOpenChange={(open) => {
-                    if (!open) setRepayAdvanceId(null);
+                    if (!open && !repaymentMutation.isPending) setRepayAdvanceId(null);
                   }}
                 >
                   <DialogContent>
@@ -147,12 +147,16 @@ export function FactoryWorkerAdvancesPanel(props: FactoryWorkerDetailModelProps)
                       setRepayAmount={setRepayAmount}
                       repayCashAccountId={repayCashAccountId}
                       setRepayCashAccountId={setRepayCashAccountId}
-                      cashAccounts={cashAccounts}
+                      advanceDate={adv.advanceDate}
+                      accountRequired={adv.repaymentType !== "manual_repayment"}
                       repayNotes={repayNotes}
                       setRepayNotes={setRepayNotes}
                     />
                     <FactoryWorkerRepaymentActions
-                      setRepayAdvanceId={setRepayAdvanceId}
+                      onClose={() => setRepayAdvanceId(null)}
+                      advanceDate={adv.advanceDate}
+                      maxRepay={maxRepay}
+                      accountRequired={adv.repaymentType !== "manual_repayment"}
                       wrapAdminAction={wrapAdminAction}
                       repaymentMutation={repaymentMutation}
                       repayAdvanceId={repayAdvanceId}

@@ -5,7 +5,7 @@
  */
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { db } from "../../../db";
-import { eq, and, sql, isNull } from "drizzle-orm";
+import { eq, and, sql, isNull, inArray } from "drizzle-orm";
 import multer from "multer";
 import path from "path";
 import fs from "fs";
@@ -155,31 +155,43 @@ export function computeMonthlyPayFromAttendance(
   return exactMonthlyPayFromAttendance(toMoney(baseSalary), periodStart, attendanceRows).toNumber();
 }
 
-/**
- * Reduce a worker's outstanding advances by the amount deducted on a payroll.
- *
- * Declared at module scope so the handlers that call it can live in separate
- * modules; it previously relied on hoisting inside the register function.
- */
-export async function settleAdvancesForPayroll(
-  tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
-  companyId: number,
-  workerId: number,
-  advanceAmount: number
-) {
-  if (advanceAmount <= 0) return;
+type AdvanceBalance = Pick<typeof factoryWorkerAdvances.$inferSelect, "id" | "remainingBalance">;
+type PayrollTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/** Lock the same advances used to calculate and apply a payroll deduction. */
+export async function lockPayrollAdvances(tx: PayrollTransaction, companyId: number, workerIds: number[]) {
+  const byWorker = new Map<number, AdvanceBalance[]>();
+  if (workerIds.length === 0) return byWorker;
   const outstanding = await tx
-    .select()
+    .select({
+      id: factoryWorkerAdvances.id,
+      workerId: factoryWorkerAdvances.workerId,
+      remainingBalance: factoryWorkerAdvances.remainingBalance,
+    })
     .from(factoryWorkerAdvances)
     .where(
       and(
         eq(factoryWorkerAdvances.companyId, companyId),
-        eq(factoryWorkerAdvances.workerId, workerId),
+        inArray(factoryWorkerAdvances.workerId, workerIds),
         eq(factoryWorkerAdvances.fullyPaid, false),
         eq(factoryWorkerAdvances.repaymentType, "salary_deduction")
       )
     )
-    .orderBy(factoryWorkerAdvances.advanceDate);
+    .orderBy(factoryWorkerAdvances.advanceDate, factoryWorkerAdvances.id)
+    .for("update");
+  for (const advance of outstanding) {
+    const advances = byWorker.get(advance.workerId) ?? [];
+    advances.push(advance);
+    byWorker.set(advance.workerId, advances);
+  }
+  return byWorker;
+}
+
+export async function settleAdvancesForPayroll(
+  tx: PayrollTransaction,
+  outstanding: AdvanceBalance[],
+  advanceAmount: string
+) {
   let remaining = toMoney(advanceAmount);
   for (const adv of outstanding) {
     if (remaining.lte(0)) break;

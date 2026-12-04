@@ -1,3 +1,6 @@
+import { useState } from "react";
+import type { AdvanceRecord } from "../types";
+import { ReceiveRepaymentDialog } from "../dialogs/ReceiveRepaymentDialog";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -25,6 +28,7 @@ import { AdvancesStatsCards } from "./AdvancesStatsCards";
 import { AdvancesBulkSelectionBar } from "./AdvancesBulkSelectionBar";
 
 export function AdvancesPanel(props: { model: ReturnType<typeof useAdvancesModel> }) {
+  const [repayTarget, setRepayTarget] = useState<AdvanceRecord | null>(null);
   const {
     addOpen,
     advances,
@@ -140,6 +144,7 @@ export function AdvancesPanel(props: { model: ReturnType<typeof useAdvancesModel
 
       {/* Table */}
       <AdvancesPanelSection
+        onRepay={setRepayTarget}
         canChangeExistingRecords={canChangeExistingRecords}
         filterStatus={filterStatus}
         filterWorker={filterWorker}
@@ -151,6 +156,10 @@ export function AdvancesPanel(props: { model: ReturnType<typeof useAdvancesModel
         setReverseTarget={setReverseTarget}
         setSelectedIds={setSelectedIds}
       />
+
+      {canChangeExistingRecords && repayTarget && (
+        <ReceiveRepaymentDialog advance={repayTarget} onClose={() => setRepayTarget(null)} />
+      )}
 
       <BulkAdvanceDialog
         bulkAmounts={bulkAmounts}

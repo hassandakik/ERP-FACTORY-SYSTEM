@@ -4,6 +4,14 @@
  * Extracted verbatim from the former single-file advanceAccountingRoutes.ts.
  */
 
+import { and, eq, inArray } from "drizzle-orm";
+import { ledgerAccounts } from "@shared/schema";
+
+/** Cash returned by a worker must land in an active cash or bank ledger. */
+export function receiptAccountCondition() {
+  return and(eq(ledgerAccounts.active, true), inArray(ledgerAccounts.accountType, ["Cash", "Bank"]));
+}
+
 /** Prefer the factory-pinned company ID so cross-tab ERP company switches don't corrupt factory writes. */
 export function getFactoryCompanyId(req: import("express").Request): number | undefined {
   return req.session.factoryCompanyId || req.session.currentCompanyId;
