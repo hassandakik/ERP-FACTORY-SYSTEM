@@ -13,7 +13,32 @@ import {
 } from "./loadSuppliersWithBalancesData";
 import { computeSupplierContainerTotals } from "./computeSupplierContainerTotals";
 import { computeSupplierContainerPipeline } from "./computeSupplierContainerPipeline";
-import { indexSupplierRows, indexSupplierTransfers } from "./indexSupplierRows";
+import { indexSupplierRows, indexSupplierTransfers, supplierRows } from "./indexSupplierRows";
+
+type SupplierTransferRow = Extract<
+  Awaited<ReturnType<typeof loadSuppliersWithBalancesData>>,
+  { done: false }
+>["allFxTransfers"][number];
+
+/** A self-transfer contributes both legs to the same supplier; never deduplicate directions. */
+function addSupplierFxTransfers(
+  transfers: readonly SupplierTransferRow[],
+  supplierId: number,
+  native: MoneyBucket,
+  usd: MoneyBucket
+) {
+  for (const t of transfers) {
+    if (t.fromSupplierId === supplierId) {
+      const cc = t.fromCurrencyCode || "USD";
+      addTo(native, cc, toMoney(t.fromAmount).negated());
+      addTo(usd, cc, toMoney(t.toAmountUsd).negated());
+    }
+    if (t.toSupplierId === supplierId) {
+      addTo(native, "USD", toMoney(t.toAmountUsd));
+      addTo(usd, "USD", toMoney(t.toAmountUsd));
+    }
+  }
+}
 
 export function createSupplierStatsCalculator({
   allFxTransfers,
@@ -44,12 +69,12 @@ export function createSupplierStatsCalculator({
 
   // Helper to compute stats for a single supplier record
   const computeStats = (s: typeof factorySuppliers.$inferSelect, includeOtw: boolean = false) => {
-    const supplierContainerTotals = computeSupplierContainerTotals(containersBySupplier.get(s.id) ?? [], s, includeOtw, configuredFxRates);
+    const supplierContainerTotals = computeSupplierContainerTotals(supplierRows(containersBySupplier, s.id), s, includeOtw, configuredFxRates);
     const { supplierContainers, payableContainers, totalContainers, totalKg, commissionValue } =
       supplierContainerTotals;
     const supplierContainerPipeline = computeSupplierContainerPipeline({ supplierContainers });
     const { pendingContainers, otwByCurrency, receivedContainers, lastContainerDate } = supplierContainerPipeline;
-    const supplierPayments = paymentsBySupplier.get(s.id) ?? [];
+    const supplierPayments = supplierRows(paymentsBySupplier, s.id);
     const totalPaid = sumMoney(supplierPayments.map((p) => p.amountUsd));
     // Per-currency balances (original currency, not converted).
     // Track both native amount AND USD equivalent for every transaction so that
@@ -133,21 +158,11 @@ export function createSupplierStatsCalculator({
       addTo(byCurrencyUsd, cc, (voucherCurrMapUsd[cc] ?? ZERO).negated());
     }
 
-    // FX transfers — use toAmountUsd as the settled USD value for both directions
-    for (const t of transfersBySupplier.get(s.id) ?? []) {
-      if (t.fromSupplierId === s.id) {
-        const cc = t.fromCurrencyCode || "USD";
-        addTo(byCurrencyNative, cc, toMoney(t.fromAmount).negated());
-        addTo(byCurrencyUsd, cc, toMoney(t.toAmountUsd).negated());
-      }
-      if (t.toSupplierId === s.id) {
-        addTo(byCurrencyNative, "USD", toMoney(t.toAmountUsd));
-        addTo(byCurrencyUsd, "USD", toMoney(t.toAmountUsd));
-      }
-    }
+    // FX transfers settle at their recorded USD value in both directions.
+    addSupplierFxTransfers(supplierRows(transfersBySupplier, s.id), s.id, byCurrencyNative, byCurrencyUsd);
 
     // Other charges attributed to this supplier (container-column otherCharges)
-    for (const c of columnChargesBySupplier.get(s.id) ?? []) {
+    for (const c of supplierRows(columnChargesBySupplier, s.id)) {
       const oc = toMoney(c.otherCharges);
       if (oc.lte(0)) continue;
       const cc = c.otherChargesCurrencyCode || "USD";
@@ -166,7 +181,7 @@ export function createSupplierStatsCalculator({
     }
 
     // Post-offload additional charges explicitly assigned to this supplier
-    for (const oc of offloadChargesBySupplier.get(s.id) ?? []) {
+    for (const oc of supplierRows(offloadChargesBySupplier, s.id)) {
       const amt = toMoney(oc.amount);
       if (amt.lte(0)) continue;
       const cc = oc.currencyCode || "USD";

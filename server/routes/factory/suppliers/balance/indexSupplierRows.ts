@@ -31,3 +31,17 @@ export function indexSupplierTransfers<T extends { fromSupplierId: number | null
   }
   return index;
 }
+
+/** Build parent groups once while preserving each child and parent row's source order. */
+export function mapSupplierChildren<T extends { id: number; parentId: number | null | undefined }, R>(
+  suppliers: readonly T[],
+  project: (supplier: T, children: T[]) => R
+): R[] {
+  const byParent = indexSupplierRows(suppliers, (supplier) => supplier.parentId);
+  return suppliers.map((supplier) => project(supplier, byParent.get(supplier.id) ?? []));
+}
+
+/** Read a supplier's indexed rows without scanning other suppliers' data. */
+export function supplierRows<T>(index: ReadonlyMap<number, T[]>, id: number): T[] {
+  return index.get(id) ?? [];
+}

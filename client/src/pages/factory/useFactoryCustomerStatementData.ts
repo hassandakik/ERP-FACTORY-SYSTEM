@@ -5,7 +5,6 @@ import { useEscapeToParent } from "@/hooks/use-escape-to-parent";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useEffect, useRef, useState } from "react";
 import { apiRequest, getQueryFn, queryClient } from "@/lib/queryClient";
-import { assertCompanyReadSnapshot, captureCompanyReadSnapshot } from "@/lib/companyCacheScope";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import { useToast } from "@/hooks/use-toast";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
@@ -23,6 +22,7 @@ import {
   type StatementData,
 } from "./factorycustomerstatement/statementHelpers";
 import { confirmAction } from "@/components/ConfirmHost";
+import { fetchFactoryCustomerStatement } from "./factorycustomerstatement/fetchFactoryCustomerStatement";
 
 const CUSTOMER_TABS = ["statement", "pricelist"] as const;
 type CustomerTab = (typeof CUSTOMER_TABS)[number];
@@ -88,29 +88,7 @@ export function useFactoryCustomerStatementData() {
       filterDateFrom,
       filterDateTo
     ),
-    queryFn: async ({ signal }) => {
-      const scope = captureCompanyReadSnapshot();
-      // Re-group at each date boundary: a late charge must never shift into
-      // a different accounting period when filtering the statement.
-      const params = new URLSearchParams();
-      if (filterDateFrom) params.set("dateFrom", filterDateFrom);
-      if (filterDateTo) params.set("dateTo", filterDateTo);
-      const query = params.toString();
-      const res = await fetch(`/api/factory/customers/${customerId}/statement${query ? `?${query}` : ""}`, {
-        credentials: "include",
-        signal,
-      });
-      assertCompanyReadSnapshot(scope);
-      if (res.status === 404) return null;
-      if (!res.ok) {
-        const body = await res.json().catch(() => null);
-        throw new Error(body?.message || "Failed to fetch statement");
-      }
-      const data = (await res.json()) as StatementData;
-      assertCompanyReadSnapshot(scope);
-      signal.throwIfAborted();
-      return data;
-    },
+    queryFn: ({ signal }) => fetchFactoryCustomerStatement(customerId, filterDateFrom, filterDateTo, signal),
     enabled: !!customerId && Boolean(selectedCompany?.id),
     staleTime: 15_000,
     refetchOnMount: true,

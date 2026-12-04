@@ -1,11 +1,10 @@
 // Extracted from ./FactoryCustomers.tsx to keep that module under the source-size cap.
 import { downloadBlob } from "@/lib/downloadBlob";
-import { normalizeSearchText } from "@shared/searchNormalization";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient } from "@/lib/queryClient";
 import { factoryApiRequest } from "@/lib/factoryApi";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useLocation } from "wouter";
 import { useSingleFlightAction } from "@/hooks/use-single-flight-action";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
@@ -16,7 +15,7 @@ import { companyQueryKey } from "@/lib/companyQueryScope";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import type { Customer } from "./factorycustomers/types";
 import { exportFileName } from "@/lib/exportFile";
-import { summarizeFactoryCustomerBalances } from "./useFactoryCustomersStateTotals";
+import { useCustomerDirectoryProjection } from "./factorycustomers/useCustomerDirectoryProjection";
 
 export function useFactoryCustomersState() {
   const { toast } = useToast();
@@ -195,32 +194,14 @@ export function useFactoryCustomersState() {
     });
   };
 
-  const needle = normalizeSearchText(search);
-  const searching = Boolean(needle);
-  const searchIndex = useMemo(
-    () => searching ? customers.map((customer) => ({
-      customer,
-      fields: [customer.legalName, customer.code, customer.phone].map(normalizeSearchText),
-    })) : [],
-    [customers, searching]
-  );
-  const filtered = useMemo(
-    () => needle ? searchIndex.filter((row) => row.fields.some((field) => field.includes(needle))).map((row) => row.customer) : customers,
-    [customers, searchIndex, needle]
-  );
-  const zeroBalanceCount = useMemo(
-    () => filtered.filter((customer) => Math.abs(customer.balance ?? 0) <= 0.001).length,
-    [filtered]
-  );
-  const visibleCustomers = useMemo(
-    () => (showZeroBalance ? filtered : filtered.filter((customer) => Math.abs(customer.balance ?? 0) > 0.001))
-      .filter((customer) => balanceFilter === "all" || customer.balanceSide?.toUpperCase() === balanceFilter.toUpperCase()),
-    [filtered, showZeroBalance, balanceFilter]
+  const { visibleCustomers, zeroBalanceCount, totalDebit, totalCredit } = useCustomerDirectoryProjection(
+    customers,
+    search,
+    showZeroBalance,
+    balanceFilter
   );
   const { page: safePage, setPage, totalPages, paginate } = useClientTablePagination(visibleCustomers.length, pageSize);
   const pagedCustomers = paginate(visibleCustomers);
-
-  const { totalDebit, totalCredit } = useMemo(() => summarizeFactoryCustomerBalances(customers), [customers]);
   const netBalance = totalDebit - totalCredit;
 
   const exportVisibleCustomers = () => {

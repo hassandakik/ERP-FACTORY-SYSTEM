@@ -52,6 +52,7 @@
     "audit:write-validation": "node scripts/audit-write-validation.mjs",
     "audit:toolchain": "node scripts/audit-toolchain-coherence.mjs",
     "audit:scripts": "node scripts/audit-script-inventory.mjs",
+    "audit:performance-routes": "node scripts/audit-ui-performance-routes.mjs --check",
     "audit:company-scope": "node scripts/audit-company-scope.mjs",
     "audit:coverage-ratchet": "node scripts/audit-coverage-ratchet.mjs",
     "audit:lint-ratchet": "node scripts/audit-lint-warnings.mjs",

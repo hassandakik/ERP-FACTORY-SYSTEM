@@ -1,0 +1,39 @@
+name: Phase 6 Source Formatting
+
+on:
+  push:
+    branches:
+      - feature/system-wide-performance-optimization
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 25
+    steps:
+      - name: Check out performance branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: true
+      - name: Set up canonical Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24.22.2"
+      - name: Install the repository’s pinned formatter
+        run: npm ci --ignore-scripts
+      - name: Format changed source and record exact changes
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch origin main
+          git diff --name-only -z --diff-filter=ACMR origin/main...HEAD -- "*.ts" "*.tsx" "*.js" "*.mjs" | xargs -0 -r node node_modules/prettier/bin/prettier.cjs --write
+          git add -- client/src server shared scripts tests build
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "style: apply pinned Prettier to performance branch source"
+            git push origin HEAD:feature/system-wide-performance-optimization
+          fi

@@ -383,4 +383,29 @@ export const mainCatchUpTranslationsPart6: readonly Phase3SharedUiEntry[] = [
     ar: "تعذر تحميل وحدة تصدير Excel. احفظ أي تغييرات، وحدّث الصفحة إذا لزم الأمر، ثم صدّر مرة أخرى.",
     fr: "Le module d'export Excel n'a pas pu se charger. Enregistrez vos modifications, actualisez la page si nécessaire, puis exportez à nouveau.",
   },
+  // Performance audit Phase 6: accessible filter labels and actionable loading failures.
+  { en: "Filter by action", ar: "تصفية حسب الإجراء", fr: "Filtrer par action" },
+  { en: "Filter by module", ar: "تصفية حسب الوحدة", fr: "Filtrer par module" },
+  {
+    en: "Could not load current group bales. Try again.",
+    ar: "تعذّر تحميل بالات المجموعة الحالية. حاول مجددًا.",
+    fr: "Impossible de charger les balles du groupe actuel. Réessayez.",
+  },
+  {
+    en: "The complete filtered daybook could not be exported.",
+    ar: "تعذّر تصدير دفتر اليومية بالكامل وفق عوامل التصفية.",
+    fr: "Impossible d’exporter l’intégralité du journal filtré.",
+  },
+  { en: "Invalid daybook filter options", ar: "خيارات تصفية دفتر اليومية غير صالحة", fr: "Options de filtrage du journal non valides" },
+  {
+    en: "Stock entry history page ${page} failed: ${response.status}",
+    ar: "فشل تحميل صفحة سجل إدخال المخزون ${page}: ${response.status}",
+    fr: "Échec du chargement de la page ${page} de l’historique d’entrée en stock : ${response.status}",
+  },
+  {
+    en: "Invalid stock entry history response for page ${page}",
+    ar: "استجابة غير صالحة للصفحة ${page} من سجل إدخال المخزون",
+    fr: "Réponse non valide de l’historique d’entrée en stock pour la page ${page}",
+  },
+  { en: "Invalid history group labels", ar: "تسميات مجموعة السجل غير صالحة", fr: "Libellés de groupe d’historique non valides" },
 ];

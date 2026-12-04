@@ -9,6 +9,38 @@ import { fmtMoney, fmtNum } from "./factorycustomerstatement/statementHelpers";
 import { useFactoryCustomerStatementState } from "./useFactoryCustomerStatementState";
 import { labelled } from "./factoryA11yProps";
 
+type StatementNoteProps = Pick<
+  ReturnType<typeof useFactoryCustomerStatementState>,
+  "recordChanges" | "rowNotes" | "saveRowNote" | "savingRowNote" | "setRowNotes"
+> & { entry: ReturnType<typeof useFactoryCustomerStatementState>["filteredHistory"][number] };
+
+function StatementNoteCell({
+  entry,
+  recordChanges,
+  rowNotes,
+  saveRowNote,
+  savingRowNote,
+  setRowNotes,
+}: StatementNoteProps) {
+  return (
+    <TableCell className="min-w-[160px]" data-mobile-cell="wide" onClick={(e) => e.stopPropagation()}>
+    <input
+    type="text"
+    value={rowNotes[entry.id] ?? ""}
+    onChange={(e) =>
+    typeof entry.id === "number" && setRowNotes((prev) => ({ ...prev, [entry.id]: e.target.value }))
+    }
+    onBlur={() => saveRowNote(entry.id, rowNotes[entry.id] ?? "")}
+    placeholder={typeof entry.id === "string" ? "—" : "Add note…"}
+    disabled={!recordChanges.allowed || savingRowNote === entry.id || typeof entry.id === "string"}
+    title={recordChanges.reason ?? undefined}
+    className="w-full text-xs bg-transparent border border-border rounded-sm px-2 py-1 placeholder:text-muted-foreground/50 focus:outline-hidden focus:ring-1 focus:ring-ring disabled:opacity-50"
+    {...labelled("Note", `input-row-note-${entry.id}`)}
+    />
+    </TableCell>
+  );
+}
+
 export function FactoryCustomerStatementTransactionsTable({
   filteredHistory,
   formatDisplayDate,
@@ -143,21 +175,14 @@ export function FactoryCustomerStatementTransactionsTable({
                       {entry.runningBalanceSide}
                     </Badge>
                   </TableCell>
-                  <TableCell className="min-w-[160px]" data-mobile-cell="wide" onClick={(e) => e.stopPropagation()}>
-                    <input
-                      type="text"
-                      value={rowNotes[entry.id] ?? ""}
-                      onChange={(e) =>
-                        typeof entry.id === "number" && setRowNotes((prev) => ({ ...prev, [entry.id]: e.target.value }))
-                      }
-                      onBlur={() => saveRowNote(entry.id, rowNotes[entry.id] ?? "")}
-                      placeholder={typeof entry.id === "string" ? "—" : "Add note…"}
-                      disabled={!recordChanges.allowed || savingRowNote === entry.id || typeof entry.id === "string"}
-                      title={recordChanges.reason ?? undefined}
-                      className="w-full text-xs bg-transparent border border-border rounded-sm px-2 py-1 placeholder:text-muted-foreground/50 focus:outline-hidden focus:ring-1 focus:ring-ring disabled:opacity-50"
-                      {...labelled("Note", `input-row-note-${entry.id}`)}
-                    />
-                  </TableCell>
+                  <StatementNoteCell
+                    entry={entry}
+                    recordChanges={recordChanges}
+                    rowNotes={rowNotes}
+                    saveRowNote={saveRowNote}
+                    savingRowNote={savingRowNote}
+                    setRowNotes={setRowNotes}
+                  />
                 </TableRow>
               );
             })}

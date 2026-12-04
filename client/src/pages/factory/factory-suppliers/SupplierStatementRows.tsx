@@ -8,6 +8,18 @@ import { formatUsd } from "@/lib/moneyDisplay";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import type { SupplierStatementRowsProps, StatementExportRow } from "./SupplierStatementRowsTypes";
 
+function supplierClosingBalanceLabel(
+  currencyTotals: SupplierStatementRowsProps["currencyTotals"],
+  fmtCcAmt: (currency: string, amount: number) => string
+) {
+  return (
+    Object.entries(currencyTotals)
+      .filter(([, value]) => Math.abs(value) > 0.005)
+      .map(([cc, value]) => fmtCcAmt(cc, value) + (value > 0 ? " CR" : " DR"))
+      .join(" / ") || "—"
+  );
+}
+
 export function SupplierStatementRows({
   statementData,
   primaryCc,
@@ -30,11 +42,7 @@ export function SupplierStatementRows({
   const fmtCcAmt = (cc: string, amt: number) =>
     cc !== "USD" ? `${cc} ${formatNum(String(Math.abs(amt).toFixed(2)))}` : formatUsd(Math.abs(amt), 2);
 
-  const finalBalanceStr =
-    Object.entries(currencyTotals)
-      .filter(([, v]) => Math.abs(v) > 0.005)
-      .map(([cc, v]) => fmtCcAmt(cc, v) + (v > 0 ? " CR" : " DR"))
-      .join(" / ") || "—";
+  const finalBalanceStr = supplierClosingBalanceLabel(currencyTotals, fmtCcAmt);
 
   return (
     <div className="space-y-3">

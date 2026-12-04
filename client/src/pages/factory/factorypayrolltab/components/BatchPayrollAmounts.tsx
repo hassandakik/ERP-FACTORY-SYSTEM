@@ -1,3 +1,4 @@
+import { formatUsd } from "@/lib/moneyDisplay";
 import { TableCell } from "@/components/ui/table";
 import { fmt } from "../utils";
 import type { PayrollRecord } from "../types";
@@ -26,7 +27,7 @@ export function BatchPayrollAmounts({
         {days(payroll.absentDays)}
       </TableCell>
       <TableCell className="text-right">
-        <div className="font-mono text-sm font-semibold">${fmt(payroll.productionBonus || "0")}</div>
+        <div className="font-mono text-sm font-semibold">{formatUsd(payroll.productionBonus || "0", 2)}</div>
         {pendingBonus > 0 && (
           <button
             type="button"
@@ -34,11 +35,11 @@ export function BatchPayrollAmounts({
             onClick={() => setBonusPayrollId(payroll.id)}
             data-testid={`button-pending-production-bonus-${payroll.id}`}
           >
-            +${pendingBonus.toFixed(2)} pending
+            +{formatUsd(pendingBonus, 2)} pending
           </button>
         )}
       </TableCell>
-      <TableCell className="text-right font-mono text-sm">${fmt(payroll.otherBonuses || "0")}</TableCell>
+      <TableCell className="text-right font-mono text-sm">{formatUsd(payroll.otherBonuses || "0", 2)}</TableCell>
       <TableCell className="text-right font-mono text-sm" data-testid={`text-deductions-${payroll.id}`}>
         {parseFloat(payroll.deductions || "0") > 0 ? (
           <span className="text-destructive">-${fmt(payroll.deductions)}</span>
@@ -53,7 +54,7 @@ export function BatchPayrollAmounts({
           <span className="text-muted-foreground">—</span>
         )}
       </TableCell>
-      <TableCell className="text-right font-mono text-sm font-semibold">${fmt(payroll.netSalary)}</TableCell>
+      <TableCell className="text-right font-mono text-sm font-semibold">{formatUsd(payroll.netSalary, 2)}</TableCell>
     </>
   );
 }

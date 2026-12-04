@@ -18,7 +18,7 @@ import {
 } from "../../../../services/factory/netPositionAsOf";
 import { voucherEntryCurrencyColumns } from "../../../../services/factory/voucherEntryCurrency";
 import { supplierUsdEquivalent, type SupplierUsdEquivalent } from "./supplierUsdEquivalent";
-import { indexSupplierRows, indexSupplierTransfers } from "./indexSupplierRows";
+import { indexSupplierRows, indexSupplierTransfers, supplierRows } from "./indexSupplierRows";
 import {
   buildSettlementStatementRow,
   computeSettlementCurrencyGroups,
@@ -231,14 +231,14 @@ export async function loadSupplierSettlementReport(companyId: number, options: S
       supplierId: s.id,
       openingBalance: s.openingBalance,
       isLinkedSupplier: !!s.parentId,
-      statement: (containersBySupplier.get(s.id) ?? []).map((c) => buildSettlementStatementRow(c, commissionsByContainer.get(c.id) ?? [], false)),
+      statement: (supplierRows(containersBySupplier, s.id)).map((c) => buildSettlementStatementRow(c, commissionsByContainer.get(c.id) ?? [], false)),
       charges: [
-        ...(chargesBySupplier.get(s.id) ?? []),
-        ...(columnChargesBySupplier.get(s.id) ?? []).map((oc) => ({ amount: oc.amount, currencyCode: oc.currencyCode || "USD" })),
+        ...(supplierRows(chargesBySupplier, s.id)),
+        ...(supplierRows(columnChargesBySupplier, s.id)).map((oc) => ({ amount: oc.amount, currencyCode: oc.currencyCode || "USD" })),
       ],
-      payments: paymentsBySupplier.get(s.id) ?? [],
-      voucherPayments: vouchersBySupplier.get(s.id) ?? [],
-      fxTransfers: transfersBySupplier.get(s.id) ?? [],
+      payments: supplierRows(paymentsBySupplier, s.id),
+      voucherPayments: supplierRows(vouchersBySupplier, s.id),
+      fxTransfers: supplierRows(transfersBySupplier, s.id),
     });
     const settlementBalances = groups.map((g) => ({ currencyCode: g.currencyCode, balance: g.netPayable }));
     result.set(s.id, {
