@@ -14,6 +14,7 @@ import type { StatementData } from "@/pages/factory/factorycustomerstatement/sta
 import type { useFactoryCustomerStatementState } from "./useFactoryCustomerStatementState";
 import type { ExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import type { UseMutationResult } from "@tanstack/react-query";
+import { labelled } from "./factoryA11yProps";
 
 export function FactoryCustomerStatementTab({
   filterDestination,
@@ -117,7 +118,7 @@ export function FactoryCustomerStatementTab({
           rows={3}
           readOnly={!recordChanges.allowed}
           title={recordChanges.reason ?? undefined}
-          data-testid="textarea-statement-note"
+          {...labelled("Statement Note", "textarea-statement-note")}
         />
         {recordChanges.allowed && (
           <Button

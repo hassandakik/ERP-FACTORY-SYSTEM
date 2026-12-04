@@ -14,6 +14,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { formatUsd } from "@/lib/moneyDisplay";
 import type { MaterialRow, OptimizeSuggestion, BaleProduct, Supplier } from "./FactoryMixOptimizerTypes";
+import { labelled } from "./factoryA11yProps";
 
 export default function FactoryMixOptimizer() {
   const { selectedCompany } = useCompany();
@@ -87,7 +88,7 @@ export default function FactoryMixOptimizer() {
                 </div>
               ) : (
                 <Select value={targetProduct} onValueChange={setTargetProduct} data-testid="select-target-product">
-                  <SelectTrigger data-testid="select-trigger-target-product">
+                  <SelectTrigger {...labelled("Target Product", "select-trigger-target-product")}>
                     <SelectValue placeholder="Select a product" />
                   </SelectTrigger>
                   <SelectContent>
@@ -142,7 +143,7 @@ export default function FactoryMixOptimizer() {
                     <div className="space-y-1">
                       <Label className="text-xs text-muted-foreground">Supplier</Label>
                       <Select value={mat.supplierId} onValueChange={(val) => updateMaterial(idx, "supplierId", val)}>
-                        <SelectTrigger data-testid={`select-trigger-supplier-${idx}`}>
+                        <SelectTrigger {...labelled("Supplier", `select-trigger-supplier-${idx}`)}>
                           <SelectValue placeholder="Select supplier" />
                         </SelectTrigger>
                         <SelectContent>
@@ -165,7 +166,7 @@ export default function FactoryMixOptimizer() {
                         type="number"
                         value={mat.kgAvailable}
                         onChange={(e) => updateMaterial(idx, "kgAvailable", Number(e.target.value))}
-                        data-testid={`input-kg-available-${idx}`}
+                        {...labelled("KG Available", `input-kg-available-${idx}`)}
                       />
                     </div>
 
@@ -175,7 +176,7 @@ export default function FactoryMixOptimizer() {
                         type="number"
                         value={mat.costPerKg}
                         onChange={(e) => updateMaterial(idx, "costPerKg", Number(e.target.value))}
-                        data-testid={`input-cost-per-kg-${idx}`}
+                        {...labelled("Cost per KG", `input-cost-per-kg-${idx}`)}
                       />
                     </div>
 
@@ -184,7 +185,7 @@ export default function FactoryMixOptimizer() {
                       size="icon"
                       onClick={() => removeMaterial(idx)}
                       disabled={materials.length <= 1}
-                      data-testid={`button-remove-material-${idx}`}
+                      {...labelled("Remove", `button-remove-material-${idx}`)}
                     >
                       <Trash2 className="h-4 w-4" />
                     </Button>

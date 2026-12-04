@@ -13,6 +13,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { factoryApiRequest } from "@/lib/factoryApi";
+import { labelled } from "../../factoryA11yProps";
 
 export function SupplierObEdit() {
   const { toast } = useToast();
@@ -77,7 +78,7 @@ export function SupplierObEdit() {
               if (sup) setObValue(sup.openingBalance);
             }}
           >
-            <SelectTrigger data-testid="select-ob-supplier">
+            <SelectTrigger {...labelled("Supplier", "select-ob-supplier")}>
               <SelectValue placeholder="Select supplier..." />
             </SelectTrigger>
             <SelectContent>
@@ -103,7 +104,7 @@ export function SupplierObEdit() {
                 step="0.01"
                 value={obValue}
                 onChange={(e) => setObValue(e.target.value)}
-                data-testid="input-ob-new-value"
+                {...labelled("New Opening Balance (USD)", "input-ob-new-value")}
               />
             </div>
             <Button

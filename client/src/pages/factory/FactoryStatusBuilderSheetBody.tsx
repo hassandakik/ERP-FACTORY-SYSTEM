@@ -32,11 +32,13 @@ function StatusRowLabelCell({
           onChange={(e) => setRowLabel(ri, e.target.value)}
           readOnly={!canEdit}
           className="h-9 flex-1 border-0 bg-transparent px-2 text-sm font-medium text-foreground shadow-none focus-visible:ring-1 focus-visible:ring-primary"
+          aria-label="Label"
           data-testid={`sb-input-row-label-${ri}`}
           dir="auto"
         />
         {canEdit && (
           <button
+            aria-label={`Delete ${fmtLabel(label) || `Row ${ri + 1}`}`}
             data-testid={`sb-button-remove-row-${ri}`}
             onClick={() =>
               setPendingDelete({

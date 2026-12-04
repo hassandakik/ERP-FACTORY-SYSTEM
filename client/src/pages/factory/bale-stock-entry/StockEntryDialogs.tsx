@@ -15,6 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { formatNumber } from "@/lib/formatNumber";
 import { getPaperFormat } from "@/components/LabelPrintSettings";
 import { AdminAuthDialog } from "@/components/AdminAuthDialog";
+import { QUICK_CREATE_CATEGORY_TRIGGER, QUICK_CREATE_GRADE_TRIGGER } from "./stockEntryA11y";
 import type { FactoryBaleProduct, FactoryCategory } from "@shared/schema";
 import type { A4DesignColor } from "@/lib/labelHtml";
 
@@ -163,7 +164,7 @@ export function QuickCreateProductDialog({
           <div className="space-y-2">
             <Label htmlFor="quick-create-grade">Grade</Label>
             <Select value={grade} onValueChange={onGradeChange}>
-              <SelectTrigger data-testid="select-quick-create-grade">
+              <SelectTrigger {...QUICK_CREATE_GRADE_TRIGGER}>
                 <SelectValue placeholder="Select grade..." />
               </SelectTrigger>
               <SelectContent>
@@ -189,7 +190,7 @@ export function QuickCreateProductDialog({
           <div className="space-y-2">
             <Label htmlFor="quick-create-category">Category</Label>
             <Select value={categoryId} onValueChange={onCategoryChange}>
-              <SelectTrigger data-testid="select-quick-create-category">
+              <SelectTrigger {...QUICK_CREATE_CATEGORY_TRIGGER}>
                 <SelectValue placeholder="Select category..." />
               </SelectTrigger>
               <SelectContent>

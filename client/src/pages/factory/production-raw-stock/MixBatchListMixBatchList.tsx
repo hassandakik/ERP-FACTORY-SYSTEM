@@ -13,6 +13,7 @@ import type { MixBatchListProps } from "./MixBatchListTypes";
 import { MixBatchListHeader } from "./MixBatchListHeader";
 import { MixBatchMobileActions } from "./MixBatchMobileActions";
 import { MixBatchRowActions } from "./MixBatchRowActions";
+import { ActionsTableHead } from "../ActionsTableHead";
 import { useMixBatchListExport } from "./useMixBatchListExport";
 
 export function MixBatchList({
@@ -186,7 +187,7 @@ export function MixBatchList({
                     <TableHead className="min-w-32 whitespace-nowrap">Date</TableHead>
                     <TableHead className="min-w-32 text-right whitespace-nowrap">Total (kg)</TableHead>
                     <TableHead className="min-w-36 text-right whitespace-nowrap">Recorded Cost/kg</TableHead>
-                    <TableHead className="min-w-20"></TableHead>
+                    <ActionsTableHead className="min-w-20" />
                   </TableRow>
                 </TableHeader>
                 <TableBody>

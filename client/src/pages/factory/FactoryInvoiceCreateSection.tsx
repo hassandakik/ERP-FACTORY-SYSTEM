@@ -9,6 +9,10 @@ import { MapPin, PackageCheck, RefreshCw, ScanLine } from "lucide-react";
 import { useFactoryInvoiceCreateState } from "./useFactoryInvoiceCreateState";
 import { FactoryInvoiceCreateSectionCard } from "./FactoryInvoiceCreateSectionCard";
 
+const labelFor = (htmlFor: string) => ({ htmlFor, className: "text-sm font-medium mb-1 block" });
+const DATE_INPUT = { id: "invoice-create-date", type: "date" } as const;
+const SCAN_INPUT = { id: "invoice-create-scan", "data-testid": "input-scan-code" } as const;
+
 export function FactoryInvoiceCreateSection({
   activeProforma,
   addBaleMutation,
@@ -99,9 +103,9 @@ export function FactoryInvoiceCreateSection({
     <div className="lg:w-[40%] flex flex-col gap-4">
       <Card className="p-4 space-y-4">
         <div>
-          <label className="text-sm font-medium mb-1 block">Customer</label>
+          <label {...labelFor("invoice-create-customer")}>Customer</label>
           <Select value={selectedCustomerId} onValueChange={handleCustomerChange} disabled={!!orderId}>
-            <SelectTrigger data-testid="select-customer">
+            <SelectTrigger id="invoice-create-customer" data-testid="select-customer">
               <SelectValue placeholder="Select customer..." />
             </SelectTrigger>
             <SelectContent>
@@ -115,9 +119,9 @@ export function FactoryInvoiceCreateSection({
         </div>
 
         <div>
-          <label className="text-sm font-medium mb-1 block">Date</label>
+          <label {...labelFor("invoice-create-date")}>Date</label>
           <Input
-            type="date"
+            {...DATE_INPUT}
             value={orderDate}
             onChange={(e) => handleDateChange(e.target.value)}
             data-testid="input-order-date"
@@ -144,12 +148,12 @@ export function FactoryInvoiceCreateSection({
         )}
 
         <div>
-          <label className="text-sm font-medium mb-1 block">
+          <label htmlFor="invoice-create-location" className="text-sm font-medium mb-1 block">
             <MapPin className="inline h-3 w-3 mr-1" />
             Picking Location
           </label>
           <Select value={selectedLocationId} onValueChange={setSelectedLocationId}>
-            <SelectTrigger data-testid="select-location">
+            <SelectTrigger id="invoice-create-location" data-testid="select-location">
               <SelectValue placeholder="Select location..." />
             </SelectTrigger>
             <SelectContent>
@@ -163,7 +167,7 @@ export function FactoryInvoiceCreateSection({
         </div>
 
         <div>
-          <label className="text-sm font-medium mb-1 block">
+          <label htmlFor="invoice-create-scan" className="text-sm font-medium mb-1 block">
             <ScanLine className="inline h-3 w-3 mr-1" />
             Scan Bale
           </label>
@@ -175,7 +179,7 @@ export function FactoryInvoiceCreateSection({
             placeholder="Scan or type bale code..."
             disabled={!orderId || !selectedLocationId}
             className={scanInputClass}
-            data-testid="input-scan-code"
+            {...SCAN_INPUT}
           />
           <MobileBarcodeScanner
             onScan={(code) => {

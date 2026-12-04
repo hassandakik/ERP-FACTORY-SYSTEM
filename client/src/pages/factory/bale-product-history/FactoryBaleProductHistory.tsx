@@ -13,6 +13,7 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, Responsive
 import { useEscapeToParent } from "@/hooks/use-escape-to-parent";
 
 import type { BaleProductHistoryResponse } from "./types";
+import { BACK_BUTTON } from "./historyA11y";
 
 // ── Main bale-product history page (monthly overview) ────────────────────────
 export function FactoryBaleProductHistory() {
@@ -74,7 +75,7 @@ export function FactoryBaleProductHistory() {
   return (
     <div className="container mx-auto p-3 sm:p-6 space-y-4 sm:space-y-6">
       <div className="flex w-full items-start gap-4">
-        <Button variant="ghost" size="icon" onClick={() => navigate(backPath)} data-testid="button-back">
+        <Button variant="ghost" size="icon" onClick={() => navigate(backPath)} {...BACK_BUTTON}>
           <ArrowLeft className="h-5 w-5" />
         </Button>
         <div className="min-w-0 flex-1">

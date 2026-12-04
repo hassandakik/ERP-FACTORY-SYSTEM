@@ -121,7 +121,7 @@ export default function FactoryCustomers() {
               {showZeroBalance ? "Hide 0 Balance" : `Show 0 Balance (${zeroBalanceCount})`}
             </Button>
           )}
-          {!recordChanges.isCreateOnly && (
+          {recordChanges.canCreate("POST", "/api/factory/customers") && (
             <Button onClick={openCreate} data-testid="button-add-customer" size="sm" className="gap-2">
               <Plus className="h-4 w-4" />
               Add Customer

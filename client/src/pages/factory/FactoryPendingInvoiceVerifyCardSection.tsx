@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Package, Plus, Trash2, Truck } from "lucide-react";
 import { fmtNum } from "./factorypendinginvoiceverify/utils";
 import { useFactoryPendingInvoiceVerifyState } from "./FactoryPendingInvoiceVerifyPageHeaderSection";
+import { labelled } from "./factoryA11yProps";
 export { FactoryPendingInvoiceContainerForm } from "./FactoryPendingInvoiceContainerForm";
 
 export function FactoryPendingInvoiceVerifyCardSection({
@@ -78,7 +79,7 @@ export function FactoryPendingInvoiceVerifyCardSection({
                       onClick={() => removeChargeMutation.mutate(charge.id)}
                       disabled={removeChargeMutation.isPending || !canChange}
                       title={recordChanges.reason ?? undefined}
-                      data-testid={`button-remove-charge-${charge.id}`}
+                      {...labelled("Delete", `button-remove-charge-${charge.id}`)}
                     >
                       <Trash2 className="h-3 w-3" />
                     </Button>
@@ -92,7 +93,7 @@ export function FactoryPendingInvoiceVerifyCardSection({
         <div className="space-y-2 pt-2 border-t">
           <p className="text-xs font-medium text-muted-foreground">Add Charge</p>
           <Select value={chargeType} onValueChange={setChargeType}>
-            <SelectTrigger data-testid="select-charge-type">
+            <SelectTrigger aria-label="Type" data-testid="select-charge-type">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -144,7 +145,7 @@ export function FactoryPendingInvoiceVerifyCardSection({
                 addChargeMutation.isPending
               }
               title={recordChanges.reason ?? undefined}
-              data-testid="button-add-charge"
+              {...labelled("Add Charge", "button-add-charge")}
             >
               <Plus className="h-4 w-4" />
             </Button>

@@ -54,7 +54,7 @@ export function useFactoryInvoiceCreateState() {
       return await res.json();
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-orders", orderId] });
+      queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-orders"] });
       toast({ title: data.linked > 0 ? "Ledger entries created" : "Nothing to relink", description: data.message });
     },
     onError: (error: Error) => {
@@ -118,7 +118,7 @@ export function useFactoryInvoiceCreateState() {
       return res.json();
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-orders", orderId] });
+      queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-orders"] });
       toast({ title: "Prices updated", description: `Applied current prices to ${data.repriced} bale(s)` });
     },
     onError: (error: Error) => {

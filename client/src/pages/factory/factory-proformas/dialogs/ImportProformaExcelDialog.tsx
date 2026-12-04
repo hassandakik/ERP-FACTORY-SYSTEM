@@ -15,6 +15,7 @@ import { Download, Upload, AlertCircle } from "lucide-react";
 import { DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import type { Customer } from "../../factoryproformas/types";
+import { EXCEL_FILE_INPUT } from "@/pages/factory/proformaA11y";
 
 export function ImportProformaExcelDialog({
   bulkImportMutation,
@@ -150,7 +151,7 @@ export function ImportProformaExcelDialog({
             <input
               ref={excelFileInputRef as React.RefObject<HTMLInputElement>}
               type="file"
-              accept=".xlsx,.xls"
+              {...EXCEL_FILE_INPUT}
               className="hidden"
               onChange={(e) => {
                 const f = e.target.files?.[0];

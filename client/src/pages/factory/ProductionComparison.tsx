@@ -15,6 +15,37 @@ import { SupplierMixSection } from "./productioncomparison/components/SupplierMi
 type EmbeddablePageProps = { embedded?: boolean } & Partial<RouteComponentProps>;
 // ── Date helpers ─────────────────────────────────────────────────────────────
 
+/** One custom period's start and end dates, named by the period for assistive technology. */
+function PeriodRangeInputs(props: {
+  title: string;
+  range: [string, string];
+  onChange: (range: [string, string]) => void;
+}) {
+  const { title, range, onChange } = props;
+  return (
+    <div className="space-y-2" role="group" aria-label={title}>
+      <p className="text-sm font-semibold">{title}</p>
+      <div className="flex flex-wrap items-center gap-2">
+        <input
+          type="date"
+          aria-label="Start date"
+          className="rounded-lg border bg-background px-3 py-2 text-sm"
+          value={range[0]}
+          onChange={(e) => onChange([e.target.value, range[1]])}
+        />
+        <span className="text-sm text-muted-foreground">to</span>
+        <input
+          type="date"
+          aria-label="End date"
+          className="rounded-lg border bg-background px-3 py-2 text-sm"
+          value={range[1]}
+          onChange={(e) => onChange([range[0], e.target.value])}
+        />
+      </div>
+    </div>
+  );
+}
+
 /** `embedded`: rendered as the Others hub "Comparison" tab, whose PageHeader already titles the page. */
 export default function ProductionComparison({ embedded = false }: EmbeddablePageProps) {
   const m = useProductionComparisonModel();
@@ -40,42 +71,8 @@ export default function ProductionComparison({ embedded = false }: EmbeddablePag
       {/* Custom date pickers */}
       {m.preset === "custom" && (
         <div className="grid grid-cols-1 gap-4 rounded-2xl border border-border/70 bg-card p-4 shadow-sm sm:grid-cols-2">
-          <div className="space-y-2">
-            <p className="text-sm font-semibold">Period A</p>
-            <div className="flex flex-wrap items-center gap-2">
-              <input
-                type="date"
-                className="rounded-lg border bg-background px-3 py-2 text-sm"
-                value={m.customA[0]}
-                onChange={(e) => m.setCustomA([e.target.value, m.customA[1]])}
-              />
-              <span className="text-sm text-muted-foreground">to</span>
-              <input
-                type="date"
-                className="rounded-lg border bg-background px-3 py-2 text-sm"
-                value={m.customA[1]}
-                onChange={(e) => m.setCustomA([m.customA[0], e.target.value])}
-              />
-            </div>
-          </div>
-          <div className="space-y-2">
-            <p className="text-sm font-semibold">Period B</p>
-            <div className="flex flex-wrap items-center gap-2">
-              <input
-                type="date"
-                className="rounded-lg border bg-background px-3 py-2 text-sm"
-                value={m.customB[0]}
-                onChange={(e) => m.setCustomB([e.target.value, m.customB[1]])}
-              />
-              <span className="text-sm text-muted-foreground">to</span>
-              <input
-                type="date"
-                className="rounded-lg border bg-background px-3 py-2 text-sm"
-                value={m.customB[1]}
-                onChange={(e) => m.setCustomB([m.customB[0], e.target.value])}
-              />
-            </div>
-          </div>
+          <PeriodRangeInputs title="Period A" range={m.customA} onChange={m.setCustomA} />
+          <PeriodRangeInputs title="Period B" range={m.customB} onChange={m.setCustomB} />
         </div>
       )}
 

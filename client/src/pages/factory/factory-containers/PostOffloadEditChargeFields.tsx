@@ -6,6 +6,8 @@ import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import type { ApiListRow } from "@shared/apiTypes";
 
+const DATE_INPUT = { type: "date", "aria-label": "Date", className: "w-48" } as const;
+
 export function PostOffloadEditChargeFields({
   editDesc,
   setEditDesc,
@@ -50,7 +52,7 @@ export function PostOffloadEditChargeFields({
       <div className="space-y-1">
         <label className="text-sm font-medium">Currency</label>
         <Select value={editCcy} onValueChange={setEditCcy}>
-          <SelectTrigger>
+          <SelectTrigger aria-label="Currency">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -79,7 +81,7 @@ export function PostOffloadEditChargeFields({
       </div>
       <div className="col-span-2 space-y-1">
         <label className="text-sm font-medium">Date</label>
-        <Input type="date" value={editTxDate} onChange={(e) => setEditTxDate(e.target.value)} className="w-48" />
+        <Input {...DATE_INPUT} value={editTxDate} onChange={(e) => setEditTxDate(e.target.value)} />
       </div>
     </div>
   );

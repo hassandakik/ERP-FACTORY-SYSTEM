@@ -274,4 +274,12 @@ export const mainCatchUpTranslationsPart4: readonly Phase3SharedUiEntry[] = [
   },
   // Retail product editor: accessible names added with the Retail inventory coverage tests
   { en: "Remove location", ar: "إزالة الموقع", fr: "Retirer l’emplacement" },
+  // Factory proformas: accessible names added with the proforma coverage tests
+  { en: "Catalog", ar: "الكتالوج", fr: "Catalogue" },
+  { en: "Send to Loading", ar: "إرسال إلى التحميل", fr: "Envoyer au chargement" },
+  // Factory Waste Dispatch: header for the bale selection column
+  { en: "Select", ar: "تحديد", fr: "Sélectionner" },
+  // Factory Customer Loading: accessible names of the free-stock filters
+  { en: "Zero stock", ar: "المخزون الصفري", fr: "Stock nul" },
+  { en: "Negative stock", ar: "المخزون السالب", fr: "Stock négatif" },
 ];

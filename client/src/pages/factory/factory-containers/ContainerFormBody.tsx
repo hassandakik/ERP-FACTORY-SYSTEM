@@ -54,6 +54,8 @@ export interface ContainerFormBodyProps {
   ledgerAccounts: ApiListRow[];
 }
 
+const ARRIVAL_INPUT = { "aria-label": "Arrival Date", "data-testid": "input-container-arrival" } as const;
+
 export function ContainerFormBody({
   formData,
   setFormData,
@@ -100,13 +102,13 @@ export function ContainerFormBody({
               type="date"
               value={formData.arrivalDate}
               onChange={(e) => setFormData((f) => ({ ...f, arrivalDate: e.target.value }))}
-              data-testid="input-container-arrival"
+              {...ARRIVAL_INPUT}
             />
           </div>
           <div>
             <Label>Status</Label>
             <Select value={formData.status} onValueChange={(val) => setFormData((f) => ({ ...f, status: val }))}>
-              <SelectTrigger data-testid="select-container-status">
+              <SelectTrigger aria-label="Status" data-testid="select-container-status">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -141,7 +143,7 @@ export function ContainerFormBody({
               }));
             }}
           >
-            <SelectTrigger data-testid="select-container-broker">
+            <SelectTrigger aria-label="Broker" data-testid="select-container-broker">
               <SelectValue placeholder="Select broker..." />
             </SelectTrigger>
             <SelectContent>
@@ -169,13 +171,12 @@ export function ContainerFormBody({
                       ...f,
                       supplierId,
                       commissionSupplierId,
-                      commissionAccountId:
-                        commissionSupplierId === f.commissionSupplierId ? f.commissionAccountId : "",
+                      commissionAccountId: commissionSupplierId === f.commissionSupplierId ? f.commissionAccountId : "",
                     }
               );
             }}
           >
-            <SelectTrigger data-testid="select-container-supplier">
+            <SelectTrigger aria-label="Purchase Supplier" data-testid="select-container-supplier">
               <SelectValue placeholder="Select supplier..." />
             </SelectTrigger>
             <SelectContent>
@@ -190,7 +191,8 @@ export function ContainerFormBody({
           </Select>
           {formData.commissionSupplierId && (
             <p className="text-xs text-muted-foreground mt-1">
-              Changing the purchase supplier selects its linked broker automatically. You may override the commission recipient.
+              Changing the purchase supplier selects its linked broker automatically. You may override the commission
+              recipient.
             </p>
           )}
         </div>

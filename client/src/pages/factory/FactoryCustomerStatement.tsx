@@ -11,6 +11,9 @@ import { useFactoryCustomerStatementState } from "./useFactoryCustomerStatementS
 import { FactoryCustomerStatementSection, FactoryCustomerPriceListTab } from "./FactoryCustomerStatementSection";
 import { FactoryCustomerStatementFilters, FactoryCustomerStatementTab } from "./FactoryCustomerStatementTab";
 import { FactoryHubAccessState } from "./FactoryHubAccessState";
+import { labelled } from "./factoryA11yProps";
+
+const BACK_BUTTON = { variant: "ghost", size: "icon", ...labelled("Back", "button-back") } as const;
 
 export default function FactoryCustomerStatement() {
   const {
@@ -110,7 +113,7 @@ export default function FactoryCustomerStatement() {
     <div className="flex h-full flex-col overflow-y-auto sm:p-6">
       {/* Header */}
       <div className="flex flex-wrap items-center gap-2 mb-6">
-        <Button variant="ghost" size="icon" onClick={() => navigate("/factory/customers")} data-testid="button-back">
+        <Button {...BACK_BUTTON} onClick={() => navigate("/factory/customers")}>
           <ArrowLeft className="h-4 w-4" />
         </Button>
         <div className="flex-1 min-w-0">

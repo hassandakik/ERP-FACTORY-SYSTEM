@@ -182,14 +182,17 @@ export function registerFactoryStockEntryHistoryPaginationRoutes(app: Express): 
               'weightKg', fb.weight_kg,
               'status', fb.status,
               'finalizedAt', ${finalizedAtJsonSql},
-              'stockEntryDate', ${productionDate}::text,
-              'locationName', COALESCE(l.name, 'Unknown'),
+              'stockEntryDate', page_rows."stockEntryDate",
+              'locationName', page_rows."locationName",
               'workerId', fb.finalized_by,
-              'workerName', COALESCE(fw.full_name, fb.worker_name),
-              'productName', COALESCE(fbp.name, fb.product_name, fb.article_code, 'Unknown'),
-              'articleCode', COALESCE(fbp.article_code, fb.article_code)
+              'workerName', page_rows."workerName",
+              'productName', page_rows."productName",
+              'articleCode', page_rows."articleCode"
             ) ORDER BY ${effectiveFinalizedAtSql} ASC) AS bales`;
 
+        // Group the full filtered period for exact totals, but defer expensive timestamp
+        // lookups and per-bale JSON construction until after the page limit. Integer
+        // IDs retain the precise membership of each group, including nullable keys.
         const query = `
           WITH grouped AS (
             SELECT
@@ -204,9 +207,7 @@ export function registerFactoryStockEntryHistoryPaginationRoutes(app: Express): 
               COUNT(*)::int AS "baleCount",
               ROUND(SUM(CAST(fb.weight_kg AS numeric)), 3)::text AS "totalWeight",
               ROUND(AVG(CAST(fb.weight_kg AS numeric)), 3)::text AS "avgWeight",
-              (MIN(${effectiveFinalizedAtSql}) AT TIME ZONE 'UTC') AS "firstFinalizedAt",
-              (MAX(${effectiveFinalizedAtSql}) AT TIME ZONE 'UTC') AS "lastFinalizedAt",
-              ${balesProjection}
+              ARRAY_AGG(fb.id) AS bale_ids
             FROM factory_bales fb
             LEFT JOIN factory_workers fw ON fb.finalized_by = fw.id AND fw.company_id = ${companyParam}
             LEFT JOIN factory_bale_products fbp ON fb.product_id = fbp.id AND fbp.company_id = ${companyParam}
@@ -246,7 +247,7 @@ export function registerFactoryStockEntryHistoryPaginationRoutes(app: Express): 
             COALESCE(
               (
                 SELECT JSONB_AGG(
-                  TO_JSONB(page_rows)
+                  (TO_JSONB(page_rows) - 'bale_ids') || TO_JSONB(details)
                   ORDER BY
                     "stockEntryDate" DESC,
                     "locationName" ASC NULLS LAST,
@@ -254,6 +255,15 @@ export function registerFactoryStockEntryHistoryPaginationRoutes(app: Express): 
                     "productName" ASC NULLS LAST, "erpLocationId" ASC NULLS LAST, "workerId" ASC NULLS LAST, "productId" ASC NULLS LAST
                 )
                 FROM page_rows
+                CROSS JOIN LATERAL (
+                  SELECT
+                    (MIN(${effectiveFinalizedAtSql}) AT TIME ZONE 'UTC') AS "firstFinalizedAt",
+                    (MAX(${effectiveFinalizedAtSql}) AT TIME ZONE 'UTC') AS "lastFinalizedAt",
+                    ${balesProjection}
+                  FROM factory_bales fb
+                  WHERE fb.company_id = ${companyParam}
+                    AND fb.id = ANY(page_rows.bale_ids)
+                ) details
               ),
               '[]'::jsonb
             ) AS items

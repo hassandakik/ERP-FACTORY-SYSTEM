@@ -70,7 +70,8 @@ export function useStockEntryHistoryModel({
   if (debouncedSearch.trim()) params.set("search", debouncedSearch.trim());
   if (!includeUnassigned) params.set("includeUnassigned", "false");
   if (useLite) params.set("lite", "1");
-  params.set("limit", "250");
+  // Keep the initial response and detailed table small for broad historical ranges.
+  params.set("limit", "100");
 
   const {
     data: historyPages,
@@ -83,11 +84,12 @@ export function useStockEntryHistoryModel({
   } = useInfiniteQuery<StockEntryHistoryPage, Error>({
     queryKey: companyQueryKey("/api/factory/bales/stock-entry-history", selectedCompany?.id, params.toString()),
     initialPageParam: 1,
-    queryFn: async ({ pageParam }) => {
+    queryFn: async ({ pageParam, signal }) => {
       const pageParams = new URLSearchParams(params);
       pageParams.set("page", String(pageParam));
       const response = await fetch(`/api/factory/bales/stock-entry-history?${pageParams.toString()}`, {
         credentials: "include",
+        signal,
       });
       if (!response.ok) throw new Error(`Stock entry history failed: ${response.status}`);
       const data = await response.json();
@@ -96,8 +98,8 @@ export function useStockEntryHistoryModel({
     },
     getNextPageParam: (lastPage) => (lastPage.hasNextPage ? lastPage.page + 1 : undefined),
     enabled: Boolean(selectedCompany?.id) && dateRangeValid,
-    staleTime: 0,
-    refetchOnMount: "always",
+    staleTime: 30_000,
+    refetchOnMount: true,
     refetchOnWindowFocus: true,
     refetchOnReconnect: true,
   });

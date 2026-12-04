@@ -13,6 +13,7 @@ import { useAppMode } from "@/contexts/AppModeContext";
 import { getApiRequest } from "@/lib/factoryApi";
 import * as XLSX from "@/lib/excelHelper";
 import type { Location } from "@shared/schema";
+import { IMPORT_FILE_INPUT, IMPORT_LOCATION_TRIGGER } from "./stockEntryA11y";
 
 interface ImportBaleRow {
   itemName: string;
@@ -181,7 +182,7 @@ export function ImportBalesTab() {
         <div>
           <p className="text-sm text-muted-foreground mb-1.5">Warehouse Location</p>
           <Select value={selectedLocationId} onValueChange={setSelectedLocationId}>
-            <SelectTrigger data-testid="select-import-location">
+            <SelectTrigger {...IMPORT_LOCATION_TRIGGER}>
               <SelectValue placeholder="Select Location..." />
             </SelectTrigger>
             <SelectContent>
@@ -196,14 +197,7 @@ export function ImportBalesTab() {
         <div>
           <p className="text-sm text-muted-foreground mb-1.5">Upload Excel File</p>
           <div className="flex items-center gap-2 flex-wrap">
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept=".xlsx,.csv"
-              onChange={handleFileUpload}
-              className="hidden"
-              data-testid="input-import-file"
-            />
+            <input ref={fileInputRef} onChange={handleFileUpload} {...IMPORT_FILE_INPUT} />
             <Button variant="outline" onClick={() => fileInputRef.current?.click()} data-testid="button-upload-excel">
               <Upload className="h-4 w-4 mr-2" />
               {fileName || "Choose File..."}

@@ -10,6 +10,7 @@ import type { useFactoryMhdView } from "@/hooks/use-factory-mhd-view";
 import type { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import type { useFactoryStockAllocationV5Model } from "./factorystockallocationv5/useFactoryStockAllocationV5Model";
 import { FactoryStockAllocationV5ProformaRow } from "./FactoryStockAllocationV5ProformaRow";
+import { labelled } from "./factoryA11yProps";
 
 export function FactoryStockAllocationV5Table({
   model,
@@ -167,7 +168,7 @@ export function FactoryStockAllocationV5Table({
                               size="icon"
                               variant="ghost"
                               onClick={() => model.toggleRow(row.articleCode)}
-                              data-testid={`button-v5-expand-${row.articleCode}`}
+                              {...labelled("View details", `button-v5-expand-${row.articleCode}`)}
                             >
                               {isExpanded ? (
                                 <ChevronDown className="h-3.5 w-3.5" />

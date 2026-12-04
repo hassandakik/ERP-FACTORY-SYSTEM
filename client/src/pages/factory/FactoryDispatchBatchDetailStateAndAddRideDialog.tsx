@@ -20,6 +20,23 @@ import { fmt } from "./factorydispatchbatchdetail/utils";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 
+const TRUCK_PLATE_FIELD = {
+  placeholder: "e.g. LEB-1234",
+  id: "ride-truck-plate",
+  "data-testid": "input-truck-plate",
+} as const;
+const DRIVER_NAME_FIELD = {
+  placeholder: "Driver name",
+  id: "ride-driver-name",
+  "data-testid": "input-driver-name",
+} as const;
+const DESTINATION_FIELD = {
+  placeholder: "Destination",
+  id: "ride-destination",
+  "data-testid": "input-ride-destination",
+} as const;
+const NOTES_FIELD = { rows: 2, id: "ride-notes", "data-testid": "textarea-ride-notes" } as const;
+
 export function useFactoryDispatchBatchDetailState() {
   const { selectedCompany } = useCompany();
   const [, navigate] = useLocation();
@@ -219,39 +236,35 @@ export function FactoryDispatchAddRideDialog({
         </DialogHeader>
         <div className="space-y-3">
           <div className="space-y-1.5">
-            <Label>Truck Plate</Label>
+            <Label htmlFor={TRUCK_PLATE_FIELD.id}>Truck Plate</Label>
             <Input
-              placeholder="e.g. LEB-1234"
+              {...TRUCK_PLATE_FIELD}
               value={rideForm.truckPlate}
               onChange={(e) => setRideForm((f) => ({ ...f, truckPlate: e.target.value }))}
-              data-testid="input-truck-plate"
             />
           </div>
           <div className="space-y-1.5">
-            <Label>Driver Name</Label>
+            <Label htmlFor={DRIVER_NAME_FIELD.id}>Driver Name</Label>
             <Input
-              placeholder="Driver name"
+              {...DRIVER_NAME_FIELD}
               value={rideForm.driverName}
               onChange={(e) => setRideForm((f) => ({ ...f, driverName: e.target.value }))}
-              data-testid="input-driver-name"
             />
           </div>
           <div className="space-y-1.5">
-            <Label>Destination</Label>
+            <Label htmlFor={DESTINATION_FIELD.id}>Destination</Label>
             <Input
-              placeholder="Destination"
+              {...DESTINATION_FIELD}
               value={rideForm.destination}
               onChange={(e) => setRideForm((f) => ({ ...f, destination: e.target.value }))}
-              data-testid="input-ride-destination"
             />
           </div>
           <div className="space-y-1.5">
-            <Label>Notes</Label>
+            <Label htmlFor={NOTES_FIELD.id}>Notes</Label>
             <Textarea
-              rows={2}
+              {...NOTES_FIELD}
               value={rideForm.notes}
               onChange={(e) => setRideForm((f) => ({ ...f, notes: e.target.value }))}
-              data-testid="textarea-ride-notes"
             />
           </div>
         </div>

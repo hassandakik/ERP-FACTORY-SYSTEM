@@ -1,12 +1,12 @@
 // Extracted from ./spMigrationFinalCutoverVerification.ts to keep that module under the source-size cap.
 import { sql } from "drizzle-orm";
-import { sqlArray } from "../../lib/sqlArray";
+import { loadLinkedContainerRows } from "./spMigrationFinalCutoverVerificationContainerRows";
 import { db } from "../../db";
 import { getSourceContainerLines } from "./spMigrationRehearsalCharges";
 import { getSpSupplierVoucherLinkGapCount } from "./spSupplierVoucherSync";
 import { pn } from "./spMigrationRehearsalCommon";
 import { numbersDiffer, type VerificationIssue } from "./spMigrationFinalCutoverPolicy";
-import { firstRow, resultRows } from "../../lib/queryResult";
+import { resultRows } from "../../lib/queryResult";
 import {
   completedPairLinks,
   type VerificationArea,
@@ -57,14 +57,14 @@ export async function verifyContainers(
   let otwStateDrift = 0;
   const mismatchMessages: string[] = [];
 
+  const { targetsById, posByContainer, targetLinesByContainer, trackedIds, activeVoucherIds } =
+    await loadLinkedContainerRows(sourceId, targetId, sourceContainers, linkMap);
+
   for (const sourceContainer of sourceContainers) {
     const sourceContainerId = pn(sourceContainer.id);
     const targetContainerId = linkMap.get(sourceContainerId);
     if (!targetContainerId) continue;
-    const targetResult = await db.execute(sql`
-      SELECT * FROM sp_containers WHERE id = ${targetContainerId} AND company_id = ${targetId} LIMIT 1
-    `);
-    const target = firstRow(targetResult);
+    const target = targetsById.get(targetContainerId);
     if (!target) {
       headerDrift++;
       mismatchMessages.push(
@@ -74,12 +74,7 @@ export async function verifyContainers(
     }
     if (!target.supplier_id) unresolvedSupplier++;
 
-    const poResult = await db.execute(sql`
-      SELECT id, po_number, items_total, freight
-      FROM purchase_orders WHERE container_id = ${sourceContainerId}
-      ORDER BY id DESC LIMIT 1
-    `);
-    const po = firstRow(poResult) ?? null;
+    const po = posByContainer.get(sourceContainerId) ?? null;
     const expectedStatus = ["otw", "open"].includes(String(sourceContainer.status ?? "").toLowerCase())
       ? "open"
       : "offloaded";
@@ -100,23 +95,7 @@ export async function verifyContainers(
     }
 
     const sourceLines = await getSourceContainerLines(sourceContainer, po);
-    const targetLinesResult = await db.execute(sql`
-      SELECT id FROM sp_container_lines
-      WHERE company_id = ${targetId} AND container_id = ${targetContainerId}
-      ORDER BY id ASC
-    `);
-    const targetLineIds = resultRows(targetLinesResult).map((row) => pn(row.id));
-    const trackedResult = await db.execute(sql`
-      SELECT DISTINCT rr.row_id
-      FROM sp_migration_run_rows rr
-      JOIN sp_migration_rehearsal_runs r ON r.id = rr.run_id
-      WHERE rr.table_name = 'sp_container_lines'
-        AND r.source_company_id = ${sourceId}
-        AND r.target_company_id = ${targetId}
-        AND r.status <> 'rolled_back'
-        AND rr.row_id = ANY(${sqlArray(targetLineIds.length ? targetLineIds : [-1])})
-    `);
-    const trackedIds = new Set(resultRows(trackedResult).map((row) => pn(row.row_id)));
+    const targetLineIds = targetLinesByContainer.get(targetContainerId)!;
     const untracked = targetLineIds.filter((id: number) => !trackedIds.has(id));
     if (untracked.length) untrackedTargetLines += untracked.length;
     if (sourceLines.rows.length !== targetLineIds.length) {
@@ -129,21 +108,9 @@ export async function verifyContainers(
     const voucherId = pn(target.goods_otw_voucher_id);
     if (expectedStatus === "open") {
       if (!voucherId) otwStateDrift++;
-      else {
-        const voucherResult = await db.execute(sql`
-          SELECT id FROM vouchers
-          WHERE id = ${voucherId} AND company_id = ${targetId} AND deleted_at IS NULL
-          LIMIT 1
-        `);
-        if (!firstRow(voucherResult)) otwStateDrift++;
-      }
+      else if (!activeVoucherIds.has(voucherId)) otwStateDrift++;
     } else if (voucherId) {
-      const activeVoucher = await db.execute(sql`
-        SELECT id FROM vouchers
-        WHERE id = ${voucherId} AND company_id = ${targetId} AND deleted_at IS NULL
-        LIMIT 1
-      `);
-      if (firstRow(activeVoucher)) otwStateDrift++;
+      if (activeVoucherIds.has(voucherId)) otwStateDrift++;
     }
   }
 

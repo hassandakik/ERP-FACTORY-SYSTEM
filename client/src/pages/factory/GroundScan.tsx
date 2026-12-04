@@ -4,6 +4,7 @@ import { MobileBarcodeScanner } from "@/components/MobileBarcodeScanner";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { ActionsTableHead } from "./ActionsTableHead";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -137,8 +138,8 @@ export default function GroundScan() {
                 <AlertDialogHeader>
                   <AlertDialogTitle>Clear all scans?</AlertDialogTitle>
                   <AlertDialogDescription>
-                    This will remove all {gs.scannedBales.length} scanned bales from the selected scan list for everyone.
-                    Other locations will not be affected. This cannot be undone.
+                    This will remove all {gs.scannedBales.length} scanned bales from the selected scan list for
+                    everyone. Other locations will not be affected. This cannot be undone.
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
@@ -184,7 +185,7 @@ export default function GroundScan() {
                 <TableHead>Status</TableHead>
                 <TableHead>Date Produced</TableHead>
                 <TableHead>Worker</TableHead>
-                <TableHead className="w-8" />
+                <ActionsTableHead className="w-8" />
               </TableRow>
             </TableHeader>
             <TableBody>

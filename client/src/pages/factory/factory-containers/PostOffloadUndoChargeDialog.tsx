@@ -10,6 +10,8 @@ import type { SetStateAction } from "react";
 import type { usePostOffloadDialogState } from "./usePostOffloadDialogState";
 import type { ReactNode } from "react";
 
+const REVERSAL_DATE_INPUT = { type: "date", "aria-label": "Reversal date", className: "w-48" } as const;
+
 export function PostOffloadUndoChargeDialog({
   container,
   handleClose,
@@ -91,7 +93,7 @@ export function PostOffloadUndoChargeDialog({
             )}
             <div className="space-y-1">
               <label className="text-sm font-medium">Reversal date</label>
-              <Input type="date" value={undoDate} onChange={(e) => setUndoDate(e.target.value)} className="w-48" />
+              <Input {...REVERSAL_DATE_INPUT} value={undoDate} onChange={(e) => setUndoDate(e.target.value)} />
             </div>
           </div>
           <DialogFooter className="gap-2">

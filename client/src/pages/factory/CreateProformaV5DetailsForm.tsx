@@ -7,6 +7,7 @@ import { Container } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useCreateProformaV5DrawerState } from "./useCreateProformaV5DrawerState";
 import { CreateProformaV5StockToolbar } from "./CreateProformaV5StockToolbar";
+import { V5_ACTIVE_SWITCH, V5_CONTAINER_COUNT_INPUT, V5_SEND_TO_LOADING_SWITCH } from "./proformaA11y";
 
 export function CreateProformaV5DetailsForm({
   appliedPrice,
@@ -179,7 +180,7 @@ export function CreateProformaV5DetailsForm({
         <div className="flex flex-col gap-1.5">
           <Label className="text-xs font-medium">Status</Label>
           <div className="flex items-center gap-2 h-9">
-            <Switch checked={isActive} onCheckedChange={setIsActive} data-testid="switch-v5-proforma-active" />
+            <Switch checked={isActive} onCheckedChange={setIsActive} {...V5_ACTIVE_SWITCH} />
             <span className="text-sm text-muted-foreground">{isActive ? "Active" : "Inactive"}</span>
           </div>
         </div>
@@ -190,11 +191,7 @@ export function CreateProformaV5DetailsForm({
             Send to Loading
           </Label>
           <div className="flex items-center gap-2 h-9">
-            <Switch
-              checked={sendToLoading}
-              onCheckedChange={setSendToLoading}
-              data-testid="switch-v5-send-to-loading"
-            />
+            <Switch checked={sendToLoading} onCheckedChange={setSendToLoading} {...V5_SEND_TO_LOADING_SWITCH} />
             <span className="text-sm text-muted-foreground">{sendToLoading ? "Yes" : "No"}</span>
           </div>
         </div>
@@ -208,7 +205,7 @@ export function CreateProformaV5DetailsForm({
               max={100}
               value={containerCount}
               onChange={(e) => setContainerCount(e.target.value)}
-              className="h-9 w-20 text-center"
+              {...V5_CONTAINER_COUNT_INPUT}
               data-testid="input-v5-container-count"
             />
           </div>

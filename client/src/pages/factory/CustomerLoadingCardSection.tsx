@@ -5,6 +5,17 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useCustomerLoadingState } from "./useCustomerLoadingState";
 
+const CUSTOMER_LABEL = {
+  id: "customer-loading-customer-label",
+  className: "text-sm font-semibold text-slate-800 dark:text-blue-100",
+} as const;
+const CUSTOMER_TRIGGER = {
+  className:
+    "h-11 w-full border-indigo-200 bg-white/90 font-medium shadow-sm focus:ring-indigo-500 dark:border-indigo-400/50 dark:bg-[hsl(var(--factory-hue)_54%_14%)]/90 dark:text-white",
+  "aria-labelledby": CUSTOMER_LABEL.id,
+  "data-testid": "customer-loading-customer-select",
+} as const;
+
 export function CustomerLoadingCardSection({
   customerId,
   customersQuery,
@@ -37,7 +48,7 @@ export function CustomerLoadingCardSection({
             <UserRound className="h-6 w-6" />
           </div>
           <div className="min-w-0 w-full max-w-xl space-y-2">
-            <div className="text-sm font-semibold text-slate-800 dark:text-blue-100">Customer</div>
+            <div {...CUSTOMER_LABEL}>Customer</div>
             <Select
               value={customerId}
               onValueChange={(value) => {
@@ -48,10 +59,7 @@ export function CustomerLoadingCardSection({
                 setHistoryProduct(null);
               }}
             >
-              <SelectTrigger
-                className="h-11 w-full border-indigo-200 bg-white/90 font-medium shadow-sm focus:ring-indigo-500 dark:border-indigo-400/50 dark:bg-[hsl(var(--factory-hue)_54%_14%)]/90 dark:text-white"
-                data-testid="customer-loading-customer-select"
-              >
+              <SelectTrigger {...CUSTOMER_TRIGGER}>
                 <SelectValue placeholder={customersQuery.isLoading ? "Loading customers…" : "Choose a customer"} />
               </SelectTrigger>
               <SelectContent>
