@@ -7,6 +7,7 @@ import { assertTransactionCompanyScope } from "../security/transactionCompanySco
 import { assertHardenedFinancialSchemaTx } from "../factory/assertHardenedFinancialSchemaTx";
 import { requireAuthorizedSackPairTx, registerFactoryRetailSackPairTx } from "./factoryRetailSackPair";
 import { reserveFactorySackSchema, reserveFactorySackSourceTx } from "./reserveFactorySackSourceTx";
+import { readFactorySackSourceTx } from "./readFactorySackSourceTx";
 import { lockSackReceiptNamespaceTx } from "./retailSackReceiptReferenceGuard";
 
 const id=z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
@@ -56,10 +57,19 @@ export async function findFactorySackCandidates(retailCompanyId:number,raw:unkno
           AND r.idempotency_key='retail-sack-source:'||b.company_id::text||':'||b.bale_id::text)
       ORDER BY f.id,b.bale_id LIMIT 20
     `));
+    const candidates=[];
+    for(const row of rows){
+      const scope={companyId:input.factoryCompanyId,orderId:Number(row.orderId),dispatchId:Number(row.dispatchId),
+        userId:request.userId,username:request.userId};
+      // Read-only preview. Reservation repeats this calculation under source locks.
+      const source=await readFactorySackSourceTx(tx,scope,Number(row.baleId),false);
+      if(source.sourceFingerprint!==row.sourceFingerprint||source.financialId!==Number(row.financialId)||
+         source.revision!==Number(row.revision)||source.customerId!==Number(row.customerId))
+        throw Error("Factory source changed during lookup; search again");
+      candidates.push({...source,customerName:String(row.customerName)});
+    }
     await assertTransactionCompanyScope(tx,request.companyId);
-    return rows.map(row=>({...row,factoryCompanyId:input.factoryCompanyId,
-      baleId:Number(row.baleId),orderId:Number(row.orderId),dispatchId:Number(row.dispatchId),
-      financialId:Number(row.financialId),revision:Number(row.revision),customerId:Number(row.customerId)}));
+    return candidates;
   });
 }
 
@@ -74,6 +84,6 @@ export async function linkFactorySackForIntake(retailCompanyId:number,raw:unknow
     await registerFactoryRetailSackPairTx(tx,pair);
     return reserveFactorySackSourceTx(tx,{...pair,receivingLocationId:input.receivingLocationId,
       orderId:input.orderId,dispatchId:input.dispatchId,baleId:input.baleId,
-      expectedRevision:input.expectedRevision,expectedSourceFingerprint:input.expectedSourceFingerprint});
+      expectedRevision:input.expectedRevision,expectedSourceFingerprint:input.expectedSourceFingerprint,expectedPayableCost:input.expectedPayableCost});
   });
 }
