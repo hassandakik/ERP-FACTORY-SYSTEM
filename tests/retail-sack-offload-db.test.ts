@@ -12,6 +12,8 @@ import {previewSackOffload,listSackOffloadHistory} from "../server/services/reta
 import {readSackLocationInventory} from "../server/services/retail/readSackLocationInventory";
 import {ensureRetailAccountingSettingsTx} from "../server/services/retail/retailAccountingSettingsService";
 import {ledgerBalanceOf} from "../server/services/retail/planRetailInventoryOpeningTx";
+import {reverseExternalPendingSack} from "../server/services/retail/reverseExternalPendingSack";
+import {readSackAwareRetailValue} from "../server/services/retail/readSackAwareRetailValue";
 
 const item=(name:string,quantity:number)=>({name,quantity,category:"Clothing",brand:"Other / No Brand",
  size:"One Size",color:"Default",sellingPrice:5,sku:"",barcode:"",imageUrls:[]});
@@ -110,6 +112,39 @@ describe("Phase 6 sack offload transaction",()=>{
   const rows=await f.stock();
   expect(rows.filter(r=>r.location_id===w.locationId).every(r=>Number(r.quantity)===0)).toBe(true);
   expect(rows.filter(r=>r.location_id===f.mainId).reduce((n,r)=>n+Number(r.quantity),0)).toBe(200);
+ }));
+ it("reverses only untouched submitted external sack stock and both original journals, preserving a second receipt",()=>withFactoryWorld(async w=>{
+  const f=await fixture(w),a=await f.make("A","200",[item("Shirt",200)]),b=await f.make("B","60",[item("Shirt",30)]);
+  const actor={userId:w.userId};
+  const request={expectedVersion:a.version,reason:"Supplier accepted return of submitted sack",confirmSupplierCredit:true,confirmStockRemoval:true};
+  const reverse=(raw:unknown)=>reverseExternalPendingSack(w.companyId,a.id,raw,actor);
+  expect(a.batches[0].variantId).toBe(b.batches[0].variantId);
+  expect((await readSackAwareRetailValue(db,w.companyId)).value.toFixed(2)).toBe("260.00");
+  await expect(reverse({...request,confirmStockRemoval:undefined})).rejects.toThrow(/Confirm removal/);
+  const result=await reverse(request);
+  expect(result).toMatchObject({status:"reversed",reversedFromStatus:"submitted",reversedStockQuantity:200,version:a.version+1,replayed:false});
+  expect(Number(result.reversalVoucherId)).toBeGreaterThan(0);
+  expect(Number(result.submissionReversalVoucherId)).toBeGreaterThan(0);
+  const [submissionReverse]=await w.q("SELECT reversal_of_voucher_id FROM vouchers WHERE company_id=$1 AND id=$2",[w.companyId,result.submissionReversalVoucherId]);
+  const [submissionOriginal]=await w.q("SELECT id FROM vouchers WHERE company_id=$1 AND voucher_number=$2",[w.companyId,`RETAIL-SACK-SUB-${a.id}`]);
+  expect(submissionReverse.reversal_of_voucher_id).toBe(submissionOriginal.id);
+  expect(await f.supplierBalance()).toBe(60);
+  const rows=await f.stock();
+  expect(rows.filter(r=>r.location_id===w.locationId&&r.variant_id===a.batches[0].variantId).map(r=>[Number(r.quantity),Number(r.average_cost)])).toEqual([[30,2]]);
+  expect((await readSackAwareRetailValue(db,w.companyId)).value.toFixed(2)).toBe("60.00");
+  expect((await readSackLocationInventory(w.companyId,{sackId:String(b.id)})).summary).toMatchObject({receivingQuantity:30,remainingValue:"60.000000"});
+  const counts=await f.counts();
+  expect(await reverse(request)).toMatchObject({replayed:true,reversalVoucherId:result.reversalVoucherId,submissionReversalVoucherId:result.submissionReversalVoucherId});
+  expect(await f.counts()).toEqual(counts);
+ }));
+ it("refuses submitted cancellation after any offload without changing accounting or stock",()=>withFactoryWorld(async w=>{
+  const f=await fixture(w),s=await f.make("A","200",[item("Shirt",200)]);
+  const transfer=await f.send({companyId:w.companyId,idempotencyKey:w.tag+"-move",toLocationId:f.mainId,
+    sacks:[{sackId:s.id,expectedVersion:s.version,mode:"partial",lines:[{variantId:s.batches[0].variantId,quantity:1}]}]});
+  const counts=await f.counts(),stock=await f.stock();
+  await expect(reverseExternalPendingSack(w.companyId,s.id,{expectedVersion:transfer.sacks[0].version,
+    reason:"Supplier requested reversal",confirmSupplierCredit:true,confirmStockRemoval:true},{userId:w.userId})).rejects.toThrow(/Offloaded or consumed/);
+  expect(await f.counts()).toEqual(counts);expect(await f.stock()).toEqual(stock);expect(await f.supplierBalance()).toBe(200);
  }));
  it("bulk rollback on a later invalid sack, two sacks of the same variant, shared-account transfer without JV",()=>withFactoryWorld(async w=>{
   const f=await fixture(w),a=await f.make("A","200",[item("Shirt",200)]),b=await f.make("B","60",[item("Shirt",30)]);
