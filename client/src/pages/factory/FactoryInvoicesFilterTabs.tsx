@@ -8,6 +8,7 @@ import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import type { CustomerOrder } from "@/pages/factory/factoryinvoices/types";
 import type { Customer } from "@/pages/factory/factoryinvoices/types";
+import { labelled } from "./factoryA11yProps";
 
 export function FactoryInvoicesFilterTabs({
   statusFilters,
@@ -78,11 +79,7 @@ export function FactoryInvoicesFilterTabs({
         </Button>
         <div className="w-44 sm:w-48">
           <Select value={customerFilter} onValueChange={setCustomerFilter}>
-            <SelectTrigger
-              className="h-9 rounded-lg text-xs"
-              aria-label="Customer"
-              data-testid="select-customer-filter"
-            >
+            <SelectTrigger className="h-9 rounded-lg text-xs" {...labelled("Customer", "select-customer-filter")}>
               <SelectValue placeholder="All customers" />
             </SelectTrigger>
             <SelectContent>

@@ -32,6 +32,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { type InvoiceOrderRowProps } from "./InvoiceOrderRowParts";
 import { useInvoiceOrderRowState } from "./useInvoiceOrderRowState";
+import { labelled } from "../factoryA11yProps";
 
 export function InvoiceOrderRowTableCell({
   isAdmin,
@@ -135,8 +136,7 @@ export function InvoiceOrderRowTableCell({
           variant="ghost"
           size="icon"
           onClick={() => onRowClick(order)}
-          aria-label="View details"
-          data-testid={`button-view-order-${order.id}`}
+          {...labelled("View details", `button-view-order-${order.id}`)}
         >
           <Eye className="h-4 w-4" />
         </Button>

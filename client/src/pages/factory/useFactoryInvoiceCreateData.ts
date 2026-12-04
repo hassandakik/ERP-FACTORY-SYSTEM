@@ -17,6 +17,16 @@ async function fetchOrderDetail(orderId: number | null): Promise<OrderDetail> {
   return response.json();
 }
 
+function useDraftOrderDetail(companyId: number | undefined, orderId: number | null) {
+  const orderQueryKey = companyQueryKey("/api/factory/customer-orders", companyId, orderId);
+  const { data: orderDetail } = useQuery<OrderDetail>({
+    queryKey: orderQueryKey,
+    queryFn: () => fetchOrderDetail(orderId),
+    enabled: Boolean(companyId) && !!orderId,
+  });
+  return { orderQueryKey, orderDetail };
+}
+
 export function useFactoryInvoiceCreateData() {
   const { toast } = useToast();
   const { selectedCompany } = useCompany();
@@ -64,12 +74,7 @@ export function useFactoryInvoiceCreateData() {
 
   const customerId = selectedCustomerId ? parseInt(selectedCustomerId) : null;
 
-  const orderQueryKey = companyQueryKey("/api/factory/customer-orders", selectedCompany?.id, orderId);
-  const { data: orderDetail } = useQuery<OrderDetail>({
-    queryKey: orderQueryKey,
-    queryFn: () => fetchOrderDetail(orderId),
-    enabled: Boolean(selectedCompany?.id) && !!orderId,
-  });
+  const { orderQueryKey, orderDetail } = useDraftOrderDetail(selectedCompany?.id, orderId);
 
   // ── Sync state from loaded existing order (URL ?orderId=) ──────────────────
   useEffect(() => {
@@ -239,7 +244,6 @@ export function useFactoryInvoiceCreateData() {
     scannerRef,
     customerId,
     orderDetail,
-    orderQueryKey,
     customers,
     locations,
     ledgerAccounts,

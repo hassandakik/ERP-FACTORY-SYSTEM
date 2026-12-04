@@ -11,6 +11,7 @@ import { useFactoryCustomerStatementState } from "./useFactoryCustomerStatementS
 import { FactoryCustomerStatementSection, FactoryCustomerPriceListTab } from "./FactoryCustomerStatementSection";
 import { FactoryCustomerStatementFilters, FactoryCustomerStatementTab } from "./FactoryCustomerStatementTab";
 import { FactoryHubAccessState } from "./FactoryHubAccessState";
+import { labelled } from "./factoryA11yProps";
 
 export default function FactoryCustomerStatement() {
   const {
@@ -114,8 +115,7 @@ export default function FactoryCustomerStatement() {
           variant="ghost"
           size="icon"
           onClick={() => navigate("/factory/customers")}
-          aria-label="Back"
-          data-testid="button-back"
+          {...labelled("Back", "button-back")}
         >
           <ArrowLeft className="h-4 w-4" />
         </Button>

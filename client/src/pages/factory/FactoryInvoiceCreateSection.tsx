@@ -9,6 +9,10 @@ import { MapPin, PackageCheck, RefreshCw, ScanLine } from "lucide-react";
 import { useFactoryInvoiceCreateState } from "./useFactoryInvoiceCreateState";
 import { FactoryInvoiceCreateSectionCard } from "./FactoryInvoiceCreateSectionCard";
 
+const labelFor = (htmlFor: string) => ({ htmlFor, className: "text-sm font-medium mb-1 block" });
+const DATE_INPUT = { id: "invoice-create-date", type: "date" } as const;
+const SCAN_INPUT = { id: "invoice-create-scan", "data-testid": "input-scan-code" } as const;
+
 export function FactoryInvoiceCreateSection({
   activeProforma,
   addBaleMutation,
@@ -99,9 +103,7 @@ export function FactoryInvoiceCreateSection({
     <div className="lg:w-[40%] flex flex-col gap-4">
       <Card className="p-4 space-y-4">
         <div>
-          <label htmlFor="invoice-create-customer" className="text-sm font-medium mb-1 block">
-            Customer
-          </label>
+          <label {...labelFor("invoice-create-customer")}>Customer</label>
           <Select value={selectedCustomerId} onValueChange={handleCustomerChange} disabled={!!orderId}>
             <SelectTrigger id="invoice-create-customer" data-testid="select-customer">
               <SelectValue placeholder="Select customer..." />
@@ -117,12 +119,9 @@ export function FactoryInvoiceCreateSection({
         </div>
 
         <div>
-          <label htmlFor="invoice-create-date" className="text-sm font-medium mb-1 block">
-            Date
-          </label>
+          <label {...labelFor("invoice-create-date")}>Date</label>
           <Input
-            id="invoice-create-date"
-            type="date"
+            {...DATE_INPUT}
             value={orderDate}
             onChange={(e) => handleDateChange(e.target.value)}
             data-testid="input-order-date"
@@ -173,7 +172,6 @@ export function FactoryInvoiceCreateSection({
             Scan Bale
           </label>
           <Input
-            id="invoice-create-scan"
             ref={scannerRef}
             value={scanCode}
             onChange={(e) => setScanCode(e.target.value)}
@@ -181,7 +179,7 @@ export function FactoryInvoiceCreateSection({
             placeholder="Scan or type bale code..."
             disabled={!orderId || !selectedLocationId}
             className={scanInputClass}
-            data-testid="input-scan-code"
+            {...SCAN_INPUT}
           />
           <MobileBarcodeScanner
             onScan={(code) => {

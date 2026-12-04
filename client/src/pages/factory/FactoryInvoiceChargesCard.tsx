@@ -11,20 +11,17 @@ import { confirmAction } from "@/components/ConfirmHost";
 import { useEscapeBack } from "@/hooks/use-escape-back";
 import type { FactoryInvoiceDetailPageModel, FactoryInvoiceView } from "./FactoryInvoiceDetailPageModel";
 import { FactoryInvoiceAddChargeSection } from "./FactoryInvoiceAddChargeSection";
+import { labelled } from "./factoryA11yProps";
 
-/** Escape closes an open charge-amount editor instead of only blurring its input. */
-function useCancelChargeAmountOnEscape(m: FactoryInvoiceDetailPageModel) {
+/** Posting accounts for linking charges; Escape also closes an open charge-amount editor instead of only blurring it. */
+function useChargesCardData(m: FactoryInvoiceDetailPageModel) {
   const cancel = () => {
     m.setEditingChargeAmount(null);
     m.setChargeAmountInput("");
   };
   useEscapeBack(m.editingChargeAmount !== null ? cancel : null, { priority: "layer" });
-}
-
-export function FactoryInvoiceChargesCard({ m, v }: { m: FactoryInvoiceDetailPageModel; v: FactoryInvoiceView }) {
-  useCancelChargeAmountOnEscape(m);
   const { selectedCompany } = useCompany();
-  const { data: postingAccounts = [] } = useQuery<Array<{ id: number; name: string }>>({
+  return useQuery<Array<{ id: number; name: string }>>({
     queryKey: ["/api/ledger-accounts?includeHidden=true&profile=picker", selectedCompany?.id],
     enabled: Boolean(selectedCompany?.id),
     queryFn: async () => {
@@ -35,6 +32,10 @@ export function FactoryInvoiceChargesCard({ m, v }: { m: FactoryInvoiceDetailPag
       return response.json();
     },
   });
+}
+
+export function FactoryInvoiceChargesCard({ m, v }: { m: FactoryInvoiceDetailPageModel; v: FactoryInvoiceView }) {
+  const { data: postingAccounts = [] } = useChargesCardData(m);
   return (
     <>
       {m.isAdmin &&
@@ -86,8 +87,7 @@ export function FactoryInvoiceChargesCard({ m, v }: { m: FactoryInvoiceDetailPag
                               }
                             }}
                             autoFocus
-                            aria-label="Amount"
-                            data-testid={`input-charge-amount-${charge.id}`}
+                            {...labelled("Amount", `input-charge-amount-${charge.id}`)}
                           />
                           <Button
                             size="sm"
@@ -133,8 +133,7 @@ export function FactoryInvoiceChargesCard({ m, v }: { m: FactoryInvoiceDetailPag
                                 m.setEditingChargeAmount(charge.id);
                                 m.setChargeAmountInput(charge.amount);
                               }}
-                              aria-label="Edit"
-                              data-testid={`button-edit-charge-amount-${charge.id}`}
+                              {...labelled("Edit", `button-edit-charge-amount-${charge.id}`)}
                             >
                               <Pencil className="h-3 w-3" />
                             </Button>

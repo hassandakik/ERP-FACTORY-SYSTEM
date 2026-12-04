@@ -6,6 +6,17 @@ import { InvoiceOrderRow } from "./factoryinvoices/InvoiceOrderRow";
 import { useFactoryInvoicesState } from "./useFactoryInvoicesState";
 export { useFactoryInvoicesState } from "./useFactoryInvoicesState";
 
+const HEAD_CLASS = "text-xs font-semibold text-muted-foreground uppercase tracking-wide";
+
+/** Header of the drag-handle column, named for screen readers. */
+function DragHandleHead() {
+  return (
+    <TableHead className="w-7 px-1">
+      <span className="sr-only">Drag to reorder</span>
+    </TableHead>
+  );
+}
+
 export function FactoryInvoicesSection({
   colCount,
   customerGroups,
@@ -42,9 +53,7 @@ export function FactoryInvoicesSection({
         <TableHeader>
           <TableRow className="border-b-2 border-border/60 bg-slate-100/80 hover:bg-slate-100/80 dark:bg-muted dark:hover:bg-muted">
             {/* Drag handle column */}
-            <TableHead className="w-7 px-1">
-              <span className="sr-only">Drag to reorder</span>
-            </TableHead>
+            <DragHandleHead />
             <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
               Customer
             </TableHead>
@@ -68,11 +77,7 @@ export function FactoryInvoicesSection({
                 Booking Info
               </TableHead>
             )}
-            {isColumnVisible("agent") && (
-              <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                Agent
-              </TableHead>
-            )}
+            {isColumnVisible("agent") && <TableHead className={HEAD_CLASS}>Agent</TableHead>}
             {isColumnVisible("destination") && (
               <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
                 Destination
