@@ -11,8 +11,14 @@ import { priceRetailCart, type RetailPricedCart } from "./retailPricing";
 import { RetailApprovalReuseError } from "./retailDiscountApproval";
 import { bestPromotionForLine } from "./retailPromotions";
 import { DEFAULT_RETAIL_SELLING_SETTINGS } from "./retailSettings";
-import { addMovement, lockInventoryRowExact, type RetailTransaction, setInventoryQuantity,setSackInventoryQuantity } from "./retailStockLedger";
-import {lockSackPosCompanyTx,prepareSackPosSaleTx,persistSackPosRangesTx} from "./retailSackPosStockTx";
+import {
+  addMovement,
+  lockInventoryRowExact,
+  type RetailTransaction,
+  setInventoryQuantity,
+  setSackInventoryQuantity,
+} from "./retailStockLedger";
+import { lockSackPosCompanyTx, prepareSackPosSaleTx, persistSackPosRangesTx } from "./retailSackPosStockTx";
 import { nextRetailSaleQuantity } from "./retailStockMath";
 import { db } from "../../db";
 import { lineAmount, MoneyDecimal } from "../../lib/money";
@@ -99,20 +105,9 @@ export async function prepareRetailSalePricing(
   return { priced, variantsById };
 }
 
-/**
- * Records a retail sale and deducts the exact variant at the exact location.
- *
- * Prices are re-derived from the variant rows loaded inside this transaction (list
- * price, promotion, discounts, order discount, tax) and snapshotted per line, so the
- * receipt/return/report history can never disagree with what was charged. Idempotent
- * on (company, idempotencyKey): a replay returns the original sale without deducting twice.
- */
-export async function createRetailSaleInTx(
-  tx: RetailTransaction,
-  input: RetailSaleInput
-): Promise<{ saleId: number; replayed: boolean }> {
+async function startRetailSaleTx(tx: RetailTransaction, input: RetailSaleInput) {
   const { companyId } = input;
-  await lockSackPosCompanyTx(tx,companyId);
+  await lockSackPosCompanyTx(tx, companyId);
   const [createdSale] = await tx
     .insert(retailPosSales)
     .values({
@@ -140,86 +135,131 @@ export async function createRetailSaleInTx(
     if (existing.locationId !== input.locationId) throw new Error("Sale retry must use the original sale location");
     return { saleId: existing.id, replayed: true };
   }
+  return { saleId: createdSale.id, replayed: false };
+}
 
-  const settings = input.settings ?? DEFAULT_RETAIL_SELLING_SETTINGS;
-  const approval = input.approval ?? null;
-  // Exact money (wave 17 C): the cost is a Decimal sum, never a float sum; the
-  // priced cart is integer cents (retailPricing.ts).
-  let totalCost = new MoneyDecimal(0);
-
+async function lockSaleVariantsTx(tx: RetailTransaction, input: RetailSaleInput) {
+  const { companyId } = input;
   // Serialize sale eligibility with supplier-credit deletion, including when negative stock is enabled.
-  await tx.select({ id: retailProductVariants.id }).from(retailProductVariants)
-    .where(and(eq(retailProductVariants.companyId, companyId), inArray(retailProductVariants.id, input.items.map(item => item.variantId))))
-    .orderBy(retailProductVariants.id).for("update");
+  await tx
+    .select({ id: retailProductVariants.id })
+    .from(retailProductVariants)
+    .where(
+      and(
+        eq(retailProductVariants.companyId, companyId),
+        inArray(
+          retailProductVariants.id,
+          input.items.map((item) => item.variantId)
+        )
+      )
+    )
+    .orderBy(retailProductVariants.id)
+    .for("update");
+}
 
-  // ── Price the cart from the database ──────────────────────────────────────
-  const { priced, variantsById } = await prepareRetailSalePricing(tx, {
-    companyId,
-    items: input.items,
-    orderDiscount: input.orderDiscount,
-    settings,
-    promotions: input.promotions,
-  });
-
-  for (const line of priced.lines) {
-    const variant = variantsById.get(line.variantId);
-    if (!variant) throw new Error("Retail variant not found or inactive");
-    const exactStock=await lockInventoryRowExact(tx,companyId,line.variantId,input.locationId);
-    const stock={quantity:toNumber(exactStock.quantity),averageCost:toNumber(exactStock.averageCost)};
-    const sackSale=await prepareSackPosSaleTx(tx,companyId,line.variantId,input.locationId,exactStock,line.quantity);
-    let after: number|string;
-    if(sackSale)after=sackSale.plan.quantity;
-    else try {
+async function updateSaleLineStockTx(
+  tx: RetailTransaction,
+  input: RetailSaleInput,
+  line: RetailPricedCart["lines"][number],
+  variant: RetailSaleVariantRow
+) {
+  const { companyId } = input;
+  const exactStock = await lockInventoryRowExact(tx, companyId, line.variantId, input.locationId);
+  const stock = { quantity: toNumber(exactStock.quantity), averageCost: toNumber(exactStock.averageCost) };
+  const sackSale = await prepareSackPosSaleTx(
+    tx,
+    { companyId, variantId: line.variantId, locationId: input.locationId },
+    exactStock,
+    line.quantity
+  );
+  let after: number | string;
+  if (sackSale) after = sackSale.plan.quantity;
+  else
+    try {
       after = nextRetailSaleQuantity(stock.quantity, line.quantity, input.canSellNegativeStock);
     } catch {
       throw new Error(
         `Insufficient stock for ${variant.productName} / ${variant.color} / ${variant.size}. Available: ${stock.quantity}`
       );
     }
-    if(sackSale)await setSackInventoryQuantity(tx,companyId,line.variantId,input.locationId,after,sackSale.plan.averageCost,"-"+sackSale.plan.exactCost);
-    else await setInventoryQuantity(tx, companyId, line.variantId, input.locationId, after);
-    const [saleItem] = await tx
-      .insert(retailPosSaleItems)
-      .values({
-        companyId,
-        saleId: createdSale.id,
-        variantId: line.variantId,
-        quantity: String(line.quantity),
-        returnedQuantity: "0",
-        originalUnitPrice: String(line.originalUnitPrice),
-        unitPrice: String(line.unitPrice),
-        grossUnitPrice: String(line.grossUnitPrice),
-        lineDiscountAmount: String(line.lineDiscountAmount),
-        lineDiscountType: line.lineDiscountType,
-        lineDiscountValue: String(line.lineDiscountValue),
-        discountReason: line.discountReason,
-        priceOverride: line.priceOverride,
-        promotionId: line.promotionId,
-        taxAmount: String(line.taxAmount),
-        lineTotal: String(line.lineTotal),
-        approvedByUserId: approval?.approvedByUserId ?? null,
-        // Snapshot cost at sale time so profit reports use the cost of the exact unit sold.
-        unitCost: sackSale?.plan.unitCost??String(stock.averageCost > 0 ? stock.averageCost : toNumber(variant.cost)),
-      })
-      .returning({ id: retailPosSaleItems.id });
-    if(!saleItem)throw Error("Sale item was not created");
-    if(sackSale)await persistSackPosRangesTx(tx,companyId,sackSale.sources,sackSale.plan.ranges,saleItem.id,"sale");
-    await addMovement(tx, {
-      companyId,
-      variantId: line.variantId,
-      locationId: input.locationId,
-      movementType: "sale",
-      quantityDelta: -line.quantity,
-      before: sackSale?exactStock.quantity:stock.quantity,
+  if (sackSale)
+    await setSackInventoryQuantity(
+      tx,
+      { companyId, variantId: line.variantId, locationId: input.locationId },
       after,
-      eventKey: `sale:${createdSale.id}:${saleItem.id}`,
-      referenceType: "retail_pos_sale",
-      referenceId: createdSale.id,
-      createdBy: input.userId,
-      metadata: { saleItemId: saleItem.id,...(sackSale?{sackAllocation:sackSale.allocation}:{}) },
+      sackSale.plan.averageCost,
+      "-" + sackSale.plan.exactCost
+    );
+  else await setInventoryQuantity(tx, companyId, line.variantId, input.locationId, after);
+  return { exactStock, stock, sackSale, after };
+}
+
+async function postSaleLineTx(
+  tx: RetailTransaction,
+  input: RetailSaleInput,
+  saleId: number,
+  line: RetailPricedCart["lines"][number],
+  variant: RetailSaleVariantRow
+) {
+  const { companyId, approval } = input;
+  const { exactStock, stock, sackSale, after } = await updateSaleLineStockTx(tx, input, line, variant);
+  const [saleItem] = await tx
+    .insert(retailPosSaleItems)
+    .values({
+      companyId,
+      saleId: saleId,
+      variantId: line.variantId,
+      quantity: String(line.quantity),
+      returnedQuantity: "0",
+      originalUnitPrice: String(line.originalUnitPrice),
+      unitPrice: String(line.unitPrice),
+      grossUnitPrice: String(line.grossUnitPrice),
+      lineDiscountAmount: String(line.lineDiscountAmount),
+      lineDiscountType: line.lineDiscountType,
+      lineDiscountValue: String(line.lineDiscountValue),
+      discountReason: line.discountReason,
+      priceOverride: line.priceOverride,
+      promotionId: line.promotionId,
+      taxAmount: String(line.taxAmount),
+      lineTotal: String(line.lineTotal),
+      approvedByUserId: approval?.approvedByUserId ?? null,
+      // Snapshot cost at sale time so profit reports use the cost of the exact unit sold.
+      unitCost: sackSale?.plan.unitCost ?? String(stock.averageCost > 0 ? stock.averageCost : toNumber(variant.cost)),
+    })
+    .returning({ id: retailPosSaleItems.id });
+  if (!saleItem) throw Error("Sale item was not created");
+  if (sackSale)
+    await persistSackPosRangesTx(tx, companyId, sackSale.sources, sackSale.plan.ranges, {
+      saleItemId: saleItem.id,
+      disposition: "sale",
     });
-    totalCost=totalCost.plus(sackSale?sackSale.allocation.bookedCost:lineAmount(line.quantity,stock.averageCost>0?stock.averageCost:variant.cost));
-  }
+  await addMovement(tx, {
+    companyId,
+    variantId: line.variantId,
+    locationId: input.locationId,
+    movementType: "sale",
+    quantityDelta: -line.quantity,
+    before: sackSale ? exactStock.quantity : stock.quantity,
+    after,
+    eventKey: `sale:${saleId}:${saleItem.id}`,
+    referenceType: "retail_pos_sale",
+    referenceId: saleId,
+    createdBy: input.userId,
+    metadata: { saleItemId: saleItem.id, ...(sackSale ? { sackAllocation: sackSale.allocation } : {}) },
+  });
+  return sackSale
+    ? sackSale.allocation.bookedCost
+    : lineAmount(line.quantity, stock.averageCost > 0 ? stock.averageCost : variant.cost);
+}
+
+async function savePricedSaleTx(
+  tx: RetailTransaction,
+  input: RetailSaleInput,
+  saleId: number,
+  priced: RetailPricedCart
+) {
+  const settings = input.settings ?? DEFAULT_RETAIL_SELLING_SETTINGS;
+  const { companyId, approval } = input;
 
   await tx
     .update(retailPosSales)
@@ -242,28 +282,64 @@ export async function createRetailSaleInTx(
       approvedByName: approval?.approvedByName ?? null,
       updatedAt: new Date(),
     })
-    .where(eq(retailPosSales.id, createdSale.id));
+    .where(eq(retailPosSales.id, saleId));
 
   // Consume the manager approval inside the same transaction: a consumed approval can
   // never be replayed for a different sale, while retrying the same sale is allowed.
   if (approval?.approvalId) {
     const consumed = await tx
       .update(retailDiscountApprovals)
-      .set({ consumedSaleId: createdSale.id, consumedAt: new Date() })
+      .set({ consumedSaleId: saleId, consumedAt: new Date() })
       .where(
         and(
           eq(retailDiscountApprovals.id, approval.approvalId),
           eq(retailDiscountApprovals.companyId, companyId),
-          sql`(${retailDiscountApprovals.consumedSaleId} IS NULL OR ${retailDiscountApprovals.consumedSaleId} = ${createdSale.id})`
+          sql`(${retailDiscountApprovals.consumedSaleId} IS NULL OR ${retailDiscountApprovals.consumedSaleId} = ${saleId})`
         )
       )
       .returning({ id: retailDiscountApprovals.id });
     if (!consumed.length) throw new RetailApprovalReuseError();
   }
+}
+
+/**
+ * Records a retail sale and deducts the exact variant at the exact location.
+ *
+ * Prices are re-derived from the variant rows loaded inside this transaction (list
+ * price, promotion, discounts, order discount, tax) and snapshotted per line, so the
+ * receipt/return/report history can never disagree with what was charged. Idempotent
+ * on (company, idempotencyKey): a replay returns the original sale without deducting twice.
+ */
+export async function createRetailSaleInTx(
+  tx: RetailTransaction,
+  input: RetailSaleInput
+): Promise<{ saleId: number; replayed: boolean }> {
+  const { companyId } = input;
+  const created = await startRetailSaleTx(tx, input);
+  if (created.replayed) return created;
+  const settings = input.settings ?? DEFAULT_RETAIL_SELLING_SETTINGS;
+  // Exact money (wave 17 C): the cost is a Decimal sum, never a float sum; the
+  // priced cart is integer cents (retailPricing.ts).
+  let totalCost = new MoneyDecimal(0);
+  await lockSaleVariantsTx(tx, input);
+  const { priced, variantsById } = await prepareRetailSalePricing(tx, {
+    companyId,
+    items: input.items,
+    orderDiscount: input.orderDiscount,
+    settings,
+    promotions: input.promotions,
+  });
+
+  for (const line of priced.lines) {
+    const variant = variantsById.get(line.variantId);
+    if (!variant) throw new Error("Retail variant not found or inactive");
+    totalCost = totalCost.plus(await postSaleLineTx(tx, input, created.saleId, line, variant));
+  }
+  await savePricedSaleTx(tx, input, created.saleId, priced);
   await settleRetailSaleTx(tx, {
     companyId,
     locationId: input.locationId,
-    saleId: createdSale.id,
+    saleId: created.saleId,
     saleIdempotencyKey: input.idempotencyKey,
     totalAmount: priced.totalAmount,
     taxAmount: priced.taxAmount,
@@ -274,5 +350,5 @@ export async function createRetailSaleInTx(
     payments: input.payments,
     customerId: input.customer?.id ?? null,
   });
-  return { saleId: createdSale.id, replayed: false };
+  return { saleId: created.saleId, replayed: false };
 }

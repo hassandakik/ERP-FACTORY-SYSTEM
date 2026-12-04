@@ -1,9 +1,6 @@
 import { z } from "zod";
 import type { FactoryRetailPair } from "./factoryRetailSackPair";
-import {
-  sackPaymentCents,
-  sackPaymentMoney,
-} from "./factorySackPaymentModel.mjs";
+import { sackPaymentCents, sackPaymentMoney } from "./factorySackPaymentModel.mjs";
 
 export const positiveId = z.number().int().positive().max(2147483647);
 const date = z
@@ -83,21 +80,16 @@ export const reversalEvidence = z.object({
   paymentId: positiveId,
   requestFingerprint: z.string().regex(/^[a-f0-9]{64}$/),
 });
-export const sackPaymentEnabled = () =>
-  process.env.RETAIL_SACK_PAIRED_PAYMENT_ENABLED === "true";
+export const sackPaymentEnabled = () => process.env.RETAIL_SACK_PAIRED_PAYMENT_ENABLED === "true";
 export function assertSameTrip(a: TripIdentity, b: TripIdentity) {
   for (const k of Object.keys(settlementIdentity) as (keyof TripIdentity)[])
-    if (a[k] !== b[k])
-      throw Error("Payment evidence belongs to another posted dispatch");
+    if (a[k] !== b[k]) throw Error("Payment evidence belongs to another posted dispatch");
 }
 
 export function paymentLeg(
-  m: Omit<
-    z.infer<typeof paymentEvidence>,
-    "factoryVoucherId" | "retailVoucherId"
-  >,
+  m: Omit<z.infer<typeof paymentEvidence>, "factoryVoucherId" | "retailVoucherId">,
   paymentId: number,
-  side: "retail" | "factory",
+  side: "retail" | "factory"
 ) {
   const f = side === "factory";
   return {

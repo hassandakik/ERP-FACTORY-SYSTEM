@@ -24,21 +24,19 @@ const detailsSchema = z.object({
 });
 const dec = (v: unknown) => new MoneyDecimal(money.parse(String(v)));
 const sum = (xs: string[]) => xs.reduce((a, b) => a.plus(b), new MoneyDecimal(0));
-/** The original loading charge becomes a payable only after the Factory's
- * signed combined invoice proves both the full order population and the
- * additional customer journal. Never spread estimates or reprice old receipts. */
-export async function readFactorySackAllocationsTx(
-  tx: DbTransaction,
-  scope: TripPoScope,
-  source: PostedTripPoSource,
-) {
-  const original = allocateFactorySackTrip(source);
+
+type ChargeEvidence = Awaited<ReturnType<typeof readOrderChargeEvidence>>;
+type InvoiceDetails = z.infer<typeof detailsSchema>;
+type DbRow = Record<string, unknown>;
+type SignedBales = Awaited<ReturnType<typeof readSignedBales>>;
+type TripAllocation = ReturnType<typeof allocateFactorySackTrip>;
+async function readOrderChargeEvidence(tx: DbTransaction, scope: TripPoScope) {
   const rows = resultRows(
     await tx.execute(sql`
    SELECT c.id,c.voucher_id AS "voucherId",c.ledger_account_id AS "ledgerId",c.amount::text
      FROM customer_order_charges c JOIN customer_orders o ON o.id=c.order_id
      WHERE o.company_id=${scope.companyId} AND c.order_id=${scope.orderId} ORDER BY c.id
- `),
+ `)
   );
   const total = sum(rows.map((r) => dec(r.amount).toFixed(2)));
   const [signed] = resultRows(
@@ -48,25 +46,12 @@ export async function readFactorySackAllocationsTx(
           o.grand_total::text AS "orderTotal"
    FROM factory_dispatch_order_consolidations s JOIN customer_orders o ON o.id=s.order_id AND o.company_id=s.company_id
    WHERE s.company_id=${scope.companyId} AND s.order_id=${scope.orderId} AND s.status='FINALIZED' AND o.status='FINALIZED'
- `),
+ `)
   );
-  const empty = () => ({
-    lines: original.map((line) => ({
-      ...line,
-      orderChargeCost: "0.00",
-      orderChargeFingerprint: null as string | null,
-    })),
-    expectedReceivable: source.customerTotal,
-    orderChargeJournals: [] as { id: number; voucherId: number; ledgerId: number; tripShare: string }[],
-  });
-  // Even a now-empty charge table must agree with finalized evidence.
-  if (
-    total.isZero() &&
-    (!signed || dec((signed.details as Record<string, unknown>)?.originalOrderCharges).isZero())
-  )
-    return empty();
-  if (!signed || source.status !== "CONSOLIDATED")
-    throw Error("Finalize the combined Factory invoice before reserving sacks with separate order charges");
+  return { rows, total, signed };
+}
+
+function verifySignedChargeAmounts({ signed, total }: ChargeEvidence) {
   const details = detailsSchema.parse(signed.details),
     customer = id.parse(signed.customer);
   if (
@@ -78,7 +63,10 @@ export async function readFactorySackAllocationsTx(
     !total.plus(details.tripCustomerTotal).eq(details.finalInvoiceTotal)
   )
     throw Error("Finalized order charge amounts do not match the original invoice");
-  const positive = rows.filter((row) => dec(row.amount).gt(0));
+  return { details, customer };
+}
+
+function verifyOriginalVoucherIds(positive: DbRow[], details: InvoiceDetails) {
   const activeVouchers = positive.map((c) => id.parse(c.voucherId));
   if (
     new Set(activeVouchers).size !== positive.length ||
@@ -87,6 +75,14 @@ export async function readFactorySackAllocationsTx(
     details.originalChargeVoucherIds.some((v) => !activeVouchers.includes(v))
   )
     throw Error("Original order charge voucher identities changed");
+}
+
+async function verifyOriginalChargeJournals(
+  tx: DbTransaction,
+  scope: TripPoScope,
+  customer: number,
+  positive: DbRow[]
+) {
   // The Factory consolidation records exact original voucher IDs, including
   // older pre-posted vouchers. Verify their live customer/account sides.
   for (const charge of positive) {
@@ -101,11 +97,14 @@ export async function readFactorySackAllocationsTx(
        AND v.currency='USD' AND v.total_amount=${String(charge.amount)}
        AND NOT EXISTS (SELECT 1 FROM vouchers rv WHERE rv.company_id=v.company_id AND rv.reversal_of_voucher_id=v.id
          AND rv.deleted_at IS NULL AND NOT COALESCE(rv.optional,FALSE))
-   `),
+   `)
     );
     if (Number(journal?.n) !== 2 || Number(journal?.dr) !== 1 || Number(journal?.cr) !== 1)
       throw Error("A finalized order charge has no matching live original customer journal");
   }
+}
+
+async function readSignedBales(tx: DbTransaction, scope: TripPoScope) {
   const raw = resultRows(
     await tx.execute(sql`
     SELECT b.bale_id AS id,b.line_total::text AS goods,f.dispatch_id AS trip,f.customer_total::text AS "tripTotal"
@@ -113,7 +112,7 @@ export async function readFactorySackAllocationsTx(
       AND b.company_id=f.company_id AND b.order_id=f.order_id AND b.dispatch_id=f.dispatch_id AND b.snapshot_revision=f.snapshot_revision
     WHERE f.company_id=${scope.companyId} AND f.order_id=${scope.orderId} AND f.status='CONSOLIDATED'
     ORDER BY b.bale_id
- `),
+ `)
   );
   const bales = raw.map((r) => ({
     baleId: id.parse(r.id),
@@ -121,12 +120,26 @@ export async function readFactorySackAllocationsTx(
     trip: id.parse(r.trip),
     tripTotal: dec(r.tripTotal).toFixed(2),
   }));
+  return bales;
+}
+
+function indexTripBales(bales: SignedBales) {
   const tripSets = new Map<number, { count: number; total: string }>();
   for (const b of bales) {
     const t = tripSets.get(b.trip);
     if (t && t.total !== b.tripTotal) throw Error("Order charge allocation trip evidence changed");
     tripSets.set(b.trip, { count: (t?.count ?? 0) + 1, total: b.tripTotal });
   }
+  return tripSets;
+}
+
+function checkSignedBalePopulation(
+  scope: TripPoScope,
+  bales: SignedBales,
+  details: InvoiceDetails,
+  original: TripAllocation
+) {
+  const tripSets = indexTripBales(bales);
   if (
     bales.length !== details.shippedBales ||
     !sum(bales.map((b) => b.lineTotal)).eq(details.goodsSubtotal) ||
@@ -135,12 +148,21 @@ export async function readFactorySackAllocationsTx(
     details.trips.some(
       (t) =>
         tripSets.get(t.dispatchId)?.count !== t.postedBales ||
-        !dec(t.customerTotal).eq(tripSets.get(t.dispatchId)!.total),
+        !dec(t.customerTotal).eq(tripSets.get(t.dispatchId)!.total)
     ) ||
     !sum(details.trips.map((t) => t.customerTotal)).eq(details.tripCustomerTotal) ||
     tripSets.get(scope.dispatchId)?.count !== original.length
   )
     throw Error("Order charge allocation does not cover the full signed bale population");
+}
+
+function allocateSignedOrderCharges(
+  scope: TripPoScope,
+  bales: SignedBales,
+  positive: DbRow[],
+  original: TripAllocation,
+  signed: DbRow
+) {
   // Allocate each original journal independently so a later credit can use
   // the exact original charge account even on orders with several charges.
   const individual = positive.map((c) => ({
@@ -149,16 +171,12 @@ export async function readFactorySackAllocationsTx(
     ledgerId: id.parse(c.ledgerId),
     shares: allocateFactorySackOrderCharge(dec(c.amount).toFixed(2), bales),
   }));
-  const shares = new Map(
-    bales.map((b) => [b.baleId, sum(individual.map((c) => c.shares.get(b.baleId)!)).toFixed(2)]),
-  );
+  const shares = new Map(bales.map((b) => [b.baleId, sum(individual.map((c) => c.shares.get(b.baleId)!)).toFixed(2)]));
   const orderChargeJournals = individual.map((c) => ({
     id: c.id,
     voucherId: c.voucherId,
     ledgerId: c.ledgerId,
-    tripShare: sum(bales.filter((b) => b.trip === scope.dispatchId).map((b) => c.shares.get(b.baleId)!)).toFixed(
-      2,
-    ),
+    tripShare: sum(bales.filter((b) => b.trip === scope.dispatchId).map((b) => c.shares.get(b.baleId)!)).toFixed(2),
   }));
   const fingerprint = createHash("sha256")
     .update(
@@ -166,14 +184,9 @@ export async function readFactorySackAllocationsTx(
         scope.companyId,
         scope.orderId,
         signed.fingerprint,
-        positive.map((c) => [
-          id.parse(c.id),
-          id.parse(c.voucherId),
-          id.parse(c.ledgerId),
-          dec(c.amount).toFixed(2),
-        ]),
+        positive.map((c) => [id.parse(c.id), id.parse(c.voucherId), id.parse(c.ledgerId), dec(c.amount).toFixed(2)]),
         bales.map((b) => [b.trip, b.baleId, b.lineTotal]),
-      ]),
+      ])
     )
     .digest("hex");
   const currentTrip = new Set(bales.filter((b) => b.trip === scope.dispatchId).map((b) => b.baleId));
@@ -190,4 +203,36 @@ export async function readFactorySackAllocationsTx(
     };
   });
   return { lines, expectedReceivable: sum(lines.map((l) => l.payableCost)).toFixed(2), orderChargeJournals };
+}
+
+/** The original loading charge becomes a payable only after the Factory's
+ * signed combined invoice proves both the full order population and the
+ * additional customer journal. Never spread estimates or reprice old receipts. */
+export async function readFactorySackAllocationsTx(tx: DbTransaction, scope: TripPoScope, source: PostedTripPoSource) {
+  const original = allocateFactorySackTrip(source);
+  const evidence = await readOrderChargeEvidence(tx, scope),
+    { rows, total, signed } = evidence;
+  const empty = () => ({
+    lines: original.map((line) => ({
+      ...line,
+      orderChargeCost: "0.00",
+      orderChargeFingerprint: null as string | null,
+    })),
+    expectedReceivable: source.customerTotal,
+    orderChargeJournals: [] as { id: number; voucherId: number; ledgerId: number; tripShare: string }[],
+  });
+  // Even a now-empty charge table must agree with finalized evidence.
+  if (total.isZero() && (!signed || dec((signed.details as Record<string, unknown>)?.originalOrderCharges).isZero()))
+    return empty();
+  if (!signed || source.status !== "CONSOLIDATED")
+    throw Error("Finalize the combined Factory invoice before reserving sacks with separate order charges");
+
+  const { details, customer } = verifySignedChargeAmounts(evidence);
+  const positive = rows.filter((row) => dec(row.amount).gt(0));
+
+  verifyOriginalVoucherIds(positive, details);
+  await verifyOriginalChargeJournals(tx, scope, customer, positive);
+  const bales = await readSignedBales(tx, scope);
+  checkSignedBalePopulation(scope, bales, details, original);
+  return allocateSignedOrderCharges(scope, bales, positive, original, signed);
 }

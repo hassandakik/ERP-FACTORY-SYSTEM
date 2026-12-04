@@ -1,10 +1,15 @@
-import {isTrackedRetailPosVoucherTx} from "../retail/retailSackPosVoucherGuard";
+import { isTrackedRetailPosVoucherTx } from "../retail/retailSackPosVoucherGuard";
 // Extracted from ./voucherCorrection.ts
 import { sql } from "drizzle-orm";
 import type { Voucher } from "@shared/schema";
 import type { DbTransaction } from "../../db";
 import { HttpError } from "../../lib/httpError";
-import { isIntercompanyPairedVoucher, INTERCOMPANY_PAIRED_VOUCHER_LOCK_MESSAGE, isRetailSackVoucher, RETAIL_SACK_VOUCHER_LOCK_MESSAGE } from "../../lib/migratedVoucherGuard";
+import {
+  isIntercompanyPairedVoucher,
+  INTERCOMPANY_PAIRED_VOUCHER_LOCK_MESSAGE,
+  isRetailSackVoucher,
+  RETAIL_SACK_VOUCHER_LOCK_MESSAGE,
+} from "../../lib/migratedVoucherGuard";
 import { resultRows } from "../../lib/queryResult";
 import { readCompanyVoucherForUpdate } from "./companyVoucherLock";
 import { exactVoucherReversalKey } from "./exactVoucherReversalIdentity";
@@ -143,22 +148,11 @@ export interface VoucherEditContext {
   closedThrough: string | null;
 }
 
-/**
- * Locks the voucher and refuses an in-place edit the correction policy does
- * not allow: a deleted voucher (409 VOUCHER_DELETED), a reversed voucher or a
- * reversal (409 VOUCHER_REVERSED_LOCKED), and a voucher whose current or new
- * date is in a closed period (409 VOUCHER_CLOSED_PERIOD_REVERSE_INSTEAD, with
- * `closedThrough` and `reverseRoute`). Call it for financial edits (amounts,
- * lines, dates, optional flag, deletion); description-only edits stay allowed.
- */
-export async function assertVoucherEditableTx(
-  tx: DbTransaction,
-  voucherId: number,
-  options: VoucherEditCheckOptions = {}
-): Promise<VoucherEditContext> {
-  const voucher = await lockVoucherTx(tx, voucherId, options.companyId);
-  if (isRetailSackVoucher(voucher) || await isTrackedRetailPosVoucherTx(tx,voucher.companyId,voucher)) {
-    throw new VoucherCorrectionError(409, "RETAIL_SACK_VOUCHER_LOCKED", RETAIL_SACK_VOUCHER_LOCK_MESSAGE, { voucherId });
+async function requireExternallyEditableVoucher(tx: DbTransaction, voucher: Voucher, voucherId: number) {
+  if (isRetailSackVoucher(voucher) || (await isTrackedRetailPosVoucherTx(tx, voucher.companyId, voucher))) {
+    throw new VoucherCorrectionError(409, "RETAIL_SACK_VOUCHER_LOCKED", RETAIL_SACK_VOUCHER_LOCK_MESSAGE, {
+      voucherId,
+    });
   }
   if (isIntercompanyPairedVoucher(voucher)) {
     throw new VoucherCorrectionError(409, "IC_VOUCHER_IMMUTABLE", INTERCOMPANY_PAIRED_VOUCHER_LOCK_MESSAGE, {
@@ -176,9 +170,9 @@ export async function assertVoucherEditableTx(
   if (await isFxAgentSettlementVoucherTx(tx, voucher.companyId, [voucherId])) {
     throw new VoucherCorrectionError(409, FX_AGENT_VOUCHER_LOCKED, FX_AGENT_VOUCHER_LOCKED_MESSAGE, { voucherId });
   }
-  if (voucher.deletedAt) {
-    throw new VoucherCorrectionError(409, "VOUCHER_DELETED", VOUCHER_CORRECTION_MESSAGES.deleted, { voucherId });
-  }
+}
+
+async function requireFxEditableVoucher(tx: DbTransaction, voucher: Voucher, voucherId: number) {
   // System FX revaluation lines are base-only: the generic Journal editor
   // rebuilds lines as USD/IDENTITY, silently manufacturing native USD movements.
   // Reject ordinary edits/deletion of these engine-owned journals. Repairs must
@@ -200,6 +194,27 @@ export async function assertVoucherEditableTx(
       { voucherId }
     );
   }
+}
+
+/**
+ * Locks the voucher and refuses an in-place edit the correction policy does
+ * not allow: a deleted voucher (409 VOUCHER_DELETED), a reversed voucher or a
+ * reversal (409 VOUCHER_REVERSED_LOCKED), and a voucher whose current or new
+ * date is in a closed period (409 VOUCHER_CLOSED_PERIOD_REVERSE_INSTEAD, with
+ * `closedThrough` and `reverseRoute`). Call it for financial edits (amounts,
+ * lines, dates, optional flag, deletion); description-only edits stay allowed.
+ */
+export async function assertVoucherEditableTx(
+  tx: DbTransaction,
+  voucherId: number,
+  options: VoucherEditCheckOptions = {}
+): Promise<VoucherEditContext> {
+  const voucher = await lockVoucherTx(tx, voucherId, options.companyId);
+  await requireExternallyEditableVoucher(tx, voucher, voucherId);
+  if (voucher.deletedAt) {
+    throw new VoucherCorrectionError(409, "VOUCHER_DELETED", VOUCHER_CORRECTION_MESSAGES.deleted, { voucherId });
+  }
+  await requireFxEditableVoucher(tx, voucher, voucherId);
   const closedThrough = await companyClosedThroughTx(tx, voucher.companyId);
   if (closedThrough) {
     const dates = [voucher.voucherDate, voucher.effectiveDate, options.newVoucherDate, options.newEffectiveDate]

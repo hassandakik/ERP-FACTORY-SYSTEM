@@ -9,7 +9,7 @@ export function column(
   key: string,
   header: string,
   width: number,
-  type: UniversalExcelColumn["type"] = "text",
+  type: UniversalExcelColumn["type"] = "text"
 ): UniversalExcelColumn {
   return { key, header, width, type };
 }

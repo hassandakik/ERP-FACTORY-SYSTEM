@@ -19,7 +19,13 @@ import {
 } from "./RetailVariantReportsParts";
 
 /** Exact-variant stock and sales reports by brand, style, color, size, barcode, SKU and location. */
-export function RetailVariantReports({ companyKey, assignedLocation }: { companyKey: number; assignedLocation?: number | null }) {
+export function RetailVariantReports({
+  companyKey,
+  assignedLocation,
+}: {
+  companyKey: number;
+  assignedLocation?: number | null;
+}) {
   const [kind, setKind] = useState<ReportKind>("stock");
   const [exporting, setExporting] = useState(false);
   const { toast } = useToast();
@@ -178,87 +184,109 @@ export function RetailVariantReports({ companyKey, assignedLocation }: { company
           <ExportButton kind="csv" busy={exporting} onClick={exportCsv} />
         </div>
       </CardHeader>
-      <CardContent className="overflow-x-auto">
-        {isLoading ? (
-          <p className="text-sm text-muted-foreground">Loading report…</p>
-        ) : !rows.length ? (
-          <p className="text-sm text-muted-foreground">No rows for these filters.</p>
-        ) : kind === "stock" ? (
-          <table className="w-full min-w-[900px] text-sm [&_td]:px-2 [&_th]:px-2" data-testid="stock-report">
-            <thead>
-              <tr className="border-b text-left text-xs text-muted-foreground">
-                <th className="py-2">Brand</th>
-                <th>Style</th>
-                <th>Color</th>
-                <th>Size</th>
-                <th>Barcode</th>
-                <th>SKU</th>
-                <th className="text-right">Quantity</th>
-                <th>Locations</th>
-                <th className="text-right">Stock value</th>
-                <th>Last sale</th>
-              </tr>
-            </thead>
-            <tbody>
-              {stockRows.map((row) => (
-                <tr key={row.variantId} className="border-b last:border-0">
-                  <td className="py-1.5">{row.brand}</td>
-                  <td>{row.style}</td>
-                  <td>{row.color}</td>
-                  <td>{row.size}</td>
-                  <td className="font-mono text-xs">{row.barcode}</td>
-                  <td className="text-xs">{row.sku ?? "—"}</td>
-                  <td
-                    className={cn(
-                      "text-right font-semibold",
-                      row.quantity <= 0 && "text-destructive",
-                      row.quantity > 0 && row.quantity <= row.lowStockThreshold && "text-amber-600"
-                    )}
-                  >
-                    {row.quantity}
-                  </td>
-                  <td className="text-xs text-muted-foreground">{row.locations || "—"}</td>
-                  <td className="text-right">{money(row.stockValue)}</td>
-                  <td className="text-xs">{row.lastSaleAt ? new Date(row.lastSaleAt).toLocaleDateString() : "—"}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        ) : (
-          <table className="w-full min-w-[900px] text-sm [&_td]:px-2 [&_th]:px-2" data-testid="sales-report">
-            <thead>
-              <tr className="border-b text-left text-xs text-muted-foreground">
-                <th className="py-2">Brand</th>
-                <th>Style</th>
-                <th>Color</th>
-                <th>Size</th>
-                <th>Barcode</th>
-                <th className="text-right">Sold</th>
-                <th className="text-right">Returned</th>
-                <th className="text-right">Net</th>
-                <th className="text-right">Net revenue</th>
-                <th className="text-right">Profit</th>
-              </tr>
-            </thead>
-            <tbody>
-              {salesRows.map((row) => (
-                <tr key={row.variantId} className="border-b last:border-0">
-                  <td className="py-1.5">{row.brand}</td>
-                  <td>{row.style}</td>
-                  <td>{row.color}</td>
-                  <td>{row.size}</td>
-                  <td className="font-mono text-xs">{row.barcode}</td>
-                  <td className="text-right">{row.soldQuantity}</td>
-                  <td className="text-right">{row.returnedQuantity}</td>
-                  <td className="text-right font-semibold">{row.netQuantity}</td>
-                  <td className="text-right">{money(row.netRevenue)}</td>
-                  <td className="text-right">{money(row.profit)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </CardContent>
+      <VariantReportRows kind={kind} isLoading={isLoading} stockRows={stockRows} salesRows={salesRows} />
     </Card>
+  );
+}
+
+function VariantReportRows({
+  kind,
+  isLoading,
+  stockRows,
+  salesRows,
+}: {
+  kind: ReportKind;
+  isLoading: boolean;
+  stockRows: StockRow[];
+  salesRows: SalesRow[];
+}) {
+  return (
+    <CardContent className="overflow-x-auto">
+      {isLoading ? (
+        <p className="text-sm text-muted-foreground">Loading report…</p>
+      ) : !stockRows.length && !salesRows.length ? (
+        <p className="text-sm text-muted-foreground">No rows for these filters.</p>
+      ) : kind === "stock" ? (
+        <StockReportTable stockRows={stockRows} />
+      ) : (
+        <table className="w-full min-w-[900px] text-sm [&_td]:px-2 [&_th]:px-2" data-testid="sales-report">
+          <thead>
+            <tr className="border-b text-left text-xs text-muted-foreground">
+              <th className="py-2">Brand</th>
+              <th>Style</th>
+              <th>Color</th>
+              <th>Size</th>
+              <th>Barcode</th>
+              <th className="text-right">Sold</th>
+              <th className="text-right">Returned</th>
+              <th className="text-right">Net</th>
+              <th className="text-right">Net revenue</th>
+              <th className="text-right">Profit</th>
+            </tr>
+          </thead>
+          <tbody>
+            {salesRows.map((row) => (
+              <tr key={row.variantId} className="border-b last:border-0">
+                <td className="py-1.5">{row.brand}</td>
+                <td>{row.style}</td>
+                <td>{row.color}</td>
+                <td>{row.size}</td>
+                <td className="font-mono text-xs">{row.barcode}</td>
+                <td className="text-right">{row.soldQuantity}</td>
+                <td className="text-right">{row.returnedQuantity}</td>
+                <td className="text-right font-semibold">{row.netQuantity}</td>
+                <td className="text-right">{money(row.netRevenue)}</td>
+                <td className="text-right">{money(row.profit)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </CardContent>
+  );
+}
+
+function StockReportTable({ stockRows }: { stockRows: StockRow[] }) {
+  return (
+    <table className="w-full min-w-[900px] text-sm [&_td]:px-2 [&_th]:px-2" data-testid="stock-report">
+      <thead>
+        <tr className="border-b text-left text-xs text-muted-foreground">
+          <th className="py-2">Brand</th>
+          <th>Style</th>
+          <th>Color</th>
+          <th>Size</th>
+          <th>Barcode</th>
+          <th>SKU</th>
+          <th className="text-right">Quantity</th>
+          <th>Locations</th>
+          <th className="text-right">Stock value</th>
+          <th>Last sale</th>
+        </tr>
+      </thead>
+      <tbody>
+        {stockRows.map((row) => (
+          <tr key={row.variantId} className="border-b last:border-0">
+            <td className="py-1.5">{row.brand}</td>
+            <td>{row.style}</td>
+            <td>{row.color}</td>
+            <td>{row.size}</td>
+            <td className="font-mono text-xs">{row.barcode}</td>
+            <td className="text-xs">{row.sku ?? "—"}</td>
+            <td
+              className={cn(
+                "text-right font-semibold",
+                row.quantity <= 0 && "text-destructive",
+                row.quantity > 0 && row.quantity <= row.lowStockThreshold && "text-amber-600"
+              )}
+            >
+              {row.quantity}
+            </td>
+            <td className="text-xs text-muted-foreground">{row.locations || "—"}</td>
+            <td className="text-right">{money(row.stockValue)}</td>
+            <td className="text-xs">{row.lastSaleAt ? new Date(row.lastSaleAt).toLocaleDateString() : "—"}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }

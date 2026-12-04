@@ -10,24 +10,18 @@ const day = z
     return Number.isFinite(d.getTime()) && d.toISOString().startsWith(s);
   }, "Invalid calendar date")
   .optional();
-const qty = z.coerce
-  .number()
-  .int()
-  .nonnegative()
-  .max(Number.MAX_SAFE_INTEGER)
-  .optional();
+const qty = z.coerce.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER).optional();
 const price = z.coerce.number().finite().nonnegative().max(1e14).optional();
 const page = z.coerce.number().int().min(1).max(200).default(50);
+
+function orderedRange<T extends string | number>(minimum: T | undefined, maximum: T | undefined) {
+  return minimum === undefined || maximum === undefined || minimum <= maximum;
+}
 export const sackProfitabilityQuerySchema = z
   .strictObject({
     companyId: id.optional(),
     sackId: id.optional(),
-    sackIds: z
-      .preprocess(
-        (v) => (typeof v === "string" ? v.split(",") : v),
-        z.array(id).min(1).max(200),
-      )
-      .optional(),
+    sackIds: z.preprocess((v) => (typeof v === "string" ? v.split(",") : v), z.array(id).min(1).max(200)).optional(),
     supplierId: id.optional(),
     locationId: id.optional(),
     baleType: label,
@@ -48,26 +42,17 @@ export const sackProfitabilityQuerySchema = z
     maxPrice: price,
     offset: z.coerce.number().int().nonnegative().max(2147483647).default(0),
     limit: page,
-    itemOffset: z.coerce
-      .number()
-      .int()
-      .nonnegative()
-      .max(2147483647)
-      .default(0),
+    itemOffset: z.coerce.number().int().nonnegative().max(2147483647).default(0),
     itemLimit: page,
   })
   .refine(
     (f) =>
       !(f.baleType && f.baleTypeMissing) &&
-      (!f.importFrom || !f.importTo || f.importFrom <= f.importTo) &&
-      (!f.offloadFrom || !f.offloadTo || f.offloadFrom <= f.offloadTo) &&
-      (f.minQuantity === undefined ||
-        f.maxQuantity === undefined ||
-        f.minQuantity <= f.maxQuantity) &&
-      (f.minPrice === undefined ||
-        f.maxPrice === undefined ||
-        f.minPrice <= f.maxPrice),
-    "Invalid report filter range",
+      orderedRange(f.importFrom, f.importTo) &&
+      orderedRange(f.offloadFrom, f.offloadTo) &&
+      orderedRange(f.minQuantity, f.maxQuantity) &&
+      orderedRange(f.minPrice, f.maxPrice),
+    "Invalid report filter range"
   );
 export type ProfitFilters = z.infer<typeof sackProfitabilityQuerySchema>;
 export class SackProfitEvidenceError extends Error {
@@ -76,9 +61,6 @@ export class SackProfitEvidenceError extends Error {
     this.name = "SackProfitEvidenceError";
   }
 }
-export function requireEvidence(
-  condition: unknown,
-  message: string,
-): asserts condition {
+export function requireEvidence(condition: unknown, message: string): asserts condition {
   if (!condition) throw new SackProfitEvidenceError(message);
 }

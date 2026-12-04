@@ -1,8 +1,8 @@
 /** The POS exposes sellable quantity, not the aggregate including unopened stock. */
-import {sql,type SQL} from "drizzle-orm";
+import { sql, type SQL } from "drizzle-orm";
 
-export function retailReceivingPiecesSql(companyId:number,variantId:SQL,locationId:SQL){
- return sql`COALESCE((
+export function retailReceivingPiecesSql(companyId: number, variantId: SQL, locationId: SQL) {
+  return sql`COALESCE((
   SELECT SUM((piece->>'quantity')::numeric)
   FROM retail_stock_operations AS sack
   CROSS JOIN LATERAL jsonb_array_elements(
@@ -15,6 +15,6 @@ export function retailReceivingPiecesSql(companyId:number,variantId:SQL,location
    AND (piece->>'locationId')::integer=${locationId}
  ),0)`;
 }
-export function retailSellableQuantitySql(companyId:number,variantId:SQL,locationId:SQL,aggregate:SQL){
- return sql<string>`(COALESCE(${aggregate},0)-${retailReceivingPiecesSql(companyId,variantId,locationId)})`;
+export function retailSellableQuantitySql(companyId: number, variantId: SQL, locationId: SQL, aggregate: SQL) {
+  return sql<string>`(COALESCE(${aggregate},0)-${retailReceivingPiecesSql(companyId, variantId, locationId)})`;
 }

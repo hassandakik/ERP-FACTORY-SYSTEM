@@ -16,9 +16,7 @@ const source: SackLocationSource = {
   receivedDate: "2026-03-29",
   version: 5,
   locationId: 2,
-  allocation: allocateRetailSackCost("1.000000", [
-    { rowNumber: 2, quantity: 3 },
-  ]),
+  allocation: allocateRetailSackCost("1.000000", [{ rowNumber: 2, quantity: 3 }]),
   contents: [
     {
       rowNumber: 2,
@@ -77,8 +75,7 @@ const scope = {
 };
 function getCell(sheet: ExcelJS.Worksheet, row: number, header: string) {
   const columns = sheet.getRow(5).values;
-  if (!Array.isArray(columns) || columns.indexOf(header) < 1)
-    throw Error("Missing " + header);
+  if (!Array.isArray(columns) || columns.indexOf(header) < 1) throw Error("Missing " + header);
   return sheet.getCell(row, columns.indexOf(header));
 }
 
@@ -89,21 +86,15 @@ describe("Location inventory by sack XLSX", () => {
       sackReference: "TRUCK-83",
     });
     const { workbook } = await readExcel(
-      await writeWorkbook(
-        buildRetailSackLocationWorkbook({ ...result, asOf }, scope),
-      ),
+      await writeWorkbook(buildRetailSackLocationWorkbook({ ...result, asOf }, scope))
     );
-    expect(workbook.worksheets.map((s) => s.name)).toEqual([
-      "Summary",
-      "Location inventory",
-    ]);
+    expect(workbook.worksheets.map((s) => s.name)).toEqual(["Summary", "Location inventory"]);
     const summary = workbook.getWorksheet("Summary")!;
     expect(summary.getCell("A2").text).toContain("Online Retail");
     expect(summary.getCell("A3").text).toContain("Sack reference: TRUCK-83");
     const data = new Map<string, [ExcelJS.CellValue, ExcelJS.CellValue]>();
     summary.eachRow((r, i) => {
-      if (i > 5)
-        data.set(r.getCell(1).text, [r.getCell(2).value, r.getCell(3).value]);
+      if (i > 5) data.set(r.getCell(1).text, [r.getCell(2).value, r.getCell(3).value]);
     });
     expect(data.get("Sold")).toEqual([1, 0.333333]);
     expect(data.get("In transit")).toEqual([1, 0.333333]);
@@ -112,25 +103,17 @@ describe("Location inventory by sack XLSX", () => {
     expect(sheet.views[0]).toMatchObject({ state: "frozen", ySplit: 5 });
     expect(sheet.rowCount).toBe(9);
     const rows = [6, 7, 8];
-    const r = rows.find(
-      (n) => getCell(sheet, n, "Stock status").value === "Available",
-    )!;
-    expect(getCell(sheet, r, "Original receiving location").value).toBe(
-      "Intake",
-    );
+    const r = rows.find((n) => getCell(sheet, n, "Stock status").value === "Available")!;
+    expect(getCell(sheet, r, "Original receiving location").value).toBe("Intake");
     expect(getCell(sheet, r, "Current or last location").value).toBe("Store A");
     expect(getCell(sheet, r, "Supplier").value).toBe("Factory A");
-    expect(getCell(sheet, r, "Receipt date").value).toEqual(
-      new Date("2026-03-29T00:00:00Z"),
-    );
+    expect(getCell(sheet, r, "Receipt date").value).toEqual(new Date("2026-03-29T00:00:00Z"));
     expect(getCell(sheet, r, "Barcode").value).toBe("0041100");
     expect(getCell(sheet, r, "Item name").value).toBe("'=WINTER");
     expect(getCell(sheet, r, "Color").value).toBe("Red");
     expect(getCell(sheet, r, "Original item quantity").value).toBe(3);
     expect(getCell(sheet, r, "Average unit cost").value).toBe(0.333334);
-    expect(getCell(sheet, r, "Remaining inventory cost").numFmt).toContain(
-      "0.00####",
-    );
+    expect(getCell(sheet, r, "Remaining inventory cost").numFmt).toContain("0.00####");
     expect(getCell(sheet, 9, "Pieces on hand").value).toBe(1);
     expect(getCell(sheet, 9, "Remaining inventory cost").value).toBe(0.333334);
   });
@@ -152,8 +135,6 @@ describe("Location inventory by sack XLSX", () => {
       status: "all",
       limit: 1,
     });
-    expect(() => buildRetailSackLocationWorkbook({ ...page, asOf })).toThrow(
-      /complete filtered/,
-    );
+    expect(() => buildRetailSackLocationWorkbook({ ...page, asOf })).toThrow(/complete filtered/);
   });
 });

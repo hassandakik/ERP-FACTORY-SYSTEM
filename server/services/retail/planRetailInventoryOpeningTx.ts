@@ -62,15 +62,17 @@ export async function retailInventoryOpeningTx(executor: DatabaseOrTransaction, 
 
 /** Live stock: legacy weighted average plus original booked sack cost. */
 export async function retailStockSubLedgerValue(executor: DatabaseOrTransaction, companyId: number) {
-  const {readSackAwareRetailValue}=await import("./readSackAwareRetailValue");
-  return readSackAwareRetailValue(executor,companyId);
+  const { readSackAwareRetailValue } = await import("./readSackAwareRetailValue");
+  return readSackAwareRetailValue(executor, companyId);
 }
 
 /** Current settings and historical pinned sack accounts, all company-owned.
  * Keep a former inventory account excluded from ordinary Net Position account
  * classification even after a location's account settings change. */
 export async function retailInventoryAccountIds(executor: DatabaseOrTransaction, companyId: number): Promise<number[]> {
-  const found=await rows<{id:number}>(executor,sql`
+  const found = await rows<{ id: number }>(
+    executor,
+    sql`
     SELECT DISTINCT account.id FROM ledger_accounts account
     JOIN (
       SELECT inventory_asset_ledger_account_id AS id FROM retail_accounting_settings WHERE company_id=${companyId}
@@ -91,8 +93,9 @@ export async function retailInventoryAccountIds(executor: DatabaseOrTransaction,
     ) AS inventory ON inventory.id=account.id
     WHERE account.company_id=${companyId}
     ORDER BY account.id
-  `);
-  return found.map(row=>row.id);
+  `
+  );
+  return found.map((row) => row.id);
 }
 
 /** Σ signed opening + debit − credit of live, non-optional lines on the accounts (voucher date ≤ asOf when given). */

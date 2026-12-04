@@ -7,45 +7,27 @@ import { changeSackContents } from "../../server/services/retail/changeSackConte
 import { confirmSackIntake } from "../../server/services/retail/confirmSackIntake";
 import { previewSackSubmission } from "../../server/services/retail/planSackSubmission";
 import { submitPendingSack } from "../../server/services/retail/submitPendingSack";
-import {
-  offloadSubmittedSacks,
-  readOffloadSource,
-} from "../../server/services/retail/offloadSubmittedSack";
+import { offloadSubmittedSacks, readOffloadSource } from "../../server/services/retail/offloadSubmittedSack";
 import { readSackLocationInventory } from "../../server/services/retail/readSackLocationInventory";
 
 export async function retailSackPosFixture(w: FactoryWorld) {
-  await w.q("UPDATE companies SET company_type='retail' WHERE id=$1", [
-    w.companyId,
-  ]);
+  await w.q("UPDATE companies SET company_type='retail' WHERE id=$1", [w.companyId]);
   const supplierId = await w.one(
     "INSERT INTO suppliers(company_id,code,legal_name,email) VALUES($1,$2,'Test supplier','') RETURNING id",
-    [w.companyId, w.tag + "SUP"],
+    [w.companyId, w.tag + "SUP"]
   );
-  const mainId = await w.one(
-    "INSERT INTO locations(company_id,code,name) VALUES($1,$2,'Main') RETURNING id",
-    [w.companyId, w.tag + "MAIN"],
-  );
+  const mainId = await w.one("INSERT INTO locations(company_id,code,name) VALUES($1,$2,'Main') RETURNING id", [
+    w.companyId,
+    w.tag + "MAIN",
+  ]);
   await w.q(
     "INSERT INTO user_locations(user_id,company_id,location_id) VALUES($1,$2,$3),($1,$2,$4) ON CONFLICT DO NOTHING",
-    [w.userId, w.companyId, w.locationId, mainId],
+    [w.userId, w.companyId, w.locationId, mainId]
   );
-  expect(
-    (
-      await w.agent
-        .post("/api/auth/set-company")
-        .send({ companyId: w.companyId })
-    ).status,
-  ).toBe(200);
+  expect((await w.agent.post("/api/auth/set-company").send({ companyId: w.companyId })).status).toBe(200);
   const actor = { userId: w.userId, username: w.username };
-  const date = await db.transaction((tx) =>
-    companyBusinessDate(w.companyId, tx),
-  );
-  const make = async (
-    suffix: string,
-    cost: string,
-    quantity: number,
-    name = "Shirt",
-  ) => {
+  const date = await db.transaction((tx) => companyBusinessDate(w.companyId, tx));
+  const make = async (suffix: string, cost: string, quantity: number, name = "Shirt") => {
     const draft = await saveSackIntakeDraft(w.companyId, w.userId, {
       sourceType: "external",
       idempotencyKey: w.tag + "-sack-" + suffix,
@@ -83,13 +65,7 @@ export async function retailSackPosFixture(w: FactoryWorld) {
       confirmNewPayable: true,
     });
     const review = await previewSackSubmission(w.companyId, draft.operationId);
-    const saved = await submitPendingSack(
-      w.companyId,
-      draft.operationId,
-      review.version,
-      actor,
-      review.fingerprint,
-    );
+    const saved = await submitPendingSack(w.companyId, draft.operationId, review.version, actor, review.fingerprint);
     return {
       id: draft.operationId,
       ...readOffloadSource(draft.operationId, saved),
@@ -108,35 +84,17 @@ export async function retailSackPosFixture(w: FactoryWorld) {
           mode: "all",
         })),
       },
-      actor,
+      actor
     );
-  const saleBody = (
-    key: string,
-    variantId: number,
-    quantity: number,
-    locationId = mainId,
-  ) => ({
+  const saleBody = (key: string, variantId: number, quantity: number, locationId = mainId) => ({
     idempotencyKey: w.tag + "-" + key,
     locationId,
     items: [{ variantId, quantity }],
     payments: [{ method: "cash", amount: quantity * 5 }],
   });
-  const sell = (
-    key: string,
-    variantId: number,
-    quantity: number,
-    locationId = mainId,
-  ) =>
-    w.agent
-      .post("/api/pos/retail/sales")
-      .send(saleBody(key, variantId, quantity, locationId));
-  const refund = (
-    saleId: number,
-    saleItemId: number,
-    quantity: number,
-    restock: boolean,
-    key: string,
-  ) =>
+  const sell = (key: string, variantId: number, quantity: number, locationId = mainId) =>
+    w.agent.post("/api/pos/retail/sales").send(saleBody(key, variantId, quantity, locationId));
+  const refund = (saleId: number, saleItemId: number, quantity: number, restock: boolean, key: string) =>
     w.agent.post(`/api/pos/retail/sales/${saleId}/returns`).send({
       locationId: mainId,
       idempotencyKey: w.tag + "-" + key,
@@ -148,18 +106,18 @@ export async function retailSackPosFixture(w: FactoryWorld) {
       (
         await w.q(
           "SELECT COALESCE(sum(e.debit_amount-e.credit_amount),0)::text AS total FROM voucher_entries e JOIN vouchers v ON v.id=e.voucher_id JOIN ledger_accounts a ON a.id=e.ledger_account_id WHERE v.company_id=$1 AND a.code=$2 AND v.deleted_at IS NULL AND NOT v.optional",
-          [w.companyId, code],
+          [w.companyId, code]
         )
-      )[0].total,
+      )[0].total
     );
   const supplierBalance = async () =>
     Number(
       (
         await w.q(
           "SELECT COALESCE(sum(e.credit_amount-e.debit_amount),0)::text AS total FROM voucher_entries e JOIN vouchers v ON v.id=e.voucher_id WHERE v.company_id=$1 AND e.supplier_id=$2 AND v.deleted_at IS NULL AND NOT v.optional",
-          [w.companyId, supplierId],
+          [w.companyId, supplierId]
         )
-      )[0].total,
+      )[0].total
     );
   const inventory = (sackId: number) =>
     readSackLocationInventory(w.companyId, {

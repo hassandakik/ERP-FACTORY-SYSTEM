@@ -1,7 +1,4 @@
-import type {
-  SackProfitMetrics,
-  SackProfitGroup,
-} from "@shared/retailSackProfitability";
+import type { SackProfitMetrics, SackProfitGroup } from "@shared/retailSackProfitability";
 import { MoneyDecimal } from "../../lib/money";
 import { requireEvidence } from "./sackProfitabilityFilters";
 import { dollars } from "./sackProfitabilityPieces";
@@ -24,10 +21,7 @@ export function add(a: Measures, b: Measures) {
   a.remaining += b.remaining;
   a.lost += b.lost;
   a.transit += b.transit;
-  requireEvidence(
-    Number.isSafeInteger(a.quantity),
-    "Report quantity exceeds supported precision",
-  );
+  requireEvidence(Number.isSafeInteger(a.quantity), "Report quantity exceeds supported precision");
   a.cost += b.cost;
   a.revenue += b.revenue;
   a.cogs += b.cogs;
@@ -37,10 +31,7 @@ export function add(a: Measures, b: Measures) {
 function percent(value: bigint | number, total: bigint | number) {
   return total === 0 || total === 0n
     ? null
-    : new MoneyDecimal(value.toString())
-        .times(100)
-        .div(total.toString())
-        .toFixed(2);
+    : new MoneyDecimal(value.toString()).times(100).div(total.toString()).toFixed(2);
 }
 export function measures(m: Measures): SackProfitMetrics {
   return {
@@ -60,12 +51,7 @@ export function measures(m: Measures): SackProfitMetrics {
   };
 }
 export type Group = { label: string; m: Measures };
-export function group(
-  map: Map<string, Group>,
-  key: string,
-  label: string,
-  m: Measures,
-) {
+export function group(map: Map<string, Group>, key: string, label: string, m: Measures) {
   const g = map.get(key) ?? { label, m: counts() };
   add(g.m, m);
   map.set(key, g);
@@ -73,7 +59,5 @@ export function group(
 export function groups(map: Map<string, Group>): SackProfitGroup[] {
   return [...map]
     .map(([key, g]) => ({ key, label: g.label, ...measures(g.m) }))
-    .sort(
-      (a, b) => a.label.localeCompare(b.label) || a.key.localeCompare(b.key),
-    );
+    .sort((a, b) => a.label.localeCompare(b.label) || a.key.localeCompare(b.key));
 }

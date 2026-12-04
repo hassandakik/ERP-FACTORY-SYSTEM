@@ -40,6 +40,10 @@ export function Router({ user, posImportEnabled }: RouterProps) {
     return <PosRoutes user={user} posImportEnabled={posImportEnabled} />;
   }
 
+  return <RetailRoutes location={location} search={search} user={user} />;
+}
+
+function RetailRoutes({ location, search, user }: { location: string; search: string; user: AuthMe }) {
   if (location === "/retail/pos") {
     return <RetailPOS />;
   }
@@ -57,7 +61,7 @@ export function Router({ user, posImportEnabled }: RouterProps) {
     return <RetailSalesHistory />;
   }
 
-  if (["/retail/inventory", "/retail/reports"].includes(location) && new URLSearchParams(search).get("sackReport") === "profitability") {
+  if (isSackReport(location, search)) {
     return <RetailSackProfitability basePath={location} />;
   }
 
@@ -70,4 +74,11 @@ export function Router({ user, posImportEnabled }: RouterProps) {
   }
 
   return <ErpRoutes user={user} />;
+}
+
+function isSackReport(location: string, search: string) {
+  return (
+    ["/retail/inventory", "/retail/reports"].includes(location) &&
+    new URLSearchParams(search).get("sackReport") === "profitability"
+  );
 }

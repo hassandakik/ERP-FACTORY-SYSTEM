@@ -34,7 +34,9 @@ export async function readRetailNetPositionStock(
     const { companyBusinessDate } = await import("../accounting/companyBusinessDate");
     if (toDate !== (await companyBusinessDate(companyId))) {
       const value = sumMoney(
-        accounts.filter((account) => accountIds.has(account.id)).map((account) => getAccountNetBalance(account, balances))
+        accounts
+          .filter((account) => accountIds.has(account.id))
+          .map((account) => getAccountNetBalance(account, balances))
       );
       return { accountIds, value: roundCents(value) };
     }
@@ -43,7 +45,10 @@ export async function readRetailNetPositionStock(
   // Pending sacks have not yet created variant inventory. Their asset is
   // therefore read from the booked account, not from current item quantities.
   // The caller excludes those account IDs, so the asset appears exactly once.
-  const pending = sumMoney(accounts.filter(account => pendingAccountIds.has(account.id))
-    .map(account => getAccountNetBalance(account, balances)));
+  const pending = sumMoney(
+    accounts
+      .filter((account) => pendingAccountIds.has(account.id))
+      .map((account) => getAccountNetBalance(account, balances))
+  );
   return { accountIds, value: roundCents(stock.value.plus(pending)) };
 }

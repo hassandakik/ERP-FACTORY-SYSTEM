@@ -8,7 +8,7 @@ Earlier phase entries below record what had been verified at each checkpoint. Th
 
 Source mapping and reciprocal physical-bale reservation are now implemented on the
 existing operation store. The exact identity test suite passed (2 tests, 0 failures).
-See [Phase 1 handoff](./online-retail-sack-lifecycle-phase1.md) for database
+See [Phase 1 handoff](./archive/online-retail-sack-lifecycle/online-retail-sack-lifecycle-phase1.md) for database
 acceptance gates. The new database integration test has not run. No additional
 phase was started in this focused pass.
 
@@ -20,7 +20,7 @@ API routes and their manifests are committed. Financial confirmation defaults
 to disabled until real database verification. 41 static checks passed; full
 typecheck, build, browser and database tests are outstanding. Existing linked
 payable reuse and trip-level charge allocation remain unresolved. See
-[Phase 2 handoff](./online-retail-sack-lifecycle-phase2.md). No Phase 3 work
+[Phase 2 handoff](./archive/online-retail-sack-lifecycle/online-retail-sack-lifecycle-phase2.md). No Phase 3 work
 was started during this focused pass.
 
 ## Phase 3 focused status
@@ -30,7 +30,7 @@ company-owned photos, stable row identity, duplicate and replay protection,
 catalog checks, and a saved contents preview are implemented in source.
 Two isolated Node tests and 18 static source checks passed. PostgreSQL, browser
 and application build verification remain pending. Financial confirmation
-remains disabled by default. See [Phase 3 handoff](./online-retail-sack-lifecycle-phase3.md).
+remains disabled by default. See [Phase 3 handoff](./archive/online-retail-sack-lifecycle/online-retail-sack-lifecycle-phase3.md).
 No new Phase 4 activation was performed.
 
 ## Phase 4 focused status
@@ -41,7 +41,7 @@ batch coverage checks and the gated submission UI/API are implemented in source.
 Four isolated projection tests and 20 static consistency checks passed.
 Full database, build and browser verification remain outstanding. Submission
 remains disabled pending later stock-writer protections and accounting
-verification. See [Phase 4 handoff](./online-retail-sack-lifecycle-phase4.md).
+verification. See [Phase 4 handoff](./archive/online-retail-sack-lifecycle/online-retail-sack-lifecycle-phase4.md).
 No Phase 5 work was started during this pass.
 
 ## Phase 5 focused status
@@ -51,7 +51,7 @@ original cost, current location and supplier/item/status filters, searchable
 sack selector and exhausted history are implemented in source. Five isolated
 projection tests and 21 static checks passed. PostgreSQL, build and browser
 verification remain outstanding; the later batch-writing integrations are
-not activated. See [Phase 5 handoff](./online-retail-sack-lifecycle-phase5.md).
+not activated. See [Phase 5 handoff](./archive/online-retail-sack-lifecycle/online-retail-sack-lifecycle-phase5.md).
 No Phase 6 work was started during this pass.
 
 ## Phase 6 focused status
@@ -63,7 +63,7 @@ integration are implemented in source. Seven isolated Node tests passed and
 29 static assertions passed. PostgreSQL, full build and browser verification
 remain outstanding; GitHub Actions failed at startup. Offload is disabled by
 default pending full stock-writer protections. The first offload pins its main
-destination. See [Phase 6 handoff](./online-retail-sack-lifecycle-phase6.md).
+destination. See [Phase 6 handoff](./archive/online-retail-sack-lifecycle/online-retail-sack-lifecycle-phase6.md).
 No Phase 7 work was started during this pass.
 
 ## Phase 7 focused status
@@ -76,7 +76,7 @@ typecheck and browser tests remain unverified because Actions failed at
 startup. Shared variant barcodes use deterministic FIFO, not unique physical
 piece identity. Ordinary tracked-stock movement integration and booked-cent
 Net Position reconciliation remain outstanding. See
-[Phase 7 handoff](./online-retail-sack-lifecycle-phase7.md).
+[Phase 7 handoff](./archive/online-retail-sack-lifecycle/online-retail-sack-lifecycle-phase7.md).
 No production activation or Phase 8 work was performed.
 
 ## Phase 8 focused status

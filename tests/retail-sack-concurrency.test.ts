@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { Client } from "pg";
+import { Client, escapeIdentifier } from "pg";
 import { expect, it, vi } from "vitest";
 import { applyMigrations, databaseUrlFor } from "./helpers/migrateDisposableDatabase.mjs";
 import { resolveDatabaseSsl } from "../server/lib/databaseSsl.mjs";
@@ -15,7 +15,7 @@ it("submits, offloads and sells the last sack piece exactly once under contentio
   const admin = new Client({ connectionString: serverUrl, ssl: resolveDatabaseSsl(serverUrl) });
   await admin.connect();
   try {
-    await admin.query(`CREATE DATABASE ${name}`);
+    await admin.query(`CREATE DATABASE ${escapeIdentifier(name)}`);
     try {
       applyMigrations(target);
       vi.stubEnv("DATABASE_URL", target);
@@ -31,7 +31,7 @@ it("submits, offloads and sells the last sack piece exactly once under contentio
       }
     } finally {
       vi.unstubAllEnvs();
-      await admin.query(`DROP DATABASE ${name}`);
+      await admin.query(`DROP DATABASE ${escapeIdentifier(name)}`);
     }
   } finally {
     await admin.end();

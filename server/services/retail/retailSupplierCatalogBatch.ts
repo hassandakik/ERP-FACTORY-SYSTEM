@@ -1,12 +1,6 @@
 import type { RetailTransaction } from "./retailStockLedger";
-import {
-  writeRetailSupplierCatalogLineTx,
-  type RetailSupplierCatalogWriteLine,
-} from "./retailSupplierCatalogWrites";
-import {
-  resolveRetailSupplierBarcodesTx,
-  type RetailSupplierBarcodeAssignment,
-} from "./retailSupplierBarcodeIntake";
+import { writeRetailSupplierCatalogLineTx, type RetailSupplierCatalogWriteLine } from "./retailSupplierCatalogWrites";
+import { resolveRetailSupplierBarcodesTx, type RetailSupplierBarcodeAssignment } from "./retailSupplierBarcodeIntake";
 
 /**
  * Phase 3 connection to Phase 2 catalog writes.
@@ -15,8 +9,9 @@ import {
  * inventory, supplier payable and a durable import idempotency key. Never
  * expose this as an independent endpoint or call it from Excel preview.
  */
-export type RetailSupplierPreparedCatalogLine =
-  Omit<RetailSupplierCatalogWriteLine, "barcodeSource"> & { rowNumber: number };
+export type RetailSupplierPreparedCatalogLine = Omit<RetailSupplierCatalogWriteLine, "barcodeSource"> & {
+  rowNumber: number;
+};
 
 export interface RetailSupplierCatalogBatchResult {
   rows: Array<{
@@ -30,6 +25,19 @@ export interface RetailSupplierCatalogBatchResult {
   }>;
 }
 
+function validateSupplierRowNumbers(lines: RetailSupplierPreparedCatalogLine[]) {
+  const seen = new Set<number>();
+  for (const line of lines) {
+    if (!Number.isSafeInteger(line.rowNumber) || line.rowNumber < 2) {
+      throw new Error("Every supplier line needs its original Excel row number");
+    }
+    if (seen.has(line.rowNumber)) {
+      throw new Error(`Duplicate Excel row in supplier purchase: ${line.rowNumber}`);
+    }
+    seen.add(line.rowNumber);
+  }
+}
+
 /**
  * Reconciles all incoming rows with the company catalog, reserves unique
  * EAN-13s for missing new-variant barcodes, then creates/reuses product and
@@ -41,19 +49,11 @@ export async function writeRetailSupplierCatalogBatchTx(
   lines: RetailSupplierPreparedCatalogLine[],
   options: { sack?: boolean } = {}
 ): Promise<RetailSupplierCatalogBatchResult> {
-  const seen = new Set<number>();
-  for (const line of lines) {
-    if (!Number.isSafeInteger(line.rowNumber) || line.rowNumber < 2) {
-      throw new Error("Every supplier line needs its original Excel row number");
-    }
-    if (seen.has(line.rowNumber)) {
-      throw new Error(`Duplicate Excel row in supplier purchase: ${line.rowNumber}`);
-    }
-    seen.add(line.rowNumber);
-  }
+  validateSupplierRowNumbers(lines);
   const resolutions = await resolveRetailSupplierBarcodesTx(
-    tx, companyId,
-    lines.map(line => ({
+    tx,
+    companyId,
+    lines.map((line) => ({
       rowNumber: line.rowNumber,
       name: line.name,
       brand: line.brand,
@@ -62,7 +62,8 @@ export async function writeRetailSupplierCatalogBatchTx(
       size: line.size,
       sku: line.sku ?? "",
       barcode: line.barcode ?? "",
-    })), options
+    })),
+    options
   );
   if (resolutions.length !== lines.length) throw new Error("Supplier barcode allocations are incomplete");
 
@@ -77,12 +78,10 @@ export async function writeRetailSupplierCatalogBatchTx(
       barcode: assigned.barcode,
       barcodeSource: assigned.action === "generate" ? "generated" : "import",
     });
-    if (assigned.existingVariantId !== null &&
-        result.variantId !== assigned.existingVariantId) {
+    if (assigned.existingVariantId !== null && result.variantId !== assigned.existingVariantId) {
       throw new Error(`Existing supplier variant changed during processing (row ${line.rowNumber})`);
     }
-    if (assigned.action !== "generate" && result.newVariant &&
-        assigned.action === "reuse") {
+    if (result.newVariant && assigned.action === "reuse") {
       throw new Error(`An existing barcode cannot create a new variant (row ${line.rowNumber})`);
     }
     rows.push({

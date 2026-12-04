@@ -36,10 +36,15 @@ export function isGoldenCoastPosCashSettlementVoucher(voucher: GuardedVoucher) {
   return /^GC-POS-.+-(?:create|edit\d+)-CASH(?:-HADI)?(?:-REV-\d+)?$/.test(voucherNumber);
 }
 
-export function isRetailSackJournal(voucher:GuardedVoucher) {
-  if (voucher?.sourceModule?.toUpperCase() === "FACTORY" && /^FDSACK-CR-\d+-\d+$/.test(voucher.voucherNumber ?? "")) return true;
-  return voucher?.sourceModule?.toLowerCase()==="retail" &&
-    /^RETAIL-SACK-(?:(?:SUB|OFF|REV|SUBREV|OFFREV|CUSTODY|LOSS|CASH-(?:F|R|FR|RR))-)?\d+$/.test(voucher.voucherNumber??"");
+export function isRetailSackJournal(voucher: GuardedVoucher) {
+  if (voucher?.sourceModule?.toUpperCase() === "FACTORY" && /^FDSACK-CR-\d+-\d+$/.test(voucher.voucherNumber ?? ""))
+    return true;
+  return (
+    voucher?.sourceModule?.toLowerCase() === "retail" &&
+    /^RETAIL-SACK-(?:(?:SUB|OFF|REV|SUBREV|OFFREV|CUSTODY|LOSS|CASH-(?:F|R|FR|RR))-)?\d+$/.test(
+      voucher.voucherNumber ?? ""
+    )
+  );
 }
 
 /** True when the Daybook must block both edit and delete controls. */

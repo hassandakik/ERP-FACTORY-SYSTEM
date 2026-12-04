@@ -41,32 +41,28 @@ function SackReceiptSummary({ model, record }: { model: SackManagementModel; rec
 }
 function LinkedFactoryActions({ model, record }: { model: SackManagementModel; record: Intake }) {
   const { companyId, access, detail, factory, canReverse, disabled } = model;
+  if (record.sourceType !== "factory" || ["reversed", "discarded"].includes(record.status)) return null;
+  const loading = disabled || detail.isFetching;
   return (
     <>
-      {access.reconcile &&
-        canUseSackFactory(factory) &&
-        record.sourceType === "factory" &&
-        !["reversed", "discarded"].includes(record.status) && (
-          <RetailSackFactoryReconciliation
-            key={companyId + ":" + record.operationId}
-            companyId={companyId}
-            sackId={record.operationId}
-            version={record.version}
-            canApproveInFactory={canUseSackFactory(factory, true)}
-            disabled={disabled || detail.isFetching}
-          />
-        )}
-      {canReverse &&
-        record.sourceType === "factory" &&
-        record.reversalAvailable &&
-        !["reversed", "discarded"].includes(record.status) && (
-          <RetailSackTripCorrection
-            key={companyId + ":" + record.operationId}
-            companyId={companyId}
-            sackId={record.operationId}
-            disabled={disabled || detail.isFetching}
-          />
-        )}
+      {access.reconcile && canUseSackFactory(factory) && (
+        <RetailSackFactoryReconciliation
+          key={companyId + ":" + record.operationId}
+          companyId={companyId}
+          sackId={record.operationId}
+          version={record.version}
+          canApproveInFactory={canUseSackFactory(factory, true)}
+          disabled={loading}
+        />
+      )}
+      {canReverse && record.reversalAvailable && (
+        <RetailSackTripCorrection
+          key={companyId + ":" + record.operationId}
+          companyId={companyId}
+          sackId={record.operationId}
+          disabled={loading}
+        />
+      )}
     </>
   );
 }

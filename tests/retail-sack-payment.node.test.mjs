@@ -13,7 +13,7 @@ test("partial and full allocations conserve receipt cents across subsequent paym
       { receiptId: 7, amount: "50.00" },
       { receiptId: 8, amount: "0.50" },
     ],
-    opening,
+    opening
   );
   assert.deepEqual(after, { 7: "50.01", 8: "0.49" });
   assert.deepEqual(
@@ -23,9 +23,9 @@ test("partial and full allocations conserve receipt cents across subsequent paym
         { receiptId: 7, amount: "50.01" },
         { receiptId: 8, amount: "0.49" },
       ],
-      after,
+      after
     ),
-    { 7: "0.00", 8: "0.00" },
+    { 7: "0.00", 8: "0.00" }
   );
   assert.deepEqual(opening, { 7: "100.01", 8: "0.99" });
 });
@@ -49,8 +49,8 @@ test("reject cross-trip, duplicate, excessive, short, unconfirmed and imprecise 
       allocateSackPayment(
         total,
         lines.map(([receiptId, amount]) => ({ receiptId, amount })),
-        { 1: "2.00" },
-      ),
+        { 1: "2.00" }
+      )
     );
   const max = "9999999999999.99";
   assert.equal(sackPaymentMoney(sackPaymentCents(max)), max);

@@ -3,11 +3,7 @@ import { z } from "zod";
 import type { DbTransaction } from "../../db";
 import { resultRows } from "../../lib/queryResult";
 import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";
-import {
-  positiveId,
-  settlementIdentity,
-  type TripIdentity,
-} from "./factorySackPaymentContracts";
+import { positiveId, settlementIdentity, type TripIdentity } from "./factorySackPaymentContracts";
 
 const finalEvidence = z.object({
   identity: z.object(settlementIdentity),
@@ -19,16 +15,13 @@ const finalEvidence = z.object({
 /** A commercial credit cancels the earlier signed shipment and has no cash
  * leg. Exclude it from unexplained customer collections only when both
  * companies' correction evidence and its actual posted customer credit match. */
-export async function verifiedCommercialCreditsTx(
-  tx: DbTransaction,
-  trip: TripIdentity,
-) {
+export async function verifiedCommercialCreditsTx(tx: DbTransaction, trip: TripIdentity) {
   await assertTransactionCompanyScope(tx, trip.retailCompanyId);
   const retailRecords = resultRows(
     await tx.execute(sql`
    SELECT id,metadata FROM retail_stock_operations WHERE company_id=${trip.retailCompanyId} AND operation_type='sack_trip_correction'
     AND metadata->'identity'->>'factoryCompanyId'=${String(trip.factoryCompanyId)}
-    AND metadata->'identity'->>'customerId'=${String(trip.customerId)} AND metadata->'identity'->>'supplierId'=${String(trip.supplierId)}`),
+    AND metadata->'identity'->>'customerId'=${String(trip.customerId)} AND metadata->'identity'->>'supplierId'=${String(trip.supplierId)}`)
   );
   await assertTransactionCompanyScope(tx, trip.factoryCompanyId);
   const verified: number[] = [];
@@ -36,11 +29,7 @@ export async function verifiedCommercialCreditsTx(
     const saved = finalEvidence.safeParse(row.metadata);
     if (!saved.success) continue;
     const { identity, factoryVoucherIds, review } = saved.data;
-    if (
-      identity.retailCompanyId !== trip.retailCompanyId ||
-      !factoryVoucherIds.length
-    )
-      continue;
+    if (identity.retailCompanyId !== trip.retailCompanyId || !factoryVoucherIds.length) continue;
     const [posting] = resultRows<{ id: number }>(
       await tx.execute(sql`
    SELECT v.id FROM retail_stock_operations s
@@ -54,7 +43,7 @@ export async function verifiedCommercialCreditsTx(
      AND s.metadata->>'orderId'=${String(identity.orderId)} AND s.metadata->>'dispatchId'=${String(identity.dispatchId)}
      AND v.id IN (${sql.join(
        factoryVoucherIds.map((id) => sql`${id}`),
-       sql`,`,
+       sql`,`
      )}) AND v.source_module='FACTORY' AND v.posted_by_engine
      AND v.voucher_number=${"FDSACK-CR-" + identity.financialId + "-" + identity.revision}
      AND v.deleted_at IS NULL AND NOT COALESCE(v.optional,FALSE) AND v.currency='USD' AND (s.metadata->>'amount')::numeric=${review.factoryReceivable} AND v.reversal_of_voucher_id IS NULL
@@ -66,7 +55,7 @@ export async function verifiedCommercialCreditsTx(
      AND p.idempotency_key='infra:'||p.source_type||':'||p.source_id
      AND (SELECT COALESCE(SUM(e.credit_amount-e.debit_amount),0) FROM voucher_entries e
           WHERE e.company_id=v.company_id AND e.voucher_id=v.id AND e.customer_id=${trip.customerId})=${review.factoryReceivable}
-  `),
+  `)
     );
     if (posting) verified.push(Number(posting.id));
   }

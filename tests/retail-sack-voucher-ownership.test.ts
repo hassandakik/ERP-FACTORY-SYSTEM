@@ -25,32 +25,26 @@ describe("Retail sack voucher workflow ownership", () => {
     const voucher = { sourceModule: "Retail", voucherNumber };
     expect(isRetailSackVoucher(voucher)).toBe(true);
     expect(isVoucherMutationBlocked(voucher)).toBe(true);
-    expect(voucherMutationBlockReason(voucher)).toBe(
-      RETAIL_SACK_VOUCHER_LOCK_MESSAGE,
-    );
+    expect(voucherMutationBlockReason(voucher)).toBe(RETAIL_SACK_VOUCHER_LOCK_MESSAGE);
   });
   it.each(["RETAIL-SUP-1", "RETAIL-STK-TRANSFER-1", "RETAIL-SACK-UNKNOWN-1"])(
     "does not alter the existing mutation policy of %s",
     (voucherNumber) => {
-      expect(
-        isRetailSackVoucher({ sourceModule: "Retail", voucherNumber }),
-      ).toBe(false);
-    },
+      expect(isRetailSackVoucher({ sourceModule: "Retail", voucherNumber })).toBe(false);
+    }
   );
   it("locks a finalized truck credit in the Daybook and on the server", () => {
     const credit = { sourceModule: "FACTORY", voucherNumber: "FDSACK-CR-23-1" };
     expect(isRetailSackVoucher(credit)).toBe(true);
     expect(isVoucherMutationBlocked(credit)).toBe(true);
-    expect(
-      isVoucherMutationBlocked({ ...credit, sourceModule: "Manual" }),
-    ).toBe(false);
+    expect(isVoucherMutationBlocked({ ...credit, sourceModule: "Manual" })).toBe(false);
   });
   it("requires the originating Retail module", () => {
     expect(
       isRetailSackVoucher({
         sourceModule: "Manual",
         voucherNumber: "RETAIL-SACK-1",
-      }),
+      })
     ).toBe(false);
   });
 });

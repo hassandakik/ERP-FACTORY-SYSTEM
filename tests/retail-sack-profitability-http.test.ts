@@ -6,10 +6,7 @@ import { retailSackPosFixture } from "./helpers/retailSackPosFixture";
 import type { SackProfitReport } from "../shared/retailSackProfitability";
 
 const path = "/api/retail/sack-profitability";
-function asBinary(
-  stream: IncomingMessage,
-  done: (error: Error | null, data?: Buffer) => void,
-) {
+function asBinary(stream: IncomingMessage, done: (error: Error | null, data?: Buffer) => void) {
   const chunks: Buffer[] = [];
   stream.on("data", (part: Buffer) => chunks.push(Buffer.from(part)));
   stream.on("end", () => done(null, Buffer.concat(chunks)));
@@ -24,9 +21,7 @@ describe("Online Retail sack profitability HTTP report and download", () => {
       const second = await f.make("B", "10", 10, "Jeans");
       const outside = await f.make("C", "20", 10, "Coat");
       await f.offload([first, second]);
-      expect(
-        (await f.sell("profit-report", first.batches[0].variantId, 120)).status,
-      ).toBe(201);
+      expect((await f.sell("profit-report", first.batches[0].variantId, 120)).status).toBe(201);
 
       const filters = { sackIds: [first.id, second.id].join(","), limit: 1 };
       const res = await w.agent.get(path).query(filters);
@@ -63,9 +58,7 @@ describe("Online Retail sack profitability HTTP report and download", () => {
         .buffer(true)
         .parse(asBinary);
       expect(downloaded.status).toBe(200);
-      expect(downloaded.headers["content-type"]).toContain(
-        "spreadsheetml.sheet",
-      );
+      expect(downloaded.headers["content-type"]).toContain("spreadsheetml.sheet");
       expect(downloaded.headers["content-disposition"]).toContain(".xlsx");
       const book = new ExcelJS.Workbook();
       await book.xlsx.load(downloaded.body);
@@ -74,14 +67,8 @@ describe("Online Retail sack profitability HTTP report and download", () => {
       expect(sheetJson).toContain(w.tag + "-B-A");
       expect(sheetJson).toContain(w.tag + "-B-B");
       expect(sheetJson).not.toContain(w.tag + "-B-C");
-      expect(
-        JSON.stringify(
-          book.getWorksheet("Items by location")!.getSheetValues(),
-        ),
-      ).toContain("Jeans");
-      expect(
-        JSON.stringify(book.getWorksheet("Summary")!.getSheetValues()),
-      ).toContain("480");
+      expect(JSON.stringify(book.getWorksheet("Items by location")!.getSheetValues())).toContain("Jeans");
+      expect(JSON.stringify(book.getWorksheet("Summary")!.getSheetValues())).toContain("480");
 
       const stockPath = "/api/retail/sack-location-inventory";
       const stockFilters = {
@@ -105,30 +92,22 @@ describe("Online Retail sack profitability HTTP report and download", () => {
       expect(stockFile.status).toBe(200);
       const stockBook = new ExcelJS.Workbook();
       await stockBook.xlsx.load(stockFile.body);
-      const cells = JSON.stringify(
-        stockBook.worksheets.map((sheet) => sheet.getSheetValues()),
-      );
+      const cells = JSON.stringify(stockBook.worksheets.map((sheet) => sheet.getSheetValues()));
       expect(cells).toContain(w.tag + "-B-A");
       expect(cells).toContain(w.tag + "-B-B");
       expect(cells).not.toContain(w.tag + "-B-C");
       const member = await w.agentFor("View Only");
-      expect((await member.get(path).query({ sackId: first.id })).status).toBe(
-        200,
-      );
+      expect((await member.get(path).query({ sackId: first.id })).status).toBe(200);
       const deny = async (feature: string, enabled: boolean) =>
         w.q(
           "INSERT INTO role_feature_permissions(company_id,role,feature_key,enabled) VALUES ($1,'View Only',$2,$3) ON CONFLICT(company_id,role,feature_key) DO UPDATE SET enabled=EXCLUDED.enabled",
-          [w.companyId, feature, enabled],
+          [w.companyId, feature, enabled]
         );
       await deny("exp_excel", false);
       expect((await member.get(path)).status).toBe(200);
       expect((await member.get(path + "/export")).status).toBe(403);
       await deny("exp_excel", true);
-      for (const field of [
-        "mod_analytics",
-        "fld_cost_price",
-        "fld_profit_margin",
-      ]) {
+      for (const field of ["mod_analytics", "fld_cost_price", "fld_profit_margin"]) {
         await deny(field, false);
         expect((await member.get(path)).status).toBe(403);
         expect((await member.get(path + "/export")).status).toBe(403);
@@ -137,29 +116,17 @@ describe("Online Retail sack profitability HTTP report and download", () => {
       const pos = await w.agentFor("POS");
       expect((await pos.get(path)).status).toBe(403);
       expect((await pos.get(path + "/export")).status).toBe(403);
-      await w.q(
-        "UPDATE user_company_roles SET assigned_location_id=$3 WHERE user_id=$1 AND company_id=$2",
-        [w.userId, w.companyId, f.mainId],
-      );
+      await w.q("UPDATE user_company_roles SET assigned_location_id=$3 WHERE user_id=$1 AND company_id=$2", [
+        w.userId,
+        w.companyId,
+        f.mainId,
+      ]);
       const atShop = await w.agent.get(path);
       expect(atShop.status).toBe(200);
       expect(atShop.body.total).toBe(2);
-      expect(
-        atShop.body.rows.map((row: { sackId: number }) => row.sackId),
-      ).not.toContain(outside.id);
-      expect(
-        (
-          await w.agent
-            .get(path + "/export")
-            .query({ locationId: w.locationId })
-        ).status,
-      ).toBe(403);
-      expect(
-        (await w.agent.get(path).query({ companyId: w.companyId + 100000 }))
-          .status,
-      ).toBe(403);
-      expect(
-        (await w.agent.get(path).query({ importFrom: "2026-02-30" })).status,
-      ).toBe(400);
+      expect(atShop.body.rows.map((row: { sackId: number }) => row.sackId)).not.toContain(outside.id);
+      expect((await w.agent.get(path + "/export").query({ locationId: w.locationId })).status).toBe(403);
+      expect((await w.agent.get(path).query({ companyId: w.companyId + 100000 })).status).toBe(403);
+      expect((await w.agent.get(path).query({ importFrom: "2026-02-30" })).status).toBe(400);
     }));
 });

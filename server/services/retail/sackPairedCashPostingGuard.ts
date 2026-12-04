@@ -5,10 +5,7 @@ import { PostingValidationError } from "../accounting/postingValidationError";
 import type { DbTransaction } from "../../db";
 import { sackPaymentEnabled } from "./factorySackPaymentContracts";
 import { resultRows } from "../../lib/queryResult";
-import type {
-  VoucherEntryInsertFields,
-  VoucherInsertFields,
-} from "../accounting/accountingTypes";
+import type { VoucherEntryInsertFields, VoucherInsertFields } from "../accounting/accountingTypes";
 
 // This capability is held only while a validated paired settlement posts one
 // specific leg in its own transaction. A voucher number/source supplied by
@@ -17,21 +14,38 @@ const paired = new AsyncLocalStorage<{
   tx: DbTransaction;
   companyId: number;
 }>();
-export function withPairedCashLeg<T>(
-  tx: DbTransaction,
-  companyId: number,
-  run: () => Promise<T>,
-) {
+export function withPairedCashLeg<T>(tx: DbTransaction, companyId: number, run: () => Promise<T>) {
   return paired.run({ tx, companyId }, run);
 }
+async function isCashPosting(
+  tx: DbTransaction,
+  companyId: number,
+  voucher: Pick<VoucherInsertFields, "voucherType">,
+  entries: VoucherEntryInsertFields[]
+) {
+  const looksLikeCash =
+    ["payment", "receipt"].includes(String(voucher.voucherType).toLowerCase()) ||
+    entries.some((e) => e.bankAccountId != null);
+  if (!looksLikeCash) {
+    const ledgers = entries.flatMap((e) => (e.ledgerAccountId == null ? [] : [Number(e.ledgerAccountId)]));
+    if (!ledgers.length) return false;
+    const [cash] = resultRows(
+      await tx.execute(sql`SELECT id FROM ledger_accounts WHERE company_id=${companyId}
+     AND id IN (${sql.join(
+       ledgers.map((n) => sql`${n}`),
+       sql`,`
+     )}) AND account_type IN ('Bank','Cash') LIMIT 1`)
+    );
+    if (!cash) return false;
+  }
+  return true;
+}
+
 export async function assertPairedCashOwnershipTx(
   tx: DbTransaction,
   companyId: number,
-  voucher: Pick<
-    VoucherInsertFields,
-    "voucherType" | "optional" | "reversalOfVoucherId"
-  >,
-  entries: VoucherEntryInsertFields[],
+  voucher: Pick<VoucherInsertFields, "voucherType" | "optional" | "reversalOfVoucherId">,
+  entries: VoucherEntryInsertFields[]
 ) {
   const context = paired.getStore();
   if (context?.tx === tx && context.companyId === companyId) return;
@@ -48,29 +62,12 @@ export async function assertPairedCashOwnershipTx(
     .filter((e) => Number(e.creditAmount ?? 0) > 0 && e.ledgerAccountId != null)
     .map((e) => Number(e.ledgerAccountId));
   if (!outgoing.length && !incoming.length && !aliases.length) return;
-  const looksLikeCash =
-    ["payment", "receipt"].includes(
-      String(voucher.voucherType).toLowerCase(),
-    ) || entries.some((e) => e.bankAccountId != null);
-  if (!looksLikeCash) {
-    const ledgers = entries.flatMap((e) =>
-      e.ledgerAccountId == null ? [] : [Number(e.ledgerAccountId)],
-    );
-    if (!ledgers.length) return;
-    const [cash] = resultRows(
-      await tx.execute(sql`SELECT id FROM ledger_accounts WHERE company_id=${companyId}
-     AND id IN (${sql.join(
-       ledgers.map((n) => sql`${n}`),
-       sql`,`,
-     )}) AND account_type IN ('Bank','Cash') LIMIT 1`),
-    );
-    if (!cash) return;
-  }
+  if (!(await isCashPosting(tx, companyId, voucher, entries))) return;
   const ids = (values: (number | string)[]) =>
     values.length
       ? sql.join(
           values.map((n) => sql`${n}`),
-          sql`,`,
+          sql`,`
         )
       : sql`NULL`;
   const [linked] = resultRows(
@@ -85,12 +82,12 @@ export async function assertPairedCashOwnershipTx(
      OR (operation_type='sack_factory_claim' AND EXISTS(SELECT 1 FROM customers c
        WHERE c.company_id=${companyId} AND c.id::text=party.metadata->>'customerId'
        AND (c.id IN (${ids(incoming)}) OR c.ledger_account_id IN (${ids(aliases)})))))
-   LIMIT 1`),
+   LIMIT 1`)
   );
   if (linked)
     throw new PostingValidationError(
       "SACK_PAIRED_CASH_REQUIRED",
-      "Use the Factory sack paired payment workflow to record both cash movements and allocate the actual transfer",
+      "Use the Factory sack paired payment workflow to record both cash movements and allocate the actual transfer"
     );
 }
 
@@ -101,7 +98,7 @@ export async function assertStoredPairedCashOwnershipTx(
   tx: DbTransaction,
   companyId: number,
   voucherId: number,
-  activate = false,
+  activate = false
 ) {
   const [voucher] = await tx
     .select({
@@ -117,12 +114,7 @@ export async function assertStoredPairedCashOwnershipTx(
   const lines = await tx
     .select()
     .from(voucherEntries)
-    .where(
-      and(
-        eq(voucherEntries.companyId, companyId),
-        eq(voucherEntries.voucherId, voucherId),
-      ),
-    );
+    .where(and(eq(voucherEntries.companyId, companyId), eq(voucherEntries.voucherId, voucherId)));
   await assertPairedCashOwnershipTx(
     tx,
     companyId,
@@ -131,6 +123,6 @@ export async function assertStoredPairedCashOwnershipTx(
       ...e,
       debitAmount: e.debitAmount ?? "0",
       creditAmount: e.creditAmount ?? "0",
-    })),
+    }))
   );
 }

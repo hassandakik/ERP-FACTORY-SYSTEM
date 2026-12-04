@@ -1,5 +1,5 @@
-import {writeOrdinarySackStockTx} from "./ordinarySackStockTx";
-import {lockSackPosCompanyTx} from "./retailSackPosStockTx";
+import { writeOrdinarySackStockTx } from "./ordinarySackStockTx";
+import { lockSackPosCompanyTx } from "./retailSackPosStockTx";
 import { and, eq, sql } from "drizzle-orm";
 import { retailVariantInventory, type RetailProductWrite } from "@shared/schema";
 import { retailStockMovements } from "@shared/schema/retailPos";
@@ -7,7 +7,7 @@ import { db } from "../../db";
 import { toMoney } from "../../lib/money";
 import { trackRetailStockValueTx } from "./retailInventoryJournal";
 import { correctRetailSupplierPurchaseCostTx } from "./retailSupplierPurchaseCostCorrection";
-import {assertNoLiveSackStockTx} from "./retailSackStockGuard";
+import { assertNoLiveSackStockTx } from "./retailSackStockGuard";
 
 type RetailTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -33,7 +33,7 @@ export async function writeVariantInventoryWithMovement(
     eventPrefix: string;
   }
 ) {
-  await lockSackPosCompanyTx(tx,input.companyId);
+  await lockSackPosCompanyTx(tx, input.companyId);
   // Lock the variant's stock rows so a concurrent POS sale cannot interleave
   // between reading the current quantity and writing the edited one.
   await tx.execute(
@@ -50,7 +50,7 @@ export async function writeVariantInventoryWithMovement(
       and(eq(retailVariantInventory.companyId, input.companyId), eq(retailVariantInventory.variantId, input.variantId))
     );
   const existing = new Map(existingRows.map((row) => [row.locationId, asNumber(row.quantity)]));
-  const averageCosts = new Map(existingRows.map(row => [row.locationId, asNumber(row.averageCost)]));
+  const averageCosts = new Map(existingRows.map((row) => [row.locationId, asNumber(row.averageCost)]));
   const existingCosts = new Map(existingRows.map((row) => [row.locationId, row.averageCost]));
   const desired = new Map(input.stocks.map((stock) => [stock.locationId, Number(stock.quantity)]));
   for (const stock of input.stocks) {
@@ -64,17 +64,23 @@ export async function writeVariantInventoryWithMovement(
   }
   const locationIds = [...new Set([...existing.keys(), ...desired.keys()])].sort((a, b) => a - b);
   const costChanged = input.previousCost !== undefined && input.previousCost !== input.cost;
-  const quantitiesUnchanged = locationIds.every(locationId =>
-    (existing.get(locationId) ?? 0) === (desired.get(locationId) ?? 0));
-  if(costChanged)await assertNoLiveSackStockTx(tx,input.companyId,input.variantId);
-  const correctedPurchase = input.referenceType === "retail_product_edit" && input.previousCost !== undefined
-    ? await correctRetailSupplierPurchaseCostTx(tx, {
-        companyId: input.companyId, productId: Number(input.referenceId), variantId: input.variantId,
-        newUnitCost: input.cost, costChanged, quantitiesUnchanged,
-        mayEditPurchase: input.mayEditPurchase === true,
-        actor: { userId: input.createdBy, username: input.username },
-      })
-    : false;
+  const quantitiesUnchanged = locationIds.every(
+    (locationId) => (existing.get(locationId) ?? 0) === (desired.get(locationId) ?? 0)
+  );
+  if (costChanged) await assertNoLiveSackStockTx(tx, input.companyId, input.variantId);
+  const correctedPurchase =
+    input.referenceType === "retail_product_edit" && input.previousCost !== undefined
+      ? await correctRetailSupplierPurchaseCostTx(tx, {
+          companyId: input.companyId,
+          productId: Number(input.referenceId),
+          variantId: input.variantId,
+          newUnitCost: input.cost,
+          costChanged,
+          quantitiesUnchanged,
+          mayEditPurchase: input.mayEditPurchase === true,
+          actor: { userId: input.createdBy, username: input.username },
+        })
+      : false;
   // Wave 17 (D): the value set here (quantity and cost) is journalled against
   // RETAIL-INVENTORY-ADJUSTMENT once the Retail inventory opening is applied.
   const stockValue = await trackRetailStockValueTx(
@@ -87,28 +93,37 @@ export async function writeVariantInventoryWithMovement(
     const before = existing.get(locationId) ?? 0;
     const after = desired.get(locationId) ?? 0;
     // Metadata/selling-price edits must not reset weighted average inventory cost.
-    let averageCost = correctedPurchase || costChanged || !averageCosts.has(locationId)
-      ? input.cost : averageCosts.get(locationId)!;
+    let averageCost =
+      correctedPurchase || costChanged || !averageCosts.has(locationId) ? input.cost : averageCosts.get(locationId)!;
 
     // An unchanged metadata/price edit must not rewrite exact inventory decimals.
-    if(!correctedPurchase&&!costChanged&&existing.has(locationId)&&before===after)continue;
-    const tracked=await writeOrdinarySackStockTx(tx,{companyId:input.companyId,variantId:input.variantId,
-      locationId,actor:{userId:input.createdBy,username:input.username},tracker:stockValue,
-      eventKey:input.eventPrefix+":"+input.variantId+":"+locationId,kind:"adjust",target:after,gainCost:String(input.cost)});
-    if(tracked)averageCost=Number(tracked.average);
-    else await tx
-      .insert(retailVariantInventory)
-      .values({
-        companyId: input.companyId,
-        variantId: input.variantId,
-        locationId,
-        quantity: String(after),
-        averageCost: String(averageCost),
-      })
-      .onConflictDoUpdate({
-        target: [retailVariantInventory.variantId, retailVariantInventory.locationId],
-        set: { quantity: String(after), averageCost: String(averageCost), updatedAt: new Date() },
-      });
+    if (!correctedPurchase && !costChanged && existing.has(locationId) && before === after) continue;
+    const tracked = await writeOrdinarySackStockTx(tx, {
+      companyId: input.companyId,
+      variantId: input.variantId,
+      locationId,
+      actor: { userId: input.createdBy, username: input.username },
+      tracker: stockValue,
+      eventKey: input.eventPrefix + ":" + input.variantId + ":" + locationId,
+      kind: "adjust",
+      target: after,
+      gainCost: String(input.cost),
+    });
+    if (tracked) averageCost = Number(tracked.average);
+    else
+      await tx
+        .insert(retailVariantInventory)
+        .values({
+          companyId: input.companyId,
+          variantId: input.variantId,
+          locationId,
+          quantity: String(after),
+          averageCost: String(averageCost),
+        })
+        .onConflictDoUpdate({
+          target: [retailVariantInventory.variantId, retailVariantInventory.locationId],
+          set: { quantity: String(after), averageCost: String(averageCost), updatedAt: new Date() },
+        });
 
     const delta = after - before;
     const costBefore = toMoney(existingCosts.get(locationId) ?? "0").toFixed(6);
@@ -130,7 +145,12 @@ export async function writeVariantInventoryWithMovement(
       referenceId: input.referenceId,
       createdBy: input.createdBy,
       createdAt: new Date(),
-      metadata: { ...(tracked?{sackStock:tracked.allocation}:{}), source: input.referenceType, averageCostBefore: costBefore, averageCostAfter: costAfter },
+      metadata: {
+        ...(tracked ? { sackStock: tracked.allocation } : {}),
+        source: input.referenceType,
+        averageCostBefore: costBefore,
+        averageCostAfter: costAfter,
+      },
     });
   }
   if (correctedPurchase) return;

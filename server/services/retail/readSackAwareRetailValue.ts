@@ -48,11 +48,7 @@ const snapshotSchema = z.discriminatedUnion("kind", [
   eventSchema,
   locationSchema,
 ]);
-export async function readSackAwareRetailValue(
-  executor: DatabaseOrTransaction,
-  companyId: number,
-  byLocation = false,
-) {
+async function readInventorySnapshot(executor: DatabaseOrTransaction, companyId: number, byLocation: boolean) {
   const result = await executor.execute(sql`
   WITH sacks AS MATERIALIZED (
     SELECT id,metadata FROM retail_stock_operations
@@ -91,6 +87,24 @@ export async function readSackAwareRetailValue(
     WHERE op.company_id=${companyId} AND op.operation_type='sack_offload'
  `);
   const records = result.rows.map((row) => snapshotSchema.parse(row.payload));
+  return records;
+}
+
+function indexSnapshotEvents(records: z.infer<typeof snapshotSchema>[]) {
+  const events = new Map<number, z.infer<typeof savedSackOffloadEventSchema>[]>();
+  for (const row of records.filter((row) => row.kind === "event")) {
+    const event = savedSackOffloadEventSchema.parse(row.metadata);
+    if (event.operationId !== row.id || String(event.sackId) !== row.referenceId)
+      throw Error("Offload snapshot identity mismatch");
+    const group = events.get(event.sackId) ?? [];
+    group.push(event);
+    events.set(event.sackId, group);
+  }
+  return events;
+}
+
+export async function readSackAwareRetailValue(executor: DatabaseOrTransaction, companyId: number, byLocation = false) {
+  const records = await readInventorySnapshot(executor, companyId, byLocation);
   const header = records.find((row) => row.kind === "total");
   if (!header) throw Error("Retail stock valuation snapshot missing");
   const sacks = records.filter((row) => row.kind === "sack");
@@ -100,32 +114,16 @@ export async function readSackAwareRetailValue(
       rows: header.rows,
       negativeRows: header.negativeRows,
     };
-  const events = new Map<
-    number,
-    z.infer<typeof savedSackOffloadEventSchema>[]
-  >();
-  for (const row of records.filter((row) => row.kind === "event")) {
-    const event = savedSackOffloadEventSchema.parse(row.metadata);
-    if (
-      event.operationId !== row.id ||
-      String(event.sackId) !== row.referenceId
-    )
-      throw Error("Offload snapshot identity mismatch");
-    const group = events.get(event.sackId) ?? [];
-    group.push(event);
-    events.set(event.sackId, group);
-  }
+  const events = indexSnapshotEvents(records);
   const valuation = reconcileSackBookValue(
     header.value,
     records.filter((row) => row.kind === "stock"),
     sacks.map((row) => ({
       sackId: row.id,
       sack: readOffloadSource(row.id, row.metadata),
-      events: (events.get(row.id) ?? []).sort(
-        (a, b) => a.operationId - b.operationId,
-      ),
+      events: (events.get(row.id) ?? []).sort((a, b) => a.operationId - b.operationId),
     })),
-    byLocation,
+    byLocation
   );
   return {
     value: new MoneyDecimal(valuation.value),
@@ -135,12 +133,8 @@ export async function readSackAwareRetailValue(
       ? records
           .filter((row) => row.kind === "location")
           .map((location) => {
-            const delta = valuation.locations.find(
-              (l) => l.locationId === location.locationId,
-            );
-            const untracked = new MoneyDecimal(location.value).plus(
-              delta?.aggregateAdjustment ?? 0,
-            );
+            const delta = valuation.locations.find((l) => l.locationId === location.locationId);
+            const untracked = new MoneyDecimal(location.value).plus(delta?.aggregateAdjustment ?? 0);
             const accounts = delta?.accounts ?? [];
             return {
               locationId: location.locationId,
@@ -148,9 +142,7 @@ export async function readSackAwareRetailValue(
               accountId: location.accountId,
               untracked: untracked.toFixed(12),
               accounts,
-              value: accounts
-                .reduce((v, a) => v.plus(a.booked), untracked)
-                .toFixed(12),
+              value: accounts.reduce((v, a) => v.plus(a.booked), untracked).toFixed(12),
             };
           })
       : undefined,

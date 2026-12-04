@@ -10,6 +10,28 @@ import { rows } from "./planRetailInventoryOpeningTx";
 
 const manualOpeningRequired = "Apply the Retail inventory accounting opening before importing supplier purchases";
 
+async function requireEmptyPurchaseHistory(tx: DbTransaction, companyId: number) {
+  const [history] = await rows<{ has_history: boolean }>(
+    tx,
+    sql`SELECT
+      EXISTS (SELECT 1 FROM retail_stock_movements WHERE company_id = ${companyId})
+      OR EXISTS (SELECT 1 FROM retail_stock_operations WHERE company_id = ${companyId}
+        AND operation_type NOT IN ('sack_source_reservation','sack_intake_draft','sack_contents_edit'))
+      OR EXISTS (SELECT 1 FROM vouchers WHERE company_id = ${companyId})
+      OR EXISTS (
+        SELECT 1 FROM ledger_accounts
+        WHERE company_id = ${companyId}
+          AND (
+            COALESCE(opening_balance, 0) <> 0
+            OR COALESCE(opening_balance_base_amount, 0) <> 0
+            OR COALESCE(opening_balance_native_amount, 0) <> 0
+          )
+      )
+      AS has_history`
+  );
+  if (!history || history.has_history) throw new Error(manualOpeningRequired);
+}
+
 /**
  * A genuinely unused Retail company needs no equity adjustment. Initialize its
  * zero opening on the business date in the first purchase transaction, using
@@ -35,25 +57,7 @@ export async function ensureFirstRetailSupplierOpeningTx(
   if (concurrent) return String(concurrent.openingDate).slice(0, 10);
 
   if (invoiceDate !== today) throw new Error(manualOpeningRequired);
-  const [history] = await rows<{ has_history: boolean }>(
-    tx,
-    sql`SELECT
-      EXISTS (SELECT 1 FROM retail_stock_movements WHERE company_id = ${companyId})
-      OR EXISTS (SELECT 1 FROM retail_stock_operations WHERE company_id = ${companyId}
-        AND operation_type NOT IN ('sack_source_reservation','sack_intake_draft','sack_contents_edit'))
-      OR EXISTS (SELECT 1 FROM vouchers WHERE company_id = ${companyId})
-      OR EXISTS (
-        SELECT 1 FROM ledger_accounts
-        WHERE company_id = ${companyId}
-          AND (
-            COALESCE(opening_balance, 0) <> 0
-            OR COALESCE(opening_balance_base_amount, 0) <> 0
-            OR COALESCE(opening_balance_native_amount, 0) <> 0
-          )
-      )
-      AS has_history`
-  );
-  if (!history || history.has_history) throw new Error(manualOpeningRequired);
+  await requireEmptyPurchaseHistory(tx, companyId);
 
   const plan = await planRetailInventoryOpeningTx(tx, companyId, today);
   if (

@@ -1,12 +1,5 @@
-import {
-  column,
-  excelDocumentDate,
-  type SackWorkbookScope,
-} from "./retailSackWorkbookColumns";
-import type {
-  SackProfitMetrics,
-  SackProfitReport,
-} from "@shared/retailSackProfitability";
+import { column, excelDocumentDate, type SackWorkbookScope } from "./retailSackWorkbookColumns";
+import type { SackProfitMetrics, SackProfitReport } from "@shared/retailSackProfitability";
 import {
   buildUniversalExcelWorkbook,
   UNIVERSAL_EXCEL_SCHEMA_VERSION,
@@ -46,9 +39,7 @@ const measures: readonly Measure[] = [
 
 function measureValue(row: SackProfitMetrics, metric: Measure) {
   const value = row[metric.key];
-  return metric.type === "percentage" && value !== null
-    ? Number(value) / 100
-    : value;
+  return metric.type === "percentage" && value !== null ? Number(value) / 100 : value;
 }
 
 function metrics(row: SackProfitMetrics): UniversalExcelRecord {
@@ -65,43 +56,14 @@ function measureFormat(m: Measure, currencyCode: string) {
   });
 }
 
-/** Receives the same fully scoped read model used by the report. Aggregates
- * are the server's booked and allocated totals, including receipts with no items yet. */
-export function buildRetailSackProfitabilityWorkbook(
-  report: SackProfitReport,
-  scope: SackWorkbookScope = {},
-) {
-  if (
-    report.nextOffset !== null ||
-    report.nextItemOffset !== null ||
-    report.rows.length !== report.total ||
-    report.items.length !== report.itemTotal
-  ) {
-    throw new Error(
-      "Excel export requires the complete filtered sack and item results",
-    );
-  }
+type MetricColumns = UniversalExcelTableSheet["columns"];
 
-  const metricColumns = measures.map((m) => ({
-    ...column(m.key, m.label, 21, m.type),
-    numFmt: measureFormat(m, report.currency),
-  }));
-  const sackById = new Map(report.rows.map((sack) => [sack.sackId, sack]));
-  const totals = metrics(report.summary);
-  const summary: UniversalExcelTableSheet = {
-    kind: "table",
-    name: "Summary",
-    autoFilter: false,
-    columns: [
-      column("measure", "Measure", 33),
-      column("value", "Value", 27, "decimal"),
-    ],
-    rows: measures.map((m) => ({
-      measure: m.label,
-      value: measureValue(report.summary, m),
-    })),
-  };
-  const sacks: UniversalExcelTableSheet = {
+function sackSheet(
+  report: SackProfitReport,
+  metricColumns: MetricColumns,
+  totals: UniversalExcelRecord
+): UniversalExcelTableSheet {
+  return {
     kind: "table",
     name: "Sacks",
     columns: [
@@ -130,32 +92,11 @@ export function buildRetailSackProfitabilityWorkbook(
     })),
     footer: { reference: "Total", ...totals },
   };
-  const suppliers: UniversalExcelTableSheet = {
-    kind: "table",
-    name: "By supplier",
-    columns: [
-      column("supplier", "Supplier", 32),
-      column("id", "Supplier ID", 14, "integer"),
-      ...metricColumns,
-    ],
-    rows: report.suppliers.map((group) => ({
-      supplier: group.label,
-      id: group.key,
-      ...metrics(group),
-    })),
-    footer: { supplier: "Total", ...totals },
-  };
-  const baleTypes: UniversalExcelTableSheet = {
-    kind: "table",
-    name: "By bale type",
-    columns: [column("type", "Bale type", 32), ...metricColumns],
-    rows: report.baleTypes.map((group) => ({
-      type: group.label,
-      ...metrics(group),
-    })),
-    footer: { type: "Total", ...totals },
-  };
-  const items: UniversalExcelTableSheet = {
+}
+
+function itemSheet(report: SackProfitReport, metricColumns: MetricColumns): UniversalExcelTableSheet {
+  const sackById = new Map(report.rows.map((sack) => [sack.sackId, sack]));
+  return {
     kind: "table",
     name: "Items by location",
     columns: [
@@ -173,10 +114,7 @@ export function buildRetailSackProfitabilityWorkbook(
     ],
     rows: report.items.map((item) => {
       const sack = sackById.get(item.sackId);
-      if (!sack)
-        throw new Error(
-          "Item drilldown requires its source sack in the export",
-        );
+      if (!sack) throw new Error("Item drilldown requires its source sack in the export");
       return {
         reference: sack.sackReference,
         sackId: sack.sackId,
@@ -192,6 +130,56 @@ export function buildRetailSackProfitabilityWorkbook(
       };
     }),
   };
+}
+
+/** Receives the same fully scoped read model used by the report. Aggregates
+ * are the server's booked and allocated totals, including receipts with no items yet. */
+export function buildRetailSackProfitabilityWorkbook(report: SackProfitReport, scope: SackWorkbookScope = {}) {
+  if (
+    report.nextOffset !== null ||
+    report.nextItemOffset !== null ||
+    report.rows.length !== report.total ||
+    report.items.length !== report.itemTotal
+  ) {
+    throw new Error("Excel export requires the complete filtered sack and item results");
+  }
+
+  const metricColumns = measures.map((m) => ({
+    ...column(m.key, m.label, 21, m.type),
+    numFmt: measureFormat(m, report.currency),
+  }));
+  const totals = metrics(report.summary);
+  const summary: UniversalExcelTableSheet = {
+    kind: "table",
+    name: "Summary",
+    autoFilter: false,
+    columns: [column("measure", "Measure", 33), column("value", "Value", 27, "decimal")],
+    rows: measures.map((m) => ({
+      measure: m.label,
+      value: measureValue(report.summary, m),
+    })),
+  };
+  const suppliers: UniversalExcelTableSheet = {
+    kind: "table",
+    name: "By supplier",
+    columns: [column("supplier", "Supplier", 32), column("id", "Supplier ID", 14, "integer"), ...metricColumns],
+    rows: report.suppliers.map((group) => ({
+      supplier: group.label,
+      id: group.key,
+      ...metrics(group),
+    })),
+    footer: { supplier: "Total", ...totals },
+  };
+  const baleTypes: UniversalExcelTableSheet = {
+    kind: "table",
+    name: "By bale type",
+    columns: [column("type", "Bale type", 32), ...metricColumns],
+    rows: report.baleTypes.map((group) => ({
+      type: group.label,
+      ...metrics(group),
+    })),
+    footer: { type: "Total", ...totals },
+  };
   const { workbook, results } = buildUniversalExcelWorkbook({
     mode: "report",
     schemaVersion: UNIVERSAL_EXCEL_SCHEMA_VERSION,
@@ -200,13 +188,12 @@ export function buildRetailSackProfitabilityWorkbook(
     filters: scope.filters,
     currencyCode: report.currency,
     exportedAt: new Date(report.asOf),
-    sheets: [summary, sacks, suppliers, baleTypes, items],
+    sheets: [summary, sackSheet(report, metricColumns, totals), suppliers, baleTypes, itemSheet(report, metricColumns)],
   });
   const summaryHeaderRow = results[0].headerRow!;
   const summarySheet = workbook.getWorksheet(summary.name)!;
   measures.forEach((m, index) => {
-    summarySheet.getCell(summaryHeaderRow + index + 1, 2).numFmt =
-      measureFormat(m, report.currency);
+    summarySheet.getCell(summaryHeaderRow + index + 1, 2).numFmt = measureFormat(m, report.currency);
   });
   return workbook;
 }

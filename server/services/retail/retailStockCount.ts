@@ -1,5 +1,5 @@
-import {writeOrdinarySackStockTx} from "./ordinarySackStockTx";
-import {lockSackPosCompanyTx} from "./retailSackPosStockTx";
+import { writeOrdinarySackStockTx } from "./ordinarySackStockTx";
+import { lockSackPosCompanyTx } from "./retailSackPosStockTx";
 /**
  * Retail Wave 2 physical stock-count sessions (Track D).
  *
@@ -64,7 +64,7 @@ export async function finalizeRetailStockCount(input: {
   notes?: string | null;
 }): Promise<RetailStockCountFinalizeResult> {
   return db.transaction(async (tx) => {
-    await lockSackPosCompanyTx(tx,input.companyId);
+    await lockSackPosCompanyTx(tx, input.companyId);
     const session = await lockSessionRow(tx, input.companyId, input.sessionId);
 
     if (session.status === "finalized") {
@@ -165,10 +165,18 @@ export async function finalizeRetailStockCount(input: {
         liveQuantity: stock.quantity,
       });
       if (outcome.needsMovement) {
-        const tracked=await writeOrdinarySackStockTx(tx,{companyId:input.companyId,variantId:line.variantId,
-          locationId:session.locationId,actor:{userId:input.userId},tracker:stockValue,eventKey:"count:"+session.id+":"+line.id,
-          kind:"adjust",target:outcome.finalQuantity});
-        if(!tracked)await setInventoryQuantity(tx, input.companyId, line.variantId, session.locationId, outcome.finalQuantity);
+        const tracked = await writeOrdinarySackStockTx(tx, {
+          companyId: input.companyId,
+          variantId: line.variantId,
+          locationId: session.locationId,
+          actor: { userId: input.userId },
+          tracker: stockValue,
+          eventKey: "count:" + session.id + ":" + line.id,
+          kind: "adjust",
+          target: outcome.finalQuantity,
+        });
+        if (!tracked)
+          await setInventoryQuantity(tx, input.companyId, line.variantId, session.locationId, outcome.finalQuantity);
         await addMovement(tx, {
           companyId: input.companyId,
           variantId: line.variantId,
@@ -182,7 +190,8 @@ export async function finalizeRetailStockCount(input: {
           referenceId: session.id,
           createdBy: input.userId,
           metadata: {
-            ...(tracked?{sackStock:tracked.allocation}:{}),stockCountSessionId: session.id,
+            ...(tracked ? { sackStock: tracked.allocation } : {}),
+            stockCountSessionId: session.id,
             stockCountLineId: line.id,
             sessionCode: session.code,
             expectedQuantity,

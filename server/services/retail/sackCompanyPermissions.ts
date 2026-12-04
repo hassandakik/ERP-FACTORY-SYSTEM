@@ -11,18 +11,24 @@ export async function hasSackCompanyPermissionsTx(
   tx: DbTransaction,
   companyId: number,
   role: string,
-  required: readonly string[],
+  required: readonly string[]
 ) {
   if (role === "Admin" || role === "Developer") return true;
-  const rows = await tx.select({
-    role: roleFeaturePermissions.role,
-    featureKey: roleFeaturePermissions.featureKey,
-    enabled: roleFeaturePermissions.enabled,
-  }).from(roleFeaturePermissions).where(and(
-    eq(roleFeaturePermissions.companyId, companyId),
-    eq(roleFeaturePermissions.role, role),
-    inArray(roleFeaturePermissions.featureKey, [...required]),
-  )).for("share");
+  const rows = await tx
+    .select({
+      role: roleFeaturePermissions.role,
+      featureKey: roleFeaturePermissions.featureKey,
+      enabled: roleFeaturePermissions.enabled,
+    })
+    .from(roleFeaturePermissions)
+    .where(
+      and(
+        eq(roleFeaturePermissions.companyId, companyId),
+        eq(roleFeaturePermissions.role, role),
+        inArray(roleFeaturePermissions.featureKey, [...required])
+      )
+    )
+    .for("share");
   const permissions = buildPermissionMap(rows, role);
-  return required.every(key => canAccess(role, key, permissions));
+  return required.every((key) => canAccess(role, key, permissions));
 }

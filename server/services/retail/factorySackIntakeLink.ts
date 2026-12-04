@@ -10,34 +10,48 @@ import { reserveFactorySackSchema, reserveFactorySackSourceTx } from "./reserveF
 import { readFactorySackSourceTx } from "./readFactorySackSourceTx";
 import { lockSackReceiptNamespaceTx } from "./retailSackReceiptReferenceGuard";
 
-const id=z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
-export const findFactorySackSchema=z.strictObject({
-  factoryCompanyId:z.coerce.number().int().positive().max(Number.MAX_SAFE_INTEGER),
-  reference:z.string().trim().min(1).max(191),
+const id = z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
+export const findFactorySackSchema = z.strictObject({
+  factoryCompanyId: z.coerce.number().int().positive().max(Number.MAX_SAFE_INTEGER),
+  reference: z.string().trim().min(1).max(191),
 });
-export const linkFactorySackSchema=reserveFactorySackSchema.omit({retailCompanyId:true}).extend({
-  confirmCounterparty:z.literal(true),
+export const linkFactorySackSchema = reserveFactorySackSchema.omit({ retailCompanyId: true }).extend({
+  confirmCounterparty: z.literal(true),
 });
 
-async function authorizeFactoryIntakeTx(tx:DbTransaction, retailCompanyId:number, factoryCompanyId:number){
-  const request=await requireAuthorizedSackPairTx(tx,{retailCompanyId,factoryCompanyId});
-  await assertTransactionCompanyScope(tx,factoryCompanyId);
-  const [factory]=await tx.select().from(companies).where(and(eq(companies.id,factoryCompanyId),eq(companies.active,true))).limit(1);
-  const [member]=await tx.select({assignedLocationId:userCompanyRoles.assignedLocationId})
-    .from(userCompanyRoles).where(and(eq(userCompanyRoles.companyId,factoryCompanyId),eq(userCompanyRoles.userId,request.userId))).limit(1);
-  if(!factory||!["factory","factory_v2"].includes(factory.companyType)||factory.baseCurrency!=="USD"||
-      !member||member.assignedLocationId!==null)throw new Error("Unrestricted Factory administrator access is required");
+async function authorizeFactoryIntakeTx(tx: DbTransaction, retailCompanyId: number, factoryCompanyId: number) {
+  const request = await requireAuthorizedSackPairTx(tx, { retailCompanyId, factoryCompanyId });
+  await assertTransactionCompanyScope(tx, factoryCompanyId);
+  const [factory] = await tx
+    .select()
+    .from(companies)
+    .where(and(eq(companies.id, factoryCompanyId), eq(companies.active, true)))
+    .limit(1);
+  const [member] = await tx
+    .select({ assignedLocationId: userCompanyRoles.assignedLocationId })
+    .from(userCompanyRoles)
+    .where(and(eq(userCompanyRoles.companyId, factoryCompanyId), eq(userCompanyRoles.userId, request.userId)))
+    .limit(1);
+  if (
+    !factory ||
+    !["factory", "factory_v2"].includes(factory.companyType) ||
+    factory.baseCurrency !== "USD" ||
+    !member ||
+    member.assignedLocationId !== null
+  )
+    throw new Error("Unrestricted Factory administrator access is required");
   await assertHardenedFinancialSchemaTx(tx);
   return request;
 }
 
 /** Search by the exact physical bale reference, never a product name. Results
  * are candidates only; reservation rechecks the complete immutable source. */
-export async function findFactorySackCandidates(retailCompanyId:number,raw:unknown){
-  const input=findFactorySackSchema.parse(raw);
-  return db.transaction(async tx=>{
-    const request=await authorizeFactoryIntakeTx(tx,retailCompanyId,input.factoryCompanyId);
-    const rows=resultRows(await tx.execute(sql`
+export async function findFactorySackCandidates(retailCompanyId: number, raw: unknown) {
+  const input = findFactorySackSchema.parse(raw);
+  return db.transaction(async (tx) => {
+    const request = await authorizeFactoryIntakeTx(tx, retailCompanyId, input.factoryCompanyId);
+    const rows = resultRows(
+      await tx.execute(sql`
       SELECT b.bale_id AS "baleId", b.bale_reference AS "baleReference",
              b.article_code AS "articleCode", b.product_name AS "productName",
              b.line_total::text AS "goodsCost", f.order_id AS "orderId",
@@ -58,34 +72,57 @@ export async function findFactorySackCandidates(retailCompanyId:number,raw:unkno
         AND NOT EXISTS (SELECT 1 FROM retail_stock_operations r WHERE r.company_id=b.company_id
           AND r.idempotency_key='retail-sack-source:'||b.company_id::text||':'||b.bale_id::text)
       ORDER BY f.id,b.bale_id LIMIT 20
-    `));
-    const candidates=[];
-    for(const row of rows){
-      const scope={companyId:input.factoryCompanyId,orderId:Number(row.orderId),dispatchId:Number(row.dispatchId),
-        userId:request.userId,username:request.userId};
+    `)
+    );
+    const candidates = [];
+    for (const row of rows) {
+      const scope = {
+        companyId: input.factoryCompanyId,
+        orderId: Number(row.orderId),
+        dispatchId: Number(row.dispatchId),
+        userId: request.userId,
+        username: request.userId,
+      };
       // Read-only preview. Reservation repeats this calculation under source locks.
-      const source=await readFactorySackSourceTx(tx,scope,Number(row.baleId),false);
-      if(source.sourceFingerprint!==row.sourceFingerprint||source.financialId!==Number(row.financialId)||
-         source.revision!==Number(row.revision)||source.customerId!==Number(row.customerId))
+      const source = await readFactorySackSourceTx(tx, scope, Number(row.baleId), false);
+      if (
+        source.sourceFingerprint !== row.sourceFingerprint ||
+        source.financialId !== Number(row.financialId) ||
+        source.revision !== Number(row.revision) ||
+        source.customerId !== Number(row.customerId)
+      )
         throw Error("Factory source changed during lookup; search again");
-      candidates.push({...source,customerName:String(row.customerName)});
+      candidates.push({ ...source, customerName: String(row.customerName) });
     }
-    await assertTransactionCompanyScope(tx,request.companyId);
+    await assertTransactionCompanyScope(tx, request.companyId);
     return candidates;
   });
 }
 
 /** Operator explicitly approves the counterparty mapping. Reservation and
  * mapping persist together or neither does. No payable is posted here. */
-export async function linkFactorySackForIntake(retailCompanyId:number,raw:unknown){
-  const input=linkFactorySackSchema.parse(raw);
-  return db.transaction(async tx=>{
-    await authorizeFactoryIntakeTx(tx,retailCompanyId,input.factoryCompanyId);
-    await lockSackReceiptNamespaceTx(tx,retailCompanyId);
-    const pair={factoryCompanyId:input.factoryCompanyId,retailCompanyId,customerId:input.customerId,supplierId:input.supplierId};
-    await registerFactoryRetailSackPairTx(tx,pair);
-    return reserveFactorySackSourceTx(tx,{...pair,receivingLocationId:input.receivingLocationId,
-      orderId:input.orderId,dispatchId:input.dispatchId,baleId:input.baleId,
-      expectedRevision:input.expectedRevision,expectedSourceFingerprint:input.expectedSourceFingerprint,expectedPayableCost:input.expectedPayableCost,expectedOrderChargeFingerprint:input.expectedOrderChargeFingerprint});
+export async function linkFactorySackForIntake(retailCompanyId: number, raw: unknown) {
+  const input = linkFactorySackSchema.parse(raw);
+  return db.transaction(async (tx) => {
+    await authorizeFactoryIntakeTx(tx, retailCompanyId, input.factoryCompanyId);
+    await lockSackReceiptNamespaceTx(tx, retailCompanyId);
+    const pair = {
+      factoryCompanyId: input.factoryCompanyId,
+      retailCompanyId,
+      customerId: input.customerId,
+      supplierId: input.supplierId,
+    };
+    await registerFactoryRetailSackPairTx(tx, pair);
+    return reserveFactorySackSourceTx(tx, {
+      ...pair,
+      receivingLocationId: input.receivingLocationId,
+      orderId: input.orderId,
+      dispatchId: input.dispatchId,
+      baleId: input.baleId,
+      expectedRevision: input.expectedRevision,
+      expectedSourceFingerprint: input.expectedSourceFingerprint,
+      expectedPayableCost: input.expectedPayableCost,
+      expectedOrderChargeFingerprint: input.expectedOrderChargeFingerprint,
+    });
   });
 }

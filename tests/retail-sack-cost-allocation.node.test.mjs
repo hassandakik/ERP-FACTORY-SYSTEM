@@ -3,17 +3,29 @@ import assert from "node:assert/strict";
 import { allocateRetailSackCost, retailSackRangeCost } from "../server/services/retail/retailSackCostAllocation.mjs";
 
 test("200 dollars over 200 pieces uses physical quantity", () => {
-  const result = allocateRetailSackCost("200", [{ rowNumber: 2, quantity: 150 }, { rowNumber: 3, quantity: 50 }]);
+  const result = allocateRetailSackCost("200", [
+    { rowNumber: 2, quantity: 150 },
+    { rowNumber: 3, quantity: 50 },
+  ]);
   assert.equal(result.quantity, 200);
   assert.equal(result.unitCostFloor, "1.000000");
-  assert.deepEqual(result.lines.map((row) => row.totalCost), ["150.000000", "50.000000"]);
+  assert.deepEqual(
+    result.lines.map((row) => row.totalCost),
+    ["150.000000", "50.000000"]
+  );
 });
 
 test("non-divisible cost is allocated exactly and deterministically", () => {
-  const rows = [{ rowNumber: 3, quantity: 2 }, { rowNumber: 2, quantity: 1 }];
+  const rows = [
+    { rowNumber: 3, quantity: 2 },
+    { rowNumber: 2, quantity: 1 },
+  ];
   const result = allocateRetailSackCost("1", rows);
   assert.deepEqual(result, allocateRetailSackCost("1", [...rows].reverse()));
-  assert.deepEqual(result.lines.map((row) => row.totalCost), ["0.333334", "0.666666"]);
+  assert.deepEqual(
+    result.lines.map((row) => row.totalCost),
+    ["0.333334", "0.666666"]
+  );
 });
 
 test("transfers and sales preserve the original micro-unit allocation", () => {

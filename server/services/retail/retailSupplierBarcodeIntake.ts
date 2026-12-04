@@ -62,29 +62,33 @@ export async function resolveRetailSupplierBarcodesTx(
   tx: RetailTransaction,
   companyId: number,
   rawRows: RetailSupplierCatalogInput,
-  options: { sack?: boolean } = {},
+  options: { sack?: boolean } = {}
 ): Promise<RetailSupplierBarcodeAssignment[]> {
   if (!Number.isSafeInteger(companyId) || companyId < 1) {
     throw new Error("A valid Retail company is required for barcode resolution");
   }
-  const rows = (options.sack ? z.array(retailSupplierCatalogPreviewRowsSchema.element).min(1).max(50000) : retailSupplierCatalogPreviewRowsSchema).parse(rawRows);
+  const rows = (
+    options.sack
+      ? z.array(retailSupplierCatalogPreviewRowsSchema.element).min(1).max(50000)
+      : retailSupplierCatalogPreviewRowsSchema
+  ).parse(rawRows);
   const snapshot = await loadRetailSupplierCatalogSnapshot(tx, companyId);
   const plan = planRetailSupplierCatalog(rows, snapshot);
   if (plan.summary.conflicts) {
-    const first = plan.decisions.find(row => row.status === "conflict");
-    throw new Error(`Supplier barcode/catalog conflict at Excel row ${first?.rowNumber ?? "?"}: ${first?.messages.join("; ") ?? "Unknown conflict"}`);
+    const first = plan.decisions.find((row) => row.status === "conflict");
+    throw new Error(
+      `Supplier barcode/catalog conflict at Excel row ${first?.rowNumber ?? "?"}: ${first?.messages.join("; ") ?? "Unknown conflict"}`
+    );
   }
   if (plan.decisions.length !== rows.length) {
     throw new Error("Supplier barcode resolution produced an incomplete plan");
   }
 
-  const reserved = new Set(rows.map(row => row.barcode.trim()).filter(Boolean));
+  const reserved = new Set(rows.map((row) => row.barcode.trim()).filter(Boolean));
   const generateCount = plan.decisions.filter(
     (decision, i) => decision.status !== "existing-variant" && !rows[i].barcode.trim()
   ).length;
-  const generated = generateCount
-    ? await allocateRetailBarcodes(tx, companyId, generateCount, reserved)
-    : [];
+  const generated = generateCount ? await allocateRetailBarcodes(tx, companyId, generateCount, reserved) : [];
   const consumed = new Set(reserved);
   let issuedIndex = 0;
 

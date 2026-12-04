@@ -153,7 +153,11 @@ export default function RetailDashboard() {
           </label>
           <label className="space-y-1 text-xs font-medium text-muted-foreground sm:col-span-2">
             Location
-            <Select disabled={!!assignedLocation} value={locationId || "__all__"} onValueChange={(v) => setLocationId(v === "__all__" ? "" : v)}>
+            <Select
+              disabled={!!assignedLocation}
+              value={locationId || "__all__"}
+              onValueChange={(v) => setLocationId(v === "__all__" ? "" : v)}
+            >
               <SelectTrigger className="h-10 w-full text-sm text-foreground" aria-label="Location">
                 <SelectValue placeholder="All locations" />
               </SelectTrigger>
@@ -172,39 +176,7 @@ export default function RetailDashboard() {
         </CardContent>
       </Card>
 
-      {!assignedLocation && audit ? (
-        <div
-          className={`flex flex-col gap-2 rounded-lg border p-4 sm:flex-row sm:items-center sm:justify-between ${
-            audit.ready ? "bg-muted/20" : "border-destructive/40 bg-destructive/5"
-          }`}
-        >
-          <div className="flex items-start gap-3">
-            {audit.ready ? (
-              <ShieldCheck className="mt-0.5 h-5 w-5" />
-            ) : (
-              <AlertTriangle className="mt-0.5 h-5 w-5 text-destructive" />
-            )}
-            <div>
-              <p className="font-medium">
-                {audit.ready ? "Retail reconciliation is clean" : "Retail reconciliation needs attention"}
-              </p>
-              <p className="text-sm text-muted-foreground">
-                {audit.errors} blocking error{audit.errors === 1 ? "" : "s"} · {audit.warnings} warning
-                {audit.warnings === 1 ? "" : "s"}
-              </p>
-            </div>
-          </div>
-          {!audit.ready ? (
-            <div className="text-sm text-muted-foreground">
-              {audit.issues
-                .slice(0, 2)
-                .map((issue) => issue.message)
-                .join(" · ")}
-            </div>
-          ) : null}
-        </div>
-      ) : null}
-
+      {!assignedLocation && audit && <DashboardAuditNotice audit={audit} />}
       {error ? (
         <Card>
           <CardContent className="p-6 text-sm text-destructive">
@@ -295,6 +267,41 @@ export default function RetailDashboard() {
 
       <RetailVariantReports companyKey={companyKey} assignedLocation={assignedLocation} />
       <RetailFinancialPanel companyKey={companyKey} />
+    </div>
+  );
+}
+
+function DashboardAuditNotice({ audit }: { audit: RetailAudit }) {
+  return (
+    <div
+      className={`flex flex-col gap-2 rounded-lg border p-4 sm:flex-row sm:items-center sm:justify-between ${
+        audit.ready ? "bg-muted/20" : "border-destructive/40 bg-destructive/5"
+      }`}
+    >
+      <div className="flex items-start gap-3">
+        {audit.ready ? (
+          <ShieldCheck className="mt-0.5 h-5 w-5" />
+        ) : (
+          <AlertTriangle className="mt-0.5 h-5 w-5 text-destructive" />
+        )}
+        <div>
+          <p className="font-medium">
+            {audit.ready ? "Retail reconciliation is clean" : "Retail reconciliation needs attention"}
+          </p>
+          <p className="text-sm text-muted-foreground">
+            {audit.errors} blocking error{audit.errors === 1 ? "" : "s"} · {audit.warnings} warning
+            {audit.warnings === 1 ? "" : "s"}
+          </p>
+        </div>
+      </div>
+      {!audit.ready ? (
+        <div className="text-sm text-muted-foreground">
+          {audit.issues
+            .slice(0, 2)
+            .map((issue) => issue.message)
+            .join(" · ")}
+        </div>
+      ) : null}
     </div>
   );
 }

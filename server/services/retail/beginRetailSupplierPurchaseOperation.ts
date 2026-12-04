@@ -33,16 +33,13 @@ export function responseOf(meta: Record<string, unknown>) {
   };
 }
 
-export async function beginRetailSupplierPurchaseOperation(
-  {
-    input,
-    fingerprint,
-    currency,
-  }: Pick<ReturnType<typeof parseRetailSupplierPurchase>, "input" | "fingerprint" | "currency">,
-  tx: DbTransaction,
-  companyId: number,
-  actor: { userId: string; username?: string | null }
-) {
+type PurchaseData = Pick<ReturnType<typeof parseRetailSupplierPurchase>, "input" | "fingerprint" | "currency">;
+type PurchaseScope = PurchaseData & {
+  tx: DbTransaction;
+  companyId: number;
+  actor: { userId: string; username?: string | null };
+};
+async function readPurchaseReplay({ tx, companyId, input, fingerprint }: PurchaseScope) {
   await lockSackReceiptNamespaceTx(tx, companyId);
   const [previous] = await tx
     .select({ metadata: retailStockOperations.metadata })
@@ -60,35 +57,51 @@ export async function beginRetailSupplierPurchaseOperation(
     }
     return { done: true as const, value: { replayed: true, ...responseOf(previous.metadata) } };
   }
+}
+
+async function checkReceiptReferences({ tx, companyId, input }: PurchaseScope) {
   // A Factory invoice booked before arrival already credits the supplier.
   // Its operation stays a draft until the physical sack is received.
-  const [pending] = await tx.select({ id: retailStockOperations.id }).from(retailStockOperations)
-    .where(and(
-      eq(retailStockOperations.companyId, companyId),
-      or(
-        eq(retailStockOperations.operationType, "pending_sack"),
-        and(
-          eq(retailStockOperations.operationType, "sack_intake_draft"),
-          sql`${retailStockOperations.metadata}->>'status' = 'awaiting_receipt'`
-        )
-      ),
-      sql`((${input.sackReference || ""} <> '' AND
+  const [pending] = await tx
+    .select({ id: retailStockOperations.id })
+    .from(retailStockOperations)
+    .where(
+      and(
+        eq(retailStockOperations.companyId, companyId),
+        or(
+          eq(retailStockOperations.operationType, "pending_sack"),
+          and(
+            eq(retailStockOperations.operationType, "sack_intake_draft"),
+            sql`${retailStockOperations.metadata}->>'status' = 'awaiting_receipt'`
+          )
+        ),
+        sql`((${input.sackReference || ""} <> '' AND
         lower(trim(${retailStockOperations.metadata}->>'sackReference')) = ${(input.sackReference || "").toLowerCase()})
         OR (${retailStockOperations.metadata}->>'supplierId' = ${String(input.supplierId)}
         AND lower(trim(${retailStockOperations.referenceId})) = lower(${input.invoiceReference})))`
-    )).limit(1);
+      )
+    )
+    .limit(1);
   if (pending) throw new Error("Sack or invoice already received through pending sack management");
 
   if (input.sackReference) {
     await assertSackReferenceUnclaimedTx(tx, companyId, input.sackReference, "ordinary-receipt");
-    const [existingSack] = await tx.select({ id: retailStockOperations.id }).from(retailStockOperations)
-      .where(and(
-        eq(retailStockOperations.companyId, companyId),
-        eq(retailStockOperations.operationType, "supplier_purchase"),
-        sql`lower(trim(${retailStockOperations.metadata}->>'sackReference')) = ${input.sackReference.toLowerCase()}`
-      )).limit(1);
+    const [existingSack] = await tx
+      .select({ id: retailStockOperations.id })
+      .from(retailStockOperations)
+      .where(
+        and(
+          eq(retailStockOperations.companyId, companyId),
+          eq(retailStockOperations.operationType, "supplier_purchase"),
+          sql`lower(trim(${retailStockOperations.metadata}->>'sackReference')) = ${input.sackReference.toLowerCase()}`
+        )
+      )
+      .limit(1);
     if (existingSack) throw new Error("Sack reference already received; open the existing sack to reprint labels");
   }
+}
+
+async function verifyPurchaseParties({ tx, companyId, input }: PurchaseScope) {
   const [supplier] = await tx
     .select({ id: companyScopedSuppliers.id })
     .from(companyScopedSuppliers)
@@ -108,6 +121,9 @@ export async function beginRetailSupplierPurchaseOperation(
     .where(and(eq(locations.companyId, companyId), eq(locations.id, input.locationId), eq(locations.active, true)))
     .limit(1);
   if (!location) throw new Error("Receiving location is not active in this company");
+}
+
+async function verifyPurchaseInvoice({ tx, companyId, input, actor, currency }: PurchaseScope) {
   const today = await companyBusinessDate(companyId, tx);
   if (input.invoiceDate > today) throw new Error("Supplier invoice date cannot be in the future");
   const openingDate = await ensureFirstRetailSupplierOpeningTx(tx, companyId, input.invoiceDate, today, actor);
@@ -128,25 +144,27 @@ export async function beginRetailSupplierPurchaseOperation(
         sql`lower(trim(${retailStockOperations.referenceId})) = lower(trim(${input.invoiceReference}))`
       )
     );
-  for (const prior of invoiceReceipts) {
-    const old = prior.metadata ?? {};
-    if (!input.partialReceipt || old.partialReceipt !== true) {
-      throw new Error(
-        "Supplier invoice already received; use a partial delivery reference only if prior receipts were partial"
-      );
-    }
-    if (
-      String(old.deliveryReference ?? "")
-        .trim()
-        .toLowerCase() === input.deliveryReference.trim().toLowerCase()
-    ) {
-      throw new Error("This supplier invoice delivery reference has already been received");
-    }
-    if (String(old.currency ?? "").toUpperCase() !== currency) {
-      throw new Error("All partial deliveries of the same supplier invoice must use the same currency");
-    }
+  for (const prior of invoiceReceipts) verifyPartialReceipt(prior.metadata ?? {}, input, currency);
+}
+function verifyPartialReceipt(old: Record<string, unknown>, input: PurchaseScope["input"], currency: string) {
+  if (!input.partialReceipt || old.partialReceipt !== true) {
+    throw new Error(
+      "Supplier invoice already received; use a partial delivery reference only if prior receipts were partial"
+    );
   }
+  if (
+    String(old.deliveryReference ?? "")
+      .trim()
+      .toLowerCase() === input.deliveryReference.trim().toLowerCase()
+  ) {
+    throw new Error("This supplier invoice delivery reference has already been received");
+  }
+  if (String(old.currency ?? "").toUpperCase() !== currency) {
+    throw new Error("All partial deliveries of the same supplier invoice must use the same currency");
+  }
+}
 
+async function checkSupplierPictures({ tx, companyId, input }: PurchaseScope) {
   const fileIds = [
     ...new Set(input.lines.flatMap((line) => line.imageUrls.map((url) => Number(url.split("/").pop())))),
   ];
@@ -180,7 +198,9 @@ export async function beginRetailSupplierPurchaseOperation(
       throw new Error(pictureErrorMessage);
     }
   }
+}
 
+async function checkInvoiceAttachment({ tx, companyId, input }: PurchaseScope) {
   if (input.invoiceFileId) {
     const [attachment] = await tx
       .select({
@@ -202,6 +222,26 @@ export async function beginRetailSupplierPurchaseOperation(
       throw new Error("Invoice attachment must be a company-owned PDF, JPG or PNG with valid content, up to 10 MB");
     }
   }
+}
+
+export async function beginRetailSupplierPurchaseOperation(
+  {
+    input,
+    fingerprint,
+    currency,
+  }: Pick<ReturnType<typeof parseRetailSupplierPurchase>, "input" | "fingerprint" | "currency">,
+  tx: DbTransaction,
+  companyId: number,
+  actor: { userId: string; username?: string | null }
+) {
+  const purchase = { tx, companyId, input, actor, currency, fingerprint };
+  const replay = await readPurchaseReplay(purchase);
+  if (replay) return replay;
+  await checkReceiptReferences(purchase);
+  await verifyPurchaseParties(purchase);
+  await verifyPurchaseInvoice(purchase);
+  await checkSupplierPictures(purchase);
+  await checkInvoiceAttachment(purchase);
   const [operation] = await tx
     .insert(retailStockOperations)
     .values({

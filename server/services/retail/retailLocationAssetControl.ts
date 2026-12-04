@@ -11,18 +11,42 @@ export type LocationStockValue = {
   accounts: { accountId: number; booked: string }[];
   value: string;
 };
+async function locationAccountBalances(tx: DatabaseOrTransaction, companyId: number, list: number[]) {
+  const balances = list.length
+    ? await rows<{ id: number; name: string; balance: string }>(
+        tx,
+        sql`
+   SELECT a.id,a.name,(CASE WHEN a.opening_balance_side='Cr' THEN -COALESCE(a.opening_balance,0)
+     ELSE COALESCE(a.opening_balance,0) END + COALESCE(j.net,0))::text AS balance
+   FROM ledger_accounts a LEFT JOIN (
+     SELECT e.ledger_account_id,sum(e.debit_amount-e.credit_amount) AS net FROM voucher_entries e
+     JOIN vouchers v ON v.id=e.voucher_id AND v.company_id=${companyId}
+     WHERE e.company_id=${companyId} AND v.deleted_at IS NULL AND NOT COALESCE(v.optional,false)
+       AND e.ledger_account_id IN (${sql.join(
+         list.map((id) => sql`${id}`),
+         sql`, `
+       )}) GROUP BY e.ledger_account_id
+   ) j ON j.ledger_account_id=a.id WHERE a.company_id=${companyId}
+     AND a.id IN (${sql.join(
+       list.map((id) => sql`${id}`),
+       sql`, `
+     )}) ORDER BY a.id
+ `
+      )
+    : [];
+  if (balances.length !== list.length) throw Error("A pinned stock account is missing from the active company");
+  return balances;
+}
+
 /** A shared GL account has one ledger balance. Show its location contributions
  * separately; assigning that balance to each store would multiply the asset. */
 export async function retailLocationAssetControl(
   tx: DatabaseOrTransaction,
   companyId: number,
   ids: number[],
-  locations: LocationStockValue[],
+  locations: LocationStockValue[]
 ) {
-  const accounts = new Map<
-    number,
-    { expected: InstanceType<typeof MoneyDecimal>; locations: Set<number> }
-  >();
+  const accounts = new Map<number, { expected: InstanceType<typeof MoneyDecimal>; locations: Set<number> }>();
   const bucket = (id: number) => {
     let b = accounts.get(id);
     if (!b) {
@@ -44,30 +68,7 @@ export async function retailLocationAssetControl(
   }
   for (const id of ids) bucket(id);
   const list = [...accounts.keys()].sort((a, b) => a - b);
-  const balances = list.length
-    ? await rows<{ id: number; name: string; balance: string }>(
-        tx,
-        sql`
-   SELECT a.id,a.name,(CASE WHEN a.opening_balance_side='Cr' THEN -COALESCE(a.opening_balance,0)
-     ELSE COALESCE(a.opening_balance,0) END + COALESCE(j.net,0))::text AS balance
-   FROM ledger_accounts a LEFT JOIN (
-     SELECT e.ledger_account_id,sum(e.debit_amount-e.credit_amount) AS net FROM voucher_entries e
-     JOIN vouchers v ON v.id=e.voucher_id AND v.company_id=${companyId}
-     WHERE e.company_id=${companyId} AND v.deleted_at IS NULL AND NOT COALESCE(v.optional,false)
-       AND e.ledger_account_id IN (${sql.join(
-         list.map((id) => sql`${id}`),
-         sql`, `,
-       )}) GROUP BY e.ledger_account_id
-   ) j ON j.ledger_account_id=a.id WHERE a.company_id=${companyId}
-     AND a.id IN (${sql.join(
-       list.map((id) => sql`${id}`),
-       sql`, `,
-     )}) ORDER BY a.id
- `,
-      )
-    : [];
-  if (balances.length !== list.length)
-    throw Error("A pinned stock account is missing from the active company");
+  const balances = await locationAccountBalances(tx, companyId, list);
   const gl = balances.map((a) => {
     const b = bucket(a.id),
       ledger = new MoneyDecimal(a.balance).toDecimalPlaces(2);
@@ -87,9 +88,7 @@ export async function retailLocationAssetControl(
       name: l.name,
       value: new MoneyDecimal(l.value).toFixed(2),
       ordinary: new MoneyDecimal(l.untracked).toFixed(2),
-      tracked: l.accounts
-        .reduce((v, a) => v.plus(a.booked), new MoneyDecimal(0))
-        .toFixed(2),
+      tracked: l.accounts.reduce((v, a) => v.plus(a.booked), new MoneyDecimal(0)).toFixed(2),
     })),
     accounts: gl,
     unmapped: unmapped.toFixed(2),

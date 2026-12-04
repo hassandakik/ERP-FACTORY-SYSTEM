@@ -2,10 +2,7 @@ import { sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import type { DbTransaction } from "../../db";
 import { resultRows } from "../../lib/queryResult";
-import {
-  type ProfitFilters,
-  requireEvidence,
-} from "./sackProfitabilityFilters";
+import { type ProfitFilters, requireEvidence } from "./sackProfitabilityFilters";
 import { savedSackOffloadEventSchema } from "./assertPriorSackOffloadsTx";
 import { savedSackSaleAllocationSchema } from "./retailSackPosEvidence";
 import { reportSaleSchema } from "./sackProfitabilitySales";
@@ -24,17 +21,9 @@ const shortage = z.object({
   ranges: savedSackSaleAllocationSchema.shape.ranges,
 });
 export type ProfitSackRecord = z.infer<typeof sackRow>;
-export async function readProfitSnapshot(
-  tx: DbTransaction,
-  companyId: number,
-  f: ProfitFilters,
-) {
-  const [company] = resultRows(
-    await tx.execute(
-      sql`SELECT id FROM companies WHERE id=${companyId} AND active AND company_type='retail'`,
-    ),
-  );
-  requireEvidence(company, "Active Retail company required");
+const importDay = sql`((COALESCE((s.metadata->>'confirmedAt')::timestamptz,s.created_at AT TIME ZONE 'UTC'))
+    AT TIME ZONE COALESCE(NULLIF(cs.timezone,''),'UTC'))::date`;
+function receiptConditions(companyId: number, f: ProfitFilters) {
   const conditions: SQL[] = [
     sql`s.company_id=${companyId} AND s.operation_type='pending_sack' AND (s.metadata->>'status' IN ('pending','submitted')
     ${f.sackId ? sql`OR (s.metadata->>'status'='reversed' AND s.metadata->>'accountingStatus'='reversed' AND s.metadata->>'reversedFromStatus' IN ('pending','submitted'))` : sql``})`,
@@ -42,30 +31,23 @@ export async function readProfitSnapshot(
   if (f.sackId) conditions.push(sql`s.id=${f.sackId}`);
   if (f.sackIds)
     conditions.push(
-      sql`s.id IN (SELECT value::int FROM jsonb_array_elements_text(${JSON.stringify(f.sackIds)}::jsonb))`,
+      sql`s.id IN (SELECT value::int FROM jsonb_array_elements_text(${JSON.stringify(f.sackIds)}::jsonb))`
     );
-  if (f.supplierId)
-    conditions.push(sql`s.metadata->>'supplierId'=${String(f.supplierId)}`);
-  if (f.baleType)
-    conditions.push(
-      sql`lower(trim(s.metadata->>'baleType'))=lower(${f.baleType})`,
-    );
-  if (f.baleTypeMissing)
-    conditions.push(sql`NULLIF(trim(s.metadata->>'baleType'),'') IS NULL`);
-  if (f.articleCode)
-    conditions.push(
-      sql`lower(trim(s.metadata->>'articleCode'))=lower(${f.articleCode})`,
-    );
+  if (f.supplierId) conditions.push(sql`s.metadata->>'supplierId'=${String(f.supplierId)}`);
+  if (f.baleType) conditions.push(sql`lower(trim(s.metadata->>'baleType'))=lower(${f.baleType})`);
+  if (f.baleTypeMissing) conditions.push(sql`NULLIF(trim(s.metadata->>'baleType'),'') IS NULL`);
+  if (f.articleCode) conditions.push(sql`lower(trim(s.metadata->>'articleCode'))=lower(${f.articleCode})`);
+  return conditions;
+}
+
+function addItemConditions(conditions: SQL[], f: ProfitFilters) {
   const stockRows: SQL[] = [];
-  if (f.category)
-    stockRows.push(sql`lower(trim(item->>'category'))=lower(${f.category})`);
-  if (f.minPrice !== undefined)
-    stockRows.push(sql`(item->>'sellingPrice')::numeric>=${f.minPrice}`);
-  if (f.maxPrice !== undefined)
-    stockRows.push(sql`(item->>'sellingPrice')::numeric<=${f.maxPrice}`);
+  if (f.category) stockRows.push(sql`lower(trim(item->>'category'))=lower(${f.category})`);
+  if (f.minPrice !== undefined) stockRows.push(sql`(item->>'sellingPrice')::numeric>=${f.minPrice}`);
+  if (f.maxPrice !== undefined) stockRows.push(sql`(item->>'sellingPrice')::numeric<=${f.maxPrice}`);
   if (stockRows.length)
     conditions.push(
-      sql`EXISTS(SELECT 1 FROM jsonb_array_elements(s.metadata->'contents') item WHERE ${sql.join(stockRows, sql` AND `)})`,
+      sql`EXISTS(SELECT 1 FROM jsonb_array_elements(s.metadata->'contents') item WHERE ${sql.join(stockRows, sql` AND `)})`
     );
   if (f.search) {
     const word = sql`lower(${f.search})`;
@@ -75,70 +57,73 @@ export async function readProfitSnapshot(
       WHERE strpos(lower(item->>'name'),${word})>0 OR strpos(lower(item->>'sku'),${word})>0) OR EXISTS(
       SELECT 1 FROM jsonb_array_elements(s.metadata->'batches') piece WHERE strpos(lower(piece->>'barcode'),${word})>0))`);
   }
+}
+
+function addInventoryConditions(conditions: SQL[], f: ProfitFilters) {
   if (f.offloadFrom || f.offloadTo)
     conditions.push(sql`EXISTS (SELECT 1 FROM retail_stock_operations offload
      WHERE offload.company_id=s.company_id AND offload.operation_type='sack_offload' AND offload.reference_id=s.id::text
        ${f.offloadFrom ? sql`AND offload.metadata->>'offloadDate'>=${f.offloadFrom}` : sql``}
        ${f.offloadTo ? sql`AND offload.metadata->>'offloadDate'<=${f.offloadTo}` : sql``})`);
-  const importDay = sql`((COALESCE((s.metadata->>'confirmedAt')::timestamptz,s.created_at AT TIME ZONE 'UTC'))
-    AT TIME ZONE COALESCE(NULLIF(cs.timezone,''),'UTC'))::date`;
   if (f.importFrom) conditions.push(sql`${importDay}>=${f.importFrom}::date`);
   if (f.importTo) conditions.push(sql`${importDay}<=${f.importTo}::date`);
   if (f.locationId)
     conditions.push(sql`(s.metadata->'batches' @> ${JSON.stringify([{ locationId: f.locationId }])}::jsonb
      OR ((s.metadata->>'status'='pending' OR s.metadata->>'reversedFromStatus'='pending') AND s.metadata->>'locationId'=${String(f.locationId)}))`);
-  const sacks = resultRows(
+}
+
+async function selectedSacks(tx: DbTransaction, companyId: number, f: ProfitFilters) {
+  const conditions = receiptConditions(companyId, f);
+  addItemConditions(conditions, f);
+  addInventoryConditions(conditions, f);
+  return resultRows(
     await tx.execute(sql`
   SELECT s.id,s.metadata,${importDay}::text AS "importDate",p.legal_name AS "supplierName"
     FROM retail_stock_operations s LEFT JOIN suppliers p ON p.company_id=s.company_id AND p.id::text=s.metadata->>'supplierId'
     LEFT JOIN company_settings cs ON cs.company_id=s.company_id
-   WHERE ${sql.join(conditions, sql` AND `)} ORDER BY s.id DESC`),
+   WHERE ${sql.join(conditions, sql` AND `)} ORDER BY s.id DESC`)
   ).map((r) => sackRow.parse(r));
-  const ids = JSON.stringify(sacks.map((s) => s.id));
-  const locations = resultRows<{ id: number; name: string }>(
-    await tx.execute(
-      sql`SELECT id,name FROM locations WHERE company_id=${companyId}`,
-    ),
-  );
-  const names = new Map(locations.map((l) => [l.id, l.name]));
+}
+
+async function readEvents(tx: DbTransaction, companyId: number, ids: string, hasSacks: boolean) {
   const events = new Map<number, Offload[]>(),
     losses: z.infer<typeof shortage>[] = [];
-  if (!sacks.length) return { sacks, names, events, losses, sales: [] };
+  if (!hasSacks) return { events, losses };
   const ev = resultRows(
     await tx.execute(sql`
   SELECT id,operation_type,reference_id,metadata FROM retail_stock_operations WHERE company_id=${companyId} AND operation_type IN ('sack_offload','sack_stock_loss')
-    AND reference_id IN (SELECT value FROM jsonb_array_elements_text(${ids}::jsonb)) ORDER BY id`),
+    AND reference_id IN (SELECT value FROM jsonb_array_elements_text(${ids}::jsonb)) ORDER BY id`)
   );
   for (const row of ev) {
     if (row.operation_type === "sack_stock_loss") {
       const loss = shortage.parse(row.metadata);
-      requireEvidence(
-        String(loss.sackId) === row.reference_id,
-        "Stock shortage source changed",
-      );
+      requireEvidence(String(loss.sackId) === row.reference_id, "Stock shortage source changed");
       losses.push(loss);
       continue;
     }
     const event = savedSackOffloadEventSchema.parse(row.metadata);
     requireEvidence(
       row.id === event.operationId && String(event.sackId) === row.reference_id,
-      "Offload operation identity changed",
+      "Offload operation identity changed"
     );
     const group = events.get(event.sackId) ?? [];
     group.push(event);
     events.set(event.sackId, group);
   }
-  // Restrict the data to the selected sacks, while retaining all same-document
-  // refund lines for cent rounding. A mixed line still includes its legacy tail.
-  // A narrowed report can use the existing (company,variant,location,created)
-  // movement index. Never load a sold unit as one ORM row per physical piece.
+  return { events, losses };
+}
+
+// Restrict the data to the selected sacks, while retaining all same-document
+// refund lines for cent rounding. A mixed line still includes its legacy tail.
+// A narrowed report can use the existing (company,variant,location,created)
+// movement index. Never load a sold unit as one ORM row per physical piece.
+async function readSales(tx: DbTransaction, companyId: number, ids: string, sacks: ProfitSackRecord[]) {
   const variants = new Set<number>();
   for (const row of sacks) {
     if (!Array.isArray(row.metadata.batches)) continue;
-    for (const batch of row.metadata.batches)
-      if (typeof batch?.variantId === "number") variants.add(batch.variantId);
+    for (const batch of row.metadata.batches) if (typeof batch?.variantId === "number") variants.add(batch.variantId);
   }
-  if (!variants.size) return { sacks, names, events, losses, sales: [] };
+  if (!variants.size) return [];
   const data = resultRows(
     await tx.execute(sql`
   WITH selected AS MATERIALIZED (SELECT value FROM jsonb_array_elements_text(${ids}::jsonb)),
@@ -196,13 +181,23 @@ export async function readProfitSnapshot(
       AND rm.movement_type='return' AND rm.reference_type='retail_pos_return' AND rm.reference_id=rr.id::text
       AND rm.event_key='return:'||rr.id::text||':'||ri.id::text AND rm.metadata->>'saleItemId'=i.id::text
     WHERE ri.company_id=i.company_id AND ri.sale_item_id=i.id
-  ) rs ON true ORDER BY i.id`),
+  ) rs ON true ORDER BY i.id`)
   );
-  return {
-    sacks,
-    names,
-    events,
-    losses,
-    sales: data.map((r) => reportSaleSchema.parse(r)),
-  };
+  return data.map((r) => reportSaleSchema.parse(r));
+}
+
+export async function readProfitSnapshot(tx: DbTransaction, companyId: number, f: ProfitFilters) {
+  const [company] = resultRows(
+    await tx.execute(sql`SELECT id FROM companies WHERE id=${companyId} AND active AND company_type='retail'`)
+  );
+  requireEvidence(company, "Active Retail company required");
+  const sacks = await selectedSacks(tx, companyId, f);
+  const ids = JSON.stringify(sacks.map((s) => s.id));
+  const locations = resultRows<{ id: number; name: string }>(
+    await tx.execute(sql`SELECT id,name FROM locations WHERE company_id=${companyId}`)
+  );
+  const names = new Map(locations.map((l) => [l.id, l.name]));
+  const { events, losses } = await readEvents(tx, companyId, ids, sacks.length > 0);
+  const sales = await readSales(tx, companyId, ids, sacks);
+  return { sacks, names, events, losses, sales };
 }

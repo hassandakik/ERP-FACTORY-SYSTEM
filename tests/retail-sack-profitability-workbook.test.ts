@@ -1,9 +1,6 @@
 import ExcelJS from "exceljs";
 import { describe, expect, it } from "vitest";
-import type {
-  SackProfitMetrics,
-  SackProfitReport,
-} from "@shared/retailSackProfitability";
+import type { SackProfitMetrics, SackProfitReport } from "@shared/retailSackProfitability";
 import { buildRetailSackProfitabilityWorkbook } from "../server/services/retail/retailSackProfitabilityWorkbook";
 import { readExcel, writeWorkbook } from "../server/excelHelper";
 
@@ -79,18 +76,10 @@ function byHeader(ws: ExcelJS.Worksheet, row: number, header: string) {
 
 describe("Retail sack profitability XLSX", () => {
   it("round-trips the filtered report, group totals and item evidence as editable Excel cells", async () => {
-    const bytes = await writeWorkbook(
-      buildRetailSackProfitabilityWorkbook(example(), scope),
-    );
+    const bytes = await writeWorkbook(buildRetailSackProfitabilityWorkbook(example(), scope));
     expect(bytes.subarray(0, 4)).toEqual(Buffer.from([0x50, 0x4b, 0x03, 0x04]));
     const { workbook, SheetNames } = await readExcel(bytes);
-    expect(SheetNames).toEqual([
-      "Summary",
-      "Sacks",
-      "By supplier",
-      "By bale type",
-      "Items by location",
-    ]);
+    expect(SheetNames).toEqual(["Summary", "Sacks", "By supplier", "By bale type", "Items by location"]);
     for (const sheet of workbook.worksheets) {
       expect(sheet.getCell("A2").text).toContain("Online Retail");
       expect(sheet.getCell("A3").text).toContain("Supplier: Factory A");
@@ -98,24 +87,15 @@ describe("Retail sack profitability XLSX", () => {
     }
     const sacks = workbook.getWorksheet("Sacks")!;
     expect(byHeader(sacks, 6, "Sack code").value).toBe("00042");
-    expect(byHeader(sacks, 6, "Import date").value).toEqual(
-      new Date("2026-12-01T00:00:00Z"),
-    );
+    expect(byHeader(sacks, 6, "Import date").value).toEqual(new Date("2026-12-01T00:00:00Z"));
     const items = workbook.getWorksheet("Items by location")!;
     expect(byHeader(items, 6, "Sack reference").value).toBe("REF 007");
     expect(byHeader(items, 6, "Barcode").value).toBe("001234567890123456");
     expect(byHeader(items, 6, "Item name").value).toBe("' =SUM(99,99)");
     expect(byHeader(items, 6, "Location").value).toBe("'@Warehouse");
     expect(byHeader(items, 6, "Item name").type).toBe(ExcelJS.ValueType.String);
-    expect(byHeader(items, 6, "Item selling price").type).toBe(
-      ExcelJS.ValueType.Number,
-    );
-    for (const name of [
-      "Sacks",
-      "By supplier",
-      "By bale type",
-      "Items by location",
-    ]) {
+    expect(byHeader(items, 6, "Item selling price").type).toBe(ExcelJS.ValueType.Number);
+    for (const name of ["Sacks", "By supplier", "By bale type", "Items by location"]) {
       const ws = workbook.getWorksheet(name)!;
       expect(byHeader(ws, 6, "Original pieces").value).toBe(200);
       expect(byHeader(ws, 6, "Remaining pieces").value).toBe(80);
@@ -140,9 +120,7 @@ describe("Retail sack profitability XLSX", () => {
       grossMarginPct: null,
       sellThroughPct: "83.33",
     };
-    const { workbook } = await readExcel(
-      await writeWorkbook(buildRetailSackProfitabilityWorkbook(report)),
-    );
+    const { workbook } = await readExcel(await writeWorkbook(buildRetailSackProfitabilityWorkbook(report)));
     const summary = workbook.getWorksheet("Summary")!;
     const values = new Map<string, ExcelJS.Cell>();
     summary.eachRow((row, i) => {
@@ -152,10 +130,7 @@ describe("Retail sack profitability XLSX", () => {
     expect(values.get("Realized gross profit")!.numFmt).toContain("[Red]");
     expect(values.get("Gross profit margin")!.value).toBeNull();
     expect(values.get("Sell-through")!.value).toBeCloseTo(0.8333, 12);
-    expect(
-      byHeader(workbook.getWorksheet("Sacks")!, 7, "Realized gross profit")
-        .value,
-    ).toBe(-0.67);
+    expect(byHeader(workbook.getWorksheet("Sacks")!, 7, "Realized gross profit").value).toBe(-0.67);
   });
 
   it("includes every item in a selection that spans multiple screen pages", async () => {
@@ -166,9 +141,7 @@ describe("Retail sack profitability XLSX", () => {
       sku: String(i + 1).padStart(4, "0"),
     }));
     report.itemTotal = report.items.length;
-    const { workbook } = await readExcel(
-      await writeWorkbook(buildRetailSackProfitabilityWorkbook(report)),
-    );
+    const { workbook } = await readExcel(await writeWorkbook(buildRetailSackProfitabilityWorkbook(report)));
     const ws = workbook.getWorksheet("Items by location")!;
     expect(ws.rowCount).toBe(5 + 227);
     expect(byHeader(ws, 5 + 227, "SKU").value).toBe("0227");
@@ -176,21 +149,14 @@ describe("Retail sack profitability XLSX", () => {
 
   it("prevents an incomplete page or mismatched drilldown from being labeled a full export", () => {
     const complete = example();
-    for (const change of [
-      { nextOffset: 1 },
-      { nextItemOffset: 1 },
-      { total: 2 },
-      { itemTotal: 2 },
-    ]) {
-      expect(() =>
-        buildRetailSackProfitabilityWorkbook({ ...complete, ...change }),
-      ).toThrow(/complete filtered/);
+    for (const change of [{ nextOffset: 1 }, { nextItemOffset: 1 }, { total: 2 }, { itemTotal: 2 }]) {
+      expect(() => buildRetailSackProfitabilityWorkbook({ ...complete, ...change })).toThrow(/complete filtered/);
     }
     expect(() =>
       buildRetailSackProfitabilityWorkbook({
         ...complete,
         items: [{ ...complete.items[0], sackId: 999 }],
-      }),
+      })
     ).toThrow(/source sack/);
   });
 });

@@ -74,19 +74,7 @@ export async function parseRetailSupplierSpreadsheetFile(
       sourceRows.push({ rowNumber, values });
     }
   });
-  const normalizedHeaders = headers.map((header) => header.toLowerCase().replace(/[ _-]+/g, ""));
-  if (!normalizedHeaders.includes("category")) {
-    throw new Error("Missing Category column. Download the supplier template and keep its header row.");
-  }
-  if (!normalizedHeaders.includes("quantity") && !normalizedHeaders.includes("qty")) {
-    throw new Error("Missing Quantity column");
-  }
-  if (options.costMode !== "sack" && !normalizedHeaders.some((header) => header === "costprice" || header === "cost")) {
-    throw new Error("Missing Cost Price column");
-  }
-  if (!normalizedHeaders.some((header) => header === "sellingprice" || header === "price")) {
-    throw new Error("Missing Selling Price column");
-  }
+  validateImportHeaders(headers, options.costMode);
   if (!sourceRows.length) throw new Error("No stock rows found in the spreadsheet");
   if (sourceRows.length > RETAIL_SUPPLIER_IMPORT_LIMIT) {
     throw new Error(`Maximum ${RETAIL_SUPPLIER_IMPORT_LIMIT.toLocaleString()} rows per import`);
@@ -94,12 +82,31 @@ export async function parseRetailSupplierSpreadsheetFile(
   // Sack cost is allocated from the confirmed receipt by the server. Never
   // use spreadsheet unit costs for this workflow, even if a value is present.
   if (options.costMode === "sack") {
-    for (const row of sourceRows) {
-      for (const key of Object.keys(row.values)) {
-        if (["costprice", "cost"].includes(key.toLowerCase().replace(/[ _-]+/g, ""))) delete row.values[key];
-      }
-      row.values["Cost Price"] = 0;
-    }
+    applySackCost(sourceRows);
   }
   return parseRetailSupplierImportRows(sourceRows);
+}
+
+function applySackCost(sourceRows: SourceRow[]) {
+  for (const row of sourceRows) {
+    for (const key of Object.keys(row.values)) {
+      if (["costprice", "cost"].includes(key.toLowerCase().replace(/[ _-]+/g, ""))) delete row.values[key];
+    }
+    row.values["Cost Price"] = 0;
+  }
+}
+function validateImportHeaders(headers: string[], costMode?: "supplier" | "sack") {
+  const normalizedHeaders = headers.map((header) => header.toLowerCase().replace(/[ _-]+/g, ""));
+  if (!normalizedHeaders.includes("category")) {
+    throw new Error("Missing Category column. Download the supplier template and keep its header row.");
+  }
+  if (!normalizedHeaders.includes("quantity") && !normalizedHeaders.includes("qty")) {
+    throw new Error("Missing Quantity column");
+  }
+  if (costMode !== "sack" && !normalizedHeaders.some((header) => header === "costprice" || header === "cost")) {
+    throw new Error("Missing Cost Price column");
+  }
+  if (!normalizedHeaders.some((header) => header === "sellingprice" || header === "price")) {
+    throw new Error("Missing Selling Price column");
+  }
 }

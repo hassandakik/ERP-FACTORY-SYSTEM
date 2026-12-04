@@ -1,5 +1,11 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
-import { retailPosReturnItems, retailPosReturns, retailPosSaleItems, retailPosSales, retailStockMovements } from "@shared/schema";
+import {
+  retailPosReturnItems,
+  retailPosReturns,
+  retailPosSaleItems,
+  retailPosSales,
+  retailStockMovements,
+} from "@shared/schema";
 import type Decimal from "decimal.js";
 import {
   addMovement,
@@ -9,8 +15,8 @@ import {
   type RetailTransaction,
 } from "./retailStockLedger";
 import { trackRetailStockValueTx, type RetailStockValueTracker } from "./retailInventoryJournal";
-import {lockSackPosCompanyTx} from "./retailSackPosStockTx";
-import {returnSackPosStockTx,restoreLegacyReturnAlongsideSacksTx} from "./retailSackPosReturnTx";
+import { lockSackPosCompanyTx } from "./retailSackPosStockTx";
+import { returnSackPosStockTx, restoreLegacyReturnAlongsideSacksTx } from "./retailSackPosReturnTx";
 import { nextRetailReturnQuantity, validateRetailReturnQuantity } from "./retailStockMath";
 import { lineAmount, MoneyDecimal, toMoney } from "../../lib/money";
 import { toNumber } from "./retailSaleServiceLoadSaleResponse";
@@ -54,7 +60,7 @@ export async function createRetailReturnInTx(
   stockValue?: RetailStockValueTracker;
 }> {
   const { companyId, saleId } = input;
-  await lockSackPosCompanyTx(tx,companyId);
+  await lockSackPosCompanyTx(tx, companyId);
   const [createdReturn] = await tx
     .insert(retailPosReturns)
     .values({
@@ -104,13 +110,18 @@ export async function createRetailReturnInTx(
         )`,
       })
       .from(retailPosReturnItems)
-      .leftJoin(retailStockMovements, and(
-        eq(retailStockMovements.companyId, companyId), eq(retailStockMovements.movementType, "return"),
-        eq(retailStockMovements.referenceType, "retail_pos_return"), eq(retailStockMovements.referenceId, String(existing.id)),
-        eq(retailStockMovements.variantId, retailPosReturnItems.variantId),
-        eq(retailStockMovements.locationId, retailPosReturnItems.locationId),
-        sql`${retailStockMovements.eventKey}='return:' || ${existing.id}::text || ':' || ${retailPosReturnItems.id}::text`
-      ))
+      .leftJoin(
+        retailStockMovements,
+        and(
+          eq(retailStockMovements.companyId, companyId),
+          eq(retailStockMovements.movementType, "return"),
+          eq(retailStockMovements.referenceType, "retail_pos_return"),
+          eq(retailStockMovements.referenceId, String(existing.id)),
+          eq(retailStockMovements.variantId, retailPosReturnItems.variantId),
+          eq(retailStockMovements.locationId, retailPosReturnItems.locationId),
+          sql`${retailStockMovements.eventKey}='return:' || ${existing.id}::text || ':' || ${retailPosReturnItems.id}::text`
+        )
+      )
       .where(and(eq(retailPosReturnItems.companyId, companyId), eq(retailPosReturnItems.returnId, existing.id)));
     const expected = new Map<number, { quantity: number; restock: boolean }>();
     for (const line of input.items) {
@@ -195,7 +206,8 @@ export async function createRetailReturnInTx(
     .orderBy(retailPosSaleItems.id)
     .for("update");
   const saleItemsById = new Map(saleItemRows.map((row) => [row.id, row]));
-  for(const variantId of [...new Set(saleItemRows.map(row=>row.variantId))].sort((a,b)=>a-b))await lockInventoryRowExact(tx,companyId,variantId,sale.locationId);
+  for (const variantId of [...new Set(saleItemRows.map((row) => row.variantId))].sort((a, b) => a - b))
+    await lockInventoryRowExact(tx, companyId, variantId, sale.locationId);
   const stockValue = await trackRetailStockValueTx(
     tx,
     companyId,
@@ -212,27 +224,49 @@ export async function createRetailReturnInTx(
     const alreadyReturned = toNumber(saleItem.returnedQuantity);
     const nextReturnedQuantity = validateRetailReturnQuantity(sold, alreadyReturned, quantity);
 
-    const exactStock=await lockInventoryRowExact(tx,companyId,saleItem.variantId,sale.locationId);
-    const stock={quantity:toNumber(exactStock.quantity),averageCost:toNumber(exactStock.averageCost)};
-    const tracked=await returnSackPosStockTx(tx,{companyId,saleId,saleItemId,variantId:saleItem.variantId,locationId:sale.locationId,
-      sold:saleItem.quantity,alreadyReturned:saleItem.returnedQuantity,unitCost:saleItem.unitCost,quantity,restock,stock:exactStock});
+    const exactStock = await lockInventoryRowExact(tx, companyId, saleItem.variantId, sale.locationId);
+    const stock = { quantity: toNumber(exactStock.quantity), averageCost: toNumber(exactStock.averageCost) };
+    const tracked = await returnSackPosStockTx(tx, {
+      companyId,
+      saleId,
+      saleItemId,
+      variantId: saleItem.variantId,
+      locationId: sale.locationId,
+      sold: saleItem.quantity,
+      alreadyReturned: saleItem.returnedQuantity,
+      unitCost: saleItem.unitCost,
+      quantity,
+      restock,
+      stock: exactStock,
+    });
     // Damaged/non-sellable goods are financially returned, but never reintroduced
     // into available stock. Keep the original COGS expense for written-off goods.
-    let after:number|string=tracked?.after??(restock?nextRetailReturnQuantity(stock.quantity,quantity):stock.quantity);
-    if(tracked&&restock){
-      stockValue.adjustSackReturnDelta?.({variantId:saleItem.variantId,locationId:sale.locationId},tracked.projectionAdjustment);
-    }else if(restock){
-      const legacyAfter=await restoreLegacyReturnAlongsideSacksTx(tx,{companyId,variantId:saleItem.variantId,locationId:sale.locationId,quantity,unitCost:saleItem.unitCost,stock:exactStock});
-      if(legacyAfter!==null)after=legacyAfter;
-      else {
-      await setInventoryQuantity(
-        tx,
-        companyId,
-        saleItem.variantId,
-        sale.locationId,
-        after,
-        nextAverageCost(stock.quantity, stock.averageCost, quantity, toNumber(saleItem.unitCost))
+    let after: number | string =
+      tracked?.after ?? (restock ? nextRetailReturnQuantity(stock.quantity, quantity) : stock.quantity);
+    if (tracked && restock) {
+      stockValue.adjustSackReturnDelta?.(
+        { variantId: saleItem.variantId, locationId: sale.locationId },
+        tracked.projectionAdjustment
       );
+    } else if (restock) {
+      const legacyAfter = await restoreLegacyReturnAlongsideSacksTx(tx, {
+        companyId,
+        variantId: saleItem.variantId,
+        locationId: sale.locationId,
+        quantity,
+        unitCost: saleItem.unitCost,
+        stock: exactStock,
+      });
+      if (legacyAfter !== null) after = legacyAfter;
+      else {
+        await setInventoryQuantity(
+          tx,
+          companyId,
+          saleItem.variantId,
+          sale.locationId,
+          after,
+          nextAverageCost(stock.quantity, stock.averageCost, quantity, toNumber(saleItem.unitCost))
+        );
       }
     }
     await tx
@@ -250,7 +284,7 @@ export async function createRetailReturnInTx(
       sold > 0 ? toMoney(saleItem.taxAmount).times(quantity).div(sold).toDecimalPlaces(6) : new MoneyDecimal(0);
     refundAmount = refundAmount.plus(lineRefund);
     refundTaxAmount = refundTaxAmount.plus(lineRefundTax);
-    if(restock)costValue=costValue.plus(tracked?.costValue??lineAmount(quantity,saleItem.unitCost));
+    if (restock) costValue = costValue.plus(tracked?.costValue ?? lineAmount(quantity, saleItem.unitCost));
 
     const [returnItem] = await tx
       .insert(retailPosReturnItems)
@@ -262,13 +296,13 @@ export async function createRetailReturnInTx(
         locationId: sale.locationId,
         quantity: String(quantity),
         unitPrice: saleItem.unitPrice,
-        unitCost: tracked?.unitCost??saleItem.unitCost,
+        unitCost: tracked?.unitCost ?? saleItem.unitCost,
         grossUnitPrice: grossPerUnit.toFixed(),
         taxAmount: lineRefundTax.toFixed(),
         restocked: restock,
       })
       .returning({ id: retailPosReturnItems.id });
-    if(!returnItem)throw Error("Return item was not created");
+    if (!returnItem) throw Error("Return item was not created");
     await addMovement(tx, {
       companyId,
       variantId: saleItem.variantId,
@@ -277,13 +311,21 @@ export async function createRetailReturnInTx(
       // Keep a zero-delta audit movement even for an un-restocked return. This
       // preserves the chain without pretending damaged goods are sellable.
       quantityDelta: restock ? quantity : 0,
-      before: tracked?exactStock.quantity:stock.quantity,
+      before: tracked ? exactStock.quantity : stock.quantity,
       after,
       eventKey: `return:${createdReturn.id}:${returnItem.id}`,
       referenceType: "retail_pos_return",
       referenceId: createdReturn.id,
       createdBy: input.userId,
-      metadata: { ...input.metadata,saleId,saleItemId:saleItem.id,returnItemId:returnItem.id,restocked:restock,returnedQuantity:quantity,...(tracked?{sackReturnAllocation:tracked.evidence}:{}) },
+      metadata: {
+        ...input.metadata,
+        saleId,
+        saleItemId: saleItem.id,
+        returnItemId: returnItem.id,
+        restocked: restock,
+        returnedQuantity: quantity,
+        ...(tracked ? { sackReturnAllocation: tracked.evidence } : {}),
+      },
     });
   }
   refundAmount = refundAmount.toDecimalPlaces(6);

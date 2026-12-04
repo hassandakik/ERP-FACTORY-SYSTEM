@@ -1,17 +1,7 @@
 import { z } from "zod";
 import { savedSackSaleAllocationSchema } from "./retailSackPosEvidence";
-import {
-  rangeMicros,
-  type OriginalCostLine,
-  type SaleRange,
-} from "./retailSackPosAllocation.mjs";
-import {
-  moneyMicros,
-  moneyCents,
-  rowKey,
-  eachOverlap,
-  type PieceIndex,
-} from "./sackProfitabilityPieces";
+import { rangeMicros, type OriginalCostLine, type SaleRange } from "./retailSackPosAllocation.mjs";
+import { moneyMicros, moneyCents, rowKey, eachOverlap, type PieceIndex } from "./sackProfitabilityPieces";
 import { requireEvidence } from "./sackProfitabilityFilters";
 
 const amount = z.string().regex(/^\d+(?:\.\d+)?$/);
@@ -58,34 +48,32 @@ const grossPart = (c: bigint, quantity: number, n: number) =>
 const part = (c: bigint, quantity: number, start: number, n: number) =>
   grossPart(c, quantity, start + n) - grossPart(c, quantity, start);
 
-export function applyProfitSale(
-  index: PieceIndex,
-  lines: Map<string, OriginalCostLine>,
-  sale: ProfitSale,
-) {
-  const { saleItemId, quantity } = sale;
+type Tracking = z.infer<typeof savedSackSaleAllocationSchema>;
+type Refund = ProfitSale["returns"][number];
+type ReturnAllocation = z.infer<typeof returnAllocation>;
+type CreditRange = ReturnType<typeof rangeWriter>;
+function saleTracking(sale: ProfitSale) {
+  const { quantity } = sale;
   const tracking = savedSackSaleAllocationSchema.parse(sale.movement);
   requireEvidence(
     quantity > 0 &&
       tracking.quantity === quantity &&
       Number(sale.delta) === -quantity &&
-      tracking.ranges.reduce(
-        (acc, r) => acc + r.quantity,
-        tracking.legacyQuantity,
-      ) === quantity &&
-      tracking.ranges.reduce(
-        (acc, r) => acc + moneyMicros(r.value),
-        moneyMicros(tracking.legacyCost),
-      ) === moneyMicros(tracking.exactCost),
-    "Original POS sale movement does not reconcile",
+      tracking.ranges.reduce((acc, r) => acc + r.quantity, tracking.legacyQuantity) === quantity &&
+      tracking.ranges.reduce((acc, r) => acc + moneyMicros(r.value), moneyMicros(tracking.legacyCost)) ===
+        moneyMicros(tracking.exactCost),
+    "Original POS sale movement does not reconcile"
   );
-  const revenue = moneyCents(sale.net);
-  let cursor = 0;
-  const creditRange = (
+  return tracking;
+}
+
+function rangeWriter(index: PieceIndex, lines: Map<string, OriginalCostLine>, sale: ProfitSale) {
+  const { saleItemId } = sale;
+  return (
     r: SaleRange,
     start: number,
     amount: (from: number, n: number) => bigint,
-    kind: "sale" | "restock" | "discard",
+    kind: "sale" | "restock" | "discard"
   ) => {
     const key = rowKey(r.sackId, r.rowNumber),
       ranges = index.get(key);
@@ -95,16 +83,14 @@ export function applyProfitSale(
       r.variantId === sale.variantId &&
         r.locationId === sale.locationId &&
         rangeMicros(line, r.offset, r.quantity) === moneyMicros(r.value),
-      "Original piece cost or sale location changed",
+      "Original piece cost or sale location changed"
     );
     let covered = 0,
       booked = 0n;
     eachOverlap(ranges, r.offset, r.quantity, (p, begin, n) => {
       requireEvidence(
-        p.variantId === r.variantId &&
-          p.sackReference === r.sackReference &&
-          p.offloadDate !== null,
-        "Sale references unopened or unrelated stock",
+        p.variantId === r.variantId && p.sackReference === r.sackReference && p.offloadDate !== null,
+        "Sale references unopened or unrelated stock"
       );
       const signedQty = kind === "sale" ? n : -n;
       p.netSold += signedQty;
@@ -117,135 +103,158 @@ export function applyProfitSale(
       covered += n;
       booked += p.costFor(begin, n);
     });
-    requireEvidence(
-      covered === r.quantity,
-      "Sale references an unknown physical range",
-    );
+    requireEvidence(covered === r.quantity, "Sale references an unknown physical range");
     return booked;
   };
+}
+
+function originalSale(tracking: Tracking, creditRange: CreditRange, sale: ProfitSale) {
+  const { quantity } = sale;
+  const revenue = moneyCents(sale.net);
+  let cursor = 0;
   const legacyBooked = moneyCents(tracking.legacyBookedCost);
-  requireEvidence(
-    legacyBooked === moneyCents(tracking.legacyCost),
-    "Original untracked sale cost changed",
-  );
+  requireEvidence(legacyBooked === moneyCents(tracking.legacyCost), "Original untracked sale cost changed");
   let bookedSale = legacyBooked,
     allSources = true;
   for (const r of tracking.ranges) {
-    const booked = creditRange(
-      r,
-      cursor,
-      (a, n) => part(revenue, quantity, a, n),
-      "sale",
-    );
+    const booked = creditRange(r, cursor, (a, n) => part(revenue, quantity, a, n), "sale");
     if (booked === null) allSources = false;
     else bookedSale += booked;
     cursor += r.quantity;
   }
   requireEvidence(
-    allSources
-      ? bookedSale === moneyCents(tracking.bookedCost)
-      : bookedSale <= moneyCents(tracking.bookedCost),
-    "Booked sale cost differs from original pieces",
+    allSources ? bookedSale === moneyCents(tracking.bookedCost) : bookedSale <= moneyCents(tracking.bookedCost),
+    "Booked sale cost differs from original pieces"
   );
-  let already = 0,
-    rangeIndex = 0,
-    rangeStart = 0,
-    returnedQuantity = 0;
-  for (const refund of sale.returns) {
-    const n = refund.quantity;
-    if (refund.cancellation)
-      requireEvidence(
-        sale.status === "canceled" && already + n === quantity,
-        "Unexpected cancellation movement",
-      );
-    else returnedQuantity += n;
-    requireEvidence(
-      n > 0 &&
-        already + n <= quantity &&
-        refund.locationId === sale.locationId &&
-        refund.variantId === sale.variantId &&
-        refund.delta !== null &&
-        Number(refund.delta) === (refund.restocked ? n : 0),
-      "Return stock movement is incomplete",
+  return { cursor, legacyBooked, revenue, tracking, sale, creditRange };
+}
+
+type BookedSale = ReturnType<typeof originalSale>;
+function verifyRefundMovement(refund: Refund, sale: ProfitSale, already: number) {
+  const { quantity } = sale;
+  const n = refund.quantity;
+  if (refund.cancellation)
+    requireEvidence(sale.status === "canceled" && already + n === quantity, "Unexpected cancellation movement");
+  requireEvidence(
+    n > 0 &&
+      already + n <= quantity &&
+      refund.locationId === sale.locationId &&
+      refund.variantId === sale.variantId &&
+      refund.delta !== null &&
+      Number(refund.delta) === (refund.restocked ? n : 0),
+    "Return stock movement is incomplete"
+  );
+}
+function returnTracking(refund: Refund, sale: ProfitSale, already: number) {
+  verifyRefundMovement(refund, sale, already);
+  const n = refund.quantity;
+  const returned = returnAllocation.parse(refund.movement);
+  requireEvidence(
+    returned.quantity === n &&
+      returned.disposition === (refund.restocked ? "restock" : "discard") &&
+      returned.ranges.reduce((sum, r) => sum + r.quantity, returned.legacyQuantity) === n &&
+      returned.ranges.reduce((sum, r) => sum + moneyMicros(r.value), moneyMicros(returned.legacyCost)) ===
+        moneyMicros(returned.exactCost),
+    "Original POS return does not reconcile"
+  );
+  return returned;
+}
+
+function matchingReturn(
+  r: SaleRange,
+  restored: SaleRange | undefined,
+  length: number,
+  offset: number
+): asserts restored is SaleRange {
+  requireEvidence(
+    length > 0 &&
+      restored &&
+      restored.sackId === r.sackId &&
+      restored.sackReference === r.sackReference &&
+      restored.rowNumber === r.rowNumber &&
+      restored.variantId === r.variantId &&
+      restored.locationId === r.locationId &&
+      restored.offset === offset &&
+      restored.quantity === length,
+    "Return does not match the original sold pieces"
+  );
+}
+
+type ReturnCursor = { already: number; rangeIndex: number; rangeStart: number };
+function matchRefundRanges(bookedSale: BookedSale, returned: ReturnAllocation, state: ReturnCursor, refund: Refund) {
+  const {
+    sale: { quantity },
+    tracking,
+    creditRange,
+    revenue,
+  } = bookedSale;
+  const { already } = state,
+    n = refund.quantity;
+  const net = moneyCents(refund.refundNet),
+    adjust = net - part(revenue, quantity, already, n);
+  let pos = already,
+    j = 0,
+    bookedRefund = 0n,
+    allReturnedSources = true;
+  while (pos < already + n && state.rangeIndex < tracking.ranges.length) {
+    const r = tracking.ranges[state.rangeIndex],
+      length = Math.min(already + n, state.rangeStart + r.quantity) - pos;
+    const restored = returned.ranges[j++];
+    matchingReturn(r, restored, length, r.offset + pos - state.rangeStart);
+    const booked = creditRange(
+      restored,
+      pos,
+      (a, q) =>
+        -part(revenue, quantity, a, q) -
+        (adjust < 0n ? -part(-adjust, n, a - already, q) : part(adjust, n, a - already, q)),
+      returned.disposition
     );
-    const returned = returnAllocation.parse(refund.movement);
-    requireEvidence(
-      returned.quantity === n &&
-        returned.disposition === (refund.restocked ? "restock" : "discard") &&
-        returned.ranges.reduce(
-          (sum, r) => sum + r.quantity,
-          returned.legacyQuantity,
-        ) === n &&
-        returned.ranges.reduce(
-          (sum, r) => sum + moneyMicros(r.value),
-          moneyMicros(returned.legacyCost),
-        ) === moneyMicros(returned.exactCost),
-      "Original POS return does not reconcile",
-    );
-    const net = moneyCents(refund.refundNet),
-      adjust = net - part(revenue, quantity, already, n);
-    let pos = already,
-      j = 0,
-      bookedRefund = 0n,
-      allReturnedSources = true;
-    while (pos < already + n && rangeIndex < tracking.ranges.length) {
-      const r = tracking.ranges[rangeIndex],
-        length = Math.min(already + n, rangeStart + r.quantity) - pos;
-      const restored = returned.ranges[j++];
-      requireEvidence(
-        length > 0 &&
-          restored &&
-          restored.sackId === r.sackId &&
-          restored.sackReference === r.sackReference &&
-          restored.rowNumber === r.rowNumber &&
-          restored.variantId === r.variantId &&
-          restored.locationId === r.locationId &&
-          restored.offset === r.offset + pos - rangeStart &&
-          restored.quantity === length,
-        "Return does not match the original sold pieces",
-      );
-      const booked = creditRange(
-        restored,
-        pos,
-        (a, q) =>
-          -part(revenue, quantity, a, q) -
-          (adjust < 0n
-            ? -part(-adjust, n, a - already, q)
-            : part(adjust, n, a - already, q)),
-        returned.disposition,
-      );
-      if (booked === null) allReturnedSources = false;
-      else bookedRefund += booked;
-      pos += length;
-      if (pos === rangeStart + r.quantity) {
-        rangeIndex++;
-        rangeStart += r.quantity;
-      }
+    if (booked === null) allReturnedSources = false;
+    else bookedRefund += booked;
+    pos += length;
+    if (pos === state.rangeStart + r.quantity) {
+      state.rangeIndex++;
+      state.rangeStart += r.quantity;
     }
-    requireEvidence(
-      j === returned.ranges.length &&
-        already + n - pos === returned.legacyQuantity,
-      "Return references a different sale range",
-    );
-    if (returned.legacyQuantity > 0) {
-      const units = BigInt(tracking.legacyQuantity),
-        start = BigInt(Math.max(0, already - cursor));
-      requireEvidence(units > 0n, "Return references absent untracked stock");
-      bookedRefund +=
-        (legacyBooked * (start + BigInt(returned.legacyQuantity))) / units -
-        (legacyBooked * start) / units;
-    }
-    requireEvidence(
-      allReturnedSources
-        ? bookedRefund === moneyCents(returned.bookedCost)
-        : bookedRefund <= moneyCents(returned.bookedCost),
-      "Booked return cost differs from original pieces",
-    );
-    already += n;
   }
   requireEvidence(
-    returnedQuantity === sale.returnedQuantity &&
-      (sale.status !== "canceled" || already === quantity),
-    "Recorded POS returns do not reconcile to the original sale",
+    j === returned.ranges.length && already + n - pos === returned.legacyQuantity,
+    "Return references a different sale range"
+  );
+  return { bookedRefund, allReturnedSources };
+}
+
+function applyRefund(bookedSale: BookedSale, state: ReturnCursor, refund: Refund) {
+  const { tracking, cursor, legacyBooked, sale } = bookedSale;
+  const { already } = state;
+  const returned = returnTracking(refund, sale, already);
+  let { bookedRefund, allReturnedSources } = matchRefundRanges(bookedSale, returned, state, refund);
+  if (returned.legacyQuantity > 0) {
+    const units = BigInt(tracking.legacyQuantity),
+      start = BigInt(Math.max(0, already - cursor));
+    requireEvidence(units > 0n, "Return references absent untracked stock");
+    bookedRefund += (legacyBooked * (start + BigInt(returned.legacyQuantity))) / units - (legacyBooked * start) / units;
+  }
+  requireEvidence(
+    allReturnedSources
+      ? bookedRefund === moneyCents(returned.bookedCost)
+      : bookedRefund <= moneyCents(returned.bookedCost),
+    "Booked return cost differs from original pieces"
+  );
+  state.already += refund.quantity;
+}
+
+export function applyProfitSale(index: PieceIndex, lines: Map<string, OriginalCostLine>, sale: ProfitSale) {
+  const tracking = saleTracking(sale);
+  const booked = originalSale(tracking, rangeWriter(index, lines, sale), sale);
+  const state: ReturnCursor = { already: 0, rangeIndex: 0, rangeStart: 0 };
+  let returnedQuantity = 0;
+  for (const refund of sale.returns) {
+    applyRefund(booked, state, refund);
+    if (!refund.cancellation) returnedQuantity += refund.quantity;
+  }
+  requireEvidence(
+    returnedQuantity === sale.returnedQuantity && (sale.status !== "canceled" || state.already === sale.quantity),
+    "Recorded POS returns do not reconcile to the original sale"
   );
 }

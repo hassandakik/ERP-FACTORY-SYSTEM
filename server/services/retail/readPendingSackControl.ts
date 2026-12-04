@@ -1,12 +1,12 @@
 /** Pending stock is an asset even before item registration/submission.
  * Compare the pending ledger to independently recorded, still-open receipts.
  * This is a diagnostic, not an adjusting journal. */
-import {sql} from "drizzle-orm";
-import type {DatabaseOrTransaction} from "../../db";
-import {MoneyDecimal} from "../../lib/money";
+import { sql } from "drizzle-orm";
+import type { DatabaseOrTransaction } from "../../db";
+import { MoneyDecimal } from "../../lib/money";
 
-export async function readPendingSackControl(executor:DatabaseOrTransaction,companyId:number){
- const result=await executor.execute(sql`
+export async function readPendingSackControl(executor: DatabaseOrTransaction, companyId: number) {
+  const result = await executor.execute(sql`
   WITH pending AS (
     SELECT id,metadata FROM retail_stock_operations
       WHERE company_id=${companyId} AND (
@@ -40,12 +40,18 @@ export async function readPendingSackControl(executor:DatabaseOrTransaction,comp
          AND v.deleted_at IS NULL AND NOT COALESCE(v.optional,false))::text AS movements
   FROM pending
  `);
- const row=result.rows[0] as {pendingSacks:number;invalidReceipts:number;expected:string;opening:string;movements:string}|undefined;
- if(!row)throw Error("Pending sack accounting snapshot missing");
- const ledger=new MoneyDecimal(row.opening).plus(row.movements).toDecimalPlaces(2);
- const expected=new MoneyDecimal(row.expected).toDecimalPlaces(2);
- const difference=ledger.minus(expected);
- return {pendingSacks:row.pendingSacks,invalidReceipts:row.invalidReceipts,
-   expected:expected.toFixed(2),ledger:ledger.toFixed(2),difference:difference.toFixed(2),
-   reconciled:row.invalidReceipts===0&&difference.isZero()};
+  const row = result.rows[0] as
+    { pendingSacks: number; invalidReceipts: number; expected: string; opening: string; movements: string } | undefined;
+  if (!row) throw Error("Pending sack accounting snapshot missing");
+  const ledger = new MoneyDecimal(row.opening).plus(row.movements).toDecimalPlaces(2);
+  const expected = new MoneyDecimal(row.expected).toDecimalPlaces(2);
+  const difference = ledger.minus(expected);
+  return {
+    pendingSacks: row.pendingSacks,
+    invalidReceipts: row.invalidReceipts,
+    expected: expected.toFixed(2),
+    ledger: ledger.toFixed(2),
+    difference: difference.toFixed(2),
+    reconciled: row.invalidReceipts === 0 && difference.isZero(),
+  };
 }

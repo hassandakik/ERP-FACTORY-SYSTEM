@@ -34,12 +34,12 @@ describe("linked Factory/Retail correction", () => {
         try {
           const { orderId, customerId, bales } = await loadingWithBales(
             w,
-            combined ? ["100.00", "200.00", "50.00"] : ["100.00", "200.00"],
+            combined ? ["100.00", "200.00", "50.00"] : ["100.00", "200.00"]
           );
           const trip = await postedTrip(
             w,
             orderId,
-            bales.slice(0, 2).map((b) => b.reference),
+            bales.slice(0, 2).map((b) => b.reference)
           );
           if (combined) {
             await postedTrip(w, orderId, [bales[2].reference]);
@@ -63,27 +63,27 @@ describe("linked Factory/Retail correction", () => {
                   postingDate: "2026-06-01",
                   reason: "Post both signed trucks",
                 },
-                review.body.fingerprint,
-              ),
+                review.body.fingerprint
+              )
             );
             expect(invoice.invoiceTotal).toBe("350.00");
           }
           const retail = await w.one(
             "INSERT INTO companies(code,name,company_type,base_currency) VALUES($1::varchar,$1::text,'retail','USD') RETURNING id",
-            [w.tag + "RT"],
+            [w.tag + "RT"]
           );
           const supplierId = await w.one(
             "INSERT INTO suppliers(company_id,code,legal_name,email) VALUES($1,$2,'Factory','') RETURNING id",
-            [retail, w.tag + "SUP"],
+            [retail, w.tag + "SUP"]
           );
           const receivingLocationId = await w.one(
             "INSERT INTO locations(company_id,code,name) VALUES($1,$2,'Receiving') RETURNING id",
-            [retail, w.tag + "LOC"],
+            [retail, w.tag + "LOC"]
           );
-          await w.q(
-            "INSERT INTO user_company_roles(user_id,company_id,role) VALUES($1,$2,'Owner')",
-            [w.userId, retail],
-          );
+          await w.q("INSERT INTO user_company_roles(user_id,company_id,role) VALUES($1,$2,'Owner')", [
+            w.userId,
+            retail,
+          ]);
           const pair = {
             factoryCompanyId: w.companyId,
             retailCompanyId: retail,
@@ -103,23 +103,12 @@ describe("linked Factory/Retail correction", () => {
               },
               () =>
                 runWithDatabaseScopeRuntimeContext(
-                  createTenantDatabaseScope(
-                    retail,
-                    [w.companyId],
-                    "authorized-companies",
-                  ),
-                  work,
-                ),
+                  createTenantDatabaseScope(retail, [w.companyId], "authorized-companies"),
+                  work
+                )
             );
-          await run(() =>
-            db.transaction((tx) => registerFactoryRetailSackPairTx(tx, pair)),
-          );
-          async function receive(
-            index: number,
-            revision: number,
-            sourceFingerprint: string,
-            bookOnly = false,
-          ) {
+          await run(() => db.transaction((tx) => registerFactoryRetailSackPairTx(tx, pair)));
+          async function receive(index: number, revision: number, sourceFingerprint: string, bookOnly = false) {
             const reservation = await run(() =>
               db.transaction((tx) =>
                 reserveFactorySackSourceTx(tx, {
@@ -131,16 +120,15 @@ describe("linked Factory/Retail correction", () => {
                   expectedRevision: revision,
                   expectedSourceFingerprint: sourceFingerprint,
                   expectedPayableCost: index === 0 ? "100.00" : "200.00",
-                }),
-              ),
+                })
+              )
             );
             const draft = await run(() =>
               saveSackIntakeDraft(retail, w.userId, {
                 sourceType: "factory",
                 reservationId: reservation.destinationReservationId,
-                idempotencyKey:
-                  w.tag + "-" + index + "-" + revision + "-receive",
-              }),
+                idempotencyKey: w.tag + "-" + index + "-" + revision + "-receive",
+              })
             );
             await run(() =>
               confirmSackIntake(
@@ -149,30 +137,20 @@ describe("linked Factory/Retail correction", () => {
                 { userId: w.userId },
                 bookOnly
                   ? { expectedVersion: 0, bookSourcePayable: true }
-                  : { expectedVersion: 0, confirmNewPayable: true },
-              ),
+                  : { expectedVersion: 0, confirmNewPayable: true }
+              )
             );
             return draft.operationId;
           }
-          const first = await receive(
-            0,
-            Number(trip.posting.revision),
-            trip.preview.source!.sourceFingerprint,
-          );
-          const preview = () =>
-            run(() => previewFactorySackTripCorrection(retail, first));
+          const first = await receive(0, Number(trip.posting.revision), trip.preview.source!.sourceFingerprint);
+          const preview = () => run(() => previewFactorySackTripCorrection(retail, first));
           await expect(preview()).rejects.toThrow(/both companies/);
-          await w.q(
-            "UPDATE user_company_roles SET role='Owner' WHERE user_id=$1 AND company_id=$2",
-            [w.userId, w.companyId],
-          );
+          await w.q("UPDATE user_company_roles SET role='Owner' WHERE user_id=$1 AND company_id=$2", [
+            w.userId,
+            w.companyId,
+          ]);
           const early = await preview();
-          const second = await receive(
-            1,
-            Number(trip.posting.revision),
-            trip.preview.source!.sourceFingerprint,
-            true,
-          );
+          const second = await receive(1, Number(trip.posting.revision), trip.preview.source!.sourceFingerprint, true);
           const input = {
             reason: "Cancel both receipts for the returned truck",
             requestKey: randomUUID(),
@@ -184,11 +162,9 @@ describe("linked Factory/Retail correction", () => {
               reverseFactorySackTrip(retail, first, {
                 ...input,
                 reviewFingerprint,
-              }),
+              })
             );
-          await expect(reverse(early.reviewFingerprint)).rejects.toThrow(
-            /changed/,
-          );
+          await expect(reverse(early.reviewFingerprint)).rejects.toThrow(/changed/);
           const review = await preview();
           expect(review).toMatchObject({
             factoryStatus: combined ? "CONSOLIDATED" : "POSTED",
@@ -204,7 +180,7 @@ describe("linked Factory/Retail correction", () => {
           });
           const sources = await w.q(
             "SELECT operation_type,metadata FROM retail_stock_operations WHERE id IN ($1,$2) ORDER BY id",
-            [first, second],
+            [first, second]
           );
           expect(sources.map((x) => x.metadata)).toEqual([
             expect.objectContaining({
@@ -219,28 +195,28 @@ describe("linked Factory/Retail correction", () => {
           expect(
             await w.q(
               "SELECT id FROM retail_stock_operations WHERE metadata->>'tripCorrectionId'=$1 AND operation_type IN ('sack_claim_reversed','sack_reservation_reversed')",
-              [String(correction.correctionId)],
-            ),
+              [String(correction.correctionId)]
+            )
           ).toHaveLength(4);
           const liability = async () =>
             Number(
               (
                 await w.q(
                   "SELECT COALESCE(SUM(credit_amount-debit_amount),0)::text AS total FROM voucher_entries WHERE company_id=$1 AND supplier_id=$2",
-                  [retail, supplierId],
+                  [retail, supplierId]
                 )
-              )[0].total,
+              )[0].total
             );
           expect(await liability()).toBe(0);
           if (combined) {
             const customer = await w.q(
               "SELECT SUM(debit_amount-credit_amount)::text AS open FROM voucher_entries WHERE company_id=$1 AND customer_id=$2",
-              [w.companyId, customerId],
+              [w.companyId, customerId]
             );
             expect(Number(customer[0].open)).toBe(50);
             const credits = await w.q(
               "SELECT metadata FROM retail_stock_operations WHERE company_id=$1 AND operation_type='sack_combined_trip_credit'",
-              [w.companyId],
+              [w.companyId]
             );
             expect(credits.map((c) => c.metadata)).toEqual([
               expect.objectContaining({
@@ -262,7 +238,7 @@ describe("linked Factory/Retail correction", () => {
             findFactorySackCandidates(retail, {
               factoryCompanyId: w.companyId,
               reference: bales[0].reference,
-            }),
+            })
           );
           expect(found).toMatchObject([
             {
@@ -271,27 +247,21 @@ describe("linked Factory/Retail correction", () => {
               baleId: bales[0].baleId,
             },
           ]);
-          const replacement = await receive(
-            0,
-            Number(repost.body.revision),
-            revised.source!.sourceFingerprint,
-          );
+          const replacement = await receive(0, Number(repost.body.revision), revised.source!.sourceFingerprint);
           expect(await liability()).toBe(100);
-          const secondReview = await run(() =>
-            previewFactorySackTripCorrection(retail, replacement),
-          );
+          const secondReview = await run(() => previewFactorySackTripCorrection(retail, replacement));
           expect(secondReview.blockers).toEqual([]);
           await run(() =>
             reverseFactorySackTrip(retail, replacement, {
               ...input,
               requestKey: randomUUID(),
               reviewFingerprint: secondReview.reviewFingerprint,
-            }),
+            })
           );
           expect(await liability()).toBe(0);
         } finally {
           vi.unstubAllEnvs();
         }
-      }),
+      })
   );
 });

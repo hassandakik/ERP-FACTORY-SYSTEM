@@ -43,9 +43,7 @@ it("keeps all 5,100 uploaded rows in the report and export, without expanding a 
     })),
   };
   const snapshot = {
-    sacks: [
-      { id: 1, importDate: "2026-12-04", supplierName: "Supplier A", metadata },
-    ],
+    sacks: [{ id: 1, importDate: "2026-12-04", supplierName: "Supplier A", metadata }],
     events: new Map(),
     losses: [],
     sales: [],

@@ -48,7 +48,7 @@ export default function RetailSackProfitability({ basePath }: { basePath: string
   if (!selectedCompany || message) {
     return (
       <section className="space-y-3 p-6">
-        <h1 className="text-xl font-semibold">Sack profitability</h1>
+        <PageHeader title="Sack profitability" icon={<ChartNoAxesCombined className="h-6 w-6" />} />
         <p role="status">{message}</p>
         <Button variant="outline" onClick={() => navigate(basePath)}>
           Back

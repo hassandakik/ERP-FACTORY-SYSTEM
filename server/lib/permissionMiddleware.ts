@@ -57,7 +57,7 @@ async function getPermissionState(req: Request): Promise<PermissionState> {
 /** Read-only capability hints use the same request-scoped permission state as enforcement. */
 export async function hasCompanyFeaturePermissions(req: Request, keys: readonly string[]): Promise<boolean> {
   const state = await getPermissionState(req);
-  return keys.every(key => canAccess(state.context.role, key, state.permissionMap));
+  return keys.every((key) => canAccess(state.context.role, key, state.permissionMap));
 }
 
 function logPermissionEvent(

@@ -1,3 +1,5 @@
+import { retailSackServerMessages } from "./retailSackServerMessages";
+import { retailSackUiMessages } from "./retailSackUiMessages";
 import type { ApplicationLanguage } from "@shared/applicationLanguageContract";
 import { createPhase3TemplateTranslator } from "./phase3TemplateTranslationRuntime";
 import type { Phase3SharedUiEntry } from "./sharedUiPhase3TranslationTypes";
@@ -450,6 +452,8 @@ export const retailFashionTranslations: readonly Phase3SharedUiEntry[] = [
     ar: "تعذّر تخصيص باركود تجزئة فريد",
     fr: "Impossible d’attribuer un code-barres détail unique",
   },
+  ...retailSackUiMessages,
+  ...retailSackServerMessages,
 ];
 
 const exactTranslations = new Map<string, Phase3SharedUiEntry>();
