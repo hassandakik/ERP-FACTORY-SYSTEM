@@ -42,7 +42,15 @@ vi.mock("@tanstack/react-query", () => ({
       };
     }
     if (root === "/api/bank-accounts") return { data: [{ id: 30, accountName: "Bank" }], isLoading: false };
-    if (root === "/api/ledger-accounts") return { data: [{ id: 40, accountType: "Cash", accountName: "Till" }] };
+    if (root === "/api/ledger-accounts?profile=picker") {
+      return { data: [{ id: 40, accountType: "Cash", accountName: "Till" }] };
+    }
+    if (root === "/api/ledger-accounts") {
+      return { data: [
+        { id: 40, accountType: "Cash", accountName: "Till" },
+        { id: 41, accountType: "Cash", accountName: "Cash group", subType: "Group" },
+      ] };
+    }
     if (root === "/api/payroll/worker-payments-summary") return { data: { totalPaid: "50" } };
     if (root === "/api/worker-groups/with-members") return { data: [{ id: 8, name: "Pressing", members: [] }] };
     if (root === "/api/locations") return { data: [{ id: 11, name: "Main", companyId: 4 }] };
