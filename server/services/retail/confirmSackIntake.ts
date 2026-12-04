@@ -65,7 +65,7 @@ export async function confirmSackIntake(companyId:number,operationId:number,acto
     if(meta.version!==input.expectedVersion)throw new Error("Sack intake changed; reload before confirming");
     const [company]=await tx.select().from(companies).where(and(eq(companies.id,companyId),eq(companies.active,true))).limit(1);
     if(!company||company.companyType!=="retail"||company.baseCurrency!=="USD")throw new Error("Active USD Retail company required");
-    const [supplier]=await tx.select({id:companyScopedSuppliers.id}).from(companyScopedSuppliers).where(and(
+    const [supplier]=await tx.select({id:companyScopedSuppliers.id,openingBalance:companyScopedSuppliers.openingBalance}).from(companyScopedSuppliers).where(and(
       eq(companyScopedSuppliers.companyId,companyId),eq(companyScopedSuppliers.id,meta.supplierId),
       eq(companyScopedSuppliers.active,true),isNull(companyScopedSuppliers.deletedAt)
     )).limit(1).for("update");
@@ -76,6 +76,12 @@ export async function confirmSackIntake(companyId:number,operationId:number,acto
     let invoiceReference=meta.invoiceReference;
     if(meta.sourceType==="factory"){
       if(!meta.reservationId||!meta.factoryCompanyId)throw new Error("Missing Factory reservation");
+      // The frozen dispatch is USD. A changed draft must never convert its
+      // goods price as though it were a foreign-currency supplier invoice.
+      if(meta.currency!=="USD"||!new MoneyDecimal(meta.exchangeRate).eq(1))throw new Error("Factory sack currency and rate must match the posted USD source");
+      // Opening balances have no physical receipt allocation. Even a credit
+      // with no current vouchers can already contain the dispatched goods.
+      if(!new MoneyDecimal(supplier.openingBalance??"0").isZero())throw new Error("Supplier opening balance requires source reconciliation before Factory sack confirmation");
       const [reservation]=await tx.select().from(retailStockOperations).where(and(
         eq(retailStockOperations.companyId,companyId),eq(retailStockOperations.id,meta.reservationId),
         eq(retailStockOperations.operationType,"sack_source_reservation")
@@ -111,14 +117,36 @@ export async function confirmSackIntake(companyId:number,operationId:number,acto
       // source-bound Factory sack credits are distinguishable automatically.
       const [unlinked]=resultRows(await tx.execute(sql`
         SELECT v.id FROM vouchers v JOIN voucher_entries ve ON ve.voucher_id=v.id
-        WHERE v.company_id=${companyId} AND ve.supplier_id=${meta.supplierId}
+        WHERE v.company_id=${companyId} AND ve.company_id=${companyId}
+          AND ve.supplier_id=${meta.supplierId}
           AND v.deleted_at IS NULL AND COALESCE(v.optional,FALSE)=FALSE
           AND COALESCE(ve.credit_amount,0)>0
           AND NOT EXISTS (
-            SELECT 1 FROM retail_stock_operations r WHERE r.company_id=${companyId}
+            SELECT 1 FROM retail_stock_operations r
+            JOIN retail_stock_operations reservation ON reservation.company_id=r.company_id
+              AND reservation.operation_type='sack_source_reservation'
+              AND reservation.id::text=r.metadata->>'reservationId'
+            JOIN accounting_posting_requests p ON p.company_id=r.company_id
+              AND p.voucher_id=v.id
+              AND p.source_type='retail-pending-sack'
+              AND p.source_id=r.id::text
+              AND p.idempotency_key='retail-pending-sack:'||r.company_id::text||':'||r.id::text
+            WHERE r.company_id=${companyId}
               AND r.operation_type='pending_sack' AND r.metadata->>'receiptKind'='factory'
+              AND r.metadata->>'status' IN ('pending','submitted')
+              AND r.metadata->>'accountingStatus'='posted'
               AND r.metadata->>'voucherId'=v.id::text
-              AND r.metadata->>'reservationId' IS NOT NULL
+              AND r.metadata->>'supplierId'=ve.supplier_id::text
+              AND reservation.metadata->>'supplierId'=ve.supplier_id::text
+              AND reservation.metadata->>'retailCompanyId'=r.company_id::text
+              AND reservation.metadata->>'factoryCompanyId'=r.metadata->>'factoryCompanyId'
+              AND reservation.metadata->>'baleReference'=r.metadata->>'sackReference'
+              AND reservation.metadata->>'sourceClaimId' IS NOT NULL
+              AND reservation.metadata->>'sourceFingerprint' ~ '^[a-f0-9]{64}
+          ) LIMIT 1
+              AND v.voucher_number='RETAIL-SACK-'||r.id::text
+              AND v.source_module='Retail' AND v.voucher_type='Journal'
+              AND v.posted_by_engine=TRUE AND v.reversal_of_voucher_id IS NULL
           ) LIMIT 1
       `));
       if(unlinked)throw new Error("Existing supplier credit requires source reconciliation before a new Factory payable can be posted");
