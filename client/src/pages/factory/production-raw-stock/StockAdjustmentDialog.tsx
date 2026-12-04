@@ -8,6 +8,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Plus, PlusCircle } from "lucide-react";
 import type { RawStockRow } from "./RawStockTable";
 
+const DATE_INPUT = { type: "date", "aria-label": "Date" } as const;
+
 interface SupplierOption {
   id: number;
   name: string;
@@ -97,7 +99,7 @@ export function StockAdjustmentDialog({
                   if (v === "ADD" || v === "REMOVE") setAdjType(v);
                 }}
               >
-                <SelectTrigger>
+                <SelectTrigger aria-label="Adjustment Type">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -139,7 +141,7 @@ export function StockAdjustmentDialog({
 
           <div className="space-y-1">
             <Label>Date</Label>
-            <Input type="date" value={adjDate} onChange={(e) => setAdjDate(e.target.value)} />
+            <Input {...DATE_INPUT} value={adjDate} onChange={(e) => setAdjDate(e.target.value)} />
           </div>
 
           <div className="space-y-1">

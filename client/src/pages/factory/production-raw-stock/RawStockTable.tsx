@@ -10,6 +10,7 @@ import { RawStockMobileRowSummary } from "./RawStockMobileRowSummary";
 import { RawStockMobileRowActions } from "./RawStockMobileRowActions";
 import { RawStockDesktopCategoryRow } from "./RawStockDesktopCategoryRow";
 import { RawStockDesktopRowActions } from "./RawStockDesktopRowActions";
+import { ActionsTableHead } from "../ActionsTableHead";
 
 interface RawStockTableProps {
   rawStock: RawStockRow[];
@@ -166,7 +167,7 @@ export function RawStockTable({ rawStock, onAdjust, onDeduct, onAddToBatch }: Ra
                 <TableHead className="py-3 text-right text-[11px] font-bold uppercase tracking-wide">
                   Value (USD)
                 </TableHead>
-                <TableHead className="w-[120px] py-3"></TableHead>
+                <ActionsTableHead className="w-[120px] py-3" />
               </TableRow>
             </TableHeader>
             <TableBody>

@@ -27,7 +27,7 @@ export function MixBatchRowActions({
           onClick={() => onEdit(batch)}
           disabled={!recordChanges.allowed}
           title={recordChangeReason}
-          aria-label={recordChangeReason}
+          aria-label={recordChangeReason ?? `Edit ${batch.batchCode}`}
           data-testid={`button-edit-mix-batch-${batch.id}`}
         >
           <Pencil className="h-4 w-4" />
@@ -38,7 +38,7 @@ export function MixBatchRowActions({
           onClick={() => onDelete(batch.id)}
           disabled={!recordChanges.allowed}
           title={recordChangeReason}
-          aria-label={recordChangeReason}
+          aria-label={recordChangeReason ?? `Delete ${batch.batchCode}`}
           data-testid={`button-delete-mix-batch-${batch.id}`}
         >
           <Trash2 className="h-4 w-4 text-destructive" />
