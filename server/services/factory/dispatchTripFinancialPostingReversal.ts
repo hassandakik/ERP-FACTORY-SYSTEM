@@ -1,3 +1,4 @@
+import { isJnah27, jnah27 } from "./jnahDispatch27PriceAmendment";
 // Extracted from ./dispatchTripFinancialPosting.ts
 import { sql } from "drizzle-orm";
 import type { DbTransaction } from "../../db";
@@ -33,6 +34,14 @@ export async function reverseDispatchTripFinancialTx(
   const financial = await readFinancial(tx, scope);
   if (!financial || financial.status !== "POSTED") {
     return refuse("TRIP_NOT_POSTED", "Only a financially posted, unconsolidated trip can be reversed");
+  }
+  if (isJnah27(scope)) {
+    const [amendment] = await rows(tx, sql`
+      SELECT id FROM factory_dispatch_financial_events
+       WHERE company_id=${scope.companyId} AND order_id=${scope.orderId} AND dispatch_id=${scope.dispatchId}
+         AND event_type=${jnah27.event} LIMIT 1
+    `);
+    if (amendment) refuse("TRIP_EXPORTED_LOCKED", "Jnah has already received the purchase; this corrected trip requires accounting review before any further reversal");
   }
   const [exported] = await rows(tx, sql`
     SELECT id FROM factory_dispatch_trip_exports WHERE financial_id=${financial.id} LIMIT 1

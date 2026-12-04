@@ -21,7 +21,7 @@ export interface DispatchSourceBale {
   productName: string;
   weightKg: string;
   priceUsed: string;
-  priceSource: "ORDER_BALE_PRICE_USED";
+  priceSource: "ORDER_BALE_PRICE_USED" | "REVIEWED_SELLING_PRICE_AMENDMENT";
   pricingMode: "per_bale";
   unitPrice: string;
   lineTotal: string;
