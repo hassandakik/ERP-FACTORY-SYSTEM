@@ -42,12 +42,12 @@ export async function requireAuthorizedSackPairTx(
   }
   for (const companyId of companyIds) {
     await assertTransactionCompanyScope(tx, companyId);
-    const [member] = await tx.select({ role: userCompanyRoles.role }).from(userCompanyRoles).where(and(
+    const [member] = await tx.select({ role: userCompanyRoles.role,assignedLocationId:userCompanyRoles.assignedLocationId }).from(userCompanyRoles).where(and(
       eq(userCompanyRoles.userId, request.userId), eq(userCompanyRoles.companyId, companyId)
     )).limit(1);
     // No Developer privilege inferred from an untrusted company ID. Both
     // companies must have explicit membership before this helper can write.
-    if (!member || !roleAllowed(member.role)) throw new Error("Administrative membership required in both companies");
+    if (!member || !roleAllowed(member.role) || member.assignedLocationId!==null) throw new Error("Administrative membership with unrestricted location access required in both companies");
   }
   return request;
 }
