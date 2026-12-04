@@ -240,7 +240,11 @@ export function FactoryDispatchBatchScannedBales({
                   <TableHead className="text-right">Weight (kg)</TableHead>
                   <TableHead className="text-right">Price</TableHead>
                   <TableHead className="text-right">Amount</TableHead>
-                  {canScan && <TableHead />}
+                  {canScan && (
+                    <TableHead>
+                      <span className="sr-only">Actions</span>
+                    </TableHead>
+                  )}
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -260,6 +264,7 @@ export function FactoryDispatchBatchScannedBales({
                           className="text-muted-foreground"
                           onClick={() => setRemoveScanId(sc.id)}
                           data-testid={`button-remove-scan-${sc.id}`}
+                          aria-label="Remove"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </Button>

@@ -101,6 +101,7 @@ export default function FactoryDispatchBatchScan() {
           size="icon"
           onClick={() => navigate(`/factory/dispatch-batches/${batchId}`)}
           data-testid="button-back"
+          aria-label="Back"
         >
           <ArrowLeft className="w-4 h-4" />
         </Button>
