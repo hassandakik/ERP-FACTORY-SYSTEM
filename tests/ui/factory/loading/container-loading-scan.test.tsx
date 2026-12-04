@@ -103,6 +103,8 @@ describe("Container loading scanner", () => {
     expect(await screen.findByTestId("row-bale-11")).toHaveTextContent("REF-2");
     await waitFor(() => expect(screen.getByTestId("badge-bale-count")).toHaveTextContent("2"));
     expect(screen.getByTestId("input-scan-code")).toHaveValue("");
+    // The success banner hides itself half a second after the scan.
+    await waitFor(() => expect(screen.queryByText("SCANNED")).toBeNull(), { timeout: 2000 });
   });
 
   it("asks for a second scan of an item the proforma did not request", async () => {
