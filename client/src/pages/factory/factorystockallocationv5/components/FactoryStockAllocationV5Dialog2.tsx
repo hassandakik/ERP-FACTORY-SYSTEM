@@ -2,6 +2,7 @@ import { Loader2, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { labelled } from "../../factoryA11yProps";
 import type { useFactoryStockAllocationV5Model } from "../useFactoryStockAllocationV5Model";
 
 type Model = ReturnType<typeof useFactoryStockAllocationV5Model>;
@@ -64,7 +65,7 @@ export function FactoryStockAllocationV5Dialog2({ model }: { model: Model }) {
                           [a.articleCode]: Math.max(0, parseInt(e.target.value) || 0),
                         }))
                       }
-                      data-testid={`input-v5-edit-draft-qty-${a.articleCode}`}
+                      {...labelled(a.productName, `input-v5-edit-draft-qty-${a.articleCode}`)}
                     />
                     <span className="text-right text-muted-foreground tabular-nums font-mono">{a.eligibleCount}×</span>
                   </div>

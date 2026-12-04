@@ -17,6 +17,7 @@ import { ImportModeChooser } from "./ImportModeChooser";
 import { ManualEntryCard } from "./ManualEntryCard";
 import { ImportResult } from "./ImportResult";
 import { useBaleImportState } from "./useBaleImportState";
+import { labelled } from "../../factoryA11yProps";
 
 export function BaleImport() {
   const {
@@ -223,7 +224,7 @@ export function BaleImport() {
           </TableCell>
           <TableCell>
             <Select value={row.status} onValueChange={(v) => onChange(i, "status", v)}>
-              <SelectTrigger data-testid={`select-bale-status-${i}`}>
+              <SelectTrigger {...labelled("Status", `select-bale-status-${i}`)}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
