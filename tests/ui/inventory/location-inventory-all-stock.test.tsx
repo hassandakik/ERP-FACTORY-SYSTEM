@@ -186,7 +186,11 @@ describe("Location Inventory – all stock", () => {
     expect(await within(dialog).findByTestId("row-drill-txn-0")).toHaveTextContent("Atlas Traders");
     expect(rowCells("row-drill-txn-0").slice(3)).toEqual(["—", "—", "—", "2", "$ 4", "$ 8", "14", "$ 2.88", "$ 40.25"]);
     const [drill] = page.api.callsTo("GET", "/api/inventory/movement/drill");
-    expect(Object.fromEntries(drill.query)).toEqual({ stockItemId: "11", year: "2026", month: "11" });
+    expect(Object.fromEntries(drill.query)).toMatchObject({ stockItemId: "11", year: "2026", month: "11" });
+    // The drill is clipped to the report's period, so it forwards the same dates.
+    expect(drill.query.get("startDate")).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(drill.query.get("startDate")).toBe(movement.query.get("startDate"));
+    expect(drill.query.get("endDate")).toBe(movement.query.get("endDate"));
 
     await page.user.click(within(dialog).getByTestId("button-sm-back-to-months"));
     expect(await within(dialog).findByTestId("row-sm-month-11")).toBeInTheDocument();
