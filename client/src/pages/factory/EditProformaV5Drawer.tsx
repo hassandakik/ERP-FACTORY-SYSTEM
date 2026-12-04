@@ -125,6 +125,7 @@ export default function EditProformaV5Drawer(props: Props) {
                 <Switch
                   checked={m.isActive}
                   onCheckedChange={m.setIsActive}
+                  aria-label="Status"
                   data-testid="switch-edit-v5-proforma-active"
                 />
                 <span className="text-sm text-muted-foreground">{m.isActive ? "Active" : "Inactive"}</span>
@@ -144,7 +145,7 @@ export default function EditProformaV5Drawer(props: Props) {
             <div className="w-full sm:w-56">
               <Label className="mb-1 block text-xs font-medium">Catalog</Label>
               <Select value={m.catalogFilter} onValueChange={m.setCatalogFilter}>
-                <SelectTrigger className="h-10 rounded-lg" data-testid="select-v5-edit-catalog">
+                <SelectTrigger className="h-10 rounded-lg" aria-label="Catalog" data-testid="select-v5-edit-catalog">
                   <SelectValue placeholder="All Catalogs" />
                 </SelectTrigger>
                 <SelectContent>

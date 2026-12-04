@@ -128,7 +128,11 @@ export function ProformaLinesTable({
                 Price/Bale
               </TableHead>
             )}
-            {canEdit && <TableHead className="w-[72px]"></TableHead>}
+            {canEdit && (
+              <TableHead className="w-[72px]">
+                <span className="sr-only">Actions</span>
+              </TableHead>
+            )}
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -219,6 +223,7 @@ export function ProformaLinesTable({
                           size="icon"
                           className="h-7 w-7 rounded-lg hover:bg-violet-500/10"
                           onClick={() => onEditLine(line)}
+                          aria-label="Edit"
                           data-testid={`button-edit-line-${line.id}`}
                         >
                           <Pencil className="h-3 w-3" />
@@ -228,6 +233,7 @@ export function ProformaLinesTable({
                           size="icon"
                           className="h-7 w-7"
                           onClick={() => onDeleteLine(line)}
+                          aria-label="Delete"
                           disabled={deleteLinePending}
                           data-testid={`button-delete-line-${line.id}`}
                         >

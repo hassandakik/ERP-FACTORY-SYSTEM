@@ -151,6 +151,7 @@ export function ImportProformaExcelDialog({
               ref={excelFileInputRef as React.RefObject<HTMLInputElement>}
               type="file"
               accept=".xlsx,.xls"
+              aria-label="Excel File (.xlsx)"
               className="hidden"
               onChange={(e) => {
                 const f = e.target.files?.[0];

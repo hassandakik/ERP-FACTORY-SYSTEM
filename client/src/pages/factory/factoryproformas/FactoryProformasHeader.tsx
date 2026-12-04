@@ -164,6 +164,7 @@ export function FactoryProformasHeader(props: FactoryProformasHeaderProps) {
                 }}
               >
                 <SelectTrigger
+                  aria-label="Customer"
                   data-testid="select-customer"
                   className="h-10 flex-1 rounded-xl border-border/70 bg-background/70"
                 >

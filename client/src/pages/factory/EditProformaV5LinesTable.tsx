@@ -34,7 +34,9 @@ export function EditProformaV5LinesTable({ m }: { m: EditProformaV5DrawerModel }
               Total KG
             </th>
             <th className="border-b px-2 py-3 text-center text-xs font-semibold whitespace-nowrap">Price</th>
-            <th className="border-b px-2 py-3 text-center text-xs font-semibold"></th>
+            <th className="border-b px-2 py-3 text-center text-xs font-semibold">
+              <span className="sr-only">Actions</span>
+            </th>
           </tr>
         </thead>
         <tbody>

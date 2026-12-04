@@ -146,7 +146,7 @@ export function FactoryProformasContent({
 
           {proformas
             .filter((p) => p.isActive || showInactive)
-            .filter((p) => searchAny(proformaSearch, p.name))
+            .filter((p) => searchAny(proformaSearch, p.name, p.code))
             .sort((a, b) => a.name.localeCompare(b.name))
             .map((proforma) => {
               const isExpanded = expandedProformaIds.has(proforma.id);

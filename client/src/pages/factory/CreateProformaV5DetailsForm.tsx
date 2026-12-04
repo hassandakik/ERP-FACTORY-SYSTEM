@@ -179,7 +179,12 @@ export function CreateProformaV5DetailsForm({
         <div className="flex flex-col gap-1.5">
           <Label className="text-xs font-medium">Status</Label>
           <div className="flex items-center gap-2 h-9">
-            <Switch checked={isActive} onCheckedChange={setIsActive} data-testid="switch-v5-proforma-active" />
+            <Switch
+              checked={isActive}
+              onCheckedChange={setIsActive}
+              aria-label="Status"
+              data-testid="switch-v5-proforma-active"
+            />
             <span className="text-sm text-muted-foreground">{isActive ? "Active" : "Inactive"}</span>
           </div>
         </div>
@@ -193,6 +198,7 @@ export function CreateProformaV5DetailsForm({
             <Switch
               checked={sendToLoading}
               onCheckedChange={setSendToLoading}
+              aria-label="Send to Loading"
               data-testid="switch-v5-send-to-loading"
             />
             <span className="text-sm text-muted-foreground">{sendToLoading ? "Yes" : "No"}</span>
@@ -208,6 +214,7 @@ export function CreateProformaV5DetailsForm({
               max={100}
               value={containerCount}
               onChange={(e) => setContainerCount(e.target.value)}
+              aria-label="Containers"
               className="h-9 w-20 text-center"
               data-testid="input-v5-container-count"
             />

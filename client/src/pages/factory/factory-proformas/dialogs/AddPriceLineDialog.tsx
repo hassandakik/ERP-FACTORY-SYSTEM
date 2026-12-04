@@ -198,6 +198,7 @@ export function AddPriceLineDialog({
                   <label className="text-sm font-medium mb-1 block">Quantity</label>
                   <Input
                     type="number"
+                    aria-label="Quantity"
                     value={newLine.quantity}
                     onChange={(e) => setNewLine({ ...newLine, quantity: e.target.value })}
                     onKeyDown={(e) => {
@@ -211,6 +212,7 @@ export function AddPriceLineDialog({
                   <Input
                     type="number"
                     step="0.01"
+                    aria-label="Price per Bale"
                     value={newLine.pricePerBale}
                     onChange={(e) => setNewLine({ ...newLine, pricePerBale: e.target.value })}
                     onKeyDown={(e) => {

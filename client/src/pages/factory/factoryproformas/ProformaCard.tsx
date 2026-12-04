@@ -210,6 +210,7 @@ export function ProformaCard(props: ProformaCardProps) {
                   variant="ghost"
                   size="icon"
                   className="h-8 w-8 rounded-lg hover:bg-violet-500/10"
+                  aria-label="Actions"
                   data-testid={`button-proforma-menu-${proforma.id}`}
                 >
                   <MoreHorizontal className="h-4 w-4 text-muted-foreground" />

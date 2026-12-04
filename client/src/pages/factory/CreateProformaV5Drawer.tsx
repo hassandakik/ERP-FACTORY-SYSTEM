@@ -152,12 +152,14 @@ export default function CreateProformaV5Drawer(props: Props) {
                 <Input
                   value={name}
                   onChange={(e) => updateContainerName(idx, e.target.value)}
+                  aria-label="Container"
                   className="h-6 text-xs border-0 p-0 w-28 bg-transparent focus-visible:ring-0"
                   data-testid={`input-v5-container-name-${idx}`}
                 />
                 {containerNames.length > 1 && (
                   <button
                     onClick={() => removeContainer(idx)}
+                    aria-label="Remove"
                     className="text-muted-foreground/60 hover-elevate rounded-sm"
                     data-testid={`button-v5-remove-container-${idx}`}
                   >
@@ -190,7 +192,7 @@ export default function CreateProformaV5Drawer(props: Props) {
         <div className="w-full sm:w-56">
           <Label className="mb-1 block text-xs font-medium">Catalog</Label>
           <Select value={catalogFilter} onValueChange={setCatalogFilter}>
-            <SelectTrigger className="h-10 rounded-lg" data-testid="select-v5-create-catalog">
+            <SelectTrigger className="h-10 rounded-lg" aria-label="Catalog" data-testid="select-v5-create-catalog">
               <SelectValue placeholder="All Catalogs" />
             </SelectTrigger>
             <SelectContent>
