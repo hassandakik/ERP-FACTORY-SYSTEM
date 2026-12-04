@@ -21,8 +21,9 @@ export async function computeSupplierAndBrokerStats({
 
   // Pre-compute broker statements for each broker parent so the list card
   // balance matches the detail page exactly (same data source).
+  const parentIds = new Set(suppliersList.map((supplier) => supplier.parentId));
   const brokerParentIds = new Set<number>(
-    suppliersList.filter((s) => s.isBroker || suppliersList.some((c) => c.parentId === s.id)).map((s) => s.id)
+    suppliersList.filter((s) => s.isBroker || parentIds.has(s.id)).map((s) => s.id)
   );
   const brokerStmtMap: Record<number, NonNullable<Awaited<ReturnType<typeof buildBrokerStatement>>>> = {};
   // Independent per-broker reads: run them together, not one after another.

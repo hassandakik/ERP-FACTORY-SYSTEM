@@ -13,6 +13,7 @@ import {
 } from "./loadSuppliersWithBalancesData";
 import { computeSupplierContainerTotals } from "./computeSupplierContainerTotals";
 import { computeSupplierContainerPipeline } from "./computeSupplierContainerPipeline";
+import { indexSupplierRows, indexSupplierTransfers } from "./indexSupplierRows";
 
 export function createSupplierStatsCalculator({
   allFxTransfers,
@@ -34,14 +35,21 @@ export function createSupplierStatsCalculator({
   | "voucherPaidBySupplierCurrency"
   | "voucherPaidBySupplierCurrencyUsd"
 >) {
+  // Index once for all suppliers; keep input order and independent charge owners.
+  const containersBySupplier = indexSupplierRows(containers, (row) => row.supplierId);
+  const paymentsBySupplier = indexSupplierRows(allPayments, (row) => row.supplierId);
+  const transfersBySupplier = indexSupplierTransfers(allFxTransfers);
+  const columnChargesBySupplier = indexSupplierRows(containers.filter(isPayableContainer), (row) => row.otherChargesSupplierId);
+  const offloadChargesBySupplier = indexSupplierRows(allOffloadAdditionalCharges, (row) => row.supplierId);
+
   // Helper to compute stats for a single supplier record
   const computeStats = (s: typeof factorySuppliers.$inferSelect, includeOtw: boolean = false) => {
-    const supplierContainerTotals = computeSupplierContainerTotals(containers, s, includeOtw, configuredFxRates);
+    const supplierContainerTotals = computeSupplierContainerTotals(containersBySupplier.get(s.id) ?? [], s, includeOtw, configuredFxRates);
     const { supplierContainers, payableContainers, totalContainers, totalKg, commissionValue } =
       supplierContainerTotals;
     const supplierContainerPipeline = computeSupplierContainerPipeline({ supplierContainers });
     const { pendingContainers, otwByCurrency, receivedContainers, lastContainerDate } = supplierContainerPipeline;
-    const supplierPayments = allPayments.filter((p) => p.supplierId === s.id);
+    const supplierPayments = paymentsBySupplier.get(s.id) ?? [];
     const totalPaid = sumMoney(supplierPayments.map((p) => p.amountUsd));
     // Per-currency balances (original currency, not converted).
     // Track both native amount AND USD equivalent for every transaction so that
@@ -126,7 +134,7 @@ export function createSupplierStatsCalculator({
     }
 
     // FX transfers — use toAmountUsd as the settled USD value for both directions
-    for (const t of allFxTransfers) {
+    for (const t of transfersBySupplier.get(s.id) ?? []) {
       if (t.fromSupplierId === s.id) {
         const cc = t.fromCurrencyCode || "USD";
         addTo(byCurrencyNative, cc, toMoney(t.fromAmount).negated());
@@ -139,8 +147,7 @@ export function createSupplierStatsCalculator({
     }
 
     // Other charges attributed to this supplier (container-column otherCharges)
-    for (const c of containers.filter(isPayableContainer)) {
-      if (c.otherChargesSupplierId !== s.id) continue;
+    for (const c of columnChargesBySupplier.get(s.id) ?? []) {
       const oc = toMoney(c.otherCharges);
       if (oc.lte(0)) continue;
       const cc = c.otherChargesCurrencyCode || "USD";
@@ -159,8 +166,7 @@ export function createSupplierStatsCalculator({
     }
 
     // Post-offload additional charges explicitly assigned to this supplier
-    for (const oc of allOffloadAdditionalCharges) {
-      if (oc.supplierId !== s.id) continue;
+    for (const oc of offloadChargesBySupplier.get(s.id) ?? []) {
       const amt = toMoney(oc.amount);
       if (amt.lte(0)) continue;
       const cc = oc.currencyCode || "USD";

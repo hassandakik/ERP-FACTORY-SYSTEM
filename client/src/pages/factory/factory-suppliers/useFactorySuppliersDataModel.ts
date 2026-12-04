@@ -1,6 +1,7 @@
 // Extracted from ./useFactorySuppliersModel.tsx to keep that module under the source-size cap.
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { queryClient } from "@/lib/queryClient";
+import { getQueryFn, queryClient } from "@/lib/queryClient";
+import { useCompany } from "@/contexts/CompanyContext";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import type { DirectContainer } from "./AssignContainersDialog";
 import type { BulkFxPreview } from "./factorySupplierTypes";
@@ -8,6 +9,8 @@ import { responseMessage } from "./useFactorySuppliersModelTypes";
 import { useFactorySuppliersUiState } from "./useFactorySuppliersUiState";
 
 export function useFactorySuppliersDataModel() {
+  const { selectedCompany } = useCompany();
+  const companyId = selectedCompany?.id;
   const factorySuppliersUiState = useFactorySuppliersUiState();
   const {
     wrapAdminAction,
@@ -97,20 +100,18 @@ export function useFactorySuppliersDataModel() {
   } = factorySuppliersUiState;
 
   const { data: directContainersData, isLoading: directContainersLoading } = useQuery<DirectContainer[]>({
-    queryKey: ["/api/factory/suppliers", parentViewSupplierId, "direct-containers"],
-    queryFn: async () => {
-      const response = await factoryApiRequest(
-        "GET",
-        `/api/factory/suppliers/${parentViewSupplierId}/direct-containers`
-      );
-      if (!response.ok) throw new Error("Failed to load direct containers");
-      return response.json() as Promise<DirectContainer[]>;
-    },
-    enabled: !!parentViewSupplierId && !statementSupplierId,
+    queryKey: ["/api/factory/suppliers", parentViewSupplierId, "direct-containers", companyId],
+    queryFn: (context) =>
+      getQueryFn<DirectContainer[]>({ on401: "throw" })({
+        ...context,
+        queryKey: [`/api/factory/suppliers/${parentViewSupplierId}/direct-containers`],
+      }),
+    enabled: !!companyId && !!parentViewSupplierId && !statementSupplierId,
   });
 
   const { data: ledgerAccounts } = useQuery<{ id: number; name: string; code: string }[]>({
-    queryKey: ["/api/ledger-accounts?includeHidden=true"],
+    queryKey: ["/api/ledger-accounts?includeHidden=true&profile=picker", companyId],
+    enabled: !!companyId && !!paymentDialogSupplier,
     staleTime: 60_000,
     refetchOnWindowFocus: false,
   });

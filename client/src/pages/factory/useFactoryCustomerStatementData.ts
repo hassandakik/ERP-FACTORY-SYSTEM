@@ -4,7 +4,8 @@ import { useLocation, useParams } from "wouter";
 import { useEscapeToParent } from "@/hooks/use-escape-to-parent";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useEffect, useRef, useState } from "react";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest, getQueryFn, queryClient } from "@/lib/queryClient";
+import { assertCompanyReadSnapshot, captureCompanyReadSnapshot } from "@/lib/companyCacheScope";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import { useToast } from "@/hooks/use-toast";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
@@ -87,7 +88,8 @@ export function useFactoryCustomerStatementData() {
       filterDateFrom,
       filterDateTo
     ),
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
+      const scope = captureCompanyReadSnapshot();
       // Re-group at each date boundary: a late charge must never shift into
       // a different accounting period when filtering the statement.
       const params = new URLSearchParams();
@@ -96,39 +98,44 @@ export function useFactoryCustomerStatementData() {
       const query = params.toString();
       const res = await fetch(`/api/factory/customers/${customerId}/statement${query ? `?${query}` : ""}`, {
         credentials: "include",
+        signal,
       });
+      assertCompanyReadSnapshot(scope);
       if (res.status === 404) return null;
       if (!res.ok) {
         const body = await res.json().catch(() => null);
         throw new Error(body?.message || "Failed to fetch statement");
       }
-      return res.json();
+      const data = (await res.json()) as StatementData;
+      assertCompanyReadSnapshot(scope);
+      signal.throwIfAborted();
+      return data;
     },
     enabled: !!customerId && Boolean(selectedCompany?.id),
+    staleTime: 15_000,
+    refetchOnMount: true,
   });
 
   const statement = statementQuery.data ?? undefined;
 
   const priceDestinationsQuery = useQuery<string[]>({
     queryKey: companyQueryKey("/api/factory/customer-price-lists", selectedCompany?.id, customerId, "destinations"),
-    enabled: !!customerId && showPriceListTab && Boolean(selectedCompany?.id),
-    queryFn: async () => {
-      const res = await fetch(`/api/factory/customer-price-lists/${customerId}/destinations`, {
-        credentials: "include",
-      });
-      if (!res.ok) throw new Error("Failed to load customer price destinations");
-      return res.json();
-    },
+    enabled: !!customerId && activeCustomerTab === "pricelist" && Boolean(selectedCompany?.id),
+    queryFn: (context) =>
+      getQueryFn<string[]>({ on401: "throw" })({
+        ...context,
+        queryKey: [`/api/factory/customer-price-lists/${customerId}/destinations`],
+      }),
   });
 
   const priceListQuery = useQuery<PriceListEntry[]>({
     queryKey: companyQueryKey("/api/factory/customer-price-lists", selectedCompany?.id, customerId, priceDestination),
-    enabled: !!customerId && !!priceDestination && showPriceListTab && Boolean(selectedCompany?.id),
-    queryFn: async () => {
-      const res = await fetch(priceListUrl(customerId, priceDestination), { credentials: "include" });
-      if (!res.ok) throw new Error("Failed to load destination agreed prices");
-      return res.json();
-    },
+    enabled: !!customerId && !!priceDestination && activeCustomerTab === "pricelist" && Boolean(selectedCompany?.id),
+    queryFn: (context) =>
+      getQueryFn<PriceListEntry[]>({ on401: "throw" })({
+        ...context,
+        queryKey: [priceListUrl(customerId, priceDestination)],
+      }),
   });
 
   useEffect(() => {

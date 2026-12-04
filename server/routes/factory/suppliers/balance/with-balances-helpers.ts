@@ -5,6 +5,7 @@ import { supplierUsdEquivalent } from "./supplierUsdEquivalent";
 import { FACTORY_SUPPLIER_OPERATIONAL_MEMO_LABEL } from "./factorySupplierLedger";
 import { ZERO, addTo, loadSuppliersWithBalancesData, type MoneyBucket } from "./loadSuppliersWithBalancesData";
 import { computeSupplierAndBrokerStats } from "./computeSupplierAndBrokerStats";
+import { indexSupplierRows } from "./indexSupplierRows";
 
 export function buildSuppliersWithBalances({
   brokerParentIds,
@@ -28,9 +29,10 @@ export function buildSuppliersWithBalances({
   | "suppliersList"
 >) {
   // Second pass: for parent suppliers, roll up children's stats
+  const childrenByParent = indexSupplierRows(suppliersList, (supplier) => supplier.parentId);
   const suppliersWithBalances = suppliersList.map((s) => {
     const own = statsById[s.id];
-    const children = suppliersList.filter((c) => c.parentId === s.id);
+    const children = childrenByParent.get(s.id) ?? [];
 
     if (!brokerParentIds.has(s.id)) {
       const settlement = settlementBalances.get(s.id);

@@ -18,6 +18,7 @@ import {
 } from "../../../../services/factory/netPositionAsOf";
 import { voucherEntryCurrencyColumns } from "../../../../services/factory/voucherEntryCurrency";
 import { supplierUsdEquivalent, type SupplierUsdEquivalent } from "./supplierUsdEquivalent";
+import { indexSupplierRows, indexSupplierTransfers } from "./indexSupplierRows";
 import {
   buildSettlementStatementRow,
   computeSettlementCurrencyGroups,
@@ -218,23 +219,26 @@ export async function loadSupplierSettlementReport(companyId: number, options: S
     commissionsByContainer.set(cm.containerId, list);
   }
 
+  const containersBySupplier = indexSupplierRows(containers, (row) => row.supplierId);
+  const chargesBySupplier = indexSupplierRows(offloadCharges, (row) => row.supplierId);
+  const columnChargesBySupplier = indexSupplierRows(columnCharges, (row) => row.supplierId);
+  const paymentsBySupplier = indexSupplierRows(payments, (row) => row.supplierId);
+  const vouchersBySupplier = indexSupplierRows(voucherPayments, (row) => row.factorySupplierId);
+  const transfersBySupplier = indexSupplierTransfers(fxTransfers);
+
   for (const s of suppliersList) {
     const groups = computeSettlementCurrencyGroups({
       supplierId: s.id,
       openingBalance: s.openingBalance,
       isLinkedSupplier: !!s.parentId,
-      statement: containers
-        .filter((c) => c.supplierId === s.id)
-        .map((c) => buildSettlementStatementRow(c, commissionsByContainer.get(c.id) ?? [], false)),
+      statement: (containersBySupplier.get(s.id) ?? []).map((c) => buildSettlementStatementRow(c, commissionsByContainer.get(c.id) ?? [], false)),
       charges: [
-        ...offloadCharges.filter((oc) => oc.supplierId === s.id),
-        ...columnCharges
-          .filter((oc) => oc.supplierId === s.id)
-          .map((oc) => ({ amount: oc.amount, currencyCode: oc.currencyCode || "USD" })),
+        ...(chargesBySupplier.get(s.id) ?? []),
+        ...(columnChargesBySupplier.get(s.id) ?? []).map((oc) => ({ amount: oc.amount, currencyCode: oc.currencyCode || "USD" })),
       ],
-      payments: payments.filter((p) => p.supplierId === s.id),
-      voucherPayments: voucherPayments.filter((v) => v.factorySupplierId === s.id),
-      fxTransfers: fxTransfers.filter((t) => t.fromSupplierId === s.id || t.toSupplierId === s.id),
+      payments: paymentsBySupplier.get(s.id) ?? [],
+      voucherPayments: vouchersBySupplier.get(s.id) ?? [],
+      fxTransfers: transfersBySupplier.get(s.id) ?? [],
     });
     const settlementBalances = groups.map((g) => ({ currencyCode: g.currencyCode, balance: g.netPayable }));
     result.set(s.id, {

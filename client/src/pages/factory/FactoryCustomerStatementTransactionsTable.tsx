@@ -1,4 +1,5 @@
 import { EmptyState } from "@/components/ui/page-state";
+import { DirectoryChunks } from "@/components/DirectoryChunks";
 // Extracted from ./FactoryCustomerStatement.tsx to keep that module under the source-size cap.
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -70,8 +71,8 @@ export function FactoryCustomerStatementTransactionsTable({
             </TableHead>
           </TableRow>
         </TableHeader>
-        <TableBody>
-          {filteredHistory.length === 0 ? (
+        {filteredHistory.length === 0 ? (
+          <TableBody>
             <TableRow>
               <TableCell
                 colSpan={11}
@@ -81,8 +82,10 @@ export function FactoryCustomerStatementTransactionsTable({
                 <EmptyState title={hasFilters ? "No rows match the current filters" : "No transactions yet"} />
               </TableCell>
             </TableRow>
-          ) : (
-            filteredHistory.map((entry) => {
+          </TableBody>
+        ) : (
+          <DirectoryChunks table columns={11} count={filteredHistory.length}
+            render={(start, end) => filteredHistory.slice(start, end).map((entry) => {
               const isInvoice = entry.referenceType === "INVOICE" && entry.referenceId;
               return (
                 <TableRow
@@ -157,9 +160,9 @@ export function FactoryCustomerStatementTransactionsTable({
                   </TableCell>
                 </TableRow>
               );
-            })
-          )}
-        </TableBody>
+            })}
+          />
+        )}
       </Table>
     </div>
   );

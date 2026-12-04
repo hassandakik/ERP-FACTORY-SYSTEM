@@ -1,4 +1,5 @@
 import { EmptyState } from "@/components/ui/page-state";
+import { DirectoryChunks } from "@/components/DirectoryChunks";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -163,8 +164,8 @@ export function SupplierStatementRows({
               <TableHead className="w-8 py-2" />
             </TableRow>
           </TableHeader>
-          <TableBody>
-            {displayedRows.map((row) => {
+          <DirectoryChunks table columns={6} count={displayedRows.length}
+            render={(start, end) => displayedRows.slice(start, end).map((row) => {
               const balEntry = balanceByKey[row.key];
               const balCc = balEntry?.cc ?? row.rowCc;
               const bal = balEntry?.bal ?? 0;
@@ -236,6 +237,8 @@ export function SupplierStatementRows({
                 </TableRow>
               );
             })}
+          />
+          <TableBody>
             {Object.entries(currencyTotals)
               .filter(([, v]) => v !== 0)
               .map(([cc, total]) => (
