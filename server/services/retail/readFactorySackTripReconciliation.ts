@@ -29,6 +29,33 @@ const receiptSchema=z.object({receiptKind:z.literal("factory"),status:z.enum(["p
   invoiceDate:z.string().regex(/^\d{4}-\d{2}-\d{2}$/)});
 const money=(v:string)=>new MoneyDecimal(v);
 
+/** Resolve trip and counterparty from the selected company-owned intake.
+ * Never accept arbitrary partner identifiers from the browser. */
+export async function readFactorySackTripForIntake(companyId:number,sackId:number){
+ const input=await db.transaction(async tx=>{
+   await assertTransactionCompanyScope(tx,companyId);
+   const [receipt]=await tx.select().from(retailStockOperations).where(and(
+     eq(retailStockOperations.companyId,companyId),eq(retailStockOperations.id,sackId),
+     sql`${retailStockOperations.operationType} IN ('sack_intake_draft','pending_sack')`
+   )).limit(1);
+   if(!receipt||receipt.metadata.sourceType!=="factory")throw Error("Factory-linked intake not found");
+   const reservationId=id.parse(receipt.metadata.reservationId);
+   const [reservation]=await tx.select().from(retailStockOperations).where(and(
+     eq(retailStockOperations.companyId,companyId),eq(retailStockOperations.id,reservationId),
+     eq(retailStockOperations.operationType,"sack_source_reservation")
+   )).limit(1);
+   if(!reservation)throw Error("Factory reservation not found");
+   const m=reservation.metadata;
+   if(m.retailCompanyId!==companyId||m.factoryCompanyId!==receipt.metadata.factoryCompanyId||
+      m.supplierId!==receipt.metadata.supplierId||m.baleId!==receipt.metadata.baleId||
+      m.orderId!==receipt.metadata.orderId||m.dispatchId!==receipt.metadata.dispatchId)
+     throw Error("Intake source identity does not reconcile");
+   return factorySackTripReconciliationSchema.parse({retailCompanyId:companyId,factoryCompanyId:m.factoryCompanyId,
+     customerId:m.customerId,supplierId:m.supplierId,orderId:m.orderId,dispatchId:m.dispatchId});
+ });
+ return readFactorySackTripReconciliation(input);
+}
+
 export async function readFactorySackTripReconciliation(raw:unknown){
  const input=factorySackTripReconciliationSchema.parse(raw);
  return db.transaction(async tx=>{
