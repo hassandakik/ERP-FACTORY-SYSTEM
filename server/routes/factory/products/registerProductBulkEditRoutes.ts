@@ -7,7 +7,7 @@ import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { checkFactoryAdmin } from "../_helpers";
 import { factoryBaleProducts, factoryBales } from "@shared/schema";
-import { syncLinkedBaleProductName } from "./syncLinkedBaleProductName";
+import { editableProductBalesScope, syncLinkedBaleProductName } from "./syncLinkedBaleProductName";
 import { eq, and, or, inArray, ilike } from "drizzle-orm";
 import { validateRequest } from "../../../lib/validateRequest";
 import {
@@ -143,7 +143,7 @@ export function registerProductBulkEditRoutes(app: Express) {
               .set({ name: item.newName, updatedAt: new Date() }).where(scope).returning();
             if (product && product.name !== existing.name) {
               await tx.update(factoryBales).set({ productName: product.name, updatedAt: new Date() })
-                .where(and(eq(factoryBales.productId, product.id), eq(factoryBales.companyId, companyId)));
+                .where(editableProductBalesScope(product.id, companyId));
               await syncLinkedBaleProductName(tx, product, product.name);
             }
             return product;
