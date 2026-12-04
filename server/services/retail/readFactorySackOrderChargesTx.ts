@@ -85,23 +85,28 @@ async function verifyOriginalChargeJournals(
 ) {
   // The Factory consolidation records exact original voucher IDs, including
   // older pre-posted vouchers. Verify their live customer/account sides.
-  for (const charge of positive) {
-    const [journal] = resultRows(
-      await tx.execute(sql`
-     SELECT COUNT(*)::int AS n,
-       COUNT(*) FILTER(WHERE e.customer_id=${customer} AND e.debit_amount=${String(charge.amount)} AND e.credit_amount=0)::int AS dr,
-       COUNT(*) FILTER(WHERE e.customer_id IS NULL AND e.ledger_account_id=${id.parse(charge.ledgerId)} AND e.debit_amount=0 AND e.credit_amount=${String(charge.amount)})::int AS cr
-     FROM vouchers v JOIN voucher_entries e ON e.company_id=v.company_id AND e.voucher_id=v.id
-     WHERE v.company_id=${scope.companyId} AND v.id=${id.parse(charge.voucherId)}
-       AND v.deleted_at IS NULL AND NOT COALESCE(v.optional,FALSE) AND v.reversal_of_voucher_id IS NULL
-       AND v.currency='USD' AND v.total_amount=${String(charge.amount)}
+  if (!positive.length) return;
+  const expected = positive.map((charge) => ({
+    voucher: id.parse(charge.voucherId),
+    ledger: id.parse(charge.ledgerId),
+    amount: String(charge.amount),
+  }));
+  const journals = resultRows(
+    await tx.execute(sql`
+     SELECT v.id FROM jsonb_to_recordset(${JSON.stringify(expected)}::jsonb) AS c(voucher int, ledger int, amount numeric)
+     JOIN vouchers v ON v.id=c.voucher AND v.company_id=${scope.companyId}
+     JOIN voucher_entries e ON e.company_id=v.company_id AND e.voucher_id=v.id
+     WHERE v.deleted_at IS NULL AND NOT COALESCE(v.optional,FALSE) AND v.reversal_of_voucher_id IS NULL
+       AND v.currency='USD' AND v.total_amount=c.amount
        AND NOT EXISTS (SELECT 1 FROM vouchers rv WHERE rv.company_id=v.company_id AND rv.reversal_of_voucher_id=v.id
          AND rv.deleted_at IS NULL AND NOT COALESCE(rv.optional,FALSE))
+     GROUP BY v.id HAVING COUNT(*)=2
+       AND COUNT(*) FILTER(WHERE e.customer_id=${customer} AND e.debit_amount=c.amount AND e.credit_amount=0)=1
+       AND COUNT(*) FILTER(WHERE e.customer_id IS NULL AND e.ledger_account_id=c.ledger AND e.debit_amount=0 AND e.credit_amount=c.amount)=1
    `)
-    );
-    if (Number(journal?.n) !== 2 || Number(journal?.dr) !== 1 || Number(journal?.cr) !== 1)
-      throw Error("A finalized order charge has no matching live original customer journal");
-  }
+  );
+  if (journals.length !== positive.length)
+    throw Error("A finalized order charge has no matching live original customer journal");
 }
 
 async function readSignedBales(tx: DbTransaction, scope: TripPoScope) {

@@ -1,5 +1,5 @@
-import { and, eq, sql } from "drizzle-orm";
-import { retailStockOperations } from "@shared/schema";
+import { and, eq, gt, sql } from "drizzle-orm";
+import { customerOrderCharges, customerOrders, retailStockOperations, voucherEntries } from "@shared/schema";
 import { z } from "zod";
 import type { DbTransaction } from "../../db";
 import { MoneyDecimal } from "../../lib/money";
@@ -285,17 +285,35 @@ function buildReturnLines(
   return lines;
 }
 
+async function readChargeDebitLedgers(tx: DbTransaction, scope: TripPoScope, customerId: number) {
+  const debitEntries = await tx
+    .select({ voucherId: voucherEntries.voucherId, ledger: voucherEntries.ledgerAccountId })
+    .from(customerOrderCharges)
+    .innerJoin(customerOrders, eq(customerOrders.id, customerOrderCharges.orderId))
+    .innerJoin(voucherEntries, eq(voucherEntries.voucherId, customerOrderCharges.voucherId))
+    .where(
+      and(
+        eq(customerOrders.id, scope.orderId),
+        eq(customerOrders.companyId, scope.companyId),
+        eq(voucherEntries.companyId, scope.companyId),
+        eq(voucherEntries.customerId, customerId),
+        gt(voucherEntries.debitAmount, "0")
+      )
+    );
+  return new Map(debitEntries.map((entry) => [entry.voucherId, entry.ledger]));
+}
+
 async function includeOrderChargeReturns(
   { tx, scope }: TripCredit,
   plan: ChargePlan,
   customerId: number,
   lines: FactoryVoucherLine[]
 ) {
-  for (const charge of plan.orderChargeJournals.filter((c) => money(c.tripShare).gt(0))) {
-    const [line] = resultRows(
-      await tx.execute(sql`SELECT ledger_account_id AS ledger FROM voucher_entries
-     WHERE company_id=${scope.companyId} AND voucher_id=${charge.voucherId} AND customer_id=${customerId} AND debit_amount>0`)
-    );
+  const charges = plan.orderChargeJournals.filter((charge) => money(charge.tripShare).gt(0));
+  const debitLedgers = charges.length
+    ? await readChargeDebitLedgers(tx, scope, customerId)
+    : new Map<number, number | null>();
+  for (const charge of charges) {
     lines.push(
       {
         ledgerAccountId: charge.ledgerId,
@@ -303,7 +321,7 @@ async function includeOrderChargeReturns(
         narration: "Return of allocated order charge " + charge.id,
       },
       {
-        ledgerAccountId: id.parse(line?.ledger),
+        ledgerAccountId: id.parse(debitLedgers.get(charge.voucherId)),
         customerId: customerId,
         credit: charge.tripShare,
         narration: "Customer credit for order charge " + charge.id,

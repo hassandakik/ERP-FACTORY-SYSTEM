@@ -5,6 +5,7 @@ import { registerFactoryRetailSackPairTx } from "../server/services/retail/facto
 import { reserveFactorySackSourceTx } from "../server/services/retail/reserveFactorySackSourceTx";
 import { findFactorySackCandidates } from "../server/services/retail/factorySackIntakeLink";
 import { saveSackIntakeDraft } from "../server/services/retail/retailSackIntakeDraft";
+import { verifiedCommercialCreditsTx } from "../server/services/retail/factorySackCommercialCreditEvidence";
 import { confirmSackIntake } from "../server/services/retail/confirmSackIntake";
 import {
   previewFactorySackTripCorrection,
@@ -32,17 +33,15 @@ describe("linked Factory/Retail correction", () => {
       withFactoryWorld(async (w) => {
         vi.stubEnv("RETAIL_SACK_REVERSAL_ENABLED", "true");
         try {
-          const { orderId, customerId, bales } = await loadingWithBales(
-            w,
-            combined ? ["100.00", "200.00", "50.00"] : ["100.00", "200.00"]
-          );
+          const prices = combined ? ["100.00", "200.00", "50.00"] : ["100.00", "200.00"];
+          const { orderId, customerId, bales } = await loadingWithBales(w, prices);
           const trip = await postedTrip(
             w,
             orderId,
             bales.slice(0, 2).map((b) => b.reference)
           );
-          if (combined) {
-            await postedTrip(w, orderId, [bales[2].reference]);
+          const otherTrip = combined ? await postedTrip(w, orderId, [bales[2].reference]) : null;
+          if (otherTrip) {
             const url = dispatchBase(orderId) + "/order-reconciliation";
             const review = await w.agent.get(url);
             expect(review.body.ready).toBe(true);
@@ -108,18 +107,24 @@ describe("linked Factory/Retail correction", () => {
                 )
             );
           await run(() => db.transaction((tx) => registerFactoryRetailSackPairTx(tx, pair)));
-          async function receive(index: number, revision: number, sourceFingerprint: string, bookOnly = false) {
+          async function receive(
+            index: number,
+            revision: number,
+            sourceFingerprint: string,
+            bookOnly = false,
+            dispatchId = trip.dispatchId
+          ) {
             const reservation = await run(() =>
               db.transaction((tx) =>
                 reserveFactorySackSourceTx(tx, {
                   ...pair,
                   orderId,
-                  dispatchId: trip.dispatchId,
+                  dispatchId,
                   baleId: bales[index].baleId,
                   receivingLocationId,
                   expectedRevision: revision,
                   expectedSourceFingerprint: sourceFingerprint,
-                  expectedPayableCost: index === 0 ? "100.00" : "200.00",
+                  expectedPayableCost: prices[index],
                 })
               )
             );
@@ -208,7 +213,7 @@ describe("linked Factory/Retail correction", () => {
               )[0].total
             );
           expect(await liability()).toBe(0);
-          if (combined) {
+          if (otherTrip) {
             const customer = await w.q(
               "SELECT SUM(debit_amount-credit_amount)::text AS open FROM voucher_entries WHERE company_id=$1 AND customer_id=$2",
               [w.companyId, customerId]
@@ -224,6 +229,42 @@ describe("linked Factory/Retail correction", () => {
                 amount: "300.00",
               }),
             ]);
+            const last = await receive(
+              2,
+              Number(otherTrip.posting.revision),
+              otherTrip.preview.source!.sourceFingerprint,
+              false,
+              otherTrip.dispatchId
+            );
+            const remaining = await run(() => previewFactorySackTripCorrection(retail, last));
+            expect(remaining.factoryReceivable).toBe("50.00");
+            const lastCorrection = await run(() =>
+              reverseFactorySackTrip(retail, last, {
+                ...input,
+                requestKey: randomUUID(),
+                reviewFingerprint: remaining.reviewFingerprint,
+              })
+            );
+            const secondCredit = await w.one(
+              "SELECT (metadata->>'voucherId')::int AS id FROM retail_stock_operations WHERE company_id=$1 AND operation_type='sack_combined_trip_credit' AND metadata->>'correctionId'=$2",
+              [w.companyId, String(lastCorrection.correctionId)]
+            );
+            const firstCredit = Number(credits[0].metadata.voucherId);
+            expect(secondCredit).not.toBe(firstCredit);
+            const readCredits = () =>
+              run(() => db.transaction((tx) => verifiedCommercialCreditsTx(tx, remaining.identity)));
+            const verified = await readCredits();
+            expect(verified).toHaveLength(2);
+            expect(new Set(verified)).toEqual(new Set([firstCredit, secondCredit]));
+            const assignCreditEvidence = (correctionId: number, voucherId: number) =>
+              w.q(
+                "UPDATE retail_stock_operations SET metadata=jsonb_set(metadata,'{factoryVoucherIds}',jsonb_build_array($3::int)) WHERE company_id=$1 AND id=$2 AND operation_type='sack_trip_correction'",
+                [retail, correctionId, voucherId]
+              );
+            await assignCreditEvidence(correction.correctionId, secondCredit);
+            await expect(readCredits()).resolves.toEqual([secondCredit]);
+            await assignCreditEvidence(lastCorrection.correctionId, firstCredit);
+            await expect(readCredits()).resolves.toEqual([]);
             return;
           }
           const revised = await financialPreview(w, orderId, trip.dispatchId);
