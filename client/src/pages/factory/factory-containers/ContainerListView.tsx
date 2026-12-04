@@ -66,6 +66,7 @@ export function ContainerListView({
             <Select value={statusFilter} onValueChange={setStatusFilter}>
               <SelectTrigger
                 className="w-40 rounded-lg border-border/70 bg-background/80 shadow-sm"
+                aria-label="Status"
                 data-testid="select-filter-status"
               >
                 <SelectValue placeholder="All Statuses" />

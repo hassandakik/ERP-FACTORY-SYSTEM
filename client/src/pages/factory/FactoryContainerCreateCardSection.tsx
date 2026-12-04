@@ -53,7 +53,7 @@ export function FactoryContainerCreateCardSection({
               value={formData.freightCurrencyCode}
               onValueChange={(val) => setFormData({ ...formData, freightCurrencyCode: val })}
             >
-              <SelectTrigger data-testid="select-freight-currency">
+              <SelectTrigger aria-label="Freight Currency" data-testid="select-freight-currency">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

@@ -68,7 +68,9 @@ export function DoneContainersSection({
                     <TableHead className="text-xs">Done Date</TableHead>
                     <TableHead className="text-xs">WA Sent</TableHead>
                     <TableHead className="text-xs">Done By</TableHead>
-                    <TableHead className="w-28" />
+                    <TableHead className="w-28">
+                      <span className="sr-only">Actions</span>
+                    </TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -110,6 +112,7 @@ export function DoneContainersSection({
                             size="icon"
                             variant="ghost"
                             onClick={() => onDelete(r.id)}
+                            aria-label="Delete"
                             data-testid={`button-delete-done-${r.id}`}
                           >
                             <Trash2 className="h-3.5 w-3.5 text-destructive" />

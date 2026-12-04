@@ -78,7 +78,7 @@ export function FactoryContainerCreateCard({
           <div>
             <Label>Currency</Label>
             <Select value={currency} onValueChange={(val) => setCurrency(val)}>
-              <SelectTrigger data-testid="select-container-currency">
+              <SelectTrigger aria-label="Currency" data-testid="select-container-currency">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -121,7 +121,7 @@ export function FactoryContainerCreateCard({
               value={formData.commissionCurrencyCode}
               onValueChange={(val) => setFormData({ ...formData, commissionCurrencyCode: val })}
             >
-              <SelectTrigger data-testid="select-commission-currency">
+              <SelectTrigger aria-label="Commission Currency" data-testid="select-commission-currency">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

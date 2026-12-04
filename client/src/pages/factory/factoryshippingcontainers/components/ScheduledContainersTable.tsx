@@ -70,7 +70,9 @@ export function ScheduledContainersTable() {
                   <TableHead className="text-xs w-40">Scheduled Containers</TableHead>
                   <TableHead className="text-xs">Note</TableHead>
                   <TableHead className="text-xs">Details</TableHead>
-                  <TableHead className="text-xs w-40" />
+                  <TableHead className="text-xs w-40">
+                    <span className="sr-only">Actions</span>
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>

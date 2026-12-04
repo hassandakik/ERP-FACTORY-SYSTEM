@@ -53,6 +53,7 @@ export function PostOffloadDialogDialogSectionContent({
           value={txDate}
           onChange={(e) => setTxDate(e.target.value)}
           className="w-48"
+          aria-label="Date"
           data-testid="input-post-offload-date"
         />
       </div>
@@ -122,7 +123,7 @@ export function PostOffloadDialogDialogSectionContent({
                       setNewCharges((prev) => prev.map((c) => (c.id === charge.id ? { ...c, currencyCode: v } : c)))
                     }
                   >
-                    <SelectTrigger className="w-20" data-testid={`select-poc-currency-${idx}`}>
+                    <SelectTrigger className="w-20" aria-label="Currency" data-testid={`select-poc-currency-${idx}`}>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -151,6 +152,7 @@ export function PostOffloadDialogDialogSectionContent({
                     variant="ghost"
                     size="icon"
                     onClick={() => setNewCharges((prev) => prev.filter((c) => c.id !== charge.id))}
+                    aria-label="Remove"
                     data-testid={`button-remove-poc-${idx}`}
                   >
                     <X className="h-4 w-4" />

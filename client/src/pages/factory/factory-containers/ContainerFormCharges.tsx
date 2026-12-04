@@ -1,5 +1,6 @@
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 // Extracted from ./ContainerFormBody.tsx
+import { Fragment } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -53,7 +54,7 @@ export function ContainerFormCharges({
             value={formData.freightCurrencyCode}
             onValueChange={(val) => setFormData((f) => ({ ...f, freightCurrencyCode: val }))}
           >
-            <SelectTrigger data-testid="select-freight-currency">
+            <SelectTrigger aria-label="Freight Currency" data-testid="select-freight-currency">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -118,7 +119,7 @@ export function ContainerFormCharges({
                   }))
                 }
               >
-                <SelectTrigger data-testid="select-container-freight-supplier">
+                <SelectTrigger aria-label="Freight Supplier (required)" data-testid="select-container-freight-supplier">
                   <SelectValue placeholder="Select freight supplier..." />
                 </SelectTrigger>
                 <SelectContent>
@@ -190,7 +191,7 @@ export function ContainerFormCharges({
             <div className="text-xs text-muted-foreground font-medium">Narration</div>
             <div />
             {otherChargeLines.map((line, idx) => (
-              <>
+              <Fragment key={`line-${idx}`}>
                 <Input
                   key={`amt-${idx}`}
                   type="number"
@@ -204,7 +205,11 @@ export function ContainerFormCharges({
                   value={line.currencyCode || currency}
                   onValueChange={(val) => updateOtherChargeLine(idx, "currencyCode", val)}
                 >
-                  <SelectTrigger className="w-20" data-testid={`select-other-charge-currency-${idx}`}>
+                  <SelectTrigger
+                    className="w-20"
+                    aria-label="Other charge currency"
+                    data-testid={`select-other-charge-currency-${idx}`}
+                  >
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -239,11 +244,12 @@ export function ContainerFormCharges({
                   size="icon"
                   variant="ghost"
                   onClick={() => setOtherChargeLines((prev) => prev.filter((_, i) => i !== idx))}
+                  aria-label="Remove other charge"
                   data-testid={`button-remove-other-charge-${idx}`}
                 >
                   <Trash2 className="h-4 w-4" />
                 </Button>
-              </>
+              </Fragment>
             ))}
           </div>
         )}

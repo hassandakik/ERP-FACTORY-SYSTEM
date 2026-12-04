@@ -284,6 +284,7 @@ export function FactoryShippingContainersTable({ m }: { m: FactoryShippingContai
                       size="icon"
                       variant="ghost"
                       onClick={() => m.setPendingDeleteId(r.id)}
+                      aria-label="Delete"
                       data-testid={`button-delete-row-${r.id}`}
                     >
                       <Trash2 className="h-3.5 w-3.5 text-destructive" />

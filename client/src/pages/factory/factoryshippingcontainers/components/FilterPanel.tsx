@@ -29,7 +29,7 @@ export function FilterPanel({ filterDocs, setFilterDocs, filterStatus, setFilter
             if (isDocsFilter(value)) setFilterDocs(value);
           }}
         >
-          <SelectTrigger className="h-8 text-xs w-36" data-testid="select-filter-docs">
+          <SelectTrigger className="h-8 text-xs w-36" aria-label="Documents" data-testid="select-filter-docs">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -42,7 +42,7 @@ export function FilterPanel({ filterDocs, setFilterDocs, filterStatus, setFilter
       <div className="space-y-1">
         <p className="text-xs text-muted-foreground">Status</p>
         <Select value={filterStatus} onValueChange={setFilterStatus}>
-          <SelectTrigger className="h-8 text-xs w-44" data-testid="select-filter-status">
+          <SelectTrigger className="h-8 text-xs w-44" aria-label="Status" data-testid="select-filter-status">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

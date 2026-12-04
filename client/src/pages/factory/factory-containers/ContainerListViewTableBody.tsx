@@ -117,6 +117,7 @@ export function ContainerListViewTableBody({
                             return next;
                           });
                         }}
+                        aria-label={c.containerNumber}
                         data-testid={`checkbox-container-${c.id}`}
                       />
                     </TableCell>

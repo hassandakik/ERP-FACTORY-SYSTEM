@@ -50,7 +50,7 @@ export function PostOffloadEditChargeFields({
       <div className="space-y-1">
         <label className="text-sm font-medium">Currency</label>
         <Select value={editCcy} onValueChange={setEditCcy}>
-          <SelectTrigger>
+          <SelectTrigger aria-label="Currency">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -79,7 +79,13 @@ export function PostOffloadEditChargeFields({
       </div>
       <div className="col-span-2 space-y-1">
         <label className="text-sm font-medium">Date</label>
-        <Input type="date" value={editTxDate} onChange={(e) => setEditTxDate(e.target.value)} className="w-48" />
+        <Input
+          type="date"
+          aria-label="Date"
+          value={editTxDate}
+          onChange={(e) => setEditTxDate(e.target.value)}
+          className="w-48"
+        />
       </div>
     </div>
   );

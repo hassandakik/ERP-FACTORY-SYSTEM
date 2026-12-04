@@ -65,6 +65,7 @@ export function ShippingToolbar({
       <Select value={filterStatus} onValueChange={onFilterStatus}>
         <SelectTrigger
           className="h-9 min-w-[110px] flex-[1_1_110px] rounded-lg text-xs"
+          aria-label="Status"
           data-testid="shipping-select-status"
         >
           <SelectValue placeholder="All statuses" />
@@ -81,6 +82,7 @@ export function ShippingToolbar({
       <Select value={destinationFilter} onValueChange={onDestinationFilter}>
         <SelectTrigger
           className="h-9 min-w-[125px] flex-[1_1_125px] rounded-lg text-xs"
+          aria-label="Destination"
           data-testid="shipping-select-destination"
         >
           <SelectValue placeholder="All destinations" />
@@ -97,6 +99,7 @@ export function ShippingToolbar({
       <Select value={shippingCompanyFilter} onValueChange={onShippingCompanyFilter}>
         <SelectTrigger
           className="h-9 min-w-[130px] flex-[1_1_130px] rounded-lg text-xs"
+          aria-label="Shipping Co."
           data-testid="shipping-select-company"
         >
           <SelectValue placeholder="All shipping companies" />

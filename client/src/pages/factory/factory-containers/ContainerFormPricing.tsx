@@ -109,7 +109,7 @@ export function ContainerFormPricing({
         <div>
           <Label>Currency</Label>
           <Select value={currency} onValueChange={setCurrency}>
-            <SelectTrigger data-testid="select-container-currency">
+            <SelectTrigger aria-label="Currency" data-testid="select-container-currency">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -191,7 +191,7 @@ export function ContainerFormPricing({
             value={formData.commissionCurrencyCode}
             onValueChange={(val) => setFormData((f) => ({ ...f, commissionCurrencyCode: val }))}
           >
-            <SelectTrigger data-testid="select-commission-currency">
+            <SelectTrigger aria-label="Commission Currency" data-testid="select-commission-currency">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

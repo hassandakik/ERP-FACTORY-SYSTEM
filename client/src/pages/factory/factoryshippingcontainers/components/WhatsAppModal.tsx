@@ -211,6 +211,7 @@ export function WhatsAppModal({
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
                   className="text-sm font-mono"
+                  aria-label="WhatsApp Message"
                   data-testid="textarea-wa-message"
                 />
               </div>

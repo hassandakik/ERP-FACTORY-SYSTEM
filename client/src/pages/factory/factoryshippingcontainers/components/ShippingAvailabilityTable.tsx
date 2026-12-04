@@ -75,7 +75,9 @@ export function ShippingAvailabilityTable() {
                   <TableHead className="text-xs w-40">Available Containers</TableHead>
                   <TableHead className="text-xs">Note</TableHead>
                   <TableHead className="text-xs">Details</TableHead>
-                  <TableHead className="text-xs w-40" />
+                  <TableHead className="text-xs w-40">
+                    <span className="sr-only">Actions</span>
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -150,7 +152,9 @@ export function ShippingAvailabilityTable() {
                     <TableHead className="text-xs">Note</TableHead>
                     <TableHead className="text-xs">Details</TableHead>
                     <TableHead className="text-xs w-44">Archived</TableHead>
-                    <TableHead className="text-xs w-40" />
+                    <TableHead className="text-xs w-40">
+                      <span className="sr-only">Actions</span>
+                    </TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>

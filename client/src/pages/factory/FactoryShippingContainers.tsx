@@ -166,6 +166,7 @@ export default function FactoryShippingContainers() {
         type="file"
         accept="application/pdf,image/*"
         className="hidden"
+        aria-label="Upload"
         onChange={m.handleShippingInvoiceFileChange}
         data-testid="input-shipping-invoice-file"
       />

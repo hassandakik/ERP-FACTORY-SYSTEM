@@ -35,7 +35,9 @@ export function WhatsAppModalFileList({
               <TableHead className="text-xs">File Name</TableHead>
               <TableHead className="text-xs">Type</TableHead>
               <TableHead className="text-xs">Source</TableHead>
-              <TableHead className="w-10" />
+              <TableHead className="w-10">
+                <span className="sr-only">Actions</span>
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -50,6 +52,7 @@ export function WhatsAppModalFileList({
                     checked={f.checked && f.available}
                     disabled={!f.available}
                     onCheckedChange={() => f.available && toggleFile(f.id)}
+                    aria-label={f.name}
                     data-testid={`checkbox-file-${f.id}`}
                   />
                 </TableCell>
@@ -68,7 +71,7 @@ export function WhatsAppModalFileList({
                 <TableCell>
                   {f.available && f.fileUrl && (
                     <Button size="icon" variant="ghost" asChild>
-                      <a href={f.fileUrl} target="_blank" rel="noreferrer">
+                      <a href={f.fileUrl} target="_blank" rel="noreferrer" aria-label="View document">
                         <Eye className="h-3.5 w-3.5" />
                       </a>
                     </Button>

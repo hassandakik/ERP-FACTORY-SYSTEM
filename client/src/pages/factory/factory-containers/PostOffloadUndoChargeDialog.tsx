@@ -91,7 +91,13 @@ export function PostOffloadUndoChargeDialog({
             )}
             <div className="space-y-1">
               <label className="text-sm font-medium">Reversal date</label>
-              <Input type="date" value={undoDate} onChange={(e) => setUndoDate(e.target.value)} className="w-48" />
+              <Input
+                type="date"
+                aria-label="Reversal date"
+                value={undoDate}
+                onChange={(e) => setUndoDate(e.target.value)}
+                className="w-48"
+              />
             </div>
           </div>
           <DialogFooter className="gap-2">
