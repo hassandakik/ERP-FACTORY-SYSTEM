@@ -13,6 +13,9 @@ import {
 } from "./RetailStockCountCardSection";
 import { RetailStockCountSessionCard } from "./RetailStockCountSessionCard";
 
+const FINALIZE_TITLE = { id: "stock-count-finalize-title", className: "text-lg font-semibold" };
+const FINALIZE_DIALOG = { role: "dialog", "aria-modal": true, "aria-labelledby": FINALIZE_TITLE.id } as const;
+
 /**
  * Physical stock count workspace.
  *
@@ -157,9 +160,9 @@ export default function RetailStockCount() {
       </div>
 
       {finalizeOpen && session && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" {...FINALIZE_DIALOG}>
           <div className="w-full max-w-md space-y-3 rounded-xl border bg-background p-4 shadow-lg">
-            <h2 className="text-lg font-semibold">Finalize {session.code}</h2>
+            <h2 {...FINALIZE_TITLE}>Finalize {session.code}</h2>
             <p className="text-sm text-muted-foreground">
               {session.countedLineCount}/{session.lineCount} lines counted · variance {session.varianceQuantityTotal}{" "}
               units. Finalization writes one stock movement per counted line and cannot be repeated.

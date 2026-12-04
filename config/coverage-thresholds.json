@@ -258,10 +258,10 @@
   },
   "frontend": {
     "global": {
-      "lines": 51,
-      "statements": 49,
-      "functions": 40,
-      "branches": 41
+      "lines": 53,
+      "statements": 51,
+      "functions": 42,
+      "branches": 42
     },
     "perFile": {
       "client/src/pages/StockHub.tsx": {
@@ -1865,6 +1865,288 @@
         "statements": 91,
         "functions": 89,
         "branches": 78
+      },
+      "client/src/pages/retail/ProductVariantCard.tsx": {
+        "lines": 94,
+        "statements": 94,
+        "functions": 93,
+        "branches": 92
+      },
+      "client/src/pages/retail/RetailCatalogList.tsx": {
+        "lines": 94,
+        "statements": 91,
+        "functions": 92,
+        "branches": 84
+      },
+      "client/src/pages/retail/RetailDashboard.tsx": {
+        "lines": 90,
+        "statements": 91,
+        "functions": 83,
+        "branches": 88
+      },
+      "client/src/pages/retail/RetailDashboardRankingTable.tsx": {
+        "lines": 97,
+        "statements": 91,
+        "functions": 84,
+        "branches": 81
+      },
+      "client/src/pages/retail/RetailFinancialPanel.tsx": {
+        "lines": 97,
+        "statements": 92,
+        "functions": 97,
+        "branches": 82
+      },
+      "client/src/pages/retail/RetailInlineSellingPrices.tsx": {
+        "lines": 97,
+        "statements": 91,
+        "functions": 97,
+        "branches": 78
+      },
+      "client/src/pages/retail/RetailInventory.tsx": {
+        "lines": 90,
+        "statements": 90,
+        "functions": 77,
+        "branches": 97
+      },
+      "client/src/pages/retail/RetailInventoryCatalog.tsx": {
+        "lines": 89,
+        "statements": 91,
+        "functions": 88,
+        "branches": 88
+      },
+      "client/src/pages/retail/RetailInventoryFilters.tsx": {
+        "lines": 95,
+        "statements": 95,
+        "functions": 94,
+        "branches": 92
+      },
+      "client/src/pages/retail/RetailLedgerPanel.tsx": {
+        "lines": 97,
+        "statements": 91,
+        "functions": 97,
+        "branches": 82
+      },
+      "client/src/pages/retail/RetailPhotoCamera.tsx": {
+        "lines": 93,
+        "statements": 86,
+        "functions": 80,
+        "branches": 68
+      },
+      "client/src/pages/retail/RetailPhotoZoom.tsx": {
+        "lines": 93,
+        "statements": 87,
+        "functions": 93,
+        "branches": 78
+      },
+      "client/src/pages/retail/RetailProductEditor.tsx": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 82
+      },
+      "client/src/pages/retail/RetailProductImage.tsx": {
+        "lines": 94,
+        "statements": 93,
+        "functions": 91,
+        "branches": 86
+      },
+      "client/src/pages/retail/RetailQuickPhotoButton.tsx": {
+        "lines": 94,
+        "statements": 87,
+        "functions": 87,
+        "branches": 83
+      },
+      "client/src/pages/retail/RetailReceiptFilterFields.tsx": {
+        "lines": 97,
+        "statements": 93,
+        "functions": 97,
+        "branches": 89
+      },
+      "client/src/pages/retail/RetailSalesHistory.tsx": {
+        "lines": 91,
+        "statements": 89,
+        "functions": 87,
+        "branches": 89
+      },
+      "client/src/pages/retail/RetailStockCountSessionCard.tsx": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 87
+      },
+      "client/src/pages/retail/RetailSupplierImportDetailsFields.tsx": {
+        "lines": 88,
+        "statements": 88,
+        "functions": 89,
+        "branches": 81
+      },
+      "client/src/pages/retail/RetailSupplierImportHistory.tsx": {
+        "lines": 97,
+        "statements": 94,
+        "functions": 97,
+        "branches": 94
+      },
+      "client/src/pages/retail/RetailSupplierImportPreview.tsx": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 84
+      },
+      "client/src/pages/retail/RetailVariantReports.tsx": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 93
+      },
+      "client/src/pages/retail/productEditorSave.ts": {
+        "lines": 93,
+        "statements": 92,
+        "functions": 89,
+        "branches": 92
+      },
+      "client/src/pages/retail/retailCatalogQuery.ts": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 97
+      },
+      "client/src/pages/retail/retailDashboardExport.ts": {
+        "lines": 97,
+        "statements": 92,
+        "functions": 91,
+        "branches": 72
+      },
+      "client/src/pages/retail/retailInventoryBulkLabelSelection.ts": {
+        "lines": 94,
+        "statements": 85,
+        "functions": 97,
+        "branches": 67
+      },
+      "client/src/pages/retail/retailInventoryRecordActions.ts": {
+        "lines": 97,
+        "statements": 88,
+        "functions": 97,
+        "branches": 75
+      },
+      "client/src/pages/retail/retailLabels.tsx": {
+        "lines": 97,
+        "statements": 92,
+        "functions": 97,
+        "branches": 85
+      },
+      "client/src/pages/retail/retailLabelsParts.tsx": {
+        "lines": 90,
+        "statements": 84,
+        "functions": 92,
+        "branches": 70
+      },
+      "client/src/pages/retail/retailPhotoUpload.ts": {
+        "lines": 90,
+        "statements": 75,
+        "functions": 72,
+        "branches": 61
+      },
+      "client/src/pages/retail/retailPhotoZoomGeometry.ts": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 97
+      },
+      "client/src/pages/retail/retailSupplierImportDraft.ts": {
+        "lines": 94,
+        "statements": 92,
+        "functions": 97,
+        "branches": 88
+      },
+      "client/src/pages/retail/retailSupplierImportSpreadsheet.ts": {
+        "lines": 95,
+        "statements": 92,
+        "functions": 97,
+        "branches": 82
+      },
+      "client/src/pages/retail/retailSupplierReceiptLabels.ts": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 97
+      },
+      "client/src/pages/retail/useProductEditorDraft.ts": {
+        "lines": 93,
+        "statements": 90,
+        "functions": 89,
+        "branches": 79
+      },
+      "client/src/pages/retail/useProductEditorState.ts": {
+        "lines": 97,
+        "statements": 92,
+        "functions": 97,
+        "branches": 72
+      },
+      "client/src/pages/retail/useRetailCompanyReset.ts": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 97
+      },
+      "client/src/pages/retail/useRetailInventoryFacets.ts": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 97
+      },
+      "client/src/pages/retail/useRetailInventoryFilterState.ts": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 97
+      },
+      "client/src/pages/retail/useRetailInventoryState.tsx": {
+        "lines": 95,
+        "statements": 93,
+        "functions": 78,
+        "branches": 93
+      },
+      "client/src/pages/retail/useRetailInventoryViewEffects.ts": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 97
+      },
+      "client/src/pages/retail/useRetailSalesHistoryExport.ts": {
+        "lines": 90,
+        "statements": 91,
+        "functions": 97,
+        "branches": 86
+      },
+      "client/src/pages/retail/useRetailSalesHistoryState.ts": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 97
+      },
+      "client/src/pages/retail/useRetailStockCountState.ts": {
+        "lines": 95,
+        "statements": 92,
+        "functions": 97,
+        "branches": 79
+      },
+      "client/src/pages/retail/useRetailSupplierImportForm.ts": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 87
+      },
+      "client/src/pages/retail/useRetailSupplierImportSave.ts": {
+        "lines": 92,
+        "statements": 89,
+        "functions": 85,
+        "branches": 66
+      },
+      "client/src/pages/retail/useRetailSupplierImportSpreadsheet.ts": {
+        "lines": 88,
+        "statements": 85,
+        "functions": 97,
+        "branches": 72
       }
     }
   }

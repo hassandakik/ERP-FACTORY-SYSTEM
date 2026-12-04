@@ -272,4 +272,6 @@ export const mainCatchUpTranslationsPart4: readonly Phase3SharedUiEntry[] = [
     ar: "وتحديث رصيد العميل. يلزم تفويض المسؤول.",
     fr: "et mettra à jour le solde du client. Autorisation administrateur requise.",
   },
+  // Retail product editor: accessible names added with the Retail inventory coverage tests
+  { en: "Remove location", ar: "إزالة الموقع", fr: "Retirer l’emplacement" },
 ];
