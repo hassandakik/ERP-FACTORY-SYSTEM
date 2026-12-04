@@ -23,6 +23,7 @@ import { offloadSubmittedSacks,sackBulkOffloadSchema,sackOffloadEnabled } from "
 import { previewSackOffload,listSackOffloadHistory } from "../services/retail/readSackOffload";
 
 import {reverseExternalPendingSack,reversePendingSackSchema,sackReversalEnabled} from "../services/retail/reverseExternalPendingSack";
+import {readFactorySackTripForIntake} from "../services/retail/readFactorySackTripReconciliation";
 
 const reverseSackInput={params:z.strictObject({id:z.coerce.number().int().positive().max(2147483647)}),query:emptyQuery,body:reversePendingSackSchema} satisfies RequestSchemas;
 const offloadInput={query:emptyQuery,body:sackBulkOffloadSchema} satisfies RequestSchemas;
@@ -121,6 +122,15 @@ export function registerRetailSackIntakeRoutes(app: Express) {
       const id=z.coerce.number().int().positive().max(Number.MAX_SAFE_INTEGER).parse(req.params.id);
       res.set("Cache-Control","private, no-store");
       return res.json(await previewSackSubmission(companyId,id));
+    }catch(error){return errorResponse(res,error);}
+  });
+  app.get("/api/retail/sack-intake/:id/factory-reconciliation",requireAuth,requireNonPOS,async(req,res)=>{
+    try{
+      const companyId=await intakeCompany(req,res);if(!companyId)return;
+      const id=z.coerce.number().int().positive().max(2147483647).parse(req.params.id);
+      emptyQuery.parse(req.query);
+      res.set("Cache-Control","private, no-store");
+      return res.json(await readFactorySackTripForIntake(companyId,id));
     }catch(error){return errorResponse(res,error);}
   });
   app.post("/api/retail/sack-intake/:id/submit",requireAuth,requireNonPOS,validateRequest(submissionInput),async(req,res)=>{
