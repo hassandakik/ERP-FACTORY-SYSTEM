@@ -63,31 +63,33 @@ export function registerAdvanceRepayByMonthRoutes(app: Express) {
           .where(and(eq(ledgerAccounts.id, cashAccountId), eq(ledgerAccounts.companyId, companyId)));
         if (!acct) return res.status(400).json({ message: "Cash account not found" });
 
-        // Find all outstanding advances (both Loan and Salary Deduction) for this month
-        const outstanding = await db
-          .select()
-          .from(factoryWorkerAdvances)
-          .where(
-            and(
-              eq(factoryWorkerAdvances.companyId, companyId),
-              eq(factoryWorkerAdvances.fullyPaid, false),
-              sql`to_char(${factoryWorkerAdvances.advanceDate}, 'YYYY-MM') = ${month}`
-            )
-          );
-
-        if (outstanding.length === 0) {
-          return res.status(400).json({ message: "No outstanding advances found for that month" });
-        }
-
-        // Load worker names
-        const workerIds = [...new Set(outstanding.map((a) => a.workerId))];
-        const workerRows = await db
-          .select({ id: factoryWorkers.id, fullName: factoryWorkers.fullName })
-          .from(factoryWorkers)
-          .where(inArray(factoryWorkers.id, workerIds));
-        const workerMap: Record<number, string> = Object.fromEntries(workerRows.map((w) => [w.id, w.fullName]));
-
         const result = await db.transaction(async (tx) => {
+          // Find all outstanding advances (both Loan and Salary Deduction) for this month
+          const outstanding = await tx
+            .select()
+            .from(factoryWorkerAdvances)
+            .where(
+              and(
+                eq(factoryWorkerAdvances.companyId, companyId),
+                eq(factoryWorkerAdvances.fullyPaid, false),
+                sql`to_char(${factoryWorkerAdvances.advanceDate}, 'YYYY-MM') = ${month}`
+              )
+            )
+            .orderBy(factoryWorkerAdvances.advanceDate, factoryWorkerAdvances.id)
+            .for("update");
+
+          if (outstanding.length === 0) {
+            return null;
+          }
+
+          // Load worker names
+          const workerIds = [...new Set(outstanding.map((a) => a.workerId))];
+          const workerRows = await tx
+            .select({ id: factoryWorkers.id, fullName: factoryWorkers.fullName })
+            .from(factoryWorkers)
+            .where(inArray(factoryWorkers.id, workerIds));
+          const workerMap: Record<number, string> = Object.fromEntries(workerRows.map((w) => [w.id, w.fullName]));
+
           // Resolve/create the Factory Worker Advances ledger account once
           let [advancesAccount] = await tx
             .select({ id: ledgerAccounts.id })
@@ -180,6 +182,7 @@ export function registerAdvanceRepayByMonthRoutes(app: Express) {
           return { repaid: repaidCount, total: repaidTotal.toNumber() };
         });
 
+        if (!result) return res.status(400).json({ message: "No outstanding advances found for that month" });
         res.json(result);
       } catch (error: unknown) {
         logger.error("Error in repay-by-month:", { error: error });

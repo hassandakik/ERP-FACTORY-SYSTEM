@@ -1,5 +1,41 @@
-import { sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
+import { factoryBales } from "@shared/schema";
 import type { DbTransaction } from "../../../db";
+
+/** Catalogue changes must not rewrite bales used by a live financial posting.
+ * Keep the database dispatch guards enabled and exclude the exact posted
+ * snapshot membership (including consolidated/finalized shipments).
+ */
+export function editableProductBalesScope(productId: number, companyId: number) {
+  return and(
+    eq(factoryBales.productId, productId),
+    eq(factoryBales.companyId, companyId),
+    sql`NOT EXISTS (
+      SELECT 1 FROM factory_dispatch_trip_financial_bales b
+      JOIN factory_dispatch_trip_financials f
+        ON f.id = b.financial_id AND f.company_id = b.company_id
+        AND f.order_id = b.order_id AND f.dispatch_id = b.dispatch_id
+      WHERE b.company_id = ${factoryBales.companyId} AND b.bale_id = ${factoryBales.id}
+        AND b.snapshot_revision = f.snapshot_revision
+        AND f.status IN ('POSTED', 'CONSOLIDATED')
+    )`
+  );
+}
+
+// Order-bale evidence is locked for the entire order once any trip is
+// posted or the all-truck reconciliation is signed, even if loading is open.
+const editableOrderEvidence = sql`
+  NOT EXISTS (
+    SELECT 1 FROM factory_dispatch_trip_financials f
+    WHERE f.company_id = o.company_id AND f.order_id = o.id
+      AND f.status IN ('POSTED', 'CONSOLIDATED')
+  )
+  AND NOT EXISTS (
+    SELECT 1 FROM factory_dispatch_order_consolidations c
+    WHERE c.company_id = o.company_id AND c.order_id = o.id
+      AND (c.status = 'FINALIZED' OR (c.status = 'DRAFT' AND c.reconciled_at IS NOT NULL))
+  )
+`;
 
 /**
  * Synchronize operational display names, never commercial terms or document
@@ -23,14 +59,14 @@ export async function syncLinkedBaleProductName(
       UPDATE customer_order_expected_lines l SET product_name = ${name}
       FROM customer_orders o
       WHERE o.id = l.order_id AND o.company_id = ${companyId}
-        AND l.company_id = ${companyId} AND o.status NOT IN ('FINALIZED', 'CANCELLED')
+        AND l.company_id = ${companyId} AND o.status NOT IN ('FINALIZED', 'CANCELLED') AND ${editableOrderEvidence}
         AND l.article_code = ${articleCode} AND l.product_name IS DISTINCT FROM ${name}
     `);
     await tx.execute(sql`
       UPDATE customer_order_lines l SET bale_name = ${name}
       FROM customer_orders o
       WHERE o.id = l.order_id AND o.company_id = ${companyId}
-        AND o.status NOT IN ('FINALIZED', 'CANCELLED')
+        AND o.status NOT IN ('FINALIZED', 'CANCELLED') AND ${editableOrderEvidence}
         AND l.article_code = ${articleCode} AND l.bale_name IS DISTINCT FROM ${name}
     `);
     await tx.execute(sql`
@@ -48,7 +84,7 @@ export async function syncLinkedBaleProductName(
     UPDATE customer_order_bales l SET bale_name = ${name}
     FROM customer_orders o, factory_bales b
     WHERE o.id = l.order_id AND o.company_id = ${companyId}
-      AND o.status NOT IN ('FINALIZED', 'CANCELLED')
+      AND o.status NOT IN ('FINALIZED', 'CANCELLED') AND ${editableOrderEvidence}
       AND b.id = l.bale_id AND b.company_id = ${companyId} AND b.product_id = ${id}
       AND l.bale_name IS DISTINCT FROM ${name}
   `);

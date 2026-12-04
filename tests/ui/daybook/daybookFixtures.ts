@@ -1,16 +1,12 @@
 /** Shared fake data for the Daybook page tests. */
+import { format } from "date-fns";
 import type { RenderPageOptions } from "../pageHarness";
 
-export const DAY = "2026-12-03";
-
-/** Pins the clock to DAY so "today" in the page matches the fixtures on any run date. */
-export function freezeDaybookDay() {
-  beforeEach(() => {
-    vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(new Date(`${DAY}T12:00:00`));
-  });
-  afterEach(() => vi.useRealTimers());
-}
+// The Daybook opens on the local "today", so the fixtures must use it too.
+const TODAY = new Date();
+export const DAY = format(TODAY, "yyyy-MM-dd");
+/** The same day as the Daybook displays it. */
+export const DAY_LABEL = format(TODAY, "dd/MM/yyyy");
 export const ADMIN = { id: 1, role: "Admin", username: "admin" } as never;
 
 export const voucher = (id: number, voucherType: string, totalAmount: string, over: Record<string, unknown> = {}) => ({

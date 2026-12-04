@@ -6,10 +6,10 @@
  */
 import type { Express, Request, Response } from "express";
 import { parseId } from "../../../lib/parseId";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { productWriteFailure } from "./productWriteHelpers";
 import { logger } from "../../../lib/logger";
 import { db, type DatabaseOrTransaction } from "../../../db";
-import { syncLinkedBaleProductName } from "./syncLinkedBaleProductName";
+import { editableProductBalesScope, syncLinkedBaleProductName } from "./syncLinkedBaleProductName";
 import { requireAuth } from "../../../auth";
 import { factoryBaleProducts, factoryBales } from "@shared/schema";
 import { eq, and, sql } from "drizzle-orm";
@@ -260,7 +260,7 @@ export function registerFactoryProductCascadeRoutes(app: Express) {
             const result = await writer
               .update(factoryBales)
               .set(baleUpdate)
-              .where(and(eq(factoryBales.productId, id), eq(factoryBales.companyId, companyId)));
+              .where(editableProductBalesScope(id, companyId));
             balesUpdated = result.rowCount ?? 0;
           }
 
@@ -277,7 +277,8 @@ export function registerFactoryProductCascadeRoutes(app: Express) {
         res.json(result);
       } catch (error: unknown) {
         logger.error("Error cascade updating bale product:", { error: error });
-        res.status(400).json({ message: getErrorMessage(error) });
+        const failure = productWriteFailure(error);
+        res.status(failure.status).json(failure.body);
       }
     }
   );

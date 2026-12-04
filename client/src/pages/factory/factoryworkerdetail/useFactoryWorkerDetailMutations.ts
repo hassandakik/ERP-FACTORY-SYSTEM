@@ -1,4 +1,5 @@
 // Extracted from ./useFactoryWorkerDetailModel.tsx to keep that module under the source-size cap.
+import { useWorkerAdvanceRepayment } from "../factoryadvancestab/useWorkerAdvanceRepayment";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { factoryApiRequest } from "@/lib/factoryApi";
@@ -89,35 +90,11 @@ export function useFactoryWorkerDetailMutations({
     },
   });
 
-  const repaymentMutation = useMutation({
-    mutationFn: async (data: {
-      advanceId: number;
-      repaymentDate: string;
-      amount: string;
-      cashAccountId?: number;
-      notes?: string;
-    }) => {
-      if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
-      const res = await apiRequest("POST", `/api/factory/advances/${data.advanceId}/repayments`, data);
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.message || "Failed");
-      }
-      return res.json();
-    },
-    onSuccess: (_data, vars) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/workers"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/advances", vars.advanceId, "repayments"] });
-      toast({ title: "Repayment recorded" });
-      setRepayAdvanceId(null);
-      setRepayAmount("");
-      setRepayNotes("");
-      setRepayCashAccountId("");
-    },
-    onError: (err: Error) => {
-      if (isHandledGlobally(err)) return;
-      toast({ title: "Save failed", description: err.message, variant: "destructive" });
-    },
+  const repaymentMutation = useWorkerAdvanceRepayment(() => {
+    setRepayAdvanceId(null);
+    setRepayAmount("");
+    setRepayNotes("");
+    setRepayCashAccountId("");
   });
 
   const bulkRepayMutation = useMutation({
