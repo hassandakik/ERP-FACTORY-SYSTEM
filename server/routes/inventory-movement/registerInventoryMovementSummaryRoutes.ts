@@ -5,10 +5,9 @@ import { getErrorMessage } from "../../lib/httpHandlers";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { requireAuth } from "../../auth";
-import { calculateHistoricalLocationInventory } from "../helpers/inventoryHistoryHelpers";
 import { inventory, locations } from "@shared/schema";
 import { plusMoney, toMoney } from "../../lib/money";
-import { MONTH_NAMES_INV, dayBefore, fetchStockMovements, type StockMovementTx } from "./_helpers";
+import { MONTH_NAMES_INV, fetchStockMovements, type StockMovementTx } from "./_helpers";
 
 export const inventoryMovementLimiter = rateLimit({
   windowMs: 60 * 1000,
@@ -27,18 +26,32 @@ export function net(base: number, plus: number, minus: number): number {
   return toMoney(base).plus(toMoney(plus)).minus(toMoney(minus)).toNumber();
 }
 
+/** Sales use their posted proceeds; non-sale issues have cost but no sales price. */
+export function stockOutDisplayValue(movement: StockMovementTx): number {
+  return movement.saleValue ?? movement.outwardValue;
+}
+
+export function movementCostDelta(movement: StockMovementTx): number {
+  return net(movement.costOnlyDelta ?? 0, movement.inwardValue, movement.outwardValue);
+}
+
+export function stockCostRate(quantity: number, totalValue: number): number {
+  // Keep genuine signed discrepancies visible without displaying a misleading unit cost.
+  return quantity > 0 && totalValue >= 0 ? toMoney(totalValue).div(quantity).toNumber() : 0;
+}
+
 function sumField(
   movements: StockMovementTx[],
   field: keyof Pick<StockMovementTx, "inwardQty" | "inwardValue" | "outwardQty" | "outwardValue">
 ): number {
-  return movements.reduce((total, movement) => plusMoney(total, movement[field]), 0);
+  return movements.reduce((total, movement) => plusMoney(total, field === "outwardValue" ? stockOutDisplayValue(movement) : movement[field]), 0);
 }
 
 function movementDelta(movements: StockMovementTx[]): InventoryBalance {
   return movements.reduce(
     (total, movement) => ({
       quantity: net(total.quantity, movement.inwardQty, movement.outwardQty),
-      totalValue: net(total.totalValue, movement.inwardValue, movement.outwardValue),
+      totalValue: plusMoney(total.totalValue, movementCostDelta(movement)),
     }),
     { quantity: 0, totalValue: 0 }
   );
@@ -50,7 +63,9 @@ function movementDelta(movements: StockMovementTx[]): InventoryBalance {
  * asset value, and dividing the summed value by summed quantity gives the true
  * weighted average rate across locations.
  */
-async function getLiveCompanyInventoryBalance(companyId: number, stockItemId: number): Promise<InventoryBalance> {
+async function getLiveInventoryBalance(
+  companyId: number, stockItemId: number, locationId: number | null,
+): Promise<InventoryBalance> {
   const [row] = await db
     .select({
       quantity: sql<string>`COALESCE(SUM(CAST(${inventory.quantity} AS numeric)), 0)`,
@@ -59,7 +74,11 @@ async function getLiveCompanyInventoryBalance(companyId: number, stockItemId: nu
     .from(inventory)
     .innerJoin(locations, eq(inventory.locationId, locations.id))
     .where(
-      and(eq(inventory.companyId, companyId), eq(inventory.stockItemId, stockItemId), isNull(locations.deletedAt))
+      and(
+        eq(inventory.companyId, companyId), eq(inventory.stockItemId, stockItemId),
+        eq(locations.companyId, companyId), isNull(locations.deletedAt),
+        locationId !== null ? eq(inventory.locationId, locationId) : undefined,
+      )
     );
 
   return {
@@ -68,25 +87,18 @@ async function getLiveCompanyInventoryBalance(companyId: number, stockItemId: nu
   };
 }
 
-/**
- * Reconstruct an All Locations balance at a historical date by starting from the
- * authoritative current inventory total and reversing movements after the cutoff.
- * Internal location transfers are intentionally absent from fetchStockMovements
- * when locationId is null because they do not change company-wide stock.
- */
-export async function getCompanyInventoryBalanceAsOf(
+/** Reverse posted movements using the same location scope and cost basis as the live snapshot. */
+export async function getInventoryMovementBalanceAsOf(
   companyId: number,
   stockItemId: number,
+  locationId: number | null,
   asOfDate: string,
-  today: string
+  today: string,
 ): Promise<InventoryBalance> {
-  const current = await getLiveCompanyInventoryBalance(companyId, stockItemId);
+  const current = await getLiveInventoryBalance(companyId, stockItemId, locationId);
   if (asOfDate >= today) return current;
-
-  const movementsFromCutoff = await fetchStockMovements(companyId, stockItemId, null, asOfDate, null);
-  const afterCutoff = movementsFromCutoff.filter((movement) => movement.date > asOfDate);
-  const delta = movementDelta(afterCutoff);
-
+  const movements = await fetchStockMovements(companyId, stockItemId, locationId, asOfDate, null);
+  const delta = movementDelta(movements.filter((movement) => movement.date > asOfDate));
   return {
     quantity: net(current.quantity, 0, delta.quantity),
     totalValue: net(current.totalValue, 0, delta.totalValue),
@@ -165,115 +177,60 @@ export function registerInventoryMovementSummaryRoutes(app: Express) {
         }
       }
 
-      let monthlySummary;
-      let closingQtyForPeriod = 0;
-      let closingValueForPeriod = 0;
-
-      if (locationId === null) {
-        // All Locations: inventory rows are the source of truth for the ending
-        // quantity/value. Reconstruct older month closes backward from that anchor.
-        // This prevents sales/movement history from inventing a negative inventory
-        // value while the real inventory table still has positive stock and value.
-        const endBalance = await getCompanyInventoryBalanceAsOf(companyId, stockItemId, ed, today);
-        closingQtyForPeriod = endBalance.quantity;
-        closingValueForPeriod = endBalance.totalValue;
-
-        let runQty = endBalance.quantity;
-        let runValue = endBalance.totalValue;
-        const rows = [];
-
-        for (let index = months.length - 1; index >= 0; index--) {
-          const { year, month, monthName } = months[index];
-          const mStart = `${year}-${String(month).padStart(2, "0")}-01`;
-          const lastDay = new Date(year, month, 0).getDate();
-          const mEnd = `${year}-${String(month).padStart(2, "0")}-${String(lastDay).padStart(2, "0")}`;
-          const mTx = periodMovements.filter((t) => t.date >= mStart && t.date <= mEnd);
-          const inQty = sumField(mTx, "inwardQty");
-          const inVal = sumField(mTx, "inwardValue");
-          const outQty = sumField(mTx, "outwardQty");
-          const outVal = sumField(mTx, "outwardValue");
-          const cQty = runQty;
-          const cVal = runValue;
-          const oQty = net(cQty, outQty, inQty);
-          const oVal = net(cVal, outVal, inVal);
-
-          rows.push({
-            year,
-            month,
-            monthName,
-            openingQty: oQty,
-            openingRate: oQty !== 0 ? oVal / oQty : 0,
-            openingValue: oVal,
-            inwardQty: inQty,
-            inwardRate: inQty > 0 ? inVal / inQty : 0,
-            inwardValue: inVal,
-            outwardQty: outQty,
-            outwardRate: outQty > 0 ? outVal / outQty : 0,
-            outwardValue: outVal,
-            closingQty: cQty,
-            closingRate: cQty !== 0 ? cVal / cQty : 0,
-            closingValue: cVal,
-          });
-
-          runQty = oQty;
-          runValue = oVal;
-        }
-
-        monthlySummary = rows.reverse();
-      } else {
-        // A specific location already has a location-aware historical inventory
-        // reconstruction. Keep that behavior and roll the selected period forward.
-        const historical = await calculateHistoricalLocationInventory(locationId, companyId, dayBefore(sd));
-        const row = historical.find((historicalRow) => historicalRow.stockItemId === stockItemId);
-        let runQty = row ? toMoney(row.quantity).toNumber() : 0;
-        let runValue = row ? toMoney(row.totalValue).toNumber() : 0;
-
-        monthlySummary = months.map(({ year, month, monthName }) => {
-          const mStart = `${year}-${String(month).padStart(2, "0")}-01`;
-          const lastDay = new Date(year, month, 0).getDate();
-          const mEnd = `${year}-${String(month).padStart(2, "0")}-${String(lastDay).padStart(2, "0")}`;
-          const mTx = periodMovements.filter((t) => t.date >= mStart && t.date <= mEnd);
-          const inQty = sumField(mTx, "inwardQty");
-          const inVal = sumField(mTx, "inwardValue");
-          const outQty = sumField(mTx, "outwardQty");
-          const outVal = sumField(mTx, "outwardValue");
-          const oQty = runQty;
-          const oVal = runValue;
-          const cQty = net(oQty, inQty, outQty);
-          const cVal = net(oVal, inVal, outVal);
-          runQty = cQty;
-          runValue = cVal;
-
-          return {
-            year,
-            month,
-            monthName,
-            openingQty: oQty,
-            openingRate: oQty !== 0 ? oVal / oQty : 0,
-            openingValue: oVal,
-            inwardQty: inQty,
-            inwardRate: inQty > 0 ? inVal / inQty : 0,
-            inwardValue: inVal,
-            outwardQty: outQty,
-            outwardRate: outQty > 0 ? outVal / outQty : 0,
-            outwardValue: outVal,
-            closingQty: cQty,
-            closingRate: cQty !== 0 ? cVal / cQty : 0,
-            closingValue: cVal,
-          };
-        });
-
-        closingQtyForPeriod = runQty;
-        closingValueForPeriod = runValue;
+      const endBalance = await getInventoryMovementBalanceAsOf(companyId, stockItemId, locationId, ed, today);
+      let runQty = endBalance.quantity;
+      let runValue = endBalance.totalValue;
+      const byMonth = new Map<string, StockMovementTx[]>();
+      for (const movement of periodMovements) {
+        const month = movement.date.slice(0, 7);
+        const bucket = byMonth.get(month) ?? [];
+        bucket.push(movement);
+        byMonth.set(month, bucket);
       }
+
+      const monthlySummary = [...months].reverse().map(({ year, month, monthName }) => {
+        const mTx = byMonth.get(`${year}-${String(month).padStart(2, "0")}`) ?? [];
+        const inQty = sumField(mTx, "inwardQty");
+        const inVal = sumField(mTx, "inwardValue");
+        const outQty = sumField(mTx, "outwardQty");
+        const outVal = sumField(mTx, "outwardValue");
+        const sales = mTx.filter((movement) => movement.saleValue !== undefined);
+        const soldQty = sumField(sales, "outwardQty");
+        const soldValue = sumField(sales, "outwardValue");
+        const closeQty = runQty;
+        const closeValue = runValue;
+        const delta = movementDelta(mTx);
+        runQty = net(closeQty, 0, delta.quantity);
+        runValue = net(closeValue, 0, delta.totalValue);
+
+        return {
+          year, month, monthName,
+          openingQty: runQty,
+          openingRate: stockCostRate(runQty, runValue),
+          openingValue: runValue,
+          inwardQty: inQty,
+          inwardRate: stockCostRate(inQty, inVal),
+          inwardValue: inVal,
+          outwardQty: outQty,
+          outwardRate: outQty > 0 ? toMoney(outVal).div(outQty).toNumber() : 0,
+          outwardValue: outVal,
+          soldQty,
+          soldValue,
+          closingQty: closeQty,
+          closingRate: stockCostRate(closeQty, closeValue),
+          closingValue: closeValue,
+        };
+      }).reverse();
 
       const gt = {
         inwardQty: monthlySummary.reduce((s, month) => plusMoney(s, month.inwardQty), 0),
         inwardValue: monthlySummary.reduce((s, month) => plusMoney(s, month.inwardValue), 0),
         outwardQty: monthlySummary.reduce((s, month) => plusMoney(s, month.outwardQty), 0),
         outwardValue: monthlySummary.reduce((s, month) => plusMoney(s, month.outwardValue), 0),
-        closingQty: closingQtyForPeriod,
-        closingValue: closingValueForPeriod,
+        soldQty: monthlySummary.reduce((sum, month) => plusMoney(sum, month.soldQty), 0),
+        soldValue: monthlySummary.reduce((sum, month) => plusMoney(sum, month.soldValue), 0),
+        closingQty: endBalance.quantity,
+        closingValue: endBalance.totalValue,
       };
 
       res.json({ months: monthlySummary, grandTotal: gt });

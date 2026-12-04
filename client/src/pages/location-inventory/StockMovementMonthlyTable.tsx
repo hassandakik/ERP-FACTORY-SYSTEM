@@ -61,7 +61,7 @@ export function StockMovementMonthlyTable({
             colSpan={3}
             className="border-r border-border/50 bg-rose-500/6 px-3 py-2 text-center text-[11px] font-semibold uppercase tracking-[0.12em] text-rose-600 dark:text-rose-400"
           >
-            Stock Out
+            Stock Out · Sales
           </th>
           <th
             colSpan={3}
@@ -113,7 +113,10 @@ export function StockMovementMonthlyTable({
         )}
 
         {smRowsWithYear.map((m) => {
-          const fmtQ = (value: unknown) => fmtN(value, 0);
+          const fmtQ = (value: unknown) => fmtN(value, Number.isInteger(Number(value)) ? 0 : 3);
+          const sold = m.soldQty ?? m.outwardQty;
+          const salesValue = m.soldValue ?? m.outwardValue;
+          const otherOut = +(m.outwardQty - sold).toFixed(3);
           const fmtR = (value: unknown) => fmtN(value, 2);
           const fmtV = (value: unknown) => fmtA(value);
 
@@ -136,9 +139,10 @@ export function StockMovementMonthlyTable({
               <td className={cn(inNumberCell, "border-t border-border/40")}>{fmtQ(m.inwardQty)}</td>
               <td className={cn(inNumberCell, "border-t border-border/40")}>{fmtR(m.inwardRate)}</td>
               <td className={cn(inNumberCell, "border-r border-t border-border/40")}>{fmtV(m.inwardValue)}</td>
-              <td className={cn(outNumberCell, "border-t border-border/40")}>{fmtQ(m.outwardQty)}</td>
-              <td className={cn(outNumberCell, "border-t border-border/40")}>{fmtR(m.outwardRate)}</td>
-              <td className={cn(outNumberCell, "border-r border-t border-border/40")}>{fmtV(m.outwardValue)}</td>
+              <td className={cn(outNumberCell, "border-t border-border/40")}>{fmtQ(sold)}
+                {otherOut > 0 && <div className="text-xs text-muted-foreground">+{fmtQ(otherOut)} non-sale</div>}</td>
+              <td className={cn(outNumberCell, "border-t border-border/40")}>{sold > 0 && salesValue === 0 ? '0.00' : fmtR(sold > 0 ? salesValue / sold : 0)}</td>
+              <td className={cn(outNumberCell, "border-r border-t border-border/40")}>{sold > 0 && salesValue === 0 ? formatAmount(0) : fmtV(salesValue)}</td>
               <td className={cn(closingNumberCell, "border-t border-border/40")}>{fmtQ(m.closingQty)}</td>
               <td className={cn(closingNumberCell, "border-t border-border/40")}>{fmtR(m.closingRate)}</td>
               <td className={cn(closingNumberCell, "border-t border-border/40")}>{fmtV(m.closingValue)}</td>
@@ -151,8 +155,11 @@ export function StockMovementMonthlyTable({
           (() => {
             const gt = stockMovementData.grandTotal;
             const inRate = gt.inwardQty > 0 ? gt.inwardValue / gt.inwardQty : 0;
-            const outRate = gt.outwardQty > 0 ? gt.outwardValue / gt.outwardQty : 0;
-            const clsRate = gt.closingQty > 0 ? gt.closingValue / gt.closingQty : 0;
+            const sold = gt.soldQty ?? gt.outwardQty;
+            const salesValue = gt.soldValue ?? gt.outwardValue;
+            const otherOut = +(gt.outwardQty - sold).toFixed(3);
+            const outRate = sold > 0 ? salesValue / sold : 0;
+            const clsRate = gt.closingQty > 0 && gt.closingValue >= 0 ? gt.closingValue / gt.closingQty : 0;
             const fmtQ = (n: number) =>
               n === 0 ? (
                 <span className="text-muted-foreground/35">—</span>
@@ -179,9 +186,10 @@ export function StockMovementMonthlyTable({
                 <td className={inNumberCell}>{fmtQ(gt.inwardQty)}</td>
                 <td className={inNumberCell}>{fmtR(inRate)}</td>
                 <td className={cn(inNumberCell, "border-r border-border/50")}>{fmtV(gt.inwardValue)}</td>
-                <td className={outNumberCell}>{fmtQ(gt.outwardQty)}</td>
-                <td className={outNumberCell}>{fmtR(outRate)}</td>
-                <td className={cn(outNumberCell, "border-r border-border/50")}>{fmtV(gt.outwardValue)}</td>
+                <td className={outNumberCell}>{fmtQ(sold)}
+                  {otherOut > 0 && <div className="text-xs text-muted-foreground">+{fmtQ(otherOut)} non-sale</div>}</td>
+                <td className={outNumberCell}>{sold > 0 && outRate === 0 ? '0.00' : fmtR(outRate)}</td>
+                <td className={cn(outNumberCell, "border-r border-border/50")}>{sold > 0 && salesValue === 0 ? formatAmount(0) : fmtV(salesValue)}</td>
                 <td className={closingNumberCell}>{fmtQ(gt.closingQty)}</td>
                 <td className={closingNumberCell}>{fmtR(clsRate)}</td>
                 <td className={closingNumberCell}>{fmtV(gt.closingValue)}</td>

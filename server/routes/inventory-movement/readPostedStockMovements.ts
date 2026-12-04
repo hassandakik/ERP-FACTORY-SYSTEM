@@ -1,0 +1,114 @@
+import { sql } from "drizzle-orm";
+import { db } from "../../db";
+import { toMoney } from "../../lib/money";
+import type { StockMovementTx } from "./fetchStockMovementRows";
+
+type PostedLine = {
+  day: string;
+  reference: string;
+  kind: string;
+  voucher_id: number | null;
+  po_id: number | null;
+  qty: string;
+  cost: string;
+  selling: string | null;
+};
+
+export async function readPostedStockMovements(
+  companyId: number,
+  stockItemId: number,
+  locationId: number | null,
+  fromDate: string | null,
+  toDate: string | null,
+  toDateExclusive = false,
+): Promise<StockMovementTx[]> {
+  // Use the same location set as the live inventory anchor. A transfer inside
+  // the set nets to zero; a transfer across its boundary still changed stock.
+  const result = await db.execute(sql`
+    WITH p AS (SELECT ${companyId}::int cid, ${stockItemId}::int item, ${locationId}::int loc,
+                      ${fromDate}::date since, ${toDate}::date until, ${toDateExclusive}::boolean exclusive),
+    scope AS (
+      SELECT l.id FROM locations l, p
+       WHERE l.company_id = p.cid AND l.deleted_at IS NULL AND (p.loc IS NULL OR l.id = p.loc)
+    ),
+    posted_vouchers AS NOT MATERIALIZED (
+      SELECT v.*, COALESCE(v.effective_date, v.voucher_date) AS movement_day
+        FROM vouchers v, p WHERE v.company_id = p.cid AND v.deleted_at IS NULL AND NOT v.optional
+    ),
+    lines(day, reference, kind, voucher_id, po_id, qty, cost, selling) AS (
+      SELECT v.movement_day, v.voucher_number, COALESCE(v.voucher_type, 'Sales'), v.id, NULL::int,
+             -i.quantity, -SIGN(i.quantity) * ABS(COALESCE(i.value_moved, i.total_cost, i.quantity * i.cost_price, 0)),
+             COALESCE(i.total_sales, i.quantity * i.selling_price, 0)
+        FROM sales_items i JOIN posted_vouchers v ON v.id = i.voucher_id
+        JOIN scope l ON l.id = v.location_id, p WHERE i.stock_item_id = p.item
+      UNION ALL
+      SELECT COALESCE(c.offload_date, o.offloaded_at::date), c.container_number, 'Container Offload',
+             NULL::int, NULL::int, i.quantity,
+             SIGN(i.quantity) * ABS(COALESCE(i.value_moved, i.total_value, i.quantity * i.rate, 0)), NULL::numeric
+        FROM container_offload_items i JOIN container_offloads o ON o.id = i.offload_id
+        JOIN containers c ON c.id = o.container_id JOIN scope l ON l.id = o.location_id, p
+       WHERE c.company_id = p.cid AND c.deleted_at IS NULL AND NOT o.optional AND i.stock_item_id = p.item
+      UNION ALL
+      SELECT v.movement_day, v.voucher_number, v.voucher_type, v.id, NULL::int, i.quantity,
+             SIGN(i.quantity) * ABS(COALESCE(i.value_moved, i.total_amount, i.quantity * i.rate, 0)), NULL::numeric
+        FROM stock_adjustment_items i JOIN stock_adjustment_vouchers a ON a.id = i.adjustment_id
+        JOIN posted_vouchers v ON v.id = a.voucher_id JOIN scope l ON l.id = a.location_id, p
+       WHERE i.stock_item_id = p.item
+      UNION ALL
+      SELECT v.movement_day, v.voucher_number, v.voucher_type, v.id, NULL::int,
+             i.quantity * CASE WHEN v.voucher_type = 'Credit Note' THEN 1 ELSE -1 END,
+             ABS(COALESCE(i.value_moved, i.quantity * i.inventory_cost, 0)) *
+               CASE WHEN v.voucher_type = 'Credit Note' THEN 1 ELSE -1 END, NULL::numeric
+        FROM credit_note_items i JOIN posted_vouchers v ON v.id = i.voucher_id
+        JOIN scope l ON l.id = i.location_id, p WHERE i.stock_item_id = p.item
+      UNION ALL
+      SELECT v.movement_day, v.voucher_number,
+             CASE WHEN target.id IS NULL THEN 'Stock Transfer Out' ELSE 'Stock Transfer In' END,
+             v.id, NULL::int,
+             i.quantity * CASE WHEN target.id IS NULL THEN -1 ELSE 1 END,
+             ABS(COALESCE(i.value_moved, i.total_amount, i.quantity * i.rate, 0)) *
+               CASE WHEN target.id IS NULL THEN -1 ELSE 1 END, NULL::numeric
+        FROM stock_transfer_items i JOIN stock_transfer_vouchers t ON t.id = i.transfer_id
+        JOIN posted_vouchers v ON v.id = t.voucher_id
+        LEFT JOIN scope source ON source.id = i.source_location_id
+        LEFT JOIN scope target ON target.id = t.destination_location_id, p
+       WHERE i.stock_item_id = p.item AND (source.id IS NULL) <> (target.id IS NULL)
+      UNION ALL
+      SELECT e.movement_date, e.source_number, e.source_type, NULL::int, NULL::int,
+             COALESCE(e.quantity_delta, 0), e.value_delta, NULL::numeric
+        FROM inventory_value_movements e JOIN scope l ON l.id = e.location_id, p
+       WHERE e.company_id = p.cid AND e.stock_item_id = p.item
+    )
+    SELECT day::text, reference, kind, voucher_id, po_id, qty::text, cost::text, selling::text
+      FROM lines, p
+     WHERE (p.since IS NULL OR day >= p.since)
+       AND (p.until IS NULL OR CASE WHEN p.exclusive THEN day < p.until ELSE day <= p.until END)
+     ORDER BY day, voucher_id NULLS FIRST, reference, qty, cost
+  `);
+  return (result.rows as unknown as PostedLine[]).map((row) => {
+    const qty = toMoney(row.qty);
+    const cost = toMoney(row.cost);
+    const sale = row.selling === null ? null : toMoney(row.selling);
+    const inward = qty.gt(0);
+    const outward = qty.lt(0);
+    return {
+      date: row.day,
+      particulars: row.reference,
+      vchType: row.kind,
+      voucherId: row.voucher_id,
+      poId: row.po_id,
+      inwardQty: inward ? qty.toNumber() : 0,
+      inwardRate: inward ? cost.div(qty).toNumber() : 0,
+      inwardValue: inward ? cost.toNumber() : 0,
+      outwardQty: outward ? qty.abs().toNumber() : 0,
+      outwardRate: outward ? cost.div(qty).toNumber() : 0,
+      outwardValue: outward ? cost.negated().toNumber() : 0,
+      // Value-only stock corrections change inventory valuation, not sales/receipts.
+      costOnlyDelta: qty.isZero() ? cost.toNumber() : 0,
+      saleValue: outward && sale !== null ? sale.toNumber() : undefined,
+      isPOS: /pos/i.test(row.kind),
+      posSellingRate: outward && sale !== null ? sale.div(qty.abs()).toNumber() : 0,
+      posSellingValue: sale?.toNumber() ?? 0,
+    };
+  });
+}

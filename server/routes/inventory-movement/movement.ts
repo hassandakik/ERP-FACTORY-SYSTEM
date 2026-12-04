@@ -7,7 +7,6 @@
 import type { Express } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { requireAuth } from "../../auth";
-import { calculateHistoricalLocationInventory } from "../helpers/inventoryHistoryHelpers";
 import { plusMoney, toMoney } from "../../lib/money";
 
 import { dayBefore, fetchStockMovements } from "./_helpers";
@@ -15,7 +14,10 @@ import {
   registerInventoryMovementSummaryRoutes,
   inventoryMovementLimiter,
   net,
-  getCompanyInventoryBalanceAsOf,
+  getInventoryMovementBalanceAsOf,
+  movementCostDelta,
+  stockCostRate,
+  stockOutDisplayValue,
 } from "./registerInventoryMovementSummaryRoutes";
 
 export function registerInventoryMovementReportRoutes(app: Express) {
@@ -27,7 +29,7 @@ export function registerInventoryMovementReportRoutes(app: Express) {
       const companyId = req.session.currentCompanyId;
       if (!companyId) return res.status(400).json({ message: "No company selected" });
 
-      const { stockItemId: stockItemIdRaw, locationId: locationIdRaw, year: yearRaw, month: monthRaw } = req.query;
+      const { stockItemId: stockItemIdRaw, locationId: locationIdRaw, year: yearRaw, month: monthRaw, startDate, endDate } = req.query;
       if (typeof stockItemIdRaw !== "string" || typeof yearRaw !== "string" || typeof monthRaw !== "string") {
         return res.status(400).json({ message: "stockItemId, year, month must be single integer values" });
       }
@@ -57,26 +59,25 @@ export function registerInventoryMovementReportRoutes(app: Express) {
         locationId = parsedLocationId;
       }
 
-      const mStart = `${year}-${String(month).padStart(2, "0")}-01`;
-      const lastDay = new Date(year, month, 0).getDate();
-      const mEnd = `${year}-${String(month).padStart(2, "0")}-${String(lastDay).padStart(2, "0")}`;
-      const today = new Date().toISOString().slice(0, 10);
-
-      let runQty = 0;
-      let runValue = 0;
-      if (locationId !== null) {
-        const historical = await calculateHistoricalLocationInventory(locationId, companyId, dayBefore(mStart));
-        const row = historical.find((historicalRow) => historicalRow.stockItemId === stockItemId);
-        runQty = row ? toMoney(row.quantity).toNumber() : 0;
-        runValue = row ? toMoney(row.totalValue).toNumber() : 0;
-      } else {
-        const openingBalance = await getCompanyInventoryBalanceAsOf(companyId, stockItemId, dayBefore(mStart), today);
-        runQty = openingBalance.quantity;
-        runValue = openingBalance.totalValue;
+      const datePattern = /^\d{4}-\d{2}-\d{2}$/;
+      if ([startDate, endDate].some((value) => value !== undefined && (typeof value !== "string" || !datePattern.test(value)))) {
+        return res.status(400).json({ message: "Invalid inventory movement date range" });
       }
 
+      const monthStart = `${year}-${String(month).padStart(2, "0")}-01`;
+      const lastDay = new Date(year, month, 0).getDate();
+      const monthEnd = `${year}-${String(month).padStart(2, "0")}-${String(lastDay).padStart(2, "0")}`;
+      const today = new Date().toISOString().slice(0, 10);
+
+      const mStart = typeof startDate === "string" && startDate > monthStart ? startDate : monthStart;
+      const mEnd = typeof endDate === "string" && endDate < monthEnd ? endDate : monthEnd;
+      if (mStart > mEnd) return res.status(400).json({ message: "Invalid inventory movement date range" });
+
+      const openingBalance = await getInventoryMovementBalanceAsOf(companyId, stockItemId, locationId, dayBefore(mStart), today);
+      let runQty = openingBalance.quantity;
+      let runValue = openingBalance.totalValue;
+
       const monthMovements = await fetchStockMovements(companyId, stockItemId, locationId, mStart, mEnd);
-      monthMovements.sort((a, b) => a.date.localeCompare(b.date) || a.vchType.localeCompare(b.vchType));
 
       const transactions = [];
       if (runQty !== 0 || runValue !== 0) {
@@ -93,7 +94,7 @@ export function registerInventoryMovementReportRoutes(app: Express) {
           outwardRate: 0,
           outwardValue: 0,
           closingQty: runQty,
-          closingRate: runQty !== 0 ? runValue / runQty : 0,
+          closingRate: stockCostRate(runQty, runValue),
           closingValue: runValue,
           isOpeningBalance: true,
           isPOS: false,
@@ -105,18 +106,27 @@ export function registerInventoryMovementReportRoutes(app: Express) {
       let totInQty = 0,
         totInVal = 0,
         totOutQty = 0,
-        totOutVal = 0;
+        totOutVal = 0,
+        soldQty = 0,
+        soldValue = 0;
       for (const movement of monthMovements) {
         runQty = net(runQty, movement.inwardQty, movement.outwardQty);
-        runValue = net(runValue, movement.inwardValue, movement.outwardValue);
+        runValue = plusMoney(runValue, movementCostDelta(movement));
+        const outwardDisplay = stockOutDisplayValue(movement);
         totInQty = plusMoney(totInQty, movement.inwardQty);
         totInVal = plusMoney(totInVal, movement.inwardValue);
         totOutQty = plusMoney(totOutQty, movement.outwardQty);
-        totOutVal = plusMoney(totOutVal, movement.outwardValue);
+        totOutVal = plusMoney(totOutVal, outwardDisplay);
+        if (movement.saleValue !== undefined) {
+          soldQty = plusMoney(soldQty, movement.outwardQty);
+          soldValue = plusMoney(soldValue, movement.saleValue);
+        }
         transactions.push({
           ...movement,
+          outwardValue: outwardDisplay,
+          outwardRate: movement.outwardQty > 0 ? toMoney(outwardDisplay).div(movement.outwardQty).toNumber() : 0,
           closingQty: runQty,
-          closingRate: runQty !== 0 ? runValue / runQty : 0,
+          closingRate: stockCostRate(runQty, runValue),
           closingValue: runValue,
           isOpeningBalance: false,
         });
@@ -129,6 +139,8 @@ export function registerInventoryMovementReportRoutes(app: Express) {
         outwardQty: totOutQty,
         outwardRate: totOutQty > 0 ? totOutVal / totOutQty : 0,
         outwardValue: totOutVal,
+        soldQty,
+        soldValue,
       };
 
       res.json({ transactions, totals });

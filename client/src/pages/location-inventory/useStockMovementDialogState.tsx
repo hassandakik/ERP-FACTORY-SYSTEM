@@ -92,6 +92,8 @@ export function useStockMovementDialogState({
             stockMovementItem.locationId,
             drillMonth.year,
             drillMonth.month,
+            stockMovementPeriod.fromDate,
+            stockMovementPeriod.toDate,
           ]
         : [],
     enabled: stockMovementOpen && !!stockMovementItem && !!drillMonth,
@@ -99,6 +101,8 @@ export function useStockMovementDialogState({
       if (!stockMovementItem || !drillMonth) throw new Error("No item or month");
       let url = `/api/inventory/movement/drill?stockItemId=${stockMovementItem.stockItemId}&year=${drillMonth.year}&month=${drillMonth.month}`;
       if (stockMovementItem.locationId != null) url += `&locationId=${stockMovementItem.locationId}`;
+      if (stockMovementPeriod.fromDate) url += `&startDate=${stockMovementPeriod.fromDate}`;
+      if (stockMovementPeriod.toDate) url += `&endDate=${stockMovementPeriod.toDate}`;
       const res = await fetch(url, { credentials: "include" });
       if (!res.ok) throw new Error(await res.text());
       return res.json();

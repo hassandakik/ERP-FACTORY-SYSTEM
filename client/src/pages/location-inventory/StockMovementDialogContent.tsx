@@ -168,10 +168,10 @@ export function StockMovementDialogContent({
                     <td className={inNumberCell}>{fmtN(txn.inwardQty, 0)}</td>
                     <td className={inNumberCell}>{fmtA(txn.inwardRate)}</td>
                     <td className={cn(inNumberCell, "border-r border-border/40")}>{fmtA(txn.inwardValue)}</td>
-                    <td className={outNumberCell}>{fmtN(txn.outwardQty, 0)}</td>
-                    <td className={outNumberCell}>{fmtA(txn.posSellingRate ? txn.posSellingRate : txn.outwardRate)}</td>
+                    <td className={outNumberCell}>{fmtN(txn.outwardQty, Number.isInteger(txn.outwardQty) ? 0 : 3)}</td>
+                    <td className={outNumberCell}>{txn.saleValue === 0 ? "$0.00" : fmtA(txn.outwardRate)}</td>
                     <td className={cn(outNumberCell, "border-r border-border/40")}>
-                      {fmtA(txn.posSellingValue ? txn.posSellingValue : txn.outwardValue)}
+                      {txn.saleValue === 0 ? "$0.00" : fmtA(txn.outwardValue)}
                     </td>
                     <td className={closingNumberCell}>{fmtN(txn.closingQty, 0)}</td>
                     <td className={closingNumberCell}>{fmtA(txn.closingRate)}</td>
@@ -184,6 +184,9 @@ export function StockMovementDialogContent({
                 smDrillData.transactions?.length > 0 &&
                 (() => {
                   const t = smDrillData.totals;
+                  const sold = t.soldQty ?? t.outwardQty;
+                  const salesValue = t.soldValue ?? t.outwardValue;
+                  const otherOut = +(t.outwardQty - sold).toFixed(3);
                   const lastTxn = smDrillData.transactions[smDrillData.transactions.length - 1];
                   return (
                     <tr className="sticky bottom-0 z-10 bg-card/95 font-semibold shadow-[0_-1px_0_0_hsl(var(--border))] backdrop-blur-sm">
@@ -193,9 +196,10 @@ export function StockMovementDialogContent({
                       <td className={inNumberCell}>{fmtN(t.inwardQty, 0)}</td>
                       <td className={inNumberCell}>{fmtA(t.inwardRate)}</td>
                       <td className={cn(inNumberCell, "border-r border-border/50")}>{fmtA(t.inwardValue)}</td>
-                      <td className={outNumberCell}>{fmtN(t.outwardQty, 0)}</td>
-                      <td className={outNumberCell}>{fmtA(t.outwardRate)}</td>
-                      <td className={cn(outNumberCell, "border-r border-border/50")}>{fmtA(t.outwardValue)}</td>
+                      <td className={outNumberCell}>{fmtN(sold, Number.isInteger(sold) ? 0 : 3)}
+                        {otherOut > 0 && <div className="text-xs text-muted-foreground">+{fmtN(otherOut, Number.isInteger(otherOut) ? 0 : 3)} non-sale</div>}</td>
+                      <td className={outNumberCell}>{sold > 0 && salesValue === 0 ? "$0.00" : fmtA(sold > 0 ? salesValue / sold : 0)}</td>
+                      <td className={cn(outNumberCell, "border-r border-border/50")}>{sold > 0 && salesValue === 0 ? "$0.00" : fmtA(salesValue)}</td>
                       <td className={closingNumberCell}>{fmtN(lastTxn.closingQty, 0)}</td>
                       <td className={closingNumberCell}>{fmtA(lastTxn.closingRate)}</td>
                       <td className={closingNumberCell}>{fmtA(lastTxn.closingValue)}</td>
