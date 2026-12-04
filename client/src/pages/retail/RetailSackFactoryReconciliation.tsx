@@ -1,0 +1,43 @@
+import {useQuery} from "@tanstack/react-query";
+import {useState} from "react";
+import {Button} from "@/components/ui/button";
+import {useCompany} from "@/contexts/CompanyContext";
+import {getJson} from "./retailInventoryTypes";
+
+type Reconciliation={expectedFactoryReceivable:string;confirmedRetailPayables:string;unreceivedValue:string;
+ totalBales:number;reservedCount:number;confirmedCount:number;allReceiptsReconciled:boolean;
+ supplierOpeningBalance:string;supplierGrossCredit:string;supplierGrossDebit:string;settlementReconciled:boolean;
+ lines:{baleId:number;goodsCost:string;billableChargeCost:string;discountCost:string;payableCost:string;
+ status:"unreserved"|"reserved"|"confirmed";receiptId:number|null;voucherId:number|null}[]};
+export function RetailSackFactoryReconciliation({companyId,sackId,version,disabled}:{companyId:number;sackId:number;version:number;disabled:boolean}){
+ const {selectedCompany}=useCompany();
+ const [open,setOpen]=useState(false);
+ const active=selectedCompany?.id===companyId;
+ const query=useQuery<Reconciliation>({
+   queryKey:["retail-sack-factory-reconciliation",companyId,sackId,version],
+   queryFn:()=>getJson(`/api/retail/sack-intake/${sackId}/factory-reconciliation`),
+   enabled:active&&open&&!disabled,staleTime:0,retry:false,
+ });
+ if(!active)return null;
+ const data=query.data;
+ return <section className="rounded-md border p-3 space-y-3">
+   <div className="flex items-center justify-between gap-2">
+     <h4 className="text-sm font-semibold">Factory / Retail receipt reconciliation</h4>
+     <Button variant="outline" size="sm" disabled={disabled} onClick={()=>setOpen(v=>!v)}>{open?"Hide":"Review trip"}</Button>
+   </div>
+   {open&&<><p className="text-xs text-muted-foreground">Gross original receivable and matching supplier receipt postings only. This is not a payment or outstanding balance certification.</p>
+     <Button variant="outline" size="sm" disabled={disabled||query.isFetching} onClick={()=>void query.refetch()}>Refresh</Button>
+     {query.isFetching?<p className="text-sm">Checking original journal vouchers…</p>:query.isError?<p role="alert" className="text-sm text-destructive">{query.error.message}</p>:data&&<>
+       <div className="grid gap-2 sm:grid-cols-3">{[
+         ["Factory receivable",data.expectedFactoryReceivable],["Retail confirmed payable",data.confirmedRetailPayables],["Not received",data.unreceivedValue],
+       ].map(([label,value])=><div key={label} className="rounded border p-2"><div className="text-xs text-muted-foreground">{label}</div><strong>USD {value}</strong></div>)}</div>
+       <p className="text-sm">{data.confirmedCount} of {data.totalBales} bales confirmed · {data.reservedCount} reserved · {data.allReceiptsReconciled?"Gross receipts match":"Receipt reconciliation incomplete"}</p>
+       <div className="overflow-x-auto max-h-72"><table className="w-full text-xs text-left">
+         <thead className="sticky top-0 bg-background"><tr className="border-b">{["Bale","Goods","Charges","Discount","Payable","Status","Voucher"].map(h=><th className="p-2" key={h}>{h}</th>)}</tr></thead>
+         <tbody>{data.lines.map(l=><tr key={l.baleId} className="border-b"><td className="p-2">{l.baleId}</td><td>{l.goodsCost}</td><td>{l.billableChargeCost}</td><td>{l.discountCost}</td><td>{l.payableCost}</td><td className="capitalize">{l.status}</td><td>{l.voucherId??"—"}</td></tr>)}</tbody>
+       </table></div>
+       <div className="rounded border p-2 text-xs text-muted-foreground">Whole supplier ledger (all transactions): opening {data.supplierOpeningBalance}; gross credits {data.supplierGrossCredit}; gross debits {data.supplierGrossDebit}. Paired settlement not verified.</div>
+     </>}
+   </>}
+ </section>;
+}
