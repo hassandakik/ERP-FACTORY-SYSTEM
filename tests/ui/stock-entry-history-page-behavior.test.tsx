@@ -264,7 +264,10 @@ describe("stock entry history page behavior", () => {
     fireEvent.click(screen.getByTestId("button-view-detailed"));
 
     const row = screen.getByTestId("row-bale-101");
-    expect(within(row).getByTestId("select-assign-worker-bale-101")).toBeInTheDocument();
+    const picker = within(row).getByTestId("select-assign-worker-bale-101");
+    // Closed history rows must not mount every worker option.
+    expect(within(row).queryByRole("button", { name: "Bob" })).not.toBeInTheDocument();
+    fireEvent.click(picker);
     fireEvent.click(within(row).getByRole("button", { name: "Bob" }));
 
     await waitFor(() =>

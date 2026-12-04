@@ -80,6 +80,7 @@ export function useStockEntryHistoryModel({
     refetch,
     hasNextPage,
     isFetchingNextPage,
+    isFetching,
     fetchNextPage,
   } = useInfiniteQuery<StockEntryHistoryPage, Error>({
     queryKey: companyQueryKey("/api/factory/bales/stock-entry-history", selectedCompany?.id, params.toString()),
@@ -100,22 +101,23 @@ export function useStockEntryHistoryModel({
     enabled: Boolean(selectedCompany?.id) && dateRangeValid,
     staleTime: 30_000,
     refetchOnMount: true,
-    refetchOnWindowFocus: true,
+    // Refocusing the browser (including after Find) must not replay every loaded page.
+    refetchOnWindowFocus: false,
     refetchOnReconnect: true,
   });
 
   useEffect(() => {
     const element = loadMoreRef.current;
-    if (!element || !hasNextPage || isFetchingNextPage || typeof IntersectionObserver === "undefined") return;
+    if (!element || !hasNextPage || isFetching || typeof IntersectionObserver === "undefined") return;
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting) void fetchNextPage();
+        if (entry.isIntersecting) void fetchNextPage({ cancelRefetch: false });
       },
       { rootMargin: "300px" }
     );
     observer.observe(element);
     return () => observer.disconnect();
-  }, [hasNextPage, isFetchingNextPage, fetchNextPage, viewMode]);
+  }, [hasNextPage, isFetching, fetchNextPage, viewMode]);
 
   const firstPage = historyPages?.pages[0];
   const groups: GroupRow[] = useMemo(() => historyPages?.pages.flatMap((page) => page.items) ?? [], [historyPages]);
