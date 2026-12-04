@@ -8,6 +8,7 @@ import {readOffloadSource} from "./offloadSubmittedSack";
 import {readSubmittedSack} from "./retailSackBatchModel";
 import {savedSackSaleAllocationSchema} from "./retailSackPosEvidence";
 import {assertPriorSackOffloadsTx} from "./assertPriorSackOffloadsTx";
+import {assertSubmittedSackAssetTx} from "./assertSubmittedSackAssetTx";
 import {ensureRetailAccountingSettingsTx} from "./retailAccountingSettingsService";
 import {planSackPosSale,applySackPosRangeChanges,bookedSackPieceCost,type AvailableRange,type SaleRange} from "./retailSackPosAllocation.mjs";
 
@@ -43,6 +44,7 @@ export async function bookedTrackedCostTx(tx:DbTransaction,companyId:number,loca
   if(!source||!source.sack.offloadState||source.sack.offloadState.destinationLocationId!==locationId||
     source.sack.offloadState.destinationAccountId!==settings.inventoryAssetLedgerAccountId)
    throw Error("Sack sale location or inventory account changed; reconcile before POS");
+  await assertSubmittedSackAssetTx(tx,companyId,id,source.metadata,source.sack.offloadState.sourceAccountId);
   const events=await assertPriorSackOffloadsTx(tx,companyId,id,source.sack);
   const selected=ranges.filter(r=>r.sackId===id);
   if(selected.some(r=>r.sackReference!==source.sack.sackReference))throw Error("Original sack reference changed");
