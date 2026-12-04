@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { normalizeFactoryPriceCode, applyFactoryPriceSuggestions, resolveFactoryBalePrice } from "@shared/factoryPriceFallback";
 import type {
   ExistingLine,
   ProformaData,
@@ -35,6 +36,8 @@ export function useEditProformaV5DrawerState({ open, onClose, proformaId, articl
   const [appliedPrice, setAppliedPrice] = useState<"sell" | "prod" | "customer" | null>(null);
   const [initialized, setInitialized] = useState(false);
   const qtyRefs = useRef<(HTMLInputElement | null)[]>([]);
+  const suggestedPricesRef = useRef<Record<string, string>>({});
+  const priceScopeRef = useRef("");
 
   const proformaQuery = useQuery<ProformaData>({
     queryKey: ["/api/factory/customer-proformas", proformaId],
@@ -81,10 +84,16 @@ export function useEditProformaV5DrawerState({ open, onClose, proformaId, articl
     const m = new Map<string, BaleProduct>();
     for (const p of productsQuery.data || []) {
       m.set(p.code, p);
+      m.set(normalizeFactoryPriceCode(p.code), p);
       if (p.articleCode) m.set(p.articleCode, p);
+      if (p.articleCode) m.set(normalizeFactoryPriceCode(p.articleCode), p);
+    }
+    for (const row of articleRows) {
+      const product = m.get(normalizeFactoryPriceCode(row.articleCode));
+      if (product) m.set(row.articleCode, product);
     }
     return m;
-  }, [productsQuery.data]);
+  }, [productsQuery.data, articleRows]);
 
   // Pre-fill from loaded proforma data
   useEffect(() => {
@@ -112,6 +121,38 @@ export function useEditProformaV5DrawerState({ open, onClose, proformaId, articl
     setInitialized(true);
   }, [proformaQuery.data, initialized]);
 
+  // Added articles inherit an agreed price, then selling price. Existing
+  // document lines and prices the user has typed retain their own values.
+  useEffect(() => {
+    if (!open || !initialized) return;
+    const scope = `${proformaId}:${customerId}:${destination.trim().toUpperCase()}`;
+    if (priceScopeRef.current !== scope) {
+      const previous = suggestedPricesRef.current;
+      setPrices((prev) => applyFactoryPriceSuggestions(prev, previous, {}));
+      suggestedPricesRef.current = {};
+      priceScopeRef.current = scope;
+    }
+    if (!productsQuery.data || (customerId && destination.trim() && !customerPriceListQuery.isSuccess)) return;
+    const existingCodes = new Set((proformaQuery.data?.lines ?? []).map((line) => normalizeFactoryPriceCode(line.articleCode)));
+    const agreements = new Map((customerPriceListQuery.data ?? []).map((row) => [normalizeFactoryPriceCode(row.article_code), row.price_per_bale]));
+    const products = productMap();
+    const suggestions: Record<string, string> = {};
+    for (const row of articleRows) {
+      const key = normalizeFactoryPriceCode(row.articleCode);
+      if (existingCodes.has(key)) continue;
+      const product = products.get(key);
+      const price = resolveFactoryBalePrice({
+        agreedPrice: agreements.get(key) ?? agreements.get(normalizeFactoryPriceCode(product?.articleCode)) ?? agreements.get(normalizeFactoryPriceCode(product?.code)),
+        sellingPrice: product?.sellingPrice,
+      });
+      if (price) suggestions[row.articleCode] = price;
+    }
+    const previous = Object.fromEntries(Object.entries(suggestedPricesRef.current)
+      .filter(([code]) => !existingCodes.has(normalizeFactoryPriceCode(code))));
+    setPrices((prev) => applyFactoryPriceSuggestions(prev, previous, suggestions));
+    suggestedPricesRef.current = suggestions;
+  }, [open, initialized, proformaId, customerId, destination, productsQuery.data, customerPriceListQuery.data, customerPriceListQuery.isSuccess, proformaQuery.data, productMap, articleRows]);
+
   // Reset when dialog closes/reopens
   useEffect(() => {
     if (!open) {
@@ -127,6 +168,8 @@ export function useEditProformaV5DrawerState({ open, onClose, proformaId, articl
       setHideNonPositive(false);
       setShowGarbageWipers(false);
       setCatalogFilter("__all__");
+      suggestedPricesRef.current = {};
+      priceScopeRef.current = "";
     }
   }, [open]);
 
@@ -286,3 +329,4 @@ export function useEditProformaV5DrawerState({ open, onClose, proformaId, articl
     toast,
   };
 }
+

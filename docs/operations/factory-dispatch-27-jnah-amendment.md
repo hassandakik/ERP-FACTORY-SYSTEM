@@ -21,3 +21,12 @@ The default command `npx tsx scripts/repair-factory-jnah-dispatch-27.ts` is a
 read-only preflight. Only an authorized maintenance operator should apply using
 the exact confirmation token in the script after all gates pass. Do not apply
 this patch on a live checkout prior to release qualification.
+
+## Explicit production maintenance activation
+
+The CLI and optional startup runner call the same serializable repair service. The default is off. The runner accepts only the production HMD SYSTEM service and its verified database, keeps the six original bale identities and source hashes, and verifies unchanged Factory stock, signed dispatches, and original voucher evidence inside the transaction. It uses the standard tenant scope, posting engine, period controls, reversal, and reposting; no database guard or company access rule is disabled.
+
+For a read-only baseline preview set `FACTORY_JNAH27_REPAIR_MODE=preflight`. For the specifically authorized repair set `FACTORY_JNAH27_REPAIR_MODE=apply` and `FACTORY_JNAH27_REPAIR_CONFIRMATION=FACTORY12_ORDER259_TRIP27_REV1_USD520` on that service before deployment. Set mode back to `off` after verifying `JNAH27_REPAIR_RESULT`, the new financial revision, both balances, and preservation fingerprints. A refusal logs `JNAH27_REPAIR_REQUIRES_REVIEW`; do not retry without inspecting whether the transaction committed.
+
+Preflight is a baseline preview, not certification of every later posting guard. On December 4 the owner explicitly requested direct application and merge without CI. No GitHub certification or disposable-database rehearsal is claimed by this path. The earlier same-day receipt check now distinguishes receipts created before the dispatch posting from later or backdated credits, while linked order settlements and ERP exports remain guarded.
+

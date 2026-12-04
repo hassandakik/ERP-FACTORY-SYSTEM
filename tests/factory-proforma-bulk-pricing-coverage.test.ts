@@ -79,7 +79,6 @@ describe("bulk proforma create", () => {
         lines: [
           line("A", { productionPricePerBale: "7" }),
           line("B", { pricingMode: "per_kg", pricePerKg: "1.25", pricePerBale: "" }),
-          line("C", { pricingMode: "per_kg", pricePerKg: "" }),
           line("D", { quantity: "-1" }),
         ],
       });
@@ -93,8 +92,19 @@ describe("bulk proforma create", () => {
       expect(lines).toEqual([
         ["A", "per_bale", null],
         ["B", "per_kg", 1.25],
-        ["C", "per_kg", null],
       ]);
+    });
+  });
+
+  it("rejects a per-kg line without a kg rate instead of creating a zero-valued proforma", async () => {
+    await withFactoryWorld(async (w) => {
+      const res = await w.agent.post(`${BASE}/bulk`).send({
+        customerId: await customer(w), name: "No rate",
+        lines: [line("C", { pricingMode: "per_kg", pricePerKg: "" })],
+      });
+      expect(res.status).toBe(400);
+      expect(res.body.message).toContain("Enter a price per kg for C");
+      expect(await proformaCount(w)).toBe(0);
     });
   });
 });
@@ -158,13 +168,18 @@ describe("replace proforma lines", () => {
   it("replaces every line", async () => {
     await withFactoryWorld(async (w) => {
       const id = await proformaWithLines(w);
+      await w.q(
+        `INSERT INTO factory_bale_products (company_id, code, name, article_code, selling_price)
+         VALUES ($1, $2, 'Product Y', 'Y', 25)`,
+        [w.companyId, `${w.tag}Y`]
+      );
       const res = await w.agent
         .put(`${BASE}/${id}/replace-lines`)
         .send({ lines: [line("Z", { pricingMode: "per_kg", pricePerKg: "2" }), line("Y", { pricePerBale: "" })] });
       expect(res.status).toBe(200);
       expect(await linePrices(w, id)).toEqual([
-        ["Y", 0],
-        ["Z", 10],
+        ["Y", 25],
+        ["Z", 0],
       ]);
     });
   });
@@ -230,3 +245,4 @@ describe("apply catalog prices", () => {
     });
   });
 });
+

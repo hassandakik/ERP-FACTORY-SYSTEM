@@ -10,11 +10,13 @@ import { logger } from "../../../lib/logger";
 import { syncProformaReservations, isFactoryV2Company, computeFreeToPromise } from "../_stockReservationHelper";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
-import { customerProformaLines, insertCustomerProformaLineSchema } from "@shared/schema";
+import { customerProformas, customerProformaLines, insertCustomerProformaLineSchema } from "@shared/schema";
 import { eq, and, sql } from "drizzle-orm";
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import { createProformaLineInput, deleteProformaLineInput } from "./customerProformaRouteSchemas";
 import { registerProformaLineUpdateRoute, proformaInCompany } from "./registerProformaLineUpdateRoute";
+import { loadProformaPriceDefaults } from "./proformaPriceDefaults";
+import { normalizeFactoryPriceCode, resolveFactoryProformaPricing } from "@shared/factoryPriceFallback";
 
 export function registerFactoryCustomerProformaLineRoutes(app: Express) {
   app.post(
@@ -26,7 +28,9 @@ export function registerFactoryCustomerProformaLineRoutes(app: Express) {
         const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         const parsed = insertCustomerProformaLineSchema.parse(req.body);
-        if (!(await proformaInCompany(parsed.proformaId, companyId))) {
+        const [proforma] = await db.select().from(customerProformas)
+          .where(and(eq(customerProformas.id, parsed.proformaId), eq(customerProformas.companyId, companyId)));
+        if (!proforma) {
           return res.status(404).json({ message: "Proforma not found" });
         }
 
@@ -55,7 +59,11 @@ export function registerFactoryCustomerProformaLineRoutes(app: Express) {
         // so verification showed a scanned new article as "Not Requested".
         // Preserve all existing per-loading quantities and finalized history.
         const [line] = await db.transaction(async (tx) => {
-          const [inserted] = await tx.insert(customerProformaLines).values(parsed).returning();
+          const defaults = await loadProformaPriceDefaults(tx, {
+            companyId, customerId: proforma.customerId, destination: proforma.destination,
+          });
+          const pricing = resolveFactoryProformaPricing(parsed, defaults.get(normalizeFactoryPriceCode(parsed.articleCode)) ?? {});
+          const [inserted] = await tx.insert(customerProformaLines).values({ ...parsed, ...pricing }).returning();
           await tx.execute(sql`
           INSERT INTO customer_order_expected_lines
             (company_id, order_id, proforma_id, proforma_line_id, article_code, product_name, expected_qty)
@@ -133,3 +141,4 @@ export function registerFactoryCustomerProformaLineRoutes(app: Express) {
     }
   );
 }
+

@@ -31,5 +31,8 @@ export async function runBootDataOperations() {
   });
   if (shouldStartEdgeBackgroundJobs(readFactoryEdgeConfiguration())) {
     await bootstrapRecurringJournalFromEnvironment();
+    const { maybeRunJnahDispatch27RepairFromEnv } = await import("./services/factory/jnahDispatch27RepairStartup");
+    await maybeRunJnahDispatch27RepairFromEnv();
   }
 }
+

@@ -17,6 +17,8 @@ import { eq, and, sql } from "drizzle-orm";
 import { toMoney } from "../../../lib/money";
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import { updateProformaLineInput } from "./customerProformaRouteSchemas";
+import { loadProformaPriceDefaults } from "./proformaPriceDefaults";
+import { normalizeFactoryPriceCode, resolveFactoryProformaPricing } from "@shared/factoryPriceFallback";
 
 /** Whether the proforma belongs to the company; lines carry no company of their own. */
 export async function proformaInCompany(proformaId: number, companyId: number): Promise<boolean> {
@@ -60,6 +62,21 @@ export function registerProformaLineUpdateRoute(app: Express) {
         if (req.body.pricePerBale !== undefined) updateData.pricePerBale = req.body.pricePerBale;
         if (req.body.pricingMode !== undefined) updateData.pricingMode = req.body.pricingMode;
         if (req.body.pricePerKg !== undefined) updateData.pricePerKg = req.body.pricePerKg ?? null;
+
+        // A blank or decimal-zero price must use this proforma's agreement or
+        // selling price before it can become another unpriced loaded article.
+        if (req.body.pricePerBale !== undefined || req.body.pricingMode !== undefined || req.body.pricePerKg !== undefined) {
+          const [proforma] = await db.select().from(customerProformas)
+            .where(and(eq(customerProformas.id, existingLine.proformaId), eq(customerProformas.companyId, companyId)));
+          if (!proforma) return res.status(404).json({ message: "Proforma not found" });
+          const defaults = await loadProformaPriceDefaults(db, {
+            companyId, customerId: proforma.customerId, destination: proforma.destination,
+          });
+          Object.assign(updateData, resolveFactoryProformaPricing(
+            { ...existingLine, ...updateData },
+            defaults.get(normalizeFactoryPriceCode(existingLine.articleCode)) ?? {}
+          ));
+        }
 
         // Auto-save weight to factoryBaleProducts so stock allocation stays in sync
         const newWeightPerBaleKg = req.body.weightPerBaleKg;
@@ -197,3 +214,4 @@ export function registerProformaLineUpdateRoute(app: Express) {
     }
   );
 }
+

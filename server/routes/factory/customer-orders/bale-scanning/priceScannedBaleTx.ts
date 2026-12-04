@@ -6,7 +6,7 @@ import { evaluateProformaArticleCapacity } from "../proformaCapacityEnforcement"
 import { customerProformaLines } from "@shared/schema";
 import { and, eq, sql } from "drizzle-orm";
 import { resultRows } from "../../../../lib/queryResult";
-import { toMoney } from "../../../../lib/money";
+import { resolveScannedBalePrice } from "./scannedBalePrice";
 import type { BaleScanContext, BaleScanStop, BaleScanTx, ScannedLoadingBale } from "./orderBaleScanTypes";
 
 /** Prices the bale for this order and applies the proforma capacity rules. */
@@ -34,7 +34,7 @@ export async function priceScannedBaleTx(
     isReinstatingRemovedBale: !isPriorityScan && bale.removedFromThisOrder,
   });
 
-  let priceUsed = bale.productSellingPrice || "0";
+  let priceUsed = resolveScannedBalePrice({ weightKg: bale.weightKg, sellingPrice: bale.productSellingPrice });
 
   if (order.proformaIdUsed) {
     const matchingProformaLines = await tx
@@ -62,18 +62,12 @@ export async function priceScannedBaleTx(
             LIMIT 1
           `)
     )[0];
-    if (extraPrice) {
-      priceUsed = extraPrice.price_per_bale;
-    } else if (pricingLine) {
-      const pricingMode = pricingLine.pricingMode ?? "per_bale";
-      const perKgVal = pricingLine.pricePerKg;
-      if (pricingMode === "per_kg" && perKgVal) {
-        // Exact: 3 kg at 1.115/kg is 3.345, which the float product rounded to 3.34.
-        priceUsed = toMoney(bale.weightKg).times(toMoney(perKgVal)).toFixed(2);
-      } else {
-        priceUsed = pricingLine.pricePerBale || "0";
-      }
-    }
+    priceUsed = resolveScannedBalePrice({
+      weightKg: bale.weightKg,
+      containerPrice: extraPrice?.price_per_bale,
+      proformaPrice: pricingLine,
+      sellingPrice: bale.productSellingPrice,
+    });
 
     if (!ignoreProforma) {
       const capacity = await getProformaCapacitySnapshot(tx, {
@@ -138,3 +132,4 @@ export async function priceScannedBaleTx(
 
   return { done: false as const, priceUsed };
 }
+
