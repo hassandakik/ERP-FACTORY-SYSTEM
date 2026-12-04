@@ -16,6 +16,7 @@ import { beginRetailSupplierPurchaseOperation } from "../server/services/retail/
 import { parseRetailSupplierPurchase } from "../server/services/retail/parseRetailSupplierPurchase";
 import { saveSackIntakeDraft } from "../server/services/retail/retailSackIntakeDraft";
 import { confirmSackIntake } from "../server/services/retail/confirmSackIntake";
+import {readFactorySackTripReconciliation} from "../server/services/retail/readFactorySackTripReconciliation";
 
 async function inPair<T>(w: FactoryWorld, retailCompanyId: number, work: (tx: DbTransaction) => Promise<T>, authorized = true) {
   const secondary = authorized ? [retailCompanyId] : [];
@@ -98,6 +99,10 @@ describe("Factory to Retail sack source persistence", () => {
       const first = await inPair(w, retailCompanyId, tx => reserveFactorySackSourceTx(tx, input));
       expect(first).toMatchObject({ mappingId: mapping.mappingId, goodsCost: "200.00",payableCost,
         baleReference: bales[0].reference, replayed: false });
+      const reconcile=()=>inPair(w,retailCompanyId,()=>readFactorySackTripReconciliation({...pair,orderId,dispatchId}));
+      await expect(reconcile()).resolves.toMatchObject({expectedFactoryReceivable:payableCost,
+        confirmedRetailPayables:"0.00",unreceivedValue:payableCost,reservedCount:1,confirmedCount:0,
+        allReceiptsReconciled:false,settlementReconciled:false});
       const replay = await inPair(w, retailCompanyId, tx => reserveFactorySackSourceTx(tx, input));
       expect(replay).toMatchObject({ sourceClaimId: first.sourceClaimId,
         destinationReservationId: first.destinationReservationId, replayed: true });
@@ -157,6 +162,10 @@ describe("Factory to Retail sack source persistence", () => {
       expect(confirmed).toMatchObject({status:"pending",receiptKind:"factory",baseTotal:payableCost+"0000"});
       const [actual]=await w.q("SELECT SUM(ve.credit_amount-ve.debit_amount)::text AS balance FROM vouchers v JOIN voucher_entries ve ON ve.voucher_id=v.id AND ve.company_id=v.company_id WHERE v.company_id=$1 AND ve.supplier_id=$2 AND v.deleted_at IS NULL AND NOT COALESCE(v.optional,FALSE)",[retailCompanyId,supplierId]);
       expect(Number(actual.balance)).toBe(Number(payableCost));
+      await expect(reconcile()).resolves.toMatchObject({expectedFactoryReceivable:payableCost,
+        confirmedRetailPayables:payableCost,unreceivedValue:"0.00",reservedCount:1,confirmedCount:1,
+        allReceiptsReconciled:true,settlementReconciled:false,
+        lines:[{baleId:bales[0].baleId,status:"confirmed",receiptId:intake.operationId,voucherId:confirmed.voucherId}]});
       expect((await w.q("SELECT COUNT(*)::int AS n FROM vouchers WHERE company_id=$1 AND voucher_number=$2",[retailCompanyId,`RETAIL-SACK-${intake.operationId}`]))[0].n).toBe(1);
       expect((await w.q("SELECT COUNT(*)::int AS n FROM retail_variant_inventory WHERE company_id=$1",[retailCompanyId]))[0].n).toBe(0);
       const reversed = await w.agent.post(`${dispatchBase(orderId)}/${dispatchId}/financial-reverse`)
