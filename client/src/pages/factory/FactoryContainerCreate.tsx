@@ -11,6 +11,8 @@ import { useFactoryContainerCreateState } from "./useFactoryContainerCreateState
 import { FactoryContainerCreateCardSection } from "./FactoryContainerCreateCardSection";
 import { FactoryContainerCreateCard } from "./FactoryContainerCreateCard";
 
+const BACK_BUTTON = { variant: "ghost", size: "icon", "aria-label": "Back", "data-testid": "button-back" } as const;
+
 export default function FactoryContainerCreate() {
   const {
     canSubmit,
@@ -44,7 +46,7 @@ export default function FactoryContainerCreate() {
   return (
     <div className={`mx-auto max-w-2xl space-y-6 ${FACTORY_MOBILE_ACTION_BAR_CLEARANCE} sm:p-6`}>
       <div className="flex items-center gap-3">
-        <Button variant="ghost" size="icon" onClick={() => navigate("/factory/containers")} data-testid="button-back">
+        <Button {...BACK_BUTTON} onClick={() => navigate("/factory/containers")}>
           <ArrowLeft className="h-4 w-4" />
         </Button>
         <div>
@@ -94,7 +96,7 @@ export default function FactoryContainerCreate() {
               value={formData.supplierId || "__none__"}
               onValueChange={(val) => setFormData({ ...formData, supplierId: val === "__none__" ? "" : val })}
             >
-              <SelectTrigger data-testid="select-container-supplier">
+              <SelectTrigger aria-label="Purchase Supplier" data-testid="select-container-supplier">
                 <SelectValue placeholder="Select supplier..." />
               </SelectTrigger>
               <SelectContent>

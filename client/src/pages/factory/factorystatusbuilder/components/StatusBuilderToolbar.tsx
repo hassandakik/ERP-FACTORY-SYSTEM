@@ -5,6 +5,8 @@ import { ExportButton } from "@/components/export/ReportExportMenu";
 import { useToast } from "@/hooks/use-toast";
 import { downloadFromUrl } from "@/lib/exportFile";
 
+const IMPORT_INPUT = { "aria-label": "Import Excel", "data-testid": "sb-input-import-file" } as const;
+
 /** The Factory Sheets toolbar: template, Excel import/export, autosave state and Save. */
 export function StatusBuilderToolbar({
   fileInputRef,
@@ -61,7 +63,7 @@ export function StatusBuilderToolbar({
           if (f) onImportFile(f);
           e.target.value = "";
         }}
-        data-testid="sb-input-import-file"
+        {...IMPORT_INPUT}
       />
       <Button
         size="sm"

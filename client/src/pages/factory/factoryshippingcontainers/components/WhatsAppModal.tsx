@@ -20,6 +20,8 @@ import type { WaFileWithChecked, WhatsAppPreview } from "../types";
 import { LIST_KEY } from "../utils";
 import { WhatsAppModalFileList } from "./WhatsAppModalFileList";
 
+const MESSAGE_TEXTAREA = { "aria-label": "WhatsApp Message", "data-testid": "textarea-wa-message" } as const;
+
 export function WhatsAppModal({
   open,
   rowId,
@@ -211,7 +213,7 @@ export function WhatsAppModal({
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
                   className="text-sm font-mono"
-                  data-testid="textarea-wa-message"
+                  {...MESSAGE_TEXTAREA}
                 />
               </div>
 
