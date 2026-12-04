@@ -64,6 +64,7 @@ export function FactoryPriorityScanSection({
                 }
               }}
               placeholder={tr("scanPlaceholder")}
+              aria-label={tr("scanPlaceholder")}
               autoComplete="off"
               className="h-12 rounded-xl border-blue-300 bg-white pl-11 font-mono text-base text-slate-900 shadow-inner shadow-blue-100/60 focus-visible:ring-blue-500 dark:border-blue-400/55 dark:bg-[hsl(var(--factory-hue)_75%_11%)] dark:text-white dark:shadow-blue-900/30 dark:placeholder:text-slate-400"
               disabled={scanning || !recordChanges.allowed}
