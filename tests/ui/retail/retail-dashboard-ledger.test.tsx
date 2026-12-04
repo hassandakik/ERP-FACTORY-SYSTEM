@@ -76,6 +76,54 @@ describe("Retail dashboard — ledger panel", () => {
     expect(screen.getByText("Difference").parentElement).toHaveTextContent("Difference-120.00");
   });
 
+  it("shows booked and exact sack costs, pending discrepancies and the location ledger", async () => {
+    const page = openFinancial({
+      api: (api) =>
+        api.get("/api/retail/financial/inventory-reconciliation", {
+          ...INVENTORY_RECONCILIATION,
+          sackValuation: {
+            trackedExactValue: "81.004000",
+            trackedBookedValue: "81.00",
+            projectionResidual: "0.004",
+            submittedSacks: 1,
+          },
+          pendingSackControl: {
+            pendingSacks: 1,
+            invalidReceipts: 1,
+            expected: "200.00",
+            ledger: "190.00",
+            difference: "10.00",
+            reconciled: false,
+          },
+          locationControl: {
+            locations: [
+              { locationId: 4, name: "Downtown Store", ordinary: "100.00", tracked: "81.00", value: "181.00" },
+            ],
+            accounts: [
+              {
+                accountId: 10,
+                name: "Store inventory",
+                locations: [4],
+                expected: "181.00",
+                ledger: "180.00",
+                difference: "1.00",
+              },
+            ],
+            unmapped: "5.00",
+            reconciled: false,
+          },
+        }),
+    });
+    expect(await screen.findByText("Original exact remaining cost: USD 81.004000")).toBeInTheDocument();
+    expect(screen.getByText("Booked remaining cost (used in Net Position): USD 81.00")).toBeInTheDocument();
+    expect(screen.getByText(/Review required/)).toHaveTextContent("1 receipts");
+    await page.user.click(screen.getByText("Inventory by location and ledger account"));
+    expect(screen.getByRole("row", { name: "Downtown Store 100.00 81.00 181.00" })).toBeInTheDocument();
+    expect(screen.getByText(/Store inventory · Stock/)).toHaveTextContent("Difference 1.00");
+    expect(screen.getByText("Stock without a mapped account: USD 5.00")).toBeInTheDocument();
+    expect(page.writes()).toEqual([]);
+  });
+
   it("previews the opening, then applies exactly the previewed plan", async () => {
     const page = openFinancial({ role: "Owner", api: (api) => api.get(PREVIEW, PLAN).post(APPLY, { voucherId: 88 }) });
     expect(await screen.findByRole("button", { name: "Apply opening" })).toBeDisabled();
