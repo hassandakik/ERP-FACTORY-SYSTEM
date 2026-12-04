@@ -1,3 +1,4 @@
+import { RetailSackProfitabilityLink } from "./RetailSackProfitabilityLink";
 import {useSackReviewGuard} from "./useSackReviewGuard";
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -32,7 +33,7 @@ type Intake = SackContentsRecord & {
   tripCorrectionId?:number;
   reversalVoucherId?:number|null;
   submissionReversalVoucherId?:number|null;
-  reversedFromStatus?:"pending"|"submitted";
+  reversedFromStatus?:"pending"|"submitted"|"awaiting_receipt";
   offloadState?:{quantity:number};
   reversalReason?:string;
   quantity?:number;
@@ -61,6 +62,8 @@ function RetailSackManagement({companyId,onClose}:{companyId:number;onClose:()=>
   const [supplier,setSupplier]=useState("");
   const [location,setLocation]=useState("");
   const [reference,setReference]=useState("");
+  const [baleType,setBaleType]=useState("");
+  const [articleCode,setArticleCode]=useState("");
   const [invoice,setInvoice]=useState("");
   const [date,setDate]=useState(localISODate);
   const [cost,setCost]=useState("");
@@ -93,13 +96,14 @@ function RetailSackManagement({companyId,onClose}:{companyId:number;onClose:()=>
       if(!active)throw new Error("Company changed; reopen Sack Management");
       const payload=source==="factory"?{sourceType:source,idempotencyKey:key,reservationId:Number(reservation)}:{
         sourceType:source,idempotencyKey:key,supplierId:Number(supplier),locationId:Number(location),
+        ...(baleType.trim()?{baleType:baleType.trim()}:{}),...(articleCode.trim()?{articleCode:articleCode.trim()}:{}),
         sackReference:reference.trim(),invoiceReference:invoice.trim(),invoiceDate:date,totalCost:cost.trim(),currency:"USD",exchangeRate:"1",
       };
       return (await apiRequest("POST",base,payload)).json();
     },
     onSuccess:result=>{
       setError("");setSelected(result.operationId);setOffset(0);setKey(freshKey());
-      setReference("");setInvoice("");setCost("");setReservation("");
+      setReference("");setBaleType("");setArticleCode("");setInvoice("");setCost("");setReservation("");
       void queryClient.invalidateQueries({queryKey:["retail-sack-intakes",companyId]});
       void queryClient.invalidateQueries({queryKey:["retail-sack-reservations",companyId]});
     },
@@ -203,6 +207,8 @@ function RetailSackManagement({companyId,onClose}:{companyId:number;onClose:()=>
           <label className="text-sm">Sack reference<Input value={reference} maxLength={100} disabled={disabled} onChange={e=>setReference(e.target.value)}/></label>
           <label className="text-sm">Supplier invoice reference<Input value={invoice} maxLength={100} disabled={disabled} onChange={e=>setInvoice(e.target.value)}/></label>
           <label className="text-sm">Receipt date<Input type="date" value={date} disabled={disabled} onChange={e=>setDate(e.target.value)}/></label>
+          <label className="text-sm">Bale type (optional)<Input value={baleType} maxLength={240} disabled={disabled} onChange={e=>setBaleType(e.target.value)}/></label>
+          <label className="text-sm">Article code (optional)<Input value={articleCode} maxLength={191} disabled={disabled} onChange={e=>setArticleCode(e.target.value)}/></label>
           <label className="text-sm">Total sack cost (USD)<Input inputMode="decimal" value={cost} disabled={disabled} onChange={e=>setCost(e.target.value)}/></label>
         </div>}
         <Button disabled={!valid||disabled} onClick={()=>save.mutate()}><Plus className="mr-2 h-4 w-4"/>{save.isPending?"Saving…":"Save intake draft"}</Button>
@@ -227,6 +233,7 @@ function RetailSackManagement({companyId,onClose}:{companyId:number;onClose:()=>
           <p className="font-medium">{detail.data.sackReference} · {detail.data.status}</p>
           <p className="text-sm">{supplierName(detail.data.supplierId)} · {locationName(detail.data.locationId)} · {detail.data.currency} {detail.data.totalCost}</p>
           <p className="text-sm">Invoice date: {detail.data.invoiceDate} · Items: {detail.data.contents?.reduce((n,line)=>n+line.quantity,0)??0}</p>
+          {(["pending","submitted"].includes(detail.data.status) || (detail.data.status==="reversed" && ["pending","submitted"].includes(detail.data.reversedFromStatus ?? "")))&&<RetailSackProfitabilityLink companyId={companyId} sackId={detail.data.operationId}/>}
           {detail.data.dispatchId&&<p className="text-sm">Factory dispatch #{detail.data.dispatchId} · Bale #{detail.data.baleId}</p>}
           {detail.data.sourceType==="factory"&&!["reversed","discarded"].includes(detail.data.status)&&<RetailSackFactoryReconciliation key={companyId+":"+detail.data.operationId} companyId={companyId} sackId={detail.data.operationId} version={detail.data.version} disabled={disabled||detail.isFetching}/> }
           {detail.data.sourceType==="factory"&&detail.data.reversalAvailable&&!["reversed","discarded"].includes(detail.data.status)&&<RetailSackTripCorrection key={companyId+":"+detail.data.operationId} companyId={companyId} sackId={detail.data.operationId} disabled={disabled||detail.isFetching}/>}

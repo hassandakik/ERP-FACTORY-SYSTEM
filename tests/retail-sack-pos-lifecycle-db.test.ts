@@ -1,54 +1,15 @@
+import {DEFAULT_RETAIL_SELLING_SETTINGS} from "../server/services/retail/retailSettings";
+import {readSackProfitability} from "../server/services/retail/readSackProfitability";
 import {reverseExternalPendingSack} from "../server/services/retail/reverseExternalPendingSack";
 import {describe,it,expect} from "vitest";
-import {withFactoryWorld,type FactoryWorld} from "./helpers/rolledBackFactoryApp";
+import {withFactoryWorld} from "./helpers/rolledBackFactoryApp";
 import {db} from "../server/db";
-import {companyBusinessDate} from "../server/services/accounting/companyBusinessDate";
-import {saveSackIntakeDraft} from "../server/services/retail/retailSackIntakeDraft";
-import {changeSackContents} from "../server/services/retail/changeSackContents";
-import {confirmSackIntake} from "../server/services/retail/confirmSackIntake";
-import {previewSackSubmission} from "../server/services/retail/planSackSubmission";
-import {submitPendingSack} from "../server/services/retail/submitPendingSack";
-import {offloadSubmittedSacks,readOffloadSource} from "../server/services/retail/offloadSubmittedSack";
-import {readSackLocationInventory} from "../server/services/retail/readSackLocationInventory";
 import {createRetailSaleInTx} from "../server/services/retail/createRetailSaleInTx";
 import {lockInventoryRowExact,setInventoryQuantity} from "../server/services/retail/retailStockLedger";
 import {retailStockSubLedgerValue} from "../server/services/retail/planRetailInventoryOpeningTx";
 import {retailInventoryReconciliationTx} from "../server/services/retail/retailInventoryJournal";
+import {retailSackPosFixture as fixture} from "./helpers/retailSackPosFixture";
 
-async function fixture(w:FactoryWorld){
- await w.q("UPDATE companies SET company_type='retail' WHERE id=$1",[w.companyId]);
- const supplierId=await w.one("INSERT INTO suppliers(company_id,code,legal_name,email) VALUES($1,$2,'Test supplier','') RETURNING id",[w.companyId,w.tag+"SUP"]);
- const mainId=await w.one("INSERT INTO locations(company_id,code,name) VALUES($1,$2,'Main') RETURNING id",[w.companyId,w.tag+"MAIN"]);
- await w.q("INSERT INTO user_locations(user_id,company_id,location_id) VALUES($1,$2,$3),($1,$2,$4) ON CONFLICT DO NOTHING",[w.userId,w.companyId,w.locationId,mainId]);
- expect((await w.agent.post("/api/auth/set-company").send({companyId:w.companyId})).status).toBe(200);
- const actor={userId:w.userId,username:w.username};
- const date=await db.transaction(tx=>companyBusinessDate(w.companyId,tx));
- const make=async(suffix:string,cost:string,quantity:number,name="Shirt")=>{
-  const draft=await saveSackIntakeDraft(w.companyId,w.userId,{sourceType:"external",idempotencyKey:w.tag+"-sack-"+suffix,
-    supplierId,locationId:w.locationId,sackReference:w.tag+"-B-"+suffix,invoiceReference:w.tag+"-INV-"+suffix,
-    invoiceDate:date,currency:"USD",totalCost:cost,exchangeRate:"1"});
-  await changeSackContents(w.companyId,draft.operationId,w.userId,{kind:"append",source:"manual",expectedVersion:0,
-    requestId:w.tag+"-items-"+suffix,lines:[{name,quantity,category:"Clothing",brand:"Other / No Brand",size:"One Size",
-      color:"Default",sellingPrice:5,sku:"",barcode:"",imageUrls:[]}]});
-  await confirmSackIntake(w.companyId,draft.operationId,actor,{expectedVersion:1,confirmNewPayable:true});
-  const review=await previewSackSubmission(w.companyId,draft.operationId);
-  const saved=await submitPendingSack(w.companyId,draft.operationId,review.version,actor,review.fingerprint);
-  return {id:draft.operationId,...readOffloadSource(draft.operationId,saved)};
- };
- const offload=(sacks:Array<{id:number;version:number}>)=>offloadSubmittedSacks(w.companyId,{companyId:w.companyId,
-   idempotencyKey:w.tag+"-offload-"+sacks.map(s=>s.id).join("-"),toLocationId:mainId,
-   sacks:sacks.map(s=>({sackId:s.id,expectedVersion:s.version,mode:"all"}))},actor);
- const saleBody=(key:string,variantId:number,quantity:number,locationId=mainId)=>({
-  idempotencyKey:w.tag+"-"+key,locationId,items:[{variantId,quantity}],payments:[{method:"cash",amount:quantity*5}],
- });
- const sell=(key:string,variantId:number,quantity:number,locationId=mainId)=>w.agent.post("/api/pos/retail/sales").send(saleBody(key,variantId,quantity,locationId));
- const refund=(saleId:number,saleItemId:number,quantity:number,restock:boolean,key:string)=>w.agent.post(`/api/pos/retail/sales/${saleId}/returns`).send({
-  locationId:mainId,idempotencyKey:w.tag+"-"+key,items:[{saleItemId,quantity,restock}],refundDestination:"original"});
- const balance=async(code:string)=>Number((await w.q("SELECT COALESCE(sum(e.debit_amount-e.credit_amount),0)::text AS total FROM voucher_entries e JOIN vouchers v ON v.id=e.voucher_id JOIN ledger_accounts a ON a.id=e.ledger_account_id WHERE v.company_id=$1 AND a.code=$2 AND v.deleted_at IS NULL AND NOT v.optional",[w.companyId,code]))[0].total);
- const supplierBalance=async()=>Number((await w.q("SELECT COALESCE(sum(e.credit_amount-e.debit_amount),0)::text AS total FROM voucher_entries e JOIN vouchers v ON v.id=e.voucher_id WHERE v.company_id=$1 AND e.supplier_id=$2 AND v.deleted_at IS NULL AND NOT v.optional",[w.companyId,supplierId]))[0].total);
- const inventory=(sackId:number)=>readSackLocationInventory(w.companyId,{sackId:String(sackId),status:"all"});
- return {make,offload,sell,refund,balance,supplierBalance,inventory,mainId,actor};
-}
 describe("Phase 7 tracked Retail POS lifecycle",()=>{
  it("blocks receiving-only sales, sells 120 at original cost, restores returns and cancellation without changing supplier",()=>withFactoryWorld(async w=>{
   const f=await fixture(w),s=await f.make("A","200",200),variant=s.batches[0].variantId,barcode=s.batches[0].barcode;
@@ -68,6 +29,10 @@ describe("Phase 7 tracked Retail POS lifecycle",()=>{
   expect((await f.inventory(s.id)).summary).toMatchObject({soldQuantity:120,remainingQuantity:80,remainingValue:"80.000000"});
   expect(await f.balance("RETAIL-COGS")).toBe(120);expect(await f.balance("RETAIL-INVENTORY")).toBe(80);
   expect(await f.balance("RETAIL-SALES")).toBe(-600);
+  const profit=await readSackProfitability(w.companyId,{sackId:s.id});
+  expect(profit.summary).toMatchObject({originalQuantity:200,originalCost:"200.00",salesRevenue:"600.00",costOfGoodsSold:"120.00",
+    grossProfit:"480.00",grossMarginPct:"80.00",sellThroughPct:"60.00",soldQuantity:120,remainingQuantity:80,remainingCost:"80.00"});
+  expect(profit.rows[0]).toMatchObject(profit.summary);expect(profit.items[0]).toMatchObject(profit.summary);
   const replay=await f.sell("sale",variant,120);expect(replay.status).toBe(200);expect(replay.body.sale.id).toBe(sale.id);
   expect(await f.balance("RETAIL-COGS")).toBe(120);
   const returned=await f.refund(sale.id,item.id,1,true,"return");
@@ -80,6 +45,8 @@ describe("Phase 7 tracked Retail POS lifecycle",()=>{
   expect(cancel.status).toBe(201);
   expect((await f.inventory(s.id)).summary).toMatchObject({soldQuantity:0,discardedQuantity:1,availableQuantity:199,remainingValue:"199.000000"});
   expect(await f.balance("RETAIL-COGS")).toBe(1);expect(await f.balance("RETAIL-INVENTORY")).toBe(199);
+  expect((await readSackProfitability(w.companyId,{})).summary).toMatchObject({salesRevenue:"0.00",costOfGoodsSold:"1.00",grossProfit:"-1.00",
+   remainingQuantity:199,soldQuantity:0,lostQuantity:1,lossCost:"1.00",grossMarginPct:null});
   expect(await f.supplierBalance()).toBe(200);
  }));
  it("requires the original sold piece back before supplier cancellation, then reverses receipt without a second refund",()=>withFactoryWorld(async w=>{
@@ -94,6 +61,9 @@ describe("Phase 7 tracked Retail POS lifecycle",()=>{
   expect(await f.supplierBalance()).toBe(1);expect(await f.balance("RETAIL-COGS")).toBe(0.33);
   expect((await f.refund(sale.id,item.id,1,true,"supplier-return-refund")).status).toBe(201);
   expect(await reverse()).toMatchObject({status:"reversed",reversedStockQuantity:3});
+  expect((await readSackProfitability(w.companyId,{})).total).toBe(0);
+  expect((await readSackProfitability(w.companyId,{sackId:s.id,locationId:f.mainId})).rows[0]).toMatchObject({
+    status:"reversed",originalCost:"1.00",originalQuantity:3,remainingCost:"0.00",remainingQuantity:0,salesRevenue:"0.00",costOfGoodsSold:"0.00"});
   expect(await f.balance("RETAIL-COGS")).toBe(0);expect(await f.balance("RETAIL-INVENTORY")).toBe(0);expect(await f.supplierBalance()).toBe(0);
  }));
  it("identical variant in two sacks: FIFO original COGS and exact cross-sack return",()=>withFactoryWorld(async w=>{
@@ -108,7 +78,63 @@ describe("Phase 7 tracked Retail POS lifecycle",()=>{
   expect((await f.inventory(a.id)).summary).toMatchObject({availableQuantity:100,soldQuantity:0});
   expect((await f.inventory(b.id)).summary).toMatchObject({availableQuantity:81,soldQuantity:19});
   expect(await f.balance("RETAIL-COGS")).toBe(38);expect(await f.balance("RETAIL-INVENTORY")).toBe(262);
+  const profit=await readSackProfitability(w.companyId,{sackIds:[a.id,b.id],limit:1},{exportAll:true});
+  expect(profit.rows).toHaveLength(2);expect(profit.suppliers[0]).toMatchObject({salesRevenue:"95.00",costOfGoodsSold:"38.00",grossProfit:"57.00"});
+  expect(profit.rows.find(r=>r.sackId===a.id)).toMatchObject({salesRevenue:"0.00",remainingCost:"100.00"});
+  expect(profit.rows.find(r=>r.sackId===b.id)).toMatchObject({salesRevenue:"95.00",remainingCost:"162.00"});
   expect(await f.supplierBalance()).toBe(300);
+ }));
+ it("attributes the discounted tax-exclusive paid amount only to the tracked part of a mixed POS line",()=>withFactoryWorld(async w=>{
+  const f=await fixture(w),s=await f.make("mixed","2",2),variantId=s.batches[0].variantId;
+  await db.transaction(async tx=>{
+    await lockInventoryRowExact(tx,w.companyId,variantId,f.mainId);
+    await setInventoryQuantity(tx,w.companyId,variantId,f.mainId,1,7);
+  });
+  await f.offload([s]);
+  const sold=await db.transaction(tx=>createRetailSaleInTx(tx,{companyId:w.companyId,locationId:f.mainId,userId:w.userId,
+    idempotencyKey:w.tag+"-mixed-price",items:[{variantId,quantity:3}],orderDiscount:{type:"fixed",value:3},canSellNegativeStock:false,
+    settings:{...DEFAULT_RETAIL_SELLING_SETTINGS,taxEnabled:true,taxInclusive:false,taxRate:0.2},
+    payments:[{method:"cash",amount:14.4}]}));
+  const sales=(await w.q("SELECT id,line_total::text,tax_amount::text FROM retail_pos_sale_items WHERE company_id=$1 AND sale_id=$2",[w.companyId,sold.saleId]))[0];
+  expect(Number(sales.line_total)).toBe(14.4);expect(Number(sales.tax_amount)).toBe(2.4);
+  expect((await readSackProfitability(w.companyId,{sackId:s.id})).summary).toMatchObject({originalQuantity:2,soldQuantity:2,salesRevenue:"8.00",costOfGoodsSold:"2.00",grossProfit:"6.00"});
+  expect((await f.refund(sold.saleId,Number(sales.id),1,true,"part-refund")).status).toBe(201);
+  expect((await readSackProfitability(w.companyId,{sackId:s.id})).summary).toMatchObject({salesRevenue:"4.00",costOfGoodsSold:"1.00",remainingQuantity:1});
+  await w.q("UPDATE retail_stock_movements SET metadata=metadata-'sackAllocation' WHERE company_id=$1 AND event_key=$2",[w.companyId,"sale:"+sold.saleId+":"+sales.id]);
+  await expect(readSackProfitability(w.companyId,{sackId:s.id})).rejects.toThrow(/reconcile/);
+ }));
+ it("keeps a literal bale type distinct from a missing type and restricts evidence to filtered sacks",()=>withFactoryWorld(async w=>{
+  const f=await fixture(w),a=await f.make("named","9",3),b=await f.make("unclassified","2",2);
+  await w.q("UPDATE retail_stock_operations SET metadata=metadata||$3::jsonb WHERE company_id=$1 AND id=$2",
+    [w.companyId,a.id,JSON.stringify({baleType:"__unspecified__",articleCode:"WIN-3"})]);
+  await f.offload([a]);
+  const sold=await f.sell("type-sale",a.batches[0].variantId,1);
+  expect(sold.status).toBe(201);
+  const report=(filters:unknown)=>readSackProfitability(w.companyId,filters);
+  expect((await report({baleTypeMissing:"true"})).rows.map(r=>r.sackId)).toEqual([b.id]);
+  expect((await report({baleType:"__UNSPECIFIED__"})).rows.map(r=>r.sackId)).toEqual([a.id]);
+  expect((await report({})).baleTypes.map(t=>t.key).sort()).toEqual(["","__unspecified__"]);
+  expect((await report({articleCode:"win-3",minPrice:5,maxPrice:5,minQuantity:2,maxQuantity:2})).summary).toMatchObject({soldQuantity:1,remainingQuantity:2});
+  expect((await report({articleCode:"WIN-3",minQuantity:3})).total).toBe(0);
+  await w.q("UPDATE retail_stock_movements SET metadata=metadata-'sackAllocation' WHERE company_id=$1 AND reference_type='retail_pos_sale' AND reference_id=$2",[w.companyId,String(sold.body.sale.id)]);
+  await expect(report({baleTypeMissing:true})).resolves.toMatchObject({total:1,summary:{originalCost:"2.00"}});
+  await expect(report({articleCode:"WIN-3"})).rejects.toThrow(/reconcile/);
+ }));
+ it("conserves the posted revenue cent across fractional-price lines and retains it in a filtered sack",()=>withFactoryWorld(async w=>{
+   const f=await fixture(w);
+   const sacks=[];
+   for(const suffix of ["first","second","third"])sacks.push(await f.make(suffix,"1",1,suffix));
+   await f.offload(sacks);
+   const items=sacks.map(s=>({variantId:s.batches[0].variantId,quantity:1}));
+   await w.q("UPDATE retail_product_variants SET selling_price=0.333333 WHERE company_id=$1 AND id=ANY($2::int[])",[w.companyId,items.map(i=>i.variantId)]);
+   await db.transaction(tx=>createRetailSaleInTx(tx,{companyId:w.companyId,locationId:f.mainId,userId:w.userId,
+     idempotencyKey:w.tag+"-fractional-price",items,canSellNegativeStock:false}));
+   const report=await readSackProfitability(w.companyId,{});
+   expect(await f.balance("RETAIL-SALES")).toBe(-1);
+   expect(report.summary.salesRevenue).toBe("1.00");
+   expect(report.rows.map(r=>r.salesRevenue).sort()).toEqual(["0.33","0.33","0.34"]);
+   const middle=await readSackProfitability(w.companyId,{sackId:sacks[1].id});
+   expect(middle.summary.salesRevenue).toBe("0.34");
  }));
  it("three $1/3 pieces post exactly $1 of COGS and reverse the original 34 cents",()=>withFactoryWorld(async w=>{
   const f=await fixture(w),a=await f.make("A","1",3,"Small item");await f.offload([a]);
@@ -121,6 +147,7 @@ describe("Phase 7 tracked Retail POS lifecycle",()=>{
   expect(back.status).toBe(201);expect(back.body.costValue).toBe(0.34);
   expect(await f.balance("RETAIL-COGS")).toBe(0.66);expect(await f.balance("RETAIL-INVENTORY")).toBe(0.34);
   expect((await f.inventory(a.id)).summary).toMatchObject({availableQuantity:1,remainingValue:"0.333333"});
+  expect((await readSackProfitability(w.companyId,{sackId:a.id})).summary).toMatchObject({costOfGoodsSold:"0.66",remainingCost:"0.34"});
   const stock=await retailStockSubLedgerValue(db,w.companyId);
   expect(stock.value.toFixed(2)).toBe("0.34");
   expect(stock.sackValuation).toMatchObject({trackedBookedValue:"0.34",trackedExactValue:"0.333333000000"});

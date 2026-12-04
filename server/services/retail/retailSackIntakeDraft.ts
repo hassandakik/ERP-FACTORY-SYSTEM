@@ -66,6 +66,7 @@ export async function saveSackIntakeDraft(companyId: number, userId: string, raw
       const meta = source.metadata;
       const parsed = z.object({
         factoryCompanyId: id, retailCompanyId: id, supplierId: id,
+        baleType:z.string().optional(),articleCode:z.string().optional(),
         receivingLocationId: id, sourceClaimId: id, baleReference: z.string().min(1),
         goodsCost: z.string().regex(/^\d{1,18}\.\d{2}$/), sourceFingerprint: z.string().regex(/^[a-f0-9]{64}$/),
         orderId: id, dispatchId: id, baleId: id, financialId: id, revision: id,
@@ -98,6 +99,7 @@ export async function saveSackIntakeDraft(companyId: number, userId: string, raw
       const rate = currency === "USD" ? new MoneyDecimal(1) : validateHistoricalRate(input.exchangeRate, "Sack receipt exchange rate");
       if (!rate.isFinite() || rate.lte(0) || rate.gte("100000000000000") || rate.toDecimalPlaces(6).isZero()) throw new Error("Invalid receipt exchange rate");
       receipt = { supplierId: input.supplierId, locationId: input.locationId,
+        baleType:input.baleType,articleCode:input.articleCode,
         sackReference: input.sackReference, invoiceReference: input.invoiceReference, invoiceDate: input.invoiceDate,
         totalCost: input.totalCost, currency, exchangeRate: rate.toFixed(6) };
     }

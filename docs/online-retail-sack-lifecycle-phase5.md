@@ -27,8 +27,7 @@ inventory, financial configuration or supplier balances were changed.
   Access follows the existing unrestricted Retail administrator/import
   permission boundary. Company ownership and expected active-company IDs are
   checked. No cross-company route scope is requested.
-- Query source scans are bounded: maximum 500 submitted source sacks and
-  250,000 ranges per query. Location, sack and supplier narrow the source set.
+- Phase 9 replaced the original 500-sack and 250,000-range limits with paged source reads. Location, sack and supplier filters still narrow the source set.
   Over-limit queries refuse with a narrowing instruction rather than silently
   return incomplete totals. Ordinary untracked stock is not included.
 

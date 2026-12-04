@@ -33,6 +33,8 @@ export const pendingSackReceiptSchema = z.strictObject({
   idempotencyKey: z.string().trim().min(12).max(191),
   supplierId: positiveId,
   locationId: positiveId,
+  baleType: z.string().trim().min(1).max(240).optional(),
+  articleCode: z.string().trim().min(1).max(191).optional(),
   sackReference: identity.refine(value => !/^SACK-ID-/i.test(value), "Reserved sack reference"),
   invoiceReference: identity,
   invoiceDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
@@ -176,6 +178,7 @@ export async function receiveExternalPendingSack(
     const metadata = {
       fingerprint, receiptKind: "external", status: "pending", version: 0, sackCode: `SACK-ID-${operation.id}`,
       sackReference: input.sackReference, supplierId: input.supplierId, locationId: input.locationId,
+      baleType:input.baleType, articleCode:input.articleCode,
       invoiceReference: input.invoiceReference, invoiceDate: input.invoiceDate, currency,
       exchangeRate: rateString, totalCost, baseTotal, voucherId, pendingAccountId,
       contents: [] as DraftLine[],

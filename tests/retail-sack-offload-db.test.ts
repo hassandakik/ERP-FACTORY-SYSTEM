@@ -1,3 +1,4 @@
+import {readSackProfitability} from "../server/services/retail/readSackProfitability";
 import {createRetailTransferDocumentTx,deleteRetailTransferDocumentTx} from "../server/services/retail/retailTransferDocuments";
 import {writeOrdinarySackStockTx} from "../server/services/retail/ordinarySackStockTx";
 import {receiveSackDispatchTx} from "../server/services/retail/receiveSackDispatchTx";
@@ -175,6 +176,7 @@ describe("Phase 6 sack offload transaction",()=>{
      actor,tracker:await trackRetailStockValueTx(tx,w.companyId,[{variantId,locationId:f.mainId}])});
   });
   expect(moved?.allocation).toMatchObject({trackedBookedCost:"0.67",legacyQuantity:0});
+  expect((await readSackProfitability(w.companyId,{sackId:s.id})).summary).toMatchObject({remainingQuantity:3,inTransitQuantity:2,remainingCost:"1.00"});
   expect(await at(main)).toBe("0.33");
   expect(await total()).toBe("0.33");
   expect((await readSackLocationInventory(w.companyId,{sackId:String(s.id),status:"in_transit"})).rows).toHaveLength(1);
@@ -193,6 +195,9 @@ describe("Phase 6 sack offload transaction",()=>{
   expect(await total()).toBe("0.67");
   expect((await adjust(2))?.allocation).toMatchObject({untrackedGain:"1.000000"});
   expect(await total()).toBe("2.67");
+  const profit=await readSackProfitability(w.companyId,{sackId:s.id});
+  expect(profit.summary).toMatchObject({originalQuantity:3,originalCost:"1.00",remainingQuantity:2,remainingCost:"0.67",lossCost:"0.33",lostQuantity:1,costOfGoodsSold:"0.00"});
+  expect((await readSackProfitability(w.companyId,{sackId:s.id,locationId:f.otherId})).summary).toMatchObject({originalQuantity:2,originalCost:"0.67",remainingCost:"0.34"});
   expect(await f.supplierBalance()).toBe(1);
  }));
  it("bulk rollback on a later invalid sack, two sacks of the same variant, shared-account transfer without JV",()=>withFactoryWorld(async w=>{

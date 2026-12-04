@@ -8,7 +8,7 @@ import {RetailSackPayments,type SackSettlement} from "../../client/src/pages/ret
 import {RetailSackManagementButton} from "../../client/src/pages/retail/RetailSackManagement";
 
 const mocks=vi.hoisted(()=>({selected:{id:7,role:"Owner"},get:vi.fn(),api:vi.fn(),confirm:vi.fn(),prompt:vi.fn(),invalidate:vi.fn()}));
-vi.mock("@/contexts/CompanyContext",()=>({useCompany:()=>({selectedCompany:mocks.selected})}));
+vi.mock("@/contexts/CompanyContext",()=>({useCompany:()=>({selectedCompany:{...mocks.selected,companyType:"retail"}})}));
 vi.mock("@/lib/queryClient",()=>({apiRequest:mocks.api,queryClient:{invalidateQueries:mocks.invalidate}}));
 vi.mock("@/components/ConfirmHost",()=>({confirmAction:mocks.confirm,promptText:mocks.prompt}));
 vi.mock("../../client/src/pages/retail/retailInventoryTypes",()=>({getJson:mocks.get}));
@@ -34,6 +34,32 @@ beforeEach(()=>{vi.resetAllMocks();mocks.selected={id:7,role:"Owner"};activateCo
   mocks.api.mockResolvedValue({json:async()=>({operationId:8})});mocks.invalidate.mockResolvedValue(undefined);});
 afterEach(cleanup);
 describe("Sack accounting operator reviews",()=>{
+ it("records optional bale type and article code on an external sack",async()=>{
+  mocks.selected={id:7,role:"Admin"};
+  mocks.get.mockImplementation(async(url:string)=>url.includes("?limit=")?{rows:[],nextOffset:null}:url==="/api/suppliers"?[{id:21,legalName:"Textiles"}]:
+    url==="/api/locations"?[{id:4,name:"Shop"}]:[]);
+  harness(<RetailSackManagementButton companyId={7}/>);
+  fireEvent.click(screen.getByRole("button",{name:"Sack Management"}));
+  fireEvent.click(screen.getByRole("button",{name:"External supplier"}));
+  await screen.findByRole("option",{name:"Textiles"});
+  for(const [label,value] of [["Supplier","21"],["Receiving location","4"],["Sack reference","EXT-31"],["Supplier invoice reference","INV-31"],
+     ["Bale type (optional)"," Cream "],["Article code (optional)"," ART-8 "],["Total sack cost (USD)","23.50"]])
+    fireEvent.change(screen.getByLabelText(label,{exact:true}),{target:{value}});
+  fireEvent.click(screen.getByRole("button",{name:"Save intake draft"}));
+  await waitFor(()=>expect(mocks.api).toHaveBeenCalledWith("POST","/api/retail/sack-intake",expect.objectContaining({
+    sourceType:"external",baleType:"Cream",articleCode:"ART-8",sackReference:"EXT-31",totalCost:"23.50"
+  })));
+ });
+ it("links a physically received and reversed sack to its historical profitability report",async()=>{
+  mocks.selected={id:7,role:"Admin"};
+  const reversed={operationId:8,sourceType:"external",sackReference:"EXT-8",status:"reversed",reversedFromStatus:"pending",
+    supplierId:21,locationId:4,totalCost:"23.50",currency:"USD",invoiceDate:"2026-11-05",contents:[]};
+  mocks.get.mockImplementation(async(url:string)=>url.includes("?limit=")?{rows:[reversed],nextOffset:null}:url.endsWith("/8")?reversed:[]);
+  harness(<RetailSackManagementButton companyId={7}/>);
+  fireEvent.click(screen.getByRole("button",{name:"Sack Management"}));
+  fireEvent.click(await screen.findByRole("button",{name:"EXT-8"}));
+  expect((await screen.findByRole("link",{name:"View sack profitability"})).getAttribute("href")).toBe("/retail/inventory?sackReport=profitability&reportCompany=7&sackId=8");
+ });
  it("adopts the selected original payable and version without creating a second supplier credit",async()=>{
   const record={operationId:8,sourceType:"factory",sackReference:"BALE-8",status:"awaiting_receipt",existingPayableVoucherId:19,
     voucherId:19,confirmationAvailable:true,version:3,supplierId:2,locationId:5,totalCost:"20.00",currency:"USD",invoiceDate:"2026-10-20",contents:[]};

@@ -1,3 +1,6 @@
+import {writeWorkbookToResponse} from "../excelHelper";
+import {buildRetailSackLocationWorkbook} from "../services/retail/retailSackLocationWorkbook";
+import { registerRetailSackProfitabilityRoutes } from "./retailSackProfitabilityRoutes";
 import type { Express, Request, Response } from "express";
 import { z } from "zod";
 import { requireAuth, requireNonPOS } from "../auth";
@@ -17,7 +20,7 @@ import { changeSackContents, sackContentChangeSchema } from "../services/retail/
 import { previewSackSubmission, sackSubmissionEnabled, submitSackInputSchema } from "../services/retail/planSackSubmission";
 import { submitPendingSack } from "../services/retail/submitPendingSack";
 
-import { readSackLocationInventory, listSackInventoryOptions } from "../services/retail/readSackLocationInventory";
+import { readSackLocationInventory, listSackInventoryOptions,sackLocationQuerySchema } from "../services/retail/readSackLocationInventory";
 
 import { offloadSubmittedSacks,sackBulkOffloadSchema,sackOffloadEnabled } from "../services/retail/offloadSubmittedSack";
 import { previewSackOffload,listSackOffloadHistory } from "../services/retail/readSackOffload";
@@ -188,6 +191,18 @@ export function registerRetailSackIntakeRoutes(app: Express) {
       return res.json(await readSackLocationInventory(companyId,req.query));
     }catch(error){return errorResponse(res,error);}
   });
+  app.get("/api/retail/sack-location-inventory/export",requireAuth,requireNonPOS,validateRequest({query:sackLocationQuerySchema}),async(req,res)=>{
+    try{
+      const companyId=await intakeCompany(req,res);if(!companyId)return;
+      const inventory=await readSackLocationInventory(companyId,req.query,{exportAll:true});
+      const labels:Record<string,string>={sackIds:"Sack IDs",sackId:"Sack ID",locationId:"Location ID",supplierId:"Supplier ID",
+        sackReference:"Sack reference",status:"Stock status",search:"Search",category:"Category",brand:"Brand",size:"Size",color:"Color"};
+      const filters=Object.entries({...req.query,status:req.query.status??"remaining"}).filter(([k])=>labels[k])
+        .map(([key,value])=>({label:labels[key],value:String(value)}));
+      const workbook=buildRetailSackLocationWorkbook(inventory,{...inventory.exportScope,filters});
+      await writeWorkbookToResponse(workbook,res,`sack-location-inventory-${companyId}-${inventory.asOf.slice(0,10)}.xlsx`);
+    }catch(error){if(!res.headersSent&&!res.destroyed)return errorResponse(res,error);}
+  });
   app.get("/api/retail/sack-location-inventory/options",requireAuth,requireNonPOS,async(req,res)=>{
     try{
       const companyId=await intakeCompany(req,res);if(!companyId)return;
@@ -228,4 +243,5 @@ export function registerRetailSackIntakeRoutes(app: Express) {
       return res.status(result.replayed?200:201).json(result);
     }catch(error){return errorResponse(res,error);}
   });
+  registerRetailSackProfitabilityRoutes(app);
 }

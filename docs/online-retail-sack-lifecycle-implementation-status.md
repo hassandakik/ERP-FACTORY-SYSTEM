@@ -1,8 +1,8 @@
 # Online Retail sack lifecycle — implementation status and release gates
 
-The roadmap has eleven phases. Phase 8 implementation and focused local verification are complete for accounting, reversals and stock adjustments. The next three phases cover profitability reporting and Excel export, permissions and regression testing, and final verification and release. The draft branch has not been deployed. Repository-wide CI is deferred to the final verification pass.
+The roadmap has eleven phases. Phase 9 adds sack profitability, comparison and filtered Excel exports. Two phases remain: permissions and regression testing in Phase 10, and final verification and release in Phase 11. The draft branch has not been deployed. Repository-wide CI is deferred to the final verification pass.
 
-Earlier phase entries below record what had been verified at each checkpoint. See the [Phase 8 accounting handoff](./online-retail-sack-lifecycle-phase8.md) for the current implementation, focused local verification and activation controls.
+Earlier phase entries below record what had been verified at each checkpoint. The [Phase 8 accounting handoff](./online-retail-sack-lifecycle-phase8.md) and [Phase 9 reporting handoff](./online-retail-sack-lifecycle-phase9.md) describe the accounting and reporting implementation and focused local verification.
 
 ## Phase 1 focused status
 
@@ -82,6 +82,10 @@ No production activation or Phase 8 work was performed.
 ## Phase 8 focused status
 
 Sack Management links posted Factory invoices and physical receipts, records paired payments and corrections, and shows the journals behind the outstanding balances. Receipt and transfer histories preserve the original cost of traced pieces. Inventory reports reconcile those values against each location's accounting controls. The Phase 8 accounting handoff describes partial receipts, combined invoice credits, settlement disputes and stock already sold.
+
+## Phase 9 reporting
+
+Open Sack Profitability from Online Retail Inventory or Reports, or open a receipt from Sack Management. The report compares sacks, suppliers and bale types and opens item and location detail. Both the report and Location Inventory by Sack export their complete filtered selections to Excel.
 
 ## Workflow contract
 

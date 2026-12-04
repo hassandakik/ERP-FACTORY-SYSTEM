@@ -1,3 +1,4 @@
+import { RetailSackProfitabilityLink } from "./RetailSackProfitabilityLink";
 import { useState } from "react";
 import { ArrowLeft, Boxes, Plus, RefreshCw, Upload } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
@@ -108,6 +109,7 @@ export default function RetailInventory() {
         <Button variant="outline" className="h-11 gap-2" onClick={()=>{if(activeSackView){void queryClient.invalidateQueries({queryKey:["retail-sack-location-inventory",state.companyKey]});void queryClient.invalidateQueries({queryKey:["retail-sack-location-options",state.companyKey]});}else state.refreshInventory();}}>
           <RefreshCw className="h-4 w-4" /> Refresh
         </Button>
+        <RetailSackProfitabilityLink companyId={state.companyKey} />
         {canViewSacks && <Button variant={activeSackView?"default":"outline"} className="h-11 gap-2" onClick={()=>activeSackView?setSackView(null):openSackView()} aria-pressed={Boolean(activeSackView)}>
           <Boxes className="h-4 w-4"/> Location Inventory by Sack
         </Button>}

@@ -1,3 +1,5 @@
+import {SackReportExcelButton} from "./SackReportExcelButton";
+import {useCan} from "@/hooks/useCan";
 import {useState} from "react";
 import {useQuery} from "@tanstack/react-query";
 import {Button} from "@/components/ui/button";
@@ -8,7 +10,7 @@ import type {SupplierOption} from "./retailSupplierImportTypes";
 import {RetailSackOffloadDialog} from "./RetailSackOffloadDialog";
 
 type Status="remaining"|"receiving"|"available"|"in_transit"|"sold"|"discarded"|"all";
-type Filters={sackId:string;sackReference:string;locationId:string;supplierId:string;search:string;status:Status;
+type Filters={sackId:string;sackIds:string;sackReference:string;locationId:string;supplierId:string;search:string;status:Status;
  category:string;brand:string;size:string;color:string};
 type Row={key:string;sackId:number;sackReference:string;sackCode:string;supplierId:number;receivedDate:string;
  originalLocationId:number;locationId:number;rowNumber:number;variantId:number;barcode:string;status:Exclude<Status,"remaining"|"all">;
@@ -20,7 +22,7 @@ type Result={rows:Row[];total:number;nextOffset:number|null;asOf:string;summary:
  facets:Record<"category"|"brand"|"size"|"color",string[]>};
 type SackOption={id:number;reference:string;code:string;supplierId:number};
 const url="/api/retail/sack-location-inventory";
-const defaults=(locationId="",reference=""):Filters=>({sackId:"",sackReference:reference,locationId,supplierId:"",search:"",status:"remaining",
+const defaults=(locationId="",reference=""):Filters=>({sackId:"",sackIds:"",sackReference:reference,locationId,supplierId:"",search:"",status:"remaining",
  category:"",brand:"",size:"",color:""});
 const selectClass="h-10 w-full rounded-md border border-input bg-background px-2 text-sm";
 const statusLabel={receiving:"Receiving — not offloaded",available:"Available — offloaded",in_transit:"In transit",sold:"Sold",discarded:"Discarded"};
@@ -32,6 +34,11 @@ export function RetailSackLocationInventory({companyId,locations,initialLocation
 }){
  const {selectedCompany,isCheckingCompanySession}=useCompany();
  const active=selectedCompany?.id===companyId&&!isCheckingCompanySession;
+ const unrestricted=active&&selectedCompany.companyType==="retail"&&selectedCompany.assignedLocationId==null&&["Admin","Developer","Owner"].includes(selectedCompany.role??"");
+ const intakeAccess=useCan("retail.stock_imports","view",{featureKey:"act_import_data",legacyAllowed:unrestricted});
+ const costAccess=useCan("retail.stock_items","view",{featureKey:"fld_cost_price",legacyAllowed:unrestricted});
+ const excelAccess=useCan("retail.stock_items","export",{featureKey:"exp_excel",legacyAllowed:unrestricted});
+ const [sackLabels,setSackLabels]=useState<Record<string,string>>({});
  const [draft,setDraft]=useState(()=>defaults(initialLocation,initialReference));
  const [filters,setFilters]=useState(()=>defaults(initialLocation,initialReference));
  const [offset,setOffset]=useState(0);
@@ -40,8 +47,10 @@ export function RetailSackLocationInventory({companyId,locations,initialLocation
  const [selectedSacks,setSelectedSacks]=useState<number[]>([]);
  const [offloadIds,setOffloadIds]=useState<number[]>([]);
  const set=(patch:Partial<Filters>)=>setDraft(previous=>({...previous,...patch}));
- const parameters=new URLSearchParams({companyId:String(companyId),offset:String(offset),limit:"50"});
- for(const [k,v] of Object.entries(filters))if(v.trim())parameters.set(k,v.trim());
+ const applied=new URLSearchParams({companyId:String(companyId)});
+ for(const [k,v] of Object.entries(filters))if(v.trim())applied.set(k,v.trim());
+ const parameters=new URLSearchParams(applied);parameters.set("offset",String(offset));parameters.set("limit","50");
+ const draftIds=draft.sackIds?draft.sackIds.split(","):draft.sackId?[draft.sackId]:[];
  const inventory=useQuery<Result>({
    queryKey:["retail-sack-location-inventory",companyId,parameters.toString()],
    queryFn:({signal})=>getJson(url+"?"+parameters.toString(),signal),enabled:active,retry:false,staleTime:0,
@@ -67,7 +76,9 @@ export function RetailSackLocationInventory({companyId,locations,initialLocation
    <div className="flex flex-wrap items-center justify-between gap-2">
      <div><h2 className="text-lg font-semibold">Location Inventory — by sack</h2>
        <p className="text-sm text-muted-foreground">Exact tracked batch quantities and original cost. Ordinary supplier receipts without batch provenance are excluded.</p></div>
-     <div className="flex gap-2"><Button variant="outline" onClick={()=>void inventory.refetch()} disabled={inventory.isFetching}>Refresh</Button>
+     <div className="flex flex-wrap gap-2"><SackReportExcelButton companyId={companyId} path={url+"/export?"+applied} subject="sack location inventory"
+       allowed={intakeAccess.allowed&&costAccess.allowed&&excelAccess.allowed} disabled={!data?.total||inventory.isFetching||inventory.isError}/>
+       <Button variant="outline" onClick={()=>void inventory.refetch()} disabled={inventory.isFetching}>Refresh</Button>
        <Button variant="outline" onClick={onBack}>All product inventory</Button></div>
    </div>
    <div className="rounded-lg border bg-card p-4 space-y-3">
@@ -80,7 +91,7 @@ export function RetailSackLocationInventory({companyId,locations,initialLocation
        <label className="text-sm">Supplier<select className={selectClass} value={draft.supplierId} onChange={e=>set({supplierId:e.target.value})}>
          <option value="">All suppliers</option>{suppliers.data?.map(s=><option key={s.id} value={s.id}>{supplierName(s.id)}</option>)}</select></label>
        <label className="text-sm">Exact sack reference<Input maxLength={191} value={draft.sackReference} placeholder="Original reference or SACK-ID"
-         onChange={e=>set({sackReference:e.target.value,sackId:""})}/></label>
+         onChange={e=>set({sackReference:e.target.value,sackId:"",sackIds:""})}/></label>
        <label className="text-sm sm:col-span-2">Find item, SKU or barcode<Input value={draft.search} maxLength={240} onChange={e=>set({search:e.target.value})}/></label>
        {(["category","brand","size","color"] as const).map(field=>{
          const values=[...new Set([...(data?.facets[field]??[]),draft[field]].filter(Boolean))];
@@ -89,19 +100,29 @@ export function RetailSackLocationInventory({companyId,locations,initialLocation
        })}
      </div>
      <div className="space-y-2 border-t pt-3">
-       <p className="text-sm font-medium">Choose a submitted sack</p>
+       <p className="text-sm font-medium">Filter by submitted sacks</p>
        <div className="flex flex-wrap items-center gap-2">
          <Input className="max-w-xs" value={optionSearch} maxLength={191} placeholder="Search sack references"
            onChange={e=>{setOptionSearch(e.target.value);setOptionOffset(0);}}/>
-         <select className={selectClass+" max-w-md"} value={draft.sackId} aria-label="Select original sack" onChange={e=>{
-           const id=e.target.value;set({sackId:id,sackReference:""});
-         }}><option value="">All sacks</option>
-           {draft.sackId&&!options.data?.rows.some(s=>String(s.id)===draft.sackId)&&<option value={draft.sackId}>Selected sack #{draft.sackId}</option>}
-           {options.data?.rows.map(s=><option value={s.id} key={s.id}>{s.reference} · {s.code}</option>)}
+         <select className={selectClass+" max-w-md"} value="" aria-label="Add a sack to the filter" disabled={draftIds.length>=200} onChange={e=>{
+           const id=e.target.value;
+           if(!id||draftIds.includes(id))return;
+           const choice=options.data?.rows.find(s=>String(s.id)===id);
+           if(choice)setSackLabels(previous=>({...previous,[id]:choice.reference}));
+           set({sackId:"",sackIds:[...draftIds,id].join(","),sackReference:""});
+         }}><option value="">Add a sack…</option>
+           {options.data?.rows.map(s=><option value={s.id} key={s.id} disabled={draftIds.includes(String(s.id))}>{s.reference} · {s.code}</option>)}
          </select>
          <Button size="sm" variant="outline" disabled={!optionOffset} onClick={()=>setOptionOffset(Math.max(0,optionOffset-50))}>Previous sacks</Button>
          <Button size="sm" variant="outline" disabled={options.data?.nextOffset==null} onClick={()=>setOptionOffset(options.data?.nextOffset??0)}>Next sacks</Button>
        </div>
+       {!!draftIds.length&&<div className="flex flex-wrap items-center gap-2" aria-label="Sacks in filter">
+         {draftIds.map(id=>{const label=sackLabels[id]??options.data?.rows.find(s=>String(s.id)===id)?.reference??"Sack #"+id;
+           return <Button key={id} size="sm" variant="outline" aria-label={"Remove "+label+" from filter"}
+             onClick={()=>set({sackId:"",sackIds:draftIds.filter(value=>value!==id).join(",")})}>{label} ×</Button>;
+         })}
+         <Button size="sm" variant="ghost" onClick={()=>set({sackId:"",sackIds:""})}>Clear sack filter</Button>
+       </div>}
        {options.isError&&<p role="alert" className="text-sm text-destructive">Sack options unavailable. Enter the exact reference instead.</p>}
      </div>
      <div className="flex gap-2"><Button onClick={apply}>Apply filters</Button><Button variant="outline" onClick={()=>{const f=defaults();setDraft(f);setFilters(f);setOffset(0);setSelectedSacks([]);}}>Clear filters</Button>
@@ -132,7 +153,7 @@ export function RetailSackLocationInventory({companyId,locations,initialLocation
          <th className="text-right">Pieces</th><th className="text-right">Remaining</th><th className="text-right">Unit cost</th><th className="p-2 text-right">Remaining cost</th></tr></thead>
        <tbody>{data.rows.map(r=><tr key={r.key} className="border-t">
          <td className="p-2">{r.status==="receiving"&&r.remainingQuantity>0&&<input type="checkbox" aria-label={"Select sack "+r.sackReference} checked={selectedSacks.includes(r.sackId)} disabled={!selectedSacks.includes(r.sackId)&&selectedSacks.length>=50} onChange={()=>toggleSack(r.sackId)}/>}</td>
-         <td className="p-2"><Button variant="ghost" className="h-auto p-0 underline underline-offset-2" onClick={()=>{const f={...filters,sackId:String(r.sackId),sackReference:"",status:"all" as const};setDraft(f);setFilters(f);setOffset(0);setSelectedSacks([]);}}>{r.sackReference}</Button>
+         <td className="p-2"><Button variant="ghost" className="h-auto p-0 underline underline-offset-2" onClick={()=>{const f={...filters,sackId:String(r.sackId),sackIds:"",sackReference:"",status:"all" as const};setDraft(f);setFilters(f);setOffset(0);setSelectedSacks([]);}}>{r.sackReference}</Button>
            <span className="block text-xs text-muted-foreground">{r.sackCode} · {r.receivedDate}</span><span className="block text-xs">{supplierName(r.supplierId)} · From {locationName(r.originalLocationId)}</span>
            <Button variant="ghost" size="sm" className="h-auto p-0 underline underline-offset-2" onClick={()=>setOffloadIds([r.sackId])}>{r.status==="receiving"?"Offload sack":"Movement history"}</Button></td>
          <td className="py-2">{r.name}<span className="block text-xs text-muted-foreground">{r.category} · {r.brand} · {r.size} / {r.color}</span>

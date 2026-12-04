@@ -1,11 +1,12 @@
 import { useEffect } from "react";
-import { Redirect, useLocation } from "wouter";
+import { Redirect, useLocation, useSearch } from "wouter";
 import { lazyRetry as lazy } from "@/lib/lazyRetry";
 import { PosRoutes } from "./PosRoutes";
 import { ErpRoutes } from "./ErpRoutes";
 import type { AuthMe } from "@shared/apiTypes";
 
 const RetailDashboard = lazy(() => import("@/pages/retail/RetailDashboard"));
+const RetailSackProfitability = lazy(() => import("@/pages/retail/RetailSackProfitability"));
 const RetailInventory = lazy(() => import("@/pages/retail/RetailInventory"));
 const RetailPOS = lazy(() => import("@/pages/pos/RetailPOS"));
 const RetailStockCount = lazy(() => import("@/pages/retail/RetailStockCount"));
@@ -27,6 +28,7 @@ interface RouterProps {
 export function Router({ user, posImportEnabled }: RouterProps) {
   const isPOS = user?.role === "POS";
   const [location, navigate] = useLocation();
+  const search = useSearch();
 
   useEffect(() => {
     if (isPOS && window.location.pathname === "/pos") {
@@ -53,6 +55,10 @@ export function Router({ user, posImportEnabled }: RouterProps) {
 
   if (location === "/retail/history") {
     return <RetailSalesHistory />;
+  }
+
+  if (["/retail/inventory", "/retail/reports"].includes(location) && new URLSearchParams(search).get("sackReport") === "profitability") {
+    return <RetailSackProfitability basePath={location} />;
   }
 
   if (location === "/retail/reports") {

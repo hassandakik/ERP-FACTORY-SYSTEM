@@ -1,3 +1,4 @@
+import { RetailSackProfitabilityLink } from "./RetailSackProfitabilityLink";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
@@ -97,6 +98,7 @@ export default function RetailDashboard() {
         icon={<BarChart3 className="h-6 w-6" />}
         subtitle="Sales, margin, inventory health, and variant-level reconciliation from the retail movement ledger."
       >
+        <RetailSackProfitabilityLink companyId={companyKey} basePath="/retail/reports" />
         <Button variant="outline" onClick={() => navigate("/retail/inventory")}>
           <Boxes className="mr-2 h-4 w-4" />
           Inventory

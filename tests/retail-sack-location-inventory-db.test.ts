@@ -59,3 +59,23 @@ describe("Phase 5 exact sack location inventory",()=>{
   expect((await w.q("SELECT count(*)::int n FROM vouchers WHERE company_id=$1",[w.companyId]))[0].n).toBe(0);
  }));
 });
+
+describe("Complete filtered inventory exports",()=>{
+  it("covers every matching sack past the former 500-source limit and keeps screen totals identical",()=>withFactoryWorld(async w=>{
+    await w.q("UPDATE companies SET company_type='retail' WHERE id=$1",[w.companyId]);
+    const supplierId=await w.one("INSERT INTO suppliers(company_id,code,legal_name,email) VALUES($1,$2,'Sack supplier','') RETURNING id",[w.companyId,w.tag+"SUP"]);
+    const created=await w.q<{id:number}>(`INSERT INTO retail_stock_operations(company_id,operation_type,idempotency_key,created_by,metadata)
+      SELECT $1,'pending_sack',$2::text||n,$3,'{}'::jsonb FROM generate_series(1,503) n RETURNING id`,[w.companyId,w.tag,w.userId]);
+    const rows=created.map(({id})=>({id,meta:metadata(id,supplierId,w.locationId,"S-"+id,"1.25",2)}));
+    await w.q(`UPDATE retail_stock_operations s SET metadata=r.meta FROM jsonb_to_recordset($1::jsonb) AS r(id int,meta jsonb)
+      WHERE s.company_id=$2 AND s.id=r.id`,[JSON.stringify(rows),w.companyId]);
+    const filter={status:"receiving",category:"Clothing",offset:497,limit:4};
+    const page=await readSackLocationInventory(w.companyId,filter);
+    expect(page.rows).toHaveLength(4);expect(page.total).toBe(503);expect(page.nextOffset).toBe(501);
+    const full=await readSackLocationInventory(w.companyId,filter,{exportAll:true});
+    expect(full.rows).toHaveLength(503);expect(full.nextOffset).toBeNull();
+    expect(full.rows.slice(497,501)).toEqual(page.rows);
+    expect(full.summary).toEqual(page.summary);
+    expect(full.summary).toMatchObject({remainingQuantity:1006,remainingValue:"628.750000"});
+  }));
+});
