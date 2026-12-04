@@ -213,6 +213,12 @@ export function toPartyBalance(row: BalanceRow): PartyBalance {
   };
 }
 
+export function assertPartyBalancePeriod(query: Pick<BalanceScope, "from" | "asOf">): void {
+  if (query.from && query.asOf && query.from > query.asOf) {
+    throw new Error("Period start is after its end");
+  }
+}
+
 /**
  * Ledger balances of one kind of party, on the trial balance's rules.
  * Returns every master record of the kind (or of `ids`) in the company, plus
@@ -223,15 +229,13 @@ export async function getPartyBalances(
   executor: DatabaseOrTransaction,
   query: PartyBalanceQuery
 ): Promise<PartyBalanceResult> {
-  if (query.from && query.asOf && query.from > query.asOf) {
-    throw new Error("Period start is after its end");
-  }
+  assertPartyBalancePeriod(query);
   const rows = await loadBalanceRows(executor, query);
   const parties = rows
     .map(toPartyBalance)
     .sort((a, b) => (a.code ?? a.name).localeCompare(b.code ?? b.name) || (a.id ?? 0) - (b.id ?? 0));
   if (query.memo && (query.kind === "customer" || query.kind === "factorySupplier")) {
-    await attachMemoLines(executor, query, query.kind, parties);
+    await attachMemoLines(executor, { ...query, kind: query.kind }, parties);
   }
   return {
     companyId: query.companyId,
@@ -242,16 +246,15 @@ export async function getPartyBalances(
   };
 }
 
-async function attachMemoLines(
+export async function attachMemoLines(
   executor: DatabaseOrTransaction,
-  query: PartyBalanceQuery,
-  kind: MemoPartyKind,
-  parties: PartyBalance[]
+  query: Pick<PartyBalanceQuery, "companyId" | "asOf" | "knownAt"> & { kind: MemoPartyKind },
+  parties: readonly PartyBalance[]
 ): Promise<void> {
   const ids = parties.map((party) => party.id).filter((id): id is number => id !== null);
   const memo = await loadPartyMemoLines(executor, {
     companyId: query.companyId,
-    kind,
+    kind: query.kind,
     ids,
     asOf: query.asOf,
     knownAt: query.knownAt,

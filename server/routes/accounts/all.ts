@@ -22,43 +22,9 @@ export async function serveAccountListForCompany(
 ): Promise<unknown> {
   try {
     const accountListBalancesResult = await loadAccountListBalances(req, companyId);
-    const {
-      analyticsProfile,
-      bookBalanceRequested,
-      banks,
-      assets,
-      employees,
-      ledgers,
-      suppliers,
-      employeeOpeningSides,
-      supplierOpeningSides,
-      workerAdvanceTables,
-      asOfDate,
-      balStartDate,
-      effectiveEndDate,
-      customerByLedger,
-      displayedCustomerFigures,
-      engineFigures,
-    } = accountListBalancesResult;
-    const accountListEntriesResult = await buildAccountListEntries(
-      {
-        engineFigures,
-        ledgers,
-        customerByLedger,
-        balStartDate,
-        displayedCustomerFigures,
-        workerAdvanceTables,
-        banks,
-        assets,
-        employees,
-        employeeOpeningSides,
-        suppliers,
-        supplierOpeningSides,
-        effectiveEndDate,
-      },
-      companyId
-    );
-    const { accounts, supplierAccountsList } = accountListEntriesResult;
+    const { analyticsProfile, bookBalanceRequested, asOfDate, balStartDate, effectiveEndDate } =
+      accountListBalancesResult;
+    const { accounts, supplierAccountsList } = buildAccountListEntries(accountListBalancesResult, companyId);
 
     // Phase 4: current USD presentation only. Never restate the accounting
     // opening, historical book movement, date-filtered closing, or memo.

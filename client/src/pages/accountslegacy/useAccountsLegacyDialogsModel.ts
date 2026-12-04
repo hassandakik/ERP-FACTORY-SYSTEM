@@ -20,6 +20,7 @@ export function useAccountsLegacyDialogsModel() {
     isMultiCurrency,
     formatAmountForAccount,
     hideBalances,
+    accountTabAccess,
     appMode,
     accountsListUrl,
     modePrefix,
@@ -66,8 +67,6 @@ export function useAccountsLegacyDialogsModel() {
     editDialogOpen,
     setEditDialogOpen,
     bulkDeleteMutation,
-    voucherSearchResults,
-    voucherSearchLoading,
   } = dialogsState;
 
   // Form instances are created before the mutations whose callbacks reset them.
@@ -93,6 +92,7 @@ export function useAccountsLegacyDialogsModel() {
       setAlterSelectedAccount(null);
       editForm.reset();
       queryClient.invalidateQueries({ queryKey: [accountsListUrl] });
+      queryClient.invalidateQueries({ queryKey: ["/api/ledger-accounts/parent-groups", selectedCompany?.id] });
       queryClient.invalidateQueries({ queryKey: ["/api/ledger-accounts"] });
     },
     onError: (err: ClientErrorLike) => {
@@ -118,6 +118,7 @@ export function useAccountsLegacyDialogsModel() {
     onSuccess: () => {
       toast({ title: "Account updated successfully" });
       queryClient.invalidateQueries({ queryKey: [accountsListUrl] });
+      queryClient.invalidateQueries({ queryKey: ["/api/ledger-accounts/parent-groups", selectedCompany?.id] });
     },
     onError: (err: ClientErrorLike) => {
       toast({ title: "Update failed", description: err?.message ?? "Unknown error", variant: "destructive" });
@@ -203,6 +204,7 @@ export function useAccountsLegacyDialogsModel() {
     isMultiCurrency,
     formatAmountForAccount,
     hideBalances,
+    accountTabAccess,
     appMode,
     accountsListUrl,
     modePrefix,
@@ -249,8 +251,6 @@ export function useAccountsLegacyDialogsModel() {
     editDialogOpen,
     setEditDialogOpen,
     bulkDeleteMutation,
-    voucherSearchResults,
-    voucherSearchLoading,
     bankForm,
     editForm,
     deleteLedgerMutation,

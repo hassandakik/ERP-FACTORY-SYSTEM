@@ -8,6 +8,7 @@
  */
 import { describe, expect, it, vi } from "vitest";
 
+import { recordWorldQueries } from "./helpers/recordWorldQueries";
 import { storage } from "../server/storage";
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 
@@ -62,21 +63,38 @@ describe("account list", () => {
         [w.companyId, code(w)]
       );
       const other = await w.one(
-        `INSERT INTO companies (code, name, company_type) VALUES ($1::varchar, $1::text, 'trading') RETURNING id`,
-        [`${w.tag}O`]
+        `INSERT INTO companies (code, name, company_type, parent_company_id) VALUES ($1::varchar, $1::text, 'trading', $2) RETURNING id`,
+        [`${w.tag}O`, w.companyId]
       );
       const foreign = await w.one(
         `INSERT INTO suppliers (company_id, code, legal_name, email) VALUES ($1, $2, 'Foreign Supplier', '') RETURNING id`,
         [other, code(w)]
       );
 
+      const posted = await w.one(
+        `INSERT INTO suppliers (company_id, code, legal_name, email, opening_balance, opening_balance_side)
+         VALUES ($1, $2, 'Shared supplier', '', 500, 'Dr') RETURNING id`,
+        [other, code(w)]
+      );
+      const future = await w.one(
+        `INSERT INTO vouchers (company_id, voucher_number, voucher_type, voucher_date, effective_date, total_amount)
+         VALUES ($1, $2, 'Journal', '2026-06-10', '2027-01-01', 12) RETURNING id`,
+        [w.companyId, code(w)]
+      );
+      // The debit belongs to the posted supplier. The tagged credit belongs
+      // to the ledger and must not expose a second foreign supplier.
+      await w.q(
+        `INSERT INTO voucher_entries (voucher_id, supplier_id, ledger_account_id, debit_amount, credit_amount)
+         VALUES ($1, $2, NULL, 12, 0), ($1, $3, $4, 0, 12)`,
+        [future, posted, foreign, ids.income]
+      );
       const all = await w.agent.get("/api/accounts/all?balanceBasis=book");
       expect(all.status).toBe(200);
       expect(all.body.allPosted).toBe(true);
       const accounts = byId(all.body);
       expect(accounts[`ledger-${ids.cash}`]).toMatchObject({ balance: "80.00", balanceSide: "Dr", openingBalance: 50 });
       expect(accounts[`ledger-${ids.income}`]).toMatchObject({
-        balance: "30.00",
+        balance: "42.00",
         balanceSide: "Cr",
         openingBalanceSide: "Cr",
       });
@@ -89,11 +107,36 @@ describe("account list", () => {
       });
       expect(accounts[`supplier-${own}`]).toMatchObject({ name: "Own Supplier", openingBalanceSide: "Cr" });
       expect(accounts[`supplier-${foreign}`]).toBeUndefined();
+      expect(accounts[`supplier-${posted}`]).toMatchObject({
+        balance: "-12.00",
+        balanceSide: "Dr",
+        openingBalance: 0,
+        openingBalanceSide: "Dr",
+        postedFromOtherCompany: true,
+      });
 
       const windowed = await w.agent.get("/api/accounts/all?startDate=2026-06-11&endDate=2026-12-31");
       expect(windowed.body).toMatchObject({ asOfDate: "2026-12-31", allPosted: false });
       expect(byId(windowed.body)[`ledger-${ids.cash}`]).toMatchObject({ openingBalance: 80, balance: "80.00" });
       expect(byId(windowed.body)[`supplier-${own}`]).toMatchObject({ openingBalance: 15 });
+
+      // Directory membership is all-time even when the only posting falls after the period.
+      expect(byId(windowed.body)[`supplier-${posted}`]).toMatchObject({
+        balance: "0.00",
+        balanceSide: "Cr",
+        openingBalance: 0,
+        openingBalanceSide: "Cr",
+        postedFromOtherCompany: true,
+      });
+      const carried = await w.agent.get("/api/accounts/all?startDate=2027-01-02&balanceBasis=book");
+      expect(byId(carried.body)[`supplier-${posted}`]).toMatchObject({
+        balance: "-12.00",
+        openingBalance: 12,
+        openingBalanceSide: "Dr",
+      });
+
+      const reversed = await w.agent.get("/api/accounts/all?startDate=2027-01-02&endDate=2027-01-01");
+      expect([reversed.status, reversed.body.code]).toEqual([500, "ACCOUNT_LIST_READ_FAILED"]);
 
       const analytics = await w.agent.get("/api/accounts/all?profile=analytics");
       const types = new Set(analytics.body.accounts.map((a: { type: string }) => a.type));
@@ -116,6 +159,17 @@ describe("account list", () => {
          VALUES ($1, $2, 'Amina', $3, 40, 'Dr') RETURNING id`,
         [w.companyId, code(w), ar]
       );
+      await w.q(
+        `INSERT INTO customer_balances (company_id, customer_id, transaction_date, transaction_type, reference_type,
+           debit_amount, credit_amount, balance, currency)
+         VALUES ($1, $2, '2026-05-02', 'ADJUSTMENT', 'OTHER', 6.25, 0, 6.25, 'USD')`,
+        [w.companyId, customer]
+      );
+      await w.q(
+        `INSERT INTO customers (company_id, code, legal_name, ledger_account_id, opening_balance)
+         VALUES ($1, $2, 'Another party linked to Amina', $3, 999)`,
+        [w.companyId, code(w), ar]
+      );
       const workerId = await w.one(
         `INSERT INTO factory_workers (company_id, full_name) VALUES ($1, 'Bilal') RETURNING id`,
         [w.companyId]
@@ -126,20 +180,29 @@ describe("account list", () => {
         [w.companyId, workerId]
       );
       for (const url of ["/api/factory/accounts/list", "/api/factory/agents/accounts"]) {
-        const res = await w.agent.get(url);
-        expect(res.status).toBe(200);
-        const accounts = byId(res.body);
-        expect(accounts[`ledger-${advances}`]).toMatchObject({ balance: "0.00", notInLedgerTotal: "25.00" });
-        expect(accounts[`ledger-${ar}`]).toMatchObject({
-          customerId: customer,
-          balance: "40.00",
-          balanceSide: "Dr",
-          balanceBasis: "ledger",
+        const statements = await recordWorldQueries(w.client, async () => {
+          const res = await w.agent.get(url + "?balanceBasis=book");
+          expect(res.status).toBe(200);
+          const accounts = byId(res.body);
+          expect(accounts[`ledger-${advances}`]).toMatchObject({ balance: "0.00", notInLedgerTotal: "25.00" });
+          expect(accounts[`ledger-${ar}`]).toMatchObject({
+            customerId: customer,
+            balance: "40.00",
+            balanceSide: "Dr",
+            balanceBasis: "ledger",
+            notInLedgerTotal: "6.25",
+            partyBalance: "46.25",
+            partyLedgerBalance: "40.00",
+          });
+          expect(res.body.accounts.some((a: { type: string }) => a.type === "supplier")).toBe(false);
         });
-        expect(res.body.accounts.some((a: { type: string }) => a.type === "supplier")).toBe(false);
+        expect(statements.filter((text) => text.includes("FROM attributed a"))).toHaveLength(1);
+        expect(statements.filter((text) => text.includes("FROM customer_balances cb"))).toHaveLength(1);
       }
       const dated = await w.agent.get("/api/factory/accounts/list?startDate=2026-01-01");
-      expect(byId(dated.body)[`ledger-${ar}`]).toMatchObject({ openingBalance: 40 });
+      expect(byId(dated.body)[`ledger-${ar}`]).toMatchObject({ openingBalance: 40, partyBalance: "46.25" });
+      const beforeMemo = await w.agent.get("/api/factory/accounts/list?endDate=2026-05-01");
+      expect(byId(beforeMemo.body)[`ledger-${ar}`]).toMatchObject({ partyBalance: "40.00", notInLedgerTotal: "0.00" });
     }));
 
   it("retries a deadlocked read once and answers 500 when the read keeps failing", () =>

@@ -21,7 +21,7 @@ function sort(a: DisplayNode, b: DisplayNode): number {
   return a.order - b.order || a.key.localeCompare(b.key);
 }
 
-export function useAccountDisplayOrder() {
+export function useAccountDisplayOrder(enabled = true) {
   const { selectedCompany } = useCompany();
   const mode = useAppMode();
   const url = mode === "factory" ? "/api/factory/account-display-layout" : "/api/accounts/display-layout";
@@ -31,12 +31,7 @@ export function useAccountDisplayOrder() {
   const recordChanges = useExistingRecordChangeAccess();
   const { data: layout, isError } = useQuery<DisplayLayout>({
     queryKey,
-    queryFn: async () => {
-      const r = await fetch(url, { credentials: "include" });
-      if (!r.ok) throw new Error("Account order unavailable");
-      return r.json();
-    },
-    enabled: !!selectedCompany,
+    enabled: !!selectedCompany && enabled,
     staleTime: 30000,
     refetchOnWindowFocus: false,
     retry: false,

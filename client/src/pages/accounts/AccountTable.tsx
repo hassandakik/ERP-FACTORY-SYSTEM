@@ -1,55 +1,77 @@
+import { useMemo } from "react";
+import { AccountDirectoryChunks } from "./AccountDirectoryChunks";
 import { ErpListTable } from "@/erp-core";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { EmptyState } from "@/components/ui/page-state";
 import { AccountTableToolbar } from "./AccountTableToolbar";
 import { useAccountTableState, type AccountTableProps } from "./useAccountTableState";
-import { renderAccountTableRowGroup } from "./renderAccountTableRowGroup";
+import { renderAccountTableParent, renderAccountTableChild } from "./renderAccountTableRowGroup";
 
-export function AccountTable({
-  filteredAccounts,
-  expandedParents,
-  toggleParent,
-  handleAccountChange,
-  hideBalances,
-  onEdit,
-  displayLayout,
-  canArrange = false,
-  arranging = false,
-  onArrangeChange,
-  onSwap,
-  onMove,
-  isSavingOrder = false,
-  searchActive = false,
-}: AccountTableProps) {
+function AccountTableBody({
+  tableProps,
+  tableState,
+}: {
+  tableProps: AccountTableProps;
+  tableState: ReturnType<typeof useAccountTableState>;
+}) {
+  const { expandedParents, searchActive, hideBalances } = tableProps;
+  const { parents, childMap } = tableState;
+  const rows = useMemo(
+    () =>
+      parents.flatMap((account) => {
+        const expanded = searchActive || expandedParents.has(account.id);
+        const parent = { account, child: false, expanded };
+        const kids = expanded ? childMap.get(account.accountId) : undefined;
+        return kids ? [parent, ...kids.map((account) => ({ account, child: true, expanded: false }))] : [parent];
+      }),
+    [parents, childMap, searchActive, expandedParents]
+  );
+  const actions = { ...tableProps, ...tableState };
+  return rows.length > 0 ? (
+    <AccountDirectoryChunks
+      table
+      columns={hideBalances ? 1 : 2}
+      count={rows.length}
+      render={(start, end) =>
+        rows
+          .slice(start, end)
+          .map((row) =>
+            row.child
+              ? renderAccountTableChild(row.account, actions)
+              : renderAccountTableParent(row.account, row.expanded, actions)
+          )
+      }
+    />
+  ) : (
+    <TableBody>
+      <TableRow>
+        <TableCell colSpan={hideBalances ? 1 : 2}>
+          <EmptyState title="No accounts found." />
+        </TableCell>
+      </TableRow>
+    </TableBody>
+  );
+}
+
+export function AccountTable(props: AccountTableProps) {
+  const { arranging = false, canArrange = false, isSavingOrder = false, hideBalances } = props;
   const tableState = useAccountTableState(
     arranging,
     canArrange,
     isSavingOrder,
-    onSwap,
-    displayLayout,
-    filteredAccounts
+    props.onSwap,
+    props.displayLayout,
+    props.filteredAccounts
   );
-  const {
-    fmtBalance,
-    showZeroBalances,
-    setShowZeroBalances,
-    dragging,
-    setDragging,
-    layoutKey,
-    moveButtons,
-    parents,
-    childMap,
-  } = tableState;
-
   return (
     <div className="space-y-3">
       <AccountTableToolbar
         canArrange={canArrange}
         arranging={arranging}
         isSavingOrder={isSavingOrder}
-        onArrangeChange={onArrangeChange}
-        showZeroBalances={showZeroBalances}
-        setShowZeroBalances={setShowZeroBalances}
+        onArrangeChange={props.onArrangeChange}
+        showZeroBalances={tableState.showZeroBalances}
+        setShowZeroBalances={tableState.setShowZeroBalances}
       />
 
       <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-card shadow-sm dark:border-[#2c4267] dark:bg-[#0b1425]">
@@ -67,30 +89,7 @@ export function AccountTable({
               )}
             </TableRow>
           </TableHeader>
-          <TableBody>
-            {parents.map((account) => {
-              return renderAccountTableRowGroup(
-                { childMap, layoutKey, setDragging, dragging, moveButtons, parents, fmtBalance },
-                account,
-                searchActive,
-                expandedParents,
-                arranging,
-                onMove,
-                toggleParent,
-                handleAccountChange,
-                onEdit,
-                hideBalances
-              );
-            })}
-
-            {parents.length === 0 && (
-              <TableRow>
-                <TableCell colSpan={hideBalances ? 1 : 2}>
-                  <EmptyState title="No accounts found." />
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
+          <AccountTableBody tableProps={props} tableState={tableState} />
         </ErpListTable>
       </div>
     </div>

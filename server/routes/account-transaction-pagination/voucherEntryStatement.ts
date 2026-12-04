@@ -1,4 +1,5 @@
 import { pool } from "../../db";
+import { ledgerStatementCte, ledgerStatementChunk } from "./ledgerStatementQueries";
 import { higherPriorityTargetsAbsent } from "../../services/accounting/balances/partyLineRules";
 import type {
   AccountKind,
@@ -20,7 +21,7 @@ export function genericFilteredCte(
   accountId: number,
   companyId: number | undefined,
   dates: DateContext
-): { cte: string; values: unknown[]; order: string; column: string } {
+) {
   const columnByKind: Record<AccountKind, string> = {
     ledger: "ledger_account_id",
     bank: "bank_account_id",
@@ -34,8 +35,9 @@ export function genericFilteredCte(
     values.push(value);
     return `$${values.length}`;
   };
+  const ledgerMatch = consolidatedHadiRentLedgerPredicate(`ve.${column}`, "$1", companyId, kind === "ledger" ? accountId : -1);
   const conditions = [
-    consolidatedHadiRentLedgerPredicate(`ve.${column}`, "$1", companyId, kind === "ledger" ? accountId : -1),
+    ledgerMatch,
     "v.optional = false",
     "v.deleted_at IS NULL",
   ];
@@ -51,53 +53,14 @@ export function genericFilteredCte(
   const baseFrom = `FROM voucher_entries ve JOIN vouchers v ON ve.voucher_id = v.id WHERE ${conditions.join(" AND ")}`;
 
   if (kind === "ledger") {
-    return {
-      column,
-      values,
-      order: "sort_date ASC, sort_id ASC",
-      cte: `filtered AS (
-        SELECT
-          v.id AS "voucherId",
-          MIN(ve.id) AS "entryId",
-           COALESCE(SUM(ve.debit_amount::numeric), 0)::text AS "debitAmount",
-           COALESCE(SUM(ve.credit_amount::numeric), 0)::text AS "creditAmount",
-           COALESCE(SUM(ve.transaction_debit_amount::numeric), 0)::text AS "transactionDebitAmount",
-           COALESCE(SUM(ve.transaction_credit_amount::numeric), 0)::text AS "transactionCreditAmount",
-           CASE WHEN COUNT(ve.base_debit_amount) = COUNT(ve.id)
-             THEN COALESCE(SUM(ve.base_debit_amount::numeric), 0)::text END AS "baseDebitAmount",
-           CASE WHEN COUNT(ve.base_credit_amount) = COUNT(ve.id)
-             THEN COALESCE(SUM(ve.base_credit_amount::numeric), 0)::text END AS "baseCreditAmount",
-           MAX(ve.transaction_currency) AS "transactionCurrency",
-           MAX(ve.historical_exchange_rate) AS "historicalExchangeRate",
-           MAX(ve.rate_convention) AS "rateConvention",
-          STRING_AGG(DISTINCT NULLIF(TRIM(ve.narration), ''), ' | ') AS narration,
-          v.voucher_number AS "voucherNumber",
-          v.voucher_type AS "voucherType",
-          COALESCE(v.effective_date::date, v.voucher_date::date)::text AS "voucherDate",
-          v.description AS "voucherDescription",
-          v.company_id AS "companyId",
-          v.created_at::text AS "createdAt",
-           v.currency,
-          COALESCE(v.effective_date::date, v.voucher_date::date) AS sort_date,
-          v.id AS sort_id
-        ${baseFrom}
-        GROUP BY
-          v.id,
-          v.voucher_number,
-          v.voucher_type,
-          v.voucher_date,
-          v.effective_date,
-          v.description,
-          v.currency,
-          v.company_id,
-          v.created_at
-      )`,
-    };
+    return { column, values, baseFrom, ledgerMatch, order: "sort_date ASC, sort_id ASC", cte: ledgerStatementCte(baseFrom) };
   }
 
   return {
     column,
     values,
+    baseFrom,
+    ledgerMatch,
     order: "sort_date ASC, sort_id ASC, sort_entry_id ASC",
     cte: `filtered AS (
       SELECT
@@ -176,17 +139,16 @@ export async function runVoucherEntryStatement(options: {
   continuous?: ContinuousWindow;
 }): Promise<StatementPage> {
   const { kind, accountId, companyId, pagination, dates, continuous } = options;
-  const { cte, values, order, column } = genericFilteredCte(kind, accountId, companyId, dates);
+  const { cte, values, order, column, baseFrom, ledgerMatch } = genericFilteredCte(kind, accountId, companyId, dates);
   const baseCount = values.length;
-  const summaryQuery = `WITH ${cte}
-    SELECT
-      COUNT(*)::int AS total,
-      COALESCE(SUM("debitAmount"::numeric), 0)::text AS "debitTotal",
-      COALESCE(SUM("creditAmount"::numeric), 0)::text AS "creditTotal"
-    FROM filtered`;
+  const count = kind === "ledger" ? "COUNT(DISTINCT ve.voucher_id)" : "COUNT(*)";
+  const summaryQuery = `SELECT ${count}::int AS total,
+    COALESCE(SUM(ve.debit_amount), 0)::text AS "debitTotal",
+    COALESCE(SUM(ve.credit_amount), 0)::text AS "creditTotal"
+    ${baseFrom}`;
 
   if (continuous) {
-    const voucherEntryStatementCursorResult = resolveVoucherEntryStatementCursor(
+    const { scope, cursor, chunkValues, cursorCondition, limitParam } = resolveVoucherEntryStatementCursor(
       kind,
       accountId,
       companyId,
@@ -194,19 +156,9 @@ export async function runVoucherEntryStatement(options: {
       continuous,
       values
     );
-    const { scope, cursor, chunkValues, bind } = voucherEntryStatementCursorResult;
-    let cursorCondition = "TRUE";
-    if (cursor) {
-      const dateParam = bind(cursor.sortDate);
-      const idParam = bind(cursor.sortId);
-      cursorCondition = `(sort_date > ${dateParam}::date OR (sort_date = ${dateParam}::date AND sort_id > ${idParam}))`;
-      if (kind !== "ledger") {
-        const entryParam = bind(cursor.sortEntryId);
-        cursorCondition = `(sort_date > ${dateParam}::date OR (sort_date = ${dateParam}::date AND (sort_id > ${idParam} OR (sort_id = ${idParam} AND sort_entry_id > ${entryParam}))))`;
-      }
-    }
-    const limitParam = bind(continuous.limit + 1);
-    const chunkQuery = `WITH ${cte}
+    const chunkQuery = kind === "ledger"
+      ? ledgerStatementChunk(baseFrom, ledgerMatch, cursorCondition, limitParam)
+      : `WITH ${cte}
       SELECT * FROM filtered
       WHERE ${cursorCondition}
       ORDER BY ${order}

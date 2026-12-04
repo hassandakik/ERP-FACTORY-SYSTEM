@@ -18,7 +18,12 @@ import type Decimal from "decimal.js";
 
 import { db } from "../../../db";
 import { MoneyDecimal, toMoney } from "../../../lib/money";
-import { getPartyBalances, type PartyBalanceMemoLine } from "../../../services/accounting/balances/ledgerBalanceEngine";
+import {
+  attachMemoLines,
+  getPartyBalances,
+  type PartyBalance,
+  type PartyBalanceMemoLine,
+} from "../../../services/accounting/balances/ledgerBalanceEngine";
 import type { FactoryNetPositionAsOf } from "@shared/factoryNetPositionAsOf";
 import { heldUnfinalizedCustomerCharges, customerStatementLedgerBalance } from "./heldUnfinalizedCustomerCharges";
 
@@ -46,12 +51,27 @@ export async function getCustomerLedgerAndMemo(
   knownAt?: FactoryNetPositionAsOf,
   heldCharges?: ReadonlyMap<number, Decimal>
 ): Promise<Map<number, CustomerLedgerAndMemo>> {
-  const out = new Map<number, CustomerLedgerAndMemo>();
-  if (ids.length === 0) return out;
+  if (ids.length === 0) return new Map();
   const [{ parties }, heldByCustomer] = await Promise.all([
     getPartyBalances(db, { companyId, kind: "customer", ids, asOf, memo: true, knownAt }),
     heldCharges ?? heldUnfinalizedCustomerCharges(companyId, ids, asOf, knownAt),
   ]);
+  return customerLedgerFigures(parties, heldByCustomer);
+}
+
+/** Complete the list's already-calculated ledger balances with statement memo and held charges. */
+export async function loadCustomerListFigures(companyId: number, parties: readonly PartyBalance[], asOf?: string) {
+  const ids = parties.flatMap((party) => (party.id === null ? [] : [party.id]));
+  if (ids.length === 0) return new Map<number, CustomerLedgerAndMemo>();
+  const [, held] = await Promise.all([
+    attachMemoLines(db, { companyId, kind: "customer", asOf }, parties),
+    heldUnfinalizedCustomerCharges(companyId, ids, asOf),
+  ]);
+  return customerLedgerFigures(parties, held);
+}
+
+function customerLedgerFigures(parties: readonly PartyBalance[], heldByCustomer: ReadonlyMap<number, Decimal>) {
+  const out = new Map<number, CustomerLedgerAndMemo>();
   for (const party of parties) {
     if (party.id === null) continue;
     const generalLedger = toMoney(party.closing);

@@ -1,4 +1,4 @@
-import { searchAny } from "@shared/searchNormalization";
+import { normalizeSearchText } from "@shared/searchNormalization";
 /**
  * Controller hook for the legacy Accounts Overview page.
  *
@@ -26,13 +26,34 @@ interface VoucherNavigationRow {
   voucherType?: string | null;
 }
 
+function useFilteredAccounts(accounts: Account[], searchTerm: string) {
+  const needle = normalizeSearchText(searchTerm);
+  const searching = Boolean(needle);
+  const directory = useMemo(
+    () =>
+      searching
+        ? accounts.map((account) => ({
+            account,
+            name: normalizeSearchText(account.name),
+            code: normalizeSearchText(account.code),
+          }))
+        : [],
+    [searching, accounts]
+  );
+  return useMemo(
+    () =>
+      needle
+        ? directory.filter((row) => row.name.includes(needle) || row.code.includes(needle)).map((row) => row.account)
+        : accounts,
+    [directory, needle, accounts]
+  );
+}
+
 export function useAccountsLegacyModel() {
   const statementRows = useAccountsLegacyStatementRows();
   const { st, statementCustomerId, broughtForwardBalance, vouchersWithBalance, closingBalance } = statementRows;
 
-  const filteredAccounts = useMemo(() => {
-    return st.allAccounts.filter((a) => searchAny(st.d.searchTerm, a.name, a.code));
-  }, [st.allAccounts, st.d.searchTerm]);
+  const filteredAccounts = useFilteredAccounts(st.allAccounts, st.d.searchTerm);
 
   // Handlers
   const toggleParent = (id: string) => {
@@ -163,6 +184,7 @@ export function useAccountsLegacyModel() {
     accountsQueryError: st.accountsQueryError,
     accountsFetching: st.accountsFetching,
     refetchAccounts: st.refetchAccounts,
+    accountTabAccess: st.accountTabAccess,
     allAccounts: st.allAccounts,
     filteredAccounts,
     searchTerm: st.d.searchTerm,
@@ -199,8 +221,6 @@ export function useAccountsLegacyModel() {
     findQuery: st.d.findQuery,
     setFindQuery: st.d.setFindQuery,
     debouncedFindQuery: st.d.debouncedFindQuery,
-    voucherSearchResults: st.d.voucherSearchResults,
-    voucherSearchLoading: st.d.voucherSearchLoading,
     // dialogs / forms
     accountToEdit: st.d.accountToEdit,
     setAccountToEdit: st.d.setAccountToEdit,

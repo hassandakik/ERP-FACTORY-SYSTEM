@@ -6,7 +6,7 @@ import { useState, useRef, useMemo } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { type SubmitHandler } from "react-hook-form";
 import { useReactToPrint } from "react-to-print";
-import { queryClient, apiRequest } from "@/lib/queryClient";
+import { getQueryFn, queryClient, apiRequest } from "@/lib/queryClient";
 import type { InsertBankAccount } from "@shared/schema";
 import { WaRule, WaChat } from "../accounts/accountTypes";
 import type { StatementSendInput } from "../accounts/AccountStatementViewTypes";
@@ -33,7 +33,7 @@ export function useAccountsLegacyStatementSharing() {
   const [exportLang, setExportLang] = useState<"en" | "fr" | "ar">("en");
 
   // ─── WhatsApp rule state ─────────────────────────────────────────────────
-  const [waRuleDialogOpen, setWaRuleDialogOpen] = useState(false);
+  const [dialogRequested, setWaRuleDialogOpen] = useState(false);
   const [waRuleDraft, setWaRuleDraft] = useState<WaRule>(DEFAULT_WA_RULE);
   const [waChatSearch, setWaChatSearch] = useState("");
 
@@ -43,13 +43,9 @@ export function useAccountsLegacyStatementSharing() {
   const waTargetKey = `${d.selectedCompany?.id}:${selectedAccountType}:${selectedAccountId}`;
   const [waDraftTarget, setWaDraftTarget] = useState<string | null>(null);
 
+  const waRuleDialogOpen = dialogRequested && selectedAccountIsLedger && waDraftTarget === waTargetKey;
   const { data: waChatsRaw = [], isLoading: waChatsLoading } = useQuery<WaChat[]>({
-    queryKey: ["/api/whatsapp/chats/pos"],
-    queryFn: async () => {
-      const res = await fetch("/api/whatsapp/chats/pos", { credentials: "include" });
-      if (!res.ok) return [];
-      return res.json();
-    },
+    queryKey: ["/api/whatsapp/chats/pos", d.selectedCompany?.id],
     staleTime: 60_000,
     enabled: waRuleDialogOpen,
   });
@@ -58,11 +54,10 @@ export function useAccountsLegacyStatementSharing() {
   const waRuleKey = [waRuleBase, d.selectedCompany?.id, selectedAccountType, selectedAccountId, "whatsapp-rule"];
   const { data: waRule = null, isSuccess: waRuleLoaded } = useQuery<WaRule | null>({
     queryKey: waRuleKey,
-    queryFn: async () => {
-      const res = await fetch(`${waRuleBase}/${selectedAccountId}/whatsapp-rule?accountType=${selectedAccountType}`, { credentials: "include" });
-      if (!res.ok) throw new Error("Unable to load WhatsApp rule");
-      return res.json();
-    },
+    queryFn: (context) => getQueryFn<WaRule | null>({ on401: "throw" })({
+      ...context,
+      queryKey: [`${waRuleBase}/${selectedAccountId}/whatsapp-rule?accountType=${selectedAccountType}`],
+    }),
     enabled: selectedAccountIsLedger && !!d.selectedCompany?.id,
     staleTime: 30_000,
   });

@@ -30,5 +30,18 @@ export function resolveVoucherEntryStatementCursor(
     chunkValues.push(value);
     return `$${chunkValues.length}`;
   };
-  return { scope, cursor, chunkValues, bind };
+  const cursorCondition = nextVoucherCondition(kind, cursor, bind);
+  const limitParam = bind(continuous.limit + 1);
+  return { scope, cursor, chunkValues, cursorCondition, limitParam };
+}
+
+function nextVoucherCondition(kind: AccountKind, cursor: VoucherEntryCursor | null, bind: (value: unknown) => string) {
+  if (!cursor) return "TRUE";
+  const dateParam = bind(cursor.sortDate);
+  const idParam = bind(cursor.sortId);
+  if (kind === "ledger") {
+    return `(sort_date, sort_id) > (${dateParam}::date, ${idParam})`;
+  }
+  const entryParam = bind(cursor.sortEntryId);
+  return `(sort_date > ${dateParam}::date OR (sort_date = ${dateParam}::date AND (sort_id > ${idParam} OR (sort_id = ${idParam} AND sort_entry_id > ${entryParam}))))`;
 }
