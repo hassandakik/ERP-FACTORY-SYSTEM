@@ -30,7 +30,7 @@ jobs:
           set -euo pipefail
           git fetch origin main
           git diff --name-only -z --diff-filter=ACMR origin/main...HEAD -- "*.ts" "*.tsx" "*.js" "*.mjs" | xargs -0 -r node node_modules/prettier/bin/prettier.cjs --write
-          git add -- client/src server shared scripts tests build
+          git add -- client/src server shared scripts tests
           if ! git diff --cached --quiet; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
