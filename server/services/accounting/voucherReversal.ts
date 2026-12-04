@@ -1,4 +1,4 @@
-import {isTrackedRetailPosVoucherTx} from "../retail/retailSackPosVoucherGuard";
+import { isTrackedRetailPosVoucherTx } from "../retail/retailSackPosVoucherGuard";
 import type { VoucherEntryInsertFields, VoucherInsertFields } from "./accountingTypes";
 import { EXACT_VOUCHER_REVERSAL_SOURCE, exactVoucherReversalKey } from "./exactVoucherReversalIdentity";
 import {
@@ -286,7 +286,7 @@ export async function assertExactReversalAllowedTx(
     .from(vouchers)
     .where(and(eq(vouchers.id, voucherId), eq(vouchers.companyId, companyId)))
     .limit(1);
-  if (original && (isRetailSackVoucher(original) || await isTrackedRetailPosVoucherTx(tx,companyId,original))) {
+  if (original && (isRetailSackVoucher(original) || (await isTrackedRetailPosVoucherTx(tx, companyId, original)))) {
     throw new PostingValidationError("RETAIL_SACK_VOUCHER_LOCKED", RETAIL_SACK_VOUCHER_LOCK_MESSAGE);
   }
   if (original && isIntercompanyPairedVoucher(original)) {

@@ -5,14 +5,13 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { Boxes, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import { ExternalSackReceiptFields, useExternalSackDraft } from "./ExternalSackReceiptFields";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { invalidateCompanyApiFamily } from "@/lib/frontendDataArchitecture";
 import { canUseSackFactory, useSackOperatorAccess } from "./useSackOperatorAccess";
 import { useCompany } from "@/contexts/CompanyContext";
 import { confirmAction,promptText } from "@/components/ConfirmHost";
 import { getJson, type Location } from "./retailInventoryTypes";
-import { localISODate } from "./retailSupplierImportSpreadsheet";
 import type { SupplierOption } from "./retailSupplierImportTypes";
 import { FactorySackIntakeLookup } from "./FactorySackIntakeLookup";
 import { RetailSackContents, type SackContentsRecord } from "./RetailSackContents";
@@ -60,14 +59,7 @@ export function RetailSackManagementButton({companyId}:{companyId:number}) {
 function RetailSackManagement({companyId,access,onClose}:{companyId:number;access:ReturnType<typeof useSackOperatorAccess>;onClose:()=>void}) {
   const {companies}=useCompany();
   const [source,setSource]=useState<"external"|"factory">("factory");
-  const [supplier,setSupplier]=useState("");
-  const [location,setLocation]=useState("");
-  const [reference,setReference]=useState("");
-  const [baleType,setBaleType]=useState("");
-  const [articleCode,setArticleCode]=useState("");
-  const [invoice,setInvoice]=useState("");
-  const [date,setDate]=useState(localISODate);
-  const [cost,setCost]=useState("");
+  const external = useExternalSackDraft();
   const [reservation,setReservation]=useState("");
   const [key,setKey]=useState(freshKey);
   const [selected,setSelected]=useState<number|null>(null);
@@ -100,16 +92,12 @@ function RetailSackManagement({companyId,access,onClose}:{companyId:number;acces
   const save=useMutation<Intake>({
     mutationFn:async()=>{
       if(!active)throw new Error("Company changed; reopen Sack Management");
-      const payload=source==="factory"?{sourceType:source,idempotencyKey:key,reservationId:Number(reservation)}:{
-        sourceType:source,idempotencyKey:key,supplierId:Number(supplier),locationId:Number(location),
-        ...(baleType.trim()?{baleType:baleType.trim()}:{}),...(articleCode.trim()?{articleCode:articleCode.trim()}:{}),
-        sackReference:reference.trim(),invoiceReference:invoice.trim(),invoiceDate:date,totalCost:cost.trim(),currency:"USD",exchangeRate:"1",
-      };
+      const payload=source==="factory"?{sourceType:source,idempotencyKey:key,reservationId:Number(reservation)}:external.payload(key);
       return (await apiRequest("POST",base,payload)).json();
     },
     onSuccess:result=>{
       setError("");setSelected(result.operationId);setOffset(0);setKey(freshKey());
-      setReference("");setBaleType("");setArticleCode("");setInvoice("");setCost("");setReservation("");
+      external.saved();setReservation("");
       void queryClient.invalidateQueries({queryKey:["retail-sack-intakes",companyId]});
       void queryClient.invalidateQueries({queryKey:["retail-sack-reservations",companyId]});
     },
@@ -181,7 +169,7 @@ function RetailSackManagement({companyId,access,onClose}:{companyId:number;acces
   const locationName=(id:number)=>locations.data?.find(l=>l.id===id)?.name||`Location #${id}`;
   const availableReservations=reservations.data?.filter(r=>canUseSackFactory(companies.find(c=>c.id===r.factoryCompanyId)));
   const chosen=availableReservations?.find(r=>String(r.reservationId)===reservation);
-  const valid=active&&(source==="factory"?Boolean(chosen):Boolean(supplier&&location&&reference.trim()&&invoice.trim()&&date&&/^\d{1,14}(?:\.\d{1,6})?$/.test(cost.trim())));
+  const valid=active&&(source==="factory"?Boolean(chosen):external.ready);
   const disabled=save.isPending||discard.isPending||confirm.isPending||reverse.isPending||contentsBusy||offloadSack!==null||!active;
   return <Dialog open onOpenChange={value=>{if(!value&&!save.isPending&&!discard.isPending&&!confirm.isPending&&!reverse.isPending&&!contentsBusy&&offloadSack===null)onClose();}}>
     <DialogContent className="max-h-[90vh] max-w-5xl overflow-y-auto">
@@ -206,18 +194,7 @@ function RetailSackManagement({companyId,access,onClose}:{companyId:number;acces
           {reservations.isError&&<p role="alert">Could not load Factory reservations.</p>}
           {reservations.isSuccess&&!availableReservations?.length&&<p className="text-sm text-muted-foreground">No Factory reservations are available.</p>}
           {chosen&&<p className="text-sm">Supplier: {supplierName(chosen.supplierId)} · Receiving: {locationName(chosen.locationId)} · USD {chosen.totalCost}</p>}
-        </>:<div className="grid gap-3 sm:grid-cols-2">
-          <label className="text-sm">Supplier<select className={fieldClass} disabled={disabled} value={supplier} onChange={e=>setSupplier(e.target.value)}>
-            <option value="">Select supplier</option>{suppliers.data?.map(s=><option value={s.id} key={s.id}>{s.legalName||s.name||s.code||s.id}</option>)}</select></label>
-          <label className="text-sm">Receiving location<select className={fieldClass} disabled={disabled} value={location} onChange={e=>setLocation(e.target.value)}>
-            <option value="">Select location</option>{locations.data?.filter(l=>l.active!==false).map(l=><option value={l.id} key={l.id}>{l.name}</option>)}</select></label>
-          <label className="text-sm">Sack reference<Input value={reference} maxLength={100} disabled={disabled} onChange={e=>setReference(e.target.value)}/></label>
-          <label className="text-sm">Supplier invoice reference<Input value={invoice} maxLength={100} disabled={disabled} onChange={e=>setInvoice(e.target.value)}/></label>
-          <label className="text-sm">Receipt date<Input type="date" value={date} disabled={disabled} onChange={e=>setDate(e.target.value)}/></label>
-          <label className="text-sm">Bale type (optional)<Input value={baleType} maxLength={240} disabled={disabled} onChange={e=>setBaleType(e.target.value)}/></label>
-          <label className="text-sm">Article code (optional)<Input value={articleCode} maxLength={191} disabled={disabled} onChange={e=>setArticleCode(e.target.value)}/></label>
-          <label className="text-sm">Total sack cost (USD)<Input inputMode="decimal" value={cost} disabled={disabled} onChange={e=>setCost(e.target.value)}/></label>
-        </div>}
+        </>:<ExternalSackReceiptFields form={external} disabled={disabled} suppliers={suppliers.data??[]} locations={locations.data??[]}/> }
         <Button disabled={!valid||disabled} onClick={()=>save.mutate()}><Plus className="mr-2 h-4 w-4"/>{save.isPending?"Saving…":"Save intake draft"}</Button>
         {error&&<p role="alert" className="text-sm text-destructive">{error}</p>}
       </section>

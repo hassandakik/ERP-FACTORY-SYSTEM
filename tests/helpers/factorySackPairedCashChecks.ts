@@ -206,6 +206,27 @@ export async function checkPairedSackCash(
         payments: [{ paymentId: posted.paymentId, reversed: true }],
       },
     });
+    const fullPayment = {
+      ...input,
+      requestKey: randomUUID(),
+      transferReference: "TRANSFER-FINAL",
+      amount: payable,
+      allocations: [{ receiptId: sackId, amount: payable }],
+    };
+    const settled = await confirm(fullPayment);
+    expect(settled.replayed).toBe(false);
+    expect(await confirm(fullPayment)).toEqual({ ...settled, replayed: true });
+    await expect(review()).resolves.toMatchObject({
+      settlementReconciled: true,
+      settlement: { paid: payable, retailOutstanding: "0.00", factoryOutstanding: "0.00" },
+    });
+    const [supplierLedger] = await w.q<{ balance: string }>(
+      `SELECT COALESCE(SUM(e.credit_amount - e.debit_amount), 0)::text AS balance
+       FROM voucher_entries e JOIN vouchers v ON v.id=e.voucher_id AND v.company_id=e.company_id
+       WHERE v.company_id=$1 AND e.supplier_id=$2 AND v.deleted_at IS NULL AND NOT COALESCE(v.optional, false)`,
+      [retailCompanyId, supplierId],
+    );
+    expect(Number(supplierLedger.balance)).toBe(0);
   } finally {
     if (failTrigger)
       await w.q(

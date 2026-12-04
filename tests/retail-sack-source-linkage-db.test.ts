@@ -20,6 +20,7 @@ import {readPendingSackControl} from "../server/services/retail/readPendingSackC
 import { confirmSackIntake } from "../server/services/retail/confirmSackIntake";
 import {checkFactorySackProfitLabels} from "./helpers/factorySackProfitLabelChecks";
 import {checkPairedSackCash} from "./helpers/factorySackPairedCashChecks";
+import {checkFactorySackRetailSale} from "./helpers/factorySackRetailSaleChecks";
 import {readFactorySackTripReconciliation} from "../server/services/retail/readFactorySackTripReconciliation";
 
 import {previewFactorySackTripCorrection,reverseFactorySackTrip} from "../server/services/retail/reverseFactorySackTrip";
@@ -202,7 +203,10 @@ describe("Factory to Retail sack source persistence", () => {
       expect((await w.q("SELECT COUNT(*)::int AS n FROM vouchers WHERE company_id=$1 AND voucher_number=$2",[retailCompanyId,`RETAIL-SACK-${intake.operationId}`]))[0].n).toBe(1);
       expect((await w.q("SELECT COUNT(*)::int AS n FROM retail_variant_inventory WHERE company_id=$1",[retailCompanyId]))[0].n).toBe(0);
       expect(confirmed).toMatchObject({baleType:"Mixed Rags",articleCode:"ART-A"});
-      if(!charged)await checkFactorySackProfitLabels(w,retailCompanyId,intake.operationId,first.destinationReservationId,first.sourceClaimId);
+      if (!charged) {
+        await checkFactorySackProfitLabels(w, retailCompanyId, intake.operationId, first.destinationReservationId, first.sourceClaimId);
+        await checkFactorySackRetailSale(w, retailCompanyId, intake.operationId, receivingLocationId, otherLocationId, Number(confirmed.version));
+      }
       await checkPairedSackCash(w,retailCompanyId,intake.operationId,supplierId,payableCost);
       const reversed = await w.agent.post(`${dispatchBase(orderId)}/${dispatchId}/financial-reverse`)
         .send({ confirm:true, reason:"Reverse after Retail reservation" });

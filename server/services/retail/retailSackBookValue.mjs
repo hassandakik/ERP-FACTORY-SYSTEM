@@ -1,10 +1,13 @@
 import {rangeMicros,bookedSackPieceCost} from "./retailSackPosAllocation.mjs";
 import {summarizeSackOffload} from "./retailSackOffloadPlan.mjs";
 const S=1000000n,D=S*S,HALF_CENT=D/200n;
-const decimal=(s,scale)=>{
- if(typeof s!=="string"||!new RegExp("^-?\\d+(?:\\.\\d{1,"+scale+"})?$").test(s))throw Error("Invalid valuation decimal");
- const negative=s.startsWith("-"),[w,f=""]=s.replace(/^-/,"").split(".");
- return (negative?-1n:1n)*(BigInt(w)*10n**BigInt(scale)+BigInt(f.padEnd(scale,"0")));
+const decimal = (value, scale) => {
+ const match = typeof value === "string" && /^(-?)(\d+)(?:\.(\d+))?$/.exec(value);
+ if (!match) throw Error("Invalid valuation decimal");
+ const [, sign, whole, fraction = ""] = match;
+ if (fraction.length > scale) throw Error("Invalid valuation decimal");
+ const magnitude = BigInt(whole) * 10n ** BigInt(scale) + BigInt(fraction.padEnd(scale, "0"));
+ return sign === "-" ? -magnitude : magnitude;
 };
 const fixed=(n,scale)=>{const d=10n**BigInt(scale),v=n<0n?-n:n;return (n<0n?"-":"")+v/d+"."+(v%d).toString().padStart(scale,"0");};
 const abs=n=>n<0n?-n:n;
