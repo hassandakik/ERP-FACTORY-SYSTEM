@@ -10,16 +10,15 @@ import {
   getFxAgentWalletSnapshot,
 } from "../../../services/factory/fxAgentWalletDb";
 import {
-  buildFxWalletReportLedgerBases,
+  buildFxWalletReportBasesFromTotals,
   reconcileFxWalletReport,
 } from "../../../services/factory/fxAgentNetPositionBasis";
 import {
   loadFactoryLedgerAccounts,
-  loadFactoryVoucherEntries,
+  loadFactoryLedgerTotals,
   loadNetPositionCustomers,
 } from "./netPositionLedgerBalancesQueries";
 import { loadHeldChargeSnapshot } from "../customers-core/heldUnfinalizedCustomerCharges";
-import type Decimal from "decimal.js";
 import { ledgerCarriesStock } from "../../../services/accounting/perpetualInventory/reportBasis";
 import type {
   LoadFactoryHistoricalCoverageResult,
@@ -53,32 +52,9 @@ export async function loadNetPositionLedgerBalances({
   // on the employee row exactly once; retain any ledger ACCOUNT OPENING.
   // Exact match, as netPositionEmployees and employeeBalancePosting map them.
   const historicalEmployeeCodes = new Set(employeeBalances.map((e) => `EMP-${e.code}`));
-  const legacyEmployeeLedgerIds = new Set(
-    asOfContext.isHistorical
-      ? factoryAccounts.filter((a) => a.code && historicalEmployeeCodes.has(a.code)).map((a) => a.id)
-      : []
-  );
-  const countedAsEmployee = (e: { ledgerAccountId: number | null; employeeId: number | null }) =>
-    asOfContext.isHistorical &&
-    e.employeeId == null &&
-    e.ledgerAccountId != null &&
-    legacyEmployeeLedgerIds.has(e.ledgerAccountId);
-
-  const factoryEntries = await loadFactoryVoucherEntries(companyId, asOfContext, asOf);
-
-  const exactBalances = new Map<number, { debit: Decimal; credit: Decimal }>();
-  for (const e of factoryEntries) {
-    if (!e.ledgerAccountId || countedAsEmployee(e)) continue;
-    const cur = exactBalances.get(e.ledgerAccountId);
-    exactBalances.set(e.ledgerAccountId, {
-      debit: toMoney(e.debitAmount).plus(cur?.debit ?? 0),
-      credit: toMoney(e.creditAmount).plus(cur?.credit ?? 0),
-    });
-  }
-  const accBalances = new Map<number, { debit: number; credit: number }>();
-  for (const [id, { debit, credit }] of exactBalances) {
-    accBalances.set(id, { debit: debit.toNumber(), credit: credit.toNumber() });
-  }
+  const employeeLedgerIds = asOfContext.isHistorical
+    ? factoryAccounts.filter((a) => a.code && historicalEmployeeCodes.has(a.code)).map((a) => a.id)
+    : [];
 
   // ── 2b. Classify accounts using the shared ERP formula ─────────────────
   // Factory-specific clearing/cost codes must not appear in net position:
@@ -116,20 +92,15 @@ export async function loadNetPositionLedgerBalances({
     asOf,
     asOfContext.isHistorical ? asOfContext : undefined
   );
-  let projectedAccountBalances = accBalances;
-  if (heldSnapshot.voucherIds.size > 0) {
-    const netByAccount = new Map<number, { debit: Decimal; credit: Decimal }>();
-    for (const entry of factoryEntries) {
-      if (!entry.ledgerAccountId || heldSnapshot.voucherIds.has(entry.voucherId) || countedAsEmployee(entry)) continue;
-      const current = netByAccount.get(entry.ledgerAccountId);
-      netByAccount.set(entry.ledgerAccountId, {
-        debit: toMoney(entry.debitAmount).plus(current?.debit ?? 0),
-        credit: toMoney(entry.creditAmount).plus(current?.credit ?? 0),
+  const totals = await loadFactoryLedgerTotals(companyId, asOfContext, heldSnapshot.voucherIds, employeeLedgerIds);
+  const projectedAccountBalances = new Map<number, { debit: number; credit: number }>();
+  for (const row of totals) {
+    if (row.ledgerAccountId !== null) {
+      projectedAccountBalances.set(row.ledgerAccountId, {
+        debit: toMoney(row.debit).toNumber(),
+        credit: toMoney(row.credit).toNumber(),
       });
     }
-    projectedAccountBalances = new Map(
-      [...netByAccount].map(([id, value]) => [id, { debit: value.debit.toNumber(), credit: value.credit.toNumber() }])
-    );
   }
 
   // Revalue only specifically activated FX-agent ledger accounts for the
@@ -158,13 +129,11 @@ export async function loadNetPositionLedgerBalances({
       historyCoverage.gaps.push(...(await loadFxWalletHistoryGaps(companyId, asOfContext)));
     }
     const wallets = await loadFxAgentWallets(companyId, asOf, db, asOfContext.isHistorical ? asOfContext : undefined);
-    const walletLedgerBases = buildFxWalletReportLedgerBases(
+    const walletLedgerBases = buildFxWalletReportBasesFromTotals(
       factoryAccounts,
       new Set(wallets.map((wallet) => wallet.ledgerAccountId)),
-      factoryEntries,
-      (entry) => !heldSnapshot.voucherIds.has(entry.voucherId) && !countedAsEmployee(entry)
+      totals
     );
-    projectedAccountBalances = new Map(projectedAccountBalances);
     for (const wallet of wallets) {
       const account = factoryAccounts.find((a) => a.id === wallet.ledgerAccountId);
       const basis = walletLedgerBases.get(wallet.ledgerAccountId);
@@ -216,6 +185,7 @@ export async function loadNetPositionLedgerBalances({
     ledgerStock,
     allCustomersForNP,
     projectedAccountBalances,
+    heldByCustomer: heldSnapshot.byCustomer,
     fxAgentWallets,
     fxAgentWalletWarnings,
     walletFxDifferences,

@@ -3,7 +3,6 @@ import { resolveErpNetPositionStock } from "../server/services/accounting/erpNet
 import {
   erpOtwSource,
   readErpNetPositionOtw,
-  sumErpOtwValues,
   type ErpOtwContext,
 } from "../server/services/accounting/erpNetPositionOtw";
 
@@ -77,15 +76,6 @@ describe("ERP report stock sources", () => {
     expect(harness.stock).toHaveBeenCalledWith(expect.any(Object), 17, "2026-11-01");
   });
 
-  it("keeps historical OTW zero-string behavior explicit rather than changing old reports", () => {
-    const rows = [
-      { grandTotal: "0.00", itemsTotal: "25.50" },
-      { grandTotal: "1.25", itemsTotal: "9.00" },
-    ];
-    expect(sumErpOtwValues(rows, "formal-offload-status")).toBe(26.75);
-    expect(sumErpOtwValues(rows, "legacy-offload-date")).toBe(1.25);
-  });
-
   it("preserves the existing supplier-partner report difference", () => {
     expect(erpOtwSource(context({ isSupplierPartner: true }))).toBe("supplier-partner");
     expect(erpOtwSource(context({ isSupplierPartner: true, report: "historical" }))).toBe("supplier-partner");
@@ -103,7 +93,12 @@ describe("ERP report stock sources", () => {
   });
 
   it("shares the status predicate for live and Excel, with company and date scope", async () => {
+    harness.execute.mockResolvedValue([{ value: "25.50" }]);
     const live = await readErpNetPositionOtw(context());
+    const projection = harness.select.mock.calls[0][0].value;
+    expect(projection.parts.join("?")).toBe("COALESCE(SUM(COALESCE(?, ?)), 0)");
+    expect(projection.values[0].values).toEqual(["grand_total"]);
+    expect(projection.values[1].values).toEqual(["items_total"]);
     const first = harness.where.mock.calls[0][0];
     const excel = await readErpNetPositionOtw(context({ report: "excel" }));
     expect(excel).toEqual(live);
@@ -115,8 +110,12 @@ describe("ERP report stock sources", () => {
   });
 
   it("keeps historical date-basis selection explicit and rejects missing dates", async () => {
+    harness.execute.mockResolvedValue([
+      { grandTotal: "0.00", itemsTotal: "25.50" },
+      { grandTotal: "1.25", itemsTotal: "9.00" },
+    ]);
     expect(await readErpNetPositionOtw(context({ report: "historical" }))).toEqual({
-      value: 0,
+      value: 1.25,
       source: "legacy-offload-date",
     });
     expect(JSON.stringify(harness.where.mock.calls[0][0])).not.toContain("OFFLOADED");

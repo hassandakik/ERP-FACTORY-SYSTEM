@@ -1,7 +1,7 @@
 import { and, eq, isNull, lte, or, sql } from "drizzle-orm";
 import { containers } from "@shared/schema";
 import { db } from "../../db";
-import { plusMoney, sumMoney, toMoney, type MoneyInput } from "../../lib/money";
+import { plusMoney, toMoney } from "../../lib/money";
 import { round2 } from "../../netPositionHelper";
 import type { ErpNetPositionReport } from "./erpNetPositionAccountPolicy";
 
@@ -42,36 +42,31 @@ function legacyOffloadPredicate(companyId: number, asOf: string | null) {
   );
 }
 
-type OtwValueRow = { grandTotal?: MoneyInput; itemsTotal?: MoneyInput };
-
-/** Preserve historical and current report semantics until the parity review is approved. */
-export function sumErpOtwValues(rows: readonly OtwValueRow[], source: ErpOtwSource): number {
-  if (source === "ledger" || source === "supplier-partner") return 0;
-  if (source === "legacy-offload-date") {
-    let total = 0;
-    for (const row of rows) total = plusMoney(total, row.grandTotal || row.itemsTotal);
-    return round2(total);
-  }
-  return sumMoney(
-    rows.map((row) => {
-      const grandTotal = toMoney(row.grandTotal);
-      return grandTotal.isZero() ? row.itemsTotal : grandTotal;
-    })
-  ).toNumber();
-}
-
 /** One scoped read and one valuation policy, never a second read of ledger-owned goods. */
 export async function readErpNetPositionOtw(context: ErpOtwContext): Promise<{ value: number; source: ErpOtwSource }> {
   const source = erpOtwSource(context);
   if (source === "ledger" || source === "supplier-partner") return { value: 0, source };
-  const predicate =
-    source === "legacy-offload-date"
-      ? legacyOffloadPredicate(context.companyId, context.asOf)
-      : formalOffloadPredicate(context.companyId, context.asOf);
+  if (source === "formal-offload-status") {
+    // Match toMoney's per-row handling of non-finite legacy amounts before SUM.
+    // A zero or missing grand total falls back to the item total.
+    const grandTotal = sql`NULLIF(NULLIF(${containers.grandTotal}, 'NaN'::numeric), 0)`;
+    const itemsTotal = sql`NULLIF(${containers.itemsTotal}, 'NaN'::numeric)`;
+    const [total] = await db
+      .select({
+        value: sql<string>`COALESCE(SUM(COALESCE(${grandTotal}, ${itemsTotal})), 0)`,
+      })
+      .from(containers)
+      .where(formalOffloadPredicate(context.companyId, context.asOf))
+      .execute();
+    return { value: toMoney(total.value).toNumber(), source };
+  }
   const rows = await db
     .select({ grandTotal: containers.grandTotal, itemsTotal: containers.itemsTotal })
     .from(containers)
-    .where(predicate)
+    .where(legacyOffloadPredicate(context.companyId, context.asOf))
     .execute();
-  return { value: sumErpOtwValues(rows, source), source };
+  // Historical reports have always retained the stored "0.00" grand total.
+  let total = 0;
+  for (const row of rows) total = plusMoney(total, row.grandTotal || row.itemsTotal);
+  return { value: round2(total), source };
 }

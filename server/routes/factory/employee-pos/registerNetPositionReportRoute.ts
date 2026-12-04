@@ -107,16 +107,7 @@ export function registerNetPositionReportRoute(app: Express) {
       const supplierLiabilitiesAtHistoricBasis = round2(
         totalSupplierLiabilities + supplierFxGainUsd - supplierFxLossUsd
       );
-      const {
-        factoryAccounts,
-        factoryExcludedCodes,
-        ledgerStock,
-        allCustomersForNP,
-        projectedAccountBalances,
-        fxAgentWallets,
-        fxAgentWalletWarnings,
-        walletFxDifferences,
-      } = await loadNetPositionLedgerBalances({
+      const ledger = await loadNetPositionLedgerBalances({
         companyId,
         asOfContext,
         employeeBalances,
@@ -125,17 +116,13 @@ export function registerNetPositionReportRoute(app: Express) {
         configFxRates,
         round2,
       });
-      const { ledgerForUs, ledgerOnUs, ledgerOnUsTotal, customerItems } = await classifyFactoryNetPositionLedger({
-        factoryAccounts,
+      const { fxAgentWallets, fxAgentWalletWarnings, walletFxDifferences } = ledger;
+      const { ledgerForUs, ledgerOnUs, ledgerOnUsTotal, customerItems } = await classifyFactoryNetPositionLedger(
+        ledger,
         companyId,
-        projectedAccountBalances,
-        ledgerStock,
-        factoryExcludedCodes,
-        allCustomersForNP,
-        round2,
-        asOf,
         asOfContext,
-      });
+        round2
+      );
       const {
         valuationMode,
         inventorySellingValue,
@@ -260,7 +247,14 @@ export function registerNetPositionReportRoute(app: Express) {
         body: { ...responseBody, ...(refSacStock ? { refSacStock } : {}) },
         valuationMode,
         historyCoverage,
-        pipelineWarnings: [...(historicalPipeline?.warnings ?? []), ...(refSacStock?.basis === "historical-unavailable" ? ["Independent master bale / REF SAC historical valuation is unavailable; no current stock or prices were substituted."] : [])],
+        pipelineWarnings: [
+          ...(historicalPipeline?.warnings ?? []),
+          ...(refSacStock?.basis === "historical-unavailable"
+            ? [
+                "Independent master bale / REF SAC historical valuation is unavailable; no current stock or prices were substituted.",
+              ]
+            : []),
+        ],
         assetWarnings: historicalAssets?.warnings ?? [],
       });
 

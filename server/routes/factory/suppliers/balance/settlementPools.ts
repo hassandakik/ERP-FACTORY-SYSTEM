@@ -1,4 +1,4 @@
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, isNull, sql, type SQL } from "drizzle-orm";
 import {
   factoryContainerCommissions,
   factoryContainers,
@@ -31,20 +31,19 @@ export interface SupplierSettlementBalance extends SupplierUsdEquivalent {
   settlementBalances: { currencyCode: string; balance: string }[];
 }
 
-/**
- * Settlement pools for every supplier of a company, loaded in bulk with the
- * same filters the statement endpoint uses. `asOf` (YYYY-MM-DD) limits the
- * data to what existed on that date, for the historical Net Position.
- */
-export async function loadSupplierSettlementBalances(
-  companyId: number,
-  options: {
-    includeOtw: boolean;
-    asOf?: string | null;
-    knownAt?: FactoryNetPositionAsOf;
-    configuredFxRates: Readonly<Record<string, number>>;
-  }
-): Promise<Map<number, SupplierSettlementBalance>> {
+interface SettlementOptions {
+  includeOtw: boolean;
+  asOf?: string | null;
+  knownAt?: FactoryNetPositionAsOf;
+  configuredFxRates: Readonly<Record<string, number>>;
+}
+
+export async function loadSupplierSettlementBalances(companyId: number, options: SettlementOptions) {
+  return (await loadSupplierSettlementReport(companyId, options)).balances;
+}
+
+/** The report and its inventory valuations share one company- and date-scoped set of source rows. */
+export async function loadSupplierSettlementReport(companyId: number, options: SettlementOptions, contextOnly = false) {
   const { includeOtw, asOf, knownAt, configuredFxRates } = options;
   const seen = (column: typeof factoryContainers.createdAt) =>
     knownAt
@@ -52,18 +51,14 @@ export async function loadSupplierSettlementBalances(
       : asOf
         ? sql`DATE(${column}) <= ${asOf}::date`
         : sql`TRUE`;
+  const recordedByCutoff = (createdAt: SQL) =>
+    knownAt ? netPositionRecordedThrough(createdAt, knownAt, "utc-naive-timestamp") : undefined;
   const result = new Map<number, SupplierSettlementBalance>();
   const suppliersQuery = db
     .select()
     .from(factorySuppliers)
-    .where(
-      and(
-        eq(factorySuppliers.companyId, companyId),
-        knownAt
-          ? netPositionRecordedThrough(sql`${factorySuppliers.createdAt}`, knownAt, "utc-naive-timestamp")
-          : sql`TRUE`
-      )
-    );
+    .where(and(eq(factorySuppliers.companyId, companyId), recordedByCutoff(sql`${factorySuppliers.createdAt}`)))
+    .orderBy(factorySuppliers.name);
 
   const containerDate = (column: typeof factoryContainers.createdAt) => seen(column);
   const containersQuery = db
@@ -79,15 +74,18 @@ export async function loadSupplierSettlementBalances(
         containerDate(factoryContainers.createdAt)
       )
     );
+  if (contextOnly) {
+    const [suppliersList, containers] = await Promise.all([suppliersQuery, containersQuery]);
+    return { suppliersList, containers, balances: result };
+  }
+
   const commissionsQuery = db
     .select()
     .from(factoryContainerCommissions)
     .where(
       and(
         eq(factoryContainerCommissions.companyId, companyId),
-        knownAt
-          ? netPositionRecordedThrough(sql`${factoryContainerCommissions.createdAt}`, knownAt, "utc-naive-timestamp")
-          : sql`TRUE`
+        recordedByCutoff(sql`${factoryContainerCommissions.createdAt}`)
       )
     );
   // The statement treats an ARRIVED container with raw stock as OFFLOADED; the
@@ -142,9 +140,7 @@ export async function loadSupplierSettlementBalances(
       and(
         eq(factorySupplierPayments.companyId, companyId),
         asOf ? sql`${factorySupplierPayments.date} <= ${asOf}` : sql`TRUE`,
-        knownAt
-          ? netPositionRecordedThrough(sql`${factorySupplierPayments.createdAt}`, knownAt, "utc-naive-timestamp")
-          : sql`TRUE`
+        recordedByCutoff(sql`${factorySupplierPayments.createdAt}`)
       )
     );
   const voucherPaymentsQuery = db
@@ -190,9 +186,7 @@ export async function loadSupplierSettlementBalances(
       and(
         eq(factorySupplierFxTransfers.companyId, companyId),
         asOf ? sql`${factorySupplierFxTransfers.date} <= ${asOf}` : sql`TRUE`,
-        knownAt
-          ? netPositionRecordedThrough(sql`${factorySupplierFxTransfers.createdAt}`, knownAt, "utc-naive-timestamp")
-          : sql`TRUE`
+        recordedByCutoff(sql`${factorySupplierFxTransfers.createdAt}`)
       )
     );
 
@@ -249,5 +243,5 @@ export async function loadSupplierSettlementBalances(
       ...supplierUsdEquivalent(settlementBalances, configuredFxRates),
     });
   }
-  return result;
+  return { suppliersList, containers, balances: result };
 }

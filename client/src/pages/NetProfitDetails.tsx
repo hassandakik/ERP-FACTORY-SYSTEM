@@ -1,3 +1,4 @@
+import { useCompany } from "@/contexts/CompanyContext";
 import { useQuery } from "@tanstack/react-query";
 import { ErpOperatingReconciliation } from "./netprofitdetails/ErpOperatingReconciliation";
 import { Card, CardContent } from "@/components/ui/card";
@@ -11,7 +12,20 @@ import { useNetProfitDetailsState } from "./useNetProfitDetailsState";
 import { NetProfitDetailsPageHeaderSection, NetProfitDetailsSection } from "./NetProfitDetailsPageHeaderSection";
 import { NetProfitFormulaCard } from "./NetProfitFormulaCard";
 
+function useNetProfitReportAccess() {
+  const { selectedCompany } = useCompany();
+  const { data: currentUser, isPending: isUserPending } = useQuery<{ role?: string; currentRole?: string; id: string }>(
+    {
+      queryKey: ["/api/auth/me"],
+    }
+  );
+  const isDeveloperMode =
+    (currentUser?.currentRole ?? selectedCompany?.role ?? currentUser?.role ?? "") === "Developer";
+  return { selectedCompany, isDeveloperMode, roleReady: !isUserPending };
+}
+
 export default function NetProfitDetails() {
+  const { selectedCompany, isDeveloperMode, roleReady } = useNetProfitReportAccess();
   const {
     accountOrder,
     clearDates,
@@ -28,17 +42,11 @@ export default function NetProfitDetails() {
     orderActions,
     period,
     refetch,
-    selectedCompany,
     sendWhatsApp,
     setFxHistorySide,
     setPeriod,
     toDate,
-  } = useNetProfitDetailsState();
-  const { data: currentUser } = useQuery<{ role?: string; currentRole?: string; id: string }>({
-    queryKey: ["/api/auth/me"],
-  });
-  const isDeveloperMode =
-    (currentUser?.currentRole ?? selectedCompany?.role ?? currentUser?.role ?? "") === "Developer";
+  } = useNetProfitDetailsState(selectedCompany?.id, isDeveloperMode, roleReady);
 
   const reportError = error && (
     <ErrorState

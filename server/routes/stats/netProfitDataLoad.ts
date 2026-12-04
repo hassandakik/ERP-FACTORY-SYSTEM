@@ -1,7 +1,6 @@
 import type { Company } from "@shared/schema";
 import { pool } from "../../db";
 import { storage } from "../../storage";
-import { resultRows } from "../../lib/queryResult";
 import { toMoney } from "../../lib/money";
 import { notFiscalClosingVoucherText } from "../../services/accounting/balances/periodReportRules";
 import { getNetProfitFuturePnlPolicy } from "./netProfitFuturePnlPolicy";
@@ -29,7 +28,6 @@ export type NetProfitLedgerAccount = {
 export interface NetProfitData {
   companyRecord: Company | undefined;
   companyAccounts: NetProfitLedgerAccount[];
-  hasMigratedEntries: boolean;
   companyBaseCurrency: string;
   accountBalances: Map<number, { debit: number; credit: number }>;
   /**
@@ -43,11 +41,6 @@ export interface NetProfitData {
 /**
  * Load everything /api/stats/net-profit computes from: the company row, its
  * ledger accounts, and the grouped ledger-account balances.
- *
- * Extracted verbatim from the handler. It is one step because the pieces are
- * genuinely coupled - the schema probe decides which SQL form every subsequent
- * query uses, and all of it runs in a single Promise.all so the probe costs no
- * sequential latency. Splitting it further would serialise the batch.
  *
  * tests/snapshots/report-characterization.json pins the endpoint's output across the move.
  */
@@ -77,17 +70,7 @@ export async function loadNetProfitData(
   const _dateClause = futurePnlPolicy.ledgerDateFilter;
   const _futurePnlFilter = futurePnlPolicy.futurePnlFilter;
 
-  // ── Schema-resilient column probe ────────────────────────────────────────
-  // Production may be running with RUN_STARTUP_MIGRATIONS=false so the
-  // multi-currency columns (base_debit_amount, base_credit_amount) and the
-  // ledger_account opening-balance currency columns may not yet exist.
-  // We probe once (two lightweight information_schema lookups) and choose
-  // the right SQL form for every subsequent query in this handler.
-  // Both probes are run in the same parallel batch as the other startup calls
-  // to add zero sequential latency on the happy path.
-  // Wave 13 (owner decision 2): the global parentCompanyId setting no longer
-  // gates supplier inclusion, so it is not loaded here.
-  const [companyRecord, companyAccounts, groupedLedgerRows, hasMigratedResult] = await Promise.all([
+  const [companyRecord, companyAccounts, groupedLedgerRows] = await Promise.all([
     storage.getCompanyById(companyId),
     // Use a raw pool query so we only SELECT the original columns that are
     // guaranteed to exist in every deployment (including pre-migration prod).
@@ -236,24 +219,7 @@ export async function loadNetProfitData(
           _entryParams
         )
       ),
-    // Phase 6 guard: any entry with base_debit_amount set means COALESCE already
-    // returns the correct historical USD base — legacy CFA revaluation must NOT run.
-    // Falls back to { has_migrated: false } when column doesn't exist yet.
-    pool
-      .query<{ has_migrated: boolean }>(
-        `SELECT EXISTS(
-       SELECT 1 FROM voucher_entries ve
-       JOIN vouchers v ON ve.voucher_id = v.id
-       WHERE v.company_id = $1
-         AND ve.base_debit_amount IS NOT NULL
-     ) AS has_migrated`,
-        [companyId]
-      )
-      .catch(() => ({ rows: [{ has_migrated: false }] })),
   ]);
-  // true  → some entries have base_debit_amount → COALESCE returns USD base → skip legacy revaluation
-  // false → all entries are pre-migration legacy OR base column absent → legacy CFA revaluation block applies
-  const hasMigratedEntries = resultRows(hasMigratedResult)[0]?.has_migrated === true;
   const companyBaseCurrency = companyRecord?.baseCurrency || "USD";
 
   // Build accountBalances from grouped SQL result.
@@ -280,7 +246,6 @@ export async function loadNetProfitData(
   return {
     companyRecord,
     companyAccounts,
-    hasMigratedEntries,
     companyBaseCurrency,
     accountBalances,
     profitAndLossBalances,

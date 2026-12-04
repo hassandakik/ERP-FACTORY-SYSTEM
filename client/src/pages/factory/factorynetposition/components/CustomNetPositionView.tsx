@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Equal, EyeOff, Eye, RotateCcw } from "lucide-react";
 
+import { accountsWithVisibilityKeys } from "../accountVisibility";
 import type { CustomViewAccount, NetPositionData } from "../types";
 import { fmt, loadCustomViewHidden, saveCustomViewHidden } from "../utils";
 import { FactoryFxDisplayAmount } from "./FactoryFxDisplayAmount";
@@ -20,38 +21,13 @@ export function CustomNetPositionView({ data, onFxClick }: {
   const companyId = data.companyId;
   const [hiddenKeys, setHiddenKeys] = useState<Set<string>>(() => loadCustomViewHidden(companyId));
 
-  const allAccounts = useMemo<CustomViewAccount[]>(() => {
-    const accountKey = (
-      side: "forUs" | "onUs",
-      rows: NetPositionData["forUs"]["accounts"],
-      a: (typeof rows)[number],
-      index: number
-    ) =>
-      rows.filter((row) => row.name === a.name).length > 1
-        ? `${side}:${a.id != null ? `ledger:${a.id}` : `${a.code}:${a.name}:${index}`}`
-        : `${side}:${a.name}`;
-    const forUsRows = data.forUs.accounts ?? [];
-    const onUsRows = data.onUs.accounts ?? [];
-    const forUs = forUsRows.map((a, index) => ({
-      key: accountKey("forUs", forUsRows, a, index),
-      name: a.name,
-      code: a.code,
-      category: a.category,
-      value: a.value,
-      fxWalletCurrentUsd: a.fxWalletCurrentUsd,
-      side: "forUs" as const,
-    }));
-    const onUs = onUsRows.map((a, index) => ({
-      key: accountKey("onUs", onUsRows, a, index),
-      name: a.name,
-      code: a.code,
-      category: a.category,
-      value: a.value,
-      fxWalletCurrentUsd: a.fxWalletCurrentUsd,
-      side: "onUs" as const,
-    }));
-    return [...forUs, ...onUs];
-  }, [data.forUs.accounts, data.onUs.accounts]);
+  const allAccounts = useMemo<CustomViewAccount[]>(
+    () => [
+      ...accountsWithVisibilityKeys("forUs", data.forUs.accounts ?? []),
+      ...accountsWithVisibilityKeys("onUs", data.onUs.accounts ?? []),
+    ],
+    [data.forUs.accounts, data.onUs.accounts]
+  );
 
   const toggle = useCallback(
     (key: string) => {
@@ -83,7 +59,7 @@ export function CustomNetPositionView({ data, onFxClick }: {
   const customNet = visibleForUsTotal - visibleOnUsTotal;
   const netPositive = customNet >= 0;
   const hiddenCount = allAccounts.filter((a) => hiddenKeys.has(a.key)).length;
-  const visibleCount = allAccounts.filter((a) => !hiddenKeys.has(a.key)).length;
+  const visibleCount = allAccounts.length - hiddenCount;
 
   return (
     <Card data-testid="card-custom-net-position-view">

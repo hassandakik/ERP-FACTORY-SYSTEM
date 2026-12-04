@@ -5,42 +5,47 @@
  * supplier-partner companies.
  */
 import React from "react";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const state = vi.hoisted(() => ({ company: {} as Record<string, unknown> }));
+const state = vi.hoisted(() => ({ company: {} as Record<string, unknown>, reportOptions: vi.fn() }));
+
+vi.mock("@/contexts/CompanyContext", () => ({ useCompany: () => ({ selectedCompany: state.company }) }));
 
 vi.mock("@/pages/useNetProfitDetailsState", () => ({
-  useNetProfitDetailsState: () => ({
-    accountOrder: { canArrange: false, arranging: false, setArranging: () => {}, isSaving: false },
-    clearDates: () => {},
-    data: {
-      forUsTotal: 100,
-      onUsTotal: 40,
-      netPosition: 60,
-      forUs: { accounts: [] },
-      onUs: { accounts: [] },
-      equity: { total: 25, accounts: [] },
-    },
-    displayLayout: undefined,
-    downloadExcel: () => {},
-    error: null,
-    formatAmount: (value: number) => String(value),
-    fromDate: undefined,
-    fxHistorySide: null,
-    isFiltered: false,
-    isLoading: false,
-    orderActions: undefined,
-    parseLocalDate: () => undefined,
-    refetch: () => {},
-    selectFrom: () => {},
-    selectTo: () => {},
-    selectedCompany: state.company,
-    sendWhatsApp: () => {},
-    setFxHistorySide: () => {},
-    toDate: undefined,
-  }),
+  useNetProfitDetailsState: (...options: unknown[]) => {
+    state.reportOptions(...options);
+    return {
+      accountOrder: { canArrange: false, arranging: false, setArranging: () => {}, isSaving: false },
+      clearDates: () => {},
+      data: {
+        forUsTotal: 100,
+        onUsTotal: 40,
+        netPosition: 60,
+        forUs: { accounts: [] },
+        onUs: { accounts: [] },
+        equity: { total: 25, accounts: [] },
+      },
+      displayLayout: undefined,
+      downloadExcel: () => {},
+      error: null,
+      formatAmount: (value: number) => String(value),
+      fromDate: undefined,
+      fxHistorySide: null,
+      isFiltered: false,
+      isLoading: false,
+      orderActions: undefined,
+      parseLocalDate: () => undefined,
+      refetch: () => {},
+      selectFrom: () => {},
+      selectTo: () => {},
+      selectedCompany: state.company,
+      sendWhatsApp: () => {},
+      setFxHistorySide: () => {},
+      toDate: undefined,
+    };
+  },
 }));
 vi.mock("@/pages/netprofitdetails/ErpOperatingReconciliation", () => ({
   ErpOperatingReconciliation: () => <div data-testid="operating-reconciliation" />,
@@ -73,10 +78,12 @@ describe("Net Position details visibility", () => {
   it("shows the operating reconciliation only for the effective Developer role", () => {
     show({ id: 1, role: "Admin" }, { role: "Admin", currentRole: "Developer" });
     expect(reconciliation()).not.toBeNull();
+    expect(state.reportOptions).toHaveBeenLastCalledWith(1, true, true);
     cleanup();
 
     show({ id: 1, role: "Developer" }, { role: "Developer", currentRole: "Admin" });
     expect(reconciliation()).toBeNull();
+    expect(state.reportOptions).toHaveBeenLastCalledWith(1, false, true);
     cleanup();
 
     show({ id: 1, role: "Developer" }, { role: "Admin" });
@@ -85,6 +92,24 @@ describe("Net Position details visibility", () => {
 
     show({ id: 1, role: "Owner" }, { role: "Owner" });
     expect(reconciliation()).toBeNull();
+  });
+
+  it("waits for the effective session role before enabling any report request", async () => {
+    state.company = { id: 17, role: "Developer" };
+    const me = Promise.withResolvers<{ id: string; currentRole: string }>();
+    const client = new QueryClient({ defaultOptions: { queries: { queryFn: () => me.promise, retry: false } } });
+    state.reportOptions.mockClear();
+    render(
+      <QueryClientProvider client={client}>
+        <NetProfitDetails />
+      </QueryClientProvider>
+    );
+    expect(state.reportOptions.mock.calls.every(([, , ready]) => ready === false)).toBe(true);
+    me.resolve({ id: "u1", currentRole: "Admin" });
+    await waitFor(() => expect(state.reportOptions).toHaveBeenLastCalledWith(17, false, true));
+    expect(state.reportOptions.mock.calls.filter(([, , ready]) => ready).every(([, reconcile]) => !reconcile)).toBe(
+      true
+    );
   });
 
   it("shows Partner Capital / Equity only for a supplier-partner company", () => {

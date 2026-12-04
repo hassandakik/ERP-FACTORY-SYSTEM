@@ -43,13 +43,14 @@ export async function getCustomerLedgerAndMemo(
   companyId: number,
   ids: readonly number[],
   asOf?: string | null,
-  knownAt?: FactoryNetPositionAsOf
+  knownAt?: FactoryNetPositionAsOf,
+  heldCharges?: ReadonlyMap<number, Decimal>
 ): Promise<Map<number, CustomerLedgerAndMemo>> {
   const out = new Map<number, CustomerLedgerAndMemo>();
   if (ids.length === 0) return out;
   const [{ parties }, heldByCustomer] = await Promise.all([
     getPartyBalances(db, { companyId, kind: "customer", ids, asOf, memo: true, knownAt }),
-    heldUnfinalizedCustomerCharges(companyId, ids, asOf, knownAt),
+    heldCharges ?? heldUnfinalizedCustomerCharges(companyId, ids, asOf, knownAt),
   ]);
   for (const party of parties) {
     if (party.id === null) continue;
