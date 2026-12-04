@@ -401,7 +401,8 @@ jobs:
     name: Frontend verification and coverage
     needs: verify
     runs-on: ubuntu-26.04
-    timeout-minutes: 20
+    # This job runs the same full frontend coverage suite as PR Checks.
+    timeout-minutes: 60
     permissions:
       contents: read
     env:

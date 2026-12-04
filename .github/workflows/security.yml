@@ -247,7 +247,8 @@ jobs:
     # Whole-repository JS/TS analysis outgrew 30 minutes on 2026-11-22: every run
     # since then was cut off before results, so this required check never
     # completed. Same queries and scope; only the time limit changed.
-    timeout-minutes: 60
+    # The full query suite also exceeded one hour on the two-core runner.
+    timeout-minutes: 180
     permissions:
       contents: read
       security-events: write
