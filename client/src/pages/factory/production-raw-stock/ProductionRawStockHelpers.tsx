@@ -15,6 +15,12 @@ import {
 } from "@/components/ui/alert-dialog";
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 import { useSupplierCategoriesData } from "./useSupplierCategoriesData";
+import { labelled } from "../factoryA11yProps";
+
+const categoryTrigger = (id: number) => ({
+  className: "h-7 w-40 text-xs",
+  ...labelled("Category", `select-supplier-category-${id}`),
+});
 
 export function parseAccountValue(val: string): { type: "ledger" | "supplier"; id: number } | null {
   if (!val) return null;
@@ -159,7 +165,7 @@ export function SupplierCategoriesDialog({ open, onClose }: { open: boolean; onC
                             if (e.key === "Escape") setEditingId(null);
                           }}
                           className="h-7 text-sm flex-1"
-                          data-testid={`input-rename-category-${cat.id}`}
+                          {...labelled("Rename", `input-rename-category-${cat.id}`)}
                         />
                       ) : (
                         <span className="flex-1 text-sm font-medium">{cat.name}</span>
@@ -179,11 +185,11 @@ export function SupplierCategoriesDialog({ open, onClose }: { open: boolean; onC
                                   "Rename Category"
                                 );
                             }}
-                            data-testid={`button-save-rename-${cat.id}`}
+                            {...labelled("Save", `button-save-rename-${cat.id}`)}
                           >
                             <Check className="h-3.5 w-3.5" />
                           </Button>
-                          <Button size="sm" variant="ghost" onClick={() => setEditingId(null)}>
+                          <Button size="sm" variant="ghost" aria-label="Cancel" onClick={() => setEditingId(null)}>
                             <X className="h-3.5 w-3.5" />
                           </Button>
                         </>
@@ -197,7 +203,7 @@ export function SupplierCategoriesDialog({ open, onClose }: { open: boolean; onC
                                 setEditingId(cat.id);
                                 setEditingName(cat.name);
                               }}
-                              data-testid={`button-rename-category-${cat.id}`}
+                              {...labelled("Rename", `button-rename-category-${cat.id}`)}
                             >
                               <Pencil className="h-3.5 w-3.5" />
                             </Button>
@@ -205,7 +211,7 @@ export function SupplierCategoriesDialog({ open, onClose }: { open: boolean; onC
                               size="sm"
                               variant="ghost"
                               onClick={() => setDeletingId(cat.id)}
-                              data-testid={`button-delete-category-${cat.id}`}
+                              {...labelled("Delete", `button-delete-category-${cat.id}`)}
                             >
                               <Trash2 className="h-3.5 w-3.5 text-destructive" />
                             </Button>
@@ -239,7 +245,7 @@ export function SupplierCategoriesDialog({ open, onClose }: { open: boolean; onC
                           );
                         }}
                       >
-                        <SelectTrigger className="h-7 w-40 text-xs" data-testid={`select-supplier-category-${sup.id}`}>
+                        <SelectTrigger {...categoryTrigger(sup.id)}>
                           <SelectValue placeholder="Uncategorized" />
                         </SelectTrigger>
                         <SelectContent>

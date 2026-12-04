@@ -18,6 +18,10 @@ import { AccountCombobox } from "./ProductionRawStockHelpers";
 import type { OffloadFormFields, OffloadLedgerAccount, OffloadSupplierOption } from "./offloadDialogTypes";
 
 const CURRENCY_OPTIONS = ["USD", "EUR", "AUD", "GBP", "LBP"] as const;
+const CURRENCY_TRIGGER = { className: "w-24", "aria-label": "Currency" };
+const DUTY_INPUT = { type: "number", "aria-label": "Duty Amount (USD)" };
+const DUTY_PENDING = { "aria-label": "Duty Payment Pending" };
+const REMOVE_CHARGE = { className: "h-8 w-8 text-muted-foreground hover:text-destructive", "aria-label": "Remove" };
 
 interface OffloadChargeFieldsProps {
   fields: OffloadFormFields;
@@ -77,7 +81,7 @@ export function OffloadChargeFields({
                 onValueChange={setFreightCurrencyCode}
                 disabled={fields.freightFromContainer}
               >
-                <SelectTrigger className="w-24">
+                <SelectTrigger {...CURRENCY_TRIGGER}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -130,7 +134,7 @@ export function OffloadChargeFields({
                 onValueChange={setOtherChargesCurrencyCode}
                 disabled={fields.otherChargesFromContainer}
               >
-                <SelectTrigger className="w-24">
+                <SelectTrigger {...CURRENCY_TRIGGER}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -194,7 +198,7 @@ export function OffloadChargeFields({
                         value={charge.currencyCode}
                         onValueChange={(v) => handleUpdateAdditionalCharge(charge.id, "currencyCode", v)}
                       >
-                        <SelectTrigger className="w-24">
+                        <SelectTrigger {...CURRENCY_TRIGGER}>
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -209,7 +213,7 @@ export function OffloadChargeFields({
                         type="button"
                         variant="ghost"
                         size="icon"
-                        className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                        {...REMOVE_CHARGE}
                         onClick={() => handleRemoveAdditionalCharge(charge.id)}
                       >
                         <X className="h-4 w-4" />
@@ -250,14 +254,14 @@ export function OffloadChargeFields({
           <div className="space-y-2">
             <Label>Duty Amount (USD)</Label>
             <Input
-              type="number"
+              {...DUTY_INPUT}
               step="0.01"
               value={fields.dutyAmount}
               onChange={(e) => setDutyAmount(e.target.value)}
             />
           </div>
           <div className="flex items-center space-x-2">
-            <Switch checked={fields.dutyPending} onCheckedChange={setDutyPending} />
+            <Switch {...DUTY_PENDING} checked={fields.dutyPending} onCheckedChange={setDutyPending} />
             <Label>Duty Payment Pending</Label>
           </div>
         </div>

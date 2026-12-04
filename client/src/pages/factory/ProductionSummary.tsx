@@ -221,7 +221,7 @@ export default function ProductionSummary() {
                         <TableCell className="text-right font-mono">{formatNumber(remaining)}</TableCell>
                         <TableCell>
                           <div className="flex items-center gap-2">
-                            <Progress value={utilization} className="h-2 flex-1" />
+                            <Progress value={utilization} className="h-2 flex-1" aria-label="Utilization" />
                             <Badge variant="secondary" data-testid={`badge-util-${batch.id}`}>
                               {utilization.toFixed(0)}%
                             </Badge>

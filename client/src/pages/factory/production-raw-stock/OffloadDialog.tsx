@@ -12,6 +12,9 @@ import { useOffloadFormState } from "./useOffloadFormState";
 import { OffloadChargeFields } from "./OffloadChargeFields";
 import type { OffloadDialogProps } from "./offloadDialogTypes";
 
+const CONTAINER_COMBO = { role: "combobox", "aria-label": "Select Container" } as const;
+const OFFLOAD_DATE = { type: "date", "aria-label": "Offload Date" } as const;
+
 export function OffloadDialog({
   open,
   onOpenChange,
@@ -80,7 +83,7 @@ export function OffloadDialog({
                 <PopoverTrigger asChild>
                   <Button
                     variant="outline"
-                    role="combobox"
+                    {...CONTAINER_COMBO}
                     aria-expanded={containerComboOpen}
                     className="w-full justify-between font-normal"
                   >
@@ -129,7 +132,7 @@ export function OffloadDialog({
             </div>
             <div className="space-y-2">
               <Label>Offload Date</Label>
-              <Input type="date" value={fields.offloadDate} onChange={(e) => setOffloadDate(e.target.value)} />
+              <Input {...OFFLOAD_DATE} value={fields.offloadDate} onChange={(e) => setOffloadDate(e.target.value)} />
             </div>
           </div>
 

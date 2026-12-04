@@ -1,4 +1,5 @@
 // Extracted from ./MixBatchListMixBatchList.tsx
+import { labelled } from "../factoryA11yProps";
 import { MixIntegrityAuditControls } from "./MixIntegrityAuditControls";
 import { Button } from "@/components/ui/button";
 import { CardHeader, CardTitle } from "@/components/ui/card";
@@ -71,7 +72,7 @@ export function MixBatchListHeader({
           value={mixBatchDate}
           onChange={(e) => setMixBatchDate(e.target.value)}
           className="min-h-11 min-w-0 w-full rounded-lg border border-input bg-background px-3 py-1 text-base font-semibold outline-hidden focus-visible:ring-2 focus-visible:ring-ring sm:min-h-9 sm:w-auto sm:text-sm"
-          data-testid="input-mix-batch-date"
+          {...labelled("Report date", "input-mix-batch-date")}
         />
         <Button
           variant="outline"
