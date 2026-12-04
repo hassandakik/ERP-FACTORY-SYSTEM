@@ -45,6 +45,10 @@ const reservationSchema=z.object({
   orderId:id,dispatchId:id,baleId:id,revision:id,financialId:id,sourceClaimId:id,
   sourceFingerprint:z.string().regex(/^[a-f0-9]{64}$/),goodsCost:z.string(),
   baleReference:z.string().min(1),
+  allocationVersion:z.literal(1).optional(),
+  billableChargeCost:z.string().regex(/^\d{1,14}\.\d{2}$/).optional(),
+  discountCost:z.string().regex(/^\d{1,14}\.\d{2}$/).optional(),
+  payableCost:z.string().regex(/^\d{1,14}\.\d{2}$/).optional(),
 });
 
 export async function confirmSackIntake(companyId:number,operationId:number,actor:RetailJournalActor,raw:unknown){
@@ -90,7 +94,7 @@ export async function confirmSackIntake(companyId:number,operationId:number,acto
       const source=reservationSchema.parse(reservation.metadata);
       if(source.retailCompanyId!==companyId||source.factoryCompanyId!==meta.factoryCompanyId||
           source.supplierId!==meta.supplierId||source.receivingLocationId!==meta.locationId||
-          source.baleReference!==meta.sackReference||!new MoneyDecimal(source.goodsCost).eq(meta.totalCost)){
+          source.baleReference!==meta.sackReference||!new MoneyDecimal(source.payableCost??source.goodsCost).eq(meta.totalCost)){
         throw new Error("Factory reservation and intake do not reconcile");
       }
       const proof=await reserveFactorySackSourceTx(tx,{
@@ -98,6 +102,7 @@ export async function confirmSackIntake(companyId:number,operationId:number,acto
         supplierId:source.supplierId,receivingLocationId:source.receivingLocationId,
         orderId:source.orderId,dispatchId:source.dispatchId,baleId:source.baleId,
         expectedRevision:source.revision,expectedSourceFingerprint:source.sourceFingerprint,
+        expectedPayableCost:source.payableCost??source.goodsCost,
       });
       if(!proof.replayed||proof.destinationReservationId!==reservation.id||proof.sourceClaimId!==source.sourceClaimId){
         throw new Error("Factory source claim changed");
@@ -107,8 +112,11 @@ export async function confirmSackIntake(companyId:number,operationId:number,acto
         companyId:source.factoryCompanyId,orderId:source.orderId,dispatchId:source.dispatchId,
         userId:actor.userId,username:actor.username??actor.userId,
       },source.baleId);
-      if(!new MoneyDecimal(dispatch.tripBillableCharges).isZero()||!new MoneyDecimal(dispatch.tripDiscountTotal).isZero()){
-        throw new Error("Factory trip charges or discounts require reviewed payable allocation before confirmation");
+      if(dispatch.payableCost!==(source.payableCost??source.goodsCost)||
+          dispatch.billableChargeCost!==(source.billableChargeCost??"0.00")||
+          dispatch.discountCost!==(source.discountCost??"0.00")||
+          !new MoneyDecimal(dispatch.payableCost).eq(meta.totalCost)){
+        throw new Error("Factory charge allocation differs from the reviewed reservation; reconcile before confirmation");
       }
       await assertTransactionCompanyScope(tx,companyId);
       invoiceReference=`FACTORY-SACK-${source.factoryCompanyId}-${source.baleId}`;
