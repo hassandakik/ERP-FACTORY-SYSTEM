@@ -27,13 +27,17 @@ export function LoadingSetupCard({ model }: { model: FactoryContainerLoadingScan
 
       <div className="space-y-4 bg-gradient-to-b from-white to-slate-50/30 p-4 dark:from-[hsl(var(--factory-hue)_50%_13%)] dark:to-[hsl(var(--factory-hue)_53%_12%)] sm:p-5">
         <div>
-          <label className="mb-1.5 flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+          <label
+            className="mb-1.5 flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground"
+            htmlFor="loading-setup-customer"
+          >
             <UserRound className="h-3.5 w-3.5" />
             {model.tr("customer")}
           </label>
           <Select value={model.selectedCustomerId} onValueChange={model.setSelectedCustomerId} disabled={!!orderId}>
             <SelectTrigger
               className="h-11 rounded-xl border-blue-200/90 bg-slate-50/60 shadow-sm focus:ring-blue-500/30 dark:border-blue-500/25 dark:bg-[hsl(var(--factory-hue)_59%_11%)]"
+              id="loading-setup-customer"
               data-testid="select-customer"
             >
               <SelectValue placeholder={model.tr("selectCustomer")} />
@@ -49,13 +53,17 @@ export function LoadingSetupCard({ model }: { model: FactoryContainerLoadingScan
         </div>
 
         <div>
-          <label className="mb-1.5 flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+          <label
+            className="mb-1.5 flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground"
+            htmlFor="loading-setup-location"
+          >
             <MapPin className="h-3.5 w-3.5" />
             {model.tr("loadingLocation")}
           </label>
           <Select value={model.selectedLocationId} onValueChange={model.setSelectedLocationId} disabled={!!orderId}>
             <SelectTrigger
               className="h-11 rounded-xl border-blue-200/90 bg-slate-50/60 shadow-sm focus:ring-blue-500/30 dark:border-blue-500/25 dark:bg-[hsl(var(--factory-hue)_59%_11%)]"
+              id="loading-setup-location"
               data-testid="select-location"
             >
               <SelectValue placeholder={model.tr("selectLocation")} />
@@ -72,13 +80,17 @@ export function LoadingSetupCard({ model }: { model: FactoryContainerLoadingScan
 
         {customerId && !orderId && activeProformas.length > 0 && (
           <div>
-            <label className="mb-1.5 flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            <label
+              className="mb-1.5 flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground"
+              htmlFor="loading-setup-proforma"
+            >
               <FileText className="h-3.5 w-3.5" />
               {model.tr("proforma")}
             </label>
             <Select value={model.selectedProformaId} onValueChange={model.setSelectedProformaId}>
               <SelectTrigger
                 className="h-11 rounded-xl border-blue-200/90 bg-slate-50/60 shadow-sm focus:ring-blue-500/30 dark:border-blue-500/25 dark:bg-[hsl(var(--factory-hue)_59%_11%)]"
+                id="loading-setup-proforma"
                 data-testid="select-proforma"
               >
                 <SelectValue placeholder={model.tr("selectProforma")} />
@@ -107,7 +119,10 @@ export function LoadingSetupCard({ model }: { model: FactoryContainerLoadingScan
         )}
 
         <div>
-          <label className="mb-1.5 block text-xs font-medium uppercase tracking-wide text-muted-foreground">
+          <label
+            className="mb-1.5 block text-xs font-medium uppercase tracking-wide text-muted-foreground"
+            htmlFor="loading-setup-note"
+          >
             {model.tr("note")}
           </label>
           {orderId ? (
@@ -120,6 +135,7 @@ export function LoadingSetupCard({ model }: { model: FactoryContainerLoadingScan
                 rows={2}
                 readOnly={!model.canChangeExistingRecords}
                 title={model.changeDisabledReason ?? undefined}
+                id="loading-setup-note"
                 data-testid="input-loading-note"
               />
               {model.canChangeExistingRecords && (
@@ -143,6 +159,7 @@ export function LoadingSetupCard({ model }: { model: FactoryContainerLoadingScan
               placeholder={model.tr("optionalNote")}
               className="min-h-[88px] resize-none rounded-xl border-blue-200/90 bg-slate-50/60 text-sm shadow-sm focus-visible:ring-blue-500/30 dark:border-blue-500/25 dark:bg-[hsl(var(--factory-hue)_59%_11%)]"
               rows={2}
+              id="loading-setup-note"
               data-testid="input-loading-note"
             />
           )}

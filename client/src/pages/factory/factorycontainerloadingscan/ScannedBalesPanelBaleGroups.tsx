@@ -105,6 +105,7 @@ export function ScanControls({ model }: { model: FactoryContainerLoadingScanMode
             accept=".xlsx"
             className="hidden"
             onChange={model.handleImportFile}
+            aria-label={model.tr("importExcel")}
             data-testid="input-import-file"
           />
         )}
@@ -129,6 +130,7 @@ export function ScanControls({ model }: { model: FactoryContainerLoadingScanMode
             title={model.changeDisabledReason ?? undefined}
             className={`h-14 min-w-0 rounded-xl border-blue-200/80 bg-white pl-12 font-mono text-base shadow-sm transition-all focus-visible:border-blue-500 focus-visible:ring-2 focus-visible:ring-blue-500/30 dark:border-blue-500/25 dark:bg-[hsl(var(--factory-hue)_56%_11%)] sm:text-lg ${model.scanInputClass}`}
             autoFocus
+            aria-label={model.tr("scanPlaceholder")}
             data-testid="input-scan-code"
           />
         </div>
