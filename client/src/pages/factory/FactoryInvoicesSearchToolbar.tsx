@@ -78,7 +78,12 @@ export function FactoryInvoicesSearchToolbar({
             </span>
           </Button>
         </PopoverTrigger>
-        <PopoverContent align="end" className="w-64 p-3" aria-label="Visible columns" data-testid="invoice-columns-menu">
+        <PopoverContent
+          align="end"
+          className="w-64 p-3"
+          aria-label="Visible columns"
+          data-testid="invoice-columns-menu"
+        >
           <div className="text-sm font-semibold">Visible columns</div>
           <p className="mt-0.5 text-xs text-muted-foreground">Your choices are saved on this device.</p>
           <div className="mt-3 max-h-72 space-y-1 overflow-y-auto">

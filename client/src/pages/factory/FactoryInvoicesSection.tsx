@@ -69,7 +69,9 @@ export function FactoryInvoicesSection({
               </TableHead>
             )}
             {isColumnVisible("agent") && (
-              <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Agent</TableHead>
+              <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+                Agent
+              </TableHead>
             )}
             {isColumnVisible("destination") && (
               <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">

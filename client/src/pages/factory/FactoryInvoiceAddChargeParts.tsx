@@ -34,7 +34,7 @@ export function FactoryInvoiceAddChargeFields({
       </div>
       <div className="grid grid-cols-2 gap-2">
         <Select value={m.newChargeType} onValueChange={m.setNewChargeType}>
-          <SelectTrigger className="text-sm" data-testid="select-new-charge-type">
+          <SelectTrigger className="text-sm" aria-label="Type" data-testid="select-new-charge-type">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

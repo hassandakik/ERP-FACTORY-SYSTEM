@@ -8,10 +8,21 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Pencil, Trash2 } from "lucide-react";
 import { confirmAction } from "@/components/ConfirmHost";
+import { useEscapeBack } from "@/hooks/use-escape-back";
 import type { FactoryInvoiceDetailPageModel, FactoryInvoiceView } from "./FactoryInvoiceDetailPageModel";
 import { FactoryInvoiceAddChargeSection } from "./FactoryInvoiceAddChargeSection";
 
+/** Escape closes an open charge-amount editor instead of only blurring its input. */
+function useCancelChargeAmountOnEscape(m: FactoryInvoiceDetailPageModel) {
+  const cancel = () => {
+    m.setEditingChargeAmount(null);
+    m.setChargeAmountInput("");
+  };
+  useEscapeBack(m.editingChargeAmount !== null ? cancel : null, { priority: "layer" });
+}
+
 export function FactoryInvoiceChargesCard({ m, v }: { m: FactoryInvoiceDetailPageModel; v: FactoryInvoiceView }) {
+  useCancelChargeAmountOnEscape(m);
   const { selectedCompany } = useCompany();
   const { data: postingAccounts = [] } = useQuery<Array<{ id: number; name: string }>>({
     queryKey: ["/api/ledger-accounts?includeHidden=true&profile=picker", selectedCompany?.id],
@@ -75,6 +86,7 @@ export function FactoryInvoiceChargesCard({ m, v }: { m: FactoryInvoiceDetailPag
                               }
                             }}
                             autoFocus
+                            aria-label="Amount"
                             data-testid={`input-charge-amount-${charge.id}`}
                           />
                           <Button
@@ -121,6 +133,7 @@ export function FactoryInvoiceChargesCard({ m, v }: { m: FactoryInvoiceDetailPag
                                 m.setEditingChargeAmount(charge.id);
                                 m.setChargeAmountInput(charge.amount);
                               }}
+                              aria-label="Edit"
                               data-testid={`button-edit-charge-amount-${charge.id}`}
                             >
                               <Pencil className="h-3 w-3" />

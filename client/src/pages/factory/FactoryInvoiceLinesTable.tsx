@@ -3,6 +3,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Pencil } from "lucide-react";
+import { useEscapeBack } from "@/hooks/use-escape-back";
 import type { FactoryInvoiceDetailPageModel, FactoryInvoiceView } from "./FactoryInvoiceDetailPageModel";
 
 export function FactoryInvoiceLinesTable({
@@ -14,6 +15,8 @@ export function FactoryInvoiceLinesTable({
   v: FactoryInvoiceView;
   order: NonNullable<FactoryInvoiceDetailPageModel["order"]>;
 }) {
+  // Escape cancels the price edit; without this layer the shared handler blurs the input, which saves it.
+  useEscapeBack(m.editingArticleCode ? m.cancelEdit : null, { priority: "layer" });
   return (
     <Card className="mb-6">
       <Table mobileLayout="cards">
