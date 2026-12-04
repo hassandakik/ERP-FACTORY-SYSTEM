@@ -112,6 +112,19 @@ describe("Factory to Retail sack source persistence", () => {
       const intake=await saveSackIntakeDraft(retailCompanyId,w.userId,{
         sourceType:"factory",idempotencyKey:w.tag+"-factory-confirm",reservationId:first.destinationReservationId,
       });
+      // An opening balance can already include this physical bale, even when
+      // the supplier has no current vouchers. Never create a second payable.
+      const attempt=()=>inPair(w,retailCompanyId,async()=>confirmSackIntake(
+        retailCompanyId,intake.operationId,{userId:w.userId},{expectedVersion:0,confirmNewPayable:true}
+      ));
+      await w.q("UPDATE suppliers SET opening_balance=200 WHERE company_id=$1 AND id=$2",[retailCompanyId,supplierId]);
+      await expect(attempt()).rejects.toThrow(/opening balance requires source reconciliation/);
+      await w.q("UPDATE suppliers SET opening_balance=0 WHERE company_id=$1 AND id=$2",[retailCompanyId,supplierId]);
+      await w.q("UPDATE retail_stock_operations SET metadata=jsonb_set(metadata,'{currency}',to_jsonb('EUR'::text)) WHERE company_id=$1 AND id=$2",[retailCompanyId,intake.operationId]);
+      await expect(attempt()).rejects.toThrow(/currency and rate/);
+      await w.q("UPDATE retail_stock_operations SET metadata=jsonb_set(metadata,'{currency}',to_jsonb('USD'::text)) WHERE company_id=$1 AND id=$2",[retailCompanyId,intake.operationId]);
+      expect((await w.q("SELECT COUNT(*)::int AS n FROM vouchers WHERE company_id=$1",[retailCompanyId]))[0].n).toBe(0);
+      expect((await w.q("SELECT metadata->>'status' AS status FROM retail_stock_operations WHERE company_id=$1 AND id=$2",[retailCompanyId,intake.operationId]))[0].status).toBe("draft");
       const confirmed=await inPair(w,retailCompanyId,async tx=>{
         // The public service owns a nested transaction on the rollback fixture.
         // The authorized company context is inherited.
