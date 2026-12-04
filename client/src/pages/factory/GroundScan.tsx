@@ -137,8 +137,8 @@ export default function GroundScan() {
                 <AlertDialogHeader>
                   <AlertDialogTitle>Clear all scans?</AlertDialogTitle>
                   <AlertDialogDescription>
-                    This will remove all {gs.scannedBales.length} scanned bales from the selected scan list for everyone.
-                    Other locations will not be affected. This cannot be undone.
+                    This will remove all {gs.scannedBales.length} scanned bales from the selected scan list for
+                    everyone. Other locations will not be affected. This cannot be undone.
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
@@ -184,7 +184,9 @@ export default function GroundScan() {
                 <TableHead>Status</TableHead>
                 <TableHead>Date Produced</TableHead>
                 <TableHead>Worker</TableHead>
-                <TableHead className="w-8" />
+                <TableHead className="w-8">
+                  <span className="sr-only">Actions</span>
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
