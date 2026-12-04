@@ -1,8 +1,8 @@
-# Online Retail sack lifecycle — Phase 8 (first accounting implementation)
+# Online Retail sack lifecycle — Phase 8 accounting checkpoint
 
-**Status: started; booked inventory valuation, pending asset control and
-unopened external receipt reversal implemented in source. Full Phase 8 is
-not complete. Do not merge or deploy.**
+**Status: in progress. Booked inventory valuation, pending asset control,
+external receipt reversal before offload, and original journal safeguards
+are implemented in source. Full Phase 8 is not complete. Do not merge or deploy.**
 
 ## Implemented
 
@@ -38,6 +38,38 @@ not complete. Do not merge or deploy.**
   accounting route and a guarded Sack Management action. The additional
   RETAIL_SACK_REVERSAL_ENABLED flag defaults to false. Do not turn it on
   until the full accounting and concurrent payment safety tests pass.
+
+## Continuation checkpoint (2026-12-04)
+
+Implemented on the same draft branch:
+
+- Factory confirmation refuses unallocated supplier opening balances and
+  draft currency/rate that differ from the frozen USD dispatch. The existing
+  credit exclusion requires a company-owned reservation, source fingerprint,
+  matching supplier, original receipt voucher identity and posting request.
+  This is a conservative guard, not adoption of a legacy payable.
+- Immutable original pending-asset/supplier-credit evidence is now checked
+  after submission too, before offload and tracked POS cost/return handling.
+- External submitted receipts that have never been offloaded may be reversed
+  in one transaction only with explicit stock-removal confirmation. The
+  original receiving ranges are removed using exact allocated value, other
+  receipts remain untouched, the submission journal and original supplier
+  journal are mirrored, and original metadata/history is retained. Existing
+  supplier settlement/opening balance/closed-period refusals remain. A
+  partially offloaded, sold or Factory-linked sack is still refused.
+- The gated Sack Management action provides the extra confirmation and shows
+  the submission reversal voucher; the new journal number is protected from
+  generic mutation. Related inventory, catalog and accounting caches are
+  invalidated on success.
+
+New regression fixtures were committed for opening balance/currency refusal,
+missing original receipt before offload, exact submitted cancellation with
+mixed stock, idempotent replay, partial-offload refusal and ownership of
+the submission reversal journal. These database tests have **not** run.
+At code head fb9a6ebe7e92b2eb5d71fa49ea6598b553a172dd the push workflow
+47292539350 returned startup_failure; no pull-request workflow run was
+returned. No full build/typecheck/database/browser certification is claimed.
+The activation flags remain off. No production writes or deployment.
 
 ## Verification actually performed
 
@@ -76,8 +108,8 @@ Committed but not executed:
 2. Factory trip charge and discount allocation, complete paired
    receivable/payable reconciliation, and verified paired payment/settlement
    and reversal behavior across both companies.
-3. Controlled submitted/offloaded sack corrections and reversals, batch-aware
-   ordinary transfers, counts and adjustments, plus review of every stock
+3. Controlled reversals after offload or sale, coordinated Factory-linked
+   reversal, batch-aware ordinary transfers, counts and adjustments, plus review of every stock
    and voucher mutation path. Do not remove the fail-closed legacy guards
    prematurely.
 4. Exact booked valuation of mixed tracked/untracked residuals across many
