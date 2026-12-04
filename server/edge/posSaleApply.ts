@@ -99,6 +99,17 @@ async function existingSale(client: Queryable, event: Phase9PosSaleEvent) {
   return prior.rows[0] ?? null;
 }
 
+/** On-hand quantity per stock item at one location, in one read (inventory is unique on location + item). */
+async function readOnHand(client: Queryable, companyId: number, locationId: number, stockItemIds: number[]) {
+  const balances = await client.query(
+    "SELECT stock_item_id, quantity::text AS quantity FROM inventory WHERE company_id = $1 AND location_id = $2 AND stock_item_id = ANY($3::int[])",
+    [companyId, locationId, stockItemIds]
+  );
+  return new Map<number, string>(
+    balances.rows.map((row: { stock_item_id: number; quantity: string }) => [Number(row.stock_item_id), row.quantity])
+  );
+}
+
 async function apply(
   client: Queryable,
   event: Phase9PosSaleEvent,
@@ -172,13 +183,7 @@ async function apply(
     for (const line of p.items) {
       needed.set(line.stockItemId, (needed.get(line.stockItemId) ?? toMoney(0)).plus(toMoney(line.quantity)));
     }
-    const balances = await client.query(
-      "SELECT stock_item_id, quantity::text AS quantity FROM inventory WHERE company_id = $1 AND location_id = $2 AND stock_item_id = ANY($3::int[])",
-      [event.companyId, p.locationId, [...needed.keys()]]
-    );
-    const onHand = new Map<number, string>(
-      balances.rows.map((row: { stock_item_id: number; quantity: string }) => [Number(row.stock_item_id), row.quantity])
-    );
+    const onHand = await readOnHand(client, event.companyId, p.locationId, [...needed.keys()]);
     for (const [stockItemId, quantity] of needed) {
       const available = toMoney(onHand.get(stockItemId) ?? "0");
       if (available.minus(quantity).isNegative()) {

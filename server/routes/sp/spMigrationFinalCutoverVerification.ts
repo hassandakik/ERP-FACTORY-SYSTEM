@@ -17,15 +17,27 @@ import {
 } from "./spMigrationFinalCutoverVerificationVerifyContainers";
 export type { VerificationArea } from "./spMigrationFinalCutoverVerificationVerifyContainers";
 
-function rowsByUser(result: unknown): Map<string, Record<string, unknown>[]> {
-  const grouped = new Map<string, Record<string, unknown>[]>();
+type AssignmentRow = Record<string, unknown>;
+
+function groupByUser(result: unknown): (userId: unknown) => AssignmentRow[] {
+  const grouped = new Map<string, AssignmentRow[]>();
   for (const row of resultRows(result)) {
     const key = String(row.user_id);
-    const rows = grouped.get(key) ?? [];
-    rows.push(row);
-    grouped.set(key, rows);
+    if (!grouped.has(key)) grouped.set(key, []);
+    grouped.get(key)!.push(row);
   }
-  return grouped;
+  return (userId) => grouped.get(String(userId)) ?? [];
+}
+
+/** Every user's extra locations and cash mappings, loaded once for the company. */
+async function loadUserAssignments(sourceId: number) {
+  const locations = await db.execute(sql`
+    SELECT user_id, location_id FROM user_locations WHERE company_id = ${sourceId}
+  `);
+  const cashMappings = await db.execute(sql`
+    SELECT user_id, location_id, cash_account_id FROM user_location_cash_accounts WHERE company_id = ${sourceId}
+  `);
+  return { locationsOf: groupByUser(locations), cashMappingsOf: groupByUser(cashMappings) };
 }
 
 async function verifyUserMappings(
@@ -45,18 +57,7 @@ async function verifyUserMappings(
   let locationsChecked = 0;
   let cashMappingsChecked = 0;
   const mismatches: string[] = [];
-
-  // Every user's extra locations and cash mappings, loaded once for the company.
-  const locationsByUser = rowsByUser(
-    await db.execute(sql`
-      SELECT user_id, location_id FROM user_locations WHERE company_id = ${sourceId}
-    `)
-  );
-  const cashMappingsByUser = rowsByUser(
-    await db.execute(sql`
-      SELECT user_id, location_id, cash_account_id FROM user_location_cash_accounts WHERE company_id = ${sourceId}
-    `)
-  );
+  const assignments = await loadUserAssignments(sourceId);
 
   for (const role of resultRows(rolesResult)) {
     if (role.assigned_location_id) {
@@ -71,13 +72,13 @@ async function verifyUserMappings(
         mismatches.push(`User ${role.user_id}: cash account ${role.cash_account_id} is unmapped.`);
       }
     }
-    for (const row of locationsByUser.get(String(role.user_id)) ?? []) {
+    for (const row of assignments.locationsOf(role.user_id)) {
       locationsChecked++;
       if (!(await resolveTargetLocation(sourceId, targetId, pn(row.location_id)))) {
         mismatches.push(`User ${role.user_id}: location ${row.location_id} is unmapped.`);
       }
     }
-    for (const row of cashMappingsByUser.get(String(role.user_id)) ?? []) {
+    for (const row of assignments.cashMappingsOf(role.user_id)) {
       cashMappingsChecked++;
       const location = await resolveTargetLocation(sourceId, targetId, pn(row.location_id));
       const account = await resolveTargetLedgerAccount(pn(row.cash_account_id), targetId);
