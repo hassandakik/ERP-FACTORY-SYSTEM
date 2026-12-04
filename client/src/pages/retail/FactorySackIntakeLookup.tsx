@@ -9,7 +9,7 @@ import { getJson, type Location } from "./retailInventoryTypes";
 import type { SupplierOption } from "./retailSupplierImportTypes";
 
 type Candidate={factoryCompanyId:number;baleId:number;baleReference:string;productName:string;
-  goodsCost:string;orderId:number;dispatchId:number;financialId:number;revision:number;
+  goodsCost:string;billableChargeCost:string;discountCost:string;payableCost:string;orderId:number;dispatchId:number;financialId:number;revision:number;
   sourceFingerprint:string;customerId:number;customerName:string};
 const fieldClass="h-10 w-full rounded-md border border-input bg-background px-3 text-sm";
 
@@ -40,7 +40,7 @@ export function FactorySackIntakeLookup({companyId,suppliers,locations,disabled,
         factoryCompanyId:chosen.factoryCompanyId,customerId:chosen.customerId,
         supplierId:Number(supplier),receivingLocationId:Number(location),orderId:chosen.orderId,
         dispatchId:chosen.dispatchId,baleId:chosen.baleId,expectedRevision:chosen.revision,
-        expectedSourceFingerprint:chosen.sourceFingerprint,confirmCounterparty:true,
+        expectedSourceFingerprint:chosen.sourceFingerprint,expectedPayableCost:chosen.payableCost,confirmCounterparty:true,
       })).json();
     },
     onSuccess:result=>{
@@ -73,10 +73,11 @@ export function FactorySackIntakeLookup({companyId,suppliers,locations,disabled,
     {search&&candidates.isSuccess&&!candidates.data.length&&<p className="text-sm text-muted-foreground">No unreserved, financially posted dispatch matches this bale reference.</p>}
     {search&&candidates.data?.map(c=><Button key={c.financialId+":"+c.baleId} variant={chosen?.financialId===c.financialId&&chosen.baleId===c.baleId?"default":"outline"}
       disabled={locked} className="mr-2 h-auto whitespace-normal text-left" onClick={()=>setChosen(c)}>
-      {c.baleReference} — {c.productName} — USD {c.goodsCost} — Dispatch #{c.dispatchId}
+      {c.baleReference} — {c.productName} — USD {c.payableCost} payable — Dispatch #{c.dispatchId}
     </Button>)}
     {chosen&&<div className="space-y-2">
       <p className="text-sm">Factory customer: {chosen.customerName}. Select its corresponding Retail supplier.</p>
+      <p className="text-sm">Goods ${chosen.goodsCost} + billable charges ${chosen.billableChargeCost} − discount ${chosen.discountCost} = <strong>${chosen.payableCost} payable</strong>. Internal Factory expenses excluded.</p>
       <div className="grid gap-2 sm:grid-cols-2">
         <label className="text-sm">Retail supplier<select className={fieldClass} value={supplier} disabled={locked} onChange={e=>setSupplier(e.target.value)}>
           <option value="">Select supplier</option>{suppliers.map(s=><option key={s.id} value={s.id}>{s.legalName||s.name||s.code||s.id}</option>)}
@@ -86,7 +87,7 @@ export function FactorySackIntakeLookup({companyId,suppliers,locations,disabled,
         </select></label>
       </div>
       <Button disabled={locked||!supplier||!location} onClick={async()=>{
-        if(await confirmAction({title:"Reserve this dispatched bale?",description:"Confirm the Factory customer and Retail supplier represent the same counterparty. The source price is locked. No stock or payable is posted.",confirmText:"Reserve bale",tone:"warning"}))link.mutate();
+        if(await confirmAction({title:"Reserve this dispatched bale?",description:`Confirm the corresponding counterparty and allocated USD ${chosen.payableCost} (goods ${chosen.goodsCost}, charges ${chosen.billableChargeCost}, discount ${chosen.discountCost}). No stock or payable is posted yet.`,confirmText:"Reserve bale",tone:"warning"}))link.mutate();
       }}>{link.isPending?"Reserving…":"Reserve for Retail"}</Button>
     </div>}
     {error&&<p role="alert" className="text-sm text-destructive">{error}</p>}
