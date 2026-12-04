@@ -219,38 +219,42 @@ export function FactoryDispatchAddRideDialog({
         </DialogHeader>
         <div className="space-y-3">
           <div className="space-y-1.5">
-            <Label>Truck Plate</Label>
+            <Label htmlFor="ride-truck-plate">Truck Plate</Label>
             <Input
               placeholder="e.g. LEB-1234"
               value={rideForm.truckPlate}
               onChange={(e) => setRideForm((f) => ({ ...f, truckPlate: e.target.value }))}
+              id="ride-truck-plate"
               data-testid="input-truck-plate"
             />
           </div>
           <div className="space-y-1.5">
-            <Label>Driver Name</Label>
+            <Label htmlFor="ride-driver-name">Driver Name</Label>
             <Input
               placeholder="Driver name"
               value={rideForm.driverName}
               onChange={(e) => setRideForm((f) => ({ ...f, driverName: e.target.value }))}
+              id="ride-driver-name"
               data-testid="input-driver-name"
             />
           </div>
           <div className="space-y-1.5">
-            <Label>Destination</Label>
+            <Label htmlFor="ride-destination">Destination</Label>
             <Input
               placeholder="Destination"
               value={rideForm.destination}
               onChange={(e) => setRideForm((f) => ({ ...f, destination: e.target.value }))}
+              id="ride-destination"
               data-testid="input-ride-destination"
             />
           </div>
           <div className="space-y-1.5">
-            <Label>Notes</Label>
+            <Label htmlFor="ride-notes">Notes</Label>
             <Textarea
               rows={2}
               value={rideForm.notes}
               onChange={(e) => setRideForm((f) => ({ ...f, notes: e.target.value }))}
+              id="ride-notes"
               data-testid="textarea-ride-notes"
             />
           </div>

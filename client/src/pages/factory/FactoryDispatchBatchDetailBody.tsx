@@ -168,7 +168,9 @@ export function FactoryDispatchBatchDetailBody({
                       <TableHead className="text-right">Weight</TableHead>
                       <TableHead className="text-right">Amount</TableHead>
                       <TableHead>Status</TableHead>
-                      <TableHead />
+                      <TableHead>
+                        <span className="sr-only">Actions</span>
+                      </TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
