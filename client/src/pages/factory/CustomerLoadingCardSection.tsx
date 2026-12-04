@@ -37,7 +37,12 @@ export function CustomerLoadingCardSection({
             <UserRound className="h-6 w-6" />
           </div>
           <div className="min-w-0 w-full max-w-xl space-y-2">
-            <div className="text-sm font-semibold text-slate-800 dark:text-blue-100">Customer</div>
+            <div
+              id="customer-loading-customer-label"
+              className="text-sm font-semibold text-slate-800 dark:text-blue-100"
+            >
+              Customer
+            </div>
             <Select
               value={customerId}
               onValueChange={(value) => {
@@ -50,6 +55,7 @@ export function CustomerLoadingCardSection({
             >
               <SelectTrigger
                 className="h-11 w-full border-indigo-200 bg-white/90 font-medium shadow-sm focus:ring-indigo-500 dark:border-indigo-400/50 dark:bg-[hsl(var(--factory-hue)_54%_14%)]/90 dark:text-white"
+                aria-labelledby="customer-loading-customer-label"
                 data-testid="customer-loading-customer-select"
               >
                 <SelectValue placeholder={customersQuery.isLoading ? "Loading customers…" : "Choose a customer"} />

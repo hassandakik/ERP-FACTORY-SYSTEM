@@ -156,6 +156,7 @@ export function CustomerLoadingProductToolbar({
         >
           <SelectTrigger
             className="h-10 min-w-0 border-slate-300 bg-white shadow-sm dark:border-slate-600 dark:bg-slate-900/60"
+            aria-label="Status"
             data-testid="customer-loading-status-filter"
           >
             <SelectValue />
@@ -173,7 +174,10 @@ export function CustomerLoadingProductToolbar({
             setPage(1);
           }}
         >
-          <SelectTrigger className="h-10 min-w-0 border-slate-300 bg-white shadow-sm dark:border-slate-600 dark:bg-slate-900/60">
+          <SelectTrigger
+            className="h-10 min-w-0 border-slate-300 bg-white shadow-sm dark:border-slate-600 dark:bg-slate-900/60"
+            aria-label="Category"
+          >
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -192,7 +196,10 @@ export function CustomerLoadingProductToolbar({
             setPage(1);
           }}
         >
-          <SelectTrigger className="h-10 min-w-0 border-slate-300 bg-white shadow-sm dark:border-slate-600 dark:bg-slate-900/60">
+          <SelectTrigger
+            className="h-10 min-w-0 border-slate-300 bg-white shadow-sm dark:border-slate-600 dark:bg-slate-900/60"
+            aria-label="Weight"
+          >
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -213,6 +220,7 @@ export function CustomerLoadingProductToolbar({
         >
           <SelectTrigger
             className="h-10 min-w-0 border-slate-300 bg-white shadow-sm dark:border-slate-600 dark:bg-slate-900/60"
+            aria-label="Zero stock"
             data-testid="customer-loading-zero-stock-filter"
           >
             <SelectValue />
@@ -231,6 +239,7 @@ export function CustomerLoadingProductToolbar({
         >
           <SelectTrigger
             className="h-10 min-w-0 border-slate-300 bg-white shadow-sm dark:border-slate-600 dark:bg-slate-900/60"
+            aria-label="Negative stock"
             data-testid="customer-loading-negative-stock-filter"
           >
             <SelectValue />

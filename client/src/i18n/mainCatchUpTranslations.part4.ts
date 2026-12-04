@@ -276,4 +276,7 @@ export const mainCatchUpTranslationsPart4: readonly Phase3SharedUiEntry[] = [
   { en: "Remove location", ar: "إزالة الموقع", fr: "Retirer l’emplacement" },
   // Factory Waste Dispatch: header for the bale selection column
   { en: "Select", ar: "تحديد", fr: "Sélectionner" },
+  // Factory Customer Loading: accessible names of the free-stock filters
+  { en: "Zero stock", ar: "المخزون الصفري", fr: "Stock nul" },
+  { en: "Negative stock", ar: "المخزون السالب", fr: "Stock négatif" },
 ];
