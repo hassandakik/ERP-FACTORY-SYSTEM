@@ -113,6 +113,11 @@ export interface TestAppOptions {
   productionWriteGuards?: boolean;
   /** Mount the PC local read-only guard exactly as server/index.ts does. */
   pcLocalGuard?: boolean;
+  /**
+   * Mount the origin guard and CSRF protection (including GET /api/csrf-token)
+   * where server/index.ts does: after the edge boundary, before the routes.
+   */
+  csrfProtection?: boolean;
 }
 
 export async function setupTestApp(options: TestAppOptions = {}): Promise<express.Express> {
@@ -148,6 +153,13 @@ export async function setupTestApp(options: TestAppOptions = {}): Promise<expres
   if (options.edgeBoundary) {
     const { registerFactoryEdgeBoundary } = await import("../server/edge/edgeBoundary");
     registerFactoryEdgeBoundary(app);
+  }
+
+  if (options.csrfProtection) {
+    const { originGuard } = await import("../server/security/originGuard");
+    const { registerCsrfProtection } = await import("../server/security/csrfProtection");
+    app.use(originGuard);
+    registerCsrfProtection(app);
   }
 
   const server = await registerRoutes(app);
