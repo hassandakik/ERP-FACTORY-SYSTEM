@@ -11,10 +11,46 @@
  * Phase 0: production refuses CSRF_ENFORCE=0 unless
  * CSRF_ALLOW_WARN_ONLY_IN_PRODUCTION=1 is also set (emergency escape hatch only).
  */
-import type { Express } from "express";
+import type { Express, RequestHandler } from "express";
 import { randomBytes } from "crypto";
 import { logger } from "../lib/logger";
 import { ORIGIN_GUARD_EXEMPT_PATHS } from "./originGuard";
+
+/**
+ * Checks the X-CSRF-Token header of a state-changing /api request against the
+ * session's token. Mounted globally by registerCsrfProtection; routes that must
+ * be registered before it (the factory edge boundary) mount it themselves.
+ */
+export const csrfTokenGuard: RequestHandler = (req, res, next) => {
+  const CSRF_ENFORCE = process.env.CSRF_ENFORCE !== "0";
+  const method = req.method.toUpperCase();
+  if (method === "GET" || method === "HEAD" || method === "OPTIONS") return next();
+  if (!req.path.startsWith("/api")) return next();
+  if (ORIGIN_GUARD_EXEMPT_PATHS.has(req.path)) return next();
+  if (req.path === "/api/csrf-token") return next();
+
+  const sess = req.session;
+  const expected: string | undefined = sess?.csrfToken;
+  const got = req.headers["x-csrf-token"];
+
+  // No token in session yet means user is not authenticated / hasn't fetched one.
+  // Don't gate auth/login endpoints on CSRF — first-touch endpoints by design.
+  if (!expected) return next();
+
+  if (typeof got === "string" && got === expected) return next();
+
+  if (CSRF_ENFORCE) {
+    logger.warn(
+      `[CSRF] BLOCKED ${method} ${req.path} | expected=${expected.slice(0, 8)}… got=${typeof got === "string" ? got.slice(0, 8) + "…" : "<missing>"}`
+    );
+    return void res.status(403).json({
+      message: "CSRF token missing or invalid.",
+      code: "CSRF_TOKEN_MISMATCH",
+    });
+  }
+  logger.warn(`[CSRF warn-only] ${method} ${req.path} | got=${typeof got === "string" ? "present" : "missing"}`);
+  next();
+};
 
 export function registerCsrfProtection(app: Express): void {
   const CSRF_ENFORCE = process.env.CSRF_ENFORCE !== "0";
@@ -39,34 +75,5 @@ export function registerCsrfProtection(app: Express): void {
     }
     res.json({ csrfToken: sess.csrfToken });
   });
-  app.use((req, res, next) => {
-    const method = req.method.toUpperCase();
-    if (method === "GET" || method === "HEAD" || method === "OPTIONS") return next();
-    if (!req.path.startsWith("/api")) return next();
-    if (ORIGIN_GUARD_EXEMPT_PATHS.has(req.path)) return next();
-    if (req.path === "/api/csrf-token") return next();
-
-    const sess = req.session;
-    const expected: string | undefined = sess?.csrfToken;
-    const got = req.headers["x-csrf-token"];
-
-    // No token in session yet means user is not authenticated / hasn't fetched one.
-    // Don't gate auth/login endpoints on CSRF — first-touch endpoints by design.
-    if (!expected) return next();
-
-    if (typeof got === "string" && got === expected) return next();
-
-    if (CSRF_ENFORCE) {
-      logger.warn(
-        `[CSRF] BLOCKED ${method} ${req.path} | expected=${expected.slice(0, 8)}… got=${typeof got === "string" ? got.slice(0, 8) + "…" : "<missing>"}`
-      );
-      return res.status(403).json({
-        message: "CSRF token missing or invalid.",
-        code: "CSRF_TOKEN_MISMATCH",
-      });
-    } else {
-      logger.warn(`[CSRF warn-only] ${method} ${req.path} | got=${typeof got === "string" ? "present" : "missing"}`);
-      next();
-    }
-  });
+  app.use(csrfTokenGuard);
 }
