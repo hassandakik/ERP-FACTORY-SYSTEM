@@ -56,7 +56,7 @@ const UI = {
   rtl: patterns([
     "client/*",
     "shared/applicationLanguageContract.ts",
-    "scripts/audit-i18n-*.mjs",
+    "scripts/audit-i18n.mjs",
     "scripts/verify-program7d-accessibility-responsive.mjs",
     "scripts/verify-i18n-audit-classifier.mjs",
     "tests/rtl-responsive-accessibility.test.ts",
@@ -71,7 +71,7 @@ const UI = {
     "client/*",
     "server/*",
     "shared/*",
-    "scripts/audit-i18n-*.mjs",
+    "scripts/audit-i18n.mjs",
     "scripts/verify-i18n-audit-classifier.mjs",
     "scripts/run-i18n-pr-ratchet.mjs",
     "scripts/verify-i18n-pr-ratchet.mjs",
