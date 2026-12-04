@@ -4,7 +4,8 @@ import { companies, locations, retailStockOperations } from "@shared/schema";
 import { db } from "../../db";
 import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";
 import { pendingSackLineSchema } from "./retailPendingSackService";
-import { readOffloadSource, sackOffloadEnabled, sackOffloadResultSchema } from "./offloadSubmittedSack";
+import { readOffloadSource } from "./retailSackOffloadSource";
+import { sackOffloadEnabled, sackOffloadResultSchema } from "./offloadSubmittedSack";
 import { summarizeSackOffload } from "./retailSackOffloadPlan.mjs";
 
 const id = z.coerce.number().int().positive().max(2147483647);

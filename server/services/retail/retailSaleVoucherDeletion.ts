@@ -104,7 +104,8 @@ async function loadDeletableRetailSaleTx(tx: DbTransaction, voucher: Voucher, so
 async function verifyOriginalRetailCostTx(
   tx: DbTransaction,
   { companyId, saleId, sale, items }: { companyId: number; saleId: number; sale: SaleRow; items: SaleItemRow[] },
-  entries: VoucherEntry[]
+  entries: VoucherEntry[],
+  postedAt: Date
 ) {
   const [opening] = await tx
     .select()
@@ -112,7 +113,8 @@ async function verifyOriginalRetailCostTx(
     .where(eq(retailInventoryOpenings.companyId, companyId))
     .limit(1);
   if (opening) {
-    check(opening.appliedAt <= sale.createdAt, "The sale predates the inventory opening; reverse through Retail POS");
+    // The opening and original voucher use the database clock. POS stores the application UTC timestamp separately.
+    check(opening.appliedAt <= postedAt, "The sale predates the inventory opening; reverse through Retail POS");
   }
   const settings = await ensureRetailAccountingSettingsTx(tx, companyId, sale.locationId);
   const totalCost = items.reduce(
@@ -218,7 +220,7 @@ export async function reverseRetailSaleForDeletionTx(
 ): Promise<void> {
   const loaded = await loadDeletableRetailSaleTx(tx, voucher, sourceId);
   const { companyId, saleId, sale, items } = loaded;
-  const { opening, originalCost } = await verifyOriginalRetailCostTx(tx, loaded, entries);
+  const { opening, originalCost } = await verifyOriginalRetailCostTx(tx, loaded, entries, voucher.createdAt);
   let restoredValue = new MoneyDecimal(0);
   for (const item of items) {
     restoredValue = restoredValue.plus(

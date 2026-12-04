@@ -309,7 +309,6 @@ export const retailSackUiMessages: readonly Phase3SharedUiEntry[] = [
   { en: "Profit by sack", ar: "الربح حسب الكيس", fr: "Bénéfice par sac" },
   { en: "Profit by item and location", ar: "الربح حسب الصنف والموقع", fr: "Bénéfice par article et par site" },
   { en: "Filtered total", ar: "الإجمالي بعد التصفية", fr: "Total après filtrage" },
-  { en: "Sack profitability", ar: "ربحية الأكياس", fr: "Rentabilité des sacs" },
   { en: "Show all sacks", ar: "عرض جميع الأكياس", fr: "Afficher tous les sacs" },
   {
     en: "Review cost allocation and submit sack",

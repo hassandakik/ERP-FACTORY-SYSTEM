@@ -12,7 +12,7 @@ import { lockSackReceiptNamespaceTx } from "./retailSackReceiptReferenceGuard";
 import { addMovement, lockInventoryRowExact, setSackInventoryQuantity } from "./retailStockLedger";
 import { ensureRetailAccountingSettingsTx } from "./retailAccountingSettingsService";
 import { postRetailJournalTx, type RetailJournalActor } from "./retailLedgerPosting";
-import { readSubmittedSack } from "./retailSackBatchModel";
+import { readOffloadSource } from "./retailSackOffloadSource";
 import { assertSubmittedSackAssetTx } from "./assertSubmittedSackAssetTx";
 import { assertPriorSackOffloadsTx } from "./assertPriorSackOffloadsTx";
 import { planSackOffload, summarizeSackOffload } from "./retailSackOffloadPlan.mjs";
@@ -42,24 +42,8 @@ export const sackOffloadSchema = z.strictObject({
 });
 export const sackOffloadEnabled = () => process.env.RETAIL_SACK_OFFLOAD_ENABLED === "true";
 type Selection = z.infer<typeof selection>;
-const stateSchema = z.strictObject({
-  destinationLocationId: id,
-  sourceAccountId: id,
-  destinationAccountId: id,
-  quantity,
-  exactValue: z.string().regex(/^\d{1,14}\.\d{6}$/),
-  bookedValue: z.string().regex(/^\d{1,14}\.\d{2}$/),
-});
-const offloadEvidence = z.object({
-  submittedDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  receivingAccountId: id,
-  pendingAccountId: id.nullable(),
-  offloadState: stateSchema.optional(),
-});
-export function readOffloadSource(sackId: number, raw: unknown) {
-  const sack = readSubmittedSack(sackId, raw);
-  return { ...sack, ...offloadEvidence.parse(raw) };
-}
+export { readOffloadSource } from "./retailSackOffloadSource";
+
 export const sackOffloadResultSchema = z
   .object({
     operationId: id,

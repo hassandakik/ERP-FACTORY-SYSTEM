@@ -11,7 +11,7 @@ import { z } from "zod";
 import type { DbTransaction } from "../../db";
 import { MoneyDecimal } from "../../lib/money";
 import { liveReversalOfTx } from "../accounting/voucherCorrectionHelpers";
-import type { readOffloadSource } from "./offloadSubmittedSack";
+import type { readOffloadSource } from "./retailSackOffloadSource";
 import { bookedSackPieceCost } from "./retailSackPosAllocation.mjs";
 import { retailSackRangeCost } from "./retailSackCostAllocation.mjs";
 import { assertPriorSackOffloadsTx } from "./assertPriorSackOffloadsTx";

@@ -4,7 +4,7 @@ import type { DbTransaction } from "../../db";
 import { MoneyDecimal } from "../../lib/money";
 import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";
 import { lockSackReceiptNamespaceTx } from "./retailSackReceiptReferenceGuard";
-import { readOffloadSource } from "./offloadSubmittedSack";
+import { readOffloadSource } from "./retailSackOffloadSource";
 import { readSubmittedSack } from "./retailSackBatchModel";
 import { verifySackCustodyTx } from "./retailSackCustody";
 import { savedSackSaleAllocationSchema } from "./retailSackPosEvidence";

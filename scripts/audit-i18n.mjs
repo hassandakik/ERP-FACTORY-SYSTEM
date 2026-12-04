@@ -102,6 +102,8 @@ const compatibilityTranslationFiles = [
   "client/src/i18n/retailWave3Translations.ts",
   "client/src/i18n/retailFinancialTranslations.ts",
   "client/src/i18n/retailFashionTranslations.ts",
+  "client/src/i18n/retailSackWorkflowLabels.ts",
+  "client/src/i18n/retailSackReportLabels.ts",
   "client/src/i18n/retailSackUiMessages.ts",
   "client/src/i18n/retailSackAccessMessages.ts",
   "client/src/i18n/retailSackFactoryMessages.ts",

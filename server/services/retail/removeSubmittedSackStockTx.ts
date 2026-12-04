@@ -1,6 +1,6 @@
 import { MoneyDecimal } from "../../lib/money";
 import type { DbTransaction } from "../../db";
-import { readOffloadSource } from "./offloadSubmittedSack";
+import { readOffloadSource } from "./retailSackOffloadSource";
 import { assertSubmittedSackAssetTx } from "./assertSubmittedSackAssetTx";
 import { assertPriorSackOffloadsTx } from "./assertPriorSackOffloadsTx";
 import { bookedSackPieceCost, type SaleRange } from "./retailSackPosAllocation.mjs";
