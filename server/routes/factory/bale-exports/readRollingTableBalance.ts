@@ -34,12 +34,19 @@ export async function readRollingTableBalance(companyId: number, to?: string) {
     FROM movements GROUP BY day ORDER BY day
   `);
   const rows = resultRows(result);
-  if (rows.some((row) => row.invalid !== "0" ||
-    [row.day, row.inKg, row.inValue, row.outKg].some((value) => typeof value !== "string"))) return null;
-  return calculateRunningTableBalance(rows.map((row): TableMovementDay => ({
-    day: String(row.day),
-    inKg: String(row.inKg),
-    inValue: String(row.inValue),
-    outKg: String(row.outKg),
-  })));
+  if (
+    rows.some(
+      (row) =>
+        row.invalid !== "0" || [row.day, row.inKg, row.inValue, row.outKg].some((value) => typeof value !== "string")
+    )
+  )
+    return null;
+  return calculateRunningTableBalance(
+    rows.map((row): TableMovementDay => ({
+      day: String(row.day),
+      inKg: String(row.inKg),
+      inValue: String(row.inValue),
+      outKg: String(row.outKg),
+    }))
+  );
 }

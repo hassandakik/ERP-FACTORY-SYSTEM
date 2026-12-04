@@ -224,11 +224,18 @@ export function ProductionTabPanelSection({
                     <StatRow label="Cumulative Rate" value={fmtRate(data?.balanceOnTable.costPerKg ?? 0)} />
                     <StatRow label="Value" value={fmtMoney(data?.balanceOnTable.value ?? 0)} />
                     {data?.runningTableBalance !== undefined && (
-                      <div className="space-y-0.5 border-t border-violet-200 dark:border-violet-800/50 pt-1"
-                           data-testid="running-balance-on-table">
-                        <StatRow label="Running Rate (display only)" value={data.runningTableBalance?.costPerKg == null
-                          ? "—"
-                          : fmtRate(data.runningTableBalance.costPerKg)} />
+                      <div
+                        className="space-y-0.5 border-t border-violet-200 dark:border-violet-800/50 pt-1"
+                        data-testid="running-balance-on-table"
+                      >
+                        <StatRow
+                          label="Running Rate (display only)"
+                          value={
+                            data.runningTableBalance?.costPerKg == null
+                              ? "—"
+                              : fmtRate(data.runningTableBalance.costPerKg)
+                          }
+                        />
                       </div>
                     )}
                   </>

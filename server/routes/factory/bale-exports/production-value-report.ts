@@ -63,12 +63,13 @@ export function registerFactoryProductionValueReportRoutes(app: Express) {
       } = reportSummary;
 
       // Deliberately independent of balanceOnTable, summary and Net Position.
-      const runningTableBalance = req.query.view === "production" && !hideReportCosts
-        ? await readRollingTableBalance(reportInputs.companyId, to).catch((error: unknown) => {
-            logger.warn("Running Balance on Table estimate unavailable", { error: getErrorMessage(error) });
-            return null;
-          })
-        : undefined;
+      const runningTableBalance =
+        req.query.view === "production" && !hideReportCosts
+          ? await readRollingTableBalance(reportInputs.companyId, to).catch((error: unknown) => {
+              logger.warn("Running Balance on Table estimate unavailable", { error: getErrorMessage(error) });
+              return null;
+            })
+          : undefined;
 
       res.json({
         ...(runningTableBalance !== undefined ? { runningTableBalance } : {}),

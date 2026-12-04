@@ -18,9 +18,7 @@ export interface RunningTableBalance {
  * recorded batch cost before deducting that day's eligible production at the
  * resulting blend. Do not use this result to value the ledger or posted bales.
  */
-export function calculateRunningTableBalance(
-  days: readonly TableMovementDay[],
-): RunningTableBalance | null {
+export function calculateRunningTableBalance(days: readonly TableMovementDay[]): RunningTableBalance | null {
   let weight = new BatchRateDecimal(0);
   let value = new BatchRateDecimal(0);
   let previousDay = "";
@@ -31,9 +29,10 @@ export function calculateRunningTableBalance(
     const incomingValue = new BatchRateDecimal(day.inValue);
     const outgoing = new BatchRateDecimal(day.outKg);
     if (
-      [incoming, incomingValue, outgoing].some((number) => !number.isFinite() || number.lt(0))
-      || (incoming.isZero() && !incomingValue.isZero())
-    ) return null;
+      [incoming, incomingValue, outgoing].some((number) => !number.isFinite() || number.lt(0)) ||
+      (incoming.isZero() && !incomingValue.isZero())
+    )
+      return null;
     const available = weight.plus(incoming);
     value = value.plus(incomingValue);
     if (outgoing.gt(available)) return null;

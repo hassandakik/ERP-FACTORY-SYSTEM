@@ -57,7 +57,7 @@ describe("Production Value report Balance on Table", () => {
       // The display-only calculation must leave every existing reporting field identical.
       const before = await w.q(
         "SELECT id, total_cost, cost_per_kg FROM factory_mix_batches WHERE company_id = $1 ORDER BY id",
-        [w.companyId],
+        [w.companyId]
       );
       const production = await w.agent
         .get("/api/factory/production-value-report")
@@ -66,10 +66,11 @@ describe("Production Value report Balance on Table", () => {
       const { runningTableBalance, ...legacyPayload } = production.body;
       expect(legacyPayload).toEqual(res.body);
       expect(runningTableBalance).toEqual({ weightKg: 400, costPerKg: 0.5222222222, value: 208.89 });
-      expect(await w.q(
-        "SELECT id, total_cost, cost_per_kg FROM factory_mix_batches WHERE company_id = $1 ORDER BY id",
-        [w.companyId],
-      )).toEqual(before);
+      expect(
+        await w.q("SELECT id, total_cost, cost_per_kg FROM factory_mix_batches WHERE company_id = $1 ORDER BY id", [
+          w.companyId,
+        ])
+      ).toEqual(before);
 
       const restricted = await w.agentFor("Manager");
       const [user] = await w.q<{ id: string }>(
