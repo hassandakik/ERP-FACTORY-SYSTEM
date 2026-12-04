@@ -270,6 +270,8 @@ export const applicationEnglishTranslations = {
     "Offline: entries that work offline are saved on this laptop and sent when the connection is back",
   "offline.coldStart.until": "Cached data stays viewable until",
   "export.download.empty": "The server returned an empty export (0 bytes). Please retry or contact support.",
+  "stockEntryHistory.pageFailed": "Stock entry history page {page} failed: {status}",
+  "stockEntryHistory.invalidPage": "Invalid stock entry history response for page {page}",
   "export.download.invalidExcel": "The server returned an invalid Excel file. Please retry or contact support.",
   "export.download.invalidPdf": "The server did not return a PDF file. Please try again.",
   "offline.coldStart.unlockTitle": "No connection to the cloud or the factory server",

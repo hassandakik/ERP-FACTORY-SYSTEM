@@ -20,6 +20,27 @@ function supplierClosingBalanceLabel(
   );
 }
 
+function SupplierStatementHeaders() {
+  return (
+    <TableHeader className="sticky top-0 z-30">
+      <TableRow className="bg-muted border-b-2 border-border/60 hover:bg-muted">
+        <TableHead className="text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">Date</TableHead>
+        <TableHead className="text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">Type</TableHead>
+        <TableHead className="text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
+          Reference
+        </TableHead>
+        <TableHead className="text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
+          Amount
+        </TableHead>
+        <TableHead className="text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
+          Balance
+        </TableHead>
+        <TableHead className="w-8 py-2" />
+      </TableRow>
+    </TableHeader>
+  );
+}
+
 export function SupplierStatementRows({
   statementData,
   primaryCc,
@@ -152,26 +173,7 @@ export function SupplierStatementRows({
 
       <div className="table-responsive">
         <Table>
-          <TableHeader className="sticky top-0 z-30">
-            <TableRow className="bg-muted border-b-2 border-border/60 hover:bg-muted">
-              <TableHead className="text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
-                Date
-              </TableHead>
-              <TableHead className="text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
-                Type
-              </TableHead>
-              <TableHead className="text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
-                Reference
-              </TableHead>
-              <TableHead className="text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
-                Amount
-              </TableHead>
-              <TableHead className="text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
-                Balance
-              </TableHead>
-              <TableHead className="w-8 py-2" />
-            </TableRow>
-          </TableHeader>
+          <SupplierStatementHeaders />
           <DirectoryChunks
             table
             columns={6}

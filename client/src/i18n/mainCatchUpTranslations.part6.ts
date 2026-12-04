@@ -402,16 +402,6 @@ export const mainCatchUpTranslationsPart6: readonly Phase3SharedUiEntry[] = [
     fr: "Options de filtrage du journal non valides",
   },
   {
-    en: "Stock entry history page ${page} failed: ${response.status}",
-    ar: "فشل تحميل صفحة سجل إدخال المخزون ${page}: ${response.status}",
-    fr: "Échec du chargement de la page ${page} de l’historique d’entrée en stock : ${response.status}",
-  },
-  {
-    en: "Invalid stock entry history response for page ${page}",
-    ar: "استجابة غير صالحة للصفحة ${page} من سجل إدخال المخزون",
-    fr: "Réponse non valide de l’historique d’entrée en stock pour la page ${page}",
-  },
-  {
     en: "Invalid history group labels",
     ar: "تسميات مجموعة السجل غير صالحة",
     fr: "Libellés de groupe d’historique non valides",

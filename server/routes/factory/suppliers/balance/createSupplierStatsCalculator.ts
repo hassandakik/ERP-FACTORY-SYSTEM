@@ -40,6 +40,29 @@ function addSupplierFxTransfers(
   }
 }
 
+function weightedContainerFxRate(
+  payableContainers: ReturnType<typeof computeSupplierContainerTotals>["payableContainers"]
+) {
+  // Approx FX rate: weighted average rate across non-USD containers (for UI display).
+  // Only include containers whose rate is actually confirmed/resolved — a numeric
+  // fxRateToUsd of exactly 1 that isn't confirmed is not a "looks set" rate.
+  const fxContainers = payableContainers.filter((c) => {
+    if ((c.currencyCode || "USD") === "USD") return false;
+    const { looksSet } = resolveStoredFxRate(c.currencyCode, c.fxRateToUsd, c.fxRateConfirmed);
+    return looksSet;
+  });
+  // fxContainers was already filtered to looksSet===true rows above, so each rate
+  // is guaranteed resolved — resolve it through the same helper rather than a bare
+  // "|| 1" fallback (which would silently mask a bug if that filter is ever loosened).
+  const fxWeightedSum = fxContainers.reduce(
+    (sum, c) =>
+      sum.plus(receivedValue(c).times(resolveStoredFxRate(c.currencyCode, c.fxRateToUsd, c.fxRateConfirmed).fxRate)),
+    ZERO
+  );
+  const fxWeightBase = sumMoney(fxContainers.map(receivedValue));
+  return fxWeightBase.gt(0) ? fxWeightedSum.dividedBy(fxWeightBase) : ZERO;
+}
+
 export function createSupplierStatsCalculator({
   allFxTransfers,
   allOffloadAdditionalCharges,
@@ -250,24 +273,7 @@ export function createSupplierStatsCalculator({
           }))
       : [];
 
-    // Approx FX rate: weighted average rate across non-USD containers (for UI display).
-    // Only include containers whose rate is actually confirmed/resolved — a numeric
-    // fxRateToUsd of exactly 1 that isn't confirmed is not a "looks set" rate.
-    const fxContainers = payableContainers.filter((c) => {
-      if ((c.currencyCode || "USD") === "USD") return false;
-      const { looksSet } = resolveStoredFxRate(c.currencyCode, c.fxRateToUsd, c.fxRateConfirmed);
-      return looksSet;
-    });
-    // fxContainers was already filtered to looksSet===true rows above, so each rate
-    // is guaranteed resolved — resolve it through the same helper rather than a bare
-    // "|| 1" fallback (which would silently mask a bug if that filter is ever loosened).
-    const fxWeightedSum = fxContainers.reduce(
-      (sum, c) =>
-        sum.plus(receivedValue(c).times(resolveStoredFxRate(c.currencyCode, c.fxRateToUsd, c.fxRateConfirmed).fxRate)),
-      ZERO
-    );
-    const fxWeightBase = sumMoney(fxContainers.map(receivedValue));
-    const approxFxRate = fxWeightBase.gt(0) ? fxWeightedSum.dividedBy(fxWeightBase) : ZERO;
+    const approxFxRate = weightedContainerFxRate(payableContainers);
 
     // Cross-currency freight that auto-flows into the broker pool for linked suppliers.
     // e.g. USD freight on an AUD container for a supplier whose parent is a broker.

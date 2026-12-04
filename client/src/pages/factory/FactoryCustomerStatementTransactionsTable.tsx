@@ -41,6 +41,42 @@ function StatementNoteCell({
   );
 }
 
+function TransactionHeaders() {
+  return (
+    <TableHeader className="sticky top-0 z-30">
+      <TableRow className="bg-muted border-b-2 border-border/60 hover:bg-muted">
+        <TableHead className="text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">Date</TableHead>
+        <TableHead className="text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">Type</TableHead>
+        <TableHead className="text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
+          Container
+        </TableHead>
+        <TableHead className="text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
+          Destination
+        </TableHead>
+        <TableHead className="text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
+          Bales
+        </TableHead>
+        <TableHead className="text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
+          Kg
+        </TableHead>
+        <TableHead className="text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
+          Debit
+        </TableHead>
+        <TableHead className="text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
+          Credit
+        </TableHead>
+        <TableHead className="text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
+          Balance
+        </TableHead>
+        <TableHead className="text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">Side</TableHead>
+        <TableHead className="min-w-[160px] text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
+          Note
+        </TableHead>
+      </TableRow>
+    </TableHeader>
+  );
+}
+
 export function FactoryCustomerStatementTransactionsTable({
   filteredHistory,
   formatDisplayDate,
@@ -66,43 +102,7 @@ export function FactoryCustomerStatementTransactionsTable({
   return (
     <div className="rounded-xl border overflow-hidden table-responsive">
       <Table mobileLayout="cards">
-        <TableHeader className="sticky top-0 z-30">
-          <TableRow className="bg-muted border-b-2 border-border/60 hover:bg-muted">
-            <TableHead className="text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
-              Date
-            </TableHead>
-            <TableHead className="text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
-              Type
-            </TableHead>
-            <TableHead className="text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
-              Container
-            </TableHead>
-            <TableHead className="text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
-              Destination
-            </TableHead>
-            <TableHead className="text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
-              Bales
-            </TableHead>
-            <TableHead className="text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
-              Kg
-            </TableHead>
-            <TableHead className="text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
-              Debit
-            </TableHead>
-            <TableHead className="text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
-              Credit
-            </TableHead>
-            <TableHead className="text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
-              Balance
-            </TableHead>
-            <TableHead className="text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
-              Side
-            </TableHead>
-            <TableHead className="min-w-[160px] text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
-              Note
-            </TableHead>
-          </TableRow>
-        </TableHeader>
+        <TransactionHeaders />
         {filteredHistory.length === 0 ? (
           <TableBody>
             <TableRow>

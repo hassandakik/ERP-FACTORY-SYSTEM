@@ -268,6 +268,8 @@ export const applicationArabicTranslations = {
   "offline.coldStart.banner": "غير متصل: تُحفظ القيود المتاحة دون اتصال على هذا الحاسوب وتُرسل عند عودة الاتصال",
   "offline.coldStart.until": "تبقى البيانات المخزنة قابلة للعرض حتى",
   "export.download.empty": "أعاد الخادم ملف تصدير فارغًا (0 بايت). يرجى إعادة المحاولة أو التواصل مع الدعم.",
+  "stockEntryHistory.pageFailed": "تعذّر تحميل الصفحة {page} من سجل إدخالات المخزون: {status}",
+  "stockEntryHistory.invalidPage": "استجابة سجل إدخالات المخزون غير صالحة للصفحة {page}",
   "export.download.invalidExcel": "أعاد الخادم ملف Excel غير صالح. يرجى إعادة المحاولة أو التواصل مع الدعم.",
   "export.download.invalidPdf": "لم يُرجع الخادم ملف PDF. يرجى المحاولة مرة أخرى.",
   "offline.coldStart.unlockTitle": "لا يوجد اتصال بالسحابة أو بخادم المصنع",

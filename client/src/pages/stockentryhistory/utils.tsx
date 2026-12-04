@@ -1,3 +1,5 @@
+import { pageLanguage } from "@/i18n/pageLanguage";
+import { translateApplicationText } from "@/i18n/applicationTranslations";
 /**
  * Pure helpers and lookup tables for the StockEntryHistory page.
  *
@@ -40,7 +42,12 @@ export async function fetchAllStockEntryHistoryPages(
       credentials: "include",
       signal,
     });
-    if (!response.ok) throw new Error(`Stock entry history page ${page} failed: ${response.status}`);
+    if (!response.ok)
+      throw new Error(
+        translateApplicationText("stockEntryHistory.pageFailed", pageLanguage())
+          .replace("{page}", String(page))
+          .replace("{status}", String(response.status))
+      );
     const data: StockEntryHistoryPage = await response.json();
     checkScope();
     if (
@@ -49,7 +56,9 @@ export async function fetchAllStockEntryHistoryPages(
       data.totalPages < 0 ||
       (data.totalPages === 0 && data.items.length > 0)
     ) {
-      throw new Error(`Invalid stock entry history response for page ${page}`);
+      throw new Error(
+        translateApplicationText("stockEntryHistory.invalidPage", pageLanguage()).replace("{page}", String(page))
+      );
     }
     return data;
   }

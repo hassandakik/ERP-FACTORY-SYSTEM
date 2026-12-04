@@ -13,9 +13,7 @@ import type { StatementSendInput } from "../accounts/AccountStatementViewTypes";
 import { useAccountsLegacyDialogsModel } from "./useAccountsLegacyDialogsModel";
 import { DEFAULT_WA_RULE } from "./useAccountsLegacyModelConstants";
 
-export function useAccountsLegacyStatementSharing() {
-  const d = useAccountsLegacyDialogsModel();
-
+function bankAccountActions(d: ReturnType<typeof useAccountsLegacyDialogsModel>) {
   const onBankSubmit: SubmitHandler<Omit<InsertBankAccount, "companyId">> = (data) => {
     if (d.bankToEdit) {
       d.updateBankMutation.mutate({ id: d.bankToEdit.id, ...data });
@@ -27,6 +25,14 @@ export function useAccountsLegacyStatementSharing() {
   const handleDeleteBankAccount = () => {
     if (d.bankToEdit) d.deleteBankMutation.mutate(d.bankToEdit.id);
   };
+
+  return { onBankSubmit, handleDeleteBankAccount };
+}
+
+export function useAccountsLegacyStatementSharing() {
+  const d = useAccountsLegacyDialogsModel();
+
+  const { onBankSubmit, handleDeleteBankAccount } = bankAccountActions(d);
 
   const [filterCurrency, setFilterCurrency] = useState<"all" | "CFA">("all");
   const { data: currentUser } = useQuery<{ role?: string }>({ queryKey: ["/api/auth/me"] });
