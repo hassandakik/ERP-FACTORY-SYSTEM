@@ -23,6 +23,21 @@ export interface StockMovementDialogProps {
   navigate: (path: string) => void;
 }
 
+async function fetchMovementDrill(
+  stockMovementItem: StockMovementItem | null,
+  drillMonth: StockMovementMonth | null,
+  stockMovementPeriod: StockMovementPeriod
+): Promise<StockMovementDrillResponse> {
+  if (!stockMovementItem || !drillMonth) throw new Error("No item or month");
+  let url = `/api/inventory/movement/drill?stockItemId=${stockMovementItem.stockItemId}&year=${drillMonth.year}&month=${drillMonth.month}`;
+  if (stockMovementItem.locationId != null) url += `&locationId=${stockMovementItem.locationId}`;
+  if (stockMovementPeriod.fromDate) url += `&startDate=${stockMovementPeriod.fromDate}`;
+  if (stockMovementPeriod.toDate) url += `&endDate=${stockMovementPeriod.toDate}`;
+  const res = await fetch(url, { credentials: "include" });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
 const MOVEMENT_EPSILON = 0.000001;
 
 export function useStockMovementDialogState({
@@ -92,17 +107,12 @@ export function useStockMovementDialogState({
             stockMovementItem.locationId,
             drillMonth.year,
             drillMonth.month,
+            stockMovementPeriod.fromDate,
+            stockMovementPeriod.toDate,
           ]
         : [],
     enabled: stockMovementOpen && !!stockMovementItem && !!drillMonth,
-    queryFn: async () => {
-      if (!stockMovementItem || !drillMonth) throw new Error("No item or month");
-      let url = `/api/inventory/movement/drill?stockItemId=${stockMovementItem.stockItemId}&year=${drillMonth.year}&month=${drillMonth.month}`;
-      if (stockMovementItem.locationId != null) url += `&locationId=${stockMovementItem.locationId}`;
-      const res = await fetch(url, { credentials: "include" });
-      if (!res.ok) throw new Error(await res.text());
-      return res.json();
-    },
+    queryFn: () => fetchMovementDrill(stockMovementItem, drillMonth, stockMovementPeriod),
   });
 
   const monthlyRows = stockMovementData?.months ?? [];

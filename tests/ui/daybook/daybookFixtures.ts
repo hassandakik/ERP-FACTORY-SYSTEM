@@ -1,13 +1,12 @@
 /** Shared fake data for the Daybook page tests. */
+import { format } from "date-fns";
 import type { RenderPageOptions } from "../pageHarness";
 
-/** Today in the browser's local time zone: the Daybook opens on the local day. */
-const now = new Date();
-export const DAY = [now.getFullYear(), now.getMonth() + 1, now.getDate()]
-  .map((part) => String(part).padStart(2, "0"))
-  .join("-");
-/** The same day as the Daybook shows it (DD/MM/YYYY). */
-export const SHOWN_DAY = DAY.split("-").reverse().join("/");
+// The Daybook opens on the local "today", so the fixtures must use it too.
+const TODAY = new Date();
+export const DAY = format(TODAY, "yyyy-MM-dd");
+/** The same day as the Daybook displays it. */
+export const DAY_LABEL = format(TODAY, "dd/MM/yyyy");
 export const ADMIN = { id: 1, role: "Admin", username: "admin" } as never;
 
 export const voucher = (id: number, voucherType: string, totalAmount: string, over: Record<string, unknown> = {}) => ({

@@ -6,10 +6,27 @@
  * working tree.
  */
 import { execFileSync, spawnSync } from "node:child_process";
+import { readdirSync, statSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const AUDIT = "scripts/audit-factory.mjs";
-const workingTree = () => execFileSync("git", ["status", "--porcelain"], { encoding: "utf8" });
+const SKIPPED = new Set([".git", "node_modules"]);
+
+// CI's backend shards run from a source tarball without .git, so fall back to
+// every file's path, size and modification time when git cannot answer.
+function fileSnapshot(directory = "."): string[] {
+  return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+    if (SKIPPED.has(entry.name)) return [];
+    const path = join(directory, entry.name);
+    if (entry.isDirectory()) return fileSnapshot(path);
+    const { size, mtimeMs } = statSync(path);
+    return [`${path} ${size} ${mtimeMs}`];
+  });
+}
+const inGitCheckout = spawnSync("git", ["rev-parse", "--is-inside-work-tree"], { encoding: "utf8" }).status === 0;
+const workingTree = () =>
+  inGitCheckout ? execFileSync("git", ["status", "--porcelain"], { encoding: "utf8" }) : fileSnapshot().join("\n");
 
 describe("Factory review inventory", () => {
   it("reports source-only findings, fails under --strict and writes nothing", () => {

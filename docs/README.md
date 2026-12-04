@@ -109,8 +109,9 @@ Deploying, configuring, monitoring and recovering production. The factory-LAN an
 |---|---|
 | [database-backup-rollback-recovery.md](operations/database-backup-rollback-recovery.md) | Backup and recovery runbook |
 | [deployment.md](operations/deployment.md) | Local and production deployment |
-| [factory-dispatch-27-jnah-amendment.md](operations/factory-dispatch-27-jnah-amendment.md) | Factory dispatch 27 (Jnah): reviewed one-time price amendment, off by default; preflight and apply steps |
 | [external-alerting-checklist.md](operations/external-alerting-checklist.md) | Wiring health signals to a monitor |
+| [factory-dispatch-27-jnah-amendment.md](operations/factory-dispatch-27-jnah-amendment.md) | One-time guarded Dispatch 27 (Jnah) price amendment: modes, gates and verification |
+| [factory-running-table-rate.md](operations/factory-running-table-rate.md) | Display-only running Balance on Table rate in Factory Production: method, limits and rollback |
 | [factory-lan-edge.md](operations/factory-lan-edge.md) | Phase 3 LAN server setup, trusted TLS, database cutover controls |
 | [factory-lan-phase4-checkpoint-transfer.md](operations/factory-lan-phase4-checkpoint-transfer.md) | Phase 4 cloud write fence and encrypted staging; remaining sync blockers |
 | [factory-lan-phase6-certification.md](operations/factory-lan-phase6-certification.md) | Phase 6 independent release gate; not yet certified |

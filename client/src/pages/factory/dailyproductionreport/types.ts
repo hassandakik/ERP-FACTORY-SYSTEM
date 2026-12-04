@@ -94,6 +94,7 @@ export interface ReportData {
     costPerKg: number;
     value: number;
   };
+  runningTableBalance?: { weightKg: number; costPerKg: number | null; value: number } | null;
   filteredBalanceOnTable: {
     weightKg: number;
     netChangeKg: number;
