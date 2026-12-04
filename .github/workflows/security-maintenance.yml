@@ -103,7 +103,6 @@ jobs:
     permissions:
       actions: read
       contents: read
-      security-events: write
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -121,3 +120,6 @@ jobs:
           min-severity: low
           min-confidence: medium
           online-audits: true
+          # Code scanning is not available on this private repository, so report
+          # findings in the job log and fail on them instead of uploading SARIF.
+          advanced-security: false
