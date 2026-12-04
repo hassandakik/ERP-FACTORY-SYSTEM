@@ -160,11 +160,14 @@ function ManualCellInput({
   r,
   ri,
   ci,
+  name,
   actions,
 }: {
   r: ResolvedCell;
   ri: number;
   ci: number;
+  /** Accessible name: the row label and the column label. */
+  name: string;
   actions: StatusCellActions;
 }) {
   const { isNeg, isTextVal } = cellLook(r);
@@ -177,6 +180,7 @@ function ManualCellInput({
       className={`h-10 border-0 bg-transparent px-3 text-sm font-medium shadow-none focus-visible:ring-1 focus-visible:ring-primary tabular-nums
                                     ${isNeg ? "text-red-500" : ""}
                                     ${isTextVal ? "text-left" : "text-center"}`}
+      aria-label={name}
       data-testid={`sb-input-cell-${ri}-${ci}`}
       dir="auto"
     />
@@ -254,7 +258,13 @@ export function StatusSheetCell({
         {isDiff || isTotal || isLinked ? (
           <ReadOnlyCellValue r={r} ri={ri} ci={ci} linkInfo={linkInfo} />
         ) : (
-          <ManualCellInput r={r} ri={ri} ci={ci} actions={actions} />
+          <ManualCellInput
+            r={r}
+            ri={ri}
+            ci={ci}
+            name={`${row.label || `Row ${ri + 1}`} ${col.label || `Column ${ci + 1}`}`}
+            actions={actions}
+          />
         )}
 
         {/* Link menu */}

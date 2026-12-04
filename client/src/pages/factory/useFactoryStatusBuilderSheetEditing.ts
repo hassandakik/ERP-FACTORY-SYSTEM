@@ -110,11 +110,13 @@ export function useFactoryStatusBuilderSheetEditing({
       }).then(async (r) => {
         if (!r.ok) {
           const t = await r.text();
+          let message = t;
           try {
-            throw new Error(JSON.parse(t).message);
+            message = JSON.parse(t).message || t;
           } catch {
-            throw new Error(t);
+            // Not JSON: show the server's text as is.
           }
+          throw new Error(message);
         }
         return r.json() as Promise<ApiSheet[]>;
       });

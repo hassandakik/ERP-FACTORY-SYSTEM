@@ -4,7 +4,6 @@
  * Extracted from FactoryStatusBuilder.tsx during the Phase 4 god-file split.
  */
 import { useState, useEffect, useRef } from "react";
-import { X } from "lucide-react";
 import { useActiveTabVisibility } from "@/components/ui/tabs";
 
 export function TabLabel({
@@ -12,16 +11,12 @@ export function TabLabel({
   active,
   onActivate,
   onRename,
-  onDelete,
-  canDelete,
   canRename = true,
 }: {
   name: string;
   active: boolean;
   onActivate: () => void;
   onRename: (v: string) => void;
-  onDelete: () => void;
-  canDelete: boolean;
   /** False for read-only company roles: the page name cannot be edited. */
   canRename?: boolean;
 }) {
@@ -85,25 +80,11 @@ export function TabLabel({
           }}
           onClick={(e) => e.stopPropagation()}
           className="bg-transparent border-none outline-hidden w-24 text-sm font-medium"
+          aria-label="Name"
           data-testid={`sb-tab-input-${name}`}
         />
       ) : (
         <span className="text-sm">{name}</span>
-      )}
-      {active && canDelete && (
-        <button
-          type="button"
-          aria-label={`Delete page ${name}`}
-          data-testid={`sb-tab-delete-${name}`}
-          onClick={(e) => {
-            e.stopPropagation();
-            onDelete();
-          }}
-          className="ml-1 rounded-xs opacity-60 hover:opacity-100 text-muted-foreground hover:text-destructive transition-opacity"
-          style={{ visibility: "visible" }}
-        >
-          <X className="h-3 w-3" />
-        </button>
       )}
     </div>
   );

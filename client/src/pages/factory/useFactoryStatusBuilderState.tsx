@@ -1,7 +1,7 @@
 // Extracted from ./FactoryStatusBuilder.tsx to keep that module under the source-size cap.
 import { TabsList } from "@/components/ui/tabs";
 import { useCallback, useEffect } from "react";
-import { Plus } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import { cellNeighbourhood, handleStatusCellKey } from "./statusBuilderCellKeys";
 import { TabLabel } from "./factorystatusbuilder/components/TabLabel";
 import { StatusColumnsMenu } from "./factorystatusbuilder/components/StatusColumnsMenu";
@@ -130,12 +130,22 @@ export function FactoryStatusBuilderSection({
                 active={idx === activeIdx}
                 onActivate={() => setActiveIdx(idx)}
                 onRename={(v) => renameTab(idx, v)}
-                onDelete={() => deleteTab(idx)}
-                canDelete={canEdit && localSheets.length > 1}
                 canRename={canEdit}
               />
             ))}
           </TabsList>
+          {/* Deleting sits beside the tabs: a tab list may hold only tabs. */}
+          {activeSheet && canEdit && localSheets.length > 1 && (
+            <button
+              type="button"
+              aria-label={`Delete page ${activeSheet.name}`}
+              data-testid={`sb-tab-delete-${activeSheet.name}`}
+              onClick={() => deleteTab(activeIdx)}
+              className="inline-flex min-h-11 shrink-0 items-center rounded-full px-2 text-muted-foreground transition-colors hover:text-destructive focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring sm:min-h-9"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
           {canCreateSheet && (
             <button
               type="button"

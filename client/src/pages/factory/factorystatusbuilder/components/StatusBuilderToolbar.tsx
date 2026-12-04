@@ -61,6 +61,7 @@ export function StatusBuilderToolbar({
           if (f) onImportFile(f);
           e.target.value = "";
         }}
+        aria-label="Import Excel"
         data-testid="sb-input-import-file"
       />
       <Button
