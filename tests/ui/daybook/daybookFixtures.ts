@@ -1,7 +1,13 @@
 /** Shared fake data for the Daybook page tests. */
 import type { RenderPageOptions } from "../pageHarness";
 
-export const DAY = "2026-12-03";
+/** Today in the browser's local time zone: the Daybook opens on the local day. */
+const now = new Date();
+export const DAY = [now.getFullYear(), now.getMonth() + 1, now.getDate()]
+  .map((part) => String(part).padStart(2, "0"))
+  .join("-");
+/** The same day as the Daybook shows it (DD/MM/YYYY). */
+export const SHOWN_DAY = DAY.split("-").reverse().join("/");
 export const ADMIN = { id: 1, role: "Admin", username: "admin" } as never;
 
 export const voucher = (id: number, voucherType: string, totalAmount: string, over: Record<string, unknown> = {}) => ({
