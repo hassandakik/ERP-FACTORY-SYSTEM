@@ -120,7 +120,9 @@ describe("Pending invoice verification edits", () => {
     expect(await within(dialog).findByText(/≈\$100\/bale/)).toBeInTheDocument();
     await page.user.click(within(dialog).getByTestId("button-confirm-proforma"));
     expect(await screen.findByText("1 bale updated")).toBeInTheDocument();
-    expect(page.writes()).toEqual([{ method: "POST", path: `${ORDER}/apply-proforma-prices`, body: { proformaId: 12 } }]);
+    expect(page.writes()).toEqual([
+      { method: "POST", path: `${ORDER}/apply-proforma-prices`, body: { proformaId: 12 } },
+    ]);
   });
 
   it("auto-recovers bales for a submitted loading with none recorded", async () => {
@@ -130,7 +132,10 @@ describe("Pending invoice verification edits", () => {
         api.post(`${ORDER}/auto-recover-bales`, {
           message: "ok",
           linked: 12,
-          summary: [{ articleCode: "A1", linked: 10, needed: 10 }, { articleCode: "B2", linked: 2, needed: 8 }],
+          summary: [
+            { articleCode: "A1", linked: 10, needed: 10 },
+            { articleCode: "B2", linked: 2, needed: 8 },
+          ],
         }),
     });
     await page.user.click(await screen.findByTestId("button-recover-bales"));

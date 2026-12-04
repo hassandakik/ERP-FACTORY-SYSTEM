@@ -11,7 +11,14 @@ const PREVIEW = {
   baleCount: 2,
   totalBalesInOrder: 20,
   bales: [
-    { id: 1, baleReference: "R-1", productName: "Ladies Mix", weightKg: 45.5, locationName: "Main Yard", status: "IN_STOCK" },
+    {
+      id: 1,
+      baleReference: "R-1",
+      productName: "Ladies Mix",
+      weightKg: 45.5,
+      locationName: "Main Yard",
+      status: "IN_STOCK",
+    },
     { id: 2, baleReference: "R-2", productName: "Shoes", weightKg: 45, locationName: "Main Yard", status: "IN_STOCK" },
   ],
 };
@@ -73,7 +80,9 @@ describe("Pending invoice finalize", () => {
   it("shows the reason a finalize was refused and stays on the page", async () => {
     const page = openVerify({
       api: (api) =>
-        api.get(`${ORDER}/finalize-preview`, PREVIEW).post(`${ORDER}/finalize`, respond(400, { message: "Period closed" })),
+        api
+          .get(`${ORDER}/finalize-preview`, PREVIEW)
+          .post(`${ORDER}/finalize`, respond(400, { message: "Period closed" })),
     });
     await page.user.click(await screen.findByTestId("button-finalize-invoice"));
     await page.user.click(await screen.findByTestId("button-price-warning-proceed"));

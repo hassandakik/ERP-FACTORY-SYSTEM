@@ -18,11 +18,24 @@ export const PROFORMA = {
   isActive: true,
   lines: [
     { id: 1, articleCode: "A1", productName: "Ladies Mix", pricePerBale: "120" },
-    { id: 2, articleCode: "K9", productName: "Kids Cotton", pricePerBale: "0", pricingMode: "per_kg", pricePerKg: "2.5" },
+    {
+      id: 2,
+      articleCode: "K9",
+      productName: "Kids Cotton",
+      pricePerBale: "0",
+      pricingMode: "per_kg",
+      pricePerKg: "2.5",
+    },
   ],
 };
 
-export function bale(id: number, articleCode: string, weight: string, totalPrice: string, pricePerBale = totalPrice): OrderBale {
+export function bale(
+  id: number,
+  articleCode: string,
+  weight: string,
+  totalPrice: string,
+  pricePerBale = totalPrice
+): OrderBale {
   return {
     id,
     baleId: 1000 + id,

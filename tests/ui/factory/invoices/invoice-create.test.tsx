@@ -80,8 +80,7 @@ describe("Factory invoice create", () => {
 
   it("shows the reason a scan was refused and clears the code", async () => {
     const page = openCreate({
-      api: (api) =>
-        api.post("/api/factory/customer-orders/55/bales", respond(400, { message: "Bale already sold" })),
+      api: (api) => api.post("/api/factory/customer-orders/55/bales", respond(400, { message: "Bale already sold" })),
     });
     await startDraft(page);
     await page.user.type(screen.getByTestId("input-scan-code"), "BALE-9{Enter}");

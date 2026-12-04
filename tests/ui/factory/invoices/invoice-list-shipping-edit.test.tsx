@@ -17,7 +17,11 @@ describe("Factory invoices inline shipping edits", () => {
     await page.user.type(screen.getByTestId("input-inline-containerNumber-103"), "  TCLU7654321 {Enter}");
     expect(await screen.findByText("Container details updated")).toBeInTheDocument();
     expect(page.writes()).toEqual([
-      { method: "POST", path: "/api/factory/customer-orders/103/assign-container", body: { containerNumber: "TCLU7654321" } },
+      {
+        method: "POST",
+        path: "/api/factory/customer-orders/103/assign-container",
+        body: { containerNumber: "TCLU7654321" },
+      },
     ]);
     expect(screen.queryByTestId("input-inline-containerNumber-103")).toBeNull();
   });
@@ -66,8 +70,7 @@ describe("Factory invoices inline shipping edits", () => {
 
   it("creates a new agent and assigns it", async () => {
     const page = openInvoices({
-      api: (api) =>
-        api.post("/api/factory/loading-agents", ({ body }) => body as object).post(ASSIGN, { ok: true }),
+      api: (api) => api.post("/api/factory/loading-agents", ({ body }) => body as object).post(ASSIGN, { ok: true }),
     });
     await screen.findByTestId("row-order-103");
     await page.user.click(screen.getByRole("combobox", { name: "Agent for loading 103" }));
@@ -79,7 +82,11 @@ describe("Factory invoices inline shipping edits", () => {
     await waitFor(() =>
       expect(page.writes()).toEqual([
         { method: "POST", path: "/api/factory/loading-agents", body: { name: "Delta Freight" } },
-        { method: "POST", path: "/api/factory/customer-orders/103/assign-container", body: { agentName: "Delta Freight" } },
+        {
+          method: "POST",
+          path: "/api/factory/customer-orders/103/assign-container",
+          body: { agentName: "Delta Freight" },
+        },
       ])
     );
   });

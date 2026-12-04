@@ -101,7 +101,9 @@ describe("Factory invoice detail actions", () => {
     await page.user.click(await screen.findByTestId("button-bale-refs-0"));
     const refs = await screen.findByRole("dialog", { name: "Alpha Bale(BAL-A)" });
     expect(refs).toHaveTextContent("2 bales loaded");
-    const chips = within(refs).getAllByTestId(/^bale-ref-/).map((chip) => chip.textContent);
+    const chips = within(refs)
+      .getAllByTestId(/^bale-ref-/)
+      .map((chip) => chip.textContent);
     expect(chips).toEqual(["R-100", "R-200"]);
     await page.user.click(within(refs).getByTestId("button-remove-bale-502"));
     const confirm = await screen.findByRole("alertdialog");

@@ -60,7 +60,13 @@ describe("Pending invoice verification", () => {
 
   it("says when everything matched and nothing was loaded", async () => {
     openVerify({
-      summary: verification({ proformaLines: [], loadedItems: [], comparison: [], totalLoadedBales: 0, totalLoadedWeight: 0 }),
+      summary: verification({
+        proformaLines: [],
+        loadedItems: [],
+        comparison: [],
+        totalLoadedBales: 0,
+        totalLoadedWeight: 0,
+      }),
     });
     expect(await screen.findByTestId("text-no-proforma-mismatches")).toHaveTextContent(
       "All expected container items matched - no mismatches"

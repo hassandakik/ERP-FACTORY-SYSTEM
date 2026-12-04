@@ -10,7 +10,6 @@ import { renderPage, type RenderPageOptions } from "../../pageHarness";
 import type { FakeApi } from "../../fakeApi";
 import { FACTORY_AXE } from "./factoryTestKit";
 
-
 // The scheduled / available container tables under the list (containers slice) have unlabeled action headers.
 const LIST_AXE = {
   disableRules: [...FACTORY_AXE.disableRules, "empty-table-header"],

@@ -67,7 +67,9 @@ describe("Factory invoices list actions", () => {
     const page = openInvoices({ api: (api) => api.patch("/api/factory/customer-orders/:id/hidden", { ok: true }) });
     await screen.findByTestId("row-order-103");
     await page.user.click(screen.getByTestId("button-hide-order-103"));
-    await waitFor(() => expect(page.sent("PATCH", "/api/factory/customer-orders/103/hidden")).toEqual([{ isHidden: true }]));
+    await waitFor(() =>
+      expect(page.sent("PATCH", "/api/factory/customer-orders/103/hidden")).toEqual([{ isHidden: true }])
+    );
   });
 
   it("moves a loading to another customer", async () => {

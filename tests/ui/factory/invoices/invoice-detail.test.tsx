@@ -33,7 +33,17 @@ describe("Factory invoice detail", () => {
     openDetail({
       order: invoice({
         lines: [
-          { articleCode: "KG-1", baleName: "Kilo Bale", qty: 2, weightPerBale: 40, totalWeight: 80, pricePerBale: 0, totalPrice: 200, pricingMode: "per_kg", pricePerKg: 2.4 },
+          {
+            articleCode: "KG-1",
+            baleName: "Kilo Bale",
+            qty: 2,
+            weightPerBale: 40,
+            totalWeight: 80,
+            pricePerBale: 0,
+            totalPrice: 200,
+            pricingMode: "per_kg",
+            pricePerKg: 2.4,
+          },
         ],
       }),
     });
@@ -64,7 +74,14 @@ describe("Factory invoice detail", () => {
 
   it("hides prices, charges and totals from users without full factory access", async () => {
     openDetail({
-      factoryAccess: { fullAccess: false, hasFactoryAccess: true, hiddenCostFields: [], hideAllCosts: false, companyId: 1, pageKeys: [] },
+      factoryAccess: {
+        fullAccess: false,
+        hasFactoryAccess: true,
+        hiddenCostFields: [],
+        hideAllCosts: false,
+        companyId: 1,
+        pageKeys: [],
+      },
     });
     expect(await screen.findByTestId("text-qty-0")).toHaveTextContent("2");
     expect(screen.queryByRole("columnheader", { name: /Price/ })).toBeNull();
