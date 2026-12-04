@@ -14,9 +14,27 @@ const execute = vi.hoisted(() =>
   vi.fn(async () => ({
     rows: [
       // production 3 × 0.10
-      { day: "2026-01-02", reference: "ADJ-1", kind: "Stock Adjustment", voucher_id: 1, po_id: null, qty: "3", cost: "0.300", selling: null },
+      {
+        day: "2026-01-02",
+        reference: "ADJ-1",
+        kind: "Stock Adjustment",
+        voucher_id: 1,
+        po_id: null,
+        qty: "3",
+        cost: "0.300",
+        selling: null,
+      },
       // consumption 1.1 × 1.10
-      { day: "2026-01-03", reference: "ADJ-2", kind: "Stock Adjustment", voucher_id: 2, po_id: null, qty: "-1.1", cost: "-1.210", selling: null },
+      {
+        day: "2026-01-03",
+        reference: "ADJ-2",
+        kind: "Stock Adjustment",
+        voucher_id: 2,
+        po_id: null,
+        qty: "-1.1",
+        cost: "-1.210",
+        selling: null,
+      },
     ],
   }))
 );
