@@ -18,9 +18,7 @@ export function SackReportExcelButton({
   disabled: boolean;
 }) {
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<{ path: string; message: string } | null>(
-    null,
-  );
+  const [error, setError] = useState<{ path: string; message: string } | null>(null);
   const current = useSackReviewGuard(companyId, allowed, path);
   async function download() {
     if (busy || disabled || !current()) return;
@@ -30,19 +28,14 @@ export function SackReportExcelButton({
       await downloadFromUrl(path, {
         fileName: exportFileName(subject, "xlsx"),
         assertCurrent() {
-          if (!current())
-            throw new DOMException(
-              "The report changed before the file was ready.",
-              "AbortError",
-            );
+          if (!current()) throw new DOMException("The report changed before the file was ready.", "AbortError");
         },
       });
     } catch (failure) {
       if (current())
         setError({
           path,
-          message:
-            failure instanceof Error ? failure.message : "Excel export failed.",
+          message: failure instanceof Error ? failure.message : "Excel export failed.",
         });
     } finally {
       setBusy(false);

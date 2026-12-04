@@ -8,8 +8,10 @@ import { profitHref } from "./retailSackProfitabilityFilters";
 export function useSackProfitabilityAccess(companyId?: number) {
   const { selectedCompany, isCheckingCompanySession } = useCompany();
   const legacyAllowed =
-    !isCheckingCompanySession && selectedCompany?.companyType === "retail" && selectedCompany.role !== "POS"
-    && (companyId === undefined || selectedCompany.id === companyId);
+    !isCheckingCompanySession &&
+    selectedCompany?.companyType === "retail" &&
+    selectedCompany.role !== "POS" &&
+    (companyId === undefined || selectedCompany.id === companyId);
   const analytics = useCan("retail.stock_items", "view", {
     featureKey: "mod_analytics",
     legacyAllowed,
@@ -22,9 +24,7 @@ export function useSackProfitabilityAccess(companyId?: number) {
     featureKey: "fld_profit_margin",
     legacyAllowed,
   });
-  return (
-    [analytics, costs, margins].find((result) => !result.allowed) ?? analytics
-  );
+  return [analytics, costs, margins].find((result) => !result.allowed) ?? analytics;
 }
 
 export function RetailSackProfitabilityLink({
@@ -41,12 +41,7 @@ export function RetailSackProfitabilityLink({
   const params = new URLSearchParams();
   if (sackId) params.set("sackId", String(sackId));
   return (
-    <Button
-      variant="outline"
-      size={sackId ? "sm" : "default"}
-      className={sackId ? undefined : "h-11 gap-2"}
-      asChild
-    >
+    <Button variant="outline" size={sackId ? "sm" : "default"} className={sackId ? undefined : "h-11 gap-2"} asChild>
       <Link href={profitHref(basePath, companyId, params)}>
         <ChartNoAxesCombined className="h-4 w-4" />
         {sackId ? "View sack profitability" : "Sack Profitability"}

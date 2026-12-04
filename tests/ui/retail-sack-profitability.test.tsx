@@ -1,25 +1,11 @@
 import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  act,
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import type {
-  SackProfitMetrics,
-  SackProfitReport,
-} from "../../shared/retailSackProfitability";
+import type { SackProfitMetrics, SackProfitReport } from "../../shared/retailSackProfitability";
 import { RetailSackLocationInventory } from "../../client/src/pages/retail/RetailSackLocationInventory";
 import RetailSackProfitability from "../../client/src/pages/retail/RetailSackProfitability";
-import {
-  activateCompanyCacheScope,
-  beginCompanyCacheTransition,
-} from "../../client/src/lib/companyCacheScope";
+import { activateCompanyCacheScope, beginCompanyCacheTransition } from "../../client/src/lib/companyCacheScope";
 import { companyQueryKey } from "../../client/src/lib/companyQueryScope";
 
 const mocks = vi.hoisted(() => ({
@@ -41,10 +27,7 @@ vi.mock("../../client/src/pages/retail/retailInventoryTypes", () => ({
 }));
 vi.mock("@/lib/downloadBlob", () => ({ downloadBlob: mocks.download }));
 vi.mock("@/components/PageHeader", () => ({
-  PageHeader: ({
-    title,
-    children,
-  }: React.PropsWithChildren<{ title: string }>) => (
+  PageHeader: ({ title, children }: React.PropsWithChildren<{ title: string }>) => (
     <header>
       <h1>{title}</h1>
       {children}
@@ -119,7 +102,7 @@ function mount(
     transfer?: boolean;
     import?: boolean;
     search?: string;
-  } = {},
+  } = {}
 ) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, queryFn: async () => [] } },
@@ -135,22 +118,15 @@ function mount(
   window.history.replaceState(
     {},
     "",
-    "/retail/inventory?sackReport=profitability&reportCompany=7" +
-      (options.search ?? ""),
+    "/retail/inventory?sackReport=profitability&reportCompany=7" + (options.search ?? "")
   );
   const element = options.inventory ? (
-    <RetailSackLocationInventory
-      companyId={7}
-      locations={[{ id: 4, code: "LOC", name: "Shop" }]}
-      onBack={() => {}}
-    />
+    <RetailSackLocationInventory companyId={7} locations={[{ id: 4, code: "LOC", name: "Shop" }]} onBack={() => {}} />
   ) : (
     <RetailSackProfitability basePath="/retail/inventory" />
   );
   const ui = render(element, {
-    wrapper: ({ children }) => (
-      <QueryClientProvider client={client}>{children}</QueryClientProvider>
-    ),
+    wrapper: ({ children }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>,
   });
   return { ...ui, client };
 }
@@ -164,7 +140,7 @@ beforeEach(() => {
   };
   activateCompanyCacheScope(7);
   mocks.get.mockImplementation(async (url: string) =>
-    url === "/api/locations" ? [{ id: 4, name: "Shop" }] : fixture(url),
+    url === "/api/locations" ? [{ id: 4, name: "Shop" }] : fixture(url)
   );
   vi.stubGlobal("fetch", mocks.fetch);
 });
@@ -176,15 +152,9 @@ describe("Sack profitability reporting", () => {
   it("compares selected sacks and opens their item and location detail", async () => {
     mount();
     await screen.findByRole("table", { name: "Profit by sack" });
-    fireEvent.click(
-      screen.getByRole("checkbox", { name: "Select SACK-A for comparison" }),
-    );
-    fireEvent.click(
-      screen.getByRole("checkbox", { name: "Select SACK-B for comparison" }),
-    );
-    fireEvent.click(
-      screen.getByRole("button", { name: "Compare selected (2)" }),
-    );
+    fireEvent.click(screen.getByRole("checkbox", { name: "Select SACK-A for comparison" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Select SACK-B for comparison" }));
+    fireEvent.click(screen.getByRole("button", { name: "Compare selected (2)" }));
     await screen.findByText("Comparing 2 selected sacks");
     const table = await screen.findByRole("table", { name: "Profit by sack" });
     fireEvent.click(within(table).getByRole("button", { name: "SACK-A" }));
@@ -193,15 +163,9 @@ describe("Sack profitability reporting", () => {
     });
     expect(within(detail).getByText("Navy cardigan")).toBeTruthy();
     expect(within(detail).getByText(/Shop.*CARD.*1100/)).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "SACK-A profitability" })).toBeTruthy();
     expect(
-      screen.getByRole("heading", { name: "SACK-A profitability" }),
-    ).toBeTruthy();
-    expect(
-      mocks.get.mock.calls.some(
-        ([url]) =>
-          String(url).includes("sackId=31") &&
-          !String(url).includes("sackIds="),
-      ),
+      mocks.get.mock.calls.some(([url]) => String(url).includes("sackId=31") && !String(url).includes("sackIds="))
     ).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Back to comparison" }));
     await screen.findByText("Comparing 2 selected sacks");
@@ -211,16 +175,12 @@ describe("Sack profitability reporting", () => {
     await screen.findByRole("table", { name: "Profit by sack" });
     fireEvent.click(screen.getByRole("button", { name: "Suppliers" }));
     fireEvent.click(
-      within(
-        screen.getByRole("table", { name: "Profit by supplier" }),
-      ).getByRole("button", { name: "Kabir Textiles" }),
+      within(screen.getByRole("table", { name: "Profit by supplier" })).getByRole("button", { name: "Kabir Textiles" })
     );
     await screen.findByRole("table", { name: "Profit by sack" });
     fireEvent.click(screen.getByRole("button", { name: "Bale types" }));
     fireEvent.click(
-      within(
-        screen.getByRole("table", { name: "Profit by bale type" }),
-      ).getByRole("button", { name: "Cream" }),
+      within(screen.getByRole("table", { name: "Profit by bale type" })).getByRole("button", { name: "Cream" })
     );
     await screen.findByRole("table", { name: "Profit by sack" });
     fireEvent.change(screen.getByRole("searchbox"), {
@@ -231,9 +191,7 @@ describe("Sack profitability reporting", () => {
     fireEvent.change(screen.getByRole("searchbox"), {
       target: { value: "unapplied" },
     });
-    const file = await new Response(
-      new Uint8Array([0x50, 0x4b, 0x03, 0x04, 4, 33]),
-    ).blob();
+    const file = await new Response(new Uint8Array([0x50, 0x4b, 0x03, 0x04, 4, 33])).blob();
     mocks.fetch.mockResolvedValue({
       ok: true,
       blob: async () => file,
@@ -242,9 +200,7 @@ describe("Sack profitability reporting", () => {
       }),
     });
     fireEvent.click(screen.getByRole("button", { name: "Export Excel" }));
-    await waitFor(() =>
-      expect(mocks.download).toHaveBeenCalledWith(file, "full-report.xlsx"),
-    );
+    await waitFor(() => expect(mocks.download).toHaveBeenCalledWith(file, "full-report.xlsx"));
     const url = new URL(mocks.fetch.mock.calls[0][0], "https://erp.test");
     expect(url.pathname).toBe("/api/retail/sack-profitability/export");
     expect(Object.fromEntries(url.searchParams)).toEqual({
@@ -262,14 +218,8 @@ describe("Sack profitability reporting", () => {
     };
     mount({ excel: false, search: "&locationId=8" });
     await screen.findByRole("table", { name: "Profit by sack" });
-    expect(
-      (screen.getByLabelText("Location") as HTMLSelectElement).disabled,
-    ).toBe(true);
-    expect(
-      mocks.get.mock.calls.every(([url]) =>
-        String(url).includes("locationId=4"),
-      ),
-    ).toBe(true);
+    expect((screen.getByLabelText("Location") as HTMLSelectElement).disabled).toBe(true);
+    expect(mocks.get.mock.calls.every(([url]) => String(url).includes("locationId=4"))).toBe(true);
     expect(screen.queryByRole("button", { name: "Export Excel" })).toBeNull();
   });
   it("keeps a missing bale type distinct from a literal tag and accepts group drill-through", async () => {
@@ -282,15 +232,13 @@ describe("Sack profitability reporting", () => {
               { ...type, key: "", label: "Unspecified" },
               { ...type, key: "__unspecified__", label: "__unspecified__" },
             ],
-          },
+          }
     );
     mount();
     await screen.findByRole("table", { name: "Profit by sack" });
     fireEvent.click(screen.getByRole("button", { name: "Bale types" }));
     fireEvent.click(
-      within(
-        screen.getByRole("table", { name: "Profit by bale type" }),
-      ).getByRole("button", { name: "Unspecified" }),
+      within(screen.getByRole("table", { name: "Profit by bale type" })).getByRole("button", { name: "Unspecified" })
     );
     await screen.findByRole("table", { name: "Profit by sack" });
     const params = new URLSearchParams(window.location.search);
@@ -326,49 +274,74 @@ describe("Sack profitability reporting", () => {
     });
     mount({ search: "&sackId=31" });
     await screen.findByText(/This receipt was reversed/);
-    expect(
-      screen.getByText("Gross margin").nextElementSibling?.textContent,
-    ).toBe("—");
-    expect(
-      screen.getByText("Original cost").nextElementSibling?.textContent,
-    ).toBe("$23.50");
+    expect(screen.getByText("Gross margin").nextElementSibling?.textContent).toBe("—");
+    expect(screen.getByText("Original cost").nextElementSibling?.textContent).toBe("$23.50");
   });
   it.each(["analytics", "cost", "margin"] as const)(
     "denies rows and Excel before fetching when the %s grant is blocked",
     async (permission) => {
       mocks.company = { ...mocks.company, role: "View Only" };
       mount({ [permission]: false });
-      await screen.findByText(
-        /need Retail analytics, cost and profit permissions/,
-      );
+      await screen.findByText(/need Retail analytics, cost and profit permissions/);
       expect(mocks.get).not.toHaveBeenCalled();
       expect(mocks.fetch).not.toHaveBeenCalled();
-    },
+    }
   );
   it.each(["cost", "import", "assigned location"] as const)(
-    "withholds location inventory and queries when restricted by %s", (restriction) => {
-      mocks.company = { ...mocks.company, role: "Owner", assignedLocationId: restriction === "assigned location" ? 4 : null };
+    "withholds location inventory and queries when restricted by %s",
+    (restriction) => {
+      mocks.company = {
+        ...mocks.company,
+        role: "Owner",
+        assignedLocationId: restriction === "assigned location" ? 4 : null,
+      };
       mount({ inventory: true, cost: restriction !== "cost", import: restriction !== "import" });
       expect(screen.queryByRole("region", { name: "Exact sack location inventory" })).toBeNull();
       expect(mocks.get).not.toHaveBeenCalled();
-    },
+    }
   );
   it("permits movement history without showing transfer controls or requesting a transfer preview", async () => {
     mocks.company.role = "Owner";
     mocks.get.mockImplementation(async (url: string) => {
       if (url === "/api/suppliers") return [];
       if (url.includes("/options?") || url.includes("/offloads?")) return { rows: [], nextOffset: null };
-      return { rows: [{ key: "r", sackId: 31, sackReference: "SACK-A", status: "receiving", originalLocationId: 4,
-          locationId: 4, rowNumber: 1, variantId: 2, quantity: 2, remainingQuantity: 2, name: "Cardigan", supplierId: 21 }],
-        facets: {category: [], brand: [], size: [], color: []}, total: 1, nextOffset: null,
-        summary: { receivingQuantity: 2, availableQuantity: 0, inTransitQuantity: 0, remainingQuantity: 2, remainingValue: "20", receivingValue: "20", availableValue: "0" } };
+      return {
+        rows: [
+          {
+            key: "r",
+            sackId: 31,
+            sackReference: "SACK-A",
+            status: "receiving",
+            originalLocationId: 4,
+            locationId: 4,
+            rowNumber: 1,
+            variantId: 2,
+            quantity: 2,
+            remainingQuantity: 2,
+            name: "Cardigan",
+            supplierId: 21,
+          },
+        ],
+        facets: { category: [], brand: [], size: [], color: [] },
+        total: 1,
+        nextOffset: null,
+        summary: {
+          receivingQuantity: 2,
+          availableQuantity: 0,
+          inTransitQuantity: 0,
+          remainingQuantity: 2,
+          remainingValue: "20",
+          receivingValue: "20",
+          availableValue: "0",
+        },
+      };
     });
     mount({ inventory: true, transfer: false });
-    fireEvent.click(await screen.findByRole("button", {name: "Movement history"}));
+    fireEvent.click(await screen.findByRole("button", { name: "Movement history" }));
     await screen.findByText("No offload movements recorded.");
-    expect(screen.queryByRole("button",{name:/Offload .*pieces/})).toBeNull();
-    expect(screen.queryByRole("checkbox",{name:"Select sack SACK-A"})).toBeNull();
-    expect(mocks.get.mock.calls.some(([url])=>String(url).includes("/sack-offload/preview"))).toBe(false);
+    expect(screen.queryByRole("button", { name: /Offload .*pieces/ })).toBeNull();
+    expect(screen.queryByRole("checkbox", { name: "Select sack SACK-A" })).toBeNull();
+    expect(mocks.get.mock.calls.some(([url]) => String(url).includes("/sack-offload/preview"))).toBe(false);
   });
   it("exports all location inventory pages for applied sacks independently of offload selection", async () => {
     const summary = {
@@ -423,7 +396,7 @@ describe("Sack profitability reporting", () => {
               total: 51,
               nextOffset: 50,
               facets: { category: [], brand: [], size: [], color: [] },
-            },
+            }
     );
     mount({ inventory: true });
     await screen.findByRole("button", { name: "SACK-A" });
@@ -438,24 +411,14 @@ describe("Sack profitability reporting", () => {
     await waitFor(() =>
       expect(
         mocks.get.mock.calls.some(
-          ([url]) =>
-            String(url).includes("sackIds=31%2C32") &&
-            String(url).includes("locationId=4"),
-        ),
-      ).toBe(true),
+          ([url]) => String(url).includes("sackIds=31%2C32") && String(url).includes("locationId=4")
+        )
+      ).toBe(true)
     );
-    fireEvent.click(
-      screen.getByRole("checkbox", { name: "Select sack SACK-A" }),
-    );
-    expect(
-      screen.getByRole("button", { name: "Offload 1 selected sacks" }),
-    ).toBeTruthy();
-    fireEvent.click(
-      screen.getByRole("button", { name: "Remove SACK-A from filter" }),
-    );
-    const file = await new Response(
-      new Uint8Array([0x50, 0x4b, 0x03, 0x04]),
-    ).blob();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Select sack SACK-A" }));
+    expect(screen.getByRole("button", { name: "Offload 1 selected sacks" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Remove SACK-A from filter" }));
+    const file = await new Response(new Uint8Array([0x50, 0x4b, 0x03, 0x04])).blob();
     mocks.fetch.mockResolvedValue({
       ok: true,
       blob: async () => file,
@@ -491,11 +454,7 @@ describe("Sack profitability reporting", () => {
     mocks.company = { ...mocks.company, id: 9 };
     ui.rerender(<RetailSackProfitability basePath="/retail/inventory" />);
     await screen.findByText("Open this report from its Retail company.");
-    await act(async () =>
-      finish(
-        await new Response(new Uint8Array([0x50, 0x4b, 0x03, 0x04])).blob(),
-      ),
-    );
+    await act(async () => finish(await new Response(new Uint8Array([0x50, 0x4b, 0x03, 0x04])).blob()));
     expect(mocks.download).not.toHaveBeenCalled();
   });
 });

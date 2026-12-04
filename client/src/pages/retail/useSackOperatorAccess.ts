@@ -16,12 +16,7 @@ export function canUseSackFactory(company: Company | undefined, financial = fals
 
 export function useSackOperatorAccess(companyId: number) {
   const { selectedCompany, isCheckingCompanySession } = useCompany();
-  const unrestricted =
-    !isCheckingCompanySession &&
-    selectedCompany?.id === companyId &&
-    selectedCompany.companyType === "retail" &&
-    selectedCompany.assignedLocationId == null &&
-    operators.includes(selectedCompany.role ?? "");
+  const unrestricted = !isCheckingCompanySession && isRetailOperator(selectedCompany, companyId);
   const imports = useCan("retail.stock_imports", "import", {
     featureKey: "act_import_data",
     legacyAllowed: unrestricted,
@@ -42,4 +37,13 @@ export function useSackOperatorAccess(companyId: number) {
     postReceipt: intake && canBook,
     financialApproval: cost.allowed && canBook && financialApprovers.includes(selectedCompany?.role ?? ""),
   };
+}
+
+function isRetailOperator(selectedCompany: Company | null | undefined, companyId: number) {
+  return (
+    selectedCompany?.id === companyId &&
+    selectedCompany.companyType === "retail" &&
+    selectedCompany.assignedLocationId == null &&
+    operators.includes(selectedCompany.role ?? "")
+  );
 }

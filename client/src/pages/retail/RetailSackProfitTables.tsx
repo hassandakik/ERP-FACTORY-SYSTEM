@@ -10,17 +10,11 @@ import { cn } from "@/lib/utils";
 
 export function reportNumber(value: string | number) {
   const [whole, fraction] = String(value).split(".");
-  return (
-    whole.replace(/\B(?=(\d{3})+(?!\d))/g, ",") +
-    (fraction ? "." + fraction : "")
-  );
+  return whole.replace(/\B(?=(\d{3})+(?!\d))/g, ",") + (fraction ? "." + fraction : "");
 }
 const dollars = (value: string) =>
-  value.startsWith("-")
-    ? "-$" + reportNumber(value.slice(1))
-    : "$" + reportNumber(value);
-const pct = (value: string | null) =>
-  value === null ? "—" : reportNumber(value) + "%";
+  value.startsWith("-") ? "-$" + reportNumber(value.slice(1)) : "$" + reportNumber(value);
+const pct = (value: string | null) => (value === null ? "—" : reportNumber(value) + "%");
 const profitColour = (value: string) =>
   Number(value) > 0
     ? "text-emerald-700 dark:text-emerald-400"
@@ -44,8 +38,7 @@ export function ProfitSummary({ totals }: { totals: SackProfitMetrics }) {
           <div
             className={cn(
               "mt-1 break-words text-lg font-semibold tabular-nums",
-              title === "Realized gross profit" &&
-                profitColour(totals.grossProfit),
+              title === "Realized gross profit" && profitColour(totals.grossProfit)
             )}
           >
             {value}
@@ -77,12 +70,10 @@ function measuresFor(row: SackProfitMetrics) {
       key={key}
       className={cn(
         "whitespace-nowrap p-2 text-right tabular-nums",
-        key === "grossProfit" && profitColour(row.grossProfit),
+        key === "grossProfit" && profitColour(row.grossProfit)
       )}
     >
-      {key === "sellThroughPct" || key === "grossMarginPct"
-        ? pct(row[key])
-        : reportNumber(row[key] as string | number)}
+      {key === "sellThroughPct" || key === "grossMarginPct" ? pct(row[key]) : reportNumber(row[key] as string | number)}
     </td>
   ));
 }
@@ -101,24 +92,14 @@ function ProfitTable({
 }) {
   return (
     <div className="max-h-[62vh] overflow-auto rounded-lg border">
-      <table
-        aria-label={title}
-        className="w-full border-separate border-spacing-0 text-left text-sm"
-      >
+      <table aria-label={title} className="w-full border-separate border-spacing-0 text-left text-sm">
         <thead className="sticky top-0 z-10 bg-muted">
           <tr>
-            <th
-              scope="col"
-              className="sticky left-0 z-10 min-w-48 bg-muted p-2"
-            >
+            <th scope="col" className="sticky left-0 z-10 min-w-48 bg-muted p-2">
               {column}
             </th>
             {measures.map(([label]) => (
-              <th
-                scope="col"
-                className="whitespace-nowrap p-2 text-right"
-                key={label}
-              >
+              <th scope="col" className="whitespace-nowrap p-2 text-right" key={label}>
                 {label}
               </th>
             ))}
@@ -136,10 +117,7 @@ function ProfitTable({
         </tbody>
         <tfoot className="sticky bottom-0 bg-muted font-semibold">
           <tr>
-            <th
-              scope="row"
-              className="sticky left-0 whitespace-nowrap border-t bg-muted p-2"
-            >
+            <th scope="row" className="sticky left-0 whitespace-nowrap border-t bg-muted p-2">
               Filtered total
             </th>
             {measuresFor(totals)}
@@ -189,8 +167,7 @@ export function SackComparison({
                 {row.sackReference}
               </button>
               <div className="text-xs font-normal text-muted-foreground">
-                {row.supplierName} · {row.baleType || "Unspecified"} ·{" "}
-                {row.importDate} · {row.status}
+                {row.supplierName} · {row.baleType || "Unspecified"} · {row.importDate} · {row.status}
               </div>
             </div>
           </div>
@@ -233,13 +210,7 @@ export function GroupComparison({
   );
 }
 
-export function ItemProfit({
-  items,
-  totals,
-}: {
-  items: SackProfitItem[];
-  totals: SackProfitMetrics;
-}) {
+export function ItemProfit({ items, totals }: { items: SackProfitItem[]; totals: SackProfitMetrics }) {
   return (
     <ProfitTable
       title="Profit by item and location"
@@ -287,20 +258,10 @@ export function ReportPagination({
       <span className="text-muted-foreground">
         {offset + 1}–{offset + count} of {reportNumber(total)}
       </span>
-      <Button
-        size="sm"
-        variant="outline"
-        disabled={!offset}
-        onClick={() => onPage(Math.max(0, offset - 40))}
-      >
+      <Button size="sm" variant="outline" disabled={!offset} onClick={() => onPage(Math.max(0, offset - 40))}>
         Previous
       </Button>
-      <Button
-        size="sm"
-        variant="outline"
-        disabled={next === null}
-        onClick={() => next !== null && onPage(next)}
-      >
+      <Button size="sm" variant="outline" disabled={next === null} onClick={() => next !== null && onPage(next)}>
         Next
       </Button>
     </div>

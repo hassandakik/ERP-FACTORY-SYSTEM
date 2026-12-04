@@ -4,8 +4,12 @@ import ExcelJS from "exceljs";
 
 const intakePath = "/api/retail/sack-intake";
 
-function clickButton(page, name) {
-  return page.locator("::-p-aria([name=" + JSON.stringify(name) + '][role="button"])').click();
+async function clickButton(page, name) {
+  const button = await page.waitForSelector("::-p-aria([name=" + JSON.stringify(name) + '][role="button"])', {
+    visible: true,
+  });
+  await page.waitForFunction((el) => el.isConnected && !el.disabled, {}, button);
+  await button.press("Enter");
 }
 
 async function fill(page, name, value) {
@@ -23,7 +27,9 @@ async function postFromUi(page, url, click) {
   const [response] = await Promise.all([
     page.waitForResponse((r) => r.request().method() === "POST" && new URL(r.url()).pathname === url),
     click(),
-  ]);
+  ]).catch((error) => {
+    throw new Error("Browser action did not post " + url, { cause: error });
+  });
   const payload = await response.json();
   assert.ok(response.ok(), url + " returned " + response.status() + ": " + JSON.stringify(payload));
   return payload;
@@ -31,6 +37,7 @@ async function postFromUi(page, url, click) {
 
 async function confirmPosting(page, buttonName, url) {
   await clickButton(page, buttonName);
+  await page.waitForSelector('[data-testid="dialog-confirm-action"]', { visible: true });
   return postFromUi(page, url, () =>
     page.locator('[data-testid="dialog-confirm-action"] [data-testid="button-confirm-confirm"]').click()
   );
@@ -46,7 +53,7 @@ export async function runRetailSackOperator(page, fixture, queryOne, outputDir) 
         (SELECT COALESCE(sum(quantity),0)::int FROM retail_variant_inventory WHERE company_id=$1 AND location_id=$3) AS shop,
         (SELECT COALESCE(sum(e.credit_amount-e.debit_amount),0)::text FROM voucher_entries e JOIN vouchers v ON v.id=e.voucher_id
           WHERE v.company_id=$1 AND e.supplier_id=$4 AND v.deleted_at IS NULL AND NOT v.optional) AS payable`,
-      [companyId, receivingId, shopId, supplierId],
+      [companyId, receivingId, shopId, supplierId]
     );
     assert.deepEqual([result.receiving, result.shop, Number(result.payable)], [receiving, shop, payable]);
   }
