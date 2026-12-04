@@ -28,3 +28,16 @@ test("replay cannot change source, destination, revision or price",()=>{
   assert.doesNotThrow(()=>assertSackSourceReplay(source,{...source}));
   for(const key of Object.keys(source)) assert.throws(()=>assertSackSourceReplay(source,{...source,[key]:"changed"}));
 });
+
+test("uncharged legacy claims replay only against the same payable allocation",()=>{
+  const uncharged={...source,allocationVersion:1,billableChargeCost:"0.00",discountCost:"0.00",payableCost:"200.00"};
+  assert.doesNotThrow(()=>assertSackSourceReplay(source,uncharged));
+  const charged={...uncharged,billableChargeCost:"30.01",discountCost:"10.01",payableCost:"220.00"};
+  assert.throws(()=>assertSackSourceReplay(source,charged));
+  assert.doesNotThrow(()=>assertSackSourceReplay(charged,{...charged}));
+  for(const changed of [
+    {...charged,billableChargeCost:"31.01",discountCost:"11.01"},
+    {...charged,payableCost:"220.01"},
+    {...charged,allocationVersion:2},
+  ])assert.throws(()=>assertSackSourceReplay(charged,changed));
+});
