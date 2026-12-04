@@ -15,6 +15,7 @@ import {
 import { addIsoDays } from "../factoryProductionTargetsModel";
 import { factoryProductionToday } from "./productionWeeklyExcel";
 import { exportProductionBonusHistoryExcel } from "./productionBonusHistoryExcel";
+import { labelled } from "../factoryA11yProps";
 
 const statuses: ProductionTargetBonusStatus[] =
   ["DRAFT", "PENDING", "APPROVED", "POSTED", "REJECTED", "VOIDED"];
@@ -109,7 +110,7 @@ export function ProductionBonusHistoryPanel() {
         <div className="space-y-1 text-xs text-muted-foreground">
           <span>Worker statement</span>
           <Select value={worker} onValueChange={setWorker}>
-            <SelectTrigger data-testid="bonus-report-worker"><SelectValue /></SelectTrigger>
+            <SelectTrigger {...labelled("Worker statement", "bonus-report-worker")}><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All workers</SelectItem>
               {[...new Map((data?.rows ?? []).map(row => [row.workerId, row.workerNameSnapshot])).entries()]
@@ -121,7 +122,7 @@ export function ProductionBonusHistoryPanel() {
         <div className="space-y-1 text-xs text-muted-foreground">
           <span>Review/payment status</span>
           <Select value={status} onValueChange={setStatus}>
-            <SelectTrigger data-testid="bonus-report-status"><SelectValue /></SelectTrigger>
+            <SelectTrigger {...labelled("Review/payment status", "bonus-report-status")}><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All statuses</SelectItem>
               {statuses.map(item => <SelectItem key={item} value={item}>{item}</SelectItem>)}
