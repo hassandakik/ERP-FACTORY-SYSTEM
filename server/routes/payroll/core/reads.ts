@@ -10,7 +10,7 @@ import { eq, and, desc, inArray, isNull } from "drizzle-orm";
 import { factoryWorkers, factoryPayrolls, ledgerAccounts } from "@shared/schema";
 import { receiptAccountCondition } from "../advance-accounting/_helpers";
 import { getFactoryCompanyId } from "./_helpers";
-import { getProductionBonusTotalsForPayrollIds } from "../../../services/payroll/productionBonusPayrollService";
+import { getPayrollBonusReadState } from "../../../services/payroll/productionBonusPayrollServiceHelpers";
 import { registerWorkerAmountDueRoutes } from "./registerWorkerAmountDueRoutes";
 import { ledgerPostingLeafCondition } from "../../../services/accounting/postableLedgerAccountPolicy";
 
@@ -75,12 +75,12 @@ export function registerPayrollCoreReadRoutes(app: Express) {
             .where(inArray(factoryWorkers.id, workerIds))
         : [];
       const workerMap = new Map(workers.map((worker) => [worker.id, worker]));
-      const productionTotals = await getProductionBonusTotalsForPayrollIds(
-        db,
-        payrolls.map((payroll) => payroll.id)
-      );
-      const result = payrolls.map((payroll) => {
-        const production = productionTotals.get(payroll.id) ?? emptyBonusTotals();
+      const payrollIds = payrolls.map((payroll) => payroll.id);
+      const readStates = await getPayrollBonusReadState(db, companyId, payrollIds);
+      const result = payrolls.map((original) => {
+        const state = readStates.get(original.id);
+        const payroll = { ...original, ...state?.payroll };
+        const production = state?.production ?? emptyBonusTotals();
         return {
           ...payroll,
           worker: workerMap.get(payroll.workerId) || null,
@@ -113,13 +113,13 @@ export function registerPayrollCoreReadRoutes(app: Express) {
         .from(factoryPayrolls)
         .where(and(eq(factoryPayrolls.workerId, id), eq(factoryPayrolls.companyId, companyId)))
         .orderBy(desc(factoryPayrolls.periodEnd));
-      const productionTotals = await getProductionBonusTotalsForPayrollIds(
-        db,
-        payrolls.map((payroll) => payroll.id)
-      );
+      const payrollIds = payrolls.map((payroll) => payroll.id);
+      const readStates = await getPayrollBonusReadState(db, companyId, payrollIds);
       res.json(
-        payrolls.map((payroll) => {
-          const production = productionTotals.get(payroll.id) ?? emptyBonusTotals();
+        payrolls.map((original) => {
+          const state = readStates.get(original.id);
+          const payroll = { ...original, ...state?.payroll };
+          const production = state?.production ?? emptyBonusTotals();
           return {
             ...payroll,
             productionBonus: production.approved.toFixed(2),

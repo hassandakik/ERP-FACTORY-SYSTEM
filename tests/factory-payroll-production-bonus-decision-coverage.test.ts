@@ -5,7 +5,7 @@
  * block on a worker/day whose Production Targets bonus was already paid, and
  * approve/reject with the payroll bonus and net salary recalculated.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 import { createBonusWorld } from "./helpers/productionBonusFixture";
@@ -61,19 +61,159 @@ describe("payroll production bonuses", () => {
       const locked = await payrollWithBonuses(w, w.companyId, "APPROVED");
       const overlapping = await w.one(
         `INSERT INTO factory_payrolls (company_id, worker_id, period_start, period_end, status)
-         VALUES ($1,$2,'2026-05-01','2026-05-20','DRAFT') RETURNING id`, [w.companyId,draft.workerId]);
-      await w.q("UPDATE factory_production_bonus_allocations SET payroll_id = NULL WHERE payroll_id = ANY($1::int[])",
-        [[draft.payrollId, locked.payrollId]]);
+         VALUES ($1,$2,'2026-05-01','2026-05-20','DRAFT') RETURNING id`,
+        [w.companyId, draft.workerId]
+      );
+      await w.q("UPDATE factory_production_bonus_allocations SET payroll_id = NULL WHERE payroll_id = ANY($1::int[])", [
+        [draft.payrollId, locked.payrollId],
+      ]);
       const first = await w.agent.get("/api/factory/payrolls").expect(200);
       const again = await w.agent.get("/api/factory/payrolls").expect(200);
       expect(again.body).toEqual(first.body);
       expect(first.body.find((row: { id: number }) => row.id === draft.payrollId)).toMatchObject({
-        productionBonusPendingCount: 2, pendingProductionBonus: "16.00",
+        productionBonusPendingCount: 2,
+        pendingProductionBonus: "16.00",
       });
       expect(await allocations(w, draft.payrollId)).toHaveLength(2);
       expect(await allocations(w, locked.payrollId)).toEqual([]);
       expect(await allocations(w, overlapping)).toEqual([]);
     }));
+
+  it.each(["workers list", "payroll list", "summary"])(
+    "returns refreshed amounts immediately when %s attaches an approved outstanding bonus",
+    (surface) =>
+      withFactoryWorld(async (w) => {
+        const draft = await payrollWithBonuses(w);
+        await w.q(
+          "UPDATE factory_production_bonus_allocations SET payroll_id = NULL, decision_status = 'APPROVED' WHERE payroll_id = $1",
+          [draft.payrollId]
+        );
+        const endpoint =
+          surface === "summary"
+            ? `/api/factory/payroll/${draft.payrollId}/summary`
+            : surface === "payroll list"
+              ? `/api/factory/payroll?companyId=${w.companyId}`
+              : "/api/factory/payrolls";
+        const first = await w.agent.get(endpoint).expect(200);
+        const payroll = Array.isArray(first.body)
+          ? first.body.find((row: { id: number }) => row.id === draft.payrollId)
+          : first.body;
+        expect(payroll).toMatchObject({
+          bonuses: "21.00",
+          netSalary: "121.00",
+          productionBonus: "16.00",
+          otherBonuses: "5.00",
+        });
+        const stored = await w.q("SELECT bonuses, net_salary FROM factory_payrolls WHERE id = $1", [draft.payrollId]);
+        expect(stored).toEqual([{ bonuses: payroll.bonuses, net_salary: payroll.netSalary }]);
+        expect((await w.agent.get(endpoint).expect(200)).body).toEqual(first.body);
+      })
+  );
+
+  it.each(["workers list", "payroll list", "summary"])(
+    "keeps %s amounts consistent when another read attaches bonuses after its initial payroll read",
+    (surface) =>
+      withFactoryWorld(async (w) => {
+        const draft = await payrollWithBonuses(w);
+        await w.q(
+          "UPDATE factory_production_bonus_allocations SET payroll_id = NULL, decision_status = 'APPROVED' WHERE payroll_id = $1",
+          [draft.payrollId]
+        );
+        const endpoint =
+          surface === "summary"
+            ? `/api/factory/payroll/${draft.payrollId}/summary`
+            : surface === "payroll list"
+              ? `/api/factory/payroll?companyId=${w.companyId}`
+              : "/api/factory/payrolls";
+        const selectPayroll = (body: Record<string, unknown> | Array<Record<string, unknown>>) =>
+          Array.isArray(body) ? body.find((row) => row.id === draft.payrollId) : body;
+        const expected = {
+          bonuses: "21.00",
+          netSalary: "121.00",
+          productionBonus: "16.00",
+          otherBonuses: "5.00",
+        };
+        const query = w.client.query.bind(w.client) as (...args: unknown[]) => Promise<unknown>;
+        let interleaved = false;
+        const querySpy = vi.spyOn(w.client, "query").mockImplementation((async (...args: unknown[]) => {
+          const result = await query(...args);
+          const statement = typeof args[0] === "string" ? args[0] : ((args[0] as { text?: string })?.text ?? "");
+          if (!interleaved && /^\s*select\b/i.test(statement) && /from "factory_payrolls"/i.test(statement)) {
+            interleaved = true;
+            // B retains its original row while A completes the attachment.
+            // Replaying this statement order on the rollback fixture gives B
+            // the same visibility as READ COMMITTED after A has committed.
+            const competing = await w.agent.get(endpoint).expect(200);
+            expect(selectPayroll(competing.body)).toMatchObject(expected);
+          }
+          return result;
+        }) as never);
+        try {
+          const response = await w.agent.get(endpoint).expect(200);
+          expect(interleaved).toBe(true);
+          expect(selectPayroll(response.body)).toMatchObject(expected);
+          expect((await w.agent.get(endpoint).expect(200)).body).toEqual(response.body);
+        } finally {
+          querySpy.mockRestore();
+        }
+      })
+  );
+
+  it.each(["workers list", "payroll list", "summary", "worker history"])(
+    "keeps %s operands and net together when a manual edit commits after its initial payroll read",
+    (surface) =>
+      withFactoryWorld(async (w) => {
+        const draft = await payrollWithBonuses(w);
+        await w.q("UPDATE factory_payrolls SET base_salary = '100.00' WHERE id = $1", [draft.payrollId]);
+        const endpoint =
+          surface === "summary"
+            ? `/api/factory/payroll/${draft.payrollId}/summary`
+            : surface === "worker history"
+              ? `/api/factory/workers/${draft.workerId}/payrolls`
+              : surface === "payroll list"
+                ? `/api/factory/payroll?companyId=${w.companyId}`
+                : "/api/factory/payrolls";
+        const edit = { deductions: "20.00", advances: "10.00", overtimePay: "7.50", overtimeHours: "1.25" };
+        const assertAmounts = (body: Record<string, unknown> | Array<Record<string, unknown>>) => {
+          const payroll = Array.isArray(body) ? body.find((row) => row.id === draft.payrollId)! : body;
+          expect(payroll).toMatchObject({
+            ...edit,
+            baseSalary: "100.00",
+            bonuses: "5.00",
+            netSalary: "82.50",
+            productionBonus: "0.00",
+            otherBonuses: "5.00",
+          });
+          const gross = ["baseSalary", "baleEarnings", "kgEarnings", "overtimePay", "bonuses", "transport"].reduce(
+            (total, key) => total + Number(payroll[key] ?? 0),
+            0
+          );
+          expect(Number(payroll.netSalary)).toBe(gross - Number(payroll.deductions) - Number(payroll.advances));
+        };
+        const query = w.client.query.bind(w.client) as (...args: unknown[]) => Promise<unknown>;
+        let interleaved = false;
+        const querySpy = vi.spyOn(w.client, "query").mockImplementation((async (...args: unknown[]) => {
+          const result = await query(...args);
+          const statement = typeof args[0] === "string" ? args[0] : ((args[0] as { text?: string })?.text ?? "");
+          if (!interleaved && /^\s*select\b/i.test(statement) && /from "factory_payrolls"/i.test(statement)) {
+            interleaved = true;
+            // Keep the GET's initial row while the supported PATCH commits
+            // its real payroll, voucher and audit changes on the rollback fixture.
+            const changed = await w.agent.patch(`/api/factory/payroll/${draft.payrollId}`).send(edit).expect(200);
+            assertAmounts(changed.body);
+          }
+          return result;
+        }) as never);
+        try {
+          const response = await w.agent.get(endpoint).expect(200);
+          expect(interleaved).toBe(true);
+          assertAmounts(response.body);
+          expect((await w.agent.get(endpoint).expect(200)).body).toEqual(response.body);
+        } finally {
+          querySpy.mockRestore();
+        }
+      })
+  );
 
   it("reads only this company's payroll", () =>
     withFactoryWorld(async (w) => {

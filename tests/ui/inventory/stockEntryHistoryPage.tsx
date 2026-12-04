@@ -1,6 +1,7 @@
 /** Mount Stock Entry History with today's bale groups, workers and production targets. */
 import React from "react";
 import StockEntryHistory from "@/pages/StockEntryHistory";
+import { groupKey } from "@/pages/stockentryhistory/groupBaleHelpers";
 import type { BaleDetail, GroupRow, StockEntryHistoryPage } from "@/pages/stockentryhistory/types";
 import { renderPage, type RenderedPage, type RenderPageOptions } from "../pageHarness";
 
@@ -56,7 +57,7 @@ export const PANTS: GroupRow = {
   avgWeight: "20",
   bales: PANTS_BALES,
 };
-export const SHIRTS_KEY = `${TODAY}|11|1|7`;
+export const SHIRTS_KEY = groupKey(SHIRTS);
 
 export const WORKERS = [
   { id: 1, fullName: "Alice", active: true },

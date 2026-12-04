@@ -34,6 +34,34 @@ async function openShirtsGroup(page: ReturnType<typeof openStockEntryHistory>) {
 }
 
 describe("Stock Entry History", () => {
+  it("expands and reassigns only the selected imported product when its IDs are missing", async () => {
+    const legacy = [SHIRTS, PANTS].map((group) => ({
+      ...group,
+      workerId: null,
+      workerName: "Historical worker",
+      productId: null,
+      bales: group.bales.map((bale) => ({ ...bale, workerId: null, workerName: "Historical worker" })),
+    }));
+    const page = openStockEntryHistory({
+      api: (api) => {
+        api.get("/api/factory/bales/stock-entry-history", historyRoute(legacy));
+        api.patch("/api/factory/bales/bulk-assign-worker", { updated: 2 });
+      },
+    });
+    await page.user.click(await screen.findByTestId("row-worker-unassigned"));
+    await page.user.click(screen.getByText("Shirts", { exact: true }));
+    await screen.findByTestId("row-bale-101");
+    expect(screen.queryByTestId("row-bale-201")).toBeNull();
+    const row = screen.getByText("Shirts", { exact: true }).closest("tr")!;
+    await page.user.click(within(row).getByRole("button", { name: "Reassign" }));
+    await page.user.click(await screen.findByRole("option", { name: "Bob" }));
+    await waitFor(() =>
+      expect(page.sent("PATCH", "/api/factory/bales/bulk-assign-worker")).toEqual([
+        { baleIds: [101, 102], workerId: 2 },
+      ])
+    );
+  });
+
   it("totals bales and weight per worker against today's targets", async () => {
     const page = openStockEntryHistory();
     await screen.findByTestId("row-worker-1");

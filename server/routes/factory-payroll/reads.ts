@@ -11,12 +11,12 @@ import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { parseId } from "../../lib/parseId";
 import { eq, and, asc, gte, lte, desc } from "drizzle-orm";
-import { factoryWorkers, factoryPayrolls, ledgerAccounts } from "@shared/schema";
+import { factoryWorkers, factoryPayrolls, ledgerAccounts, type FactoryPayroll } from "@shared/schema";
 
 import {
-  getProductionBonusTotalsForPayrollIds,
-  prepareProductionBonusesForPayroll,
-} from "../../services/payroll/productionBonusPayrollService";
+  getPayrollBonusReadState,
+  type PayrollBonusReadState,
+} from "../../services/payroll/productionBonusPayrollServiceHelpers";
 
 import { refreshDraftPayrollBonuses } from "../../services/payroll/refreshDraftPayrollBonuses";
 
@@ -29,6 +29,22 @@ const emptyTotals = () => ({
   approvedCount: 0,
   rejectedCount: 0,
 });
+
+function payrollBonusSummary<T extends Pick<FactoryPayroll, "bonuses" | "netSalary">>(
+  row: T,
+  state: PayrollBonusReadState | undefined
+) {
+  const payroll = { ...row, ...state?.payroll };
+  const production = state?.production ?? emptyTotals();
+  return {
+    ...payroll,
+    productionBonus: production.approved.toFixed(2),
+    pendingProductionBonus: production.pending.toFixed(2),
+    rejectedProductionBonus: production.rejected.toFixed(2),
+    suggestedProductionBonus: production.totalSuggested.toFixed(2),
+    otherBonuses: Math.max(0, Number(payroll.bonuses ?? 0) - production.approved).toFixed(2),
+  };
+}
 
 export function registerFactoryPayrollReadRoutes(app: Express, requireAuth: RequestHandler, db: Database) {
   app.get("/api/factory/payroll", requireAuth, async (req: Request, res: Response) => {
@@ -63,15 +79,15 @@ export function registerFactoryPayrollReadRoutes(app: Express, requireAuth: Requ
         results.map((row) => row.payroll)
       );
 
-      const bonusTotals = await getProductionBonusTotalsForPayrollIds(
-        db,
-        results.map((result) => result.payroll.id)
-      );
+      const payrollIds = results.map((row) => row.payroll.id);
+      const readStates = await getPayrollBonusReadState(db, companyIdNum, payrollIds);
       const formatted = results.map((r) => {
-        const production = bonusTotals.get(r.payroll.id) ?? emptyTotals();
-        const totalBonuses = Number(r.payroll.bonuses ?? 0);
+        const state = readStates.get(r.payroll.id);
+        const payroll = { ...r.payroll, ...state?.payroll };
+        const production = state?.production ?? emptyTotals();
+        const totalBonuses = Number(payroll.bonuses ?? 0);
         return {
-          ...r.payroll,
+          ...payroll,
           workerName: r.workerName,
           workerCode: r.workerCode,
           workerPosition: r.workerPosition,
@@ -138,16 +154,9 @@ export function registerFactoryPayrollReadRoutes(app: Express, requireAuth: Requ
         .where(and(eq(factoryPayrolls.id, id), eq(factoryPayrolls.companyId, companyId)));
 
       if (!row) return res.status(404).json({ message: "Payroll not found" });
-      if (row.status === "DRAFT") await prepareProductionBonusesForPayroll(db, id);
-      const production = (await getProductionBonusTotalsForPayrollIds(db, [id])).get(id) ?? emptyTotals();
-      res.json({
-        ...row,
-        productionBonus: production.approved.toFixed(2),
-        pendingProductionBonus: production.pending.toFixed(2),
-        rejectedProductionBonus: production.rejected.toFixed(2),
-        suggestedProductionBonus: production.totalSuggested.toFixed(2),
-        otherBonuses: Math.max(0, Number(row.bonuses ?? 0) - production.approved).toFixed(2),
-      });
+      await refreshDraftPayrollBonuses(db, companyId, [row]);
+      const state = (await getPayrollBonusReadState(db, companyId, [id])).get(id);
+      res.json(payrollBonusSummary(row, state));
     } catch (error: unknown) {
       res.status(500).json({ message: getErrorMessage(error) });
     }

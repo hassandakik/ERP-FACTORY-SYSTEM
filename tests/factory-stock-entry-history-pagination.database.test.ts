@@ -44,6 +44,25 @@ it("paginates groups without truncating global totals or duplicating the full-re
     expect(returnedIds).toHaveLength(210);
     expect(new Set(returnedIds).size).toBe(210);
     expect([...returnedIds].sort((a, b) => a - b)).toEqual(original.map((bale) => bale.id));
+    const importedGroup = await history(world, {
+      workerId: "null",
+      productId: "null",
+      locationId: "null",
+      groupLabels: JSON.stringify([null, "Product 001", "P1"]),
+    });
+    expect(importedGroup.body).toMatchObject({ total: 1, totalBales: 2, totalWeight: 40.25 });
+    expect(importedGroup.body.items[0].bales.map((bale: { referenceNumber: string }) => bale.referenceNumber)).toEqual([
+      world.tag + "-1-1",
+      world.tag + "-1-2",
+    ]);
+    await world.agent
+      .get(route)
+      .query({ ...range, groupLabels: "broken" })
+      .expect(400);
+    await world.agent
+      .get(route)
+      .query({ ...range, groupLabels: JSON.stringify([null, 123, "P1"]) })
+      .expect(400);
     const lite = await history(world, { lite: 1 });
     expect(lite.body.items).toEqual(
       first.body.items.map((group: Record<string, unknown>) => ({ ...group, bales: [] }))
@@ -102,6 +121,54 @@ it("preserves nullable legacy groups, production-date fallback, and company isol
         })
       ).body.totalBales
     ).toBe(0);
+  });
+});
+
+it("keeps every imported article group across screen and full-export page sizes", async () => {
+  await withFactoryWorld(async (world) => {
+    await world.q(
+      `INSERT INTO factory_bales
+         (company_id, reference_number, worker_name, product_name, article_code, status,
+          stock_entry_date, weight_kg, finalized_at)
+       SELECT $1, $2 || '-' || g || '-' || b, 'Historical worker', 'Imported product',
+              CASE WHEN g = 263 THEN NULL ELSE 'P' || lpad(g::text, 3, '0') END,
+              'IN_STOCK', $3::date, 1.25, $3::date + b * interval '1 second'
+       FROM generate_series(1, 263) g CROSS JOIN generate_series(1, 2) b
+       ORDER BY g DESC, b`,
+      [world.companyId, world.tag, range.startDate]
+    );
+    const full = await history(world, { limit: 9999 });
+    const screen = [];
+    for (let page = 1; page <= 3; page++) screen.push((await history(world, { page, limit: 100 })).body);
+    const exported = [];
+    for (let page = 1; page <= 2; page++) exported.push((await history(world, { page, limit: 250 })).body);
+    for (const body of [full.body, ...screen, ...exported]) {
+      expect(body).toMatchObject({ total: 263, totalBales: 526, totalWeight: 657.5 });
+    }
+    const fullGroups = full.body.items;
+    const screenGroups = screen.flatMap((body) => body.items);
+    const exportedGroups = exported.flatMap((body) => body.items);
+    type ArticleGroup = { articleCode: string | null; bales: { id: number }[] };
+    for (const groups of [screenGroups, exportedGroups, fullGroups] as ArticleGroup[][]) {
+      expect(new Set(groups.map((group) => group.articleCode)).size).toBe(263);
+      const baleIds = groups.flatMap((group) => group.bales.map((bale) => bale.id));
+      expect(baleIds).toHaveLength(526);
+      expect(new Set(baleIds).size).toBe(526);
+    }
+    expect(screenGroups).toEqual(fullGroups);
+    expect(exportedGroups).toEqual(fullGroups);
+    expect(fullGroups.map((group: ArticleGroup) => group.articleCode)).toEqual([
+      ...Array.from({ length: 262 }, (_, index) => `P${String(index + 1).padStart(3, "0")}`),
+      null,
+    ]);
+    const selected = await history(world, {
+      workerId: "null",
+      productId: "null",
+      locationId: "null",
+      groupLabels: JSON.stringify(["Historical worker", "Imported product", "P137"]),
+    });
+    expect(selected.body).toMatchObject({ total: 1, totalBales: 2 });
+    expect(selected.body.items).toEqual(fullGroups.filter((group: ArticleGroup) => group.articleCode === "P137"));
   });
 });
 

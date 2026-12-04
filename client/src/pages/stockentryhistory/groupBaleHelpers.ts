@@ -18,7 +18,16 @@ interface CreateGroupBaleHelpersInput {
 }
 
 export function groupKey(group: GroupRow) {
-  return `${group.stockEntryDate}|${group.erpLocationId}|${group.workerId}|${group.productId}`;
+  // Imported rows can share nullable IDs while retaining different names/codes.
+  return JSON.stringify([
+    group.stockEntryDate,
+    group.erpLocationId,
+    group.workerId,
+    group.productId,
+    group.workerName,
+    group.productName,
+    group.articleCode,
+  ]);
 }
 
 export function groupBalesQuery(
@@ -33,6 +42,7 @@ export function groupBalesQuery(
     workerId: String(group.workerId ?? "null"),
     productId: String(group.productId ?? "null"),
     locationId: String(group.erpLocationId ?? "null"),
+    groupLabels: JSON.stringify([group.workerName, group.productName, group.articleCode]),
   });
   for (const filter of ["status", "search"]) {
     const value = filters.get(filter);
@@ -42,7 +52,7 @@ export function groupBalesQuery(
     queryKey: companyQueryKey("/api/factory/bales/stock-entry-history/group", companyId, params.toString()),
     queryFn: async ({ signal }: QueryFunctionContext) => {
       const rows = await fetchAllStockEntryHistoryPages(params, signal);
-      return rows.flatMap((row) => row.bales ?? []);
+      return rows.filter((row) => groupKey(row) === groupKey(group)).flatMap((row) => row.bales ?? []);
     },
     staleTime: 30_000,
     refetchOnWindowFocus: false,

@@ -1,5 +1,18 @@
 import { _testOnly_resetCompanyCacheScope, activateCompanyCacheScope } from "@/lib/companyCacheScope";
-import { fetchAllStockEntryHistoryPages } from "@/pages/stockentryhistory/utils";
+import {
+  fetchAllStockEntryHistoryPages,
+  formatHistoryDateTime,
+  formatHistoryTime,
+} from "@/pages/stockentryhistory/utils";
+
+it.each(["2026-11-27T14:35:00+00:00", "2026-11-27T16:35:00+02:00", "2026-11-27T09:05:00-0530"])(
+  "displays a history timestamp with an explicit timezone %s",
+  (timestamp) => {
+    const date = new Date(timestamp);
+    expect(formatHistoryDateTime(timestamp)).toBe(date.toLocaleString());
+    expect(formatHistoryTime(timestamp)).toBe(date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }));
+  }
+);
 
 describe("stock entry history detail pagination", () => {
   it("retains every page in order and preserves filters beyond 25,000 groups", async () => {

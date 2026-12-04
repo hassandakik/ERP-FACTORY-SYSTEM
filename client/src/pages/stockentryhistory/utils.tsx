@@ -124,7 +124,7 @@ export function formatDailyNum(val: number): string {
 function normalizeHistoryTimestamp(iso: string): string {
   const trimmed = iso.trim();
   if (!trimmed) return trimmed;
-  return /(?:Z|[+-]\\d{2}:?\\d{2})$/i.test(trimmed) ? trimmed : `${trimmed}Z`;
+  return /(?:Z|[+-]\d{2}:?\d{2})$/i.test(trimmed) ? trimmed : `${trimmed}Z`;
 }
 
 export function formatHistoryDateTime(iso: string | null): string {
