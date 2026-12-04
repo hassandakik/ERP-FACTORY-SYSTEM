@@ -274,4 +274,6 @@ export const mainCatchUpTranslationsPart4: readonly Phase3SharedUiEntry[] = [
   },
   // Retail product editor: accessible names added with the Retail inventory coverage tests
   { en: "Remove location", ar: "إزالة الموقع", fr: "Retirer l’emplacement" },
+  // Factory Waste Dispatch: header for the bale selection column
+  { en: "Select", ar: "تحديد", fr: "Sélectionner" },
 ];
