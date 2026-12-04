@@ -54,7 +54,9 @@ export function FactoryCustomerStatementSection({
             <TableHead className="text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
               Last Updated
             </TableHead>
-            <TableHead className="w-[50px] py-2"></TableHead>
+            <TableHead className="w-[50px] py-2">
+              <span className="sr-only">Actions</span>
+            </TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -115,6 +117,7 @@ export function FactoryCustomerStatementSection({
                       }
                     }}
                     className="w-32 ml-auto text-right font-mono"
+                    aria-label="Price per Bale ($)"
                     data-testid={`input-price-${entry.article_code}`}
                   />
                 </TableCell>
@@ -134,6 +137,7 @@ export function FactoryCustomerStatementSection({
                         })
                       }
                       disabled={!priceDestination || deletePriceMutation.isPending || savePricesMutation.isPending}
+                      aria-label={`Delete ${entry.article_code}`}
                       data-testid={`button-delete-price-${entry.article_code}`}
                     >
                       <Trash2 className="h-4 w-4" />
@@ -153,6 +157,7 @@ export function FactoryCustomerStatementSection({
                   value={newCode}
                   onChange={(e) => setNewCode(e.target.value)}
                   className="font-mono"
+                  aria-label="Article Code"
                   data-testid="input-new-price-code"
                 />
               </TableCell>
@@ -166,6 +171,7 @@ export function FactoryCustomerStatementSection({
                   value={newPrice}
                   onChange={(e) => setNewPrice(e.target.value)}
                   className="w-32 ml-auto text-right font-mono"
+                  aria-label="Price per Bale ($)"
                   data-testid="input-new-price-value"
                 />
               </TableCell>
@@ -182,6 +188,7 @@ export function FactoryCustomerStatementSection({
                     savePricesMutation.isPending ||
                     deletePriceMutation.isPending
                   }
+                  aria-label="Add"
                   data-testid="button-add-price"
                 >
                   <Plus className="h-4 w-4" />

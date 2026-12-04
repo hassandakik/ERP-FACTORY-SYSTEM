@@ -3,7 +3,7 @@
  * need a name and a ledger account (nothing is sent until they are given), and
  * each add / remove / relink sends one exact request.
  */
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { FILLED, draft, openCreate, startDraft } from "./invoiceCreatePage";
 
 const CHARGES = "/api/factory/customer-orders/55/charges";
@@ -64,5 +64,15 @@ describe("Factory invoice create charges", () => {
     await page.user.click(await screen.findByTestId("button-relink-charge-vouchers"));
     expect(await screen.findByText("Ledger entries created")).toBeInTheDocument();
     expect(page.writes()).toEqual([{ method: "POST", path: `${CHARGES}/relink-vouchers`, body: {} }]);
+  });
+
+  it("cancels finalizing from the phone action bar without sending anything", async () => {
+    const page = openCreate({ detail: FILLED });
+    await startDraft(page);
+    await page.user.click(await screen.findByTestId("button-finalize-mobile"));
+    const dialog = await screen.findByRole("dialog", { name: "Finalize Invoice" });
+    await page.user.click(within(dialog).getByTestId("button-cancel-finalize"));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(page.writes().slice(1)).toEqual([]);
   });
 });

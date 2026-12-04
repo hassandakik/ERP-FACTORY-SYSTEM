@@ -64,6 +64,7 @@ export function FactoryCustomerPriceListTab({
                 ref={fileInputRef}
                 onChange={handleExcelUpload}
                 className="hidden"
+                aria-label="Upload Excel"
                 data-testid="input-upload-pricelist"
               />
               <Button

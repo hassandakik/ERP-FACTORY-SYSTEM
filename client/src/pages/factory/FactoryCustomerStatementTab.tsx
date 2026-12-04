@@ -117,6 +117,7 @@ export function FactoryCustomerStatementTab({
           rows={3}
           readOnly={!recordChanges.allowed}
           title={recordChanges.reason ?? undefined}
+          aria-label="Statement Note"
           data-testid="textarea-statement-note"
         />
         {recordChanges.allowed && (

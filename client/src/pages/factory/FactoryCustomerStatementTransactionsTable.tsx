@@ -150,6 +150,7 @@ export function FactoryCustomerStatementTransactionsTable({
                       placeholder={typeof entry.id === "string" ? "—" : "Add note…"}
                       disabled={!recordChanges.allowed || savingRowNote === entry.id || typeof entry.id === "string"}
                       title={recordChanges.reason ?? undefined}
+                      aria-label="Note"
                       className="w-full text-xs bg-transparent border border-border rounded-sm px-2 py-1 placeholder:text-muted-foreground/50 focus:outline-hidden focus:ring-1 focus:ring-ring disabled:opacity-50"
                       data-testid={`input-row-note-${entry.id}`}
                     />
