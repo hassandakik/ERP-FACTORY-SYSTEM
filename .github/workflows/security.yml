@@ -311,6 +311,12 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+      - name: Set up Node.js 24.22.2
+        if: steps.code_scanning.outputs.available == 'false'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24.22.2"
+
       - name: Gate on CodeQL results without code scanning
         if: steps.code_scanning.outputs.available == 'false'
         run: node scripts/ci-sarif-gate.mjs codeql-results --fail-on-error
