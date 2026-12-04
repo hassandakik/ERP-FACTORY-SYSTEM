@@ -151,7 +151,9 @@ export function SessionBalesDialog({
                     <TableHead>Article</TableHead>
                     <TableHead>Product</TableHead>
                     <TableHead className="text-right">Weight (kg)</TableHead>
-                    <TableHead className="w-8"></TableHead>
+                    <TableHead className="w-8">
+                      <span className="sr-only">Actions</span>
+                    </TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>

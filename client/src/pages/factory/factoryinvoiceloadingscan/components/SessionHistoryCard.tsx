@@ -94,7 +94,9 @@ export function SessionHistoryCard({
                 <TableHead>Started</TableHead>
                 <TableHead>Completed</TableHead>
                 <TableHead className="text-right">Bales</TableHead>
-                <TableHead className="text-right w-16"></TableHead>
+                <TableHead className="text-right w-16">
+                  <span className="sr-only">Actions</span>
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>

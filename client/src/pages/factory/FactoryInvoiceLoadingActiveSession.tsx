@@ -127,6 +127,7 @@ export function FactoryInvoiceLoadingActiveSession({
             className="h-12 px-5"
             disabled={!scanInput.trim() || scanBaleMutation.isPending}
             data-testid="button-scan-submit"
+            aria-label="Scan"
           >
             <ScanLine className="h-5 w-5" />
           </Button>
@@ -165,7 +166,9 @@ export function FactoryInvoiceLoadingActiveSession({
                   <TableHead>Article</TableHead>
                   <TableHead>Product</TableHead>
                   <TableHead className="text-right">Weight (kg)</TableHead>
-                  <TableHead className="text-right w-8"></TableHead>
+                  <TableHead className="text-right w-8">
+                    <span className="sr-only">Actions</span>
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
