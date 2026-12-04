@@ -1,4 +1,5 @@
 // Extracted from ./StockMovementDialog.tsx
+import { displayIssuedAmount, MovementSalesCells } from "./stockMovementPresentation";
 import { format } from "date-fns";
 import { Package } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -6,6 +7,7 @@ import { ErrorState } from "@/components/ui/page-state";
 import { cn } from "@/lib/utils";
 import { voucherEditPath } from "@/pages/daybook/voucherEditRoute";
 import { StockMovementDialogSection, useStockMovementDialogState } from "./useStockMovementDialogState";
+import type { StockMovementDrillTx } from "./locationInventoryTypes";
 import { StockMovementMonthlyTable } from "./StockMovementMonthlyTable";
 
 export function StockMovementDialogContent({
@@ -137,31 +139,12 @@ export function StockMovementDialogContent({
                     <td className="border-r border-border/40 px-4 py-3.5 text-xs tabular-nums text-muted-foreground whitespace-nowrap">
                       {dispDate}
                     </td>
-                    <td className="border-r border-border/40 px-4 py-3.5">
-                      {editUrl ? (
-                        <button
-                          onClick={() => {
-                            window.open(editUrl, "_blank", "noopener,noreferrer");
-                          }}
-                          className="max-w-[260px] truncate text-left font-medium text-foreground transition-colors hover:text-primary hover:underline"
-                          data-testid={`link-drill-particulars-${idx}`}
-                        >
-                          {txn.particulars}
-                        </button>
-                      ) : (
-                        <div className="max-w-[260px]">
-                          <span className="block truncate font-medium text-foreground">{txn.particulars}</span>
-                          {txn.isOpeningBalance && (
-                            <span
-                              className="mt-0.5 block truncate text-[11px] font-normal text-muted-foreground"
-                              data-testid={`text-opening-balance-location-${idx}`}
-                            >
-                              {stockMovementItem?.locationName || "All Locations"}
-                            </span>
-                          )}
-                        </div>
-                      )}
-                    </td>
+                    <MovementParticulars
+                      txn={txn}
+                      idx={idx}
+                      editUrl={editUrl}
+                      locationName={stockMovementItem?.locationName}
+                    />
                     <td className="border-r border-border/40 px-4 py-3.5 text-xs text-muted-foreground whitespace-nowrap">
                       {txn.vchType}
                     </td>
@@ -169,9 +152,9 @@ export function StockMovementDialogContent({
                     <td className={inNumberCell}>{fmtA(txn.inwardRate)}</td>
                     <td className={cn(inNumberCell, "border-r border-border/40")}>{fmtA(txn.inwardValue)}</td>
                     <td className={outNumberCell}>{fmtN(txn.outwardQty, 0)}</td>
-                    <td className={outNumberCell}>{fmtA(txn.posSellingRate ? txn.posSellingRate : txn.outwardRate)}</td>
+                    <td className={outNumberCell}>{displayIssuedAmount(txn.outwardRate, txn.saleValue, fmtA)}</td>
                     <td className={cn(outNumberCell, "border-r border-border/40")}>
-                      {fmtA(txn.posSellingValue ? txn.posSellingValue : txn.outwardValue)}
+                      {displayIssuedAmount(txn.outwardValue, txn.saleValue, fmtA)}
                     </td>
                     <td className={closingNumberCell}>{fmtN(txn.closingQty, 0)}</td>
                     <td className={closingNumberCell}>{fmtA(txn.closingRate)}</td>
@@ -193,9 +176,14 @@ export function StockMovementDialogContent({
                       <td className={inNumberCell}>{fmtN(t.inwardQty, 0)}</td>
                       <td className={inNumberCell}>{fmtA(t.inwardRate)}</td>
                       <td className={cn(inNumberCell, "border-r border-border/50")}>{fmtA(t.inwardValue)}</td>
-                      <td className={outNumberCell}>{fmtN(t.outwardQty, 0)}</td>
-                      <td className={outNumberCell}>{fmtA(t.outwardRate)}</td>
-                      <td className={cn(outNumberCell, "border-r border-border/50")}>{fmtA(t.outwardValue)}</td>
+                      <MovementSalesCells
+                        movement={t}
+                        cellClass={outNumberCell}
+                        borderClass="border-r border-border/50"
+                        fmtQty={fmtN}
+                        fmtRate={fmtA}
+                        fmtValue={fmtA}
+                      />
                       <td className={closingNumberCell}>{fmtN(lastTxn.closingQty, 0)}</td>
                       <td className={closingNumberCell}>{fmtA(lastTxn.closingRate)}</td>
                       <td className={closingNumberCell}>{fmtA(lastTxn.closingValue)}</td>
@@ -234,5 +222,45 @@ export function StockMovementDialogContent({
         />
       )}
     </div>
+  );
+}
+
+function MovementParticulars({
+  txn,
+  idx,
+  editUrl,
+  locationName,
+}: {
+  txn: StockMovementDrillTx;
+  idx: number;
+  editUrl: string | null;
+  locationName?: string | null;
+}) {
+  return (
+    <td className="border-r border-border/40 px-4 py-3.5">
+      {editUrl ? (
+        <button
+          onClick={() => {
+            window.open(editUrl, "_blank", "noopener,noreferrer");
+          }}
+          className="max-w-[260px] truncate text-left font-medium text-foreground transition-colors hover:text-primary hover:underline"
+          data-testid={`link-drill-particulars-${idx}`}
+        >
+          {txn.particulars}
+        </button>
+      ) : (
+        <div className="max-w-[260px]">
+          <span className="block truncate font-medium text-foreground">{txn.particulars}</span>
+          {txn.isOpeningBalance && (
+            <span
+              className="mt-0.5 block truncate text-[11px] font-normal text-muted-foreground"
+              data-testid={`text-opening-balance-location-${idx}`}
+            >
+              {locationName || "All Locations"}
+            </span>
+          )}
+        </div>
+      )}
+    </td>
   );
 }
