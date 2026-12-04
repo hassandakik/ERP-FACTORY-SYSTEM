@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Filter, FlaskConical, Minus, PackageCheck, Scale, Trash2, TrendingDown, TrendingUp } from "lucide-react";
 import { fmtKg, fmtMoney, fmtRate } from "../utils";
 import { StatRow } from "./StatRow";
+import { BalanceOnTableCostRows } from "./BalanceOnTableCostRows";
 import { SkeletonBox } from "./SkeletonBox";
 import { useProductionTabPanelState } from "./useProductionTabPanelState";
 export { useProductionTabPanelState } from "./useProductionTabPanelState";
@@ -220,25 +221,7 @@ export function ProductionTabPanelSection({
               <div className="space-y-0.5" data-testid="section-overall-balance-on-table">
                 <StatRow label="Weight" value={fmtKg(data?.balanceOnTable.weightKg ?? 0)} />
                 {!costsHidden && (
-                  <>
-                    <StatRow label="Cumulative Rate" value={fmtRate(data?.balanceOnTable.costPerKg ?? 0)} />
-                    <StatRow label="Value" value={fmtMoney(data?.balanceOnTable.value ?? 0)} />
-                    {data?.runningTableBalance !== undefined && (
-                      <div
-                        className="space-y-0.5 border-t border-violet-200 dark:border-violet-800/50 pt-1"
-                        data-testid="running-balance-on-table"
-                      >
-                        <StatRow
-                          label="Running Rate (display only)"
-                          value={
-                            data.runningTableBalance?.costPerKg == null
-                              ? "—"
-                              : fmtRate(data.runningTableBalance.costPerKg)
-                          }
-                        />
-                      </div>
-                    )}
-                  </>
+                  <BalanceOnTableCostRows balance={data?.balanceOnTable} running={data?.runningTableBalance} />
                 )}
               </div>
               <div

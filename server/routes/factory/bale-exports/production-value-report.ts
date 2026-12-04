@@ -8,11 +8,11 @@ import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { requireAuth } from "../../../auth";
-import { toMoney } from "../../../lib/money";
+import { toMoney, type MoneyInput } from "../../../lib/money";
 import { productionValueReportStep } from "./productionValueReportStep";
 import { computeProductionValueTotals } from "./computeProductionValueTotals";
 import { summarizeProductionValueReport } from "./summarizeProductionValueReport";
-import { readRollingTableBalance } from "./readRollingTableBalance";
+import { runningTableBalanceField } from "./readRollingTableBalance";
 
 export function registerFactoryProductionValueReportRoutes(app: Express) {
   // ───────────────────────────────────────────────
@@ -62,17 +62,8 @@ export function registerFactoryProductionValueReportRoutes(app: Express) {
         safeSupplierMixBreakdown,
       } = reportSummary;
 
-      // Deliberately independent of balanceOnTable, summary and Net Position.
-      const runningTableBalance =
-        req.query.view === "production" && !hideReportCosts
-          ? await readRollingTableBalance(reportInputs.companyId, to).catch((error: unknown) => {
-              logger.warn("Running Balance on Table estimate unavailable", { error: getErrorMessage(error) });
-              return null;
-            })
-          : undefined;
-
       res.json({
-        ...(runningTableBalance !== undefined ? { runningTableBalance } : {}),
+        ...(await runningTableBalanceField(req.query.view, hideReportCosts, reportInputs.companyId, to)),
         from: from || null,
         to: to || null,
         costsHidden: hideReportCosts,
@@ -87,10 +78,7 @@ export function registerFactoryProductionValueReportRoutes(app: Express) {
           totalValue: hideReportCosts ? 0 : totalProductionValue,
           byProduct: safeProductRows,
           byCategory: safeCategoryRows,
-          linkedBatches: linkedBatchRows.map((row) => ({
-            id: row.id,
-            totalWeightKg: toMoney(row.totalWeightKg).toNumber(),
-          })),
+          linkedBatches: linkedBatchWeights(linkedBatchRows),
         },
         wipersGarbage: {
           totalWipersQty: totalWipersQty,
@@ -155,4 +143,8 @@ export function registerFactoryProductionValueReportRoutes(app: Express) {
       res.status(500).json({ message: getErrorMessage(error) });
     }
   });
+}
+
+function linkedBatchWeights(rows: readonly { id: number; totalWeightKg: MoneyInput }[]) {
+  return rows.map((row) => ({ id: row.id, totalWeightKg: toMoney(row.totalWeightKg).toNumber() }));
 }

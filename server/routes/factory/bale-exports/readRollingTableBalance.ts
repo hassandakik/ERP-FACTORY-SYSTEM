@@ -1,6 +1,8 @@
 import { sql } from "drizzle-orm";
 import { db } from "../../../db";
 import { resultRows } from "../../../lib/queryResult";
+import { getErrorMessage } from "../../../lib/httpHandlers";
+import { logger } from "../../../lib/logger";
 import { calculateRunningTableBalance, type TableMovementDay } from "./rollingTableBalanceMath";
 
 /** Read-only, company-scoped display data. No dependency on accounting callers. */
@@ -49,4 +51,18 @@ export async function readRollingTableBalance(companyId: number, to?: string) {
       outKg: String(row.outKg),
     }))
   );
+}
+
+/**
+ * The report's optional `runningTableBalance` field: present only on the Production
+ * view with costs visible, `null` when the estimate is unavailable. Deliberately
+ * independent of balanceOnTable, the summary and Net Position.
+ */
+export async function runningTableBalanceField(view: unknown, costsHidden: boolean, companyId: number, to?: string) {
+  if (view !== "production" || costsHidden) return {};
+  const runningTableBalance = await readRollingTableBalance(companyId, to).catch((error: unknown) => {
+    logger.warn("Running Balance on Table estimate unavailable", { error: getErrorMessage(error) });
+    return null;
+  });
+  return { runningTableBalance };
 }
