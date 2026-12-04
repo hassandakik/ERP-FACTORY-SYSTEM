@@ -42,12 +42,22 @@ export async function readFactorySackTripReconciliation(raw:unknown){
    const allocations=allocateFactorySackTrip(source);
    const verified=await readFactorySackSourceTx(tx,scope,allocations[0].baleId);
    if(verified.customerId!==input.customerId)throw Error("Factory trip belongs to another customer");
+   const frozen=resultRows(await tx.execute(sql`
+      SELECT bale_id AS "baleId",bale_reference AS "reference",source_scan_id::text AS "scanId"
+      FROM factory_dispatch_trip_financial_bales
+      WHERE company_id=${input.factoryCompanyId} AND financial_id=${source.financialId}
+        AND order_id=${input.orderId} AND dispatch_id=${input.dispatchId} AND snapshot_revision=${source.revision}
+   `));
+   const physical=new Map(frozen.map(row=>[Number(row.baleId),row]));
+   if(physical.size!==allocations.length||frozen.length!==physical.size)throw Error("Frozen physical trip membership does not reconcile");
    const claims=await tx.select().from(retailStockOperations).where(and(eq(retailStockOperations.companyId,input.factoryCompanyId),
      eq(retailStockOperations.operationType,"sack_factory_claim"),eq(retailStockOperations.referenceId,String(source.financialId)))).orderBy(retailStockOperations.id).for("update");
    const byBale=new Map<number,{id:number;claim:z.infer<typeof claimSchema>}>();
    for(const record of claims){
      const claim=claimSchema.parse(record.metadata);
-     if(claim.factoryCompanyId!==input.factoryCompanyId||claim.retailCompanyId!==input.retailCompanyId||claim.customerId!==input.customerId||
+     const bale=physical.get(claim.baleId);
+     if(!bale||bale.reference!==claim.baleReference||bale.scanId!==claim.sourceScanId||
+       claim.factoryCompanyId!==input.factoryCompanyId||claim.retailCompanyId!==input.retailCompanyId||claim.customerId!==input.customerId||
        claim.supplierId!==input.supplierId||claim.mappingId!==mappingId||claim.orderId!==input.orderId||claim.dispatchId!==input.dispatchId||
        claim.financialId!==source.financialId||claim.revision!==source.revision||claim.sourceFingerprint!==source.sourceFingerprint||
        !allocations.some(line=>line.baleId===claim.baleId)||byBale.has(claim.baleId))
@@ -72,6 +82,12 @@ export async function readFactorySackTripReconciliation(raw:unknown){
        reservation.metadata.supplierId!==input.supplierId||reservation.metadata.receivingLocationId!==claim.receivingLocationId||
        reservation.metadata.factoryCompanyId!==input.factoryCompanyId||reservation.metadata.retailCompanyId!==input.retailCompanyId||
        reservation.metadata.baleReference!==claim.baleReference||reservation.metadata.sourceScanId!==claim.sourceScanId||
+       reservation.metadata.orderId!==claim.orderId||reservation.metadata.dispatchId!==claim.dispatchId||
+       reservation.metadata.financialId!==claim.financialId||reservation.metadata.revision!==claim.revision||
+       reservation.metadata.customerId!==claim.customerId||
+       !money(String(reservation.metadata.goodsCost)).eq(line.goodsCost)||
+       !money(String(reservation.metadata.billableChargeCost??"0")).eq(line.billableChargeCost)||
+       !money(String(reservation.metadata.discountCost??"0")).eq(line.discountCost)||
        !money(String(reservation.metadata.payableCost??reservation.metadata.goodsCost)).eq(line.payableCost))
        throw Error("Reciprocal Retail reservation does not reconcile");
      reservedCount++;
