@@ -71,6 +71,7 @@ export type ContentsProps = {
   companyId: number;
   record: SackContentsRecord;
   disabled: boolean;
+  refreshing?: boolean;
   onBusyChange: (busy: boolean) => void;
 };
 export function validItem(form: Form) {

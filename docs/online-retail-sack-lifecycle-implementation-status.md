@@ -1,6 +1,6 @@
 # Online Retail sack lifecycle — implementation status and release gates
 
-Phases 1–10 of the eleven-phase roadmap are implemented on the draft feature branch. Phase 11 is in progress. The linked $200 sack has passed the full database acceptance scenario through sale, return and supplier settlement. The [Phase 11 release verification](./online-retail-sack-lifecycle-phase11.md) records the results and activation settings.
+Phases 1–10 implement the Online Retail sack lifecycle. Phase 11 verifies the workflow and releases it. The linked $200 sack passed the database acceptance test through sale, return and supplier settlement. The release guide records the expected balances, browser workflow and activation settings. [Phase 11 release verification](./online-retail-sack-lifecycle-phase11.md)
 
 Earlier phase entries below record what had been verified at each checkpoint. The [Phase 8 accounting handoff](./online-retail-sack-lifecycle-phase8.md) and [Phase 9 reporting handoff](./online-retail-sack-lifecycle-phase9.md) describe the accounting and reporting implementation and focused local verification.
 

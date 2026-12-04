@@ -52,7 +52,9 @@ export function RetailSackContents(props: ContentsProps) {
   );
 }
 function ManualContents({ view }: { view: SackContentsView }) {
-  const { edit, form, setForm, busy, valid, saveItem, update, setEdit, setEditVersion } = view;
+  const { edit, form, setForm, busy, editLocked, valid, saveItem, update, setEdit, setEditVersion } = view;
+  const changeText = (field: Exclude<keyof typeof form, "imageUrls">, value: string) =>
+    setForm((previous) => ({ ...previous, [field]: value }));
   return (
     <section className="space-y-2 rounded-md border p-3">
       <h5 className="font-medium">{edit === null ? "Add an item manually" : "Edit item #" + edit}</h5>
@@ -61,10 +63,10 @@ function ManualContents({ view }: { view: SackContentsView }) {
           <label key={key} className="text-sm">
             {label}
             <Input
-              disabled={busy}
+              disabled={editLocked}
               value={form[key]}
               maxLength={max}
-              onChange={(e) => setForm((p) => ({ ...p, [key]: e.target.value }))}
+              onChange={(e) => changeText(key, e.currentTarget.value)}
             />
           </label>
         ))}
@@ -72,18 +74,18 @@ function ManualContents({ view }: { view: SackContentsView }) {
           Quantity
           <Input
             inputMode="numeric"
-            disabled={busy}
+            disabled={editLocked}
             value={form.quantity}
-            onChange={(e) => setForm((p) => ({ ...p, quantity: e.target.value }))}
+            onChange={(e) => changeText("quantity", e.currentTarget.value)}
           />
         </label>
         <label className="text-sm">
           Selling price (USD)
           <Input
             inputMode="decimal"
-            disabled={busy}
+            disabled={editLocked}
             value={form.sellingPrice}
-            onChange={(e) => setForm((p) => ({ ...p, sellingPrice: e.target.value }))}
+            onChange={(e) => changeText("sellingPrice", e.currentTarget.value)}
           />
         </label>
       </div>
@@ -110,7 +112,7 @@ function ManualContents({ view }: { view: SackContentsView }) {
   );
 }
 function ItemPhotos({ view }: { view: SackContentsView }) {
-  const { form, setForm, busy, addPhoto } = view;
+  const { form, setForm, editLocked, addPhoto } = view;
   return (
     <div className="flex flex-wrap gap-2 items-center">
       {form.imageUrls.map((url) => (
@@ -119,7 +121,7 @@ function ItemPhotos({ view }: { view: SackContentsView }) {
           <Button
             size="sm"
             variant="ghost"
-            disabled={busy}
+            disabled={editLocked}
             onClick={() => setForm((p) => ({ ...p, imageUrls: p.imageUrls.filter((v) => v !== url) }))}
           >
             Remove
@@ -131,7 +133,7 @@ function ItemPhotos({ view }: { view: SackContentsView }) {
         <Input
           type="file"
           accept="image/jpeg,image/png,image/webp,image/gif"
-          disabled={busy || form.imageUrls.length >= 4}
+          disabled={editLocked || form.imageUrls.length >= 4}
           onChange={(e) => {
             const input = e.target.files?.[0];
             e.target.value = "";

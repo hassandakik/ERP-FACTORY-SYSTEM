@@ -52,7 +52,8 @@ function LinkedFactoryActions({ model, record }: { model: SackManagementModel; r
           sackId={record.operationId}
           version={record.version}
           canApproveInFactory={canUseSackFactory(factory, true)}
-          disabled={loading}
+          disabled={disabled}
+          refreshing={detail.isFetching}
         />
       )}
       {canReverse && record.reversalAvailable && (
@@ -75,7 +76,8 @@ function SackContentActions({ model, record }: { model: SackManagementModel; rec
           key={companyId + ":" + record.operationId}
           companyId={companyId}
           record={record}
-          disabled={postingBusy || detail.isFetching || !active}
+          disabled={postingBusy || !active}
+          refreshing={detail.isFetching}
           onBusyChange={setContentsBusy}
         />
       )}

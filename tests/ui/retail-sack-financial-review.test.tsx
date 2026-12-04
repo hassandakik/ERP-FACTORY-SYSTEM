@@ -6,6 +6,7 @@ import { companyQueryKey } from "../../client/src/lib/companyQueryScope";
 import { activateCompanyCacheScope, beginCompanyCacheTransition } from "../../client/src/lib/companyCacheScope";
 import { RetailSackTripCorrection } from "../../client/src/pages/retail/RetailSackTripCorrection";
 import { RetailSackPayments, type SackSettlement } from "../../client/src/pages/retail/RetailSackPayments";
+import { RetailSackFactoryReconciliation } from "../../client/src/pages/retail/RetailSackFactoryReconciliation";
 import { RetailSackManagementButton } from "../../client/src/pages/retail/RetailSackManagement";
 
 const mocks = vi.hoisted(() => ({
@@ -317,6 +318,39 @@ describe("Sack accounting operator reviews", () => {
         adoptPayableVoucherId: 19,
       })
     );
+  });
+  it("preserves the payment draft during a reconciliation refresh and rechecks the balance before posting", async () => {
+    const initial = { ...reconciliation, lines: [] };
+    let resolveRefresh!: (result: typeof initial) => void;
+    mocks.get.mockResolvedValueOnce(initial).mockReturnValueOnce(new Promise((done) => (resolveRefresh = done)));
+    harness(
+      <RetailSackFactoryReconciliation companyId={7} sackId={8} version={2} disabled={false} canApproveInFactory />
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Review trip" }));
+    fireEvent.click(await screen.findByText("Record a payment"));
+    fireEvent.change(screen.getByLabelText("Paid from Retail"), { target: { value: "bank:4" } });
+    fireEvent.change(screen.getByLabelText("Received by Factory"), { target: { value: "cash:9" } });
+    fireEvent.change(screen.getByLabelText("Transfer reference"), { target: { value: "BANK-12345" } });
+    fireEvent.change(screen.getByLabelText("Evidence of payment and receipt"), {
+      target: { value: "Both banks confirmed" },
+    });
+    const amount = screen.getByPlaceholderText("Amount to apply");
+    fireEvent.change(amount, { target: { value: "4" } });
+    fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Refresh" })).toBeDisabled());
+    expect(amount).toBeEnabled();
+    fireEvent.change(amount, { target: { value: "4.34" } });
+    expect(screen.getByRole("button", { name: "Record USD 4.34" })).toBeDisabled();
+    await act(async () =>
+      resolveRefresh({ ...initial, settlement: { ...initial.settlement, remainingByReceipt: { "8": "2.00" } } })
+    );
+    await screen.findByText("Receipt #8 · USD 2.00 due");
+    expect(screen.getByLabelText("Transfer reference")).toHaveValue("BANK-12345");
+    expect(amount).toHaveValue("4.34");
+    expect(screen.getByRole("button", { name: "Record USD 4.34" })).toBeDisabled();
+    fireEvent.change(amount, { target: { value: "2.00" } });
+    expect(screen.getByRole("button", { name: "Record USD 2.00" })).toBeEnabled();
+    expect(mocks.api).not.toHaveBeenCalled();
   });
   it("posts both payment legs with the selected accounts and prevents a stale confirmation after a company switch", async () => {
     const onChanged = vi.fn().mockResolvedValue(undefined);

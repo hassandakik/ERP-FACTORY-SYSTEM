@@ -17,7 +17,7 @@ Run the integration test through the repository's backend Vitest configuration w
 
 The authenticated Chromium test enters a $200 external receipt, adds 150 pieces manually and imports 50 from an Excel workbook. It verifies receiving and shop stock at each step as the operator offloads 80 and 120 pieces. The original payable stays at $200. A background refresh can finish while the confirmation dialog is open. The operator can continue if the receipt and permissions still match the reviewed state.
 
-The browser scenario runs in the transactional browser suite as `tests/e2e/retail-sack-operator.mjs`.
+The browser scenario runs in the transactional browser suite as `tests/e2e/retail-sack-operator.mjs`. It checks that the selected destination receives exactly 80 pieces on the first offload and 120 on the second.
 
 ## Operator access
 

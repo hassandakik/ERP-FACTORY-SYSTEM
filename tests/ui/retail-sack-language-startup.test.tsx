@@ -1,9 +1,23 @@
 import React from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { APPLICATION_LANGUAGE_STORAGE_KEY } from "@shared/applicationLanguageContract";
+import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { ApplicationLanguageProvider } from "@/contexts/ApplicationLanguageContext";
+
+function ReceiptDetails() {
+  const [reference, setReference] = React.useState("SACK-17");
+  return (
+    <>
+      <DialogTitle>Sack Management</DialogTitle>
+      <DialogDescription data-i18n-ui>{`Offload sack ${reference}`}</DialogDescription>
+      <button data-testid="next-receipt" onClick={() => setReference("SACK-29")}>
+        Next
+      </button>
+    </>
+  );
+}
 
 describe("retail sack language startup", () => {
   it.each([
@@ -12,8 +26,9 @@ describe("retail sack language startup", () => {
   ])(
     "renders labels and live sack references on initial $language load",
     async ({ language, direction, title, action }) => {
-      const client = new QueryClient();
-      client.setQueryData(["/api/language-preference"], { preferredLanguage: language });
+      const client = new QueryClient({
+        defaultOptions: { queries: { queryFn: async () => ({ preferredLanguage: language }) } },
+      });
       localStorage.setItem(APPLICATION_LANGUAGE_STORAGE_KEY, language);
       const root = document.createElement("div");
       root.id = "root";
@@ -22,17 +37,29 @@ describe("retail sack language startup", () => {
         <QueryClientProvider client={client}>
           <ApplicationLanguageProvider>
             <h1>Sack Management</h1>
-            <button>Offload sack SACK-17</button>
+            <Dialog>
+              <DialogTrigger>Offload sack SACK-17</DialogTrigger>
+              <DialogContent>
+                <ReceiptDetails />
+              </DialogContent>
+            </Dialog>
           </ApplicationLanguageProvider>
         </QueryClientProvider>,
         { container: root }
       );
       try {
-        await waitFor(() => {
-          expect(page.getByRole("heading", { name: title })).toBeDefined();
-          expect(page.getByRole("button", { name: action })).toBeDefined();
-          expect(document.documentElement.dir).toBe(direction);
-        });
+        await waitFor(
+          () => {
+            expect(page.getByRole("heading", { name: title })).toBeDefined();
+            expect(page.getByRole("button", { name: action })).toBeDefined();
+            expect(document.documentElement.dir).toBe(direction);
+          },
+          { timeout: 10000 }
+        );
+        fireEvent.click(page.getByRole("button", { name: action }));
+        expect(await screen.findByRole("dialog", { name: title })).toBeDefined();
+        fireEvent.click(screen.getByTestId("next-receipt"));
+        expect(await screen.findByText(action.replace("17", "29"))).toBeDefined();
       } finally {
         page.unmount();
         client.clear();

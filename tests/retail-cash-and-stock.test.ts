@@ -90,6 +90,19 @@ async function openShift(openingCash: number): Promise<number> {
   return Number(shift.body.id);
 }
 
+async function signInWithRole(role: "Admin" | "Owner") {
+  await pool.query("UPDATE user_company_roles SET role=$1 WHERE user_id=$2 AND company_id=$3", [
+    role,
+    ctx.userId,
+    ctx.companyId,
+  ]);
+  const login = await agent
+    .post("/api/auth/login")
+    .send({ username: `${PREFIX}_testuser`, password: "testpassword123" });
+  expect(login.status, login.text).toBe(200);
+  expect((await agent.post("/api/auth/set-company").send({ companyId: ctx.companyId })).status).toBe(200);
+}
+
 beforeAll(async () => {
   ctx = await seedTestData(PREFIX);
   await pool.query(`UPDATE companies SET company_type = 'retail' WHERE id = $1`, [ctx.companyId]);
@@ -301,7 +314,6 @@ describe("RETAIL-INVENTORY connected to the Retail stock (decision 3)", () => {
   });
 
   let shiftId = 0;
-  let preOpeningSaleId: number;
   const reconciliation = async () => (await agent.get("/api/retail/financial/inventory-reconciliation")).body;
 
   it("keeps stock off the ledger before opening while still journalling sale cash and revenue", async () => {
@@ -349,7 +361,7 @@ describe("RETAIL-INVENTORY connected to the Retail stock (decision 3)", () => {
     });
   });
 
-  it("records an ordinary sale before the inventory opening", async () => {
+  async function createPreOpeningSale() {
     await db.insert(schema.retailVariantInventory).values({
       companyId: ctx.companyId,
       variantId,
@@ -364,23 +376,19 @@ describe("RETAIL-INVENTORY connected to the Retail stock (decision 3)", () => {
       payments: [{ method: "cash", amount: 9 }],
     });
     expect(sale.status, sale.text).toBe(201);
-    preOpeningSaleId = Number(sale.body.sale.id);
+    const preOpeningSaleId = Number(sale.body.sale.id);
     expect(await voucherLines(`RETAIL-SALE-${preOpeningSaleId}`)).toEqual([
       { code: "RETAIL-CASH", d: "9.00", c: "0.00" },
       { code: "RETAIL-SALES", d: "0.00", c: "9.00" },
     ]);
-  });
+    return preOpeningSaleId;
+  }
 
-  it("applies the opening by Owner preview/apply only, refusing a future date, a changed plan and a second apply", async () => {
+  it("applies the reviewed opening once as Owner and keeps genuine pre-opening postings protected", async () => {
+    const preOpeningSaleId = await createPreOpeningSale();
     const asAdmin = await agent.get(`/api/retail/financial/inventory-opening/preview?openingDate=${today()}`);
     expect(asAdmin.status).toBe(403);
-    await pool.query(`UPDATE user_company_roles SET role = 'Owner' WHERE user_id = $1 AND company_id = $2`, [
-      ctx.userId,
-      ctx.companyId,
-    ]);
-    // The role is read at sign-in.
-    await agent.post("/api/auth/login").send({ username: `${PREFIX}_testuser`, password: "testpassword123" });
-    expect((await agent.post("/api/auth/set-company").send({ companyId: ctx.companyId })).status).toBe(200);
+    await signInWithRole("Owner");
     const future = await agent.get(`/api/retail/financial/inventory-opening/preview?openingDate=2099-01-01`);
     expect(future.body.blockers).toContain("RETAIL_INVENTORY_OPENING_FUTURE_DATE");
     const yesterday = new Date(Date.parse(`${today()}T00:00:00Z`) - 86400000).toISOString().slice(0, 10);
@@ -414,21 +422,24 @@ describe("RETAIL-INVENTORY connected to the Retail stock (decision 3)", () => {
     );
     expect(audit.rows[0].changes.amount).toEqual({ new: "70.00" });
     expect(await reconciliation()).toMatchObject({ difference: "0.00" });
-  });
 
-  it("keeps a genuine pre-opening posting protected after the inventory opening", async () => {
     const voucher = await pool.query<{ id: number; predates: boolean }>(
-      `
-      SELECT v.id, v.created_at < o.applied_at AS predates
-      FROM vouchers v JOIN retail_inventory_openings o ON o.company_id=v.company_id
-      WHERE v.company_id=$1 AND v.voucher_number=$2`,
-      [ctx.companyId, `RETAIL-SALE-${preOpeningSaleId}`]
+      `SELECT v.id, v.created_at < o.applied_at AS predates
+       FROM retail_pos_sales s JOIN vouchers v ON v.id = s.accounting_voucher_id AND v.company_id = s.company_id
+       JOIN retail_inventory_openings o ON o.company_id = s.company_id
+       WHERE s.company_id = $1 AND s.id = $2`,
+      [ctx.companyId, preOpeningSaleId]
     );
     expect(voucher.rows[0].predates).toBe(true);
-    const denied = await agent.delete(`/api/vouchers/${voucher.rows[0].id}`);
-    expect(denied.status, denied.text).toBe(409);
-    expect(denied.body.message).toContain("predates the inventory opening");
-    expect(await voucherLines(`RETAIL-SALE-${preOpeningSaleId}`)).toHaveLength(2);
+    await signInWithRole("Admin");
+    try {
+      const denied = await agent.delete(`/api/vouchers/${voucher.rows[0].id}`);
+      expect(denied.status, denied.text).toBe(409);
+      expect(denied.body.message).toContain("predates the inventory opening");
+      expect(await voucherLines(`RETAIL-SALE-${preOpeningSaleId}`)).toHaveLength(2);
+    } finally {
+      await signInWithRole("Owner");
+    }
   });
 
   it("journals receipts, adjustments, transfers and returns value-exactly after the opening", async () => {

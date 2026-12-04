@@ -5,15 +5,22 @@ import ExcelJS from "exceljs";
 const intakePath = "/api/retail/sack-intake";
 
 async function clickButton(page, name) {
-  const button = await page.waitForSelector("::-p-aria([name=" + JSON.stringify(name) + '][role="button"])', {
-    visible: true,
-  });
-  await page.waitForFunction((el) => el.isConnected && !el.disabled, {}, button);
-  await button.press("Enter");
+  const button = await page.waitForFunction(
+    (name) =>
+      Array.from(document.querySelectorAll("button:enabled")).find(
+        (element) =>
+          element.checkVisibility() && (element.getAttribute("aria-label") || element.textContent.trim()) === name
+      ),
+    {},
+    name
+  );
+  await button.asElement().press("Enter");
 }
 
 async function fill(page, name, value) {
-  await page.locator("::-p-aria([name=" + JSON.stringify(name) + '][role="textbox"])').fill(value);
+  const selector = "::-p-aria([name=" + JSON.stringify(name) + '][role="textbox"])';
+  await page.locator(selector).fill(value);
+  assert.equal(await page.$eval(selector, (element) => element.value), value, name + " before saving");
 }
 
 async function select(page, label, id) {
@@ -48,6 +55,38 @@ async function confirmPosting(page, buttonName, url, reviewedDescription) {
 }
 
 export async function runRetailSackOperator(page, fixture, queryOne, outputDir) {
+  const posts = [];
+  const onRequest = (request) => {
+    const url = new URL(request.url()).pathname;
+    if (request.method() === "POST" && (url.startsWith(intakePath) || url === "/api/retail/sack-offload"))
+      posts.push({ url, body: JSON.parse(request.postData()) });
+  };
+  page.on("request", onRequest);
+  try {
+    const evidence = await exerciseSack(page, fixture, queryOne, outputDir);
+    const receipt = intakePath + "/" + evidence.receiptId;
+    assert.deepEqual(
+      posts.map((p) => p.url),
+      [
+        intakePath,
+        receipt + "/confirm",
+        receipt + "/contents",
+        receipt + "/contents",
+        receipt + "/submit",
+        "/api/retail/sack-offload",
+        "/api/retail/sack-offload",
+      ]
+    );
+    assert.deepEqual(
+      posts.slice(2, 4).map((p) => p.body.lines.map((line) => [line.name, line.quantity, line.sellingPrice])),
+      [[["Browser shirt", 150, 5]], [["Browser trousers", 50, 5]]]
+    );
+    return { ...evidence, postingRequests: posts.length };
+  } finally {
+    page.off("request", onRequest);
+  }
+}
+async function exerciseSack(page, fixture, queryOne, outputDir) {
   const { supplierId, receivingId, shopId } = fixture.retail;
   const companyId = fixture.companies.retail;
   async function checkBalances(receiving, shop, payable) {
@@ -93,6 +132,20 @@ export async function runRetailSackOperator(page, fixture, queryOne, outputDir) 
   const upload = await page.waitForSelector('input[type="file"][accept=".xlsx,.csv"]');
   await upload.uploadFile(workbookPath);
   await postFromUi(page, receipt + "/contents", () => clickButton(page, "Append 1 rows"));
+  const saved = await queryOne(
+    "SELECT metadata->'contents' AS lines FROM retail_stock_operations WHERE id=$1 AND company_id=$2",
+    [draft.operationId, companyId]
+  );
+  assert.deepEqual(
+    saved.lines.map((line) => [line.name, line.quantity, line.sellingPrice]),
+    [
+      ["Browser shirt", 150, 5],
+      ["Browser trousers", 50, 5],
+    ]
+  );
+  await page.waitForFunction(() =>
+    [...document.querySelectorAll('[role="dialog"] p')].some((el) => el.textContent.endsWith("Items: 200"))
+  );
   await clickButton(page, "Review saved allocation");
   const submitted = await confirmPosting(page, "Submit sack", receipt + "/submit");
   assert.equal(submitted.status, "submitted");

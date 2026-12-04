@@ -8,7 +8,7 @@ import type { Express, Request, Response } from "express";
 import { parseId } from "../../../lib/parseId";
 import { logger } from "../../../lib/logger";
 import { db, type DatabaseOrTransaction } from "../../../db";
-import { syncLinkedBaleProductName } from "./syncLinkedBaleProductName";
+import { editableProductBalesScope, syncLinkedBaleProductName } from "./syncLinkedBaleProductName";
 import { requireAuth } from "../../../auth";
 import { factoryBaleProducts, factoryBales } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
@@ -87,7 +87,7 @@ export function registerFactoryProductWriteRoutes(app: Express) {
               if (updated && updated.name !== existing.name) {
                 await tx.update(factoryBales)
                   .set({ productName: updated.name, updatedAt: new Date() })
-                  .where(and(eq(factoryBales.productId, id), eq(factoryBales.companyId, companyId)));
+                  .where(editableProductBalesScope(id, companyId));
                 await syncLinkedBaleProductName(tx, existing, updated.name);
               }
               return updated;

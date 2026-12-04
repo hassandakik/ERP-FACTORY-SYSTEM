@@ -10,6 +10,7 @@
 import { describe, expect, it } from "vitest";
 
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
+import { loadingWithBales, postedTrip } from "./helpers/dispatchFlowFixture";
 
 const url = (id: number | string) => `/api/factory/bale-products/${id}/cascade-update`;
 
@@ -217,5 +218,48 @@ describe("product cascade update", () => {
       const patched = await w.agent.patch(`/api/factory/bale-products/${productId}`).send({ name: "Another name" });
       expect(patched.status, JSON.stringify(patched.body)).toBe(200);
       await verify("Another name");
+    }));
+});
+
+describe("product renames with posted dispatch evidence", () => {
+  it("renames the catalogue and free stock without rewriting posted bales or their financial evidence", () =>
+    withFactoryWorld(async (w) => {
+      const { productId, baleId: stockId } = await productWithBale(w, "ART-A", "Mixed Rags");
+      const { orderId, bales } = await loadingWithBales(w, ["10.00"]);
+      const postedBaleId = bales[0].baleId;
+      await w.q("UPDATE factory_bales SET product_id = $1 WHERE id = $2", [productId, postedBaleId]);
+      await postedTrip(w, orderId, [bales[0].reference]);
+
+      const frozen = async () => ({
+        physical: (
+          await w.q("SELECT product_name, status, weight_kg, total_cost FROM factory_bales WHERE id = $1", [
+            postedBaleId,
+          ])
+        )[0],
+        loading: (
+          await w.q("SELECT bale_name, price_used FROM customer_order_bales WHERE order_id = $1", [orderId])
+        )[0],
+        snapshot: (
+          await w.q(
+            "SELECT product_name, unit_price, line_total FROM factory_dispatch_trip_financial_bales WHERE bale_id = $1",
+            [postedBaleId]
+          )
+        )[0],
+      });
+      const before = await frozen();
+      expect(before.snapshot.product_name).toBe("Mixed Rags");
+
+      const renamed = await w.agent.post(url(productId)).send({ name: "Updated stock name" });
+      expect(renamed.status, renamed.text).toBe(200);
+      expect(renamed.body.balesUpdated).toBe(1);
+      expect((await state(w, productId, stockId)).bale.product_name).toBe("Updated stock name");
+      expect(await frozen()).toEqual(before);
+
+      const patched = await w.agent
+        .patch(`/api/factory/bale-products/${productId}`)
+        .send({ name: "Patched stock name" });
+      expect(patched.status, patched.text).toBe(200);
+      expect((await state(w, productId, stockId)).bale.product_name).toBe("Patched stock name");
+      expect(await frozen()).toEqual(before);
     }));
 });

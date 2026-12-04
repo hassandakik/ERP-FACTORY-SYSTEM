@@ -44,6 +44,7 @@ type PaymentProps = {
   companyId: number;
   sackId: number;
   disabled: boolean;
+  refreshing?: boolean;
   canApproveInFactory: boolean;
   onChanged: () => Promise<unknown>;
 };
@@ -99,7 +100,15 @@ function usePaymentPost(canPay: boolean, sackId: number, onSuccess: () => Promis
   });
 }
 
-function usePayment({ data, companyId, sackId, disabled, canApproveInFactory, onChanged }: PaymentProps) {
+function usePayment({
+  data,
+  companyId,
+  sackId,
+  disabled,
+  refreshing = false,
+  canApproveInFactory,
+  onChanged,
+}: PaymentProps) {
   const access = useSackOperatorAccess(companyId);
   const canPay = access.financialApproval && canApproveInFactory && data.paymentAvailable;
   const [amounts, setAmounts] = useState<Record<string, string>>({});
@@ -112,7 +121,7 @@ function usePayment({ data, companyId, sackId, disabled, canApproveInFactory, on
   const { allocations, valid, total } = allocatePayment(amounts, data.settlement.remainingByReceipt);
   const changed = () => setAttempt(crypto.randomUUID());
   const identity = useMemo(() => ({ sackId, data, attempt }), [sackId, data, attempt]);
-  const reviewIsCurrent = useSackReviewGuard(companyId, canPay && !disabled, identity);
+  const reviewIsCurrent = useSackReviewGuard(companyId, canPay && !disabled && !refreshing, identity);
   const post = usePaymentPost(canPay, sackId, async () => {
     changed();
     setAmounts({});
@@ -130,13 +139,15 @@ function usePayment({ data, companyId, sackId, disabled, canApproveInFactory, on
       ].map((k) => queryClient.invalidateQueries({ queryKey: [k] })),
     ]);
   });
-  const locked = disabled || post.isPending || !canPay;
+  const editLocked = disabled || post.isPending || !canPay;
+  const locked = editLocked || refreshing;
 
   return {
     data,
     access,
     canPay,
     post,
+    editLocked,
     locked,
     amounts,
     setAmounts,
@@ -236,7 +247,7 @@ function NewPayment({ view }: { view: PaymentView }) {
   return (
     <details>
       <summary className="cursor-pointer">Record a payment</summary>
-      <fieldset disabled={locked} className="grid gap-2 mt-2 sm:grid-cols-2">
+      <fieldset disabled={view.editLocked} className="grid gap-2 mt-2 sm:grid-cols-2">
         {accountPicker("Paid from Retail", data.paymentAccounts.retail, retail, setRetail, changed)}
         {accountPicker("Received by Factory", data.paymentAccounts.factory, factory, setFactory, changed)}
         <PaymentEvidence view={view} />
@@ -250,7 +261,8 @@ function NewPayment({ view }: { view: PaymentView }) {
                 placeholder="Amount to apply"
                 value={amounts[id] ?? ""}
                 onChange={(e) => {
-                  setAmounts((old) => ({ ...old, [id]: e.target.value }));
+                  const amount = e.currentTarget.value;
+                  setAmounts((old) => ({ ...old, [id]: amount }));
                   changed();
                 }}
               />

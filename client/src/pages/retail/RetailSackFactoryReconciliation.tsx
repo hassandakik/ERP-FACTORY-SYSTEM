@@ -34,31 +34,37 @@ type Reconciliation = SackSettlement & {
     voucherId: number | null;
   }[];
 };
+function useReconciliation(companyId: number, sackId: number, version: number, open: boolean, enabled: boolean) {
+  return useQuery<Reconciliation>({
+    queryKey: ["retail-sack-factory-reconciliation", companyId, sackId, version],
+    queryFn: () => getJson(`/api/retail/sack-intake/${sackId}/factory-reconciliation`),
+    enabled: open && enabled,
+    staleTime: 0,
+    retry: false,
+  });
+}
 export function RetailSackFactoryReconciliation({
   companyId,
   sackId,
   version,
   disabled,
+  refreshing = false,
   canApproveInFactory,
 }: {
   companyId: number;
   sackId: number;
   version: number;
   disabled: boolean;
+  refreshing?: boolean;
   canApproveInFactory: boolean;
 }) {
   const { selectedCompany } = useCompany();
   const [open, setOpen] = useState(false);
   const active = selectedCompany?.id === companyId;
-  const query = useQuery<Reconciliation>({
-    queryKey: ["retail-sack-factory-reconciliation", companyId, sackId, version],
-    queryFn: () => getJson(`/api/retail/sack-intake/${sackId}/factory-reconciliation`),
-    enabled: active && open && !disabled,
-    staleTime: 0,
-    retry: false,
-  });
+  const query = useReconciliation(companyId, sackId, version, open, active && !disabled);
   if (!active) return null;
   const data = query.data;
+  const checking = refreshing || query.isFetching;
   return (
     <section className="rounded-md border p-3 space-y-3">
       <div className="flex items-center justify-between gap-2">
@@ -72,15 +78,10 @@ export function RetailSackFactoryReconciliation({
           <p className="text-xs text-muted-foreground">
             Compare the original dispatch, booked supplier invoices, physical receipts and paired payments.
           </p>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={disabled || query.isFetching}
-            onClick={() => void query.refetch()}
-          >
+          <Button variant="outline" size="sm" disabled={disabled || checking} onClick={() => void query.refetch()}>
             Refresh
           </Button>
-          {query.isFetching ? (
+          {query.isLoading ? (
             <p className="text-sm">Checking original journal vouchers…</p>
           ) : query.isError ? (
             <p role="alert" className="text-sm text-destructive">
@@ -95,6 +96,7 @@ export function RetailSackFactoryReconciliation({
                   companyId={companyId}
                   sackId={sackId}
                   disabled={disabled}
+                  refreshing={checking}
                   canApproveInFactory={canApproveInFactory}
                   onChanged={() => query.refetch()}
                 />

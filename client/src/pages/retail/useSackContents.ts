@@ -95,7 +95,8 @@ export function useSackContents(props: ContentsProps) {
   const { selectedCompany } = useCompany();
   const active = selectedCompany?.id === companyId;
   const update = useContentsChange(props, state, active);
-  const busy = disabled || !active || reading || uploading || update.isPending;
+  const editLocked = disabled || !active || reading || uploading || update.isPending;
+  const busy = editLocked || Boolean(props.refreshing);
   const reviewIsCurrent = useSackReviewGuard(companyId, !busy, record);
   const valid = validItem(form);
   function saveItem() {
@@ -114,6 +115,7 @@ export function useSackContents(props: ContentsProps) {
     ...state,
     ...savedContents(record, search, page),
     record,
+    editLocked,
     busy,
     valid,
     reviewIsCurrent,
@@ -121,7 +123,7 @@ export function useSackContents(props: ContentsProps) {
     update,
     invalid,
     readFile: (input: File) => readFile(input, state, onBusyChange),
-    addPhoto: (input: File) => addPhoto(input, state, onBusyChange, busy),
+    addPhoto: (input: File) => addPhoto(input, state, onBusyChange, editLocked),
   };
 }
 export type SackContentsView = ReturnType<typeof useSackContents>;

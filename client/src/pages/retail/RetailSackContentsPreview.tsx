@@ -5,7 +5,7 @@ import { downloadSupplierTemplate } from "./retailSupplierImportSpreadsheet";
 import { confirmAction } from "@/components/ConfirmHost";
 import { excelLine, type SackItem } from "./retailSackContentsForm";
 export function SpreadsheetContents({ view }: { view: SackContentsView }) {
-  const { file, setFile, reading, invalid, busy, update, readFile, setError } = view;
+  const { file, setFile, reading, invalid, busy, editLocked, update, readFile, setError } = view;
   return (
     <section className="space-y-2 rounded-md border p-3">
       <h5 className="font-medium">Import items from Excel</h5>
@@ -16,7 +16,7 @@ export function SpreadsheetContents({ view }: { view: SackContentsView }) {
       <div className="flex flex-wrap gap-2">
         <Button
           variant="outline"
-          disabled={busy}
+          disabled={editLocked}
           onClick={() => void downloadSupplierTemplate().catch((e) => setError(String(e)))}
         >
           Download existing template
@@ -25,7 +25,7 @@ export function SpreadsheetContents({ view }: { view: SackContentsView }) {
           className="max-w-sm"
           type="file"
           accept=".xlsx,.csv"
-          disabled={busy}
+          disabled={editLocked}
           onChange={(e) => {
             const input = e.target.files?.[0];
             e.target.value = "";
@@ -65,7 +65,7 @@ export function SpreadsheetContents({ view }: { view: SackContentsView }) {
             >
               Append {file.rows.length} rows
             </Button>
-            <Button variant="outline" disabled={busy} onClick={() => setFile(null)}>
+            <Button variant="outline" disabled={editLocked} onClick={() => setFile(null)}>
               Clear file
             </Button>
           </div>
