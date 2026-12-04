@@ -19,15 +19,18 @@ export function registerApprovalRoutes(app: Express) {
         return res.status(403).json({ message: "Access denied" });
       }
       const { status } = req.query;
-      let rows = await db
+      // Filter by status in SQL, before the limit: filtering in memory after
+      // taking the newest 300 rows dropped older matches (e.g. old pending ones).
+      const rows = await db
         .select()
         .from(approvalRequests)
-        .where(eq(approvalRequests.companyId, companyId))
+        .where(
+          status && typeof status === "string"
+            ? and(eq(approvalRequests.companyId, companyId), eq(approvalRequests.status, status))
+            : eq(approvalRequests.companyId, companyId)
+        )
         .orderBy(desc(approvalRequests.requestedAt))
         .limit(300);
-      if (status && typeof status === "string") {
-        rows = rows.filter((r) => r.status === status);
-      }
       res.json(rows);
     } catch (e: unknown) {
       res.status(500).json({ message: getErrorMessage(e) });

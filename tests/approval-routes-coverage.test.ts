@@ -121,4 +121,21 @@ describe("approval requests", () => {
       expect(await statusOf(w, id)).toBe("cancelled");
     });
   });
+
+  it("finds an older match for a status filter behind 300 newer requests", async () => {
+    await withFactoryWorld(async (w) => {
+      const old = await requestFrom(w.agent);
+      await w.q(`UPDATE approval_requests SET requested_at = now() - interval '1 day' WHERE id = $1`, [old]);
+      await w.q(
+        `INSERT INTO approval_requests (company_id, requested_by_user_id, requested_by_username, action_type, status)
+         SELECT $1, $2, 'filler', 'note', 'approved' FROM generate_series(1, 301)`,
+        [w.companyId, w.userId]
+      );
+      const pending = await w.agent.get(`${URL}?status=pending`);
+      expect(pending.body.map((r: { id: number }) => r.id)).toEqual([old]);
+      const approved = await w.agent.get(`${URL}?status=approved`);
+      expect(approved.body).toHaveLength(300);
+      expect((await w.agent.get(URL)).body).toHaveLength(300);
+    });
+  });
 });
