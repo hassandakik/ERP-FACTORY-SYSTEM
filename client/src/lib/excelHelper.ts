@@ -81,11 +81,6 @@ function isXlsxZip(bytes: Uint8Array): boolean {
   return hasZipSignature(bytes, 0, 0x03, 0x04);
 }
 
-/** A one-column CSV has no delimiter to detect: Papa reports that, yet every row parsed correctly. */
-function withoutDelimiterGuess<T>(parsed: Papa.ParseResult<T>): Papa.ParseResult<T> {
-  return { ...parsed, errors: parsed.errors.filter((error) => error.code !== "UndetectableDelimiter") };
-}
-
 async function loadSpreadsheet(workbook: ExcelJS.Workbook, bytes: Uint8Array): Promise<void> {
   if (isXlsxZip(bytes)) {
     await workbook.xlsx.load(Uint8Array.from(bytes).buffer);
@@ -98,7 +93,7 @@ async function loadSpreadsheet(workbook: ExcelJS.Workbook, bytes: Uint8Array): P
   if (!text.trim()) {
     throw new Error("CSV file is empty");
   }
-  const parsed = withoutDelimiterGuess(Papa.parse<string[]>(text, { skipEmptyLines: "greedy" }));
+  const parsed = Papa.parse<string[]>(text, { skipEmptyLines: "greedy" });
 
   if (parsed.errors.length > 0) {
     throw new Error(`Could not parse CSV: ${parsed.errors[0].message}`);

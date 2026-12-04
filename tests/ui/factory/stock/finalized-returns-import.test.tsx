@@ -104,8 +104,7 @@ describe("Finalized sale return import", () => {
         api.post(RETURNS + "/apply", respond(409, { message: "Invoice changed" }));
       },
     });
-    // A headerless one-column CSV: Papa cannot detect a delimiter in it, which used to fail the read.
-    await uploadFor(page, csvFile(["R-1", "R-3"], "refs.csv"));
+    await uploadFor(page, csvFile(["Ref Code,Note", "R-1,", "R-3,torn"], "refs.csv"));
     const box = await previewTable();
     await box.findByText("Acme Traders · refs.csv · 2 matched references · 0 issues");
     await page.user.click(
@@ -128,7 +127,7 @@ describe("Finalized sale return import", () => {
       { reference: "R-9", status: "missing" as const, message: "Not on a finalized invoice" },
     ];
     const page = openReturns({ api: (api) => api.post(RETURNS + "/import-preview", preview(rows)) });
-    await uploadFor(page, csvFile(["Barcode", "R-1", "R-9"], "refs.csv"));
+    await uploadFor(page, csvFile(["Barcode,Note", "R-1,", "R-9,"], "refs.csv"));
     const box = await previewTable();
     expect(await box.findByText(/1 matched references · 1 issues/)).toBeInTheDocument();
     expect(box.getByRole("alert")).toHaveTextContent("Nothing will be posted.");
@@ -159,6 +158,19 @@ describe("Finalized sale return import", () => {
     expect(screen.queryByTestId("finalized-return-import-preview")).not.toBeInTheDocument();
   });
 
+  it("cannot read a one-column CSV, so nothing is sent", async () => {
+    const page = openReturns();
+    // Papa finds no delimiter to detect in a single column and the shared reader rejects the file.
+    await uploadFor(page, csvFile(["Ref Code", "R-1"], "refs.csv"));
+    expect(
+      await screen.findByText("Could not parse CSV: Unable to auto-detect delimiting character; defaulted to ','", {
+        selector: "div",
+      })
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId("finalized-return-import-preview")).not.toBeInTheDocument();
+    expect(page.writes()).toEqual([]);
+  });
+
   it("refuses a file that is not .xlsx or .csv", async () => {
     const page = openReturns();
     // The picker's accept list would hide a .txt; a drag-and-drop or "All files" pick still reaches the page.
@@ -187,7 +199,7 @@ describe("Finalized sale return import", () => {
     expect(templateName).toBe("Finalized_Sale_Return_References.xlsx");
     expect(template.getWorksheet("Returns")!.getCell("A1").value).toBe("Ref Code");
 
-    await uploadFor(page, csvFile(["Ref Code", "R-1"], "refs.csv"));
+    await uploadFor(page, csvFile(["Ref Code,Note", "R-1,"], "refs.csv"));
     await page.user.click(await (await previewTable()).findByRole("button", { name: /Export matched Excel/ }));
     expect(await screen.findByText("Match report exported")).toBeInTheDocument();
     expect(writeFile).toHaveBeenCalledTimes(2);
@@ -202,7 +214,7 @@ describe("Finalized sale return import", () => {
     const page = openReturns({
       api: (api) => api.post(RETURNS + "/import-preview", preview([matched("R-1", 101, 40)])),
     });
-    await uploadFor(page, csvFile(["R-1"], "refs.csv"));
+    await uploadFor(page, csvFile(["Ref Code,Note", "R-1,"], "refs.csv"));
     await (await previewTable()).findByText(/1 matched references/);
     await choose(page, screen.getByRole("combobox", { name: CUSTOMER_LABEL }), "Beta Imports");
     expect(screen.queryByTestId("finalized-return-import-preview")).not.toBeInTheDocument();
@@ -212,7 +224,7 @@ describe("Finalized sale return import", () => {
     const page = openReturns({
       api: (api) => api.post(RETURNS + "/import-preview", preview([matched("R-1", 101, 40)], 6)),
     });
-    await uploadFor(page, csvFile(["R-1"], "refs.csv"));
+    await uploadFor(page, csvFile(["Ref Code,Note", "R-1,"], "refs.csv"));
     expect(await screen.findByText("Select a customer before uploading bale references")).toBeInTheDocument();
     expect(screen.queryByTestId("finalized-return-import-preview")).not.toBeInTheDocument();
   });
