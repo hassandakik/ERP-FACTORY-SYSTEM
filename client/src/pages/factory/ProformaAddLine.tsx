@@ -9,6 +9,7 @@ import { SearchField } from "@/components/ui/search-field";
 import { formatUsd } from "@/lib/moneyDisplay";
 import { useProformaAddLineState } from "./useProformaAddLineState";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
+import { ghostIcon } from "./proformaA11y";
 
 export default function ProformaAddLine() {
   const {
@@ -227,14 +228,12 @@ export default function ProformaAddLine() {
                 </div>
               </div>
               <Button
-                size="icon"
-                variant="ghost"
+                {...ghostIcon("Clear selection")}
                 className="shrink-0"
                 onClick={() => {
                   setSelectedItem(null);
                   clearAutoSaveTimers();
                 }}
-                aria-label="Clear selection"
                 data-testid="button-deselect"
               >
                 <X className="h-4 w-4" />

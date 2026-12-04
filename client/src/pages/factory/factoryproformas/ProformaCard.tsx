@@ -24,6 +24,7 @@ import { effectivePricePerBale } from "./utils";
 import type { Proforma, ProformaLine } from "./types";
 import type { FactoryRecordChangeAccess } from "../factoryRecordChangeAccess";
 import { ProformaCardDetails, type ProformaMutationLike } from "./ProformaCardDetails";
+import { ghostIcon } from "@/pages/factory/proformaA11y";
 
 interface ProformaCardProps {
   /** View Only / Create Only access: hides or disables proforma changes. */
@@ -207,10 +208,8 @@ export function ProformaCard(props: ProformaCardProps) {
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
-                  variant="ghost"
-                  size="icon"
+                  {...ghostIcon("Actions")}
                   className="h-8 w-8 rounded-lg hover:bg-violet-500/10"
-                  aria-label="Actions"
                   data-testid={`button-proforma-menu-${proforma.id}`}
                 >
                   <MoreHorizontal className="h-4 w-4 text-muted-foreground" />

@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { BookOpen, PenLine } from "lucide-react";
 import { AddPriceLineItemFields } from "./AddPriceLineItemFields";
+import { PRICE_PER_BALE_INPUT, QUANTITY_INPUT } from "@/pages/factory/proformaA11y";
 
 export function AddPriceLineDialog({
   addLineMode,
@@ -197,8 +198,7 @@ export function AddPriceLineDialog({
                 <div>
                   <label className="text-sm font-medium mb-1 block">Quantity</label>
                   <Input
-                    type="number"
-                    aria-label="Quantity"
+                    {...QUANTITY_INPUT}
                     value={newLine.quantity}
                     onChange={(e) => setNewLine({ ...newLine, quantity: e.target.value })}
                     onKeyDown={(e) => {
@@ -210,9 +210,7 @@ export function AddPriceLineDialog({
                 <div>
                   <label className="text-sm font-medium mb-1 block">Price per Bale</label>
                   <Input
-                    type="number"
-                    step="0.01"
-                    aria-label="Price per Bale"
+                    {...PRICE_PER_BALE_INPUT}
                     value={newLine.pricePerBale}
                     onChange={(e) => setNewLine({ ...newLine, pricePerBale: e.target.value })}
                     onKeyDown={(e) => {

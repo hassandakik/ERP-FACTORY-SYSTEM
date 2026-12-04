@@ -5,6 +5,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Boxes, FileText, Plus, Upload, Users, Weight, Wallet } from "lucide-react";
 import type { Customer, Proforma } from "./types";
 import { SearchField } from "@/components/ui/search-field";
+import { CUSTOMER_TRIGGER } from "@/pages/factory/proformaA11y";
 
 interface FactoryProformasHeaderProps {
   /** False for Create Only: proforma create/import controls are hidden. */
@@ -164,8 +165,7 @@ export function FactoryProformasHeader(props: FactoryProformasHeaderProps) {
                 }}
               >
                 <SelectTrigger
-                  aria-label="Customer"
-                  data-testid="select-customer"
+                  {...CUSTOMER_TRIGGER}
                   className="h-10 flex-1 rounded-xl border-border/70 bg-background/70"
                 >
                   <SelectValue placeholder="Select a customer to view proformas..." />

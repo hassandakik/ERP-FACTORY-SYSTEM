@@ -7,6 +7,7 @@ import { Package, Trash2, Tag } from "lucide-react";
 import type { FactoryBaleProduct } from "./factorylocationinventory/types";
 import { catColor } from "./factorylocationinventory/utils";
 import type { useFactoryLocationInventory } from "./FactoryLocationInventoryModel";
+import { labelledCheck, PRICE_INPUT, QTY_INPUT } from "./proformaA11y";
 
 export type FactoryLocationInventoryModel = ReturnType<typeof useFactoryLocationInventory>;
 
@@ -48,9 +49,8 @@ export function createFactoryLocationProductRowRenderer(
         {proformaMode && (
           <td className="px-2 text-center">
             <Checkbox
-              checked={isSelected}
+              {...labelledCheck(isSelected, nameFor(prod.articleCode, prod.productName))}
               onCheckedChange={() => toggleSelection(prod)}
-              aria-label={nameFor(prod.articleCode, prod.productName)}
               data-testid={`checkbox-product${testIdSuffix}-${prod.productId}`}
             />
           </td>
@@ -95,8 +95,7 @@ export function createFactoryLocationProductRowRenderer(
                 value={selection.selectedQty}
                 onChange={(e) => updateSelectionQty(prod.productId, e.target.value)}
                 className="w-[70px] text-right ml-auto"
-                aria-label="Qty"
-                min={1}
+                {...QTY_INPUT}
                 data-testid={`input-qty${testIdSuffix}-${prod.productId}`}
               />
             ) : (
@@ -112,8 +111,7 @@ export function createFactoryLocationProductRowRenderer(
                 value={selection.pricePerBale}
                 onChange={(e) => updateSelectionPrice(prod.productId, e.target.value)}
                 className="w-[90px] text-right ml-auto"
-                aria-label="Price/Bale"
-                step="0.01"
+                {...PRICE_INPUT}
                 data-testid={`input-price${testIdSuffix}-${prod.productId}`}
               />
             ) : (

@@ -15,6 +15,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/page-state";
 import { effectivePricePerBale } from "./utils";
 import type { ProformaLine } from "./types";
+import { ghostIcon, SrTableHead } from "@/pages/factory/proformaA11y";
 
 interface ProformaLinesTableProps {
   proformaId: number;
@@ -128,11 +129,7 @@ export function ProformaLinesTable({
                 Price/Bale
               </TableHead>
             )}
-            {canEdit && (
-              <TableHead className="w-[72px]">
-                <span className="sr-only">Actions</span>
-              </TableHead>
-            )}
+            {canEdit && <SrTableHead className="w-[72px]" label="Actions" />}
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -219,21 +216,17 @@ export function ProformaLinesTable({
                     <TableCell className="py-3">
                       <div className="flex items-center gap-0.5 justify-end">
                         <Button
-                          variant="ghost"
-                          size="icon"
+                          {...ghostIcon("Edit")}
                           className="h-7 w-7 rounded-lg hover:bg-violet-500/10"
                           onClick={() => onEditLine(line)}
-                          aria-label="Edit"
                           data-testid={`button-edit-line-${line.id}`}
                         >
                           <Pencil className="h-3 w-3" />
                         </Button>
                         <Button
-                          variant="ghost"
-                          size="icon"
+                          {...ghostIcon("Delete")}
                           className="h-7 w-7"
                           onClick={() => onDeleteLine(line)}
-                          aria-label="Delete"
                           disabled={deleteLinePending}
                           data-testid={`button-delete-line-${line.id}`}
                         >

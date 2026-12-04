@@ -4,6 +4,7 @@ import { AlertTriangle, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatUsd } from "@/lib/moneyDisplay";
 import type { EditProformaV5DrawerModel } from "./EditProformaV5DrawerModel";
+import { SrTh } from "./proformaA11y";
 
 export function EditProformaV5LinesTable({ m }: { m: EditProformaV5DrawerModel }) {
   return (
@@ -34,9 +35,7 @@ export function EditProformaV5LinesTable({ m }: { m: EditProformaV5DrawerModel }
               Total KG
             </th>
             <th className="border-b px-2 py-3 text-center text-xs font-semibold whitespace-nowrap">Price</th>
-            <th className="border-b px-2 py-3 text-center text-xs font-semibold">
-              <span className="sr-only">Actions</span>
-            </th>
+            <SrTh className="border-b px-2 py-3 text-center text-xs font-semibold" label="Actions" />
           </tr>
         </thead>
         <tbody>

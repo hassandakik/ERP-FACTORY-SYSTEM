@@ -14,6 +14,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { FileText, X, Check } from "lucide-react";
 import { ReportExportMenu } from "@/components/export/ReportExportMenu";
 import { FinalizeProformaCustomerPicker } from "./FinalizeProformaCustomerPicker";
+import { ghostIcon, PRICE_INPUT, QTY_INPUT, SrTableHead } from "@/pages/factory/proformaA11y";
 
 export function FinalizeProformaDialog({
   bulkCreateMutation,
@@ -153,9 +154,7 @@ export function FinalizeProformaDialog({
                       <TableHead className="text-right w-[100px]">Qty</TableHead>
                       <TableHead className="text-right w-[120px]">Price/Bale</TableHead>
                       <TableHead className="text-right w-[120px]">Total</TableHead>
-                      <TableHead className="w-[40px]">
-                        <span className="sr-only">Actions</span>
-                      </TableHead>
+                      <SrTableHead className="w-[40px]" label="Actions" />
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -171,8 +170,7 @@ export function FinalizeProformaDialog({
                               value={item.selectedQty}
                               onChange={(e) => updateFinalizeQty(item.productId, e.target.value)}
                               className="w-[80px] text-right ml-auto"
-                              min={1}
-                              aria-label="Qty"
+                              {...QTY_INPUT}
                               data-testid={`input-finalize-qty-${item.productId}`}
                             />
                           </TableCell>
@@ -182,18 +180,15 @@ export function FinalizeProformaDialog({
                               value={item.pricePerBale}
                               onChange={(e) => updateFinalizePrice(item.productId, e.target.value)}
                               className="w-[100px] text-right ml-auto"
-                              step="0.01"
-                              aria-label="Price/Bale"
+                              {...PRICE_INPUT}
                               data-testid={`input-finalize-price-${item.productId}`}
                             />
                           </TableCell>
                           <TableCell className="text-right font-mono text-sm">{formatAmount(lineTotal)}</TableCell>
                           <TableCell>
                             <Button
-                              variant="ghost"
-                              size="icon"
+                              {...ghostIcon("Remove")}
                               onClick={() => removeFromFinalize(item.productId)}
-                              aria-label="Remove"
                               data-testid={`button-remove-finalize-${item.productId}`}
                             >
                               <X className="h-4 w-4" />

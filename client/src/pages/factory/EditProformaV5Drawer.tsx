@@ -11,6 +11,7 @@ import { SearchField } from "@/components/ui/search-field";
 import { useEditProformaV5DrawerModel } from "./EditProformaV5DrawerModel";
 import { EditProformaV5LinesTable } from "./EditProformaV5LinesTable";
 import { EditProformaV5StockToolbar } from "./EditProformaV5StockToolbar";
+import { CATALOG_TRIGGER, V5_EDIT_ACTIVE_SWITCH } from "./proformaA11y";
 
 export default function EditProformaV5Drawer(props: Props) {
   const m = useEditProformaV5DrawerModel(props);
@@ -122,12 +123,7 @@ export default function EditProformaV5Drawer(props: Props) {
             <div className="flex flex-col gap-1.5">
               <Label className="text-xs font-medium">Status</Label>
               <div className="flex items-center gap-2 h-9">
-                <Switch
-                  checked={m.isActive}
-                  onCheckedChange={m.setIsActive}
-                  aria-label="Status"
-                  data-testid="switch-edit-v5-proforma-active"
-                />
+                <Switch checked={m.isActive} onCheckedChange={m.setIsActive} {...V5_EDIT_ACTIVE_SWITCH} />
                 <span className="text-sm text-muted-foreground">{m.isActive ? "Active" : "Inactive"}</span>
               </div>
             </div>
@@ -145,7 +141,7 @@ export default function EditProformaV5Drawer(props: Props) {
             <div className="w-full sm:w-56">
               <Label className="mb-1 block text-xs font-medium">Catalog</Label>
               <Select value={m.catalogFilter} onValueChange={m.setCatalogFilter}>
-                <SelectTrigger className="h-10 rounded-lg" aria-label="Catalog" data-testid="select-v5-edit-catalog">
+                <SelectTrigger {...CATALOG_TRIGGER} data-testid="select-v5-edit-catalog">
                   <SelectValue placeholder="All Catalogs" />
                 </SelectTrigger>
                 <SelectContent>
