@@ -173,6 +173,7 @@ test("specialist wildcard families retain every positive selection", () => {
     expectSelection([file], [...TEST_CORE, "mobile"]);
   }
   for (const file of [
+    "scripts/audit-i18n.mjs",
     "scripts/audit-i18n-labels.mjs",
     "scripts/verify-i18n-audit-classifier.mjs",
     "scripts/lib/ratchets.mjs",
