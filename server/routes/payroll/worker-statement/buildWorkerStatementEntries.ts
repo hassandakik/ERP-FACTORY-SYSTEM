@@ -16,11 +16,12 @@ type WorkerStatementPdfEntry = {
 
 export async function buildWorkerStatementEntries({
   advances,
+  receipts,
   payrolls,
   companyId,
 }: Pick<
   Extract<Awaited<ReturnType<typeof loadWorkerStatementData>>, { done: false }>,
-  "advances" | "payrolls" | "companyId"
+  "advances" | "payrolls" | "receipts" | "companyId"
 >) {
   const entries: WorkerStatementPdfEntry[] = [];
   for (const adv of advances) {
@@ -30,6 +31,15 @@ export async function buildWorkerStatementEntries({
       description: adv.notes || "Advance payment",
       debit: toMoney(adv.amount).toNumber(),
       credit: 0,
+    });
+  }
+  for (const receipt of receipts) {
+    entries.push({
+      date: receipt.date,
+      type: "Receipt",
+      description: receipt.description || `Repayment of advance #${receipt.advanceId}`,
+      debit: 0,
+      credit: toMoney(receipt.amount).toNumber(),
     });
   }
   for (const pr of payrolls) {

@@ -16,6 +16,10 @@ export interface StockMovementTx {
   outwardQty: number;
   outwardRate: number;
   outwardValue: number;
+  /** Actual invoice proceeds, including zero-priced sales. Absent for non-sale movements. */
+  saleValue?: number;
+  /** Signed valuation correction without a quantity movement. */
+  costOnlyDelta?: number;
   isPOS: boolean;
   posSellingRate: number;
   posSellingValue: number;

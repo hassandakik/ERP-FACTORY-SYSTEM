@@ -139,6 +139,7 @@ describe("inventory movement All Locations closing balance", () => {
         isPOS: false,
         posSellingRate: 60,
         posSellingValue: 16200,
+        saleValue: 16200,
       },
     ]);
   });
@@ -163,12 +164,45 @@ describe("inventory movement All Locations closing balance", () => {
       closingQty: 2476,
       closingValue: 37140,
       closingRate: 15,
+      soldQty: 270,
+      soldValue: 16200,
+      openingValue: 48484.8,
     });
     expect(res.body.grandTotal).toMatchObject({
       closingQty: 2476,
       closingValue: 37140,
     });
     expect(harness.state.selectRows).toEqual([{ quantity: "2476", totalValue: "37140" }]);
+  });
+
+  it("preserves booked cost when zero-price sales and valuation-only corrections occur", async () => {
+    harness.state.selectRows = [{ quantity: "7", totalValue: "69" }];
+    const [receipt, sale] = await harness.fetchStockMovements();
+    harness.fetchStockMovements.mockResolvedValue([
+      { ...receipt, inwardQty: 1, inwardValue: 10 },
+      { ...sale, outwardQty: 2, outwardValue: 20, saleValue: 0 },
+      { ...sale, outwardQty: 1, outwardValue: 10, saleValue: 30 },
+      { ...sale, outwardQty: 0, outwardValue: 0, saleValue: undefined, costOnlyDelta: 1 },
+    ]);
+    const res = responseHarness();
+    await routes.get("GET /api/inventory/movement")!(
+      { session: { currentCompanyId: 4 }, query: { stockItemId: "9", locationId: "7", startDate: "2026-09-01" } },
+      res
+    );
+    expect(res.statusCode).toBe(200);
+    expect(res.body.months[0]).toMatchObject({
+      openingQty: 9,
+      openingValue: 88,
+      inwardQty: 1,
+      inwardValue: 10,
+      outwardQty: 3,
+      outwardValue: 30,
+      outwardRate: 10,
+      soldQty: 3,
+      soldValue: 30,
+      closingQty: 7,
+      closingValue: 69,
+    });
   });
 
   it("keeps running drill values exact for cent amounts", async () => {

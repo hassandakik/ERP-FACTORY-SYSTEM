@@ -1,4 +1,7 @@
 // Extracted from ./FactoryWorkerAdvancesPanel.tsx
+import { useQuery } from "@tanstack/react-query";
+import { useCompany } from "@/contexts/CompanyContext";
+import { companyQueryKey } from "@/lib/companyQueryScope";
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -14,7 +17,8 @@ export function FactoryWorkerRepaymentFields({
   setRepayAmount,
   repayCashAccountId,
   setRepayCashAccountId,
-  cashAccounts,
+  accountRequired,
+  advanceDate,
   repayNotes,
   setRepayNotes,
 }: {
@@ -25,27 +29,36 @@ export function FactoryWorkerRepaymentFields({
   setRepayAmount: Dispatch<SetStateAction<string>>;
   repayCashAccountId: string;
   setRepayCashAccountId: Dispatch<SetStateAction<string>>;
-  cashAccounts: CashAccount[] | undefined;
+  accountRequired: boolean;
+  advanceDate: string;
   repayNotes: string;
   setRepayNotes: Dispatch<SetStateAction<string>>;
 }) {
+  const { selectedCompany } = useCompany();
+  const { data: cashAccounts, isError } = useQuery<CashAccount[]>({
+    queryKey: companyQueryKey("/api/factory/cash-accounts?advanceReceipt=true", selectedCompany?.id),
+    enabled: Boolean(selectedCompany?.id),
+  });
   return (
     <div className="space-y-4 py-2">
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="space-y-2">
-          <Label>Date</Label>
+          <Label htmlFor="advance-repayment-date">Date</Label>
           <Input
+            id="advance-repayment-date"
             type="date"
+            min={advanceDate}
             value={repayDate}
             onChange={(e) => setRepayDate(e.target.value)}
             data-testid="input-repay-date"
           />
         </div>
         <div className="space-y-2">
-          <Label>Amount ($)</Label>
+          <Label htmlFor="advance-repayment-amount">Amount received (USD)</Label>
           <Input
+            id="advance-repayment-amount"
             type="number"
-            min="0"
+            min="0.01"
             max={maxRepay}
             step="0.01"
             placeholder={`Max ${maxRepay.toFixed(2)}`}
@@ -56,7 +69,7 @@ export function FactoryWorkerRepaymentFields({
         </div>
       </div>
       <div className="space-y-2">
-        <Label>Cash Account (receives repayment)</Label>
+        <Label>Receiving cash or bank account{!accountRequired && " (optional)"}</Label>
         <UnifiedAccountPicker
           value={repayCashAccountId}
           onChange={setRepayCashAccountId}
@@ -64,13 +77,18 @@ export function FactoryWorkerRepaymentFields({
             value: String(account.id),
             name: account.name,
           }))}
-          placeholder="Select cash account"
+          placeholder="Select cash or bank account"
           testId="select-repay-cash-account"
         />
+        {isError && <p className="text-sm text-destructive">Could not load receiving accounts.</p>}
+        {cashAccounts?.length === 0 && (
+          <p className="text-sm text-muted-foreground">No cash or bank accounts are available.</p>
+        )}
       </div>
       <div className="space-y-2">
-        <Label>Notes</Label>
+        <Label htmlFor="advance-repayment-notes">Notes</Label>
         <Input
+          id="advance-repayment-notes"
           placeholder="Optional notes"
           value={repayNotes}
           onChange={(e) => setRepayNotes(e.target.value)}

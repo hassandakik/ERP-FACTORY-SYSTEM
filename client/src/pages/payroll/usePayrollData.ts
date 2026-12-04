@@ -96,10 +96,11 @@ export function usePayrollData({
   });
 
   const { data: ledgerAccountsList = [] } = useQuery<AccountOption[]>({
-    queryKey: ["/api/ledger-accounts", selectedCompany?.id],
+    // Posting pickers must exclude account groups, including legacy parent accounts.
+    queryKey: ["/api/ledger-accounts?profile=picker", selectedCompany?.id],
     queryFn: async () => {
       if (!selectedCompany?.id) return [];
-      const res = await fetch(`/api/ledger-accounts?companyId=${selectedCompany.id}`, { credentials: "include" });
+      const res = await fetch(`/api/ledger-accounts?companyId=${selectedCompany.id}&profile=picker`, { credentials: "include" });
       if (!res.ok) throw new Error("Failed to fetch ledger accounts");
       return (await res.json()) as AccountOption[];
     },
