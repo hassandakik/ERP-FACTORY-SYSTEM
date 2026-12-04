@@ -6,6 +6,15 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { BaleLogoPickerPopover } from "./BaleLogoPickerPopover";
+import { ActionsTableHead } from "../ActionsTableHead";
+import {
+  qtyInputProps,
+  qtyMinusProps,
+  qtyPlusProps,
+  removeItemProps,
+  weightInputProps,
+  workerTriggerProps,
+} from "./stockEntryA11y";
 import type { FactoryBaleProduct } from "@shared/schema";
 
 type StockEntryProduct = FactoryBaleProduct & {
@@ -71,7 +80,7 @@ export function StockEntryCartTable({
             <TableHead className="w-[15%] text-center">Bale Qty</TableHead>
             <TableHead className="w-[15%] text-right">Kg / Bale</TableHead>
             <TableHead className="w-[20%]">Finalized By</TableHead>
-            <TableHead className="w-[10%] text-right"></TableHead>
+            <ActionsTableHead className="w-[10%] text-right" />
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -110,7 +119,7 @@ export function StockEntryCartTable({
                     size="icon"
                     className="h-7 w-7 rounded-md"
                     onClick={() => onUpdateQty(item.productId, -1)}
-                    data-testid={`button-qty-minus-${item.productId}`}
+                    {...qtyMinusProps(item)}
                   >
                     <Minus className="h-3 w-3" />
                   </Button>
@@ -120,14 +129,14 @@ export function StockEntryCartTable({
                     onChange={(e) => onSetQty(item.productId, parseInt(e.target.value) || 0)}
                     onKeyDown={(e) => handleCellKeyDown(e, item.productId, "qty")}
                     className="h-7 w-12 p-0 text-center font-bold"
-                    data-testid={`input-qty-${item.productId}`}
+                    {...qtyInputProps(item)}
                   />
                   <Button
                     variant="outline"
                     size="icon"
                     className="h-7 w-7 rounded-md"
                     onClick={() => onUpdateQty(item.productId, 1)}
-                    data-testid={`button-qty-plus-${item.productId}`}
+                    {...qtyPlusProps(item)}
                   >
                     <Plus className="h-3 w-3" />
                   </Button>
@@ -142,7 +151,7 @@ export function StockEntryCartTable({
                     onKeyDown={(e) => handleCellKeyDown(e, item.productId, "weight")}
                     className="h-7 w-16 text-right font-medium"
                     step="0.1"
-                    data-testid={`input-weight-${item.productId}`}
+                    {...weightInputProps(item)}
                   />
                   <span className="text-[11px] font-medium uppercase text-muted-foreground">kg</span>
                 </div>
@@ -153,7 +162,7 @@ export function StockEntryCartTable({
                     value={item.finalizedBy ? String(item.finalizedBy) : "none"}
                     onValueChange={(val) => onAssignWorker(item.productId, val === "none" ? null : parseInt(val))}
                   >
-                    <SelectTrigger className="h-7 py-0 text-xs" data-testid={`select-worker-${item.productId}`}>
+                    <SelectTrigger className="h-7 py-0 text-xs" {...workerTriggerProps(item)}>
                       <SelectValue placeholder="Select worker..." />
                     </SelectTrigger>
                     <SelectContent>
@@ -181,7 +190,7 @@ export function StockEntryCartTable({
                   size="icon"
                   className="h-7 w-7 text-muted-foreground transition-colors hover:text-destructive"
                   onClick={() => onRemoveItem(item.productId)}
-                  data-testid={`button-remove-item-${item.productId}`}
+                  {...removeItemProps(item)}
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </Button>

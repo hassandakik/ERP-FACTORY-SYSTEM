@@ -16,6 +16,14 @@ import { LabelPrintSettings } from "@/components/LabelPrintSettings";
 import { exportFileName } from "@/lib/exportFile";
 import { useBalesHistoryState } from "./useBalesHistoryState";
 import { SearchField } from "@/components/ui/search-field";
+import {
+  DATE_FILTER_INPUT,
+  NAMES_FILE_INPUT,
+  NEXT_DATE_BUTTON,
+  PREV_DATE_BUTTON,
+  REIMPORT_FILE_INPUT,
+  STATUS_FILTER_TRIGGER,
+} from "./baleshistory/balesHistoryA11y";
 
 export function BalesHistorySection({
   bulkUpdateNamesMutation,
@@ -71,7 +79,7 @@ export function BalesHistorySection({
             setDateFilter((prev) => (prev ? format(addDays(new Date(prev + "T00:00:00"), -1), "yyyy-MM-dd") : prev))
           }
           disabled={!dateFilter}
-          data-testid="button-prev-date"
+          {...PREV_DATE_BUTTON}
         >
           <ChevronLeft className="h-4 w-4" />
         </Button>
@@ -80,7 +88,7 @@ export function BalesHistorySection({
           value={dateFilter}
           onChange={(e) => setDateFilter(e.target.value)}
           className="bales-modern-date-input w-[140px] h-8 text-sm"
-          data-testid="input-date-filter"
+          {...DATE_FILTER_INPUT}
         />
         <Button
           size="icon"
@@ -89,7 +97,7 @@ export function BalesHistorySection({
             setDateFilter((prev) => (prev ? format(addDays(new Date(prev + "T00:00:00"), 1), "yyyy-MM-dd") : prev))
           }
           disabled={!dateFilter}
-          data-testid="button-next-date"
+          {...NEXT_DATE_BUTTON}
         >
           <ChevronRight className="h-4 w-4" />
         </Button>
@@ -100,7 +108,7 @@ export function BalesHistorySection({
         )}
       </div>
       <Select value={statusFilter} onValueChange={setStatusFilter}>
-        <SelectTrigger className="w-[150px] h-8 text-sm" data-testid="select-status-filter">
+        <SelectTrigger className="w-[150px] h-8 text-sm" {...STATUS_FILTER_TRIGGER}>
           <SelectValue placeholder="All Status" />
         </SelectTrigger>
         <SelectContent>
@@ -183,7 +191,7 @@ export function BalesHistorySection({
             e.target.value = "";
           }
         }}
-        data-testid="input-reimport-bales"
+        {...REIMPORT_FILE_INPUT}
       />
       <input
         ref={namesFileRef}
@@ -198,7 +206,7 @@ export function BalesHistorySection({
             e.target.value = "";
           }
         }}
-        data-testid="input-import-bale-names"
+        {...NAMES_FILE_INPUT}
       />
     </div>
   );

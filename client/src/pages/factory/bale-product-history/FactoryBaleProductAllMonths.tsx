@@ -11,6 +11,7 @@ import { BaleHistoryStatusBadge } from "./BaleHistoryStatusBadge";
 
 import { BaleWeightEditDialog } from "@/components/BaleWeightEditDialog";
 import { useFactoryBaleProductAllMonthsState } from "./useFactoryBaleProductAllMonthsState";
+import { ALL_STATUS_FILTER } from "./historyA11y";
 
 // ── All-months detail view ────────────────────────────────────────────────────
 export function FactoryBaleProductAllMonths() {
@@ -90,7 +91,7 @@ export function FactoryBaleProductAllMonths() {
               All Bales — {year}
             </CardTitle>
             <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger className="w-[150px]" data-testid="select-status-filter-all">
+              <SelectTrigger {...ALL_STATUS_FILTER}>
                 <SelectValue placeholder="All statuses" />
               </SelectTrigger>
               <SelectContent>

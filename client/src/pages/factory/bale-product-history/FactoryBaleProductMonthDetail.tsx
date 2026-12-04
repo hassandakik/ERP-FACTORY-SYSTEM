@@ -13,6 +13,7 @@ import { BaleWeightEditDialog } from "@/components/BaleWeightEditDialog";
 import { SearchField } from "@/components/ui/search-field";
 import { useFactoryBaleProductMonthDetailState } from "./useFactoryBaleProductMonthDetailState";
 import { FactoryBaleProductMonthDetailContent } from "./FactoryBaleProductMonthDetailContent";
+import { MONTH_STATUS_FILTER } from "./historyA11y";
 
 // ── Month-detail view ─────────────────────────────────────────────────────────
 export function FactoryBaleProductMonthDetail() {
@@ -114,7 +115,7 @@ export function FactoryBaleProductMonthDetail() {
               data-testid="input-bale-search"
             />
             <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger className="w-[160px]" data-testid="select-status-filter">
+              <SelectTrigger {...MONTH_STATUS_FILTER}>
                 <SelectValue placeholder="All Status" />
               </SelectTrigger>
               <SelectContent>
