@@ -6,7 +6,7 @@ import React from "react";
 import { screen, within } from "@testing-library/react";
 import { renderPage, respond } from "../pageHarness";
 import Daybook from "@/pages/Daybook";
-import { ADMIN, DAY, daybookApi, entry, page, voucher } from "./daybookFixtures";
+import { ADMIN, DAY, DAY_SHOWN, daybookApi, entry, page, voucher } from "./daybookFixtures";
 
 const ROWS = [voucher(1, "Payment", "120.50"), voucher(2, "Payment", "79.50"), voucher(3, "Journal", "300.00")];
 
@@ -66,7 +66,7 @@ describe("Daybook page", () => {
     await screen.findAllByText("Payment desc 1");
     await view.user.click(screen.getByRole("button", { name: /Condensed/ }));
     const table = screen.getByRole("region", { name: "Condensed daybook" });
-    const dateRow = within(table).getByText("03/12/2026").closest("tr")!;
+    const dateRow = within(table).getByText(DAY_SHOWN).closest("tr")!;
     expect(dateRow).toHaveTextContent("3");
     expect(dateRow).toHaveTextContent("$ 500");
 
@@ -82,7 +82,7 @@ describe("Daybook page", () => {
     expect(rent).toHaveTextContent("$ 79.50");
     await view.user.click(within(rent).getByTitle("View"));
     const dialog = await screen.findByRole("dialog", { name: "Voucher Details" });
-    expect(within(dialog).getByText("PAY-2 — 03/12/2026")).toBeInTheDocument();
+    expect(within(dialog).getByText(`PAY-2 — ${DAY_SHOWN}`)).toBeInTheDocument();
     expect(view.writes()).toEqual([]);
   });
 
