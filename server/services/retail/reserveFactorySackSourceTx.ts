@@ -27,12 +27,17 @@ export const reserveFactorySackSchema = factoryRetailPairSchema.extend({
   baleId: id,
   expectedRevision: id,
   expectedSourceFingerprint: z.string().regex(/^[a-f0-9]{64}$/),
+  expectedPayableCost: z.string().regex(/^\d{1,14}\.\d{2}$/).optional(),
 });
 const identitySchema = factoryRetailPairSchema.extend({
   receivingLocationId: id, orderId: id, dispatchId: id, financialId: id, revision: id,
   baleId: id, baleReference: z.string().trim().min(1).max(191), sourceScanId: z.string().regex(/^\d+$/),
   sourceFingerprint: z.string().regex(/^[a-f0-9]{64}$/),
   goodsCost: z.string().regex(/^\d{1,18}\.\d{2}$/),
+  allocationVersion:z.literal(1).optional(),
+  billableChargeCost:z.string().regex(/^\d{1,14}\.\d{2}$/).optional(),
+  discountCost:z.string().regex(/^\d{1,14}\.\d{2}$/).optional(),
+  payableCost:z.string().regex(/^\d{1,14}\.\d{2}$/).optional(),
 });
 const claimSchema = identitySchema.extend({ mappingId: id, destinationReservationId: id });
 const reservationSchema = identitySchema.extend({ mappingId: id, sourceClaimId: id.optional() });
@@ -55,6 +60,10 @@ export async function reserveFactorySackSourceTx(tx: DbTransaction, raw: unknown
       source.sourceFingerprint !== input.expectedSourceFingerprint) {
     throw new Error("Factory customer or posted dispatch source changed");
   }
+  if ((source.billableChargeCost!=="0.00"||source.discountCost!=="0.00")&&input.expectedPayableCost===undefined)
+    throw Error("Review the allocated Factory payable before reserving this charged sack");
+  if(input.expectedPayableCost!==undefined&&input.expectedPayableCost!==source.payableCost)
+    throw Error("Factory sack payable changed; review the allocation again");
   if (await findTripPoExportTx(tx, scope, source.financialId)) {
     throw new Error("Dispatch was already exported for ERP PO import; reconcile before reserving a Retail sack");
   }
@@ -65,6 +74,8 @@ export async function reserveFactorySackSourceTx(tx: DbTransaction, raw: unknown
     dispatchId: source.dispatchId, financialId: source.financialId, revision: source.revision,
     baleId: source.baleId, baleReference: source.baleReference, sourceScanId: source.sourceScanId,
     sourceFingerprint: source.sourceFingerprint, goodsCost: source.goodsCost,
+    allocationVersion:source.allocationVersion,billableChargeCost:source.billableChargeCost,
+    discountCost:source.discountCost,payableCost:source.payableCost,
   });
   const key = retailSackSourceKey(source.factoryCompanyId, source.baleId);
   // A claim is keyed by immutable physical bale, NOT by target company or
