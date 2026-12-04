@@ -15,6 +15,9 @@ import { type PeriodType } from "./factoryProductionTargetsModel";
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import { useFactoryProductionTargetsState } from "./useFactoryProductionTargetsState";
 
+/** The day picker's width and accessible name, spread as one prop. */
+const referenceDateProps = (label: string) => ({ className: "w-[155px]", "aria-label": label });
+
 export function FactoryProductionTargetsContent({
   busy,
   customRange,
@@ -95,9 +98,8 @@ export function FactoryProductionTargetsContent({
               type="date"
               value={referenceDate}
               onChange={(event) => setReferenceDate(event.target.value)}
-              className="w-[155px]"
+              {...referenceDateProps(tr("referenceDate"))}
               disabled={busy}
-              aria-label={tr("referenceDate")}
             />
           ) : (
             <div className="flex items-center gap-1.5">
