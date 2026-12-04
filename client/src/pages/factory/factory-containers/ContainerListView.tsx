@@ -12,6 +12,8 @@ import { containerTotalValue, type ContainerListViewProps } from "./ContainerLis
 import { useContainerListViewState } from "./useContainerListViewState";
 import { ContainerListViewTableBody } from "./ContainerListViewTableBody";
 
+const STATUS_FILTER = { "aria-label": "Status", "data-testid": "select-filter-status" } as const;
+
 export function ContainerListView({
   containers,
   filteredContainers,
@@ -64,11 +66,7 @@ export function ContainerListView({
           className="mb-0"
           filters={
             <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger
-                className="w-40 rounded-lg border-border/70 bg-background/80 shadow-sm"
-                aria-label="Status"
-                data-testid="select-filter-status"
-              >
+              <SelectTrigger className="w-40 rounded-lg border-border/70 bg-background/80 shadow-sm" {...STATUS_FILTER}>
                 <SelectValue placeholder="All Statuses" />
               </SelectTrigger>
               <SelectContent>

@@ -18,6 +18,9 @@ import type { RefObject } from "react";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 
+const FILE_INPUT = { "aria-label": "Choose File", "data-testid": "input-file-upload" } as const;
+const removeDocButton = (id: number) => ({ "aria-label": "Remove", "data-testid": `button-remove-doc-${id}` });
+
 export function DocumentsModalDialog({
   open,
   onClose,
@@ -118,8 +121,7 @@ export function DocumentsModalDialog({
                               variant="ghost"
                               disabled={deleteMutation.isPending}
                               onClick={() => deleteMutation.mutate(doc.id)}
-                              aria-label="Remove"
-                              data-testid={`button-remove-doc-${doc.id}`}
+                              {...removeDocButton(doc.id)}
                             >
                               <Trash2 className="h-3.5 w-3.5 text-destructive" />
                             </Button>
@@ -171,8 +173,7 @@ export function DocumentsModalDialog({
                                 variant="ghost"
                                 disabled={deleteMutation.isPending}
                                 onClick={() => deleteMutation.mutate(doc.id)}
-                                aria-label="Remove"
-                                data-testid={`button-remove-doc-${doc.id}`}
+                                {...removeDocButton(doc.id)}
                               >
                                 <Trash2 className="h-3.5 w-3.5 text-red-500" />
                               </Button>
@@ -193,14 +194,7 @@ export function DocumentsModalDialog({
             <div className="space-y-2">
               <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Upload Document</p>
               <p className="text-xs text-muted-foreground">Max 25 MB per file.</p>
-              <input
-                ref={fileInputRef}
-                type="file"
-                className="hidden"
-                aria-label="Choose File"
-                onChange={handleFileSelect}
-                data-testid="input-file-upload"
-              />
+              <input ref={fileInputRef} type="file" className="hidden" onChange={handleFileSelect} {...FILE_INPUT} />
               {pendingFile ? (
                 <div className="space-y-2">
                   <div className="flex items-center gap-2 text-xs text-muted-foreground border rounded-md px-2 py-1.5">

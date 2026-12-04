@@ -54,6 +54,8 @@ export interface ContainerFormBodyProps {
   ledgerAccounts: ApiListRow[];
 }
 
+const ARRIVAL_INPUT = { "aria-label": "Arrival Date", "data-testid": "input-container-arrival" } as const;
+
 export function ContainerFormBody({
   formData,
   setFormData,
@@ -100,8 +102,7 @@ export function ContainerFormBody({
               type="date"
               value={formData.arrivalDate}
               onChange={(e) => setFormData((f) => ({ ...f, arrivalDate: e.target.value }))}
-              aria-label="Arrival Date"
-              data-testid="input-container-arrival"
+              {...ARRIVAL_INPUT}
             />
           </div>
           <div>

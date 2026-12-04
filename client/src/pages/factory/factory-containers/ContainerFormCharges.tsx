@@ -10,6 +10,17 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { formatNumber } from "@/lib/formatNumber";
 import type { OtherChargeLine, ContainerFormBodyProps } from "./ContainerFormBody";
 
+/** Accessible name and test id of a charge line's currency select and remove button. */
+const otherChargeCurrencyTrigger = (idx: number) => ({
+  className: "w-20",
+  "aria-label": "Other charge currency",
+  "data-testid": `select-other-charge-currency-${idx}`,
+});
+const removeOtherChargeButton = (idx: number) => ({
+  "aria-label": "Remove other charge",
+  "data-testid": `button-remove-other-charge-${idx}`,
+});
+
 export function ContainerFormCharges({
   updateOtherChargeLine,
   formData,
@@ -205,11 +216,7 @@ export function ContainerFormCharges({
                   value={line.currencyCode || currency}
                   onValueChange={(val) => updateOtherChargeLine(idx, "currencyCode", val)}
                 >
-                  <SelectTrigger
-                    className="w-20"
-                    aria-label="Other charge currency"
-                    data-testid={`select-other-charge-currency-${idx}`}
-                  >
+                  <SelectTrigger {...otherChargeCurrencyTrigger(idx)}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -244,8 +251,7 @@ export function ContainerFormCharges({
                   size="icon"
                   variant="ghost"
                   onClick={() => setOtherChargeLines((prev) => prev.filter((_, i) => i !== idx))}
-                  aria-label="Remove other charge"
-                  data-testid={`button-remove-other-charge-${idx}`}
+                  {...removeOtherChargeButton(idx)}
                 >
                   <Trash2 className="h-4 w-4" />
                 </Button>

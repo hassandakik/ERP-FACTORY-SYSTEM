@@ -1,6 +1,7 @@
 /** Scheduled containers — a separate company-scoped schedule above container availability. */
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { ActionsHead } from "./ActionsHead";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Check, ChevronDown, ChevronRight, Loader2, Plus, Trash2, X } from "lucide-react";
 import { useScheduledContainersTableState } from "./useScheduledContainersTableState";
@@ -70,9 +71,7 @@ export function ScheduledContainersTable() {
                   <TableHead className="text-xs w-40">Scheduled Containers</TableHead>
                   <TableHead className="text-xs">Note</TableHead>
                   <TableHead className="text-xs">Details</TableHead>
-                  <TableHead className="text-xs w-40">
-                    <span className="sr-only">Actions</span>
-                  </TableHead>
+                  <ActionsHead className="text-xs w-40" />
                 </TableRow>
               </TableHeader>
               <TableBody>

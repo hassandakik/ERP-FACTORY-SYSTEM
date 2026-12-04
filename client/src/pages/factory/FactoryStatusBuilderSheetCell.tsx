@@ -231,6 +231,11 @@ function CellLinkMenu({
   );
 }
 
+/** A manual cell's accessible name: its row label and column label. */
+function cellName(row: SheetRow, col: { label: string }, ri: number, ci: number): string {
+  return `${row.label || `Row ${ri + 1}`} ${col.label || `Column ${ci + 1}`}`;
+}
+
 export function StatusSheetCell({
   activeSheet,
   row,
@@ -258,13 +263,7 @@ export function StatusSheetCell({
         {isDiff || isTotal || isLinked ? (
           <ReadOnlyCellValue r={r} ri={ri} ci={ci} linkInfo={linkInfo} />
         ) : (
-          <ManualCellInput
-            r={r}
-            ri={ri}
-            ci={ci}
-            name={`${row.label || `Row ${ri + 1}`} ${col.label || `Column ${ci + 1}`}`}
-            actions={actions}
-          />
+          <ManualCellInput r={r} ri={ri} ci={ci} name={cellName(row, col, ri, ci)} actions={actions} />
         )}
 
         {/* Link menu */}

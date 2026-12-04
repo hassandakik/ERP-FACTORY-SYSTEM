@@ -13,6 +13,30 @@ import { FactoryStatusBuilderSheetBody } from "./FactoryStatusBuilderSheetBody";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
+const columnHeaderInput = (ci: number) => ({
+  "aria-label": `Column ${ci + 1}`,
+  "data-testid": `sb-input-col-header-${ci}`,
+});
+
+/** The last header cell: the add-column button, named for screen readers when it is not offered. */
+function AddColumnHead({ canEdit, onAdd }: { canEdit: boolean; onAdd: () => void }) {
+  return (
+    <th className="border-b border-border/60 bg-slate-100 px-3 py-2 text-center dark:bg-slate-800/90">
+      <span className="sr-only">Actions</span>
+      {canEdit && (
+        <button
+          data-testid="sb-button-add-column"
+          onClick={onAdd}
+          className="text-muted-foreground hover:text-foreground transition-colors"
+          title="Add column"
+        >
+          <Plus className="h-4 w-4" />
+        </button>
+      )}
+    </th>
+  );
+}
+
 export default function FactoryStatusBuilder() {
   const {
     apiSheets,
@@ -150,8 +174,7 @@ export default function FactoryStatusBuilder() {
                             onChange={(e) => setColumnHeader(ci, e.target.value)}
                             readOnly={!canEdit}
                             className="h-8 border-0 bg-transparent px-1 text-center text-xs font-bold tracking-wide text-foreground shadow-none focus-visible:ring-1 focus-visible:ring-primary"
-                            aria-label={`Column ${ci + 1}`}
-                            data-testid={`sb-input-col-header-${ci}`}
+                            {...columnHeaderInput(ci)}
                           />
                           {canEdit && (
                             <button
@@ -168,19 +191,7 @@ export default function FactoryStatusBuilder() {
                         </div>
                       </th>
                     ))}
-                    <th className="border-b border-border/60 bg-slate-100 px-3 py-2 text-center dark:bg-slate-800/90">
-                      <span className="sr-only">Actions</span>
-                      {canEdit && (
-                        <button
-                          data-testid="sb-button-add-column"
-                          onClick={addColumn}
-                          className="text-muted-foreground hover:text-foreground transition-colors"
-                          title="Add column"
-                        >
-                          <Plus className="h-4 w-4" />
-                        </button>
-                      )}
-                    </th>
+                    <AddColumnHead canEdit={canEdit} onAdd={addColumn} />
                   </tr>
                 </thead>
 

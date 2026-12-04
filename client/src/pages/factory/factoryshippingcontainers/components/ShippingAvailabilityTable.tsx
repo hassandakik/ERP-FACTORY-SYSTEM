@@ -4,10 +4,16 @@
  * Extracted from FactoryShippingContainers.tsx during the Phase 4 god-file split.
  */
 import { Button } from "@/components/ui/button";
+import { ActionsHead } from "./ActionsHead";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ChevronDown, ChevronRight, Loader2, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { useShippingAvailabilityTableState } from "./useShippingAvailabilityTableState";
 import { ShippingAvailabilityTableContent } from "./ShippingAvailabilityTableContent";
+
+const deleteArchivedButton = (id: number) => ({
+  "aria-label": "Delete",
+  "data-testid": `button-avail-delete-archived-${id}`,
+});
 
 export function ShippingAvailabilityTable() {
   const {
@@ -75,9 +81,7 @@ export function ShippingAvailabilityTable() {
                   <TableHead className="text-xs w-40">Available Containers</TableHead>
                   <TableHead className="text-xs">Note</TableHead>
                   <TableHead className="text-xs">Details</TableHead>
-                  <TableHead className="text-xs w-40">
-                    <span className="sr-only">Actions</span>
-                  </TableHead>
+                  <ActionsHead className="text-xs w-40" />
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -152,9 +156,7 @@ export function ShippingAvailabilityTable() {
                     <TableHead className="text-xs">Note</TableHead>
                     <TableHead className="text-xs">Details</TableHead>
                     <TableHead className="text-xs w-44">Archived</TableHead>
-                    <TableHead className="text-xs w-40">
-                      <span className="sr-only">Actions</span>
-                    </TableHead>
+                    <ActionsHead className="text-xs w-40" />
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -185,8 +187,7 @@ export function ShippingAvailabilityTable() {
                               variant="ghost"
                               onClick={() => deleteMutation.mutate(row.id)}
                               disabled={deleteMutation.isPending}
-                              aria-label="Delete"
-                              data-testid={`button-avail-delete-archived-${row.id}`}
+                              {...deleteArchivedButton(row.id)}
                             >
                               <Trash2 className="h-3.5 w-3.5 text-destructive" />
                             </Button>

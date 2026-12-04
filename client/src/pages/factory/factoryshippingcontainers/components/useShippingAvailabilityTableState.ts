@@ -10,6 +10,9 @@ import { AVAIL_KEY } from "../utils";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 
+/** Enter follows the Save button: a new row needs its date and shipping company. */
+const isCompleteNewRow = (row: { date: string; shippingCompany: string }) => !!row.date && !!row.shippingCompany.trim();
+
 export function useShippingAvailabilityTableState() {
   const { toast } = useToast();
   const recordChanges = useExistingRecordChangeAccess();
@@ -114,8 +117,7 @@ export function useShippingAvailabilityTableState() {
   }
 
   function handleAddKey(e: React.KeyboardEvent) {
-    // Enter follows the Save button: a row needs its date and shipping company.
-    if (e.key === "Enter" && newRow.date && newRow.shippingCompany.trim()) addMutation.mutate();
+    if (e.key === "Enter" && isCompleteNewRow(newRow)) addMutation.mutate();
     if (e.key === "Escape") {
       setAdding(false);
       setNewRow({ date: "", shippingCompany: "", availableContainers: "", note: "", details: "" });

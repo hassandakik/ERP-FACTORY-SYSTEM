@@ -23,6 +23,13 @@ import { ExportButton } from "@/components/export/ReportExportMenu";
 import { SearchField } from "@/components/ui/search-field";
 import { useFactoryOtwTrackingTabModel } from "./FactoryOtwTrackingTabModel";
 import { FactoryOtwTrackingTable } from "./FactoryOtwTrackingTable";
+const IMPORT_INPUT = {
+  id: "otw-import-input",
+  "aria-label": "Choose File",
+  type: "file",
+  accept: ".csv,.txt",
+} as const;
+
 export default function FactoryOtwTrackingTab({ onEdit }: OtwTrackingTabProps = {}) {
   const m = useFactoryOtwTrackingTabModel();
 
@@ -275,14 +282,7 @@ export default function FactoryOtwTrackingTab({ onEdit }: OtwTrackingTabProps = 
                       )}{" "}
                       Import CSV
                     </Button>
-                    <input
-                      id="otw-import-input"
-                      aria-label="Choose File"
-                      type="file"
-                      accept=".csv,.txt"
-                      className="hidden"
-                      onChange={m.handleImportFile}
-                    />
+                    <input {...IMPORT_INPUT} className="hidden" onChange={m.handleImportFile} />
                   </>
                 )}
               </div>

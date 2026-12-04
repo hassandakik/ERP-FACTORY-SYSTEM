@@ -16,6 +16,8 @@ import { EditableCellInput } from "./factoryshippingcontainers/components/Editab
 import { DateCellInput } from "./factoryshippingcontainers/components/DateCellInput";
 import type { FactoryShippingContainersModel } from "./FactoryShippingContainersModel";
 
+const deleteRowButton = (id: number) => ({ "aria-label": "Delete", "data-testid": `button-delete-row-${id}` });
+
 export function FactoryShippingContainersTable({ m }: { m: FactoryShippingContainersModel }) {
   return (
     <Table
@@ -284,8 +286,7 @@ export function FactoryShippingContainersTable({ m }: { m: FactoryShippingContai
                       size="icon"
                       variant="ghost"
                       onClick={() => m.setPendingDeleteId(r.id)}
-                      aria-label="Delete"
-                      data-testid={`button-delete-row-${r.id}`}
+                      {...deleteRowButton(r.id)}
                     >
                       <Trash2 className="h-3.5 w-3.5 text-destructive" />
                     </Button>

@@ -8,6 +8,15 @@ import type { ApiSheet, StatusBuilderSheet } from "./factorystatusbuilder/types"
 import { fromApiSheet, makeId, parseCellValue } from "./factorystatusbuilder/utils";
 import { useFactoryStatusBuilderData } from "./useFactoryStatusBuilderData";
 
+/** The server's message from a refused import: its JSON message, else its text as is. */
+function importErrorMessage(text: string): string {
+  try {
+    return JSON.parse(text).message || text;
+  } catch {
+    return text;
+  }
+}
+
 export function useFactoryStatusBuilderSheetEditing({
   autosaveTimerRef,
   canCreateSheet,
@@ -109,14 +118,7 @@ export function useFactoryStatusBuilderSheetEditing({
         body: fd,
       }).then(async (r) => {
         if (!r.ok) {
-          const t = await r.text();
-          let message = t;
-          try {
-            message = JSON.parse(t).message || t;
-          } catch {
-            // Not JSON: show the server's text as is.
-          }
-          throw new Error(message);
+          throw new Error(importErrorMessage(await r.text()));
         }
         return r.json() as Promise<ApiSheet[]>;
       });

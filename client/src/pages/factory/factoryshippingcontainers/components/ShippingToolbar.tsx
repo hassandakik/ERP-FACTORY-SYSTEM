@@ -32,6 +32,10 @@ interface ShippingToolbarProps {
 }
 
 /** Compact search, status/destination/company selects, filter toggle and column picker of the shipping page. */
+const STATUS_SELECT = { "aria-label": "Status", "data-testid": "shipping-select-status" } as const;
+const DESTINATION_SELECT = { "aria-label": "Destination", "data-testid": "shipping-select-destination" } as const;
+const COMPANY_SELECT = { "aria-label": "Shipping Co.", "data-testid": "shipping-select-company" } as const;
+
 export function ShippingToolbar({
   search,
   onSearch,
@@ -63,11 +67,7 @@ export function ShippingToolbar({
         data-testid="input-search"
       />
       <Select value={filterStatus} onValueChange={onFilterStatus}>
-        <SelectTrigger
-          className="h-9 min-w-[110px] flex-[1_1_110px] rounded-lg text-xs"
-          aria-label="Status"
-          data-testid="shipping-select-status"
-        >
+        <SelectTrigger className="h-9 min-w-[110px] flex-[1_1_110px] rounded-lg text-xs" {...STATUS_SELECT}>
           <SelectValue placeholder="All statuses" />
         </SelectTrigger>
         <SelectContent>
@@ -80,11 +80,7 @@ export function ShippingToolbar({
         </SelectContent>
       </Select>
       <Select value={destinationFilter} onValueChange={onDestinationFilter}>
-        <SelectTrigger
-          className="h-9 min-w-[125px] flex-[1_1_125px] rounded-lg text-xs"
-          aria-label="Destination"
-          data-testid="shipping-select-destination"
-        >
+        <SelectTrigger className="h-9 min-w-[125px] flex-[1_1_125px] rounded-lg text-xs" {...DESTINATION_SELECT}>
           <SelectValue placeholder="All destinations" />
         </SelectTrigger>
         <SelectContent>
@@ -97,11 +93,7 @@ export function ShippingToolbar({
         </SelectContent>
       </Select>
       <Select value={shippingCompanyFilter} onValueChange={onShippingCompanyFilter}>
-        <SelectTrigger
-          className="h-9 min-w-[130px] flex-[1_1_130px] rounded-lg text-xs"
-          aria-label="Shipping Co."
-          data-testid="shipping-select-company"
-        >
+        <SelectTrigger className="h-9 min-w-[130px] flex-[1_1_130px] rounded-lg text-xs" {...COMPANY_SELECT}>
           <SelectValue placeholder="All shipping companies" />
         </SelectTrigger>
         <SelectContent>

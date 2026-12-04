@@ -17,6 +17,8 @@ import { isExistingRecordReadOnlyRole } from "@shared/createOnlyRolePolicy";
 import { useFactoryShippingContainersModel } from "./FactoryShippingContainersModel";
 import { FactoryShippingContainersTable } from "./FactoryShippingContainersTable";
 
+const INVOICE_FILE_INPUT = { "aria-label": "Upload", "data-testid": "input-shipping-invoice-file" } as const;
+
 export default function FactoryShippingContainers() {
   const m = useFactoryShippingContainersModel();
 
@@ -166,9 +168,8 @@ export default function FactoryShippingContainers() {
         type="file"
         accept="application/pdf,image/*"
         className="hidden"
-        aria-label="Upload"
         onChange={m.handleShippingInvoiceFileChange}
-        data-testid="input-shipping-invoice-file"
+        {...INVOICE_FILE_INPUT}
       />
 
       {/* ── Dialogs ── */}

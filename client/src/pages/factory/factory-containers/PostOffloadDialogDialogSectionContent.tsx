@@ -7,6 +7,9 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { usePostOffloadDialogState } from "./usePostOffloadDialogState";
 
+const DATE_INPUT = { "aria-label": "Date", "data-testid": "input-post-offload-date" } as const;
+const removeChargeButton = (idx: number) => ({ "aria-label": "Remove", "data-testid": `button-remove-poc-${idx}` });
+
 export function PostOffloadDialogDialogSectionContent({
   container,
   ledgerAccounts,
@@ -53,8 +56,7 @@ export function PostOffloadDialogDialogSectionContent({
           value={txDate}
           onChange={(e) => setTxDate(e.target.value)}
           className="w-48"
-          aria-label="Date"
-          data-testid="input-post-offload-date"
+          {...DATE_INPUT}
         />
       </div>
       <div className="space-y-2">
@@ -152,8 +154,7 @@ export function PostOffloadDialogDialogSectionContent({
                     variant="ghost"
                     size="icon"
                     onClick={() => setNewCharges((prev) => prev.filter((c) => c.id !== charge.id))}
-                    aria-label="Remove"
-                    data-testid={`button-remove-poc-${idx}`}
+                    {...removeChargeButton(idx)}
                   >
                     <X className="h-4 w-4" />
                   </Button>

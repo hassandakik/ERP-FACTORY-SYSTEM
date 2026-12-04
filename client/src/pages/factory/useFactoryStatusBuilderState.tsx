@@ -88,6 +88,21 @@ function useFactoryStatusBuilderCellNavigation({
   return { handleCellKeyDown };
 }
 
+/** Deletes the active page. It sits beside the tabs: a tab list may hold only tabs. */
+function DeletePageButton({ name, onDelete }: { name: string; onDelete: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-label={`Delete page ${name}`}
+      data-testid={`sb-tab-delete-${name}`}
+      onClick={onDelete}
+      className="inline-flex min-h-11 shrink-0 items-center rounded-full px-2 text-muted-foreground transition-colors hover:text-destructive focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring sm:min-h-9"
+    >
+      <X className="h-3.5 w-3.5" />
+    </button>
+  );
+}
+
 export function FactoryStatusBuilderSection({
   activeIdx,
   activeSheet,
@@ -134,17 +149,8 @@ export function FactoryStatusBuilderSection({
               />
             ))}
           </TabsList>
-          {/* Deleting sits beside the tabs: a tab list may hold only tabs. */}
           {activeSheet && canEdit && localSheets.length > 1 && (
-            <button
-              type="button"
-              aria-label={`Delete page ${activeSheet.name}`}
-              data-testid={`sb-tab-delete-${activeSheet.name}`}
-              onClick={() => deleteTab(activeIdx)}
-              className="inline-flex min-h-11 shrink-0 items-center rounded-full px-2 text-muted-foreground transition-colors hover:text-destructive focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring sm:min-h-9"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
+            <DeletePageButton name={activeSheet.name} onDelete={() => deleteTab(activeIdx)} />
           )}
           {canCreateSheet && (
             <button

@@ -2,9 +2,15 @@
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
+import { ActionsHead } from "./ActionsHead";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Eye, RefreshCw } from "lucide-react";
 import type { WaFileWithChecked } from "../types";
+
+const fileCheckbox = (f: { id: string; name: string }) => ({
+  "aria-label": f.name,
+  "data-testid": `checkbox-file-${f.id}`,
+});
 
 export function WhatsAppModalFileList({
   checkedCount,
@@ -35,9 +41,7 @@ export function WhatsAppModalFileList({
               <TableHead className="text-xs">File Name</TableHead>
               <TableHead className="text-xs">Type</TableHead>
               <TableHead className="text-xs">Source</TableHead>
-              <TableHead className="w-10">
-                <span className="sr-only">Actions</span>
-              </TableHead>
+              <ActionsHead className="w-10" />
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -52,8 +56,7 @@ export function WhatsAppModalFileList({
                     checked={f.checked && f.available}
                     disabled={!f.available}
                     onCheckedChange={() => f.available && toggleFile(f.id)}
-                    aria-label={f.name}
-                    data-testid={`checkbox-file-${f.id}`}
+                    {...fileCheckbox(f)}
                   />
                 </TableCell>
                 <TableCell className="text-sm font-medium">
