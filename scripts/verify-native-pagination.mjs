@@ -12,6 +12,7 @@ const files = {
   allocation: "server/routes/factory/factoryStockAllocationV5PaginationRoutes.ts",
   common: "server/routes/location/commonInventoryPerformanceRoutes.ts",
   bales: "server/routes/factory/bales/balesCrudRoutes.ts",
+  productionBaleScope: "server/services/factory/productionBaleScope.ts",
 };
 
 const source = Object.fromEntries(
@@ -44,8 +45,10 @@ for (const [label, text] of [
   containsAll(
     text,
     [
-      // The daybook also answers filter-option requests without pagination (#2382).
-      /if \(!wantsPagination\(req\)(?: && !filterOptionsOnly)?\) return next\(\)/,
+      // The daybook also answers filter-option requests without pagination (#2382),
+      // and serves the legacy array from the same live projection whenever a
+      // company session exists; only session-less legacy calls fall through.
+      /if \((?:!wantsPagination\(req\)(?: && !filterOptionsOnly)?|!paginated && !optionsOnly && !\(req\.session\.factoryCompanyId \|\| req\.session\.currentCompanyId\))\) return next\(\)/,
       /LIMIT \$\{/,
       /OFFSET \$\{/,
       /COUNT\(\*\)/,
@@ -71,8 +74,15 @@ containsAll(
 
 containsAll(
   source.stockEntry,
-  [/JSONB_AGG/, /lite/, /includeUnassigned/, /status NOT IN \('DELETED', 'REMOVED'\)/],
+  [/JSONB_AGG/, /lite/, /includeUnassigned/, /productionBaleEligibleSql\("fb"\)/],
   "stock entry history compatibility"
+);
+// Stock entry history shares the production bale scope, which excludes
+// deleted and removed bales (#3477).
+containsAll(
+  source.productionBaleScope,
+  [/PRODUCTION_EXCLUDED_STATUSES = \[[^\]]*"DELETED"[^\]]*\]/, /PRODUCTION_EXCLUDED_STATUSES = \[[^\]]*"REMOVED"[^\]]*\]/, /status NOT IN \(\$\{excluded\}\)/],
+  "production bale scope"
 );
 
 containsAll(

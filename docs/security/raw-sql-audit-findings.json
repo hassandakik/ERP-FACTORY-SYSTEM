@@ -1,27 +1,27 @@
 {
   "generatedBy": "node scripts/verify-raw-sql-allowlist.mjs --write-register",
   "summary": {
-    "scannedFiles": 7583,
+    "scannedFiles": 7744,
     "perRoot": {
-      "server": 4192,
+      "server": 4195,
       "shared": 266,
-      "scripts": 315,
+      "scripts": 316,
       "migrations": 132,
-      "tests": 2675
+      "tests": 2832
     },
-    "totalSites": 1425,
+    "totalSites": 1431,
     "byCategory": {
       "plpgsql-execute": 19,
       "indirect-query-text": 164,
       "query-text": 645,
-      "assembled-sql-text": 488,
+      "assembled-sql-text": 494,
       "sql.raw": 78,
       "dynamic-identifier": 24,
       "sql-array-join": 7
     },
     "byDisposition": {
-      "auto-verified": 732,
-      "reviewed": 693
+      "auto-verified": 734,
+      "reviewed": 697
     },
     "userControlledValidated": 1,
     "unresolved": 0
@@ -6731,33 +6731,27 @@
     },
     {
       "findingId": "RSQL-0291",
-      "id": "fbfec936b76918957e29",
+      "id": "5aceaf927cf3008a211c",
       "path": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts",
       "line": 179,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "registerFactoryStockEntryHistoryPaginationRoutes",
-      "dynamicInputs": [
-        {
-          "expression": "productionDate",
-          "source": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts:93 productionBaleDateSql(\"fb\") from server/services/factory/productionBaleScope.ts:11-13",
-          "validation": "alias parameter is typed BaleAlias = \"b\" | \"fb\" and called only with string literals; returns fixed COALESCE(alias.stock_entry_date, alias.created_at::date) text"
-        }
-      ],
+      "dynamicInputs": [],
       "userControlled": "no",
-      "validation": "alias parameter is typed BaleAlias = \"b\" | \"fb\" and called only with string literals; returns fixed COALESCE(alias.stock_entry_date, alias.created_at::date) text",
-      "parameterization": "dynamic text reviewed (values bound separately)",
+      "validation": "All dynamic parts proven literal/const by the scanner",
+      "parameterization": "no dynamic value in SQL text",
       "risk": "low",
       "requiredAction": "none",
       "reviewStatus": "closed",
-      "disposition": "reviewed:trusted-sql-fragment",
-      "reason": "The bale JSON projection only interpolates the fixed production date expression for alias fb returned by productionBaleDateSql; no request data reaches the text."
+      "disposition": "auto-verified:static",
+      "reason": null
     },
     {
       "findingId": "RSQL-0292",
       "id": "3d34280337dfd6496014",
       "path": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts",
-      "line": 263,
+      "line": 273,
       "category": "indirect-query-text",
       "sink": "pool.query",
       "context": "registerFactoryStockEntryHistoryPaginationRoutes",
@@ -6771,15 +6765,10 @@
           "expression": "productionDate",
           "source": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts:93 productionDate = productionBaleDateSql(\"fb\")",
           "validation": "productionBaleDateSql (server/services/factory/productionBaleScope.ts) takes a literal-typed alias and returns fixed COALESCE(alias.stock_entry_date, alias.created_at::date) text"
-        },
-        {
-          "expression": "balesProjection",
-          "source": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts:177-190 balesProjection: literal '[]'::jsonb or a literal JSONB_AGG projection selected by the boolean lite flag",
-          "validation": "both branches are code-owned SQL literals; the only interpolation inside is productionDate, itself fixed text"
         }
       ],
       "userControlled": "no",
-      "validation": "startDate/endDate, worker/product/location/category ids, statuses, search all go through bind() into values (:85-88,96-146) / productionBaleDateSql (server/services/factory/productionBaleScope.ts) takes a literal-typed alias and returns fixed COALESCE(alias.stock_entry_date, alias.created_at::date) text / both branches are code-owned SQL literals; the only interpolation inside is productionDate, itself fixed text",
+      "validation": "startDate/endDate, worker/product/location/category ids, statuses, search all go through bind() into values (:85-88,96-146) / productionBaleDateSql (server/services/factory/productionBaleScope.ts) takes a literal-typed alias and returns fixed COALESCE(alias.stock_entry_date, alias.created_at::date) text",
       "parameterization": "dynamic text reviewed (values bound separately)",
       "risk": "low",
       "requiredAction": "none",
@@ -30830,6 +30819,169 @@
     },
     {
       "findingId": "RSQL-1419",
+      "id": "a4284c25e1280e6c3166",
+      "path": "tests/ui/factory/targets/product-comparison.test.tsx",
+      "line": 169,
+      "category": "assembled-sql-text",
+      "sink": "string assembly",
+      "context": "<module>",
+      "dynamicInputs": [
+        {
+          "expression": "within(periodB).getByLabelText<HTMLInputElement>(\"To\").value",
+          "source": "the Period B To date input rendered by the page under test",
+          "validation": "Not SQL: compared against a fake API request's query string."
+        }
+      ],
+      "userControlled": "no",
+      "validation": "Not SQL: compared against a fake API request's query string.",
+      "parameterization": "dynamic text reviewed (values bound separately)",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:test-fixture",
+      "reason": "The expected HTTP query string (from/to/view) of a report request recorded by the fake API in a frontend test; it is only compared with request URLs and never reaches a database."
+    },
+    {
+      "findingId": "RSQL-1420",
+      "id": "cfec9490926ababb1aed",
+      "path": "tests/ui/factory/targets/production-comparison-filters.test.tsx",
+      "line": 87,
+      "category": "assembled-sql-text",
+      "sink": "string assembly",
+      "context": "<module>",
+      "dynamicInputs": [
+        {
+          "expression": "A_FROM",
+          "source": "literal date constant exported from tests/ui/factory/targets/productionComparisonFixtures.ts",
+          "validation": "Not SQL: compared against a fake API request's query string."
+        },
+        {
+          "expression": "A_TO",
+          "source": "literal date constant exported from tests/ui/factory/targets/productionComparisonFixtures.ts",
+          "validation": "Not SQL: compared against a fake API request's query string."
+        }
+      ],
+      "userControlled": "no",
+      "validation": "Not SQL: compared against a fake API request's query string. / Not SQL: compared against a fake API request's query string.",
+      "parameterization": "dynamic text reviewed (values bound separately)",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:test-fixture",
+      "reason": "The expected HTTP query string (from/to/view) of a report request recorded by the fake API in a frontend test; it is only compared with request URLs and never reaches a database."
+    },
+    {
+      "findingId": "RSQL-1421",
+      "id": "f82455fa3728118037b1",
+      "path": "tests/ui/factory/targets/production-comparison.test.tsx",
+      "line": 26,
+      "category": "assembled-sql-text",
+      "sink": "string assembly",
+      "context": "<module>",
+      "dynamicInputs": [
+        {
+          "expression": "A_FROM",
+          "source": "literal date constant exported from tests/ui/factory/targets/productionComparisonFixtures.ts",
+          "validation": "Not SQL: compared against a fake API request's query string."
+        },
+        {
+          "expression": "A_TO",
+          "source": "literal date constant exported from tests/ui/factory/targets/productionComparisonFixtures.ts",
+          "validation": "Not SQL: compared against a fake API request's query string."
+        }
+      ],
+      "userControlled": "no",
+      "validation": "Not SQL: compared against a fake API request's query string. / Not SQL: compared against a fake API request's query string.",
+      "parameterization": "dynamic text reviewed (values bound separately)",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:test-fixture",
+      "reason": "The expected HTTP query string (from/to/view) of a report request recorded by the fake API in a frontend test; it is only compared with request URLs and never reaches a database."
+    },
+    {
+      "findingId": "RSQL-1422",
+      "id": "df130713fa0adbdb4ddb",
+      "path": "tests/ui/factory/targets/production-comparison.test.tsx",
+      "line": 27,
+      "category": "assembled-sql-text",
+      "sink": "string assembly",
+      "context": "<module>",
+      "dynamicInputs": [
+        {
+          "expression": "B_FROM",
+          "source": "literal date constant exported from tests/ui/factory/targets/productionComparisonFixtures.ts",
+          "validation": "Not SQL: compared against a fake API request's query string."
+        },
+        {
+          "expression": "B_TO",
+          "source": "literal date constant exported from tests/ui/factory/targets/productionComparisonFixtures.ts",
+          "validation": "Not SQL: compared against a fake API request's query string."
+        }
+      ],
+      "userControlled": "no",
+      "validation": "Not SQL: compared against a fake API request's query string. / Not SQL: compared against a fake API request's query string.",
+      "parameterization": "dynamic text reviewed (values bound separately)",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:test-fixture",
+      "reason": "The expected HTTP query string (from/to/view) of a report request recorded by the fake API in a frontend test; it is only compared with request URLs and never reaches a database."
+    },
+    {
+      "findingId": "RSQL-1423",
+      "id": "44c157feec9ee39608b7",
+      "path": "tests/ui/factory/targets/production-comparison.test.tsx",
+      "line": 149,
+      "category": "assembled-sql-text",
+      "sink": "string assembly",
+      "context": "<module>",
+      "dynamicInputs": [],
+      "userControlled": "no",
+      "validation": "All dynamic parts proven literal/const by the scanner",
+      "parameterization": "no dynamic value in SQL text",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "auto-verified:static",
+      "reason": null
+    },
+    {
+      "findingId": "RSQL-1424",
+      "id": "31a6e40ba47150f3b81a",
+      "path": "tests/ui/factory/targets/productionTargetsPage.tsx",
+      "line": 105,
+      "category": "assembled-sql-text",
+      "sink": "string assembly",
+      "context": "dayQuery",
+      "dynamicInputs": [
+        {
+          "expression": "type",
+          "source": "test helper parameter, default literal \"daily\", passed literal period types by the tests",
+          "validation": "Not SQL: compared against a fake API request's query string."
+        },
+        {
+          "expression": "start",
+          "source": "test helper parameter, passed literal ISO dates by the tests",
+          "validation": "Not SQL: compared against a fake API request's query string."
+        },
+        {
+          "expression": "end",
+          "source": "test helper parameter, defaults to start, passed literal ISO dates by the tests",
+          "validation": "Not SQL: compared against a fake API request's query string."
+        }
+      ],
+      "userControlled": "no",
+      "validation": "Not SQL: compared against a fake API request's query string. / Not SQL: compared against a fake API request's query string. / Not SQL: compared against a fake API request's query string.",
+      "parameterization": "dynamic text reviewed (values bound separately)",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:test-fixture",
+      "reason": "Test helper that builds the expected HTTP query string (page/periodType/periodStart/periodEnd) of a production targets request recorded by the fake API; it never reaches a database."
+    },
+    {
+      "findingId": "RSQL-1425",
       "id": "7e12d3a5882e1e65d267",
       "path": "tests/ui/ui-unification-filter-behavior.test.tsx",
       "line": 93,
@@ -30853,7 +31005,7 @@
       "reason": "The expected HTTP query string (from/to) of a report request recorded by the fake API in a frontend test; it never reaches a database."
     },
     {
-      "findingId": "RSQL-1420",
+      "findingId": "RSQL-1426",
       "id": "c7030604b138a7d7cd87",
       "path": "tests/unified-accounting-certification.test.ts",
       "line": 70,
@@ -30871,7 +31023,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1421",
+      "findingId": "RSQL-1427",
       "id": "9462459675886f74046e",
       "path": "tests/unified-rental-accounting-service-db.test.ts",
       "line": 33,
@@ -30895,7 +31047,7 @@
       "reason": "Executed object is a drizzle parameterised SQL whose text is code literals; interpolated values become bind parameters. Test file run only by vitest against the disposable test database (server/db.ts:31 NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1422",
+      "findingId": "RSQL-1428",
       "id": "72e5ac9ec1643604d3bc",
       "path": "tests/voucher-account-group-picker.database.test.ts",
       "line": 114,
@@ -30919,7 +31071,7 @@
       "reason": "Text is fixed code; codes/suffixes are bound parameters. Test file run only by vitest against the disposable test database (server/db.ts:31 NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1423",
+      "findingId": "RSQL-1429",
       "id": "93890a1f4a29ace85b40",
       "path": "tests/voucher-balance-guard.test.ts",
       "line": 38,
@@ -30943,7 +31095,7 @@
       "reason": "Every statement run through this wrapper is a literal written in this test; values bound. Test file run only by vitest against the disposable test database (server/db.ts:31 NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1424",
+      "findingId": "RSQL-1430",
       "id": "6e73ae5e64c882434b3d",
       "path": "tests/voucher-balance-guard.test.ts",
       "line": 189,
@@ -30967,7 +31119,7 @@
       "reason": "The SQL-shaped template is an expected substring passed to expect(check).toContain() over the committed manifest's erp_voucher_balance_check body; it is never sent to a database."
     },
     {
-      "findingId": "RSQL-1425",
+      "findingId": "RSQL-1431",
       "id": "7bbfdb494f96c479d786",
       "path": "tests/voucher-balance-guard.test.ts",
       "line": 190,

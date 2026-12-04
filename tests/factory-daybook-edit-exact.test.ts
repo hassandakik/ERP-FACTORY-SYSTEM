@@ -56,9 +56,11 @@ vi.mock("../server/db", async () => {
       },
     }),
     delete: (t: any) => ({
+      // A delete returns the fixture rows of its table (the void deletes the
+      // repayment and restores its advance from the returned row).
       where: () => {
         h.writes.push(["delete", getTableName(t)]);
-        return Promise.resolve();
+        return chain(() => h.d.tables[getTableName(t)] ?? []);
       },
     }),
   };
@@ -98,6 +100,18 @@ const response = () => ({
   },
 });
 
+/** Bound values of a drizzle sql`` fragment, in order. */
+function sqlParams(fragment: unknown): unknown[] {
+  const chunks = (fragment as { queryChunks?: unknown[] })?.queryChunks ?? [];
+  return chunks.flatMap((chunk) => {
+    if (chunk && typeof chunk === "object" && "queryChunks" in chunk) return sqlParams(chunk);
+    if (chunk && typeof chunk === "object" && "value" in chunk && !Array.isArray((chunk as { value: unknown }).value)) {
+      return [(chunk as { value: unknown }).value];
+    }
+    return typeof chunk === "string" ? [chunk] : [];
+  });
+}
+
 describe("daybook edits", () => {
   beforeEach(() => {
     h.writes = [];
@@ -122,7 +136,11 @@ describe("daybook edits", () => {
     const advanceUpdate = h.writes.find(
       (w) => Array.isArray(w) && w[0] === "update" && w[1] === "factory_worker_advances"
     ) as [string, string, Record<string, unknown>];
-    expect(advanceUpdate[2]).toMatchObject({ remainingBalance: "11.01" });
+    // The balance is restored in SQL (remaining_balance + amount::numeric), so
+    // the exact repayment amount, not a float sum, is what the update carries.
+    expect(advanceUpdate[2]).toMatchObject({ fullyPaid: false });
+    expect(sqlParams(advanceUpdate[2].remainingBalance)).toEqual(["1.001"]);
+    expect(h.writes).toContainEqual(["delete", "factory_advance_repayments"]);
     expect(h.writes).toContainEqual(["retire", [5]]);
     expect(h.writes.some((w) => Array.isArray(w) && w[0] === "delete" && w[1] === "voucher_entries")).toBe(false);
   });

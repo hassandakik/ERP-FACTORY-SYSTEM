@@ -2589,11 +2589,6 @@
           "expression": "productionDate",
           "source": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts:93 productionDate = productionBaleDateSql(\"fb\")",
           "validation": "productionBaleDateSql (server/services/factory/productionBaleScope.ts) takes a literal-typed alias and returns fixed COALESCE(alias.stock_entry_date, alias.created_at::date) text"
-        },
-        {
-          "expression": "balesProjection",
-          "source": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts:177-190 balesProjection: literal '[]'::jsonb or a literal JSONB_AGG projection selected by the boolean lite flag",
-          "validation": "both branches are code-owned SQL literals; the only interpolation inside is productionDate, itself fixed text"
         }
       ],
       "reason": "Each condition is code-owned literal SQL around $n placeholders; all query-string filters (including free-text search and statuses) are bound values."
@@ -10948,22 +10943,6 @@
       "reason": "The production CTE body is code-owned SQL composed from the fixed date expression, literal predicates and `$n` placeholders; every caller-provided value (company, user, dates) is bound through bind()."
     },
     {
-      "id": "fbfec936b76918957e29",
-      "path": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts",
-      "kind": "assembled-sql-text",
-      "context": "registerFactoryStockEntryHistoryPaginationRoutes",
-      "classification": "trusted-sql-fragment",
-      "userControlled": "no",
-      "dynamicInputs": [
-        {
-          "expression": "productionDate",
-          "source": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts:93 productionBaleDateSql(\"fb\") from server/services/factory/productionBaleScope.ts:11-13",
-          "validation": "alias parameter is typed BaleAlias = \"b\" | \"fb\" and called only with string literals; returns fixed COALESCE(alias.stock_entry_date, alias.created_at::date) text"
-        }
-      ],
-      "reason": "The bale JSON projection only interpolates the fixed production date expression for alias fb returned by productionBaleDateSql; no request data reaches the text."
-    },
-    {
       "id": "ebd04f4e1ee817aa4c84",
       "path": "server/services/factory/productionBaleScope.ts",
       "kind": "assembled-sql-text",
@@ -12243,6 +12222,111 @@
         }
       ],
       "reason": "CREATE DATABASE requires an identifier. The concurrent test uses the same private, generated UUID name for creation and cleanup and quotes it through node-postgres."
+    },
+    {
+      "id": "31a6e40ba47150f3b81a",
+      "path": "tests/ui/factory/targets/productionTargetsPage.tsx",
+      "kind": "assembled-sql-text",
+      "context": "dayQuery",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "type",
+          "source": "test helper parameter, default literal \"daily\", passed literal period types by the tests",
+          "validation": "Not SQL: compared against a fake API request's query string."
+        },
+        {
+          "expression": "start",
+          "source": "test helper parameter, passed literal ISO dates by the tests",
+          "validation": "Not SQL: compared against a fake API request's query string."
+        },
+        {
+          "expression": "end",
+          "source": "test helper parameter, defaults to start, passed literal ISO dates by the tests",
+          "validation": "Not SQL: compared against a fake API request's query string."
+        }
+      ],
+      "reason": "Test helper that builds the expected HTTP query string (page/periodType/periodStart/periodEnd) of a production targets request recorded by the fake API; it never reaches a database."
+    },
+    {
+      "id": "a4284c25e1280e6c3166",
+      "path": "tests/ui/factory/targets/product-comparison.test.tsx",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "within(periodB).getByLabelText<HTMLInputElement>(\"To\").value",
+          "source": "the Period B To date input rendered by the page under test",
+          "validation": "Not SQL: compared against a fake API request's query string."
+        }
+      ],
+      "reason": "The expected HTTP query string (from/to/view) of a report request recorded by the fake API in a frontend test; it is only compared with request URLs and never reaches a database."
+    },
+    {
+      "id": "cfec9490926ababb1aed",
+      "path": "tests/ui/factory/targets/production-comparison-filters.test.tsx",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "A_FROM",
+          "source": "literal date constant exported from tests/ui/factory/targets/productionComparisonFixtures.ts",
+          "validation": "Not SQL: compared against a fake API request's query string."
+        },
+        {
+          "expression": "A_TO",
+          "source": "literal date constant exported from tests/ui/factory/targets/productionComparisonFixtures.ts",
+          "validation": "Not SQL: compared against a fake API request's query string."
+        }
+      ],
+      "reason": "The expected HTTP query string (from/to/view) of a report request recorded by the fake API in a frontend test; it is only compared with request URLs and never reaches a database."
+    },
+    {
+      "id": "df130713fa0adbdb4ddb",
+      "path": "tests/ui/factory/targets/production-comparison.test.tsx",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "B_FROM",
+          "source": "literal date constant exported from tests/ui/factory/targets/productionComparisonFixtures.ts",
+          "validation": "Not SQL: compared against a fake API request's query string."
+        },
+        {
+          "expression": "B_TO",
+          "source": "literal date constant exported from tests/ui/factory/targets/productionComparisonFixtures.ts",
+          "validation": "Not SQL: compared against a fake API request's query string."
+        }
+      ],
+      "reason": "The expected HTTP query string (from/to/view) of a report request recorded by the fake API in a frontend test; it is only compared with request URLs and never reaches a database."
+    },
+    {
+      "id": "f82455fa3728118037b1",
+      "path": "tests/ui/factory/targets/production-comparison.test.tsx",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "A_FROM",
+          "source": "literal date constant exported from tests/ui/factory/targets/productionComparisonFixtures.ts",
+          "validation": "Not SQL: compared against a fake API request's query string."
+        },
+        {
+          "expression": "A_TO",
+          "source": "literal date constant exported from tests/ui/factory/targets/productionComparisonFixtures.ts",
+          "validation": "Not SQL: compared against a fake API request's query string."
+        }
+      ],
+      "reason": "The expected HTTP query string (from/to/view) of a report request recorded by the fake API in a frontend test; it is only compared with request URLs and never reaches a database."
     }
   ]
 }
