@@ -117,25 +117,17 @@ async function reopenVoidedPayroll(tx: DbTransaction, companyId: number, payroll
 
 async function restoreVoidedRepayment(tx: DbTransaction, companyId: number, repaymentId: number) {
   const [repayment] = await tx
-    .select()
-    .from(factoryAdvanceRepayments)
-    .where(and(eq(factoryAdvanceRepayments.id, repaymentId), eq(factoryAdvanceRepayments.companyId, companyId)));
+    .delete(factoryAdvanceRepayments)
+    .where(and(eq(factoryAdvanceRepayments.id, repaymentId), eq(factoryAdvanceRepayments.companyId, companyId)))
+    .returning();
   if (!repayment) return;
-  const [advance] = await tx
-    .select()
-    .from(factoryWorkerAdvances)
+  await tx
+    .update(factoryWorkerAdvances)
+    .set({
+      remainingBalance: sql`${factoryWorkerAdvances.remainingBalance} + ${repayment.amount}::numeric`,
+      fullyPaid: false,
+    })
     .where(and(eq(factoryWorkerAdvances.id, repayment.advanceId), eq(factoryWorkerAdvances.companyId, companyId)));
-  if (advance) {
-    const newBalance = toMoney(advance.remainingBalance).plus(toMoney(repayment.amount));
-    await tx
-      .update(factoryWorkerAdvances)
-      .set({
-        remainingBalance: newBalance.toFixed(2),
-        fullyPaid: false,
-      })
-      .where(eq(factoryWorkerAdvances.id, advance.id));
-  }
-  await tx.delete(factoryAdvanceRepayments).where(eq(factoryAdvanceRepayments.id, repaymentId));
 }
 
 /** 4. Cascade effects based on voucher number pattern */

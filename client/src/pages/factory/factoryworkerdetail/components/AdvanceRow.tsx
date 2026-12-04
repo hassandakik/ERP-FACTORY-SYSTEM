@@ -13,7 +13,7 @@ import type { AdvanceRowProps, CashAccount } from "../types";
 export function AdvanceRow({ adv, isLoan, isExpanded, onToggleExpand, onRepay, formatDate, fmt }: AdvanceRowProps) {
   const { data: cashAccounts } = useQuery<CashAccount[]>({
     queryKey: ["/api/factory/cash-accounts"],
-    enabled: isLoan && isExpanded,
+    enabled: isExpanded,
     staleTime: 60_000,
     refetchOnWindowFocus: false,
   });
@@ -33,7 +33,7 @@ export function AdvanceRow({ adv, isLoan, isExpanded, onToggleExpand, onRepay, f
       if (!res.ok) return [];
       return res.json();
     },
-    enabled: isLoan && isExpanded,
+    enabled: isExpanded,
   });
 
   const cashAccountMap = new Map((cashAccounts || []).map((a) => [a.id, a.name]));
@@ -53,16 +53,16 @@ export function AdvanceRow({ adv, isLoan, isExpanded, onToggleExpand, onRepay, f
     <>
       <TableRow data-testid={`row-worker-advance-${adv.id}`}>
         <TableCell className="px-2">
-          {isLoan && (
-            <Button
-              size="icon"
-              variant="ghost"
-              onClick={onToggleExpand}
-              data-testid={`button-expand-advance-${adv.id}`}
-            >
-              {isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
-            </Button>
-          )}
+          <Button
+            size="icon"
+            variant="ghost"
+            aria-label="Repayment history"
+            aria-expanded={isExpanded}
+            onClick={onToggleExpand}
+            data-testid={`button-expand-advance-${adv.id}`}
+          >
+            {isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+          </Button>
         </TableCell>
         <TableCell>{formatDate(adv.advanceDate)}</TableCell>
         <TableCell className="text-right font-mono">{fmt(adv.amount)}</TableCell>
@@ -94,14 +94,14 @@ export function AdvanceRow({ adv, isLoan, isExpanded, onToggleExpand, onRepay, f
         </TableCell>
         <TableCell className="text-sm text-muted-foreground">{adv.notes || "\u2014"}</TableCell>
         <TableCell>
-          {onRepay && isLoan && !adv.fullyPaid && (
+          {onRepay && !adv.fullyPaid && Number(adv.remainingBalance) > 0 && (
             <Button size="sm" variant="outline" onClick={onRepay} data-testid={`button-repay-advance-${adv.id}`}>
               <RotateCcw className="h-3 w-3 mr-1" /> Repay
             </Button>
           )}
         </TableCell>
       </TableRow>
-      {isLoan && isExpanded && (
+      {isExpanded && (
         <TableRow>
           <TableCell colSpan={8} className="bg-muted/30 p-3">
             <div className="text-xs font-medium text-muted-foreground mb-2">Repayment History</div>
@@ -114,7 +114,7 @@ export function AdvanceRow({ adv, isLoan, isExpanded, onToggleExpand, onRepay, f
                     <TableHead className="text-xs">Date</TableHead>
                     <TableHead className="text-xs text-right">Amount</TableHead>
                     <TableHead className="text-xs">Cash Account</TableHead>
-                    <TableHead className="text-xs text-right">Balance After</TableHead>
+                    {isLoan && <TableHead className="text-xs text-right">Balance After</TableHead>}
                     <TableHead className="text-xs">Notes</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -126,7 +126,7 @@ export function AdvanceRow({ adv, isLoan, isExpanded, onToggleExpand, onRepay, f
                       <TableCell className="text-xs">
                         {r.cashAccountId ? cashAccountMap.get(r.cashAccountId) || `#${r.cashAccountId}` : "\u2014"}
                       </TableCell>
-                      <TableCell className="text-xs text-right font-mono">{fmt(r.balanceAfter)}</TableCell>
+                      {isLoan && <TableCell className="text-xs text-right font-mono">{fmt(r.balanceAfter)}</TableCell>}
                       <TableCell className="text-xs text-muted-foreground">{r.notes || "\u2014"}</TableCell>
                     </TableRow>
                   ))}

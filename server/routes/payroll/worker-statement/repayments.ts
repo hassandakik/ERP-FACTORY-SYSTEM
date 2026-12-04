@@ -6,14 +6,14 @@
  */
 import type { Express, Request, Response } from "express";
 import { parseId, parseOptionalId } from "../../../lib/parseId";
-import { sendHttpError } from "../../../lib/httpHandlers";
+import { HttpError, sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { getClientDate } from "../../../lib/dateUtils";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { z } from "zod";
 import { identityOnlyBody, stringParam, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
-import { eq, and, like, or } from "drizzle-orm";
+import { eq, and, like, or, sql } from "drizzle-orm";
 import { factoryWorkers, factoryWorkerAdvances, factoryAdvanceRepayments, vouchers } from "@shared/schema";
 import { logAudit } from "../../helpers/auditHelpers";
 
@@ -44,42 +44,33 @@ export function registerWorkerRepaymentDeleteRoutes(app: Express) {
         const repaymentId = parseId(req.params.id);
         if (repaymentId === null) return res.status(400).json({ message: "Invalid id" });
 
-        const [repayment] = await db
-          .select()
-          .from(factoryAdvanceRepayments)
-          .where(and(eq(factoryAdvanceRepayments.id, repaymentId), eq(factoryAdvanceRepayments.companyId, companyId)));
-        if (!repayment) return res.status(404).json({ message: "Repayment not found" });
-
-        const [advance] = await db
-          .select()
-          .from(factoryWorkerAdvances)
-          .where(eq(factoryWorkerAdvances.id, repayment.advanceId));
-
-        const repayAmt = toMoney(repayment.amount);
-        const restoredBal = toMoney(advance?.remainingBalance).plus(repayAmt);
-
-        const [worker] = await db
-          .select({ fullName: factoryWorkers.fullName })
-          .from(factoryWorkers)
-          .where(eq(factoryWorkers.id, repayment.workerId));
-
         // Wave 7: the repayment, its receipt voucher (RECEIPT-REPAY-{id}-* or
         // REPAY-SAL-{id}-*, Dr cash / Cr Factory Worker Advances), the restored
         // advance balance, the daybook row and the audit row commit together.
         // Before, the voucher was left behind, so the advance account kept a
         // credit the repayment no longer had.
-        const removedVoucherIds = await db.transaction(async (tx) => {
-          await tx.delete(factoryAdvanceRepayments).where(eq(factoryAdvanceRepayments.id, repaymentId));
+        const result = await db.transaction(async (tx) => {
+          const [repayment] = await tx
+            .delete(factoryAdvanceRepayments)
+            .where(and(eq(factoryAdvanceRepayments.id, repaymentId), eq(factoryAdvanceRepayments.companyId, companyId)))
+            .returning();
+          if (!repayment) throw new HttpError(404, "Repayment not found");
 
-          if (advance) {
-            await tx
-              .update(factoryWorkerAdvances)
-              .set({
-                remainingBalance: restoredBal.toFixed(2),
-                fullyPaid: false,
-              })
-              .where(eq(factoryWorkerAdvances.id, advance.id));
-          }
+          const repayAmt = toMoney(repayment.amount);
+          const [advance] = await tx
+            .update(factoryWorkerAdvances)
+            .set({
+              remainingBalance: sql`${factoryWorkerAdvances.remainingBalance} + ${repayment.amount}::numeric`,
+              fullyPaid: false,
+            })
+            .where(
+              and(eq(factoryWorkerAdvances.id, repayment.advanceId), eq(factoryWorkerAdvances.companyId, companyId))
+            )
+            .returning({ remainingBalance: factoryWorkerAdvances.remainingBalance });
+          const [worker] = await tx
+            .select({ fullName: factoryWorkers.fullName })
+            .from(factoryWorkers)
+            .where(and(eq(factoryWorkers.id, repayment.workerId), eq(factoryWorkers.companyId, companyId)));
 
           const receiptVouchers = await tx
             .select({ id: vouchers.id })
@@ -132,13 +123,12 @@ export function registerWorkerRepaymentDeleteRoutes(app: Express) {
             },
             tx
           );
-          return voucherIds;
+          return { restoredBalance: advance.remainingBalance, vouchersRemoved: voucherIds.length };
         });
 
         res.json({
           message: "Repayment deleted",
-          restoredBalance: restoredBal.toFixed(2),
-          vouchersRemoved: removedVoucherIds.length,
+          ...result,
         });
       } catch (error: unknown) {
         logger.error("Error deleting repayment:", { error: error });

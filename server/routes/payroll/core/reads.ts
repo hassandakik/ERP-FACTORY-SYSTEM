@@ -8,6 +8,7 @@ import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { eq, and, desc, inArray, isNull } from "drizzle-orm";
 import { factoryWorkers, factoryPayrolls, ledgerAccounts } from "@shared/schema";
+import { receiptAccountCondition } from "../advance-accounting/_helpers";
 import { getFactoryCompanyId } from "./_helpers";
 import {
   attachProductionBonusesToPayroll,
@@ -39,6 +40,7 @@ export function registerPayrollCoreReadRoutes(app: Express) {
           and(
             eq(ledgerAccounts.companyId, companyId),
             isNull(ledgerAccounts.deletedAt),
+            req.query.advanceReceipt === "true" ? receiptAccountCondition() : undefined,
             ledgerPostingLeafCondition(companyId)
           )
         )
