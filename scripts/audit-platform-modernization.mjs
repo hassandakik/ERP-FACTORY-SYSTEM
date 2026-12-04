@@ -60,7 +60,8 @@ export function auditPlatformModernization() {
   );
 
   const capacitorFamily = ["@capacitor/android", "@capacitor/cli", "@capacitor/core", "@capacitor/ios"];
-  const capacitorSpecs = capacitorFamily.map((name) => deps[name]);
+  // The CLI is a build tool: it may live in devDependencies, but stays on the runtime version.
+  const capacitorSpecs = capacitorFamily.map((name) => (name === "@capacitor/cli" ? (deps[name] ?? dev[name]) : deps[name]));
   const normalizedCapacitorSpecs = capacitorSpecs.map((spec) => String(spec ?? "").replace(/^[~^]/, ""));
   check(
     "Capacitor JS family",
