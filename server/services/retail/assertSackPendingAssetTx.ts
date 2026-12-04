@@ -6,15 +6,23 @@ import { MoneyDecimal } from "../../lib/money";
 import { lockVoucherTx,liveReversalOfTx } from "../accounting/voucherCorrectionHelpers";
 import { RETAIL_PENDING_SACK_ACCOUNT } from "./retailPendingSackService";
 
-export async function assertSackPendingAssetTx(tx:DbTransaction,companyId:number,sackId:number,meta:{
+type OriginalReceiptEvidence={
   supplierId:number;locationId:number;baseTotal:string;voucherId:number|null;pendingAccountId:number|null;invoiceDate:string;
-}){
-  const total=new MoneyDecimal(meta.baseTotal);
+};
+
+/** Pending-only check also prevents a second receiving reclassification. */
+export async function assertSackPendingAssetTx(tx:DbTransaction,companyId:number,sackId:number,meta:OriginalReceiptEvidence){
   const [priorSubmission]=await tx.select({id:accountingPostingRequests.voucherId}).from(accountingPostingRequests).where(and(
     eq(accountingPostingRequests.companyId,companyId),
     eq(accountingPostingRequests.idempotencyKey,`retail-sack-submission:${sackId}`)
   )).limit(1);
   if(priorSubmission)throw Error("Pending sack already has a reclassification posting; reconcile before submitting");
+  await assertOriginalSackReceiptAssetTx(tx,companyId,sackId,meta);
+}
+
+/** The original receipt remains authoritative even after submission/offload. */
+export async function assertOriginalSackReceiptAssetTx(tx:DbTransaction,companyId:number,sackId:number,meta:OriginalReceiptEvidence){
+  const total=new MoneyDecimal(meta.baseTotal);
   const [marker]=await tx.select().from(accountingPostingRequests).where(and(
     eq(accountingPostingRequests.companyId,companyId),
     eq(accountingPostingRequests.idempotencyKey,`retail-pending-sack:${companyId}:${sackId}`)
