@@ -733,6 +733,8 @@
     "docs/modules/factory-master-bales-ref-sacs-phase6.md": "reference",
     "docs/accounting/hadi-rental-unlink-preserve-history.md": "reference",
     "docs/operations/factory-dispatch-27-jnah-amendment.md": "reference",
-    "docs/operations/factory-running-table-rate.md": "reference"
+    "docs/operations/factory-running-table-rate.md": "reference",
+    "docs/archive/performance/system-performance-phase1/README.md": "record",
+    "docs/archive/performance/system-performance-phase1/production-baseline.md": "record"
   }
 }
