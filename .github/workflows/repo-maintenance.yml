@@ -402,39 +402,61 @@ jobs:
             "User-Agent": "etshadierp-release-governance",
           };
 
+          class PlanUnavailable extends Error {}
+
           async function github(path) {
             const response = await fetch(`https://api.github.com/repos/${repo}${path}`, { headers });
             if (!response.ok) {
               const body = await response.text();
+              // A private repository on GitHub Free cannot read or enforce
+              // rulesets: GitHub answers 403 "Upgrade to GitHub Pro or make
+              // this repository public". Any other failure stays fatal.
+              if (response.status === 403 && /Upgrade to GitHub Pro or make this repository public/.test(body)) {
+                throw new PlanUnavailable(`GitHub plan does not offer ${path}`);
+              }
               throw new Error(`GitHub API ${response.status} for ${path}: ${body}`);
             }
             return response.json();
           }
 
           const main = await github("/branches/main");
-          const rules = await github("/rules/branches/main?per_page=100");
-          if (!Array.isArray(rules)) {
-            throw new Error("GitHub did not return the active rules that apply to main.");
-          }
-
-          if (main.protected !== true) {
-            throw new Error(
-              "main is not protected. Create an active ruleset targeting main before this repository can be release-governed.",
+          let rules = null;
+          try {
+            rules = await github("/rules/branches/main?per_page=100");
+          } catch (error) {
+            if (!(error instanceof PlanUnavailable)) throw error;
+            console.log(
+              "::warning title=Live main protection not verifiable::This private repository's GitHub plan does not offer " +
+                "rulesets, so the live main ruleset cannot be read or enforced. The push-path checks below still run. " +
+                "Upgrade to GitHub Pro (or make the repository public) to restore live ruleset verification.",
             );
           }
 
-          const protectionErrors = validateLiveProtection(rules, policy);
-          if (protectionErrors.length > 0) {
-            throw new Error(`Live main status-check policy drift:\n${protectionErrors.join("\n")}`);
-          }
+          let mandatoryRuleTypes = [];
+          if (rules !== null) {
+            if (!Array.isArray(rules)) {
+              throw new Error("GitHub did not return the active rules that apply to main.");
+            }
 
-          const ruleTypes = new Set(rules.map((rule) => rule.type));
-          const mandatoryRuleTypes = ["pull_request", "required_status_checks", "non_fast_forward", "deletion"];
-          const missingRuleTypes = mandatoryRuleTypes.filter((type) => !ruleTypes.has(type));
-          if (missingRuleTypes.length > 0) {
-            throw new Error(`main ruleset is missing required rule(s): ${missingRuleTypes.join(", ")}`);
+            if (main.protected !== true) {
+              throw new Error(
+                "main is not protected. Create an active ruleset targeting main before this repository can be release-governed.",
+              );
+            }
+
+            const protectionErrors = validateLiveProtection(rules, policy);
+            if (protectionErrors.length > 0) {
+              throw new Error(`Live main status-check policy drift:\n${protectionErrors.join("\n")}`);
+            }
+
+            const ruleTypes = new Set(rules.map((rule) => rule.type));
+            mandatoryRuleTypes = ["pull_request", "required_status_checks", "non_fast_forward", "deletion"];
+            const missingRuleTypes = mandatoryRuleTypes.filter((type) => !ruleTypes.has(type));
+            if (missingRuleTypes.length > 0) {
+              throw new Error(`main ruleset is missing required rule(s): ${missingRuleTypes.join(", ")}`);
+            }
+            console.log(`Main requires all ${policy.requiredContexts.length} policy contexts with strict status checks.`);
           }
-          console.log(`Main requires all ${policy.requiredContexts.length} policy contexts with strict status checks.`);
 
           if (eventName === "push") {
             if (event.forced === true) {
@@ -456,7 +478,7 @@ jobs:
           }
 
           console.log(
-            `Release governance passed for ${eventName}; main=${main.commit.sha}; protectedRules=${mandatoryRuleTypes.join(",")}`,
+            `Release governance passed for ${eventName}; main=${main.commit.sha}; protectedRules=${mandatoryRuleTypes.join(",") || "unavailable on this plan"}`,
           );
           NODE
 
