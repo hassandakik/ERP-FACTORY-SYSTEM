@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { isRetailSackVoucher, voucherMutationBlockReason, RETAIL_SACK_VOUCHER_LOCK_MESSAGE } from "../server/lib/migratedVoucherGuard";
 
 describe("Retail sack voucher workflow ownership", () => {
-  it.each(["RETAIL-SACK-1", "RETAIL-SACK-SUB-1", "RETAIL-SACK-OFF-99", "RETAIL-SACK-REV-1"])(
+  it.each(["RETAIL-SACK-1", "RETAIL-SACK-SUB-1", "RETAIL-SACK-OFF-99", "RETAIL-SACK-REV-1", "RETAIL-SACK-SUBREV-1"])(
     "blocks standalone mutation of %s", voucherNumber => {
       const voucher = { sourceModule: "Retail", voucherNumber };
       expect(isRetailSackVoucher(voucher)).toBe(true);
