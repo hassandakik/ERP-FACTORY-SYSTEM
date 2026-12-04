@@ -77,7 +77,7 @@ describe("Retail dashboard — ledger panel", () => {
   });
 
   it("previews the opening, then applies exactly the previewed plan", async () => {
-    const page = openFinancial({ api: (api) => api.get(PREVIEW, PLAN).post(APPLY, { voucherId: 88 }) });
+    const page = openFinancial({ role: "Owner", api: (api) => api.get(PREVIEW, PLAN).post(APPLY, { voucherId: 88 }) });
     expect(await screen.findByRole("button", { name: "Apply opening" })).toBeDisabled();
     await previewOpening(page);
     expect(
@@ -99,6 +99,7 @@ describe("Retail dashboard — ledger panel", () => {
 
   it("keeps a blocked opening from being applied", async () => {
     const page = openFinancial({
+      role: "Owner",
       api: (api) => api.get(PREVIEW, { ...PLAN, blockers: ["Sales exist after the opening date", "Negative stock"] }),
     });
     await previewOpening(page);
@@ -110,6 +111,7 @@ describe("Retail dashboard — ledger panel", () => {
   it("reports a failed preview and a failed apply", async () => {
     let previews = 0;
     const page = openFinancial({
+      role: "Owner",
       api: (api) =>
         api
           .get(PREVIEW, () => (++previews === 1 ? respond(400, { message: "Date is in a closed period" }) : PLAN))
@@ -124,12 +126,13 @@ describe("Retail dashboard — ledger panel", () => {
     await waitFor(() => expect(screen.getByText("Plan changed, preview again")).toBeInTheDocument());
   });
 
-  it("lets a View Only user preview but not apply or remap", async () => {
-    const page = openFinancial({ role: "View Only", api: (api) => api.get(PREVIEW, PLAN) });
+  it("shows a View Only user the ledger comparison without opening or remapping controls", async () => {
+    const page = openFinancial({ role: "View Only" });
     expect(await screen.findByRole("combobox", { name: "Opening float account" })).toBeDisabled();
-    await previewOpening(page);
-    await screen.findByText(/opening journal/);
+    expect((await screen.findByText("Stock sub-ledger")).parentElement).toHaveTextContent("1620.00");
+    expect(screen.queryByRole("button", { name: "Preview opening" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Apply opening" })).toBeNull();
+    expect(page.api.callsTo("GET", PREVIEW)).toHaveLength(0);
     expect(page.writes()).toEqual([]);
   });
 });
