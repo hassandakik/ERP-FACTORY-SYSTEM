@@ -1,3 +1,5 @@
+import {writeOrdinarySackStockTx} from "./ordinarySackStockTx";
+import {lockSackPosCompanyTx} from "./retailSackPosStockTx";
 import { and, eq, sql } from "drizzle-orm";
 import { retailVariantInventory, type RetailProductWrite } from "@shared/schema";
 import { retailStockMovements } from "@shared/schema/retailPos";
@@ -31,6 +33,7 @@ export async function writeVariantInventoryWithMovement(
     eventPrefix: string;
   }
 ) {
+  await lockSackPosCompanyTx(tx,input.companyId);
   // Lock the variant's stock rows so a concurrent POS sale cannot interleave
   // between reading the current quantity and writing the edited one.
   await tx.execute(
@@ -64,9 +67,6 @@ export async function writeVariantInventoryWithMovement(
   const quantitiesUnchanged = locationIds.every(locationId =>
     (existing.get(locationId) ?? 0) === (desired.get(locationId) ?? 0));
   if(costChanged)await assertNoLiveSackStockTx(tx,input.companyId,input.variantId);
-  for(const locationId of locationIds){
-    if((existing.get(locationId)??0)!==(desired.get(locationId)??0))await assertNoLiveSackStockTx(tx,input.companyId,input.variantId,locationId);
-  }
   const correctedPurchase = input.referenceType === "retail_product_edit" && input.previousCost !== undefined
     ? await correctRetailSupplierPurchaseCostTx(tx, {
         companyId: input.companyId, productId: Number(input.referenceId), variantId: input.variantId,
@@ -87,12 +87,16 @@ export async function writeVariantInventoryWithMovement(
     const before = existing.get(locationId) ?? 0;
     const after = desired.get(locationId) ?? 0;
     // Metadata/selling-price edits must not reset weighted average inventory cost.
-    const averageCost = correctedPurchase || costChanged || !averageCosts.has(locationId)
+    let averageCost = correctedPurchase || costChanged || !averageCosts.has(locationId)
       ? input.cost : averageCosts.get(locationId)!;
 
     // An unchanged metadata/price edit must not rewrite exact inventory decimals.
     if(!correctedPurchase&&!costChanged&&existing.has(locationId)&&before===after)continue;
-    await tx
+    const tracked=await writeOrdinarySackStockTx(tx,{companyId:input.companyId,variantId:input.variantId,
+      locationId,actor:{userId:input.createdBy,username:input.username},tracker:stockValue,
+      eventKey:input.eventPrefix+":"+input.variantId+":"+locationId,kind:"adjust",target:after,gainCost:String(input.cost)});
+    if(tracked)averageCost=Number(tracked.average);
+    else await tx
       .insert(retailVariantInventory)
       .values({
         companyId: input.companyId,
@@ -125,7 +129,7 @@ export async function writeVariantInventoryWithMovement(
       referenceType: input.referenceType,
       referenceId: input.referenceId,
       createdBy: input.createdBy,
-      metadata: { source: input.referenceType, averageCostBefore: costBefore, averageCostAfter: costAfter },
+      metadata: { ...(tracked?{sackStock:tracked.allocation}:{}), source: input.referenceType, averageCostBefore: costBefore, averageCostAfter: costAfter },
     });
   }
   if (correctedPurchase) return;

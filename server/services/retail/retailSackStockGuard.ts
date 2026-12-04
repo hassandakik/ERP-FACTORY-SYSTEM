@@ -12,8 +12,8 @@ export async function assertNoLiveSackStockTx(tx:DbTransaction,companyId:number,
  const [row]=await tx.select({id:retailStockOperations.id}).from(retailStockOperations).where(and(
   eq(retailStockOperations.companyId,companyId),eq(retailStockOperations.operationType,"pending_sack"),
   sql`${retailStockOperations.metadata}->>'status'='submitted'`,
-  sql`((${retailStockOperations.metadata}->'batches') @> ${receiving}::jsonb OR
+  locationId===undefined?sql`(${retailStockOperations.metadata}->'batches') @> ${JSON.stringify([{variantId}])}::jsonb`:sql`((${retailStockOperations.metadata}->'batches') @> ${receiving}::jsonb OR
         (${retailStockOperations.metadata}->'batches') @> ${available}::jsonb)`
  )).limit(1);
- if(row)throw Error("This stock contains tracked sack pieces. Use the sack-aware movement workflow; ordinary stock edits and transfers are not enabled for tracked stock.");
+ if(row)throw Error("This item contains tracked sack pieces. Correct the original receipt or its stock document to preserve its history.");
 }

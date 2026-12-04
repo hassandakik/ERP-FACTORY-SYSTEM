@@ -1,3 +1,4 @@
+import {stockValue12} from "./retailSackReceiptProjection.mjs";
 /** Exact allocation for tracked POS stock. Pure helpers: no database or journal writes. */
 const S=1000000n;
 const CENT12=10000000000n;
@@ -38,7 +39,15 @@ function validateSources(sources,variantId,locationId){
 /** Tracked receipts are consumed FIFO; legacy residual stock is explicitly untracked. */
 export function planSackPosSale(stock,sources,variantId,locationId,quantity){
  count(quantity);
- const q=micros(stock.quantity),avg=micros(stock.averageCost),original=q*avg;
+ return planSackStockRemoval(stock,sources,variantId,locationId,quantity);
+}
+
+/** Ordinary movements may include fractional legacy units. Physical sack
+ * pieces always move as whole units, even on a mixed inventory row. */
+export function planSackStockRemoval(stock,sources,variantId,locationId,quantity){
+ if(!Number.isFinite(quantity)||quantity<=0||quantity!==Number(quantity.toFixed(6)))throw Error("Invalid stock movement quantity");
+ const requested=micros(quantity.toFixed(6));
+ const q=micros(stock.quantity),avg=micros(stock.averageCost),original=stockValue12(q,avg,stock.exactValue);
  const ranges=validateSources(sources,variantId,locationId);
  const trackedQty=sum(ranges.map(r=>BigInt(r.quantity)*S));
  const trackedValue=sum(ranges.map(r=>rangeMicros(r.allocation,r.offset,r.quantity)))*S;
@@ -48,7 +57,8 @@ export function planSackPosSale(stock,sources,variantId,locationId,quantity){
  if(legacyValue<0n&&abs(legacyValue)>=CENT12/2n||legacyQty===0n&&abs(legacyValue)>=CENT12/2n)
    throw Error("Aggregate stock value disagrees with tracked sack cost");
  if(legacyQty===0n||legacyValue<0n)legacyValue=0n;
- let remaining=quantity;
+ const whole=Math.floor(quantity);
+ let remaining=whole;
  const moved=[];
  let trackedCost=0n;
  for(const r of ranges){
@@ -58,20 +68,20 @@ export function planSackPosSale(stock,sources,variantId,locationId,quantity){
     offset:r.offset,quantity:n,value:fixed(value)});
   trackedCost+=value;remaining-=n;
  }
- const legacySold=BigInt(remaining)*S;
+ const legacySold=requested-BigInt(whole-remaining)*S;
  if(legacySold>legacyQty)throw Error("Insufficient sellable stock; receiving sack pieces must be offloaded first");
  const legacyCost=legacySold===0n?0n:round(legacyValue*legacySold,legacyQty*S);
- const total=trackedCost+legacyCost,after=q-BigInt(quantity)*S;
+ const total=trackedCost+legacyCost,after=q-requested;
  let afterValue=original-total*S;
  if(afterValue<0n&&abs(afterValue)>=CENT12/2n||after===0n&&abs(afterValue)>=CENT12/2n)
    throw Error("Sale cost exceeds aggregate stock value");
  const nextAverage=after===0n||afterValue<=0n?0n:round(afterValue,after);
  if(nextAverage>MAX)throw Error("Sale cost exceeds inventory precision");
- const delta=original-after*nextAverage;
+ const delta=stock.exactValue===undefined?original-after*nextAverage:total*S;
  // Weighted-average projection can be lossy; never permit a material mismatch.
  if(abs(delta-total*S)>=CENT12/2n)throw Error("Sale cost cannot reconcile to aggregate inventory precision");
  return {quantity:fixed(after),averageCost:fixed(nextAverage),exactCost:fixed(total),
-  unitCost:fixed(round(total,BigInt(quantity))),ranges:moved,legacyQuantity:remaining,legacyCost:fixed(legacyCost)};
+  unitCost:fixed(round(total*S,requested)),ranges:moved,legacyQuantity:Number(fixed(legacySold)),legacyCost:fixed(legacyCost)};
 }
 
 /** Returns select the next original pieces in sale allocation order, including

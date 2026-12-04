@@ -16,6 +16,7 @@ import { closedPeriodErrorResponse } from "../../../lib/closedPeriodError";
 import {
   finalizedChargeVoucherNumber,
   lockCustomerOrderTx,
+  orderHasRetailSackClaimTx,
   postOrderChargeVoucherTx,
   recalculateFinalizedOrderChargesTx,
   syncOrderTotalsTx,
@@ -96,6 +97,8 @@ export function registerOrderChargeCreateRoutes(app: Express) {
         const result = await db.transaction(async (tx) => {
           const order = await lockCustomerOrderTx(tx, companyId, orderId);
           if (!order) throw new OrderChargeHttpError(404, "Order not found");
+          if(await orderHasRetailSackClaimTx(tx,companyId,orderId)) throw new OrderChargeHttpError(409,
+            "Retail sacks already use this order's posted cost; reverse the linked shipment before changing order charges");
 
           const [newCharge] = await tx
             .insert(customerOrderCharges)
@@ -185,6 +188,8 @@ export function registerOrderChargeCreateRoutes(app: Express) {
         const outcome = await db.transaction(async (tx) => {
           const order = await lockCustomerOrderTx(tx, companyId, orderId);
           if (!order) throw new OrderChargeHttpError(404, "Order not found");
+          if(await orderHasRetailSackClaimTx(tx,companyId,orderId)) throw new OrderChargeHttpError(409,
+            "Retail sacks already use this order's posted cost; reverse the linked shipment before changing order charges");
           if (order.status !== "FINALIZED") throw new OrderChargeHttpError(400, "Order is not finalized");
 
           // Find all charges missing a voucher

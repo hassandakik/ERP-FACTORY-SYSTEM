@@ -5,7 +5,7 @@ export interface RetailSackRange {
   locationId: number;
   offset: number;
   quantity: number;
-  status: "receiving" | "available" | "sold" | "discarded";
+  status: "receiving" | "available" | "sold" | "discarded" | "in_transit";
   saleItemId?: number;
 }
 type BaseCommand = {

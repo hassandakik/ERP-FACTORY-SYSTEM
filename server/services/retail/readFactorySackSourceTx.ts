@@ -9,7 +9,7 @@
 import { sql } from "drizzle-orm";
 import type { DbTransaction } from "../../db";
 import { MoneyDecimal } from "../../lib/money";
-import { allocateFactorySackTrip } from "./allocateFactorySackTrip.mjs";
+import { readFactorySackAllocationsTx } from "./readFactorySackOrderChargesTx";
 import { resultRows } from "../../lib/queryResult";
 import { loadPostedTripPoSourceTx, type TripPoScope } from "../../routes/factory/customer-orders/loadingDispatchPoExportData";
 
@@ -20,6 +20,10 @@ export async function readFactorySackSourceTx(tx: DbTransaction, scope: TripPoSc
   // Existing shared reader checks the physically closed trip, posted revision,
   // live vouchers, frozen charge evidence and duplicate trip membership.
   const source = await loadPostedTripPoSourceTx(tx, scope, lock);
+  const [credited]=resultRows(await tx.execute(sql`SELECT id FROM retail_stock_operations
+    WHERE company_id=${scope.companyId} AND operation_type='sack_combined_trip_credit' AND reference_id=${String(source.financialId)}
+    AND idempotency_key=${`sack-final-credit:${source.financialId}:${source.revision}`} LIMIT 1`));
+  if(credited)throw Error("The combined invoice already has a commercial credit for this truck");
   if (source.currency !== "USD" || !/^[a-f0-9]{64}$/.test(source.sourceFingerprint)) {
     throw new Error("Unsupported or invalid Factory dispatch source");
   }
@@ -95,7 +99,8 @@ export async function readFactorySackSourceTx(tx: DbTransaction, scope: TripPoSc
   if (!price.isFinite() || price.lt(0) || !price.eq(candidates[0].lineTotal)) {
     throw new Error("Factory sack price does not reconcile to the posted source");
   }
-  const allocation=allocateFactorySackTrip(source).find(line=>line.baleId===baleId);
+  const allocationPlan=await readFactorySackAllocationsTx(tx,scope,source);
+  const allocation=allocationPlan.lines.find(line=>line.baleId===baleId);
   if(!allocation||!price.eq(allocation.goodsCost))throw Error("Factory sack allocation is missing");
   return {
     factoryCompanyId: scope.companyId, orderId: scope.orderId, dispatchId: scope.dispatchId,
@@ -106,9 +111,10 @@ export async function readFactorySackSourceTx(tx: DbTransaction, scope: TripPoSc
     goodsCost: price.toFixed(2),
     billableChargeCost:allocation.billableChargeCost,
     discountCost:allocation.discountCost,
+    orderChargeCost:allocation.orderChargeCost,orderChargeFingerprint:allocation.orderChargeFingerprint,
     payableCost:allocation.payableCost,
     allocationVersion:1 as const,
-    tripGoodsTotal: source.goodsSubtotal, tripCustomerTotal: source.customerTotal,
+    tripGoodsTotal: source.goodsSubtotal, tripCustomerTotal: allocationPlan.expectedReceivable,
     tripBillableCharges: source.billableChargesTotal, tripDiscountTotal: source.discountTotal,
   };
 }

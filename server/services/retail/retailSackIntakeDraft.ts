@@ -1,3 +1,4 @@
+import {retiredFactorySackExclusion} from "./verifiedRetiredFactorySack";
 /**
  * Phase 2 receipt intake drafts. A draft is not a supplier purchase and must
  * not contribute to inventory, payable or net position. Confirmed pending
@@ -6,7 +7,7 @@
 import { createHash } from "node:crypto";
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
-import { companies, locations, retailStockOperations } from "@shared/schema";
+import { accountingPostingRequests, companies, locations, retailStockOperations } from "@shared/schema";
 import { companyScopedSuppliers } from "@shared/schema/supplierCompanyScope";
 import { db } from "../../db";
 import { MoneyDecimal } from "../../lib/money";
@@ -68,7 +69,8 @@ export async function saveSackIntakeDraft(companyId: number, userId: string, raw
         receivingLocationId: id, sourceClaimId: id, baleReference: z.string().min(1),
         goodsCost: z.string().regex(/^\d{1,18}\.\d{2}$/), sourceFingerprint: z.string().regex(/^[a-f0-9]{64}$/),
         orderId: id, dispatchId: id, baleId: id, financialId: id, revision: id,
-        allocationVersion:z.literal(1).optional(),
+        allocationVersion:z.literal(1).optional(),orderChargeCost:z.string().optional(),
+        orderChargeFingerprint:z.string().regex(/^[a-f0-9]{64}$/).optional(),
         billableChargeCost:z.string().regex(/^\d{1,14}\.\d{2}$/).optional(),
         discountCost:z.string().regex(/^\d{1,14}\.\d{2}$/).optional(),
         payableCost:z.string().regex(/^\d{1,14}\.\d{2}$/).optional(),
@@ -112,6 +114,7 @@ export async function saveSackIntakeDraft(companyId: number, userId: string, raw
     const [duplicate] = await tx.select({ id: retailStockOperations.id }).from(retailStockOperations).where(and(
       eq(retailStockOperations.companyId, companyId),
       sql`${retailStockOperations.operationType} IN ('sack_intake_draft','pending_sack','supplier_purchase')`,
+      retiredFactorySackExclusion(companyId,input.sourceType==="factory"?{factoryCompanyId:id.parse(receipt.factoryCompanyId),baleId:id.parse(receipt.baleId),financialId:id.parse(receipt.financialId),revision:id.parse(receipt.revision)}:undefined),
       sql`COALESCE(${retailStockOperations.metadata}->>'status','') <> 'discarded'`,
       sql`lower(trim(${retailStockOperations.metadata}->>'sackReference')) = ${reference.toLowerCase()}`
     )).limit(1);
@@ -155,7 +158,16 @@ export async function getSackIntake(companyId: number, operationId: number) {
     sql`${retailStockOperations.operationType} IN ('sack_intake_draft','pending_sack')`
   )).limit(1);
   if (!row) return null;
-  return { ...row.metadata, operationId: row.id, createdAt: row.createdAt };
+  let existingPayableVoucherId:number|null=null;
+  if(row.metadata.sourceType==="factory" && row.operationType===kind){
+    const [original]=await db.select({id:accountingPostingRequests.voucherId}).from(accountingPostingRequests).where(and(
+      eq(accountingPostingRequests.companyId,companyId),eq(accountingPostingRequests.sourceType,"retail-pending-sack"),
+      eq(accountingPostingRequests.sourceId,String(row.id)),
+      eq(accountingPostingRequests.idempotencyKey,`retail-pending-sack:${companyId}:${row.id}`)
+    )).limit(1);
+    existingPayableVoucherId=original?.id??null;
+  }
+  return { ...row.metadata, operationId: row.id, createdAt: row.createdAt, existingPayableVoucherId };
 }
 
 export async function listFactorySackReservations(companyId: number) {
@@ -197,6 +209,10 @@ export async function discardSackIntakeDraft(companyId: number, operationId: num
     if (meta.status !== "draft" || meta.accountingStatus !== "not_posted" || meta.voucherId !== null) {
       throw new Error("Only unposted sack intake drafts can be discarded");
     }
+    const [posting]=await tx.select({id:accountingPostingRequests.voucherId}).from(accountingPostingRequests).where(and(
+      eq(accountingPostingRequests.companyId,companyId),eq(accountingPostingRequests.idempotencyKey,`retail-pending-sack:${companyId}:${record.id}`)
+    )).limit(1);
+    if(posting) throw Error("A posted invoice is bound to this sack; it cannot be discarded");
     if (meta.version !== input.expectedVersion) throw new Error("Sack intake changed; reopen it before discarding");
     const version = input.expectedVersion + 1;
     await tx.update(retailStockOperations).set({

@@ -82,6 +82,12 @@ export async function retailInventoryAccountIds(executor: DatabaseOrTransaction,
       WHERE operation.company_id=${companyId} AND operation.operation_type='pending_sack'
         AND pinned.value ~ '^[1-9][0-9]{0,9}$'
         AND CASE WHEN pinned.value ~ '^[1-9][0-9]{0,9}$' THEN pinned.value::bigint<=2147483647 ELSE false END
+      UNION
+      SELECT (piece->>'inventoryAccountId')::int FROM retail_stock_operations o
+        CROSS JOIN LATERAL jsonb_array_elements(o.metadata->'batches') AS ranges(piece)
+      WHERE o.company_id=${companyId} AND o.operation_type='pending_sack'
+        AND CASE WHEN piece->>'inventoryAccountId' ~ '^[1-9][0-9]{0,9}$'
+           THEN (piece->>'inventoryAccountId')::bigint<=2147483647 ELSE false END
     ) AS inventory ON inventory.id=account.id
     WHERE account.company_id=${companyId}
     ORDER BY account.id

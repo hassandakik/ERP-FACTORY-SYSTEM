@@ -59,6 +59,14 @@ export async function recalculateFinalizedOrderChargesTx(tx: DbTransaction, orde
   }).where(and(eq(customerOrders.id, order.id), eq(customerOrders.companyId, order.companyId)));
 }
 
+/** The order is already locked by every charge writer. Retail's frozen cost can
+ * no longer be rewritten by charging a live order after a physical source claim. */
+export async function orderHasRetailSackClaimTx(tx:DbTransaction,companyId:number,orderId:number){
+ const found=await tx.execute(sql`SELECT 1 FROM retail_stock_operations WHERE company_id=${companyId}
+   AND operation_type IN ('sack_factory_claim','sack_combined_trip_credit') AND metadata->>'orderId'=${String(orderId)} LIMIT 1`);
+ return found.rows.length>0;
+}
+
 export const ORDER_CHARGE_SOURCE = "factory-order-charge";
 
 /** The order row, locked FOR UPDATE in `tx` (DI7), or undefined. */

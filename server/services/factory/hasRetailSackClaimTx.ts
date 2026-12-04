@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { retailStockOperations } from "@shared/schema";
 import type { DbTransaction } from "../../db";
 
@@ -8,7 +8,7 @@ import type { DbTransaction } from "../../db";
 export async function hasRetailSackClaimTx(tx: DbTransaction, companyId: number, financialId: number) {
   const [claim] = await tx.select({ id: retailStockOperations.id }).from(retailStockOperations).where(and(
     eq(retailStockOperations.companyId, companyId),
-    eq(retailStockOperations.operationType, "sack_factory_claim"),
+    inArray(retailStockOperations.operationType, ["sack_factory_claim","sack_combined_trip_credit"]),
     eq(retailStockOperations.referenceId, String(financialId))
   )).limit(1);
   return Boolean(claim);

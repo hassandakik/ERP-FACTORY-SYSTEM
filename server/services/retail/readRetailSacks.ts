@@ -59,7 +59,7 @@ export async function getRetailSack(companyId: number, sackId: number) {
     receivingQuantity: 0,
     availableQuantity: 0,
     soldQuantity: 0,
-    discardedQuantity: 0,
+    discardedQuantity: 0,inTransitQuantity:0,inTransitValue:new MoneyDecimal(0),
     stockValue: new MoneyDecimal(0),
     soldValue: new MoneyDecimal(0),
     discardedValue: new MoneyDecimal(0),
@@ -71,6 +71,7 @@ export async function getRetailSack(companyId: number, sackId: number) {
     if (range.status === "sold") {
       summary.soldQuantity += range.quantity;
       summary.soldValue = summary.soldValue.plus(value);
+    } else if(range.status==="in_transit"){summary.inTransitQuantity+=range.quantity;summary.inTransitValue=summary.inTransitValue.plus(value);
     } else if (range.status === "discarded") {
       summary.discardedQuantity += range.quantity;
       summary.discardedValue = summary.discardedValue.plus(value);
@@ -82,6 +83,6 @@ export async function getRetailSack(companyId: number, sackId: number) {
     operationId: record.id,
     stock,
     summary: { ...summary, stockValue: summary.stockValue.toFixed(6),
-      soldValue: summary.soldValue.toFixed(6), discardedValue: summary.discardedValue.toFixed(6) },
+      soldValue: summary.soldValue.toFixed(6),inTransitValue:summary.inTransitValue.toFixed(6), discardedValue: summary.discardedValue.toFixed(6) },
   };
 }

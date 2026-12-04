@@ -1,26 +1,8 @@
 # Online Retail sack lifecycle — implementation status and release gates
 
-Status: **incomplete; do not merge or deploy**. The branch now contains:
-- Exact cost allocation and typed interfaces.
-- External pending sack receipt and draft-content persistence service using the existing stock operation store and central posting engine.
-- Pending stock asset registry entry and legacy supplier-import duplicate guard.
-- Transaction-owned submission, catalog receipt, inventory reclassification and initial batch metadata.
-- Pure range transition planner for offload, transfer, FIFO sale, return and discard, with regression tests.
-- Persisted full/partial offload transaction service and internal inventory journal.
-- Exact submitted sack coverage validation and company-scoped list/detail stock query services.
-- Pending asset inclusion in the shared Retail Net Position read path.
-- Optional sack cost mode in the existing supplier spreadsheet reader.
-- Factory-scoped immutable posted dispatch bale evidence reader (not a mirrored-payable integration).
-- Controlled unopened external sack reversal using original voucher sides and an explicit settlement check.
-- Sack-owned voucher generic mutation/reversal protections and regression cases.
+The roadmap has eleven phases. Phase 8 implementation and focused local verification are complete for accounting, reversals and stock adjustments. The next three phases cover profitability reporting and Excel export, permissions and regression testing, and final verification and release. The draft branch has not been deployed. Repository-wide CI is deferred to the final verification pass.
 
-The new services are intentionally **not registered as HTTP routes**. They have
-not been database-integrated, built, or tested against the application. The
-pending receipt service is for external suppliers only and does not yet verify
-factory-linked payable identity. Submission deliberately refuses images until
-company file validation is integrated, and refuses aggregate costing mismatches.
-The movement planner is connected to the offload transaction service, but not to POS or other existing stock writers. Receiving stock must be prevented from sale by all existing stock-write paths before activation. Net Position and spreadsheet source changes remain unverified. Factory counterparty and payable matching, write/read route permissions, submitted sack reversal, POS/stock-writer integration, stock filter UI, profitability, and the complete Sack Management interface remain open. No production data changed.
-
+Earlier phase entries below record what had been verified at each checkpoint. See the [Phase 8 accounting handoff](./online-retail-sack-lifecycle-phase8.md) for the current implementation, focused local verification and activation controls.
 
 ## Phase 1 focused status
 
@@ -99,15 +81,7 @@ No production activation or Phase 8 work was performed.
 
 ## Phase 8 focused status
 
-Phase 8 has started. Booked sack valuation is integrated into the live
-inventory sub-ledger/Net Position reader; pending asset reconciliation and
-guarded unopened external receipt reversal are implemented in source.
-Seven pure regression cases and 19 static source checks passed. Full
-PostgreSQL, build and browser verification is blocked by Actions startup
-failure. Factory existing-payable adoption, paired settlement and submitted
-or offloaded corrections remain outstanding. See
-[Phase 8 handoff](./online-retail-sack-lifecycle-phase8.md).
-No production activation or Phase 9 work was performed.
+Sack Management links posted Factory invoices and physical receipts, records paired payments and corrections, and shows the journals behind the outstanding balances. Receipt and transfer histories preserve the original cost of traced pieces. Inventory reports reconcile those values against each location's accounting controls. The Phase 8 accounting handoff describes partial receipts, combined invoice credits, settlement disputes and stock already sold.
 
 ## Workflow contract
 
@@ -200,7 +174,7 @@ No production activation or Phase 9 work was performed.
 - Full migration, backend/frontend regression, accounting and security checks
   pass in disposable environment. No production merge before all gates pass.
 
-## Verification evidence
+## Historical verification evidence
 
 The isolated movement planner was executed with eight assertions: partial offload,
 quantity conservation, immutable input, sale provenance, exact return, receiving

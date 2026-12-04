@@ -21,7 +21,7 @@ export async function assertSackPendingAssetTx(tx:DbTransaction,companyId:number
 }
 
 /** The original receipt remains authoritative even after submission/offload. */
-export async function assertOriginalSackReceiptAssetTx(tx:DbTransaction,companyId:number,sackId:number,meta:OriginalReceiptEvidence){
+export async function assertOriginalSackReceiptAssetTx(tx:DbTransaction,companyId:number,sackId:number,meta:OriginalReceiptEvidence,requireUsd=false){
   const total=new MoneyDecimal(meta.baseTotal);
   const [marker]=await tx.select().from(accountingPostingRequests).where(and(
     eq(accountingPostingRequests.companyId,companyId),
@@ -58,6 +58,10 @@ export async function assertOriginalSackReceiptAssetTx(tx:DbTransaction,companyI
   const zero=(v:unknown)=>v!==null&&v!==undefined&&new MoneyDecimal(String(v)).isZero();
   const cents=total.toDecimalPlaces(2);
   const otherTarget=(entry:typeof entries[number])=>entry.bankAccountId!==null||entry.fixedAssetId!==null||entry.employeeId!==null||entry.customerId!==null||entry.factorySupplierId!==null;
+  if(requireUsd&&(voucher.currency!=="USD"||!new MoneyDecimal(voucher.exchangeRate??"-1").eq(1)||
+    entries.some(e=>e.transactionCurrency!=="USD"||e.rateConvention!=="IDENTITY"||!new MoneyDecimal(e.historicalExchangeRate??"-1").eq(1)||
+      !new MoneyDecimal(e.transactionDebitAmount??"-1").eq(e.baseDebitAmount??"-2")||
+      !new MoneyDecimal(e.transactionCreditAmount??"-1").eq(e.baseCreditAmount??"-2"))))throw Error("Original supplier posting is not the frozen USD Factory payable");
   if(!asset||!payable||asset.id===payable.id||otherTarget(asset)||otherTarget(payable)||
     payable.ledgerAccountId!==null||
     !new MoneyDecimal(asset.baseDebitAmount??"-1").eq(total)||

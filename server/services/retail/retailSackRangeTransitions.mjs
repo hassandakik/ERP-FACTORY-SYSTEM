@@ -23,7 +23,7 @@ export function transitionRetailSackRanges(ranges, command) {
     if (![r.sackId,r.rowNumber,r.variantId,r.locationId,r.quantity].every(validId) ||
         !Number.isSafeInteger(r.offset) || r.offset < 0 ||
         !Number.isSafeInteger(r.offset+r.quantity) ||
-        !["receiving","available","sold","discarded"].includes(r.status) ||
+        !["receiving","available","sold","discarded","in_transit"].includes(r.status) ||
         (r.status === "sold" && !validId(r.saleItemId))) {
       throw new Error("Invalid persisted sack range");
     }

@@ -276,7 +276,8 @@ export async function trackRetailStockValueTx(
 export async function retailInventoryReconciliationTx(
   executor: DatabaseOrTransaction,
   companyId: number,
-  asOf?: string
+  asOf?: string,
+  includeLocations=false
 ): Promise<RetailInventoryReconciliation> {
   const accountIds = await retailInventoryAccountIds(executor, companyId);
   const [code] = await rows<{ id: number }>(
@@ -284,7 +285,12 @@ export async function retailInventoryReconciliationTx(
     sql`SELECT id FROM ledger_accounts WHERE company_id = ${companyId} AND code = 'RETAIL-INVENTORY' LIMIT 1`
   );
   const ids = [...new Set([...accountIds, ...(code ? [code.id] : [])])].sort((a, b) => a - b);
-  const stock = await retailStockSubLedgerValue(executor, companyId);
+  const {readSackAwareRetailValue}=await import("./readSackAwareRetailValue");
+  const stock=await readSackAwareRetailValue(executor,companyId,includeLocations&&!asOf);
+  const {retailLocationAssetControl}=await import("./retailLocationAssetControl");
+  const locationControl=stock.locationValues?await retailLocationAssetControl(executor,companyId,ids,stock.locationValues):undefined;
+  if(stock.locationValues&&!stock.locationValues.reduce((v,l)=>v.plus(l.value),new MoneyDecimal(0)).eq(stock.value))
+    throw Error("Location inventory values do not add up to the company total");
   const ledger = cents(await ledgerBalanceOf(executor, companyId, ids, asOf));
   const subLedger = cents(stock.value);
   const opening = await retailInventoryOpeningTx(executor, companyId);
@@ -300,6 +306,7 @@ export async function retailInventoryReconciliationTx(
     difference: ledger.minus(subLedger).toFixed(2),
     stockRows: stock.rows,
     ...(stock.sackValuation?{sackValuation:stock.sackValuation}:{}),
+    ...(locationControl?{locationControl}:{}),
     ...(pendingSackControl?{pendingSackControl}:{}),
   };
 }

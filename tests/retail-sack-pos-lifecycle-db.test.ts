@@ -1,3 +1,4 @@
+import {reverseExternalPendingSack} from "../server/services/retail/reverseExternalPendingSack";
 import {describe,it,expect} from "vitest";
 import {withFactoryWorld,type FactoryWorld} from "./helpers/rolledBackFactoryApp";
 import {db} from "../server/db";
@@ -80,6 +81,20 @@ describe("Phase 7 tracked Retail POS lifecycle",()=>{
   expect((await f.inventory(s.id)).summary).toMatchObject({soldQuantity:0,discardedQuantity:1,availableQuantity:199,remainingValue:"199.000000"});
   expect(await f.balance("RETAIL-COGS")).toBe(1);expect(await f.balance("RETAIL-INVENTORY")).toBe(199);
   expect(await f.supplierBalance()).toBe(200);
+ }));
+ it("requires the original sold piece back before supplier cancellation, then reverses receipt without a second refund",()=>withFactoryWorld(async w=>{
+  const f=await fixture(w),s=await f.make("A","1",3);await f.offload([s]);
+  const response=await f.sell("supplier-return",s.batches[0].variantId,1);
+  expect(response.status).toBe(201);const sale=response.body.sale,item=sale.items[0];
+  const reverse=async()=>{
+    const [row]=await w.q("SELECT metadata->>'version' version FROM retail_stock_operations WHERE company_id=$1 AND id=$2",[w.companyId,s.id]);
+    return reverseExternalPendingSack(w.companyId,s.id,{expectedVersion:Number(row.version),reason:"Supplier accepted the returned shipment",confirmStockRemoval:true,confirmSupplierCredit:true},{userId:w.userId});
+  };
+  await expect(reverse()).rejects.toThrow(/Return and restock the original POS sale item/);
+  expect(await f.supplierBalance()).toBe(1);expect(await f.balance("RETAIL-COGS")).toBe(0.33);
+  expect((await f.refund(sale.id,item.id,1,true,"supplier-return-refund")).status).toBe(201);
+  expect(await reverse()).toMatchObject({status:"reversed",reversedStockQuantity:3});
+  expect(await f.balance("RETAIL-COGS")).toBe(0);expect(await f.balance("RETAIL-INVENTORY")).toBe(0);expect(await f.supplierBalance()).toBe(0);
  }));
  it("identical variant in two sacks: FIFO original COGS and exact cross-sack return",()=>withFactoryWorld(async w=>{
   const f=await fixture(w),a=await f.make("A","100",100),b=await f.make("B","200",100);

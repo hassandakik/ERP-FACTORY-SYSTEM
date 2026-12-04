@@ -12,7 +12,7 @@ const id=z.coerce.number().int().positive().max(2147483647);
 const label=z.string().trim().min(1).max(240).optional();
 export const sackLocationQuerySchema=z.strictObject({
  companyId:id.optional(),sackId:id.optional(),supplierId:id.optional(),locationId:id.optional(),sackReference:z.string().trim().min(1).max(191).optional(),
- status:z.enum(["remaining","all","receiving","available","sold","discarded"]).default("remaining"),
+ status:z.enum(["remaining","all","receiving","available","sold","discarded","in_transit"]).default("remaining"),
  search:label,category:label,brand:label,size:label,color:label,
  offset:z.coerce.number().int().min(0).max(500000).default(0),limit:z.coerce.number().int().min(1).max(100).default(50),
 });

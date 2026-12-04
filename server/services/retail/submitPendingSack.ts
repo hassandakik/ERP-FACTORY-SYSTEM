@@ -89,9 +89,9 @@ export async function submitPendingSack(
     const deltas:string[]=[];
     for (const [variantId, addition] of [...variants].sort((a, b) => a[0] - b[0])) {
       const before = await lockInventoryRowExact(tx, companyId, variantId, meta.locationId);
-      const projected=projectSackReceipt(before.quantity,before.averageCost,addition.quantity,addition.value.toFixed(6));
+      const projected=projectSackReceipt(before.quantity,before.averageCost,addition.quantity,addition.value.toFixed(6),before.exactValue);
       deltas.push(projected.valueDelta);
-      await setSackInventoryQuantity(tx,companyId,variantId,meta.locationId,projected.quantity,projected.averageCost);
+      await setSackInventoryQuantity(tx,companyId,variantId,meta.locationId,projected.quantity,projected.averageCost,addition.value.toFixed(6));
       await addMovement(tx, {
         companyId, variantId, locationId: meta.locationId, movementType: "receive",
         before: before.quantity, after: projected.quantity, quantityDelta: addition.quantity,

@@ -1,3 +1,4 @@
+import {retiredFactorySackExclusion} from "./verifiedRetiredFactorySack";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { retailStockOperations } from "@shared/schema";
 import type { DbTransaction } from "../../db";
@@ -15,7 +16,8 @@ export async function assertSackReferenceUnclaimedTx(
   tx: DbTransaction,
   companyId: number,
   reference: string,
-  direction: "reserve" | "ordinary-receipt"
+  direction: "reserve" | "ordinary-receipt",
+  source?: {factoryCompanyId:number;baleId:number;financialId:number;revision:number}
 ) {
   const normalized = reference.trim().toLowerCase();
   if (!normalized) return;
@@ -25,6 +27,9 @@ export async function assertSackReferenceUnclaimedTx(
     .where(and(
       eq(retailStockOperations.companyId, companyId),
       inArray(retailStockOperations.operationType, types),
+      retiredFactorySackExclusion(companyId,direction==="reserve"?source:undefined),
+      sql`NOT (${retailStockOperations.operationType}='pending_sack' AND ${retailStockOperations.metadata}->>'status'='reversed'
+        AND ${retailStockOperations.metadata} ? 'tripCorrectionId')`,
       direction === "reserve"
         ? sql`lower(trim(${retailStockOperations.metadata}->>'sackReference')) = ${normalized}`
         : sql`lower(trim(${retailStockOperations.referenceId})) = ${normalized}`

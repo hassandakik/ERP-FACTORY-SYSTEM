@@ -35,7 +35,7 @@ export function valueTrackedSack(sackId,sack,events){
   if(r.status!=="receiving")add(expected,r);
   const value=rangeMicros(resolve(r),r.offset,r.quantity);
   if(r.status==="receiving"||r.status==="available")live.push({...r,value:fixed(value,6)});
-  else if(r.status==="sold"||r.status==="discarded")consumed.push({...r,value:fixed(value,6)});
+  else if(r.status==="sold"||r.status==="discarded"||r.status==="in_transit")consumed.push({...r,value:fixed(value,6)});
   else throw Error("Unknown sack disposition");
  }
  let moved=0n,quantity=0,lastId=0;
@@ -71,13 +71,40 @@ export function valueTrackedSack(sackId,sack,events){
 /** Replace only the tracked portion of aggregate inventory. Preserve the
  * ordinary/untracked residual (including legacy negative stock on unrelated
  * rows). Fully tracked rows never inherit accumulated weighted-average dust. */
-export function reconcileSackBookValue(aggregateValue,stockRows,sacks){
+export function reconcileSackBookValue(aggregateValue,stockRows,sacks,byLocation=false){
  let value=decimal(aggregateValue,12),booked=0n,exact=0n,fullyTrackedResidual=0n;
+ // Per-location changes replace the tracked part of the local blended stock;
+ // actual booked assets follow the original posting account, even after remapping.
+ const locationMap=new Map();
+ const local=id=>{if(!locationMap.has(id))locationMap.set(id,{adjust:0n,accounts:new Map()});return locationMap.get(id);};
+ const addBooked=(locationId,accountId,amount)=>{
+   if(!Number.isSafeInteger(accountId)||accountId<=0)throw Error("Missing inventory account for tracked sack");
+   const l=local(locationId);l.accounts.set(accountId,(l.accounts.get(accountId)??0n)+amount);
+ };
  const tracked=new Map(),seen=new Set();
  for(const entry of sacks){
   if(seen.has(entry.sackId))throw Error("Duplicate sack valuation");seen.add(entry.sackId);
   const result=valueTrackedSack(entry.sackId,entry.sack,entry.events);
   booked+=decimal(result.bookedRemaining,2)*D/100n;
+  if(byLocation){
+    const {sack,events}=entry,lines=new Map(sack.allocation.lines.map(l=>[l.rowNumber,l]));
+    const batches=new Map();
+    for(const r of result.live.filter(r=>r.status==="available")){
+      const accountId=r.inventoryAccountId??sack.offloadState.destinationAccountId;
+      const k=r.locationId+":"+accountId;
+      if(!batches.has(k))batches.set(k,{locationId:r.locationId,accountId,ranges:[]});
+      batches.get(k).ranges.push(r);
+    }
+    let located=0n;
+    for(const g of batches.values()){
+      const bookedCents=decimal(bookedSackPieceCost(events,g.ranges,r=>lines.get(r.rowNumber)),2);
+      addBooked(g.locationId,g.accountId,bookedCents);located+=bookedCents;
+    }
+    const receiving=cents(decimal(sack.baseTotal,6))-decimal(sack.offloadState?.bookedValue??"0",2);
+    if(receiving<0n||located+receiving!==decimal(result.bookedRemaining,2))throw Error("Located sack value does not reconcile");
+    if(result.live.some(r=>r.status==="receiving"))addBooked(sack.locationId,sack.receivingAccountId,receiving);
+    else if(receiving!==0n)throw Error("Unallocated receiving asset");
+  }
   for(const r of result.live){
    const k=key(r),old=tracked.get(k)??{quantity:0n,value:0n};
    old.quantity+=BigInt(r.quantity)*S;old.value+=decimal(r.value,6)*S;tracked.set(k,old);
@@ -88,15 +115,18 @@ export function reconcileSackBookValue(aggregateValue,stockRows,sacks){
  for(const [k,t] of tracked){
   const row=stock.get(k);
   if(!row)throw Error("Tracked sack inventory row is missing");
-  const q=decimal(row.quantity,6),a=decimal(row.averageCost,6),aggregate=q*a,residual=aggregate-t.value;
+  const q=decimal(row.quantity,6),a=decimal(row.averageCost,6),aggregate=row.exactValue===undefined?q*a:decimal(row.exactValue,12),residual=aggregate-t.value;
   if(q<t.quantity||a<0n)throw Error("Tracked sack quantity exceeds aggregate stock");
   if(residual<0n&&abs(residual)>=HALF_CENT||q===t.quantity&&abs(residual)>=HALF_CENT)
    throw Error("Tracked sack aggregate value requires reconciliation");
   exact+=t.value;
   if(q===t.quantity||residual<0n){value-=aggregate;fullyTrackedResidual+=residual;}
   else value-=t.value;
+  if(byLocation)local(row.locationId).adjust-=q===t.quantity||residual<0n?aggregate:t.value;
  }
  value+=booked;
  return {value:fixed(value,12),trackedExactValue:fixed(exact,12),trackedBookedValue:fixed(booked/(D/100n),2),
-  projectionResidual:fixed(fullyTrackedResidual,12)};
+  projectionResidual:fixed(fullyTrackedResidual,12),
+  locations:[...locationMap].map(([locationId,l])=>({locationId,aggregateAdjustment:fixed(l.adjust,12),
+    accounts:[...l.accounts].map(([accountId,c])=>({accountId,booked:fixed(c,2)}))}))};
 }

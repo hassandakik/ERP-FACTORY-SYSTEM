@@ -20,7 +20,7 @@ export async function rowValues(tx: DbTransaction, companyId: number, keys: Reta
   const values = new Map<string, Decimal>();
   for (const key of keys) {
     const [row] = await tx
-      .select({ quantity: retailVariantInventory.quantity, averageCost: retailVariantInventory.averageCost })
+      .select({ quantity: retailVariantInventory.quantity, averageCost: retailVariantInventory.averageCost, basis:retailVariantInventory.sackValueBasis })
       .from(retailVariantInventory)
       .where(
         and(
@@ -30,7 +30,7 @@ export async function rowValues(tx: DbTransaction, companyId: number, keys: Reta
         )
       )
       .limit(1);
-    values.set(keyOf(key), row ? toMoney(row.quantity).times(toMoney(row.averageCost)) : new MoneyDecimal(0));
+    values.set(keyOf(key), row ? (row.basis?toMoney(row.basis.value):toMoney(row.quantity).times(toMoney(row.averageCost))) : new MoneyDecimal(0));
   }
   return values;
 }
@@ -68,5 +68,6 @@ export interface RetailInventoryReconciliation {
   difference: string;
   stockRows: number;
   sackValuation?:{trackedExactValue:string;trackedBookedValue:string;projectionResidual:string;submittedSacks:number};
+  locationControl?:Awaited<ReturnType<typeof import("./retailLocationAssetControl").retailLocationAssetControl>>;
   pendingSackControl?:{pendingSacks:number;invalidReceipts:number;expected:string;ledger:string;difference:string;reconciled:boolean};
 }

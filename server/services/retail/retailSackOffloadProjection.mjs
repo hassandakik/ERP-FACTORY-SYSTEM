@@ -1,4 +1,4 @@
-import { projectSackReceipt } from "./retailSackReceiptProjection.mjs";
+import { projectSackReceipt,stockValue12 } from "./retailSackReceiptProjection.mjs";
 const S=1000000n;
 const centsScale=10000000000n;
 const micros=s=>{if(typeof s!=="string"||!/^\d{1,14}(?:\.\d{1,6})?$/.test(s))throw Error("Invalid aggregate stock decimal");const [w,f=""]=s.split(".");return BigInt(w)*S+BigInt(f.padEnd(6,"0"));};
@@ -12,15 +12,15 @@ export function projectSackOffload(source,destination,quantity,value){
  if(!Number.isSafeInteger(quantity)||quantity<1)throw Error("Invalid offload quantity");
  const q=micros(source.quantity),a=micros(source.averageCost),moved=BigInt(quantity)*S,v=micros(value)*S;
  if(q<moved)throw Error("Insufficient aggregate receiving stock");
- const after=q-moved,original=q*a,remaining=original-v;
+ const after=q-moved,original=stockValue12(q,a,source.exactValue),remaining=original-v;
  // A final six-decimal weighted-average residual may be less than half a cent.
  // Refuse material shortfalls, rather than transfer value from other receipts.
  if(remaining<0n&&abs(remaining)>=centsScale/2n||after===0n&&abs(remaining)>=centsScale/2n)
    throw Error("Aggregate receiving value disagrees with exact sack allocation");
  const average=after===0n||remaining<=0n?0n:(remaining+after/2n)/after;
  if(average>10n**20n-1n)throw Error("Offload average exceeds database precision");
- const src={quantity:fixed(after,6),averageCost:fixed(average,6),valueDelta:fixed(after*average-original,12)};
- return {source:src,destination:projectSackReceipt(destination.quantity,destination.averageCost,quantity,value)};
+ const src={quantity:fixed(after,6),averageCost:fixed(average,6),valueDelta:fixed(source.exactValue===undefined?after*average-original:-v,12)};
+ return {source:src,destination:projectSackReceipt(destination.quantity,destination.averageCost,quantity,value,destination.exactValue)};
 }
 export function reconcileSackOffload(projections,value){
  let source=0n,destination=0n;

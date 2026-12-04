@@ -10,6 +10,7 @@ import { retireVouchersTx, sessionRetirementActor } from "../../../services/acco
 import {
   finalizedChargeVoucherNumber,
   lockCustomerOrderTx,
+  orderHasRetailSackClaimTx,
   postOrderChargeVoucherTx,
   recalculateFinalizedOrderChargesTx,
   preChargeVoucherNumber,
@@ -64,6 +65,8 @@ export function registerOrderChargesRoutes(app: Express) {
         await db.transaction(async (tx) => {
           const order = await lockCustomerOrderTx(tx, companyId, orderId);
           if (!order) throw new OrderChargeHttpError(404, "Order not found");
+          if(await orderHasRetailSackClaimTx(tx,companyId,orderId)) throw new OrderChargeHttpError(409,
+            "Retail sacks already use this order's posted cost; reverse the linked shipment before changing order charges");
 
           // Read the charge BEFORE update so we have the voucherId
           const [chargeBeforeUpdate] = await tx
@@ -159,6 +162,8 @@ export function registerOrderChargesRoutes(app: Express) {
         await db.transaction(async (tx) => {
           const order = await lockCustomerOrderTx(tx, companyId, orderId);
           if (!order) throw new OrderChargeHttpError(404, "Order not found");
+          if(await orderHasRetailSackClaimTx(tx,companyId,orderId)) throw new OrderChargeHttpError(409,
+            "Retail sacks already use this order's posted cost; reverse the linked shipment before changing order charges");
 
           // Phase 6: read FK linkage BEFORE deleting the charge so we can drop the linked voucher precisely
           const [chargeRow] = await tx

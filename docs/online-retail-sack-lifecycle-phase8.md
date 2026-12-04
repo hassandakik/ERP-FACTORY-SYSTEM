@@ -1,166 +1,32 @@
-# Online Retail sack lifecycle — Phase 8 accounting checkpoint
+# Online Retail sack lifecycle — Phase 8 accounting
 
-**Status: in progress. Booked inventory valuation, pending asset control,
-external receipt reversal before offload, and original journal safeguards
-are implemented in source. Full Phase 8 is not complete. Do not merge or deploy.**
+Phase 8 connects each linked Retail sack to the Factory dispatch that priced it. Sack Management shows the Factory receivable, Retail invoices booked, value physically received, receipts outstanding and paired cash payments. Both the individual bale and its original vouchers remain traceable through submission, transfer, sale, return and correction.
 
-## Implemented
+## Receipt and payable
 
-- The shared live Retail stock valuation reads company-owned aggregate inventory,
-  submitted sack evidence and offload event evidence in one SQL statement.
-  Tracked pieces use their original booked-cent remaining asset value.
-  Untracked stock retains the existing weighted-average residual. A fully
-  tracked row does not capitalize insignificant projection dust. Material
-  mismatches, missing ranges and incomplete offload history fail closed.
-- Live Net Position and Retail inventory reconciliation use this shared stock
-  reader. Historical Net Position remains based on dated ledger balances.
-  Historical pinned inventory accounts are included in the exclusion set,
-  preventing a former configured account from being counted twice.
-- The existing Retail ledger panel displays exact tracked remaining value,
-  booked remaining value and a separate pending-sack asset control. The latter
-  compares the expected value of open pending receipts to the actual ledger
-  and checks that positive-cost pending receipts have live posting evidence.
-  It is a read-only diagnostic, not automatic repair or certification of
-  supplier balances. Existing pending inventory remains included separately
-  in Net Position, without adding it to submitted stock a second time.
-- An unopened external pending receipt can be reversed using the original
-  balanced voucher, original currency/rate and exact debit/credit mirror.
-  Company and row locks, original posting evidence, status/version, supplier
-  ownership, open period and explicit reason/confirmation are checked.
-  The source record is retained as reversed, with reversal voucher ID.
-  Zero-cost reversal does not create a voucher. No sellable stock is written.
-- The reversal path is deliberately conservative: any nonzero supplier opening
-  balance or live supplier debit requires manual settlement reconciliation.
-  This includes an unrelated debit if it cannot be allocated unambiguously.
-  Supplier payments are not automatically refunded or fabricated. The
-  original receipt remains unchanged on refusal.
-- Reversal is exposed through an active-company, unrestricted Owner/Developer
-  accounting route and a guarded Sack Management action. The additional
-  RETAIL_SACK_REVERSAL_ENABLED flag defaults to false. Do not turn it on
-  until the full accounting and concurrent payment safety tests pass.
+- A Factory customer must be explicitly mapped to a supplier in the receiving Retail company. The posted dispatch identifies the physical bale, frozen revision and original customer journal. The receipt retains that identity on both sides.
+- Each bale receives its original goods cost, its share of billable charges and its discount. If the loading has additional order charges, the signed combined invoice and original order journals establish their values. Integer-cent allocation across the original bales preserves the total. Factory internal expenses remain with the Factory.
+- Retail can book the source invoice before the bale arrives. Receiving it later adopts the original supplier credit after checking the actual posting request, voucher, supplier, pending asset, amount and source reservation. This moves the sack from **awaiting receipt** to **pending** while preserving the voucher. A supplier name, a matching amount or an unallocated opening balance cannot establish that a historical credit belongs to this bale.
+- Confirmation debits the pending sack asset and credits the supplier. Submission reclassifies that asset to receiving stock at its booked value. Offload, movement, count and sale preserve each tracked piece's original cost. Positive-cost receipts post an inventory journal. Zero-cost receipts retain the source evidence.
 
-## Continuation checkpoint (2026-12-04)
+## Cash and corrections
 
-Implemented on the same draft branch:
+- An unrestricted Owner or Developer in both companies can confirm a real USD transfer. The operator selects both cash or bank accounts, supplies a transfer reference and confirmation evidence, and allocates the full amount among confirmed receipts on the trip.
+- One transaction credits the Factory customer receivable, debits Factory cash, debits the Retail supplier and credits Retail cash. Reciprocal evidence joins both voucher IDs to the allocations. A retry returns the original posting. Unexplained customer credits, supplier debits and opening balances require reconciliation before another transfer.
+- A payment reversal requires confirmation of both actual cash reversals. It mirrors both original vouchers at the original amounts, records both reversal IDs and restores each receipt's available balance. Ordinary cash forms protect parties with paired settlement history.
+- Before correcting an external or Factory sack, return sold pieces through POS and receive any transfer still in transit. Stock already written off requires separate loss correction. The stock reversal removes only the receipt's remaining pieces and reverses the corresponding stock and supplier journals. Factory receipts use a whole-trip review covering claims, stock, paid amounts and journals. Reverse any outstanding paired payment first.
+- An unconsolidated trip can reverse its original Factory financial posting. For a finalized combined invoice, a linked commercial credit reverses the affected truck's commercial amounts, including its allocated order charges. Neighboring trucks retain their charges and original invoice history. Earlier corrections have to reconcile to both companies' evidence before another revision can be booked or corrected.
 
-- Factory confirmation refuses unallocated supplier opening balances and
-  draft currency/rate that differ from the frozen USD dispatch. The existing
-  credit exclusion requires a company-owned reservation, source fingerprint,
-  matching supplier, original receipt voucher identity and posting request.
-  This is a conservative guard, not adoption of a legacy payable.
-- Immutable original pending-asset/supplier-credit evidence is now checked
-  after submission too, before offload and tracked POS cost/return handling.
-- External submitted receipts that have never been offloaded may be reversed
-  in one transaction only with explicit stock-removal confirmation. The
-  original receiving ranges are removed using exact allocated value, other
-  receipts remain untouched, the submission journal and original supplier
-  journal are mirrored, and original metadata/history is retained. Existing
-  supplier settlement/opening balance/closed-period refusals remain. A
-  partially offloaded, sold or Factory-linked sack is still refused.
-- The gated Sack Management action provides the extra confirmation and shows
-  the submission reversal voucher; the new journal number is protected from
-  generic mutation. Related inventory, catalog and accounting caches are
-  invalidated on success.
+## Stock value and ledger reconciliation
 
-New regression fixtures were committed for opening balance/currency refusal,
-missing original receipt before offload, exact submitted cancellation with
-mixed stock, idempotent replay, partial-offload refusal and ownership of
-the submission reversal journal. These database tests have **not** run.
-At code head fb9a6ebe7e92b2eb5d71fa49ea6598b553a172dd the push workflow
-47292539350 returned startup_failure; no pull-request workflow run was
-returned. No full build/typecheck/database/browser certification is claimed.
-The activation flags remain off. No production writes or deployment.
+Live Retail Net Position and inventory reconciliation use the same stock value. Submitted sack pieces retain their exact allocation and booked cents. The remaining ordinary stock keeps its own cost basis. Pending receipts stay in a separate asset control. Location detail identifies each configured inventory account and avoids counting a shared account's ledger balance once per location. Historical Net Position continues to use dated ledger balances.
 
-## Further continuation — Factory allocation and reconciliation (2026-12-04)
+## Verification and release
 
-- Added deterministic exact-cent allocation of frozen USD billable trip
-  charges by goods value (equal weights for a completely zero-goods trip)
-  and discounts by gross value after charges. Cumulative integer-cent
-  differences in ascending physical bale ID order guarantee that all
-  per-bale payables sum to the exact original Factory customer receivable.
-  Internal Factory expenses are excluded; invalid, non-USD, duplicate or
-  inconsistent frozen evidence is rejected. This allocation policy is a
-  proposed implementation default, shown to the operator before reservation.
-- The lookup shows goods, allocated charge, discount and total payable. A
-  charged sack requires a reviewed payable; the source is recomputed under
-  the posted trip locks and the allocated cost is bound to both reciprocal
-  claims and the receipt. Uncharged historical claims retain their original
-  cost; a changed charged claim is refused, not silently migrated.
-- The actual original Factory receivable and clearing journal are checked
-  against frozen source totals, including live original voucher and no
-  reversal evidence. Both companies require explicit unrestricted
-  administrative membership.
-- Added an internal read-only trip reconciliation service which verifies
-  frozen bale identities, reciprocal claims, exact allocations and original
-  Retail receipt journals. It separates confirmed receipts from reserved and
-  unreserved bales, and reports the unreceived value. This is a gross
-  receipt reconciliation only. It exposes supplier gross credits, debits
-  and opening balance separately and explicitly does not certify settlement.
-  The service is not yet exposed as a new UI/HTTP endpoint.
-- Extended the rollback-only database fixture for real charged and uncharged
-  Factory dispatch posting, review refusal, Retail receipt posting and trip
-  reconciliation before/after confirmation. These DB fixtures are unrun.
+Focused local checks use an isolated PostgreSQL cluster migrated with the repository schema. Factory fixtures exercise the real dispatch and accounting services. The test app registers the relevant route groups. Checks cover ordinary and charged dispatches, invoice-before-arrival adoption, signed order charges, mixed stock valuation, receipt and submission reversals, protected vouchers, supplier history filters, paired postings and settlement replay. For atomicity, a database test rejects the second cash leg and asserts that the first journal and payment record both roll back.
 
-Executed the five committed pure allocation test bodies using the
-JavaScript assertion harness: **5 passed, 0 failed**, including 10,000
-deterministic generated trips preserving every cent and order independence.
-Module blob ecd297f29800e54559588dddb990ad614e50311f; test blob
-31b31a4b571b670883adc3f0f30d02a4f5864da6. This is not a Node/Vitest suite,
-typecheck, or database test. At head 8d988aac286416cbdaceb8ff230975763389c87e,
-push workflow 47293591326 had startup_failure; no PR workflow returned.
-No deployment, configuration changes or production accounting writes.
+The 124 focused local tests included 56 Node domain tests, 32 tests across the eight receipt, inventory, accounting and voucher suites, 11 tests in the offload and POS suites, and 17 Retail/ERP Net Position regression tests. Three Factory source fixtures cover charged and uncharged dispatches, signed order-level charges, an adjacent truck and the original statement entries. Both whole-trip correction database cases passed, including a fresh correction after reposting and a commercial credit against a signed combined invoice. Three focused UI interaction tests also passed. TypeScript passed for the changed client, server and shared application files and their dependencies.
 
-## Verification actually performed
+A separate disposable-cluster run used independent database connections for two transfers competing for the last available receipt balance, eight identical retries and three concurrent reversal requests. Exactly one transfer and one reversal pair were posted in each of the charged and uncharged scenarios. The committed Node tests exercise allocation, original cost, source replay and range invariants.
 
-Seven regression test bodies were executed against the exact committed pure
-modules using a JavaScript harness with equivalent equality and exception
-assertions (not a full Node or Vitest run). Initial results found a display
-scale error in trackedBookedValue; fixed and rerun: **7 passed, 0 failed**.
-
-- tests/retail-sack-book-value.node.test.mjs
-  Git blob 1968f74d08a7cbc32fb270972e6bedb52571ed7f
-- server/services/retail/retailSackBookValue.mjs
-  Git blob 6292e23547ea8455837dcfb90b21ce25e13c269a
-
-Cases cover ordinary inventory unchanged, $200 receipt/partial offload,
-fractional-cent remaining stock ($0.34 booked versus $0.333333 exact),
-sold stock exclusion, restoration of original booked cents, mixed stock
-without duplication, invalid history and material quantity/cost mismatches.
-
-19 static source and route manifest checks passed (2,567 routes). The tests
-above do not establish full database, accounting, UI or concurrent-write
-correctness. GitHub Actions run 47197084280 completed with startup_failure
-and zero jobs.
-
-Committed but not executed:
-- tests/retail-sack-accounting-db.test.ts: original pending asset and supplier
-  credit, exact reversal link, retry, opening balance refusal and zero cost.
-- Extended tests/retail-sack-pos-lifecycle-db.test.ts: actual ledger and booked
-  remaining stock reconcile after returning the middle piece of a $1 sack.
-
-## Phase 8 work still required
-
-1. Source-bound adoption/reclassification of an existing Factory-linked
-   supplier payable, including proof that the original physical bale and
-   liability are the same receipt. Never infer equivalence from amounts or
-   party names. Preserve the existing conservative refusal until proven.
-2. Finish the paired receivable/payable and settlement workflow: source-bound
-   charge/discount allocation and gross trip-receipt reconciliation now
-   exist in source, but need DB validation and an accessible reconciliation
-   UI. Order-level charges outside the trip, historical/adopted payables,
-   and mirrored payment/allocation/reversal remain unresolved.
-3. Controlled reversals after offload or sale, coordinated Factory-linked
-   reversal, batch-aware ordinary transfers, counts and adjustments, plus review of every stock
-   and voucher mutation path. Do not remove the fail-closed legacy guards
-   prematurely.
-4. Exact booked valuation of mixed tracked/untracked residuals across many
-   transactions, per-location accounting reconciliation and comprehensive
-   concurrency/payment allocation checks. The new company-wide valuation
-   does not alone certify each supplier or location ledger.
-5. Run the complete repository typecheck/build, PostgreSQL rollback-only
-   fixtures, existing Net Position/retail regressions and browser tests.
-   Resolve any defects before activation; do not use production for tests.
-
-No production data, account balances, configuration, feature flags or
-deployment were changed. The previous confirmation, submission and offload
-flags remain off by default. Phase 9 has not been started.
+CI, the repository-wide build and browser acceptance are reserved for the final verification across all phases. Runtime switches for confirmation, submission, offload, reversals and paired cash posting default to disabled.

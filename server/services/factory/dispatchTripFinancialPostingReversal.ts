@@ -23,7 +23,8 @@ import {
  */
 // prettier-ignore
 export async function reverseDispatchTripFinancialTx(
-  tx: DbTransaction, scope: DispatchPostingScope, args: { date: string; reason: string }
+  tx: DbTransaction, scope: DispatchPostingScope, args: { date: string; reason: string },
+  reconciledPairedPaymentIds: readonly number[] = []
 ) {
   requireDate(args.date);
   await assertHardenedFinancialSchemaTx(tx);
@@ -62,6 +63,7 @@ export async function reverseDispatchTripFinancialTx(
        AND f.id=${financial.id} AND v.deleted_at IS NULL
        AND COALESCE(v.optional, FALSE)=FALSE
        AND COALESCE(ve.credit_amount, 0) > 0
+       ${reconciledPairedPaymentIds.length?sql`AND v.id NOT IN (${sql.join(reconciledPairedPaymentIds.map(id=>sql`${id}`),sql`, `)})`:sql``}
        AND (
          COALESCE(v.effective_date,v.voucher_date) >= f.valuation_date
          OR v.created_at >= f.posted_at

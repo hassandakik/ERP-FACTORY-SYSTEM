@@ -45,6 +45,9 @@ interface InventoryReconciliation {
   subLedger: string;
   difference: string;
   sackValuation?:{trackedExactValue:string;trackedBookedValue:string;projectionResidual:string;submittedSacks:number};
+  locationControl?:{locations:{locationId:number;name:string;ordinary:string;tracked:string;value:string}[];
+    accounts:{accountId:number;name:string;locations:number[];expected:string;ledger:string;difference:string}[];
+    unmapped:string;reconciled:boolean};
   pendingSackControl?:{pendingSacks:number;invalidReceipts:number;expected:string;ledger:string;difference:string;reconciled:boolean};
 }
 
@@ -216,6 +219,16 @@ export function RetailLedgerPanel({
             <div>Ledger USD {reconciliation.pendingSackControl.ledger} · Difference <span className={reconciliation.pendingSackControl.reconciled?"":"text-destructive"}>{reconciliation.pendingSackControl.difference}</span></div>
             {!reconciliation.pendingSackControl.reconciled&&<div className="text-destructive">Review required · {reconciliation.pendingSackControl.invalidReceipts} receipts with missing or inconsistent posting evidence.</div>}
           </div>}
+          {reconciliation?.locationControl&&<details className="rounded-md border p-3">
+            <summary className="cursor-pointer font-medium">Inventory by location and ledger account</summary>
+            <div className="overflow-x-auto mt-2"><table className="w-full text-xs text-left">
+              <thead><tr><th>Location</th><th>Ordinary stock</th><th>Sack stock</th><th>Total USD</th></tr></thead>
+              <tbody>{reconciliation.locationControl.locations.map(l=><tr key={l.locationId}><td>{l.name}</td><td>{l.ordinary}</td><td>{l.tracked}</td><td>{l.value}</td></tr>)}</tbody>
+            </table></div>
+            <p className="my-2 text-xs">For a ledger account shared by several locations, the difference is calculated once across all of them.</p>
+            {reconciliation.locationControl.accounts.map(a=><p key={a.accountId} className="text-xs">{a.name} · Stock {a.expected} · Ledger {a.ledger} · Difference <strong>{a.difference}</strong></p>)}
+            {reconciliation.locationControl.unmapped!=="0.00"&&<p role="alert">Stock without a mapped account: USD {reconciliation.locationControl.unmapped}</p>}
+          </details>}
           {reconciliation?.opening ? (
             <div>Opening applied on {reconciliation.opening.openingDate}.</div>
           ) : (

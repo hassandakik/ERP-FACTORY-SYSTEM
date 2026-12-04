@@ -1,0 +1,89 @@
+import React from "react";
+import {afterEach,beforeEach,describe,expect,it,vi} from "vitest";
+import {act,cleanup,fireEvent,render,screen,waitFor} from "@testing-library/react";
+import {QueryClient,QueryClientProvider} from "@tanstack/react-query";
+import {activateCompanyCacheScope,beginCompanyCacheTransition} from "../../client/src/lib/companyCacheScope";
+import {RetailSackTripCorrection} from "../../client/src/pages/retail/RetailSackTripCorrection";
+import {RetailSackPayments,type SackSettlement} from "../../client/src/pages/retail/RetailSackPayments";
+import {RetailSackManagementButton} from "../../client/src/pages/retail/RetailSackManagement";
+
+const mocks=vi.hoisted(()=>({selected:{id:7,role:"Owner"},get:vi.fn(),api:vi.fn(),confirm:vi.fn(),prompt:vi.fn(),invalidate:vi.fn()}));
+vi.mock("@/contexts/CompanyContext",()=>({useCompany:()=>({selectedCompany:mocks.selected})}));
+vi.mock("@/lib/queryClient",()=>({apiRequest:mocks.api,queryClient:{invalidateQueries:mocks.invalidate}}));
+vi.mock("@/components/ConfirmHost",()=>({confirmAction:mocks.confirm,promptText:mocks.prompt}));
+vi.mock("../../client/src/pages/retail/retailInventoryTypes",()=>({getJson:mocks.get}));
+vi.mock("../../client/src/pages/retail/retailSupplierImportSpreadsheet",()=>({localISODate:()=>"2026-10-20"}));
+vi.mock("../../client/src/pages/retail/FactorySackIntakeLookup",()=>({FactorySackIntakeLookup:()=>null}));
+vi.mock("../../client/src/pages/retail/RetailSackContents",()=>({RetailSackContents:()=>null}));
+vi.mock("../../client/src/pages/retail/RetailSackSubmissionReview",()=>({RetailSackSubmissionReview:()=>null}));
+vi.mock("../../client/src/pages/retail/RetailSackOffloadDialog",()=>({RetailSackOffloadDialog:()=>null}));
+const review={identity:{dispatchId:44,revision:2},totalBales:1,factoryReceivable:"20.00",retailPayable:"20.00",factoryDate:"2026-10-20",
+  factoryStatus:"CONSOLIDATED",records:[{baleId:10,receiptId:8,status:"submitted",voucherId:19}],blockers:[],reviewFingerprint:"review-1"};
+const reconciliation:SackSettlement={paymentAvailable:true,paymentAccounts:{retail:[{type:"bank",id:4,name:"Retail bank"}],factory:[{type:"cash",id:9,name:"Factory cash"}]},
+  settlement:{paid:"0.00",factoryOutstanding:"20.00",retailOutstanding:"20.00",remainingByReceipt:{"8":"20.00"},unallocatedPartyActivity:false,payments:[]}};
+function harness(component:React.ReactElement){
+  const client=new QueryClient({defaultOptions:{queries:{retry:false},mutations:{retry:false}}});
+  return {...render(component,{wrapper:({children})=><QueryClientProvider client={client}>{children}</QueryClientProvider>}),client};
+}
+function pendingConfirm(){
+ let finish!:(result:boolean)=>void;
+ mocks.confirm.mockImplementationOnce(()=>new Promise<boolean>(resolve=>{finish=resolve;}));
+ return async()=>{await waitFor(()=>expect(mocks.confirm).toHaveBeenCalled());await act(async()=>finish(true));};
+}
+beforeEach(()=>{vi.resetAllMocks();mocks.selected={id:7,role:"Owner"};activateCompanyCacheScope(7);
+  mocks.api.mockResolvedValue({json:async()=>({operationId:8})});mocks.invalidate.mockResolvedValue(undefined);});
+afterEach(cleanup);
+describe("Sack accounting operator reviews",()=>{
+ it("adopts the selected original payable and version without creating a second supplier credit",async()=>{
+  const record={operationId:8,sourceType:"factory",sackReference:"BALE-8",status:"awaiting_receipt",existingPayableVoucherId:19,
+    voucherId:19,confirmationAvailable:true,version:3,supplierId:2,locationId:5,totalCost:"20.00",currency:"USD",invoiceDate:"2026-10-20",contents:[]};
+  mocks.get.mockImplementation(async(url:string)=> url.includes("?limit=")?{rows:[record],nextOffset:null}:url.endsWith("/8")?record:[]);
+  mocks.confirm.mockResolvedValue(true);
+  harness(<RetailSackManagementButton companyId={7}/>);
+  fireEvent.click(screen.getByRole("button",{name:"Sack Management"}));
+  fireEvent.click(await screen.findByRole("button",{name:"BALE-8"}));
+  fireEvent.click(await screen.findByRole("button",{name:"Receive against voucher #19"}));
+  await waitFor(()=>expect(mocks.api).toHaveBeenCalledWith("POST","/api/retail/sack-intake/8/confirm",
+    {expectedVersion:3,confirmExistingPayable:true,adoptPayableVoucherId:19}));
+ });
+ it("posts both payment legs with the selected accounts and prevents a stale confirmation after a company switch",async()=>{
+  const onChanged=vi.fn().mockResolvedValue(undefined);
+  const ui=harness(<RetailSackPayments data={reconciliation} companyId={7} sackId={8} disabled={false} onChanged={onChanged}/>);
+  fireEvent.click(screen.getByText("Record a payment"));
+  fireEvent.change(screen.getByLabelText("Paid from Retail"),{target:{value:"bank:4"}});
+  fireEvent.change(screen.getByLabelText("Received by Factory"),{target:{value:"cash:9"}});
+  fireEvent.change(screen.getByLabelText("Transfer reference"),{target:{value:"BANK-12345"}});
+  fireEvent.change(screen.getByLabelText("Evidence of payment and receipt"),{target:{value:"Both banks confirmed"}});
+  fireEvent.change(screen.getByPlaceholderText("Amount to apply"),{target:{value:"20.01"}});
+  expect((screen.getByRole("button",{name:"Record USD 20.01"}) as HTMLButtonElement).disabled).toBe(true);
+  fireEvent.change(screen.getByPlaceholderText("Amount to apply"),{target:{value:"4.34"}});
+  const finish=pendingConfirm();fireEvent.click(screen.getByRole("button",{name:"Record USD 4.34"}));
+  beginCompanyCacheTransition();activateCompanyCacheScope(9);mocks.selected={id:9,role:"Owner"};
+  ui.rerender(<RetailSackPayments data={reconciliation} companyId={7} sackId={8} disabled={false} onChanged={onChanged}/>);
+  await finish();expect(mocks.api).not.toHaveBeenCalled();
+  activateCompanyCacheScope(7);mocks.selected={id:7,role:"Owner"};
+  ui.rerender(<RetailSackPayments data={reconciliation} companyId={7} sackId={8} disabled={false} onChanged={onChanged}/>);
+  mocks.confirm.mockResolvedValue(true); fireEvent.click(screen.getByRole("button",{name:"Record USD 4.34"}));
+  await waitFor(()=>expect(mocks.api).toHaveBeenCalledWith("POST","/api/retail/sack-intake/8/factory-payment",expect.objectContaining({
+    amount:"4.34",retailCash:{id:4,type:"bank"},factoryCash:{id:9,type:"cash"},allocations:[{receiptId:8,amount:"4.34"}],
+    confirmRetailPayment:true,confirmFactoryReceipt:true})));
+ });
+ it("requires a fresh whole-dispatch review and hides the action on a role change",async()=>{
+  mocks.get.mockResolvedValue(review);mocks.prompt.mockResolvedValue("The warehouse returned the entire shipment");
+  const component=()=> <RetailSackTripCorrection companyId={7} sackId={8} disabled={false}/>;
+  const ui=harness(component());fireEvent.click(screen.getByRole("button",{name:"Review Factory trip reversal"}));
+  await screen.findByText(/combined invoice/);
+  const finish=pendingConfirm();fireEvent.click(screen.getByRole("button",{name:"Reverse whole dispatch"}));
+  await waitFor(()=>expect(mocks.confirm).toHaveBeenCalled());
+  act(()=>{ui.client.setQueryData(["retail-sack-trip-correction",7,8],{...review,reviewFingerprint:"review-2",blockers:["A payment was recorded"]});});
+  await screen.findByRole("alert");await finish();expect(mocks.api).not.toHaveBeenCalled();
+  expect((screen.getByRole("button",{name:"Reverse whole dispatch"}) as HTMLButtonElement).disabled).toBe(true);
+  act(()=>{ui.client.setQueryData(["retail-sack-trip-correction",7,8],{...review,reviewFingerprint:"review-3"});});
+  await waitFor(()=>expect((screen.getByRole("button",{name:"Reverse whole dispatch"}) as HTMLButtonElement).disabled).toBe(false));
+  mocks.confirm.mockResolvedValue(true);fireEvent.click(screen.getByRole("button",{name:"Reverse whole dispatch"}));
+  await waitFor(()=>expect(mocks.api).toHaveBeenCalledWith("POST","/api/retail/sack-intake/8/factory-correction",expect.objectContaining({
+     reviewFingerprint:"review-3",confirmAllReceipts:true,confirmFactoryReversal:true})));
+  mocks.selected={id:7,role:"Admin"};ui.rerender(component());
+  expect(screen.queryByRole("button",{name:"Review Factory trip reversal"})).toBeNull();
+ });
+});

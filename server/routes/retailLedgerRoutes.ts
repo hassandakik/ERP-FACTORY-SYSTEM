@@ -13,6 +13,7 @@ import { z } from "zod";
 
 import { requireAuth, requireNonPOS, requireRole } from "../auth";
 import { db } from "../db";
+import {getActiveCompanyPermissionContext} from "../services/security/activeCompanyPermissionContext";
 import { closedPeriodErrorResponse } from "../lib/closedPeriodError";
 import { getErrorMessage, HttpError } from "../lib/httpHandlers";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../lib/validateRequest";
@@ -163,7 +164,11 @@ export function registerRetailLedgerRoutes(app: Express): void {
     try {
       const companyId = await requireRetailCompany(req, res);
       if (!companyId) return;
-      res.json(await retailInventoryReconciliationTx(db, companyId));
+      const access=await getActiveCompanyPermissionContext(req);
+      const include=access.companyId===companyId&&access.assignedLocationId===null&&["Owner","Admin","Developer"].includes(access.role);
+      res.set("Cache-Control","private, no-store");
+      res.json(await db.transaction(tx=>retailInventoryReconciliationTx(tx,companyId,undefined,include),
+        {isolationLevel:"repeatable read",accessMode:"read only"}));
     } catch (error) {
       sendError(res, error);
     }

@@ -1,3 +1,4 @@
+import {assertPairedCashOwnershipTx} from "../retail/sackPairedCashPostingGuard";
 import { and, desc, eq, sql } from "drizzle-orm";
 import {
   accountingPostingRequests,
@@ -47,6 +48,7 @@ export function createDatabasePostingDependencies(): CentralPostingDependencies 
     ownership: {
       async validateVoucherOwnership({ tx, companyId, voucher, entries }) {
         const targets = collectPostingTargetIds(entries);
+        await assertPairedCashOwnershipTx(tx,companyId,voucher,entries);
 
         if (voucher.locationId != null) {
           await assertCompanyOwnedIds({

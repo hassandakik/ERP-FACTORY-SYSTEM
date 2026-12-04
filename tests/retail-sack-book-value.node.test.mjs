@@ -68,3 +68,22 @@ test("fully tracked micro-unit projection dust is removed, not capitalized",()=>
  assert.equal(result.value,"1.000000000000");
  assert.equal(result.projectionResidual,"-0.000001000000");
 });
+
+test("partial offload and a later transfer keep the originally booked cents at the account actually holding each piece",()=>{
+ const partial=move(7,{...source("1",3),receivingAccountId:10},{mode:"partial",lines:[{variantId:3,quantity:2}]});
+ const [first,rest]=partial.sack.batches;
+ const sack={...partial.sack,batches:[{...first,quantity:1},{...first,offset:1,quantity:1,locationId:3,inventoryAccountId:12},rest]};
+ const stockRows=[stock(1,"1","0.333333"),stock(2,"1","0.333334"),stock(3,"1","0.333333")];
+ const local=reconcileSackBookValue("1",stockRows,[{sackId:7,sack,events:[partial.event]}],true);
+ const rows=local.locations.flatMap(l=>l.accounts.map(a=>[l.locationId,a.accountId,a.booked])).sort((a,b)=>a[0]-b[0]);
+ assert.deepEqual(rows,[[1,10,"0.33"],[2,11,"0.33"],[3,12,"0.34"]]);
+ assert.equal(local.trackedBookedValue,"1.00");
+});
+
+test("mixed stock retains its exact residual when large quantities hide cents in the stored average",()=>{
+ const sack={...source("1",3),receivingAccountId:10};
+ const stockRows=[{...stock(1,"1000003","1"),exactValue:"1000000.280000000000"}];
+ const value=reconcileSackBookValue("1000000.280000000000",stockRows,[{sackId:7,sack,events:[]}],true);
+ assert.equal(value.value,"1000000.280000000000");
+ assert.equal(value.locations[0].aggregateAdjustment,"-1.000000000000");
+});

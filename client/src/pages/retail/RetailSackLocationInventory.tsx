@@ -7,7 +7,7 @@ import {getJson,type Location} from "./retailInventoryTypes";
 import type {SupplierOption} from "./retailSupplierImportTypes";
 import {RetailSackOffloadDialog} from "./RetailSackOffloadDialog";
 
-type Status="remaining"|"receiving"|"available"|"sold"|"discarded"|"all";
+type Status="remaining"|"receiving"|"available"|"in_transit"|"sold"|"discarded"|"all";
 type Filters={sackId:string;sackReference:string;locationId:string;supplierId:string;search:string;status:Status;
  category:string;brand:string;size:string;color:string};
 type Row={key:string;sackId:number;sackReference:string;sackCode:string;supplierId:number;receivedDate:string;
@@ -15,7 +15,7 @@ type Row={key:string;sackId:number;sackReference:string;sackCode:string;supplier
  name:string;category:string;brand:string;size:string;color:string;sku:string;originalQuantity:number;
  quantity:number;remainingQuantity:number;value:string;remainingValue:string;averageCost:string};
 type Result={rows:Row[];total:number;nextOffset:number|null;asOf:string;summary:{
- receivingQuantity:number;availableQuantity:number;soldQuantity:number;discardedQuantity:number;remainingQuantity:number;
+ receivingQuantity:number;availableQuantity:number;inTransitQuantity:number;inTransitValue:string;soldQuantity:number;discardedQuantity:number;remainingQuantity:number;
  remainingValue:string;receivingValue:string;availableValue:string;soldValue:string;discardedValue:string};
  facets:Record<"category"|"brand"|"size"|"color",string[]>};
 type SackOption={id:number;reference:string;code:string;supplierId:number};
@@ -23,7 +23,7 @@ const url="/api/retail/sack-location-inventory";
 const defaults=(locationId="",reference=""):Filters=>({sackId:"",sackReference:reference,locationId,supplierId:"",search:"",status:"remaining",
  category:"",brand:"",size:"",color:""});
 const selectClass="h-10 w-full rounded-md border border-input bg-background px-2 text-sm";
-const statusLabel={receiving:"Receiving — not offloaded",available:"Available — offloaded",sold:"Sold",discarded:"Discarded"};
+const statusLabel={receiving:"Receiving — not offloaded",available:"Available — offloaded",in_transit:"In transit",sold:"Sold",discarded:"Discarded"};
 const pieces=(n:number)=>n.toLocaleString();
 const usd=(s:string)=>"USD "+s;
 
@@ -76,7 +76,7 @@ export function RetailSackLocationInventory({companyId,locations,initialLocation
          <option value="">All locations</option>{locations.map(l=><option key={l.id} value={l.id}>{l.name}{l.active===false?" (inactive)":""}</option>)}</select></label>
        <label className="text-sm">Stock status<select className={selectClass} value={draft.status} onChange={e=>set({status:e.target.value as Status})}>
          <option value="remaining">Remaining stock</option><option value="receiving">Receiving only</option><option value="available">Available only</option>
-         <option value="all">All statuses / history</option><option value="sold">Sold history</option><option value="discarded">Discarded history</option></select></label>
+         <option value="in_transit">In transit</option><option value="all">All statuses / history</option><option value="sold">Sold history</option><option value="discarded">Discarded history</option></select></label>
        <label className="text-sm">Supplier<select className={selectClass} value={draft.supplierId} onChange={e=>set({supplierId:e.target.value})}>
          <option value="">All suppliers</option>{suppliers.data?.map(s=><option key={s.id} value={s.id}>{supplierName(s.id)}</option>)}</select></label>
        <label className="text-sm">Exact sack reference<Input maxLength={191} value={draft.sackReference} placeholder="Original reference or SACK-ID"
@@ -111,7 +111,7 @@ export function RetailSackLocationInventory({companyId,locations,initialLocation
      <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
        {[
          ["Remaining pieces",pieces(summary.remainingQuantity)],["Remaining cost",usd(summary.remainingValue)],
-         ["Receiving pieces",pieces(summary.receivingQuantity)],["Available pieces",pieces(summary.availableQuantity)],
+         ["Receiving pieces",pieces(summary.receivingQuantity)],["Available pieces",pieces(summary.availableQuantity)],["In transit",pieces(summary.inTransitQuantity??0)],
        ].map(([label,value])=><div className="rounded-lg border bg-card p-3" key={label}><p className="text-xs text-muted-foreground">{label}</p>
          <strong className="block text-xl tabular-nums break-words">{value}</strong></div>)}
      </div>
@@ -132,9 +132,9 @@ export function RetailSackLocationInventory({companyId,locations,initialLocation
          <th className="text-right">Pieces</th><th className="text-right">Remaining</th><th className="text-right">Unit cost</th><th className="p-2 text-right">Remaining cost</th></tr></thead>
        <tbody>{data.rows.map(r=><tr key={r.key} className="border-t">
          <td className="p-2">{r.status==="receiving"&&r.remainingQuantity>0&&<input type="checkbox" aria-label={"Select sack "+r.sackReference} checked={selectedSacks.includes(r.sackId)} disabled={!selectedSacks.includes(r.sackId)&&selectedSacks.length>=50} onChange={()=>toggleSack(r.sackId)}/>}</td>
-         <td className="p-2"><Button variant="link" className="h-auto p-0" onClick={()=>{const f={...filters,sackId:String(r.sackId),sackReference:"",status:"all" as const};setDraft(f);setFilters(f);setOffset(0);setSelectedSacks([]);}}>{r.sackReference}</Button>
+         <td className="p-2"><Button variant="ghost" className="h-auto p-0 underline underline-offset-2" onClick={()=>{const f={...filters,sackId:String(r.sackId),sackReference:"",status:"all" as const};setDraft(f);setFilters(f);setOffset(0);setSelectedSacks([]);}}>{r.sackReference}</Button>
            <span className="block text-xs text-muted-foreground">{r.sackCode} · {r.receivedDate}</span><span className="block text-xs">{supplierName(r.supplierId)} · From {locationName(r.originalLocationId)}</span>
-           <Button variant="link" size="sm" className="h-auto p-0" onClick={()=>setOffloadIds([r.sackId])}>{r.status==="receiving"?"Offload sack":"Movement history"}</Button></td>
+           <Button variant="ghost" size="sm" className="h-auto p-0 underline underline-offset-2" onClick={()=>setOffloadIds([r.sackId])}>{r.status==="receiving"?"Offload sack":"Movement history"}</Button></td>
          <td className="py-2">{r.name}<span className="block text-xs text-muted-foreground">{r.category} · {r.brand} · {r.size} / {r.color}</span>
            <span className="block text-xs">{r.barcode}{r.sku?" · "+r.sku:""}</span></td>
          <td>{locationName(r.locationId)}</td><td>{statusLabel[r.status]}</td><td className="text-right tabular-nums">{pieces(r.quantity)}</td>

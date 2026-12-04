@@ -1,3 +1,4 @@
+import { assertStoredPairedCashOwnershipTx } from "../../services/retail/sackPairedCashPostingGuard";
 /**
  * voucherEntryRoutes: VoucherEntryWrite endpoints.
  *
@@ -150,6 +151,7 @@ export function registerVoucherEntryWriteRoutes(app: Express) {
           // Perpetual inventory (wave 8.3): a stock adjustment voucher carries its inventory line.
           await syncStockAdjustmentInventoryTx(tx, voucher.companyId, voucher.id);
           await assertStoredVoucherLinesValid(tx, voucher);
+          await assertStoredPairedCashOwnershipTx(tx, voucher.companyId, voucher.id);
           // Wave 16 (B): audited in the writing transaction.
           await logAudit(
             {

@@ -1,3 +1,8 @@
+import {createRetailTransferDocumentTx,deleteRetailTransferDocumentTx} from "../server/services/retail/retailTransferDocuments";
+import {writeOrdinarySackStockTx} from "../server/services/retail/ordinarySackStockTx";
+import {receiveSackDispatchTx} from "../server/services/retail/receiveSackDispatchTx";
+import {lockSackPosCompanyTx} from "../server/services/retail/retailSackPosStockTx";
+import {trackRetailStockValueTx} from "../server/services/retail/retailInventoryJournal";
 import {describe,expect,it} from "vitest";
 import {withFactoryWorld,type FactoryWorld} from "./helpers/rolledBackFactoryApp";
 import {db} from "../server/db";
@@ -137,14 +142,58 @@ describe("Phase 6 sack offload transaction",()=>{
   expect(await reverse(request)).toMatchObject({replayed:true,reversalVoucherId:result.reversalVoucherId,submissionReversalVoucherId:result.submissionReversalVoucherId});
   expect(await f.counts()).toEqual(counts);
  }));
- it("refuses submitted cancellation after any offload without changing accounting or stock",()=>withFactoryWorld(async w=>{
+ it("returns a partially offloaded sack from both locations and posts the supplier and distribution corrections once",()=>withFactoryWorld(async w=>{
   const f=await fixture(w),s=await f.make("A","200",[item("Shirt",200)]);
   const transfer=await f.send({companyId:w.companyId,idempotencyKey:w.tag+"-move",toLocationId:f.mainId,
     sacks:[{sackId:s.id,expectedVersion:s.version,mode:"partial",lines:[{variantId:s.batches[0].variantId,quantity:1}]}]});
-  const counts=await f.counts(),stock=await f.stock();
-  await expect(reverseExternalPendingSack(w.companyId,s.id,{expectedVersion:transfer.sacks[0].version,
-    reason:"Supplier requested reversal",confirmSupplierCredit:true,confirmStockRemoval:true},{userId:w.userId})).rejects.toThrow(/Offloaded or consumed/);
-  expect(await f.counts()).toEqual(counts);expect(await f.stock()).toEqual(stock);expect(await f.supplierBalance()).toBe(200);
+  const request={expectedVersion:transfer.sacks[0].version,reason:"Supplier requested reversal",confirmSupplierCredit:true,confirmStockRemoval:true};
+  const reversed=await reverseExternalPendingSack(w.companyId,s.id,request,{userId:w.userId});
+  expect(reversed).toMatchObject({replayed:false,status:"reversed",reversedStockQuantity:200});
+  expect((await f.stock()).every(r=>Number(r.quantity)===0)).toBe(true);
+  expect(await f.supplierBalance()).toBe(0);
+  const counts=await f.counts();
+  expect(await reverseExternalPendingSack(w.companyId,s.id,request,{userId:w.userId})).toMatchObject({replayed:true});
+  expect(await f.counts()).toEqual(counts);
+ }));
+ it("preserves piece custody and booked cents across transfer, dispatch, receive, shortage, and untracked gain",()=>withFactoryWorld(async w=>{
+  const f=await fixture(w),s=await f.make("A","1",[item("Shirt",3)]),variantId=s.batches[0].variantId;
+  const main=await f.distinctMainAccount(),actor={userId:w.userId};
+  await f.send({companyId:w.companyId,idempotencyKey:w.tag+"-off",toLocationId:f.mainId,sacks:[{sackId:s.id,expectedVersion:s.version,mode:"all"}]});
+  const total=async()=>(await readSackAwareRetailValue(db,w.companyId)).value.toFixed(2);
+  const at=(id:number)=>db.transaction(async tx=>(await ledgerBalanceOf(tx,w.companyId,[id])).toFixed(2));
+  const transfer=await db.transaction(tx=>createRetailTransferDocumentTx(tx,w.companyId,{idempotencyKey:w.tag+"-move",
+    fromLocationId:f.mainId,toLocationId:f.otherId,items:[{variantId,quantity:1}]},actor,false));
+  expect(await at(main)).toBe("0.67");
+  expect(await total()).toBe("1.00");
+  await db.transaction(tx=>deleteRetailTransferDocumentTx(tx,w.companyId,transfer.operationId,0,actor,()=>{}));
+  expect(await at(main)).toBe("1.00");
+  const dispatch=await w.one("INSERT INTO retail_stock_operations(company_id,operation_type,idempotency_key,created_by,metadata) VALUES($1,'transfer_dispatch',$2,$3,'{}') RETURNING id",[w.companyId,w.tag+"-transit",w.userId]);
+  const moved=await db.transaction(async tx=>{
+   await lockSackPosCompanyTx(tx,w.companyId);
+   return writeOrdinarySackStockTx(tx,{companyId:w.companyId,variantId,locationId:f.mainId,kind:"transfer",
+     destination:f.otherId,quantity:2,documentId:dispatch,revision:0,reverse:false,deferred:true,eventKey:"fixture-dsp-"+dispatch,
+     actor,tracker:await trackRetailStockValueTx(tx,w.companyId,[{variantId,locationId:f.mainId}])});
+  });
+  expect(moved?.allocation).toMatchObject({trackedBookedCost:"0.67",legacyQuantity:0});
+  expect(await at(main)).toBe("0.33");
+  expect(await total()).toBe("0.33");
+  expect((await readSackLocationInventory(w.companyId,{sackId:String(s.id),status:"in_transit"})).rows).toHaveLength(1);
+  await db.transaction(async tx=>{
+    await lockSackPosCompanyTx(tx,w.companyId);
+    return receiveSackDispatchTx(tx,{companyId:w.companyId,documentId:dispatch,variantId,from:f.mainId,to:f.otherId,quantity:2,
+      allocation:moved?.allocation,actor,tracker:await trackRetailStockValueTx(tx,w.companyId,[{variantId,locationId:f.otherId}])});
+  });
+  expect(await total()).toBe("1.00");
+  const adjust=(target:number)=>db.transaction(async tx=>{
+    await lockSackPosCompanyTx(tx,w.companyId);
+    return writeOrdinarySackStockTx(tx,{companyId:w.companyId,variantId,locationId:f.otherId,kind:"adjust",target,gainCost:"2",
+      eventKey:"fixture-count-"+dispatch+"-"+target,actor,tracker:await trackRetailStockValueTx(tx,w.companyId,[{variantId,locationId:f.otherId}])});
+  });
+  expect((await adjust(1))?.allocation).toMatchObject({trackedBookedCost:"0.33",exactCost:"0.333334"});
+  expect(await total()).toBe("0.67");
+  expect((await adjust(2))?.allocation).toMatchObject({untrackedGain:"1.000000"});
+  expect(await total()).toBe("2.67");
+  expect(await f.supplierBalance()).toBe(1);
  }));
  it("bulk rollback on a later invalid sack, two sacks of the same variant, shared-account transfer without JV",()=>withFactoryWorld(async w=>{
   const f=await fixture(w),a=await f.make("A","200",[item("Shirt",200)]),b=await f.make("B","60",[item("Shirt",30)]);

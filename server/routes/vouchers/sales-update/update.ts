@@ -1,3 +1,4 @@
+import { assertStoredPairedCashOwnershipTx } from "../../../services/retail/sackPairedCashPostingGuard";
 import { assertPostingLedgerLeavesTx } from "../../../services/accounting/postableLedgerAccountPolicy";
 /**
  * voucherSalesUpdateRoutes: VoucherUpdate endpoints.
@@ -250,6 +251,7 @@ export function registerVoucherUpdateRoutes(app: Express) {
           await rebalanceVoucherRoundingTx(tx, { companyId: existingVoucher.companyId, voucherId: id });
         }
 
+        if (replacesEntries || (wasOptional && !willBeOptional)) await assertStoredPairedCashOwnershipTx(tx, existingVoucher.companyId, id);
         // Perpetual inventory (wave 8.3): a stock adjustment voucher carries its inventory line.
         await syncStockAdjustmentInventoryTx(tx, existingVoucher.companyId, id);
 

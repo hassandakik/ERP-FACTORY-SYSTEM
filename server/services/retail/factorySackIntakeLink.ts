@@ -53,6 +53,8 @@ export async function findFactorySackCandidates(retailCompanyId:number,raw:unkno
       WHERE b.company_id=${input.factoryCompanyId} AND lower(trim(b.bale_reference))=lower(${input.reference})
         AND f.status IN ('POSTED','CONSOLIDATED') AND d.status='CLOSED' AND f.currency='USD'
         AND NOT EXISTS (SELECT 1 FROM factory_dispatch_trip_exports e WHERE e.company_id=f.company_id AND e.financial_id=f.id)
+        AND NOT EXISTS (SELECT 1 FROM retail_stock_operations credit WHERE credit.company_id=f.company_id
+          AND credit.operation_type='sack_combined_trip_credit' AND credit.reference_id=f.id::text)
         AND NOT EXISTS (SELECT 1 FROM retail_stock_operations r WHERE r.company_id=b.company_id
           AND r.idempotency_key='retail-sack-source:'||b.company_id::text||':'||b.bale_id::text)
       ORDER BY f.id,b.bale_id LIMIT 20
@@ -84,6 +86,6 @@ export async function linkFactorySackForIntake(retailCompanyId:number,raw:unknow
     await registerFactoryRetailSackPairTx(tx,pair);
     return reserveFactorySackSourceTx(tx,{...pair,receivingLocationId:input.receivingLocationId,
       orderId:input.orderId,dispatchId:input.dispatchId,baleId:input.baleId,
-      expectedRevision:input.expectedRevision,expectedSourceFingerprint:input.expectedSourceFingerprint,expectedPayableCost:input.expectedPayableCost});
+      expectedRevision:input.expectedRevision,expectedSourceFingerprint:input.expectedSourceFingerprint,expectedPayableCost:input.expectedPayableCost,expectedOrderChargeFingerprint:input.expectedOrderChargeFingerprint});
   });
 }

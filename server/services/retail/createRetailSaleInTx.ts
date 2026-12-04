@@ -174,7 +174,7 @@ export async function createRetailSaleInTx(
         `Insufficient stock for ${variant.productName} / ${variant.color} / ${variant.size}. Available: ${stock.quantity}`
       );
     }
-    if(sackSale)await setSackInventoryQuantity(tx,companyId,line.variantId,input.locationId,after,sackSale.plan.averageCost);
+    if(sackSale)await setSackInventoryQuantity(tx,companyId,line.variantId,input.locationId,after,sackSale.plan.averageCost,"-"+sackSale.plan.exactCost);
     else await setInventoryQuantity(tx, companyId, line.variantId, input.locationId, after);
     const [saleItem] = await tx
       .insert(retailPosSaleItems)

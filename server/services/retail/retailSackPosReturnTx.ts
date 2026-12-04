@@ -83,7 +83,7 @@ async function verifySaleVoucherTx(tx:DbTransaction,companyId:number,saleId:numb
 export async function returnSackPosStockTx(tx:DbTransaction,input:{
  companyId:number;saleId:number;saleItemId:number;variantId:number;locationId:number;
  sold:string;alreadyReturned:string;unitCost:string;quantity:number;restock:boolean;
- stock:{quantity:string;averageCost:string};
+ stock:{quantity:string;averageCost:string;exactValue?:string};
 }){
  const {companyId,saleId,saleItemId,variantId,locationId,quantity,restock,stock}=input;
  const allocation=await loadSaleAllocationTx(tx,companyId,saleId,saleItemId,variantId,locationId,input.sold,input.unitCost);
@@ -91,15 +91,15 @@ export async function returnSackPosStockTx(tx:DbTransaction,input:{
  const alreadyReturned=Number(input.alreadyReturned);
  const sources=await loadSackPosSourcesTx(tx,companyId,{sackIds:[...new Set(allocation.ranges.map(r=>r.sackId))]});
  const plan=planSackPosReturn(allocation,alreadyReturned,quantity,r=>findOriginalAllocation(sources,r));
- const originalBooked=(await bookedTrackedCostTx(tx,companyId,locationId,sources,allocation.ranges)).plus(allocation.legacyBookedCost);
+ const originalBooked=(await bookedTrackedCostTx(tx,companyId,locationId,sources,allocation.ranges,false)).plus(allocation.legacyBookedCost);
  if(!originalBooked.eq(allocation.bookedCost))throw Error("Original sale booked cost changed");
  await verifySaleVoucherTx(tx,companyId,saleId,locationId,originalBooked);
  const booked=(await bookedTrackedCostTx(tx,companyId,locationId,sources,plan.ranges)).plus(legacyBookedPortion(allocation,alreadyReturned,quantity));
- const projected=restock?projectSackReceipt(stock.quantity,stock.averageCost,quantity,plan.exactCost):null;
+ const projected=restock?projectSackReceipt(stock.quantity,stock.averageCost,quantity,plan.exactCost,stock.exactValue):null;
  if(projected){
    const delta=new MoneyDecimal(projected.valueDelta),exact=new MoneyDecimal(plan.exactCost);
    if(delta.minus(exact).abs().gte("0.005"))throw Error("Restocked sack cost cannot reconcile to aggregate inventory precision");
-   await setSackInventoryQuantity(tx,companyId,variantId,locationId,projected.quantity,projected.averageCost);
+   await setSackInventoryQuantity(tx,companyId,variantId,locationId,projected.quantity,projected.averageCost,plan.exactCost);
  }
  await persistSackPosRangesTx(tx,companyId,sources,plan.ranges,saleItemId,restock?"restock":"discard");
  return {after:projected?.quantity??stock.quantity,unitCost:plan.unitCost,
@@ -113,7 +113,7 @@ export async function returnSackPosStockTx(tx:DbTransaction,input:{
 /** A historical sale without sack provenance can be restored as untracked stock.
  * Preserve any current tracked pieces; do not create a fictitious sack. */
 export async function restoreLegacyReturnAlongsideSacksTx(tx:DbTransaction,input:{
- companyId:number;variantId:number;locationId:number;quantity:number;unitCost:string;stock:{quantity:string;averageCost:string};
+ companyId:number;variantId:number;locationId:number;quantity:number;unitCost:string;stock:{quantity:string;averageCost:string;exactValue?:string};
 }){
  const sources=await loadSackPosSourcesTx(tx,input.companyId,{variantId:input.variantId,locationId:input.locationId});
  if(!sources.length)return null;
@@ -123,9 +123,10 @@ export async function restoreLegacyReturnAlongsideSacksTx(tx:DbTransaction,input
  if(q.lt(0)||average.lt(0))throw Error("Resolve negative tracked aggregate inventory before return");
  const value=lineAmount(input.quantity,input.unitCost);
  const after=q.plus(input.quantity);
- const next=q.times(average).plus(value).div(after).toDecimalPlaces(6);
+ const beforeValue=new MoneyDecimal(input.stock.exactValue??q.times(average));
+ const next=beforeValue.plus(value).div(after).toDecimalPlaces(6);
  if(after.gte("100000000000000")||next.gte("100000000000000"))throw Error("Returned inventory exceeds storage precision");
- if(after.times(next).minus(q.times(average)).minus(value).abs().gte("0.005"))throw Error("Untracked return cannot reconcile alongside sack stock");
- await setSackInventoryQuantity(tx,input.companyId,input.variantId,input.locationId,after.toFixed(6),next.toFixed(6));
+ if(input.stock.exactValue===undefined&&after.times(next).minus(beforeValue).minus(value).abs().gte("0.005"))throw Error("Untracked return cannot reconcile alongside sack stock");
+ await setSackInventoryQuantity(tx,input.companyId,input.variantId,input.locationId,after.toFixed(6),next.toFixed(6),value.toFixed(12));
  return after.toFixed(6);
 }

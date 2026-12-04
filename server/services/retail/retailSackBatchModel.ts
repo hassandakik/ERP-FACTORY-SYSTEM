@@ -8,8 +8,8 @@ const money = z.string().regex(/^\d{1,14}(?:\.\d{1,6})?$/);
 const rangeSchema = z.object({
   sackId: id, rowNumber: id.min(2), variantId: id, barcode: z.string().min(1),
   locationId: id, offset: z.number().int().nonnegative(), quantity: id,
-  status: z.enum(["receiving", "available", "sold", "discarded"]),
-  saleItemId: id.optional(),
+  status: z.enum(["receiving", "available", "sold", "discarded","in_transit"]),
+  saleItemId: id.optional(), inventoryAccountId: id.optional(), transferOperationId: id.optional(),
 });
 const allocationLine = z.object({
   rowNumber: id.min(2), quantity: id, unitCostFloor: money,
@@ -45,6 +45,9 @@ export function readSubmittedSack(sackId: number, metadata: unknown): SubmittedS
     const previous = coverage.get(range.rowNumber);
     if (!line || range.sackId !== sackId || range.offset !== (previous?.end ?? 0) ||
         (previous && (previous.variantId !== range.variantId || previous.barcode !== range.barcode)) ||
+        (Boolean(range.transferOperationId)!==Boolean(range.inventoryAccountId)) ||
+        (range.status==="receiving" && range.transferOperationId!==undefined) ||
+        (range.status==="in_transit" && !range.transferOperationId) ||
         (range.status === "sold" && !range.saleItemId) ||
         (range.status !== "sold" && range.saleItemId !== undefined)) {
       throw new Error("Invalid sack range coverage or provenance");

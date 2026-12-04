@@ -1,3 +1,5 @@
+import { writeOrdinarySackStockTx } from "./ordinarySackStockTx";
+import { lockSackPosCompanyTx } from "./retailSackPosStockTx";
 import Decimal from "decimal.js";
 import { and, eq } from "drizzle-orm";
 import { retailStockOperations } from "@shared/schema";
@@ -28,6 +30,7 @@ export async function postRetailSupplierPurchase(
   const { input, currency, rate, rateString, fingerprint, transactionTotal, debit, credit } = retailSupplierPurchase;
 
   return db.transaction(async (tx) => {
+    await lockSackPosCompanyTx(tx,companyId);
     const retailSupplierPurchaseOperation = await beginRetailSupplierPurchaseOperation(
       { input, fingerprint, currency },
       tx,
@@ -63,7 +66,9 @@ export async function postRetailSupplierPurchase(
           : basis.times(beforeAvg).plus(addedQty.times(unitCost)).div(basis.plus(addedQty));
       const avgStored = nextAverage.toDecimalPlaces(6, Decimal.ROUND_HALF_UP);
       receivedValue = receivedValue.plus(addedQty.times(unitCost));
-      await setInventoryQuantity(
+      const traced=await writeOrdinarySackStockTx(tx,{companyId,locationId:input.locationId,variantId:assigned.variantId,actor,
+        kind:"adjust",target:totalQty.toNumber(),gainCost:unitCost.toFixed(12),eventKey:"supplier-purchase:"+operation.id+":"+line.rowNumber});
+      if(!traced)await setInventoryQuantity(
         tx,
         companyId,
         assigned.variantId,
@@ -84,7 +89,7 @@ export async function postRetailSupplierPurchase(
         referenceId: operation.id,
         createdBy: actor.userId,
         metadata: {
-          supplierId: input.supplierId,
+          ...(traced?{sackStock:traced.allocation}:{}),supplierId: input.supplierId,
           invoiceReference: input.invoiceReference,
           invoiceCurrency: currency,
           invoiceUnitCost: line.costPrice,

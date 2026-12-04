@@ -1,3 +1,5 @@
+import {writeOrdinarySackStockTx} from "../../services/retail/ordinarySackStockTx";
+import {lockSackPosCompanyTx} from "../../services/retail/retailSackPosStockTx";
 // Extracted from ./retailTransferWorkflowRoutes.ts
 import type { Express } from "express";
 import { and, desc, eq, sql } from "drizzle-orm";
@@ -42,6 +44,7 @@ type TransferMeta = {
   quantity?: number;
   sourceUnitCost?: string;
   inTransitValue?: string;
+  sackStock?: unknown;
   dispatchedAt?: string;
   voucherDate?: string;
   revision?: number;
@@ -122,6 +125,7 @@ export function registerRetailTransferDispatchRoutes(app: Express) {
         ]);
         const actor = currentUserId(req);
         const result = await db.transaction(async (tx) => {
+          await lockSackPosCompanyTx(tx,companyId);
           const variant = await ensureRetailVariant(tx, companyId, body.variantId);
           const [variantPhotos] = await tx
             .select({
@@ -185,8 +189,14 @@ export function registerRetailTransferDispatchRoutes(app: Express) {
             { variantId: body.variantId, locationId: body.fromLocationId },
           ]);
           const after = source.quantity - body.quantity;
-          await setInventoryQuantity(tx, companyId, body.variantId, body.fromLocationId, after);
-          const inTransitValue = new MoneyDecimal(source.averageCost).times(body.quantity).toDecimalPlaces(2);
+          const moved=await writeOrdinarySackStockTx(tx,{companyId,variantId:body.variantId,locationId:body.fromLocationId,
+            actor:{userId:actor,username:req.user?.username},tracker,kind:"transfer",destination:body.toLocationId,
+            quantity:body.quantity,eventKey:"dispatch:"+created.id,documentId:created.id,revision:0,reverse:false,deferred:true});
+          if(!moved)await setInventoryQuantity(tx, companyId, body.variantId, body.fromLocationId, after);
+          const allocation=moved?.allocation;
+          const booked=allocation&&"trackedBookedCost" in allocation?allocation:null;
+          const inTransitValue=booked?new MoneyDecimal(booked.trackedBookedCost!).plus(booked.legacyBookedCost!):
+            new MoneyDecimal(source.averageCost).times(body.quantity).toDecimalPlaces(2);
           const details: TransferMeta = {
             status: "otw",
             variantId: body.variantId,
@@ -201,7 +211,8 @@ export function registerRetailTransferDispatchRoutes(app: Express) {
             fromLocationId: body.fromLocationId,
             toLocationId: body.toLocationId,
             quantity: body.quantity,
-            sourceUnitCost: String(source.averageCost),
+            sourceUnitCost: booked?new MoneyDecimal(booked.exactCost!).div(body.quantity).toFixed(6):String(source.averageCost),
+            ...(booked?{sackStock:booked}:{}),
             inTransitValue: inTransitValue.toFixed(2),
             dispatchedAt: new Date().toISOString(),
             voucherDate: await companyBusinessDate(companyId, tx),
@@ -234,7 +245,7 @@ export function registerRetailTransferDispatchRoutes(app: Express) {
             contra: [
               {
                 accountCode: IN_TRANSIT_ASSET,
-                amount: inTransitValue,
+                amount: booked?new MoneyDecimal(booked.legacyBookedCost!):inTransitValue,
                 narration: `Retail transfer #${created.id}: in-transit stock asset`,
               },
             ],

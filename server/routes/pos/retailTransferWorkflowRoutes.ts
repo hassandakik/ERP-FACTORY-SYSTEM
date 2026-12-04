@@ -1,3 +1,6 @@
+import {receiveSackDispatchTx} from "../../services/retail/receiveSackDispatchTx";
+import {writeOrdinarySackStockTx} from "../../services/retail/ordinarySackStockTx";
+import {lockSackPosCompanyTx} from "../../services/retail/retailSackPosStockTx";
 import type { Express } from "express";
 import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -55,6 +58,7 @@ export function registerRetailTransferWorkflowRoutes(app: Express): void {
         const actor = currentUserId(req);
         const allowed = await retailAllowedLocationIds(req, companyId);
         const result = await db.transaction(async (tx) => {
+          await lockSackPosCompanyTx(tx,companyId);
           // Lock transfer itself: two receivers cannot receive the same dispatch.
           await tx.execute(
             sql`SELECT id FROM retail_stock_operations WHERE id = ${transferId} AND company_id = ${companyId} FOR UPDATE`
@@ -91,7 +95,12 @@ export function registerRetailTransferWorkflowRoutes(app: Express): void {
             { variantId: details.variantId, locationId: details.toLocationId },
           ]);
           const after = dest.quantity + details.quantity;
-          await setInventoryQuantity(
+          const actorInfo={userId:actor,username:req.user?.username};
+          const received=details.sackStock?await receiveSackDispatchTx(tx,{companyId,documentId:transferId,variantId:details.variantId,
+            from:details.fromLocationId,to:details.toLocationId,quantity:details.quantity,allocation:details.sackStock,actor:actorInfo,tracker}):null;
+          const legacy=received?null:await writeOrdinarySackStockTx(tx,{companyId,kind:"adjust",target:after,gainCost:details.sourceUnitCost,
+            actor:actorInfo,tracker,variantId:details.variantId,locationId:details.toLocationId,eventKey:"receive:"+transferId});
+          if(!received&&!legacy)await setInventoryQuantity(
             tx,
             companyId,
             details.variantId,
@@ -111,7 +120,7 @@ export function registerRetailTransferWorkflowRoutes(app: Express): void {
             referenceType: "retail_transfer",
             referenceId: transferId,
             createdBy: actor,
-            metadata: { ...details, phase: "receive", fromLocationId: details.fromLocationId },
+            metadata: { ...details, ...(received?{sackStock:received.allocation}:{}),phase: "receive", fromLocationId: details.fromLocationId },
           });
           await tracker.post({
             kind: "transfer",
@@ -121,7 +130,7 @@ export function registerRetailTransferWorkflowRoutes(app: Express): void {
             contra: [
               {
                 accountCode: IN_TRANSIT_ASSET,
-                amount: new MoneyDecimal(details.inTransitValue).negated(),
+                amount: new MoneyDecimal(received?.legacyBookedCost??details.inTransitValue).negated(),
                 narration: `Retail transfer #${transferId}: clear in-transit stock asset`,
               },
             ],

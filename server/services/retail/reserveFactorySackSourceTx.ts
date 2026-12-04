@@ -27,6 +27,7 @@ export const reserveFactorySackSchema = factoryRetailPairSchema.extend({
   baleId: id,
   expectedRevision: id,
   expectedSourceFingerprint: z.string().regex(/^[a-f0-9]{64}$/),
+  expectedOrderChargeFingerprint:z.string().regex(/^[a-f0-9]{64}$/).optional(),
   expectedPayableCost: z.string().regex(/^\d{1,14}\.\d{2}$/).optional(),
 });
 const identitySchema = factoryRetailPairSchema.extend({
@@ -34,7 +35,8 @@ const identitySchema = factoryRetailPairSchema.extend({
   baleId: id, baleReference: z.string().trim().min(1).max(191), sourceScanId: z.string().regex(/^\d+$/),
   sourceFingerprint: z.string().regex(/^[a-f0-9]{64}$/),
   goodsCost: z.string().regex(/^\d{1,18}\.\d{2}$/),
-  allocationVersion:z.literal(1).optional(),
+  allocationVersion:z.literal(1).optional(),orderChargeCost:z.string().regex(/^\d{1,14}\.\d{2}$/).optional(),
+  orderChargeFingerprint:z.string().regex(/^[a-f0-9]{64}$/).optional(),
   billableChargeCost:z.string().regex(/^\d{1,14}\.\d{2}$/).optional(),
   discountCost:z.string().regex(/^\d{1,14}\.\d{2}$/).optional(),
   payableCost:z.string().regex(/^\d{1,14}\.\d{2}$/).optional(),
@@ -62,6 +64,7 @@ export async function reserveFactorySackSourceTx(tx: DbTransaction, raw: unknown
   }
   if ((source.billableChargeCost!=="0.00"||source.discountCost!=="0.00")&&input.expectedPayableCost===undefined)
     throw Error("Review the allocated Factory payable before reserving this charged sack");
+  if((input.expectedOrderChargeFingerprint??null)!==source.orderChargeFingerprint)throw Error("Order charge evidence changed; review the finalized order charges before reserving");
   if(input.expectedPayableCost!==undefined&&input.expectedPayableCost!==source.payableCost)
     throw Error("Factory sack payable changed; review the allocation again");
   if (await findTripPoExportTx(tx, scope, source.financialId)) {
@@ -74,6 +77,7 @@ export async function reserveFactorySackSourceTx(tx: DbTransaction, raw: unknown
     dispatchId: source.dispatchId, financialId: source.financialId, revision: source.revision,
     baleId: source.baleId, baleReference: source.baleReference, sourceScanId: source.sourceScanId,
     sourceFingerprint: source.sourceFingerprint, goodsCost: source.goodsCost,
+    orderChargeCost:source.orderChargeCost,orderChargeFingerprint:source.orderChargeFingerprint??undefined,
     allocationVersion:source.allocationVersion,billableChargeCost:source.billableChargeCost,
     discountCost:source.discountCost,payableCost:source.payableCost,
   });
@@ -108,7 +112,7 @@ export async function reserveFactorySackSourceTx(tx: DbTransaction, raw: unknown
   // Destination reservation stays distinct from a pending financial receipt.
   // A later phase consumes it in the same transaction as the one payable.
   await assertTransactionCompanyScope(tx, input.retailCompanyId);
-  await assertSackReferenceUnclaimedTx(tx, input.retailCompanyId, source.baleReference, "reserve");
+  await assertSackReferenceUnclaimedTx(tx, input.retailCompanyId, source.baleReference, "reserve",source);
   const [destination] = await tx.insert(retailStockOperations).values({
     companyId: input.retailCompanyId, operationType: RETAIL_SOURCE_RESERVATION,
     idempotencyKey: key, referenceId: source.baleReference,

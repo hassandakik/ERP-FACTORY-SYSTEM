@@ -25,6 +25,14 @@ import { previewSackOffload,listSackOffloadHistory } from "../services/retail/re
 import {reverseExternalPendingSack,reversePendingSackSchema,sackReversalEnabled} from "../services/retail/reverseExternalPendingSack";
 import {readFactorySackTripForIntake} from "../services/retail/readFactorySackTripReconciliation";
 
+import {confirmFactorySackPayment,reverseFactorySackPayment,confirmFactorySackPaymentSchema,reverseFactorySackPaymentSchema} from "../services/retail/factorySackSettlement";
+import {previewFactorySackTripCorrection,reverseFactorySackTrip,reverseFactorySackTripSchema} from "../services/retail/reverseFactorySackTrip";
+const routeId=z.coerce.number().int().positive().max(2147483647);
+const sackParams=z.strictObject({id:routeId});
+const paymentInput={params:sackParams,query:emptyQuery,body:confirmFactorySackPaymentSchema} satisfies RequestSchemas;
+const paymentReversalInput={params:sackParams.extend({paymentId:routeId}),query:emptyQuery,body:reverseFactorySackPaymentSchema} satisfies RequestSchemas;
+const correctionReviewInput={params:sackParams,query:emptyQuery} satisfies RequestSchemas;
+const correctionInput={params:sackParams,query:emptyQuery,body:reverseFactorySackTripSchema} satisfies RequestSchemas;
 const reverseSackInput={params:z.strictObject({id:z.coerce.number().int().positive().max(2147483647)}),query:emptyQuery,body:reversePendingSackSchema} satisfies RequestSchemas;
 const offloadInput={query:emptyQuery,body:sackBulkOffloadSchema} satisfies RequestSchemas;
 const submissionInput={params:z.strictObject({id:z.coerce.number().int().positive().max(Number.MAX_SAFE_INTEGER)}),query:emptyQuery,body:submitSackInputSchema} satisfies RequestSchemas;
@@ -49,8 +57,7 @@ function errorResponse(res: Response, error: unknown) {
   return res.status(/already|changed|conflict/i.test(message) ? 409 : 400).json({ message });
 }
 
-/** Phase 2: draft-only routes. Confirmed receipt and posting are deliberately
- * not exposed before linked payable reconciliation and lifecycle checks. */
+/** Company-scoped receipt, stock movement and paired financial workflows. */
 export function registerRetailSackIntakeRoutes(app: Express) {
   app.get("/api/retail/sack-intake", requireAuth, requireNonPOS, async (req,res) => {
     try {
@@ -131,6 +138,38 @@ export function registerRetailSackIntakeRoutes(app: Express) {
       emptyQuery.parse(req.query);
       res.set("Cache-Control","private, no-store");
       return res.json(await readFactorySackTripForIntake(companyId,id));
+    }catch(error){return errorResponse(res,error);}
+  });
+  app.post("/api/retail/sack-intake/:id/factory-payment",requireAuth,requireNonPOS,validateRequest(paymentInput),async(req,res)=>{
+    try{
+      const companyId=await intakeCompany(req,res);if(!companyId)return;
+      res.set("Cache-Control","private, no-store");
+      const result=await confirmFactorySackPayment(companyId,Number(req.params.id),req.body);
+      return res.status(result.replayed?200:201).json(result);
+    }catch(error){return errorResponse(res,error);}
+  });
+  app.post("/api/retail/sack-intake/:id/factory-payment/:paymentId/reverse",requireAuth,requireNonPOS,validateRequest(paymentReversalInput),async(req,res)=>{
+    try{
+      const companyId=await intakeCompany(req,res);if(!companyId)return;
+      res.set("Cache-Control","private, no-store");
+      const result=await reverseFactorySackPayment(companyId,Number(req.params.id),Number(req.params.paymentId),req.body);
+      return res.status(result.replayed?200:201).json(result);
+    }catch(error){return errorResponse(res,error);}
+  });
+  app.get("/api/retail/sack-intake/:id/factory-correction",requireAuth,requireNonPOS,validateRequest(correctionReviewInput),async(req,res)=>{
+    try{
+      const companyId=await intakeCompany(req,res);if(!companyId)return;
+      res.set("Cache-Control","private, no-store");
+      const result=await previewFactorySackTripCorrection(companyId,Number(req.params.id));
+      return res.json(result);
+    }catch(error){return errorResponse(res,error);}
+  });
+  app.post("/api/retail/sack-intake/:id/factory-correction",requireAuth,requireNonPOS,validateRequest(correctionInput),async(req,res)=>{
+    try{
+      const companyId=await intakeCompany(req,res);if(!companyId)return;
+      res.set("Cache-Control","private, no-store");
+      const result=await reverseFactorySackTrip(companyId,Number(req.params.id),req.body);
+      return res.status(result.replayed?200:201).json(result);
     }catch(error){return errorResponse(res,error);}
   });
   app.post("/api/retail/sack-intake/:id/submit",requireAuth,requireNonPOS,validateRequest(submissionInput),async(req,res)=>{

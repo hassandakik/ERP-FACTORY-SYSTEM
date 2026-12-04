@@ -77,8 +77,9 @@ export const RETAIL_SACK_VOUCHER_LOCK_MESSAGE =
   "This voucher belongs to a Retail sack. Correct it through Sack Management to preserve stock and supplier accounting.";
 
 export function isRetailSackVoucher(voucher: { sourceModule?: string | null; voucherNumber?: string | null }): boolean {
+  if(voucher.sourceModule?.toUpperCase()==="FACTORY"&&/^FDSACK-CR-\d+-\d+$/.test(voucher.voucherNumber??""))return true;
   return voucher.sourceModule?.toLowerCase() === "retail" &&
-    /^RETAIL-SACK-(?:(?:SUB|OFF|REV|SUBREV)-)?\d+$/.test(voucher.voucherNumber ?? "");
+    /^RETAIL-SACK-(?:(?:SUB|OFF|REV|SUBREV|OFFREV|CUSTODY|LOSS|CASH-(?:F|R|FR|RR))-)?\d+$/.test(voucher.voucherNumber ?? "");
 }
 
 /**

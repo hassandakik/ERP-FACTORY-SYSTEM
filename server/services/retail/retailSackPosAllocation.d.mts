@@ -4,7 +4,8 @@ export type AvailableRange=Omit<SaleRange,"value">&{status:"receiving"|"availabl
 export type SaleAllocation={quantity:number;ranges:SaleRange[];legacyQuantity:number;legacyCost:string;exactCost:string};
 export type ReturnAllocation=Omit<SaleAllocation,"quantity">&{unitCost:string};
 export function rangeMicros(line:OriginalCostLine,offset:number,quantity:number):bigint;
-export function planSackPosSale(stock:{quantity:string;averageCost:string},sources:readonly AvailableRange[],variantId:number,locationId:number,quantity:number):ReturnAllocation&{quantity:string;averageCost:string};
+export function planSackPosSale(stock:{quantity:string;averageCost:string;exactValue?:string},sources:readonly AvailableRange[],variantId:number,locationId:number,quantity:number):ReturnAllocation&{quantity:string;averageCost:string};
+export const planSackStockRemoval:typeof planSackPosSale;
 export function planSackPosReturn(sale:SaleAllocation,alreadyReturned:number,quantity:number,resolveAllocation:(range:SaleRange)=>OriginalCostLine):ReturnAllocation;
-export function applySackPosRangeChanges<T extends {sackId:number;rowNumber:number;variantId:number;locationId:number;offset:number;quantity:number;status:"receiving"|"available"|"sold"|"discarded";saleItemId?:number}>(batches:readonly T[],changes:readonly SaleRange[],saleItemId:number,disposition:"sale"|"restock"|"discard"):T[];
+export function applySackPosRangeChanges<T extends {sackId:number;rowNumber:number;variantId:number;locationId:number;offset:number;quantity:number;status:"receiving"|"available"|"sold"|"discarded"|"in_transit";saleItemId?:number}>(batches:readonly T[],changes:readonly SaleRange[],saleItemId:number,disposition:"sale"|"restock"|"discard"):T[];
 export function bookedSackPieceCost(events:ReadonlyArray<{movedRanges:ReadonlyArray<Pick<SaleRange,"sackId"|"rowNumber"|"offset"|"quantity"|"value">>}>,selected:readonly SaleRange[],resolveAllocation:(range:Pick<SaleRange,"sackId"|"rowNumber">)=>OriginalCostLine):string;

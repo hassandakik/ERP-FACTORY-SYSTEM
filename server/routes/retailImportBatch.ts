@@ -13,7 +13,8 @@ import { retailStockMovements } from "@shared/schema/retailPos";
 import type { DbTransaction } from "../db";
 import { getOrCreateBrand } from "../services/retail/retailBrands";
 import { trackRetailStockValueTx } from "../services/retail/retailInventoryJournal";
-import {assertNoLiveSackStockTx} from "../services/retail/retailSackStockGuard";
+import {writeOrdinarySackStockTx,repriceImportedResidualTx} from "../services/retail/ordinarySackStockTx";
+import {lockSackPosCompanyTx} from "../services/retail/retailSackPosStockTx";
 import {lockInventoryRowExact} from "../services/retail/retailStockLedger";
 import { asNumber, normalize } from "./retailRoutesLoadProducts";
 
@@ -192,11 +193,18 @@ async function writeImportStock(
   context: RetailImportContext,
   row: RetailImportRow,
   variant: { id: number },
-  locationId: number
+  locationId: number, tracker:Awaited<ReturnType<typeof trackRetailStockValueTx>>
 ) {
   const { companyId, importBatchKey, user } = context;
   await lockInventoryRowExact(tx,companyId,variant.id,locationId);
-  await assertNoLiveSackStockTx(tx,companyId,variant.id);
+  const eventKey=`import:${importBatchKey}:${variant.id}:${locationId}`.slice(0,255);
+  const [prior]=await tx.select().from(retailStockMovements).where(and(eq(retailStockMovements.companyId,companyId),eq(retailStockMovements.eventKey,eventKey))).limit(1);
+  if(prior){
+    if(prior.referenceId!==importBatchKey||prior.variantId!==variant.id||prior.locationId!==locationId||
+      Number(prior.quantityAfter)!==row.qty||(prior.metadata.requestedCost!==undefined&&Number(prior.metadata.requestedCost)!==row.cost))
+      throw Error("Import key was already used with different stock");
+    return;
+  }
   const [previousInventory] = await tx
     .select({ quantity: retailVariantInventory.quantity })
     .from(retailVariantInventory)
@@ -209,8 +217,10 @@ async function writeImportStock(
     )
     .limit(1);
   const quantityBefore = asNumber(previousInventory?.quantity);
-
-  await tx
+  const basis={companyId,variantId:variant.id,locationId,actor:{userId:user!.id,username:user?.username},tracker,eventKey};
+  const traced=await writeOrdinarySackStockTx(tx,{...basis,kind:"adjust",target:row.qty,gainCost:String(row.cost)});
+  if(traced)await repriceImportedResidualTx(tx,basis,String(row.cost));
+  else await tx
     .insert(retailVariantInventory)
     .values({
       companyId,
@@ -236,11 +246,11 @@ async function writeImportStock(
     quantityDelta: String(row.qty - quantityBefore),
     quantityBefore: String(quantityBefore),
     quantityAfter: String(row.qty),
-    eventKey: `import:${importBatchKey}:${variant.id}:${locationId}`.slice(0, 255),
+    eventKey,
     referenceType: "retail_import",
     referenceId: importBatchKey,
     createdBy: user!.id,
-    metadata: { productCode: row.code, color: row.color, size: row.size, barcode: row.barcode },
+    metadata: { requestedCost:row.cost,...(traced?{sackStock:traced.allocation}:{}),productCode: row.code, color: row.color, size: row.size, barcode: row.barcode },
   };
   await tx
     .insert(retailStockMovements)
@@ -261,6 +271,7 @@ async function writeImportStock(
 /** Imports every row in file order and journals the stock value it changed (one journal per import). */
 export async function runRetailImport(tx: DbTransaction, context: RetailImportContext) {
   const { companyId, rows, importBatchKey, user } = context;
+  await lockSackPosCompanyTx(tx,companyId);
   const catalog = await loadRetailImportCatalog(tx, companyId, rows);
 
   let productsCreated = 0;
@@ -288,7 +299,7 @@ export async function runRetailImport(tx: DbTransaction, context: RetailImportCo
     if (variantCreated) variantsCreated += 1;
 
     await stockValue.include([{ variantId: variant.id, locationId }]);
-    await writeImportStock(tx, context, row, variant, locationId);
+    await writeImportStock(tx, context, row, variant, locationId, stockValue);
     stockRowsWritten += 1;
   }
 

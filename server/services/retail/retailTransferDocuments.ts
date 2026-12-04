@@ -1,3 +1,5 @@
+import {writeOrdinarySackStockTx} from "./ordinarySackStockTx";
+import {lockSackPosCompanyTx} from "./retailSackPosStockTx";
 import { and, eq } from "drizzle-orm";
 import { retailStockMovements, retailStockOperations, retailProductVariants, retailProducts, locations, companySettings } from "@shared/schema";
 import type { DbTransaction } from "../../db";
@@ -141,6 +143,7 @@ async function moveTransferDeltas(
   tx: DbTransaction, companyId: number, opId: number, from: number, to: number,
   deltas: RetailTransferLine[], revision: number, actor: RetailTransferActor, canSellNegativeStock: boolean
 ) {
+  await lockSackPosCompanyTx(tx,companyId);
   const changed = deltas.filter(line => line.quantity !== 0).sort((a, b) => a.variantId - b.variantId);
   for (const line of changed) if (line.quantity > 0) await ensureRetailVariant(tx, companyId, line.variantId);
   const keys = changed.flatMap(line => [from, to].sort((a, b) => a - b).map(locationId => ({
@@ -165,26 +168,29 @@ async function moveTransferDeltas(
     }
     if (!forward) check(source.quantity >= qty && destination.quantity >= 0,
       "The receiving stock is no longer available for a complete reversal");
-    await setInventoryQuantity(tx, companyId, line.variantId, giver, after.sourceAfter);
+    const tracked=await writeOrdinarySackStockTx(tx,{companyId,variantId:line.variantId,locationId:giver,
+      actor,eventKey:"transfer:"+opId+":"+revision+":"+line.variantId,tracker,kind:"transfer",
+      quantity:qty,destination:receiver,documentId:opId,revision,reverse:!forward});
+    if(!tracked)await setInventoryQuantity(tx, companyId, line.variantId, giver, after.sourceAfter);
     // Zero-cost units are still real inventory. Blending them at a nonzero
     // transfer cost must not silently increase the value of existing units.
     const destinationCost = destination.quantity >= 0 && after.destinationAfter > 0
       ? toMoney(destination.quantity).times(destination.averageCost)
         .plus(toMoney(qty).times(source.averageCost)).div(after.destinationAfter).toDecimalPlaces(6).toNumber()
       : nextAverageCost(destination.quantity, destination.averageCost, qty, source.averageCost);
-    await setInventoryQuantity(tx, companyId, line.variantId, receiver, after.destinationAfter, destinationCost);
+    if(!tracked)await setInventoryQuantity(tx, companyId, line.variantId, receiver, after.destinationAfter, destinationCost);
     const key = "retail-transfer:" + opId + ":" + revision + ":" + line.variantId;
     await addMovement(tx, {
       companyId, variantId: line.variantId, locationId: giver, movementType: "transfer_out",
       quantityDelta: -qty, before: source.quantity, after: after.sourceAfter,
       eventKey: key + ":out", referenceType: "retail_transfer", referenceId: opId,
-      createdBy: actor.userId, metadata: { toLocationId: receiver, revision, sourceUnitCost: String(source.averageCost) },
+      createdBy: actor.userId, metadata: { toLocationId: receiver, revision, sourceUnitCost: String(source.averageCost),...(tracked?{sackStock:tracked.allocation}:{}) },
     });
     await addMovement(tx, {
       companyId, variantId: line.variantId, locationId: receiver, movementType: "transfer_in",
       quantityDelta: qty, before: destination.quantity, after: after.destinationAfter,
       eventKey: key + ":in", referenceType: "retail_transfer", referenceId: opId,
-      createdBy: actor.userId, metadata: { fromLocationId: giver, revision, sourceUnitCost: String(source.averageCost) },
+      createdBy: actor.userId, metadata: { fromLocationId: giver, revision, sourceUnitCost: String(source.averageCost),...(tracked?{sackStock:tracked.allocation}:{}) },
     });
     sourceQuantity = forward ? after.sourceAfter : after.destinationAfter;
     destinationQuantity = forward ? after.destinationAfter : after.sourceAfter;

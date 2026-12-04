@@ -1,11 +1,13 @@
+import {retiredFactorySackExclusion,verifiedRetiredFactorySack} from "./verifiedRetiredFactorySack";
 /**
  * Phase 2: promote a durable intake to financially confirmed Pending.
  * All source checks, supplier posting and status update share one transaction.
  * The HTTP activation switch remains off until database regression approval.
  */
+import { createHash } from "node:crypto";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
-import { companies, locations, retailStockOperations } from "@shared/schema";
+import { accountingPostingRequests, companies, locations, retailStockOperations } from "@shared/schema";
 import { companyScopedSuppliers } from "@shared/schema/supplierCompanyScope";
 import { db } from "../../db";
 import { MoneyDecimal } from "../../lib/money";
@@ -22,17 +24,20 @@ import { validateSackCatalogTx, validateSackContentMediaTx } from "./validateSac
 import { retailSystemAccountIdTx, type RetailJournalActor } from "./retailLedgerPosting";
 import { assertSackReferenceUnclaimedTx, lockSackReceiptNamespaceTx } from "./retailSackReceiptReferenceGuard";
 import { reserveFactorySackSourceTx } from "./reserveFactorySackSourceTx";
+import { assertOriginalSackReceiptAssetTx } from "./assertSackPendingAssetTx";
 import { readFactorySackSourceTx } from "./readFactorySackSourceTx";
 
 const deps=createDatabasePostingDependencies();
 const id=z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
-export const confirmSackIntakeSchema=z.strictObject({
-  expectedVersion:z.number().int().nonnegative(),
-  confirmNewPayable:z.literal(true),
-});
+const expectedVersion=z.number().int().nonnegative();
+export const confirmSackIntakeSchema=z.union([
+  z.strictObject({expectedVersion,confirmNewPayable:z.literal(true)}),
+  z.strictObject({expectedVersion,bookSourcePayable:z.literal(true)}),
+  z.strictObject({expectedVersion,adoptPayableVoucherId:id,confirmExistingPayable:z.literal(true)}),
+]);
 export const sackConfirmationEnabled=()=>process.env.RETAIL_SACK_CONFIRMATION_ENABLED==="true";
 const metaSchema=z.object({
-  status:z.literal("draft"),accountingStatus:z.literal("not_posted"),voucherId:z.null(),
+  status:z.enum(["draft","awaiting_receipt"]),accountingStatus:z.enum(["not_posted","posted"]),voucherId:id.nullable(),
   version:z.number().int().nonnegative(),sourceType:z.enum(["external","factory"]),
   supplierId:id,locationId:id,sackReference:z.string().trim().min(1).max(191),
   invoiceReference:z.string().max(100),invoiceDate:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
@@ -45,7 +50,7 @@ const reservationSchema=z.object({
   orderId:id,dispatchId:id,baleId:id,revision:id,financialId:id,sourceClaimId:id,
   sourceFingerprint:z.string().regex(/^[a-f0-9]{64}$/),goodsCost:z.string(),
   baleReference:z.string().min(1),
-  allocationVersion:z.literal(1).optional(),
+  allocationVersion:z.literal(1).optional(),orderChargeFingerprint:z.string().regex(/^[a-f0-9]{64}$/).optional(),
   billableChargeCost:z.string().regex(/^\d{1,14}\.\d{2}$/).optional(),
   discountCost:z.string().regex(/^\d{1,14}\.\d{2}$/).optional(),
   payableCost:z.string().regex(/^\d{1,14}\.\d{2}$/).optional(),
@@ -53,6 +58,9 @@ const reservationSchema=z.object({
 
 export async function confirmSackIntake(companyId:number,operationId:number,actor:RetailJournalActor,raw:unknown){
   const input=confirmSackIntakeSchema.parse(raw);
+  const book="bookSourcePayable" in input;
+  const adopt="adoptPayableVoucherId" in input ? input.adoptPayableVoucherId : null;
+  const mode=book?"book":adopt!==null?"adopt":"confirm";
   return db.transaction(async tx=>{
     await assertTransactionCompanyScope(tx,companyId);
     await lockSackReceiptNamespaceTx(tx,companyId);
@@ -61,12 +69,30 @@ export async function confirmSackIntake(companyId:number,operationId:number,acto
       inArray(retailStockOperations.operationType,["sack_intake_draft","pending_sack"])
     )).limit(1).for("update");
     if(!row)throw new Error("Sack intake not found");
-    if(row.operationType==="pending_sack"&&row.metadata.confirmedVersion===input.expectedVersion){
+    const confirmReplay=row.operationType==="pending_sack"&&row.metadata.confirmedVersion===input.expectedVersion&&
+      (row.metadata.confirmationMode??"confirm")===mode&&(!adopt||row.metadata.voucherId===adopt);
+    const bookReplay=book&&row.metadata.status==="awaiting_receipt"&&row.metadata.bookedVersion===input.expectedVersion;
+    if(confirmReplay||bookReplay){
+      // A retry must still pass current cross-company authorization.
+      if(row.metadata.sourceType==="factory"){
+        const {requireAuthorizedSackPairTx}=await import("./factoryRetailSackPair");
+        await requireAuthorizedSackPairTx(tx,{retailCompanyId:companyId,factoryCompanyId:id.parse(row.metadata.factoryCompanyId)});
+      }
       return {...row.metadata,operationId,replayed:true};
     }
-    if(row.operationType!=="sack_intake_draft")throw new Error("Sack already confirmed");
+    if(row.operationType!=="sack_intake_draft")throw new Error("Sack already confirmed; reload the current receipt");
     const meta=metaSchema.parse(row.metadata);
     if(meta.version!==input.expectedVersion)throw new Error("Sack intake changed; reload before confirming");
+    if((book||adopt)&&meta.sourceType!=="factory")throw Error("Only a source-bound Factory invoice can be booked or adopted");
+    if(meta.status==="awaiting_receipt"&&(!adopt||meta.accountingStatus!=="posted"||meta.voucherId!==adopt))
+      throw Error("This invoice is already booked; adopt its original payable when receiving the sack");
+    if(meta.status==="draft"&&(meta.accountingStatus!=="not_posted"||meta.voucherId!==null))throw Error("Draft posting metadata is inconsistent");
+    const [originalMarker]=await tx.select().from(accountingPostingRequests).where(and(
+      eq(accountingPostingRequests.companyId,companyId),eq(accountingPostingRequests.idempotencyKey,`retail-pending-sack:${companyId}:${operationId}`)
+    )).limit(1).for("update");
+    if(originalMarker&&!adopt)throw Error("Existing source posting found; review the original voucher before adopting it");
+    if(adopt&&(!originalMarker||originalMarker.voucherId!==adopt||originalMarker.sourceType!=="retail-pending-sack"||
+      originalMarker.sourceId!==String(operationId)))throw Error("Selected payable is not the original engine posting for this Factory intake");
     const [company]=await tx.select().from(companies).where(and(eq(companies.id,companyId),eq(companies.active,true))).limit(1);
     if(!company||company.companyType!=="retail"||company.baseCurrency!=="USD")throw new Error("Active USD Retail company required");
     const [supplier]=await tx.select({id:companyScopedSuppliers.id,openingBalance:companyScopedSuppliers.openingBalance}).from(companyScopedSuppliers).where(and(
@@ -85,16 +111,20 @@ export async function confirmSackIntake(companyId:number,operationId:number,acto
       if(meta.currency!=="USD"||!new MoneyDecimal(meta.exchangeRate).eq(1))throw new Error("Factory sack currency and rate must match the posted USD source");
       // Opening balances have no physical receipt allocation. Even a credit
       // with no current vouchers can already contain the dispatched goods.
-      if(!new MoneyDecimal(supplier.openingBalance??"0").isZero())throw new Error("Supplier opening balance requires source reconciliation before Factory sack confirmation");
+      if(!adopt&&!new MoneyDecimal(supplier.openingBalance??"0").isZero())throw new Error("Supplier opening balance requires source reconciliation before Factory sack confirmation");
       const [reservation]=await tx.select().from(retailStockOperations).where(and(
         eq(retailStockOperations.companyId,companyId),eq(retailStockOperations.id,meta.reservationId),
         eq(retailStockOperations.operationType,"sack_source_reservation")
       )).limit(1);
+      const draftProof=createHash("sha256").update(JSON.stringify({sourceType:"factory",idempotencyKey:row.idempotencyKey,reservationId:meta.reservationId})).digest("hex");
+      if(row.metadata.fingerprint!==draftProof)throw Error("Original intake request is not bound to this Factory reservation");
       if(!reservation)throw new Error("Factory reservation not found");
       const source=reservationSchema.parse(reservation.metadata);
       if(source.retailCompanyId!==companyId||source.factoryCompanyId!==meta.factoryCompanyId||
           source.supplierId!==meta.supplierId||source.receivingLocationId!==meta.locationId||
-          source.baleReference!==meta.sackReference||!new MoneyDecimal(source.payableCost??source.goodsCost).eq(meta.totalCost)){
+          source.baleReference!==meta.sackReference||source.baleId!==meta.baleId||source.financialId!==meta.financialId||
+          source.revision!==meta.revision||source.sourceFingerprint!==meta.sourceFingerprint||
+          source.orderId!==meta.orderId||source.dispatchId!==meta.dispatchId||source.sourceClaimId!==meta.sourceClaimId||!new MoneyDecimal(source.payableCost??source.goodsCost).eq(meta.totalCost)){
         throw new Error("Factory reservation and intake do not reconcile");
       }
       const proof=await reserveFactorySackSourceTx(tx,{
@@ -102,7 +132,7 @@ export async function confirmSackIntake(companyId:number,operationId:number,acto
         supplierId:source.supplierId,receivingLocationId:source.receivingLocationId,
         orderId:source.orderId,dispatchId:source.dispatchId,baleId:source.baleId,
         expectedRevision:source.revision,expectedSourceFingerprint:source.sourceFingerprint,
-        expectedPayableCost:source.payableCost??source.goodsCost,
+        expectedPayableCost:source.payableCost??source.goodsCost,expectedOrderChargeFingerprint:source.orderChargeFingerprint,
       });
       if(!proof.replayed||proof.destinationReservationId!==reservation.id||proof.sourceClaimId!==source.sourceClaimId){
         throw new Error("Factory source claim changed");
@@ -123,12 +153,15 @@ export async function confirmSackIntake(companyId:number,operationId:number,acto
       // Historical supplier credits without durable source evidence might already
       // include this bale. Do not guess from amounts or names. Only existing
       // source-bound Factory sack credits are distinguishable automatically.
-      const [unlinked]=resultRows(await tx.execute(sql`
+      const [unlinked]=adopt?[]:resultRows(await tx.execute(sql`
         SELECT v.id FROM vouchers v JOIN voucher_entries ve ON ve.voucher_id=v.id
         WHERE v.company_id=${companyId} AND ve.company_id=${companyId}
           AND ve.supplier_id=${meta.supplierId}
           AND v.deleted_at IS NULL AND COALESCE(v.optional,FALSE)=FALSE
           AND COALESCE(ve.credit_amount,0)>0
+          AND NOT EXISTS(SELECT 1 FROM retail_stock_operations old_receipt WHERE old_receipt.company_id=${companyId}
+            AND old_receipt.metadata->>'voucherId'=v.id::text AND old_receipt.metadata->>'supplierId'=ve.supplier_id::text
+            AND ${verifiedRetiredFactorySack(companyId,sql`old_receipt.id`)} )
           AND NOT EXISTS (
             SELECT 1 FROM retail_stock_operations r
             JOIN retail_stock_operations reservation ON reservation.company_id=r.company_id
@@ -140,8 +173,9 @@ export async function confirmSackIntake(companyId:number,operationId:number,acto
               AND p.source_id=r.id::text
               AND p.idempotency_key='retail-pending-sack:'||r.company_id::text||':'||r.id::text
             WHERE r.company_id=${companyId}
-              AND r.operation_type='pending_sack' AND r.metadata->>'receiptKind'='factory'
-              AND r.metadata->>'status' IN ('pending','submitted')
+              AND ((r.operation_type='pending_sack' AND r.metadata->>'status' IN ('pending','submitted'))
+                OR (r.operation_type='sack_intake_draft' AND r.metadata->>'status'='awaiting_receipt'))
+              AND r.metadata->>'receiptKind'='factory'
               AND r.metadata->>'accountingStatus'='posted'
               AND r.metadata->>'voucherId'=v.id::text
               AND r.metadata->>'supplierId'=ve.supplier_id::text
@@ -150,12 +184,26 @@ export async function confirmSackIntake(companyId:number,operationId:number,acto
               AND reservation.metadata->>'factoryCompanyId'=r.metadata->>'factoryCompanyId'
               AND reservation.metadata->>'baleReference'=r.metadata->>'sackReference'
               AND reservation.metadata->>'sourceClaimId' IS NOT NULL
-              AND reservation.metadata->>'sourceFingerprint' ~ '^[a-f0-9]{64}
-          ) LIMIT 1
+              AND reservation.metadata->>'sourceFingerprint' ~ '^[a-f0-9]{64}$'
               AND v.voucher_number='RETAIL-SACK-'||r.id::text
               AND v.source_module='Retail' AND v.voucher_type='Journal'
               AND v.posted_by_engine=TRUE AND v.reversal_of_voucher_id IS NULL
-          ) LIMIT 1
+          )
+          AND NOT EXISTS (
+            SELECT 1 FROM retail_stock_operations reversal
+            JOIN retail_stock_operations payment ON payment.company_id=reversal.company_id
+              AND payment.operation_type='sack_cash_payment' AND payment.id::text=reversal.metadata->>'paymentId'
+            JOIN accounting_posting_requests apr ON apr.company_id=v.company_id AND apr.voucher_id=v.id
+              AND apr.source_type='sack-cash-retail-reversal' AND apr.source_id=payment.id::text
+              AND apr.idempotency_key=apr.source_type||':'||apr.source_id
+            WHERE reversal.company_id=v.company_id AND reversal.operation_type='sack_cash_reversal'
+              AND payment.metadata->>'retailCompanyId'=v.company_id::text AND reversal.metadata->>'retailCompanyId'=v.company_id::text
+              AND reversal.metadata->>'factoryCompanyId'=payment.metadata->>'factoryCompanyId'
+              AND reversal.metadata->>'supplierId'=ve.supplier_id::text AND payment.metadata->>'supplierId'=ve.supplier_id::text
+              AND reversal.metadata->>'retailVoucherId'=v.id::text AND payment.metadata->>'retailVoucherId'=v.reversal_of_voucher_id::text
+              AND v.voucher_number='RETAIL-SACK-CASH-RR-'||payment.id::text AND v.source_module='Retail' AND v.posted_by_engine=TRUE
+          )
+          LIMIT 1
       `));
       if(unlinked)throw new Error("Existing supplier credit requires source reconciliation before a new Factory payable can be posted");
     }else{
@@ -168,6 +216,7 @@ export async function confirmSackIntake(companyId:number,operationId:number,acto
     }
     const [duplicate]=await tx.select({id:retailStockOperations.id}).from(retailStockOperations).where(and(
       eq(retailStockOperations.companyId,companyId),inArray(retailStockOperations.operationType,["pending_sack","supplier_purchase"]),
+      retiredFactorySackExclusion(companyId,meta.sourceType==="factory"?{factoryCompanyId:id.parse(meta.factoryCompanyId),baleId:id.parse(meta.baleId),financialId:id.parse(meta.financialId),revision:id.parse(meta.revision)}:undefined),
       sql`(lower(trim(${retailStockOperations.metadata}->>'sackReference'))=lower(${meta.sackReference})
         OR (${retailStockOperations.metadata}->>'supplierId'=${String(meta.supplierId)}
         AND lower(trim(${retailStockOperations.referenceId}))=lower(${invoiceReference})))`
@@ -177,7 +226,7 @@ export async function confirmSackIntake(companyId:number,operationId:number,acto
     const date=meta.invoiceDate;
     if(date>today)throw new Error("Receipt date cannot be in the future");
     const closedThrough=await companyClosedThroughTx(tx,companyId);
-    if(closedThrough&&date<=closedThrough)throw new Error("Receipt date is in a closed accounting period");
+    if(closedThrough&&!adopt&&date<=closedThrough)throw new Error("Receipt date is in a closed accounting period");
     const opening=await ensureFirstRetailSupplierOpeningTx(tx,companyId,date,today,actor);
     if(date<opening)throw new Error("Receipt date precedes Retail inventory opening");
     const currency=normalizeCurrencyCode(meta.currency);
@@ -187,6 +236,7 @@ export async function confirmSackIntake(companyId:number,operationId:number,acto
     let voucherId:number|null=null;
     let pendingAccountId:number|null=null;
     let baseTotal="0.000000";
+    if((book||adopt)&&!total.gt(0))throw Error("A zero-cost sack has no payable to book or adopt");
     if(total.gt(0)){
       const amount=total.toFixed(6);
       const debit=normalizeVoucherEntryAmounts({transactionCurrency:currency,baseCurrency:"USD",
@@ -198,6 +248,13 @@ export async function confirmSackIntake(companyId:number,operationId:number,acto
         throw new Error("Sack cost is outside supported accounting precision");
       }
       pendingAccountId=await retailSystemAccountIdTx(tx,companyId,RETAIL_PENDING_SACK_ACCOUNT);
+      if(adopt){
+        // No accounting write or period reopening: the original immutable journal remains authoritative.
+        await assertOriginalSackReceiptAssetTx(tx,companyId,operationId,{
+          voucherId:adopt,pendingAccountId,baseTotal,supplierId:meta.supplierId,locationId:meta.locationId,invoiceDate:date,
+        },true);
+        voucherId=adopt;
+      }else{
       const posting=await postBalancedVoucherTx(tx,{
         voucher:{companyId,locationId:meta.locationId,voucherNumber:`RETAIL-SACK-${operationId}`,
           voucherType:"Journal",voucherDate:date,totalAmount:debit.debitAmount,optional:false,
@@ -210,16 +267,19 @@ export async function confirmSackIntake(companyId:number,operationId:number,acto
       },deps);
       if(posting.replayed)throw new Error("Unexpected accounting replay; reconcile sack");
       voucherId=posting.voucher.id;
+      }
     }
     const contents=z.array(pendingSackLineSchema).max(50000).parse(row.metadata.contents??[]);
     await validateSackContentMediaTx(tx,companyId,contents);
     await validateSackCatalogTx(tx,companyId,contents);
-    const metadata={...row.metadata,receiptKind:meta.sourceType,status:"pending",
-      accountingStatus:"posted",confirmedVersion:meta.version,version:meta.version+1,
-      confirmedBy:actor.userId,confirmedAt:new Date().toISOString(),sackCode:`SACK-ID-${operationId}`,
+    const metadata={...row.metadata,receiptKind:meta.sourceType,status:book?"awaiting_receipt":"pending",
+      accountingStatus:"posted",version:meta.version+1,
+      ...(book?{bookedVersion:meta.version,bookedBy:actor.userId,bookedAt:new Date().toISOString()}:
+        {confirmationMode:mode,confirmedVersion:meta.version,confirmedBy:actor.userId,confirmedAt:new Date().toISOString(),
+          ...(adopt?{adoptedPayableVoucherId:adopt}: {})}),sackCode:`SACK-ID-${operationId}`,
       invoiceReference,totalCost:total.toFixed(6),currency,exchangeRate:rateString,baseTotal,
       voucherId,pendingAccountId,contents,contentsPreview:undefined};
-    await tx.update(retailStockOperations).set({operationType:"pending_sack",referenceId:invoiceReference,metadata})
+    await tx.update(retailStockOperations).set({operationType:book?"sack_intake_draft":"pending_sack",referenceId:invoiceReference,metadata})
       .where(and(eq(retailStockOperations.companyId,companyId),eq(retailStockOperations.id,operationId)));
     return {...metadata,operationId,replayed:false};
   });

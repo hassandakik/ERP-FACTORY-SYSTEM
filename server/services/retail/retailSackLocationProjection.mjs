@@ -21,8 +21,8 @@ function matches(row,f){
 export function projectSackLocationInventory(sacks,filters={}){
  const grouped=new Map();
  const facet={category:new Set(),brand:new Set(),size:new Set(),color:new Set()};
- const summary={receivingQuantity:0,availableQuantity:0,soldQuantity:0,discardedQuantity:0,remainingQuantity:0};
- let remaining=0n,receiving=0n,available=0n,sold=0n,discarded=0n;
+ const summary={receivingQuantity:0,availableQuantity:0,soldQuantity:0,discardedQuantity:0,inTransitQuantity:0,remainingQuantity:0};
+ let remaining=0n,receiving=0n,available=0n,sold=0n,discarded=0n,inTransit=0n;
  const seenSacks=new Set();
  for(const sack of sacks){
   if(seenSacks.has(sack.sackId))throw Error("Duplicate sack in location inventory");
@@ -50,6 +50,7 @@ export function projectSackLocationInventory(sacks,filters={}){
    if(row.status==="receiving"){summary.receivingQuantity=safeAdd(summary.receivingQuantity,q);receiving+=value;}
    else if(row.status==="available"){summary.availableQuantity=safeAdd(summary.availableQuantity,q);available+=value;}
    else if(row.status==="sold"){summary.soldQuantity=safeAdd(summary.soldQuantity,q);sold+=value;}
+   else if(row.status==="in_transit"){summary.inTransitQuantity=safeAdd(summary.inTransitQuantity,q);inTransit+=value;}
    else if(row.status==="discarded"){summary.discardedQuantity=safeAdd(summary.discardedQuantity,q);discarded+=value;}
    else throw Error("Unknown sack range state");
   }
@@ -62,6 +63,6 @@ export function projectSackLocationInventory(sacks,filters={}){
     averageCost:money((value+BigInt(row.quantity)/2n)/BigInt(row.quantity))}));
  const offset=filters.offset??0,limit=filters.limit??50;
  return {rows:rows.slice(offset,offset+limit),total:rows.length,nextOffset:offset+limit<rows.length?offset+limit:null,
-  summary:{...summary,remainingValue:money(remaining),receivingValue:money(receiving),availableValue:money(available),soldValue:money(sold),discardedValue:money(discarded)},
+  summary:{...summary,remainingValue:money(remaining),receivingValue:money(receiving),availableValue:money(available),soldValue:money(sold),discardedValue:money(discarded),inTransitValue:money(inTransit)},
   facets:Object.fromEntries(Object.entries(facet).map(([k,v])=>[k,[...v].sort((a,b)=>a.localeCompare(b))]))};
 }

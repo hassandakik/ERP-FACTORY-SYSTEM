@@ -130,6 +130,7 @@ export const retailVariantInventory = pgTable(
       .references(() => locations.id, { onDelete: "restrict" }),
     quantity: decimal("quantity", { precision: 20, scale: 6 }).notNull().default("0"),
     averageCost: decimal("average_cost", { precision: 20, scale: 6 }).notNull().default("0"),
+    sackValueBasis: jsonb("sack_value_basis").$type<{quantity:string;averageCost:string;value:string}>(),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },

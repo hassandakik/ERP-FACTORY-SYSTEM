@@ -9,8 +9,9 @@ export async function readPendingSackControl(executor:DatabaseOrTransaction,comp
  const result=await executor.execute(sql`
   WITH pending AS (
     SELECT id,metadata FROM retail_stock_operations
-      WHERE company_id=${companyId} AND operation_type='pending_sack'
-        AND metadata->>'status'='pending'
+      WHERE company_id=${companyId} AND (
+        (operation_type='pending_sack' AND metadata->>'status'='pending') OR
+        (operation_type='sack_intake_draft' AND metadata->>'status'='awaiting_receipt' AND metadata->>'accountingStatus'='posted'))
   ), asset AS (
     SELECT id,opening_balance,opening_balance_side FROM ledger_accounts
       WHERE company_id=${companyId} AND code='RETAIL-PENDING-SACK'

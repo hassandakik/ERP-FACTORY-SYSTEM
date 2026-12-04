@@ -1,5 +1,6 @@
 import { and, eq, sql } from "drizzle-orm";
 import { retailStockMovements, retailVariantInventory } from "@shared/schema";
+import { MoneyDecimal } from "../../lib/money";
 import { db } from "../../db";
 import {assertNoLiveSackStockTx} from "./retailSackStockGuard";
 
@@ -20,7 +21,7 @@ export async function lockInventoryRowExact(
   companyId: number,
   variantId: number,
   locationId: number
-): Promise<{ quantity: string; averageCost: string }> {
+): Promise<{ quantity: string; averageCost: string; exactValue:string }> {
   await tx
     .insert(retailVariantInventory)
     .values({ companyId, variantId, locationId, quantity: "0", averageCost: "0" })
@@ -31,7 +32,7 @@ export async function lockInventoryRowExact(
   );
 
   const [inventory] = await tx
-    .select({ quantity: retailVariantInventory.quantity, averageCost: retailVariantInventory.averageCost })
+    .select({ quantity: retailVariantInventory.quantity, averageCost: retailVariantInventory.averageCost, basis: retailVariantInventory.sackValueBasis })
     .from(retailVariantInventory)
     .where(
       and(
@@ -43,7 +44,8 @@ export async function lockInventoryRowExact(
     .limit(1);
 
   if (!inventory) throw new Error("Retail inventory row could not be created");
-  return { quantity: inventory.quantity, averageCost: inventory.averageCost };
+  return {quantity:inventory.quantity,averageCost:inventory.averageCost,
+    exactValue:inventory.basis?.value??new MoneyDecimal(inventory.quantity).times(inventory.averageCost).toFixed(12)};
 }
 
 /** Legacy quantity readers retain their numeric interface. */
@@ -58,12 +60,25 @@ export async function setSackInventoryQuantity(
   variantId: number,
   locationId: number,
   quantity: number | string,
-  averageCost?: number | string
+  averageCost?: number | string,
+  exactDelta?:string
 ): Promise<void> {
+  let basis:{quantity:string;averageCost:string;value:string}|null=null;
+  if(exactDelta!==undefined){
+    const previous=await lockInventoryRowExact(tx,companyId,variantId,locationId);
+    let value=new MoneyDecimal(previous.exactValue).plus(exactDelta);
+    const nextQuantity=new MoneyDecimal(quantity),cost=new MoneyDecimal(averageCost??previous.averageCost);
+    // A historical projected row may contain less than half a cent of rounding dust.
+    if(nextQuantity.isZero()||value.isNegative()){
+      if(value.abs().gte("0.005"))throw Error("Exact stock value disagrees with remaining quantity");
+      value=new MoneyDecimal(0);
+    }
+    basis={quantity:nextQuantity.toFixed(6),averageCost:cost.toFixed(6),value:value.toFixed(12)};
+  }
   await tx
     .update(retailVariantInventory)
     .set({
-      quantity: String(quantity),
+      quantity: String(quantity), sackValueBasis:basis,
       ...(averageCost === undefined ? {} : { averageCost: String(averageCost) }),
       updatedAt: new Date(),
     })

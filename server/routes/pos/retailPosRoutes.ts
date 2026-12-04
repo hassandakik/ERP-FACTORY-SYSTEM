@@ -1,3 +1,5 @@
+import {writeOrdinarySackStockTx} from "../../services/retail/ordinarySackStockTx";
+import {lockSackPosCompanyTx} from "../../services/retail/retailSackPosStockTx";
 import type { Express } from "express";
 import { and, desc, eq } from "drizzle-orm";
 import { retailStockMovements, retailStockOperations } from "@shared/schema";
@@ -65,6 +67,7 @@ function registerRetailSaleCreateRoutes(app: Express) {
       ]);
       const userId = currentUserId(req);
       const result = await db.transaction(async (tx) => {
+          await lockSackPosCompanyTx(tx,companyId);
         const [operation] = await tx
           .insert(retailStockOperations)
           .values({
@@ -85,7 +88,9 @@ function registerRetailSaleCreateRoutes(app: Express) {
         if (after < -0.000001 && !req.user?.canSellNegativeStock) {
           throw new Error(`Insufficient stock for adjustment. Available: ${stock.quantity}`);
         }
-        await setInventoryQuantity(tx, companyId, body.variantId, body.locationId, after);
+        const tracked=await writeOrdinarySackStockTx(tx,{companyId,kind:"adjust",target:after,variantId:body.variantId,
+            locationId:body.locationId,actor:{userId,username:req.user?.username},eventKey:"adjustment-stock:"+operation.id,tracker:stockValue});
+          if(!tracked)await setInventoryQuantity(tx, companyId, body.variantId, body.locationId, after);
         await addMovement(tx, {
           companyId,
           variantId: body.variantId,
@@ -98,7 +103,7 @@ function registerRetailSaleCreateRoutes(app: Express) {
           referenceType: "retail_adjustment",
           referenceId: operation.id,
           createdBy: userId,
-          metadata: { reason: body.reason, reference: body.reference ?? null },
+          metadata: { ...(tracked?{sackStock:tracked.allocation}:{}), reason: body.reason, reference: body.reference ?? null },
         });
         // Wave 17 (D): Dr/Cr Retail inventory against RETAIL-INVENTORY-ADJUSTMENT at the row's cost.
         await stockValue.post({

@@ -6,6 +6,7 @@ import {assertTransactionCompanyScope} from "../security/transactionCompanyScope
 import {lockSackReceiptNamespaceTx} from "./retailSackReceiptReferenceGuard";
 import {readOffloadSource} from "./offloadSubmittedSack";
 import {readSubmittedSack} from "./retailSackBatchModel";
+import {verifySackCustodyTx} from "./retailSackCustody";
 import {savedSackSaleAllocationSchema} from "./retailSackPosEvidence";
 import {assertPriorSackOffloadsTx} from "./assertPriorSackOffloadsTx";
 import {assertSubmittedSackAssetTx} from "./assertSubmittedSackAssetTx";
@@ -35,18 +36,23 @@ export function findOriginalAllocation(sources:Source[],range:{sackId:number;row
  const line=source?.sack.allocation.lines.find(l=>l.rowNumber===range.rowNumber);
  if(!line)throw Error("Original sold allocation is missing");return line;
 }
-export async function bookedTrackedCostTx(tx:DbTransaction,companyId:number,locationId:number,sources:Source[],ranges:SaleRange[]){
+export async function bookedTrackedCostTx(tx:DbTransaction,companyId:number,locationId:number,sources:Source[],ranges:SaleRange[],verifyLocation=true){
  let total=new MoneyDecimal(0);
  if(!ranges.length)return total;
  const settings=await ensureRetailAccountingSettingsTx(tx,companyId,locationId);
  for(const id of new Set(ranges.map(r=>r.sackId))){
   const source=sources.find(s=>s.id===id);
-  if(!source||!source.sack.offloadState||source.sack.offloadState.destinationLocationId!==locationId||
-    source.sack.offloadState.destinationAccountId!==settings.inventoryAssetLedgerAccountId)
-   throw Error("Sack sale location or inventory account changed; reconcile before POS");
+  if(!source||!source.sack.offloadState)throw Error("Original offload evidence is missing");
+  await verifySackCustodyTx(tx,companyId,source.sack);
   await assertSubmittedSackAssetTx(tx,companyId,id,source.metadata,source.sack.offloadState.sourceAccountId);
   const events=await assertPriorSackOffloadsTx(tx,companyId,id,source.sack);
   const selected=ranges.filter(r=>r.sackId===id);
+  if(verifyLocation)for(const piece of selected){
+    const intervals=source.sack.batches.filter(r=>r.rowNumber===piece.rowNumber&&r.offset<piece.offset+piece.quantity&&r.offset+r.quantity>piece.offset);
+    if(!intervals.length||intervals.some(r=>r.variantId!==piece.variantId||r.locationId!==locationId||
+      (r.inventoryAccountId??source.sack.offloadState?.destinationAccountId)!==settings.inventoryAssetLedgerAccountId))
+      throw Error("Sack location or inventory account changed; reconcile before moving stock");
+  }
   if(selected.some(r=>r.sackReference!==source.sack.sackReference))throw Error("Original sack reference changed");
   total=total.plus(bookedSackPieceCost(events,selected,r=>findOriginalAllocation(sources,r)));
  }
@@ -64,7 +70,7 @@ export async function persistSackPosRangesTx(tx:DbTransaction,companyId:number,s
 /** Legacy-only rows use the existing sale implementation; tracked rows never
  * sell receiving stock, even if the caller has a negative-stock permission. */
 export async function prepareSackPosSaleTx(tx:DbTransaction,companyId:number,variantId:number,locationId:number,
- stock:{quantity:string;averageCost:string},quantity:number){
+ stock:{quantity:string;averageCost:string;exactValue?:string},quantity:number){
  const sources=await loadSackPosSourcesTx(tx,companyId,{variantId,locationId});
  if(!sources.length)return null;
  const ranges:AvailableRange[]=sources.flatMap(source=>source.sack.batches.filter(r=>r.variantId===variantId&&r.locationId===locationId&&

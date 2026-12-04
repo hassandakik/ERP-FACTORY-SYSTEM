@@ -1,3 +1,5 @@
+import {planSackStockRemoval} from "../server/services/retail/retailSackPosAllocation.mjs";
+import {projectStockReceipt} from "../server/services/retail/retailSackReceiptProjection.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {planSackPosSale,planSackPosReturn,applySackPosRangeChanges,bookedSackPieceCost} from "../server/services/retail/retailSackPosAllocation.mjs";
@@ -67,4 +69,18 @@ test("zero-cost sack never falls back to catalog cost",()=>{
  const p=planSackPosSale({quantity:"2",averageCost:"0"},[range(5,2,"0")],1,2,1);
  assert.equal(p.exactCost,"0.000000");assert.equal(p.unitCost,"0.000000");
  assert.equal(p.legacyQuantity,0);
+});
+
+test("an ordinary transfer takes only whole sack pieces and values fractional legacy units from their own stock",()=>{
+ const mixed={quantity:"101.500000",averageCost:"1.014778",exactValue:"103.000000000000"};
+ const result=planSackStockRemoval(mixed,[one],1,2,100.25);
+ assert.equal(result.ranges[0].quantity,100);
+ assert.equal(result.legacyQuantity,0.25);
+ assert.equal(result.exactCost,"100.500000");
+ assert.equal(result.averageCost,"2.000000");
+ assert.equal(result.quantity,"1.250000");
+ const destination=projectStockReceipt("0","0",100.25,result.exactCost,"0");
+ assert.equal(destination.quantity,"100.250000");
+ assert.equal(destination.valueDelta,"100.500000000000");
+ assert.throws(()=>planSackStockRemoval({quantity:"100",averageCost:"1"},[one],1,2,0.1),/Insufficient/);
 });

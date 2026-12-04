@@ -1,3 +1,5 @@
+import {writeOrdinarySackStockTx} from "../../services/retail/ordinarySackStockTx";
+import {lockSackPosCompanyTx} from "../../services/retail/retailSackPosStockTx";
 // Extracted from ./retailStockOpsRoutes.ts
 import type { Express } from "express";
 import { and, eq, sql } from "drizzle-orm";
@@ -125,6 +127,7 @@ export function registerRetailStockReceiptRoutes(app: Express) {
         const unitCost = body.unitCost ?? toNumber(variant.cost);
 
         const result = await db.transaction(async (tx) => {
+          await lockSackPosCompanyTx(tx,companyId);
           const [operation] = await tx
             .insert(retailStockOperations)
             .values({
@@ -145,7 +148,9 @@ export function registerRetailStockReceiptRoutes(app: Express) {
           ]);
           const after = stock.quantity + body.quantity;
           const averageCost = nextAverageCost(stock.quantity, stock.averageCost, body.quantity, unitCost);
-          await setInventoryQuantity(tx, companyId, body.variantId, body.locationId, after, averageCost);
+          const tracked=await writeOrdinarySackStockTx(tx,{companyId,kind:"adjust",target:after,variantId:body.variantId,
+            locationId:body.locationId,actor:{userId,username:req.user?.username},eventKey:"receive-stock:"+operation.id,tracker:stockValue,gainCost:String(unitCost)});
+          if(!tracked)await setInventoryQuantity(tx, companyId, body.variantId, body.locationId, after, averageCost);
           await addMovement(tx, {
             companyId,
             variantId: body.variantId,
@@ -158,7 +163,7 @@ export function registerRetailStockReceiptRoutes(app: Express) {
             referenceType: "retail_receive",
             referenceId: operation.id,
             createdBy: userId,
-            metadata: { reason: body.notes || "Stock received", reference: body.reference ?? null, unitCost },
+            metadata: { ...(tracked?{sackStock:tracked.allocation}:{}), reason: body.notes || "Stock received", reference: body.reference ?? null, unitCost },
           });
           const receivedValue = lineAmount(body.quantity, unitCost);
           await stockValue.post({

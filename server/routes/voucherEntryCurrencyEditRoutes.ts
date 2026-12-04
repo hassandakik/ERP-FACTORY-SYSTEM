@@ -1,3 +1,4 @@
+import { assertStoredPairedCashOwnershipTx } from "../services/retail/sackPairedCashPostingGuard";
 import type { Express } from "express";
 import { getErrorMessage } from "../lib/httpHandlers";
 import { and, eq } from "drizzle-orm";
@@ -243,6 +244,7 @@ export function registerVoucherEntryCurrencyEditRoutes(app: Express) {
           // Perpetual inventory (wave 8.3): a stock adjustment voucher carries its inventory line.
           await syncStockAdjustmentInventoryTx(tx, companyId, row.voucher.id);
           await assertStoredVoucherLinesValidTx(tx, row.voucher);
+          await assertStoredPairedCashOwnershipTx(tx, companyId, row.voucher.id);
           // Audit rides the same transaction, so the edit and its record commit together.
           await writeAuditEvent(
             {

@@ -1,3 +1,4 @@
+import {useSackReviewGuard} from "./useSackReviewGuard";
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Boxes, Plus } from "lucide-react";
@@ -15,6 +16,7 @@ import { FactorySackIntakeLookup } from "./FactorySackIntakeLookup";
 import { RetailSackContents, type SackContentsRecord } from "./RetailSackContents";
 import { RetailSackSubmissionReview } from "./RetailSackSubmissionReview";
 import { RetailSackOffloadDialog } from "./RetailSackOffloadDialog";
+import {RetailSackTripCorrection} from "./RetailSackTripCorrection";
 import {RetailSackFactoryReconciliation} from "./RetailSackFactoryReconciliation";
 
 type Intake = SackContentsRecord & {
@@ -23,9 +25,11 @@ type Intake = SackContentsRecord & {
   invoiceDate:string; invoiceReference?:string; voucherId:number|null; version:number;
   factoryCompanyId?:number; dispatchId?:number; baleId?:number;
   confirmationAvailable?: boolean;
+  existingPayableVoucherId?:number|null; offloadReversalVoucherId?:number|null;
   submissionAvailable?: boolean;
   reversalAvailable?:boolean;
   receiptKind?:"external"|"factory";
+  tripCorrectionId?:number;
   reversalVoucherId?:number|null;
   submissionReversalVoucherId?:number|null;
   reversedFromStatus?:"pending"|"submitted";
@@ -42,7 +46,7 @@ const fieldClass="h-10 w-full rounded-md border border-input bg-background px-3 
 export function RetailSackManagementButton({companyId}:{companyId:number}) {
   const {selectedCompany}=useCompany();
   const [open,setOpen]=useState(false);
-  if (!["Owner","Admin","Developer"].includes(selectedCompany?.role ?? "")) return null;
+  if (selectedCompany?.id!==companyId||!["Owner","Admin","Developer"].includes(selectedCompany?.role ?? "")) return null;
   return <>
     <Button variant="outline" className="h-11 gap-2" onClick={()=>setOpen(true)}>
       <Boxes className="h-4 w-4"/> Sack Management
@@ -83,6 +87,7 @@ function RetailSackManagement({companyId,onClose}:{companyId:number;onClose:()=>
   const detail=useQuery<Intake>({
     queryKey:["retail-sack-intake-detail",companyId,selected],queryFn:()=>getJson(base+"/"+selected),enabled:active&&selected!==null,
   });
+  const reviewIsCurrent=useSackReviewGuard(companyId,active&&!detail.isFetching&&!detail.isError,detail.data);
   const save=useMutation<Intake>({
     mutationFn:async()=>{
       if(!active)throw new Error("Company changed; reopen Sack Management");
@@ -113,11 +118,12 @@ function RetailSackManagement({companyId,onClose}:{companyId:number;onClose:()=>
     },
     onError:e=>setError(e.message),
   });
-  const confirm=useMutation<Intake>({
-    mutationFn:async(record:Intake)=>{
+  const confirm=useMutation<Intake,Error,{record:Intake;mode:"receive"|"book"|"adopt"}>({
+    mutationFn:async({record,mode})=>{
       if(!active)throw new Error("Company changed; reopen Sack Management");
       return (await apiRequest("POST",`${base}/${record.operationId}/confirm`,{
-        expectedVersion:record.version,confirmNewPayable:true,
+        expectedVersion:record.version,...(mode==="book"?{bookSourcePayable:true}:mode==="adopt"?
+          {confirmExistingPayable:true,adoptPayableVoucherId:record.existingPayableVoucherId}:{confirmNewPayable:true}),
       })).json();
     },
     onSuccess:()=>{
@@ -132,8 +138,8 @@ function RetailSackManagement({companyId,onClose}:{companyId:number;onClose:()=>
   });
   const reverse=useMutation<Intake,Error,{record:Intake;reason:string}>({
     mutationFn:async({record,reason})=>{
-      const untouched=record.status==="pending"||(record.status==="submitted"&&!record.offloadState);
-      if(!active||!untouched||record.receiptKind!=="external"||!record.reversalAvailable)
+      const reversible=record.status==="pending"||record.status==="submitted";
+      if(!active||!reversible||record.receiptKind!=="external"||!record.reversalAvailable)
         throw Error("Sack reversal is unavailable; reopen Sack Management");
       return (await apiRequest("POST",`${base}/${record.operationId}/reverse`,{
         expectedVersion:record.version,reason,confirmSupplierCredit:true,
@@ -208,8 +214,8 @@ function RetailSackManagement({companyId,onClose}:{companyId:number;onClose:()=>
         <div className="overflow-x-auto"><table className="w-full text-left text-sm">
           <thead><tr className="border-b"><th className="p-2">Reference</th><th>Status</th><th>Supplier</th><th>Location</th><th>Cost</th><th>Voucher</th></tr></thead>
           <tbody>{list.data?.rows.map(row=><tr key={row.operationId} className="border-b">
-            <td className="p-2"><Button variant="link" className="h-auto p-0" disabled={contentsBusy||offloadSack!==null} onClick={()=>setSelected(row.operationId)}>{row.sackReference}</Button></td>
-            <td className="capitalize">{row.status}</td><td>{supplierName(row.supplierId)}</td><td>{locationName(row.locationId)}</td>
+            <td className="p-2"><Button variant="ghost" className="h-auto p-0 underline" disabled={contentsBusy||offloadSack!==null} onClick={()=>setSelected(row.operationId)}>{row.sackReference}</Button></td>
+            <td className="capitalize">{row.status.replaceAll("_"," ")}</td><td>{supplierName(row.supplierId)}</td><td>{locationName(row.locationId)}</td>
             <td>{row.currency} {row.totalCost}</td><td>{row.voucherId??"Not posted"}</td></tr>)}</tbody>
         </table>{list.isSuccess&&!list.data.rows.length&&<p className="p-3 text-muted-foreground">No sack intakes yet.</p>}</div>}
         <div className="flex gap-2"><Button variant="outline" disabled={offset===0} onClick={()=>setOffset(Math.max(0,offset-30))}>Previous</Button>
@@ -220,34 +226,45 @@ function RetailSackManagement({companyId,onClose}:{companyId:number;onClose:()=>
         {detail.isLoading?<p>Loading…</p>:detail.isError?<p role="alert">Could not reopen this sack.</p>:detail.data&&<>
           <p className="font-medium">{detail.data.sackReference} · {detail.data.status}</p>
           <p className="text-sm">{supplierName(detail.data.supplierId)} · {locationName(detail.data.locationId)} · {detail.data.currency} {detail.data.totalCost}</p>
-          <p className="text-sm">Received date: {detail.data.invoiceDate} · Items: {detail.data.contents?.reduce((n,line)=>n+line.quantity,0)??0}</p>
+          <p className="text-sm">Invoice date: {detail.data.invoiceDate} · Items: {detail.data.contents?.reduce((n,line)=>n+line.quantity,0)??0}</p>
           {detail.data.dispatchId&&<p className="text-sm">Factory dispatch #{detail.data.dispatchId} · Bale #{detail.data.baleId}</p>}
-          {detail.data.sourceType==="factory"&&<RetailSackFactoryReconciliation key={companyId+":"+detail.data.operationId} companyId={companyId} sackId={detail.data.operationId} version={detail.data.version} disabled={disabled||detail.isFetching}/> }
+          {detail.data.sourceType==="factory"&&!["reversed","discarded"].includes(detail.data.status)&&<RetailSackFactoryReconciliation key={companyId+":"+detail.data.operationId} companyId={companyId} sackId={detail.data.operationId} version={detail.data.version} disabled={disabled||detail.isFetching}/> }
+          {detail.data.sourceType==="factory"&&detail.data.reversalAvailable&&!["reversed","discarded"].includes(detail.data.status)&&<RetailSackTripCorrection key={companyId+":"+detail.data.operationId} companyId={companyId} sackId={detail.data.operationId} disabled={disabled||detail.isFetching}/>}
+          {detail.data.tripCorrectionId&&<p>Factory trip correction #{detail.data.tripCorrectionId}</p>}
           <p className="text-sm text-muted-foreground">{detail.data.voucherId?`Accounting voucher #${detail.data.voucherId}`:"No supplier credit or inventory has been posted."}</p>
-          {detail.data.status==="draft"&&<Button variant="outline" disabled={disabled} onClick={async()=>{
+          {detail.data.status==="draft"&&!detail.data.existingPayableVoucherId&&<Button variant="outline" disabled={disabled} onClick={async()=>{
             const record=detail.data;
-            if(record&&await confirmAction({title:"Discard this intake draft?",description:"No stock or payable will be changed. The Factory reservation remains available for a new draft.",confirmText:"Discard draft",tone:"warning"}))discard.mutate(record);
+            if(record&&await confirmAction({title:"Discard this intake draft?",description:"No stock or payable will be changed. The Factory reservation remains available for a new draft.",confirmText:"Discard draft",tone:"warning"})&&reviewIsCurrent())discard.mutate(record);
           }}>{discard.isPending?"Discarding…":"Discard draft"}</Button>}
-          {detail.data.status==="draft"&&<>
-            <Button className="ml-2" disabled={disabled||!detail.data.confirmationAvailable} onClick={async()=>{
-              const record=detail.data;
-              if(record&&await confirmAction({title:"Confirm pending sack?",description:"Confirm this supplier has not already been credited for this sack. Confirmation records the pending inventory asset and supplier payable, but adds no sellable items.",confirmText:"Confirm pending receipt",tone:"warning"}))confirm.mutate(record);
-            }}>{confirm.isPending?"Confirming…":"Confirm pending receipt"}</Button>
-            {!detail.data.confirmationAvailable&&<p className="text-xs text-muted-foreground">Financial confirmation is disabled pending accounting integration verification.</p>}
-          </>}
+          {["draft","awaiting_receipt"].includes(detail.data.status)&&<div className="flex flex-wrap gap-2">
+            {detail.data.existingPayableVoucherId?<Button disabled={disabled||!detail.data.confirmationAvailable} onClick={async()=>{
+              const record=detail.data!;
+              if(await confirmAction({title:"Has this Factory sack arrived?",description:`Confirm physical receipt against original supplier voucher #${record.existingPayableVoucherId}. This will not credit the supplier again.`,confirmText:"Receive against voucher",tone:"warning"})&&reviewIsCurrent())confirm.mutate({record,mode:"adopt"});
+            }}>Receive against voucher #{detail.data.existingPayableVoucherId}</Button>:<>
+              <Button disabled={disabled||!detail.data.confirmationAvailable} onClick={async()=>{
+                const record=detail.data!;
+                if(await confirmAction({title:"Confirm pending sack?",description:"Confirm the supplier has not already been credited for this sack. This records the pending inventory asset and supplier payable. No sellable items are added.",confirmText:"Confirm receipt",tone:"warning"})&&reviewIsCurrent())confirm.mutate({record,mode:"receive"});
+              }}>Confirm pending receipt</Button>
+              {detail.data.sourceType==="factory"&&Number(detail.data.totalCost)>0&&<Button variant="outline" disabled={disabled||!detail.data.confirmationAvailable} onClick={async()=>{
+                const record=detail.data!;
+                if(await confirmAction({title:"Book the invoice before delivery?",description:`Book ${record.currency} ${record.totalCost} against this bale's original dispatch. The sack will remain awaiting physical receipt.`,confirmText:"Book supplier invoice",tone:"warning"})&&reviewIsCurrent())confirm.mutate({record,mode:"book"});
+              }}>Book invoice before delivery</Button>}
+            </>}
+            {!detail.data.confirmationAvailable&&<p className="text-xs text-muted-foreground">Financial confirmation is disabled.</p>}
+          </div>}
           {(detail.data.status==="draft"||detail.data.status==="pending")&&<RetailSackContents
             key={companyId+":"+detail.data.operationId} companyId={companyId} record={detail.data}
             disabled={save.isPending||discard.isPending||confirm.isPending||reverse.isPending||detail.isFetching||!active} onBusyChange={setContentsBusy}/>}
           {detail.data.status==="pending"&&<RetailSackSubmissionReview key={companyId+":"+detail.data.operationId+":"+detail.data.version}
             companyId={companyId} record={detail.data} disabled={disabled||detail.isFetching} onBusyChange={setContentsBusy}/>}
-          {(detail.data.status==="pending"||(detail.data.status==="submitted"&&!detail.data.offloadState))&&detail.data.receiptKind==="external"&&["Owner","Developer"].includes(selectedCompany?.role??"")&&<div className="rounded-md border p-3 space-y-2">
-            <p className="text-sm font-medium">{detail.data.status==="submitted"?"Reverse untouched submitted external sack":"Reverse unopened external sack"}</p>
-            <p className="text-xs text-muted-foreground">Only unsettled external receipts with no offload or sale qualify. A submitted receipt also removes its original receiving stock and reverses its submission journal. Original records remain in history.</p>
+          {(detail.data.status==="pending"||detail.data.status==="submitted")&&detail.data.receiptKind==="external"&&["Owner","Developer"].includes(selectedCompany?.role??"")&&<div className="rounded-md border p-3 space-y-2">
+            <p className="text-sm font-medium">{detail.data.status==="submitted"?"Reverse submitted external sack":"Reverse unopened external sack"}</p>
+            <p className="text-xs text-muted-foreground">All pieces must be on hand to reverse an unsettled receipt. Receive outstanding transfers and restock customer returns first. The reversal removes the pieces from their current locations and records the correcting journals.</p>
             <Button variant="outline" disabled={disabled||!detail.data.reversalAvailable||detail.isFetching} onClick={async()=>{
               const record=detail.data;if(!record)return;
               const reason=await promptText({title:"Reason for reversing this external sack",label:"Reversal reason",minLength:10,confirmText:"Review reversal"});
               if(!reason||reason.trim().length>1000)return;
-              if(await confirmAction({title:record.status==="submitted"?"Remove receiving stock and reverse both journals?":"Reverse supplier credit and pending inventory?",description:record.status==="submitted"?"Confirm the supplier accepted the reversal and no payment or advance needs allocation. All pieces from this sack will be removed from receiving inventory and both original journals reversed.":"Confirm the external supplier has accepted this unopened sack reversal and no payment or advance needs allocation.",confirmText:"Reverse receipt",tone:"warning"}))reverse.mutate({record,reason:reason.trim()});
+              if(await confirmAction({title:record.status==="submitted"?"Remove this sack from its current locations?":"Reverse supplier credit and pending inventory?",description:record.status==="submitted"?"Confirm the supplier accepted the reversal and no payment or advance needs allocation. All pieces must be on hand. The system removes them from their current locations and reverses the related journals. Return and restock sold pieces first.":"Confirm the external supplier has accepted this unopened sack reversal and no payment or advance needs allocation.",confirmText:"Reverse receipt",tone:"warning"})&&reviewIsCurrent())reverse.mutate({record,reason:reason.trim()});
             }}>{reverse.isPending?"Reversing…":detail.data.status==="submitted"?"Reverse submitted sack":"Reverse pending sack"}</Button>
             {!detail.data.reversalAvailable&&<p className="text-xs text-muted-foreground">Financial reversal is disabled pending integration verification.</p>}
           </div>}
@@ -255,6 +272,7 @@ function RetailSackManagement({companyId,onClose}:{companyId:number;onClose:()=>
             <strong>Reversed receipt retained for audit</strong>
             <p>Reversal voucher: {detail.data.reversalVoucherId??"None (zero cost)"}</p>
             {detail.data.reversedFromStatus==="submitted"&&<p>Submission reversal voucher: {detail.data.submissionReversalVoucherId??"None (zero cost)"}</p>}
+            {detail.data.offloadReversalVoucherId&&<p>Stock distribution correction voucher: #{detail.data.offloadReversalVoucherId}</p>}
             <p>{detail.data.reversalReason}</p>
           </div>}
           {detail.data.status==="submitted"&&<p className="text-sm">Submitted to receiving inventory · {detail.data.quantity??0} pieces · Reclassification voucher #{detail.data.reclassificationVoucherId??"None (zero cost)"}. Original supplier credit preserved.</p>}

@@ -1,3 +1,4 @@
+import { assertStoredPairedCashOwnershipTx } from "../../../services/retail/sackPairedCashPostingGuard";
 // Extracted from ./with-entries.ts
 import { assertResolvedZmwVoucherEntriesTx } from "../../../services/accounting/zambiaVoucherRatePolicy";
 import type { Express } from "express";
@@ -257,6 +258,7 @@ export function registerVoucherWithEntriesRoutes(app: Express) {
           // Phase 22 A (D3): an engine voucher balances exactly; the rounding
           // remainder of the new lines goes to its ROUNDING line.
           await rebalanceVoucherRoundingTx(tx, { companyId: existingVoucher.companyId, voucherId: id });
+          await assertStoredPairedCashOwnershipTx(tx, existingVoucher.companyId, id);
 
           // Phase 22 (B), PE10: the order-charge and container-charge syncs commit
           // with the edit (they used to run after it, on the pool).

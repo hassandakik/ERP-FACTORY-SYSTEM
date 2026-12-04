@@ -1,3 +1,4 @@
+import { assertStoredPairedCashOwnershipTx } from "../../../services/retail/sackPairedCashPostingGuard";
 /**
  * voucherSalesUpdateRoutes: VoucherOptionalUpdate endpoints.
  *
@@ -115,6 +116,7 @@ export function registerVoucherOptionalUpdateRoutes(app: Express) {
           // pre-transaction snapshot. A failed activation changes no inventory.
           if (wasOptional && !willBeOptional) {
             await assertStoredVoucherLinesValidTx(tx, { ...lockedVoucher, optional: false });
+            await assertStoredPairedCashOwnershipTx(tx, lockedVoucher.companyId, id, true);
             // A historic off-ledger draft may still point at a group account.
             // Re-check its saved target IDs before activating its ledger impact.
             const activationTargets = await tx
