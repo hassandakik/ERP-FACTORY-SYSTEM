@@ -50,7 +50,7 @@ describe("Stock Entry History", () => {
       startDate: TODAY,
       endDate: TODAY,
       lite: "1",
-      limit: "250",
+      limit: "100",
       page: "1",
     });
   });
