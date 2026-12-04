@@ -71,6 +71,45 @@ At code head fb9a6ebe7e92b2eb5d71fa49ea6598b553a172dd the push workflow
 returned. No full build/typecheck/database/browser certification is claimed.
 The activation flags remain off. No production writes or deployment.
 
+## Further continuation — Factory allocation and reconciliation (2026-12-04)
+
+- Added deterministic exact-cent allocation of frozen USD billable trip
+  charges by goods value (equal weights for a completely zero-goods trip)
+  and discounts by gross value after charges. Cumulative integer-cent
+  differences in ascending physical bale ID order guarantee that all
+  per-bale payables sum to the exact original Factory customer receivable.
+  Internal Factory expenses are excluded; invalid, non-USD, duplicate or
+  inconsistent frozen evidence is rejected. This allocation policy is a
+  proposed implementation default, shown to the operator before reservation.
+- The lookup shows goods, allocated charge, discount and total payable. A
+  charged sack requires a reviewed payable; the source is recomputed under
+  the posted trip locks and the allocated cost is bound to both reciprocal
+  claims and the receipt. Uncharged historical claims retain their original
+  cost; a changed charged claim is refused, not silently migrated.
+- The actual original Factory receivable and clearing journal are checked
+  against frozen source totals, including live original voucher and no
+  reversal evidence. Both companies require explicit unrestricted
+  administrative membership.
+- Added an internal read-only trip reconciliation service which verifies
+  frozen bale identities, reciprocal claims, exact allocations and original
+  Retail receipt journals. It separates confirmed receipts from reserved and
+  unreserved bales, and reports the unreceived value. This is a gross
+  receipt reconciliation only. It exposes supplier gross credits, debits
+  and opening balance separately and explicitly does not certify settlement.
+  The service is not yet exposed as a new UI/HTTP endpoint.
+- Extended the rollback-only database fixture for real charged and uncharged
+  Factory dispatch posting, review refusal, Retail receipt posting and trip
+  reconciliation before/after confirmation. These DB fixtures are unrun.
+
+Executed the five committed pure allocation test bodies using the
+JavaScript assertion harness: **5 passed, 0 failed**, including 10,000
+deterministic generated trips preserving every cent and order independence.
+Module blob ecd297f29800e54559588dddb990ad614e50311f; test blob
+31b31a4b571b670883adc3f0f30d02a4f5864da6. This is not a Node/Vitest suite,
+typecheck, or database test. At head 8d988aac286416cbdaceb8ff230975763389c87e,
+push workflow 47293591326 had startup_failure; no PR workflow returned.
+No deployment, configuration changes or production accounting writes.
+
 ## Verification actually performed
 
 Seven regression test bodies were executed against the exact committed pure
@@ -105,9 +144,11 @@ Committed but not executed:
    supplier payable, including proof that the original physical bale and
    liability are the same receipt. Never infer equivalence from amounts or
    party names. Preserve the existing conservative refusal until proven.
-2. Factory trip charge and discount allocation, complete paired
-   receivable/payable reconciliation, and verified paired payment/settlement
-   and reversal behavior across both companies.
+2. Finish the paired receivable/payable and settlement workflow: source-bound
+   charge/discount allocation and gross trip-receipt reconciliation now
+   exist in source, but need DB validation and an accessible reconciliation
+   UI. Order-level charges outside the trip, historical/adopted payables,
+   and mirrored payment/allocation/reversal remain unresolved.
 3. Controlled reversals after offload or sale, coordinated Factory-linked
    reversal, batch-aware ordinary transfers, counts and adjustments, plus review of every stock
    and voucher mutation path. Do not remove the fail-closed legacy guards
