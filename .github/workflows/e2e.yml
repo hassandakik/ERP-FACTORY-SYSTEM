@@ -39,6 +39,7 @@ jobs:
       business-journeys-pr: ${{ steps.filter.outputs.business-journeys-pr }}
       business-journeys-push: ${{ steps.filter.outputs.business-journeys-push }}
       realtime-verification-pr: ${{ steps.filter.outputs.realtime-verification-pr }}
+      sack-browser-pr: ${{ steps.filter.outputs.sack-browser-pr }}
       browser-e2e-push: ${{ steps.filter.outputs.browser-e2e-push }}
       performance-database-safety-push: ${{ steps.filter.outputs.performance-database-safety-push }}
       factory-blue-theme-phase5-push: ${{ steps.filter.outputs.factory-blue-theme-phase5-push }}
@@ -102,12 +103,21 @@ jobs:
             package.json
             package-lock.json
             .github/workflows/e2e.yml
+            [sack-browser-pr]
+            client/src/pages/retail/*Sack*
+            client/src/pages/retail/RetailInventory.tsx
+            server/routes/*Sack*
+            server/services/retail/*Sack*
+            scripts/prepare-browser-e2e-fixture.mjs
+            scripts/run-browser-e2e.mjs
+            tests/e2e/retail-sack-operator.mjs
             [browser-e2e-push]
             client/**
             server/**
             shared/**
             scripts/prepare-browser-e2e-fixture.mjs
             scripts/run-browser-e2e.mjs
+            tests/e2e/retail-sack-operator.mjs
             scripts/verify-factory-blue-theme-browser.mjs
             package.json
             package-lock.json
@@ -383,7 +393,8 @@ jobs:
     needs: paths
     if: |-
       !cancelled()
-      && ((github.event_name == 'push' && needs.paths.outputs.browser-e2e-push != 'false')
+      && ((github.event_name == 'pull_request' && github.base_ref == 'main' && needs.paths.outputs.sack-browser-pr != 'false')
+      || (github.event_name == 'push' && needs.paths.outputs.browser-e2e-push != 'false')
       || (github.event_name == 'workflow_dispatch' && (inputs.only == 'all' || inputs.only == 'browser-e2e')))
     permissions:
       contents: read
@@ -409,6 +420,9 @@ jobs:
       PGSSLMODE: disable
       NODE_ENV: test
       ERP_E2E_DISPOSABLE_DB: "1"
+      RETAIL_SACK_CONFIRMATION_ENABLED: "true"
+      RETAIL_SACK_SUBMISSION_ENABLED: "true"
+      RETAIL_SACK_OFFLOAD_ENABLED: "true"
       CSRF_ENFORCE: "0"
       ENABLE_SCHEDULERS: "false"
       PORT: "5000"
