@@ -33,19 +33,9 @@ const scope = includeDev ? "all dependencies" : "production dependencies";
  * An entry is NOT a way to silence a finding you have not investigated. If
  * an upstream fix appears, this script tells you to drop the exception.
  */
-// One advisory, one dependency path: vite -> tinyglobby -> picomatch.
-const PICOMATCH_BUILD_ONLY = {
-  advisories: ["GHSA-fc5q-39xc-vjpf"],
-  reason:
-    "picomatch has no patched release (GHSA-fc5q-39xc-vjpf affects every version through 4.0.7, the latest). It is reached only through vite, which bundles the client at build time and serves it in local development; build tools are kept in dependencies because Render installs with NODE_ENV=production. Production never loads vite: server/index.ts imports ./vite dynamically only when the app runs in development, and serves the prebuilt client otherwise. The globs vite and tinyglobby expand come from this repository's own config, never from request input. npm's only remedy is a downgrade to vite 6.2.7, which is not acceptable.",
-  reviewOn: "2026-12-01",
-};
-
-const ACCEPTED = {
-  picomatch: PICOMATCH_BUILD_ONLY,
-  tinyglobby: PICOMATCH_BUILD_ONLY,
-  vite: PICOMATCH_BUILD_ONLY,
-};
+// No exceptions are currently needed. The former picomatch / tinyglobby / vite
+// entry (GHSA-fc5q-39xc-vjpf) was removed once npm audit stopped reporting it.
+const ACCEPTED = {};
 
 const BLOCKING = new Set(["high", "critical"]);
 
