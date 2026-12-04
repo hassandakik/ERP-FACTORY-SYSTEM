@@ -1,9 +1,10 @@
 import React from "react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { RetailSackOffloadDialog } from "../../client/src/pages/retail/RetailSackOffloadDialog";
 import { activateCompanyCacheScope } from "../../client/src/lib/companyCacheScope";
+import { queryClient } from "../../client/src/lib/queryClient";
 
 const mocks = vi.hoisted(() => ({ read: vi.fn(), confirm: vi.fn(), post: vi.fn() }));
 vi.mock("../../client/src/pages/retail/useSackOperatorAccess", () => ({
@@ -17,7 +18,8 @@ vi.mock("@/lib/queryClient", async (load) => ({
 }));
 it("preserves destination and partial quantities entered during a preview refresh and posts them after review", async () => {
   activateCompanyCacheScope(7);
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  queryClient.clear();
+  const onClose = vi.fn();
   const variant = {
     variantId: 11,
     rowNumber: 2,
@@ -73,7 +75,7 @@ it("preserves destination and partial quantities entered during a preview refres
   });
   render(
     <QueryClientProvider client={queryClient}>
-      <RetailSackOffloadDialog companyId={7} sackIds={[5]} locations={[]} onClose={() => {}} />
+      <RetailSackOffloadDialog companyId={7} sackIds={[5]} locations={[]} onClose={onClose} />
     </QueryClientProvider>
   );
   fireEvent.click(await screen.findByRole("button", { name: "Partial" }));
@@ -112,4 +114,10 @@ it("preserves destination and partial quantities entered during a preview refres
   expect(mocks.confirm).toHaveBeenCalledWith(
     expect.objectContaining({ description: expect.stringContaining("Move 80 pieces to Shop B.") })
   );
+  const done = await screen.findByRole("button", { name: "Done" });
+  await waitFor(() => expect(reads).toBe(3));
+  fireEvent.click(done);
+  expect(onClose).toHaveBeenCalledOnce();
+  expect(mocks.post).toHaveBeenCalledOnce();
+  await act(async () => finishRead!());
 });

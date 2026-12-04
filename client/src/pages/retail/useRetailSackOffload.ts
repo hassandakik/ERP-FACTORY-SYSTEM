@@ -52,7 +52,8 @@ export function useRetailSackOffload({ companyId, sackIds, locations, onClose, o
     save.mutate(payload);
   }
   const close = () => {
-    if (save.isPending || inFlight.current) return;
+    // A confirmed offload can close while the inventory and history queries refresh.
+    if (inFlight.current && !result) return;
     if (result) onComplete?.();
     onClose();
   };
