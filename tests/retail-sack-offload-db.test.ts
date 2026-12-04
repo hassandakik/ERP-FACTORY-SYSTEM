@@ -64,6 +64,15 @@ describe("Phase 6 sack offload transaction",()=>{
   expect(preview.sacks[0]).toMatchObject({remainingQuantity:200,remainingValue:"200.000000"});
   const firstInput={companyId:w.companyId,idempotencyKey:w.tag+"-partial",toLocationId:f.mainId,
     sacks:[{sackId:sack.id,expectedVersion:sack.version,mode:"partial",lines:[{variantId:sack.batches[0].variantId,quantity:80}]}]};
+  // The receiving journal alone is insufficient if the original supplier
+  // receipt is missing. Failed transfer must roll back all stock/postings.
+  const [receipt]=await w.q("SELECT id FROM vouchers WHERE company_id=$1 AND voucher_number=$2",[w.companyId,`RETAIL-SACK-${sack.id}`]);
+  const originalBefore=await f.counts(),originalStock=await f.stock();
+  await w.q("UPDATE vouchers SET deleted_at=now() WHERE company_id=$1 AND id=$2",[w.companyId,receipt.id]);
+  await expect(f.send(firstInput)).rejects.toThrow(/Original pending sack voucher/);
+  expect(await f.counts()).toEqual(originalBefore);
+  expect(await f.stock()).toEqual(originalStock);
+  await w.q("UPDATE vouchers SET deleted_at=NULL WHERE company_id=$1 AND id=$2",[w.companyId,receipt.id]);
   const first=await f.send(firstInput);
   expect(first).toMatchObject({movedQuantity:80,movedValue:"80.000000",sacks:[{remainingQuantity:120,bookedValue:"80.00"}]});
   const checkpoint=await f.counts();
