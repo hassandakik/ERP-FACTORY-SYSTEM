@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
+import { labelled } from "../../factoryA11yProps";
 import type { useFactoryStockAllocationV5Model } from "../useFactoryStockAllocationV5Model";
 
 type Model = ReturnType<typeof useFactoryStockAllocationV5Model>;
@@ -46,7 +47,7 @@ export function FactoryStockAllocationV5Dialog1({ model }: { model: Model }) {
                 value={ctCount}
                 onChange={(e) => handleCtCountChange(parseInt(e.target.value) || 1)}
                 className="w-24"
-                data-testid="input-v5-ct-count"
+                {...labelled("Number to add", "input-v5-ct-count")}
               />
             </div>
 

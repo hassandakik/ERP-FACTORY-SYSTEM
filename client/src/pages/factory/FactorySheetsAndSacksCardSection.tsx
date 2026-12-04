@@ -8,6 +8,7 @@ import { Layers, MinusCircle, Pencil, PlusCircle, Trash2 } from "lucide-react";
 import { fmtInt } from "./factorysheetsandsacks/utils";
 import { useFactorySheetsAndSacksState } from "./useFactorySheetsAndSacksState";
 import { formatUsd } from "@/lib/moneyDisplay";
+import { ActionsTableHead } from "./ActionsTableHead";
 
 export function FactorySheetsAndSacksCardSection({
   allVisibleSelected,
@@ -87,7 +88,7 @@ export function FactorySheetsAndSacksCardSection({
                       onCheckedChange={(checked) => toggleVisibleSelection(checked === true)}
                     />
                   </TableHead>
-                  <TableHead className="w-7 px-1" />
+                  <ActionsTableHead className="w-7 px-1" label="Row Color" />
                   <TableHead className="min-w-40 text-xs font-bold uppercase tracking-wide">Name</TableHead>
                   {columnVisible("type") && (
                     <TableHead className="text-xs font-bold uppercase tracking-wide">Type</TableHead>
