@@ -68,6 +68,10 @@ export async function saveSackIntakeDraft(companyId: number, userId: string, raw
         receivingLocationId: id, sourceClaimId: id, baleReference: z.string().min(1),
         goodsCost: z.string().regex(/^\d{1,18}\.\d{2}$/), sourceFingerprint: z.string().regex(/^[a-f0-9]{64}$/),
         orderId: id, dispatchId: id, baleId: id, financialId: id, revision: id,
+        allocationVersion:z.literal(1).optional(),
+        billableChargeCost:z.string().regex(/^\d{1,14}\.\d{2}$/).optional(),
+        discountCost:z.string().regex(/^\d{1,14}\.\d{2}$/).optional(),
+        payableCost:z.string().regex(/^\d{1,14}\.\d{2}$/).optional(),
       }).parse(meta);
       if (parsed.retailCompanyId !== companyId || parsed.factoryCompanyId === companyId) {
         throw new Error("Factory reservation company mismatch");
@@ -81,7 +85,7 @@ export async function saveSackIntakeDraft(companyId: number, userId: string, raw
       if (used) throw new Error("Factory reservation already has a sack intake");
       receipt = { ...parsed, reservationId: source.id, supplierId: parsed.supplierId,
         locationId: parsed.receivingLocationId, sackReference: parsed.baleReference,
-        totalCost: parsed.goodsCost, currency: "USD", exchangeRate: "1",
+        totalCost: parsed.payableCost??parsed.goodsCost, currency: "USD", exchangeRate: "1",
         invoiceDate: await companyBusinessDate(companyId, tx), invoiceReference: "" };
     } else {
       const date = new Date(input.invoiceDate + "T00:00:00Z");
@@ -169,7 +173,7 @@ export async function listFactorySackReservations(companyId: number) {
   )).orderBy(desc(retailStockOperations.id)).limit(100);
   return records.map(row => ({
     reservationId: row.id, sackReference: row.reference, supplierId: row.metadata.supplierId,
-    locationId: row.metadata.receivingLocationId, totalCost: row.metadata.goodsCost,
+    locationId: row.metadata.receivingLocationId, totalCost: row.metadata.payableCost??row.metadata.goodsCost,
     factoryCompanyId: row.metadata.factoryCompanyId,
   }));
 }
