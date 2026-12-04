@@ -1,6 +1,6 @@
 # Online Retail sack lifecycle — implementation status and release gates
 
-The roadmap has eleven phases. Phase 9 adds sack profitability, comparison and filtered Excel exports. Two phases remain: permissions and regression testing in Phase 10, and final verification and release in Phase 11. The draft branch has not been deployed. Repository-wide CI is deferred to the final verification pass.
+Phases 1–10 of the eleven-phase roadmap are implemented on the draft feature branch. Phase 11 remains for repository-wide CI, final end-to-end verification and release.
 
 Earlier phase entries below record what had been verified at each checkpoint. The [Phase 8 accounting handoff](./online-retail-sack-lifecycle-phase8.md) and [Phase 9 reporting handoff](./online-retail-sack-lifecycle-phase9.md) describe the accounting and reporting implementation and focused local verification.
 
@@ -86,6 +86,10 @@ Sack Management links posted Factory invoices and physical receipts, records pai
 ## Phase 9 reporting
 
 Open Sack Profitability from Online Retail Inventory or Reports, or open a receipt from Sack Management. The report compares sacks, suppliers and bale types and opens item and location detail. Both the report and Location Inventory by Sack export their complete filtered selections to Excel.
+
+## Phase 10 permissions and regression testing
+
+The [Phase 10 handoff](./online-retail-sack-lifecycle-phase10.md) records operation permissions, company and location boundaries, and the regression cases for original cost, supplier credit and concurrent requests.
 
 ## Workflow contract
 

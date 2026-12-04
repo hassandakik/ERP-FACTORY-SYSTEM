@@ -8,12 +8,12 @@
  *   POST /api/retail/financial/inventory-opening/apply      Owner, { openingDate, planHash, confirm: true }
  *   GET  /api/retail/financial/inventory-reconciliation     RETAIL-INVENTORY against the Retail stock sub-ledger
  */
-import type { Express } from "express";
+import type { Express, Request, Response } from "express";
 import { z } from "zod";
 
 import { requireAuth, requireNonPOS, requireRole } from "../auth";
 import { db } from "../db";
-import {getActiveCompanyPermissionContext} from "../services/security/activeCompanyPermissionContext";
+import { requireRetailLocationScope } from "./pos/retailLocationAccess";
 import { closedPeriodErrorResponse } from "../lib/closedPeriodError";
 import { getErrorMessage, HttpError } from "../lib/httpHandlers";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../lib/validateRequest";
@@ -78,6 +78,19 @@ function sendError(res: import("express").Response, error: unknown) {
   return res.status(500).json({ message: getErrorMessage(error) });
 }
 
+async function inventoryLedgerScope(req: Request, res: Response) {
+  const companyId = await requireRetailCompany(req, res);
+  if (!companyId) return null;
+  const scope = await requireRetailLocationScope(req, res, companyId);
+  if (!scope) return null;
+  if (scope.locations || scope.role === "POS") {
+    res.status(403).json({ message: "The inventory ledger requires company-wide Retail access." });
+    return null;
+  }
+  res.set("Cache-Control", "private, no-store");
+  return { companyId, role: scope.role };
+}
+
 export function registerRetailLedgerRoutes(app: Express): void {
   app.get("/api/retail/financial/cash-reasons", requireAuth, async (req, res) => {
     try {
@@ -121,8 +134,9 @@ export function registerRetailLedgerRoutes(app: Express): void {
 
   app.get("/api/retail/financial/inventory-opening/preview", requireAuth, requireRole("Owner"), async (req, res) => {
     try {
-      const companyId = await requireRetailCompany(req, res);
-      if (!companyId) return;
+      const scope = await inventoryLedgerScope(req, res);
+      if (!scope) return;
+      const {companyId} = scope;
       const openingDate = String(req.query.openingDate ?? "");
       if (!ISO_DATE.test(openingDate)) return res.status(400).json({ message: "Invalid date" });
       res.json(await previewRetailInventoryOpening(companyId, openingDate));
@@ -138,8 +152,9 @@ export function registerRetailLedgerRoutes(app: Express): void {
     validateRequest(applyInventoryOpeningInput),
     async (req, res) => {
       try {
-        const companyId = await requireRetailCompany(req, res);
-        if (!companyId) return;
+        const scope = await inventoryLedgerScope(req, res);
+        if (!scope) return;
+        const {companyId} = scope;
         if (req.body?.confirm !== true) return res.status(400).json({ message: "Confirmation is required" });
         const openingDate = String(req.body?.openingDate ?? "");
         if (!ISO_DATE.test(openingDate)) return res.status(400).json({ message: "Invalid date" });
@@ -162,13 +177,15 @@ export function registerRetailLedgerRoutes(app: Express): void {
 
   app.get("/api/retail/financial/inventory-reconciliation", requireAuth, requireNonPOS, async (req, res) => {
     try {
-      const companyId = await requireRetailCompany(req, res);
-      if (!companyId) return;
-      const access=await getActiveCompanyPermissionContext(req);
-      const include=access.companyId===companyId&&access.assignedLocationId===null&&["Owner","Admin","Developer"].includes(access.role);
-      res.set("Cache-Control","private, no-store");
-      res.json(await db.transaction(tx=>retailInventoryReconciliationTx(tx,companyId,undefined,include),
-        {isolationLevel:"repeatable read",accessMode:"read only"}));
+      const scope = await inventoryLedgerScope(req, res);
+      if (!scope) return;
+      const {companyId} = scope;
+      const include = ["Owner", "Admin", "Developer"].includes(scope.role);
+      const totals = await db.transaction(tx => retailInventoryReconciliationTx(tx, companyId, undefined, include),
+        {isolationLevel: "repeatable read", accessMode: "read only"});
+      if (include) return res.json(totals);
+      const {sackValuation, pendingSackControl, locationControl, ...summary} = totals;
+      res.json(summary);
     } catch (error) {
       sendError(res, error);
     }

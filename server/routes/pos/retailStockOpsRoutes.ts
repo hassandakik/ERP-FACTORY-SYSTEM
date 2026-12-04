@@ -1,9 +1,11 @@
+import { retailMovementMetadata } from "./retailMovementMetadata";
 import type { Express } from "express";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import { locations, retailStockMovements, users } from "@shared/schema";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { db } from "../../db";
 import { getErrorMessage } from "../../lib/httpHandlers";
+import { requireRetailLocationScope } from "./retailLocationAccess";
 import { requireRetailCompany } from "./retailPosContext";
 import { registerRetailStockReceiptRoutes, toNumber } from "./registerRetailStockReceiptRoutes";
 import { registerRetailExchangeRoutes } from "./registerRetailExchangeRoutes";
@@ -19,6 +21,8 @@ export function registerRetailStockOpsRoutes(app: Express): void {
     try {
       const companyId = await requireRetailCompany(req, res);
       if (!companyId) return;
+      const scope = await requireRetailLocationScope(req, res, companyId);
+      if (!scope) return;
       const variantId = Number(req.params.id);
       if (!Number.isInteger(variantId) || variantId <= 0) return res.status(400).json({ message: "Invalid variant" });
       const limit = Math.min(Math.max(Number(req.query.limit) || 200, 1), 1000);
@@ -40,7 +44,8 @@ export function registerRetailStockOpsRoutes(app: Express): void {
         .from(retailStockMovements)
         .leftJoin(locations, eq(locations.id, retailStockMovements.locationId))
         .leftJoin(users, eq(users.id, retailStockMovements.createdBy))
-        .where(and(eq(retailStockMovements.companyId, companyId), eq(retailStockMovements.variantId, variantId)))
+        .where(and(eq(retailStockMovements.companyId, companyId), eq(retailStockMovements.variantId, variantId),
+          scope.locations ? inArray(retailStockMovements.locationId, scope.locations) : undefined))
         .orderBy(desc(retailStockMovements.createdAt), desc(retailStockMovements.id))
         .limit(limit);
       const locationNames = new Map(
@@ -57,6 +62,7 @@ export function registerRetailStockOpsRoutes(app: Express): void {
           const counterpartId = Number(meta.toLocationId ?? meta.fromLocationId ?? 0);
           return {
             ...row,
+            metadata: retailMovementMetadata(row.metadata),
             quantityDelta: toNumber(row.quantityDelta),
             quantityBefore: toNumber(row.quantityBefore),
             quantityAfter: toNumber(row.quantityAfter),

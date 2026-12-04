@@ -1,6 +1,7 @@
 // Extracted from ./retailPosRoutes.ts to keep that module under the source-size cap.
+import { requireRetailLocationScope } from "./retailLocationAccess";
 import type { Express } from "express";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import { locations, retailBrands, retailProducts, retailProductVariants, retailVariantInventory } from "@shared/schema";
 import { requireAuth } from "../../auth";
@@ -147,6 +148,8 @@ export function registerRetailCartRoutes(app: Express) {
       const companyId = await requireRetailCompany(req, res);
       if (!companyId) return;
       const body = validatedInput(req, cartPreviewInput).body;
+      const scope = await requireRetailLocationScope(req, res, companyId, body.locationId);
+      if (!scope) return;
       if (body.locationId) await ensureCompanyLocation(companyId, body.locationId);
       const requestedLines: RetailSaleLineRequest[] = body.items.map((item) => ({
         variantId: item.variantId,
@@ -174,7 +177,7 @@ export function registerRetailCartRoutes(app: Express) {
       const effectiveDiscountPercent = effectiveManualDiscountPercent(priced);
       const hasPriceOverride = priced.lines.some((line) => line.priceOverride);
       const policy = evaluateRetailDiscountPolicy({
-        role: req.user?.role,
+        role: scope.role,
         discountLimitPercent: settings.discountLimitPercent,
         requireManagerApproval: settings.requireManagerApproval,
         priceOverrideRequiresApproval: settings.priceOverrideRequiresApproval,
@@ -204,6 +207,8 @@ export function registerRetailCartRoutes(app: Express) {
       const locationId = Number(req.query.locationId);
       if (!Number.isInteger(locationId) || locationId <= 0)
         return res.status(400).json({ message: "Location is required" });
+      const scope = await requireRetailLocationScope(req, res, companyId, locationId);
+      if (!scope) return;
       await ensureCompanyLocation(companyId, locationId);
       const barcode = String(req.params.barcode ?? "").trim();
       if (!barcode) return res.status(400).json({ message: "Barcode is required" });
@@ -261,6 +266,7 @@ export function registerRetailCartRoutes(app: Express) {
           and(
             eq(retailVariantInventory.companyId, companyId),
             eq(retailVariantInventory.variantId, row.variantId),
+            scope.locations ? inArray(retailVariantInventory.locationId, scope.locations) : undefined,
             sql`${retailVariantInventory.locationId} <> ${locationId}`,
             sql`${otherSellable} > 0`
           )

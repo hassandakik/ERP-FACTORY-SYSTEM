@@ -46,7 +46,8 @@ function variantWhere(filters: RetailVariantReportFilters, params: unknown[], in
 export async function getRetailStockReport(filters: RetailVariantReportFilters) {
   const params: unknown[] = [];
   const where = variantWhere(filters, params);
-  const locationJoin = filters.locationId ? `AND i.location_id = $${params.push(filters.locationId)}` : "";
+  const locationParam = filters.locationId ? `$${params.push(filters.locationId)}` : null;
+  const locationJoin = locationParam ? `AND i.location_id = ${locationParam}` : "";
   const slowDays = Math.min(Math.max(filters.slowMovingDays ?? 60, 1), 3650);
   const limit = Math.min(Math.max(filters.limit ?? 2000, 1), 10000);
   const having: string[] = [];
@@ -67,7 +68,7 @@ export async function getRetailStockReport(filters: RetailVariantReportFilters) 
     `WITH last_sales AS (
        SELECT variant_id, MAX(created_at) AS last_sale_at
        FROM retail_stock_movements
-       WHERE company_id = $1 AND movement_type = 'sale'
+       WHERE company_id = $1 AND movement_type = 'sale' ${locationParam ? `AND location_id = ${locationParam}` : ""}
        GROUP BY variant_id
      )
      SELECT
@@ -126,8 +127,8 @@ export async function getRetailVariantSalesReport(filters: RetailVariantReportFi
   const params: unknown[] = [];
   // Archived variants keep their sales history in reports.
   const where = variantWhere(filters, params, true);
-  const fromParam = `$${params.push(filters.from ?? new Date(Date.now() - 30 * 86400000))}`;
-  const toParam = `$${params.push(filters.to ?? new Date())}`;
+  const fromParam = `$${params.push((filters.from ?? new Date(Date.now() - 30 * 86400000)).toISOString())}`;
+  const toParam = `$${params.push((filters.to ?? new Date()).toISOString())}`;
   const locationClause = filters.locationId ? `AND s.location_id = $${params.push(filters.locationId)}` : "";
   const limit = Math.min(Math.max(filters.limit ?? 2000, 1), 10000);
   const result = await pool.query(
@@ -135,9 +136,13 @@ export async function getRetailVariantSalesReport(filters: RetailVariantReportFi
        SELECT si.variant_id,
               SUM(si.quantity) AS sold_qty,
               SUM(si.quantity * si.unit_price) AS gross_revenue,
-              SUM(si.quantity * si.unit_cost) AS gross_cost
+              SUM(COALESCE((m.metadata->'sackAllocation'->>'bookedCost')::numeric, si.quantity * si.unit_cost)) AS gross_cost
        FROM retail_pos_sale_items si
        JOIN retail_pos_sales s ON s.id = si.sale_id AND s.company_id = si.company_id
+       LEFT JOIN retail_stock_movements m ON m.company_id = si.company_id
+         AND m.event_key = 'sale:' || s.id::text || ':' || si.id::text
+         AND m.movement_type = 'sale' AND m.reference_type = 'retail_pos_sale'
+         AND m.variant_id = si.variant_id AND m.location_id = s.location_id
        WHERE si.company_id = $1 AND s.status = 'completed'
          AND s.created_at >= ${fromParam} AND s.created_at < ${toParam} ${locationClause}
        GROUP BY si.variant_id
@@ -145,11 +150,17 @@ export async function getRetailVariantSalesReport(filters: RetailVariantReportFi
        SELECT ri.variant_id,
               SUM(ri.quantity) AS returned_qty,
               SUM(ri.quantity * ri.unit_price) AS returned_revenue,
-              SUM(CASE WHEN ri.restocked THEN ri.quantity * si.unit_cost ELSE 0 END) AS returned_cost
+              SUM(CASE WHEN ri.restocked THEN
+                COALESCE((m.metadata->'sackReturnAllocation'->>'bookedCost')::numeric, ri.quantity * si.unit_cost)
+                ELSE 0 END) AS returned_cost
        FROM retail_pos_return_items ri
        JOIN retail_pos_returns r ON r.id = ri.return_id AND r.company_id = ri.company_id
        JOIN retail_pos_sale_items si ON si.id = ri.sale_item_id
        JOIN retail_pos_sales s ON s.id = r.sale_id AND s.company_id = r.company_id
+       LEFT JOIN retail_stock_movements m ON m.company_id = ri.company_id
+         AND m.event_key = 'return:' || r.id::text || ':' || ri.id::text
+         AND m.movement_type = 'return' AND m.reference_type = 'retail_pos_return'
+         AND m.variant_id = ri.variant_id AND m.location_id = s.location_id
        -- Canceled sales are left out of the sold CTE, so their earlier returns are left out too.
        WHERE ri.company_id = $1 AND s.status = 'completed'
          AND r.created_at >= ${fromParam} AND r.created_at < ${toParam} ${locationClause}

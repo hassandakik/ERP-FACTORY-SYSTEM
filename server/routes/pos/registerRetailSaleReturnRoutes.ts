@@ -1,4 +1,6 @@
 // Extracted from ./retailPosRoutes.ts to keep that module under the source-size cap.
+import { requireRetailLocationScope } from "./retailLocationAccess";
+import { hasCompanyFeaturePermissions } from "../../lib/permissionMiddleware";
 import type { Express } from "express";
 import { and, desc, eq } from "drizzle-orm";
 import { listRetailPaymentAccounts } from "../../services/retail/retailPaymentAccounts";
@@ -29,6 +31,8 @@ export function registerRetailSaleReturnRoutes(app: Express) {
       const limit = Math.min(Math.max(Number(req.query.limit) || 25, 1), 100);
       if (!Number.isInteger(locationId) || locationId <= 0)
         return res.status(400).json({ message: "Location is required" });
+      const scope = await requireRetailLocationScope(req, res, companyId, locationId);
+      if (!scope) return;
       await ensureCompanyLocation(companyId, locationId);
       const sales = await db
         .select({ id: retailPosSales.id })
@@ -59,9 +63,12 @@ export function registerRetailSaleReturnRoutes(app: Express) {
       if (!companyId) return;
       const { params, body } = validatedInput(req, returnInput);
       const saleId = params.saleId;
+      const scope = await requireRetailLocationScope(req, res, companyId, body.locationId);
+      if (!scope) return;
       await ensureCompanyLocation(companyId, body.locationId);
+      const showCost = scope.role !== "POS" && await hasCompanyFeaturePermissions(req, ["fld_cost_price"]);
       const userId = currentUserId(req);
-      const refusal = await retailReturnRefusal({ companyId, saleId, role: req.user?.role, ...body });
+      const refusal = await retailReturnRefusal({ companyId, saleId, role: scope.role, ...body });
       if (refusal) return res.status(refusal.status).json(refusal.body);
 
       const result = await db.transaction(async (tx) => {
@@ -119,12 +126,13 @@ export function registerRetailSaleReturnRoutes(app: Express) {
       });
 
       res.status(result.replayed ? 200 : 201).json({
-        ...result,
+        returnId: result.returnId,
+        replayed: result.replayed,
         // Exact amounts inside; a number only in the response.
         refundAmount: result.refundAmount.toDecimalPlaces(2).toNumber(),
         refundTaxAmount: result.refundTaxAmount.toDecimalPlaces(2).toNumber(),
         refundValue: result.refundValue.toNumber(),
-        costValue: result.costValue.toNumber(),
+        ...(showCost ? {costValue: result.costValue.toNumber()} : {}),
         sale: await loadSaleResponse(companyId, saleId),
       });
     } catch (error) {

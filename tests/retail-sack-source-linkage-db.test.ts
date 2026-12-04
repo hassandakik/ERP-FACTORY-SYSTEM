@@ -13,6 +13,7 @@ import { reserveFactorySackSourceTx } from "../server/services/retail/reserveFac
 import { hasRetailSackClaimTx } from "../server/services/factory/hasRetailSackClaimTx";
 import { assertSackReferenceUnclaimedTx, lockSackReceiptNamespaceTx } from "../server/services/retail/retailSackReceiptReferenceGuard";
 import { beginRetailSupplierPurchaseOperation } from "../server/services/retail/beginRetailSupplierPurchaseOperation";
+import { postRetailSupplierPurchase } from "../server/services/retail/retailSupplierPurchaseService";
 import { parseRetailSupplierPurchase } from "../server/services/retail/parseRetailSupplierPurchase";
 import { discardSackIntakeDraft,getSackIntake,saveSackIntakeDraft } from "../server/services/retail/retailSackIntakeDraft";
 import {readPendingSackControl} from "../server/services/retail/readPendingSackControl";
@@ -172,6 +173,15 @@ describe("Factory to Retail sack source persistence", () => {
         expect(booked).toMatchObject({status:"awaiting_receipt",version:1,replayed:false});
         const voucherId=Number((booked as Record<string,unknown>).voucherId);
         expect(voucherId).toBeGreaterThan(0);
+        const bookedFields = booked as Record<string, unknown>;
+        await expect(postRetailSupplierPurchase(retailCompanyId, { userId: w.userId }, {
+          ...parsed.input,
+          idempotencyKey: w.tag + "-booked-import",
+          invoiceReference: String(bookedFields.invoiceReference).toLowerCase(),
+          invoiceDate: bookedFields.invoiceDate,
+          sackReference: undefined,
+        })).rejects.toThrow(/already (?:booked|received) through .*sack/i);
+
         await expect(confirm({expectedVersion:0,bookSourcePayable:true})).resolves.toMatchObject({voucherId,replayed:true});
         await expect(getSackIntake(retailCompanyId,intake.operationId)).resolves.toMatchObject({existingPayableVoucherId:voucherId});
         await expect(readPendingSackControl(db,retailCompanyId)).resolves.toMatchObject({expected:payableCost,ledger:payableCost,reconciled:true});

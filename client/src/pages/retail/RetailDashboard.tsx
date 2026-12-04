@@ -43,7 +43,9 @@ export default function RetailDashboard() {
   const thirtyDaysAgo = useMemo(() => new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000), [now]);
   const [from, setFrom] = useState(isoDateInput(thirtyDaysAgo));
   const [to, setTo] = useState(isoDateInput(now));
-  const [locationId, setLocationId] = useState("");
+  const [chosenLocationId, setLocationId] = useState("");
+  const assignedLocation = selectedCompany?.assignedLocationId;
+  const locationId = assignedLocation ? String(assignedLocation) : chosenLocationId;
   const companyKey = selectedCompany?.id ?? 0;
   const retailEnabled = selectedCompany?.companyType === "retail";
 
@@ -72,7 +74,7 @@ export default function RetailDashboard() {
   const { data: audit } = useQuery<RetailAudit>({
     queryKey: ["retail-audit", companyKey],
     queryFn: () => getJson("/api/retail/reporting/audit"),
-    enabled: retailEnabled,
+    enabled: retailEnabled && !assignedLocation,
     staleTime: 60_000,
   });
 
@@ -151,7 +153,7 @@ export default function RetailDashboard() {
           </label>
           <label className="space-y-1 text-xs font-medium text-muted-foreground sm:col-span-2">
             Location
-            <Select value={locationId || "__all__"} onValueChange={(v) => setLocationId(v === "__all__" ? "" : v)}>
+            <Select disabled={!!assignedLocation} value={locationId || "__all__"} onValueChange={(v) => setLocationId(v === "__all__" ? "" : v)}>
               <SelectTrigger className="h-10 w-full text-sm text-foreground" aria-label="Location">
                 <SelectValue placeholder="All locations" />
               </SelectTrigger>
@@ -170,7 +172,7 @@ export default function RetailDashboard() {
         </CardContent>
       </Card>
 
-      {audit ? (
+      {!assignedLocation && audit ? (
         <div
           className={`flex flex-col gap-2 rounded-lg border p-4 sm:flex-row sm:items-center sm:justify-between ${
             audit.ready ? "bg-muted/20" : "border-destructive/40 bg-destructive/5"
@@ -291,7 +293,7 @@ export default function RetailDashboard() {
         </>
       ) : null}
 
-      <RetailVariantReports companyKey={companyKey} />
+      <RetailVariantReports companyKey={companyKey} assignedLocation={assignedLocation} />
       <RetailFinancialPanel companyKey={companyKey} />
     </div>
   );

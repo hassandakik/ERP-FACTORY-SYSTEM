@@ -60,7 +60,7 @@ export async function readFactorySackTripReconciliation(raw:unknown){
 }
 export async function readFactorySackTripReconciliationTx(tx:DbTransaction,raw:unknown){
  const input=factorySackTripReconciliationSchema.parse(raw);
-   const request=await requireAuthorizedSackPairTx(tx,input);
+   const request=await requireAuthorizedSackPairTx(tx,input,["fld_cost_price","mod_accounting"]);
    await validateSackPairOwnershipTx(tx,input);
    await lockSackReceiptNamespaceTx(tx,input.retailCompanyId);
    const mappingId=await loadFactoryRetailSackPairTx(tx,input);

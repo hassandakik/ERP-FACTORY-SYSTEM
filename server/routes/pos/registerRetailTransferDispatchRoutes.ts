@@ -1,3 +1,4 @@
+import { retailMovementMetadata } from "./retailMovementMetadata";
 import {writeOrdinarySackStockTx} from "../../services/retail/ordinarySackStockTx";
 import {lockSackPosCompanyTx} from "../../services/retail/retailSackPosStockTx";
 // Extracted from ./retailTransferWorkflowRoutes.ts
@@ -95,7 +96,7 @@ export function registerRetailTransferDispatchRoutes(app: Express) {
           id: row.id,
           createdAt: row.createdAt,
           createdBy: row.createdBy,
-          ...metadata(row.metadata ?? {}),
+          ...retailMovementMetadata(row.metadata),
         }))
       );
     } catch (error) {

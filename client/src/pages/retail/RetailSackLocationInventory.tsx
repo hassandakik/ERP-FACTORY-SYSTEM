@@ -4,7 +4,7 @@ import {useState} from "react";
 import {useQuery} from "@tanstack/react-query";
 import {Button} from "@/components/ui/button";
 import {Input} from "@/components/ui/input";
-import {useCompany} from "@/contexts/CompanyContext";
+import { useSackOperatorAccess } from "./useSackOperatorAccess";
 import {getJson,type Location} from "./retailInventoryTypes";
 import type {SupplierOption} from "./retailSupplierImportTypes";
 import {RetailSackOffloadDialog} from "./RetailSackOffloadDialog";
@@ -32,12 +32,8 @@ const usd=(s:string)=>"USD "+s;
 export function RetailSackLocationInventory({companyId,locations,initialLocation="",initialReference="",onBack}:{
  companyId:number;locations:Location[];initialLocation?:string;initialReference?:string;onBack:()=>void;
 }){
- const {selectedCompany,isCheckingCompanySession}=useCompany();
- const active=selectedCompany?.id===companyId&&!isCheckingCompanySession;
- const unrestricted=active&&selectedCompany.companyType==="retail"&&selectedCompany.assignedLocationId==null&&["Admin","Developer","Owner"].includes(selectedCompany.role??"");
- const intakeAccess=useCan("retail.stock_imports","view",{featureKey:"act_import_data",legacyAllowed:unrestricted});
- const costAccess=useCan("retail.stock_items","view",{featureKey:"fld_cost_price",legacyAllowed:unrestricted});
- const excelAccess=useCan("retail.stock_items","export",{featureKey:"exp_excel",legacyAllowed:unrestricted});
+ const {intake:active,offload:canOffload}=useSackOperatorAccess(companyId);
+ const excelAccess=useCan("retail.stock_items","export",{featureKey:"exp_excel",legacyAllowed:active});
  const [sackLabels,setSackLabels]=useState<Record<string,string>>({});
  const [draft,setDraft]=useState(()=>defaults(initialLocation,initialReference));
  const [filters,setFilters]=useState(()=>defaults(initialLocation,initialReference));
@@ -71,13 +67,13 @@ export function RetailSackLocationInventory({companyId,locations,initialLocation
  const pageReceivingIds=[...new Set((data?.rows??[]).filter(r=>r.status==="receiving"&&r.remainingQuantity>0).map(r=>r.sackId))];
  const toggleSack=(id:number)=>setSelectedSacks(p=>p.includes(id)?p.filter(n=>n!==id):p.length<50?[...p,id]:p);
  const changed=JSON.stringify(draft)!==JSON.stringify(filters);
- if(!active)return <div className="rounded border p-4">Verifying active company…</div>;
+ if(!active)return null;
  return <section className="space-y-4" aria-label="Exact sack location inventory">
    <div className="flex flex-wrap items-center justify-between gap-2">
      <div><h2 className="text-lg font-semibold">Location Inventory — by sack</h2>
        <p className="text-sm text-muted-foreground">Exact tracked batch quantities and original cost. Ordinary supplier receipts without batch provenance are excluded.</p></div>
      <div className="flex flex-wrap gap-2"><SackReportExcelButton companyId={companyId} path={url+"/export?"+applied} subject="sack location inventory"
-       allowed={intakeAccess.allowed&&costAccess.allowed&&excelAccess.allowed} disabled={!data?.total||inventory.isFetching||inventory.isError}/>
+       allowed={excelAccess.allowed} disabled={!data?.total||inventory.isFetching||inventory.isError}/>
        <Button variant="outline" onClick={()=>void inventory.refetch()} disabled={inventory.isFetching}>Refresh</Button>
        <Button variant="outline" onClick={onBack}>All product inventory</Button></div>
    </div>
@@ -142,20 +138,20 @@ export function RetailSackLocationInventory({companyId,locations,initialLocation
          <span>Discarded: {pieces(summary.discardedQuantity)} · {usd(summary.discardedValue)} original cost</span></>}
      </div>
      <p className="text-xs text-muted-foreground">Totals include every matching row, not just the current page. History does not count as remaining stock.</p>
-     <div className="flex flex-wrap gap-2 items-center">
+     {canOffload&&<div className="flex flex-wrap gap-2 items-center">
        <Button variant="outline" size="sm" disabled={!pageReceivingIds.length||inventory.isFetching} onClick={()=>setSelectedSacks(p=>[...new Set([...p,...pageReceivingIds])].slice(0,50))}>Select receiving sacks on page</Button>
        <Button variant="outline" size="sm" disabled={!selectedSacks.length} onClick={()=>setSelectedSacks([])}>Clear selection</Button>
        <Button disabled={!selectedSacks.length||inventory.isFetching} onClick={()=>setOffloadIds([...selectedSacks])}>Offload {selectedSacks.length} selected sacks</Button>
        <span className="text-xs text-muted-foreground">Select up to 50 sacks; review all remaining pieces before transfer.</span>
-     </div>
+     </div>}
      <div className="overflow-x-auto rounded-lg border bg-card"><table className="w-full text-left text-sm">
-       <thead className="bg-muted/40"><tr><th className="p-2">Select</th><th className="p-2">Sack / origin</th><th>Item / barcode</th><th>Current or last location</th><th>Status</th>
+       <thead className="bg-muted/40"><tr>{canOffload&&<th className="p-2">Select</th>}<th className="p-2">Sack / origin</th><th>Item / barcode</th><th>Current or last location</th><th>Status</th>
          <th className="text-right">Pieces</th><th className="text-right">Remaining</th><th className="text-right">Unit cost</th><th className="p-2 text-right">Remaining cost</th></tr></thead>
        <tbody>{data.rows.map(r=><tr key={r.key} className="border-t">
-         <td className="p-2">{r.status==="receiving"&&r.remainingQuantity>0&&<input type="checkbox" aria-label={"Select sack "+r.sackReference} checked={selectedSacks.includes(r.sackId)} disabled={!selectedSacks.includes(r.sackId)&&selectedSacks.length>=50} onChange={()=>toggleSack(r.sackId)}/>}</td>
+         {canOffload&&<td className="p-2">{r.status==="receiving"&&r.remainingQuantity>0&&<input type="checkbox" aria-label={"Select sack "+r.sackReference} checked={selectedSacks.includes(r.sackId)} disabled={!selectedSacks.includes(r.sackId)&&selectedSacks.length>=50} onChange={()=>toggleSack(r.sackId)}/>}</td>}
          <td className="p-2"><Button variant="ghost" className="h-auto p-0 underline underline-offset-2" onClick={()=>{const f={...filters,sackId:String(r.sackId),sackIds:"",sackReference:"",status:"all" as const};setDraft(f);setFilters(f);setOffset(0);setSelectedSacks([]);}}>{r.sackReference}</Button>
            <span className="block text-xs text-muted-foreground">{r.sackCode} · {r.receivedDate}</span><span className="block text-xs">{supplierName(r.supplierId)} · From {locationName(r.originalLocationId)}</span>
-           <Button variant="ghost" size="sm" className="h-auto p-0 underline underline-offset-2" onClick={()=>setOffloadIds([r.sackId])}>{r.status==="receiving"?"Offload sack":"Movement history"}</Button></td>
+           <Button variant="ghost" size="sm" className="h-auto p-0 underline underline-offset-2" onClick={()=>setOffloadIds([r.sackId])}>{canOffload&&r.status==="receiving"?"Offload sack":"Movement history"}</Button></td>
          <td className="py-2">{r.name}<span className="block text-xs text-muted-foreground">{r.category} · {r.brand} · {r.size} / {r.color}</span>
            <span className="block text-xs">{r.barcode}{r.sku?" · "+r.sku:""}</span></td>
          <td>{locationName(r.locationId)}</td><td>{statusLabel[r.status]}</td><td className="text-right tabular-nums">{pieces(r.quantity)}</td>
@@ -166,7 +162,7 @@ export function RetailSackLocationInventory({companyId,locations,initialLocation
        <span>{data.total?offset+1:0}–{Math.min(offset+data.rows.length,data.total)} of {data.total.toLocaleString()} rows</span>
        <Button variant="outline" disabled={data.nextOffset===null||inventory.isFetching} onClick={()=>setOffset(data.nextOffset??0)}>Next</Button></div>
    </>}
-   {offloadIds.length>0&&<RetailSackOffloadDialog key={offloadIds.join(",")} companyId={companyId} sackIds={offloadIds} locations={locations} onClose={()=>setOffloadIds([])} onComplete={()=>setSelectedSacks([])}/>}
+   {offloadIds.length>0&&(canOffload||offloadIds.length===1)&&<RetailSackOffloadDialog key={offloadIds.join(",")} companyId={companyId} sackIds={offloadIds} locations={locations} onClose={()=>setOffloadIds([])} onComplete={()=>setSelectedSacks([])}/>}
    <p className="text-xs text-muted-foreground">This view reports recorded batch provenance. Submission and subsequent stock-writer protections must be verified before enabling live sack movements.</p>
  </section>;
 }

@@ -141,6 +141,8 @@ export async function addMovement(
     eventKey: input.eventKey,
     referenceType: input.referenceType ?? null,
     referenceId: input.referenceId == null ? null : String(input.referenceId),
+    // UTC-naive, matching count timestamps and report date parameters in every DB timezone.
+    createdAt: new Date(),
     createdBy: input.createdBy,
     metadata: input.metadata ?? {},
   });

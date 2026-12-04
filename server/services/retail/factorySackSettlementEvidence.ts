@@ -1,3 +1,4 @@
+import { hasSackCompanyPermissionsTx } from "./sackCompanyPermissions";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { retailStockOperations, userCompanyRoles } from "@shared/schema";
 import type { DbTransaction } from "../../db";
@@ -47,7 +48,10 @@ export async function hasCashRoleTx(
     if (
       !role ||
       role.location !== null ||
-      !["owner", "developer"].includes(role.role.toLowerCase())
+      !["owner", "developer"].includes(role.role.toLowerCase()) ||
+      !(await hasSackCompanyPermissionsTx(tx, companyId, role.role, [
+        "fld_cost_price", "mod_accounting", "act_create_voucher",
+      ]))
     )
       return false;
   }

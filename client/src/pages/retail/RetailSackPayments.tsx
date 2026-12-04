@@ -4,7 +4,7 @@ import {useMutation} from "@tanstack/react-query";
 import {Button} from "@/components/ui/button";
 import {Input} from "@/components/ui/input";
 import {confirmAction,promptText} from "@/components/ConfirmHost";
-import {useCompany} from "@/contexts/CompanyContext";
+import { useSackOperatorAccess } from "./useSackOperatorAccess";
 import {apiRequest,queryClient} from "@/lib/queryClient";
 import {localISODate} from "./retailSupplierImportSpreadsheet";
 
@@ -18,8 +18,9 @@ const accountKey=(a:Account)=>a.type+":"+a.id;
 const cents=(input:string)=>{if(!/^\d{1,13}(?:\.\d{1,2})?$/.test(input))return null;
  const [whole,fraction=""]=input.split(".");return BigInt(whole)*100n+BigInt(fraction.padEnd(2,"0"));};
 const format=(n:bigint)=>String(n/100n)+"."+String(n%100n).padStart(2,"0");
-export function RetailSackPayments({data,companyId,sackId,disabled,onChanged}:{data:SackSettlement;companyId:number;sackId:number;disabled:boolean;onChanged:()=>Promise<unknown>}){
- const {selectedCompany}=useCompany();
+export function RetailSackPayments({data,companyId,sackId,disabled,canApproveInFactory,onChanged}:{data:SackSettlement;companyId:number;sackId:number;disabled:boolean;canApproveInFactory:boolean;onChanged:()=>Promise<unknown>}){
+ const access=useSackOperatorAccess(companyId);
+ const canPay=access.financialApproval&&canApproveInFactory&&data.paymentAvailable;
  const [amounts,setAmounts]=useState<Record<string,string>>({});
  const [retail,setRetail]=useState(""),[factory,setFactory]=useState("");
  const [date,setDate]=useState(localISODate),[reference,setReference]=useState(""),[evidence,setEvidence]=useState("");
@@ -29,10 +30,10 @@ export function RetailSackPayments({data,companyId,sackId,disabled,onChanged}:{d
  const total=format(allocations.reduce((n,[,v])=>n+(cents(v)??0n),0n));
  const changed=()=>setAttempt(crypto.randomUUID());
  const identity=useMemo(()=>({sackId,data,attempt}),[sackId,data,attempt]);
- const reviewIsCurrent=useSackReviewGuard(companyId,selectedCompany?.id===companyId&&!disabled&&data.paymentAvailable,identity);
+ const reviewIsCurrent=useSackReviewGuard(companyId,canPay&&!disabled,identity);
  const post=useMutation({
    mutationFn:async(action:{path:string;body:Record<string,unknown>})=>{
-     if(selectedCompany?.id!==companyId)throw Error("Reopen this sack in its Retail company");
+     if(!canPay)throw Error("Reopen this sack in its Retail company");
      return (await apiRequest("POST",`/api/retail/sack-intake/${sackId}/${action.path}`,action.body)).json();
    },
    onSuccess:async()=>{
@@ -40,18 +41,18 @@ export function RetailSackPayments({data,companyId,sackId,disabled,onChanged}:{d
      await Promise.all([onChanged(),...["retail-inventory-reconciliation","retail-sack-factory-reconciliation","/api/vouchers","/api/daybook","/api/suppliers","/api/customers"].map(k=>queryClient.invalidateQueries({queryKey:[k]}))]);
    },
  });
- const locked=disabled||post.isPending||selectedCompany?.id!==companyId;
+ const locked=disabled||post.isPending||!canPay;
  function picker(label:string,choices:Account[],value:string,select:(v:string)=>void){
    return <label className="text-sm">{label}<select className="w-full rounded-md border h-10 bg-background px-2" value={value} onChange={e=>{select(e.target.value);changed();}}>
      <option value="">Choose an account</option>{choices.map(a=><option key={accountKey(a)} value={accountKey(a)}>{a.name} ({a.type})</option>)}</select></label>;
  }
- if(selectedCompany?.id!==companyId)return null;
+ if(!access.reconcile)return null;
  return <section className="space-y-3 rounded border p-3"><h4 className="font-medium">Payments on this dispatch</h4>
    <p className="text-sm">Paired payments USD {data.settlement.paid} · Factory balance USD {data.settlement.factoryOutstanding} · Retail balance USD {data.settlement.retailOutstanding}</p>
    {data.settlement.unallocatedPartyActivity&&<p role="alert" className="text-sm">The party ledger has unallocated activity. Review it before recording another payment.</p>}
    {data.settlement.payments.map(p=><div key={p.paymentId} className="rounded border p-2 text-sm">
      <p>{p.paymentDate} · {p.transferReference} · USD {p.amount}</p><p>Factory voucher #{p.factoryVoucherId} · Retail voucher #{p.retailVoucherId}</p>
-     {p.reversed?<p>Reversed by Factory voucher #{p.factoryReversalVoucherId} and Retail voucher #{p.retailReversalVoucherId}.</p>:data.paymentAvailable&&
+     {p.reversed?<p>Reversed by Factory voucher #{p.factoryReversalVoucherId} and Retail voucher #{p.retailReversalVoucherId}.</p>:canPay&&
       <Button size="sm" variant="outline" disabled={locked} onClick={async()=>{
         const reversalDate=await promptText({title:"Reversal date",description:"Enter the accounting date (YYYY-MM-DD).",label:"Date (YYYY-MM-DD)"});
         if(!reversalDate||!reviewIsCurrent())return;
@@ -61,7 +62,7 @@ export function RetailSackPayments({data,companyId,sackId,disabled,onChanged}:{d
           post.mutate({path:`factory-payment/${p.paymentId}/reverse`,body:{requestKey:attempt,reversalDate,reason,confirmRetailReversal:true,confirmFactoryReversal:true}});
       }}>Reverse payment</Button>}
    </div>)}
-   {data.paymentAvailable&&!data.settlement.unallocatedPartyActivity&&Object.values(data.settlement.remainingByReceipt).some(v=>(cents(v)??0n)>0n)&&<details><summary className="cursor-pointer">Record a payment</summary>
+   {canPay&&!data.settlement.unallocatedPartyActivity&&Object.values(data.settlement.remainingByReceipt).some(v=>(cents(v)??0n)>0n)&&<details><summary className="cursor-pointer">Record a payment</summary>
      <fieldset disabled={locked} className="grid gap-2 mt-2 sm:grid-cols-2">
        {picker("Paid from Retail",data.paymentAccounts.retail,retail,setRetail)}{picker("Received by Factory",data.paymentAccounts.factory,factory,setFactory)}
        <label>Payment date<Input type="date" value={date} onChange={e=>{setDate(e.target.value);changed();}}/></label>

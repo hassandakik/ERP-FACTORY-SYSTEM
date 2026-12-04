@@ -1,5 +1,5 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
-import { retailPosReturnItems, retailPosReturns, retailPosSaleItems, retailPosSales } from "@shared/schema";
+import { retailPosReturnItems, retailPosReturns, retailPosSaleItems, retailPosSales, retailStockMovements } from "@shared/schema";
 import type Decimal from "decimal.js";
 import {
   addMovement,
@@ -61,6 +61,7 @@ export async function createRetailReturnInTx(
       companyId,
       saleId,
       idempotencyKey: input.idempotencyKey,
+      createdAt: new Date(),
       createdBy: input.userId,
       notes: input.notes ?? null,
     })
@@ -71,23 +72,45 @@ export async function createRetailReturnInTx(
       .select({
         id: retailPosReturns.id,
         saleId: retailPosReturns.saleId,
+        locationId: retailPosSales.locationId,
         refundAmount: retailPosReturns.refundAmount,
         refundTaxAmount: retailPosReturns.refundTaxAmount,
       })
       .from(retailPosReturns)
+      .innerJoin(
+        retailPosSales,
+        and(eq(retailPosSales.id, retailPosReturns.saleId), eq(retailPosSales.companyId, companyId))
+      )
       .where(and(eq(retailPosReturns.companyId, companyId), eq(retailPosReturns.idempotencyKey, input.idempotencyKey)))
       .limit(1);
     if (!existing) throw new Error("Return retry could not be resolved");
     if (existing.saleId !== saleId) {
       throw new Error("Return idempotency key was already used for another sale");
     }
+    if (existing.locationId !== input.locationId) {
+      throw new Error("Return location must match the original sale location");
+    }
     const priorLines = await tx
       .select({
         saleItemId: retailPosReturnItems.saleItemId,
         quantity: retailPosReturnItems.quantity,
         restocked: retailPosReturnItems.restocked,
+        unitCost: retailPosReturnItems.unitCost,
+        bookedCost: sql<string | null>`${retailStockMovements.metadata}->'sackReturnAllocation'->>'bookedCost'`,
+        trackedSale: sql<boolean>`EXISTS (
+          SELECT 1 FROM retail_stock_movements sold WHERE sold.company_id=${companyId}
+          AND sold.event_key='sale:' || ${saleId}::text || ':' || ${retailPosReturnItems.saleItemId}::text
+          AND sold.reference_type='retail_pos_sale' AND sold.movement_type='sale' AND sold.metadata ? 'sackAllocation'
+        )`,
       })
       .from(retailPosReturnItems)
+      .leftJoin(retailStockMovements, and(
+        eq(retailStockMovements.companyId, companyId), eq(retailStockMovements.movementType, "return"),
+        eq(retailStockMovements.referenceType, "retail_pos_return"), eq(retailStockMovements.referenceId, String(existing.id)),
+        eq(retailStockMovements.variantId, retailPosReturnItems.variantId),
+        eq(retailStockMovements.locationId, retailPosReturnItems.locationId),
+        sql`${retailStockMovements.eventKey}='return:' || ${existing.id}::text || ':' || ${retailPosReturnItems.id}::text`
+      ))
       .where(and(eq(retailPosReturnItems.companyId, companyId), eq(retailPosReturnItems.returnId, existing.id)));
     const expected = new Map<number, { quantity: number; restock: boolean }>();
     for (const line of input.items) {
@@ -109,13 +132,21 @@ export async function createRetailReturnInTx(
     ) {
       throw new Error("Return idempotency key was already used for different items or quantities");
     }
+    const restoredCost = priorLines.reduce((total, line) => {
+      if (!line.restocked) return total;
+      if (!line.trackedSale && line.bookedCost === null) return total.plus(lineAmount(line.quantity, line.unitCost));
+      if (!line.bookedCost || !/^\d+\.\d{2}$/.test(line.bookedCost)) {
+        throw new Error("Original booked sack return cost is unavailable");
+      }
+      return total.plus(line.bookedCost);
+    }, new MoneyDecimal(0));
     return {
       returnId: existing.id,
       replayed: true,
       refundAmount: toMoney(existing.refundAmount),
       refundTaxAmount: toMoney(existing.refundTaxAmount),
       refundValue: toMoney(existing.refundAmount),
-      costValue: new MoneyDecimal(0),
+      costValue: restoredCost,
     };
   }
 

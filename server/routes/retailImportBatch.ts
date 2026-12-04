@@ -250,6 +250,7 @@ async function writeImportStock(
     referenceType: "retail_import",
     referenceId: importBatchKey,
     createdBy: user!.id,
+    createdAt: new Date(),
     metadata: { requestedCost:row.cost,...(traced?{sackStock:traced.allocation}:{}),productCode: row.code, color: row.color, size: row.size, barcode: row.barcode },
   };
   await tx

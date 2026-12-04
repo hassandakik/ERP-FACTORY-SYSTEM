@@ -19,7 +19,7 @@ import {
 } from "./RetailVariantReportsParts";
 
 /** Exact-variant stock and sales reports by brand, style, color, size, barcode, SKU and location. */
-export function RetailVariantReports({ companyKey }: { companyKey: number }) {
+export function RetailVariantReports({ companyKey, assignedLocation }: { companyKey: number; assignedLocation?: number | null }) {
   const [kind, setKind] = useState<ReportKind>("stock");
   const [exporting, setExporting] = useState(false);
   const { toast } = useToast();
@@ -28,7 +28,8 @@ export function RetailVariantReports({ companyKey }: { companyKey: number }) {
   const [brandId, setBrandId] = useState("");
   const [color, setColor] = useState("");
   const [size, setSize] = useState("");
-  const [locationId, setLocationId] = useState("");
+  const [chosenLocationId, setLocationId] = useState("");
+  const locationId = assignedLocation ? String(assignedLocation) : chosenLocationId;
   const [status, setStatus] = useState("all");
   const [from, setFrom] = useState(() => new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10));
   const [to, setTo] = useState(() => new Date().toISOString().slice(0, 10));
@@ -147,6 +148,7 @@ export function RetailVariantReports({ companyKey }: { companyKey: number }) {
           />
           <FilterSelect
             label="Location"
+            disabled={!!assignedLocation}
             allLabel="All locations"
             value={locationId}
             onChange={setLocationId}

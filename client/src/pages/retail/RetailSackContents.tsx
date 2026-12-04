@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { apiRequest,queryClient } from "@/lib/queryClient";
 import { useCompany } from "@/contexts/CompanyContext";
+import { useSackReviewGuard } from "./useSackReviewGuard";
 import { confirmAction } from "@/components/ConfirmHost";
 import { uploadRetailPhoto } from "./retailPhotoUpload";
 import { downloadSupplierTemplate,parseRetailSupplierSpreadsheetFile } from "./retailSupplierImportSpreadsheet";
@@ -74,6 +75,7 @@ export function RetailSackContents({companyId,record,disabled,onBusyChange}:{
     onSettled:()=>onBusyChange(false),
   });
   const busy=disabled||!active||reading||uploading||update.isPending;
+  const reviewIsCurrent=useSackReviewGuard(companyId,!busy,record);
   const valid=Boolean(form.name.trim()&&form.category.trim()&&/^\d+$/.test(form.quantity)&&Number(form.quantity)>0&&Number(form.quantity)<=100000&&
     /^\d+(?:\.\d{1,4})?$/.test(form.sellingPrice)&&Number(form.sellingPrice)<=1e9);
   function saveItem(){
@@ -168,7 +170,7 @@ export function RetailSackContents({companyId,record,disabled,onBusyChange}:{
           <td>{r.category}</td><td>{r.size} / {r.color}</td><td>{r.quantity}</td><td>{r.sellingPrice}</td>
           <td className="whitespace-nowrap"><Button size="sm" variant="ghost" disabled={busy} onClick={()=>{setEdit(r.rowNumber);setEditVersion(record.version);setForm({name:r.name,category:r.category,brand:r.brand,size:r.size,color:r.color,sku:r.sku,barcode:r.barcode,imageUrls:[...r.imageUrls],quantity:String(r.quantity),sellingPrice:String(r.sellingPrice),description:r.description??""});}}>Edit</Button>
             <Button size="sm" variant="ghost" disabled={busy} onClick={async()=>{
-              if(await confirmAction({title:"Remove this item from the sack?",description:"Only the saved contents change. The sack cost stays the same.",confirmText:"Remove item",tone:"warning"}))update.mutate({kind:"remove",rowNumber:r.rowNumber});
+              if(await confirmAction({title:"Remove this item from the sack?",description:"Only the saved contents change. The sack cost stays the same.",confirmText:"Remove item",tone:"warning"})&&reviewIsCurrent())update.mutate({kind:"remove",rowNumber:r.rowNumber});
             }}>Remove</Button></td>
         </tr>)}</tbody>
       </table></div>

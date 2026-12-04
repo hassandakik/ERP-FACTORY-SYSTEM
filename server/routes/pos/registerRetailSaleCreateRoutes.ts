@@ -1,4 +1,5 @@
 // Extracted from ./registerRetailSaleReturnRoutes.ts
+import { requireRetailLocationScope } from "./retailLocationAccess";
 import type { Express } from "express";
 import { and, eq } from "drizzle-orm";
 import { retailDiscountApprovals } from "@shared/schema";
@@ -37,6 +38,8 @@ export function registerRetailSaleCreateRoutes(app: Express) {
       if (!companyId) return;
       const userId = currentUserId(req);
       const body = validatedInput(req, saleInput).body;
+      const scope = await requireRetailLocationScope(req, res, companyId, body.locationId);
+      if (!scope) return;
       await ensureCompanyLocation(companyId, body.locationId);
       // Retail checkout is stock-limited for every role, including administrators.
       const canSellNegativeStock = false;
@@ -97,7 +100,7 @@ export function registerRetailSaleCreateRoutes(app: Express) {
       const effectiveDiscountPercent = effectiveManualDiscountPercent(preview.priced);
       const hasPriceOverride = preview.priced.lines.some((line) => line.priceOverride);
       const policy = evaluateRetailDiscountPolicy({
-        role: req.user?.role,
+        role: scope.role,
         discountLimitPercent: settings.discountLimitPercent,
         requireManagerApproval: settings.requireManagerApproval,
         priceOverrideRequiresApproval: settings.priceOverrideRequiresApproval,

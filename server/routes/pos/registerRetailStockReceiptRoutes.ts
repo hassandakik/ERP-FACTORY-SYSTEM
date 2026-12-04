@@ -2,7 +2,7 @@ import {writeOrdinarySackStockTx} from "../../services/retail/ordinarySackStockT
 import {lockSackPosCompanyTx} from "../../services/retail/retailSackPosStockTx";
 // Extracted from ./retailStockOpsRoutes.ts
 import type { Express } from "express";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import {
   locations,
   retailBrands,
@@ -18,6 +18,7 @@ import { validateRequest, validatedInput } from "../../lib/validateRequest";
 import { retailReceiptInput } from "./retailStockOpsRoutesSchemas";
 import { lineAmount } from "../../lib/money";
 import { RETAIL_GRNI_ACCOUNT, trackRetailStockValueTx } from "../../services/retail/retailInventoryJournal";
+import { requireRetailLocationScope } from "./retailLocationAccess";
 import { currentUserId, ensureCompanyLocation, requireRetailCompany } from "./retailPosContext";
 import {
   addMovement,
@@ -33,7 +34,7 @@ export const toNumber = (value: unknown) => {
 };
 
 /** Variant identity + stock at every location, used by barcode stock operations. */
-async function loadVariantStock(companyId: number, match: ReturnType<typeof eq>) {
+async function loadVariantStock(companyId: number, match: ReturnType<typeof eq>, allowed: number[] | null) {
   const [variant] = await db
     .select({
       variantId: retailProductVariants.id,
@@ -67,7 +68,8 @@ async function loadVariantStock(companyId: number, match: ReturnType<typeof eq>)
     .from(retailVariantInventory)
     .innerJoin(locations, eq(locations.id, retailVariantInventory.locationId))
     .where(
-      and(eq(retailVariantInventory.companyId, companyId), eq(retailVariantInventory.variantId, variant.variantId))
+      and(eq(retailVariantInventory.companyId, companyId), eq(retailVariantInventory.variantId, variant.variantId),
+        allowed ? inArray(retailVariantInventory.locationId, allowed) : undefined)
     )
     .orderBy(locations.name);
   const { productImageUrls, productActive, ...rest } = variant;
@@ -91,15 +93,17 @@ export function registerRetailStockReceiptRoutes(app: Express) {
     try {
       const companyId = await requireRetailCompany(req, res);
       if (!companyId) return;
+      const scope = await requireRetailLocationScope(req, res, companyId);
+      if (!scope) return;
       const barcode = String(req.query.barcode ?? "").trim();
       const variantId = Number(req.query.variantId);
       let result = null;
       if (barcode) {
         result =
-          (await loadVariantStock(companyId, eq(retailProductVariants.barcode, barcode))) ??
-          (await loadVariantStock(companyId, sql`lower(${retailProductVariants.barcode}) = lower(${barcode})`));
+          (await loadVariantStock(companyId, eq(retailProductVariants.barcode, barcode), scope.locations)) ??
+          (await loadVariantStock(companyId, sql`lower(${retailProductVariants.barcode}) = lower(${barcode})`, scope.locations));
       } else if (Number.isInteger(variantId) && variantId > 0) {
-        result = await loadVariantStock(companyId, eq(retailProductVariants.id, variantId));
+        result = await loadVariantStock(companyId, eq(retailProductVariants.id, variantId), scope.locations);
       } else {
         return res.status(400).json({ message: "Barcode is required" });
       }
@@ -122,6 +126,7 @@ export function registerRetailStockReceiptRoutes(app: Express) {
         if (!companyId) return;
         const body = validatedInput(req, retailReceiptInput).body;
         const userId = currentUserId(req);
+        if (!await requireRetailLocationScope(req, res, companyId, body.locationId)) return;
         await ensureCompanyLocation(companyId, body.locationId);
         const variant = await ensureRetailVariant(db, companyId, body.variantId);
         const unitCost = body.unitCost ?? toNumber(variant.cost);

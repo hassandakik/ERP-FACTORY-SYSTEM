@@ -3,15 +3,14 @@ import {useState} from "react";
 import {useMutation,useQuery} from "@tanstack/react-query";
 import {Button} from "@/components/ui/button";
 import {confirmAction,promptText} from "@/components/ConfirmHost";
-import {useCompany} from "@/contexts/CompanyContext";
+import { useSackOperatorAccess } from "./useSackOperatorAccess";
 import {getJson} from "./retailInventoryTypes";
 import {apiRequest,queryClient} from "@/lib/queryClient";
 type Review={identity:{dispatchId:number;revision:number};totalBales:number;factoryReceivable:string;retailPayable:string;factoryDate:string;factoryStatus:string;
   records:{baleId:number;receiptId:number|null;status:string|null;voucherId:number|null}[];blockers:string[];reviewFingerprint:string};
 export function RetailSackTripCorrection({companyId,sackId,disabled}:{companyId:number;sackId:number;disabled:boolean}){
   const [open,setOpen]=useState(false),[key]=useState(()=>crypto.randomUUID());
-  const {selectedCompany}=useCompany();
-  const active=companyId===selectedCompany?.id&&["Owner","Developer"].includes(selectedCompany.role??"");
+  const active=useSackOperatorAccess(companyId).financialApproval;
   const path=`/api/retail/sack-intake/${sackId}/factory-correction`;
   const q=useQuery<Review>({queryKey:["retail-sack-trip-correction",companyId,sackId],queryFn:()=>getJson(path),enabled:active&&open&&!disabled,staleTime:0,retry:false});
   const reviewIsCurrent=useSackReviewGuard(companyId,active&&open&&!disabled&&!q.isFetching&&!q.isError,q.data?.reviewFingerprint);

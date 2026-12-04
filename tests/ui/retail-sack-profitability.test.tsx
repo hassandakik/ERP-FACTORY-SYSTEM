@@ -116,6 +116,8 @@ function mount(
     excel?: boolean;
     cost?: boolean;
     margin?: boolean;
+    transfer?: boolean;
+    import?: boolean;
     search?: string;
   } = {},
 ) {
@@ -123,6 +125,8 @@ function mount(
     defaultOptions: { queries: { retry: false, queryFn: async () => [] } },
   });
   client.setQueryData(companyQueryKey("/api/my-permissions", 7), [
+    { featureKey: "act_transfer_stock", enabled: options.transfer ?? true },
+    { featureKey: "act_import_data", enabled: options.import ?? true },
     { featureKey: "mod_analytics", enabled: options.analytics ?? true },
     { featureKey: "exp_excel", enabled: options.excel ?? true },
     { featureKey: "fld_cost_price", enabled: options.cost ?? true },
@@ -341,6 +345,31 @@ describe("Sack profitability reporting", () => {
       expect(mocks.fetch).not.toHaveBeenCalled();
     },
   );
+  it.each(["cost", "import", "assigned location"] as const)(
+    "withholds location inventory and queries when restricted by %s", (restriction) => {
+      mocks.company = { ...mocks.company, role: "Owner", assignedLocationId: restriction === "assigned location" ? 4 : null };
+      mount({ inventory: true, cost: restriction !== "cost", import: restriction !== "import" });
+      expect(screen.queryByRole("region", { name: "Exact sack location inventory" })).toBeNull();
+      expect(mocks.get).not.toHaveBeenCalled();
+    },
+  );
+  it("permits movement history without showing transfer controls or requesting a transfer preview", async () => {
+    mocks.company.role = "Owner";
+    mocks.get.mockImplementation(async (url: string) => {
+      if (url === "/api/suppliers") return [];
+      if (url.includes("/options?") || url.includes("/offloads?")) return { rows: [], nextOffset: null };
+      return { rows: [{ key: "r", sackId: 31, sackReference: "SACK-A", status: "receiving", originalLocationId: 4,
+          locationId: 4, rowNumber: 1, variantId: 2, quantity: 2, remainingQuantity: 2, name: "Cardigan", supplierId: 21 }],
+        facets: {category: [], brand: [], size: [], color: []}, total: 1, nextOffset: null,
+        summary: { receivingQuantity: 2, availableQuantity: 0, inTransitQuantity: 0, remainingQuantity: 2, remainingValue: "20", receivingValue: "20", availableValue: "0" } };
+    });
+    mount({ inventory: true, transfer: false });
+    fireEvent.click(await screen.findByRole("button", {name: "Movement history"}));
+    await screen.findByText("No offload movements recorded.");
+    expect(screen.queryByRole("button",{name:/Offload .*pieces/})).toBeNull();
+    expect(screen.queryByRole("checkbox",{name:"Select sack SACK-A"})).toBeNull();
+    expect(mocks.get.mock.calls.some(([url])=>String(url).includes("/sack-offload/preview"))).toBe(false);
+  });
   it("exports all location inventory pages for applied sacks independently of offload selection", async () => {
     const summary = {
       receivingQuantity: 2,

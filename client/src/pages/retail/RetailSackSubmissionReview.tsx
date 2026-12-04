@@ -1,3 +1,4 @@
+import { useSackReviewGuard } from "./useSackReviewGuard";
 import { useState } from "react";
 import { useMutation,useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -11,8 +12,8 @@ import type { SackContentsRecord } from "./RetailSackContents";
 type AllocationLine={rowNumber:number;quantity:number;unitCostFloor:string;higherCostQuantity:number;totalCost:string};
 type Plan={version:number;fingerprint:string;locationId:number;baseTotal:string;quantity:number;itemRows:number;
  averageCost:string;ledgerValue:string;allocation:{lines:AllocationLine[]}};
-export function RetailSackSubmissionReview({companyId,record,disabled,onBusyChange}:{
- companyId:number;record:SackContentsRecord&{submissionAvailable?:boolean};disabled:boolean;onBusyChange:(busy:boolean)=>void;
+export function RetailSackSubmissionReview({companyId,record,canPost,disabled,onBusyChange}:{
+ companyId:number;record:SackContentsRecord&{submissionAvailable?:boolean};canPost:boolean;disabled:boolean;onBusyChange:(busy:boolean)=>void;
 }){
  const {selectedCompany}=useCompany();
  const active=selectedCompany?.id===companyId;
@@ -27,7 +28,7 @@ export function RetailSackSubmissionReview({companyId,record,disabled,onBusyChan
  });
  const submit=useMutation({
    mutationFn:async(plan:Plan)=>{
-     if(!active||!record.submissionAvailable||record.status!=="pending"||plan.version!==record.version)
+     if(!active||!canPost||!record.submissionAvailable||record.status!=="pending"||plan.version!==record.version)
        throw Error("Submission unavailable or sack changed; review the current contents");
      return (await apiRequest("POST",base+"/submit",{expectedVersion:plan.version,
        allocationFingerprint:plan.fingerprint,confirmPhysicalCount:true})).json();
@@ -47,6 +48,7 @@ export function RetailSackSubmissionReview({companyId,record,disabled,onBusyChan
    onError:e=>setError(e.message),onSettled:()=>onBusyChange(false),
  });
  const plan=preview.data;
+ const reviewIsCurrent=useSackReviewGuard(companyId,active&&canPost&&!disabled&&open&&!preview.isFetching&&!preview.isError,plan);
  const names=new Map((record.contents??[]).map(row=>[row.rowNumber,row.name]));
  const busy=disabled||submit.isPending||!active;
  const pageIndex=Math.min(page,Math.max(0,Math.ceil((plan?.allocation.lines.length??0)/50)-1));
@@ -75,13 +77,13 @@ export function RetailSackSubmissionReview({companyId,record,disabled,onBusyChan
      <div className="flex items-center gap-2"><Button variant="outline" size="sm" disabled={!pageIndex} onClick={()=>setPage(pageIndex-1)}>Previous</Button>
        <span className="text-sm">Page {pageIndex+1} of {Math.max(1,Math.ceil(plan.itemRows/50))}</span>
        <Button variant="outline" size="sm" disabled={(pageIndex+1)*50>=plan.itemRows} onClick={()=>setPage(pageIndex+1)}>Next</Button></div>
-     <Button disabled={busy||!record.submissionAvailable||plan.version!==record.version||preview.isFetching} onClick={async()=>{
+     {canPost&&<Button disabled={busy||!record.submissionAvailable||plan.version!==record.version||preview.isFetching} onClick={async()=>{
        if(await confirmAction({title:"Submit this counted sack to receiving inventory?",
          description:`Confirm the physical count of ${plan.quantity} pieces. USD ${plan.ledgerValue} moves from pending inventory to receiving inventory. No new supplier credit is created.`,
-         confirmText:"Submit sack",tone:"warning"}))submit.mutate(plan);
-     }}>{submit.isPending?"Submitting…":"Submit sack"}</Button>
+         confirmText:"Submit sack",tone:"warning"})&&reviewIsCurrent())submit.mutate(plan);
+     }}>{submit.isPending?"Submitting…":"Submit sack"}</Button>}
    </>}
-   {!record.submissionAvailable&&<p className="text-sm text-muted-foreground">Stock submission is disabled until receiving-stock protections and accounting verification are complete.</p>}
+   {canPost&&!record.submissionAvailable&&<p className="text-sm text-muted-foreground">Stock submission is disabled until receiving-stock protections and accounting verification are complete.</p>}
    {error&&<p role="alert" className="text-sm text-destructive">{error}</p>}
  </section>;
 }

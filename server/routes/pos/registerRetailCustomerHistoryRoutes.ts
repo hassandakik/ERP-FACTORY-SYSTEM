@@ -1,4 +1,5 @@
 // Extracted from ./retailCustomerRoutes.ts
+import { requireRetailLocationScope } from "./retailLocationAccess";
 import type { Express } from "express";
 import { and, desc, eq, gte, inArray, isNull, lte, or } from "drizzle-orm";
 import {
@@ -31,6 +32,8 @@ export function registerRetailCustomerHistoryRoutes(app: Express) {
     try {
       const companyId = await requireRetailCompany(req, res);
       if (!companyId) return;
+      const scope = await requireRetailLocationScope(req, res, companyId);
+      if (!scope) return;
       const customerId = Number(req.params.id);
       if (!Number.isInteger(customerId) || customerId <= 0) {
         return res.status(400).json({ message: "Invalid customer" });
@@ -53,7 +56,8 @@ export function registerRetailCustomerHistoryRoutes(app: Express) {
       const saleRows = await db
         .select({ id: retailPosSales.id })
         .from(retailPosSales)
-        .where(and(eq(retailPosSales.companyId, companyId), eq(retailPosSales.customerId, customerId)))
+        .where(and(eq(retailPosSales.companyId, companyId), eq(retailPosSales.customerId, customerId),
+          scope.locations ? inArray(retailPosSales.locationId, scope.locations) : undefined))
         .orderBy(desc(retailPosSales.createdAt))
         .limit(limit);
       const saleIds = saleRows.map((row) => row.id);
@@ -172,9 +176,12 @@ export function registerRetailCustomerHistoryRoutes(app: Express) {
         limit: req.query.limit,
       });
       const limit = query.limit ?? 25;
+      const scope = await requireRetailLocationScope(req, res, companyId, query.locationId);
+      if (!scope) return;
       if (query.locationId) await ensureCompanyLocation(companyId, query.locationId);
 
       const conditions = [eq(retailPosSales.companyId, companyId)];
+      if (scope.locations) conditions.push(inArray(retailPosSales.locationId, scope.locations));
       if (query.customerId) conditions.push(eq(retailPosSales.customerId, query.customerId));
       if (query.locationId) conditions.push(eq(retailPosSales.locationId, query.locationId));
       const from = parseRetailSaleSearchDate(query.dateFrom, false);

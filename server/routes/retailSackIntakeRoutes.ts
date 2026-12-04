@@ -4,7 +4,9 @@ import { registerRetailSackProfitabilityRoutes } from "./retailSackProfitability
 import type { Express, Request, Response } from "express";
 import { z } from "zod";
 import { requireAuth, requireNonPOS } from "../auth";
-import { getActiveCompanyPermissionContext } from "../services/security/activeCompanyPermissionContext";
+import { SackCompanyAccessError } from "../services/retail/sackCompanyPermissions";
+import { hasCompanyFeaturePermissions } from "../lib/permissionMiddleware";
+import { ActiveCompanyPermissionContextError, getActiveCompanyPermissionContext } from "../services/security/activeCompanyPermissionContext";
 import { requireRetailCompany } from "./retailCompanyGuard";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../lib/validateRequest";
 import { getErrorMessage } from "../lib/httpHandlers";
@@ -56,6 +58,10 @@ async function intakeCompany(req: Request, res: Response) {
   return companyId;
 }
 function errorResponse(res: Response, error: unknown) {
+  if (error instanceof ActiveCompanyPermissionContextError) {
+    return res.status(error.status).json({ code: error.code, message: error.message });
+  }
+  if (error instanceof SackCompanyAccessError) return res.status(403).json({ message: error.message });
   const message = getErrorMessage(error);
   return res.status(/already|changed|conflict/i.test(message) ? 409 : 400).json({ message });
 }
@@ -96,7 +102,14 @@ export function registerRetailSackIntakeRoutes(app: Express) {
       const record = await getSackIntake(companyId,id);
       if (!record) return res.status(404).json({ message: "Sack intake not found" });
       res.set("Cache-Control","private, no-store");
-      return res.json({ ...record, confirmationAvailable: sackConfirmationEnabled(), submissionAvailable:sackSubmissionEnabled(), reversalAvailable:sackReversalEnabled() });
+      const context = await getActiveCompanyPermissionContext(req);
+      const canPost = await hasCompanyFeaturePermissions(req, ["mod_accounting", "act_create_voucher"]);
+      return res.json({
+        ...record,
+        confirmationAvailable: canPost && sackConfirmationEnabled(),
+        submissionAvailable: canPost && sackSubmissionEnabled(),
+        reversalAvailable: canPost && ["Owner", "Developer"].includes(context.role) && sackReversalEnabled(),
+      });
     } catch (error) { return errorResponse(res,error); }
   });
   app.post("/api/retail/sack-intake", requireAuth, requireNonPOS, validateRequest(createInput), async (req,res) => {

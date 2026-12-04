@@ -1,12 +1,13 @@
+import { retailMovementMetadata } from "./retailMovementMetadata";
 import {writeOrdinarySackStockTx} from "../../services/retail/ordinarySackStockTx";
 import {lockSackPosCompanyTx} from "../../services/retail/retailSackPosStockTx";
 import type { Express } from "express";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import { retailStockMovements, retailStockOperations } from "@shared/schema";
 import { requireAuth } from "../../auth";
 import { db } from "../../db";
 import { getErrorMessage, errorStatus } from "../../lib/httpHandlers";
-import { retailLocationRefusal } from "./retailLocationAccess";
+import { retailLocationRefusal, requireRetailLocationScope } from "./retailLocationAccess";
 import { currentUserId, ensureCompanyLocation, requireRetailCompany, toNumber } from "./retailPosContext";
 import {
   addMovement,
@@ -61,6 +62,7 @@ function registerRetailSaleCreateRoutes(app: Express) {
       if (!companyId) return;
       if (req.user?.role === "POS") return res.status(403).json({ message: "POS users cannot make stock adjustments" });
       const body = validatedInput(req, adjustmentInput).body;
+      if (!await requireRetailLocationScope(req, res, companyId, body.locationId)) return;
       await Promise.all([
         ensureCompanyLocation(companyId, body.locationId),
         ensureRetailVariant(db, companyId, body.variantId),
@@ -128,14 +130,18 @@ function registerRetailSaleCreateRoutes(app: Express) {
       const companyId = await requireRetailCompany(req, res);
       if (!companyId) return;
       const limit = Math.min(Math.max(Number(req.query.limit) || 100, 1), 500);
-      const locationId = Number(req.query.locationId);
+      const requested = Number(req.query.locationId);
+      const locationId = Number.isInteger(requested) && requested > 0 ? requested : undefined;
+      const scope = await requireRetailLocationScope(req, res, companyId, locationId);
+      if (!scope) return;
       const rows = await db
         .select()
         .from(retailStockMovements)
         .where(
           and(
             eq(retailStockMovements.companyId, companyId),
-            Number.isInteger(locationId) && locationId > 0 ? eq(retailStockMovements.locationId, locationId) : undefined
+            locationId ? eq(retailStockMovements.locationId, locationId) : undefined,
+            scope.locations ? inArray(retailStockMovements.locationId, scope.locations) : undefined
           )
         )
         .orderBy(desc(retailStockMovements.createdAt))
@@ -143,6 +149,7 @@ function registerRetailSaleCreateRoutes(app: Express) {
       res.json(
         rows.map((row) => ({
           ...row,
+          metadata: retailMovementMetadata(row.metadata),
           quantityDelta: toNumber(row.quantityDelta),
           quantityBefore: toNumber(row.quantityBefore),
           quantityAfter: toNumber(row.quantityAfter),

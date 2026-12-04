@@ -14,14 +14,13 @@ import { RetailInventoryCatalog } from "./RetailInventoryCatalog";
 import { RetailSackHistoryButton } from "./RetailSackHistoryButton";
 import { RetailSackManagementButton } from "./RetailSackManagement";
 import { RetailSackLocationInventory } from "./RetailSackLocationInventory";
-import { useCompany } from "@/contexts/CompanyContext";
+import { useSackOperatorAccess } from "./useSackOperatorAccess";
 import { queryClient } from "@/lib/queryClient";
 
 export default function RetailInventory() {
   const state = useRetailInventoryState();
-  const {selectedCompany}=useCompany();
   const [sackView,setSackView]=useState<{companyId:number;location:string;reference:string}|null>(null);
-  const canViewSacks=["Owner","Admin","Developer"].includes(selectedCompany?.role??"")&&state.recordChanges.allowed;
+  const canViewSacks=useSackOperatorAccess(state.companyKey).intake;
   const activeSackView=canViewSacks&&sackView?.companyId===state.companyKey?sackView:null;
   const openSackView=()=>setSackView({companyId:state.companyKey,location:state.locationId,reference:state.receiptFilters?.sack??""});
   const [view, setView] = useState<"grid" | "table">("grid");
@@ -113,7 +112,7 @@ export default function RetailInventory() {
         {canViewSacks && <Button variant={activeSackView?"default":"outline"} className="h-11 gap-2" onClick={()=>activeSackView?setSackView(null):openSackView()} aria-pressed={Boolean(activeSackView)}>
           <Boxes className="h-4 w-4"/> Location Inventory by Sack
         </Button>}
-        {recordChanges.allowed && <RetailSackManagementButton key={state.companyKey} companyId={state.companyKey} />}
+        {canViewSacks && <RetailSackManagementButton key={state.companyKey} companyId={state.companyKey} />}
         {!recordChanges.isCreateOnly && <RetailSackHistoryButton key={state.companyKey} companyId={state.companyKey} />}
         {!recordChanges.isCreateOnly && (
           <Button variant="outline" className="h-11 gap-2" onClick={() => setSupplierImportOpen(true)}

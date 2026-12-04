@@ -14,6 +14,17 @@ const effectiveMovementQuantitySql = `CASE
   ELSE -m.quantity_delta
 END`;
 
+// A shared barcode can span receipts with different costs. Checkout and returns
+// record the booked value of the actual pieces on their own movements.
+const movementCogsSql = `CASE
+  WHEN m.movement_type = 'return' AND (m.metadata->>'restocked')::boolean = false THEN 0
+  WHEN m.movement_type = 'sale' AND m.metadata ? 'sackAllocation'
+    THEN (m.metadata->'sackAllocation'->>'bookedCost')::numeric
+  WHEN m.movement_type IN ('return','cancellation') AND m.metadata ? 'sackReturnAllocation'
+    THEN -(m.metadata->'sackReturnAllocation'->>'bookedCost')::numeric
+  ELSE -m.quantity_delta * si.unit_cost
+END`;
+
 function financialLocationPredicate(locationId?: number): string {
   return locationId ? " AND m.location_id = $4" : "";
 }
@@ -89,9 +100,7 @@ export async function getRetailDashboard(filters: RetailReportFilters) {
            s.customer_id,
            ${effectiveMovementQuantitySql} AS net_quantity,
            ${effectiveMovementQuantitySql} * si.unit_price AS revenue,
-           CASE WHEN m.movement_type = 'return'
-                  AND COALESCE((m.metadata->>'restocked')::boolean, true) = false
-              THEN 0 ELSE ${effectiveMovementQuantitySql} * si.unit_cost END AS cogs,
+           ${movementCogsSql} AS cogs,
            CASE WHEN si.quantity <> 0 THEN ${effectiveMovementQuantitySql} / si.quantity ELSE 0 END * si.tax_amount AS tax_amount,
            CASE WHEN si.quantity <> 0 THEN ${effectiveMovementQuantitySql} / si.quantity ELSE 0 END * si.line_discount_amount AS discount_amount
          FROM retail_stock_movements m
@@ -125,9 +134,7 @@ export async function getRetailDashboard(filters: RetailReportFilters) {
            m.variant_id,
            ${effectiveMovementQuantitySql} AS net_quantity,
            ${effectiveMovementQuantitySql} * si.unit_price AS revenue,
-           CASE WHEN m.movement_type = 'return'
-                  AND COALESCE((m.metadata->>'restocked')::boolean, true) = false
-              THEN 0 ELSE ${effectiveMovementQuantitySql} * si.unit_cost END AS cogs
+           ${movementCogsSql} AS cogs
          FROM retail_stock_movements m
          JOIN retail_pos_sale_items si
            ON si.company_id = m.company_id

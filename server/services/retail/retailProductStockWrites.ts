@@ -129,6 +129,7 @@ export async function writeVariantInventoryWithMovement(
       referenceType: input.referenceType,
       referenceId: input.referenceId,
       createdBy: input.createdBy,
+      createdAt: new Date(),
       metadata: { ...(tracked?{sackStock:tracked.allocation}:{}), source: input.referenceType, averageCostBefore: costBefore, averageCostAfter: costAfter },
     });
   }

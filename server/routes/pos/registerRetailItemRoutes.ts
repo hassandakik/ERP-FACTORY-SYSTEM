@@ -1,5 +1,6 @@
 // Extracted from ./registerRetailCartRoutes.ts
 import { punctuationInsensitiveSearch } from "../../lib/searchNormalization";
+import { requireRetailLocationScope } from "./retailLocationAccess";
 import type { Express } from "express";
 import { and, eq, or, sql } from "drizzle-orm";
 import { retailBrands, retailProducts, retailProductVariants, retailVariantInventory } from "@shared/schema";
@@ -20,6 +21,8 @@ export function registerRetailItemRoutes(app: Express) {
       const locationId = Number(req.query.locationId);
       if (!Number.isInteger(locationId) || locationId <= 0)
         return res.status(400).json({ message: "Location is required" });
+      const scope = await requireRetailLocationScope(req, res, companyId, locationId);
+      if (!scope) return;
       await ensureCompanyLocation(companyId, locationId);
       const search = String(req.query.search ?? "").trim();
       const limit = Math.min(Math.max(Number(req.query.limit) || 40, 1), 100);

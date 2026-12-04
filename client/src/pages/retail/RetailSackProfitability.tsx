@@ -82,7 +82,7 @@ export default function RetailSackProfitability({
   }
   return (
     <Report
-      key={selectedCompany.id}
+      key={`${selectedCompany.id}:${selectedCompany.assignedLocationId ?? "all"}`}
       companyId={selectedCompany.id}
       assignedLocationId={selectedCompany.assignedLocationId}
       basePath={basePath}

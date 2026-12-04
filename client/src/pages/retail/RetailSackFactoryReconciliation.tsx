@@ -11,7 +11,7 @@ type Reconciliation=SackSettlement & {financialId:number;revision:number;sourceF
  supplierOpeningBalance:string;supplierGrossCredit:string;supplierGrossDebit:string;settlementReconciled:boolean;
  lines:{baleId:number;goodsCost:string;billableChargeCost:string;discountCost:string;payableCost:string;
  status:"unreserved"|"reserved"|"awaiting_receipt"|"confirmed";receiptId:number|null;voucherId:number|null}[]};
-export function RetailSackFactoryReconciliation({companyId,sackId,version,disabled}:{companyId:number;sackId:number;version:number;disabled:boolean}){
+export function RetailSackFactoryReconciliation({companyId,sackId,version,disabled,canApproveInFactory}:{companyId:number;sackId:number;version:number;disabled:boolean;canApproveInFactory:boolean}){
  const {selectedCompany}=useCompany();
  const [open,setOpen]=useState(false);
  const active=selectedCompany?.id===companyId;
@@ -39,7 +39,7 @@ export function RetailSackFactoryReconciliation({companyId,sackId,version,disabl
          <tbody>{data.lines.map(l=><tr key={l.baleId} className="border-b"><td className="p-2">{l.baleId}</td><td>{l.goodsCost}</td><td>{l.billableChargeCost}</td><td>{l.discountCost}</td><td>{l.payableCost}</td><td className="capitalize">{l.status}</td><td>{l.voucherId??"—"}</td></tr>)}</tbody>
        </table></div>
        <div className="rounded border p-2 text-xs text-muted-foreground">Whole supplier ledger (all transactions): opening {data.supplierOpeningBalance}; gross credits {data.supplierGrossCredit}; gross debits {data.supplierGrossDebit}. {data.settlementReconciled?"Paired payment evidence reconciles.":"Party ledger activity requires review."}</div>
-       <RetailSackPayments data={data} companyId={companyId} sackId={sackId} disabled={disabled} onChanged={()=>query.refetch()}/>
+       <RetailSackPayments data={data} companyId={companyId} sackId={sackId} disabled={disabled} canApproveInFactory={canApproveInFactory} onChanged={()=>query.refetch()}/>
      </>}
    </>}
  </section>;

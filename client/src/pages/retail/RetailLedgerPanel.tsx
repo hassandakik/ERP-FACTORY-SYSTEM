@@ -6,6 +6,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
+import { useCan } from "@/hooks/useCan";
+import { useCompany } from "@/contexts/CompanyContext";
 import { useToast } from "@/hooks/use-toast";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -75,9 +77,6 @@ export function RetailLedgerPanel({
   const { toast } = useToast();
   const recordChanges = useExistingRecordChangeAccess();
   const [draft, setDraft] = useState<Record<string, string>>({});
-  const [openingDate, setOpeningDate] = useState(() => new Date().toISOString().slice(0, 10));
-  const [plan, setPlan] = useState<OpeningPlan | null>(null);
-
   const reasonsQuery = useQuery<{ reasons: CashReason[] }>({
     queryKey: ["retail-cash-reasons", companyKey],
     queryFn: () => readJson("/api/retail/financial/cash-reasons"),
@@ -87,12 +86,6 @@ export function RetailLedgerPanel({
       setDraft(Object.fromEntries(reasonsQuery.data.reasons.map((reason) => [reason.reasonCode, targetValue(reason)])));
     }
   }, [reasonsQuery.data]);
-
-  const reconciliationQuery = useQuery<InventoryReconciliation>({
-    queryKey: ["retail-inventory-reconciliation", companyKey],
-    queryFn: () => readJson("/api/retail/financial/inventory-reconciliation"),
-    staleTime: 15_000,
-  });
 
   const saveReasons = useMutation({
     mutationFn: async () => {
@@ -115,38 +108,6 @@ export function RetailLedgerPanel({
       toast({ title: "Could not save cash movement accounts", description: error.message, variant: "destructive" }),
   });
 
-  const preview = useMutation({
-    mutationFn: async () =>
-      readJson<OpeningPlan>(
-        `/api/retail/financial/inventory-opening/preview?openingDate=${encodeURIComponent(openingDate)}`
-      ),
-    onSuccess: (result) => setPlan(result),
-    onError: (error: Error) =>
-      toast({ title: "Could not preview the opening", description: error.message, variant: "destructive" }),
-  });
-
-  const apply = useMutation({
-    mutationFn: async () => {
-      if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
-      if (!plan) throw new Error("Preview the opening first");
-      return (
-        await apiRequest("POST", "/api/retail/financial/inventory-opening/apply", {
-          openingDate: plan.openingDate,
-          planHash: plan.planHash,
-          confirm: true,
-        })
-      ).json();
-    },
-    onSuccess: async () => {
-      setPlan(null);
-      await queryClient.invalidateQueries({ queryKey: ["retail-inventory-reconciliation"] });
-      toast({ title: "Retail inventory opening applied" });
-    },
-    onError: (error: Error) =>
-      toast({ title: "Could not apply the opening", description: error.message, variant: "destructive" }),
-  });
-
-  const reconciliation = reconciliationQuery.data;
   return (
     <div className="grid gap-4 xl:grid-cols-2">
       <Card>
@@ -184,6 +145,73 @@ export function RetailLedgerPanel({
         </CardContent>
       </Card>
 
+      <InventoryLedgerAccess companyKey={companyKey} />
+    </div>
+  );
+}
+
+function InventoryLedgerAccess({ companyKey }: { companyKey: number }) {
+  const { selectedCompany, isCheckingCompanySession } = useCompany();
+  const role = selectedCompany?.role;
+  const unrestricted = !isCheckingCompanySession && selectedCompany?.id === companyKey &&
+    selectedCompany.companyType === "retail" && selectedCompany.assignedLocationId == null && !!role && role !== "POS";
+  const accounting = useCan("erp.vouchers", "view", {featureKey: "mod_accounting", legacyAllowed: unrestricted});
+  const cost = useCan("retail.stock_items", "view", {featureKey: "fld_cost_price", legacyAllowed: unrestricted});
+  const owner = role === "Owner" || role === "Developer";
+  const vouchers = useCan("erp.vouchers", "create", {featureKey: "act_create_voucher", legacyAllowed: unrestricted && owner});
+  const recordChanges = useExistingRecordChangeAccess();
+  if (!unrestricted || !accounting.allowed || !cost.allowed) return null;
+  const canApply = vouchers.allowed && recordChanges.allowed;
+  return <InventoryLedgerCard key={companyKey + "-" + role + "-" + canApply}
+    companyKey={companyKey} role={role} canPreview={owner} canApply={canApply} />;
+}
+
+function InventoryLedgerCard({ companyKey, role, canPreview, canApply }: {
+  companyKey: number; role: string; canPreview: boolean; canApply: boolean;
+}) {
+  const { toast } = useToast();
+  const [openingDate, setOpeningDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [plan, setPlan] = useState<OpeningPlan | null>(null);
+
+  const reconciliationQuery = useQuery<InventoryReconciliation>({
+    queryKey: ["retail-inventory-reconciliation", companyKey, role],
+    queryFn: () => readJson("/api/retail/financial/inventory-reconciliation"),
+    staleTime: 15_000,
+  });
+
+  const preview = useMutation({
+    mutationFn: async () =>
+      readJson<OpeningPlan>(
+        `/api/retail/financial/inventory-opening/preview?openingDate=${encodeURIComponent(openingDate)}`
+      ),
+    onSuccess: (result) => setPlan(result),
+    onError: (error: Error) =>
+      toast({ title: "Could not preview the opening", description: error.message, variant: "destructive" }),
+  });
+
+  const apply = useMutation({
+    mutationFn: async () => {
+      if (!canApply) throw new Error("Opening voucher permission is required.");
+      if (!plan) throw new Error("Preview the opening first");
+      return (
+        await apiRequest("POST", "/api/retail/financial/inventory-opening/apply", {
+          openingDate: plan.openingDate,
+          planHash: plan.planHash,
+          confirm: true,
+        })
+      ).json();
+    },
+    onSuccess: async () => {
+      setPlan(null);
+      await queryClient.invalidateQueries({ queryKey: ["retail-inventory-reconciliation"] });
+      toast({ title: "Retail inventory opening applied" });
+    },
+    onError: (error: Error) =>
+      toast({ title: "Could not apply the opening", description: error.message, variant: "destructive" }),
+  });
+
+  const reconciliation = reconciliationQuery.data;
+  return (
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Retail inventory in the ledger</CardTitle>
@@ -231,14 +259,14 @@ export function RetailLedgerPanel({
           </details>}
           {reconciliation?.opening ? (
             <div>Opening applied on {reconciliation.opening.openingDate}.</div>
-          ) : (
+          ) : canPreview && reconciliation ? (
             <>
               <div className="grid gap-2 sm:grid-cols-[1fr_auto_auto]">
                 <Input type="date" value={openingDate} onChange={(event) => setOpeningDate(event.target.value)} />
                 <Button variant="outline" disabled={preview.isPending} onClick={() => preview.mutate()}>
                   Preview opening
                 </Button>
-                {recordChanges.allowed && (
+                {canApply && (
                   <Button
                     disabled={!plan || plan.blockers.length > 0 || apply.isPending}
                     onClick={() => apply.mutate()}
@@ -255,9 +283,8 @@ export function RetailLedgerPanel({
                 </div>
               ) : null}
             </>
-          )}
+          ) : null}
         </CardContent>
       </Card>
-    </div>
   );
 }

@@ -5,10 +5,11 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { Button } from "@/components/ui/button";
 import { profitHref } from "./retailSackProfitabilityFilters";
 
-export function useSackProfitabilityAccess() {
-  const { selectedCompany } = useCompany();
+export function useSackProfitabilityAccess(companyId?: number) {
+  const { selectedCompany, isCheckingCompanySession } = useCompany();
   const legacyAllowed =
-    selectedCompany?.companyType === "retail" && selectedCompany.role !== "POS";
+    !isCheckingCompanySession && selectedCompany?.companyType === "retail" && selectedCompany.role !== "POS"
+    && (companyId === undefined || selectedCompany.id === companyId);
   const analytics = useCan("retail.stock_items", "view", {
     featureKey: "mod_analytics",
     legacyAllowed,
@@ -35,7 +36,7 @@ export function RetailSackProfitabilityLink({
   sackId?: number;
   basePath?: string;
 }) {
-  const access = useSackProfitabilityAccess();
+  const access = useSackProfitabilityAccess(companyId);
   if (!access.allowed) return null;
   const params = new URLSearchParams();
   if (sackId) params.set("sackId", String(sackId));

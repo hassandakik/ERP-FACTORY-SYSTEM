@@ -119,6 +119,7 @@ export async function createRetailSaleInTx(
       companyId,
       locationId: input.locationId,
       idempotencyKey: input.idempotencyKey,
+      createdAt: new Date(),
       totalAmount: "0",
       createdBy: input.userId,
       notes: input.notes ?? null,
@@ -131,11 +132,12 @@ export async function createRetailSaleInTx(
 
   if (!createdSale) {
     const [existing] = await tx
-      .select({ id: retailPosSales.id })
+      .select({ id: retailPosSales.id, locationId: retailPosSales.locationId })
       .from(retailPosSales)
       .where(and(eq(retailPosSales.companyId, companyId), eq(retailPosSales.idempotencyKey, input.idempotencyKey)))
       .limit(1);
     if (!existing) throw new Error("Sale retry could not be resolved");
+    if (existing.locationId !== input.locationId) throw new Error("Sale retry must use the original sale location");
     return { saleId: existing.id, replayed: true };
   }
 

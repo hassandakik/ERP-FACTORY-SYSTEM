@@ -1,3 +1,5 @@
+import { requireRetailLocationScope } from "./retailLocationAccess";
+import { hasCompanyFeaturePermissions } from "../../lib/permissionMiddleware";
 import type { Express } from "express";
 import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -57,10 +59,24 @@ export function registerRetailPosCancellationRoute(app: Express): void {
       if (!companyId) return;
       const { params, body } = validatedInput(req, cancelInput);
       const saleId = params.saleId;
+      const scope = await requireRetailLocationScope(req, res, companyId, body.locationId);
+      if (!scope) return;
       await ensureCompanyLocation(companyId, body.locationId);
+      const showCost = scope.role !== "POS" && await hasCompanyFeaturePermissions(req, ["fld_cost_price"]);
       const userId = currentUserId(req);
       const result = await db.transaction(async (tx) => {
         await lockSackPosCompanyTx(tx,companyId);
+        await tx.execute(
+          sql`select id from retail_pos_sales where id = ${saleId} and company_id = ${companyId} for update`
+        );
+        const [sale] = await tx
+          .select({ id: retailPosSales.id, locationId: retailPosSales.locationId, status: retailPosSales.status })
+          .from(retailPosSales)
+          .where(and(eq(retailPosSales.id, saleId), eq(retailPosSales.companyId, companyId)))
+          .limit(1);
+        if (!sale) throw new Error("Retail sale not found");
+        if (sale.locationId !== body.locationId)
+          throw new Error("Cancellation location must match the original sale location");
         const [operation] = await tx
           .insert(retailStockOperations)
           .values({
@@ -82,17 +98,6 @@ export function registerRetailPosCancellationRoute(app: Express): void {
           return {replayed:true};
         }
 
-        await tx.execute(
-          sql`select id from retail_pos_sales where id = ${saleId} and company_id = ${companyId} for update`
-        );
-        const [sale] = await tx
-          .select({ id: retailPosSales.id, locationId: retailPosSales.locationId, status: retailPosSales.status })
-          .from(retailPosSales)
-          .where(and(eq(retailPosSales.id, saleId), eq(retailPosSales.companyId, companyId)))
-          .limit(1);
-        if (!sale) throw new Error("Retail sale not found");
-        if (sale.locationId !== body.locationId)
-          throw new Error("Cancellation location must match the original sale location");
         if (sale.status === "canceled") return { replayed: true };
 
         const saleItems = await tx
@@ -205,7 +210,7 @@ export function registerRetailPosCancellationRoute(app: Express): void {
           replayed: false,
           operationId: operation.id,
           refundAmount: refundAmount.toNumber(),
-          restoredCost: restoredCost.toNumber(),
+          ...(showCost ? {restoredCost: restoredCost.toNumber()} : {}),
         };
       });
       res.status(result.replayed ? 200 : 201).json({ ...result, sale: await loadSaleResponse(companyId, saleId) });

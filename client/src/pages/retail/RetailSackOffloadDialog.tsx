@@ -4,7 +4,8 @@ import {Button} from "@/components/ui/button";
 import {Input} from "@/components/ui/input";
 import {Dialog,DialogContent,DialogHeader,DialogTitle,DialogDescription} from "@/components/ui/dialog";
 import {confirmAction} from "@/components/ConfirmHost";
-import {useCompany} from "@/contexts/CompanyContext";
+import { useSackOperatorAccess } from "./useSackOperatorAccess";
+import { useSackReviewGuard } from "./useSackReviewGuard";
 import {apiRequest,queryClient} from "@/lib/queryClient";
 import {invalidateCompanyApiFamily} from "@/lib/frontendDataArchitecture";
 import {getJson,type Location} from "./retailInventoryTypes";
@@ -90,8 +91,7 @@ function OffloadHistory({companyId,sackId,locations,active}:{companyId:number;sa
 export function RetailSackOffloadDialog({companyId,sackIds,locations,onClose,onComplete}:{
  companyId:number;sackIds:number[];locations:Location[];onClose:()=>void;onComplete?:()=>void;
 }){
- const {selectedCompany,isCheckingCompanySession}=useCompany();
- const active=selectedCompany?.id===companyId&&!isCheckingCompanySession;
+ const {intake:active,offload:canOffload}=useSackOperatorAccess(companyId);
  const [destination,setDestination]=useState("");
  const [choices,setChoices]=useState<Record<number,Choice>>({});
  const [error,setError]=useState("");
@@ -103,11 +103,11 @@ export function RetailSackOffloadDialog({companyId,sackIds,locations,onClose,onC
  const preview=useQuery<Preview>({
    queryKey:["retail-sack-offload-preview",companyId,idList],
    queryFn:({signal})=>getJson(path+"/preview?"+new URLSearchParams({companyId:String(companyId),sackIds:idList}),signal),
-   enabled:active&&ids.length>0&&ids.length<=50,retry:false,refetchOnWindowFocus:false,refetchOnReconnect:false,
+   enabled:canOffload&&ids.length>0&&ids.length<=50,retry:false,refetchOnWindowFocus:false,refetchOnReconnect:false,
  });
  const save=useMutation<Result,Error,Payload>({
   mutationFn:async(payload)=>{
-   if(!active||payload.companyId!==companyId)throw Error("Company changed; reopen sack offload");
+   if(!canOffload||payload.companyId!==companyId)throw Error("Company changed; reopen sack offload");
    return (await apiRequest("POST",path,payload)).json();
   },
   onSuccess:async(data)=>{
@@ -130,7 +130,7 @@ export function RetailSackOffloadDialog({companyId,sackIds,locations,onClose,onC
   onError:e=>setError(e.message),
   onSettled:()=>{inFlight.current=false;},
  });
- const data=preview.data;
+ const data=canOffload?preview.data:undefined;
  const selectedDestination=destination||((data?.destinations.length===1)?String(data.destinations[0].id):"");
  const locationName=(id:number)=>locations.find(l=>l.id===id)?.name??data?.destinations.find(l=>l.id===id)?.name??`Location #${id}`;
  let total=0,valid=Boolean(data?.sacks.length);
@@ -149,20 +149,21 @@ export function RetailSackOffloadDialog({companyId,sackIds,locations,onClose,onC
   if(!lines.length)valid=false;
   selections.push({sackId:sack.sackId,expectedVersion:sack.version,mode:"partial",lines});
  }
- const busy=save.isPending||!active||preview.isFetching;
+ const busy=save.isPending||!canOffload||preview.isFetching;
+ const reviewIsCurrent=useSackReviewGuard(companyId,canOffload&&!busy&&!preview.isError,data);
  const editable=!busy&&!retryPayload&&!result;
  function perform(payload:Payload){
-  if(inFlight.current||!active)return;
+  if(inFlight.current||!canOffload)return;
   inFlight.current=true;setError("");setRetryPayload(payload);save.mutate(payload);
  }
  const close=()=>{if(save.isPending||inFlight.current)return;if(result)onComplete?.();onClose();};
  return <Dialog open onOpenChange={open=>{if(!open)close();}}>
   <DialogContent className="max-h-[90vh] max-w-4xl overflow-y-auto">
-   <DialogHeader><DialogTitle>{ids.length===1?"Offload sack":"Bulk sack offload"}</DialogTitle>
-    <DialogDescription>Move counted pieces from their receiving location to the main location. Original sack cost and supplier credit stay unchanged.</DialogDescription>
+   <DialogHeader><DialogTitle>{!canOffload?"Sack movement history":ids.length===1?"Offload sack":"Bulk sack offload"}</DialogTitle>
+    <DialogDescription>{canOffload?"Review counted pieces before moving them to the main location.":"Review recorded movements for this sack."}</DialogDescription>
    </DialogHeader>
    {!active?<p role="alert">Verifying active company…</p>:<>
-   {preview.isError?<p role="alert" className="text-sm text-destructive">{preview.error.message}</p>:preview.isLoading?<p>Loading receiving pieces…</p>:data&&<>
+   {canOffload&&(preview.isError?<p role="alert" className="text-sm text-destructive">{preview.error.message}</p>:preview.isLoading?<p>Loading receiving pieces…</p>:data&&<>
     <label className="text-sm">Main destination
      <select className={fieldClass} disabled={!editable} value={selectedDestination} onChange={e=>setDestination(e.target.value)}>
       <option value="">Select destination</option>{data.destinations.map(l=><option key={l.id} value={l.id}>{l.name}</option>)}
@@ -177,14 +178,14 @@ export function RetailSackOffloadDialog({companyId,sackIds,locations,onClose,onC
       !data.destinations.some(l=>String(l.id)===selectedDestination)} onClick={async()=>{
         const payload:Payload={companyId,idempotencyKey:crypto.randomUUID(),toLocationId:Number(selectedDestination),sacks:selections};
         if(await confirmAction({title:"Offload selected sack stock?",description:`Move ${total} pieces to ${locationName(payload.toLocationId)}. All selected sacks must succeed in the same transaction. Supplier balances will not change.`,
-          confirmText:"Offload stock",tone:"warning"}))perform(payload);
+          confirmText:"Offload stock",tone:"warning"})&&reviewIsCurrent())perform(payload);
       }}>Offload {total.toLocaleString()} pieces</Button>}
     {retryPayload&&!result&&!save.isPending&&<div className="space-y-2 rounded border p-3">
      <p className="text-sm">The previous request did not return a confirmed result. Retry the identical request to avoid duplicate movement, or reload the saved stock before making a new selection.</p>
      <div className="flex gap-2"><Button disabled={busy||!data.offloadAvailable} onClick={()=>perform(retryPayload)}>Retry same request</Button>
       <Button variant="outline" disabled={busy} onClick={async()=>{const refreshed=await preview.refetch();if(refreshed.isSuccess){setChoices({});setRetryPayload(null);setError("");}else setError("Could not reload current stock. Retry the original request or refresh again.");}}>Reload and review stock</Button></div>
     </div>}
-   </>}
+   </>)}
    {save.isPending&&<p role="status">Offloading selected sacks…</p>}
    {error&&<p role="alert" className="text-sm text-destructive">{error}</p>}
    {result&&<section className="space-y-2 rounded-lg border p-3" role="status">

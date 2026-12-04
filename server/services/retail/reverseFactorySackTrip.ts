@@ -11,6 +11,7 @@ import { verifiedPriorSackCorrectionsTx } from "./verifiedPriorSackCorrectionsTx
 import { reverseDispatchTripFinancialTx } from "../factory/dispatchTripFinancialPostingReversal";
 import { creditConsolidatedSackTripTx } from "./creditConsolidatedSackTripTx";
 import { requireAuthorizedSackPairTx } from "./factoryRetailSackPair";
+import { SackCompanyAccessError } from "./sackCompanyPermissions";
 import { hasCashRoleTx } from "./factorySackSettlementEvidence";
 import { lockSackReceiptNamespaceTx } from "./retailSackReceiptReferenceGuard";
 import {
@@ -55,8 +56,8 @@ async function requireFinance(
     identity.retailCompanyId !== companyId ||
     !(await hasCashRoleTx(tx, identity, request.userId))
   )
-    throw Error(
-      "Unrestricted Owner or Developer access is required in both companies",
+    throw new SackCompanyAccessError(
+      "Unrestricted Owner or Developer access and voucher permissions are required in both companies",
     );
   return request;
 }

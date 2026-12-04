@@ -1,5 +1,5 @@
 // Extracted from ./retailSupplierPurchaseService.ts
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, or, sql } from "drizzle-orm";
 import { locations, retailStockOperations, storedFiles } from "@shared/schema";
 import { companyScopedSuppliers } from "@shared/schema/supplierCompanyScope";
 import { companyBusinessDate } from "../accounting/companyBusinessDate";
@@ -60,13 +60,18 @@ export async function beginRetailSupplierPurchaseOperation(
     }
     return { done: true as const, value: { replayed: true, ...responseOf(previous.metadata) } };
   }
-  // Pending sack receipts already carry supplier credit. Do not let the
-  // ordinary supplier import create a second receipt for the same physical
-  // sack or invoice; they must be submitted through the pending workflow.
+  // A Factory invoice booked before arrival already credits the supplier.
+  // Its operation stays a draft until the physical sack is received.
   const [pending] = await tx.select({ id: retailStockOperations.id }).from(retailStockOperations)
     .where(and(
       eq(retailStockOperations.companyId, companyId),
-      eq(retailStockOperations.operationType, "pending_sack"),
+      or(
+        eq(retailStockOperations.operationType, "pending_sack"),
+        and(
+          eq(retailStockOperations.operationType, "sack_intake_draft"),
+          sql`${retailStockOperations.metadata}->>'status' = 'awaiting_receipt'`
+        )
+      ),
       sql`((${input.sackReference || ""} <> '' AND
         lower(trim(${retailStockOperations.metadata}->>'sackReference')) = ${(input.sackReference || "").toLowerCase()})
         OR (${retailStockOperations.metadata}->>'supplierId' = ${String(input.supplierId)}

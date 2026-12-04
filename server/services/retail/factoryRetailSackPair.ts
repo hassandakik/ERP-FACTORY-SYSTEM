@@ -12,6 +12,7 @@ import type { DbTransaction } from "../../db";
 import { getCompanyRequestRuntimeContext } from "../security/companyRequestRuntimeContext";
 import { getDatabaseScopeRuntimeContext } from "../security/databaseScopeRuntimeContext";
 import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";
+import { hasSackCompanyPermissionsTx, SackCompanyAccessError } from "./sackCompanyPermissions";
 import { retailSackPairKey } from "./retailSackSourceIdentity.mjs";
 
 const id = z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
@@ -27,7 +28,8 @@ export const FACTORY_RETAIL_CLAIM = "sack_factory_claim";
 export const RETAIL_SOURCE_RESERVATION = "sack_source_reservation";
 
 export async function requireAuthorizedSackPairTx(
-  tx: DbTransaction, pair: Pick<FactoryRetailPair, "factoryCompanyId" | "retailCompanyId">
+  tx: DbTransaction, pair: Pick<FactoryRetailPair, "factoryCompanyId" | "retailCompanyId">,
+  required: readonly string[] = ["fld_cost_price"],
 ) {
   const request = getCompanyRequestRuntimeContext();
   const database = getDatabaseScopeRuntimeContext();
@@ -38,16 +40,19 @@ export async function requireAuthorizedSackPairTx(
       pair.factoryCompanyId === pair.retailCompanyId || !companyIds.includes(request.companyId) ||
       companyIds.some(companyId => companyId !== request.companyId &&
         (!request.authorizedCompanyIds?.includes(companyId) || !database.authorizedCompanyIds.includes(companyId)))) {
-    throw new Error("Both companies must be independently authorized for Factory sack linkage");
+    throw new SackCompanyAccessError("Both companies must be independently authorized for Factory sack linkage");
   }
   for (const companyId of companyIds) {
     await assertTransactionCompanyScope(tx, companyId);
     const [member] = await tx.select({ role: userCompanyRoles.role,assignedLocationId:userCompanyRoles.assignedLocationId }).from(userCompanyRoles).where(and(
       eq(userCompanyRoles.userId, request.userId), eq(userCompanyRoles.companyId, companyId)
-    )).limit(1);
+    )).limit(1).for("share");
     // No Developer privilege inferred from an untrusted company ID. Both
     // companies must have explicit membership before this helper can write.
-    if (!member || !roleAllowed(member.role) || member.assignedLocationId!==null) throw new Error("Administrative membership with unrestricted location access required in both companies");
+    if (!member || !roleAllowed(member.role) || member.assignedLocationId!==null) throw new SackCompanyAccessError("Administrative membership with unrestricted location access required in both companies");
+    if (!(await hasSackCompanyPermissionsTx(tx, companyId, member.role, required))) {
+      throw new SackCompanyAccessError("The required sack permissions must be granted in both companies");
+    }
   }
   return request;
 }

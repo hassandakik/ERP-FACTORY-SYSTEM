@@ -1,5 +1,6 @@
 // Extracted from ./retailStockOpsRoutes.ts
 import type Decimal from "decimal.js";
+import { requireRetailLocationScope } from "./retailLocationAccess";
 import type { Express } from "express";
 import { and, eq } from "drizzle-orm";
 import { retailPosSales, retailStockOperations } from "@shared/schema";
@@ -36,10 +37,12 @@ export function registerRetailExchangeRoutes(app: Express) {
       if (!companyId) return;
       const body = validatedInput(req, retailExchangeInput).body;
       const userId = currentUserId(req);
+      const scope = await requireRetailLocationScope(req, res, companyId, body.locationId);
+      if (!scope) return;
       // A shift is optional, as for sales: a refund made without one stays off every
       // drawer (see validateRetailShiftTx) rather than landing on a closed shift.
       if (
-        !isRetailManagerRole(req.user?.role) &&
+        !isRetailManagerRole(scope.role) &&
         (body.refundDestination === "account" || body.returnItems.some((item) => !item.restock))
       ) {
         return res
@@ -70,11 +73,23 @@ export function registerRetailExchangeRoutes(app: Express) {
             .where(
               and(
                 eq(retailStockOperations.companyId, companyId),
+                eq(retailStockOperations.operationType, "exchange"),
+                eq(retailStockOperations.referenceId, String(body.saleId)),
                 eq(retailStockOperations.idempotencyKey, body.idempotencyKey)
               )
             )
             .limit(1);
-          const meta = previous?.metadata ?? {};
+          if (!previous) throw Error("Exchange request ID already used for a different operation");
+          const meta = previous.metadata;
+          // Older exchanges can contain only the refund split. Where available,
+          // the replacement or original sale proves the register used for this exchange.
+          const replacementId = Number(meta.newSaleId ?? 0);
+          const [sale] = await tx.select({locationId: retailPosSales.locationId}).from(retailPosSales).where(and(
+            eq(retailPosSales.companyId, companyId), eq(retailPosSales.id, replacementId || body.saleId),
+          )).limit(1);
+          if (sale ? sale.locationId !== body.locationId : Boolean(replacementId || scope.locations)) {
+            throw Error("Exchange location must match the original exchange location");
+          }
           return {
             replayed: true,
             operationId: 0,

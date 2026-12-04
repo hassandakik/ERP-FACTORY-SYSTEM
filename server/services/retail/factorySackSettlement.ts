@@ -12,6 +12,7 @@ import {
   postCashLeg,
   reverseCashLeg,
 } from "./factorySackPaymentJournals";
+import { SackCompanyAccessError } from "./sackCompanyPermissions";
 import { PAYMENT, REVERSAL } from "./factorySackSettlementEvidence";
 import {
   paymentLeg,
@@ -40,18 +41,18 @@ const hash = (value: unknown) =>
 async function prepare(tx: DbTransaction, companyId: number, sackId: number) {
   const request = getCompanyRequestRuntimeContext();
   if (
-    !sackPaymentEnabled() ||
     request?.companyId !== companyId ||
     !["owner", "developer"].includes(request.role.toLowerCase())
   )
-    throw Error(
+    throw new SackCompanyAccessError(
       "Paired cash posting requires an authorized Retail finance owner",
     );
+  if (!sackPaymentEnabled()) throw Error("Paired sack payments are disabled");
   const source = await resolveFactorySackTripForIntakeTx(tx, companyId, sackId);
   const review = await readFactorySackTripReconciliationTx(tx, source);
   if (!review.paymentAvailable)
-    throw Error(
-      "Unrestricted Owner or Developer membership in both companies is required to post cash",
+    throw new SackCompanyAccessError(
+      "Unrestricted Owner or Developer membership and voucher permissions in both companies are required to post cash",
     );
   const trip: TripIdentity = {
     ...source,
