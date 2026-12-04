@@ -75,11 +75,12 @@ async function advanceRow(id: number) {
 
 /** A payroll row carrying the total advance deduction taken that period. */
 async function createPayrollWithDeduction(advances: string, periodStart: string) {
-  await pool.query(
+  const result = await pool.query<{ id: number }>(
     `INSERT INTO factory_payrolls (company_id, worker_id, period_start, period_end, advances, net_salary, status)
-     VALUES ($1, $2, $3, $3, $4, '0', 'PAID')`,
+     VALUES ($1, $2, $3, $3, $4, '0', 'PAID') RETURNING id`,
     [ctx.companyId, workerId, periodStart, advances]
   );
+  return result.rows[0].id;
 }
 
 async function addManualRepayment(advanceId: number, amount: string) {
@@ -185,6 +186,28 @@ describe("POST /api/factory/advances/reconcile", () => {
 
     // 200 lent, 50 repaid by hand, 30 taken from wages.
     expect(Number((await advanceRow(advanceId)).remaining_balance)).toBeCloseTo(120, 2);
+  });
+
+  it("preserves cash and linked salary repayments and only allocates the remaining payroll deduction", async () => {
+    const older = await createAdvance({ amount: "100.00", advanceDate: "2026-01-10" });
+    const newer = await createAdvance({ amount: "100.00", advanceDate: "2026-02-10" });
+    await addManualRepayment(older, "20.00");
+    const payrollId = await createPayrollWithDeduction("40.00", "2026-04-01");
+    await pool.query(
+      `INSERT INTO factory_advance_repayments (company_id, advance_id, worker_id, payroll_id, repayment_date, amount)
+       VALUES ($1, $2, $3, $4, '2026-04-01', '30.00')`,
+      [ctx.companyId, newer, workerId, payrollId]
+    );
+
+    const preview = await agent.get("/api/factory/advances/reconcile/preview");
+    expect(preview.status).toBe(200);
+    expect(preview.body.changes).toMatchObject([
+      { advanceId: older, newBalance: "70.00" },
+      { advanceId: newer, newBalance: "70.00" },
+    ]);
+    expect((await agent.post("/api/factory/advances/reconcile").send({})).status).toBe(200);
+    expect((await advanceRow(older)).remaining_balance).toBe("70.00");
+    expect((await advanceRow(newer)).remaining_balance).toBe("70.00");
   });
 
   it("never drives a balance below zero however large the deductions", async () => {

@@ -64,7 +64,7 @@ jobs:
           sparse-checkout: scripts/ci-path-filter.mjs
           sparse-checkout-cone-mode: false
       - name: Set up canonical Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24.22.2
       - name: Evaluate former workflow path filters (fails open)
@@ -228,7 +228,7 @@ jobs:
           persist-credentials: false
 
       - name: Setup Node.js 24.22.2
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "24.22.2"
           cache: npm
@@ -283,7 +283,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up Node.js 24.22.2
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "24.22.2"
           cache: npm
@@ -331,7 +331,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up Node.js 24.22.2
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "24.22.2"
           cache: npm
@@ -377,7 +377,7 @@ jobs:
           sparse-checkout-cone-mode: false
 
       - name: Set up Node.js 24.22.2
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "24.22.2"
 

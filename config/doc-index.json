@@ -423,7 +423,6 @@
     "docs/archive/engineering/dead-code/dead-code-cleanup-final-report.md": "record",
     "docs/engineering/dead-code-prevention.md": "reference",
     "docs/operations/deployment.md": "reference",
-    "docs/operations/factory-dispatch-27-jnah-amendment.md": "reference",
     "docs/operations/universal-excel-report-builder-rollout.md": "reference",
     "docs/operations/unification-phase2-traceability.md": "reference",
     "docs/operations/unification-phase3-documents-exports.md": "reference",
@@ -732,6 +731,8 @@
     "docs/modules/factory-master-bales-ref-sacs-phase4.md": "reference",
     "docs/modules/factory-master-bales-ref-sacs-phase5.md": "reference",
     "docs/modules/factory-master-bales-ref-sacs-phase6.md": "reference",
-    "docs/accounting/hadi-rental-unlink-preserve-history.md": "reference"
+    "docs/accounting/hadi-rental-unlink-preserve-history.md": "reference",
+    "docs/operations/factory-dispatch-27-jnah-amendment.md": "reference",
+    "docs/operations/factory-running-table-rate.md": "reference"
   }
 }
