@@ -6,9 +6,11 @@ trap 'docker rm -f "$container" >/dev/null 2>&1 || true' EXIT
 docker run -d --name "$container" \
   -e POSTGRES_PASSWORD=only-a-disposable-ci-password postgres:17-bookworm >/dev/null
 
+# Probe over TCP: the image's temporary initdb server listens only on the Unix
+# socket and is then stopped, which would kill an early socket connection.
 ready=0
 for _ in $(seq 1 35); do
-  if docker exec "$container" pg_isready -U postgres -d postgres >/dev/null 2>&1; then
+  if docker exec "$container" pg_isready -h 127.0.0.1 -U postgres -d postgres >/dev/null 2>&1; then
     ready=1
     break
   fi
