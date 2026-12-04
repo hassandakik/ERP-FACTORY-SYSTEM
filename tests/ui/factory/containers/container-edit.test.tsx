@@ -162,7 +162,7 @@ describe("Editing a factory container", () => {
     const dialog = await editContainer(page, "MSKU-001");
     await choose(page, dialog, "Purchase Supplier", "Linked Mills (linked)");
     expect(within(dialog).getByText("Linked to Broker:")).toHaveTextContent("Linked to Broker: Bravo Brokers");
-    await choose(page, dialog, "Broker / Commission To", "Atlas Textiles");
+    await choose(page, dialog, "Broker", "Atlas Textiles");
     expect(within(dialog).getByText(/This supplier belongs to/)).toHaveTextContent(
       "This supplier belongs to Bravo Brokers. Commission will be assigned to the explicitly selected recipient."
     );
