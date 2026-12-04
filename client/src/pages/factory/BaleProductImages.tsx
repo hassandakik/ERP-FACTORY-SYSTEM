@@ -12,6 +12,15 @@ import { PageHeader } from "@/components/PageHeader";
 import { productMatchesSearch } from "@shared/factoryProductSearch";
 import { confirmAction } from "@/components/ConfirmHost";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
+import { labelled } from "./factoryA11yProps";
+
+const IMAGE_FILE_INPUT = {
+  type: "file",
+  accept: "image/*",
+  multiple: true,
+  className: "hidden",
+  ...labelled("Upload Images", "input-file-upload"),
+};
 
 interface BaleProduct {
   id: number;
@@ -196,15 +205,7 @@ export default function BaleProductImages() {
                 )}
                 Upload Images
               </Button>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*"
-                multiple
-                className="hidden"
-                onChange={(e) => handleFiles(e.target.files)}
-                data-testid="input-file-upload"
-              />
+              <input ref={fileInputRef} onChange={(e) => handleFiles(e.target.files)} {...IMAGE_FILE_INPUT} />
             </div>
 
             {/* Drop zone */}

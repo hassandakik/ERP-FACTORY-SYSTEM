@@ -6,6 +6,9 @@ import { ArrowLeft, ArrowLeftRight, Check, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { PageHeader } from "@/components/PageHeader";
 import { useMergeBaleProductsState } from "./useMergeBaleProductsState";
+import { labelled } from "./factoryA11yProps";
+
+const BACK_BUTTON = labelled("Back", "button-back");
 
 export default function MergeBaleProducts() {
   const {
@@ -36,7 +39,7 @@ export default function MergeBaleProducts() {
     <div className="max-w-3xl mx-auto p-6 space-y-6">
       {/* Header */}
       <div className="flex items-center gap-3">
-        <Button variant="ghost" size="icon" onClick={() => navigate("/factory/settings")} data-testid="button-back">
+        <Button variant="ghost" size="icon" onClick={() => navigate("/factory/settings")} {...BACK_BUTTON}>
           <ArrowLeft className="h-4 w-4" />
         </Button>
         <div>

@@ -6,6 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { FactoryMobileActionBar } from "@/components/ui/factory-mobile";
 import { Location } from "@shared/schema";
 import type { CustomerOption, WorkerCategoryRow } from "./types";
+import { CUSTOMER_LOGO_TRIGGER, LOCATION_TRIGGER, WORKER_GROUP_TRIGGER } from "./stockEntryA11y";
 
 interface StockEntrySidebarProps {
   selectedLocationId: string;
@@ -53,7 +54,7 @@ export function StockEntrySidebar({
             </h2>
             <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-1">
               <Select value={selectedLocationId} onValueChange={onLocationChange}>
-                <SelectTrigger className="min-h-11 w-full rounded-xl" data-testid="select-location">
+                <SelectTrigger className="min-h-11 w-full rounded-xl" {...LOCATION_TRIGGER}>
                   <SelectValue placeholder="Select Warehouse..." />
                 </SelectTrigger>
                 <SelectContent>
@@ -87,7 +88,7 @@ export function StockEntrySidebar({
               <div className="min-w-0 space-y-1">
                 <Label className="px-1 text-xs font-semibold text-muted-foreground">Worker Group</Label>
                 <Select value={workerCategoryFilter} onValueChange={onWorkerCategoryFilterChange}>
-                  <SelectTrigger className="min-h-11 w-full rounded-xl text-sm" data-testid="select-worker-group">
+                  <SelectTrigger className="min-h-11 w-full rounded-xl text-sm" {...WORKER_GROUP_TRIGGER}>
                     <SelectValue placeholder="Filter workers..." />
                   </SelectTrigger>
                   <SelectContent>
@@ -103,7 +104,7 @@ export function StockEntrySidebar({
               <div className="min-w-0 space-y-1">
                 <Label className="px-1 text-xs font-semibold text-muted-foreground">Customer Print Logo</Label>
                 <Select value={selectedCustomerId} onValueChange={onCustomerIdChange}>
-                  <SelectTrigger className="min-h-11 w-full rounded-xl text-sm" data-testid="select-customer-logo">
+                  <SelectTrigger className="min-h-11 w-full rounded-xl text-sm" {...CUSTOMER_LOGO_TRIGGER}>
                     <SelectValue placeholder="Global customer logo..." />
                   </SelectTrigger>
                   <SelectContent>

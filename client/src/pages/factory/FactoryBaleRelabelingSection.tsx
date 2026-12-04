@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { A4DesignColor } from "@/lib/labelHtml";
 import { useFactoryBaleRelabelingState2 } from "./useFactoryBaleRelabelingState2";
+import { DESIGN_COLOR_TRIGGER } from "./factorybalerelabeling/relabelingA11y";
 
 export function FactoryBaleRelabelingSection({
   applyMutation,
@@ -152,7 +153,7 @@ export function FactoryBaleRelabelingSection({
                 onValueChange={(v) => setDesignColor(v as A4DesignColor)}
                 data-testid="select-design-color"
               >
-                <SelectTrigger className="w-full sm:max-w-xs">
+                <SelectTrigger {...DESIGN_COLOR_TRIGGER}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

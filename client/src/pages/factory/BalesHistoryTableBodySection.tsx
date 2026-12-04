@@ -9,6 +9,14 @@ import { formatLabelNum } from "@/lib/labelHtml";
 import { StatusBadge } from "@/components/StatusBadge";
 import { useBalesHistoryState } from "./useBalesHistoryState";
 import { BalesHistoryGroupSummaryRow } from "./BalesHistoryGroupSummaryRow";
+import {
+  baleCheckboxProps,
+  baleStatusProps,
+  cancelNameProps,
+  deleteProps,
+  reprintProps,
+  saveNameProps,
+} from "./baleshistory/balesHistoryA11y";
 
 export function BalesHistoryTableBodySection({
   canChangeExistingRecords,
@@ -95,7 +103,7 @@ export function BalesHistoryTableBodySection({
                         <Checkbox
                           checked={selectedIds.has(bale.id)}
                           onCheckedChange={() => toggleSelect(bale.id)}
-                          data-testid={`checkbox-bale-${bale.id}`}
+                          {...baleCheckboxProps(bale.id)}
                         />
                       </TableCell>
                       <TableCell className="font-mono text-xs pl-6">
@@ -119,7 +127,7 @@ export function BalesHistoryTableBodySection({
                               size="icon"
                               variant="ghost"
                               onClick={() => saveEditName(bale.id)}
-                              data-testid={`button-save-name-${bale.id}`}
+                              {...saveNameProps(bale.id)}
                             >
                               <Check className="h-3 w-3" />
                             </Button>
@@ -127,7 +135,7 @@ export function BalesHistoryTableBodySection({
                               size="icon"
                               variant="ghost"
                               onClick={() => setEditingNameId(null)}
-                              data-testid={`button-cancel-name-${bale.id}`}
+                              {...cancelNameProps(bale.id)}
                             >
                               <X className="h-3 w-3" />
                             </Button>
@@ -185,7 +193,7 @@ export function BalesHistoryTableBodySection({
                             )
                           }
                         >
-                          <SelectTrigger className="w-[140px] h-8 text-xs" data-testid={`select-status-${bale.id}`}>
+                          <SelectTrigger className="w-[140px] h-8 text-xs" {...baleStatusProps(bale.id)}>
                             <StatusBadge
                               status={bale.status}
                               label={bale.status.replace(/_/g, " ")}
@@ -241,7 +249,7 @@ export function BalesHistoryTableBodySection({
                               size="icon"
                               variant="ghost"
                               onClick={() => handleReprint(row)}
-                              data-testid={`button-reprint-${bale.id}`}
+                              {...reprintProps(bale.id)}
                             >
                               <Printer className="h-4 w-4" />
                             </Button>
@@ -251,7 +259,7 @@ export function BalesHistoryTableBodySection({
                               size="icon"
                               variant="ghost"
                               onClick={() => setDeleteConfirm(bale.id)}
-                              data-testid={`button-delete-${bale.id}`}
+                              {...deleteProps(bale.id)}
                             >
                               <Trash2 className="h-4 w-4" />
                             </Button>

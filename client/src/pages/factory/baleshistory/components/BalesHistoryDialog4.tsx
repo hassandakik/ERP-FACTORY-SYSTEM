@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/dialog";
 import type { useBalesHistoryModel } from "../useBalesHistoryModel";
 import { ExportButton } from "@/components/export/ReportExportMenu";
+import { EXPORT_FROM_INPUT, EXPORT_TO_INPUT } from "../balesHistoryA11y";
 
 type Model = ReturnType<typeof useBalesHistoryModel>;
 
@@ -42,17 +43,12 @@ export function BalesHistoryDialog4({ model }: { model: Model }) {
                 type="date"
                 value={exportFrom}
                 onChange={(e) => setExportFrom(e.target.value)}
-                data-testid="input-export-from"
+                {...EXPORT_FROM_INPUT}
               />
             </div>
             <div className="flex-1">
               <p className="text-sm text-muted-foreground mb-1">To Date</p>
-              <Input
-                type="date"
-                value={exportTo}
-                onChange={(e) => setExportTo(e.target.value)}
-                data-testid="input-export-to"
-              />
+              <Input type="date" value={exportTo} onChange={(e) => setExportTo(e.target.value)} {...EXPORT_TO_INPUT} />
             </div>
           </div>
         </div>
