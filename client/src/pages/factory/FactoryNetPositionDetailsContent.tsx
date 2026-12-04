@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { ChevronRight, ChevronLeft, RefreshCw, CalendarDays } from "lucide-react";
 import { shiftDate, formatDateLabel } from "./factorynetposition/utils";
 import { useFactoryNetPositionDetailsState } from "./useFactoryNetPositionDetailsState";
+import { labelled } from "./factoryA11yProps";
 
 export function FactoryNetPositionDetailsContent({
   companyToday,
@@ -81,7 +82,7 @@ export function FactoryNetPositionDetailsContent({
               max={companyToday}
               onChange={(e) => e.target.value && setAsOf(e.target.value >= companyToday ? "" : e.target.value)}
               className="text-sm bg-transparent border-none outline-hidden cursor-pointer w-[120px]"
-              data-testid="input-as-of-date"
+              {...labelled("As of date", "input-as-of-date")}
             />
           </div>
           <Button
