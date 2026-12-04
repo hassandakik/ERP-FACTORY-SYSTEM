@@ -9,16 +9,17 @@
 import { sql } from "drizzle-orm";
 import type { DbTransaction } from "../../db";
 import { MoneyDecimal } from "../../lib/money";
+import { allocateFactorySackTrip } from "./allocateFactorySackTrip.mjs";
 import { resultRows } from "../../lib/queryResult";
 import { loadPostedTripPoSourceTx, type TripPoScope } from "../../routes/factory/customer-orders/loadingDispatchPoExportData";
 
-export async function readFactorySackSourceTx(tx: DbTransaction, scope: TripPoScope, baleId: number) {
+export async function readFactorySackSourceTx(tx: DbTransaction, scope: TripPoScope, baleId: number, lock = true) {
   if (![scope.companyId, scope.orderId, scope.dispatchId, baleId].every(n => Number.isSafeInteger(n) && n > 0)) {
     throw new Error("Invalid Factory sack source identity");
   }
   // Existing shared reader checks the physically closed trip, posted revision,
   // live vouchers, frozen charge evidence and duplicate trip membership.
-  const source = await loadPostedTripPoSourceTx(tx, scope, true);
+  const source = await loadPostedTripPoSourceTx(tx, scope, lock);
   if (source.currency !== "USD" || !/^[a-f0-9]{64}$/.test(source.sourceFingerprint)) {
     throw new Error("Unsupported or invalid Factory dispatch source");
   }
@@ -49,6 +50,8 @@ export async function readFactorySackSourceTx(tx: DbTransaction, scope: TripPoSc
   if (!price.isFinite() || price.lt(0) || !price.eq(candidates[0].lineTotal)) {
     throw new Error("Factory sack price does not reconcile to the posted source");
   }
+  const allocation=allocateFactorySackTrip(source).find(line=>line.baleId===baleId);
+  if(!allocation||!price.eq(allocation.goodsCost))throw Error("Factory sack allocation is missing");
   return {
     factoryCompanyId: scope.companyId, orderId: scope.orderId, dispatchId: scope.dispatchId,
     financialId: source.financialId, revision: source.revision, customerId, baleId,
@@ -56,8 +59,10 @@ export async function readFactorySackSourceTx(tx: DbTransaction, scope: TripPoSc
     articleCode: String(bale.articleCode), productName: String(bale.productName),
     sourceFingerprint: source.sourceFingerprint, currency: "USD" as const,
     goodsCost: price.toFixed(2),
-    // Charges and discounts are not silently folded into a per-bale goods
-    // price. A reviewed allocation is needed before a full mirrored payable.
+    billableChargeCost:allocation.billableChargeCost,
+    discountCost:allocation.discountCost,
+    payableCost:allocation.payableCost,
+    allocationVersion:1 as const,
     tripGoodsTotal: source.goodsSubtotal, tripCustomerTotal: source.customerTotal,
     tripBillableCharges: source.billableChargesTotal, tripDiscountTotal: source.discountTotal,
   };
