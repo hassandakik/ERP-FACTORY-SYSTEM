@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { db } from "../../db";
-import { toMoney } from "../../lib/money";
+import { MoneyDecimal as D, toMoney } from "../../lib/money";
 import type { StockMovementTx } from "./fetchStockMovementRows";
 
 type PostedLine = {
@@ -14,14 +14,17 @@ type PostedLine = {
   selling: string | null;
 };
 
-export async function readPostedStockMovements(
-  companyId: number,
-  stockItemId: number,
-  locationId: number | null,
-  fromDate: string | null,
-  toDate: string | null,
-  toDateExclusive = false,
-): Promise<StockMovementTx[]> {
+type MovementScope = {
+  companyId: number;
+  stockItemId: number;
+  locationId: number | null;
+  fromDate: string | null;
+  toDate: string | null;
+  toDateExclusive: boolean;
+};
+
+export async function readPostedStockMovements(scope: MovementScope): Promise<StockMovementTx[]> {
+  const { companyId, stockItemId, locationId, fromDate, toDate, toDateExclusive } = scope;
   // Use the same location set as the live inventory anchor. A transfer inside
   // the set nets to zero; a transfer across its boundary still changed stock.
   const result = await db.execute(sql`
@@ -85,30 +88,44 @@ export async function readPostedStockMovements(
        AND (p.until IS NULL OR CASE WHEN p.exclusive THEN day < p.until ELSE day <= p.until END)
      ORDER BY day, voucher_id NULLS FIRST, reference, qty, cost
   `);
-  return (result.rows as unknown as PostedLine[]).map((row) => {
-    const qty = toMoney(row.qty);
-    const cost = toMoney(row.cost);
-    const sale = row.selling === null ? null : toMoney(row.selling);
-    const inward = qty.gt(0);
-    const outward = qty.lt(0);
-    return {
-      date: row.day,
-      particulars: row.reference,
-      vchType: row.kind,
-      voucherId: row.voucher_id,
-      poId: row.po_id,
-      inwardQty: inward ? qty.toNumber() : 0,
-      inwardRate: inward ? cost.div(qty).toNumber() : 0,
-      inwardValue: inward ? cost.toNumber() : 0,
-      outwardQty: outward ? qty.abs().toNumber() : 0,
-      outwardRate: outward ? cost.div(qty).toNumber() : 0,
-      outwardValue: outward ? cost.negated().toNumber() : 0,
-      // Value-only stock corrections change inventory valuation, not sales/receipts.
-      costOnlyDelta: qty.isZero() ? cost.toNumber() : 0,
-      saleValue: outward && sale !== null ? sale.toNumber() : undefined,
-      isPOS: /pos/i.test(row.kind),
-      posSellingRate: outward && sale !== null ? sale.div(qty.abs()).toNumber() : 0,
-      posSellingValue: sale?.toNumber() ?? 0,
-    };
-  });
+  return (result.rows as unknown as PostedLine[]).map(asMovement);
+}
+
+const D_ZERO = toMoney(0);
+type Amount = ReturnType<typeof toMoney>;
+const price = (amount: Amount, qty: Amount) => (qty.gt(0) ? amount.div(qty).toNumber() : 0);
+
+function lineAmounts(row: PostedLine) {
+  const qty = toMoney(row.qty);
+  const cost = toMoney(row.cost);
+  const sale = row.selling === null ? null : toMoney(row.selling);
+  const inQty = D.max(qty, 0);
+  const outQty = D.max(qty.negated(), 0);
+  const inCost = inQty.isZero() ? D_ZERO : cost;
+  const outCost = outQty.isZero() ? D_ZERO : cost.negated();
+  const selling = sale?.toNumber();
+  const saleValue = outQty.isZero() ? undefined : selling;
+  return { qty, cost, sale, inQty, outQty, inCost, outCost, selling, saleValue };
+}
+
+function asMovement(row: PostedLine): StockMovementTx {
+  const { qty, cost, sale, inQty, outQty, inCost, outCost, selling, saleValue } = lineAmounts(row);
+  return {
+    date: row.day,
+    particulars: row.reference,
+    vchType: row.kind,
+    voucherId: row.voucher_id,
+    poId: row.po_id,
+    inwardQty: inQty.toNumber(),
+    inwardRate: price(inCost, inQty),
+    inwardValue: inCost.toNumber(),
+    outwardQty: outQty.toNumber(),
+    outwardRate: price(outCost, outQty),
+    outwardValue: outCost.toNumber(),
+    costOnlyDelta: qty.isZero() ? cost.toNumber() : 0,
+    saleValue,
+    isPOS: /pos/i.test(row.kind),
+    posSellingRate: price(sale ?? D_ZERO, outQty),
+    posSellingValue: selling ?? 0,
+  };
 }

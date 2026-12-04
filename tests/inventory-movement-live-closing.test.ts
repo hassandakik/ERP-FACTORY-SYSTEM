@@ -187,15 +187,21 @@ describe("inventory movement All Locations closing balance", () => {
     const res = responseHarness();
     await routes.get("GET /api/inventory/movement")!(
       { session: { currentCompanyId: 4 }, query: { stockItemId: "9", locationId: "7", startDate: "2026-09-01" } },
-      res,
+      res
     );
     expect(res.statusCode).toBe(200);
     expect(res.body.months[0]).toMatchObject({
-      openingQty: 9, openingValue: 88,
-      inwardQty: 1, inwardValue: 10,
-      outwardQty: 3, outwardValue: 30, outwardRate: 10,
-      soldQty: 3, soldValue: 30,
-      closingQty: 7, closingValue: 69,
+      openingQty: 9,
+      openingValue: 88,
+      inwardQty: 1,
+      inwardValue: 10,
+      outwardQty: 3,
+      outwardValue: 30,
+      outwardRate: 10,
+      soldQty: 3,
+      soldValue: 30,
+      closingQty: 7,
+      closingValue: 69,
     });
   });
 

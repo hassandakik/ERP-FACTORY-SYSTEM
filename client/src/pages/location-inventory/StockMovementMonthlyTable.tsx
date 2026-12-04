@@ -1,4 +1,5 @@
 // Extracted from ./StockMovementDialog.tsx to keep that module under the source-size cap.
+import { MovementSalesCells } from "./stockMovementPresentation";
 import { ChevronRight, Package } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useStockMovementDialogState } from "./useStockMovementDialogState";
@@ -94,29 +95,10 @@ export function StockMovementMonthlyTable({
         </tr>
       </thead>
       <tbody>
-        {smRowsWithYear.length === 0 && (
-          <tr>
-            <td colSpan={13} className="px-6 py-20 text-center">
-              <div className="mx-auto flex max-w-sm flex-col items-center gap-2">
-                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-muted">
-                  <Package className="h-4 w-4 text-muted-foreground" />
-                </div>
-                <p className="font-medium text-foreground">No stock movement for this period</p>
-                <p className="text-xs text-muted-foreground">
-                  {isAllTime
-                    ? "Months with no stock activity are hidden from All Time view."
-                    : "Try another period to see movement history."}
-                </p>
-              </div>
-            </td>
-          </tr>
-        )}
+        {smRowsWithYear.length === 0 && <EmptyMovementRow isAllTime={isAllTime} />}
 
         {smRowsWithYear.map((m) => {
           const fmtQ = (value: unknown) => fmtN(value, Number.isInteger(Number(value)) ? 0 : 3);
-          const sold = m.soldQty ?? m.outwardQty;
-          const salesValue = m.soldValue ?? m.outwardValue;
-          const otherOut = +(m.outwardQty - sold).toFixed(3);
           const fmtR = (value: unknown) => fmtN(value, 2);
           const fmtV = (value: unknown) => fmtA(value);
 
@@ -139,10 +121,15 @@ export function StockMovementMonthlyTable({
               <td className={cn(inNumberCell, "border-t border-border/40")}>{fmtQ(m.inwardQty)}</td>
               <td className={cn(inNumberCell, "border-t border-border/40")}>{fmtR(m.inwardRate)}</td>
               <td className={cn(inNumberCell, "border-r border-t border-border/40")}>{fmtV(m.inwardValue)}</td>
-              <td className={cn(outNumberCell, "border-t border-border/40")}>{fmtQ(sold)}
-                {otherOut > 0 && <div className="text-xs text-muted-foreground">+{fmtQ(otherOut)} non-sale</div>}</td>
-              <td className={cn(outNumberCell, "border-t border-border/40")}>{sold > 0 && salesValue === 0 ? '0.00' : fmtR(sold > 0 ? salesValue / sold : 0)}</td>
-              <td className={cn(outNumberCell, "border-r border-t border-border/40")}>{sold > 0 && salesValue === 0 ? formatAmount(0) : fmtV(salesValue)}</td>
+              <MovementSalesCells
+                movement={m}
+                cellClass={cn(outNumberCell, "border-t border-border/40")}
+                borderClass="border-r"
+                fmtQty={fmtQ}
+                fmtRate={fmtR}
+                fmtValue={fmtV}
+                zeroValue={formatAmount(0)}
+              />
               <td className={cn(closingNumberCell, "border-t border-border/40")}>{fmtQ(m.closingQty)}</td>
               <td className={cn(closingNumberCell, "border-t border-border/40")}>{fmtR(m.closingRate)}</td>
               <td className={cn(closingNumberCell, "border-t border-border/40")}>{fmtV(m.closingValue)}</td>
@@ -155,11 +142,7 @@ export function StockMovementMonthlyTable({
           (() => {
             const gt = stockMovementData.grandTotal;
             const inRate = gt.inwardQty > 0 ? gt.inwardValue / gt.inwardQty : 0;
-            const sold = gt.soldQty ?? gt.outwardQty;
-            const salesValue = gt.soldValue ?? gt.outwardValue;
-            const otherOut = +(gt.outwardQty - sold).toFixed(3);
-            const outRate = sold > 0 ? salesValue / sold : 0;
-            const clsRate = gt.closingQty > 0 && gt.closingValue >= 0 ? gt.closingValue / gt.closingQty : 0;
+            const clsRate = gt.closingQty > 0 ? gt.closingValue / gt.closingQty : 0;
             const fmtQ = (n: number) =>
               n === 0 ? (
                 <span className="text-muted-foreground/35">—</span>
@@ -186,10 +169,15 @@ export function StockMovementMonthlyTable({
                 <td className={inNumberCell}>{fmtQ(gt.inwardQty)}</td>
                 <td className={inNumberCell}>{fmtR(inRate)}</td>
                 <td className={cn(inNumberCell, "border-r border-border/50")}>{fmtV(gt.inwardValue)}</td>
-                <td className={outNumberCell}>{fmtQ(sold)}
-                  {otherOut > 0 && <div className="text-xs text-muted-foreground">+{fmtQ(otherOut)} non-sale</div>}</td>
-                <td className={outNumberCell}>{sold > 0 && outRate === 0 ? '0.00' : fmtR(outRate)}</td>
-                <td className={cn(outNumberCell, "border-r border-border/50")}>{sold > 0 && salesValue === 0 ? formatAmount(0) : fmtV(salesValue)}</td>
+                <MovementSalesCells
+                  movement={gt}
+                  cellClass={outNumberCell}
+                  borderClass="border-r border-border/50"
+                  fmtQty={fmtQ}
+                  fmtRate={fmtR}
+                  fmtValue={fmtV}
+                  zeroValue={formatAmount(0)}
+                />
                 <td className={closingNumberCell}>{fmtQ(gt.closingQty)}</td>
                 <td className={closingNumberCell}>{fmtR(clsRate)}</td>
                 <td className={closingNumberCell}>{fmtV(gt.closingValue)}</td>
@@ -198,5 +186,25 @@ export function StockMovementMonthlyTable({
           })()}
       </tbody>
     </table>
+  );
+}
+
+function EmptyMovementRow({ isAllTime }: { isAllTime: boolean }) {
+  return (
+    <tr>
+      <td colSpan={13} className="px-6 py-20 text-center">
+        <div className="mx-auto flex max-w-sm flex-col items-center gap-2">
+          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-muted">
+            <Package className="h-4 w-4 text-muted-foreground" />
+          </div>
+          <p className="font-medium text-foreground">No stock movement for this period</p>
+          <p className="text-xs text-muted-foreground">
+            {isAllTime
+              ? "Months with no stock activity are hidden from All Time view."
+              : "Try another period to see movement history."}
+          </p>
+        </div>
+      </td>
+    </tr>
   );
 }

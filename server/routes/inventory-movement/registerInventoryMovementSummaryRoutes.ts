@@ -44,7 +44,10 @@ function sumField(
   movements: StockMovementTx[],
   field: keyof Pick<StockMovementTx, "inwardQty" | "inwardValue" | "outwardQty" | "outwardValue">
 ): number {
-  return movements.reduce((total, movement) => plusMoney(total, field === "outwardValue" ? stockOutDisplayValue(movement) : movement[field]), 0);
+  return movements.reduce(
+    (total, movement) => plusMoney(total, field === "outwardValue" ? stockOutDisplayValue(movement) : movement[field]),
+    0
+  );
 }
 
 function movementDelta(movements: StockMovementTx[]): InventoryBalance {
@@ -64,7 +67,9 @@ function movementDelta(movements: StockMovementTx[]): InventoryBalance {
  * weighted average rate across locations.
  */
 async function getLiveInventoryBalance(
-  companyId: number, stockItemId: number, locationId: number | null,
+  companyId: number,
+  stockItemId: number,
+  locationId: number | null
 ): Promise<InventoryBalance> {
   const [row] = await db
     .select({
@@ -75,9 +80,11 @@ async function getLiveInventoryBalance(
     .innerJoin(locations, eq(inventory.locationId, locations.id))
     .where(
       and(
-        eq(inventory.companyId, companyId), eq(inventory.stockItemId, stockItemId),
-        eq(locations.companyId, companyId), isNull(locations.deletedAt),
-        locationId !== null ? eq(inventory.locationId, locationId) : undefined,
+        eq(inventory.companyId, companyId),
+        eq(inventory.stockItemId, stockItemId),
+        eq(locations.companyId, companyId),
+        isNull(locations.deletedAt),
+        locationId !== null ? eq(inventory.locationId, locationId) : undefined
       )
     );
 
@@ -93,7 +100,7 @@ export async function getInventoryMovementBalanceAsOf(
   stockItemId: number,
   locationId: number | null,
   asOfDate: string,
-  today: string,
+  today: string
 ): Promise<InventoryBalance> {
   const current = await getLiveInventoryBalance(companyId, stockItemId, locationId);
   if (asOfDate >= today) return current;
@@ -188,39 +195,44 @@ export function registerInventoryMovementSummaryRoutes(app: Express) {
         byMonth.set(month, bucket);
       }
 
-      const monthlySummary = [...months].reverse().map(({ year, month, monthName }) => {
-        const mTx = byMonth.get(`${year}-${String(month).padStart(2, "0")}`) ?? [];
-        const inQty = sumField(mTx, "inwardQty");
-        const inVal = sumField(mTx, "inwardValue");
-        const outQty = sumField(mTx, "outwardQty");
-        const outVal = sumField(mTx, "outwardValue");
-        const sales = mTx.filter((movement) => movement.saleValue !== undefined);
-        const soldQty = sumField(sales, "outwardQty");
-        const soldValue = sumField(sales, "outwardValue");
-        const closeQty = runQty;
-        const closeValue = runValue;
-        const delta = movementDelta(mTx);
-        runQty = net(closeQty, 0, delta.quantity);
-        runValue = net(closeValue, 0, delta.totalValue);
+      const monthlySummary = [...months]
+        .reverse()
+        .map(({ year, month, monthName }) => {
+          const mTx = byMonth.get(`${year}-${String(month).padStart(2, "0")}`) ?? [];
+          const inQty = sumField(mTx, "inwardQty");
+          const inVal = sumField(mTx, "inwardValue");
+          const outQty = sumField(mTx, "outwardQty");
+          const outVal = sumField(mTx, "outwardValue");
+          const sales = mTx.filter((movement) => movement.saleValue !== undefined);
+          const soldQty = sumField(sales, "outwardQty");
+          const soldValue = sumField(sales, "outwardValue");
+          const closeQty = runQty;
+          const closeValue = runValue;
+          const delta = movementDelta(mTx);
+          runQty = net(closeQty, 0, delta.quantity);
+          runValue = net(closeValue, 0, delta.totalValue);
 
-        return {
-          year, month, monthName,
-          openingQty: runQty,
-          openingRate: stockCostRate(runQty, runValue),
-          openingValue: runValue,
-          inwardQty: inQty,
-          inwardRate: stockCostRate(inQty, inVal),
-          inwardValue: inVal,
-          outwardQty: outQty,
-          outwardRate: outQty > 0 ? toMoney(outVal).div(outQty).toNumber() : 0,
-          outwardValue: outVal,
-          soldQty,
-          soldValue,
-          closingQty: closeQty,
-          closingRate: stockCostRate(closeQty, closeValue),
-          closingValue: closeValue,
-        };
-      }).reverse();
+          return {
+            year,
+            month,
+            monthName,
+            openingQty: runQty,
+            openingRate: stockCostRate(runQty, runValue),
+            openingValue: runValue,
+            inwardQty: inQty,
+            inwardRate: stockCostRate(inQty, inVal),
+            inwardValue: inVal,
+            outwardQty: outQty,
+            outwardRate: outQty > 0 ? toMoney(outVal).div(outQty).toNumber() : 0,
+            outwardValue: outVal,
+            soldQty,
+            soldValue,
+            closingQty: closeQty,
+            closingRate: stockCostRate(closeQty, closeValue),
+            closingValue: closeValue,
+          };
+        })
+        .reverse();
 
       const gt = {
         inwardQty: monthlySummary.reduce((s, month) => plusMoney(s, month.inwardQty), 0),

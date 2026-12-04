@@ -1,4 +1,14 @@
-export { readPostedStockMovements as fetchStockMovements } from "./readPostedStockMovements";
+import { readPostedStockMovements } from "./readPostedStockMovements";
+
+export function fetchStockMovements(
+  companyId: number,
+  stockItemId: number,
+  locationId: number | null,
+  fromDate: string | null,
+  toDate: string | null
+) {
+  return readPostedStockMovements({ companyId, stockItemId, locationId, fromDate, toDate, toDateExclusive: false });
+}
 export type { StockMovementTx } from "./fetchStockMovementRows";
 
 /**
@@ -28,4 +38,3 @@ export function dayBefore(dateStr: string): string {
   d.setUTCDate(d.getUTCDate() - 1);
   return d.toISOString().slice(0, 10);
 }
-
