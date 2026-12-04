@@ -10,6 +10,26 @@ import { useCustomerLoadingState } from "./useCustomerLoadingState";
 import { SearchField } from "@/components/ui/search-field";
 import { PaginationBar } from "@/components/PaginationBar";
 
+const FILTER_TRIGGER_CLASS =
+  "h-10 min-w-0 border-slate-300 bg-white shadow-sm dark:border-slate-600 dark:bg-slate-900/60";
+const STATUS_TRIGGER = {
+  className: FILTER_TRIGGER_CLASS,
+  "aria-label": "Status",
+  "data-testid": "customer-loading-status-filter",
+} as const;
+const CATEGORY_TRIGGER = { className: FILTER_TRIGGER_CLASS, "aria-label": "Category" } as const;
+const WEIGHT_TRIGGER = { className: FILTER_TRIGGER_CLASS, "aria-label": "Weight" } as const;
+const ZERO_STOCK_TRIGGER = {
+  className: FILTER_TRIGGER_CLASS,
+  "aria-label": "Zero stock",
+  "data-testid": "customer-loading-zero-stock-filter",
+} as const;
+const NEGATIVE_STOCK_TRIGGER = {
+  className: FILTER_TRIGGER_CLASS,
+  "aria-label": "Negative stock",
+  "data-testid": "customer-loading-negative-stock-filter",
+} as const;
+
 export function CustomerLoadingSection({
   allVisibleSelected,
   isColumnVisible,
@@ -154,10 +174,7 @@ export function CustomerLoadingProductToolbar({
             setPage(1);
           }}
         >
-          <SelectTrigger
-            className="h-10 min-w-0 border-slate-300 bg-white shadow-sm dark:border-slate-600 dark:bg-slate-900/60"
-            data-testid="customer-loading-status-filter"
-          >
+          <SelectTrigger {...STATUS_TRIGGER}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -173,7 +190,7 @@ export function CustomerLoadingProductToolbar({
             setPage(1);
           }}
         >
-          <SelectTrigger className="h-10 min-w-0 border-slate-300 bg-white shadow-sm dark:border-slate-600 dark:bg-slate-900/60">
+          <SelectTrigger {...CATEGORY_TRIGGER}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -192,7 +209,7 @@ export function CustomerLoadingProductToolbar({
             setPage(1);
           }}
         >
-          <SelectTrigger className="h-10 min-w-0 border-slate-300 bg-white shadow-sm dark:border-slate-600 dark:bg-slate-900/60">
+          <SelectTrigger {...WEIGHT_TRIGGER}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -211,10 +228,7 @@ export function CustomerLoadingProductToolbar({
             setPage(1);
           }}
         >
-          <SelectTrigger
-            className="h-10 min-w-0 border-slate-300 bg-white shadow-sm dark:border-slate-600 dark:bg-slate-900/60"
-            data-testid="customer-loading-zero-stock-filter"
-          >
+          <SelectTrigger {...ZERO_STOCK_TRIGGER}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -229,10 +243,7 @@ export function CustomerLoadingProductToolbar({
             setPage(1);
           }}
         >
-          <SelectTrigger
-            className="h-10 min-w-0 border-slate-300 bg-white shadow-sm dark:border-slate-600 dark:bg-slate-900/60"
-            data-testid="customer-loading-negative-stock-filter"
-          >
+          <SelectTrigger {...NEGATIVE_STOCK_TRIGGER}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

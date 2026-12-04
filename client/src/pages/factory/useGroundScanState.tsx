@@ -36,10 +36,13 @@ export function useGroundScanState() {
   const { data: rawServerItems = [], isLoading } = useQuery<GroundScanItem[]>({
     queryKey: ["/api/factory/ground-scan-items", selectedLocationId],
     queryFn: async () => {
-      const response = await fetch(`/api/factory/ground-scan-items?locationId=${encodeURIComponent(selectedLocationId)}`, {
-        credentials: "include",
-        cache: "no-store",
-      });
+      const response = await fetch(
+        `/api/factory/ground-scan-items?locationId=${encodeURIComponent(selectedLocationId)}`,
+        {
+          credentials: "include",
+          cache: "no-store",
+        }
+      );
       if (!response.ok) throw new Error("Failed to load the selected Ground Scan list");
       return response.json();
     },
@@ -133,14 +136,20 @@ export function GroundScanSection({
   return (
     <div className="ground-scan-location flex items-center gap-2 text-sm flex-wrap">
       <MapPin className="h-4 w-4 text-muted-foreground shrink-0" />
-      <span className="text-muted-foreground shrink-0">Scanning location:</span>
+      <span id="ground-scan-location-label" className="text-muted-foreground shrink-0">
+        Scanning location:
+      </span>
       <Select
         value={selectedLocationId}
         onValueChange={setSelectedLocationId}
         disabled={busy}
         data-testid="select-ground-scan-location"
       >
-        <SelectTrigger className="w-60 max-w-full" data-testid="trigger-ground-scan-location">
+        <SelectTrigger
+          className="w-60 max-w-full"
+          aria-labelledby="ground-scan-location-label"
+          data-testid="trigger-ground-scan-location"
+        >
           <SelectValue placeholder="All locations" />
         </SelectTrigger>
         <SelectContent>
