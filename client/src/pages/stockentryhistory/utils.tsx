@@ -4,6 +4,7 @@
  * Extracted from StockEntryHistory.tsx during the Phase 4 god-file split.
  */
 
+import { assertCompanyReadSnapshot, captureCompanyReadSnapshot } from "@/lib/companyCacheScope";
 import type { GroupRow, MatrixRow, StockEntryHistoryPage, WorkerMatrix } from "./types";
 
 export const STATUS_OPTIONS = [
@@ -20,39 +21,48 @@ export const STATUS_OPTIONS = [
   "DELETED",
 ];
 
-export /** Fetches all pages of a stock-entry-history query using limit=250 per page.
- *  Safety cap: 100 pages. Use only for actions requiring every matching row
- *  (exports, bulk ops, print). Never use for the normal paginated screen list. */
-async function fetchAllStockEntryHistoryPages(baseParams: URLSearchParams): Promise<GroupRow[]> {
-  const p = new URLSearchParams(baseParams);
-  p.set("page", "1");
-  p.set("limit", "250");
-  const r = await fetch(`/api/factory/bales/stock-entry-history?${p.toString()}`, { credentials: "include" });
-  if (!r.ok) throw new Error(`Stock entry history request failed: ${r.status}`);
-  const firstData: StockEntryHistoryPage = await r.json();
-  if (!Array.isArray(firstData.items)) {
-    throw new Error("Invalid response from stock entry history endpoint");
+/** Fetches all matching detail pages with at most two requests in flight. */
+export async function fetchAllStockEntryHistoryPages(
+  baseParams: URLSearchParams,
+  signal?: AbortSignal
+): Promise<GroupRow[]> {
+  const company = captureCompanyReadSnapshot();
+  function checkScope() {
+    signal?.throwIfAborted();
+    assertCompanyReadSnapshot(company);
   }
-  const allItems: GroupRow[] = [...firstData.items];
-  const totalPages = Math.min(firstData.totalPages, 100); // hard safety cap: 100 pages max
-  // Fetch remaining pages with concurrency limit of 2
-  for (let batchStart = 2; batchStart <= totalPages; batchStart += 2) {
-    const pageNums = [batchStart, batchStart + 1].filter((n) => n <= totalPages);
-    const results = await Promise.all(
-      pageNums.map(async (pageNum) => {
-        const pp = new URLSearchParams(baseParams);
-        pp.set("page", String(pageNum));
-        pp.set("limit", "250");
-        const res = await fetch(`/api/factory/bales/stock-entry-history?${pp.toString()}`, { credentials: "include" });
-        if (!res.ok) throw new Error(`Stock entry history page ${pageNum} failed: ${res.status}`);
-        const data: StockEntryHistoryPage = await res.json();
-        if (!Array.isArray(data.items)) throw new Error(`Invalid response for page ${pageNum}`);
-        return data.items;
-      })
-    );
-    for (const pageItems of results) allItems.push(...pageItems);
+  async function fetchPage(page: number): Promise<StockEntryHistoryPage> {
+    checkScope();
+    const params = new URLSearchParams(baseParams);
+    params.set("page", String(page));
+    params.set("limit", "250");
+    const response = await fetch(`/api/factory/bales/stock-entry-history?${params}`, {
+      credentials: "include",
+      signal,
+    });
+    if (!response.ok) throw new Error(`Stock entry history page ${page} failed: ${response.status}`);
+    const data: StockEntryHistoryPage = await response.json();
+    checkScope();
+    if (
+      !Array.isArray(data?.items) ||
+      !Number.isSafeInteger(data.totalPages) ||
+      data.totalPages < 0 ||
+      (data.totalPages === 0 && data.items.length > 0)
+    ) {
+      throw new Error(`Invalid stock entry history response for page ${page}`);
+    }
+    return data;
   }
-  return allItems;
+
+  const firstPage = await fetchPage(1);
+  const items = [...firstPage.items];
+  for (let page = 2; page <= firstPage.totalPages; page += 2) {
+    const pages = [fetchPage(page)];
+    if (page < firstPage.totalPages) pages.push(fetchPage(page + 1));
+    for (const result of await Promise.all(pages)) items.push(...result.items);
+  }
+  checkScope();
+  return items;
 }
 
 export function buildWorkerMatrix(filteredGroups: GroupRow[]): WorkerMatrix {

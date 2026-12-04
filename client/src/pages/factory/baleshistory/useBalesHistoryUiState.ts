@@ -16,7 +16,8 @@ import { useLabelDesignColors } from "@/hooks/useLabelDesignColors";
 import type { WeightEditBale } from "@/components/BaleWeightEditDialog";
 import { useBalesHistoryDateKeyboard } from "./pagePolicies";
 import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
-import type { BaleRow, BalesPage } from "./useBalesHistoryModelTypes";
+import { useBalesHistoryPage } from "./useBalesHistoryPage";
+import type { BaleRow } from "./useBalesHistoryModelTypes";
 
 const useView = scopedHistoryViewState("factory-bale-history");
 
@@ -34,8 +35,6 @@ export function useBalesHistoryUiState() {
   const [batchFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useView("statusFilter", "all");
   const [dateFilter, setDateFilter] = useView("dateFilter", () => new Date().toLocaleDateString("en-CA"));
-  const [currentPage, setCurrentPage] = useState(1);
-  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [deleteConfirm, setDeleteConfirm] = useState<number | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
   const [bulkStatus, setBulkStatus] = useState("");
@@ -63,12 +62,6 @@ export function useBalesHistoryUiState() {
 
   useBalesHistoryDateKeyboard(setDateFilter);
 
-  // Debounce search term — sends to server only after 300 ms of inactivity.
-  useEffect(() => {
-    const t = setTimeout(() => setDebouncedSearch(searchTerm), 300);
-    return () => clearTimeout(t);
-  }, [searchTerm]);
-
   // Never reuse previous-company selected bale IDs or pending edits.
   useEffect(() => {
     setSelectedIds(new Set());
@@ -76,13 +69,7 @@ export function useBalesHistoryUiState() {
     setWeightEditBale(null);
     setDeleteConfirm(null);
     setEditingNameId(null);
-    setCurrentPage(1);
   }, [selectedCompany?.id]);
-
-  // Reset to page 1 whenever any filter that changes the result set changes.
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [dateFilter, statusFilter, batchFilter, debouncedSearch]);
 
   const handleExport = async () => {
     setExportLoading(true);
@@ -116,40 +103,13 @@ export function useBalesHistoryUiState() {
       : undefined;
   const myAccess = scopedAccess && !recordChanges.allowed ? { ...scopedAccess, fullAccess: false } : scopedAccess;
 
-  const { data: balesResponse, isLoading } = useQuery<BalesPage>({
-    queryKey: companyQueryKey(
-      "/api/factory/bales",
-      selectedCompany?.id,
-      dateFilter,
-      currentPage,
-      statusFilter !== "all" ? statusFilter : undefined,
-      batchFilter !== "all" ? batchFilter : undefined,
-      debouncedSearch || undefined
-    ),
-    queryFn: async () => {
-      const params = new URLSearchParams();
-      // A reference/text search is global across production dates. Keeping the
-      // selected date in the request made valid bales look missing when their
-      // stored production date differed from the day currently open in Explorer.
-      if (dateFilter && !debouncedSearch.trim()) params.set("date", dateFilter);
-      // Lite mode: slim product/mixBatch payloads; skips lastPrintedAt lookup.
-      params.set("lite", "1");
-      params.set("page", String(currentPage));
-      params.set("limit", "100");
-      if (statusFilter !== "all") params.set("status", statusFilter);
-      if (batchFilter !== "all") params.set("mixBatchId", batchFilter);
-      if (debouncedSearch.trim()) params.set("search", debouncedSearch.trim());
-      const path = `/api/factory/bales?${params.toString()}`;
-      const res = await modeApiRequest("GET", path);
-      if (!res.ok) throw new Error("Failed to fetch bales");
-      return res.json();
-    },
-    staleTime: 2 * 60 * 1000,
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
-    refetchOnMount: true,
-    enabled: Boolean(selectedCompany?.id),
-  });
+  const { balesResponse, isLoading, currentPage, setCurrentPage } = useBalesHistoryPage(
+    selectedCompany?.id,
+    dateFilter,
+    statusFilter,
+    batchFilter,
+    searchTerm
+  );
   return {
     selectedCompany,
     wrapAdminAction,

@@ -1,7 +1,5 @@
-import { useMemo, useState } from "react";
-import { ChevronDown } from "lucide-react";
 import { StatusBadge } from "@/components/StatusBadge";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { HistoryWorkerPicker } from "./HistoryWorkerPicker";
 import type { StockEntryWorker } from "./derived";
 import type { BaleDetail } from "./types";
 import { formatDailyNum, formatHistoryDateTime } from "./utils";
@@ -28,22 +26,8 @@ export function DetailedHistoryTable({
   onUpdateDate,
   onAssignWorker,
 }: DetailedHistoryTableProps) {
-  // A large history can contain thousands of bales. Mounting a Radix Select and
-  // every worker option for each row creates a huge hidden DOM and stalls painting.
-  // Keep all references searchable in the browser, but mount only the active editor.
-  const [activeWorkerBaleId, setActiveWorkerBaleId] = useState<number | null>(null);
-  const activeWorkers = useMemo(() => workers.filter((worker) => worker.active), [workers]);
-  const activeWorkerIds = useMemo(() => new Set(activeWorkers.map((worker) => worker.id)), [activeWorkers]);
-
-  function closeWorkerPicker(baleId: number) {
-    setActiveWorkerBaleId((current) => (current === baleId ? null : current));
-    requestAnimationFrame(() => {
-      document.getElementById(`stock-history-worker-${baleId}`)?.focus({ preventScroll: true });
-    });
-  }
-
   return (
-    <div className="rounded-xl border overflow-hidden">
+    <div className="rounded-xl border overflow-x-auto">
       <table className="w-full text-sm">
         <thead className="sticky top-0 z-30 bg-muted border-b-2 border-border/60">
           <tr className="text-left">
@@ -94,55 +78,16 @@ export function DetailedHistoryTable({
               </td>
               <td className="px-3 py-1.5">{bale.locationName}</td>
               <td className="px-3 py-1.5">
-                {activeWorkerBaleId === bale.id ? (
-                  <Select
-                    open
-                    value={bale.workerId != null ? String(bale.workerId) : ""}
-                    onOpenChange={(open) => {
-                      if (!open) closeWorkerPicker(bale.id);
-                    }}
-                    onValueChange={(value) => {
-                      const workerId = Number(value);
-                      if (Number.isInteger(workerId) && workerId > 0 && workerId !== bale.workerId) {
-                        onAssignWorker(bale.id, workerId);
-                      }
-                      closeWorkerPicker(bale.id);
-                    }}
-                  >
-                    <SelectTrigger
-                      className="h-7 min-w-32 text-xs"
-                      aria-label={`Change assigned name for ${bale.referenceNumber}`}
-                      data-testid={`select-assign-worker-bale-${bale.id}`}
-                    >
-                      <SelectValue placeholder={bale.workerName || "Unassigned"} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {bale.workerId != null && !activeWorkerIds.has(bale.workerId) && (
-                        <SelectItem value={String(bale.workerId)} disabled>
-                          {bale.workerName || "Inactive worker"}
-                        </SelectItem>
-                      )}
-                      {activeWorkers.map((worker) => (
-                        <SelectItem key={worker.id} value={String(worker.id)}>
-                          {worker.fullName || worker.full_name || worker.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                ) : (
-                  <button
-                    type="button"
-                    id={`stock-history-worker-${bale.id}`}
-                    className="flex h-7 w-full min-w-32 items-center justify-between gap-2 rounded-md border border-input bg-background px-3 text-left text-xs focus-visible:ring-2 focus-visible:ring-ring"
-                    aria-label={`Change assigned name for ${bale.referenceNumber}`}
-                    aria-haspopup="listbox"
-                    data-testid={`select-assign-worker-bale-${bale.id}`}
-                    onClick={() => setActiveWorkerBaleId(bale.id)}
-                  >
-                    <span className="truncate">{bale.workerName || "Unassigned"}</span>
-                    <ChevronDown className="h-4 w-4 shrink-0 opacity-50" aria-hidden="true" />
-                  </button>
-                )}
+                <HistoryWorkerPicker
+                  workers={workers}
+                  workerId={bale.workerId}
+                  workerName={bale.workerName}
+                  placeholder="Unassigned"
+                  label={`Change assigned name for ${bale.referenceNumber}`}
+                  testId={`select-assign-worker-bale-${bale.id}`}
+                  className="h-7 w-full min-w-32 text-xs"
+                  onAssign={(workerId) => onAssignWorker(bale.id, workerId)}
+                />
               </td>
               <td className="px-3 py-1.5">{bale.productName || "—"}</td>
               <td className="px-3 py-1.5 text-muted-foreground text-xs">{bale.articleCode || "—"}</td>

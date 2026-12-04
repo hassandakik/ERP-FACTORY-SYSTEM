@@ -5,7 +5,8 @@
  * The mocked-hook cases in tests/ui/stock-entry-history-page-behavior.test.tsx
  * are not repeated here.
  */
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { focusManager } from "@tanstack/react-query";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { respond } from "../pageHarness";
 import {
   historyPage,
@@ -50,7 +51,7 @@ describe("Stock Entry History", () => {
       startDate: TODAY,
       endDate: TODAY,
       lite: "1",
-      limit: "250",
+      limit: "100",
       page: "1",
     });
   });
@@ -66,6 +67,75 @@ describe("Stock Entry History", () => {
 
     await page.user.click(screen.getByTestId(`row-group-${SHIRTS_KEY}`));
     expect(screen.queryByTestId("row-bale-101")).toBeNull();
+  });
+
+  it("reuses an expanded group's details across a quick reopen and a window focus", async () => {
+    const page = openStockEntryHistory();
+    await openShirtsGroup(page);
+    await screen.findByTestId("row-bale-101");
+    const row = screen.getByTestId(`row-group-${SHIRTS_KEY}`);
+    await page.user.click(row);
+    await page.user.click(row);
+    await screen.findByTestId("row-bale-101");
+    try {
+      await act(async () => {
+        focusManager.setFocused(false);
+        focusManager.setFocused(true);
+      });
+      const requests = page.api.callsTo("GET", "/api/factory/bales/stock-entry-history");
+      expect(requests.filter(({ query }) => query.get("scopeDate") === "1")).toHaveLength(1);
+    } finally {
+      focusManager.setFocused(undefined);
+    }
+  });
+
+  it("cancels pending bale details when the parent worker is closed", async () => {
+    const pending = Promise.withResolvers<ReturnType<typeof historyPage>>();
+    const list = historyRoute([SHIRTS]);
+    const page = openStockEntryHistory({
+      api: (api) =>
+        api.get("/api/factory/bales/stock-entry-history", (req) =>
+          req.query.has("scopeDate") ? pending.promise : list(req)
+        ),
+    });
+    await openShirtsGroup(page);
+    await screen.findByText("Loading bale details…");
+    const call = page.api.fetch.mock.calls.find(([url]) => String(url).includes("scopeDate=1"));
+    await page.user.click(screen.getByTestId("row-worker-1"));
+    pending.resolve(historyPage([SHIRTS]));
+    expect(call?.[1]?.signal?.aborted).toBe(true);
+    expect(screen.queryByTestId("row-bale-101")).toBeNull();
+  });
+
+  it("mounts the worker combobox only when editing a condensed group", async () => {
+    const page = openStockEntryHistory();
+    await page.user.click(await screen.findByTestId("row-worker-1"));
+    const row = within(screen.getByTestId(`row-group-${SHIRTS_KEY}`));
+    expect(row.queryByRole("combobox", { name: "Reassign" })).toBeNull();
+    await page.user.click(row.getByRole("button", { name: "Reassign" }));
+    expect(await screen.findByRole("option", { name: "Bob" })).toBeInTheDocument();
+    await page.user.keyboard("{Escape}");
+    await waitFor(() => expect(row.getByRole("button", { name: "Reassign" })).toHaveFocus());
+  });
+
+  it("refreshes group membership before reassigning after a cached expansion", async () => {
+    let currentGroup = SHIRTS;
+    const page = openStockEntryHistory({
+      api: (api) => {
+        api.get("/api/factory/bales/stock-entry-history", (req) => historyRoute([currentGroup])(req));
+        api.patch("/api/factory/bales/bulk-assign-worker", { updated: 1 });
+      },
+    });
+    await openShirtsGroup(page);
+    await screen.findByTestId("row-bale-101");
+    currentGroup = { ...SHIRTS, bales: [SHIRTS.bales[1]] };
+    await page.user.click(screen.getByTestId(`select-assign-worker-${SHIRTS_KEY}`));
+    await page.user.click(await screen.findByRole("option", { name: "Bob" }));
+    await waitFor(() =>
+      expect(page.sent("PATCH", "/api/factory/bales/bulk-assign-worker")).toEqual([{ baleIds: [102], workerId: 2 }])
+    );
+    await waitFor(() => expect(screen.queryByTestId("row-bale-101")).toBeNull());
+    expect(screen.getByTestId("row-bale-102")).toHaveTextContent("REF-102");
   });
 
   it("moves a whole group to another worker", async () => {
@@ -97,6 +167,21 @@ describe("Stock Entry History", () => {
       ])
     );
     expect(await screen.findAllByText("Updated date for 2 bale(s).")).not.toHaveLength(0);
+  });
+
+  it("reports a refused detail lookup and leaves the group untouched", async () => {
+    const list = historyRoute([SHIRTS]);
+    const page = openStockEntryHistory({
+      api: (api) =>
+        api.get("/api/factory/bales/stock-entry-history", (req) =>
+          req.query.has("scopeDate") ? respond(503, {}) : list(req)
+        ),
+    });
+    await page.user.click(await screen.findByTestId("row-worker-1"));
+    await page.user.click(screen.getByTestId(`select-assign-worker-${SHIRTS_KEY}`));
+    await page.user.click(await screen.findByRole("option", { name: "Bob" }));
+    expect(await screen.findAllByText("Could not load current group bales. Try again.")).not.toHaveLength(0);
+    expect(page.writes()).toEqual([]);
   });
 
   it("sends nothing when the date is unchanged, cancelled or the group has no bales", async () => {
