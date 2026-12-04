@@ -172,12 +172,15 @@ async function apply(
     for (const line of p.items) {
       needed.set(line.stockItemId, (needed.get(line.stockItemId) ?? toMoney(0)).plus(toMoney(line.quantity)));
     }
+    const balances = await client.query(
+      "SELECT stock_item_id, quantity::text AS quantity FROM inventory WHERE company_id = $1 AND location_id = $2 AND stock_item_id = ANY($3::int[])",
+      [event.companyId, p.locationId, [...needed.keys()]]
+    );
+    const onHand = new Map<number, string>(
+      balances.rows.map((row: { stock_item_id: number; quantity: string }) => [Number(row.stock_item_id), row.quantity])
+    );
     for (const [stockItemId, quantity] of needed) {
-      const balance = await client.query(
-        "SELECT quantity::text AS quantity FROM inventory WHERE company_id = $1 AND location_id = $2 AND stock_item_id = $3",
-        [event.companyId, p.locationId, stockItemId]
-      );
-      const available = toMoney(balance.rows[0]?.quantity ?? "0");
+      const available = toMoney(onHand.get(stockItemId) ?? "0");
       if (available.minus(quantity).isNegative()) {
         throw new Phase9EventConflict(PHASE9_POS_NEGATIVE_CONFLICT, {
           stockItemId,

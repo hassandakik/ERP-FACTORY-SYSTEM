@@ -17,6 +17,17 @@ import {
 } from "./spMigrationFinalCutoverVerificationVerifyContainers";
 export type { VerificationArea } from "./spMigrationFinalCutoverVerificationVerifyContainers";
 
+function rowsByUser(result: unknown): Map<string, Record<string, unknown>[]> {
+  const grouped = new Map<string, Record<string, unknown>[]>();
+  for (const row of resultRows(result)) {
+    const key = String(row.user_id);
+    const rows = grouped.get(key) ?? [];
+    rows.push(row);
+    grouped.set(key, rows);
+  }
+  return grouped;
+}
+
 async function verifyUserMappings(
   sourceId: number,
   targetId: number
@@ -35,6 +46,18 @@ async function verifyUserMappings(
   let cashMappingsChecked = 0;
   const mismatches: string[] = [];
 
+  // Every user's extra locations and cash mappings, loaded once for the company.
+  const locationsByUser = rowsByUser(
+    await db.execute(sql`
+      SELECT user_id, location_id FROM user_locations WHERE company_id = ${sourceId}
+    `)
+  );
+  const cashMappingsByUser = rowsByUser(
+    await db.execute(sql`
+      SELECT user_id, location_id, cash_account_id FROM user_location_cash_accounts WHERE company_id = ${sourceId}
+    `)
+  );
+
   for (const role of resultRows(rolesResult)) {
     if (role.assigned_location_id) {
       locationsChecked++;
@@ -48,21 +71,13 @@ async function verifyUserMappings(
         mismatches.push(`User ${role.user_id}: cash account ${role.cash_account_id} is unmapped.`);
       }
     }
-    const locations = await db.execute(sql`
-      SELECT location_id FROM user_locations
-      WHERE user_id = ${role.user_id} AND company_id = ${sourceId}
-    `);
-    for (const row of resultRows(locations)) {
+    for (const row of locationsByUser.get(String(role.user_id)) ?? []) {
       locationsChecked++;
       if (!(await resolveTargetLocation(sourceId, targetId, pn(row.location_id)))) {
         mismatches.push(`User ${role.user_id}: location ${row.location_id} is unmapped.`);
       }
     }
-    const cashMappings = await db.execute(sql`
-      SELECT location_id, cash_account_id FROM user_location_cash_accounts
-      WHERE user_id = ${role.user_id} AND company_id = ${sourceId}
-    `);
-    for (const row of resultRows(cashMappings)) {
+    for (const row of cashMappingsByUser.get(String(role.user_id)) ?? []) {
       cashMappingsChecked++;
       const location = await resolveTargetLocation(sourceId, targetId, pn(row.location_id));
       const account = await resolveTargetLedgerAccount(pn(row.cash_account_id), targetId);

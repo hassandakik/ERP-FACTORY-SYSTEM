@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import { db } from "../../db";
+import { sqlArray } from "../../lib/sqlArray";
 import { resultRows, firstRow } from "../../lib/queryResult";
 import {
   pn,
@@ -82,20 +83,21 @@ export async function requireCompletedAction(
   targetId: number,
   action: string
 ): Promise<string | null> {
-  for (const dependency of DEPENDENCIES[action] ?? []) {
-    const result = await db.execute(sql`
-      SELECT id
-      FROM sp_migration_rehearsal_runs
-      WHERE source_company_id = ${sourceId}
-        AND target_company_id = ${targetId}
-        AND action = ${dependency}
-        AND status = 'completed'
-      ORDER BY created_at DESC
-      LIMIT 1
-    `);
-    if (!firstRow(result)) {
-      return `Run ${dependency === "gc_stock_opening" ? "Step 5 — Stock Opening by Location" : dependency} successfully first.`;
-    }
+  const dependencies = DEPENDENCIES[action] ?? [];
+  if (!dependencies.length) return null;
+  const result = await db.execute(sql`
+    SELECT DISTINCT action
+    FROM sp_migration_rehearsal_runs
+    WHERE source_company_id = ${sourceId}
+      AND target_company_id = ${targetId}
+      AND action = ANY(${sqlArray(dependencies)})
+      AND status = 'completed'
+  `);
+  const completed = new Set(resultRows(result).map((row) => String(row.action)));
+  // Report the first missing dependency in the declared order, as before.
+  const dependency = dependencies.find((name) => !completed.has(name));
+  if (dependency) {
+    return `Run ${dependency === "gc_stock_opening" ? "Step 5 — Stock Opening by Location" : dependency} successfully first.`;
   }
   return null;
 }

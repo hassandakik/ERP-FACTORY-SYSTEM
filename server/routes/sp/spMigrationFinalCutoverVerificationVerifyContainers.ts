@@ -57,14 +57,69 @@ export async function verifyContainers(
   let otwStateDrift = 0;
   const mismatchMessages: string[] = [];
 
-  for (const sourceContainer of sourceContainers) {
-    const sourceContainerId = pn(sourceContainer.id);
-    const targetContainerId = linkMap.get(sourceContainerId);
-    if (!targetContainerId) continue;
-    const targetResult = await db.execute(sql`
-      SELECT * FROM sp_containers WHERE id = ${targetContainerId} AND company_id = ${targetId} LIMIT 1
+  // Load every linked target row up front: one query per table instead of
+  // several per container.
+  const linked = sourceContainers
+    .map((row) => ({ source: row, sourceId: pn(row.id), targetId: linkMap.get(pn(row.id)) }))
+    .filter((entry): entry is { source: (typeof sourceContainers)[number]; sourceId: number; targetId: number } =>
+      Boolean(entry.targetId)
+    );
+  const targetIds = linked.map((entry) => entry.targetId);
+  const sourceIds = linked.map((entry) => entry.sourceId);
+  const targetsById = new Map<number, Record<string, unknown>>();
+  const posByContainer = new Map<number, Record<string, unknown>>();
+  const targetLinesByContainer = new Map<number, number[]>();
+  if (linked.length) {
+    const targetsResult = await db.execute(sql`
+      SELECT * FROM sp_containers WHERE company_id = ${targetId} AND id = ANY(${sqlArray(targetIds)})
     `);
-    const target = firstRow(targetResult);
+    for (const row of resultRows(targetsResult)) targetsById.set(pn(row.id), row);
+    // The latest purchase order per source container (highest id), as before.
+    const poResult = await db.execute(sql`
+      SELECT DISTINCT ON (container_id) container_id, id, po_number, items_total, freight
+      FROM purchase_orders WHERE container_id = ANY(${sqlArray(sourceIds)})
+      ORDER BY container_id, id DESC
+    `);
+    for (const row of resultRows(poResult)) posByContainer.set(pn(row.container_id), row);
+    const linesResult = await db.execute(sql`
+      SELECT id, container_id FROM sp_container_lines
+      WHERE company_id = ${targetId} AND container_id = ANY(${sqlArray(targetIds)})
+      ORDER BY id ASC
+    `);
+    for (const row of resultRows(linesResult)) {
+      const containerId = pn(row.container_id);
+      const ids = targetLinesByContainer.get(containerId) ?? [];
+      ids.push(pn(row.id));
+      targetLinesByContainer.set(containerId, ids);
+    }
+  }
+  const allTargetLineIds = [...targetLinesByContainer.values()].flat();
+  const trackedIds = new Set<number>();
+  if (allTargetLineIds.length) {
+    const trackedResult = await db.execute(sql`
+      SELECT DISTINCT rr.row_id
+      FROM sp_migration_run_rows rr
+      JOIN sp_migration_rehearsal_runs r ON r.id = rr.run_id
+      WHERE rr.table_name = 'sp_container_lines'
+        AND r.source_company_id = ${sourceId}
+        AND r.target_company_id = ${targetId}
+        AND r.status <> 'rolled_back'
+        AND rr.row_id = ANY(${sqlArray(allTargetLineIds)})
+    `);
+    for (const row of resultRows(trackedResult)) trackedIds.add(pn(row.row_id));
+  }
+  const voucherIds = [...targetsById.values()].map((row) => pn(row.goods_otw_voucher_id)).filter((id) => id > 0);
+  const activeVoucherIds = new Set<number>();
+  if (voucherIds.length) {
+    const vouchersResult = await db.execute(sql`
+      SELECT id FROM vouchers
+      WHERE id = ANY(${sqlArray(voucherIds)}) AND company_id = ${targetId} AND deleted_at IS NULL
+    `);
+    for (const row of resultRows(vouchersResult)) activeVoucherIds.add(pn(row.id));
+  }
+
+  for (const { source: sourceContainer, sourceId: sourceContainerId, targetId: targetContainerId } of linked) {
+    const target = targetsById.get(targetContainerId);
     if (!target) {
       headerDrift++;
       mismatchMessages.push(
@@ -74,12 +129,7 @@ export async function verifyContainers(
     }
     if (!target.supplier_id) unresolvedSupplier++;
 
-    const poResult = await db.execute(sql`
-      SELECT id, po_number, items_total, freight
-      FROM purchase_orders WHERE container_id = ${sourceContainerId}
-      ORDER BY id DESC LIMIT 1
-    `);
-    const po = firstRow(poResult) ?? null;
+    const po = posByContainer.get(sourceContainerId) ?? null;
     const expectedStatus = ["otw", "open"].includes(String(sourceContainer.status ?? "").toLowerCase())
       ? "open"
       : "offloaded";
@@ -100,23 +150,7 @@ export async function verifyContainers(
     }
 
     const sourceLines = await getSourceContainerLines(sourceContainer, po);
-    const targetLinesResult = await db.execute(sql`
-      SELECT id FROM sp_container_lines
-      WHERE company_id = ${targetId} AND container_id = ${targetContainerId}
-      ORDER BY id ASC
-    `);
-    const targetLineIds = resultRows(targetLinesResult).map((row) => pn(row.id));
-    const trackedResult = await db.execute(sql`
-      SELECT DISTINCT rr.row_id
-      FROM sp_migration_run_rows rr
-      JOIN sp_migration_rehearsal_runs r ON r.id = rr.run_id
-      WHERE rr.table_name = 'sp_container_lines'
-        AND r.source_company_id = ${sourceId}
-        AND r.target_company_id = ${targetId}
-        AND r.status <> 'rolled_back'
-        AND rr.row_id = ANY(${sqlArray(targetLineIds.length ? targetLineIds : [-1])})
-    `);
-    const trackedIds = new Set(resultRows(trackedResult).map((row) => pn(row.row_id)));
+    const targetLineIds = targetLinesByContainer.get(targetContainerId) ?? [];
     const untracked = targetLineIds.filter((id: number) => !trackedIds.has(id));
     if (untracked.length) untrackedTargetLines += untracked.length;
     if (sourceLines.rows.length !== targetLineIds.length) {
@@ -128,22 +162,9 @@ export async function verifyContainers(
 
     const voucherId = pn(target.goods_otw_voucher_id);
     if (expectedStatus === "open") {
-      if (!voucherId) otwStateDrift++;
-      else {
-        const voucherResult = await db.execute(sql`
-          SELECT id FROM vouchers
-          WHERE id = ${voucherId} AND company_id = ${targetId} AND deleted_at IS NULL
-          LIMIT 1
-        `);
-        if (!firstRow(voucherResult)) otwStateDrift++;
-      }
-    } else if (voucherId) {
-      const activeVoucher = await db.execute(sql`
-        SELECT id FROM vouchers
-        WHERE id = ${voucherId} AND company_id = ${targetId} AND deleted_at IS NULL
-        LIMIT 1
-      `);
-      if (firstRow(activeVoucher)) otwStateDrift++;
+      if (!voucherId || !activeVoucherIds.has(voucherId)) otwStateDrift++;
+    } else if (voucherId && activeVoucherIds.has(voucherId)) {
+      otwStateDrift++;
     }
   }
 
