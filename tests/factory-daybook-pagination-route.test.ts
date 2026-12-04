@@ -178,7 +178,11 @@ describe("factory Daybook pagination route", () => {
   it("delegates the legacy non-paginated request to the next registered handler", async () => {
     const next = vi.fn();
 
-    await harness.handlers.get("/api/factory/daybook")!({ query: {}, session: {} }, { status: vi.fn(), json: vi.fn(), setHeader: vi.fn() }, next);
+    await harness.handlers.get("/api/factory/daybook")!(
+      { query: {}, session: {} },
+      { status: vi.fn(), json: vi.fn(), setHeader: vi.fn() },
+      next
+    );
 
     expect(next).toHaveBeenCalledOnce();
     expect(harness.poolQuery).not.toHaveBeenCalled();

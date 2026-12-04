@@ -24,19 +24,19 @@ function StatementNoteCell({
 }: StatementNoteProps) {
   return (
     <TableCell className="min-w-[160px]" data-mobile-cell="wide" onClick={(e) => e.stopPropagation()}>
-    <input
-    type="text"
-    value={rowNotes[entry.id] ?? ""}
-    onChange={(e) =>
-    typeof entry.id === "number" && setRowNotes((prev) => ({ ...prev, [entry.id]: e.target.value }))
-    }
-    onBlur={() => saveRowNote(entry.id, rowNotes[entry.id] ?? "")}
-    placeholder={typeof entry.id === "string" ? "—" : "Add note…"}
-    disabled={!recordChanges.allowed || savingRowNote === entry.id || typeof entry.id === "string"}
-    title={recordChanges.reason ?? undefined}
-    className="w-full text-xs bg-transparent border border-border rounded-sm px-2 py-1 placeholder:text-muted-foreground/50 focus:outline-hidden focus:ring-1 focus:ring-ring disabled:opacity-50"
-    {...labelled("Note", `input-row-note-${entry.id}`)}
-    />
+      <input
+        type="text"
+        value={rowNotes[entry.id] ?? ""}
+        onChange={(e) =>
+          typeof entry.id === "number" && setRowNotes((prev) => ({ ...prev, [entry.id]: e.target.value }))
+        }
+        onBlur={() => saveRowNote(entry.id, rowNotes[entry.id] ?? "")}
+        placeholder={typeof entry.id === "string" ? "—" : "Add note…"}
+        disabled={!recordChanges.allowed || savingRowNote === entry.id || typeof entry.id === "string"}
+        title={recordChanges.reason ?? undefined}
+        className="w-full text-xs bg-transparent border border-border rounded-sm px-2 py-1 placeholder:text-muted-foreground/50 focus:outline-hidden focus:ring-1 focus:ring-ring disabled:opacity-50"
+        {...labelled("Note", `input-row-note-${entry.id}`)}
+      />
     </TableCell>
   );
 }
@@ -116,76 +116,84 @@ export function FactoryCustomerStatementTransactionsTable({
             </TableRow>
           </TableBody>
         ) : (
-          <DirectoryChunks table columns={11} count={filteredHistory.length}
-            render={(start, end) => filteredHistory.slice(start, end).map((entry) => {
-              const isInvoice = entry.referenceType === "INVOICE" && entry.referenceId;
-              return (
-                <TableRow
-                  key={entry.id}
-                  data-testid={`row-balance-${entry.id}`}
-                  className={isInvoice ? "cursor-pointer hover-elevate" : undefined}
-                  onClick={isInvoice ? () => navigate(`/factory/sales/invoices/${entry.referenceId}`) : undefined}
-                >
-                  <TableCell
-                    className="text-sm font-mono whitespace-nowrap"
-                    data-testid={`text-balance-date-${entry.id}`}
+          <DirectoryChunks
+            table
+            columns={11}
+            count={filteredHistory.length}
+            render={(start, end) =>
+              filteredHistory.slice(start, end).map((entry) => {
+                const isInvoice = entry.referenceType === "INVOICE" && entry.referenceId;
+                return (
+                  <TableRow
+                    key={entry.id}
+                    data-testid={`row-balance-${entry.id}`}
+                    className={isInvoice ? "cursor-pointer hover-elevate" : undefined}
+                    onClick={isInvoice ? () => navigate(`/factory/sales/invoices/${entry.referenceId}`) : undefined}
                   >
-                    {entry.transactionDate ? formatDisplayDate(entry.transactionDate) : "-"}
-                  </TableCell>
-                  <TableCell data-testid={`text-balance-type-${entry.id}`}>
-                    <div className="flex items-center gap-1.5">
-                      <Badge variant="outline" className="text-xs">
-                        {entry.transactionType}
+                    <TableCell
+                      className="text-sm font-mono whitespace-nowrap"
+                      data-testid={`text-balance-date-${entry.id}`}
+                    >
+                      {entry.transactionDate ? formatDisplayDate(entry.transactionDate) : "-"}
+                    </TableCell>
+                    <TableCell data-testid={`text-balance-type-${entry.id}`}>
+                      <div className="flex items-center gap-1.5">
+                        <Badge variant="outline" className="text-xs">
+                          {entry.transactionType}
+                        </Badge>
+                        {isInvoice && <ExternalLink className="h-3 w-3 text-muted-foreground shrink-0" />}
+                      </div>
+                    </TableCell>
+                    <TableCell
+                      className="text-sm font-mono text-muted-foreground whitespace-nowrap"
+                      data-testid={`text-balance-container-${entry.id}`}
+                    >
+                      {entry.containerNumber || "-"}
+                    </TableCell>
+                    <TableCell
+                      className="text-sm text-muted-foreground"
+                      data-testid={`text-balance-destination-${entry.id}`}
+                    >
+                      {entry.destination || "-"}
+                    </TableCell>
+                    <TableCell className="text-right font-mono text-sm" data-testid={`text-balance-bales-${entry.id}`}>
+                      {entry.totalQtyBales != null ? fmtNum(entry.totalQtyBales) : "-"}
+                    </TableCell>
+                    <TableCell className="text-right font-mono text-sm" data-testid={`text-balance-kg-${entry.id}`}>
+                      {entry.totalWeightKg != null ? fmtNum(entry.totalWeightKg) : "-"}
+                    </TableCell>
+                    <TableCell className="text-right font-mono text-sm" data-testid={`text-balance-debit-${entry.id}`}>
+                      {Number(entry.debitAmount || 0) > 0 ? fmtMoney(Number(entry.debitAmount)) : "-"}
+                    </TableCell>
+                    <TableCell className="text-right font-mono text-sm" data-testid={`text-balance-credit-${entry.id}`}>
+                      {Number(entry.creditAmount || 0) > 0 ? fmtMoney(Number(entry.creditAmount)) : "-"}
+                    </TableCell>
+                    <TableCell
+                      className="text-right font-mono font-semibold"
+                      data-testid={`text-balance-running-${entry.id}`}
+                    >
+                      {fmtMoney(Math.abs(entry.runningBalance))}
+                    </TableCell>
+                    <TableCell>
+                      <Badge
+                        variant="outline"
+                        className={`text-xs font-semibold ${drCrClass(entry.runningBalanceSide)}`}
+                      >
+                        {entry.runningBalanceSide}
                       </Badge>
-                      {isInvoice && <ExternalLink className="h-3 w-3 text-muted-foreground shrink-0" />}
-                    </div>
-                  </TableCell>
-                  <TableCell
-                    className="text-sm font-mono text-muted-foreground whitespace-nowrap"
-                    data-testid={`text-balance-container-${entry.id}`}
-                  >
-                    {entry.containerNumber || "-"}
-                  </TableCell>
-                  <TableCell
-                    className="text-sm text-muted-foreground"
-                    data-testid={`text-balance-destination-${entry.id}`}
-                  >
-                    {entry.destination || "-"}
-                  </TableCell>
-                  <TableCell className="text-right font-mono text-sm" data-testid={`text-balance-bales-${entry.id}`}>
-                    {entry.totalQtyBales != null ? fmtNum(entry.totalQtyBales) : "-"}
-                  </TableCell>
-                  <TableCell className="text-right font-mono text-sm" data-testid={`text-balance-kg-${entry.id}`}>
-                    {entry.totalWeightKg != null ? fmtNum(entry.totalWeightKg) : "-"}
-                  </TableCell>
-                  <TableCell className="text-right font-mono text-sm" data-testid={`text-balance-debit-${entry.id}`}>
-                    {Number(entry.debitAmount || 0) > 0 ? fmtMoney(Number(entry.debitAmount)) : "-"}
-                  </TableCell>
-                  <TableCell className="text-right font-mono text-sm" data-testid={`text-balance-credit-${entry.id}`}>
-                    {Number(entry.creditAmount || 0) > 0 ? fmtMoney(Number(entry.creditAmount)) : "-"}
-                  </TableCell>
-                  <TableCell
-                    className="text-right font-mono font-semibold"
-                    data-testid={`text-balance-running-${entry.id}`}
-                  >
-                    {fmtMoney(Math.abs(entry.runningBalance))}
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant="outline" className={`text-xs font-semibold ${drCrClass(entry.runningBalanceSide)}`}>
-                      {entry.runningBalanceSide}
-                    </Badge>
-                  </TableCell>
-                  <StatementNoteCell
-                    entry={entry}
-                    recordChanges={recordChanges}
-                    rowNotes={rowNotes}
-                    saveRowNote={saveRowNote}
-                    savingRowNote={savingRowNote}
-                    setRowNotes={setRowNotes}
-                  />
-                </TableRow>
-              );
-            })}
+                    </TableCell>
+                    <StatementNoteCell
+                      entry={entry}
+                      recordChanges={recordChanges}
+                      rowNotes={rowNotes}
+                      saveRowNote={saveRowNote}
+                      savingRowNote={savingRowNote}
+                      setRowNotes={setRowNotes}
+                    />
+                  </TableRow>
+                );
+              })
+            }
           />
         )}
       </Table>

@@ -19,9 +19,7 @@ export function indexSupplierTransfers<T extends { fromSupplierId: number | null
 ) {
   const index = new Map<number, T[]>();
   for (const row of transfers) {
-    const ids = row.fromSupplierId === row.toSupplierId
-      ? [row.fromSupplierId]
-      : [row.fromSupplierId, row.toSupplierId];
+    const ids = row.fromSupplierId === row.toSupplierId ? [row.fromSupplierId] : [row.fromSupplierId, row.toSupplierId];
     for (const id of ids) {
       if (id == null) continue;
       const bucket = index.get(id);

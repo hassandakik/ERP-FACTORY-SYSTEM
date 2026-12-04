@@ -54,10 +54,11 @@ export function useAccountsLegacyStatementSharing() {
   const waRuleKey = [waRuleBase, d.selectedCompany?.id, selectedAccountType, selectedAccountId, "whatsapp-rule"];
   const { data: waRule = null, isSuccess: waRuleLoaded } = useQuery<WaRule | null>({
     queryKey: waRuleKey,
-    queryFn: (context) => getQueryFn<WaRule | null>({ on401: "throw" })({
-      ...context,
-      queryKey: [`${waRuleBase}/${selectedAccountId}/whatsapp-rule?accountType=${selectedAccountType}`],
-    }),
+    queryFn: (context) =>
+      getQueryFn<WaRule | null>({ on401: "throw" })({
+        ...context,
+        queryKey: [`${waRuleBase}/${selectedAccountId}/whatsapp-rule?accountType=${selectedAccountType}`],
+      }),
     enabled: selectedAccountIsLedger && !!d.selectedCompany?.id,
     staleTime: 30_000,
   });
@@ -69,7 +70,11 @@ export function useAccountsLegacyStatementSharing() {
 
   const openWaRuleDialog = () => {
     if (!selectedAccountType || !waRuleLoaded) {
-      d.toast({ title: "Unable to open WhatsApp rule", description: "Wait for the account rule to load or reopen the account.", variant: "destructive" });
+      d.toast({
+        title: "Unable to open WhatsApp rule",
+        description: "Wait for the account rule to load or reopen the account.",
+        variant: "destructive",
+      });
       return;
     }
     setWaDraftTarget(waTargetKey);
@@ -81,9 +86,17 @@ export function useAccountsLegacyStatementSharing() {
   const saveWaRuleMutation = useMutation({
     mutationFn: async (rule: WaRule) => {
       if (!d.recordChanges.allowed) throw new Error(d.recordChanges.reason ?? "");
-      if (!selectedAccountType || waDraftTarget !== waTargetKey) throw new Error("Account changed; reopen WhatsApp settings");
+      if (!selectedAccountType || waDraftTarget !== waTargetKey)
+        throw new Error("Account changed; reopen WhatsApp settings");
       const { enabled, whatsappChatId, sendOnPayment, sendOnReceipt, sendOnJournal } = rule;
-      const res = await apiRequest("PUT", `${waRuleBase}/${selectedAccountId}/whatsapp-rule`, { accountType: selectedAccountType, enabled, whatsappChatId, sendOnPayment, sendOnReceipt, sendOnJournal });
+      const res = await apiRequest("PUT", `${waRuleBase}/${selectedAccountId}/whatsapp-rule`, {
+        accountType: selectedAccountType,
+        enabled,
+        whatsappChatId,
+        sendOnPayment,
+        sendOnReceipt,
+        sendOnJournal,
+      });
       if (!res.ok) throw new Error(await res.text());
       return res.json();
     },
@@ -104,7 +117,8 @@ export function useAccountsLegacyStatementSharing() {
         d.appMode === "factory"
           ? `/api/factory/accounts/${accountId}/send-statement-whatsapp`
           : `/api/accounts/${accountId}/send-statement-whatsapp`;
-      if (!selectedAccountType || accountId !== selectedAccountId) throw new Error("Account changed; reopen the statement");
+      if (!selectedAccountType || accountId !== selectedAccountId)
+        throw new Error("Account changed; reopen the statement");
       const res = await apiRequest("POST", url, { accountType: selectedAccountType, startDate, endDate });
       if (!res.ok) throw new Error((await res.json()).message || "Send failed");
       return res.json();

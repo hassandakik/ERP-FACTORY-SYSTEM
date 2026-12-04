@@ -122,20 +122,34 @@ describe("factory payroll preview route behavior", () => {
     ];
     const attendance = [
       ...Array.from({ length: 24 }, (_, i) => ({
-        workerId: 91, attendanceDate: `2026-11-${String(i + 1).padStart(2, "0")}`, status: "Present",
+        workerId: 91,
+        attendanceDate: `2026-11-${String(i + 1).padStart(2, "0")}`,
+        status: "Present",
       })),
       { workerId: 91, attendanceDate: "2026-11-25", status: "Leave" },
       { workerId: 91, attendanceDate: "2026-11-26", status: "Absent" },
       { workerId: 93, attendanceDate: "2026-11-01", status: "Half Day" },
     ];
     const deductions = [{ workerId: 93, amount: "10" }];
-    harness.dueInputs.mockResolvedValueOnce(workers.map((worker) => ({
-      ...worker, periodStart: "2026-11-01", lastPaidThrough: "2026-10-31",
-      advanceBalance: worker.id === 91 ? "200" : "0", pendingDeductions: worker.id === 93 ? "10" : "0",
-      attendance: worker.id === 91
-        ? [{ status: "Present", count: 24 }, { status: "Leave", count: 1 }, { status: "Absent", count: 1 }]
-        : worker.id === 93 ? [{ status: "Half Day", count: 1 }] : [],
-    })));
+    harness.dueInputs.mockResolvedValueOnce(
+      workers.map((worker) => ({
+        ...worker,
+        periodStart: "2026-11-01",
+        lastPaidThrough: "2026-10-31",
+        advanceBalance: worker.id === 91 ? "200" : "0",
+        pendingDeductions: worker.id === 93 ? "10" : "0",
+        attendance:
+          worker.id === 91
+            ? [
+                { status: "Present", count: 24 },
+                { status: "Leave", count: 1 },
+                { status: "Absent", count: 1 },
+              ]
+            : worker.id === 93
+              ? [{ status: "Half Day", count: 1 }]
+              : [],
+      }))
+    );
     const dueRes = { status: vi.fn(), json: vi.fn() };
     dueRes.status.mockReturnValue(dueRes);
     await harness.handlers.get("/api/factory/workers/amount-due")!({ query: {} }, dueRes);
@@ -155,16 +169,26 @@ describe("factory payroll preview route behavior", () => {
     );
     const [preview] = previewRes.json.mock.calls[0];
     expect(due[91]).toMatchObject({
-      periodStart: "2026-11-01", periodEnd: "2026-11-28", presentDays: 25,
-      absenceDays: 1, base: 416.67, transport: 66.67, advanceDeducted: 200, net: 283.34,
+      periodStart: "2026-11-01",
+      periodEnd: "2026-11-28",
+      presentDays: 25,
+      absenceDays: 1,
+      base: 416.67,
+      transport: 66.67,
+      advanceDeducted: 200,
+      net: 283.34,
     });
     expect(due[92]).toMatchObject({ attendanceRecorded: false, base: 840, transport: 120, net: 960 });
     expect(due[93]).toMatchObject({ presentDays: 0.5, pendingDeductions: 10, net: -8.33 });
     for (const row of preview) {
       expect(due[row.id]).toMatchObject({
-        base: row.base, transport: row.transport, presentDays: row.presentDays,
-        absenceDays: row.absentDays, advanceDeducted: row.advanceDeduction,
-        pendingDeductions: row.pendingDeductions, net: row.net,
+        base: row.base,
+        transport: row.transport,
+        presentDays: row.presentDays,
+        absenceDays: row.absentDays,
+        advanceDeducted: row.advanceDeduction,
+        pendingDeductions: row.pendingDeductions,
+        net: row.net,
       });
     }
   });

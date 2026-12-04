@@ -35,12 +35,13 @@ export function genericFilteredCte(
     values.push(value);
     return `$${values.length}`;
   };
-  const ledgerMatch = consolidatedHadiRentLedgerPredicate(`ve.${column}`, "$1", companyId, kind === "ledger" ? accountId : -1);
-  const conditions = [
-    ledgerMatch,
-    "v.optional = false",
-    "v.deleted_at IS NULL",
-  ];
+  const ledgerMatch = consolidatedHadiRentLedgerPredicate(
+    `ve.${column}`,
+    "$1",
+    companyId,
+    kind === "ledger" ? accountId : -1
+  );
+  const conditions = [ledgerMatch, "v.optional = false", "v.deleted_at IS NULL"];
   // A supplier lists the lines the balance engine attributes to it (wave 13).
   if (kind === "supplier") conditions.push(higherPriorityTargetsAbsent("ve", "supplier_id"));
   if (companyId) conditions.push(`v.company_id = ${bind(companyId)}`);
@@ -53,7 +54,14 @@ export function genericFilteredCte(
   const baseFrom = `FROM voucher_entries ve JOIN vouchers v ON ve.voucher_id = v.id WHERE ${conditions.join(" AND ")}`;
 
   if (kind === "ledger") {
-    return { column, values, baseFrom, ledgerMatch, order: "sort_date ASC, sort_id ASC", cte: ledgerStatementCte(baseFrom) };
+    return {
+      column,
+      values,
+      baseFrom,
+      ledgerMatch,
+      order: "sort_date ASC, sort_id ASC",
+      cte: ledgerStatementCte(baseFrom),
+    };
   }
 
   return {
@@ -156,9 +164,10 @@ export async function runVoucherEntryStatement(options: {
       continuous,
       values
     );
-    const chunkQuery = kind === "ledger"
-      ? ledgerStatementChunk(baseFrom, ledgerMatch, cursorCondition, limitParam)
-      : `WITH ${cte}
+    const chunkQuery =
+      kind === "ledger"
+        ? ledgerStatementChunk(baseFrom, ledgerMatch, cursorCondition, limitParam)
+        : `WITH ${cte}
       SELECT * FROM filtered
       WHERE ${cursorCondition}
       ORDER BY ${order}

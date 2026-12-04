@@ -396,7 +396,11 @@ export const mainCatchUpTranslationsPart6: readonly Phase3SharedUiEntry[] = [
     ar: "تعذّر تصدير دفتر اليومية بالكامل وفق عوامل التصفية.",
     fr: "Impossible d’exporter l’intégralité du journal filtré.",
   },
-  { en: "Invalid daybook filter options", ar: "خيارات تصفية دفتر اليومية غير صالحة", fr: "Options de filtrage du journal non valides" },
+  {
+    en: "Invalid daybook filter options",
+    ar: "خيارات تصفية دفتر اليومية غير صالحة",
+    fr: "Options de filtrage du journal non valides",
+  },
   {
     en: "Stock entry history page ${page} failed: ${response.status}",
     ar: "فشل تحميل صفحة سجل إدخال المخزون ${page}: ${response.status}",
@@ -407,5 +411,9 @@ export const mainCatchUpTranslationsPart6: readonly Phase3SharedUiEntry[] = [
     ar: "استجابة غير صالحة للصفحة ${page} من سجل إدخال المخزون",
     fr: "Réponse non valide de l’historique d’entrée en stock pour la page ${page}",
   },
-  { en: "Invalid history group labels", ar: "تسميات مجموعة السجل غير صالحة", fr: "Libellés de groupe d’historique non valides" },
+  {
+    en: "Invalid history group labels",
+    ar: "تسميات مجموعة السجل غير صالحة",
+    fr: "Libellés de groupe d’historique non valides",
+  },
 ];

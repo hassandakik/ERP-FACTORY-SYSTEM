@@ -243,7 +243,8 @@ export function useFactorySuppliersMutations({
     totalUsdOwed,
     unpricedSupplierCount,
   } = useMemo(
-    () => deriveFactorySuppliersDirectory({ activeFilter, directContainersData, showInactive, statementData, suppliers }),
+    () =>
+      deriveFactorySuppliersDirectory({ activeFilter, directContainersData, showInactive, statementData, suppliers }),
     [activeFilter, directContainersData, showInactive, statementData, suppliers]
   );
 

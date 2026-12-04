@@ -64,12 +64,20 @@ export function createSupplierStatsCalculator({
   const containersBySupplier = indexSupplierRows(containers, (row) => row.supplierId);
   const paymentsBySupplier = indexSupplierRows(allPayments, (row) => row.supplierId);
   const transfersBySupplier = indexSupplierTransfers(allFxTransfers);
-  const columnChargesBySupplier = indexSupplierRows(containers.filter(isPayableContainer), (row) => row.otherChargesSupplierId);
+  const columnChargesBySupplier = indexSupplierRows(
+    containers.filter(isPayableContainer),
+    (row) => row.otherChargesSupplierId
+  );
   const offloadChargesBySupplier = indexSupplierRows(allOffloadAdditionalCharges, (row) => row.supplierId);
 
   // Helper to compute stats for a single supplier record
   const computeStats = (s: typeof factorySuppliers.$inferSelect, includeOtw: boolean = false) => {
-    const supplierContainerTotals = computeSupplierContainerTotals(supplierRows(containersBySupplier, s.id), s, includeOtw, configuredFxRates);
+    const supplierContainerTotals = computeSupplierContainerTotals(
+      supplierRows(containersBySupplier, s.id),
+      s,
+      includeOtw,
+      configuredFxRates
+    );
     const { supplierContainers, payableContainers, totalContainers, totalKg, commissionValue } =
       supplierContainerTotals;
     const supplierContainerPipeline = computeSupplierContainerPipeline({ supplierContainers });

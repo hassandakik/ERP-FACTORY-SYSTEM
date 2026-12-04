@@ -49,14 +49,8 @@ export function CustomNetPositionView({
     [data.onUs.accounts, splitPayroll]
   );
 
-  const visibleForUs = useMemo(
-    () => forUsAccounts.filter((a) => !hiddenKeys.has(a.key)),
-    [forUsAccounts, hiddenKeys]
-  );
-  const visibleOnUs = useMemo(
-    () => onUsAccounts.filter((a) => !hiddenKeys.has(a.key)),
-    [onUsAccounts, hiddenKeys]
-  );
+  const visibleForUs = useMemo(() => forUsAccounts.filter((a) => !hiddenKeys.has(a.key)), [forUsAccounts, hiddenKeys]);
+  const visibleOnUs = useMemo(() => onUsAccounts.filter((a) => !hiddenKeys.has(a.key)), [onUsAccounts, hiddenKeys]);
   const visiblePayrollTotal = useMemo(
     () => payrollEmployees.filter((e) => !hiddenKeys.has(`payroll:${e.id}`)).reduce((s, e) => s + e.balance, 0),
     [payrollEmployees, hiddenKeys]

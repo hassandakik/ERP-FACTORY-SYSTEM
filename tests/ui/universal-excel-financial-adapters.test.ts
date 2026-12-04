@@ -152,10 +152,14 @@ describe("Phase 7 Factory Daybook exports", () => {
       return { ok: true, json: async () => [{ accountName: `Ledger ${id}`, debitAmount: "7.25" }] };
     });
     vi.stubGlobal("fetch", read);
-    await exportFactoryDaybookDetailed([51, 52, 51].map((referenceId) => daybookEntry({ referenceId })), (day) => day);
+    await exportFactoryDaybookDetailed(
+      [51, 52, 51].map((referenceId) => daybookEntry({ referenceId })),
+      (day) => day
+    );
     expect(read).toHaveBeenCalledTimes(2);
-    expect(mocked.exporter.mock.calls[0][0].sheets[0].rows.map((row: Record<string, unknown>) => row["Account Name"]))
-      .toEqual(["Ledger 51", "Ledger 52", "Ledger 51"]);
+    expect(
+      mocked.exporter.mock.calls[0][0].sheets[0].rows.map((row: Record<string, unknown>) => row["Account Name"])
+    ).toEqual(["Ledger 51", "Ledger 52", "Ledger 51"]);
   });
 
   it("rejects a partial detailed journal rather than exporting unaudited DR/CR lines", async () => {

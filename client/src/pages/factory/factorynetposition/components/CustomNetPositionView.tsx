@@ -14,7 +14,10 @@ import type { CustomViewAccount, NetPositionData } from "../types";
 import { fmt, loadCustomViewHidden, saveCustomViewHidden } from "../utils";
 import { FactoryFxDisplayAmount } from "./FactoryFxDisplayAmount";
 
-export function CustomNetPositionView({ data, onFxClick }: {
+export function CustomNetPositionView({
+  data,
+  onFxClick,
+}: {
   data: NetPositionData;
   onFxClick?: (side: "gain" | "loss") => void;
 }) {
@@ -145,12 +148,17 @@ export function CustomNetPositionView({ data, onFxClick }: {
                         {acc.side === "forUs" ? "Have" : "Owe"}
                       </Badge>
                       {(acc.code === "FX_UNREALIZED_GAIN" || acc.code === "FX_UNREALIZED_LOSS") && onFxClick ? (
-                        <button type="button" onClick={() => onFxClick(acc.code === "FX_UNREALIZED_GAIN" ? "gain" : "loss")}
+                        <button
+                          type="button"
+                          onClick={() => onFxClick(acc.code === "FX_UNREALIZED_GAIN" ? "gain" : "loss")}
                           className="text-sm font-medium text-primary hover:underline inline-flex items-center gap-1"
-                          data-testid={`button-custom-fx-history-${acc.side}`}>
+                          data-testid={`button-custom-fx-history-${acc.side}`}
+                        >
                           {acc.name}
                         </button>
-                      ) : <p className="text-sm font-medium truncate">{acc.name}</p>}
+                      ) : (
+                        <p className="text-sm font-medium truncate">{acc.name}</p>
+                      )}
                     </div>
                     <p className="text-xs text-muted-foreground">{acc.category}</p>
                   </div>

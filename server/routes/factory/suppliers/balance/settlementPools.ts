@@ -231,10 +231,15 @@ export async function loadSupplierSettlementReport(companyId: number, options: S
       supplierId: s.id,
       openingBalance: s.openingBalance,
       isLinkedSupplier: !!s.parentId,
-      statement: (supplierRows(containersBySupplier, s.id)).map((c) => buildSettlementStatementRow(c, commissionsByContainer.get(c.id) ?? [], false)),
+      statement: supplierRows(containersBySupplier, s.id).map((c) =>
+        buildSettlementStatementRow(c, commissionsByContainer.get(c.id) ?? [], false)
+      ),
       charges: [
-        ...(supplierRows(chargesBySupplier, s.id)),
-        ...(supplierRows(columnChargesBySupplier, s.id)).map((oc) => ({ amount: oc.amount, currencyCode: oc.currencyCode || "USD" })),
+        ...supplierRows(chargesBySupplier, s.id),
+        ...supplierRows(columnChargesBySupplier, s.id).map((oc) => ({
+          amount: oc.amount,
+          currencyCode: oc.currencyCode || "USD",
+        })),
       ],
       payments: supplierRows(paymentsBySupplier, s.id),
       voucherPayments: supplierRows(vouchersBySupplier, s.id),

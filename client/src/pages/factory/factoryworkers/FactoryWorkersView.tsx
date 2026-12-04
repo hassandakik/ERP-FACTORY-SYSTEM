@@ -20,7 +20,11 @@ export function FactoryWorkersView({ model }: FactoryWorkersModelProps) {
   const { showWorkersList, showCategories, categories, mode, setMode } = model;
 
   if (!showWorkersList && !showCategories) {
-    return <div className="rounded-xl border p-5 text-sm text-muted-foreground">No Workers pages are available for this user.</div>;
+    return (
+      <div className="rounded-xl border p-5 text-sm text-muted-foreground">
+        No Workers pages are available for this user.
+      </div>
+    );
   }
 
   return (
@@ -29,18 +33,15 @@ export function FactoryWorkersView({ model }: FactoryWorkersModelProps) {
         <section className="space-y-5" data-testid="worker-categories-page">
           <div className="flex flex-wrap items-center gap-3 border-b border-border/60 pb-4">
             {showWorkersList && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setMode("list")}
-                data-testid="button-back-to-workers"
-              >
+              <Button variant="outline" size="sm" onClick={() => setMode("list")} data-testid="button-back-to-workers">
                 <ArrowLeft className="mr-2 h-4 w-4" />
                 Back to Workers
               </Button>
             )}
             <div className="flex items-center gap-3">
-              <div className="rounded-xl bg-primary/10 p-2 text-primary"><Layers className="h-5 w-5" /></div>
+              <div className="rounded-xl bg-primary/10 p-2 text-primary">
+                <Layers className="h-5 w-5" />
+              </div>
               <div>
                 <h2 className="text-xl font-semibold tracking-tight">Worker Categories</h2>
                 <p className="text-sm text-muted-foreground">{categories.length} categories · Manage worker groups</p>
@@ -58,7 +59,10 @@ export function FactoryWorkersView({ model }: FactoryWorkersModelProps) {
           </Tabs>
         </section>
       ) : (
-        <div className="flex items-center gap-2 text-muted-foreground"><Users className="h-4 w-4" />No workers list available.</div>
+        <div className="flex items-center gap-2 text-muted-foreground">
+          <Users className="h-4 w-4" />
+          No workers list available.
+        </div>
       )}
       <FactoryWorkersDialogs model={model} />
     </div>

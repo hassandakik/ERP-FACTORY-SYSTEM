@@ -1,11 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { indexSupplierRows, indexSupplierTransfers } from "../server/routes/factory/suppliers/balance/indexSupplierRows";
+import {
+  indexSupplierRows,
+  indexSupplierTransfers,
+} from "../server/routes/factory/suppliers/balance/indexSupplierRows";
 
 describe("request-local supplier indexes", () => {
   it("matches the prior filter exactly, preserving source order and duplicate rows", () => {
     const rows = [
-      { id: 1, supplierId: 3 }, { id: 2, supplierId: null },
-      { id: 3, supplierId: 7 }, { id: 4, supplierId: 3 }, { id: 4, supplierId: 3 },
+      { id: 1, supplierId: 3 },
+      { id: 2, supplierId: null },
+      { id: 3, supplierId: 7 },
+      { id: 4, supplierId: 3 },
+      { id: 4, supplierId: 3 },
       { id: 5, supplierId: undefined },
     ];
     const indexed = indexSupplierRows(rows, (row) => row.supplierId);
@@ -25,9 +31,7 @@ describe("request-local supplier indexes", () => {
     ];
     const indexed = indexSupplierTransfers(rows);
     for (const id of [3, 7, 9]) {
-      expect(indexed.get(id) ?? []).toEqual(
-        rows.filter((row) => row.fromSupplierId === id || row.toSupplierId === id)
-      );
+      expect(indexed.get(id) ?? []).toEqual(rows.filter((row) => row.fromSupplierId === id || row.toSupplierId === id));
     }
   });
 
@@ -39,9 +43,7 @@ describe("request-local supplier indexes", () => {
     }));
     const indexed = indexSupplierRows(rows, (row) => row.supplierId);
     for (let supplierId = 1; supplierId <= supplierCount; supplierId++) {
-      expect(indexed.get(supplierId) ?? []).toEqual(
-        rows.filter((row) => row.supplierId === supplierId)
-      );
+      expect(indexed.get(supplierId) ?? []).toEqual(rows.filter((row) => row.supplierId === supplierId));
     }
     expect([...indexed.values()].flat()).toHaveLength(rows.filter((row) => row.supplierId != null).length);
     expect(indexed.has(0)).toBe(false);
@@ -51,7 +53,8 @@ describe("request-local supplier indexes", () => {
     const supplierCount = 120;
     const rows = Array.from({ length: 4800 }, (_, index) => {
       const fromSupplierId = index % 17 === 0 ? null : ((index * 29) % supplierCount) + 1;
-      const toSupplierId = index % 19 === 0 ? null : index % 11 === 0 ? fromSupplierId : ((index * 31 + 7) % supplierCount) + 1;
+      const toSupplierId =
+        index % 19 === 0 ? null : index % 11 === 0 ? fromSupplierId : ((index * 31 + 7) % supplierCount) + 1;
       return { sequence: index, fromSupplierId, toSupplierId };
     });
     const indexed = indexSupplierTransfers(rows);
