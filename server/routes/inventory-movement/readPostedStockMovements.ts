@@ -52,10 +52,14 @@ export async function readPostedStockMovements(scope: MovementScope): Promise<St
         JOIN containers c ON c.id = o.container_id JOIN scope l ON l.id = o.location_id, p
        WHERE c.company_id = p.cid AND c.deleted_at IS NULL AND NOT o.optional AND i.stock_item_id = p.item
       UNION ALL
-      SELECT v.movement_day, v.voucher_number, v.voucher_type, v.id, NULL::int, i.quantity,
-             SIGN(i.quantity) * ABS(COALESCE(i.value_moved, i.total_amount, i.quantity * i.rate, 0)), NULL::numeric
+      SELECT v.movement_day, v.voucher_number, v.voucher_type, v.id, NULL::int, direction.qty,
+             SIGN(direction.qty) * ABS(COALESCE(i.value_moved, i.total_amount, i.quantity * i.rate, 0)), NULL::numeric
         FROM stock_adjustment_items i JOIN stock_adjustment_vouchers a ON a.id = i.adjustment_id
-        JOIN posted_vouchers v ON v.id = a.voucher_id JOIN scope l ON l.id = a.location_id, p
+        JOIN posted_vouchers v ON v.id = a.voucher_id JOIN scope l ON l.id = a.location_id
+        CROSS JOIN LATERAL (SELECT CASE LOWER(TRIM(a.adjustment_type))
+          WHEN 'consumption' THEN -ABS(i.quantity)
+          WHEN 'production' THEN ABS(i.quantity)
+          ELSE i.quantity END AS qty) direction, p
        WHERE i.stock_item_id = p.item
       UNION ALL
       SELECT v.movement_day, v.voucher_number, v.voucher_type, v.id, NULL::int,
