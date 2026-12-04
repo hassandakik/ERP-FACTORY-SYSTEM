@@ -5,6 +5,7 @@ import { Download, Save, Upload } from "lucide-react";
 import { LEGACY_PRICE_DESTINATION } from "./factorycustomerstatement/statementHelpers";
 import { useFactoryCustomerStatementState } from "./useFactoryCustomerStatementState";
 import { SelectContent, SelectItem, SelectTrigger, SelectValue, Select } from "@/components/ui/select";
+import { labelled } from "./factoryA11yProps";
 
 export function FactoryCustomerPriceListTab({
   addPriceDestination,
@@ -64,7 +65,7 @@ export function FactoryCustomerPriceListTab({
                 ref={fileInputRef}
                 onChange={handleExcelUpload}
                 className="hidden"
-                data-testid="input-upload-pricelist"
+                {...labelled("Upload Excel", "input-upload-pricelist")}
               />
               <Button
                 variant="outline"

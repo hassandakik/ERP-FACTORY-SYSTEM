@@ -1,9 +1,17 @@
 // Extracted from ./FactoryInvoiceDetail.tsx
+import type { ReactNode } from "react";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Pencil } from "lucide-react";
+import { useEscapeBack } from "@/hooks/use-escape-back";
 import type { FactoryInvoiceDetailPageModel, FactoryInvoiceView } from "./FactoryInvoiceDetailPageModel";
+
+/** The lines card; Escape cancels an open price edit (the shared handler would blur the input, which saves it). */
+function PriceEditCard({ m, children }: { m: FactoryInvoiceDetailPageModel; children: ReactNode }) {
+  useEscapeBack(m.editingArticleCode ? m.cancelEdit : null, { priority: "layer" });
+  return <Card className="mb-6">{children}</Card>;
+}
 
 export function FactoryInvoiceLinesTable({
   m,
@@ -15,7 +23,7 @@ export function FactoryInvoiceLinesTable({
   order: NonNullable<FactoryInvoiceDetailPageModel["order"]>;
 }) {
   return (
-    <Card className="mb-6">
+    <PriceEditCard m={m}>
       <Table mobileLayout="cards">
         <TableHeader className="sticky top-0 z-30 bg-background">
           <TableRow>
@@ -159,6 +167,6 @@ export function FactoryInvoiceLinesTable({
           )}
         </TableBody>
       </Table>
-    </Card>
+    </PriceEditCard>
   );
 }
