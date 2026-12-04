@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ImagePlus } from "lucide-react";
 import type { CustomerLogoRow, CustomerOption } from "./types";
+import { LOGO_CUSTOMER_TRIGGER } from "./stockEntryA11y";
 
 export function BaleLogoPickerPopover({
   productId,
@@ -53,7 +54,7 @@ export function BaleLogoPickerPopover({
         <p className="text-xs font-medium text-muted-foreground mb-2">Label logo (this bale only)</p>
         <div className="space-y-2">
           <Select value={pickerCustomerId} onValueChange={setPickerCustomerId}>
-            <SelectTrigger className="text-sm">
+            <SelectTrigger {...LOGO_CUSTOMER_TRIGGER}>
               <SelectValue placeholder="Choose customer..." />
             </SelectTrigger>
             <SelectContent>

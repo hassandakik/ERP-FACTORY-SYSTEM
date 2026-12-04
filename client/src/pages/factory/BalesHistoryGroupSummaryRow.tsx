@@ -9,6 +9,7 @@ import { useBalesHistoryState } from "./useBalesHistoryState";
 import type { BaleRow } from "@/pages/factory/baleshistory/useBalesHistoryModelTypes";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
+import { groupCheckboxProps } from "./baleshistory/balesHistoryA11y";
 
 export function BalesHistoryGroupSummaryRow({
   group,
@@ -76,7 +77,7 @@ export function BalesHistoryGroupSummaryRow({
               return next;
             });
           }}
-          data-testid={`checkbox-group-${group.key}`}
+          {...groupCheckboxProps(group.key)}
         />
       </TableCell>
       <TableCell className="text-xs text-muted-foreground font-mono">

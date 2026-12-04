@@ -6,6 +6,7 @@ import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import type { UseMutationResult } from "@tanstack/react-query";
 import type { ClientErrorLike } from "@/lib/clientError";
+import { BULK_STATUS_TRIGGER } from "./baleshistory/balesHistoryA11y";
 
 export function BalesHistoryBulkActions({
   selectedIds,
@@ -43,7 +44,7 @@ export function BalesHistoryBulkActions({
       {canChangeExistingRecords && (
         <>
           <Select value={bulkStatus} onValueChange={setBulkStatus}>
-            <SelectTrigger className="w-[170px] h-7 text-xs" data-testid="select-bulk-status">
+            <SelectTrigger className="w-[170px] h-7 text-xs" {...BULK_STATUS_TRIGGER}>
               <SelectValue placeholder="Change status to..." />
             </SelectTrigger>
             <SelectContent>

@@ -8,6 +8,7 @@ import { Plus, Trash2, X, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { labelled } from "../../factoryA11yProps";
 
 export function ManualEntryCard<T>({
   title,
@@ -72,7 +73,7 @@ export function ManualEntryCard<T>({
                         variant="ghost"
                         size="icon"
                         onClick={() => onRemove(i)}
-                        data-testid={`button-remove-row-${i}`}
+                        {...labelled("Remove", `button-remove-row-${i}`)}
                       >
                         <Trash2 className="h-4 w-4 text-destructive" />
                       </Button>

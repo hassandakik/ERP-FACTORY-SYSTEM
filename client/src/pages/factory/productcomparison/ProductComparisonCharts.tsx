@@ -156,7 +156,7 @@ export default function ProductComparisonCharts() {
       </div>
 
       {selectedCatalogRows.length > 0 ? (
-        <div className="flex flex-wrap gap-2" aria-label={copy.selectedProducts}>
+        <div className="flex flex-wrap gap-2" role="group" aria-label={copy.selectedProducts}>
           {selectedCatalogRows.map((product) => {
             const key = productKey(product);
             return (
@@ -226,13 +226,13 @@ export default function ProductComparisonCharts() {
           ) : null}
 
           {isLoading ? (
-            <ResponsiveReportGrid aria-label={copy.charts}>
+            <ResponsiveReportGrid role="group" aria-label={copy.charts}>
               {selectedProducts.map((key) => (
                 <Skeleton key={key} className="h-[410px] rounded-xl" />
               ))}
             </ResponsiveReportGrid>
           ) : !error ? (
-            <ResponsiveReportGrid aria-label={copy.charts}>
+            <ResponsiveReportGrid role="group" aria-label={copy.charts}>
               {selectedCatalogRows.map((product) => {
                 const key = productKey(product);
                 return (

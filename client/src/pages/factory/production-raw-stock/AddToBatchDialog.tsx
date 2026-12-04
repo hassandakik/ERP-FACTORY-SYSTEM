@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { formatNumber } from "@/lib/formatNumber";
+import { labelled } from "../factoryA11yProps";
 import type { MixBatchRow } from "./MixBatchList";
 import type { RawStockRow } from "./RawStockTable";
 
@@ -105,7 +106,7 @@ export function AddToBatchDialog({
             <div className="space-y-2">
               <Label>Source Supplier</Label>
               <Select value={selectedSupplierId} onValueChange={handleSupplierChange}>
-                <SelectTrigger data-testid="select-add-to-batch-supplier">
+                <SelectTrigger {...labelled("Source Supplier", "select-add-to-batch-supplier")}>
                   <SelectValue placeholder="Select supplier..." />
                 </SelectTrigger>
                 <SelectContent>
@@ -126,7 +127,7 @@ export function AddToBatchDialog({
           <div className="space-y-2">
             <Label>Target Batch</Label>
             <Select value={addToBatchTargetId} onValueChange={setAddToBatchTargetId}>
-              <SelectTrigger data-testid="select-add-to-batch-target">
+              <SelectTrigger {...labelled("Target Batch", "select-add-to-batch-target")}>
                 <SelectValue placeholder="Select batch..." />
               </SelectTrigger>
               <SelectContent>
@@ -164,7 +165,7 @@ export function AddToBatchDialog({
               step="0.0001"
               value={addToBatchCost}
               onChange={(e) => setAddToBatchCost(e.target.value)}
-              data-testid="input-add-to-batch-cost"
+              {...labelled("Cost/kg (USD)", "input-add-to-batch-cost")}
             />
           </div>
           <div className="flex justify-end gap-2">

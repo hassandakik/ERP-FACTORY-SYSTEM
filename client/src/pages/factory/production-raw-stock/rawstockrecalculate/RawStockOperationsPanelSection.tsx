@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { formatNumber } from "@/lib/formatNumber";
+import { labelled } from "../../factoryA11yProps";
 import { badgePct, statusBadge } from "./presentation";
 import { getRawStockErrorMessage } from "../useRawStockRecalculate";
 import { useRawStockOperationsPanelState } from "./useRawStockOperationsPanelState";
@@ -132,7 +133,7 @@ export function RawStockOperationsPanelSection({
                           <Checkbox
                             checked={selected.has(row.containerId)}
                             onCheckedChange={() => toggleOne(row.containerId)}
-                            data-testid={`checkbox-row-${row.containerId}`}
+                            {...labelled(`Select ${row.containerNumber}`, `checkbox-row-${row.containerId}`)}
                           />
                         </TableCell>
                         <TableCell className="font-mono text-xs">{row.containerNumber}</TableCell>
