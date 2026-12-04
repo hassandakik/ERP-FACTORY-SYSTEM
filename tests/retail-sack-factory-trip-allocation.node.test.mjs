@@ -33,3 +33,20 @@ test("zero-charge legacy source retains original goods cost",()=>{
  const lines=allocateFactorySackTrip({...base,billableChargesTotal:"0",discountTotal:"0",customerTotal:"300",charges:[]});
  assert.deepEqual(lines.map(l=>l.payableCost),["100.00","0.00","200.00"]);
 });
+
+test("10,000 deterministic trips preserve every cent across arbitrary bale order",()=>{
+ const fmt=n=>Math.floor(n/100)+"."+String(n%100).padStart(2,"0");
+ const parse=s=>Number(s.replace(".",""));
+ let seed=123456789;
+ const rand=n=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed%n;};
+ for(let i=0;i<10000;i++){
+   const n=1+rand(40),bales=Array.from({length:n},(_,j)=>({baleId:j+1,lineTotal:fmt(rand(100000))}));
+   const g=bales.reduce((sum,b)=>sum+parse(b.lineTotal),0),c=rand(50000),d=rand(g+c+1);
+   const input={currency:"USD",goodsSubtotal:fmt(g),billableChargesTotal:fmt(c),discountTotal:fmt(d),customerTotal:fmt(g+c-d),bales,
+     charges:[{id:1,kind:"BILLABLE",currency:"USD",amount:fmt(c)},{id:2,kind:"DISCOUNT",currency:"USD",amount:fmt(d)}]};
+   const lines=allocateFactorySackTrip(input),total=k=>lines.reduce((sum,l)=>sum+parse(l[k]),0);
+   assert.deepEqual([total("goodsCost"),total("billableChargeCost"),total("discountCost"),total("payableCost")],[g,c,d,g+c-d]);
+   assert.equal(lines.every(l=>parse(l.payableCost)>=0),true);
+   assert.deepEqual(lines,allocateFactorySackTrip({...input,bales:[...bales].reverse()}));
+ }
+});
