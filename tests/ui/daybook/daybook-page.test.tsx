@@ -6,7 +6,7 @@ import React from "react";
 import { screen, within } from "@testing-library/react";
 import { renderPage, respond } from "../pageHarness";
 import Daybook from "@/pages/Daybook";
-import { ADMIN, DAY, daybookApi, entry, page, voucher } from "./daybookFixtures";
+import { ADMIN, DAY, daybookApi, freezeDaybookDay, entry, page, voucher } from "./daybookFixtures";
 
 const ROWS = [voucher(1, "Payment", "120.50"), voucher(2, "Payment", "79.50"), voucher(3, "Journal", "300.00")];
 
@@ -14,6 +14,7 @@ const open = (api: ReturnType<typeof daybookApi>, role = "Admin") =>
   renderPage(<Daybook user={ADMIN} />, { route: "/daybook", role, api });
 
 describe("Daybook page", () => {
+  freezeDaybookDay();
   // The chosen layout (detailed/condensed) is remembered for the tab.
   beforeEach(() => {
     sessionStorage.clear();

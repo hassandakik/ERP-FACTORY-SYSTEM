@@ -6,7 +6,7 @@ import React from "react";
 import { screen, waitFor } from "@testing-library/react";
 import { renderPage } from "../pageHarness";
 import Daybook from "@/pages/Daybook";
-import { ADMIN, DAY, daybookApi, page, voucher } from "./daybookFixtures";
+import { ADMIN, DAY, daybookApi, freezeDaybookDay, page, voucher } from "./daybookFixtures";
 
 const ROWS = [voucher(1, "Payment", "120.50"), voucher(3, "Journal", "300.00", { optional: true })];
 const lastQuery = (view: ReturnType<typeof renderPage>) =>
@@ -29,6 +29,7 @@ async function choose(view: ReturnType<typeof renderPage>, label: string, option
 }
 
 describe("Daybook filters", () => {
+  freezeDaybookDay();
   beforeEach(() => {
     sessionStorage.clear();
     window.history.replaceState(null, "");
