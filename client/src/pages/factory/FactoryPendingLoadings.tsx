@@ -108,6 +108,7 @@ export default function FactoryPendingLoadings({ allowNewLoading = true }: { all
                     className="text-amber-700 dark:text-amber-300"
                     onClick={() => dismissUndo(item)}
                     data-testid={`button-dismiss-undo-${item.load.id}`}
+                    aria-label="Dismiss"
                   >
                     <X className="h-3.5 w-3.5" />
                   </Button>
