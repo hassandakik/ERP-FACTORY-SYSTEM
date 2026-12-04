@@ -144,7 +144,7 @@ export default function FactoryOtwTrackingTab({ onEdit }: OtwTrackingTabProps = 
           />
           <div className="min-w-[150px] flex-[1_1_155px]">
             <Select value={m.supplierFilter} onValueChange={m.setSupplierFilter}>
-              <SelectTrigger className="h-10 rounded-xl" data-testid="select-supplier-filter">
+              <SelectTrigger className="h-10 rounded-xl" aria-label="Supplier" data-testid="select-supplier-filter">
                 <SelectValue placeholder="All suppliers" />
               </SelectTrigger>
               <SelectContent>
@@ -159,7 +159,7 @@ export default function FactoryOtwTrackingTab({ onEdit }: OtwTrackingTabProps = 
           </div>
           <div className="min-w-[130px] flex-[1_1_135px]">
             <Select value={m.delayedFilter} onValueChange={m.setDelayedFilter}>
-              <SelectTrigger className="h-10 rounded-xl" data-testid="select-delayed-filter">
+              <SelectTrigger className="h-10 rounded-xl" aria-label="Status" data-testid="select-delayed-filter">
                 <SelectValue placeholder="All statuses" />
               </SelectTrigger>
               <SelectContent>
@@ -173,7 +173,7 @@ export default function FactoryOtwTrackingTab({ onEdit }: OtwTrackingTabProps = 
           </div>
           <div className="min-w-[135px] flex-[1_1_145px]">
             <Select value={m.sortOrder} onValueChange={m.setSortOrder}>
-              <SelectTrigger className="h-10 rounded-xl" data-testid="select-sort-order">
+              <SelectTrigger className="h-10 rounded-xl" aria-label="Sort" data-testid="select-sort-order">
                 <CalendarDays className="mr-1 h-4 w-4 shrink-0 text-muted-foreground" />
                 <SelectValue />
               </SelectTrigger>
@@ -213,7 +213,7 @@ export default function FactoryOtwTrackingTab({ onEdit }: OtwTrackingTabProps = 
             <div className="space-y-1.5">
               <p className="text-xs font-medium text-muted-foreground">Freight</p>
               <Select value={m.freightFilter} onValueChange={m.setFreightFilter}>
-                <SelectTrigger className="h-9" data-testid="select-freight-filter">
+                <SelectTrigger className="h-9" aria-label="Freight" data-testid="select-freight-filter">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -226,7 +226,7 @@ export default function FactoryOtwTrackingTab({ onEdit }: OtwTrackingTabProps = 
             <div className="space-y-1.5">
               <p className="text-xs font-medium text-muted-foreground">Weight</p>
               <Select value={m.weightFilter} onValueChange={m.setWeightFilter}>
-                <SelectTrigger className="h-9" data-testid="select-weight-filter">
+                <SelectTrigger className="h-9" aria-label="Weight" data-testid="select-weight-filter">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -239,7 +239,7 @@ export default function FactoryOtwTrackingTab({ onEdit }: OtwTrackingTabProps = 
             <div className="space-y-1.5">
               <p className="text-xs font-medium text-muted-foreground">Documents</p>
               <Select value={m.docsFilter} onValueChange={m.setDocsFilter}>
-                <SelectTrigger className="h-9" data-testid="select-docs-filter">
+                <SelectTrigger className="h-9" aria-label="Documents" data-testid="select-docs-filter">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -277,6 +277,7 @@ export default function FactoryOtwTrackingTab({ onEdit }: OtwTrackingTabProps = 
                     </Button>
                     <input
                       id="otw-import-input"
+                      aria-label="Choose File"
                       type="file"
                       accept=".csv,.txt"
                       className="hidden"
