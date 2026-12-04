@@ -78,7 +78,7 @@ export const RETAIL_SACK_VOUCHER_LOCK_MESSAGE =
 
 export function isRetailSackVoucher(voucher: { sourceModule?: string | null; voucherNumber?: string | null }): boolean {
   return voucher.sourceModule?.toLowerCase() === "retail" &&
-    /^RETAIL-SACK-(?:(?:SUB|OFF|REV)-)?\d+$/.test(voucher.voucherNumber ?? "");
+    /^RETAIL-SACK-(?:(?:SUB|OFF|REV|SUBREV)-)?\d+$/.test(voucher.voucherNumber ?? "");
 }
 
 /**
