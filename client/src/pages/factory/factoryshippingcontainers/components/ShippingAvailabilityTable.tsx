@@ -185,6 +185,7 @@ export function ShippingAvailabilityTable() {
                               variant="ghost"
                               onClick={() => deleteMutation.mutate(row.id)}
                               disabled={deleteMutation.isPending}
+                              aria-label="Delete"
                               data-testid={`button-avail-delete-archived-${row.id}`}
                             >
                               <Trash2 className="h-3.5 w-3.5 text-destructive" />

@@ -53,6 +53,7 @@ export function ShippingAvailabilityTableContent({
                 onChange={(e) => setEditing({ ...editing, date: e.target.value })}
                 onKeyDown={handleEditKey}
                 className="h-7 text-xs"
+                aria-label="Date"
                 data-testid={`input-avail-date-${row.id}`}
               />
             </TableCell>
@@ -63,6 +64,7 @@ export function ShippingAvailabilityTableContent({
                 onKeyDown={handleEditKey}
                 className="h-7 text-xs"
                 placeholder="e.g. Maersk"
+                aria-label="Shipping Company"
                 data-testid={`input-avail-company-${row.id}`}
               />
             </TableCell>
@@ -74,6 +76,7 @@ export function ShippingAvailabilityTableContent({
                 onChange={(e) => setEditing({ ...editing, availableContainers: e.target.value })}
                 onKeyDown={handleEditKey}
                 className="h-7 text-xs"
+                aria-label="Available Containers"
                 data-testid={`input-avail-count-${row.id}`}
               />
             </TableCell>
@@ -84,6 +87,7 @@ export function ShippingAvailabilityTableContent({
                 onKeyDown={handleEditKey}
                 className="h-7 text-xs"
                 placeholder="Optional note"
+                aria-label="Note"
                 data-testid={`input-avail-note-${row.id}`}
               />
             </TableCell>
@@ -94,6 +98,7 @@ export function ShippingAvailabilityTableContent({
                 onKeyDown={handleEditKey}
                 className="h-7 text-xs"
                 placeholder="Type anything"
+                aria-label="Details"
                 data-testid={`input-avail-details-${row.id}`}
               />
             </TableCell>
@@ -104,6 +109,7 @@ export function ShippingAvailabilityTableContent({
                   variant="ghost"
                   onClick={() => saveMutation.mutate(editing)}
                   disabled={saveMutation.isPending}
+                  aria-label="Save"
                   data-testid={`button-avail-save-${row.id}`}
                 >
                   <Check className="h-3.5 w-3.5 text-green-600" />
@@ -112,6 +118,7 @@ export function ShippingAvailabilityTableContent({
                   size="icon"
                   variant="ghost"
                   onClick={() => setEditing(null)}
+                  aria-label="Cancel"
                   data-testid={`button-avail-cancel-${row.id}`}
                 >
                   <X className="h-3.5 w-3.5" />
@@ -155,6 +162,7 @@ export function ShippingAvailabilityTableContent({
                       deleteMutation.mutate(row.id);
                     }}
                     disabled={deleteMutation.isPending}
+                    aria-label="Delete"
                     data-testid={`button-avail-delete-${row.id}`}
                   >
                     <Trash2 className="h-3.5 w-3.5 text-destructive" />
@@ -175,6 +183,7 @@ export function ShippingAvailabilityTableContent({
               onKeyDown={handleAddKey}
               className="h-7 text-xs"
               autoFocus
+              aria-label="Date"
               data-testid="input-new-avail-date"
             />
           </TableCell>
@@ -185,6 +194,7 @@ export function ShippingAvailabilityTableContent({
               onKeyDown={handleAddKey}
               className="h-7 text-xs"
               placeholder="e.g. Maersk"
+              aria-label="Shipping Company"
               data-testid="input-new-avail-company"
             />
           </TableCell>
@@ -197,6 +207,7 @@ export function ShippingAvailabilityTableContent({
               onKeyDown={handleAddKey}
               className="h-7 text-xs"
               placeholder="0"
+              aria-label="Available Containers"
               data-testid="input-new-avail-count"
             />
           </TableCell>
@@ -207,6 +218,7 @@ export function ShippingAvailabilityTableContent({
               onKeyDown={handleAddKey}
               className="h-7 text-xs"
               placeholder="Optional note"
+              aria-label="Note"
               data-testid="input-new-avail-note"
             />
           </TableCell>
@@ -217,6 +229,7 @@ export function ShippingAvailabilityTableContent({
               onKeyDown={handleAddKey}
               className="h-7 text-xs"
               placeholder="Type anything"
+              aria-label="Details"
               data-testid="input-new-avail-details"
             />
           </TableCell>
@@ -227,6 +240,7 @@ export function ShippingAvailabilityTableContent({
                 variant="ghost"
                 onClick={() => addMutation.mutate()}
                 disabled={addMutation.isPending || !newRow.date || !newRow.shippingCompany.trim()}
+                aria-label="Save"
                 data-testid="button-new-avail-save"
               >
                 <Check className="h-3.5 w-3.5 text-green-600" />
@@ -244,6 +258,7 @@ export function ShippingAvailabilityTableContent({
                     details: "",
                   });
                 }}
+                aria-label="Cancel"
                 data-testid="button-new-avail-cancel"
               >
                 <X className="h-3.5 w-3.5" />

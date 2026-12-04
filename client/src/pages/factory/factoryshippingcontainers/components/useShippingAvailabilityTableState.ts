@@ -114,7 +114,8 @@ export function useShippingAvailabilityTableState() {
   }
 
   function handleAddKey(e: React.KeyboardEvent) {
-    if (e.key === "Enter") addMutation.mutate();
+    // Enter follows the Save button: a row needs its date and shipping company.
+    if (e.key === "Enter" && newRow.date && newRow.shippingCompany.trim()) addMutation.mutate();
     if (e.key === "Escape") {
       setAdding(false);
       setNewRow({ date: "", shippingCompany: "", availableContainers: "", note: "", details: "" });
