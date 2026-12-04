@@ -39,3 +39,14 @@ export function allocateFactorySackTrip(source){
  if(sum(lines.map(l=>cents(l.payableCost)))!==customerTotal)throw Error("Allocated sack payables do not reconcile");
  return lines;
 }
+
+/** Spread the original, separately posted order charge over all signed bales
+ * once, not once per truck. A zero-goods order uses equal physical weights. */
+export function allocateFactorySackOrderCharge(total, frozenBales) {
+ const amount=cents(total), bales=[...frozenBales].sort((a,b)=>a.baleId-b.baleId);
+ if(!bales.length||bales.some(b=>!Number.isSafeInteger(b.baleId)||b.baleId<1)||new Set(bales.map(b=>b.baleId)).size!==bales.length)
+   throw Error("Invalid order charge bale membership");
+ const goods=bales.map(b=>cents(b.lineTotal));
+ const shares=distribute(amount,sum(goods)===0n?goods.map(()=>1n):goods);
+ return new Map(bales.map((b,i)=>[b.baleId,fixed(shares[i])]));
+}
