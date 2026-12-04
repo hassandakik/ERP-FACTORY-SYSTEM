@@ -89,10 +89,35 @@ jobs:
           path: results.sarif
           retention-days: 5
 
+      # A private repository on GitHub Free has no code scanning: uploads fail
+      # with "Code scanning is not enabled". Upload only where it exists;
+      # otherwise keep the SARIF as an artifact and gate on it in this job.
+      - name: Check code scanning availability
+        id: code_scanning
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          status=$(curl --silent --output "$RUNNER_TEMP/code-scanning.json" --write-out '%{http_code}' \
+            --header "Authorization: Bearer ${GH_TOKEN}" \
+            --header "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/code-scanning/alerts?per_page=1")
+          if [ "$status" = "403" ] && grep -qiE 'not enabled|advanced security' "$RUNNER_TEMP/code-scanning.json"; then
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Code scanning unavailable::Results are kept as a workflow artifact and gated in this job."
+          else
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Upload results to code scanning
+        if: steps.code_scanning.outputs.available == 'true'
         uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
         with:
           sarif_file: results.sarif
+
+      - name: Summarize Scorecard results without code scanning
+        if: steps.code_scanning.outputs.available == 'false'
+        run: node scripts/ci-sarif-gate.mjs results.sarif
 
   zizmor:
     name: zizmor
