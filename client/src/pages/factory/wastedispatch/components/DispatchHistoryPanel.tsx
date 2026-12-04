@@ -128,7 +128,7 @@ export function DispatchHistoryPanel({ model }: { model: WasteDispatchModel }) {
       </CardHeader>
       <CardContent className="p-0">
         {historyLoading && !historyItems.length ? (
-          <div className="flex justify-center py-8" aria-label="Loading dispatches">
+          <div className="flex justify-center py-8" role="status" aria-label="Loading dispatches">
             <Loader2 className="h-5 w-5 animate-spin" />
           </div>
         ) : !historyItems.length && !historyError ? (

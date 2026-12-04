@@ -8,7 +8,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
+import { useEscapeBack } from "@/hooks/use-escape-back";
 import type { EditableShippingField } from "./InvoiceOrderRow";
+import { labelled } from "../factoryA11yProps";
 
 interface Props {
   orderId: number;
@@ -24,6 +26,7 @@ export function EditableShippingCell({ orderId, field, value, multiline = false,
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
   const [saving, setSaving] = useState(false);
+  useEscapeBack(editing ? cancel : null, { priority: "layer" });
 
   function startEdit() {
     setDraft(value ?? "");
@@ -68,10 +71,6 @@ export function EditableShippingCell({ orderId, field, value, multiline = false,
               maxLength={maxLength}
               onChange={(event) => setDraft(event.target.value)}
               onKeyDown={(event) => {
-                if (event.key === "Escape") {
-                  event.stopPropagation();
-                  cancel();
-                }
                 if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
                   event.preventDefault();
                   void save();
@@ -79,7 +78,7 @@ export function EditableShippingCell({ orderId, field, value, multiline = false,
               }}
               disabled={saving}
               className="min-h-[65px] text-xs"
-              data-testid={`input-inline-${field}-${orderId}`}
+              {...labelled(`Edit ${field}`, `input-inline-${field}-${orderId}`)}
             />
           ) : (
             <Input
@@ -98,7 +97,7 @@ export function EditableShippingCell({ orderId, field, value, multiline = false,
               }}
               disabled={saving}
               className="h-8 text-xs"
-              data-testid={`input-inline-${field}-${orderId}`}
+              {...labelled(`Edit ${field}`, `input-inline-${field}-${orderId}`)}
             />
           )}
           <div className="flex justify-end gap-1">

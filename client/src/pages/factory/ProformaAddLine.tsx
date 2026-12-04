@@ -9,6 +9,7 @@ import { SearchField } from "@/components/ui/search-field";
 import { formatUsd } from "@/lib/moneyDisplay";
 import { useProformaAddLineState } from "./useProformaAddLineState";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
+import { ghostIcon } from "./proformaA11y";
 
 export default function ProformaAddLine() {
   const {
@@ -48,7 +49,7 @@ export default function ProformaAddLine() {
           (previously pinned 57px down) sliding underneath it. */}
       <div className="sticky top-0 z-20 bg-background">
         <div className="flex flex-wrap items-center gap-3 border-b px-4 py-3">
-          <Button size="icon" variant="ghost" onClick={goBack} data-testid="button-back">
+          <Button size="icon" variant="ghost" onClick={goBack} aria-label="Back" data-testid="button-back">
             <ArrowLeft className="h-4 w-4" />
           </Button>
           <div className="min-w-40 flex-1">
@@ -227,8 +228,7 @@ export default function ProformaAddLine() {
                 </div>
               </div>
               <Button
-                size="icon"
-                variant="ghost"
+                {...ghostIcon("Clear selection")}
                 className="shrink-0"
                 onClick={() => {
                   setSelectedItem(null);

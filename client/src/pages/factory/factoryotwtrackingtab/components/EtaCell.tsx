@@ -49,6 +49,7 @@ export function EtaCell({
           if (e.key === "Escape") setEditing(false);
         }}
         className="h-8 w-[138px] rounded-lg text-xs"
+        aria-label="ETA"
         data-testid={"input-eta-" + containerId}
       />
     );

@@ -231,6 +231,10 @@ export function ProformaProgressPanel({ model }: { model: FactoryContainerLoadin
           <div
             className="h-full rounded-full bg-primary transition-all"
             style={{ width: `${progressPercent}%` }}
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={progressPercent}
             aria-label={`${model.tr("proforma")} ${progressPercent}%`}
           />
         </div>

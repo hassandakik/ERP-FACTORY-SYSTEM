@@ -10,6 +10,12 @@ import { ContainerStatusBadge } from "./ContainerBadges";
 import { containerTotalValue, type ContainerListViewProps } from "./ContainerListViewHelpers";
 import { useContainerListViewState } from "./useContainerListViewState";
 
+/** A row checkbox is named after its container. */
+const rowCheckbox = (c: { id: number; containerNumber: string }) => ({
+  "aria-label": c.containerNumber,
+  "data-testid": `checkbox-container-${c.id}`,
+});
+
 export function ContainerListViewTableBody({
   expandedSuppliers,
   groups,
@@ -117,7 +123,7 @@ export function ContainerListViewTableBody({
                             return next;
                           });
                         }}
-                        data-testid={`checkbox-container-${c.id}`}
+                        {...rowCheckbox(c)}
                       />
                     </TableCell>
                     <TableCell className="font-mono font-semibold tabular-nums">

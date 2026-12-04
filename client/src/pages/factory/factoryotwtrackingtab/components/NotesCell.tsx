@@ -44,6 +44,7 @@ export function NotesCell({
           if (e.key === "Escape") setEditing(false);
         }}
         className="h-8 min-w-[140px] rounded-lg text-xs"
+        aria-label="Notes"
         data-testid={"input-notes-" + containerId}
       />
     );

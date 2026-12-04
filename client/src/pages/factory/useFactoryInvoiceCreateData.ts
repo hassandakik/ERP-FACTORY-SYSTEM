@@ -10,6 +10,23 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation, useSearch } from "wouter";
 import type { Customer, Location, OrderDetail, Proforma } from "./FactoryInvoiceCreateTypes";
 
+// The draft's own record (bales and charges): the list URL in the cache key would load every order.
+async function fetchOrderDetail(orderId: number | null): Promise<OrderDetail> {
+  const response = await fetch(`/api/factory/customer-orders/${orderId}`, { credentials: "include" });
+  if (!response.ok) throw new Error((await response.json().catch(() => ({}))).message || "Failed to load order");
+  return response.json();
+}
+
+function useDraftOrderDetail(companyId: number | undefined, orderId: number | null) {
+  const orderQueryKey = companyQueryKey("/api/factory/customer-orders", companyId, orderId);
+  const { data: orderDetail } = useQuery<OrderDetail>({
+    queryKey: orderQueryKey,
+    queryFn: () => fetchOrderDetail(orderId),
+    enabled: Boolean(companyId) && !!orderId,
+  });
+  return { orderQueryKey, orderDetail };
+}
+
 export function useFactoryInvoiceCreateData() {
   const { toast } = useToast();
   const { selectedCompany } = useCompany();
@@ -57,10 +74,7 @@ export function useFactoryInvoiceCreateData() {
 
   const customerId = selectedCustomerId ? parseInt(selectedCustomerId) : null;
 
-  const { data: orderDetail } = useQuery<OrderDetail>({
-    queryKey: companyQueryKey("/api/factory/customer-orders", selectedCompany?.id, orderId),
-    enabled: Boolean(selectedCompany?.id) && !!orderId,
-  });
+  const { orderQueryKey, orderDetail } = useDraftOrderDetail(selectedCompany?.id, orderId);
 
   // ── Sync state from loaded existing order (URL ?orderId=) ──────────────────
   useEffect(() => {
@@ -137,7 +151,7 @@ export function useFactoryInvoiceCreateData() {
     onSuccess: () => {
       setScanFlash("success");
       setTimeout(() => setScanFlash(null), 500);
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-orders", orderId] });
+      queryClient.invalidateQueries({ queryKey: orderQueryKey });
       setScanCode("");
       scannerRef.current?.focus();
     },
@@ -157,7 +171,7 @@ export function useFactoryInvoiceCreateData() {
       await modeApiRequest("DELETE", `/api/factory/customer-orders/${orderId}/bales/${baleId}`);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-orders", orderId] });
+      queryClient.invalidateQueries({ queryKey: orderQueryKey });
       toast({ title: "Bale removed" });
     },
     onError: (error: Error) => {
@@ -172,7 +186,7 @@ export function useFactoryInvoiceCreateData() {
       return await res.json();
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-orders", orderId] });
+      queryClient.invalidateQueries({ queryKey: orderQueryKey });
       setChargeName("");
       setChargeAmount("");
       setChargeLedgerAccountId("");
@@ -193,7 +207,7 @@ export function useFactoryInvoiceCreateData() {
       await modeApiRequest("DELETE", `/api/factory/customer-orders/${orderId}/charges/${chargeId}`);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-orders", orderId] });
+      queryClient.invalidateQueries({ queryKey: orderQueryKey });
       toast({ title: "Charge removed" });
     },
     onError: (error: Error) => {

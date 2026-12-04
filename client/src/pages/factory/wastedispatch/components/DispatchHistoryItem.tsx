@@ -61,17 +61,17 @@ export function DispatchHistoryItem({
           if (!isDetailed) toggleHistoryItem(dispatch.id);
         }}
         data-testid={`row-dispatch-${dispatch.id}`}
-        aria-expanded={isOpen}
       >
-        <div className="flex items-center gap-2">
+        {/* The row toggles on click; this button gives keyboard and screen-reader users the same toggle. */}
+        <button type="button" className="flex items-center gap-2 text-left" aria-expanded={isOpen}>
           <ChevronRight
             className={`h-3.5 w-3.5 text-muted-foreground transition-transform ${isOpen ? "rotate-90" : ""}`}
           />
-          <div>
-            <p className="text-xs font-semibold">{dispatch.dispatchNumber}</p>
-            <p className="text-xs text-muted-foreground">{dispatch.dispatchDate}</p>
-          </div>
-        </div>
+          <span>
+            <span className="block text-xs font-semibold">{dispatch.dispatchNumber}</span>
+            <span className="block text-xs text-muted-foreground">{dispatch.dispatchDate}</span>
+          </span>
+        </button>
         <div className="flex flex-wrap items-center gap-3 text-xs">
           <span className="text-muted-foreground">
             {dispatch.totalBales} bale{dispatch.totalBales !== 1 ? "s" : ""}
@@ -113,7 +113,7 @@ export function DispatchHistoryItem({
             </p>
           )}
           {!nearViewport || detailQuery.isLoading || detailQuery.isPending ? (
-            <div className="py-4 text-center" aria-label="Loading bale details">
+            <div className="py-4 text-center" role="status" aria-label="Loading bale details">
               <Loader2 className="mx-auto h-4 w-4 animate-spin" />
             </div>
           ) : detailQuery.isError ? (
