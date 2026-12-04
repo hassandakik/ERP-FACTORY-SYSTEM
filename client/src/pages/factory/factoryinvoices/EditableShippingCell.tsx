@@ -79,6 +79,7 @@ export function EditableShippingCell({ orderId, field, value, multiline = false,
               }}
               disabled={saving}
               className="min-h-[65px] text-xs"
+              aria-label={`Edit ${field}`}
               data-testid={`input-inline-${field}-${orderId}`}
             />
           ) : (
@@ -98,6 +99,7 @@ export function EditableShippingCell({ orderId, field, value, multiline = false,
               }}
               disabled={saving}
               className="h-8 text-xs"
+              aria-label={`Edit ${field}`}
               data-testid={`input-inline-${field}-${orderId}`}
             />
           )}

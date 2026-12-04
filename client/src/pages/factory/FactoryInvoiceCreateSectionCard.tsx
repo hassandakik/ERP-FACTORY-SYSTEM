@@ -123,6 +123,7 @@ export function FactoryInvoiceCreateSectionCard({
                   variant="ghost"
                   size="icon"
                   onClick={() => removeChargeMutation.mutate(charge.id)}
+                  aria-label="Delete"
                   disabled={removeChargeMutation.isPending}
                   data-testid={`button-remove-charge-${charge.id}`}
                 >
@@ -136,7 +137,7 @@ export function FactoryInvoiceCreateSectionCard({
 
       <div className="space-y-2">
         <Select value={chargeType} onValueChange={setChargeType}>
-          <SelectTrigger data-testid="select-charge-type">
+          <SelectTrigger aria-label="Type" data-testid="select-charge-type">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -180,6 +181,7 @@ export function FactoryInvoiceCreateSectionCard({
           <Button
             variant="outline"
             onClick={handleAddCharge}
+            aria-label="Add Charge"
             disabled={
               !orderId ||
               !chargeAmount ||

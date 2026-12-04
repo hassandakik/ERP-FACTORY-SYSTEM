@@ -99,9 +99,11 @@ export function FactoryInvoiceCreateSection({
     <div className="lg:w-[40%] flex flex-col gap-4">
       <Card className="p-4 space-y-4">
         <div>
-          <label className="text-sm font-medium mb-1 block">Customer</label>
+          <label htmlFor="invoice-create-customer" className="text-sm font-medium mb-1 block">
+            Customer
+          </label>
           <Select value={selectedCustomerId} onValueChange={handleCustomerChange} disabled={!!orderId}>
-            <SelectTrigger data-testid="select-customer">
+            <SelectTrigger id="invoice-create-customer" data-testid="select-customer">
               <SelectValue placeholder="Select customer..." />
             </SelectTrigger>
             <SelectContent>
@@ -115,8 +117,11 @@ export function FactoryInvoiceCreateSection({
         </div>
 
         <div>
-          <label className="text-sm font-medium mb-1 block">Date</label>
+          <label htmlFor="invoice-create-date" className="text-sm font-medium mb-1 block">
+            Date
+          </label>
           <Input
+            id="invoice-create-date"
             type="date"
             value={orderDate}
             onChange={(e) => handleDateChange(e.target.value)}
@@ -144,12 +149,12 @@ export function FactoryInvoiceCreateSection({
         )}
 
         <div>
-          <label className="text-sm font-medium mb-1 block">
+          <label htmlFor="invoice-create-location" className="text-sm font-medium mb-1 block">
             <MapPin className="inline h-3 w-3 mr-1" />
             Picking Location
           </label>
           <Select value={selectedLocationId} onValueChange={setSelectedLocationId}>
-            <SelectTrigger data-testid="select-location">
+            <SelectTrigger id="invoice-create-location" data-testid="select-location">
               <SelectValue placeholder="Select location..." />
             </SelectTrigger>
             <SelectContent>
@@ -163,11 +168,12 @@ export function FactoryInvoiceCreateSection({
         </div>
 
         <div>
-          <label className="text-sm font-medium mb-1 block">
+          <label htmlFor="invoice-create-scan" className="text-sm font-medium mb-1 block">
             <ScanLine className="inline h-3 w-3 mr-1" />
             Scan Bale
           </label>
           <Input
+            id="invoice-create-scan"
             ref={scannerRef}
             value={scanCode}
             onChange={(e) => setScanCode(e.target.value)}

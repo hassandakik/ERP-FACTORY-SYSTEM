@@ -42,7 +42,9 @@ export function FactoryInvoicesSection({
         <TableHeader>
           <TableRow className="border-b-2 border-border/60 bg-slate-100/80 hover:bg-slate-100/80 dark:bg-muted dark:hover:bg-muted">
             {/* Drag handle column */}
-            <TableHead className="w-7 px-1" />
+            <TableHead className="w-7 px-1">
+              <span className="sr-only">Drag to reorder</span>
+            </TableHead>
             <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
               Customer
             </TableHead>
