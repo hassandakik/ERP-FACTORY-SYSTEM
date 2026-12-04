@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { AccountDirectoryChunks } from "./AccountDirectoryChunks";
+import { DirectoryChunks } from "@/components/DirectoryChunks";
 import { ErpListTable } from "@/erp-core";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { EmptyState } from "@/components/ui/page-state";
@@ -28,7 +28,7 @@ function AccountTableBody({
   );
   const actions = { ...tableProps, ...tableState };
   return rows.length > 0 ? (
-    <AccountDirectoryChunks
+    <DirectoryChunks
       table
       columns={hideBalances ? 1 : 2}
       count={rows.length}

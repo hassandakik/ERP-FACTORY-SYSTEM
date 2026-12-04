@@ -5,7 +5,7 @@
  * Split out of AccountsLegacy.tsx unchanged, including the Dr/Cr colouring and
  * the hide-balances permission gate.
  */
-import { AccountDirectoryChunks } from "../accounts/AccountDirectoryChunks";
+import { DirectoryChunks } from "@/components/DirectoryChunks";
 import { ArrowRight, Pencil, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { AccountsLegacyModel } from "./useAccountsLegacyModel";
@@ -21,7 +21,7 @@ export function AccountSearchResults({ model }: { model: AccountsLegacyModel }) 
 
   return (
     <div className="rounded-xl border overflow-hidden divide-y">
-      <AccountDirectoryChunks
+      <DirectoryChunks
         count={filteredAccounts.length}
         render={(start, end) =>
           filteredAccounts.slice(start, end).map((acc) => {

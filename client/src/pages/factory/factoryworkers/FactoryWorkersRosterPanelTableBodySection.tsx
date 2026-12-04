@@ -1,4 +1,5 @@
 // Extracted from ./FactoryWorkersRosterPanel.tsx to keep that module under the source-size cap.
+import { DirectoryChunks } from "@/components/DirectoryChunks";
 import { TableBody, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { PEOPLE_TABLE_HEAD_CLASS, PeopleEmptyRow } from "../people/PeopleRoster";
 import { WorkerRosterRow, WorkerRosterSkeletonRow } from "./FactoryWorkerRosterRow";
@@ -30,11 +31,38 @@ export function FactoryWorkersRosterPanelTableBodySection({
   | "setLocation"
   | "statusFilter"
 >) {
+  if (!isLoading && filteredWorkers.length) {
+    return (
+      <DirectoryChunks
+        table
+        columns={11}
+        count={filteredWorkers.length}
+        render={(start, end) =>
+          filteredWorkers
+            .slice(start, end)
+            .map((worker, idx) => (
+              <WorkerRosterRow
+                key={worker.id}
+                worker={worker}
+                idx={start + idx}
+                amountDue={amountDue}
+                canChangeExistingRecords={canChangeExistingRecords}
+                docCounts={docCounts}
+                openEdit={openEdit}
+                openEndContract={openEndContract}
+                reactivateMutation={reactivateMutation}
+                setLocation={setLocation}
+              />
+            ))
+        }
+      />
+    );
+  }
   return (
     <TableBody>
       {isLoading ? (
-        [...Array(6)].map((_, i) => <WorkerRosterSkeletonRow key={i} />)
-      ) : filteredWorkers.length === 0 ? (
+        Array.from({ length: 6 }, (_, i) => <WorkerRosterSkeletonRow key={i} />)
+      ) : (
         <PeopleEmptyRow
           colSpan={11}
           title="No workers found"
@@ -44,21 +72,6 @@ export function FactoryWorkersRosterPanelTableBodySection({
               : "Add your first worker to get started"
           }
         />
-      ) : (
-        filteredWorkers.map((worker, idx) => (
-          <WorkerRosterRow
-            key={worker.id}
-            worker={worker}
-            idx={idx}
-            amountDue={amountDue}
-            canChangeExistingRecords={canChangeExistingRecords}
-            docCounts={docCounts}
-            openEdit={openEdit}
-            openEndContract={openEndContract}
-            reactivateMutation={reactivateMutation}
-            setLocation={setLocation}
-          />
-        ))
       )}
     </TableBody>
   );

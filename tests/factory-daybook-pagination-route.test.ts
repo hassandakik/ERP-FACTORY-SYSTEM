@@ -1,7 +1,22 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+interface DaybookResponse {
+  status(code: number): DaybookResponse;
+  json(body: unknown): unknown;
+  setHeader(name: string, value: string | number): unknown;
+}
+
+type DaybookHandler = (
+  request: {
+    query: Record<string, string>;
+    session: { factoryCompanyId?: number; currentCompanyId?: number; userId?: number; currentRole?: string };
+  },
+  response: DaybookResponse,
+  next: () => void
+) => unknown;
+
 const harness = vi.hoisted(() => ({
-  handlers: new Map<string, (...args: any[]) => unknown>(),
+  handlers: new Map<string, DaybookHandler>(),
   queryResults: [] as unknown[][],
   poolQuery: vi.fn(),
   buildPaginationIntegrityConditions: vi.fn(() => ["source integrity condition"]),
@@ -77,7 +92,7 @@ describe("factory Daybook pagination route", () => {
       ],
     });
     registerFactoryDaybookPaginationRoutes({
-      get: (path: string, ...callbacks: Array<(...args: any[]) => unknown>) => {
+      get: (path: string, ...callbacks: DaybookHandler[]) => {
         harness.handlers.set(path, callbacks.at(-1)!);
       },
     } as never);
@@ -128,7 +143,7 @@ describe("factory Daybook pagination route", () => {
     expect(query).toContain("UNION ALL SELECT * FROM production_rows");
     expect(query).toContain("COALESCE(b.stock_entry_date, b.created_at::date)");
     expect(query).toContain("DISTINCT ON (b.id)");
-    expect(query).toContain("e.event_id IS NOT NULL");
+    expect(query).toContain("b.event_id IS NOT NULL");
     expect(query).toContain("pg_input_is_valid");
     expect(query).toContain("f.created_by =");
     expect(query).toContain("LEFT JOIN factory_raw_stock offload_raw_stock");
@@ -163,7 +178,7 @@ describe("factory Daybook pagination route", () => {
   it("delegates the legacy non-paginated request to the next registered handler", async () => {
     const next = vi.fn();
 
-    await harness.handlers.get("/api/factory/daybook")!({ query: {}, session: {} }, {}, next);
+    await harness.handlers.get("/api/factory/daybook")!({ query: {}, session: {} }, { status: vi.fn(), json: vi.fn(), setHeader: vi.fn() }, next);
 
     expect(next).toHaveBeenCalledOnce();
     expect(harness.poolQuery).not.toHaveBeenCalled();

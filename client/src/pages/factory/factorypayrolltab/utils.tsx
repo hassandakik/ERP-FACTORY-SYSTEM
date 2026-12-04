@@ -19,3 +19,27 @@ export function fmtDate(d: string | null | undefined, fmt: (d: string | Date) =>
   if (!d) return "—";
   return fmt(d);
 }
+
+export function projectionDates(projectionPeriod: "daily" | "weekly" | "biweekly" | "monthly") {
+  const now = new Date();
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const fmtD = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  if (projectionPeriod === "daily") {
+    const t = fmtD(now);
+    return { start: t, end: t };
+  }
+  if (projectionPeriod === "weekly") {
+    const s = new Date(now);
+    s.setDate(now.getDate() - 6);
+    return { start: fmtD(s), end: fmtD(now) };
+  }
+  if (projectionPeriod === "biweekly") {
+    const s = new Date(now);
+    s.setDate(now.getDate() - 13);
+    return { start: fmtD(s), end: fmtD(now) };
+  }
+  // monthly — first to last of current month
+  const first = new Date(now.getFullYear(), now.getMonth(), 1);
+  const last = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+  return { start: fmtD(first), end: fmtD(last) };
+}

@@ -192,7 +192,7 @@ describe.each(hubs)("$name access state", ({ Page, url, tab, permittedUrl = url 
 
     await act(async () => retry.resolve(factoryFullAccess()));
     expect(await screen.findByRole("tab", { name: tab, selected: true })).toBeInTheDocument();
-    expect(screen.getByTestId("protected-factory-panel")).toBeInTheDocument();
+    expect(await screen.findByTestId("protected-factory-panel")).toBeInTheDocument();
     expect(currentUrl()).toBe(permittedUrl);
   });
 
@@ -329,7 +329,7 @@ describe("Accounts access state", () => {
 
     expect(await screen.findByRole("tab", { name: "View Accounts", selected: true })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Find Voucher" })).toBeInTheDocument();
-    expect(screen.getByTestId("accounts-with-balance-count")).toHaveTextContent("1");
+    await waitFor(() => expect(screen.getByTestId("accounts-with-balance-count")).toHaveTextContent("1"));
     expect(screen.getByTestId("button-create-account")).toBeEnabled();
     expect(loadAccess.mock.calls).toEqual([[1], [1]]);
   });

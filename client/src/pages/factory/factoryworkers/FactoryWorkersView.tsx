@@ -1,7 +1,6 @@
 import { ArrowLeft, Layers, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs } from "@/components/ui/tabs";
-import { useHubQueryState } from "@/hooks/use-hub-query-state";
 
 import { FactoryWorkerCategoriesPanel } from "./FactoryWorkerCategoriesPanel";
 import { FactoryWorkersDialogs } from "./FactoryWorkersDialogs";
@@ -18,18 +17,7 @@ interface FactoryWorkersModelProps {
  * The parent hubs clear "mode" whenever a different tab is selected.
  */
 export function FactoryWorkersView({ model }: FactoryWorkersModelProps) {
-  const { showWorkersList, showCategories, categories } = model;
-  const modes = [
-    ...(showWorkersList ? (["list"] as const) : []),
-    ...(showCategories ? (["categories"] as const) : []),
-  ];
-  const [mode, setMode] = useHubQueryState<"list" | "categories">({
-    key: "mode",
-    allowedValues: modes,
-    knownValues: ["list", "categories"],
-    defaultValue: showWorkersList ? "list" : "categories",
-    omitDefault: true,
-  });
+  const { showWorkersList, showCategories, categories, mode, setMode } = model;
 
   if (!showWorkersList && !showCategories) {
     return <div className="rounded-xl border p-5 text-sm text-muted-foreground">No Workers pages are available for this user.</div>;

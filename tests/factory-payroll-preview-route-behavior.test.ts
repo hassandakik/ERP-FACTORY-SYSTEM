@@ -1,24 +1,43 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+interface PayrollResponse {
+  status(code: number): PayrollResponse;
+  json(body: unknown): unknown;
+}
+
+type PayrollHandler = (
+  request: { query?: Record<string, string>; body?: Record<string, unknown> },
+  response: PayrollResponse
+) => unknown;
+
+interface SelectBuilder extends PromiseLike<unknown[]> {
+  from(table: unknown): SelectBuilder;
+  where(condition: unknown): SelectBuilder;
+  orderBy(...columns: unknown[]): SelectBuilder;
+  limit(count: number): SelectBuilder;
+}
+
 const harness = vi.hoisted(() => ({
-  handlers: new Map<string, (...args: any[]) => unknown>(),
+  handlers: new Map<string, PayrollHandler>(),
   selectResults: [] as unknown[][],
   dbSelect: vi.fn(),
+  dueInputs: vi.fn(),
   getFactoryCompanyId: vi.fn(),
 }));
 
 function makeSelectBuilder(result: unknown[]) {
-  const builder: any = {
+  const rows = Promise.resolve(result);
+  const builder: SelectBuilder = {
     from: vi.fn(() => builder),
     where: vi.fn(() => builder),
     orderBy: vi.fn(() => builder),
     limit: vi.fn(() => builder),
-    then: (resolve: (value: unknown[]) => unknown, reject: (reason: unknown) => unknown) =>
-      Promise.resolve(result).then(resolve, reject),
+    then: rows.then.bind(rows),
   };
   return builder;
 }
 
+vi.mock("../server/routes/payroll/core/loadWorkerPayInputs", () => ({ loadWorkerPayInputs: harness.dueInputs }));
 vi.mock("../server/auth", () => ({
   requireAuth: (_req: unknown, _res: unknown, next: () => void) => next(),
 }));
@@ -84,7 +103,7 @@ describe("factory payroll preview route behavior", () => {
     harness.getFactoryCompanyId.mockReturnValue(4);
 
     registerPayrollPreviewRoutes({
-      post: (path: string, ...callbacks: Array<(...args: any[]) => unknown>) => {
+      post: (path: string, ...callbacks: PayrollHandler[]) => {
         harness.handlers.set(path, callbacks.at(-1)!);
       },
     } as never);
@@ -92,7 +111,7 @@ describe("factory payroll preview route behavior", () => {
 
   it("matches Due Today to the default preview for the unpaid period, including missing days, leave and deductions", async () => {
     registerWorkerAmountDueRoutes({
-      get: (path: string, ...callbacks: Array<(...args: any[]) => unknown>) => {
+      get: (path: string, ...callbacks: PayrollHandler[]) => {
         harness.handlers.set(path, callbacks.at(-1)!);
       },
     } as never);
@@ -110,8 +129,13 @@ describe("factory payroll preview route behavior", () => {
       { workerId: 93, attendanceDate: "2026-11-01", status: "Half Day" },
     ];
     const deductions = [{ workerId: 93, amount: "10" }];
-    const paid = workers.map((w) => ({ workerId: w.id, periodEnd: "2026-10-31" }));
-    harness.selectResults.push(workers, paid, [{ workerId: 91, remaining: "200" }], deductions, attendance);
+    harness.dueInputs.mockResolvedValueOnce(workers.map((worker) => ({
+      ...worker, periodStart: "2026-11-01", lastPaidThrough: "2026-10-31",
+      advanceBalance: worker.id === 91 ? "200" : "0", pendingDeductions: worker.id === 93 ? "10" : "0",
+      attendance: worker.id === 91
+        ? [{ status: "Present", count: 24 }, { status: "Leave", count: 1 }, { status: "Absent", count: 1 }]
+        : worker.id === 93 ? [{ status: "Half Day", count: 1 }] : [],
+    })));
     const dueRes = { status: vi.fn(), json: vi.fn() };
     dueRes.status.mockReturnValue(dueRes);
     await harness.handlers.get("/api/factory/workers/amount-due")!({ query: {} }, dueRes);

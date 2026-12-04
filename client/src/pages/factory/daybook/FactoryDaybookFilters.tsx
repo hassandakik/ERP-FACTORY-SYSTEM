@@ -60,7 +60,7 @@ export function FactoryDaybookFilters({ model }: { model: FactoryDaybookModel })
       onClearFilters={model.clearFilters}
       data-testid="factory-daybook-filters"
     >
-      <Select value={model.txTypeFilter} onValueChange={model.setTxTypeFilter}>
+      <Select value={model.txTypeFilter} onValueChange={model.setTxTypeFilter} onOpenChange={model.setTypeMenuOpen}>
         <SelectTrigger
           className="daybook-filter-control w-full"
           aria-label="Transaction type"

@@ -10,13 +10,11 @@ import { eq, and, desc, inArray, isNull } from "drizzle-orm";
 import { factoryWorkers, factoryPayrolls, ledgerAccounts } from "@shared/schema";
 import { receiptAccountCondition } from "../advance-accounting/_helpers";
 import { getFactoryCompanyId } from "./_helpers";
-import {
-  attachProductionBonusesToPayroll,
-  getProductionBonusTotalsForPayrollIds,
-  syncProductionBonusProposalsForPeriod,
-} from "../../../services/payroll/productionBonusPayrollService";
+import { getProductionBonusTotalsForPayrollIds } from "../../../services/payroll/productionBonusPayrollService";
 import { registerWorkerAmountDueRoutes } from "./registerWorkerAmountDueRoutes";
 import { ledgerPostingLeafCondition } from "../../../services/accounting/postableLedgerAccountPolicy";
+
+import { refreshDraftPayrollBonuses } from "../../../services/payroll/refreshDraftPayrollBonuses";
 
 const emptyBonusTotals = () => ({
   approved: 0,
@@ -62,19 +60,7 @@ export function registerPayrollCoreReadRoutes(app: Express) {
         .where(eq(factoryPayrolls.companyId, companyId))
         .orderBy(desc(factoryPayrolls.periodEnd));
 
-      // Only DRAFT periods may generate/attach new proposals. Locked payrolls
-      // remain historical and side-effect free.
-      const draftPeriods = new Set<string>();
-      for (const payroll of payrolls) {
-        if (payroll.status !== "DRAFT") continue;
-        const key = `${payroll.periodStart}:${payroll.periodEnd}`;
-        if (draftPeriods.has(key)) continue;
-        draftPeriods.add(key);
-        await syncProductionBonusProposalsForPeriod(db, companyId, payroll.periodStart, payroll.periodEnd);
-      }
-      for (const payroll of payrolls) {
-        if (payroll.status === "DRAFT") await attachProductionBonusesToPayroll(db, payroll.id);
-      }
+      await refreshDraftPayrollBonuses(db, companyId, payrolls);
 
       const workerIds = [...new Set(payrolls.map((payroll) => payroll.workerId))];
       const workers = workerIds.length

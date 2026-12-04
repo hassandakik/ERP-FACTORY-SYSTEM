@@ -77,9 +77,13 @@ const exactMarkers = [
 const sourceWithModel = `${source}\n${readModuleFamily(path.join(ROOT, "client/src/pages/factory/daybook/useFactoryDaybookModel.ts"))}`;
 // The model now carries the transform's output in source (the plugin skips it
 // there); its markers replace the pre-transform ones in that case.
-const transformCommitted = /\(await fetchAllDaybookEntries\(new URLSearchParams\((?:\w+\.)?queryParams\)\)\)\.filter\(/.test(
-  sourceWithModel
-);
+const modelDir = "client/src/pages/factory/daybook/";
+const [filterState, exportActions, daybookActions] = await Promise.all([
+  read(modelDir + "useFactoryDaybookFilterState.ts"),
+  read(modelDir + "factoryDaybookExportActions.ts"),
+  read(modelDir + "useFactoryDaybookActions.ts"),
+]);
+const sharedExport = daybookActions.includes("factoryDaybookExportActions(fd)");
 assert.match(
   sourceWithModel,
   /return fetchAllDaybookEntries\(new URLSearchParams\(queryParams\), signal\);/,
@@ -90,22 +94,28 @@ assert.doesNotMatch(
   /Loading remaining transactions:/,
   "Daybook must not display partial loaded counts or partial accounting totals"
 );
-const committedMarkers = [
-  'import { fetchAllDaybookEntries } from "@/lib/daybookPaginationClient";',
-  'queryParams.set("startDate", startDate);',
-  'queryParams.set("endDate", endDate);',
-  'if (statusFilter !== "all") queryParams.set("optionalStatus", statusFilter);',
-  "exportFactoryDaybookSummary(exportEntries, ",
-  "exportFactoryDaybookDetailed(exportEntries, ",
-];
-for (const marker of transformCommitted ? committedMarkers : exactMarkers) {
-  const first = sourceWithModel.indexOf(marker);
+function expectUniqueMarker(text, marker) {
+  const first = text.indexOf(marker);
   assert.ok(first >= 0, `Missing exact Daybook source marker: ${marker}`);
-  assert.equal(
-    sourceWithModel.indexOf(marker, first + marker.length),
-    -1,
-    `Ambiguous Daybook source marker: ${marker}`
-  );
+  assert.equal(text.indexOf(marker, first + marker.length), -1, `Ambiguous Daybook source marker: ${marker}`);
+}
+if (sharedExport) {
+  for (const marker of [
+    'queryParams.set("startDate", startDate);',
+    'queryParams.set("endDate", endDate);',
+    'if (statusFilter !== "all") queryParams.set("optionalStatus", statusFilter);',
+  ]) expectUniqueMarker(filterState, marker);
+  for (const marker of [
+    'import { fetchAllDaybookEntries } from "@/lib/daybookPaginationClient";',
+    "const rows = await fetchAllDaybookEntries(new URLSearchParams(context.queryParams));",
+    'const entries = rows.filter((entry) => entry.txType !== "WORKER_EDITED");',
+    "const write = detailed ? exportFactoryDaybookDetailed : exportFactoryDaybookSummary;",
+    "await write(entries, context.formatDisplayDate);",
+    "handleExportToExcel: () => exportWorkbook(false)",
+    "handleExportDetailedToExcel: () => exportWorkbook(true)",
+  ]) expectUniqueMarker(exportActions, marker);
+} else {
+  for (const marker of exactMarkers) expectUniqueMarker(sourceWithModel, marker);
 }
 
 console.log(

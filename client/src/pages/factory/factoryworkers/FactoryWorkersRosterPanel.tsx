@@ -121,7 +121,7 @@ export function FactoryWorkersRosterPanel(props: FactoryWorkersModelProps) {
             activeCount={activeFilterCount}
             onClear={clearAllFilters}
           />
-          <input ref={fileInputRef} type="file" accept=".xlsx,.xls" className="hidden" onChange={handleImportFile} />
+          <input ref={fileInputRef} type="file" accept=".xlsx,.xls" hidden onChange={handleImportFile} />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" className="h-10" data-testid="button-actions-menu">

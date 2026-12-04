@@ -1,19 +1,22 @@
+import { Suspense } from "react";
+import { lazyRetry } from "@/lib/lazyRetry";
 import { useQuery } from "@tanstack/react-query";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { PeopleHubTabStrip } from "@/pages/factory/people/PeopleHubTabStrip";
 import { Users, DollarSign, CalendarDays, Banknote, Gift, ArrowDownCircle } from "lucide-react";
 import FactoryEmployees from "@/pages/factory/FactoryEmployees";
-import FactoryEmployeePayrollTab from "@/pages/factory/FactoryEmployeePayrollTab";
-import FactoryEmployeeAttendanceTab from "@/pages/factory/FactoryEmployeeAttendanceTab";
-import FactoryEmployeeAdvancesTab from "@/pages/factory/FactoryEmployeeAdvancesTab";
-import FactoryEmployeeBonusesTab from "@/pages/factory/FactoryEmployeeBonusesTab";
-import FactoryEmployeeWithdrawalsTab from "@/pages/factory/FactoryEmployeeWithdrawalsTab";
 import { LoadingSkeleton } from "@/components/LoadingSkeleton";
 import { RestrictedTabsState } from "@/components/RestrictedTabsState";
 import { useHubQueryState } from "@/hooks/use-hub-query-state";
 import type { FactoryMyAccess } from "@shared/apiTypes";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
+
+const FactoryEmployeePayrollTab = lazyRetry(() => import("@/pages/factory/FactoryEmployeePayrollTab"));
+const FactoryEmployeeAttendanceTab = lazyRetry(() => import("@/pages/factory/FactoryEmployeeAttendanceTab"));
+const FactoryEmployeeAdvancesTab = lazyRetry(() => import("@/pages/factory/FactoryEmployeeAdvancesTab"));
+const FactoryEmployeeBonusesTab = lazyRetry(() => import("@/pages/factory/FactoryEmployeeBonusesTab"));
+const FactoryEmployeeWithdrawalsTab = lazyRetry(() => import("@/pages/factory/FactoryEmployeeWithdrawalsTab"));
 
 type TabValue = "employees" | "payroll" | "attendance" | "advances" | "bonuses" | "withdrawals";
 
@@ -62,36 +65,38 @@ export default function FactoryEmployeesHub() {
     <Tabs value={effectiveTab} onValueChange={(value) => setTab(value as TabValue)}>
       <PeopleHubTabStrip tabs={visibleOptions} ariaLabel="Employee sections" testIdPrefix="employees" />
 
-      {visibleValues.includes("employees") && (
-        <TabsContent value="employees" className="mt-0">
-          <FactoryEmployees />
-        </TabsContent>
-      )}
-      {visibleValues.includes("payroll") && (
-        <TabsContent value="payroll" className="mt-0">
-          <FactoryEmployeePayrollTab />
-        </TabsContent>
-      )}
-      {visibleValues.includes("attendance") && (
-        <TabsContent value="attendance" className="mt-0">
-          <FactoryEmployeeAttendanceTab />
-        </TabsContent>
-      )}
-      {visibleValues.includes("advances") && (
-        <TabsContent value="advances" className="mt-0">
-          <FactoryEmployeeAdvancesTab />
-        </TabsContent>
-      )}
-      {visibleValues.includes("bonuses") && (
-        <TabsContent value="bonuses" className="mt-0">
-          <FactoryEmployeeBonusesTab />
-        </TabsContent>
-      )}
-      {visibleValues.includes("withdrawals") && (
-        <TabsContent value="withdrawals" className="mt-0">
-          <FactoryEmployeeWithdrawalsTab />
-        </TabsContent>
-      )}
+      <Suspense fallback={<LoadingSkeleton variant="page" />}>
+        {visibleValues.includes("employees") && (
+          <TabsContent value="employees" className="mt-0">
+            <FactoryEmployees />
+          </TabsContent>
+        )}
+        {visibleValues.includes("payroll") && (
+          <TabsContent value="payroll" className="mt-0">
+            <FactoryEmployeePayrollTab />
+          </TabsContent>
+        )}
+        {visibleValues.includes("attendance") && (
+          <TabsContent value="attendance" className="mt-0">
+            <FactoryEmployeeAttendanceTab />
+          </TabsContent>
+        )}
+        {visibleValues.includes("advances") && (
+          <TabsContent value="advances" className="mt-0">
+            <FactoryEmployeeAdvancesTab />
+          </TabsContent>
+        )}
+        {visibleValues.includes("bonuses") && (
+          <TabsContent value="bonuses" className="mt-0">
+            <FactoryEmployeeBonusesTab />
+          </TabsContent>
+        )}
+        {visibleValues.includes("withdrawals") && (
+          <TabsContent value="withdrawals" className="mt-0">
+            <FactoryEmployeeWithdrawalsTab />
+          </TabsContent>
+        )}
+      </Suspense>
     </Tabs>
   );
 }

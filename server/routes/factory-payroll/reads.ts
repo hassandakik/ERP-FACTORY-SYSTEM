@@ -14,11 +14,11 @@ import { eq, and, asc, gte, lte, desc } from "drizzle-orm";
 import { factoryWorkers, factoryPayrolls, ledgerAccounts } from "@shared/schema";
 
 import {
-  attachProductionBonusesToPayroll,
   getProductionBonusTotalsForPayrollIds,
   prepareProductionBonusesForPayroll,
-  syncProductionBonusProposalsForPeriod,
 } from "../../services/payroll/productionBonusPayrollService";
+
+import { refreshDraftPayrollBonuses } from "../../services/payroll/refreshDraftPayrollBonuses";
 
 const emptyTotals = () => ({
   approved: 0,
@@ -57,24 +57,11 @@ export function registerFactoryPayrollReadRoutes(app: Express, requireAuth: Requ
         .where(and(...conditions))
         .orderBy(asc(factoryWorkers.fullName), desc(factoryPayrolls.periodStart));
 
-      // Refresh proposals only where at least one payroll in the result is DRAFT.
-      // This makes historical APPROVED/PAID reads side-effect free.
-      const periodKeys = new Set<string>();
-      for (const result of results) {
-        if (result.payroll.status !== "DRAFT") continue;
-        const key = `${result.payroll.periodStart}:${result.payroll.periodEnd}`;
-        if (periodKeys.has(key)) continue;
-        periodKeys.add(key);
-        await syncProductionBonusProposalsForPeriod(
-          db,
-          companyIdNum,
-          result.payroll.periodStart,
-          result.payroll.periodEnd
-        );
-      }
-      for (const result of results) {
-        if (result.payroll.status === "DRAFT") await attachProductionBonusesToPayroll(db, result.payroll.id);
-      }
+      await refreshDraftPayrollBonuses(
+        db,
+        companyIdNum,
+        results.map((row) => row.payroll)
+      );
 
       const bonusTotals = await getProductionBonusTotalsForPayrollIds(
         db,

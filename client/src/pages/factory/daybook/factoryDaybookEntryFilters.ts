@@ -1,8 +1,8 @@
 // Extracted from ./useFactoryDaybookFiltersModel.ts: pure filtering, grouping and deep-link lookup of Daybook entries.
 import { searchAny } from "@shared/searchNormalization";
 import { isExistingRecordReadOnlyRole } from "@shared/createOnlyRolePolicy";
-import type { DaybookEntry, DisplayEntry } from "./types";
-import { parseBalesMeta, expandBaleEntries, formatDaybookDescription, formatTxType } from "./daybookUtils";
+import type { DaybookEntry } from "./types";
+import { parseBalesMeta, formatDaybookDescription, formatTxType } from "./daybookUtils";
 import type { CondensedRow } from "./useFactoryDaybookModel";
 
 export interface DaybookEntryFilters {
@@ -74,10 +74,12 @@ export function groupCondensedDaybookRows(filteredEntries: DaybookEntry[]): Cond
         fxRateToUsd: e.fxRateToUsd,
         totalAmountUsd: 0,
         key,
+        entries: [],
       };
     }
     // Count individual bales for BALE_STOCK_ENTRY so the count reflects bales not batches
     const baleCount = e.txType === "BALE_STOCK_ENTRY" ? Math.max(parseBalesMeta(e).length, 1) : 1;
+    grouped[key].entries.push(e);
     grouped[key].count += baleCount;
     grouped[key].totalAmountCurrency += parseFloat(e.amountCurrency || "0");
     grouped[key].totalAmountUsd += parseFloat(e.amountUsd || "0");
@@ -87,17 +89,6 @@ export function groupCondensedDaybookRows(filteredEntries: DaybookEntry[]): Cond
     if (b.date !== a.date) return b.date.localeCompare(a.date);
     return a.txType.localeCompare(b.txType);
   });
-}
-
-export function entriesForCondensedRow(filteredEntries: DaybookEntry[], rowKey: string): DisplayEntry[] {
-  const [date, txType, currencyCode] = rowKey.split("|");
-  const raw = filteredEntries.filter(
-    (e) => (e.effectiveDate || e.txDate) === date && e.txType === txType && e.currencyCode === currencyCode
-  );
-  if (txType === "BALE_STOCK_ENTRY") {
-    return raw.map((e) => ({ ...e, _vKey: String(e.id), _source: e }) as DisplayEntry);
-  }
-  return expandBaleEntries(raw);
 }
 
 /** The entry named by ?entryId= (or else ?voucherId=) in the page URL, with the parameter that found it. */

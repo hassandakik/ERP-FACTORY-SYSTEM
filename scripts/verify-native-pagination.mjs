@@ -9,6 +9,7 @@ const files = {
   daybook: "server/routes/factory/factoryDaybookPaginationRoutes.ts",
   daybookIntegrity: "server/services/factory/daybookSourceIntegrity.ts",
   stockEntry: "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts",
+  productionScope: "server/services/factory/productionBaleScope.ts",
   allocation: "server/routes/factory/factoryStockAllocationV5PaginationRoutes.ts",
   common: "server/routes/location/commonInventoryPerformanceRoutes.ts",
   bales: "server/routes/factory/bales/balesCrudRoutes.ts",
@@ -44,8 +45,10 @@ for (const [label, text] of [
   containsAll(
     text,
     [
-      // The daybook also answers filter-option requests without pagination (#2382).
-      /if \(!wantsPagination\(req\)(?: && !filterOptionsOnly)?\) return next\(\)/,
+      // Factory Daybook serves its legacy array and filter metadata for selected companies.
+      label === "daybook"
+        ? /if \(!paginated && !optionsOnly && !\(req\.session\.factoryCompanyId \|\| req\.session\.currentCompanyId\)\) return next\(\)/
+        : /if \(!wantsPagination\(req\)\) return next\(\)/,
       /LIMIT \$\{/,
       /OFFSET \$\{/,
       /COUNT\(\*\)/,
@@ -71,8 +74,14 @@ containsAll(
 
 containsAll(
   source.stockEntry,
-  [/JSONB_AGG/, /lite/, /includeUnassigned/, /status NOT IN \('DELETED', 'REMOVED'\)/],
+  [/JSONB_AGG/, /lite/, /includeUnassigned/, /conditions\.push\(productionBaleEligibleSql\("fb"\)\)/],
   "stock entry history compatibility"
+);
+
+containsAll(
+  source.productionScope,
+  [/"DELETED"/, /"REMOVED"/, /"REPACKED"/, /"PENDING_PRESSING"/, /status NOT IN/, /deleted_at IS NULL/],
+  "shared production status and soft-deletion rules"
 );
 
 containsAll(

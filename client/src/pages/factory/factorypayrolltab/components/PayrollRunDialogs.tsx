@@ -29,28 +29,28 @@ export function PayrollRunDialogs({ payroll }: { payroll: FactoryPayrollState })
           </DialogHeader>
           <div className="flex-1 overflow-y-auto space-y-4 pr-1 min-h-0">
             <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <Label className="text-xs">Period Start</Label>
+              <label className="block space-y-1">
+                <span className="text-xs">Period Start</span>
                 <Input
                   type="date"
                   value={payroll.runForm.periodStart}
                   onChange={(e) => payroll.setRunForm((f) => ({ ...f, periodStart: e.target.value }))}
                   data-testid="input-period-start"
                 />
-              </div>
-              <div className="space-y-1">
-                <Label className="text-xs">Period End</Label>
+              </label>
+              <label className="block space-y-1">
+                <span className="text-xs">Period End</span>
                 <Input
                   type="date"
                   value={payroll.runForm.periodEnd}
                   onChange={(e) => payroll.setRunForm((f) => ({ ...f, periodEnd: e.target.value }))}
                   data-testid="input-period-end"
                 />
-              </div>
+              </label>
             </div>
             <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <Label className="text-xs">Days Count (auto)</Label>
+              <label className="block space-y-1">
+                <span className="text-xs">Days Count (auto)</span>
                 <Input
                   type="number"
                   placeholder="Auto-calculated"
@@ -58,9 +58,9 @@ export function PayrollRunDialogs({ payroll }: { payroll: FactoryPayrollState })
                   onChange={(e) => payroll.setRunForm((f) => ({ ...f, daysCount: e.target.value }))}
                   data-testid="input-days-count"
                 />
-              </div>
-              <div className="space-y-1">
-                <Label className="text-xs">Bonus Per Worker</Label>
+              </label>
+              <label className="block space-y-1">
+                <span className="text-xs">Bonus Per Worker</span>
                 <Input
                   type="number"
                   step="0.01"
@@ -68,7 +68,7 @@ export function PayrollRunDialogs({ payroll }: { payroll: FactoryPayrollState })
                   onChange={(e) => payroll.setRunForm((f) => ({ ...f, bonusPerWorker: e.target.value }))}
                   data-testid="input-bonus"
                 />
-              </div>
+              </label>
             </div>
             <div className="space-y-1">
               <Label className="text-xs">Cash Account (optional, used at payment)</Label>

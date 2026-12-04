@@ -86,7 +86,7 @@ function DirectoryChunk({
 }
 
 /** Mount nearby chunks while keeping native page/table scrolling and variable row heights. */
-export function AccountDirectoryChunks({ count, ...props }: ChunkProps & { count: number }) {
+export function DirectoryChunks({ count, ...props }: ChunkProps & { count: number }) {
   const [printing, setPrinting] = useState(false);
   const [rowHeight, setRowHeight] = useState(40);
   const [showAll, setShowAll] = useState(false);

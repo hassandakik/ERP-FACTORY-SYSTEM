@@ -1,0 +1,37 @@
+import { assertCompanyReadSnapshot, captureCompanyReadSnapshot } from "@/lib/companyCacheScope";
+import type { DaybookEntry } from "./types";
+
+type VoucherLine = { accountName?: string; debitAmount?: string; creditAmount?: string };
+
+async function readVoucherLines(id: number): Promise<VoucherLine[]> {
+  const response = await fetch(`/api/vouchers/${id}/view-entries`, { credentials: "include" });
+  if (!response.ok) throw new Error("Voucher entries could not be loaded");
+  const raw = await response.json();
+  const rows = Array.isArray(raw) ? raw : raw?.entries;
+  if (!Array.isArray(rows) || rows.length === 0) throw new Error("Voucher journal has no available detail lines");
+  return rows;
+}
+
+/** Read each journal once per export. The workbook follows entry order, independent of response order. */
+export async function loadDaybookVoucherLines(entries: DaybookEntry[]) {
+  const scope = captureCompanyReadSnapshot();
+  const ids = new Set<number>();
+  for (const entry of entries) {
+    if (entry.referenceTable === "vouchers" && entry.referenceId) ids.add(entry.referenceId);
+  }
+  const vouchers = [...ids];
+  const result = new Map<number, VoucherLine[]>();
+  const concurrency = 4;
+  for (let start = 0; start < vouchers.length; start += concurrency) {
+    assertCompanyReadSnapshot(scope);
+    const batch = vouchers.slice(start, start + concurrency);
+    try {
+      const rows = await Promise.all(batch.map(readVoucherLines));
+      batch.forEach((id, index) => result.set(id, rows[index]));
+    } catch {
+      throw new Error("Could not verify all Daybook voucher lines. Refresh and retry the detailed export.");
+    }
+  }
+  assertCompanyReadSnapshot(scope);
+  return result;
+}

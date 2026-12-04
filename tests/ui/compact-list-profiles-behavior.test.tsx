@@ -41,6 +41,7 @@ import { useFactoryWorkersRosterState } from "@/pages/factory/factoryworkers/use
 
 function wrapper({ children }: { children: React.ReactNode }) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, queryFn: async () => null } } });
+  client.setQueryData(["/api/factory/my-access", 3], { companyId: 3, hasFactoryAccess: true, hiddenCostFields: [] });
   return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
 }
 

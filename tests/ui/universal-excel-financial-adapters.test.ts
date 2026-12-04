@@ -145,6 +145,19 @@ describe("Phase 7 Factory Daybook exports", () => {
     expect(spec.sheets[0].columns.map((c: { key: string }) => c.key).slice(-2)).toEqual(["Debit", "Credit"]);
   });
 
+  it("reads duplicate voucher journals once and preserves the original entry order across concurrent reads", async () => {
+    const read = vi.fn(async (url: string) => {
+      const id = Number(url.split("/")[3]);
+      if (id === 51) await new Promise((resolve) => setTimeout(resolve, 5));
+      return { ok: true, json: async () => [{ accountName: `Ledger ${id}`, debitAmount: "7.25" }] };
+    });
+    vi.stubGlobal("fetch", read);
+    await exportFactoryDaybookDetailed([51, 52, 51].map((referenceId) => daybookEntry({ referenceId })), (day) => day);
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(mocked.exporter.mock.calls[0][0].sheets[0].rows.map((row: Record<string, unknown>) => row["Account Name"]))
+      .toEqual(["Ledger 51", "Ledger 52", "Ledger 51"]);
+  });
+
   it("rejects a partial detailed journal rather than exporting unaudited DR/CR lines", async () => {
     vi.stubGlobal(
       "fetch",

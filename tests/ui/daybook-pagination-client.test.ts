@@ -77,6 +77,24 @@ describe("factory daybook pagination client", () => {
     });
   });
 
+  it("rejects the entire result if the active company changes while a page is decoded", async () => {
+    const { activateCompanyCacheScope, _testOnly_resetCompanyCacheScope } = await import("@/lib/companyCacheScope");
+    activateCompanyCacheScope(1);
+    try {
+      harness.previousFetch.mockResolvedValueOnce({
+        ok: true,
+        json: async () => {
+          activateCompanyCacheScope(2);
+          return { items: [{ id: 1 }], page: 1, total: 2, totalPages: 2 };
+        },
+      });
+      await expect(fetchAllDaybookEntries(new URLSearchParams())).rejects.toMatchObject({ name: "AbortError" });
+      expect(harness.previousFetch).toHaveBeenCalledTimes(1);
+    } finally {
+      _testOnly_resetCompanyCacheScope();
+    }
+  });
+
   it("does not resolve a full Daybook read until every matching row has arrived", async () => {
     let resolveLastPage!: (response: Response) => void;
     const lastPage = new Promise<Response>((resolve) => {

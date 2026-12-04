@@ -16,7 +16,7 @@ import { formatNumber } from "@/lib/formatNumber";
 import { cn } from "@/lib/utils";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { currencySymbol, formatDaybookDescription, VOUCHER_TX_TYPES } from "./daybookUtils";
-import type { DaybookEntry, DisplayEntry } from "./types";
+import type { DaybookEntry } from "./types";
 import type { FactoryDaybookModel } from "./useFactoryDaybookModel";
 
 const VOIDABLE_TX_TYPES = ["PAYMENT", "RECEIPT", "JOURNAL"];
@@ -38,15 +38,14 @@ function resolvePencilTarget(entry: DaybookEntry): string | null {
   return null;
 }
 
-export function FactoryDaybookEntryRow({ entry, model }: { entry: DisplayEntry; model: FactoryDaybookModel }) {
+export function FactoryDaybookEntryRow({ entry, model }: { entry: DaybookEntry; model: FactoryDaybookModel }) {
   const { isAdminOrOwner, showAmounts, navigate } = model;
-  const de = entry as DisplayEntry;
   const isBaleTransfer = entry.txType === "BALE_TRANSFER";
   const isVoucherBacked = entry.referenceTable === "vouchers" && !!entry.referenceId;
   const canEdit = !!VOUCHER_TX_TYPES[entry.txType] && !!entry.referenceId && entry.txType !== "BALE_STOCK_ENTRY";
   const pencilTarget = resolvePencilTarget(entry);
   const showPencil = pencilTarget && isAdminOrOwner;
-  const comparisonOrderId = showAmounts ? daybookComparisonOrderId(de._source ?? entry) : null;
+  const comparisonOrderId = showAmounts ? daybookComparisonOrderId(entry) : null;
 
   const viewButton = (
     <Button
@@ -57,7 +56,7 @@ export function FactoryDaybookEntryRow({ entry, model }: { entry: DisplayEntry; 
       aria-label="View details"
       onClick={(e) => {
         e.stopPropagation();
-        model.setViewEntry((de._source ?? entry) as DaybookEntry);
+        model.setViewEntry(entry);
       }}
       data-testid={`button-view-${entry.id}`}
     >
@@ -173,7 +172,7 @@ export function FactoryDaybookEntryRow({ entry, model }: { entry: DisplayEntry; 
                 }
                 onClick={(e) => {
                   e.stopPropagation();
-                  model.setDeleteEntry(de._source as DaybookEntry);
+                  model.setDeleteEntry(entry);
                 }}
                 data-testid={`button-delete-${entry.id}`}
               >

@@ -77,7 +77,7 @@ export function renderAuditLogFilters(
   const filterControls = (
     <>
       <Select value={filterAction} onValueChange={setFilterAction} disabled={activityLoading}>
-        <SelectTrigger className={inline ? "h-8 w-44 text-sm" : "text-sm"}>
+        <SelectTrigger aria-label="Filter by action" className={inline ? "h-8 w-44 text-sm" : "text-sm"}>
           <SelectValue placeholder="Action" />
         </SelectTrigger>
         <SelectContent>
@@ -94,7 +94,7 @@ export function renderAuditLogFilters(
         onValueChange={(value) => setFilterModule(value === "all" ? "" : value)}
         disabled={activityLoading}
       >
-        <SelectTrigger className={inline ? "h-8 w-36 text-sm" : "text-sm"}>
+        <SelectTrigger aria-label="Filter by module" className={inline ? "h-8 w-36 text-sm" : "text-sm"}>
           <SelectValue placeholder="Module" />
         </SelectTrigger>
         <SelectContent>

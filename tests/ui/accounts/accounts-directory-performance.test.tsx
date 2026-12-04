@@ -2,7 +2,7 @@ import React from "react";
 import { act, screen, waitFor } from "@testing-library/react";
 import Accounts from "@/pages/Accounts";
 import { queryClient } from "@/lib/queryClient";
-import { AccountDirectoryChunks } from "@/pages/accounts/AccountDirectoryChunks";
+import { DirectoryChunks } from "@/components/DirectoryChunks";
 import { renderPage } from "../pageHarness";
 import { ACCOUNTS, accountsApi } from "./accountsFixtures";
 
@@ -90,7 +90,7 @@ it("opens every directory row for native find and print, then restores viewport 
   vi.stubGlobal("IntersectionObserver", Observer);
   try {
     const page = renderPage(
-      <AccountDirectoryChunks
+      <DirectoryChunks
         count={161}
         render={(start, end) =>
           Array.from({ length: end - start }, (_, i) => <span key={start + i}>Account {start + i}</span>)

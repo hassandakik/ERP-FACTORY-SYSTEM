@@ -55,6 +55,26 @@ const allocations = (w: FactoryWorld, payrollId: number) =>
   );
 
 describe("payroll production bonuses", () => {
+  it("attaches outstanding proposals only to an eligible draft and preserves later list reads", () =>
+    withFactoryWorld(async (w) => {
+      const draft = await payrollWithBonuses(w);
+      const locked = await payrollWithBonuses(w, w.companyId, "APPROVED");
+      const overlapping = await w.one(
+        `INSERT INTO factory_payrolls (company_id, worker_id, period_start, period_end, status)
+         VALUES ($1,$2,'2026-05-01','2026-05-20','DRAFT') RETURNING id`, [w.companyId,draft.workerId]);
+      await w.q("UPDATE factory_production_bonus_allocations SET payroll_id = NULL WHERE payroll_id = ANY($1::int[])",
+        [[draft.payrollId, locked.payrollId]]);
+      const first = await w.agent.get("/api/factory/payrolls").expect(200);
+      const again = await w.agent.get("/api/factory/payrolls").expect(200);
+      expect(again.body).toEqual(first.body);
+      expect(first.body.find((row: { id: number }) => row.id === draft.payrollId)).toMatchObject({
+        productionBonusPendingCount: 2, pendingProductionBonus: "16.00",
+      });
+      expect(await allocations(w, draft.payrollId)).toHaveLength(2);
+      expect(await allocations(w, locked.payrollId)).toEqual([]);
+      expect(await allocations(w, overlapping)).toEqual([]);
+    }));
+
   it("reads only this company's payroll", () =>
     withFactoryWorld(async (w) => {
       expect((await w.agent.get(url("abc"))).status).toBe(400);
