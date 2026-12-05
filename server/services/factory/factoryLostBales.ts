@@ -1,5 +1,6 @@
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
+import { isDeepStrictEqual } from "node:util";
 import { auditLog, factoryBales, locations } from "@shared/schema";
 import { factoryTransferRef } from "@shared/factoryRefStockTransfer";
 import {
@@ -44,7 +45,7 @@ async function previousReceipt(tx: DbTransaction, companyId: number, tableName: 
 }
 
 function assertReplayInput(previous: unknown, actual: unknown) {
-  if (JSON.stringify(previous) !== JSON.stringify(actual)) {
+  if (!isDeepStrictEqual(previous, actual)) {
     throw new HttpError(409, "This request ID belongs to a different stock operation.");
   }
 }
@@ -192,6 +193,11 @@ export async function applyFactoryBaleStockActionTx(
     destinationLocationId: input.destinationLocationId, references: [bale.referenceNumber],
     notes: reason, requestId: input.requestId,
   }, actor) : undefined;
+  const [current] = await tx.select({ locationId: factoryBales.erpLocationId, status: factoryBales.status })
+    .from(factoryBales).where(and(eq(factoryBales.companyId, companyId), eq(factoryBales.id, bale.id)));
+  if (current?.locationId !== input.destinationLocationId || current.status !== "IN_STOCK") {
+    throw new HttpError(409, "The transfer did not update the bale location. Nothing changed.");
+  }
   const result: FactoryBaleStockActionResult = { reference: bale.referenceNumber,
     status: "IN_STOCK", locationId: input.destinationLocationId, transferNumber: transfer?.voucherNumber };
   await writeAuditEvent({
