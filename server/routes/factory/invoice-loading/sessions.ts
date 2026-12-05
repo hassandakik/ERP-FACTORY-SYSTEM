@@ -1,3 +1,4 @@
+import { factoryOperationalLocationRefusal } from "../../../services/factory/operationalLocationPolicy";
 /**
  * factoryInvoiceLoadingRoutes: InvoiceLoadingSession endpoints.
  *
@@ -138,6 +139,9 @@ export function registerInvoiceLoadingSessionRoutes(app: Express) {
         if (locationId && !(await isFactorySessionLocation(req.session, locationId))) {
           return res.status(400).json({ message: "Location not found" });
         }
+
+        const refusal = await factoryOperationalLocationRefusal(req, locationId);
+        if (refusal) return res.status(403).json({ message: refusal });
 
         const [session] = await db
           .insert(factoryInvoiceLoadingSessions)
