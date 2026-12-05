@@ -31,6 +31,7 @@ export function registerFactoryLocationInventoryExportRoutes(app: Express) {
         bales,
         companyId,
         includeCost,
+        bookView: req.query.view === "book",
       });
       const {
         locationMap,
@@ -49,7 +50,7 @@ export function registerFactoryLocationInventoryExportRoutes(app: Express) {
       const baleCols: Array<{ header: string; key: string; width: number }> = [
         { header: "Location", key: "locationName", width: 22 },
         { header: "Bale Ref #", key: "referenceNumber", width: 24 },
-        { header: "Status", key: "status", width: 14 },
+        ...(req.query.view === "book" ? [{ header: "Status", key: "status", width: 14 }] : []),
         { header: "Article Code", key: "articleCode", width: 18 },
         { header: "Product Name", key: "productName", width: 38 },
         { header: "Category", key: "category", width: 22 },
@@ -113,7 +114,7 @@ export function registerFactoryLocationInventoryExportRoutes(app: Express) {
       const garbageBaleColsAll: Array<{ header: string; key: string; width: number }> = [
         { header: "Location", key: "locationName", width: 22 },
         { header: "Bale Ref #", key: "referenceNumber", width: 24 },
-        { header: "Status", key: "status", width: 14 },
+        ...(req.query.view === "book" ? [{ header: "Status", key: "status", width: 14 }] : []),
         { header: "Bale Code", key: "baleCode", width: 18 },
         { header: "Article Code", key: "articleCode", width: 18 },
         { header: "Product Name", key: "productName", width: 38 },
