@@ -18,6 +18,7 @@
  *   MC-2 transfer legs refuse generic financial edits; the Payment/Receipt\n *        editor allows only audited, amount-neutral ledger-account corrections.
  */
 import request from "supertest";
+import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { db, pool } from "../server/db";
@@ -27,7 +28,8 @@ import { writeDaybookEntry as sharedDaybookWriter } from "../server/services/fac
 import { writeDaybookEntry as payrollDaybookWriter } from "../server/routes/payroll/core/_helpers";
 import { writeDaybookEntry as factoryDaybookWriter } from "../server/routes/factory/_helpers";
 import { assertStockImportAllowedTx } from "../server/services/factory/stockImportPolicy";
-import { isValueNeutralBaleStatusChange } from "../server/services/factory/baleStatusPolicy";
+import { factoryStockValuation } from "../server/services/accounting/perpetualInventory/factoryValuation";
+import { baleValueClass, isValueNeutralBaleStatusChange } from "../server/services/factory/baleStatusPolicy";
 import { runWithDatabaseMaintenanceScope } from "../server/services/security/databaseScopeRuntimeContext";
 import { deleteAuditLogRowsForTests } from "./helpers/auditLogCleanup";
 import { withFixtureTransaction } from "./helpers/voucherFixtureTransaction";
@@ -194,6 +196,45 @@ describe("F3: bale status changes", () => {
     expect(isValueNeutralBaleStatusChange("PRESSED", "IN_STOCK")).toBe(false);
     expect(isValueNeutralBaleStatusChange("IN_STOCK", "REMOVED")).toBe(false);
     expect(isValueNeutralBaleStatusChange("IN_STOCK", "RESERVED_FOR_ORDER", new Date())).toBe(false);
+  });
+
+  it("retains the book value of a missing REF and restores it exactly once", async () => {
+    expect(baleValueClass("LOST")).toBe("finished");
+    expect(isValueNeutralBaleStatusChange("IN_STOCK", "LOST")).toBe(false);
+    expect(isValueNeutralBaleStatusChange("LOST", "IN_STOCK")).toBe(false);
+
+    const ref = "P19C-LOST-REF";
+    const id = await bale("IN_STOCK", ref);
+    await pool.query("UPDATE factory_bales SET erp_location_id = $2, quantity = 1 WHERE id = $1", [id, ctx.locationId]);
+    const value = async () => asMaintenance(async () => (await factoryStockValuation(db, ctx.companyId)).finished.toFixed(2));
+    const before = await value();
+    const input = { expectedCompanyId: ctx.companyId, references: [ref], requestId: randomUUID() };
+    const bad = await agent.post("/api/factory/ref-stock-transfers/lost/confirm").send({
+      ...input, references: [ref, "P19C-NOT-FOUND"],
+    });
+    expect(bad.status).toBe(409);
+    expect((await baleStatus(id)).status).toBe("IN_STOCK");
+    const preview = await agent.post("/api/factory/ref-stock-transfers/lost/preview").send({
+      expectedCompanyId: ctx.companyId, references: [ref],
+    });
+    expect(preview.status).toBe(200);
+    expect(preview.body[0]).toMatchObject({ reference: ref, status: "IN_STOCK", locationId: ctx.locationId });
+    const lost = await agent.post("/api/factory/ref-stock-transfers/lost/confirm").send(input);
+    expect(lost.status).toBe(200);
+    expect((await baleStatus(id)).status).toBe("LOST");
+    expect(await value()).toBe(before);
+    const repeated = await agent.post("/api/factory/ref-stock-transfers/lost/confirm").send(input);
+    expect(repeated.status).toBe(200);
+    expect(repeated.body).toEqual(lost.body);
+    const recover = { expectedCompanyId: ctx.companyId, baleId: id, reference: ref,
+      expectedStatus: "LOST", sourceLocationId: ctx.locationId, destinationLocationId: ctx.locationId, requestId: randomUUID() };
+    const restored = await agent.post("/api/factory/bales/lookup/stock-actions").send(recover);
+    expect(restored.status).toBe(200);
+    expect(restored.body).toMatchObject({ reference: ref, status: "IN_STOCK", locationId: ctx.locationId });
+    expect((await baleStatus(id)).status).toBe("IN_STOCK");
+    expect(await value()).toBe(before);
+    expect((await agent.post("/api/factory/bales/lookup/stock-actions").send(recover)).body).toEqual(restored.body);
+    expect(await value()).toBe(before);
   });
 
   it("is Admin/Owner only", async () => {
