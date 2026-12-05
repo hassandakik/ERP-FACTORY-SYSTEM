@@ -1,3 +1,4 @@
+import { factoryOperationalLocationRefusal } from "../../../../services/factory/operationalLocationPolicy";
 // Extracted from ./scan.ts to keep that module under the source-size cap.
 import type { Request, Response } from "express";
 import { parseId } from "../../../../lib/parseId";
@@ -31,6 +32,9 @@ export async function validateOrderBaleScanRequest(req: Request, res: Response) 
   if (!(await isFactorySessionLocation(req.session, locationId))) {
     return { done: true as const, value: res.status(400).json({ message: "Location not found" }) };
   }
+
+  const refusal = await factoryOperationalLocationRefusal(req, locationId);
+  if (refusal) return { done: true as const, value: res.status(403).json({ message: refusal }) };
 
   const isPriorityScan = req.body.priorityScan === true;
   if (isPriorityScan && (req.body.allowBypassProforma === true || req.body.allowBypassOverload === true)) {
