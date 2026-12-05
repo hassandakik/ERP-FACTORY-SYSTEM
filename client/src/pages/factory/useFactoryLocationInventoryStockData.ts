@@ -188,7 +188,7 @@ export function useFactoryLocationInventoryStockData() {
     hideSellingPrice,
     hideZeroAvailable,
     inventoryData,
-    inventoryLoading: proformaMode ? inventoryLoading : bookInventoryLoading,
+    inventoryLoading: proformaMode ? inventoryLoading : bookInventoryLoading || inventoryLoading,
     bookInventoryError: !proformaMode && bookInventoryError,
     refetchBookInventory,
     isSilentAutoSaveRef,
