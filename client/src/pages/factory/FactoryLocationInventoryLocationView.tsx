@@ -35,7 +35,7 @@ export function FactoryLocationInventoryLocationView({ inventory }: { inventory:
   return (
     <div className="factory-location-inventory inventory-location-view p-4 md:p-6 w-full space-y-6">
       {/* Header */}
-      <PageHeader title="Location Inventory" subtitle="Physical bales on ground by location">
+      <PageHeader title="Location Inventory" subtitle="Owned inventory by location, including lost bales">
         <ExportButton
           size="sm"
           className="inventory-export-button"
