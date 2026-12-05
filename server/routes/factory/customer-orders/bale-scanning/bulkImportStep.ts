@@ -1,4 +1,4 @@
-import { factoryOperationalLocationRefusal } from "../../../../services/factory/operationalLocationPolicy";
+import { factoryOperationalLocationPolicy } from "../../../../services/factory/operationalLocationPolicy";
 // Extracted from ./bulk-import.ts: a stage of bulk-import.
 import { parseId } from "../../../../lib/parseId";
 import { db } from "../../../../db";
@@ -6,6 +6,7 @@ import { factoryBaleProducts, customerOrders, customerOrderBales } from "@shared
 import { eq, and } from "drizzle-orm";
 import { isFactorySessionLocation } from "../../../helpers/companyOwnership";
 import type { Request, Response } from "express";
+import { operationalLocationAllowed, BEIRUT_PORT_ONLY_MESSAGE } from "@shared/factoryOperationalLocation";
 
 export async function bulkImportStep({ req, res }: { req: Request; res: Response }) {
   const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
@@ -27,8 +28,8 @@ export async function bulkImportStep({ req, res }: { req: Request; res: Response
   if (!(await isFactorySessionLocation(req.session, locationId))) {
     return { done: true as const, value: res.status(400).json({ message: "Location not found" }) };
   }
-  const refusal = await factoryOperationalLocationRefusal(req, locationId);
-  if (refusal) return { done: true as const, value: res.status(403).json({ message: refusal }) };
+  const locationPolicy = await factoryOperationalLocationPolicy(req);
+  if (!operationalLocationAllowed(locationPolicy, locationId)) return { done: true as const, value: res.status(403).json({ message: BEIRUT_PORT_ONLY_MESSAGE }) };
   const scannerName: string | null = req.session?.username || req.session?.name || req.session?.email || null;
 
   const [order] = await db
@@ -56,6 +57,9 @@ export async function bulkImportStep({ req, res }: { req: Request; res: Response
     };
   }
 
+  if (order.locationId != null && !operationalLocationAllowed(locationPolicy, order.locationId)) {
+    return { done: true as const, value: res.status(403).json({ message: BEIRUT_PORT_ONLY_MESSAGE }) };
+  }
   const parsedLocationId = parseInt(locationId);
 
   // Get all products for this company for matching
@@ -80,6 +84,7 @@ export async function bulkImportStep({ req, res }: { req: Request; res: Response
     refNumbersRaw,
     ignoreProforma,
     hasRefNumbers,
+    locationPolicy,
     scannerName,
     order,
     parsedLocationId,
