@@ -42,7 +42,9 @@ export function baleValueClass(status: string | null | undefined): BaleValueClas
 
 /** The statuses the generic status routes accept as a target. */
 export const VALUE_NEUTRAL_TARGET_STATUSES = [
-  ...FINISHED_GOODS_BALE_STATUSES,
+  "IN_STOCK",
+  "RESERVED_FOR_ORDER",
+  "RESERVED_FOR_DISPATCH",
   ...PRE_STOCK_BALE_STATUSES,
   "PENDING_PRESSING",
 ] as const;
