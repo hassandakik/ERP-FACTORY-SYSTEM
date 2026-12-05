@@ -136,6 +136,20 @@ export function registerV5ContainerPlanBaleRoutes(app: Express): void {
           assignedVia = baleCodes.length > 0 && baleIds.length === 0 ? "SCAN" : "MANUAL";
         }
 
+        // Serialize assignment against missing-stock marking and recovery.
+        const requestedIds = [...new Set(requested.flatMap(item => item.bale ? [item.bale.id] : []))].sort((a, b) => a - b);
+        if (requestedIds.length) {
+          const locked = await client.query<{ id: number; status: string }>(
+            "SELECT id, status FROM factory_bales WHERE company_id = $1 AND id = ANY($2::int[]) AND deleted_at IS NULL ORDER BY id FOR UPDATE",
+            [companyId, requestedIds]
+          );
+          const statusById = new Map(locked.rows.map(row => [Number(row.id), row.status]));
+          requested = requested.map(item => {
+            if (!item.bale) return item;
+            const status = statusById.get(item.bale.id);
+            return { ...item, bale: status === undefined || status === "LOST" ? null : { ...item.bale, status: status as typeof item.bale.status } };
+          });
+        }
         const decision = planBaleAssignment(target, requested);
 
         if (decision.accepted.length > 0) {
