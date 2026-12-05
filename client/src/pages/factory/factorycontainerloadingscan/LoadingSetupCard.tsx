@@ -66,7 +66,7 @@ export function LoadingSetupCard({ model }: { model: FactoryContainerLoadingScan
           <SetupLabel htmlFor="loading-setup-customer" icon={UserRound}>
             {model.tr("customer")}
           </SetupLabel>
-          <Select value={model.selectedCustomerId} onValueChange={model.setSelectedCustomerId} disabled={!!orderId || model.locations.length <= 1}>
+          <Select value={model.selectedCustomerId} onValueChange={model.setSelectedCustomerId} disabled={!!orderId}>
             <SelectTrigger {...CUSTOMER_TRIGGER}>
               <SelectValue placeholder={model.tr("selectCustomer")} />
             </SelectTrigger>
@@ -84,7 +84,7 @@ export function LoadingSetupCard({ model }: { model: FactoryContainerLoadingScan
           <SetupLabel htmlFor="loading-setup-location" icon={MapPin}>
             {model.tr("loadingLocation")}
           </SetupLabel>
-          <Select value={model.selectedLocationId} onValueChange={model.setSelectedLocationId} disabled={!!orderId}>
+          <Select value={model.selectedLocationId} onValueChange={model.setSelectedLocationId} disabled={!!orderId || model.locations.length <= 1}>
             <SelectTrigger {...LOCATION_TRIGGER}>
               <SelectValue placeholder={model.tr("selectLocation")} />
             </SelectTrigger>
