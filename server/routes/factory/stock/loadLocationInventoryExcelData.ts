@@ -26,7 +26,7 @@ export async function loadLocationInventoryExcelData(req: Request, res: Response
   const includeCost = req.query.includeCost !== "0" && !fCfg?.hideAvgCost && !userVis.hideCost;
   const includeSellPrice = req.query.includeSellPrice !== "0" && !fCfg?.hideSellingPrice && !userVis.hideSelling;
 
-  // Export the same available physical bales shown on the inventory page.
+  // Book exports match the owned inventory view. Legacy consumers retain available stock.
   const bales = await db
     .select()
     .from(factoryBales)
@@ -34,7 +34,7 @@ export async function loadLocationInventoryExcelData(req: Request, res: Response
       and(
         eq(factoryBales.companyId, companyId),
         eq(factoryBales.erpLocationId, locationId),
-        eq(factoryBales.status, "IN_STOCK"),
+        req.query.view === "book" ? inArray(factoryBales.status, ["IN_STOCK", "LOST"]) : eq(factoryBales.status, "IN_STOCK"),
         isNull(factoryBales.deletedAt),
         not(hasCurrentBaleOrder(companyId))
       )
