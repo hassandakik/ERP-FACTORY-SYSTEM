@@ -1,4 +1,4 @@
-import { factoryOperationalLocationRefusal } from "../../../services/factory/operationalLocationPolicy";
+import { factoryOperationalLocationPolicy } from "../../../services/factory/operationalLocationPolicy";
 /**
  * factoryInvoiceLoadingRoutes: InvoiceLoadingSession endpoints.
  *
@@ -6,6 +6,7 @@ import { factoryOperationalLocationRefusal } from "../../../services/factory/ope
  * first-match, so that order is behaviour.
  */
 import type { Express, Request, Response } from "express";
+import { operationalLocationAllowed, BEIRUT_PORT_ONLY_MESSAGE } from "@shared/factoryOperationalLocation";
 import { parseId, parseOptionalId } from "../../../lib/parseId";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
@@ -140,8 +141,9 @@ export function registerInvoiceLoadingSessionRoutes(app: Express) {
           return res.status(400).json({ message: "Location not found" });
         }
 
-        const refusal = await factoryOperationalLocationRefusal(req, locationId);
-        if (refusal) return res.status(403).json({ message: refusal });
+        const locationPolicy = await factoryOperationalLocationPolicy(req);
+        const effectiveLocationId = locationId || (locationPolicy.restricted ? locationPolicy.allowedLocationId : null);
+        if (!operationalLocationAllowed(locationPolicy, effectiveLocationId)) return res.status(403).json({ message: BEIRUT_PORT_ONLY_MESSAGE });
 
         const [session] = await db
           .insert(factoryInvoiceLoadingSessions)
@@ -149,7 +151,7 @@ export function registerInvoiceLoadingSessionRoutes(app: Express) {
             companyId,
             invoiceId,
             customerId: invoice.customerId,
-            locationId: locationId ? parseInt(locationId) : null,
+            locationId: effectiveLocationId ? Number(effectiveLocationId) : null,
             status: "OPEN",
             truckNo: truckNo || null,
             driverName: driverName || null,
