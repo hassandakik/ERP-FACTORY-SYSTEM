@@ -1,3 +1,5 @@
+import { factoryOperationalLocationPolicy } from "../../services/factory/operationalLocationPolicy";
+import { operationalLocationAllowed, BEIRUT_PORT_ONLY_MESSAGE } from "@shared/factoryOperationalLocation";
 // Extracted from ./factoryStockAllocationV3Routes.ts
 import type { Express, Request, Response } from "express";
 import { parseId } from "../../lib/parseId";
@@ -55,6 +57,8 @@ export function registerStockAllocationV3LoadBaleRoutes(app: Express) {
         if (load.status !== "loading")
           return res.status(400).json({ message: "Can only scan bales into a load that is currently Loading" });
 
+        const locationPolicy = await factoryOperationalLocationPolicy(req);
+        if (locationPolicy.restricted && locationPolicy.allowedLocationId === null) return res.status(403).json({ message: BEIRUT_PORT_ONLY_MESSAGE });
         const scanLower = scanCode.toLowerCase().trim();
 
         type ScannedBaleRow = {
@@ -74,6 +78,7 @@ export function registerStockAllocationV3LoadBaleRoutes(app: Express) {
                weight_kg AS "weightKg", status
         FROM factory_bales
         WHERE company_id = ${companyId}
+          ${locationPolicy.restricted ? sql`AND erp_location_id = ${locationPolicy.allowedLocationId}` : sql``}
           AND (
             LOWER(reference_number) = ${scanLower}
             OR LOWER(bale_code) = ${scanLower}
@@ -93,6 +98,7 @@ export function registerStockAllocationV3LoadBaleRoutes(app: Express) {
                  weight_kg AS "weightKg", status
           FROM factory_bales
           WHERE company_id = ${companyId}
+            ${locationPolicy.restricted ? sql`AND erp_location_id = ${locationPolicy.allowedLocationId}` : sql``}
             AND LOWER(article_code) = ${scanLower}
             AND status = 'IN_STOCK'
           ORDER BY id
@@ -152,8 +158,8 @@ export function registerStockAllocationV3LoadBaleRoutes(app: Express) {
         const user = getUserInfo(req);
         const selectedBale = bale;
         const [added] = await db.transaction(async (tx) => {
-          const [locked] = await tx.select({ status: factoryBales.status }).from(factoryBales).where(and(eq(factoryBales.companyId, companyId), eq(factoryBales.id, selectedBale.id))).for("update");
-          if (!locked || locked.status === "LOST" || locked.status !== selectedBale.status) return [];
+          const [locked] = await tx.select({ status: factoryBales.status, erpLocationId: factoryBales.erpLocationId }).from(factoryBales).where(and(eq(factoryBales.companyId, companyId), eq(factoryBales.id, selectedBale.id))).for("update");
+          if (!locked || locked.status === "LOST" || locked.status !== selectedBale.status || !operationalLocationAllowed(locationPolicy, locked.erpLocationId)) return [];
           return tx
           .insert(factoryV3LoadBales)
           .values({

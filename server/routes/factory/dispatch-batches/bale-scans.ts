@@ -1,3 +1,5 @@
+import { factoryOperationalLocationPolicy } from "../../../services/factory/operationalLocationPolicy";
+import { operationalLocationAllowed, BEIRUT_PORT_ONLY_MESSAGE } from "@shared/factoryOperationalLocation";
 /**
  * factoryDispatchBatchRoutes: DispatchBaleScan endpoints.
  *
@@ -56,6 +58,7 @@ export function registerDispatchBaleScanRoutes(app: Express) {
 
         const { barcode } = req.body;
         if (!barcode) return res.status(400).json({ message: "barcode is required" });
+        const locationPolicy = await factoryOperationalLocationPolicy(req);
 
         const result = await db.transaction(async (tx) => {
           // 1. Validate ride
@@ -98,6 +101,7 @@ export function registerDispatchBaleScanRoutes(app: Express) {
           if (!bale) throw new Error(`Bale "${barcode}" not found`);
 
           // 4. Bale must be IN_STOCK
+          if (!operationalLocationAllowed(locationPolicy, bale.erpLocationId)) throw new Error(BEIRUT_PORT_ONLY_MESSAGE);
           if (bale.status !== "IN_STOCK")
             throw new Error(`Bale ${barcode} is not available — current status: ${bale.status}`);
 
@@ -225,7 +229,7 @@ export function registerDispatchBaleScanRoutes(app: Express) {
           msg.includes("cancelled") ||
           msg.includes("dispatched") ||
           msg.includes("invoiced");
-        res.status(is400 ? 400 : 500).json({ message: getErrorMessage(err) });
+        res.status(getErrorMessage(err) === BEIRUT_PORT_ONLY_MESSAGE ? 403 : is400 ? 400 : 500).json({ message: getErrorMessage(err) });
       }
     }
   );

@@ -11,12 +11,14 @@ import { eq, and, sql } from "drizzle-orm";
 import { resultRows, firstRow } from "../../../../lib/queryResult";
 import { resolveScannedBalePrice, type ScannedBaleProformaPrice } from "./scannedBalePrice";
 import { bulkImportStep } from "./bulkImportStep";
+import { operationalLocationAllowed } from "@shared/factoryOperationalLocation";
 
 export async function bulkImportOrderBales(req: Request, res: Response) {
   const bulkImportCounters = await bulkImportStep({ req, res });
   if (bulkImportCounters.done) return { done: true as const, value: bulkImportCounters.value };
   const {
     hasRefNumbers,
+    locationPolicy,
     refNumbersRaw,
     order,
     companyId,
@@ -75,6 +77,7 @@ export async function bulkImportOrderBales(req: Request, res: Response) {
             and(
               eq(factoryBales.companyId, companyId),
               eq(factoryBales.referenceNumber, refNum),
+              locationPolicy.restricted ? eq(factoryBales.erpLocationId, parsedLocationId) : undefined,
               eq(factoryBales.status, "IN_STOCK")
             )
           )
@@ -88,13 +91,14 @@ export async function bulkImportOrderBales(req: Request, res: Response) {
               and(
                 eq(factoryBales.companyId, companyId),
                 eq(factoryBales.baleCode, refNum),
+                locationPolicy.restricted ? eq(factoryBales.erpLocationId, parsedLocationId) : undefined,
                 eq(factoryBales.status, "IN_STOCK")
               )
             )
             .for("update");
         }
 
-        if (!bale) return { kind: "notFound" as const };
+        if (!bale || !operationalLocationAllowed(locationPolicy, bale.erpLocationId)) return { kind: "notFound" as const };
         if (alreadyAddedBaleIds.has(bale.id)) return { kind: "skipDuplicate" as const };
 
         const baleProductForCapacity = bale.productId ? allProducts.find((p) => p.id === bale.productId) : null;
