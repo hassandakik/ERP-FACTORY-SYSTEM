@@ -1,5 +1,6 @@
 // Extracted from ./useStockEntryTabCartActions.ts
 import { useEffect, useMemo } from "react";
+import { useFactoryOperationalLocations } from "@/hooks/useFactoryOperationalLocations";
 import { useMutation } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
 import type { FactoryBaleProduct } from "@shared/schema";
@@ -159,13 +160,7 @@ export function useStockEntryTabScanning({
   });
 
   const activeProducts = useMemo(() => (baleProducts || []).filter((p) => p.active), [baleProducts]);
-  const activeLocations = useMemo(() => (locations || []).filter((l) => l.active), [locations]);
-
-  useEffect(() => {
-    if (activeLocations && activeLocations.length === 1 && !selectedLocationId) {
-      setSelectedLocationId(activeLocations[0].id.toString());
-    }
-  }, [activeLocations, selectedLocationId, setSelectedLocationId]);
+  const { options: activeLocations } = useFactoryOperationalLocations(locations, selectedLocationId, setSelectedLocationId);
 
   useEffect(() => {
     const active = document.activeElement;
