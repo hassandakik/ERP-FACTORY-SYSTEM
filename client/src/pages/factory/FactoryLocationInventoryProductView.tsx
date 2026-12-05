@@ -60,7 +60,7 @@ export function FactoryLocationInventoryProductView({ inventory }: { inventory: 
               Location Inventory
             </Badge>
             <span className="text-xs text-muted-foreground" data-testid="text-subtitle">
-              Physical bales · IN_STOCK
+              {inventory.proformaMode ? "Available physical bales" : "Owned bales · In stock + Lost"}
             </span>
           </>
         }
@@ -117,7 +117,7 @@ export function FactoryLocationInventoryProductView({ inventory }: { inventory: 
       </PageHeader>
 
       {/* KPI cards: each stock quantity shows the combined total and both categories. */}
-      {!inventory.inventoryLoading && (
+      {!inventory.inventoryLoading && !inventory.bookInventoryError && (
         <div className="inventory-kpi-grid grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
           <BreakdownStatCard
             icon={<Package className="h-4 w-4 text-blue-400" />}
@@ -137,6 +137,16 @@ export function FactoryLocationInventoryProductView({ inventory }: { inventory: 
             unit="KG"
             accent="bg-emerald-500/10"
           />
+          {!inventory.proformaMode && (
+            <StatCard
+              className="inventory-stat-card"
+              icon={<AlertTriangle className="h-4 w-4 text-amber-400" />}
+              label="Lost Bales"
+              value={inventory.activeInventoryData.reduce((sum, product) => sum + (product.lostCount ?? 0), 0).toLocaleString()}
+              sub="Included in total bales and values; not available for loading"
+              accent="bg-amber-500/10"
+            />
+          )}
           <StatCard
             className="inventory-stat-card inventory-kpi-categories"
             icon={<Layers className="h-4 w-4 text-purple-400" />}
@@ -272,7 +282,11 @@ export function FactoryLocationInventoryProductView({ inventory }: { inventory: 
       )}
 
       {/* Main card — toolbar + table */}
-      <FactoryLocationInventoryProductTable
+      {inventory.bookInventoryError ? (
+        <div className="rounded-md border border-destructive/30 p-4 text-sm" role="alert">
+          Owned inventory could not be loaded. <Button variant="outline" size="sm" onClick={() => void inventory.refetchBookInventory()}>Retry</Button>
+        </div>
+      ) : <FactoryLocationInventoryProductTable
         inventory={inventory}
         metrics={metrics}
         renderers={renderers}
@@ -280,7 +294,7 @@ export function FactoryLocationInventoryProductView({ inventory }: { inventory: 
         categorySearch={categorySearch}
         setCategorySearch={setCategorySearch}
         matchingCategoryNames={matchingCategoryNames}
-      />
+      />}
 
       <FactoryLocationInventoryProductFooterDialogs inventory={inventory} />
     </div>
