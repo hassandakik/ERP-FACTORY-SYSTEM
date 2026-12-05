@@ -7,18 +7,24 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { apiRequest } from "@/lib/queryClient";
 import { MAX_FACTORY_TRANSFER_REFS, parseFactoryTransferColumn,
-  type FactoryTransferInput, type FactoryTransferReceipt, type FactoryTransferRow } from "@shared/factoryRefStockTransfer";
+  type FactoryTransferInput, type FactoryTransferReceipt } from "@shared/factoryRefStockTransfer";
+
+import { type FactoryLostBaleInput, type FactoryLostBaleRow, type FactoryLostBatchReceipt } from "@shared/factoryLostBales";
+import { FactoryLostBaleList } from "./FactoryLostBaleList";
+
+type Preview = ({ kind: "transfer"; input: FactoryTransferInput } | { kind: "lost"; input: FactoryLostBaleInput }) &
+  { rows: FactoryLostBaleRow[]; requestId: string };
 
 const BASE = "/api/factory/ref-stock-transfers";
 type Options = { locations: { id: number; name: string }[]; businessDate: string };
 const errorMessage = (error: unknown) => error instanceof Error ? error.message : String(error);
-async function downloadRows(filename: string, rows: FactoryTransferRow[]) {
+async function downloadRows(filename: string, rows: FactoryLostBaleRow[]) {
   const XLSX = (await import("xlsx-js-style")).default;
   const sheet = XLSX.utils.aoa_to_sheet([
-    ["REF CODE", "Article", "Product", "Weight (kg)", "Validation"],
-    ...rows.map(row => [row.reference, row.articleCode ?? "", row.productName ?? "", row.weightKg ?? "", row.error ?? ""]),
+    ["REF CODE", "Article", "Product", "Weight (kg)", "Validation", "Last known location", "Status"],
+    ...rows.map(row => [row.reference, row.articleCode ?? "", row.productName ?? "", row.weightKg ?? "", row.error ?? "", row.locationName ?? "", row.status ?? ""]),
   ]);
-  sheet["!cols"] = [{ wch: 24 }, { wch: 18 }, { wch: 36 }, { wch: 16 }, { wch: 60 }];
+  sheet["!cols"] = [{ wch: 24 }, { wch: 18 }, { wch: 36 }, { wch: 16 }, { wch: 60 }, { wch: 28 }, { wch: 18 }];
   const workbook = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(workbook, sheet, "REF codes");
   XLSX.writeFile(workbook, filename + ".xlsx");
@@ -43,12 +49,14 @@ export function useRefTransferOptions(companyId: number) {
 
 export default function FactoryRefStockTransfer({ companyId, options }: { companyId: number; options: Options }) {
   const queryClient = useQueryClient();
+  const [markLost, setMarkLost] = useState(false);
+  const [postedLost, setPostedLost] = useState<FactoryLostBatchReceipt | null>(null);
   const [source, setSource] = useState("");
   const [destination, setDestination] = useState("");
   const [notes, setNotes] = useState("");
   const [text, setText] = useState("");
   const [scan, setScan] = useState("");
-  const [preview, setPreview] = useState<{ input: FactoryTransferInput; rows: FactoryTransferRow[]; requestId: string } | null>(null);
+  const [preview, setPreview] = useState<Preview | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [posted, setPosted] = useState<FactoryTransferReceipt | null>(null);
@@ -60,27 +68,38 @@ export default function FactoryRefStockTransfer({ companyId, options }: { compan
   });
   const refs = parseFactoryTransferColumn(text);
   const invalidCount = preview?.rows.filter(row => row.error).length ?? 0;
-  const reset = () => { setPreview(null); setError(""); setPosted(null); };
+  const reset = () => { setPreview(null); setError(""); setPosted(null); setPostedLost(null); };
+  const invalidInput = !refs.length || refs.length > MAX_FACTORY_TRANSFER_REFS || (!markLost && (!source || !destination || source === destination));
   async function validate() {
-    if (!source || !destination || source === destination || !refs.length || refs.length > MAX_FACTORY_TRANSFER_REFS) {
-      setError("Choose two different locations and enter 1–" + MAX_FACTORY_TRANSFER_REFS + " REF codes."); return;
+    if (invalidInput) {
+      setError(markLost ? "Enter 1–" + MAX_FACTORY_TRANSFER_REFS + " REF codes." : "Choose two different locations and enter 1–" + MAX_FACTORY_TRANSFER_REFS + " REF codes."); return;
     }
     setBusy(true); reset();
     try {
-      const input = { expectedCompanyId: companyId, sourceLocationId: Number(source),
-        destinationLocationId: Number(destination), references: refs, notes: notes.trim() };
-      const response = await apiRequest("POST", BASE + "/preview", input);
-      const rows: FactoryTransferRow[] = await response.json();
-      setPreview({ input, rows, requestId: crypto.randomUUID() });
+      const common = { expectedCompanyId: companyId, references: refs, notes: notes.trim() };
+      const requestId = crypto.randomUUID();
+      if (markLost) {
+        const input: FactoryLostBaleInput = { ...common, ...(source ? { sourceLocationId: Number(source) } : {}) };
+        const response = await apiRequest("POST", BASE + "/lost/preview", input);
+        setPreview({ kind: "lost", input, rows: await response.json(), requestId });
+      } else {
+        const input: FactoryTransferInput = { ...common, sourceLocationId: Number(source), destinationLocationId: Number(destination) };
+        const response = await apiRequest("POST", BASE + "/preview", input);
+        setPreview({ kind: "transfer", input, rows: await response.json(), requestId });
+      }
     } catch (err) { setError(errorMessage(err)); } finally { setBusy(false); }
   }
   async function confirmTransfer() {
     if (!preview || invalidCount || busy) return;
-    if (!window.confirm("Move " + preview.rows.length + " bales to the destination?")) return;
+    if (!window.confirm(preview.kind === "lost"
+      ? "Mark " + preview.rows.length + " bales LOST? Their book value remains unchanged."
+      : "Move " + preview.rows.length + " bales to the destination?")) return;
     setBusy(true); setError("");
     try {
-      const response = await apiRequest("POST", BASE + "/confirm", { ...preview.input, requestId: preview.requestId });
-      setPosted(await response.json()); setPreview(null); setText(""); setScan(""); setNotes("");
+      const response = await apiRequest("POST", BASE + (preview.kind === "lost" ? "/lost/confirm" : "/confirm"), { ...preview.input, requestId: preview.requestId });
+      if (preview.kind === "lost") setPostedLost(await response.json());
+      else setPosted(await response.json());
+      setPreview(null); setText(""); setScan(""); setNotes("");
       await queryClient.invalidateQueries();
     } catch (err) { setError(errorMessage(err)); } finally { setBusy(false); }
   }
@@ -93,27 +112,31 @@ export default function FactoryRefStockTransfer({ companyId, options }: { compan
       await queryClient.invalidateQueries();
     } catch (err) { setError(errorMessage(err)); } finally { setBusy(false); }
   }
-  const exportRows = (name: string, rows: FactoryTransferRow[]) => {
+  const exportRows = (name: string, rows: FactoryLostBaleRow[]) => {
     void downloadRows(name, rows).catch(err => setError(errorMessage(err)));
   };
   return <div className="space-y-4">
     <Card>
       <CardHeader><CardTitle className="flex items-center gap-2"><ArrowLeftRight className="h-5 w-5" /> Stock Transfer — REF codes</CardTitle>
-        <p className="text-sm text-muted-foreground">Move physical bales between locations in the same factory. Company inventory value and account balances are unchanged.</p>
+        <p className="text-sm text-muted-foreground">{markLost ? "Mark missing physical bales as LOST. They stay in net position and book inventory, with their last known location, but are unavailable for Factory loading and sales." : "Move physical bales between locations in the same factory. Company inventory value and account balances are unchanged."}</p>
       </CardHeader>
       <CardContent className="space-y-4">
+        <div className="flex flex-wrap gap-2">
+          <Button variant={!markLost ? "default" : "outline"} disabled={busy} onClick={() => { reset(); setMarkLost(false); }}>Stock transfer</Button>
+          <Button variant={markLost ? "default" : "outline"} disabled={busy} onClick={() => { reset(); setMarkLost(true); }}>Mark as lost</Button>
+        </div>
         <fieldset disabled={busy} className="space-y-4">
           <div className="grid gap-3 md:grid-cols-3">
-            <label className="space-y-1 text-sm">From location
+            <label className="space-y-1 text-sm">{markLost ? "Last known location (optional)" : "From location"}
               <select className="block w-full rounded-md border bg-background p-2" value={source} onChange={e => { reset(); setSource(e.target.value); }}>
-                <option value="">Select source</option>{options.locations.map(l => <option key={l.id} value={l.id}>{l.name}</option>)}
+                <option value="">{markLost ? "All locations" : "Select source"}</option>{options.locations.map(l => <option key={l.id} value={l.id}>{l.name}</option>)}
               </select>
             </label>
-            <label className="space-y-1 text-sm">To location
+            {!markLost && <label className="space-y-1 text-sm">To location
               <select className="block w-full rounded-md border bg-background p-2" value={destination} onChange={e => { reset(); setDestination(e.target.value); }}>
                 <option value="">Select destination</option>{options.locations.filter(l => String(l.id) !== source).map(l => <option key={l.id} value={l.id}>{l.name}</option>)}
               </select>
-            </label>
+            </label>}
             <label className="space-y-1 text-sm">Business date<Input value={options.businessDate} readOnly /></label>
           </div>
           <label className="block space-y-1 text-sm">Notes<Input maxLength={500} value={notes} onChange={e => { reset(); setNotes(e.target.value); }} /></label>
@@ -143,12 +166,16 @@ export default function FactoryRefStockTransfer({ companyId, options }: { compan
           </label>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-sm text-muted-foreground">{refs.length.toLocaleString()} REF codes entered</span>
-            <Button type="button" onClick={() => void validate()} disabled={!refs.length || !source || !destination || source === destination || refs.length > MAX_FACTORY_TRANSFER_REFS}>Validate REF codes</Button>
+            <Button type="button" onClick={() => void validate()} disabled={invalidInput || busy}>Validate REF codes</Button>
           </div>
         </fieldset>
         {busy && <p role="status" className="text-sm">Processing…</p>}
         {error && <p role="alert" className="rounded-md border border-destructive p-3 text-sm text-destructive">{error}</p>}
         {posted && <p role="status" className="rounded-md border p-3 text-sm">Completed: {posted.items.length} bales moved from {posted.sourceLocationName} to {posted.destinationLocationName}. Voucher {posted.voucherNumber}</p>}
+        {postedLost && <div role="status" className="rounded-md border p-3 text-sm">
+          {postedLost.items.length} bales marked LOST. Book inventory value retained. Record {postedLost.voucherNumber}
+          <Button className="ml-2" size="sm" variant="outline" onClick={() => exportRows(postedLost.voucherNumber, postedLost.items)}>Excel</Button>
+        </div>}
         {preview && <section className="space-y-3">
           <div className="flex flex-wrap items-center gap-3">
             <strong>{preview.rows.length - invalidCount} ready · {invalidCount} rejected</strong>
@@ -156,18 +183,18 @@ export default function FactoryRefStockTransfer({ companyId, options }: { compan
             {!!invalidCount && <Button variant="outline" onClick={() => {
               setText(preview.rows.filter(row => !row.error).map(row => row.reference).join("\n")); reset();
             }} disabled={busy}>Keep valid codes only</Button>}
-            <Button disabled={busy || invalidCount > 0 || !preview.rows.length} onClick={() => void confirmTransfer()}>Confirm transfer</Button>
+            <Button disabled={busy || invalidCount > 0 || !preview.rows.length} onClick={() => void confirmTransfer()}>{preview.kind === "lost" ? "Confirm mark as lost" : "Confirm transfer"}</Button>
           </div>
           <div className="max-h-80 overflow-auto rounded-md border">
-            <table className="w-full text-left text-sm"><thead className="sticky top-0 bg-muted"><tr>{["REF code", "Article", "Product", "Kg", "Validation"].map(h => <th className="p-2" key={h}>{h}</th>)}</tr></thead>
-              <tbody>{preview.rows.slice(0, 500).map((row, i) => <tr key={i} className="border-t"><td className="p-2">{row.reference}</td><td className="p-2">{row.articleCode}</td><td className="p-2">{row.productName}</td><td className="p-2">{row.weightKg}</td><td className={"p-2 " + (row.error ? "text-destructive" : "text-green-600")}>{row.error || "Ready"}</td></tr>)}</tbody>
+            <table className="w-full text-left text-sm"><thead className="sticky top-0 bg-muted"><tr>{["REF code", "Article", "Product", "Kg", ...(preview.kind === "lost" ? ["Last known location", "Status"] : []), "Validation"].map(h => <th className="p-2" key={h}>{h}</th>)}</tr></thead>
+              <tbody>{preview.rows.slice(0, 500).map((row, i) => <tr key={i} className="border-t"><td className="p-2">{row.reference}</td><td className="p-2">{row.articleCode}</td><td className="p-2">{row.productName}</td><td className="p-2">{row.weightKg}</td>{preview.kind === "lost" && <><td className="p-2">{row.locationName}</td><td className="p-2">{row.status}</td></>}<td className={"p-2 " + (row.error ? "text-destructive" : "text-green-600")}>{row.error || "Ready"}</td></tr>)}</tbody>
             </table>
           </div>
           {preview.rows.length > 500 && <p className="text-sm text-muted-foreground">Showing the first 500 codes. Export validation for the full list.</p>}
         </section>}
       </CardContent>
     </Card>
-    <Card><CardHeader><CardTitle>Transfer history</CardTitle><p className="text-sm text-muted-foreground">Latest 100 transfers and reversals</p></CardHeader>
+    {markLost ? <FactoryLostBaleList companyId={companyId} exportRows={exportRows} /> : <Card><CardHeader><CardTitle>Transfer history</CardTitle><p className="text-sm text-muted-foreground">Latest 100 transfers and reversals</p></CardHeader>
       <CardContent className="space-y-3">
         {history.isLoading && <p>Loading history…</p>}
         {history.isError && <Button variant="outline" onClick={() => void history.refetch()}>Retry history</Button>}
@@ -184,6 +211,6 @@ export default function FactoryRefStockTransfer({ companyId, options }: { compan
           {expanded === item.voucherNumber && <div className="space-y-2"><p className="text-sm">{item.createdBy} · {item.notes}</p><div className="max-h-60 overflow-auto rounded border p-2 text-sm">{item.items.map(row => <div key={row.reference}>{row.reference} · {row.articleCode} · {row.productName} · {row.weightKg} kg</div>)}</div></div>}
         </div>)}
       </CardContent>
-    </Card>
+    </Card>}
   </div>;
 }
