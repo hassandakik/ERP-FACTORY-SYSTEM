@@ -1,4 +1,5 @@
 import { getErrorDetails } from "@shared/errorUtils";
+import { isProductSourceOnlyRow, readProductSource } from "@shared/factoryProductSource";
 import type { GroupedProduct, ImportPreviewRow } from "./types";
 import { useBaleProductsState } from "./useBaleProductsState";
 import { useBaleProductsMutations } from "./useBaleProductsMutations";
@@ -22,6 +23,8 @@ export function useBaleProductsModel() {
     expandedGroups,
     fileInputRef,
     filterCategoryId,
+    filterSource,
+    sources,
     filterWeight,
     hiddenProducts,
     hideAvgRate,
@@ -51,6 +54,7 @@ export function useBaleProductsModel() {
     setExpandedCategories,
     setExpandedGroups,
     setFilterCategoryId,
+    setFilterSource,
     setFilterWeight,
     setImportDialogOpen,
     setImportError,
@@ -113,8 +117,29 @@ export function useBaleProductsModel() {
       toast,
     });
 
+  const handleExportSources = async () => {
+    try {
+      const XLSX = await import("@/lib/excelHelper");
+      const rows = (products ?? []).filter((product) => product.articleCode).map((product) => ({
+        "Article Code": product.articleCode ?? "",
+        Source: product.source ?? "",
+      }));
+      if (!rows.length) {
+        toast({ title: "No products to export", variant: "destructive" });
+        return;
+      }
+      const ws = XLSX.utils.json_to_sheet(rows);
+      ws["!cols"] = [{ wch: 20 }, { wch: 28 }];
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Product Sources");
+      await XLSX.writeFile(wb, "bale_product_sources.xlsx");
+      toast({ title: "Product sources exported" });
+    } catch {
+      toast({ title: "Source export failed", variant: "destructive" });
+    }
+  };
   // prettier-ignore
-  return { designColors, createDialogOpen, setCreateDialogOpen, adminAuthOpen, setAdminAuthOpen, pendingAdminAuth, setPendingAdminAuth, importDialogOpen, setImportDialogOpen, importPreview, setImportPreview, importError, setImportFile, condensedView, expandedGroups, showCategories, setShowCategories, expandedCategories, setExpandedCategories, newCategoryName, setNewCategoryName, editingCategory, setEditingCategory, editingProduct, setEditingProduct, editForm, setEditForm, pendingDelete, setPendingDelete, selectedIds, setSelectedIds, showHidden, setShowHidden, showZeroPrice, setShowZeroPrice, showNoColor, setShowNoColor, filterCategoryId, setFilterCategoryId, filterWeight, setFilterWeight, searchQuery, setSearchQuery, fileInputRef, isAdmin, hideAvgRate, hideSellingPriceBP, products, isLoading, categories, categoryMap, noColorCount, distinctWeights, activeProducts, hiddenProducts, toggleSelectId, toggleSelectAll, selectedActiveIds, selectedHiddenIds, createCategoryMutation, updateCategoryMutation, deleteCategoryMutation, importMutation, editProductMutation, colorUpdateMutation, deleteProductMutation, bulkToggleActiveMutation, handleEditSubmit, handleExportExcel, handleExportNoPrices, handleDownloadTemplate, handleFileSelect, handleConfirmImport, toggleGroup, groupedProducts, canChangeExistingRecords: recordChanges.allowed, canCreate: recordChanges.canCreate } as const;
+  return { designColors, createDialogOpen, setCreateDialogOpen, adminAuthOpen, setAdminAuthOpen, pendingAdminAuth, setPendingAdminAuth, importDialogOpen, setImportDialogOpen, importPreview, setImportPreview, importError, setImportFile, condensedView, expandedGroups, showCategories, setShowCategories, expandedCategories, setExpandedCategories, newCategoryName, setNewCategoryName, editingCategory, setEditingCategory, editingProduct, setEditingProduct, editForm, setEditForm, pendingDelete, setPendingDelete, selectedIds, setSelectedIds, showHidden, setShowHidden, showZeroPrice, setShowZeroPrice, showNoColor, setShowNoColor, filterCategoryId, setFilterCategoryId, filterSource, setFilterSource, sources, filterWeight, setFilterWeight, searchQuery, setSearchQuery, fileInputRef, isAdmin, hideAvgRate, hideSellingPriceBP, products, isLoading, categories, categoryMap, noColorCount, distinctWeights, activeProducts, hiddenProducts, toggleSelectId, toggleSelectAll, selectedActiveIds, selectedHiddenIds, createCategoryMutation, updateCategoryMutation, deleteCategoryMutation, importMutation, editProductMutation, colorUpdateMutation, deleteProductMutation, bulkToggleActiveMutation, handleEditSubmit, handleExportExcel, handleExportNoPrices, handleExportSources, handleDownloadTemplate, handleFileSelect, handleConfirmImport, toggleGroup, groupedProducts, canChangeExistingRecords: recordChanges.allowed, canCreate: recordChanges.canCreate } as const;
 }
 
 function useBaleProductsModelPart3({
@@ -149,6 +174,7 @@ function useBaleProductsModelPart3({
           "Article Code": "HMD01000",
           Name: "Sample Product 1",
           Category: "Category A",
+          Source: "Source A",
           "Weight Per Bale": "45",
           "Production Price": "100.00",
           "Selling Price": "120.00",
@@ -157,13 +183,14 @@ function useBaleProductsModelPart3({
           "Article Code": "HMD02000",
           Name: "Sample Product 2",
           Category: "Category B",
+          Source: "Source B",
           "Weight Per Bale": "50",
           "Production Price": "80.00",
           "Selling Price": "100.00",
         },
       ];
       const ws = XLSX.utils.json_to_sheet(templateData);
-      ws["!cols"] = [{ wch: 15 }, { wch: 25 }, { wch: 20 }, { wch: 16 }, { wch: 18 }, { wch: 18 }];
+      ws["!cols"] = [{ wch: 15 }, { wch: 25 }, { wch: 20 }, { wch: 20 }, { wch: 16 }, { wch: 18 }, { wch: 18 }];
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, "Bale Products");
       await XLSX.writeFile(wb, "bale_products_template.xlsx");
@@ -187,6 +214,8 @@ function useBaleProductsModelPart3({
       const sheetName = workbook.SheetNames[0];
       const worksheet = workbook.Sheets[sheetName];
       const rows = XLSX.utils.sheet_to_json(worksheet);
+      const headers = XLSX.utils.sheet_to_json<unknown[]>(worksheet, { header: 1 })[0] ?? [];
+      const hasSourceColumn = headers.some((header) => String(header).trim().toLowerCase() === "source");
 
       if (rows.length === 0) {
         setImportError("Excel file is empty");
@@ -196,7 +225,9 @@ function useBaleProductsModelPart3({
 
       const preview: ImportPreviewRow[] = rows.map((row) => {
         const itemNumber = row.itemNumber || row.item_number || row.ItemNumber;
-        let articleCode = (row["Article Code"] || row.articleCode || row.article_code || row.ArticleCode || "")
+        const source = readProductSource(row);
+        const sourceOnly = isProductSourceOnlyRow(row, hasSourceColumn);
+        let articleCode = (row["Article Code"] || row.articleCode || row.article_code || row.ArticleCode || (sourceOnly ? row.barcode || row.Barcode : "") || "")
           .toString()
           .trim();
         if (!articleCode && itemNumber) {
@@ -221,6 +252,8 @@ function useBaleProductsModelPart3({
             .toString()
             .trim(),
           category: (row.category || row.Category || row.category_name || "").toString().trim(),
+          source,
+          sourceOnly,
           description: (row.description || row.Description || "").toString().trim(),
           weightPerBaleKg:
             (row["Weight Per Bale"] || row.weightPerBaleKg || row.weight_per_bale_kg || row.weight || "").toString() ||
@@ -233,12 +266,12 @@ function useBaleProductsModelPart3({
         };
       });
 
-      const missing = preview.filter((r) => !r.articleCode || !r.name);
+      const missing = preview.filter((r) => !r.articleCode || (!r.name && !r.sourceOnly));
       if (missing.length > 0) {
         setImportError(`${missing.length} row(s) missing required Article Code or Name`);
       }
 
-      setImportPreview(preview.filter((r) => r.articleCode && r.name));
+      setImportPreview(preview.filter((r) => r.articleCode && (r.name || (r.sourceOnly && r.source))));
       setImportDialogOpen(true);
     } catch (err) {
       setImportError(getErrorDetails(err).message || "Failed to parse Excel file");

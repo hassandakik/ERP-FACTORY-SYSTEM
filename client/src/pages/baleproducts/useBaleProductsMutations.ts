@@ -62,6 +62,7 @@ export function useBaleProductsMutations({
         cols.articleCode ? `Article Code: "${cols.articleCode}"` : null,
         cols.productionPrice ? `Cost Price: "${cols.productionPrice}"` : null,
         cols.sellingPrice ? `Sell Price: "${cols.sellingPrice}"` : null,
+        cols.source ? `Source: "${cols.source}"` : null,
       ]
         .filter(Boolean)
         .join(", ");
@@ -79,6 +80,12 @@ export function useBaleProductsMutations({
               .join(", ") || "none detected"
           }`,
           variant: "destructive",
+        });
+      } else if (cols.source) {
+        toast({
+          title: "Import Complete",
+          description: `${result.created || 0} created, ${result.updated || 0} updated, ${result.sourcesUpdated || 0} sources saved. ${result.skippedUnknownSourceCodes || 0} unknown codes and ${result.skippedBlankSources || 0} blank sources skipped.`,
+          variant: result.skippedUnknownSourceCodes ? "destructive" : "default",
         });
       } else if (noPriceColsFound) {
         toast({
@@ -117,6 +124,7 @@ export function useBaleProductsMutations({
         articleCode: string;
         description: string;
         categoryId: number | null;
+        source: string | null;
         labelDesignColor: string | null;
         productionPrice: string;
         sellingPrice: string;
@@ -226,6 +234,7 @@ export function useBaleProductsMutations({
       articleCode: editForm.articleCode.trim(),
       weightPerBaleKg: editForm.weightPerBaleKg ? parseFloat(editForm.weightPerBaleKg) : null,
       categoryId: editForm.categoryId ? parseInt(editForm.categoryId) : null,
+      source: editForm.source.trim() || null,
       description: editForm.description.trim(),
       productionPrice: editForm.productionPrice,
       sellingPrice: editForm.sellingPrice,
