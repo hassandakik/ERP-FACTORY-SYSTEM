@@ -32,5 +32,5 @@ export async function committedFactoryBaleIds(
     .from(customerDispatchBaleScans)
     .where(and(eq(customerDispatchBaleScans.companyId, companyId), isNull(customerDispatchBaleScans.removedAt),
       inArray(customerDispatchBaleScans.baleId, ids)));
-  return new Set([...orderLinks, ...legacyLinks, ...planned, ...dispatched].map(row => row.baleId));
+  return new Set([...orderLinks, ...legacyLinks, ...planned, ...dispatched].flatMap(row => row.baleId == null ? [] : [row.baleId]));
 }
