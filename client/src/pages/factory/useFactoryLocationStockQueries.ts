@@ -38,6 +38,23 @@ export function useFactoryLocationStockQueries({
     enabled: !!selectedLocation && Boolean(companyId),
   });
 
+  const {
+    data: bookInventoryData = [],
+    isLoading: bookInventoryLoading,
+    isError: bookInventoryError,
+    refetch: refetchBookInventory,
+  } = useQuery<FactoryBaleProduct[]>({
+    queryKey: companyQueryKey(`/api/factory/location-inventory/${selectedLocation?.id ?? "none"}`, companyId, "book"),
+    queryFn: async () => {
+      const response = await fetch(`/api/factory/location-inventory/${selectedLocation!.id}?view=book`, {
+        credentials: "include",
+      });
+      if (!response.ok) throw new Error("Failed to fetch owned factory inventory");
+      return response.json();
+    },
+    enabled: !!selectedLocation && !proformaMode && Boolean(companyId),
+  });
+
   const { data: availableInventoryData = [], isLoading: availableLoading } = useQuery<FactoryBaleProduct[]>({
     queryKey: companyQueryKey(`/api/factory/location-inventory/${selectedLocation?.id ?? "none"}/available`, companyId),
     queryFn: async () => {
@@ -59,5 +76,5 @@ export function useFactoryLocationStockQueries({
     },
     enabled: Boolean(companyId) && (proformaMode || showZeroStock),
   });
-  return { inventoryData, inventoryLoading, availableInventoryData, availableLoading, catalogBaleProducts };
+  return { inventoryData, inventoryLoading, bookInventoryData, bookInventoryLoading, bookInventoryError, refetchBookInventory, availableInventoryData, availableLoading, catalogBaleProducts };
 }
