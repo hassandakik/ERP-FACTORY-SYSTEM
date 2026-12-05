@@ -66,7 +66,7 @@ export function LoadingSetupCard({ model }: { model: FactoryContainerLoadingScan
           <SetupLabel htmlFor="loading-setup-customer" icon={UserRound}>
             {model.tr("customer")}
           </SetupLabel>
-          <Select value={model.selectedCustomerId} onValueChange={model.setSelectedCustomerId} disabled={!!orderId}>
+          <Select value={model.selectedCustomerId} onValueChange={model.setSelectedCustomerId} disabled={!!orderId || model.locations.length <= 1}>
             <SelectTrigger {...CUSTOMER_TRIGGER}>
               <SelectValue placeholder={model.tr("selectCustomer")} />
             </SelectTrigger>
