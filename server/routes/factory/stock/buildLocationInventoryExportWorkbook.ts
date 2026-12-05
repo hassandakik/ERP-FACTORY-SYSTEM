@@ -20,10 +20,11 @@ export async function buildLocationInventoryExportWorkbook({
   bales,
   companyId,
   includeCost,
+  bookView = false,
 }: Pick<
   Extract<Awaited<ReturnType<typeof loadLocationInventoryExportBales>>, { done: false }>,
   "bales" | "companyId" | "includeCost"
->) {
+> & { bookView?: boolean }) {
   // Build lookup maps
   const locationIds = [...new Set(bales.map((b) => b.erpLocationId).filter((id): id is number => id != null))];
   const locationRecords =
@@ -93,6 +94,7 @@ export async function buildLocationInventoryExportWorkbook({
     productName: string;
     category: string;
     baleCount: number;
+    lostCount: number;
     totalWeight: Decimal;
     productionPrice: Decimal;
   };
@@ -110,6 +112,7 @@ export async function buildLocationInventoryExportWorkbook({
     if (existing) {
       existing.totalWeight = existing.totalWeight.plus(weight);
       existing.baleCount += 1;
+      existing.lostCount += b.status === "LOST" ? 1 : 0;
     } else {
       target.set(key, {
         locationName: locationMap.get(locId) || `Location #${locId}`,
@@ -118,6 +121,7 @@ export async function buildLocationInventoryExportWorkbook({
         category: catName,
         totalWeight: weight,
         baleCount: 1,
+        lostCount: b.status === "LOST" ? 1 : 0,
         productionPrice: productProductionPriceMap.get(pid) ?? new MoneyDecimal(0),
       });
     }
@@ -143,6 +147,7 @@ export async function buildLocationInventoryExportWorkbook({
       { header: "Product Name", key: "productName", width: 38 },
       { header: "Category", key: "category", width: 22 },
       { header: "Bales", key: "baleCount", width: 10 },
+      ...(bookView ? [{ header: "Lost Bales", key: "lostCount", width: 14 }, { header: "Available Bales", key: "availableCount", width: 16 }] : []),
       { header: "Wt/Bale (kg)", key: "weightPerBale", width: 14 },
       { header: "Total KG", key: "totalWeight", width: 14 },
     ];
@@ -154,6 +159,7 @@ export async function buildLocationInventoryExportWorkbook({
     styleHeaderRow(ws.getRow(1), headerColor);
 
     let totalBales = 0;
+    let totalLost = 0;
     let totalKg = new MoneyDecimal(0);
     let totalValue = new MoneyDecimal(0);
     let lastLoc = "";
@@ -173,6 +179,7 @@ export async function buildLocationInventoryExportWorkbook({
       const wpb = row.baleCount > 0 ? row.totalWeight.dividedBy(row.baleCount) : new MoneyDecimal(0);
       const tv = row.productionPrice.times(row.baleCount);
       totalBales += row.baleCount;
+      totalLost += row.lostCount;
       totalKg = totalKg.plus(row.totalWeight);
       totalValue = totalValue.plus(tv);
 
@@ -182,6 +189,7 @@ export async function buildLocationInventoryExportWorkbook({
         productName: row.productName,
         category: row.category,
         baleCount: row.baleCount,
+        ...(bookView ? { lostCount: row.lostCount, availableCount: row.baleCount - row.lostCount } : {}),
         weightPerBale: cents(wpb),
         totalWeight: cents(row.totalWeight),
       };
@@ -208,6 +216,7 @@ export async function buildLocationInventoryExportWorkbook({
       productName: `${rows.length} ${label} across ${locationRecords.length} locations`,
       category: "",
       baleCount: totalBales,
+      ...(bookView ? { lostCount: totalLost, availableCount: totalBales - totalLost } : {}),
       weightPerBale: "",
       totalWeight: cents(totalKg),
     };
