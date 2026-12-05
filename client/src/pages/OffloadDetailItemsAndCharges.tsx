@@ -56,7 +56,6 @@ export function OffloadDetailItemsAndCharges({
                 <tr className="border-b bg-muted/40">
                   <th className="text-left p-3 font-medium">Item</th>
                   <th className="text-right p-3 font-medium">{copy.offloaded}</th>
-                  <th className="text-right p-3 font-medium">{copy.returned}</th>
                   <th className="text-right p-3 font-medium">{copy.netQty}</th>
                   <th className="text-right p-3 font-medium">Rate</th>
                   <th className="text-right p-3 font-medium">{copy.originalLanded}</th>
@@ -67,9 +66,6 @@ export function OffloadDetailItemsAndCharges({
                   <tr key={item.id} className="border-b last:border-0">
                     <td className="p-3">{offloadItemDisplayName(item)}</td>
                     <td className="p-3 text-right font-mono">{formatNumber(Number(item.quantity))}</td>
-                    <td className="p-3 text-right font-mono text-amber-600">
-                      {Number(item.returnedQty || 0) ? `-${formatNumber(Number(item.returnedQty))}` : "—"}
-                    </td>
                     <td className="p-3 text-right font-mono font-semibold">
                       {formatNumber(Number(item.netQty ?? item.quantity))}
                     </td>
@@ -81,9 +77,6 @@ export function OffloadDetailItemsAndCharges({
                   <td className="p-3">Total</td>
                   <td className="p-3 text-right font-mono">
                     {formatNumber(offload.items.reduce((s, i) => s + Number(i.quantity), 0))}
-                  </td>
-                  <td className="p-3 text-right font-mono text-amber-600">
-                    {formatNumber(offload.items.reduce((s, i) => s + Number(i.returnedQty || 0), 0))}
                   </td>
                   <td className="p-3 text-right font-mono">
                     {formatNumber(Number(offload.netTotalBales ?? offload.totalBales))}
