@@ -49,6 +49,7 @@ export function registerFactoryLocationInventoryExportRoutes(app: Express) {
       const baleCols: Array<{ header: string; key: string; width: number }> = [
         { header: "Location", key: "locationName", width: 22 },
         { header: "Bale Ref #", key: "referenceNumber", width: 24 },
+        { header: "Status", key: "status", width: 14 },
         { header: "Article Code", key: "articleCode", width: 18 },
         { header: "Product Name", key: "productName", width: 38 },
         { header: "Category", key: "category", width: 22 },
@@ -74,6 +75,7 @@ export function registerFactoryLocationInventoryExportRoutes(app: Express) {
         const rd: Record<string, string | number> = {
           locationName: locationMap.get(locId) || `Location #${locId}`,
           referenceNumber: b.referenceNumber,
+          status: b.status,
           articleCode: b.articleCode || "",
           productName: b.productName || "",
           category: productCategoryNameMap.get(pid) || b.category || "",
@@ -111,6 +113,7 @@ export function registerFactoryLocationInventoryExportRoutes(app: Express) {
       const garbageBaleColsAll: Array<{ header: string; key: string; width: number }> = [
         { header: "Location", key: "locationName", width: 22 },
         { header: "Bale Ref #", key: "referenceNumber", width: 24 },
+        { header: "Status", key: "status", width: 14 },
         { header: "Bale Code", key: "baleCode", width: 18 },
         { header: "Article Code", key: "articleCode", width: 18 },
         { header: "Product Name", key: "productName", width: 38 },
@@ -134,6 +137,7 @@ export function registerFactoryLocationInventoryExportRoutes(app: Express) {
         const rd: Record<string, string | number> = {
           locationName: locationMap.get(locId) || `Location #${locId}`,
           referenceNumber: b.referenceNumber,
+          status: b.status,
           baleCode: b.baleCode || "",
           articleCode: b.articleCode || "",
           productName: b.productName || "",
@@ -187,7 +191,7 @@ export function registerFactoryLocationInventoryExportRoutes(app: Express) {
 
       const dateStr = getClientDate(req);
       // Build buffer BEFORE setting headers so ExcelJS errors can still return a clean JSON 500.
-      const independentSheets = await appendIndependentInventoryExport(workbook, req, companyId, undefined, req.query.includeSellPrice !== "0");
+      const independentSheets = req.query.view === "book" ? [] : await appendIndependentInventoryExport(workbook, req, companyId, undefined, req.query.includeSellPrice !== "0");
       styleFactoryOperationalWorkbook(workbook, [
         ...independentSheets,
         { name: "Stock Summary", headerRow: 1 },
