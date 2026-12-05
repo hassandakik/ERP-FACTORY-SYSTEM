@@ -901,7 +901,8 @@ jobs:
       pull-requests: read
 
     runs-on: ubuntu-26.04
-    timeout-minutes: 65
+    # The authenticated browser smokes take about an hour on a hosted runner.
+    timeout-minutes: 90
     services:
       postgres:
         image: postgres:18
