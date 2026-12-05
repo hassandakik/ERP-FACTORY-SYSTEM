@@ -33,7 +33,7 @@ export type BaleLookupInfo = Pick<
   | "createdAt"
   | "updatedAt"
   | "deletedAt"
-> & { isInLoadingOrder?: boolean };
+> & { isInLoadingOrder?: boolean; referenceNumber?: string; articleCode?: string | null };
 
 /**
  * factory_bales.product_id and bale_label_prints.product_id both reference
@@ -211,6 +211,7 @@ export async function baleLookupRoutesStep({ req, res }: { req: Request; res: Re
         product: product || null,
         baleInfo: {
           id: directBale.id,
+          referenceNumber: directBale.referenceNumber,
           baleCode: directBale.baleCode,
           articleCode: product?.articleCode || directBale.articleCode || null,
           productName: directBale.productName,

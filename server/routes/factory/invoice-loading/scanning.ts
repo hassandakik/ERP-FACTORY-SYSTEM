@@ -99,7 +99,7 @@ export function registerInvoiceLoadingScanRoutes(app: Express) {
           .where(
             and(
               eq(factoryBales.companyId, companyId),
-              not(inArray(factoryBales.status, ["DELETED", "REMOVED"])),
+              not(inArray(factoryBales.status, ["DELETED", "REMOVED", "LOST"])),
               or(
                 sql`LOWER(${factoryBales.referenceNumber}) = ${scanLower}`,
                 sql`LOWER(${factoryBales.baleCode}) = ${scanLower}`

@@ -1,11 +1,7 @@
-import { and, asc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import {
-  customerOrderBales,
-  customerOrders,
   factoryBaleProducts,
   factoryBales,
-  factoryV3LoadBales,
-  factoryV3Loads,
   inventory,
   locations,
   stockItems,
@@ -14,6 +10,7 @@ import { factoryTransferRef, type FactoryTransferInput, type FactoryTransferRow 
 import type { DbTransaction } from "../../db";
 import { HttpError } from "../../lib/httpError";
 import { toMoney } from "../../lib/money";
+import { committedFactoryBaleIds } from "./factoryBaleCommitments";
 
 export type TransferCandidate = FactoryTransferRow & {
   stockItemId?: number;
@@ -76,15 +73,7 @@ export async function validateFactoryRefTransfer(
   const byCode = new Map<string, number[]>();
   for (const item of items) byCode.set(item.code, [...(byCode.get(item.code) ?? []), item.id]);
 
-  const orderLinks = ids.length ? await tx.select({ baleId: customerOrderBales.baleId }).from(customerOrderBales)
-    .innerJoin(customerOrders, eq(customerOrders.id, customerOrderBales.orderId))
-    .where(and(eq(customerOrders.companyId, companyId), isNull(customerOrders.deletedAt),
-      ne(customerOrders.status, "CANCELLED"), inArray(customerOrderBales.baleId, ids))) : [];
-  const legacyLinks = ids.length ? await tx.select({ baleId: factoryV3LoadBales.baleId }).from(factoryV3LoadBales)
-    .innerJoin(factoryV3Loads, eq(factoryV3Loads.id, factoryV3LoadBales.loadId))
-    .where(and(eq(factoryV3Loads.companyId, companyId), isNull(factoryV3LoadBales.removedAt),
-      inArray(factoryV3Loads.status, ["expected_to_load", "loading"]), inArray(factoryV3LoadBales.baleId, ids))) : [];
-  const reserved = new Set([...orderLinks, ...legacyLinks].map((link) => link.baleId));
+  const reserved = await committedFactoryBaleIds(tx, companyId, ids);
 
   const byRef = new Map<string, typeof bales>();
   for (const bale of bales) {

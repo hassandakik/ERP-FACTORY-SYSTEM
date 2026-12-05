@@ -109,7 +109,7 @@ export async function valuedBalesCostTx(
   const result = await tx.execute(sql`
     SELECT COALESCE(SUM(total_cost), 0)::text AS cost FROM factory_bales
      WHERE company_id = ${companyId} AND deleted_at IS NULL AND id = ANY(${ids}::int[])
-       AND status IN ('PENDING_PRESSING', 'IN_STOCK', 'RESERVED_FOR_ORDER', 'RESERVED_FOR_DISPATCH')
+       AND status IN ('PENDING_PRESSING', 'IN_STOCK', 'RESERVED_FOR_ORDER', 'RESERVED_FOR_DISPATCH', 'LOST')
   `);
   return toMoney((result.rows[0] as { cost: string } | undefined)?.cost ?? 0);
 }

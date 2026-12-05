@@ -12,6 +12,7 @@ export function BaleStatusBadge({ status }: { status: string }) {
     { label: string; variant: "default" | "secondary" | "destructive" | "outline"; icon: LucideIcon }
   > = {
     IN_STOCK: { label: "In Stock", variant: "default", icon: CheckCircle2 },
+    LOST: { label: "Lost", variant: "destructive", icon: AlertCircle },
     LOADING: { label: "Loading", variant: "outline", icon: AlertCircle },
     RESERVED_FOR_ORDER: { label: "Reserved for Order", variant: "outline", icon: AlertCircle },
     SOLD: { label: "Sold", variant: "secondary", icon: ArchiveX },

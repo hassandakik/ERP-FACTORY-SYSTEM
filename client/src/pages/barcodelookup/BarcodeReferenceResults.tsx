@@ -11,12 +11,13 @@ import {
   type BarcodeLookupModel,
 } from "./BarcodeReferenceResultsLoadedOrderCard";
 import { BarcodeReferenceSummaryCard } from "./BarcodeReferenceSummaryCard";
+import { BarcodeBaleStockActions } from "./BarcodeBaleStockActions";
 
 export function BarcodeReferenceResults({ model }: { model: BarcodeLookupModel }) {
   const result = model.referenceResult;
   if (!result) return null;
 
-  if (!result.labelPrint) {
+  if (!result.labelPrint && !result.baleInfo) {
     return (
       <div className="rounded-2xl border border-blue-200/70 bg-linear-to-br from-blue-50 to-white p-8 text-center text-muted-foreground shadow-sm dark:border-blue-400/25 dark:from-slate-900 dark:to-slate-950">
         <Hash className="h-10 w-10 mx-auto mb-3 opacity-25" />
@@ -28,10 +29,11 @@ export function BarcodeReferenceResults({ model }: { model: BarcodeLookupModel }
   }
 
   const { labelPrint, baleInfo } = result;
+  const reference = baleInfo?.referenceNumber || labelPrint?.referenceNumber || model.referenceLookup.variables || "";
   // V5 stores the bale as IN_STOCK until finalization, but a live order
   // assignment makes its effective status LOADING in Bale Explorer.
   const isOpenLoading = ["DRAFT", "LOADING"].includes(result.loadedOnOrder?.status ?? "");
-  const canReturnToStock = !baleInfo?.archivedRecord && (isOpenLoading || ["RESERVED_FOR_ORDER", "RESERVED", "SOLD"].includes(baleInfo?.status ?? ""));
+  const canReturnToStock = baleInfo?.status !== "LOST" && !baleInfo?.archivedRecord && (isOpenLoading || ["RESERVED_FOR_ORDER", "RESERVED", "SOLD"].includes(baleInfo?.status ?? ""));
   const openSwap = () => {
     model.setSwapRef("");
     model.setSwapPreview(null);
@@ -56,6 +58,11 @@ export function BarcodeReferenceResults({ model }: { model: BarcodeLookupModel }
           </div>
           {model.isAdmin && model.canChangeExistingRecords && (
             <div className="flex flex-wrap items-center gap-2">
+              {baleInfo && result.locationInfo && ["IN_STOCK", "LOST"].includes(baleInfo.status) && !isOpenLoading && (
+                <BarcodeBaleStockActions key={baleInfo.id + ":" + baleInfo.status + ":" + result.locationInfo.id}
+                  bale={baleInfo} reference={reference} location={result.locationInfo}
+                  onUpdated={ref => model.referenceLookup.mutate(ref)} />
+              )}
               {(result.legacyMissingRecord || baleInfo?.status === "DELETED" || baleInfo?.status === "REMOVED") && (
                 <Button
                   size="sm"
@@ -99,7 +106,7 @@ export function BarcodeReferenceResults({ model }: { model: BarcodeLookupModel }
                 size="sm"
                 variant="outline"
                 className="h-9 rounded-lg border-slate-300 bg-white/70 font-medium dark:border-slate-500/50 dark:bg-slate-900/50"
-                disabled={!baleInfo || !!baleInfo.archivedRecord}
+                disabled={!baleInfo || !!baleInfo.archivedRecord || baleInfo.status === "LOST"}
                 onClick={openProductChange}
                 data-testid="button-change-product"
               >
@@ -110,7 +117,7 @@ export function BarcodeReferenceResults({ model }: { model: BarcodeLookupModel }
                 size="sm"
                 variant="destructive"
                 className="h-9 rounded-lg font-semibold shadow-sm shadow-red-500/15"
-                disabled={!baleInfo || !!baleInfo.archivedRecord}
+                disabled={!baleInfo || !!baleInfo.archivedRecord || baleInfo.status === "LOST"}
                 onClick={() => model.setShowDeleteDialog(true)}
                 data-testid="button-delete-bale-everywhere"
               >
@@ -122,6 +129,7 @@ export function BarcodeReferenceResults({ model }: { model: BarcodeLookupModel }
         </div>
 
         <BarcodeReferenceSummaryCard labelPrint={labelPrint} model={model} baleInfo={baleInfo} result={result} />
+        {baleInfo?.status === "LOST" && <p className="mx-4 mb-4 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm">Lost physical stock — still included in Net Position. Recover it only when the bale is found.</p>}
       </section>
 
       {result.auditHistory.length > 0 && (

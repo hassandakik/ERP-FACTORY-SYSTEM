@@ -23,7 +23,7 @@ const previewInput = { body: factoryTransferInput };
 const confirmInput = { body: factoryTransferConfirm };
 const reverseInput = { body: factoryTransferReverse };
 
-async function context(req: Request, expectedCompanyId: number, write = false) {
+export async function factoryRefStockContext(req: Request, expectedCompanyId: number, write = false) {
   const ctx = await getActiveCompanyPermissionContext(req);
   if (ctx.companyId !== expectedCompanyId) throw new HttpError(409, "Company changed. Reopen the stock transfer.");
   if (!isFactoryPrivilegedRole(ctx.role) || ctx.assignedLocationId !== null || ctx.posViewOnly)
@@ -40,7 +40,7 @@ export function registerRefStockTransferRoutes(app: Express) {
   app.get(BASE + "/options", requireAuth, access, validateRequest(queryInput), async (req, res) => {
     try {
       const { query } = validatedInput(req, queryInput);
-      const ctx = await context(req, query.expectedCompanyId);
+      const ctx = await factoryRefStockContext(req, query.expectedCompanyId);
       const result = await db.transaction(async tx => {
         await assertTransactionCompanyScope(tx, ctx.companyId);
         return {
@@ -56,14 +56,14 @@ export function registerRefStockTransferRoutes(app: Express) {
   app.get(BASE, requireAuth, access, validateRequest(queryInput), async (req, res) => {
     try {
       const { query } = validatedInput(req, queryInput);
-      const ctx = await context(req, query.expectedCompanyId);
+      const ctx = await factoryRefStockContext(req, query.expectedCompanyId);
       res.set("Cache-Control", "private, no-store").json(await db.transaction(tx => listFactoryRefTransfers(tx, ctx.companyId)));
     } catch (error) { return masterBaleRouteFailure(res, error); }
   });
   app.post(BASE + "/preview", requireAuth, access, validateRequest(previewInput), async (req, res) => {
     try {
       const { body } = validatedInput(req, previewInput);
-      const ctx = await context(req, body.expectedCompanyId);
+      const ctx = await factoryRefStockContext(req, body.expectedCompanyId);
       const result = await db.transaction(async tx => {
         await assertTransactionCompanyScope(tx, ctx.companyId);
         const validation = await validateFactoryRefTransfer(tx, ctx.companyId, body, false);
@@ -75,7 +75,7 @@ export function registerRefStockTransferRoutes(app: Express) {
   app.post(BASE + "/confirm", requireAuth, access, validateRequest(confirmInput), async (req, res) => {
     try {
       const { body } = validatedInput(req, confirmInput);
-      const ctx = await context(req, body.expectedCompanyId, true);
+      const ctx = await factoryRefStockContext(req, body.expectedCompanyId, true);
       const actor = { userId: ctx.userId, username: String(req.session.username || ctx.userId) };
       res.json(await db.transaction(tx => postFactoryRefTransfer(tx, ctx.companyId, body, actor)));
     } catch (error) { return masterBaleRouteFailure(res, error); }
@@ -83,7 +83,7 @@ export function registerRefStockTransferRoutes(app: Express) {
   app.post(BASE + "/reverse", requireAuth, access, validateRequest(reverseInput), async (req, res) => {
     try {
       const { body } = validatedInput(req, reverseInput);
-      const ctx = await context(req, body.expectedCompanyId, true);
+      const ctx = await factoryRefStockContext(req, body.expectedCompanyId, true);
       if (!/^ST-[0-9a-f-]{36}$/i.test(body.voucherNumber)) throw new HttpError(400, "Select an original REF transfer.");
       const actor = { userId: ctx.userId, username: String(req.session.username || ctx.userId) };
       // The reversal service derives all locations, REF codes and values from
