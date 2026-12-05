@@ -1,3 +1,5 @@
+import { factoryOperationalLocationPolicy } from "../../../services/factory/operationalLocationPolicy";
+import { operationalLocationAllowed, BEIRUT_PORT_ONLY_MESSAGE } from "@shared/factoryOperationalLocation";
 // Extracted from ./container-plan-bales.ts to keep that module under the source-size cap.
 import type { Express, Request, Response } from "express";
 import { companyIdFor, positiveInt } from "./container-plan-request";
@@ -68,6 +70,8 @@ export function registerV5ContainerPlanBaleRoutes(app: Express): void {
           return res.status(400).json({ message: `Assign at most ${MAX_BALE_ASSIGNMENT_BATCH} bales in one request` });
         }
 
+        const locationPolicy = await factoryOperationalLocationPolicy(req);
+        if (locationPolicy.restricted && locationPolicy.allowedLocationId === null) return res.status(403).json({ message: BEIRUT_PORT_ONLY_MESSAGE });
         await client.query("BEGIN");
         await client.query("SELECT pg_advisory_xact_lock($1, $2)", [731205, companyId]);
 
@@ -106,11 +110,12 @@ export function registerV5ContainerPlanBaleRoutes(app: Express): void {
              WHERE fb.company_id = $1
                AND fb.deleted_at IS NULL
                AND fb.status = 'IN_STOCK'
+               AND ($4::int IS NULL OR fb.erp_location_id = $4)
                AND cpb.id IS NULL
                AND fb.article_code = ANY($2::text[])
              ORDER BY fb.id
              LIMIT $3`,
-            [companyId, needArticles, MAX_BALE_ASSIGNMENT_BATCH]
+            [companyId, needArticles, MAX_BALE_ASSIGNMENT_BATCH, locationPolicy.allowedLocationId]
           );
           const picked = selectAutoAssignmentBales(target, candidateResult.rows.map(toAssignableBale));
           requested = picked.map((bale) => ({ token: bale.baleCode, bale }));
@@ -139,11 +144,11 @@ export function registerV5ContainerPlanBaleRoutes(app: Express): void {
         // Serialize assignment against missing-stock marking and recovery.
         const requestedIds = [...new Set(requested.flatMap(item => item.bale ? [item.bale.id] : []))].sort((a, b) => a - b);
         if (requestedIds.length) {
-          const locked = await client.query<{ id: number; status: string }>(
-            "SELECT id, status FROM factory_bales WHERE company_id = $1 AND id = ANY($2::int[]) AND deleted_at IS NULL ORDER BY id FOR UPDATE",
+          const locked = await client.query<{ id: number; status: string; erp_location_id: number | null }>(
+            "SELECT id, status, erp_location_id FROM factory_bales WHERE company_id = $1 AND id = ANY($2::int[]) AND deleted_at IS NULL ORDER BY id FOR UPDATE",
             [companyId, requestedIds]
           );
-          const statusById = new Map(locked.rows.map(row => [Number(row.id), row.status]));
+          const statusById = new Map(locked.rows.filter(row => operationalLocationAllowed(locationPolicy, row.erp_location_id)).map(row => [Number(row.id), row.status]));
           requested = requested.map(item => {
             if (!item.bale) return item;
             const status = statusById.get(item.bale.id);
