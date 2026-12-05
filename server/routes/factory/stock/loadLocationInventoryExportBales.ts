@@ -4,7 +4,7 @@ import { getExportPriceVisibility } from "../../../helpers/exportVisibility";
 import { db } from "../../../db";
 import { hasCurrentBaleOrder } from "../../../services/factory/baleCurrentOrderState";
 import { factoryBales, factorySettings } from "@shared/schema";
-import { eq, and, isNull, not } from "drizzle-orm";
+import { eq, and, inArray, isNull, not } from "drizzle-orm";
 
 export async function loadLocationInventoryExportBales(req: Request, res: Response) {
   const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
@@ -18,14 +18,14 @@ export async function loadLocationInventoryExportBales(req: Request, res: Respon
   const userVisAll = await getExportPriceVisibility(req);
   const includeCost = req.query.includeCost !== "0" && !fCfgAll?.hideAvgCost && !userVisAll.hideCost;
 
-  // Export the same available physical bales shown on the inventory page.
+  // Book exports match the owned inventory view. Legacy consumers retain available stock.
   const bales = await db
     .select()
     .from(factoryBales)
     .where(
       and(
         eq(factoryBales.companyId, companyId),
-        eq(factoryBales.status, "IN_STOCK"),
+        req.query.view === "book" ? inArray(factoryBales.status, ["IN_STOCK", "LOST"]) : eq(factoryBales.status, "IN_STOCK"),
         isNull(factoryBales.deletedAt),
         not(hasCurrentBaleOrder(companyId))
       )
