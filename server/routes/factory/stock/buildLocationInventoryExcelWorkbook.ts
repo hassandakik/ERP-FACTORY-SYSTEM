@@ -11,6 +11,7 @@ type GroupedRow = {
   productName: string;
   category: string;
   baleCount: number;
+  lostCount: number;
   totalWeight: number;
   productionPrice: number;
   sellingPrice: number;
@@ -33,7 +34,8 @@ export async function buildLocationInventoryExcelWorkbook(
   >,
   isWiperOrGarbage: (catName: string) => boolean,
   productProductionPriceMap: Map<number, number>,
-  productSellingPriceMap: Map<number, number>
+  productSellingPriceMap: Map<number, number>,
+  bookView = false
 ) {
   const mainGrouped = new Map<number, GroupedRow>();
   const wgGrouped = new Map<number, GroupedRow>();
@@ -47,6 +49,7 @@ export async function buildLocationInventoryExcelWorkbook(
     if (existing) {
       existing.totalWeight = plus(existing.totalWeight, weight);
       existing.baleCount += 1;
+      existing.lostCount += b.status === "LOST" ? 1 : 0;
     } else {
       target.set(pid, {
         articleCode: b.articleCode || b.baleCode || "",
@@ -54,6 +57,7 @@ export async function buildLocationInventoryExcelWorkbook(
         category: catName,
         totalWeight: weight,
         baleCount: 1,
+        lostCount: b.status === "LOST" ? 1 : 0,
         productionPrice: productProductionPriceMap.get(pid) || 0,
         sellingPrice: productSellingPriceMap.get(pid) || 0,
       });
@@ -111,6 +115,7 @@ export async function buildLocationInventoryExcelWorkbook(
       { header: "Product Name", key: "productName", width: 38 },
       { header: "Category", key: "category", width: 22 },
       { header: "Bales", key: "baleCount", width: 10 },
+      ...(bookView ? [{ header: "Lost Bales", key: "lostCount", width: 14 }, { header: "Available Bales", key: "availableCount", width: 16 }] : []),
       { header: "Wt/Bale (kg)", key: "weightPerBale", width: 14 },
       { header: "Total KG", key: "totalWeight", width: 14 },
     ];
@@ -126,6 +131,7 @@ export async function buildLocationInventoryExcelWorkbook(
     styleHeaderRow(ws.getRow(1), headerColor);
 
     let totalBales = 0;
+    let totalLost = 0;
     let totalKg: Decimal = new MoneyDecimal(0);
     let totalCost: Decimal = new MoneyDecimal(0);
     let totalSell: Decimal = new MoneyDecimal(0);
@@ -135,6 +141,7 @@ export async function buildLocationInventoryExcelWorkbook(
       const tc = toMoney(row.productionPrice).times(row.baleCount);
       const ts = toMoney(row.sellingPrice).times(row.baleCount);
       totalBales += row.baleCount;
+      totalLost += row.lostCount;
       totalKg = totalKg.plus(weight);
       totalCost = totalCost.plus(tc);
       totalSell = totalSell.plus(ts);
@@ -144,6 +151,7 @@ export async function buildLocationInventoryExcelWorkbook(
         productName: row.productName,
         category: row.category,
         baleCount: row.baleCount,
+        ...(bookView ? { lostCount: row.lostCount, availableCount: row.baleCount - row.lostCount } : {}),
         weightPerBale: cents(wpb),
         totalWeight: cents(weight),
       };
@@ -177,6 +185,7 @@ export async function buildLocationInventoryExcelWorkbook(
       productName: `TOTAL — ${rows.length} ${label}`,
       category: "",
       baleCount: totalBales,
+      ...(bookView ? { lostCount: totalLost, availableCount: totalBales - totalLost } : {}),
       weightPerBale: "",
       totalWeight: cents(totalKg),
     };
