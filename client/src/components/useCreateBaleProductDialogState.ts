@@ -10,13 +10,15 @@ import { useLabelDesignColors } from "@/hooks/useLabelDesignColors";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
-import type { FactoryCategory } from "@shared/schema";
+import type { FactoryBaleProduct, FactoryCategory } from "@shared/schema";
+import { productSourceOptions } from "@shared/factoryProductSource";
 
 const formSchema = z.object({
   grade: z.string().min(1, "Grade is required"),
   name: z.string().min(1, "English product name is required"),
   nameAr: z.string().optional(),
   categoryId: z.string().optional(),
+  source: z.string().optional(),
   weightPerBaleKg: z.string().optional(),
   description: z.string().optional(),
   descriptionAr: z.string().optional(),
@@ -40,9 +42,15 @@ export function useCreateBaleProductDialogState({
   const { colors } = useLabelDesignColors();
   const canCreateProduct = useExistingRecordChangeAccess().canCreate("POST", "/api/factory/bale-products");
 
+  const companyId = useCompany().selectedCompany?.id;
   const { data: categories } = useQuery<FactoryCategory[]>({
-    queryKey: companyQueryKey("/api/factory/categories", useCompany().selectedCompany?.id),
+    queryKey: companyQueryKey("/api/factory/categories", companyId),
   });
+  const { data: products } = useQuery<FactoryBaleProduct[]>({
+    queryKey: companyQueryKey("/api/factory/bale-products", companyId),
+    enabled: Boolean(companyId),
+  });
+  const sources = productSourceOptions(products ?? []);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -51,6 +59,7 @@ export function useCreateBaleProductDialogState({
       name: "",
       nameAr: "",
       categoryId: "",
+      source: "",
       weightPerBaleKg: "",
       description: "",
       descriptionAr: "",
@@ -71,6 +80,7 @@ export function useCreateBaleProductDialogState({
         grade: data.grade,
       };
       if (data.categoryId && data.categoryId !== "none") body.categoryId = Number.parseInt(data.categoryId, 10);
+      if (data.source?.trim()) body.source = data.source.trim();
       if (data.weightPerBaleKg) body.weightPerBaleKg = data.weightPerBaleKg;
       if (data.description) body.description = data.description.trim();
       if (data.productionPrice) body.productionPrice = data.productionPrice;
@@ -97,5 +107,5 @@ export function useCreateBaleProductDialogState({
       toast({ title: "Save failed", description: error.message, variant: "destructive" });
     },
   });
-  return { colors, canCreateProduct, categories, form, createMutation };
+  return { colors, canCreateProduct, categories, sources, form, createMutation };
 }

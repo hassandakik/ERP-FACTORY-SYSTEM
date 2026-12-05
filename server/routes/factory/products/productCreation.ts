@@ -16,6 +16,7 @@ const OPTIONAL_TEXT_FIELDS = [
   "sellingPrice",
   "productionPrice",
   "labelDesignColor",
+  "source",
 ] as const;
 
 /**

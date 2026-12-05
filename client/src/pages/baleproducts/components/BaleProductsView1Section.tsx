@@ -19,6 +19,8 @@ export function BaleProductsView1Section({
   categories,
   distinctWeights,
   filterCategoryId,
+  filterSource,
+  sources,
   filterWeight,
   hiddenProducts,
   hideSellingPriceBP,
@@ -28,6 +30,7 @@ export function BaleProductsView1Section({
   selectedHiddenIds,
   selectedIds,
   setFilterCategoryId,
+  setFilterSource,
   setFilterWeight,
   setSearchQuery,
   setSelectedIds,
@@ -44,6 +47,8 @@ export function BaleProductsView1Section({
   | "categories"
   | "distinctWeights"
   | "filterCategoryId"
+  | "filterSource"
+  | "sources"
   | "filterWeight"
   | "hiddenProducts"
   | "hideSellingPriceBP"
@@ -53,6 +58,7 @@ export function BaleProductsView1Section({
   | "selectedHiddenIds"
   | "selectedIds"
   | "setFilterCategoryId"
+  | "setFilterSource"
   | "setFilterWeight"
   | "setSearchQuery"
   | "setSelectedIds"
@@ -147,6 +153,29 @@ export function BaleProductsView1Section({
             </SelectContent>
           </Select>
         )}
+        <Select
+          value={filterSource === null ? "all" : "source:" + filterSource}
+          onValueChange={(value) => {
+            setFilterSource(value === "all" ? null : value.slice("source:".length));
+            setSelectedIds(new Set());
+          }}
+        >
+          <SelectTrigger
+            className="h-9 w-40 rounded-xl border-slate-300 bg-white/90 text-sm shadow-sm dark:border-blue-300/20 dark:bg-[#0d192c]"
+            data-testid="select-filter-source"
+          >
+            <SelectValue placeholder="All sources" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All sources</SelectItem>
+            <SelectItem value="source:">Unassigned source</SelectItem>
+            {sources.map((source) => (
+              <SelectItem key={source.toLowerCase()} value={"source:" + source.toLowerCase()}>
+                {source}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
         {distinctWeights.length > 0 && (
           <Select
             value={filterWeight === null ? "all" : filterWeight}

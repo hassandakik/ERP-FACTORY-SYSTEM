@@ -1,6 +1,7 @@
+import { useState } from "react";
 import { DeleteConfirmDialog } from "@/components/ConfirmationDialog";
 import { PageHeader } from "@/components/PageHeader";
-import { Plus, Package, Upload, Download, ChevronDown, Layers3, Archive, Tags, FileSpreadsheet } from "lucide-react";
+import { Plus, Package, Upload, Download, ChevronDown, Layers3, Archive, Tags, FileSpreadsheet, Palette } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -27,6 +28,7 @@ export default function BaleProducts() {
 /** `embedded` hides the page title when rendered as the Bale Products tab of the Bales hub. */
 export function BaleProductsContent({ embedded = false }: { embedded?: boolean }) {
   const model = useBaleProductsModel();
+  const [showColors, setShowColors] = useState(false);
   const mhd = useFactoryMhdView();
   const {
     createDialogOpen,
@@ -56,6 +58,7 @@ export function BaleProductsContent({ embedded = false }: { embedded?: boolean }
     deleteCategoryMutation,
     handleExportExcel,
     handleExportNoPrices,
+    handleExportSources,
     handleDownloadTemplate,
     handleFileSelect,
     canChangeExistingRecords,
@@ -79,6 +82,12 @@ export function BaleProductsContent({ embedded = false }: { embedded?: boolean }
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-52">
+            <DropdownMenuLabel className="text-xs text-muted-foreground">Display</DropdownMenuLabel>
+            <DropdownMenuItem onClick={() => setShowColors((visible) => !visible)} data-testid="menu-toggle-product-colors">
+              <Palette className="h-4 w-4 mr-2" />
+              {showColors ? "Hide Label Colors" : "Show Label Colors"}
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
             <DropdownMenuLabel className="text-xs text-muted-foreground">Categories</DropdownMenuLabel>
             <DropdownMenuItem onClick={() => setShowCategories(!showCategories)} data-testid="menu-manage-categories">
               <Tags className="h-4 w-4 mr-2" />
@@ -103,6 +112,10 @@ export function BaleProductsContent({ embedded = false }: { embedded?: boolean }
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuLabel className="text-xs text-muted-foreground">Import / Template</DropdownMenuLabel>
+            <DropdownMenuItem onClick={handleExportSources} data-testid="menu-export-product-sources">
+              <FileSpreadsheet className="h-4 w-4 mr-2" />
+              Export Product Sources
+            </DropdownMenuItem>
             <DropdownMenuItem onClick={handleDownloadTemplate} data-testid="menu-download-template">
               <Download className="h-4 w-4 mr-2" />
               Download Template
@@ -224,7 +237,7 @@ export function BaleProductsContent({ embedded = false }: { embedded?: boolean }
       )}
 
       {/* ── Product List ── */}
-      <BaleProductsView1 model={model} />
+      <BaleProductsView1 model={model} showColors={showColors} />
 
       <CreateBaleProductDialog
         open={createDialogOpen}

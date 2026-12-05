@@ -22,6 +22,7 @@ function CompanyPriceTable({
   hideSellingPriceBP,
   mhd,
   toggleSelectId,
+  showColors,
   designColors,
   colorUpdateMutation,
   canEditProducts,
@@ -35,6 +36,7 @@ function CompanyPriceTable({
   hideSellingPriceBP: boolean;
   mhd: ReturnType<typeof useBaleProductsView1State>["mhd"];
   toggleSelectId: (id: number) => void;
+  showColors: boolean;
   designColors: DesignColorOption[];
   colorUpdateMutation: ReturnType<typeof useBaleProductsView1State>["colorUpdateMutation"];
   canEditProducts: boolean;
@@ -71,6 +73,7 @@ function CompanyPriceTable({
           <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
             Category
           </TableHead>
+          <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Source</TableHead>
           <TableHead className="text-right text-xs font-semibold text-muted-foreground uppercase tracking-wide">
             Wt/Bale (kg)
           </TableHead>
@@ -107,12 +110,14 @@ function CompanyPriceTable({
             <TableCell className="font-medium">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                 <span>{mhd.nameFor(product.articleCode, product.name)}</span>
-                <ProductColorPills
-                  product={product}
-                  designColors={designColors}
-                  colorUpdateMutation={colorUpdateMutation}
-                  canEdit={canEditProducts}
-                />
+                {showColors && (
+                  <ProductColorPills
+                    product={product}
+                    designColors={designColors}
+                    colorUpdateMutation={colorUpdateMutation}
+                    canEdit={canEditProducts}
+                  />
+                )}
               </div>
             </TableCell>
             <TableCell className="text-right font-medium text-slate-700 dark:text-slate-200" dir="rtl" lang="ar">
@@ -123,6 +128,7 @@ function CompanyPriceTable({
                 {product.categoryId ? categoryMap.get(product.categoryId) || "Uncategorized" : "Uncategorized"}
               </span>
             </TableCell>
+            <TableCell className="text-sm text-slate-700 dark:text-slate-200">{product.source || "—"}</TableCell>
             <TableCell className="text-right font-mono font-semibold text-slate-800 dark:text-slate-100">
               {product.weightPerBaleKg || "-"}
             </TableCell>

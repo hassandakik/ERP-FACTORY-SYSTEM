@@ -206,3 +206,46 @@ describe("factory product import updates", () => {
     });
   });
 });
+
+describe("factory product source import", () => {
+  it("creates a source with a full row, then updates only the source by article code", async () => {
+    await withFactoryWorld(async (w) => {
+      const created = await upload(w, ["Article Code", "Name", "Category", "Source", "Description", "Selling Price"], [
+        ["SRC-1", "Source test", "Clothing", "  Europe  ", "Keep this", 17],
+      ]);
+      expect(created.status).toBe(200);
+      expect(created.body).toMatchObject({ created: 1, sourcesUpdated: 1 });
+      const original = (await catalogue(w))[0];
+      const res = await upload(w, ["Article Code", "SOURCE"], [
+        ["SRC-1", "Canada"],
+        ["UNKNOWN", "France"],
+        ["SRC-1", ""],
+      ]);
+      expect(res.status).toBe(200);
+      expect(res.body).toMatchObject({ created: 0, updated: 1, sourcesUpdated: 1, skippedUnknownSourceCodes: 1, skippedBlankSources: 1 });
+      expect(await catalogue(w)).toEqual([original]);
+      expect(await w.q("SELECT source FROM factory_bale_products WHERE company_id = $1", [w.companyId])).toEqual([{ source: "Canada" }]);
+      const legacy = await upload(w, ["Article Code", "Name"], [["SRC-1", "Source test"]]);
+      expect(legacy.status).toBe(200);
+      expect(await w.q("SELECT source FROM factory_bale_products WHERE company_id = $1", [w.companyId])).toEqual([{ source: "Canada" }]);
+    });
+  });
+
+  it("reads, edits and clears the independent source using existing product routes", async () => {
+    await withFactoryWorld(async (w) => {
+      const id = await w.one(
+        "INSERT INTO factory_bale_products (company_id, code, article_code, name) VALUES ($1, 'SRC2', 'SRC-2', 'Source test') RETURNING id",
+        [w.companyId]
+      );
+      const patched = await w.agent.patch(`/api/factory/bale-products/${id}`).send({ source: "  Germany  " });
+      expect(patched.status).toBe(200);
+      expect(patched.body.source).toBe("Germany");
+      const edited = await w.agent.post(`/api/factory/bale-products/${id}/cascade-update`).send({ source: "Belgium" });
+      expect(edited.status).toBe(200);
+      expect(edited.body.product.source).toBe("Belgium");
+      const cleared = await w.agent.patch(`/api/factory/bale-products/${id}`).send({ source: null });
+      expect(cleared.status).toBe(200);
+      expect(cleared.body.source).toBeNull();
+    });
+  });
+});
