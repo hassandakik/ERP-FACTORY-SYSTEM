@@ -1,3 +1,4 @@
+import { useFactoryOperationalLocations } from "@/hooks/useFactoryOperationalLocations";
 // Extracted from ./useFactoryProformasModel.ts to keep that module under the source-size cap.
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { keyStartsWith, queryClient } from "@/lib/queryClient";
