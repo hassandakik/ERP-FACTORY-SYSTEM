@@ -84,7 +84,7 @@ export function registerDispatchBaleScanRoutes(app: Express) {
                  erp_location_id AS "erpLocationId", status
           FROM factory_bales
           WHERE reference_number = ${barcode.trim()} AND company_id = ${companyId}
-          LIMIT 1
+          LIMIT 1 FOR UPDATE
         `);
           const bale = firstRow<{
             id: number;
