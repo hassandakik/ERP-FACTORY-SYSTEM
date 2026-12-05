@@ -101,6 +101,7 @@ export function FactoryLocationInventoryProductView({ inventory }: { inventory: 
           size="icon"
           onClick={() => {
             const p = new URLSearchParams();
+            if (!inventory.proformaMode) p.set("view", "book");
             if (inventory.hideAvgCost) p.set("includeCost", "0");
             if (inventory.hideSellingPrice) p.set("includeSellPrice", "0");
             const qs = p.toString();
