@@ -14,6 +14,7 @@ import { registerFactoryLocationInventoryExportRoutes } from "./locationInventor
 import { registerFactoryStockQueryRoutes } from "./stockQueryRoutes";
 import { registerFactoryStockQueryReportRoutes } from "./stockQueryReportRoutes";
 import { registerRefSacReportRoutes } from "./refSacReportRoutes";
+import { registerRefStockTransferRoutes } from "./refStockTransferRoutes";
 
 export function registerFactoryStockRoutes(app: Express) {
   registerFactoryStockEntryRoutes(app);
@@ -24,4 +25,5 @@ export function registerFactoryStockRoutes(app: Express) {
   registerFactoryStockQueryRoutes(app);
   registerFactoryStockQueryReportRoutes(app);
   registerRefSacReportRoutes(app);
+  registerRefStockTransferRoutes(app);
 }
