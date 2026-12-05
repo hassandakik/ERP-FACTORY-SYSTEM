@@ -49,7 +49,7 @@ export function CreatePendingLoadingDialog({
         <div className="space-y-4 py-2">
           <div>
             <Label className="text-sm font-medium mb-1 block">Warehouse Location</Label>
-            <Select value={createLoadingLocationId} onValueChange={setCreateLoadingLocationId}>
+            <Select value={createLoadingLocationId} onValueChange={setCreateLoadingLocationId} disabled={locations.length <= 1}>
               <SelectTrigger data-testid="select-loading-location">
                 <SelectValue placeholder="Select a location..." />
               </SelectTrigger>
@@ -82,7 +82,7 @@ export function CreatePendingLoadingDialog({
                 locationId: createLoadingLocationId,
               });
             }}
-            disabled={!createLoadingLocationId || createLoadingMutation.isPending}
+            disabled={!locations.some(loc => String(loc.id) === createLoadingLocationId) || createLoadingMutation.isPending}
             data-testid="button-confirm-create-loading"
           >
             {createLoadingMutation.isPending ? "Creating..." : "Create Loading"}
