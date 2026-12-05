@@ -36,6 +36,7 @@ export function createFactoryLocationProductRenderers(
   } = productRowRenderer;
 
   const renderMobileCard = (prod: FactoryBaleProduct, testIdSuffix = "") => {
+    const availableBales = prod.availableBaleCount ?? (prod.baleCount - (prod.loadingCount ?? 0));
     const weightPerBale = prod.baleCount > 0 ? prod.totalWeight / prod.baleCount : 0;
     const isSelected = selections.has(prod.productId);
     const selection = selections.get(prod.productId);
@@ -70,7 +71,7 @@ export function createFactoryLocationProductRenderers(
           )}
           {!proformaMode && (
             <div className="flex items-center gap-0.5 ml-auto">
-              {canReprint && (
+              {availableBales > 0 && canReprint && (
                 <Button
                   size="icon"
                   variant="ghost"
@@ -81,13 +82,13 @@ export function createFactoryLocationProductRenderers(
                   <Tag className="h-3.5 w-3.5" />
                 </Button>
               )}
-              {canChangeExistingRecords && (
+              {availableBales > 0 && canChangeExistingRecords && (
                 <Button
                   size="icon"
                   variant="ghost"
                   {...DELETE_BUTTON}
                   onClick={() => {
-                    setDeleteProduct(prod);
+                    setDeleteProduct({ ...prod, baleCount: availableBales, quantity: availableBales, loadingCount: 0, totalWeight: prod.totalWeight - (prod.lostWeight ?? 0) });
                     setDeleteQty(1);
                     setDeleteDialogOpen(true);
                   }}
@@ -107,6 +108,7 @@ export function createFactoryLocationProductRenderers(
           <div className="flex items-center gap-1.5 flex-wrap">
             <span className="text-muted-foreground">Bales: </span>
             <span className="font-mono">{prod.baleCount - (prod.loadingCount ?? 0)}</span>
+            {!proformaMode && !!prod.lostCount && <Badge variant="outline" className="text-amber-600 dark:text-amber-400">{prod.lostCount} lost · {availableBales} available</Badge>}
           </div>
           <div className="text-right">
             <span className="text-muted-foreground">Wt/Bale: </span>
