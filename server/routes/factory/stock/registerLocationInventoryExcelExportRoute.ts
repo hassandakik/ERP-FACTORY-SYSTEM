@@ -35,7 +35,8 @@ export function registerLocationInventoryExcelExportRoute(app: Express) {
           { bales, productCategoryNameMap, includeCost, includeSellPrice },
           isWiperOrGarbage,
           productProductionPriceMap,
-          productSellingPriceMap
+          productSellingPriceMap,
+          req.query.view === "book"
         );
         const { sortedBales, workbook, HEADER_TEAL, ROW_ALT, TOTAL_BG, NUM_FMT, styleHeaderRow, applyDataRow } =
           locationInventoryExcelWorkbook;
@@ -50,6 +51,7 @@ export function registerLocationInventoryExcelExportRoute(app: Express) {
         const baleSheet = workbook.addWorksheet("Bale Details");
         const baleCols: Array<{ header: string; key: string; width: number }> = [
           { header: "Bale Ref #", key: "referenceNumber", width: 24 },
+          ...(req.query.view === "book" ? [{ header: "Status", key: "status", width: 14 }] : []),
           { header: "Article Code", key: "articleCode", width: 18 },
           { header: "Product Name", key: "productName", width: 38 },
           { header: "Category", key: "category", width: 22 },
@@ -67,6 +69,7 @@ export function registerLocationInventoryExcelExportRoute(app: Express) {
           const pid = b.productId ?? 0;
           const rd: Record<string, string | number> = {
             referenceNumber: b.referenceNumber,
+            status: b.status,
             articleCode: b.articleCode || "",
             productName: b.productName || "",
             category: productCategoryNameMap.get(pid) || b.category || "",
@@ -102,6 +105,7 @@ export function registerLocationInventoryExcelExportRoute(app: Express) {
         const garbageDetailSheet = workbook.addWorksheet("Garbage & Wiper Details");
         const garbageBaleCols: Array<{ header: string; key: string; width: number }> = [
           { header: "Bale Ref #", key: "referenceNumber", width: 24 },
+          ...(req.query.view === "book" ? [{ header: "Status", key: "status", width: 14 }] : []),
           { header: "Bale Code", key: "baleCode", width: 18 },
           { header: "Article Code", key: "articleCode", width: 18 },
           { header: "Product Name", key: "productName", width: 38 },
@@ -123,6 +127,7 @@ export function registerLocationInventoryExcelExportRoute(app: Express) {
           gbTotalKg = gbTotalKg.plus(w);
           const rd: Record<string, string | number> = {
             referenceNumber: b.referenceNumber,
+            status: b.status,
             baleCode: b.baleCode || "",
             articleCode: b.articleCode || "",
             productName: b.productName || "",
@@ -175,7 +180,7 @@ export function registerLocationInventoryExcelExportRoute(app: Express) {
 
         const dateStr = getClientDate(req);
         // Build buffer BEFORE setting headers so ExcelJS errors can still return a clean JSON 500.
-        const independentSheets = await appendIndependentInventoryExport(workbook, req, companyId, locationId, includeSellPrice);
+        const independentSheets = req.query.view === "book" ? [] : await appendIndependentInventoryExport(workbook, req, companyId, locationId, includeSellPrice);
         styleFactoryOperationalWorkbook(workbook, [
           ...independentSheets,
           { name: "Stock Summary", headerRow: 1 },

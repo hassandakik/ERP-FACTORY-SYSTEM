@@ -223,6 +223,18 @@ describe("F3: bale status changes", () => {
     expect(lost.status).toBe(200);
     expect((await baleStatus(id)).status).toBe("LOST");
     expect(await value()).toBe(before);
+    const book = await agent.get(`/api/factory/location-inventory/${ctx.locationId}`).query({ view: "book" });
+    expect(book.status).toBe(200);
+    const bookRow = (book.body as Array<{ referenceNumbers: string[]; lostCount?: number }>).find(
+      row => row.referenceNumbers.includes(ref),
+    );
+    expect(bookRow).toMatchObject({ lostCount: 1, availableBaleCount: 0, lostWeight: 50, totalWeight: 50, baleCount: 1 });
+    const available = await agent.get(`/api/factory/location-inventory/${ctx.locationId}`);
+    expect(available.status).toBe(200);
+    expect((available.body as Array<{ referenceNumbers: string[] }>).some(row => row.referenceNumbers.includes(ref))).toBe(false);
+    const proforma = await agent.get(`/api/factory/location-inventory/${ctx.locationId}/available`).query({ view: "book" });
+    expect(proforma.status).toBe(200);
+    expect((proforma.body as Array<{ articleCode: string; baleCount: number }>).some(row => row.articleCode === "P19C" && row.baleCount > 0)).toBe(false);
     const repeated = await agent.post("/api/factory/ref-stock-transfers/lost/confirm").send(input);
     expect(repeated.status).toBe(200);
     expect(repeated.body).toEqual(lost.body);
