@@ -9,6 +9,7 @@ import { factoryBaleProducts, factoryBales, factoryCategories } from "@shared/sc
 import { and, eq } from "drizzle-orm";
 import { emptyBody, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
 import { factoryProductSpreadsheetUpload } from "./factoryProductSpreadsheetUpload";
+import { isProductSourceOnlyRow, readProductSource } from "@shared/factoryProductSource";
 
 const productImportExcelInput = { body: emptyBody } satisfies RequestSchemas;
 
@@ -31,7 +32,13 @@ export function registerProductExcelImportRoute(app: Express) {
         } = (await import("xlsx-js-style")).default;
         const workbook = readExcel(req.file.buffer, { type: "buffer" });
         const sheetName = workbook.SheetNames[0];
-        const rows = sheetToJson<Record<string, unknown>>(workbook.Sheets[sheetName]);
+        const sheet = workbook.Sheets[sheetName];
+        const rows = sheetToJson<Record<string, unknown>>(sheet);
+        const headers = sheetToJson<unknown[]>(sheet, { header: 1 })[0] ?? [];
+        const sourceHeader = headers.find((header) => String(header).trim().toLowerCase() === "source");
+        let sourcesUpdated = 0;
+        let skippedUnknownSourceCodes = 0;
+        let skippedBlankSources = 0;
 
         let created = 0;
         let updated = 0;
@@ -71,11 +78,41 @@ export function registerProductExcelImportRoute(app: Express) {
         }
 
         for (const row of rows) {
+          const sourceOnly = isProductSourceOnlyRow(row, sourceHeader !== undefined);
           const articleCode = String(
-            row.articleCode || row.article_code || row.ArticleCode || row["Article Code"] || ""
+            row.articleCode || row.article_code || row.ArticleCode || row["Article Code"] ||
+            (sourceOnly ? row.barcode || row.Barcode : "") || ""
           ).trim();
           if (!articleCode) {
             skippedNoArticleCode++;
+            continue;
+          }
+
+          const source = readProductSource(row);
+          // A Source-only update must never create products or change names, prices, or stock.
+          if (sourceOnly) {
+            if (source === undefined) {
+              skippedBlankSources++;
+              continue;
+            }
+            const code = articleCode.replace(/[^a-zA-Z0-9]/g, "").toUpperCase().substring(0, 50);
+            let [existing] = await db.select().from(factoryBaleProducts).where(and(
+              eq(factoryBaleProducts.companyId, companyId), eq(factoryBaleProducts.articleCode, articleCode)
+            ));
+            if (!existing) {
+              [existing] = await db.select().from(factoryBaleProducts).where(and(
+                eq(factoryBaleProducts.companyId, companyId), eq(factoryBaleProducts.code, code)
+              ));
+            }
+            if (!existing || existing.deletedAt) {
+              skippedUnknownSourceCodes++;
+              continue;
+            }
+            await db.update(factoryBaleProducts).set({ source, updatedAt: new Date() }).where(and(
+              eq(factoryBaleProducts.id, existing.id), eq(factoryBaleProducts.companyId, companyId)
+            ));
+            updated++;
+            sourcesUpdated++;
             continue;
           }
 
@@ -160,6 +197,7 @@ export function registerProductExcelImportRoute(app: Express) {
                 description,
                 weightPerBaleKg: weightPerBaleKg ? String(weightPerBaleKg) : existing.weightPerBaleKg,
                 categoryId: categoryId || existing.categoryId,
+                ...(source !== undefined ? { source } : {}),
                 ...(sellingPrice !== null ? { sellingPrice } : {}),
                 ...(productionPrice !== null ? { productionPrice } : {}),
                 updatedAt: new Date(),
@@ -180,12 +218,14 @@ export function registerProductExcelImportRoute(app: Express) {
               description,
               weightPerBaleKg: weightPerBaleKg ? String(weightPerBaleKg) : null,
               categoryId,
+              ...(source !== undefined ? { source } : {}),
               ...(sellingPrice !== null ? { sellingPrice } : {}),
               ...(productionPrice !== null ? { productionPrice } : {}),
             });
             created++;
             if (hasPriceData) pricesUpdated++;
           }
+          if (source !== undefined) sourcesUpdated++;
         }
 
         res.json({
@@ -194,10 +234,12 @@ export function registerProductExcelImportRoute(app: Express) {
           categoriesCreated,
           pricesUpdated,
           skippedNoArticleCode,
+          ...(sourceHeader !== undefined ? { sourcesUpdated, skippedUnknownSourceCodes, skippedBlankSources } : {}),
           detectedColumns: {
             articleCode: detectedArticleCodeCol,
             productionPrice: detectedProductionPriceCol,
             sellingPrice: detectedSellingPriceCol,
+            ...(sourceHeader !== undefined ? { source: String(sourceHeader) } : {}),
           },
         });
       } catch (innerError: unknown) {
