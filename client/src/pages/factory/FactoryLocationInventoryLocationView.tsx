@@ -41,7 +41,7 @@ export function FactoryLocationInventoryLocationView({ inventory }: { inventory:
           className="inventory-export-button"
           label="Export Excel (All Locations)"
           onClick={async () => {
-            const p = new URLSearchParams();
+            const p = new URLSearchParams({ view: "book" });
             if (hideAvgCost) p.set("includeCost", "0");
             if (hideSellingPrice) p.set("includeSellPrice", "0");
             const qs = p.toString();
