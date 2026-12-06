@@ -1,0 +1,91 @@
+import { ColumnFilterMenu } from "@/components/ui/column-filter-menu";
+import {
+  emptyStockItemHeaders,
+  encodeStockItemHeaders,
+  parseStockItemHeaders,
+  stockItemHeadersFit,
+} from "@shared/stockItemHeaderFilters";
+import type { HeaderSelection, StockItemHeaderField, StockItemHeaders } from "@shared/stockItemHeaderFilters";
+import type { StockItemsModel } from "./useStockItemsViewState";
+
+export const stockItemHeaderLabels: Record<StockItemHeaderField, string> = {
+  name: "Name",
+  group: "Group",
+  grade: "Grade",
+  category: "Category",
+  aliases: "Aliases",
+  status: "Status",
+};
+
+type HeaderModel = Pick<
+  StockItemsModel,
+  | "selectedCompany"
+  | "debouncedSearch"
+  | "selectedGroupFilter"
+  | "selectedGradeFilter"
+  | "selectedCategoryFilter"
+  | "headerFilterQuery"
+  | "setHeaderFilterQuery"
+>;
+
+export function StockItemsHeaderFilter({
+  field,
+  model,
+  surface,
+}: {
+  field: StockItemHeaderField;
+  model: HeaderModel;
+  surface: "table" | "toolbar";
+}) {
+  const filters = parseStockItemHeaders(model.headerFilterQuery || undefined) ?? emptyStockItemHeaders;
+  function save(next: StockItemHeaders) {
+    if (!stockItemHeadersFit(next))
+      return "Too many checked values. Narrow the list or exclude only the values you don’t want.";
+    model.setHeaderFilterQuery(encodeStockItemHeaders(next) ?? "");
+  }
+  function apply(selection?: HeaderSelection) {
+    const next = { ...filters, filters: { ...filters.filters } };
+    if (selection) next.filters[field] = selection;
+    else delete next.filters[field];
+    return save(next);
+  }
+  return (
+    <ColumnFilterMenu
+      label={stockItemHeaderLabels[field]}
+      testId={`stock-column-filter-${surface}-${field}`}
+      selection={filters.filters[field]}
+      sort={filters.sort?.field === field ? filters.sort.direction : undefined}
+      onApply={apply}
+      onSort={(direction) => save({ ...filters, sort: direction ? { field, direction } : undefined })}
+      queryKey={[
+        "/api/stock-items",
+        "header-values",
+        model.selectedCompany?.id,
+        field,
+        model.debouncedSearch,
+        model.selectedGroupFilter,
+        model.selectedGradeFilter,
+        model.selectedCategoryFilter,
+        model.headerFilterQuery,
+      ]}
+      loadOptions={async (search, offset, signal) => {
+        const params = new URLSearchParams({
+          page: "1",
+          headerField: field,
+          headerSearch: search,
+          headerOffset: String(offset),
+        });
+        if (model.debouncedSearch.trim()) params.set("search", model.debouncedSearch.trim());
+        if (model.selectedGroupFilter !== null) params.set("stockGroupId", String(model.selectedGroupFilter));
+        if (model.selectedGradeFilter !== null) params.set("gradeId", String(model.selectedGradeFilter));
+        if (model.selectedCategoryFilter !== null) params.set("categoryId", String(model.selectedCategoryFilter));
+        if (model.headerFilterQuery) params.set("headerFilters", model.headerFilterQuery);
+        const response = await fetch(`/api/stock-items?${params}`, { credentials: "include", signal });
+        if (!response.ok) throw new Error("Could not load column values");
+        const result = await response.json();
+        if (!Array.isArray(result.values)) throw new Error("Could not load column values");
+        return result;
+      }}
+    />
+  );
+}

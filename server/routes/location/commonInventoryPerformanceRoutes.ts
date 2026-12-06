@@ -1,3 +1,9 @@
+import { isStockItemHeaderField, parseStockItemHeaders } from "@shared/stockItemHeaderFilters";
+import {
+  stockItemHeaderConditions,
+  stockItemHeaderOrder,
+  stockItemHeaderValues,
+} from "../../services/inventory/stockItemHeaderQuery";
 import { punctuationInsensitiveSearch } from "../../lib/searchNormalization";
 import type { Express, NextFunction, Request, Response } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
@@ -58,13 +64,48 @@ export function registerCommonInventoryPerformanceRoutes(app: Express): void {
       if (req.query.active === "true") conditions.push(eq(stockItems.active, true));
       else if (req.query.active === "false") conditions.push(eq(stockItems.active, false));
 
-      const where = and(...conditions);
+      const headers = parseStockItemHeaders(req.query.headerFilters);
+      if (!headers) return res.status(400).json({ message: "Invalid stock item column filters" });
+      if (req.query.headerField !== undefined) {
+        if (!isStockItemHeaderField(req.query.headerField)) {
+          return res.status(400).json({ message: "Invalid stock item column" });
+        }
+        const rawOffset = req.query.headerOffset ?? "0";
+        const offset = typeof rawOffset === "string" && /^\d{1,6}$/.test(rawOffset) ? Number(rawOffset) : -1;
+        const search = req.query.headerSearch ?? "";
+        if (
+          offset < 0 ||
+          offset > 100000 ||
+          typeof search !== "string" ||
+          search.length > 500 ||
+          search.includes("\u0000")
+        ) {
+          return res.status(400).json({ message: "Invalid column value search" });
+        }
+        return res.json(
+          await stockItemHeaderValues({
+            baseConditions: conditions,
+            headers,
+            field: req.query.headerField,
+            search: search.trim(),
+            offset,
+          })
+        );
+      }
+
+      const where = and(...conditions, ...stockItemHeaderConditions(headers));
       const [countRows, data] = await Promise.all([
         db
           .select({ total: sql<number>`count(*)::int` })
           .from(stockItems)
           .where(where),
-        db.select().from(stockItems).where(where).orderBy(asc(stockItems.name), asc(stockItems.id)).limit(pageSize).offset(offset),
+        db
+          .select()
+          .from(stockItems)
+          .where(where)
+          .orderBy(...stockItemHeaderOrder(headers))
+          .limit(pageSize)
+          .offset(offset),
       ]);
       const total = countRows[0]?.total ?? 0;
 

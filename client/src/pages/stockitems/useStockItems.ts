@@ -20,6 +20,8 @@ export function useStockItems() {
     createGradeMutation,
     currentPage,
     debouncedSearch,
+    headerFilterQuery,
+    setHeaderFilterQuery,
     deleteDialogOpen,
     deleteGradeMutation,
     deleteMutation,
@@ -139,7 +141,8 @@ export function useStockItems() {
     hideStockRates,
     locations,
     myErpPages,
-    searchTerm,
+    searchTerm: debouncedSearch,
+    headerFilterQuery,
     selectedCategoryFilter,
     selectedCompany,
     selectedGradeFilter,
@@ -149,10 +152,13 @@ export function useStockItems() {
   });
 
   return {
+    selectedCompany,
     hideStockRates,
     searchTerm,
     setSearchTerm,
     debouncedSearch,
+    headerFilterQuery,
+    setHeaderFilterQuery,
     selectedGroupFilter,
     setSelectedGroupFilter,
     selectedGradeFilter,
