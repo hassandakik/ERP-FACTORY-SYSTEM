@@ -12,6 +12,7 @@ import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAc
 import { useToast } from "@/hooks/use-toast";
 import { useReactToPrint } from "react-to-print";
 import { useLabelDesignColors } from "@/hooks/useLabelDesignColors";
+import { usePrintAllRowsState } from "@/components/PrintAllRows";
 import type {
   FactoryBaleProduct,
   FactoryProformaLine,
@@ -123,7 +124,10 @@ export function useFactoryLocationInventoryViewState() {
     pendingFn: (() => void) | null;
   }>({ open: false, items: [], pendingFn: null });
 
-  const handlePrint = useReactToPrint({ contentRef: printRef });
+  // Every row is mounted while react-to-print copies the table, so the printout is
+  // the complete inventory even though the screen mounts nearby rows only.
+  const { printingAll, onBeforePrint, onAfterPrint } = usePrintAllRowsState();
+  const handlePrint = useReactToPrint({ contentRef: printRef, onBeforePrint, onAfterPrint });
 
   const {
     myAccess,
@@ -236,6 +240,7 @@ export function useFactoryLocationInventoryViewState() {
     overloadWarning,
     setOverloadWarning,
     handlePrint,
+    printingAll,
     locations,
     locationsLoading,
     myAccess,

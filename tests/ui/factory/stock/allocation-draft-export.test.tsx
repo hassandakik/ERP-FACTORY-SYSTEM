@@ -7,6 +7,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import { vi } from "vitest";
 import type ExcelJS from "exceljs";
 import { respond } from "../../pageHarness";
+import { emulateViewport } from "../../viewport";
 import { ALLOCATION_URL, ROWS, expand, openAllocation, snapshot, tableRow } from "./allocationFixtures";
 
 const writeFile = vi.hoisted(() => vi.fn<(workbook: ExcelJS.Workbook, name: string) => Promise<void>>());
@@ -148,6 +149,7 @@ describe("Stock allocation focus and phone layout", () => {
   });
 
   it("shows the phone cards with the same quantities and actions", async () => {
+    emulateViewport(390);
     const page = openAllocation({ api: (api) => api.post("/api/factory/v5/proforma/100/add-containers", {}) });
     const mobile = within(await screen.findByTestId("v5-mobile-list"));
     expect(mobile.getByTestId("v5-mobile-totals")).toHaveTextContent("Stock1233Expected17Loaded5Balance+1216");
@@ -178,6 +180,7 @@ describe("Stock allocation focus and phone layout", () => {
   });
 
   it("hides phone actions from View Only users", async () => {
+    emulateViewport(390);
     const page = openAllocation({ role: "View Only", rows: ROWS.slice(1, 2) });
     const mobile = within(await screen.findByTestId("v5-mobile-list"));
     await page.user.click(mobile.getByTestId("button-v5-mobile-expand-A1"));

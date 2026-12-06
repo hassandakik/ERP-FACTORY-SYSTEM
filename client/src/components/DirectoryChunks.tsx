@@ -1,8 +1,15 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
+import { usePrintingAllRows } from "./PrintAllRows";
 
 const CHUNK_SIZE = 40;
-type ChunkProps = { table?: boolean; columns?: number; render: (start: number, end: number) => ReactNode };
+type ChunkProps = {
+  table?: boolean;
+  columns?: number;
+  /** Class for each non-table chunk wrapper (default `divide-y`), e.g. `space-y-3` for card lists. */
+  chunkClassName?: string;
+  render: (start: number, end: number) => ReactNode;
+};
 
 type DirectoryChunkProps = ChunkProps & {
   start: number;
@@ -22,6 +29,7 @@ function DirectoryChunk({
   onFocus,
   table,
   columns,
+  chunkClassName = "divide-y",
   render,
 }: DirectoryChunkProps) {
   const ref = useRef<HTMLElement | null>(null);
@@ -77,7 +85,7 @@ function DirectoryChunk({
       onFocusCapture={focus}
       ref={attach}
       data-rendered={visible || undefined}
-      className="divide-y"
+      className={chunkClassName}
       style={visible ? undefined : { height: spacerHeight }}
     >
       {visible && render(start, end)}
@@ -88,6 +96,7 @@ function DirectoryChunk({
 /** Mount nearby chunks while keeping native page/table scrolling and variable row heights. */
 export function DirectoryChunks({ count, ...props }: ChunkProps & { count: number }) {
   const [printing, setPrinting] = useState(false);
+  const printingAll = usePrintingAllRows();
   const [rowHeight, setRowHeight] = useState(40);
   const [showAll, setShowAll] = useState(false);
   const [focusedStart, setFocusedStart] = useState<number | null>(null);
@@ -134,7 +143,10 @@ export function DirectoryChunks({ count, ...props }: ChunkProps & { count: numbe
           measureRowHeight={setRowHeight}
           onFocus={setFocusedStart}
           forceVisible={
-            printing || showAll || (focusedStart !== null && Math.abs(i * CHUNK_SIZE - focusedStart) <= CHUNK_SIZE)
+            printing ||
+            printingAll ||
+            showAll ||
+            (focusedStart !== null && Math.abs(i * CHUNK_SIZE - focusedStart) <= CHUNK_SIZE)
           }
           {...props}
         />

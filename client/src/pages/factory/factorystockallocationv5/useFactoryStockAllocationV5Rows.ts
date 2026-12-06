@@ -148,14 +148,18 @@ export function useFactoryStockAllocationV5Rows() {
     });
   }, [query, setRefreshFlash]);
 
-  function toggleRow(code: string) {
-    hs.setExpandedRows((prev) => {
-      const next = new Set(prev);
-      if (next.has(code)) next.delete(code);
-      else next.add(code);
-      return next;
-    });
-  }
+  // Stable, so memoized article rows do not re-render when another row expands.
+  const toggleRow = useCallback(
+    (code: string) => {
+      setExpandedRows((prev) => {
+        const next = new Set(prev);
+        if (next.has(code)) next.delete(code);
+        else next.add(code);
+        return next;
+      });
+    },
+    [setExpandedRows]
+  );
   return {
     hs,
     cancelDialog,
