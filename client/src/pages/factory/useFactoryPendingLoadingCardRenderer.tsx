@@ -1,4 +1,5 @@
 // Extracted from ./useFactoryPendingLoadingsState.tsx
+import { memo, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Clock, Download, Link, Package, Pencil, Play, Save, Trash2, Weight, X } from "lucide-react";
@@ -7,6 +8,32 @@ import { PriorityScanLoadingControl } from "./PriorityScanLoadingControl";
 import { type PendingLoad } from "./FactoryPendingLoadingsTypes";
 import { formatKg } from "@/lib/formatNumber";
 import { useFactoryPendingLoadingsData } from "./useFactoryPendingLoadingsData";
+
+type CardBody = (load: PendingLoad, nested: boolean) => ReactNode;
+
+/**
+ * One pending loading card. Memoised so typing in the search box (or any other
+ * page update) does not re-render every card that stays on screen; its
+ * comparison props are everything the card body reads that can change. The
+ * body's actions only set page state or navigate, so a card that is skipped
+ * never acts on stale data.
+ */
+const PendingLoadCard = memo(function PendingLoadCard({
+  load,
+  nested,
+  renderBody,
+}: {
+  load: PendingLoad;
+  nested: boolean;
+  editing: boolean;
+  noteText: string;
+  cancelPending: boolean;
+  savePending: boolean;
+  allowed: boolean;
+  renderBody: { current: CardBody };
+}) {
+  return <>{renderBody.current(load, nested)}</>;
+});
 
 export function useFactoryPendingLoadingCardRenderer({
   cancelMutation,
@@ -50,7 +77,7 @@ export function useFactoryPendingLoadingCardRenderer({
   | "setEditingNoteId"
   | "setEditingNoteText"
 >) {
-  const renderLoadCard = (load: PendingLoad, nested = false) => (
+  const renderCardBody: CardBody = (load, nested) => (
     <div
       key={load.id}
       className={
@@ -112,6 +139,7 @@ export function useFactoryPendingLoadingCardRenderer({
                 autoFocus
                 className="min-w-0 resize-none rounded-xl text-sm"
                 data-testid={"input-note-" + load.id}
+                aria-label={"Note for loading " + load.id}
               />
               <div className="flex shrink-0 gap-1">
                 <Button
@@ -221,5 +249,30 @@ export function useFactoryPendingLoadingCardRenderer({
       </div>
     </div>
   );
+  // The latest body is read when a card re-renders; the holder itself is stable.
+  const bodyHolder = useStableHolder(renderCardBody);
+  const renderLoadCard = (load: PendingLoad, nested = false) => {
+    const editing = recordChanges.allowed && editingNoteId === load.id;
+    return (
+      <PendingLoadCard
+        key={load.id}
+        load={load}
+        nested={nested}
+        editing={editing}
+        noteText={editing ? editingNoteText : ""}
+        cancelPending={cancelMutation.isPending}
+        savePending={saveNoteMutation.isPending}
+        allowed={recordChanges.allowed}
+        renderBody={bodyHolder}
+      />
+    );
+  };
   return { renderLoadCard };
+}
+
+/** A holder whose identity never changes and whose value is the latest render's. */
+function useStableHolder<T>(value: T): { current: T } {
+  const [holder] = useState(() => ({ current: value }));
+  holder.current = value;
+  return holder;
 }
