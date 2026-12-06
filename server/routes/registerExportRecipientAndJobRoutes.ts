@@ -10,8 +10,7 @@ import { z } from "zod";
 import { emptyBody, emptyQuery, stringIdParams, validateRequest, type RequestSchemas } from "../lib/validateRequest";
 import { startExportJob } from "./startExportJob";
 import { runExportJobInBackground } from "./runExportJobInBackground";
-
-const ALLOWED_ROLES = ["Admin", "Owner", "Developer"];
+import { PRIVILEGED_ROLE_LIST } from "../lib/privilegedRoles";
 
 // The handler keeps its own "Valid email required" check.
 const addRecipientInput = {
@@ -44,7 +43,7 @@ const startExportInput = {
 } satisfies RequestSchemas;
 
 export function registerExportRecipientRoutes(app: Express) {
-  const guard = [requireAuth, requireRole(...ALLOWED_ROLES)];
+  const guard = [requireAuth, requireRole(...PRIVILEGED_ROLE_LIST)];
 
   // ── Recipients ─────────────────────────────────────────────────────────────
 

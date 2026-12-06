@@ -7,6 +7,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import { userCompanyRoles } from "@shared/schema";
 import { db } from "../../db";
 import { type EditIdentity, rejectEdit, withTradeScope } from "./tradeSync";
+import { isPrivilegedRole } from "../../lib/privilegedRoles";
 
 export type PaymentPairIdentity = { sourceCompanyId: number; destinationCompanyId: number };
 export type PaymentMemberRole = { companyId: number; role: string };
@@ -20,11 +21,11 @@ export function canAccessPairedCash(
   const source = memberships.find((row) => row.companyId === pair.sourceCompanyId)?.role;
   const destination = memberships.find((row) => row.companyId === pair.destinationCompanyId)?.role;
   if (!["Owner", "Developer"].includes(source ?? "")) return false;
-  if (!["Owner", "Admin", "Developer"].includes(destination ?? "")) return false;
+  if (!isPrivilegedRole(destination ?? "")) return false;
   if (actor.initiatingCompanyId === pair.sourceCompanyId) {
     return ["Owner", "Developer"].includes(actor.actorRole);
   }
-  return ["Owner", "Admin", "Developer"].includes(actor.actorRole);
+  return isPrivilegedRole(actor.actorRole);
 }
 
 export async function pairedCashMemberships(

@@ -25,6 +25,7 @@ import {
   runWithCompanyRequestRuntimeContext,
 } from "../security/companyRequestRuntimeContext";
 import { cents, fullPoCost, requireCostEqual } from "./tradeRevisionMath";
+import { isPrivilegedRole } from "../../lib/privilegedRoles";
 
 export class IntercompanyEditError extends Error {
   constructor(
@@ -93,7 +94,7 @@ export async function requireMembership(identity: EditIdentity) {
     !Number.isSafeInteger(initiatingCompanyId) ||
     initiatingCompanyId < 1 ||
     !actorUserId ||
-    !["Owner", "Developer", "Admin"].includes(actorRole)
+    !isPrivilegedRole(actorRole)
   ) {
     rejectEdit("Owner, Admin or Developer permission is required", "IC_EDIT_FORBIDDEN", 403);
   }
@@ -102,7 +103,7 @@ export async function requireMembership(identity: EditIdentity) {
       .select()
       .from(userCompanyRoles)
       .where(and(eq(userCompanyRoles.userId, actorUserId), eq(userCompanyRoles.companyId, initiatingCompanyId)));
-    if (!membership || !["Owner", "Developer", "Admin"].includes(membership.role)) {
+    if (!membership || !isPrivilegedRole(membership.role)) {
       rejectEdit("Company edit permission was revoked", "IC_EDIT_FORBIDDEN", 403);
     }
   }

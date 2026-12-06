@@ -6,13 +6,14 @@ import { db } from "../../db";
 import { HttpError } from "../../lib/httpError";
 import { writeAuditEvent } from "../audit/auditService";
 import type { ActiveCompanyPermissionContext } from "../security/activeCompanyPermissionContext";
+import { PRIVILEGED_ROLES } from "../../lib/privilegedRoles";
 
 const m = factoryMasterBales;
 const p = factoryBaleProducts;
 const l = locations;
 const s = factoryRefSacs;
 const PAGE_SIZE = 50;
-const roles = new Set(["Admin", "Owner", "Developer"]);
+const roles = new Set<string>(PRIVILEGED_ROLES);
 
 export function assertMasterBaleAccess(ctx: ActiveCompanyPermissionContext, expectedCompanyId: number, write = false) {
   if (ctx.companyId !== expectedCompanyId) throw new HttpError(409, "Factory company changed. Reload this page.");

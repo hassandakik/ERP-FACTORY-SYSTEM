@@ -23,6 +23,7 @@ import {
   sharedInvoiceDetail,
 } from "../../services/intercompany/sharedChargeSync";
 import { positive, cents, date, requestKey, reason, alloc, edit, confirm } from "./intercompany-linked-edits-helpers";
+import { isPrivilegedRole } from "../../lib/privilegedRoles";
 
 const numberId = z.coerce.number().int().positive();
 const preview = z
@@ -100,7 +101,7 @@ export function registerIntercompanyPhase3Routes(app: Express) {
         req.query.physicalContainerId === undefined
           ? undefined
           : z.coerce.number().int().positive().parse(req.query.physicalContainerId);
-      if (!["Owner", "Admin", "Developer"].includes(actor.actorRole)) {
+      if (!isPrivilegedRole(actor.actorRole)) {
         return res.status(403).json({ message: "Financial edit permission required" });
       }
       const trades = await db

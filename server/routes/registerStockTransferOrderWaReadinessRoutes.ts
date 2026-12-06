@@ -14,6 +14,7 @@ export {
   errorResponse,
   BATCH_STATE_CHANGED,
 } from "./stockTransferOrderWaApprovalShared";
+import { PRIVILEGED_ROLE_LIST } from "../lib/privilegedRoles";
 
 export const admins = requireRole("Admin", "Owner", "Developer");
 
@@ -23,7 +24,7 @@ export async function actor(req: Request) {
   const a = await getActiveCompanyPermissionContext(req);
   if (!Number.isSafeInteger(a.companyId) || a.companyId <= 0) throw new Error("Active company required");
   const onlyAdmins = req.method === "PUT" || /\/(?:legacy|enroll-legacy|cancel|reconcile|deliveries)$/.test(req.path);
-  const roles = onlyAdmins ? ["Admin", "Owner", "Developer"] : ["Admin", "Owner", "Developer", "Manager"];
+  const roles = onlyAdmins ? [...PRIVILEGED_ROLE_LIST] : [...PRIVILEGED_ROLE_LIST, "Manager"];
   if (!roles.includes(a.role)) {
     const error = Object.assign(new Error("Active company does not permit this approval action"), { status: 403 });
     throw error;

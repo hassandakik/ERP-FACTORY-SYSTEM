@@ -14,8 +14,7 @@ import {
   revertFxEurPaymentToDraft,
   type FxWalletDraft,
 } from "../factory/fxAgentWalletDraftLifecycle";
-
-const FX_DRAFT_ROLES = ["Admin", "Owner", "Developer"];
+import { isPrivilegedRole } from "../../lib/privilegedRoles";
 
 export async function guardFxWalletPaymentSource(req: Request, res: Response, next: NextFunction) {
   if (
@@ -43,7 +42,7 @@ export async function guardFxWalletPaymentSource(req: Request, res: Response, ne
       const amount = String(beneficiary?.amount ?? "");
       const rate = String(req.body?.exchangeRate ?? "");
       if (
-        !["Admin", "Owner", "Developer"].includes(String(req.session.currentRole)) ||
+        !isPrivilegedRole(String(req.session.currentRole)) ||
         req.body?.currency !== "EUR" ||
         beneficiary?.accountType !== "factorySupplier" ||
         !Number.isSafeInteger(Number(beneficiary?.accountId)) ||
@@ -141,7 +140,7 @@ export async function guardFxWalletDraftMutation(req: Request, res: Response, ne
     const draft = await loadFxWalletDraft(cid, id);
     if (draft) {
       if (route === "payment-receipt") {
-        if (!FX_DRAFT_ROLES.includes(String(req.session.currentRole))) {
+        if (!isPrivilegedRole(req.session.currentRole)) {
           return res.status(403).json({ message: "Only Admin and Owner can change FX wallet payments" });
         }
         const problem = normalizeDraftEdit(req.body ?? {}, draft);

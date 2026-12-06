@@ -1,6 +1,7 @@
 import { sessionRepository } from "./sessionRepository";
+import { PRIVILEGED_ROLES } from "../../lib/privilegedRoles";
 
-const ADMIN_SESSION_ROLES = new Set(["Admin", "Owner", "Developer"]);
+const ADMIN_SESSION_ROLES = new Set<string>(PRIVILEGED_ROLES);
 
 export class SessionRouteError extends Error {
   constructor(

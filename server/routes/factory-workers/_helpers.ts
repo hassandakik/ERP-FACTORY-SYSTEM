@@ -8,6 +8,7 @@ import type { NextFunction, Request, Response } from "express";
 import { FILE_SIZE_LIMITS, sizeLimitLabel, spreadsheetImportLimitBytes } from "@shared/fileSizePolicy";
 import path from "path";
 import fs from "fs";
+import { isPrivilegedRole } from "../../lib/privilegedRoles";
 
 /** Prefer the factory-pinned company ID so cross-tab ERP company switches don't corrupt factory writes. */
 export function getFactoryCompanyId(req: import("express").Request): number | undefined {
@@ -24,7 +25,7 @@ export function checkFactoryWorkerContractAccess(
   res: import("express").Response
 ): boolean {
   const role = req.session?.currentRole as string | undefined;
-  if (["Admin", "Owner", "Developer"].includes(role || "")) return true;
+  if (isPrivilegedRole(role || "")) return true;
 
   const overrideUntil = req.session?.factoryAdminOverrideUntil;
   if (overrideUntil && Date.now() < overrideUntil) return true;

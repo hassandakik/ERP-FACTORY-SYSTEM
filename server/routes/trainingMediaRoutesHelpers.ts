@@ -16,6 +16,7 @@ import {
 } from "@shared/erpRouteAccess";
 import { eq } from "drizzle-orm";
 import { db } from "../db";
+import { isPrivilegedRole } from "../lib/privilegedRoles";
 
 export const OBJECT_KEY = /^training\/videos\/[a-z0-9-]+\/[a-f0-9]{40}\.(?:webm|mp4|vtt|png)$/;
 
@@ -83,7 +84,7 @@ export async function canStreamTopic(req: Request, topic: string, route?: string
   if (destination.erpKeys && destination.route) {
     // Same rule as the ERP sidebar (AppSidebar isItemVisible).
     if (isErpDeveloperOnlyRoute(destination.route)) return context.role === "Developer";
-    if (["Admin", "Owner", "Developer"].includes(context.role)) return true;
+    if (isPrivilegedRole(context.role)) return true;
     if (context.role === "POS") return ERP_POS_ROLE_ROUTES.includes(destination.route);
     const granted = effectiveErpPageKeys(context.role, await getErpUserPageAccess(context.companyId, context.userId));
     if (destination.erpKeys.length > 0) return destination.erpKeys.some((key) => granted.includes(key));
@@ -95,7 +96,7 @@ export async function canStreamTopic(req: Request, topic: string, route?: string
     const decision = await authorizeFactoryPageAccess(req, destination.key);
     return decision.allowed;
   }
-  if (["Admin", "Owner", "Developer"].includes(context.role)) return true;
+  if (isPrivilegedRole(context.role)) return true;
   const saved = await getErpUserPageAccess(context.companyId, context.userId);
   return effectiveErpPageKeys(context.role, saved).includes(destination.key);
 }

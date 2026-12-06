@@ -18,6 +18,7 @@ import {
   type TrackingPage,
   type TrackingStatus,
 } from "./factoryStaffTrackingValueHelpers";
+import { isPrivilegedRole } from "../../lib/privilegedRoles";
 
 export const PAGE_TYPES = new Set<TrackingPage>(["production", "attendance"]);
 export const PERIOD_TYPES = new Set<PeriodType>(["daily", "weekly", "monthly"]);
@@ -36,7 +37,7 @@ export const STAFF_TRACKING_HIDDEN_TAB_KEYS: Record<TrackingPage, string> = {
 
 export async function canAccessTrackingPage(req: Request, companyId: number, page: TrackingPage): Promise<boolean> {
   const role = String(req.session.currentRole || req.user?.role || "");
-  if (["Admin", "Owner", "Developer"].includes(role)) return true;
+  if (isPrivilegedRole(role)) return true;
 
   const userId = req.session.userId;
   if (!userId) return false;

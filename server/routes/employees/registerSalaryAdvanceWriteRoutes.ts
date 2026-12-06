@@ -31,6 +31,7 @@ import {
   postErpVoucherTx,
   sessionPostingActor,
 } from "../../services/accounting/erpVoucherPosting";
+import { isPrivilegedRole } from "../../lib/privilegedRoles";
 
 export function registerSalaryAdvanceWriteRoutes(app: Express) {
   // Reassign an incorrectly attributed worker advance. An advance with any
@@ -43,7 +44,7 @@ export function registerSalaryAdvanceWriteRoutes(app: Express) {
     validateRequest(reassignAdvanceWorkerInput),
     async (req, res) => {
       try {
-        if (!["Admin", "Owner", "Developer"].includes(req.session.currentRole ?? "")) {
+        if (!isPrivilegedRole(req.session.currentRole ?? "")) {
           return res.status(403).json({ message: "Only Admin, Owner or Developer can reassign advances" });
         }
         const companyId = req.session.currentCompanyId;

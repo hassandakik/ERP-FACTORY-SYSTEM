@@ -6,6 +6,7 @@ import { logger } from "../lib/logger";
 import { resolveActiveCompanyId } from "../routes/helpers/resolveActiveCompanyId";
 import { canAccessTargetUser } from "../services/security/companyUserAdminScopePolicy";
 import { classifyUserLocationConfigurationRoute } from "../services/security/userLocationConfigurationPolicy";
+import { isPrivilegedRole } from "../lib/privilegedRoles";
 
 function positiveIds(values: unknown[]): number[] | null {
   const ids = values.map(Number);
@@ -63,7 +64,7 @@ export async function enforceUserLocationConfigurationScope(req: Request, res: R
   }
 
   const method = req.method.toUpperCase();
-  if (method === "GET" && route.userId !== sessionUserId && !["Admin", "Owner", "Developer"].includes(actorRole)) {
+  if (method === "GET" && route.userId !== sessionUserId && !isPrivilegedRole(actorRole)) {
     return deny(req, res, "USER_LOCATION_READ_ROLE_DENIED", 403, "Access denied");
   }
 

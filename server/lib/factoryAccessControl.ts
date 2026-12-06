@@ -9,8 +9,9 @@ import {
   normalizePersistedFactoryPageKeysFailClosed,
   resolveFactoryEffectiveHiddenFields,
 } from "@shared/factoryPermissionCatalog";
+import { PRIVILEGED_ROLES } from "./privilegedRoles";
 
-export const FACTORY_PRIVILEGED_ROLES = new Set(["Admin", "Owner", "Developer"]);
+export const FACTORY_PRIVILEGED_ROLES = new Set<string>(PRIVILEGED_ROLES);
 
 export type FactoryAccessState = {
   userId: string;
