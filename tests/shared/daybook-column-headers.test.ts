@@ -20,8 +20,19 @@ describe("ERP and Properties Daybook column contract", () => {
     expect(where).not.toContain("50% Depot_");
     expect(where).toContain("payload->>'containerNumber'");
     expect(where).toContain("::numeric BETWEEN");
-    expect(values).toEqual(["2026-12-01", ["Receipt", "Offload"], "50% depot_", "-10.5", "25"]);
+    expect(where).toContain("ESCAPE '\\'");
+    expect(values).toEqual(["2026-12-01", ["Receipt", "Offload"], "50\\% depot\\_", "-10.5", "25"]);
     expect(daybookHeaderOrder(headers)).toMatchObject({ direction: "DESC" });
+  });
+
+  it("escapes percent, underscore and backslash in literal Contains rules", () => {
+    const headers = daybookColumnContract.parse(
+      '{"filters":{},"conditions":{"description":{"operator":"contains","value":"50%_\\\\path"}}}'
+    )!;
+    const values: unknown[] = [];
+    const where = daybookHeaderWhere(headers, (value) => `$${values.push(value)}`);
+    expect(where).toContain("LIKE ('%' || $1 || '%') ESCAPE '\\'");
+    expect(values).toEqual(["50\\%\\_\\\\path"]);
   });
 
   it("keeps blanks when excluding named values and ignores a facet's own rule", () => {

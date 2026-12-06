@@ -20,6 +20,7 @@ import {
   sendDaybookChunk,
   sendDaybookPage,
 } from "./daybookPaginationRoutesRequest";
+import { escapeDaybookLikeLiteral } from "./daybookColumnFilterSql";
 
 /** Appends a value to the query's parameter list and returns its `$n` placeholder. */
 export type DaybookBind = (value: unknown) => string;
@@ -280,7 +281,7 @@ export async function runDaybookPageQuery(input: DaybookQueryInput) {
             (
               SELECT jsonb_agg(
                 jsonb_build_object('_type', row_type, 'data', payload)
-                ORDER BY sort_date ${order}, type_rank ASC, sort_id ${order}
+                ORDER BY ${headerOrder}sort_date ${order}, type_rank ASC, sort_id ${order}
               )
               FROM page_rows
             ),
@@ -299,8 +300,8 @@ export async function runDaybookFacetQuery(
   const { res, values, baseCtes } = input;
   const searchCondition = options.search
     ? `LOWER(COALESCE(${options.expression}, '(blanks)')) LIKE ${placeholder(
-        values.push(`%${options.search.toLocaleLowerCase()}%`)
-      )}`
+        values.push(`%${escapeDaybookLikeLiteral(options.search.toLocaleLowerCase())}%`)
+      )} ESCAPE '\\'`
     : "TRUE";
   const offsetParam = placeholder(values.push(options.offset));
   const query = `

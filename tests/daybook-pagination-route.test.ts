@@ -215,8 +215,32 @@ describe("ERP Daybook pagination route", () => {
     expect(sql).toContain("payload->>'containerNumber'");
     expect(sql).toContain("::numeric >=");
     expect(sql).toContain("NULLS LAST, sort_date DESC");
+    expect(sql.match(/NULLS LAST, sort_date DESC/g)).toHaveLength(2);
     expect(sql).toContain("FROM combined WHERE row_type = 'voucher'");
     expect(values).toEqual(expect.arrayContaining([["Receipt", "Offload"], "depot", "10.25", 100, 200]));
+  });
+
+  it("uses literal punctuation for facet search", async () => {
+    harness.poolQuery.mockResolvedValueOnce({ rows: [{ values: ["50%_\\path"] }] });
+    const req = {
+      session: { currentCompanyId: 4, currentRole: "Admin" },
+      user: { id: "user-7" },
+      query: {
+        startDate: "2026-08-01",
+        endDate: "2026-08-11",
+        headerFilters: '{"filters":{}}',
+        headerField: "description",
+        headerSearch: "50%_\\path",
+        headerOffset: "0",
+      },
+    };
+    const res = { status: vi.fn(), json: vi.fn(), setHeader: vi.fn() };
+    res.status.mockReturnValue(res);
+    await harness.handlers.get("/api/daybook")!(req, res);
+    const [sql, values] = harness.poolQuery.mock.calls[0];
+    expect(sql).toContain("LIKE");
+    expect(sql).toContain("ESCAPE '\\'");
+    expect(values).toEqual(expect.arrayContaining(["%50\\%\\_\\\\path%"]));
   });
 
   it("loads a complete authorized facet while ignoring that field's own rule", async () => {

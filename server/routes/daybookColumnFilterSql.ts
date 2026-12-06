@@ -20,6 +20,11 @@ const expressions: Record<DaybookColumnField, string> = {
     ELSE NULLIF(payload->>'totalAmount', '') END`,
 };
 
+/** Escapes user text for a literal PostgreSQL LIKE match. */
+export function escapeDaybookLikeLiteral(value: string): string {
+  return value.replace(/[\\%_]/g, "\\$&");
+}
+
 export function parseDaybookHeaders(value: unknown) {
   return daybookColumnContract.parse(value);
 }
@@ -36,9 +41,9 @@ function selectedCondition(field: DaybookColumnField, values: readonly HeaderVal
 function conditionSql(field: DaybookColumnField, condition: HeaderCondition, bind: DaybookBind): string {
   const expression = expressions[field];
   if (daybookColumnKinds[field] === "text") {
-    const value = bind(condition.value.toLocaleLowerCase());
+    const value = bind(escapeDaybookLikeLiteral(condition.value.toLocaleLowerCase()));
     return condition.operator === "contains"
-      ? `LOWER(COALESCE(${expression}, '')) LIKE ('%' || ${value} || '%')`
+      ? `LOWER(COALESCE(${expression}, '')) LIKE ('%' || ${value} || '%') ESCAPE '\\'`
       : `LOWER(COALESCE(${expression}, '')) = ${value}`;
   }
   const cast = daybookColumnKinds[field] === "number" ? `NULLIF(${expression}, '')::numeric` : expression;
