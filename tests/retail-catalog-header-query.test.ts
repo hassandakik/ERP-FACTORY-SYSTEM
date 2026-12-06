@@ -4,6 +4,22 @@ import {
   retailCatalogHeaderOrder,
   retailCatalogHeaderPredicate,
 } from "../server/services/retail/retailCatalogHeaderQuery";
+import type { CatalogQuery } from "../server/routes/buildCatalogWhere";
+
+const query = {
+  search: "",
+  noBrand: false,
+  color: "",
+  size: "",
+  category: "",
+  archived: "exclude",
+  stockStatus: "all",
+  photoStatus: "all",
+  priceStatus: "all",
+  sort: "brand",
+  page: 1,
+  pageSize: 60,
+} satisfies CatalogQuery;
 
 describe("Retail catalog server header query", () => {
   it("accepts only the allowlisted Product field and binds literal punctuation", () => {
@@ -12,7 +28,7 @@ describe("Retail catalog server header query", () => {
       '{"filters":{},"conditions":{"product":{"operator":"contains","value":"50%_\\\\"}}}'
     )!;
     const values: unknown[] = [];
-    const sql = retailCatalogHeaderPredicate(headers, (value) => {
+    const sql = retailCatalogHeaderPredicate(headers, query, (value) => {
       values.push(value);
       return `$${values.length}`;
     });
@@ -23,6 +39,6 @@ describe("Retail catalog server header query", () => {
 
   it("keeps deterministic ID ties for either Product direction", () => {
     const headers = retailCatalogHeaderContract.parse('{"filters":{},"sort":{"field":"product","direction":"desc"}}')!;
-    expect(retailCatalogHeaderOrder(headers, "p.id DESC")).toMatch(/DESC NULLS LAST, p\.id ASC$/);
+    expect(retailCatalogHeaderOrder(headers, query, () => "$1", "p.id DESC")).toMatch(/DESC NULLS LAST, p\.id ASC$/);
   });
 });

@@ -4797,37 +4797,6 @@
       "reason": "SQL text is literal at every caller. Test-only. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "id": "33187b5c682d540f3fa2",
-      "path": "server/routes/retailCatalogRoutes.ts",
-      "kind": "query-text",
-      "context": "registerRetailCatalogRoutes",
-      "classification": "placeholder-text",
-      "userControlled": "no",
-      "dynamicInputs": [
-        {
-          "expression": "retailCatalogProductValue",
-          "source": "server/services/retail/retailCatalogHeaderQuery.ts exports one code-owned product expression",
-          "validation": "constant SQL expression; no request value enters"
-        },
-        {
-          "expression": "where.text",
-          "source": "buildCatalogWhere returns literal clauses and $n placeholders",
-          "validation": "all request values are appended to facetParams"
-        },
-        {
-          "expression": "other",
-          "source": "retailCatalogHeaderPredicate with the current product field skipped",
-          "validation": "allowlisted field contract; any values are bound"
-        },
-        {
-          "expression": "searchPredicate",
-          "source": "fixed POSITION expression with a generated $n placeholder",
-          "validation": "facet search is lowercased and bound through bindFacet"
-        }
-      ],
-      "reason": "Facet SQL is assembled only from reviewed literal expressions and $n placeholders; header field is allowlisted and every request value is bound."
-    },
-    {
       "id": "3f7b8805df123ac2dee3",
       "path": "tests/intercompany-import-database-guards.test.ts",
       "kind": "query-text",
@@ -11130,43 +11099,6 @@
       "reason": "The eligibility predicate is assembled from a typed table-alias literal and a frozen tuple of status constants; no request or database value is interpolated."
     },
     {
-      "id": "38ee9cfbebfb6bfc2162",
-      "path": "server/routes/retailCatalogRoutes.ts",
-      "kind": "query-text",
-      "context": "registerRetailCatalogRoutes",
-      "classification": "placeholder-text",
-      "userControlled": "no",
-      "dynamicInputs": [
-        {
-          "expression": "scopedWhere",
-          "source": "buildCatalogWhere plus retailCatalogHeaderPredicate",
-          "validation": "both builders emit only literal SQL and $n placeholders; request values are bound in pageParams"
-        },
-        {
-          "expression": "orderBy",
-          "source": "retailCatalogHeaderOrder or the existing query.sort literal ternary",
-          "validation": "field and direction pass the retailCatalogHeaderContract allowlist; returned fragments are code-owned literals"
-        }
-      ],
-      "reason": "The page query uses only reviewed predicate placeholders and an allowlisted code-owned ORDER BY; limit, offset and request criteria remain bound."
-    },
-    {
-      "id": "4091c05a1ec2346ae738",
-      "path": "server/routes/retailCatalogRoutes.ts",
-      "kind": "query-text",
-      "context": "registerRetailCatalogRoutes",
-      "classification": "placeholder-text",
-      "userControlled": "no",
-      "dynamicInputs": [
-        {
-          "expression": "scopedWhere",
-          "source": "buildCatalogWhere plus retailCatalogHeaderPredicate",
-          "validation": "both builders emit only literal SQL and $n placeholders; all request values are bound in headerParams"
-        }
-      ],
-      "reason": "The count query shares the exact authorized page predicate and contains no request text, only bound placeholders."
-    },
-    {
       "id": "1646ec76625bc357b2c2",
       "path": "tests/retail-inventory-redesign.test.ts",
       "kind": "indirect-query-text",
@@ -11181,22 +11113,6 @@
         }
       ],
       "reason": "False positive: .query(query) is supertest's URL query-string builder for an HTTP GET to /api/retail/products-page, not a database query; the server binds every filter value."
-    },
-    {
-      "id": "b5f9247ad5805b0e15ab",
-      "path": "server/routes/buildCatalogWhere.ts",
-      "kind": "assembled-sql-text",
-      "context": "buildCatalogWhere",
-      "classification": "trusted-sql-fragment",
-      "userControlled": "indirect-validated",
-      "dynamicInputs": [
-        {
-          "expression": "variantClauses.join(\" AND \")",
-          "source": "server/routes/buildCatalogWhere.ts:146-200 variantClauses: literal predicates, retailReceiptVariantPredicate(query, add), match()/hasPhoto literal templates, and stock/location clauses",
-          "validation": "every request value (search, color, size, locationId, receipt filters) goes through add() (:117-120), which pushes to params and returns only `$n`; the stock comparator is a literal ternary"
-        }
-      ],
-      "reason": "The EXISTS subquery joins code-owned predicate fragments whose only dynamic text is `$n` placeholders produced by add(); request values are bound parameters."
     },
     {
       "id": "df6e68f0319224e41034",
@@ -12545,11 +12461,31 @@
       "classification": "trusted-sql-fragment",
       "userControlled": "indirect-validated",
       "dynamicInputs": [
-        { "expression": "baseCtes", "source": "server/routes/daybookPaginationRoutes.ts reviewed mixed-row CTE assembly", "validation": "Code-owned CTEs plus bound predicates." },
-        { "expression": "limit", "source": "Literal facet page size 76", "validation": "Code-owned integer literal." },
-        { "expression": "headerOrder", "source": "server/routes/daybookColumnFilterSql.ts", "validation": "Allowlisted expression and literal direction." },
-        { "expression": "options.expression", "source": "daybookFacetExpression fixed map", "validation": "Selected after daybookColumnContract.isField." },
-        { "expression": "searchCondition", "source": "runDaybookFacetQuery", "validation": "Code-owned expression and bound search value." }
+        {
+          "expression": "baseCtes",
+          "source": "server/routes/daybookPaginationRoutes.ts reviewed mixed-row CTE assembly",
+          "validation": "Code-owned CTEs plus bound predicates."
+        },
+        {
+          "expression": "limit",
+          "source": "Literal facet page size 76",
+          "validation": "Code-owned integer literal."
+        },
+        {
+          "expression": "headerOrder",
+          "source": "server/routes/daybookColumnFilterSql.ts",
+          "validation": "Allowlisted expression and literal direction."
+        },
+        {
+          "expression": "options.expression",
+          "source": "daybookFacetExpression fixed map",
+          "validation": "Selected after daybookColumnContract.isField."
+        },
+        {
+          "expression": "searchCondition",
+          "source": "runDaybookFacetQuery",
+          "validation": "Code-owned expression and bound search value."
+        }
       ],
       "reason": "Facet SQL uses only reviewed CTE text, fixed allowlisted expressions and placeholders for search and offset; no request value is interpolated."
     },
@@ -12561,8 +12497,16 @@
       "classification": "trusted-sql-fragment",
       "userControlled": "indirect-validated",
       "dynamicInputs": [
-        { "expression": "baseCtes", "source": "daybookBaseCtes and reviewed voucher/offload predicates", "validation": "Code-owned SQL and bind-generated placeholders." },
-        { "expression": "where", "source": "daybookHeaderWhere", "validation": "Fixed expression map selected by daybookColumnContract; all values bound." }
+        {
+          "expression": "baseCtes",
+          "source": "daybookBaseCtes and reviewed voucher/offload predicates",
+          "validation": "Code-owned SQL and bind-generated placeholders."
+        },
+        {
+          "expression": "where",
+          "source": "daybookHeaderWhere",
+          "validation": "Fixed expression map selected by daybookColumnContract; all values bound."
+        }
       ],
       "reason": "The filtered CTE combines reviewed code-owned CTEs with a parameterized predicate built only from an explicit field allowlist."
     },
@@ -12581,6 +12525,292 @@
         }
       ],
       "reason": "Runs the production parent-import destination query over a literal fixture CTE; both pieces are constant text and every value is bound. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
+    },
+    {
+      "id": "db6529433348a4a9110a",
+      "path": "server/routes/buildCatalogWhere.ts",
+      "kind": "assembled-sql-text",
+      "context": "buildCatalogVariantPredicate",
+      "classification": "placeholder-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "add(query.locationId)",
+          "source": "allowlisted Retail catalog field/query builder",
+          "validation": "code-owned SQL fragment or generated $n placeholder; all request values are bound"
+        }
+      ],
+      "reason": "Retail catalog criteria and aggregate expressions are assembled from code-owned SQL and generated placeholders; company, location, header, receipt and search values remain bound parameters."
+    },
+    {
+      "id": "bd1366974882f505a18e",
+      "path": "server/routes/buildCatalogWhere.ts",
+      "kind": "assembled-sql-text",
+      "context": "buildCatalogVariantPredicate",
+      "classification": "placeholder-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "add(query.locationId)",
+          "source": "allowlisted Retail catalog field/query builder",
+          "validation": "code-owned SQL fragment or generated $n placeholder; all request values are bound"
+        }
+      ],
+      "reason": "Retail catalog criteria and aggregate expressions are assembled from code-owned SQL and generated placeholders; company, location, header, receipt and search values remain bound parameters."
+    },
+    {
+      "id": "49c0482ad14c0dffe936",
+      "path": "server/routes/buildCatalogWhere.ts",
+      "kind": "assembled-sql-text",
+      "context": "buildCatalogVariantPredicate",
+      "classification": "placeholder-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "locationClause",
+          "source": "allowlisted Retail catalog field/query builder",
+          "validation": "code-owned SQL fragment or generated $n placeholder; all request values are bound"
+        }
+      ],
+      "reason": "Retail catalog criteria and aggregate expressions are assembled from code-owned SQL and generated placeholders; company, location, header, receipt and search values remain bound parameters."
+    },
+    {
+      "id": "364554725380f90d8928",
+      "path": "server/routes/buildCatalogWhere.ts",
+      "kind": "assembled-sql-text",
+      "context": "buildCatalogVariantPredicate",
+      "classification": "placeholder-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "add(query.locationId)",
+          "source": "allowlisted Retail catalog field/query builder",
+          "validation": "code-owned SQL fragment or generated $n placeholder; all request values are bound"
+        }
+      ],
+      "reason": "Retail catalog criteria and aggregate expressions are assembled from code-owned SQL and generated placeholders; company, location, header, receipt and search values remain bound parameters."
+    },
+    {
+      "id": "8ed6f036e77abb2dcc20",
+      "path": "server/routes/buildCatalogWhere.ts",
+      "kind": "assembled-sql-text",
+      "context": "buildCatalogVariantPredicate",
+      "classification": "placeholder-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "locationClause",
+          "source": "allowlisted Retail catalog field/query builder",
+          "validation": "code-owned SQL fragment or generated $n placeholder; all request values are bound"
+        }
+      ],
+      "reason": "Retail catalog criteria and aggregate expressions are assembled from code-owned SQL and generated placeholders; company, location, header, receipt and search values remain bound parameters."
+    },
+    {
+      "id": "c60e43f678101a9a0daf",
+      "path": "server/routes/buildCatalogWhere.ts",
+      "kind": "assembled-sql-text",
+      "context": "buildCatalogWhere",
+      "classification": "placeholder-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "add(companyId)",
+          "source": "allowlisted Retail catalog field/query builder",
+          "validation": "code-owned SQL fragment or generated $n placeholder; all request values are bound"
+        }
+      ],
+      "reason": "Retail catalog criteria and aggregate expressions are assembled from code-owned SQL and generated placeholders; company, location, header, receipt and search values remain bound parameters."
+    },
+    {
+      "id": "456885376f4cfcd9eaac",
+      "path": "server/routes/buildCatalogWhere.ts",
+      "kind": "assembled-sql-text",
+      "context": "buildCatalogWhere",
+      "classification": "placeholder-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "add(query.brandId)",
+          "source": "allowlisted Retail catalog field/query builder",
+          "validation": "code-owned SQL fragment or generated $n placeholder; all request values are bound"
+        }
+      ],
+      "reason": "Retail catalog criteria and aggregate expressions are assembled from code-owned SQL and generated placeholders; company, location, header, receipt and search values remain bound parameters."
+    },
+    {
+      "id": "ba3a25c0b0e99ee68da6",
+      "path": "server/routes/buildCatalogWhere.ts",
+      "kind": "assembled-sql-text",
+      "context": "buildCatalogWhere",
+      "classification": "placeholder-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "variantPredicate",
+          "source": "allowlisted Retail catalog field/query builder",
+          "validation": "code-owned SQL fragment or generated $n placeholder; all request values are bound"
+        }
+      ],
+      "reason": "Retail catalog criteria and aggregate expressions are assembled from code-owned SQL and generated placeholders; company, location, header, receipt and search values remain bound parameters."
+    },
+    {
+      "id": "f95cccce2e0437a19f84",
+      "path": "server/routes/retailCatalogRoutes.ts",
+      "kind": "query-text",
+      "context": "registerRetailCatalogRoutes",
+      "classification": "placeholder-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "expression",
+          "source": "allowlisted Retail catalog field/query builder",
+          "validation": "code-owned SQL fragment or generated $n placeholder; all request values are bound"
+        },
+        {
+          "expression": "where.text",
+          "source": "allowlisted Retail catalog field/query builder",
+          "validation": "code-owned SQL fragment or generated $n placeholder; all request values are bound"
+        },
+        {
+          "expression": "other",
+          "source": "allowlisted Retail catalog field/query builder",
+          "validation": "code-owned SQL fragment or generated $n placeholder; all request values are bound"
+        },
+        {
+          "expression": "searchPredicate",
+          "source": "allowlisted Retail catalog field/query builder",
+          "validation": "code-owned SQL fragment or generated $n placeholder; all request values are bound"
+        }
+      ],
+      "reason": "Retail catalog criteria and aggregate expressions are assembled from code-owned SQL and generated placeholders; company, location, header, receipt and search values remain bound parameters."
+    },
+    {
+      "id": "3b03e468ae025825bc57",
+      "path": "server/routes/retailCatalogRoutes.ts",
+      "kind": "query-text",
+      "context": "registerRetailCatalogRoutes",
+      "classification": "placeholder-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "countWhere",
+          "source": "allowlisted Retail catalog field/query builder",
+          "validation": "code-owned SQL fragment or generated $n placeholder; all request values are bound"
+        }
+      ],
+      "reason": "Retail catalog criteria and aggregate expressions are assembled from code-owned SQL and generated placeholders; company, location, header, receipt and search values remain bound parameters."
+    },
+    {
+      "id": "20e66d388ff9f28c3012",
+      "path": "server/routes/retailCatalogRoutes.ts",
+      "kind": "query-text",
+      "context": "registerRetailCatalogRoutes",
+      "classification": "placeholder-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "pageWhere",
+          "source": "allowlisted Retail catalog field/query builder",
+          "validation": "code-owned SQL fragment or generated $n placeholder; all request values are bound"
+        },
+        {
+          "expression": "orderBy",
+          "source": "allowlisted Retail catalog field/query builder",
+          "validation": "code-owned SQL fragment or generated $n placeholder; all request values are bound"
+        }
+      ],
+      "reason": "Retail catalog criteria and aggregate expressions are assembled from code-owned SQL and generated placeholders; company, location, header, receipt and search values remain bound parameters."
+    },
+    {
+      "id": "da83e3f12977da838325",
+      "path": "server/services/retail/retailCatalogHeaderQuery.ts",
+      "kind": "assembled-sql-text",
+      "context": "retailCatalogHeaderExpression",
+      "classification": "placeholder-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "variants",
+          "source": "allowlisted Retail catalog field/query builder",
+          "validation": "code-owned SQL fragment or generated $n placeholder; all request values are bound"
+        }
+      ],
+      "reason": "Retail catalog criteria and aggregate expressions are assembled from code-owned SQL and generated placeholders; company, location, header, receipt and search values remain bound parameters."
+    },
+    {
+      "id": "e1502416e4f48b0ac11f",
+      "path": "server/services/retail/retailCatalogHeaderQuery.ts",
+      "kind": "assembled-sql-text",
+      "context": "retailCatalogHeaderExpression",
+      "classification": "placeholder-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "bind(query.locationId)",
+          "source": "allowlisted Retail catalog field/query builder",
+          "validation": "code-owned SQL fragment or generated $n placeholder; all request values are bound"
+        }
+      ],
+      "reason": "Retail catalog criteria and aggregate expressions are assembled from code-owned SQL and generated placeholders; company, location, header, receipt and search values remain bound parameters."
+    },
+    {
+      "id": "5dc1bdab95e6c0c9beb0",
+      "path": "server/services/retail/retailCatalogHeaderQuery.ts",
+      "kind": "assembled-sql-text",
+      "context": "retailCatalogHeaderExpression",
+      "classification": "placeholder-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "location",
+          "source": "allowlisted Retail catalog field/query builder",
+          "validation": "code-owned SQL fragment or generated $n placeholder; all request values are bound"
+        },
+        {
+          "expression": "variants",
+          "source": "allowlisted Retail catalog field/query builder",
+          "validation": "code-owned SQL fragment or generated $n placeholder; all request values are bound"
+        }
+      ],
+      "reason": "Retail catalog criteria and aggregate expressions are assembled from code-owned SQL and generated placeholders; company, location, header, receipt and search values remain bound parameters."
+    },
+    {
+      "id": "33fdbbbafd799da1a2f9",
+      "path": "server/services/retail/retailCatalogHeaderQuery.ts",
+      "kind": "assembled-sql-text",
+      "context": "retailCatalogHeaderExpression",
+      "classification": "placeholder-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "bind(query.locationId)",
+          "source": "allowlisted Retail catalog field/query builder",
+          "validation": "code-owned SQL fragment or generated $n placeholder; all request values are bound"
+        }
+      ],
+      "reason": "Retail catalog criteria and aggregate expressions are assembled from code-owned SQL and generated placeholders; company, location, header, receipt and search values remain bound parameters."
+    },
+    {
+      "id": "c24ec03c921841344682",
+      "path": "server/services/retail/retailCatalogHeaderQuery.ts",
+      "kind": "assembled-sql-text",
+      "context": "retailCatalogHeaderExpression",
+      "classification": "placeholder-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "location",
+          "source": "allowlisted Retail catalog field/query builder",
+          "validation": "code-owned SQL fragment or generated $n placeholder; all request values are bound"
+        },
+        {
+          "expression": "variants",
+          "source": "allowlisted Retail catalog field/query builder",
+          "validation": "code-owned SQL fragment or generated $n placeholder; all request values are bound"
+        }
+      ],
+      "reason": "Retail catalog criteria and aggregate expressions are assembled from code-owned SQL and generated placeholders; company, location, header, receipt and search values remain bound parameters."
     }
   ]
 }

@@ -86,7 +86,7 @@ function CatalogItem({ product, state, view }: { product: RetailProduct; state: 
           .map((s) => s.locationName)
       )
     ),
-  ];
+  ].sort((a, b) => a.localeCompare(b));
   const open = () => state.navigate(`/retail/products/${product.id}`);
   return (
     <article
@@ -228,16 +228,16 @@ function CatalogTable({ state }: { state: State }) {
               <RetailCatalogColumnFilter state={state} field="product" surface="desktop" />
             </th>
             <th scope="col" className="p-3">
-              Variants
+              <RetailCatalogColumnFilter state={state} field="variants" surface="desktop" />
             </th>
             <th scope="col" className="p-3">
               Selling price
             </th>
             <th scope="col" className="p-3">
-              Units
+              <RetailCatalogColumnFilter state={state} field="units" surface="desktop" />
             </th>
             <th scope="col" className="p-3">
-              Location
+              <RetailCatalogColumnFilter state={state} field="location" surface="desktop" />
             </th>
             <th scope="col" className="p-3 text-right">
               Actions
@@ -263,7 +263,7 @@ function CatalogTable({ state }: { state: State }) {
                     .map((stock) => stock.locationName)
                 )
               ),
-            ];
+            ].sort((a, b) => a.localeCompare(b));
             return (
               <tr key={product.id} className="border-t hover:bg-muted/20">
                 <td className="p-3">
@@ -370,7 +370,9 @@ export function RetailInventoryCatalog({ state, view }: { state: State; view: "g
   return (
     <section className="space-y-3" aria-label="Inventory results" aria-busy={state.catalogPending}>
       <div className="flex flex-wrap gap-1 lg:hidden" aria-label="Product inventory column filters">
-        <RetailCatalogColumnFilter state={state} field="product" surface="mobile" />
+        {(["product", "variants", "units", "location"] as const).map((field) => (
+          <RetailCatalogColumnFilter key={field} state={state} field={field} surface="mobile" />
+        ))}
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-lg font-semibold">Products</h2>

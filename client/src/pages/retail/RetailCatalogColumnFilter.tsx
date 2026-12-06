@@ -1,10 +1,20 @@
 import { ColumnFilterMenu, type ColumnFilterOptionsPage } from "@/components/ui/column-filter-menu";
 import { getJson } from "./retailInventoryTypes";
-import { retailCatalogHeaderContract, type RetailCatalogHeaderField } from "@shared/retailCatalogHeaderFilters";
+import {
+  retailCatalogHeaderContract,
+  retailCatalogHeaderKinds,
+  type RetailCatalogHeaderField,
+} from "@shared/retailCatalogHeaderFilters";
 import type { HeaderSelection } from "@shared/columnHeaderFilters";
 import type { useRetailInventoryState } from "./useRetailInventoryState";
 
 type State = ReturnType<typeof useRetailInventoryState>;
+const labels: Record<RetailCatalogHeaderField, string> = {
+  product: "Product",
+  variants: "Variants",
+  units: "Units",
+  location: "Location",
+};
 
 export function RetailCatalogColumnFilter({
   state,
@@ -32,11 +42,11 @@ export function RetailCatalogColumnFilter({
   }
   return (
     <ColumnFilterMenu
-      label="Product"
+      label={labels[field]}
       testId={`retail-catalog-${surface}-${field}`}
       selection={headers.filters[field]}
       condition={{
-        kind: "text",
+        kind: retailCatalogHeaderKinds[field],
         current: headers.conditions?.[field],
         save: (condition) => {
           const next = {

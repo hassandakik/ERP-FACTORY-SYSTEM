@@ -20,7 +20,7 @@ import { retailCatalogHeaderContract } from "@shared/retailCatalogHeaderFilters"
 import {
   retailCatalogHeaderOrder,
   retailCatalogHeaderPredicate,
-  retailCatalogProductValue,
+  retailCatalogHeaderExpression,
 } from "../services/retail/retailCatalogHeaderQuery";
 
 export function registerRetailCatalogRoutes(app: Express): void {
@@ -213,14 +213,6 @@ export function registerRetailCatalogRoutes(app: Express): void {
       const where = buildCatalogWhere(companyId, query);
       const headers = retailCatalogHeaderContract.parse(req.query.headerFilters);
       if (!headers) return res.status(400).json({ message: "Invalid column filters" });
-      const headerParams = [...where.params];
-      const bindHeader = (value: unknown) => {
-        headerParams.push(value);
-        return `$${headerParams.length}`;
-      };
-      const headerPredicate = retailCatalogHeaderPredicate(headers, bindHeader);
-      const scopedWhere = headerPredicate ? `${where.text} AND ${headerPredicate}` : where.text;
-
       if (req.query.headerField !== undefined) {
         if (
           !retailCatalogHeaderContract.isField(req.query.headerField) ||
@@ -233,15 +225,17 @@ export function registerRetailCatalogRoutes(app: Express): void {
           facetParams.push(value);
           return `$${facetParams.length}`;
         };
-        const other = retailCatalogHeaderPredicate(headers, bindFacet, true);
+        const field = req.query.headerField;
+        const other = retailCatalogHeaderPredicate(headers, query, bindFacet, field);
+        const expression = retailCatalogHeaderExpression(field, query, bindFacet);
         const search = req.query.headerSearch.trim();
         const searchPredicate = search
-          ? `POSITION(${bindFacet(search.toLowerCase())} IN LOWER(COALESCE(${retailCatalogProductValue}, '(Blanks)'))) > 0`
+          ? `POSITION(${bindFacet(search.toLowerCase())} IN LOWER(COALESCE((${expression})::text, '(Blanks)'))) > 0`
           : null;
         const offset = Math.min(Number(req.query.headerOffset ?? 0), 10000);
         facetParams.push(76, offset);
-        const result = await pool.query<{ value: string | null }>(
-          `SELECT DISTINCT ${retailCatalogProductValue} AS value
+        const result = await pool.query<{ value: string | number | null }>(
+          `SELECT DISTINCT (${expression}) AS value
            FROM retail_products p
            LEFT JOIN retail_brands b ON b.id = p.brand_id AND b.company_id = p.company_id
            WHERE ${where.text}${other ? ` AND ${other}` : ""}${searchPredicate ? ` AND ${searchPredicate}` : ""}
@@ -249,25 +243,37 @@ export function registerRetailCatalogRoutes(app: Express): void {
           facetParams
         );
         return res.json({
-          values: result.rows.slice(0, 75).map((row) => row.value),
+          values: result.rows.slice(0, 75).map((row) => (row.value === null ? null : String(row.value))),
           nextOffset: result.rows.length > 75 ? offset + 75 : null,
         });
       }
+
+      const countParams = [...where.params];
+      const bindCount = (value: unknown) => {
+        countParams.push(value);
+        return `$${countParams.length}`;
+      };
+      const countPredicate = retailCatalogHeaderPredicate(headers, query, bindCount);
+      const countWhere = countPredicate ? `${where.text} AND ${countPredicate}` : where.text;
 
       const countResult = await pool.query<{ count: string }>(
         `SELECT COUNT(*)::text AS count
          FROM retail_products p
          LEFT JOIN retail_brands b ON b.id = p.brand_id AND b.company_id = p.company_id
-         WHERE ${scopedWhere}`,
-        headerParams
+         WHERE ${countWhere}`,
+        countParams
       );
       const total = Number(countResult.rows[0]?.count ?? 0);
       const totalPages = total === 0 ? 0 : Math.ceil(total / query.pageSize);
       const safePage = totalPages === 0 ? 1 : Math.min(query.page, totalPages);
       const offset = (safePage - 1) * query.pageSize;
-      const pageParams = [...headerParams, query.pageSize, offset];
-      const limitParam = `$${headerParams.length + 1}`;
-      const offsetParam = `$${headerParams.length + 2}`;
+      const pageParams = [...where.params];
+      const bindPage = (value: unknown) => {
+        pageParams.push(value);
+        return `$${pageParams.length}`;
+      };
+      const pagePredicate = retailCatalogHeaderPredicate(headers, query, bindPage);
+      const pageWhere = pagePredicate ? `${where.text} AND ${pagePredicate}` : where.text;
 
       const defaultOrder =
         query.sort === "newest"
@@ -275,12 +281,15 @@ export function registerRetailCatalogRoutes(app: Express): void {
           : query.sort === "name"
             ? "LOWER(p.name), p.id"
             : "LOWER(COALESCE(b.name, '')), LOWER(p.name), p.id";
-      const orderBy = retailCatalogHeaderOrder(headers, defaultOrder);
+      const orderBy = retailCatalogHeaderOrder(headers, query, bindPage, defaultOrder);
+      pageParams.push(query.pageSize, offset);
+      const limitParam = `$${pageParams.length - 1}`;
+      const offsetParam = `$${pageParams.length}`;
       const idResult = await pool.query<{ id: number }>(
         `SELECT p.id
          FROM retail_products p
          LEFT JOIN retail_brands b ON b.id = p.brand_id AND b.company_id = p.company_id
-         WHERE ${scopedWhere}
+         WHERE ${pageWhere}
          ORDER BY ${orderBy}
          LIMIT ${limitParam} OFFSET ${offsetParam}`,
         pageParams

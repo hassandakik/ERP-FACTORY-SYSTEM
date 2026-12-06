@@ -21,6 +21,9 @@ describe("Retail inventory list", () => {
       },
     });
     await findCard("Linen Jacket");
+    for (const field of ["product", "variants", "units", "location"]) {
+      expect(screen.getByTestId(`retail-catalog-mobile-${field}`)).toBeInTheDocument();
+    }
     await page.user.click(screen.getByLabelText("Select variants of Cotton Tee"));
     await page.user.click(screen.getByTestId("retail-catalog-mobile-product"));
     const picker = await screen.findByRole("dialog", { name: "Product column filter" });
@@ -51,7 +54,7 @@ describe("Retail inventory list", () => {
     expect(jacket.getByText("6 units")).toBeTruthy();
     expect(jacket.getByText("2 variants")).toBeTruthy();
     expect(jacket.getByText("Low stock")).toBeTruthy();
-    expect(jacket.getByText("Main Store · City Mall")).toBeTruthy();
+    expect(jacket.getByText("City Mall · Main Store")).toBeTruthy();
     expect(jacket.getByRole("button", { name: "Zara" })).toBeTruthy();
 
     const tee = await findCard("Cotton Tee");
