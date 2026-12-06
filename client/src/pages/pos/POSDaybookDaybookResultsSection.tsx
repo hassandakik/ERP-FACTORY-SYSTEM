@@ -1,5 +1,4 @@
 // Extracted from ./POSDaybook.tsx to keep that module under the source-size cap.
-import { format, isValid } from "date-fns";
 import { Eye, EyeOff, MessageCircle, Printer, ShoppingCart } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { DaybookResults, DaybookShowHiddenButton, DaybookTableState } from "@/components/daybook/DaybookFrame";
@@ -8,7 +7,13 @@ import { ErpListTable } from "@/erp-core";
 import { Button } from "@/components/ui/button";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { usePOSDaybookState } from "./usePOSDaybookState";
-import { posDaybookFields, posDaybookLocation, posDaybookType } from "./posdaybook/daybookHeaders";
+import {
+  posDaybookFields,
+  posDaybookLocation,
+  posDaybookNotes,
+  posDaybookTime,
+  posDaybookType,
+} from "./posdaybook/daybookHeaders";
 import { useErpPhoneLayout } from "@/hooks/use-erp-phone-layout";
 import { formatPosVoucherAmount } from "./posdaybook/zmwDisplay";
 import { usePrintPosReceipt } from "./utils/usePrintPosReceipt";
@@ -121,7 +126,9 @@ export function POSDaybookDaybookResultsSection({
         <ErpListTable pageKey="pos-daybook" scrollLabel="POS daybook">
           <TableHeader>
             <TableRow>
-              <TableHead className="whitespace-nowrap">Time</TableHead>
+              <TableHead className="whitespace-nowrap">
+                {isPhone ? "Time" : headerMenus.render("time", "desktop")}
+              </TableHead>
               <TableHead className="whitespace-nowrap">
                 {isPhone ? "Receipt #" : headerMenus.render("receipt", "desktop")}
               </TableHead>
@@ -130,14 +137,16 @@ export function POSDaybookDaybookResultsSection({
                 {isPhone ? "Location" : headerMenus.render("location", "desktop")}
               </TableHead>
               <TableHead className="whitespace-nowrap text-right">Amount</TableHead>
-              <TableHead className="hidden md:table-cell">Notes</TableHead>
+              <TableHead className={isPhone ? "hidden" : ""}>
+                {!isPhone && headerMenus.render("notes", "desktop")}
+              </TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {columnVouchers.length === 0 && (
               <TableRow>
-                <TableCell colSpan={7} className="py-8 text-center">
+                <TableCell colSpan={isPhone ? 6 : 7} className="py-8 text-center">
                   No transactions match the column filters.
                 </TableCell>
               </TableRow>
@@ -150,15 +159,18 @@ export function POSDaybookDaybookResultsSection({
               return (
                 <TableRow key={voucher.id} className={isHidden && showHidden ? "opacity-50" : ""}>
                   <TableCell className="whitespace-nowrap text-xs font-medium tabular-nums">
-                    {voucher.createdAt && isValid(new Date(voucher.createdAt))
-                      ? format(new Date(voucher.createdAt), "MMM dd, hh:mm a")
-                      : "—"}
+                    {posDaybookTime(voucher) ?? "—"}
                   </TableCell>
                   <TableCell className="whitespace-nowrap text-sm font-semibold tabular-nums">
                     {voucher.voucherNumber}
                     {isPhone && (
                       <span className="block text-xs font-normal text-muted-foreground">
                         {posDaybookLocation(voucher)}
+                      </span>
+                    )}
+                    {isPhone && posDaybookNotes(voucher) && (
+                      <span className="block max-w-32 truncate text-xs font-normal text-muted-foreground">
+                        {posDaybookNotes(voucher)}
                       </span>
                     )}
                   </TableCell>
@@ -176,10 +188,10 @@ export function POSDaybookDaybookResultsSection({
                     {voucher.voucherType === "Sales" ? formatPosVoucherAmount(voucher, formatCashAmount) : "—"}
                   </TableCell>
                   <TableCell
-                    className="hidden max-w-[220px] truncate text-muted-foreground md:table-cell"
+                    className={isPhone ? "hidden" : "max-w-[220px] truncate text-muted-foreground"}
                     title={voucher.description || ""}
                   >
-                    {voucher.description || "—"}
+                    {posDaybookNotes(voucher) ?? "—"}
                   </TableCell>
                   <TableCell>
                     <div className="flex justify-end gap-1">

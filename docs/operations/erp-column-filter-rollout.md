@@ -174,3 +174,9 @@ Receipt #, Type and Location use the shared header filters on the full existing 
 
 Existing posted KPIs, receipt detail, hide/unhide, printing, transfer visibility and WhatsApp permissions are unchanged by the filters. Time, Amount (native ZMW and base values can differ), Notes and Actions do not have new header rules here. Local fixture checks only.
 
+
+
+### POS Daybook follow-up and shared accounting Daybook boundary
+
+- POS Daybook Time and Notes now use the same column filters as Receipt #, Type, and Location, before paging. Time is the visible browser-local 24-hour minute (`YYYY-MM-DD HH:mm`); missing and invalid timestamps are blank and same-minute records retain existing order. Notes collapse whitespace for consistent display, search and selection; phone shows notes beneath receipt without adding a column. Amount remains unqualified: a POS row can show posted native ZMW, base-display currency, or no amount on transfers. Do not compare those as bare numbers.
+- ERP and Properties Daybook share `Daybook.tsx`. Its detailed and condensed views cannot simply filter the loaded rows. Ordinary vouchers are already paged, offloads are appended only on page one, and overview amounts and the separate full exports have different scope boundaries. Qualify a complete authorized combined result or add criteria to the server before paging; preserve posted amount summaries, original exports, and all view and role behavior. No new headers are enabled there by the POS change.
