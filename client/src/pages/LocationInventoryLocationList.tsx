@@ -126,10 +126,7 @@ export function LocationInventoryLocationList({
   inventory: InventoryItem[];
   allItemsFiltered: InventoryItem[];
 }) {
-  const currentGroup =
-    showMovement || !selectedGroup
-      ? selectedGroup
-      : stockGroups.find((group) => group.groupId === selectedGroup.groupId);
+  const activeGroup = selectedGroup ? stockGroups.find((group) => group.groupId === selectedGroup.groupId) : undefined;
   return (
     <div className="space-y-4 py-3 sm:px-6 sm:py-4">
       {/* ── Breadcrumb ──────────────────────────────────────────────── */}
@@ -248,21 +245,21 @@ export function LocationInventoryLocationList({
       {selectedLocationLocal &&
         selectedGroup &&
         !viewAllItems &&
-        (activeInventoryLoading && !showMovement ? (
+        (activeInventoryLoading ? (
           <p role="status" className="py-8 text-center text-sm text-muted-foreground">
             Loading inventory...
           </p>
-        ) : !currentGroup ? (
+        ) : !activeGroup ? (
           <p role="status" className="py-8 text-center text-sm text-muted-foreground">
-            No current items in this stock group.
+            No items in this stock group for this view.
           </p>
         ) : (
           <StockGroupItemsView
-            key={JSON.stringify([selectedLocationLocal.id, currentGroup.groupId, showMovement])}
+            key={JSON.stringify([selectedLocationLocal.id, activeGroup.groupId, showMovement])}
             locationId={selectedLocationLocal.id}
             locationName={selectedLocationLocal.name}
             stockQueryEnabled={stockQueryEnabled}
-            selectedGroup={currentGroup}
+            selectedGroup={activeGroup}
             posUser={posUser}
             canViewCost={canViewInventoryCost}
             formatAmount={formatAmount}
