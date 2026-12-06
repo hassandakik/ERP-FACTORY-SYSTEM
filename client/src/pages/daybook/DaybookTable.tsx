@@ -50,6 +50,7 @@ export function DaybookTable({
   isLoading = false,
   errorMessage = null,
   onRetry,
+  columnHeaders = { date: null, type: null, description: null, amount: null },
 }: DaybookTableProps) {
   const { allowed: changesAllowed } = useExistingRecordChangeAccess(); // View Only / Create Only
   const canEdit = (v: Voucher) => changesAllowed && canEditVoucher(v);
@@ -97,6 +98,7 @@ export function DaybookTable({
       navigate,
       accountNameCache,
       handleView,
+      columnHeaders,
     });
   }
   const { tableRows } = buildDaybookDesktopRows({
@@ -181,10 +183,10 @@ export function DaybookTable({
         <ErpListTable pageKey="daybook-detailed" scrollLabel="Detailed daybook" scrollRef={daybookDesktopWindow.scrollRef} wrapperClassName="max-h-[calc(100dvh-220px)]">
           <TableHeader className="sticky top-0 z-20 bg-muted [&_th]:bg-muted [&_th]:text-foreground/90">
             <TableRow>
-              <TableHead className="sticky left-0 bg-muted z-10">Date &amp; Time</TableHead>
-              <TableHead>Type</TableHead>
-              <TableHead>Description</TableHead>
-              {!hideAmounts && <TableHead className="text-right">Amount</TableHead>}
+              <TableHead className="sticky left-0 bg-muted z-10"><span className="flex items-center gap-1">Date &amp; Time {columnHeaders.date}</span></TableHead>
+              <TableHead><span className="flex items-center gap-1">Type {columnHeaders.type}</span></TableHead>
+              <TableHead><span className="flex items-center gap-1">Description {columnHeaders.description}</span></TableHead>
+              {!hideAmounts && <TableHead className="text-right"><span className="flex items-center justify-end gap-1">Amount {columnHeaders.amount}</span></TableHead>}
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>

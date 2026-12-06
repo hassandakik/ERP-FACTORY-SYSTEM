@@ -197,3 +197,15 @@ Existing posted KPIs, receipt detail, hide/unhide, printing, transfer visibility
 
 
 - Known separate verification gap: the unchanged monthly summary fixture fails under America/Los_Angeles with its original source and test; the Ledger Vouchers period correction and its SQL fixture pass there. Do not certify the separate monthly summary report from this test.
+
+## ERP and Properties → Daybook
+
+ERP `/daybook` and Properties `/properties/daybook` share the same screen but expose two distinct rendered tables. The detailed table has Date, Type, Description and role-visible Posted Row Amount criteria. The condensed table uses those same row criteria before grouping; Date and Type controls share its first header, and Posted Row Amount is attached to Total. Count and grouped Total are derived aggregates and are intentionally not independently filtered.
+
+Both views now read the existing `/api/daybook` mixed voucher/offload query instead of combining a voucher page with a separate complete offload request. The server applies the existing company, date, routine-correction, role/location, status, amount and cost-center predicates first, then the shared column predicates, before count and numbered paging. Facets run over the same authorized CTE, ignore only their own rule, and never query a client page. Voucher-type rules include Offload explicitly: Offload-only removes vouchers, while a voucher type removes offloads. Detailed mode retains numbered paging. Condensed mode loads and validates every filtered page, refusing missing or duplicate row identities before grouping, so a late voucher or offload cannot disappear.
+
+Description uses the actual mixed feed projection: voucher narration/description with the displayed voucher-type fallback, and offload Container — Location. Account names that are fetched only after expanding a Payment, Receipt or Journal are not part of the row-level facet. Posted Row Amount uses voucher total or offload item total; operational retail-transfer blanks stay blank. Users with `daybook_amounts` hidden never receive the Amount controls. Filter sort is stable with the existing date/type/id order as its tie-breaker.
+
+Header criteria do not change the Daybook KPI strip: its posted voucher counts and amount remain scoped to the existing toolbar/date/status/cost-center predicates. The original Summary and Detailed Excel actions also deliberately omit `headerFilters`; cost-center exports still traverse all authorized voucher pages and discard offload rows, while the legacy unpaged voucher export remains unchanged. No posting, optional status, balance, hidden-row action or edit/delete permission changed.
+
+Focused verification covers parameterized mixed-row predicates, own-field-free facets, blank exclusion, numeric/date/text rules, custom sort before paging, stable cursor scope, POS location and cost-center SQL composition, 513 complete condensed rows with an off-page offload, duplicate/incomplete refusal, existing detailed table states, and existing Daybook navigation/edit/delete behavior. Live role accounts, actual workbooks, a deployed browser and the complete suite remain open.

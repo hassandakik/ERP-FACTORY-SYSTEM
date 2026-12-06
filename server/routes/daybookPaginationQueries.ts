@@ -115,10 +115,13 @@ function queryAmount(value: unknown): number {
 export function applyDaybookRequestFilters(
   req: Request,
   voucherConditions: string[],
+  offloadConditions: string[],
   values: unknown[]
 ): DaybookRequestFilters {
   const voucherType = queryText(req.query.voucherType);
-  pushVoucherTypeCondition(voucherConditions, voucherType, values);
+  if (voucherType === "Offload") voucherConditions.push("FALSE");
+  else pushVoucherTypeCondition(voucherConditions, voucherType, values);
+  if (voucherType && voucherType !== "all" && voucherType !== "Offload") offloadConditions.push("FALSE");
   const statusFilter = typeof req.query.statusFilter === "string" ? req.query.statusFilter : "all";
   pushStatusCondition(voucherConditions, statusFilter);
   const search = queryText(req.query.search);
@@ -183,6 +186,7 @@ export interface DaybookQueryInput {
   values: unknown[];
   baseCtes: string;
   direction: "ASC" | "DESC";
+  headerOrder?: { expression: string; direction: "ASC" | "DESC" } | null;
 }
 
 /** One keyset-paged chunk of the combined daybook (the continuous list). */
@@ -198,14 +202,14 @@ export async function runDaybookChunkQuery(
   const cursorCondition = daybookCursorCondition(cursor, order, values);
   const totalExpression = cursor
     ? `${placeholder(values.push(cursor.total))}::int`
-    : `(SELECT COUNT(*)::int FROM combined)`;
+    : `(SELECT COUNT(*)::int FROM filtered)`;
   const chunkLimitParam = placeholder(values.push(limit + 1));
   const reverseDirection = order === "ASC" ? "DESC" : "ASC";
   const query = `
           WITH ${baseCtes},
           chunk_rows AS (
             SELECT *
-            FROM combined
+            FROM filtered
             WHERE ${cursorCondition}
             ORDER BY sort_date ${order}, type_rank ASC, sort_id ${order}
             LIMIT ${chunkLimitParam}
@@ -251,16 +255,27 @@ export async function runDaybookPageQuery(input: DaybookQueryInput) {
   const { page, limit, offset } = parsePagination(req);
   const limitParam = placeholder(values.push(limit));
   const offsetParam = placeholder(values.push(offset));
+  const headerOrder = input.headerOrder
+    ? `${input.headerOrder.expression} ${input.headerOrder.direction} NULLS LAST, `
+    : "";
   const query = `
         WITH ${baseCtes},
         page_rows AS (
           SELECT *
-          FROM combined
-          ORDER BY sort_date ${order}, type_rank ASC, sort_id ${order}
+          FROM filtered
+          ORDER BY ${headerOrder}sort_date ${order}, type_rank ASC, sort_id ${order}
           LIMIT ${limitParam} OFFSET ${offsetParam}
         )
         SELECT
-          (SELECT COUNT(*)::int FROM combined) AS total,
+          (SELECT COUNT(*)::int FROM filtered) AS total,
+          (
+            SELECT jsonb_build_object(
+              'total', COUNT(*)::int,
+              'active', COUNT(*) FILTER (WHERE COALESCE((payload->>'optional')::boolean, false) = false)::int,
+              'optional', COUNT(*) FILTER (WHERE COALESCE((payload->>'optional')::boolean, false) = true)::int,
+              'totalAmount', COALESCE(SUM((payload->>'totalAmount')::numeric), 0)
+            ) FROM combined WHERE row_type = 'voucher'
+          ) AS summary,
           COALESCE(
             (
               SELECT jsonb_agg(
@@ -275,4 +290,33 @@ export async function runDaybookPageQuery(input: DaybookQueryInput) {
 
   const result = await pool.query(query, values);
   return sendDaybookPage(req, res, { companyId, page, limit, row: result.rows[0] });
+}
+
+export async function runDaybookFacetQuery(
+  input: DaybookQueryInput,
+  options: { expression: string; search: string; offset: number }
+) {
+  const { res, values, baseCtes } = input;
+  const searchCondition = options.search
+    ? `LOWER(COALESCE(${options.expression}, '(blanks)')) LIKE ${placeholder(
+        values.push(`%${options.search.toLocaleLowerCase()}%`)
+      )}`
+    : "TRUE";
+  const offsetParam = placeholder(values.push(options.offset));
+  const query = `
+    WITH ${baseCtes},
+    distinct_values AS (
+      SELECT DISTINCT NULLIF(${options.expression}, '') AS value
+      FROM filtered
+      WHERE ${searchCondition}
+    ), facet_page AS (
+      SELECT value FROM distinct_values
+      ORDER BY value IS NULL, value
+      LIMIT 76 OFFSET ${offsetParam}
+    )
+    SELECT COALESCE(jsonb_agg(value ORDER BY value IS NULL, value), '[]'::jsonb) AS values FROM facet_page
+  `;
+  const result = await pool.query(query, values);
+  const found = Array.isArray(result.rows[0]?.values) ? result.rows[0].values : [];
+  return res.json({ values: found.slice(0, 75), nextOffset: found.length > 75 ? options.offset + 75 : null });
 }

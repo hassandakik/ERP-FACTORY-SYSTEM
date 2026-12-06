@@ -12,9 +12,17 @@ import {
   daybookVoucherConditions,
   runDaybookChunkQuery,
   runDaybookPageQuery,
+  runDaybookFacetQuery,
   type DaybookBind,
   type DaybookScope,
 } from "./daybookPaginationQueries";
+import {
+  daybookFacetExpression,
+  daybookHeaderOrder,
+  daybookHeaderWhere,
+  parseDaybookHeaders,
+} from "./daybookColumnFilterSql";
+import { daybookColumnContract } from "@shared/daybookColumnHeaders";
 import { retailTransferDaybookCteForUser } from "./retailTransferDaybookSql";
 import { retailSupplierReceiptDaybookCteForUser } from "./retailSupplierReceiptDaybookSql";
 
@@ -42,7 +50,7 @@ async function handleDaybook(req: Request, res: Response) {
   };
   const voucherConditions = daybookVoucherConditions(req, companyId);
   const offloadConditions = daybookOffloadConditions();
-  const filters = applyDaybookRequestFilters(req, voucherConditions, values);
+  const filters = applyDaybookRequestFilters(req, voucherConditions, offloadConditions, values);
   const scope = await applyDaybookScopeFilters(req, res, companyId, { voucherConditions, offloadConditions }, values);
   if (!scope) return;
 
@@ -56,10 +64,41 @@ async function handleDaybook(req: Request, res: Response) {
     retailCte,
     receiptCte
   );
-  const input = { req, res, companyId, values, baseCtes, direction } as const;
+  const headers = parseDaybookHeaders(req.query.headerFilters);
+  if (!headers) return res.status(400).json({ message: "Invalid Daybook column filters" });
+  const headerField = req.query.headerField;
+  if (
+    headerField !== undefined &&
+    (!daybookColumnContract.isField(headerField) ||
+      typeof req.query.headerSearch !== "string" ||
+      req.query.headerSearch.length > 500 ||
+      typeof req.query.headerOffset !== "string" ||
+      !/^\d{1,7}$/.test(req.query.headerOffset))
+  ) {
+    return res.status(400).json({ message: "Invalid Daybook column value request" });
+  }
+  const where = daybookHeaderWhere(headers, bind, daybookColumnContract.isField(headerField) ? headerField : undefined);
+  const filteredCtes = `${baseCtes}, filtered AS (SELECT * FROM combined WHERE ${where})`;
+  const headerOrder = daybookHeaderOrder(headers);
+  const input = { req, res, companyId, values, baseCtes: filteredCtes, direction, headerOrder } as const;
+
+  if (daybookColumnContract.isField(headerField)) {
+    return runDaybookFacetQuery(input, {
+      expression: daybookFacetExpression(headerField),
+      search: String(req.query.headerSearch),
+      offset: Number(req.query.headerOffset),
+    });
+  }
 
   if (wantsContinuousChunk(req)) {
-    return runDaybookChunkQuery(input, { ...filters, ...scope, startDate, endDate });
+    if (headerOrder) return res.status(400).json({ message: "Sorted Daybook export must use numbered pages" });
+    return runDaybookChunkQuery(input, {
+      ...filters,
+      ...scope,
+      startDate,
+      endDate,
+      headerFilters: daybookColumnContract.encode(headers),
+    });
   }
   return runDaybookPageQuery(input);
 }

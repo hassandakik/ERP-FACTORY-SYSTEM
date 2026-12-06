@@ -24,6 +24,12 @@ vi.mock("drizzle-orm", () => ({
   and: (...conditions: unknown[]) => conditions,
   eq: (column: unknown, value: unknown) => ({ column, value }),
 }));
+vi.mock("../server/services/security/activeCompanyPermissionContext", () => ({
+  getActiveCompanyPermissionContext: vi.fn(async () => ({ companyId: 4, userId: "user-7", role: "Admin" })),
+}));
+vi.mock("../server/middleware/costCenterErpPageAccess", () => ({
+  hasCostCenterErpPageAccess: vi.fn(async () => true),
+}));
 
 import { registerDaybookPaginationRoutes } from "../server/routes/daybookPaginationRoutes";
 
@@ -39,6 +45,7 @@ describe("ERP Daybook pagination route", () => {
             { _type: "voucher", data: { id: 1, voucherType: "Receipt" } },
             { _type: "offload", data: { id: 2, containerNumber: "CNT-2" } },
           ],
+          summary: { total: 249, active: 240, optional: 9, totalAmount: 12345.5 },
         },
       ],
     });
@@ -87,6 +94,7 @@ describe("ERP Daybook pagination route", () => {
       totalPages: 2,
       hasNextPage: false,
       hasPreviousPage: true,
+      summary: { total: 249, active: 240, optional: 9, totalAmount: 12345.5 },
       // #2353: no routine-correction filtering outside the audited company.
       routineViewFiltered: false,
     });
@@ -140,7 +148,7 @@ describe("ERP Daybook pagination route", () => {
     expect(firstPayload.nextCursor).toEqual(expect.any(String));
     const firstSql = String(harness.poolQuery.mock.calls[0][0]);
     expect(firstSql).toContain("chunk_rows AS");
-    expect(firstSql).toContain("COUNT(*)::int FROM combined");
+    expect(firstSql).toContain("COUNT(*)::int FROM filtered");
     expect(firstSql).toContain("ORDER BY sort_date ASC, type_rank ASC, sort_id ASC");
 
     harness.poolQuery.mockResolvedValueOnce({
@@ -159,7 +167,7 @@ describe("ERP Daybook pagination route", () => {
     expect(secondSql).toContain("sort_date >");
     expect(secondSql).toContain("type_rank >");
     expect(secondSql).toContain("sort_id >");
-    expect(secondSql).not.toContain("COUNT(*)::int FROM combined");
+    expect(secondSql).not.toContain("COUNT(*)::int FROM filtered");
     expect(secondValues).toEqual(expect.arrayContaining(["2026-08-11", 2, 11, 3]));
     expect(secondRes.json).toHaveBeenCalledWith(
       expect.objectContaining({ total: 3, hasMore: false, nextCursor: null })
@@ -177,5 +185,83 @@ describe("ERP Daybook pagination route", () => {
     expect(res.status).toHaveBeenCalledWith(400);
     expect(res.json).toHaveBeenCalledWith({ message: "No company selected" });
     expect(harness.poolQuery).not.toHaveBeenCalled();
+  });
+
+  it("applies mixed voucher/offload column rules before counting and paging", async () => {
+    const req = {
+      session: { currentCompanyId: 4, currentRole: "Admin" },
+      user: { id: "user-7" },
+      query: {
+        startDate: "2026-08-01",
+        endDate: "2026-08-11",
+        headerFilters: JSON.stringify({
+          filters: { type: { mode: "include", values: ["Receipt", "Offload"] } },
+          conditions: {
+            description: { operator: "contains", value: "Depot" },
+            amount: { operator: "gte", value: "10.25" },
+          },
+          sort: { field: "amount", direction: "desc" },
+        }),
+        page: "3",
+        limit: "100",
+      },
+    };
+    const res = { status: vi.fn(), json: vi.fn(), setHeader: vi.fn() };
+    res.status.mockReturnValue(res);
+    await harness.handlers.get("/api/daybook")!(req, res);
+    const [sql, values] = harness.poolQuery.mock.calls[0];
+    expect(sql).toContain("filtered AS (SELECT * FROM combined WHERE");
+    expect(sql).toContain("payload->>'voucherType'");
+    expect(sql).toContain("payload->>'containerNumber'");
+    expect(sql).toContain("::numeric >=");
+    expect(sql).toContain("NULLS LAST, sort_date DESC");
+    expect(sql).toContain("FROM combined WHERE row_type = 'voucher'");
+    expect(values).toEqual(expect.arrayContaining([["Receipt", "Offload"], "depot", "10.25", 100, 200]));
+  });
+
+  it("loads a complete authorized facet while ignoring that field's own rule", async () => {
+    harness.poolQuery.mockResolvedValueOnce({ rows: [{ values: ["Offload", "Receipt", null] }] });
+    const req = {
+      session: { currentCompanyId: 4, currentRole: "Admin" },
+      user: { id: "user-7" },
+      query: {
+        startDate: "2026-08-01",
+        endDate: "2026-08-11",
+        headerFilters: JSON.stringify({ filters: { type: { mode: "include", values: ["Receipt"] } } }),
+        headerField: "type",
+        headerSearch: "",
+        headerOffset: "0",
+      },
+    };
+    const res = { status: vi.fn(), json: vi.fn(), setHeader: vi.fn() };
+    res.status.mockReturnValue(res);
+    await harness.handlers.get("/api/daybook")!(req, res);
+    const [sql, values] = harness.poolQuery.mock.calls[0];
+    expect(sql).toContain("distinct_values AS");
+    expect(sql).toContain("filtered AS (SELECT * FROM combined WHERE TRUE)");
+    expect(values).not.toContainEqual(["Receipt"]);
+    expect(res.json).toHaveBeenCalledWith({ values: ["Offload", "Receipt", null], nextOffset: null });
+  });
+
+  it("intersects cost-center membership with column rules before the page", async () => {
+    const req = {
+      session: { currentCompanyId: 4, currentRole: "Admin" },
+      user: { id: "user-7" },
+      query: {
+        startDate: "2026-08-01",
+        endDate: "2026-08-11",
+        costCenterId: "27",
+        headerFilters: '{"filters":{},"conditions":{"type":{"operator":"equals","value":"Receipt"}}}',
+        page: "1",
+        limit: "100",
+      },
+    };
+    const res = { status: vi.fn(), json: vi.fn(), setHeader: vi.fn() };
+    res.status.mockReturnValue(res);
+    await harness.handlers.get("/api/daybook")!(req, res);
+    const [sql, values] = harness.poolQuery.mock.calls[0];
+    expect(sql).toContain("cost_center_allocations");
+    expect(sql).toContain("LOWER(COALESCE(CASE WHEN row_type = 'offload'");
+    expect(values).toEqual(expect.arrayContaining([27, "receipt"]));
   });
 });
