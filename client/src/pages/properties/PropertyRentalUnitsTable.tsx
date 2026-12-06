@@ -25,6 +25,7 @@ export function PropertyRentalUnitsTable({
     showGroupUnitCount,
     isPropertiesRental,
     grouped,
+    unitHeaderFilters,
     contractedUnits,
     selectedContractIds,
     toggleSelectAll,
@@ -53,6 +54,7 @@ export function PropertyRentalUnitsTable({
         selectedContractIds={selectedContractIds}
         toggleSelectAll={toggleSelectAll}
         testIdPrefix={testIdPrefix}
+        renderHeader={unitHeaderFilters?.render}
       />
       <TableBody>
         {grouped.map(([group, groupUnits], gIdx) => (
@@ -123,11 +125,16 @@ export function PropertyRentalUnitsTable({
                   <PropertyRentalGuaranteeCell u={u} isPropertiesRental={isPropertiesRental} />
                   <TableCell className={`text-right tabular-nums font-semibold ${balanceClass}`}>
                     {u.outstanding !== null
-                      ? fmtMoneyCurrency(isPropertiesRental && outstanding <= 0 ? Math.max(prepaid, 0) : outstanding, contract?.currency)
+                      ? fmtMoneyCurrency(
+                          isPropertiesRental && outstanding <= 0 ? Math.max(prepaid, 0) : outstanding,
+                          contract?.currency
+                        )
                       : "—"}
                   </TableCell>
                   {!isPropertiesRental && (
-                    <TableCell className={`text-right tabular-nums ${prepaid > 0 ? "text-green-600 dark:text-green-400" : "text-muted-foreground"}`}>
+                    <TableCell
+                      className={`text-right tabular-nums ${prepaid > 0 ? "text-green-600 dark:text-green-400" : "text-muted-foreground"}`}
+                    >
                       {contract ? fmtMoneyCurrency(Math.max(prepaid, 0), contract.currency) : "—"}
                     </TableCell>
                   )}

@@ -23,7 +23,8 @@ export function useLoadedTableColumnMenus<Row, Field extends string>(
   rows: readonly Row[],
   columns: ReturnType<typeof defineLoadedTableColumns<Row, Field>>,
   scope: string,
-  testIdPrefix: string
+  testIdPrefix: string,
+  onChange?: () => void
 ) {
   const { fields, labels, kinds, values, contract } = columns;
   const [saved, setSaved] = useState({ scope, query: contract.empty });
@@ -44,6 +45,7 @@ export function useLoadedTableColumnMenus<Row, Field extends string>(
   function save(next: typeof query) {
     if (!contract.fits(next)) return "Too many selected values.";
     setSaved({ scope, query: next });
+    onChange?.();
   }
 
   function render(field: Field, surface: "desktop" | "mobile") {
