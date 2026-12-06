@@ -63,7 +63,7 @@ export function registerFactoryDocsRoutes(app: Express) {
           return res.status(401).json({ message: "Invalid username or password." });
         }
 
-        // Confirm the user has an admin-level role (Admin / Owner / Developer)
+        const ADMIN_ROLES = [...PRIVILEGED_ROLE_LIST]; // Admin / Owner / Developer
         const companyId = req.session?.factoryCompanyId || req.session?.currentCompanyId;
 
         let hasAdminRole = false;
@@ -80,9 +80,7 @@ export function registerFactoryDocsRoutes(app: Express) {
           const anyAdminRole = await db
             .select({ role: userCompanyRoles.role })
             .from(userCompanyRoles)
-            .where(
-              and(eq(userCompanyRoles.userId, targetUser.id), inArray(userCompanyRoles.role, [...PRIVILEGED_ROLE_LIST]))
-            );
+            .where(and(eq(userCompanyRoles.userId, targetUser.id), inArray(userCompanyRoles.role, ADMIN_ROLES)));
           if (anyAdminRole.length > 0) hasAdminRole = true;
         }
 

@@ -1,9 +1,5 @@
-// Extracted from ./AdjustmentSpreadsheet.tsx
 import type { StockAdjustmentFormModel } from "./useStockAdjustmentFormModel";
-import type { Dispatch } from "react";
-import type { SetStateAction } from "react";
-import type { RefObject } from "react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type Dispatch, type RefObject, type SetStateAction } from "react";
 
 export function AdjustmentItemCell({
   activeAdjustmentRow,
