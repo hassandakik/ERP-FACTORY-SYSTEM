@@ -188,6 +188,25 @@ export async function listRetailStockCountSessions(
   return json<RetailStockCountSession[]>(response);
 }
 
+export interface RetailStockCountHistoryPage {
+  items: RetailStockCountSession[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+  summary: RetailStockCountReport["summary"];
+}
+
+export async function pageRetailStockCountSessions(params: {
+  locationId?: number; status?: string; page: number; pageSize: number; headerFilters?: string; timeZone?: string;
+}): Promise<RetailStockCountHistoryPage> {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(params))
+    if (value !== undefined && value !== null && String(value).trim() !== "") query.set(key, String(value));
+  const response = await apiRequest("GET", `/api/pos/retail/stock-counts/page?${query}`);
+  return json<RetailStockCountHistoryPage>(response);
+}
+
 export async function createRetailStockCountSession(input: {
   locationId: number;
   notes?: string | null;

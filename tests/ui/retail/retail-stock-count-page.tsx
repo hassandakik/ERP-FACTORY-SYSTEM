@@ -13,6 +13,7 @@ import type { FakeApi } from "../fakeApi";
 import { renderPage, type RenderedPage, type RenderPageOptions } from "../pageHarness";
 
 export const BASE = "/api/pos/retail/stock-counts";
+export const PAGE = `${BASE}/page`;
 export const STORE = { id: 4, code: "STR", name: "Downtown Store", active: true };
 
 function line(overrides: Partial<RetailStockCountSessionLine>): RetailStockCountSessionLine {
@@ -135,6 +136,11 @@ export function openStockCount(
       api.get(`${BASE}/:id/variance`, VARIANCE);
       // Registered after `:id` so it wins for /report (the last matching route answers).
       api.get(`${BASE}/report`, REPORT);
+      api.get(PAGE, ({ query }) => {
+        if (query.get("headerField")) return { values: ["SC-0070", "SC-0077"], nextOffset: null };
+        const items = query.get("pageSize") === "25" ? REPORT.sessions : sessions;
+        return { items, total: items.length, page: 1, pageSize: Number(query.get("pageSize") ?? 20), totalPages: 1, summary: REPORT.summary };
+      });
       rest.api?.(api);
     },
   });

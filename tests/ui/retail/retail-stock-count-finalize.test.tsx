@@ -6,7 +6,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { respond } from "../pageHarness";
 import type { RenderedPage } from "../pageHarness";
-import { BASE, openStockCount, session } from "./retail-stock-count-page";
+import { BASE, PAGE, REPORT, openStockCount, session } from "./retail-stock-count-page";
 
 const mocks = vi.hoisted(() => ({ downloadFromUrl: vi.fn(async () => undefined) }));
 vi.mock("@/lib/exportFile", async (importOriginal) => ({
@@ -177,6 +177,26 @@ describe("Retail stock count — review and finalize", () => {
     );
     expect(screen.getAllByTestId("stock-count-line")[0]).toHaveTextContent("53-2");
     expect(page.writes()).toEqual([]);
+  });
+
+  it("filters the paged report with the same controls at phone width", async () => {
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: 390 });
+    const page = openStockCount({ api: (api) => api.get(PAGE, ({ query }) => {
+      if (query.get("headerField")) return { values: ["SC-0070", "SC-0077"], nextOffset: null };
+      const report = query.get("pageSize") === "25";
+      const items = report ? (query.get("headerFilters") ? [REPORT.sessions[0]] : REPORT.sessions) : [session()];
+      return { items, total: items.length, page: 1, pageSize: Number(query.get("pageSize")), totalPages: 1, summary: REPORT.summary };
+    }) });
+    const toolbar = await screen.findByRole("toolbar", { name: "Stock count report column controls" });
+    await page.user.click(within(toolbar).getByTestId("stock-count-report-session"));
+    const picker = await screen.findByRole("dialog", { name: "Session column filter" });
+    await page.user.click(within(picker).getByRole("button", { name: "Deselect all" }));
+    await page.user.click(within(picker).getByRole("checkbox", { name: "SC-0070" }));
+    await page.user.click(within(picker).getByRole("button", { name: "Apply", exact: true }));
+    await waitFor(() => expect(page.api.callsTo("GET", PAGE).at(-1)?.query.get("headerFilters")).toContain('"session"'));
+    const table = toolbar.parentElement?.querySelector("table");
+    expect(table).toHaveTextContent("SC-0070");
+    expect(table).not.toHaveTextContent("SC-0077");
   });
 
   it("shows nothing for a company that is not a retail company", async () => {

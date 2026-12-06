@@ -25,6 +25,7 @@ const FINALIZE_DIALOG = { role: "dialog", "aria-modal": true, "aria-labelledby":
  * `retail_stock_movements` row per counted line and is atomic + idempotent.
  */
 export default function RetailStockCount() {
+  const state = useRetailStockCountState();
   const {
     allowUncounted,
     canChangeCounts,
@@ -61,7 +62,7 @@ export default function RetailStockCount() {
     setSelectedId,
     transitionMutation,
     varianceQuery,
-  } = useRetailStockCountState();
+  } = state;
 
   if (!retailEnabled) return null;
 
@@ -85,6 +86,7 @@ export default function RetailStockCount() {
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
         <RetailStockCountCardSection2
+          state={state}
           selectedId={selectedId}
           sessionsQuery={sessionsQuery}
           setSelectedId={setSelectedId}
@@ -118,6 +120,7 @@ export default function RetailStockCount() {
           )}
 
           <RetailStockCountCardSection
+            state={state}
             exportStockCountCsv={exportStockCountCsv}
             exportingCsv={exportingCsv}
             report={report}
