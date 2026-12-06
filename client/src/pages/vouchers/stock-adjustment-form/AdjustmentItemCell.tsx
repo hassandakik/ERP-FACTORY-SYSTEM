@@ -1,5 +1,6 @@
 import type { StockAdjustmentFormModel } from "./useStockAdjustmentFormModel";
-import { useEffect, useRef, type Dispatch, type RefObject, type SetStateAction } from "react";
+import type { Dispatch, RefObject, SetStateAction } from "react";
+import { useUnmountSafeTimeout } from "@/hooks/use-unmount-safe-timeout";
 
 export function AdjustmentItemCell({
   activeAdjustmentRow,
@@ -45,10 +46,7 @@ export function AdjustmentItemCell({
   adjustmentHighlightedIndex: number;
   adjustmentFields: { model: StockAdjustmentFormModel }["model"]["adjustmentFields"];
 }) {
-  // Blur and Enter defer focus work; cancel it if the row unmounts first.
-  const timers = useRef<number[]>([]);
-  useEffect(() => () => timers.current.forEach((id) => window.clearTimeout(id)), []);
-  const later = (fn: () => void, ms: number) => timers.current.push(window.setTimeout(fn, ms));
+  const later = useUnmountSafeTimeout(); // blur/Enter focus work is dropped if the row unmounts first
   return (
     <div className="flex-1 min-w-[120px] border-r h-9 sm:h-10">
       <input
@@ -115,13 +113,9 @@ export function AdjustmentItemCell({
                 setAdjustmentSearchTerm("");
                 setShowAdjustmentSidebar(false);
                 later(() => {
-                  const qty = document.querySelector(
-                    `[data-testid="input-adjustment-qty-${index}"]`
-                  ) as HTMLInputElement;
-                  if (qty) {
-                    qty.focus();
-                    qty.select();
-                  }
+                  const qty = document.querySelector<HTMLInputElement>(`[data-testid="input-adjustment-qty-${index}"]`);
+                  qty?.focus();
+                  qty?.select();
                 }, 50);
               }
             }
