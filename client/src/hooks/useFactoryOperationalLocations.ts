@@ -1,8 +1,14 @@
 import { useEffect, useMemo } from "react";
-import { useCompany } from "@/contexts/CompanyContext";
+import { useOptionalCompany } from "@/contexts/CompanyContext";
 import { resolveFactoryOperationalLocations } from "@shared/factoryOperationalLocation";
 
-type LocationOption = { id: number; name: string; active?: boolean | null; deletedAt?: unknown; companyId?: number | null };
+type LocationOption = {
+  id: number;
+  name: string;
+  active?: boolean | null;
+  deletedAt?: unknown;
+  companyId?: number | null;
+};
 const EMPTY_LOCATIONS: never[] = [];
 
 /** Used by operational pickers only. Inventory and stock transfers keep
@@ -11,9 +17,11 @@ export function useFactoryOperationalLocations<T extends LocationOption>(
   locations: readonly T[] | undefined,
   selectedLocationId: string,
   setSelectedLocationId: (id: string) => void,
-  enabled = true,
+  enabled = true
 ) {
-  const { selectedCompany } = useCompany();
+  // Outside a CompanyProvider (isolated renders) no company rule applies here;
+  // the server enforces the same policy either way.
+  const selectedCompany = useOptionalCompany()?.selectedCompany;
   const source = locations ?? EMPTY_LOCATIONS;
   const policy = useMemo(() => resolveFactoryOperationalLocations(selectedCompany, source), [selectedCompany, source]);
   useEffect(() => {

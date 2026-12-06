@@ -18,7 +18,6 @@ import { registerRetailSupplierImportRoutes } from "./retailSupplierImportRoutes
 import { assertUniqueBarcodes, loadProducts, resolveBrand, validateLocations } from "./retailRoutesLoadProducts";
 import { registerRetailProductCatalogRoutes } from "./registerRetailProductCatalogRoutes";
 import { appendRetailVariantPhoto } from "../services/retail/appendRetailVariantPhoto";
-import { isPrivilegedRole } from "../lib/privilegedRoles";
 
 export function registerRetailProductEditRoutes(app: Express) {
   registerRetailSupplierImportRoutes(app);
@@ -182,7 +181,7 @@ export function registerRetailProductEditRoutes(app: Express) {
               variantId,
               cost: variantInput.cost,
               previousCost,
-              mayEditPurchase: isPrivilegedRole(req.session.currentRole ?? ""),
+              mayEditPurchase: ["Admin", "Owner", "Developer"].includes(req.session.currentRole ?? ""),
               username: req.user?.username ?? null,
               stocks: variantInput.stocks,
               createdBy: req.user!.id,

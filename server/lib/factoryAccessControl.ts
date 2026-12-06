@@ -3,7 +3,12 @@ import { and, eq } from "drizzle-orm";
 import { db } from "../db";
 import { getActiveCompanyPermissionContext } from "../services/security/activeCompanyPermissionContext";
 import { factoryUserPageAccess, factoryUserProfiles } from "@shared/schema";
-import { FACTORY_ACCESS_REGISTRY, FACTORY_SETTINGS_PAGES, factoryPageAllowsRole, hasFactoryPageKey } from "@shared/factoryAccessRegistry";
+import {
+  FACTORY_ACCESS_REGISTRY,
+  FACTORY_SETTINGS_PAGES,
+  factoryPageAllowsRole,
+  hasFactoryPageKey,
+} from "@shared/factoryAccessRegistry";
 import {
   normalizeFactoryHiddenFields,
   normalizePersistedFactoryPageKeysFailClosed,
