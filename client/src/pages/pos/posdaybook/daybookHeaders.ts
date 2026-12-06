@@ -2,14 +2,17 @@ import { format, isValid } from "date-fns";
 import type { ColumnValues } from "@shared/loadedColumnHeaders";
 import type { HeaderKind } from "@shared/columnHeaderConditions";
 import type { Voucher } from "./types";
+import { postedPosZmwAmount } from "./zmwDisplay";
 
-export const posDaybookFields = ["time", "receipt", "kind", "location", "notes"] as const;
+export const posDaybookFields = ["time", "receipt", "kind", "location", "amountUsd", "amountZmw", "notes"] as const;
 type Field = (typeof posDaybookFields)[number];
 export const posDaybookLabels: Record<Field, string> = {
   time: "Time",
   receipt: "Receipt #",
   kind: "Type",
   location: "Location",
+  amountUsd: "Amount (USD)",
+  amountZmw: "Amount (ZMW)",
   notes: "Notes",
 };
 export const posDaybookKinds: Record<Field, HeaderKind> = {
@@ -17,6 +20,8 @@ export const posDaybookKinds: Record<Field, HeaderKind> = {
   receipt: "text",
   kind: "text",
   location: "text",
+  amountUsd: "number",
+  amountZmw: "number",
   notes: "text",
 };
 
@@ -38,11 +43,26 @@ export function posDaybookNotes(voucher: Voucher): string | null {
   return voucher.description?.replace(/\s+/g, " ").trim() || null;
 }
 
+/** Amount values use the same sale-only projections as the cell, split by explicit currency. */
+export function posDaybookUsdAmount(voucher: Voucher): string | null {
+  if (voucher.voucherType !== "Sales" || voucher.currency !== "USD") return null;
+  const amount = Number(voucher.totalAmount);
+  return Number.isFinite(amount) ? String(amount) : null;
+}
+
+export function posDaybookZmwAmount(voucher: Voucher): string | null {
+  if (voucher.voucherType !== "Sales" || voucher.currency !== "ZMW") return null;
+  const amount = postedPosZmwAmount(voucher);
+  return amount === null ? null : String(amount);
+}
+
 export const posDaybookValues: ColumnValues<Voucher, Field> = {
   time: posDaybookTime,
   receipt: (v) => v.voucherNumber || null,
   kind: posDaybookType,
   location: posDaybookLocation,
+  amountUsd: posDaybookUsdAmount,
+  amountZmw: posDaybookZmwAmount,
   notes: posDaybookNotes,
 };
 

@@ -136,7 +136,17 @@ export function POSDaybookDaybookResultsSection({
               <TableHead className="hidden sm:table-cell">
                 {isPhone ? "Location" : headerMenus.render("location", "desktop")}
               </TableHead>
-              <TableHead className="whitespace-nowrap text-right">Amount</TableHead>
+              <TableHead className="whitespace-nowrap text-right">
+                {isPhone ? (
+                  "Amount"
+                ) : (
+                  <span className="flex items-center justify-end gap-1">
+                    Amount
+                    {headerMenus.render("amountUsd", "desktop")}
+                    {headerMenus.render("amountZmw", "desktop")}
+                  </span>
+                )}
+              </TableHead>
               <TableHead className={isPhone ? "hidden" : ""}>
                 {!isPhone && headerMenus.render("notes", "desktop")}
               </TableHead>

@@ -4,7 +4,9 @@ import {
   posDaybookKinds,
   posDaybookNotes,
   posDaybookTime,
+  posDaybookUsdAmount,
   posDaybookValues,
+  posDaybookZmwAmount,
   readCompletePosDaybook,
 } from "@/pages/pos/posdaybook/daybookHeaders";
 import type { Voucher } from "@/pages/pos/posdaybook/types";
@@ -94,5 +96,32 @@ describe("POS Daybook Excel-style column filters", () => {
   it("refuses a page-shaped response rather than filtering a partial history", () => {
     expect(() => readCompletePosDaybook({ data: [row(1)], total: 515 })).toThrow("complete POS daybook period");
     expect(readCompletePosDaybook([])).toEqual([]);
+  });
+  it("keeps USD and locked native Kwacha amounts in separate numeric rules and leaves transfers blank", () => {
+    const usd = row(1, { currency: "USD", totalAmount: "12.50" });
+    const zmw = row(2, { currency: "ZMW", totalAmount: "10", exchangeRate: "25", nativeZmwTotal: "250" });
+    const transfer = row(3, { voucherType: "Stock Transfer", currency: "USD", totalAmount: "99" });
+    const legacy = row(4, { currency: undefined, totalAmount: "12.50" });
+    expect(posDaybookUsdAmount(usd)).toBe("12.5");
+    expect(posDaybookZmwAmount(zmw)).toBe("250");
+    expect(posDaybookUsdAmount(transfer)).toBeNull();
+    expect(posDaybookUsdAmount(legacy)).toBeNull();
+    const rows = [usd, zmw, transfer, legacy];
+    expect(
+      applyLoadedColumnHeaders(
+        rows,
+        { filters: {}, conditions: { amountUsd: { operator: "gte", value: "12" } } },
+        posDaybookValues,
+        posDaybookKinds
+      )
+    ).toEqual([usd]);
+    expect(
+      applyLoadedColumnHeaders(
+        rows,
+        { filters: {}, conditions: { amountZmw: { operator: "equals", value: "250" } } },
+        posDaybookValues,
+        posDaybookKinds
+      )
+    ).toEqual([zmw]);
   });
 });
