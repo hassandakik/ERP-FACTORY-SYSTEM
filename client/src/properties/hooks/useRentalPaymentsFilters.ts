@@ -10,7 +10,7 @@ import type { PaymentsPeriod } from "@/pages/properties/property-rental/componen
 export function useRentalPaymentsFilters(
   payments: readonly PaymentRow[],
   isPropertiesPayments: boolean,
-  companyId?: number | null,
+  companyId?: number | null
 ) {
   const [search, setSearch] = useState("");
   const [period, setPeriod] = useState<PaymentsPeriod>("all");
@@ -45,16 +45,19 @@ export function useRentalPaymentsFilters(
   }, [payments]);
 
   const tenantOptions = useMemo(
-    () => [...new Set(payments.map((p) => p.tenantName).filter((name): name is string => Boolean(name)))]
-      .sort((a, b) => a.localeCompare(b))
-      .map((value) => ({ value, label: value })),
-    [payments],
+    () =>
+      [...new Set(payments.map((p) => p.tenantName).filter((name): name is string => Boolean(name)))]
+        .sort((a, b) => a.localeCompare(b))
+        .map((value) => ({ value, label: value })),
+    [payments]
   );
 
-  const selectedUnit = !companyChanged && unitOptions.some((option) => option.value === selectedUnitState)
-    ? selectedUnitState : "all";
-  const selectedTenant = !companyChanged && tenantOptions.some((option) => option.value === selectedTenantState)
-    ? selectedTenantState : "all";
+  const selectedUnit =
+    !companyChanged && unitOptions.some((option) => option.value === selectedUnitState) ? selectedUnitState : "all";
+  const selectedTenant =
+    !companyChanged && tenantOptions.some((option) => option.value === selectedTenantState)
+      ? selectedTenantState
+      : "all";
   const effectiveSearch = companyChanged ? "" : search;
   const effectivePeriod = companyChanged ? "all" : period;
 
@@ -71,22 +74,41 @@ export function useRentalPaymentsFilters(
   const filtered = useMemo(() => {
     const bounds = rentalPeriodBounds(effectivePeriod);
     return payments.filter((p) => {
-      if (deferredSearch.trim() && !searchAny(
-        deferredSearch, p.tenantName, p.unitNumber, p.locationGroup, p.notes,
-        p.sourceModule, String(p.voucherId ?? "")
-      )) return false;
+      if (
+        deferredSearch.trim() &&
+        !searchAny(
+          deferredSearch,
+          p.tenantName,
+          p.unitNumber,
+          p.locationGroup,
+          p.notes,
+          p.sourceModule,
+          String(p.voucherId ?? "")
+        )
+      )
+        return false;
       if (isPropertiesPayments && selectedUnit !== "all" && String(p.unitId) !== selectedUnit) return false;
       if (isPropertiesPayments && selectedTenant !== "all" && p.tenantName !== selectedTenant) return false;
-      if (isPropertiesPayments && effectivePeriod !== "all" &&
-          (!bounds || !isRentalDayInRange(p.paymentDate, bounds))) return false;
+      if (isPropertiesPayments && effectivePeriod !== "all" && (!bounds || !isRentalDayInRange(p.paymentDate, bounds)))
+        return false;
       return true;
     });
   }, [payments, deferredSearch, effectivePeriod, selectedUnit, selectedTenant, isPropertiesPayments]);
 
-  const noFilters = !effectiveSearch.trim() && effectivePeriod === "all" && selectedUnit === "all" && selectedTenant === "all";
+  const noFilters =
+    !effectiveSearch.trim() && effectivePeriod === "all" && selectedUnit === "all" && selectedTenant === "all";
   return {
-    search: effectiveSearch, setSearch, period: effectivePeriod, setPeriod, selectedUnit, setSelectedUnit,
-    selectedTenant, setSelectedTenant,
-    unitOptions, tenantOptions, filtered, noFilters,
+    search: effectiveSearch,
+    setSearch,
+    period: effectivePeriod,
+    setPeriod,
+    selectedUnit,
+    setSelectedUnit,
+    selectedTenant,
+    setSelectedTenant,
+    unitOptions,
+    tenantOptions,
+    filtered,
+    noFilters,
   };
 }
