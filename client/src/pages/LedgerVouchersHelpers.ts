@@ -17,6 +17,7 @@ interface VoucherEntry {
 }
 
 export interface LedgerVouchersData {
+  companyId: number;
   account: {
     id: number;
     code: string;

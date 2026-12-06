@@ -153,6 +153,7 @@ export function registerReportsLedgerRoutes(app: Express) {
       const totalCredit = sumMoney(voucherEntriesData.map((entry) => entry.credit));
       const totals = { debit: totalDebit.toNumber(), credit: totalCredit.toNumber() };
       res.json({
+        companyId,
         account: { id: account.id, code: account.code, name: account.name },
         month,
         monthName: monthNames[month],
@@ -167,3 +168,4 @@ export function registerReportsLedgerRoutes(app: Express) {
     }
   });
 }
+
