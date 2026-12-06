@@ -16,6 +16,7 @@ export function BaleProductsFlatTable(props: Parameters<typeof CompanyPriceTable
 
 function CompanyPriceTable({
   activeProducts,
+  headers,
   selectedIds,
   toggleSelectAll,
   hideAvgRate,
@@ -30,6 +31,7 @@ function CompanyPriceTable({
   setEditingProduct,
 }: {
   activeProducts: NonNullable<ReturnType<typeof useBaleProductsView1State>["activeProducts"]>;
+  headers: ReturnType<typeof useBaleProductsView1State>["activeHeaders"];
   selectedIds: Set<number>;
   toggleSelectAll: ReturnType<typeof useBaleProductsView1State>["toggleSelectAll"];
   hideAvgRate: boolean;
@@ -43,7 +45,7 @@ function CompanyPriceTable({
   categoryMap: Map<number, string>;
   setEditingProduct: ReturnType<typeof useBaleProductsView1State>["setEditingProduct"];
 }) {
-  const rows = mhd.sortRows(activeProducts, (product) => product.articleCode);
+  const rows = activeProducts;
   const { renderPrice, tableRef } = useBaleProductPriceGrid(rows, canEditProducts, hideAvgRate, hideSellingPriceBP);
 
   return (
@@ -64,27 +66,37 @@ function CompanyPriceTable({
             />
           </TableHead>
           <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-            Article Code
-          </TableHead>
-          <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Name</TableHead>
-          <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-            Arabic Name
+            <span className="flex items-center gap-1">Article Code {headers.render("articleCode", "desktop")}</span>
           </TableHead>
           <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-            Category
+            <span className="flex items-center gap-1">Name {headers.render("name", "desktop")}</span>
           </TableHead>
-          <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Source</TableHead>
+          <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+            <span className="flex items-center gap-1">Arabic Name {headers.render("nameAr", "desktop")}</span>
+          </TableHead>
+          <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+            <span className="flex items-center gap-1">Category {headers.render("category", "desktop")}</span>
+          </TableHead>
+          <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+            <span className="flex items-center gap-1">Source {headers.render("source", "desktop")}</span>
+          </TableHead>
           <TableHead className="text-right text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-            Wt/Bale (kg)
+            <span className="flex items-center justify-end gap-1">
+              Wt/Bale (kg) {headers.render("weight", "desktop")}
+            </span>
           </TableHead>
           {!hideAvgRate && (
             <TableHead className="text-right text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-              Prod. Price
+              <span className="flex items-center justify-end gap-1">
+                Prod. Price {headers.render("productionPrice", "desktop")}
+              </span>
             </TableHead>
           )}
           {!hideSellingPriceBP && (
             <TableHead className="text-right text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-              Sell Price
+              <span className="flex items-center justify-end gap-1">
+                Sell Price {headers.render("sellingPrice", "desktop")}
+              </span>
             </TableHead>
           )}
           <TableHead className="w-[60px]"></TableHead>

@@ -82,5 +82,11 @@ export function useLoadedTableColumnMenus<Row, Field extends string>(
     );
   }
 
-  return { active: contract.encode(query) !== null, filteredRows, render, clear: () => save(contract.empty) };
+  return {
+    active: contract.encode(query) !== null,
+    sorted: Boolean(query.sort),
+    filteredRows,
+    render,
+    clear: () => save(contract.empty),
+  };
 }
