@@ -5,7 +5,7 @@
  */
 import { screen, waitFor, within } from "@testing-library/react";
 import { respond } from "../pageHarness";
-import { SEARCH_URL, openHistory, searches } from "./retail-history-page";
+import { SEARCH_URL, SALE, WALK_IN, openHistory, salesPage, searches } from "./retail-history-page";
 
 const mocks = vi.hoisted(() => ({ downloadFromUrl: vi.fn(async () => undefined) }));
 vi.mock("@/lib/exportFile", async (importOriginal) => ({
@@ -39,7 +39,9 @@ describe("Retail sales history — search", () => {
       search: "linen",
       barcode: "ZR-0001",
       locationId: "4",
-      limit: "50",
+      timeZone: "UTC",
+      page: "1",
+      pageSize: "25",
     });
 
     await page.user.click(screen.getByTestId("retail-history-export"));
@@ -74,7 +76,7 @@ describe("Retail sales history — search", () => {
   });
 
   it("says when no sale matches", async () => {
-    const page = openHistory({ api: (api) => api.get(SEARCH_URL, []) });
+    const page = openHistory({ api: (api) => api.get(SEARCH_URL, salesPage([])) });
     await page.user.click(await screen.findByTestId("retail-history-search"));
     expect(await screen.findByText("No sales match those filters.")).toBeInTheDocument();
   });
@@ -83,10 +85,51 @@ describe("Retail sales history — search", () => {
     const page = openHistory({ api: (api) => api.get(SEARCH_URL, respond(500, { message: "Search unavailable" })) });
     await page.user.click(await screen.findByTestId("retail-history-search"));
     const retry = await screen.findByRole("button", { name: "Try again" });
-    page.api.get(SEARCH_URL, []);
+    page.api.get(SEARCH_URL, salesPage([]));
     await page.user.click(retry);
     expect(await screen.findByText("No sales match those filters.")).toBeInTheDocument();
     expect(searches(page).length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("pages through the complete authorized result set", async () => {
+    const page = openHistory({
+      api: (api) =>
+        api.get(SEARCH_URL, ({ query }) =>
+          query.get("page") === "2"
+            ? salesPage([WALK_IN], { total: 26, page: 2, totalPages: 2 })
+            : salesPage([SALE], { total: 26, page: 1, totalPages: 2 })
+        ),
+    });
+    await page.user.click(await screen.findByTestId("retail-history-search"));
+    expect(await screen.findByText("Sale #1001")).toBeInTheDocument();
+    await page.user.click(screen.getByRole("button", { name: "Next page" }));
+    expect(await screen.findByText("Sale #1002")).toBeInTheDocument();
+    expect(searches(page).at(-1)).toMatchObject({ page: "2", pageSize: "25" });
+  });
+
+  it("applies the same server-side sale headers on desktop and phone", async () => {
+    const page = openHistory({
+      api: (api) =>
+        api.get(SEARCH_URL, ({ query }) => {
+          if (query.get("headerField")) return { values: ["1001", "1002"], nextOffset: null };
+          return query.get("headerFilters") ? salesPage([SALE]) : salesPage();
+        }),
+    });
+    await page.user.click(await screen.findByTestId("retail-history-search"));
+    for (const field of ["receipt", "date", "customer", "status"])
+      expect(screen.getByTestId(`retail-history-column-${field}`)).toBeInTheDocument();
+    await page.user.click(screen.getByTestId("retail-history-column-receipt"));
+    const picker = await screen.findByRole("dialog", { name: "Receipt column filter" });
+    await page.user.click(within(picker).getByRole("button", { name: "Deselect all" }));
+    await page.user.click(within(picker).getByRole("checkbox", { name: "1001" }));
+    await page.user.click(within(picker).getByRole("button", { name: "Apply", exact: true }));
+    await waitFor(() => expect(searches(page).at(-1)?.headerFilters).toContain('"receipt"'));
+    expect(await screen.findByText("Sale #1001")).toBeInTheDocument();
+    expect(screen.queryByText("Sale #1002")).toBeNull();
+
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: 390 });
+    expect(screen.getByRole("toolbar", { name: "Sales history column controls" })).toBeInTheDocument();
+    expect(screen.getByTestId("retail-history-column-receipt")).toHaveAttribute("aria-label", expect.stringContaining("filtered"));
   });
 
   it("hides the export from users without the Excel export permission", async () => {

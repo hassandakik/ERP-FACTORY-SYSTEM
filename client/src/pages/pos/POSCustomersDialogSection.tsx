@@ -8,6 +8,20 @@ import { drCrClass } from "@/lib/formatNumber";
 import { format } from "date-fns";
 import { usePOSCustomersState } from "./usePOSCustomersState";
 import { EmptyState } from "@/components/ui/page-state";
+import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
+import type { POSCustomerLedgerRow } from "./usePOSCustomersState";
+
+type StatementDisplayRow = POSCustomerLedgerRow & { runningBalance: number; description: string };
+
+const statementColumns = defineLoadedTableColumns(
+  ["date", "description"] as const,
+  { date: "Date", description: "Description" },
+  { date: "date", description: "text" },
+  {
+    date: (row: StatementDisplayRow) => row.voucherDate || null,
+    description: (row: StatementDisplayRow) => row.description,
+  }
+);
 
 export function POSCustomersDialogSection({
   closingBalance,
@@ -35,6 +49,23 @@ export function POSCustomersDialogSection({
   | "totalDr"
   | "txnsLoading"
 >) {
+  let running = openingBalance;
+  const statementRows: StatementDisplayRow[] = sorted.map((transaction) => {
+    const debit = parseFloat(String(transaction.debitAmount || "0"));
+    const credit = parseFloat(String(transaction.creditAmount || "0"));
+    running = running + debit - credit;
+    return {
+      ...transaction,
+      runningBalance: running,
+      description: transaction.narration || transaction.voucherDescription || transaction.voucherType || "—",
+    };
+  });
+  const statementHeaders = useLoadedTableColumnMenus(
+    statementRows,
+    statementColumns,
+    `pos-customer-statement:${statementCustomer?.id ?? "none"}`,
+    "pos-customer-statement"
+  );
   return (
     <Dialog open={!!statementCustomer} onOpenChange={(open) => !open && setStatementCustomer(null)}>
       <DialogContent className="max-w-3xl w-[95vw] max-h-[85vh] overflow-hidden flex flex-col">
@@ -76,75 +107,96 @@ export function POSCustomersDialogSection({
           ) : sorted.length === 0 ? (
             <EmptyState title="No transactions found" className="py-8" />
           ) : (
-            (() => {
-              let running = openingBalance;
-              return (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Date</TableHead>
-                      <TableHead>Description</TableHead>
-                      <TableHead className="text-right">Debit</TableHead>
-                      <TableHead className="text-right">Credit</TableHead>
-                      <TableHead className="text-right">Balance</TableHead>
+            <>
+              {statementHeaders.active && (
+                <div className="mb-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                  <span>
+                    Showing {statementHeaders.filteredRows.length} of {statementRows.length} transactions. Running
+                    balances and totals remain the full statement.
+                  </span>
+                  <button type="button" className="underline" onClick={statementHeaders.clear}>
+                    Clear column filters
+                  </button>
+                </div>
+              )}
+              <div className="mb-2 flex flex-wrap gap-1 sm:hidden" aria-label="POS customer statement filters">
+                {statementColumns.fields.map((field) => statementHeaders.render(field, "mobile"))}
+              </div>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>
+                      <span className="sm:hidden">Date</span>
+                      <span className="hidden sm:inline">{statementHeaders.render("date", "desktop")}</span>
+                    </TableHead>
+                    <TableHead>
+                      <span className="sm:hidden">Description</span>
+                      <span className="hidden sm:inline">{statementHeaders.render("description", "desktop")}</span>
+                    </TableHead>
+                    <TableHead className="text-right">Debit</TableHead>
+                    <TableHead className="text-right">Credit</TableHead>
+                    <TableHead className="text-right">Balance</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {openingBalance !== 0 && (
+                    <TableRow className="text-muted-foreground text-sm">
+                      <TableCell>—</TableCell>
+                      <TableCell className="italic">Opening Balance</TableCell>
+                      <TableCell />
+                      <TableCell />
+                      <TableCell className="text-right font-mono">{formatAmount(Math.abs(openingBalance))}</TableCell>
                     </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {openingBalance !== 0 && (
-                      <TableRow className="text-muted-foreground text-sm">
-                        <TableCell>—</TableCell>
-                        <TableCell className="italic">Opening Balance</TableCell>
-                        <TableCell />
-                        <TableCell />
-                        <TableCell className="text-right font-mono">{formatAmount(Math.abs(openingBalance))}</TableCell>
+                  )}
+                  {statementHeaders.filteredRows.map((t, i) => {
+                    const dr = parseFloat(t.debitAmount || "0");
+                    const cr = parseFloat(t.creditAmount || "0");
+                    return (
+                      <TableRow key={t.entryId ?? i}>
+                        <TableCell className="font-mono text-sm whitespace-nowrap">
+                          {t.voucherDate ? format(new Date(t.voucherDate), "yyyy-MM-dd") : "—"}
+                        </TableCell>
+                        <TableCell className="text-sm text-muted-foreground max-w-[200px] truncate">
+                          {t.description}
+                        </TableCell>
+                        <TableCell className="text-right font-mono text-sm">{dr > 0 ? formatAmount(dr) : ""}</TableCell>
+                        <TableCell className="text-right font-mono text-sm">{cr > 0 ? formatAmount(cr) : ""}</TableCell>
+                        <TableCell className="text-right font-mono text-sm font-medium">
+                          {formatAmount(Math.abs(t.runningBalance))}
+                          <span
+                            className={`text-xs font-semibold ml-1 ${drCrClass(t.runningBalance >= 0 ? "Dr" : "Cr")}`}
+                          >
+                            {t.runningBalance >= 0 ? "Dr" : "Cr"}
+                          </span>
+                        </TableCell>
                       </TableRow>
-                    )}
-                    {sorted.map((t, i) => {
-                      const dr = parseFloat(t.debitAmount || "0");
-                      const cr = parseFloat(t.creditAmount || "0");
-                      running = running + dr - cr;
-                      return (
-                        <TableRow key={t.entryId ?? i}>
-                          <TableCell className="font-mono text-sm whitespace-nowrap">
-                            {t.voucherDate ? format(new Date(t.voucherDate), "yyyy-MM-dd") : "—"}
-                          </TableCell>
-                          <TableCell className="text-sm text-muted-foreground max-w-[200px] truncate">
-                            {t.narration || t.voucherDescription || t.voucherType || "—"}
-                          </TableCell>
-                          <TableCell className="text-right font-mono text-sm">
-                            {dr > 0 ? formatAmount(dr) : ""}
-                          </TableCell>
-                          <TableCell className="text-right font-mono text-sm">
-                            {cr > 0 ? formatAmount(cr) : ""}
-                          </TableCell>
-                          <TableCell className="text-right font-mono text-sm font-medium">
-                            {formatAmount(Math.abs(running))}
-                            <span className={`text-xs font-semibold ml-1 ${drCrClass(running >= 0 ? "Dr" : "Cr")}`}>
-                              {running >= 0 ? "Dr" : "Cr"}
-                            </span>
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })}
-                  </TableBody>
-                  <TableHeader className="border-t-2">
-                    <TableRow className="font-semibold">
-                      <TableHead colSpan={2}>Total</TableHead>
-                      <TableHead className="text-right font-mono text-foreground">{formatAmount(totalDr)}</TableHead>
-                      <TableHead className="text-right font-mono text-foreground">{formatAmount(totalCr)}</TableHead>
-                      <TableHead className="text-right font-mono text-foreground">
-                        {formatAmount(Math.abs(closingBalance))}
-                        <span
-                          className={`text-xs font-semibold ml-1 ${drCrClass(statementCustomer?.balanceSide || "Dr")}`}
-                        >
-                          {statementCustomer?.balanceSide || "Dr"}
-                        </span>
-                      </TableHead>
+                    );
+                  })}
+                  {statementHeaders.filteredRows.length === 0 && (
+                    <TableRow>
+                      <TableCell colSpan={5} className="py-6 text-center text-sm text-muted-foreground">
+                        No transactions match these column rules.
+                      </TableCell>
                     </TableRow>
-                  </TableHeader>
-                </Table>
-              );
-            })()
+                  )}
+                </TableBody>
+                <TableHeader className="border-t-2">
+                  <TableRow className="font-semibold">
+                    <TableHead colSpan={2}>Total</TableHead>
+                    <TableHead className="text-right font-mono text-foreground">{formatAmount(totalDr)}</TableHead>
+                    <TableHead className="text-right font-mono text-foreground">{formatAmount(totalCr)}</TableHead>
+                    <TableHead className="text-right font-mono text-foreground">
+                      {formatAmount(Math.abs(closingBalance))}
+                      <span
+                        className={`text-xs font-semibold ml-1 ${drCrClass(statementCustomer?.balanceSide || "Dr")}`}
+                      >
+                        {statementCustomer?.balanceSide || "Dr"}
+                      </span>
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+              </Table>
+            </>
           )}
         </div>
       </DialogContent>

@@ -20,6 +20,7 @@ export function AccountTable({
   onMove,
   isSavingOrder = false,
   searchActive = false,
+  filterScope,
 }: AccountTableProps) {
   const tableState = useAccountTableState(
     arranging,
@@ -27,7 +28,8 @@ export function AccountTable({
     isSavingOrder,
     onSwap,
     displayLayout,
-    filteredAccounts
+    filteredAccounts,
+    filterScope
   );
   const {
     fmtBalance,
@@ -39,6 +41,7 @@ export function AccountTable({
     moveButtons,
     parents,
     childMap,
+    headers,
   } = tableState;
 
   return (
@@ -52,13 +55,31 @@ export function AccountTable({
         setShowZeroBalances={setShowZeroBalances}
       />
 
+      {headers.active && (
+        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+          <span>Showing {headers.filteredRows.length} matching account rows.</span>
+          <button type="button" className="underline" onClick={headers.clear}>
+            Clear column filters
+          </button>
+        </div>
+      )}
+
+      <div className="flex flex-wrap gap-1 sm:hidden" aria-label="Account directory column filters">
+        {headers.render("name", "mobile")}
+        {headers.render("accountId", "mobile")}
+      </div>
+
       <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-card shadow-sm dark:border-[#2c4267] dark:bg-[#0b1425]">
         {/* Fixed layout on phones so long account names truncate instead of pushing balances off-screen. */}
         <ErpListTable pageKey="account-list" className="max-sm:table-fixed" scrollLabel="ERP accounts">
           <TableHeader>
             <TableRow className="border-b border-slate-200/80 bg-slate-100/80 hover:bg-slate-100/80 dark:border-blue-800/60 dark:bg-[#1d3354] dark:hover:bg-[#1d3354]">
               <TableHead className="h-10 pl-5 text-xs font-semibold text-slate-700 dark:text-slate-100">
-                Account Name / Code
+                <span className="sm:hidden">Account Name / Code</span>
+                <div className="hidden flex-wrap items-center gap-1 sm:flex">
+                  {headers.render("name", "desktop")}
+                  {headers.render("accountId", "desktop")}
+                </div>
               </TableHead>
               {!hideBalances && (
                 <TableHead className="h-10 text-right pr-5 text-xs font-semibold text-slate-700 dark:text-slate-100">

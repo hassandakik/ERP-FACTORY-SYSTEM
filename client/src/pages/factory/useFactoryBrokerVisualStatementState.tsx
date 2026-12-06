@@ -61,15 +61,23 @@ export function useFactoryBrokerVisualStatementState() {
 
 export function FactoryBrokerVisualStatementTableHeaderSection({
   allCurrencies,
-}: Pick<ReturnType<typeof useFactoryBrokerVisualStatementState>, "allCurrencies">) {
+  headers,
+}: Pick<ReturnType<typeof useFactoryBrokerVisualStatementState>, "allCurrencies"> & {
+  headers: {
+    render: (
+      field: "supplier" | "container" | "date" | "unitPrice" | "weight",
+      surface: "desktop" | "mobile"
+    ) => React.ReactNode;
+  };
+}) {
   return (
     <TableHeader className="sticky top-0 z-30 bg-background">
       <TableRow className="bg-muted/50 text-xs">
-        <TableHead className="h-8 whitespace-nowrap">Supplier</TableHead>
-        <TableHead className="h-8 whitespace-nowrap">Container</TableHead>
-        <TableHead className="h-8 whitespace-nowrap">Date</TableHead>
-        <TableHead className="h-8 text-right whitespace-nowrap">Unit Price</TableHead>
-        <TableHead className="h-8 text-right whitespace-nowrap">Weight (kg)</TableHead>
+        <TableHead className="h-8 whitespace-nowrap">{headers.render("supplier", "desktop")}</TableHead>
+        <TableHead className="h-8 whitespace-nowrap">{headers.render("container", "desktop")}</TableHead>
+        <TableHead className="h-8 whitespace-nowrap">{headers.render("date", "desktop")}</TableHead>
+        <TableHead className="h-8 text-right whitespace-nowrap">{headers.render("unitPrice", "desktop")}</TableHead>
+        <TableHead className="h-8 text-right whitespace-nowrap">{headers.render("weight", "desktop")}</TableHead>
         {/* Goods Cost */}
         {allCurrencies.map((cc) => (
           <TableHead key={`g-${cc}`} className="h-8 text-right whitespace-nowrap text-blue-700 dark:text-blue-400">

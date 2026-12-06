@@ -1,5 +1,8 @@
 // Extracted from ./BaleProductsView1.tsx to keep that module under the source-size cap.
 import { useFactoryMhdView } from "@/hooks/use-factory-mhd-view";
+import { useCompany } from "@/contexts/CompanyContext";
+import { useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
+import { activeBaleProductColumns, hiddenBaleProductColumns } from "../baleProductColumnHeaders";
 import { X } from "lucide-react";
 import { TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { useBaleProductsModel } from "../useBaleProductsModel";
@@ -88,6 +91,7 @@ export function ProductColorPills({
 
 export function useBaleProductsView1State({ model }: { model: Model }) {
   const mhd = useFactoryMhdView();
+  const { selectedCompany } = useCompany();
   const {
     setCreateDialogOpen,
     designColors,
@@ -124,20 +128,41 @@ export function useBaleProductsView1State({ model }: { model: Model }) {
     hiddenProducts,
     toggleSelectId,
     toggleSelectAll,
-    selectedActiveIds,
-    selectedHiddenIds,
     bulkToggleActiveMutation,
     toggleGroup,
     groupedProducts,
     canChangeExistingRecords,
     canCreate,
   } = model;
+  const categoryRows = (rows: NonNullable<typeof activeProducts>) =>
+    rows.map((row) => ({ ...row, filterCategory: row.categoryId ? categoryMap.get(row.categoryId) : undefined }));
+  const defaultActiveRows = mhd.sortRows(categoryRows(activeProducts ?? []), (product) => product.articleCode);
+  const scope = `factory-bale-products:${selectedCompany?.id ?? "none"}`;
+  const activeHeaders = useLoadedTableColumnMenus(
+    defaultActiveRows,
+    activeBaleProductColumns,
+    `${scope}:active`,
+    "bale-products-active",
+    () => setSelectedIds(new Set())
+  );
+  const hiddenHeaders = useLoadedTableColumnMenus(
+    categoryRows(hiddenProducts ?? []),
+    hiddenBaleProductColumns,
+    `${scope}:hidden`,
+    "bale-products-hidden",
+    () => setSelectedIds(new Set())
+  );
+  const displayedActiveProducts = activeHeaders.filteredRows;
+  const displayedHiddenProducts = hiddenHeaders.filteredRows;
+  const selectedActiveIds = Array.from(selectedIds).filter((id) => displayedActiveProducts.some((p) => p.id === id));
+  const selectedHiddenIds = Array.from(selectedIds).filter((id) => displayedHiddenProducts.some((p) => p.id === id));
   const canEditProducts = isAdmin && canChangeExistingRecords;
   const openCreateDialog = canCreate("POST", "/api/factory/bale-products")
     ? () => setCreateDialogOpen(true)
     : undefined;
   return {
-    activeProducts,
+    activeProducts: displayedActiveProducts,
+    activeHeaders,
     bulkToggleActiveMutation,
     canChangeExistingRecords,
     canEditProducts,
@@ -153,7 +178,9 @@ export function useBaleProductsView1State({ model }: { model: Model }) {
     sources,
     filterWeight,
     groupedProducts,
-    hiddenProducts,
+    hiddenProducts: displayedHiddenProducts,
+    hiddenTotalCount: hiddenProducts?.length ?? 0,
+    hiddenHeaders,
     hideAvgRate,
     hideSellingPriceBP,
     isLoading,

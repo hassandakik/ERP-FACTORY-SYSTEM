@@ -11,7 +11,6 @@ import {
 } from "./registerTransporterStatementWhatsappRoutes";
 
 type ContainerPlate = { numberPlate: string | null; offloadDate: string | null };
-type StatementRow = ReturnType<typeof buildTransporterStatementRows>["statementRows"][number];
 
 export async function loadTransporterPaymentTermsDays(companyId: number, accountId: number) {
   // Get payment terms setting
@@ -206,41 +205,4 @@ export function buildTransporterStatementRows(
     };
   });
   return { statementRows, runningBalance };
-}
-
-/**
- * The rows inside the requested date window (filtered AFTER the running
- * balance is computed) and that window's opening and closing balances.
- */
-export function windowTransporterStatement(
-  allRows: TransporterStatementRow[],
-  built: { statementRows: StatementRow[]; runningBalance: Decimal },
-  opening: { ob: Decimal; obSide: string | null },
-  window: { dateFrom?: string; dateTo?: string }
-) {
-  const { statementRows, runningBalance } = built;
-  const { ob, obSide } = opening;
-  const { dateFrom, dateTo } = window;
-  // Apply date filters AFTER computing running balance
-  const filteredRows = statementRows.filter((r) => {
-    if (dateFrom && r.date < dateFrom) return false;
-    if (dateTo && r.date > dateTo) return false;
-    return true;
-  });
-
-  // Opening balance for the filtered window
-  const filteredOpeningBalance =
-    filteredRows.length > 0
-      ? (() => {
-          const firstIdx = allRows.findIndex((r) => r.id === filteredRows[0].id);
-          if (firstIdx === 0) {
-            return (obSide === "Dr" ? ob.neg() : ob).toFixed(2);
-          }
-          return statementRows[firstIdx - 1].runningBalance;
-        })()
-      : runningBalance.toFixed(2);
-
-  const closingBalance =
-    filteredRows.length > 0 ? filteredRows[filteredRows.length - 1].runningBalance : runningBalance.toFixed(2);
-  return { filteredRows, filteredOpeningBalance, closingBalance };
 }

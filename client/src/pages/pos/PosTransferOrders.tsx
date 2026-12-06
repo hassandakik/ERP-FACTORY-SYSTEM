@@ -17,6 +17,22 @@ import { PosTransferApprovalQueue } from "./postransferorders/components/PosTran
 import { SearchField } from "@/components/ui/search-field";
 import { usePosTransferOrdersState } from "./usePosTransferOrdersState";
 import { PosTransferOrdersContent } from "./PosTransferOrdersContent";
+import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
+import type { TransferSummary } from "./postransferorders/types";
+
+const transferColumns = defineLoadedTableColumns(
+  ["voucher", "date", "status", "from", "to", "items"] as const,
+  { voucher: "Voucher", date: "Date", status: "Status", from: "From", to: "To", items: "Items" },
+  { voucher: "text", date: "date", status: "text", from: "text", to: "text", items: "number" },
+  {
+    voucher: (row: TransferSummary) => row.voucherNumber,
+    date: (row: TransferSummary) => row.voucherDate,
+    status: (row: TransferSummary) => (row.inventoryApplied ? "Applied" : "Pending"),
+    from: (row: TransferSummary) => row.sourceLocationName,
+    to: (row: TransferSummary) => row.destinationLocationName,
+    items: (row: TransferSummary) => String(row.itemCount),
+  }
+);
 
 export default function PosTransferOrders({ posUser }: PosTransferOrdersProps) {
   const {
@@ -46,6 +62,13 @@ export default function PosTransferOrders({ posUser }: PosTransferOrdersProps) {
     appliedCount,
     pendingCount,
   } = usePosTransferOrdersState();
+  const transferHeaders = useLoadedTableColumnMenus(
+    transfers,
+    transferColumns,
+    JSON.stringify([dateFilter, search, statusFilter, myLocations.map((location) => location.id).sort()]),
+    "pos-transfer-orders"
+  );
+  const displayedTransfers = transferHeaders.filteredRows;
 
   if (editVoucherId !== null) {
     return (
@@ -160,12 +183,14 @@ export default function PosTransferOrders({ posUser }: PosTransferOrdersProps) {
 
       <div className="pos-orders-list-heading flex items-center justify-between px-1">
         <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-          {isLoading ? "Loading…" : `${transfers.length} ${transfers.length === 1 ? "order" : "orders"}`}
+          {isLoading
+            ? "Loading…"
+            : `${displayedTransfers.length} ${displayedTransfers.length === 1 ? "order" : "orders"}`}
         </span>
         <RowsExportMenu
           title="Transfer Orders"
           period={{ from: dateFilter, to: dateFilter }}
-          rows={transfers}
+          rows={displayedTransfers}
           columns={[
             { header: "Voucher", value: (transfer) => transfer.voucherNumber },
             { header: "Date", value: (transfer) => formatDate(transfer.voucherDate) },
@@ -178,6 +203,28 @@ export default function PosTransferOrders({ posUser }: PosTransferOrdersProps) {
           data-testid="button-export-transfer-orders"
         />
       </div>
+
+      {!isLoading && !isError && transfers.length > 0 && (
+        <div className="space-y-2 rounded-xl border p-2">
+          {transferHeaders.active && (
+            <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+              <span>
+                Showing {displayedTransfers.length} of {transfers.length} toolbar-matched orders. Summary cards retain
+                their toolbar scope.
+              </span>
+              <button type="button" className="underline" onClick={transferHeaders.clear}>
+                Clear column filters
+              </button>
+            </div>
+          )}
+          <div className="flex flex-wrap gap-1 sm:hidden" aria-label="Transfer order column filters">
+            {transferColumns.fields.map((field) => transferHeaders.render(field, "mobile"))}
+          </div>
+          <div className="hidden flex-wrap gap-1 sm:flex" aria-label="Transfer order column filters">
+            {transferColumns.fields.map((field) => transferHeaders.render(field, "desktop"))}
+          </div>
+        </div>
+      )}
 
       {isLoading ? (
         <div className="space-y-3">
@@ -207,8 +254,19 @@ export default function PosTransferOrders({ posUser }: PosTransferOrdersProps) {
           title="No transfer orders found"
           description={hasFilters ? "Try clearing your filters." : undefined}
         />
+      ) : displayedTransfers.length === 0 ? (
+        <EmptyState
+          className="pos-orders-empty rounded-2xl py-14"
+          data-testid="text-column-empty"
+          icon={Package2}
+          title="No transfer orders match these column rules"
+        />
       ) : (
-        <PosTransferOrdersContent openView={openView} setEditVoucherId={setEditVoucherId} transfers={transfers} />
+        <PosTransferOrdersContent
+          openView={openView}
+          setEditVoucherId={setEditVoucherId}
+          transfers={displayedTransfers}
+        />
       )}
 
       <ViewTransferDialog

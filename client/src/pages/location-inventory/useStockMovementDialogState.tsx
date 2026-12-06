@@ -1,5 +1,6 @@
 // Extracted from ./StockMovementDialog.tsx to keep that module under the source-size cap.
 import { useQuery } from "@tanstack/react-query";
+import { useEffect, useMemo, useState } from "react";
 import { cn } from "@/lib/utils";
 import type {
   StockMovementDrillResponse,
@@ -9,6 +10,9 @@ import type {
   StockMovementResponse,
 } from "./locationInventoryTypes";
 import { useMobileCardTable } from "@/components/ui/mobile-card-table";
+import { applyLoadedColumnHeaders } from "@shared/loadedColumnHeaders";
+import { stockMovementMonthlyContract, stockMovementMonthlyKinds, stockMovementMonthlyValues } from "@shared/stockMovementMonthlyHeaders";
+import { stockMovementDrillContract, stockMovementDrillKinds, stockMovementDrillValues } from "@shared/stockMovementDrillHeaders";
 
 export interface StockMovementDialogProps {
   stockMovementOpen: boolean;
@@ -54,6 +58,10 @@ export function useStockMovementDialogState({
 }: StockMovementDialogProps) {
   const mobileCards = useMobileCardTable();
   const mobileCardsSecondary = useMobileCardTable();
+  const [movementHeaders, setMovementHeaders] = useState("");
+  const [drillHeaders, setDrillHeaders] = useState("");
+  useEffect(() => setMovementHeaders(""), [stockMovementItem?.stockItemId, stockMovementItem?.locationId]);
+  useEffect(() => setDrillHeaders(""), [stockMovementItem?.stockItemId, stockMovementItem?.locationId, drillMonth?.year, drillMonth?.month]);
   const toSafeNumber = (value: unknown): number => {
     const parsed = typeof value === "number" ? value : Number(value);
     return Number.isFinite(parsed) ? parsed : 0;
@@ -117,7 +125,7 @@ export function useStockMovementDialogState({
 
   const monthlyRows = stockMovementData?.months ?? [];
   const isAllTime = stockMovementPeriod.preset === "all_time";
-  const smRowsWithYear = isAllTime
+  const scopedRows = isAllTime
     ? monthlyRows.filter((month) => {
         const inwardQty = Math.abs(toSafeNumber(month.inwardQty));
         const outwardQty = Math.abs(toSafeNumber(month.outwardQty));
@@ -134,6 +142,15 @@ export function useStockMovementDialogState({
         );
       })
     : monthlyRows;
+  const smRowsWithYear = useMemo(() => {
+    const headers = stockMovementMonthlyContract.parse(movementHeaders || undefined) ?? stockMovementMonthlyContract.empty;
+    return applyLoadedColumnHeaders(scopedRows, headers, stockMovementMonthlyValues, stockMovementMonthlyKinds) as typeof scopedRows;
+  }, [movementHeaders, scopedRows]);
+  const smDrillRows = useMemo(() => {
+    const rows = smDrillData?.transactions ?? [];
+    const headers = stockMovementDrillContract.parse(drillHeaders || undefined) ?? stockMovementDrillContract.empty;
+    return applyLoadedColumnHeaders(rows, headers, stockMovementDrillValues, stockMovementDrillKinds) as typeof rows;
+  }, [drillHeaders, smDrillData?.transactions]);
 
   const numberCell = "px-4 py-3.5 text-right tabular-nums whitespace-nowrap text-[13px]";
   const mutedNumberCell = cn(numberCell, "text-muted-foreground");
@@ -162,8 +179,14 @@ export function useStockMovementDialogState({
     setStockMovementOpen,
     setStockMovementPeriod,
     smDrillData,
+    smDrillRows,
+    drillHeaders,
+    setDrillHeaders,
     smDrillLoading,
     smRowsWithYear,
+    smFacetRows: scopedRows,
+    movementHeaders,
+    setMovementHeaders,
     stockMovementData,
     stockMovementItem,
     stockMovementLoading,

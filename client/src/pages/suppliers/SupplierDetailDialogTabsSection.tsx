@@ -6,8 +6,26 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DollarSign, ExternalLink, EyeOff, FileText } from "lucide-react";
 import { format } from "date-fns";
-import { typeBadgeClass } from "./supplierDisplay";
+import { typeBadgeClass, type SupplierPurchaseOrder } from "./supplierDisplay";
 import { useSupplierDetailDialogState, type SupplierDetailTab } from "./useSupplierDetailDialogState";
+import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
+
+const supplierPoColumns = defineLoadedTableColumns(
+  ["container", "importDate", "company", "destination"] as const,
+  {
+    container: "Container",
+    importDate: "Import Date",
+    company: "Company",
+    destination: "Destination",
+  },
+  { container: "text", importDate: "date", company: "text", destination: "text" },
+  {
+    container: (row: SupplierPurchaseOrder) => row.containerNumber || null,
+    importDate: (row: SupplierPurchaseOrder) => row.importDate || null,
+    company: (row: SupplierPurchaseOrder) => row.companyName || null,
+    destination: (row: SupplierPurchaseOrder) => row.destinationCompanyName || "Unassigned",
+  }
+);
 
 export function SupplierDetailDialogTabsSection({
   destinationFilter,
@@ -28,6 +46,9 @@ export function SupplierDetailDialogTabsSection({
   posLoading,
   runningDestinationNet,
   sortedPOs,
+  supplier,
+  companyFilter,
+  dateFilter,
 }: Pick<
   ReturnType<typeof useSupplierDetailDialogState>,
   | "destinationFilter"
@@ -48,7 +69,17 @@ export function SupplierDetailDialogTabsSection({
   | "posLoading"
   | "runningDestinationNet"
   | "sortedPOs"
+  | "supplier"
+  | "companyFilter"
+  | "dateFilter"
 >) {
+  const poHeaders = useLoadedTableColumnMenus(
+    sortedPOs,
+    supplierPoColumns,
+    `supplier-pos:${supplier?.id ?? "none"}:${companyFilter}:${destinationFilter}:${dateFilter}`,
+    "supplier-pos"
+  );
+  const displayedPOs = poHeaders.filteredRows;
   return (
     <Tabs
       value={dialogTab}
@@ -238,18 +269,44 @@ export function SupplierDetailDialogTabsSection({
           </div>
         ) : (
           <div className="space-y-2">
+            {poHeaders.active && (
+              <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                <span>
+                  Showing {displayedPOs.length} of {sortedPOs.length} purchase orders. Grand Total remains the full
+                  selected supplier scope.
+                </span>
+                <button type="button" className="underline" onClick={poHeaders.clear}>
+                  Clear column filters
+                </button>
+              </div>
+            )}
+            <div className="flex flex-wrap gap-1 sm:hidden" aria-label="Supplier purchase order column filters">
+              {supplierPoColumns.fields.map((field) => poHeaders.render(field, "mobile"))}
+            </div>
             <Table wrapperClassName="max-h-[calc(90vh-340px)]">
               <TableHeader>
                 <TableRow className="bg-muted/40 hover:bg-muted/40">
-                  <TableHead className="h-9 text-xs font-semibold">Container</TableHead>
-                  <TableHead className="h-9 text-xs font-semibold">Import Date</TableHead>
-                  <TableHead className="h-9 text-xs font-semibold">Company</TableHead>
-                  <TableHead className="h-9 text-xs font-semibold">Destination</TableHead>
+                  <TableHead className="h-9 text-xs font-semibold">
+                    <span className="sm:hidden">Container</span>
+                    <span className="hidden sm:inline">{poHeaders.render("container", "desktop")}</span>
+                  </TableHead>
+                  <TableHead className="h-9 text-xs font-semibold">
+                    <span className="sm:hidden">Import Date</span>
+                    <span className="hidden sm:inline">{poHeaders.render("importDate", "desktop")}</span>
+                  </TableHead>
+                  <TableHead className="h-9 text-xs font-semibold">
+                    <span className="sm:hidden">Company</span>
+                    <span className="hidden sm:inline">{poHeaders.render("company", "desktop")}</span>
+                  </TableHead>
+                  <TableHead className="h-9 text-xs font-semibold">
+                    <span className="sm:hidden">Destination</span>
+                    <span className="hidden sm:inline">{poHeaders.render("destination", "desktop")}</span>
+                  </TableHead>
                   <TableHead className="h-9 text-xs font-semibold text-right">Total</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {sortedPOs.map((po, idx: number) => (
+                {displayedPOs.map((po, idx: number) => (
                   <TableRow key={po.id} className="text-sm cursor-pointer" onClick={() => onPOClick(po)}>
                     <TableCell className="py-3">
                       {po.containerId ? (
@@ -282,6 +339,13 @@ export function SupplierDetailDialogTabsSection({
                     </TableCell>
                   </TableRow>
                 ))}
+                {displayedPOs.length === 0 && (
+                  <TableRow>
+                    <TableCell colSpan={5} className="py-6 text-center text-sm text-muted-foreground">
+                      No purchase orders match these column rules.
+                    </TableCell>
+                  </TableRow>
+                )}
               </TableBody>
             </Table>
             <div className="flex justify-end">

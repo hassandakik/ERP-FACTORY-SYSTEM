@@ -73,10 +73,11 @@ describe("Stock Query", () => {
     const page = renderPage(<StockQuery />, {
       company: { id: COMPANY },
       axe: AXE,
-      api: (api) => api.get("/api/stock-items", { items: [], total: 0, page: 1, pageSize: 100 }),
+      api: (api) =>
+        api.get("/api/stock-query/directory", { data: [], total: 0, totalPages: 0, page: 1, pageSize: 100 }),
     });
-    await waitFor(() => expect(page.api.callsTo("GET", "/api/stock-items")).not.toHaveLength(0));
-    const query = page.api.callsTo("GET", "/api/stock-items")[0].query;
+    await waitFor(() => expect(page.api.callsTo("GET", "/api/stock-query/directory")).not.toHaveLength(0));
+    const query = page.api.callsTo("GET", "/api/stock-query/directory")[0].query;
     expect(query.get("page")).toBe("1");
     expect(query.get("pageSize")).toBe("100");
   });

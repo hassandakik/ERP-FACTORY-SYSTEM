@@ -1,5 +1,14 @@
 // Extracted from ./TransporterStatement.tsx
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Button } from "@/components/ui/button";
+import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
+import {
+  statementFields,
+  statementKinds,
+  statementLabels,
+  statementValues,
+} from "./transporterstatement/statementHeaders";
+import type { StatementRow } from "./transporterstatement/types";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
@@ -8,7 +17,11 @@ import { StatusBadge } from "./transporterstatement/components/StatusBadge";
 import { DueDateCell } from "./transporterstatement/components/DueDateCell";
 import type { useTransporterStatementModel } from "./TransporterStatementModel";
 
-export function TransporterStatementTable({ m }: { m: ReturnType<typeof useTransporterStatementModel> }) {
+type Model = ReturnType<typeof useTransporterStatementModel>;
+const statementColumns = defineLoadedTableColumns(statementFields, statementLabels, statementKinds, statementValues);
+const noRows: StatementRow[] = [];
+
+export function TransporterStatementTable({ m }: { m: Model }) {
   return (
     <div className="flex-1 overflow-auto rounded-md border bg-card">
       {!m.selectedAccountId ? (
@@ -27,139 +40,190 @@ export function TransporterStatementTable({ m }: { m: ReturnType<typeof useTrans
           <p className="text-xs text-muted-foreground">{m.statementErrorObj?.message ?? "Unknown error"}</p>
         </div>
       ) : (
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="w-[90px]">Date</TableHead>
-              <TableHead>Description</TableHead>
-              <TableHead className="w-[110px]">Number Plate</TableHead>
-              <TableHead className="w-[110px] text-right">Debit</TableHead>
-              <TableHead className="w-[110px] text-right">Credit</TableHead>
-              <TableHead className="w-[120px] text-right">Balance</TableHead>
-              <TableHead className="w-[150px]">Date to be Paid</TableHead>
-              <TableHead className="w-[110px]">Status</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {/* Opening balance row */}
-            {m.statement && (
-              <TableRow className="bg-muted/30 text-xs text-muted-foreground italic">
-                <TableCell></TableCell>
-                <TableCell>Opening Balance</TableCell>
-                <TableCell></TableCell>
-                <TableCell></TableCell>
-                <TableCell></TableCell>
-                <TableCell className="text-right tabular-nums font-medium text-foreground not-italic">
-                  {fmtNum(m.statement.openingBalance)}
-                </TableCell>
-                <TableCell></TableCell>
-                <TableCell></TableCell>
-              </TableRow>
-            )}
+        <StatementEntryViews key={m.statementFilterScope} m={m} />
+      )}
+    </div>
+  );
+}
 
-            {(m.statement?.rows?.length ?? 0) === 0 ? (
-              <TableRow>
-                <TableCell colSpan={8} className="text-center text-muted-foreground py-10 text-sm">
-                  No entries for the selected period
-                </TableCell>
-              </TableRow>
-            ) : (
-              m.statement?.rows?.map((row) => {
-                const bal = parseFloat(row.runningBalance);
-                const isOverdue = row.dateToBePaid && row.dateToBePaid < today() && row.status && row.status !== "paid";
-                const isPaid = row.status === "paid";
-                return (
-                  <TableRow
-                    key={row.id}
-                    className={cn(isOverdue ? "bg-destructive/5" : "", isPaid ? "opacity-50" : "")}
-                    data-testid={`row-statement-${row.id}`}
-                  >
-                    <TableCell className="text-sm tabular-nums whitespace-nowrap">{m.formatDate(row.date)}</TableCell>
-                    <TableCell className="text-sm max-w-[260px]">
-                      <div className="truncate" title={row.description}>
-                        {row.description || row.narration || row.voucherNumber}
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-sm">
-                      {row.numberPlate ? (
-                        <Badge variant="outline" className="font-mono text-xs">
-                          {row.numberPlate}
-                        </Badge>
-                      ) : row.containerNumber ? (
-                        <span className="text-xs text-muted-foreground">{row.containerNumber}</span>
-                      ) : (
-                        <span className="text-xs text-muted-foreground">—</span>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums text-sm text-destructive">
-                      {fmtAmt(row.debit)}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums text-sm text-green-700 dark:text-green-400">
-                      {fmtAmt(row.credit)}
-                    </TableCell>
-                    <TableCell
-                      className={cn(
-                        "text-right tabular-nums text-sm font-medium",
-                        bal > 0
-                          ? "text-amber-700 dark:text-amber-400"
-                          : bal < 0
-                            ? "text-green-700 dark:text-green-400"
-                            : "text-muted-foreground"
-                      )}
-                    >
-                      {fmtNum(row.runningBalance)}
-                    </TableCell>
-                    <TableCell>
-                      {m.isViewer ? (
-                        <span className="text-sm">{row.dateToBePaid ? m.formatDate(row.dateToBePaid) : "—"}</span>
-                      ) : (
-                        <DueDateCell row={row} onSave={m.handleDueDateSave} />
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      <StatusBadge status={row.status} paidAmount={row.paidAmount} total={row.credit} />
-                    </TableCell>
-                  </TableRow>
-                );
-              })
-            )}
+function StatementEntryViews({ m }: { m: Model }) {
+  const fullRows = m.statement?.rows ?? noRows;
+  const menus = useLoadedTableColumnMenus(fullRows, statementColumns, m.statementFilterScope, "transporter-statement");
+  return (
+    <>
+      {menus.active && (
+        <div className="flex flex-wrap items-center gap-2 border-b px-3 py-1 text-xs text-muted-foreground print:hidden">
+          <span>
+            Showing {menus.filteredRows.length} of {fullRows.length} entries. Balances and exports still cover the full
+            statement period.
+          </span>
+          <Button type="button" size="sm" variant="ghost" onClick={menus.clear}>
+            Clear column filters
+          </Button>
+        </div>
+      )}
+      <div className={menus.active ? "print:hidden" : undefined}>
+        <StatementEntries m={m} rows={menus.filteredRows} renderHeader={menus.render} />
+      </div>
+      {menus.active && (
+        <div className="hidden print:block">
+          <StatementEntries m={m} rows={fullRows} printCopy />
+        </div>
+      )}
+    </>
+  );
+}
 
-            {/* Closing balance row */}
-            {m.statement?.rows && m.statement.rows.length > 0 && (
-              <TableRow className="bg-muted/30 font-semibold text-xs summary-row">
-                <TableCell></TableCell>
-                <TableCell className="text-muted-foreground italic">Closing Balance</TableCell>
-                <TableCell></TableCell>
-                <TableCell className="text-right tabular-nums text-destructive">
-                  {fmtNum(String(m.stats?.totalDebit ?? 0))}
+function StatementEntries({
+  m,
+  rows,
+  printCopy = false,
+  renderHeader,
+}: {
+  m: Model;
+  rows: readonly StatementRow[];
+  printCopy?: boolean;
+  renderHeader?: ReturnType<typeof useLoadedTableColumnMenus<StatementRow, (typeof statementFields)[number]>>["render"];
+}) {
+  return (
+    <Table mobileLayout="scroll">
+      <TableHeader>
+        <TableRow>
+          <TableHead className="w-[90px]">{renderHeader?.("date", "desktop") ?? statementLabels.date}</TableHead>
+          <TableHead>{renderHeader?.("description", "desktop") ?? statementLabels.description}</TableHead>
+          <TableHead className="w-[110px]">{renderHeader?.("plate", "desktop") ?? statementLabels.plate}</TableHead>
+          <TableHead className="w-[110px] text-right">
+            {renderHeader?.("debit", "desktop") ?? statementLabels.debit}
+          </TableHead>
+          <TableHead className="w-[110px] text-right">
+            {renderHeader?.("credit", "desktop") ?? statementLabels.credit}
+          </TableHead>
+          <TableHead className="w-[120px] text-right">
+            {renderHeader?.("balance", "desktop") ?? statementLabels.balance}
+          </TableHead>
+          <TableHead className="w-[150px]">{renderHeader?.("due", "desktop") ?? statementLabels.due}</TableHead>
+          <TableHead className="w-[110px]">{renderHeader?.("status", "desktop") ?? statementLabels.status}</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {/* Opening balance row */}
+        {m.statement && (
+          <TableRow className="bg-muted/30 text-xs text-muted-foreground italic">
+            <TableCell></TableCell>
+            <TableCell>Opening Balance</TableCell>
+            <TableCell></TableCell>
+            <TableCell></TableCell>
+            <TableCell></TableCell>
+            <TableCell className="text-right tabular-nums font-medium text-foreground not-italic">
+              {fmtNum(m.statement.openingBalance)}
+            </TableCell>
+            <TableCell></TableCell>
+            <TableCell></TableCell>
+          </TableRow>
+        )}
+
+        {rows.length === 0 ? (
+          <TableRow>
+            <TableCell colSpan={8} className="text-center text-muted-foreground py-10 text-sm">
+              {m.statement?.rows.length ? "No entries match the column filters" : "No entries for the selected period"}
+            </TableCell>
+          </TableRow>
+        ) : (
+          rows.map((row) => {
+            const bal = parseFloat(row.runningBalance);
+            const isOverdue = row.dateToBePaid && row.dateToBePaid < today() && row.status && row.status !== "paid";
+            const isPaid = row.status === "paid";
+            return (
+              <TableRow
+                key={row.id}
+                className={cn(isOverdue ? "bg-destructive/5" : "", isPaid ? "opacity-50" : "")}
+                data-testid={printCopy ? undefined : `row-statement-${row.id}`}
+              >
+                <TableCell className="text-sm tabular-nums whitespace-nowrap">{m.formatDate(row.date)}</TableCell>
+                <TableCell className="text-sm max-w-[260px]">
+                  <div className="truncate" title={row.description}>
+                    {row.description || row.narration || row.voucherNumber}
+                  </div>
                 </TableCell>
-                <TableCell className="text-right tabular-nums text-green-700 dark:text-green-400">
-                  {fmtNum(String(m.stats?.totalCredit ?? 0))}
+                <TableCell className="text-sm">
+                  {row.numberPlate ? (
+                    <Badge variant="outline" className="font-mono text-xs">
+                      {row.numberPlate}
+                    </Badge>
+                  ) : row.containerNumber ? (
+                    <span className="text-xs text-muted-foreground">{row.containerNumber}</span>
+                  ) : (
+                    <span className="text-xs text-muted-foreground">—</span>
+                  )}
+                </TableCell>
+                <TableCell className="text-right tabular-nums text-sm text-destructive">{fmtAmt(row.debit)}</TableCell>
+                <TableCell className="text-right tabular-nums text-sm text-green-700 dark:text-green-400">
+                  {fmtAmt(row.credit)}
                 </TableCell>
                 <TableCell
                   className={cn(
-                    "text-right tabular-nums",
-                    m.closingBal > 0
+                    "text-right tabular-nums text-sm font-medium",
+                    bal > 0
                       ? "text-amber-700 dark:text-amber-400"
-                      : m.closingBal < 0
+                      : bal < 0
                         ? "text-green-700 dark:text-green-400"
-                        : ""
+                        : "text-muted-foreground"
                   )}
                 >
-                  {fmtNum(m.statement.closingBalance)}
-                  {m.closingBal !== 0 && (
-                    <span className="ml-1 font-normal text-xs text-muted-foreground">
-                      {m.closingBal > 0 ? "Cr" : "Dr"}
+                  {fmtNum(row.runningBalance)}
+                </TableCell>
+                <TableCell>
+                  {m.isViewer || printCopy ? (
+                    <span className="text-sm">
+                      {row.dateToBePaid ? m.formatDate(row.dateToBePaid) : "—"}
+                      {printCopy && !m.isViewer && row.dateToBePaid && row.hasManualDueDate && (
+                        <span className="ml-1 text-xs text-muted-foreground">(manual)</span>
+                      )}
                     </span>
+                  ) : (
+                    <DueDateCell row={row} onSave={m.handleDueDateSave} />
                   )}
                 </TableCell>
-                <TableCell></TableCell>
-                <TableCell></TableCell>
+                <TableCell>
+                  <StatusBadge status={row.status} paidAmount={row.paidAmount} total={row.credit} />
+                </TableCell>
               </TableRow>
-            )}
-          </TableBody>
-        </Table>
-      )}
-    </div>
+            );
+          })
+        )}
+
+        {/* Closing balance row */}
+        {m.statement?.rows && m.statement.rows.length > 0 && (
+          <TableRow className="bg-muted/30 font-semibold text-xs summary-row">
+            <TableCell></TableCell>
+            <TableCell className="text-muted-foreground italic">Closing Balance</TableCell>
+            <TableCell></TableCell>
+            <TableCell className="text-right tabular-nums text-destructive">
+              {fmtNum(String(m.stats?.totalDebit ?? 0))}
+            </TableCell>
+            <TableCell className="text-right tabular-nums text-green-700 dark:text-green-400">
+              {fmtNum(String(m.stats?.totalCredit ?? 0))}
+            </TableCell>
+            <TableCell
+              className={cn(
+                "text-right tabular-nums",
+                m.closingBal > 0
+                  ? "text-amber-700 dark:text-amber-400"
+                  : m.closingBal < 0
+                    ? "text-green-700 dark:text-green-400"
+                    : ""
+              )}
+            >
+              {fmtNum(m.statement.closingBalance)}
+              {m.closingBal !== 0 && (
+                <span className="ml-1 font-normal text-xs text-muted-foreground">{m.closingBal > 0 ? "Cr" : "Dr"}</span>
+              )}
+            </TableCell>
+            <TableCell></TableCell>
+            <TableCell></TableCell>
+          </TableRow>
+        )}
+      </TableBody>
+    </Table>
   );
 }

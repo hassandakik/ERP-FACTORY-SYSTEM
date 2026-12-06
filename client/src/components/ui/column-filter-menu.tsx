@@ -4,13 +4,16 @@ import { ArrowDown, ArrowDownUp, ArrowUp, ChevronDown, Filter } from "lucide-rea
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import type { HeaderSelection, HeaderValue } from "@shared/stockItemHeaderFilters";
+import type { HeaderSelection, HeaderValue } from "@shared/columnHeaderFilters";
+
+import { ColumnFilterCondition, type ColumnFilterConditionProps } from "./column-filter-condition";
 
 export type ColumnFilterOptionsPage = { values: HeaderValue[]; nextOffset: number | null };
 
 type ColumnFilterMenuProps = {
   label: string;
   selection?: HeaderSelection;
+  condition?: ColumnFilterConditionProps;
   sort?: "asc" | "desc";
   onApply: (selection?: HeaderSelection) => string | void;
   onSort: (direction?: "asc" | "desc") => string | void;
@@ -26,6 +29,7 @@ const isChecked = (selection: HeaderSelection, value: HeaderValue) =>
 export function ColumnFilterMenu({
   label,
   selection,
+  condition,
   sort,
   onApply,
   onSort,
@@ -51,7 +55,8 @@ export function ColumnFilterMenu({
     getNextPageParam: (last) => last.nextOffset ?? undefined,
   });
   const values = [...new Set(options.data?.pages.flatMap((page) => page.values) ?? [])];
-  const Icon = selection ? Filter : sort === "asc" ? ArrowUp : sort === "desc" ? ArrowDown : ChevronDown;
+  const active = !!(selection || condition?.current);
+  const Icon = active ? Filter : sort === "asc" ? ArrowUp : sort === "desc" ? ArrowDown : ChevronDown;
   function commit(result: string | void) {
     if (result) setMessage(result);
     else setOpen(false);
@@ -80,11 +85,11 @@ export function ColumnFilterMenu({
       <PopoverTrigger asChild>
         <Button
           type="button"
-          variant={selection || sort ? "secondary" : "ghost"}
+          variant={active || sort ? "secondary" : "ghost"}
           size="sm"
           data-testid={testId}
           className="h-8 gap-1 px-2"
-          aria-label={`Filter ${label}${selection ? " (filtered)" : ""}${sort ? ` (sorted ${sort === "asc" ? "ascending" : "descending"})` : ""}`}
+          aria-label={`Filter ${label}${active ? " (filtered)" : ""}${sort ? ` (sorted ${sort === "asc" ? "ascending" : "descending"})` : ""}`}
         >
           {trigger ?? label}
           <Icon size={15} aria-hidden="true" />
@@ -103,7 +108,8 @@ export function ColumnFilterMenu({
             onClick={() => commit(onSort("asc"))}
             aria-pressed={sort === "asc"}
           >
-            <ArrowDownUp size={14} aria-hidden="true" /> A to Z
+            <ArrowDownUp size={14} aria-hidden="true" />{" "}
+            {condition?.kind === "number" ? "Smallest first" : condition?.kind === "date" ? "Oldest first" : "A to Z"}
           </Button>
           <Button
             type="button"
@@ -112,7 +118,7 @@ export function ColumnFilterMenu({
             onClick={() => commit(onSort("desc"))}
             aria-pressed={sort === "desc"}
           >
-            Z to A
+            {condition?.kind === "number" ? "Largest first" : condition?.kind === "date" ? "Newest first" : "Z to A"}
           </Button>
           {sort && (
             <Button type="button" size="sm" variant="ghost" onClick={() => commit(onSort())}>
@@ -120,6 +126,16 @@ export function ColumnFilterMenu({
             </Button>
           )}
         </div>
+        {open && condition && (
+          <ColumnFilterCondition
+            {...condition}
+            save={(rule) => {
+              const error = condition.save(rule);
+              if (!error) setOpen(false);
+              return error;
+            }}
+          />
+        )}
         <Input
           aria-label={`Search ${label} values`}
           placeholder="Search values…"

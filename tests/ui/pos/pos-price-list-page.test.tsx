@@ -25,6 +25,14 @@ async function chooseMain(page: ReturnType<typeof openPriceList>) {
   return screen.findByTestId(`row-price-${BLUE.stockItemId}`);
 }
 
+async function keepOnly(page: ReturnType<typeof openPriceList>, testId: string, dialogName: string, value: string) {
+  await page.user.click(screen.getByTestId(testId));
+  const picker = await screen.findByRole("dialog", { name: dialogName });
+  await page.user.click(within(picker).getByRole("button", { name: "Deselect all" }));
+  await page.user.click(within(picker).getByRole("checkbox", { name: value }));
+  await page.user.click(within(picker).getByRole("button", { name: "Apply", exact: true }));
+}
+
 describe("POS price list page", () => {
   it("asks for a location before loading any prices", async () => {
     const page = openPriceList();
@@ -46,6 +54,21 @@ describe("POS price list page", () => {
     expect(screen.getByTestId("text-item-count")).toHaveTextContent("Showing 2 of 2 items");
     const unpricedStat = screen.getAllByText("Unpriced").find((element) => element.tagName === "P")!;
     expect(unpricedStat.nextElementSibling).toHaveTextContent("1");
+  });
+
+  it("filters and sorts the complete price list while cancelling an invisible price draft", async () => {
+    const page = openPriceList();
+    await chooseMain(page);
+    expect(screen.getByTestId("pos-price-list-mobile-item")).toBeInTheDocument();
+    await page.user.click(screen.getByTestId(`cell-price-${RED.stockItemId}`));
+    expect(screen.getByTestId(`input-price-${RED.stockItemId}`)).toBeInTheDocument();
+    await keepOnly(page, "pos-price-list-desktop-item", "Item Name column filter", BLUE.name);
+    expect(screen.getByTestId(`row-price-${BLUE.stockItemId}`)).toBeInTheDocument();
+    expect(screen.queryByTestId(`row-price-${RED.stockItemId}`)).toBeNull();
+    expect(screen.queryByTestId(`input-price-${RED.stockItemId}`)).toBeNull();
+    expect(screen.getByText(/Showing 1 of 2 toolbar-matched items/)).toBeInTheDocument();
+    expect(screen.getByText("Total Items").nextElementSibling).toHaveTextContent("2");
+    expect(page.writes()).toEqual([]);
   });
 
   it("says when the location has no items", async () => {

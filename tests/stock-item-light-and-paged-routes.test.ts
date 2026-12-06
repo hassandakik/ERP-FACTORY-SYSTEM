@@ -91,3 +91,41 @@ describe("paged stock-item and inventory reads", () => {
     });
   });
 });
+
+describe("Stock Items Name header conditions across pages", () => {
+  it("counts and pages literal matches before slicing and scopes picker values", async () => {
+    await withFactoryWorld(async (world) => {
+      await world.q(
+        `INSERT INTO stock_items (company_id, code, name, uom, active, opening_qty, opening_rate, selling_price)
+         SELECT $1, 'MATCH-' || n, 'Coat 40KG_% ' || lpad(n::text, 4, '0'), 'KG', true, 5, 3, 9
+         FROM generate_series(1, 513) AS n`,
+        [world.companyId]
+      );
+      await item(world, "Coat 40KGXA");
+      await item(world, "Coat 40KG_% foreign", await otherCompany(world));
+      await item(world, "Coat 40KG_% removed", world.companyId, true);
+
+      const headerFilters = JSON.stringify({
+        filters: { status: { mode: "include", values: ["Active"] } },
+        conditions: { name: { operator: "contains", value: "40kg_%" } },
+        sort: { field: "name", direction: "desc" },
+      });
+
+      const codes: string[] = [];
+      for (let page = 1; page <= 3; page++) {
+        const params = new URLSearchParams({ page: String(page), pageSize: "250", headerFilters });
+        const res = await world.agent.get(`/api/stock-items?${params}`);
+        expect(res.status, res.text).toBe(200);
+        expect(res.body).toMatchObject({ total: 513, page, pageSize: 250, totalPages: 3 });
+        codes.push(...res.body.data.map((row: { code: string }) => row.code));
+      }
+      expect(codes).toEqual(Array.from({ length: 513 }, (_, index) => `MATCH-${513 - index}`));
+
+      // A facet ignores its own condition while retaining company, active and other column predicates.
+      const params = new URLSearchParams({ page: "1", headerFilters, headerField: "name", headerSearch: "40kgxa" });
+      const names = await world.agent.get(`/api/stock-items?${params}`);
+      expect(names.status, names.text).toBe(200);
+      expect(names.body).toEqual({ values: ["Coat 40KGXA"], nextOffset: null });
+    });
+  });
+});

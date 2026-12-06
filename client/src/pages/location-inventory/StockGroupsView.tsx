@@ -6,6 +6,7 @@ import {
   ErpMobileSummaryGrid,
 } from "@/components/ui/erp-mobile-records";
 import { useStockGroupsViewState, type StockGroupsViewProps } from "./useStockGroupsViewState";
+import { formatStockGroupQuantity, stockGroupOverviewColumns } from "./stockGroupOverviewHeaders";
 import { StockGroupsViewContent } from "./StockGroupsViewContent";
 
 export function StockGroupsView(props: StockGroupsViewProps) {
@@ -19,6 +20,8 @@ export function StockGroupsView(props: StockGroupsViewProps) {
     formatAmount,
     groupExportMenu,
     groupSearchControls,
+    renderGroupHeader,
+    headerFiltersActive,
     handleExportInventory,
     handlePrintWithOption,
     isPhone,
@@ -127,6 +130,13 @@ export function StockGroupsView(props: StockGroupsViewProps) {
         )}
 
         {groupSearchControls}
+        {renderGroupHeader && (
+          <div className="flex flex-wrap gap-1" aria-label="Stock group column filters">
+            {stockGroupOverviewColumns.fields.map((field) => (
+              <span key={field}>{renderGroupHeader(field, "mobile")}</span>
+            ))}
+          </div>
+        )}
 
         {activeInventoryLoading ? (
           <div className="space-y-2">
@@ -144,7 +154,7 @@ export function StockGroupsView(props: StockGroupsViewProps) {
                 subtitle={`${g.itemCount} ${g.itemCount === 1 ? "item" : "items"}`}
                 value={
                   <>
-                    {Math.floor(g.totalQuantity).toLocaleString()}
+                    {formatStockGroupQuantity(g.totalQuantity, !!renderGroupHeader)}
                     <span className="ms-1 text-[11px] font-normal text-muted-foreground">BL</span>
                   </>
                 }
@@ -164,14 +174,21 @@ export function StockGroupsView(props: StockGroupsViewProps) {
           </ErpMobileRecordList>
         )}
 
-        {filteredStockGroups.length > 0 && (
+        {!activeInventoryLoading && filteredStockGroups.length > 0 && (
           <div
             className="flex items-center justify-between rounded-lg border bg-muted/50 px-3 py-2 text-sm font-semibold"
             data-testid="stock-groups-total"
           >
-            <span>Total · {filteredStockGroups.reduce((sum, g) => sum + g.itemCount, 0)} items</span>
+            <span>
+              {headerFiltersActive ? "Filtered total" : "Total"} ·{" "}
+              {filteredStockGroups.reduce((sum, g) => sum + g.itemCount, 0)} items
+            </span>
             <span className="font-mono tabular-nums" dir="ltr">
-              {Math.floor(filteredStockGroups.reduce((sum, g) => sum + g.totalQuantity, 0)).toLocaleString()} BL
+              {formatStockGroupQuantity(
+                filteredStockGroups.reduce((sum, g) => sum + g.totalQuantity, 0),
+                !!renderGroupHeader
+              )}{" "}
+              BL
               {canViewCost && ` · ${formatAmount(filteredStockGroups.reduce((sum, g) => sum + g.totalValue, 0))}`}
             </span>
           </div>
@@ -191,6 +208,8 @@ export function StockGroupsView(props: StockGroupsViewProps) {
       formatAmount={formatAmount}
       groupExportMenu={groupExportMenu}
       groupSearchControls={groupSearchControls}
+      renderGroupHeader={renderGroupHeader}
+      headerFiltersActive={headerFiltersActive}
       handleExportInventory={handleExportInventory}
       handlePrintWithOption={handlePrintWithOption}
       openGroup={openGroup}

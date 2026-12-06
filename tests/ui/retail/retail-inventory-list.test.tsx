@@ -8,9 +8,39 @@ import { describe, expect, it } from "vitest";
 import RetailInventory from "@/pages/retail/RetailInventory";
 import { respond } from "../fakeApi";
 import { renderPage } from "../pageHarness";
-import { catalogPage, findCard, JACKET, openInventory, TEE } from "./retail-inventory-fixtures";
+import { catalogPage, findCard, JACKET, openInventory, TEE, ZARA } from "./retail-inventory-fixtures";
 
 describe("Retail inventory list", () => {
+  it("sends Product column rules to the server before paging and clears hidden selections", async () => {
+    const page = openInventory({
+      products: (query) => {
+        if (query.get("headerField")) return { values: ["Other / No Brand", "Zara"], nextOffset: null } as never;
+        return query.get("headerFilters")
+          ? catalogPage([JACKET], { total: 61, totalPages: 2 })
+          : catalogPage([JACKET, TEE]);
+      },
+    });
+    await findCard("Linen Jacket");
+    for (const field of ["product", "variants", "units", "location"]) {
+      expect(screen.getByTestId(`retail-catalog-mobile-${field}`)).toBeInTheDocument();
+    }
+    await page.user.click(screen.getByLabelText("Select variants of Cotton Tee"));
+    await page.user.click(screen.getByTestId("retail-catalog-mobile-product"));
+    const picker = await screen.findByRole("dialog", { name: "Product column filter" });
+    await page.user.click(within(picker).getByRole("button", { name: "Deselect all" }));
+    await page.user.click(within(picker).getByRole("checkbox", { name: ZARA.name }));
+    await page.user.click(within(picker).getByRole("button", { name: "Apply", exact: true }));
+    await waitFor(() =>
+      expect(page.api.callsTo("GET", "/api/retail/products-page").at(-1)?.query.get("headerFilters")).toContain(
+        '"product"'
+      )
+    );
+    expect(await findCard("Linen Jacket")).toBeTruthy();
+    expect(screen.queryByTitle("Cotton Tee")).toBeNull();
+    expect(screen.getByText("Page 1 of 2")).toBeTruthy();
+    expect(screen.getByText("Bulk actions · 0 selected")).toBeTruthy();
+  });
+
   it("shows the company stock units and cost value, per location and per product card", async () => {
     openInventory();
     const overview = screen.getByRole("region", { name: "Company inventory overview" });
@@ -24,7 +54,7 @@ describe("Retail inventory list", () => {
     expect(jacket.getByText("6 units")).toBeTruthy();
     expect(jacket.getByText("2 variants")).toBeTruthy();
     expect(jacket.getByText("Low stock")).toBeTruthy();
-    expect(jacket.getByText("Main Store · City Mall")).toBeTruthy();
+    expect(jacket.getByText("City Mall · Main Store")).toBeTruthy();
     expect(jacket.getByRole("button", { name: "Zara" })).toBeTruthy();
 
     const tee = await findCard("Cotton Tee");

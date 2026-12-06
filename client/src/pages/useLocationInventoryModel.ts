@@ -146,6 +146,7 @@ export function useLocationInventoryModel(posUser: { posUser?: AuthMe }["posUser
     itemSearchTerm,
     itemCategoryFilter,
     selectedGroup,
+    currentLocationId: selectedLocationLocal?.id,
     viewAllItems,
   });
   return {

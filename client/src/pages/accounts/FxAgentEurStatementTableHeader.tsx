@@ -12,12 +12,14 @@ export function FxAgentEurStatementTableHeader({
   selectable,
   setSelectedIds,
   hideBalances,
+  renderHeader,
 }: {
   recordChanges: ExistingRecordChangeAccess;
   allSelected: boolean;
   selectable: ReturnType<typeof useFxAgentEurStatementModel>["selectable"];
   setSelectedIds: Dispatch<SetStateAction<Set<number>>>;
   hideBalances: boolean;
+  renderHeader: (field: "date" | "particulars" | "type" | "notes", surface: "desktop" | "mobile") => React.ReactNode;
 }) {
   return (
     <TableHeader className="sticky top-0 z-10 bg-background">
@@ -34,9 +36,14 @@ export function FxAgentEurStatementTableHeader({
             />
           )}
         </TableHead>
-        <TableHead className="w-[110px] text-xs uppercase">Date</TableHead>
-        <TableHead className="text-xs uppercase">Particulars</TableHead>
-        <TableHead className="text-xs uppercase">Notes</TableHead>
+        <TableHead className="w-[110px] text-xs uppercase">{renderHeader("date", "desktop")}</TableHead>
+        <TableHead className="text-xs uppercase">
+          <div className="flex items-center gap-1">
+            {renderHeader("particulars", "desktop")}
+            {renderHeader("type", "desktop")}
+          </div>
+        </TableHead>
+        <TableHead className="text-xs uppercase">{renderHeader("notes", "desktop")}</TableHead>
         {!hideBalances && <TableHead className="text-right text-xs uppercase">Debit</TableHead>}
         {!hideBalances && <TableHead className="text-right text-xs uppercase">Credit</TableHead>}
         {!hideBalances && <TableHead className="text-right text-xs uppercase">Balance</TableHead>}

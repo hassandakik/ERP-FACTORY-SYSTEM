@@ -40,6 +40,10 @@ export function useGITContainersState({ embedded = false }: { embedded?: boolean
   const [notesFilter, setNotesFilter] = useState("ALL");
   const [sortOrder, setSortOrder] = useState("DEFAULT");
   const [search, setSearch] = useState("");
+  const headerScope = JSON.stringify([user?.id, selectedCompany?.id, allCompanies]);
+  const [headerState, setHeaderState] = useState({ scope: "", query: null as string | null });
+  const headerFilterQuery = headerState.scope === headerScope ? headerState.query : null;
+  const setHeaderFilterQuery = (query: string | null) => setHeaderState({ scope: headerScope, query });
   const [showFilters, setShowFilters] = useState(false);
   const isPhoneLayout = useErpPhoneLayout();
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -88,27 +92,29 @@ export function useGITContainersState({ embedded = false }: { embedded?: boolean
   const isViewOnly = isExistingRecordReadOnlyRole(effectiveRole);
   const restrictedToCurrentCompany = isTester || isViewOnly || isProperties;
 
-  const { data, isLoading, isError, error, refetch, loadContainerDetail } = usePaginatedGITContainers({
-    companyIdentity:
-      !isProperties && allCompanies ? `all:${user?.id ?? "unknown"}` : (selectedCompany?.id ?? "no-company"),
-    allCompanies: isProperties ? false : allCompanies,
-    pageSize: CONTAINER_CHUNK_SIZE,
-    companyFilter,
-    containerFilters,
-    supplierFilters,
-    transporterFilters,
-    agentFilters,
-    truckFilters,
-    locationFilters,
-    docsFilter,
-    delayedFilter,
-    freightFilter,
-    etaFilter,
-    notesFilter,
-    sortOrder,
-    search,
-    enabled: !!isAllowed && !!selectedCompany,
-  });
+  const { data, isLoading, isError, error, refetch, loadContainerDetail, queryUrl, isFetching } =
+    usePaginatedGITContainers({
+      companyIdentity:
+        !isProperties && allCompanies ? `all:${user?.id ?? "unknown"}` : (selectedCompany?.id ?? "no-company"),
+      allCompanies: isProperties ? false : allCompanies,
+      pageSize: CONTAINER_CHUNK_SIZE,
+      companyFilter,
+      containerFilters,
+      supplierFilters,
+      transporterFilters,
+      agentFilters,
+      truckFilters,
+      locationFilters,
+      docsFilter,
+      delayedFilter,
+      freightFilter,
+      etaFilter,
+      notesFilter,
+      sortOrder,
+      search,
+      headerFilters: headerFilterQuery || undefined,
+      enabled: !!isAllowed && !!selectedCompany,
+    });
 
   const allContainers = data?.containers ?? [];
 
@@ -177,6 +183,11 @@ export function useGITContainersState({ embedded = false }: { embedded?: boolean
     agents,
     allCompanies,
     allContainers,
+    headerFilterQuery,
+    setHeaderFilterQuery,
+    headerScope,
+    headerQueryUrl: queryUrl,
+    canExportCompleteRows: !isFetching && !isError && !!data && !data.hasMore && data.containers.length === data.total,
     allEtaDates,
     arrived,
     atPort,

@@ -59,4 +59,5 @@ export interface AccountStatementViewProps {
   isBrokerSupplier: boolean;
   factoryStatementLoading: boolean;
   brokerStatementLoading: boolean;
+  statementScope?: string;
 }

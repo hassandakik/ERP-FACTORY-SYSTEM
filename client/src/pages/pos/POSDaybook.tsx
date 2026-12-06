@@ -18,6 +18,8 @@ export default function POSDaybook() {
     christmasSetting,
     clearAllFilters,
     currentUser,
+    columnVouchers,
+    headerMenus,
     detailsLoading,
     error,
     formatCashAmount,
@@ -134,7 +136,7 @@ export default function POSDaybook() {
             ? [{ id: "search", label: <>Search: {searchTerm}</>, onRemove: () => setTransactionSearch("") }]
             : []),
         ]}
-        hasActiveFilters={hasActiveFilters || !!searchTerm || transactionKind !== "all"}
+        hasActiveFilters={hasActiveFilters || headerMenus.active || !!searchTerm || transactionKind !== "all"}
         onClearFilters={clearAllFilters}
         data-testid="pos-daybook-filters"
       >
@@ -152,6 +154,8 @@ export default function POSDaybook() {
 
       <POSDaybookDaybookResultsSection
         currentUser={currentUser}
+        columnVouchers={columnVouchers}
+        headerMenus={headerMenus}
         error={error}
         formatCashAmount={formatCashAmount}
         hiddenRowIds={hiddenRowIds}

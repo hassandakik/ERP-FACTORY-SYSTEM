@@ -6,10 +6,10 @@ import {
   frontendQueryPolicies,
   paginatedCompanyDataKey,
   unwrapList,
-  unwrapPage,
   type QueryParams,
 } from "@/lib/frontendDataArchitecture";
 import type { Voucher, DaybookRow } from "./types";
+import { collectCompleteDaybookRows } from "@/lib/completeErpDaybookRows";
 
 interface DaybookFilterState {
   voucherType: string;
@@ -29,9 +29,11 @@ interface UsePaginatedDaybookVouchersOptions {
   filters: DaybookFilterState;
   page: number;
   pageSize: number;
+  headerFilters?: string;
 }
 
 export interface PaginatedVoucherResponse {
+  items?: DaybookRow[];
   data: Voucher[];
   page: number;
   pageSize: number;
@@ -66,6 +68,7 @@ export function usePaginatedDaybookVouchers(options: UsePaginatedDaybookVouchers
       minAmount: options.filters.minAmount || undefined,
       maxAmount: options.filters.maxAmount || undefined,
       costCenterId: options.filters.costCenterId !== "all" ? options.filters.costCenterId : undefined,
+      headerFilters: options.headerFilters || undefined,
     }),
     [
       options.retail,
@@ -80,9 +83,10 @@ export function usePaginatedDaybookVouchers(options: UsePaginatedDaybookVouchers
       options.filters.maxAmount,
       options.filters.costCenterId,
       debouncedSearch,
+      options.headerFilters,
     ]
   );
-  const endpoint = options.retail ? "/api/daybook" : "/api/vouchers";
+  const endpoint = "/api/daybook";
   const queryUrl = useMemo(() => canonicalApiUrl(endpoint, queryParams), [endpoint, queryParams]);
 
   const query = useQuery<PaginatedVoucherResponse | Voucher[]>({
@@ -94,12 +98,13 @@ export function usePaginatedDaybookVouchers(options: UsePaginatedDaybookVouchers
         throw new Error(body.message || "Failed to load vouchers");
       }
       const payload = await response.json();
-      if (options.retail) {
-        if (!Array.isArray(payload.items)) throw new Error("Invalid Retail Daybook response");
-        return { ...payload, data: (payload.items as DaybookRow[]).flatMap(row => row._type === "voucher" ? [row.data] : []),
-          pageSize: payload.limit, hasMore: payload.hasNextPage };
-      }
-      return payload;
+      if (!Array.isArray(payload.items)) throw new Error("Invalid Daybook response");
+      return {
+        ...payload,
+        data: (payload.items as DaybookRow[]).flatMap((row) => (row._type === "voucher" ? [row.data] : [])),
+        pageSize: payload.limit,
+        hasMore: payload.hasNextPage,
+      };
     },
     enabled: !!options.companyId,
     ...frontendQueryPolicies.operational,
@@ -109,10 +114,27 @@ export function usePaginatedDaybookVouchers(options: UsePaginatedDaybookVouchers
   // The endpoint answers with a paginated envelope, but a plain array is still a
   // valid legacy shape. Normalizing both keeps the table populated either way
   // instead of silently rendering zero rows when the envelope is missing.
-  const page = useMemo(
-    () => unwrapPage<Voucher>(query.data, { page: options.page, pageSize: options.pageSize }),
-    [query.data, options.page, options.pageSize]
-  );
+  const page = useMemo(() => {
+    if (Array.isArray(query.data)) {
+      const total = query.data.length;
+      return {
+        data: query.data,
+        page: options.page,
+        pageSize: options.pageSize,
+        total,
+        totalPages: total ? Math.ceil(total / options.pageSize) : 0,
+        hasMore: false,
+      };
+    }
+    return {
+      data: query.data?.data ?? [],
+      page: query.data?.page ?? options.page,
+      pageSize: query.data?.pageSize ?? options.pageSize,
+      total: query.data?.total ?? 0,
+      totalPages: query.data?.totalPages ?? 0,
+      hasMore: query.data?.hasMore ?? false,
+    };
+  }, [query.data, options.page, options.pageSize]);
 
   const loadAllVouchers = async (): Promise<Voucher[]> => {
     // A filtered export must be drawn from the same SQL predicate as Daybook's
@@ -122,6 +144,7 @@ export function usePaginatedDaybookVouchers(options: UsePaginatedDaybookVouchers
       for (let pageNumber = 1; pageNumber <= 1000; pageNumber++) {
         const url = canonicalApiUrl(endpoint, {
           ...queryParams,
+          headerFilters: undefined,
           profile: "page",
           page: pageNumber,
           pageSize: 250,
@@ -130,13 +153,14 @@ export function usePaginatedDaybookVouchers(options: UsePaginatedDaybookVouchers
         if (!response.ok) throw new Error("Failed to export cost-center vouchers");
         const batch = (await response.json()) as { items: (Voucher | DaybookRow)[]; totalPages: number };
         if (!Array.isArray(batch.items)) throw new Error("Invalid voucher export result");
-        items.push(...(options.retail ? (batch.items as DaybookRow[]).flatMap(row => row._type === "voucher" ? [row.data] : []) : batch.items as Voucher[]));
+        items.push(...(batch.items as DaybookRow[]).flatMap((row) => (row._type === "voucher" ? [row.data] : [])));
         if (pageNumber >= batch.totalPages) return items;
       }
       throw new Error("Too many matching vouchers to export at once; narrow the date range");
     }
     const exportUrl = canonicalApiUrl("/api/vouchers", {
       ...queryParams,
+      headerFilters: undefined,
       profile: undefined,
       page: undefined,
       pageSize: undefined,
@@ -149,13 +173,27 @@ export function usePaginatedDaybookVouchers(options: UsePaginatedDaybookVouchers
     return unwrapList<Voucher>(await response.json());
   };
 
+  const loadAllRows = async (signal?: AbortSignal): Promise<DaybookRow[]> => {
+    return collectCompleteDaybookRows(async (pageNumber) => {
+      const url = canonicalApiUrl(endpoint, { ...queryParams, page: pageNumber, pageSize: 250 });
+      const response = await fetch(url, { credentials: "include", signal });
+      if (!response.ok) throw new Error("Failed to load the complete Daybook view");
+      return response.json();
+    });
+  };
+
   return {
     ...query,
     queryUrl,
     response: page,
     vouchers: page.data,
+    rows:
+      !Array.isArray(query.data) && Array.isArray(query.data?.items)
+        ? query.data.items
+        : page.data.map((data) => ({ _type: "voucher" as const, data })),
     // The API summary covers all matching vouchers, not just the loaded page.
-    summary: !Array.isArray(query.data) ? query.data?.summary ?? null : null,
+    summary: !Array.isArray(query.data) ? (query.data?.summary ?? null) : null,
     loadAllVouchers,
+    loadAllRows,
   };
 }

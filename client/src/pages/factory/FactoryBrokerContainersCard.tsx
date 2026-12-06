@@ -6,6 +6,21 @@ import { TrendingUp } from "lucide-react";
 import { FactoryBrokerVisualStatementTableHeaderSection, fmt } from "./useFactoryBrokerVisualStatementState";
 import { containerGrandTotal } from "./BrokerStatementExportMenu";
 import type { useFactoryBrokerVisualStatementState } from "./useFactoryBrokerVisualStatementState";
+import type { BrokerContainer } from "./useFactoryBrokerVisualStatementData";
+import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
+
+const brokerContainerColumns = defineLoadedTableColumns(
+  ["supplier", "container", "date", "unitPrice", "weight"] as const,
+  { supplier: "Supplier", container: "Container", date: "Date", unitPrice: "Unit Price", weight: "Weight (kg)" },
+  { supplier: "text", container: "text", date: "date", unitPrice: "number", weight: "number" },
+  {
+    supplier: (row: BrokerContainer) => row.supplierName || null,
+    container: (row: BrokerContainer) => row.containerNumber || null,
+    date: (row: BrokerContainer) => row.arrivalDate || null,
+    unitPrice: (row: BrokerContainer) => String(row.ratePerKg),
+    weight: (row: BrokerContainer) => String(row.weight),
+  }
+);
 
 export function FactoryBrokerContainersCard({
   statement,
@@ -14,6 +29,7 @@ export function FactoryBrokerContainersCard({
   allCurrencies,
   formatDisplayDate,
   containerTotals,
+  filterScope,
 }: {
   statement: NonNullable<ReturnType<typeof useFactoryBrokerVisualStatementState>["statement"]>;
   from: string;
@@ -21,7 +37,14 @@ export function FactoryBrokerContainersCard({
   allCurrencies: string[];
   formatDisplayDate: (date: Date | string) => string;
   containerTotals: Record<string, { goods: number; freight: number; commission: number }>;
+  filterScope: string;
 }) {
+  const headers = useLoadedTableColumnMenus(
+    statement.containers ?? [],
+    brokerContainerColumns,
+    `factory-broker:${filterScope}:${from}:${to}`,
+    "factory-broker-containers"
+  );
   return (
     <Card>
       <CardHeader className="pb-3">
@@ -34,15 +57,29 @@ export function FactoryBrokerContainersCard({
         </CardTitle>
       </CardHeader>
       <CardContent className="pt-0 overflow-x-auto">
+        {headers.active && (
+          <div className="mb-3 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+            <span>
+              Showing {headers.filteredRows.length} of {statement.containers.length} containers. Currency totals still
+              cover the full statement window.
+            </span>
+            <button type="button" className="underline" onClick={headers.clear}>
+              Clear column filters
+            </button>
+          </div>
+        )}
+        <div className="mb-3 flex flex-wrap gap-1 md:hidden print:hidden" aria-label="Broker statement column filters">
+          {brokerContainerColumns.fields.map((field) => headers.render(field, "mobile"))}
+        </div>
         {statement.containers?.length === 0 ? (
           <p className="text-sm text-muted-foreground">
             No containers found for this broker{from || to ? " in the selected date range" : ""}.
           </p>
         ) : (
           <Table mobileLayout="cards">
-            <FactoryBrokerVisualStatementTableHeaderSection allCurrencies={allCurrencies} />
+            <FactoryBrokerVisualStatementTableHeaderSection allCurrencies={allCurrencies} headers={headers} />
             <TableBody>
-              {statement.containers.map((c) => {
+              {headers.filteredRows.map((c) => {
                 const grandTotal = containerGrandTotal(c);
                 return (
                   <TableRow key={c.id} className="text-xs" data-testid={`row-container-${c.id}`}>
@@ -91,6 +128,17 @@ export function FactoryBrokerContainersCard({
                   </TableRow>
                 );
               })}
+
+              {headers.filteredRows.length === 0 && (
+                <TableRow>
+                  <TableCell
+                    colSpan={5 + allCurrencies.length * 4}
+                    className="py-6 text-center text-sm text-muted-foreground"
+                  >
+                    No containers match these column rules.
+                  </TableCell>
+                </TableRow>
+              )}
 
               {/* Totals row */}
               <TableRow className="bg-muted/60 font-semibold text-xs border-t-2">

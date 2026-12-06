@@ -1,3 +1,4 @@
+import { PropertyRentalUnitFiltersBar } from "./PropertyRentalUnitFiltersBar";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { PageHeader } from "@/components/PageHeader";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
@@ -53,6 +54,7 @@ export default function PropertyRentalPage(props: Props) {
     summaryPaid,
     isLoading,
     grouped,
+    unitHeaderFilters,
     selectedContractIds,
     toggleSelect,
     setOpenUnitId,
@@ -93,7 +95,11 @@ export default function PropertyRentalPage(props: Props) {
   const unitsState = isLoading ? (
     <LoadingState title="Loading units…" />
   ) : grouped.length === 0 && unitsQuery.isSuccess ? (
-    unitsEmptyState
+    unitHeaderFilters?.active && units.length > 0 ? (
+      <EmptyState icon={SectionIcon} title="No rental units match these filters." />
+    ) : (
+      unitsEmptyState
+    )
   ) : null;
 
   return (
@@ -139,12 +145,15 @@ export default function PropertyRentalPage(props: Props) {
         )}
         {!contractTotalsAvailable && (
           <p role="status" className="text-xs text-amber-600 dark:text-amber-400">
-            A contract currency or exchange rate is unavailable. Combined totals are withheld rather than mixing currencies.
-            Individual contracts and ledger balances remain unchanged.
+            A contract currency or exchange rate is unavailable. Combined totals are withheld rather than mixing
+            currencies. Individual contracts and ledger balances remain unchanged.
           </p>
         )}
         {kwachaView && (
-          <p className="text-xs text-muted-foreground">Rental overview uses the current company exchange rate. Contracts, payment entry and posted statements retain their recorded currency.</p>
+          <p className="text-xs text-muted-foreground">
+            Rental overview uses the current company exchange rate. Contracts, payment entry and posted statements
+            retain their recorded currency.
+          </p>
         )}
         {currentRole === "Developer" && showHistoricalPaid && reconciledAccountTotalsReady && (
           <p className="text-xs text-muted-foreground" data-testid="properties-rent-account-balance-explanation">
@@ -211,6 +220,11 @@ export default function PropertyRentalPage(props: Props) {
             />
           ))}
 
+        <PropertyRentalUnitFiltersBar
+          filters={unitHeaderFilters}
+          count={units.length}
+          compact={phoneCards || grouped.length === 0}
+        />
         {(unitsState || grouped.length > 0) &&
           (phoneCards ? (
             unitsState || (

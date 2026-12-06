@@ -1,14 +1,15 @@
 // Extracted from ./RetailSalesHistory.tsx
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
 import { getJson, type Location } from "./retailInventoryTypes";
-import { fetchRetailCustomerHistory, searchRetailCustomers, searchRetailSalesHistory } from "@/pages/pos/retailApi";
+import { fetchRetailCustomerHistory, searchRetailCustomers, searchRetailSalesHistoryPage } from "@/pages/pos/retailApi";
 import type { RetailCustomerSummary } from "@/pages/pos/retailTypes";
 
 export function useRetailSalesHistoryState() {
   const { selectedCompany } = useCompany();
   const retailEnabled = selectedCompany?.companyType === "retail";
+  const companyKey = selectedCompany?.id ?? 0;
   const [filters, setFilters] = useState({
     receipt: "",
     search: "",
@@ -17,26 +18,43 @@ export function useRetailSalesHistoryState() {
     dateTo: "",
     locationId: "" as number | "",
   });
-  const [submittedFilters, setSubmittedFilters] = useState<typeof filters | null>(null);
+  const [submittedFilters, setSubmittedFiltersState] = useState<typeof filters | null>(null);
   const [customerTerm, setCustomerTerm] = useState("");
   const [customer, setCustomer] = useState<RetailCustomerSummary | null>(null);
+  const [page, setPage] = useState(1);
+  const [headerFilters, setHeaderFiltersState] = useState("");
+  const setHeaderFilters = (value: string) => {
+    setPage(1);
+    setHeaderFiltersState(value);
+  };
+  const setSubmittedFilters = (value: typeof filters | null) => {
+    setPage(1);
+    setSubmittedFiltersState(value);
+  };
+  useEffect(() => setPage(1), [customer?.id]);
+  useEffect(() => {
+    setCustomer(null);
+    setSubmittedFiltersState(null);
+    setHeaderFiltersState("");
+    setPage(1);
+  }, [companyKey]);
 
   const locationsQuery = useQuery({
-    queryKey: ["retail-history-locations"],
+    queryKey: ["retail-history-locations", companyKey],
     queryFn: () => getJson<Location[]>("/api/locations"),
     enabled: retailEnabled,
   });
 
   const customersQuery = useQuery({
-    queryKey: ["retail-history-customers", customerTerm],
+    queryKey: ["retail-history-customers", companyKey, customerTerm],
     queryFn: () => searchRetailCustomers(customerTerm, 10),
     enabled: retailEnabled && !customer && customerTerm.trim().length > 1,
   });
 
   const historyQuery = useQuery({
-    queryKey: ["retail-history-sales", submittedFilters, customer?.id],
+    queryKey: ["retail-history-sales", companyKey, submittedFilters, customer?.id, headerFilters, page],
     queryFn: () =>
-      searchRetailSalesHistory({
+      searchRetailSalesHistoryPage({
         receipt: submittedFilters?.receipt || undefined,
         search: submittedFilters?.search || undefined,
         barcode: submittedFilters?.barcode || undefined,
@@ -44,13 +62,16 @@ export function useRetailSalesHistoryState() {
         dateTo: submittedFilters?.dateTo || undefined,
         locationId: submittedFilters?.locationId || undefined,
         customerId: customer?.id,
-        limit: 50,
+        headerFilters: headerFilters || undefined,
+        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
+        page,
+        pageSize: 25,
       }),
     enabled: retailEnabled && (Boolean(submittedFilters) || Boolean(customer)),
   });
 
   const customerHistoryQuery = useQuery({
-    queryKey: ["retail-customer-history", customer?.id],
+    queryKey: ["retail-customer-history", companyKey, customer?.id],
     queryFn: () => fetchRetailCustomerHistory(customer!.id),
     enabled: retailEnabled && Boolean(customer),
   });
@@ -68,5 +89,10 @@ export function useRetailSalesHistoryState() {
     customersQuery,
     historyQuery,
     customerHistoryQuery,
+    page,
+    setPage,
+    companyKey,
+    headerFilters,
+    setHeaderFilters,
   };
 }

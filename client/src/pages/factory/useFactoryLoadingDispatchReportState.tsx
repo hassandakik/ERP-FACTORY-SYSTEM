@@ -129,6 +129,7 @@ export function useFactoryLoadingDispatchReportState() {
     orderId,
     query,
     recordLabel,
+    reportScope: JSON.stringify([companyId, url]),
     report,
     valid,
   };
@@ -182,6 +183,7 @@ export function FactoryLoadingDispatchReportPrintStyles() {
   return (
     <style>{`
         @page { size: A4 landscape; margin: 10mm; }
+        @media screen { .dispatch-print-only { display: none !important; } }
         @media print {
           body, html { background: white !important; color: #111827 !important; }
           body * { visibility: hidden !important; }

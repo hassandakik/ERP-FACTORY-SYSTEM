@@ -21,9 +21,20 @@ import { VoucherEditDialog } from "./daybook/VoucherEditDialog";
 import { useDaybookModel } from "./DaybookModel";
 import { RetailTransferVoucherDialog } from "./daybook/RetailTransferVoucherDialog";
 import { RetailSupplierReceiptDialog } from "./daybook/RetailSupplierReceiptDetails";
+import { DaybookColumnFilter } from "./daybook/DaybookColumnFilter";
+import { daybookColumnFields } from "@shared/daybookColumnHeaders";
 
 export default function Daybook({ user }: { user?: DaybookUser | null } = {}) {
   const m = useDaybookModel({ user });
+  const columnHeader = (field: (typeof daybookColumnFields)[number], surface: "desktop" | "mobile") => (
+    <DaybookColumnFilter
+      field={field}
+      query={m.headerFilterQuery}
+      queryUrl={m.daybookQueryUrl}
+      onChange={m.setHeaderFilterQuery}
+      surface={surface}
+    />
+  );
 
   return (
     <DaybookPage className="p-3 md:p-6">
@@ -81,6 +92,17 @@ export default function Daybook({ user }: { user?: DaybookUser | null } = {}) {
                 onToggle={() => m.setShowHidden(!m.showHidden)}
                 hiddenCount={m.hiddenRowIds.size}
               />
+              <div className="flex flex-wrap gap-1 sm:hidden" data-testid="daybook-mobile-column-filters">
+                {columnHeader("date", "mobile")}
+                {columnHeader("type", "mobile")}
+                {columnHeader("description", "mobile")}
+                {!m.hideAmounts && columnHeader("amount", "mobile")}
+              </div>
+              {m.headerFilterQuery && (
+                <Button variant="ghost" size="sm" onClick={() => m.setHeaderFilterQuery("")}>
+                  Clear column filters
+                </Button>
+              )}
               <div className="daybook-view-toggle" role="group" aria-label="Transaction layout">
                 <Button
                   variant="ghost"
@@ -118,17 +140,21 @@ export default function Daybook({ user }: { user?: DaybookUser | null } = {}) {
             </>
           }
           footer={
-            <PaginationBar
-              page={m.voucherPageResponse?.page ?? m.voucherPage}
-              totalPages={m.voucherPageResponse?.totalPages ?? 0}
-              total={m.voucherPageResponse?.total ?? 0}
-              pageSize={m.voucherPageResponse?.pageSize ?? m.VOUCHER_PAGE_SIZE}
-              onPageChange={(nextPage) => {
-                m.setVoucherPage(nextPage);
-                m.setDaybookRowLimit(m.DAYBOOK_PAGE_SIZE);
-              }}
-              noun="vouchers"
-            />
+            m.viewMode === "detailed" ? (
+              <PaginationBar
+                page={m.voucherPageResponse?.page ?? m.voucherPage}
+                totalPages={m.voucherPageResponse?.totalPages ?? 0}
+                total={m.voucherPageResponse?.total ?? 0}
+                pageSize={m.voucherPageResponse?.pageSize ?? m.VOUCHER_PAGE_SIZE}
+                onPageChange={(nextPage) => {
+                  m.setVoucherPage(nextPage);
+                  m.setDaybookRowLimit(m.DAYBOOK_PAGE_SIZE);
+                }}
+                noun="transactions"
+              />
+            ) : (
+              <span className="text-xs text-muted-foreground">{m.visibleRows.length} matching transactions</span>
+            )
           }
         >
           <DaybookTable
@@ -169,6 +195,12 @@ export default function Daybook({ user }: { user?: DaybookUser | null } = {}) {
             isLoading={m.isLoading}
             errorMessage={m.daybookErrorMessage}
             onRetry={() => void m.refetchVouchers()}
+            columnHeaders={{
+              date: columnHeader("date", "desktop"),
+              type: columnHeader("type", "desktop"),
+              description: columnHeader("description", "desktop"),
+              amount: columnHeader("amount", "desktop"),
+            }}
           />
         </DaybookResults>
 

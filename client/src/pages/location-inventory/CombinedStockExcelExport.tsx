@@ -12,6 +12,7 @@ interface CombinedStockExcelExportProps {
   groupFilter: string;
   locationFilter: string;
   categoryFilter: string[];
+  headerFilterActive: boolean;
   hideCost: boolean;
   disabled: boolean;
 }
@@ -25,6 +26,7 @@ export function CombinedStockExcelExport({
   groupFilter,
   locationFilter,
   categoryFilter,
+  headerFilterActive,
   hideCost,
   disabled,
 }: CombinedStockExcelExportProps) {
@@ -37,6 +39,7 @@ export function CombinedStockExcelExport({
     currency
   );
   const filters = [
+    ...(headerFilterActive ? [{ label: "Column filters / sort", value: "Applied to these rows" }] : []),
     { label: "Search", value: search || "All Items" },
     {
       label: "Group",

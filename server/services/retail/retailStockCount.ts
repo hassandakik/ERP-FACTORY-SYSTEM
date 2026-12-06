@@ -19,6 +19,7 @@ import {
 } from "./retailStockCountMath";
 import {
   listRetailStockCountSessions,
+  pageRetailStockCountSessions,
   loadRetailStockCountSession,
   loadRetailStockCountVarianceReport,
   type RetailStockCountFilters,
@@ -270,5 +271,5 @@ export async function finalizeRetailStockCount(input: {
   });
 }
 
-export { listRetailStockCountSessions, loadRetailStockCountVarianceReport, type RetailStockCountFilters };
+export { listRetailStockCountSessions, pageRetailStockCountSessions, loadRetailStockCountVarianceReport, type RetailStockCountFilters };
 export { loadRetailStockCountSession };

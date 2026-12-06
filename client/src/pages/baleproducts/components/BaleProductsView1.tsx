@@ -12,6 +12,7 @@ import { BaleProductsFlatTable } from "./BaleProductsFlatTable";
 export function BaleProductsView1(props: { model: Model; showColors: boolean }) {
   const {
     activeProducts,
+    activeHeaders,
     bulkToggleActiveMutation,
     canChangeExistingRecords,
     canEditProducts,
@@ -28,6 +29,8 @@ export function BaleProductsView1(props: { model: Model; showColors: boolean }) 
     filterWeight,
     groupedProducts,
     hiddenProducts,
+    hiddenTotalCount,
+    hiddenHeaders,
     hideAvgRate,
     hideSellingPriceBP,
     isLoading,
@@ -86,6 +89,16 @@ export function BaleProductsView1(props: { model: Model; showColors: boolean }) 
         showZeroPrice={showZeroPrice}
       />
       <div>
+        <div className="flex flex-wrap gap-1 border-b p-2 md:hidden" data-testid="bale-products-active-mobile-filters">
+          {activeHeaders.render("articleCode", "mobile")}
+          {activeHeaders.render("name", "mobile")}
+          {activeHeaders.render("nameAr", "mobile")}
+          {activeHeaders.render("category", "mobile")}
+          {activeHeaders.render("source", "mobile")}
+          {activeHeaders.render("weight", "mobile")}
+          {!hideAvgRate && activeHeaders.render("productionPrice", "mobile")}
+          {!hideSellingPriceBP && activeHeaders.render("sellingPrice", "mobile")}
+        </div>
         {isLoading ? (
           <div className="space-y-2">
             <Skeleton className="h-12 w-full" />
@@ -114,6 +127,7 @@ export function BaleProductsView1(props: { model: Model; showColors: boolean }) 
         ) : activeProducts && activeProducts.length > 0 ? (
           <BaleProductsFlatTable
             activeProducts={activeProducts}
+            headers={activeHeaders}
             selectedIds={selectedIds}
             toggleSelectAll={toggleSelectAll}
             hideAvgRate={hideAvgRate}
@@ -131,13 +145,22 @@ export function BaleProductsView1(props: { model: Model; showColors: boolean }) 
           <EmptyState onCreateClick={openCreateDialog} />
         )}
 
-        {showHidden && hiddenProducts && hiddenProducts.length > 0 && (
+        {showHidden && hiddenTotalCount > 0 && (
           <div className="border-t">
             <div className="flex items-center gap-2 px-4 py-2.5 bg-muted/10">
               <EyeOff className="h-3.5 w-3.5 text-muted-foreground" />
               <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
                 Hidden Products ({hiddenProducts.length})
               </span>
+            </div>
+            <div
+              className="flex flex-wrap gap-1 border-b p-2 md:hidden"
+              data-testid="bale-products-hidden-mobile-filters"
+            >
+              {hiddenHeaders.render("articleCode", "mobile")}
+              {hiddenHeaders.render("name", "mobile")}
+              {hiddenHeaders.render("category", "mobile")}
+              {hiddenHeaders.render("source", "mobile")}
             </div>
             <Table
               mobileLayout="cards"
@@ -155,15 +178,21 @@ export function BaleProductsView1(props: { model: Model; showColors: boolean }) 
                     />
                   </TableHead>
                   <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                    Article Code
+                    <span className="flex items-center gap-1">
+                      Article Code {hiddenHeaders.render("articleCode", "desktop")}
+                    </span>
                   </TableHead>
                   <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                    Name
+                    <span className="flex items-center gap-1">Name {hiddenHeaders.render("name", "desktop")}</span>
                   </TableHead>
                   <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                    Category
+                    <span className="flex items-center gap-1">
+                      Category {hiddenHeaders.render("category", "desktop")}
+                    </span>
                   </TableHead>
-                  <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Source</TableHead>
+                  <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+                    <span className="flex items-center gap-1">Source {hiddenHeaders.render("source", "desktop")}</span>
+                  </TableHead>
                   <TableHead className="w-[100px]"></TableHead>
                 </TableRow>
               </TableHeader>

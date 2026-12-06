@@ -9,6 +9,7 @@ import { voucherEditPath } from "@/pages/daybook/voucherEditRoute";
 import { StockMovementDialogSection, useStockMovementDialogState } from "./useStockMovementDialogState";
 import type { StockMovementDrillTx } from "./locationInventoryTypes";
 import { StockMovementMonthlyTable } from "./StockMovementMonthlyTable";
+import { StockMovementDrillFilters } from "./StockMovementDrillFilters";
 
 export function StockMovementDialogContent({
   closingNumberCell,
@@ -26,6 +27,9 @@ export function StockMovementDialogContent({
   refetchStockMovement,
   setDrillMonth,
   smDrillData,
+  smDrillRows,
+  drillHeaders,
+  setDrillHeaders,
   smDrillError,
   smDrillLoading,
   smRowsWithYear,
@@ -50,6 +54,9 @@ export function StockMovementDialogContent({
   | "refetchStockMovement"
   | "setDrillMonth"
   | "smDrillData"
+  | "smDrillRows"
+  | "drillHeaders"
+  | "setDrillHeaders"
   | "smDrillError"
   | "smDrillLoading"
   | "smRowsWithYear"
@@ -74,6 +81,8 @@ export function StockMovementDialogContent({
             className="rounded-none border-0 p-6"
           />
         ) : (
+          <div className="space-y-2 p-2">
+          <StockMovementDrillFilters rows={smDrillData?.transactions ?? []} encoded={drillHeaders} setEncoded={setDrillHeaders} />
           <table
             {...mobileCards.tableProps}
             className="w-full border-separate border-spacing-0 text-sm"
@@ -81,7 +90,7 @@ export function StockMovementDialogContent({
           >
             <StockMovementDialogSection />
             <tbody>
-              {(!smDrillData?.transactions || smDrillData.transactions.length === 0) && (
+              {smDrillRows.length === 0 && (
                 <tr>
                   <td colSpan={12} className="px-6 py-20 text-center">
                     <div className="mx-auto flex max-w-sm flex-col items-center gap-2">
@@ -97,7 +106,7 @@ export function StockMovementDialogContent({
                 </tr>
               )}
 
-              {smDrillData?.transactions?.map((txn, idx: number) => {
+              {smDrillRows.map((txn, idx: number) => {
                 const editUrl = (() => {
                   if (txn.isOpeningBalance) return null;
                   const vt = (txn.vchType || "").toLowerCase();
@@ -191,7 +200,7 @@ export function StockMovementDialogContent({
                   );
                 })()}
             </tbody>
-          </table>
+          </table></div>
         )
       ) : stockMovementLoading ? (
         <div className="space-y-3 p-6">
