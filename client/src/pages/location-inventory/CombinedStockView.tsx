@@ -40,28 +40,13 @@ export function CombinedStockView({
 
   return (
     <div className="space-y-4">
-      {/* Stats bar */}
       {!allInventoryLoading && filteredCombinedRows.length > 0 && (
-        <div className="flex flex-wrap gap-3 mb-4">
-          <div className="flex items-center gap-2 bg-muted/60 rounded-lg px-3 py-2">
-            <Package className="h-4 w-4 text-muted-foreground" />
-            <span className="text-sm font-semibold">{filteredCombinedRows.length.toLocaleString()}</span>
-            <span className="text-xs text-muted-foreground">Items</span>
-          </div>
-          <div className="flex items-center gap-2 bg-muted/60 rounded-lg px-3 py-2">
-            <Warehouse className="h-4 w-4 text-muted-foreground" />
-            <span className="text-sm font-semibold">{uniqueLocationNames.length.toLocaleString()}</span>
-            <span className="text-xs text-muted-foreground">Locations</span>
-          </div>
-          {!posUser && (
-            <div className="flex items-center gap-2 bg-primary/10 rounded-lg px-3 py-2">
-              <span className="text-sm font-semibold font-mono text-primary">
-                {formatAmount(filteredCombinedRows.reduce((s, r) => s + r.totalValue, 0))}
-              </span>
-              <span className="text-xs text-muted-foreground">total value</span>
-            </div>
-          )}
-        </div>
+        <CombinedStockStatsBar
+          rows={filteredCombinedRows}
+          locationCount={uniqueLocationNames.length}
+          posUser={posUser}
+          formatAmount={formatAmount}
+        />
       )}
 
       <Card className="w-full">
@@ -210,6 +195,41 @@ export function CombinedStockView({
           </div>
         )}
       </Card>
+    </div>
+  );
+}
+
+function CombinedStockStatsBar({
+  rows,
+  locationCount,
+  posUser,
+  formatAmount,
+}: {
+  rows: CombinedStockViewProps["filteredCombinedRows"];
+  locationCount: number;
+  posUser: CombinedStockViewProps["posUser"];
+  formatAmount: CombinedStockViewProps["formatAmount"];
+}) {
+  return (
+    <div className="flex flex-wrap gap-3 mb-4">
+      <div className="flex items-center gap-2 bg-muted/60 rounded-lg px-3 py-2">
+        <Package className="h-4 w-4 text-muted-foreground" />
+        <span className="text-sm font-semibold">{rows.length.toLocaleString()}</span>
+        <span className="text-xs text-muted-foreground">Items</span>
+      </div>
+      <div className="flex items-center gap-2 bg-muted/60 rounded-lg px-3 py-2">
+        <Warehouse className="h-4 w-4 text-muted-foreground" />
+        <span className="text-sm font-semibold">{locationCount.toLocaleString()}</span>
+        <span className="text-xs text-muted-foreground">Locations</span>
+      </div>
+      {!posUser && (
+        <div className="flex items-center gap-2 bg-primary/10 rounded-lg px-3 py-2">
+          <span className="text-sm font-semibold font-mono text-primary">
+            {formatAmount(rows.reduce((s, r) => s + r.totalValue, 0))}
+          </span>
+          <span className="text-xs text-muted-foreground">total value</span>
+        </div>
+      )}
     </div>
   );
 }

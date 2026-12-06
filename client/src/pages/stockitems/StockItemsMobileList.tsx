@@ -92,35 +92,12 @@ export function StockItemsMobileList({
                 <div className="text-xs text-muted-foreground mt-0.5">
                   {item.code} · {item.uom}
                 </div>
-                <div className="flex flex-wrap gap-1.5 mt-2">
-                  <Badge
-                    variant={item.active ? "default" : "secondary"}
-                    className="text-xs"
-                    data-testid={`status-mobile-${item.id}`}
-                  >
-                    {item.active ? "Active" : "Inactive"}
-                  </Badge>
-                  {getGradeName(item.gradeId) && (
-                    <Badge variant="outline" className="text-xs font-normal" data-testid={`grade-mobile-${item.id}`}>
-                      {getGradeName(item.gradeId)}
-                    </Badge>
-                  )}
-                  {getCategoryName(item.categoryId) && (
-                    <Badge variant="secondary" className="text-xs" data-testid={`category-mobile-${item.id}`}>
-                      {getCategoryName(item.categoryId)}
-                    </Badge>
-                  )}
-                  {(aliasMap.get(item.id) ?? []).map((code) => (
-                    <Badge
-                      key={code}
-                      variant="outline"
-                      className="text-xs font-mono font-normal"
-                      data-testid={`alias-mobile-${item.id}`}
-                    >
-                      {code}
-                    </Badge>
-                  ))}
-                </div>
+                <StockItemMobileBadges
+                  item={item}
+                  aliasMap={aliasMap}
+                  getGradeName={getGradeName}
+                  getCategoryName={getCategoryName}
+                />
                 {!hideStockRates && (
                   <div className="text-xs text-muted-foreground mt-1">{formatAmount(item.sellingPrice)}</div>
                 )}
@@ -151,6 +128,49 @@ export function StockItemsMobileList({
         noun="items"
         data-testid="stock-items-pagination-mobile"
       />
+    </div>
+  );
+}
+
+type StockItemsViewState = ReturnType<typeof useStockItemsViewState>;
+
+function StockItemMobileBadges({
+  item,
+  aliasMap,
+  getGradeName,
+  getCategoryName,
+}: {
+  item: StockItemsViewState["displayItems"][number];
+} & Pick<StockItemsViewState, "aliasMap" | "getGradeName" | "getCategoryName">) {
+  return (
+    <div className="flex flex-wrap gap-1.5 mt-2">
+      <Badge
+        variant={item.active ? "default" : "secondary"}
+        className="text-xs"
+        data-testid={`status-mobile-${item.id}`}
+      >
+        {item.active ? "Active" : "Inactive"}
+      </Badge>
+      {getGradeName(item.gradeId) && (
+        <Badge variant="outline" className="text-xs font-normal" data-testid={`grade-mobile-${item.id}`}>
+          {getGradeName(item.gradeId)}
+        </Badge>
+      )}
+      {getCategoryName(item.categoryId) && (
+        <Badge variant="secondary" className="text-xs" data-testid={`category-mobile-${item.id}`}>
+          {getCategoryName(item.categoryId)}
+        </Badge>
+      )}
+      {(aliasMap.get(item.id) ?? []).map((code) => (
+        <Badge
+          key={code}
+          variant="outline"
+          className="text-xs font-mono font-normal"
+          data-testid={`alias-mobile-${item.id}`}
+        >
+          {code}
+        </Badge>
+      ))}
     </div>
   );
 }

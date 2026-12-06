@@ -130,31 +130,37 @@ export function DispatchHistoryItem({
           ) : bales.length === 0 ? (
             <p className="text-xs text-muted-foreground">No bale details available.</p>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="mt-1 w-full min-w-[420px] border-collapse text-xs">
-                <thead>
-                  <tr className="border-b">
-                    <th className="py-1.5 text-left">Reference</th>
-                    <th className="py-1.5 text-left">Product</th>
-                    <th className="py-1.5 text-right">Weight (kg)</th>
-                    <th className="py-1.5 text-right">Cost W/O</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {bales.map((bale) => (
-                    <tr key={bale.id} className="border-b border-border/40 last:border-0">
-                      <td className="py-1 font-mono text-primary">{bale.referenceNumber}</td>
-                      <td className="py-1">{bale.productName}</td>
-                      <td className="py-1 text-right">{fmtKg(Number(bale.weightKg || 0))}</td>
-                      <td className="py-1 text-right">{fmt(Number(bale.totalCost || 0))}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <HistoryBaleTable bales={bales} />
           )}
         </div>
       )}
+    </div>
+  );
+}
+
+function HistoryBaleTable({ bales }: { bales: HistoryBale[] }) {
+  return (
+    <div className="overflow-x-auto">
+      <table className="mt-1 w-full min-w-[420px] border-collapse text-xs">
+        <thead>
+          <tr className="border-b">
+            <th className="py-1.5 text-left">Reference</th>
+            <th className="py-1.5 text-left">Product</th>
+            <th className="py-1.5 text-right">Weight (kg)</th>
+            <th className="py-1.5 text-right">Cost W/O</th>
+          </tr>
+        </thead>
+        <tbody>
+          {bales.map((bale) => (
+            <tr key={bale.id} className="border-b border-border/40 last:border-0">
+              <td className="py-1 font-mono text-primary">{bale.referenceNumber}</td>
+              <td className="py-1">{bale.productName}</td>
+              <td className="py-1 text-right">{fmtKg(Number(bale.weightKg || 0))}</td>
+              <td className="py-1 text-right">{fmt(Number(bale.totalCost || 0))}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }

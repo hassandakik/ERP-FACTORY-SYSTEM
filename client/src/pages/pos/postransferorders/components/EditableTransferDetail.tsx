@@ -51,36 +51,7 @@ function EditableTransferDetail(props: {
   return (
     <div className="flex flex-col h-full">
       {/* ── Header ── */}
-      <div className="flex items-center gap-2 px-4 py-3 border-b bg-muted/20">
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={onBack}
-          aria-label="Back to orders"
-          data-testid="button-back-to-list"
-        >
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-        </Button>
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-xs text-muted-foreground">{formatDate(detail.voucherDate)}</span>
-            {detail.inventoryApplied && (
-              <Badge
-                variant="secondary"
-                className="text-xs gap-1 text-green-700 dark:text-green-400 bg-green-100 dark:bg-green-900/30"
-              >
-                <Lock className="h-3 w-3" />
-                Applied
-              </Badge>
-            )}
-          </div>
-          <div className="flex items-center gap-1.5 mt-0.5">
-            <span className="text-sm text-muted-foreground">{detail.sourceLocationName}</span>
-            <ArrowRight className="h-3.5 w-3.5 text-muted-foreground/50 shrink-0" />
-            <span className="text-sm font-semibold">{detail.destinationLocationName}</span>
-          </div>
-        </div>
-      </div>
+      <EditableTransferHeader detail={detail} onBack={onBack} />
 
       {/* ── Main content ── */}
       <div className="flex flex-1 min-h-0 overflow-hidden">
@@ -199,6 +170,41 @@ function EditableTransferDetail(props: {
           />
         </>
       )}
+    </div>
+  );
+}
+
+function EditableTransferHeader({ detail, onBack }: { detail: TransferDetail; onBack: () => void }) {
+  return (
+    <div className="flex items-center gap-2 px-4 py-3 border-b bg-muted/20">
+      <Button
+        variant="ghost"
+        size="icon"
+        onClick={onBack}
+        aria-label="Back to orders"
+        data-testid="button-back-to-list"
+      >
+        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+      </Button>
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className="text-xs text-muted-foreground">{formatDate(detail.voucherDate)}</span>
+          {detail.inventoryApplied && (
+            <Badge
+              variant="secondary"
+              className="text-xs gap-1 text-green-700 dark:text-green-400 bg-green-100 dark:bg-green-900/30"
+            >
+              <Lock className="h-3 w-3" />
+              Applied
+            </Badge>
+          )}
+        </div>
+        <div className="flex items-center gap-1.5 mt-0.5">
+          <span className="text-sm text-muted-foreground">{detail.sourceLocationName}</span>
+          <ArrowRight className="h-3.5 w-3.5 text-muted-foreground/50 shrink-0" />
+          <span className="text-sm font-semibold">{detail.destinationLocationName}</span>
+        </div>
+      </div>
     </div>
   );
 }

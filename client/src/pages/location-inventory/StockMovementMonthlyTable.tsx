@@ -39,62 +39,7 @@ export function StockMovementMonthlyTable({
       className="w-full border-separate border-spacing-0 text-sm"
       style={{ minWidth: 1180 }}
     >
-      <thead className="sticky top-0 z-20 shadow-[0_1px_0_0_hsl(var(--border))]">
-        <tr className="bg-muted/95 backdrop-blur-sm">
-          <th
-            rowSpan={2}
-            className="w-36 border-r border-border/50 px-5 py-3 text-left align-bottom text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground"
-          >
-            Month
-          </th>
-          <th
-            colSpan={3}
-            className="border-r border-border/50 bg-muted/35 px-3 py-2 text-center text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground"
-          >
-            Opening
-          </th>
-          <th
-            colSpan={3}
-            className="border-r border-border/50 bg-emerald-500/6 px-3 py-2 text-center text-[11px] font-semibold uppercase tracking-[0.12em] text-emerald-600 dark:text-emerald-400"
-          >
-            Stock In
-          </th>
-          <th
-            colSpan={3}
-            className="border-r border-border/50 bg-rose-500/6 px-3 py-2 text-center text-[11px] font-semibold uppercase tracking-[0.12em] text-rose-600 dark:text-rose-400"
-          >
-            Stock Out · Sales
-          </th>
-          <th
-            colSpan={3}
-            className="bg-blue-500/6 px-3 py-2 text-center text-[11px] font-semibold uppercase tracking-[0.12em] text-blue-600 dark:text-blue-400"
-          >
-            Closing
-          </th>
-        </tr>
-        <tr className="bg-muted/95 text-[11px] backdrop-blur-sm">
-          {["Qty", "Rate", "Value", "Qty", "Rate", "Value", "Qty", "Rate", "Value", "Qty", "Rate", "Value"].map(
-            (h, i) => (
-              <th
-                key={`${h}-${i}`}
-                className={cn(
-                  "min-w-[86px] whitespace-nowrap px-4 py-2.5 text-right font-medium",
-                  i < 3
-                    ? "bg-muted/20 text-muted-foreground"
-                    : i < 6
-                      ? "bg-emerald-500/[0.035] text-emerald-600 dark:text-emerald-400"
-                      : i < 9
-                        ? "bg-rose-500/[0.035] text-rose-600 dark:text-rose-400"
-                        : "bg-blue-500/[0.035] text-blue-600 dark:text-blue-400",
-                  i === 2 || i === 5 || i === 8 ? "border-r border-border/50" : ""
-                )}
-              >
-                {h}
-              </th>
-            )
-          )}
-        </tr>
-      </thead>
+      <StockMovementMonthlyHeader />
       <tbody>
         {smRowsWithYear.length === 0 && <EmptyMovementRow isAllTime={isAllTime} />}
 
@@ -209,5 +154,66 @@ function EmptyMovementRow({ isAllTime }: { isAllTime: boolean }) {
         </div>
       </td>
     </tr>
+  );
+}
+
+function StockMovementMonthlyHeader() {
+  return (
+    <thead className="sticky top-0 z-20 shadow-[0_1px_0_0_hsl(var(--border))]">
+      <tr className="bg-muted/95 backdrop-blur-sm">
+        <th
+          rowSpan={2}
+          className="w-36 border-r border-border/50 px-5 py-3 text-left align-bottom text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground"
+        >
+          Month
+        </th>
+        <th
+          colSpan={3}
+          className="border-r border-border/50 bg-muted/35 px-3 py-2 text-center text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground"
+        >
+          Opening
+        </th>
+        <th
+          colSpan={3}
+          className="border-r border-border/50 bg-emerald-500/6 px-3 py-2 text-center text-[11px] font-semibold uppercase tracking-[0.12em] text-emerald-600 dark:text-emerald-400"
+        >
+          Stock In
+        </th>
+        <th
+          colSpan={3}
+          className="border-r border-border/50 bg-rose-500/6 px-3 py-2 text-center text-[11px] font-semibold uppercase tracking-[0.12em] text-rose-600 dark:text-rose-400"
+        >
+          Stock Out · Sales
+        </th>
+        <th
+          colSpan={3}
+          className="bg-blue-500/6 px-3 py-2 text-center text-[11px] font-semibold uppercase tracking-[0.12em] text-blue-600 dark:text-blue-400"
+        >
+          Closing
+        </th>
+      </tr>
+      <tr className="bg-muted/95 text-[11px] backdrop-blur-sm">
+        {["Qty", "Rate", "Value", "Qty", "Rate", "Value", "Qty", "Rate", "Value", "Qty", "Rate", "Value"].map(
+          (h, i) => (
+            <th
+              key={`${h}-${i}`}
+              className={cn(
+                "min-w-[86px] whitespace-nowrap px-4 py-2.5 text-right font-medium",
+                i < 3
+                  ? "bg-muted/20 text-muted-foreground"
+                  : i < 6
+                    ? "bg-emerald-500/[0.035] text-emerald-600 dark:text-emerald-400"
+                    : i < 9
+                      ? "bg-rose-500/[0.035] text-rose-600 dark:text-rose-400"
+                      : "bg-blue-500/[0.035] text-blue-600 dark:text-blue-400",
+                i === 2 || i === 5 || i === 8 ? "border-r border-border/50" : ""
+              )}
+            >
+              {h}
+            </th>
+          )
+        )}
+      </tr>
+    </thead>
   );
 }

@@ -12,6 +12,27 @@ import { SalesReportComparisonExport } from "./SalesReportComparisonExport";
 import type { useSalesReportComparisonModel } from "./useSalesReportComparisonState";
 import { activationProps } from "@/lib/keyboardActivation";
 
+type SalesReportComparisonState = ReturnType<typeof useSalesReportComparisonModel>;
+
+function CompanyOptionList({ sc }: { sc: SalesReportComparisonState }) {
+  return (
+    <div className="space-y-1">
+      {sc.allCompanies.map((c) => (
+        <div
+          key={c.code}
+          className="flex items-center gap-2 px-2 py-1.5 rounded-md cursor-pointer hover-elevate"
+          {...activationProps(() => sc.toggleCompany(c.code), { role: null })}
+          data-testid={`option-company-${c.code}`}
+        >
+          <Checkbox checked={sc.selectedCodes.includes(c.code)} className="h-4 w-4" />
+          <span className="text-sm">{c.name}</span>
+          <span className="text-xs text-muted-foreground ml-auto">{c.code}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function SalesReportComparisonHeader({ sc }: { sc: ReturnType<typeof useSalesReportComparisonModel> }) {
   return (
     <div className="shrink-0 space-y-3 border-b pb-3 sm:px-6 sm:pt-4">
@@ -60,20 +81,7 @@ export function SalesReportComparisonHeader({ sc }: { sc: ReturnType<typeof useS
               <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground px-2 pb-2">
                 Select 2 or more companies
               </p>
-              <div className="space-y-1">
-                {sc.allCompanies.map((c) => (
-                  <div
-                    key={c.code}
-                    className="flex items-center gap-2 px-2 py-1.5 rounded-md cursor-pointer hover-elevate"
-                    {...activationProps(() => sc.toggleCompany(c.code), { role: null })}
-                    data-testid={`option-company-${c.code}`}
-                  >
-                    <Checkbox checked={sc.selectedCodes.includes(c.code)} className="h-4 w-4" />
-                    <span className="text-sm">{c.name}</span>
-                    <span className="text-xs text-muted-foreground ml-auto">{c.code}</span>
-                  </div>
-                ))}
-              </div>
+              <CompanyOptionList sc={sc} />
             </PopoverContent>
           </Popover>
         }
@@ -147,20 +155,7 @@ export function SalesReportComparisonHeader({ sc }: { sc: ReturnType<typeof useS
                   <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground px-2 pb-2">
                     Select 2 or more companies
                   </p>
-                  <div className="space-y-1">
-                    {sc.allCompanies.map((c) => (
-                      <div
-                        key={c.code}
-                        className="flex items-center gap-2 px-2 py-1.5 rounded-md cursor-pointer hover-elevate"
-                        {...activationProps(() => sc.toggleCompany(c.code), { role: null })}
-                        data-testid={`option-company-${c.code}`}
-                      >
-                        <Checkbox checked={sc.selectedCodes.includes(c.code)} className="h-4 w-4" />
-                        <span className="text-sm">{c.name}</span>
-                        <span className="text-xs text-muted-foreground ml-auto">{c.code}</span>
-                      </div>
-                    ))}
-                  </div>
+                  <CompanyOptionList sc={sc} />
                 </PopoverContent>
               </Popover>
 
