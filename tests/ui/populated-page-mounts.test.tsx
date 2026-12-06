@@ -271,6 +271,19 @@ const PAGES: PageCase[] = [
     landmark: "button-add-transporter",
     factory: true,
     showsRows: true,
+    fetchOverrides: {
+      "/api/factory/transporters": () => [
+        {
+          id: 1,
+          companyId: 1,
+          name: "Name 1",
+          phone: "+260 1",
+          totalCharged: 125,
+          totalPaid: 75,
+          outstanding: 50,
+        },
+      ],
+    },
   },
   {
     name: "FactoryWaste",

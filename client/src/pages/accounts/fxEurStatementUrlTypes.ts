@@ -1,6 +1,6 @@
 // Extracted from ./fxEurStatementUrl.tsx
 
-interface EurOperation {
+export interface EurOperation {
   id: number;
   date: string;
   kind: string;

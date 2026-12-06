@@ -1,7 +1,7 @@
 {
   "formatVersion": 2,
   "description": "Access rule for every registered Express route, in registration order. The access boundary (server/security/access/manifestAccessBoundary.ts) enforces these rules; tests/route-access-manifest.test.ts fails when a route has no rule or a rule no longer matches its route. See docs/security/manifest-driven-access-consolidation.md before editing.",
-  "routeCount": 2585,
+  "routeCount": 2588,
   "routes": [
     {"id":"POST /api/stock-transfer-order/wa-approval/webhook#1","guards":"validateRequest > stockTransferOrderWaWebhookHandler","auth":"service-token","companyScope":"none","roles":"any","permission":"none"},
     {"id":"GET /api/admin/operational-monitoring#1","guards":"requireAuth > <anonymous> > <anonymous>","auth":"session","companyScope":"active-company","roles":{"session":{"allow":["Developer","Admin","Owner"]}},"permission":"none"},
@@ -1250,6 +1250,7 @@
     {"id":"GET /api/screen-feed/admin/rollout#1","guards":"requireAuth > <anonymous>","auth":"session","companyScope":"active-company","roles":"any","permission":"none"},
     {"id":"PATCH /api/screen-feed/admin/rollout#1","guards":"requireAuth > validateRequest > <anonymous>","auth":"session","companyScope":"active-company","roles":"any","permission":"none"},
     {"id":"POST /api/screen-feed/admin/rollout/rollback#1","guards":"requireAuth > validateRequest > <anonymous>","auth":"session","companyScope":"active-company","roles":"any","permission":"none"},
+    {"id":"GET /api/stock-query/directory#1","guards":"requireAuth > requireNonPOS > <anonymous>","auth":"session","companyScope":"active-company","roles":{"session":{"deny":["POS"]}},"permission":["mod_inventory"]},
     {"id":"GET /api/stock-items#1","guards":"requireAuth > <anonymous>","auth":"session","companyScope":"active-company","roles":"any","permission":["mod_inventory"]},
     {"id":"GET /api/inventory#1","guards":"requireAuth > <anonymous>","auth":"session","companyScope":"active-company","roles":"any","permission":["mod_inventory"]},
     {"id":"PATCH /api/locations/:locationId#1","guards":"<anonymous> > requireAuth > <anonymous> > validateRequest > <anonymous>","auth":"session","companyScope":"active-company","roles":"any","permission":["mod_inventory","exp_whatsapp_send"],"policies":["company-resource"]},
@@ -1850,9 +1851,11 @@
     {"id":"POST /api/pos/retail/customers#1","guards":"requireAuth > validateRequest > <anonymous>","auth":"session","companyScope":"active-company","roles":"any","permission":["mod_pos"]},
     {"id":"GET /api/pos/retail/customers/:id/history#1","guards":"requireAuth > <anonymous>","auth":"session","companyScope":"active-company","roles":"any","permission":["mod_pos"]},
     {"id":"GET /api/pos/retail/sales/search#1","guards":"requireAuth > <anonymous>","auth":"session","companyScope":"active-company","roles":"any","permission":["mod_pos"]},
+    {"id":"GET /api/pos/retail/sales/search-page#1","guards":"requireAuth > <anonymous>","auth":"session","companyScope":"active-company","roles":"any","permission":["mod_pos"]},
     {"id":"POST /api/pos/retail/sales/:saleId/customer#1","guards":"requireAuth > validateRequest > <anonymous>","auth":"session","companyScope":"active-company","roles":"any","permission":["mod_pos"]},
     {"id":"POST /api/pos/retail/discount-approvals#1","guards":"requireAuth > validateRequest > <anonymous>","auth":"session","companyScope":"active-company","roles":"any","permission":["mod_pos"]},
     {"id":"GET /api/pos/retail/stock-counts#1","guards":"requireAuth > <anonymous>","auth":"session","companyScope":"active-company","roles":"any","permission":["mod_pos"]},
+    {"id":"GET /api/pos/retail/stock-counts/page#1","guards":"requireAuth > <anonymous>","auth":"session","companyScope":"active-company","roles":"any","permission":["mod_pos"]},
     {"id":"GET /api/pos/retail/stock-counts/report#1","guards":"requireAuth > <anonymous>","auth":"session","companyScope":"active-company","roles":"any","permission":["mod_pos"]},
     {"id":"POST /api/pos/retail/stock-counts#1","guards":"requireAuth > validateRequest > <anonymous>","auth":"session","companyScope":"active-company","roles":"any","permission":["mod_pos"]},
     {"id":"GET /api/pos/retail/stock-counts/:id#1","guards":"requireAuth > <anonymous>","auth":"session","companyScope":"active-company","roles":"any","permission":["mod_pos"]},

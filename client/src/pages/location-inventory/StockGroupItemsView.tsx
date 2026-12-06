@@ -1,3 +1,7 @@
+import { useMemo } from "react";
+import { RowsExportMenu } from "@/components/export/RowsExportMenu";
+import { buildLocationItemsExport } from "./locationItemHeaders";
+import { useLocationItemHeaderFilters } from "./useLocationItemHeaderFilters";
 import { Boxes, DollarSign, Gauge, Layers, Package, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -9,6 +13,8 @@ import { SearchField } from "@/components/ui/search-field";
 interface StockGroupItemsViewProps {
   stockQueryEnabled?: boolean;
   selectedGroup: StockGroupSummary;
+  locationId: number;
+  locationName: string;
   posUser?: AuthMe;
   canViewCost: boolean;
   formatAmount: (v: number) => string;
@@ -34,6 +40,8 @@ const CATEGORY_TRIGGER_CLASS = "h-10 w-full rounded-xl border-border/70 bg-backg
 export function StockGroupItemsView({
   stockQueryEnabled = false,
   selectedGroup,
+  locationId,
+  locationName,
   posUser,
   canViewCost,
   formatAmount,
@@ -52,6 +60,10 @@ export function StockGroupItemsView({
   navigate,
   inventory,
 }: StockGroupItemsViewProps) {
+  const resetSelection = () => setSelectedRowIndex(0);
+  const headers = useLocationItemHeaderFilters(filteredStockItems, locationId, resetSelection);
+  const visibleItems = showMovement ? filteredStockItems : headers.filtered;
+  const exportSheet = useMemo(() => buildLocationItemsExport(visibleItems), [visibleItems]);
   return (
     <>
       {/* Group identity and restricted actions */}
@@ -156,14 +168,20 @@ export function StockGroupItemsView({
         <SearchField
           placeholder="Search items by name..."
           value={itemSearchTerm}
-          onValueChange={setItemSearchTerm}
+          onValueChange={(value) => {
+            setItemSearchTerm(value);
+            resetSelection();
+          }}
           wrapperClassName="min-w-[180px] flex-1 sm:max-w-md"
           className="h-10 rounded-xl border-border/70 bg-background/80 shadow-sm focus-visible:ring-violet-400/50"
           data-testid="input-item-search"
         />
         <Select
           value={itemCategoryFilter[0] || "all"}
-          onValueChange={(v) => setItemCategoryFilter(v === "all" ? [] : [v])}
+          onValueChange={(v) => {
+            setItemCategoryFilter(v === "all" ? [] : [v]);
+            resetSelection();
+          }}
         >
           <SelectTrigger aria-label="Category" className={CATEGORY_TRIGGER_CLASS}>
             <SelectValue placeholder="All Categories" />
@@ -178,11 +196,27 @@ export function StockGroupItemsView({
             ))}
           </SelectContent>
         </Select>
+        {!showMovement && headers.active && (
+          <Button type="button" variant="outline" size="sm" onClick={headers.reset}>
+            Clear column filters
+          </Button>
+        )}
+        {!showMovement && !posUser && (
+          <RowsExportMenu
+            title={`${locationName} - ${selectedGroup.groupName} displayed inventory (no cost)`}
+            resource="erp.inventory"
+            {...exportSheet}
+            disabled={visibleItems.length === 0}
+            data-testid="button-export-stock-group-items-no-cost"
+          />
+        )}
       </div>
 
       <InventoryTable
         stockQueryEnabled={stockQueryEnabled}
-        filteredStockItems={filteredStockItems}
+        filteredStockItems={visibleItems}
+        renderColumnHeader={showMovement ? undefined : headers.render}
+        filteredLabel={!showMovement && (headers.narrowed || !!itemSearchTerm || itemCategoryFilter.length > 0)}
         showMovement={showMovement}
         openingInventoryMap={openingInventoryMap}
         selectedRowIndex={selectedRowIndex}

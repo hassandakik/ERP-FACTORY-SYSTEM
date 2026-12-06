@@ -12,6 +12,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useCursorNav } from "@/contexts/CursorNavContext";
 import type { AuthMe } from "@shared/apiTypes";
 import { useMobileCardTable } from "@/components/ui/mobile-card-table";
+import { applyLoadedColumnHeaders } from "@shared/loadedColumnHeaders";
+import {
+  stockMovementMonthlyContract,
+  stockMovementMonthlyKinds,
+  stockMovementMonthlyValues,
+} from "@shared/stockMovementMonthlyHeaders";
+import { useCompany } from "@/contexts/CompanyContext";
 
 const useView = scopedHistoryViewState("location-monthly");
 
@@ -27,6 +34,9 @@ export interface MonthlyData {
   outwardQty: number;
   outwardValue: number;
   outwardRate: number;
+  soldQty?: number;
+  soldValue?: number;
+  soldRate?: number;
   closingQty: number;
   closingValue: number;
   closingRate: number;
@@ -72,6 +82,9 @@ interface LocationMonthlySummaryData {
     outwardQty: number;
     outwardValue: number;
     outwardRate: number;
+    soldQty?: number;
+    soldValue?: number;
+    soldRate?: number;
     closingQty: number;
     closingValue: number;
     closingRate: number;
@@ -92,7 +105,37 @@ export function hasActivity(m: MonthlyData) {
   );
 }
 
+export function projectLocationMonthlySales<
+  T extends {
+    outwardQty: number;
+    outwardValue: number;
+    outwardRate: number;
+    soldQty?: number;
+    soldValue?: number;
+    soldRate?: number;
+  },
+>(row: T): T {
+  return {
+    ...row,
+    outwardQty: row.soldQty ?? row.outwardQty,
+    outwardValue: row.soldValue ?? row.outwardValue,
+    outwardRate: row.soldRate ?? row.outwardRate,
+  };
+}
+
+export function locationMonthlyScopeKey(input: {
+  companyId?: number;
+  role?: string | null;
+  stockItemId: number;
+  locationId: number;
+  fromDate: string;
+  toDate: string;
+}) {
+  return `${input.companyId ?? "none"}:${input.role ?? "erp"}:${input.stockItemId}:${input.locationId}:${input.fromDate}:${input.toDate}`;
+}
+
 export function useLocationMonthlySummaryState({ posUser }: { posUser?: AuthMe } = {}) {
+  const { selectedCompany } = useCompany();
   const mobileCards = useMobileCardTable();
   const mobileCardsSecondary = useMobileCardTable();
   const { formatAmount } = useCurrencyContext();
@@ -109,6 +152,7 @@ export function useLocationMonthlySummaryState({ posUser }: { posUser?: AuthMe }
   useDateJump((date) => setPeriodFilter({ fromDate: date, toDate: date, preset: "custom" }));
   const [selectedRowIndex, setSelectedRowIndex] = useView<number>("selectedRowIndex", -1);
   const [showAllMonths, setShowAllMonths] = useView("showAllMonths", true);
+  const [movementHeaders, setMovementHeaders] = useState("");
   const tableScrollContainer = useRef<HTMLDivElement>(null);
 
   // Drill-down detail dialog state
@@ -117,10 +161,26 @@ export function useLocationMonthlySummaryState({ posUser }: { posUser?: AuthMe }
   const [detailMonth, setDetailMonth] = useState(0);
   const [detailMonthName, setDetailMonthName] = useState("");
   const [detailDirection, setDetailDirection] = useState<"in" | "out">("out");
+  const scopeKey = locationMonthlyScopeKey({
+    companyId: selectedCompany?.id,
+    role: posUser?.role,
+    stockItemId,
+    locationId,
+    fromDate: periodFilter.fromDate,
+    toDate: periodFilter.toDate,
+  });
+  useEffect(() => {
+    setMovementHeaders("");
+    setSelectedRowIndex(-1);
+    setDetailOpen(false);
+    setDetailMonth(0);
+  }, [scopeKey, setSelectedRowIndex]);
 
   const { data: detailData, isLoading: detailLoading } = useQuery<MonthlyDetailResponse>({
     queryKey: [
       `/api/locations/${locationId}/stock-items/${stockItemId}/monthly-detail`,
+      selectedCompany?.id,
+      posUser?.role,
       { year: detailYear, month: detailMonth },
     ],
     queryFn: async () => {
@@ -141,13 +201,22 @@ export function useLocationMonthlySummaryState({ posUser }: { posUser?: AuthMe }
   const queryKey = isAllLocationsMode
     ? [
         `/api/stock-items/${stockItemId}/monthly-summary`,
+        selectedCompany?.id,
+        posUser?.role,
         { startDate: periodFilter.fromDate, endDate: periodFilter.toDate },
       ]
     : [
         `/api/locations/${locationId}/stock-items/${stockItemId}/monthly-summary`,
+        selectedCompany?.id,
+        posUser?.role,
         { startDate: periodFilter.fromDate, endDate: periodFilter.toDate },
       ];
-  const { data, isLoading, isError, refetch } = useQuery<LocationMonthlySummaryData>({
+  const {
+    data: rawData,
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery<LocationMonthlySummaryData>({
     queryKey,
     queryFn: async () => {
       const response = await fetch(apiUrl, { credentials: "include" });
@@ -157,10 +226,32 @@ export function useLocationMonthlySummaryState({ posUser }: { posUser?: AuthMe }
     enabled: stockItemId > 0,
   });
 
+  // The endpoint keeps outwardQty/outwardValue as inventory valuation inputs.
+  // The Stock Out display is sales-only and must use the separately authorized
+  // sold quantity/revenue projection, never transfer or adjustment cost.
+  const data = useMemo<LocationMonthlySummaryData | undefined>(() => {
+    if (!rawData) return undefined;
+    return {
+      ...rawData,
+      monthlyData: rawData.monthlyData.map(projectLocationMonthlySales),
+      grandTotal: projectLocationMonthlySales(rawData.grandTotal),
+    };
+  }, [rawData]);
+
   const visibleRows = useMemo(() => {
     if (!data?.monthlyData) return [];
     return showAllMonths ? data.monthlyData : data.monthlyData.filter(hasActivity);
   }, [data?.monthlyData, showAllMonths]);
+  const tableRows = useMemo(() => {
+    const headers =
+      stockMovementMonthlyContract.parse(movementHeaders || undefined) ?? stockMovementMonthlyContract.empty;
+    return applyLoadedColumnHeaders(
+      visibleRows,
+      headers,
+      stockMovementMonthlyValues,
+      stockMovementMonthlyKinds
+    ) as typeof visibleRows;
+  }, [movementHeaders, visibleRows]);
 
   const handleMonthClick = useCallback(
     (month: number) => {
@@ -196,7 +287,7 @@ export function useLocationMonthlySummaryState({ posUser }: { posUser?: AuthMe }
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") return;
       if (hasAnyOpenDialog()) return;
-      if (!visibleRows.length) return;
+      if (!tableRows.length) return;
 
       if (e.key === "ArrowUp") {
         e.preventDefault();
@@ -204,17 +295,17 @@ export function useLocationMonthlySummaryState({ posUser }: { posUser?: AuthMe }
       } else if (e.key === "ArrowDown") {
         e.preventDefault();
         if (selectedRowIndex === -1) setSelectedRowIndex(0);
-        else if (selectedRowIndex < visibleRows.length - 1) setSelectedRowIndex((prev) => prev + 1);
+        else if (selectedRowIndex < tableRows.length - 1) setSelectedRowIndex((prev) => prev + 1);
       } else if (e.key === "Enter") {
         e.preventDefault();
         if (!isAllLocationsMode && selectedRowIndex >= 0) {
-          handleMonthClick(visibleRows[selectedRowIndex].month);
+          handleMonthClick(tableRows[selectedRowIndex].month);
         }
       }
     };
     window.addEventListener("keydown", handleKeyDown, { capture: true });
     return () => window.removeEventListener("keydown", handleKeyDown, { capture: true });
-  }, [selectedRowIndex, visibleRows, isAllLocationsMode, handleMonthClick, setSelectedRowIndex]);
+  }, [selectedRowIndex, tableRows, isAllLocationsMode, handleMonthClick, setSelectedRowIndex]);
 
   useEffect(() => {
     if (selectedRowIndex < 0 || !tableScrollContainer.current) return;
@@ -225,17 +316,17 @@ export function useLocationMonthlySummaryState({ posUser }: { posUser?: AuthMe }
   useEffect(() => {
     registerCursorNav({
       canNavigateUp: selectedRowIndex > -1,
-      canNavigateDown: visibleRows.length > 0 && (selectedRowIndex === -1 || selectedRowIndex < visibleRows.length - 1),
+      canNavigateDown: tableRows.length > 0 && (selectedRowIndex === -1 || selectedRowIndex < tableRows.length - 1),
       onUp: () => setSelectedRowIndex((prev) => Math.max(-1, prev - 1)),
       onDown: () =>
         setSelectedRowIndex((prev) => {
           if (prev === -1) return 0;
-          if (prev < visibleRows.length - 1) return prev + 1;
+          if (prev < tableRows.length - 1) return prev + 1;
           return prev;
         }),
     });
     return () => clearCursorNav();
-  }, [clearCursorNav, registerCursorNav, selectedRowIndex, visibleRows, setSelectedRowIndex]);
+  }, [clearCursorNav, registerCursorNav, selectedRowIndex, tableRows, setSelectedRowIndex]);
   return {
     refetch,
     isError,
@@ -268,6 +359,9 @@ export function useLocationMonthlySummaryState({ posUser }: { posUser?: AuthMe }
     setShowAllMonths,
     showAllMonths,
     tableScrollContainer,
+    tableRows,
     visibleRows,
+    movementHeaders,
+    setMovementHeaders,
   };
 }

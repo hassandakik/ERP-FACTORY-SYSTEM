@@ -115,6 +115,9 @@ Deploying, configuring, monitoring and recovering production. The factory-LAN an
 | [database-backup-rollback-recovery.md](operations/database-backup-rollback-recovery.md) | Backup and recovery runbook |
 | [deployment.md](operations/deployment.md) | Local and production deployment |
 | [external-alerting-checklist.md](operations/external-alerting-checklist.md) | Wiring health signals to a monitor |
+| [erp-column-filter-first-release-evidence.md](operations/erp-column-filter-first-release-evidence.md) | First-release filter coverage, verification evidence and rollback basis |
+| [erp-column-filter-page-discovery.md](operations/erp-column-filter-page-discovery.md) | Table-level filter discovery and source boundaries |
+| [erp-column-filter-rollout.md](operations/erp-column-filter-rollout.md) | Qualified filter coverage register and exclusions |
 | [factory-dispatch-27-jnah-amendment.md](operations/factory-dispatch-27-jnah-amendment.md) | One-time guarded Dispatch 27 (Jnah) price amendment: modes, gates and verification |
 | [factory-running-table-rate.md](operations/factory-running-table-rate.md) | Display-only running Balance on Table rate in Factory Production: method, limits and rollback |
 | [factory-lan-edge.md](operations/factory-lan-edge.md) | Phase 3 LAN server setup, trusted TLS, database cutover controls |

@@ -1,5 +1,6 @@
 // Extracted from ./DaybookTable.tsx to keep that module under the source-size cap.
 import type { DaybookRow, Voucher, ViewVoucherEntry } from "./types";
+import type { ReactNode } from "react";
 
 export interface DaybookTableProps {
   displayedRows: DaybookRow[];
@@ -36,4 +37,5 @@ export interface DaybookTableProps {
   isLoading?: boolean;
   errorMessage?: string | null;
   onRetry?: () => void;
+  columnHeaders?: { date: ReactNode; type: ReactNode; description: ReactNode; amount: ReactNode };
 }

@@ -97,6 +97,13 @@ vi.mock("@tanstack/react-query", () => ({
       }
     }),
   }),
+  useInfiniteQuery: () => ({
+    data: { pages: [{ values: [], nextOffset: null }] },
+    isLoading: false,
+    hasNextPage: false,
+    fetchNextPage: vi.fn(),
+    isFetchingNextPage: false,
+  }),
 }));
 
 vi.mock("@/contexts/CompanyContext", () => ({

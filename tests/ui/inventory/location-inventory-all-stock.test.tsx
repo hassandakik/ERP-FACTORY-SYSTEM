@@ -184,6 +184,12 @@ describe("Location Inventory – all stock", () => {
 
     await page.user.click(month);
     expect(await within(dialog).findByTestId("row-drill-txn-0")).toHaveTextContent("Atlas Traders");
+    expect(
+      within(dialog).getByRole("toolbar", { name: "Stock movement transaction column controls" })
+    ).toBeInTheDocument();
+    expect(within(dialog).getByTestId("stock-movement-drill-outwardRate")).toHaveAccessibleName(
+      /Outward Selling Price/
+    );
     expect(rowCells("row-drill-txn-0").slice(3)).toEqual(["—", "—", "—", "2", "$ 4", "$ 8", "14", "$ 2.88", "$ 40.25"]);
     const [drill] = page.api.callsTo("GET", "/api/inventory/movement/drill");
     // The month drill keeps the dialog's period, the same range the movement report asked for.
@@ -195,6 +201,32 @@ describe("Location Inventory – all stock", () => {
     expect(await within(dialog).findByTestId("row-sm-month-11")).toBeInTheDocument();
     await page.user.click(within(dialog).getByTestId("button-sm-open-full"));
     expect(page.path()).toBe("/stock-items/11/monthly-summary");
+  });
+
+  it("filters complete months by the displayed weighted Stock Out selling price", async () => {
+    const december = {
+      ...MOVEMENT.months[0],
+      month: 12,
+      monthName: "December",
+      outwardQty: 3,
+      outwardValue: 6,
+      soldQty: 2,
+      soldValue: 10,
+    };
+    const page = await openAllStock({
+      api: (api) => api.get("/api/inventory/movement", { ...MOVEMENT, months: [MOVEMENT.months[0], december] }),
+    });
+    await page.user.click(await screen.findByTestId("button-allstock-name-11"));
+    const dialog = await screen.findByRole("dialog", { name: /Stock Movement/ });
+    await within(dialog).findByTestId("row-sm-month-12");
+    await page.user.click(within(dialog).getByTestId("stock-movement-dialog-outwardRate"));
+    const picker = await screen.findByRole("dialog", { name: "Stock Out Selling Price column filter" });
+    await page.user.click(within(picker).getByRole("button", { name: "Deselect all" }));
+    await page.user.click(within(picker).getByRole("checkbox", { name: "5" }));
+    await page.user.click(within(picker).getByRole("button", { name: "Apply", exact: true }));
+    expect(within(dialog).getByTestId("row-sm-month-12")).toBeInTheDocument();
+    expect(within(dialog).queryByTestId("row-sm-month-11")).toBeNull();
+    expect(within(dialog).getByText("Total").closest("tr")).toHaveTextContent("6");
   });
 
   it("opens one location's movement and its full history", async () => {

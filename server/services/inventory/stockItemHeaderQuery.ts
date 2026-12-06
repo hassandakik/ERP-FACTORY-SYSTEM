@@ -60,10 +60,18 @@ function matches(field: StockItemHeaderField, selection: HeaderSelection): SQL {
 }
 
 export function stockItemHeaderConditions(headers: StockItemHeaders, skip?: StockItemHeaderField): SQL[] {
-  return (Object.keys(headers.filters) as StockItemHeaderField[]).flatMap((field) => {
+  const predicates = (Object.keys(headers.filters) as StockItemHeaderField[]).flatMap((field) => {
     const selection = headers.filters[field];
     return field !== skip && selection ? [matches(field, selection)] : [];
   });
+  const name = headers.conditions?.name;
+  if (skip !== "name" && name) {
+    const value = columnValue("name");
+    // Use bound literal text, not a LIKE pattern. %, _ and backslash have no wildcard meaning.
+    if (name.operator === "contains") predicates.push(sql`strpos(lower(${value}), lower(${name.value})) > 0`);
+    if (name.operator === "equals") predicates.push(sql`lower(${value}) = lower(${name.value})`);
+  }
+  return predicates;
 }
 
 export function stockItemHeaderOrder(headers: StockItemHeaders): SQL[] {

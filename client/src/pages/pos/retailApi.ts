@@ -127,6 +127,26 @@ export async function searchRetailSalesHistory(params: {
   return json<RetailSale[]>(response);
 }
 
+export async function searchRetailSalesHistoryPage(params: {
+  receipt?: string;
+  customerId?: number;
+  barcode?: string;
+  search?: string;
+  dateFrom?: string;
+  dateTo?: string;
+  locationId?: number;
+  headerFilters?: string;
+  timeZone?: string;
+  page: number;
+  pageSize: number;
+}): Promise<{ items: RetailSale[]; total: number; page: number; pageSize: number; totalPages: number }> {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(params))
+    if (value !== undefined && value !== null && String(value).trim() !== "") query.set(key, String(value));
+  const response = await apiRequest("GET", `/api/pos/retail/sales/search-page?${query.toString()}`);
+  return json(response);
+}
+
 export async function listRetailPromotions(): Promise<RetailPromotion[]> {
   const response = await apiRequest("GET", "/api/retail/promotions");
   return json<RetailPromotion[]>(response);
@@ -166,6 +186,30 @@ export async function listRetailStockCountSessions(
   }
   const response = await apiRequest("GET", `/api/pos/retail/stock-counts?${query.toString()}`);
   return json<RetailStockCountSession[]>(response);
+}
+
+export interface RetailStockCountHistoryPage {
+  items: RetailStockCountSession[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+  summary: RetailStockCountReport["summary"];
+}
+
+export async function pageRetailStockCountSessions(params: {
+  locationId?: number;
+  status?: string;
+  page: number;
+  pageSize: number;
+  headerFilters?: string;
+  timeZone?: string;
+}): Promise<RetailStockCountHistoryPage> {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(params))
+    if (value !== undefined && value !== null && String(value).trim() !== "") query.set(key, String(value));
+  const response = await apiRequest("GET", `/api/pos/retail/stock-counts/page?${query}`);
+  return json<RetailStockCountHistoryPage>(response);
 }
 
 export async function createRetailStockCountSession(input: {

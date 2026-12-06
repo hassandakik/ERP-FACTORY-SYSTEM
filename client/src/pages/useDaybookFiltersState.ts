@@ -115,6 +115,7 @@ export function useDaybookFiltersState(
   const [viewMode, setViewMode] = useView("viewMode", () => loadDaybookState()?.viewMode ?? "detailed");
   const [expandedVoucherId, setExpandedVoucherId] = useView<number | null>("expandedVoucherId", null);
   const [expandedCondensedGroups, setExpandedCondensedGroups] = useView("expandedCondensedGroups", new Set<string>());
+  const [headerFilterQuery, setHeaderFilterQuery] = useView("headerFilterQuery", "");
 
   const { data: ledgerAccounts = [] } = useQuery<LedgerAccount[]>({
     queryKey: companyDataKey("/api/ledger-accounts", selectedCompany?.id),
@@ -211,6 +212,8 @@ export function useDaybookFiltersState(
     setExpandedVoucherId,
     expandedCondensedGroups,
     setExpandedCondensedGroups,
+    headerFilterQuery,
+    setHeaderFilterQuery,
     ledgerAccounts,
     bankAccounts,
     suppliers,

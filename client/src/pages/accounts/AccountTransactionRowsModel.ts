@@ -1,5 +1,6 @@
 // Extracted from ./AccountTransactionRows.tsx
 import type { Account, Transaction } from "./accountTypes";
+import type { ReactNode } from "react";
 
 export const HISTORICAL_REFERENCE_TYPE = "Historical PO Reference";
 
@@ -15,6 +16,7 @@ export interface AccountStatementRow extends Transaction {
 
 export interface AccountTransactionRowsProps {
   vouchersWithBalance: AccountStatementRow[];
+  summaryVouchersWithBalance?: AccountStatementRow[];
   selectedVoucherIds: Set<number>;
   toggleSelectAll: () => void;
   toggleVoucherSelection: (id: number) => void;
@@ -29,4 +31,8 @@ export interface AccountTransactionRowsProps {
   formatDisplayDate: (date: Date | string) => string;
   showCustomerDestination?: boolean;
   destinationFilter?: string;
+  columnHeaders?: {
+    render: (field: "date" | "particulars" | "type", surface: "desktop" | "mobile") => ReactNode;
+  };
+  testIdPrefix?: string;
 }

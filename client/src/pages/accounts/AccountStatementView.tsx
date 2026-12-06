@@ -72,6 +72,7 @@ export function AccountStatementView(props: AccountStatementViewProps) {
     transactionsLoading,
     vouchersWithBalance,
     waRule,
+    columnHeaders,
   } = useAccountStatementViewState(props);
 
   if (isFactorySupplierAccount) {
@@ -177,6 +178,14 @@ export function AccountStatementView(props: AccountStatementViewProps) {
         </p>
       )}
 
+      {!isEurTab && (
+        <div className="flex flex-wrap gap-1 md:hidden" data-testid="account-statement-mobile-column-filters">
+          {columnHeaders.render("date", "mobile")}
+          {columnHeaders.render("particulars", "mobile")}
+          {columnHeaders.render("type", "mobile")}
+        </div>
+      )}
+
       {/* Stats row */}
       {!isEurTab && isPhone && !hideBalances && !transactionsLoading && !transactionError && (
         <ErpMobileSummaryGrid
@@ -227,29 +236,55 @@ export function AccountStatementView(props: AccountStatementViewProps) {
       ) : transactionsLoading ? (
         <LoadingState title="Loading account transactions…" />
       ) : transactionError ? null : (
-        <div ref={printRef as React.RefObject<HTMLDivElement>}>
-          <AccountTransactionRows
-            vouchersWithBalance={vouchersWithBalance}
-            selectedVoucherIds={selectedVoucherIds}
-            toggleSelectAll={toggleSelectAll}
-            toggleVoucherSelection={toggleVoucherSelection}
-            handleOpenVoucher={handleOpenVoucher}
-            formatAmount={formatAmount}
-            formatTransactionAmount={hasFxTabs ? undefined : formatTransactionAmount}
-            hideBalances={hideBalances}
-            appMode={appMode}
-            openingBalance={openingBalance}
-            closingBalance={displayClosingBalance}
-            selectedAccount={selectedAccount}
-            formatDisplayDate={formatDisplayDate}
-            showCustomerDestination={showCustomerDestination}
-            destinationFilter={destinationFilter}
-          />
-        </div>
+        <>
+          <div className="print:hidden">
+            <AccountTransactionRows
+              vouchersWithBalance={columnHeaders.filteredRows}
+              summaryVouchersWithBalance={vouchersWithBalance}
+              selectedVoucherIds={selectedVoucherIds}
+              toggleSelectAll={toggleSelectAll}
+              toggleVoucherSelection={toggleVoucherSelection}
+              handleOpenVoucher={handleOpenVoucher}
+              formatAmount={formatAmount}
+              formatTransactionAmount={hasFxTabs ? undefined : formatTransactionAmount}
+              hideBalances={hideBalances}
+              appMode={appMode}
+              openingBalance={openingBalance}
+              closingBalance={displayClosingBalance}
+              selectedAccount={selectedAccount}
+              formatDisplayDate={formatDisplayDate}
+              showCustomerDestination={showCustomerDestination}
+              destinationFilter={destinationFilter}
+              columnHeaders={columnHeaders}
+            />
+          </div>
+          <div ref={printRef as React.RefObject<HTMLDivElement>} className="hidden print:block" aria-hidden="true">
+            <AccountTransactionRows
+              vouchersWithBalance={vouchersWithBalance}
+              summaryVouchersWithBalance={vouchersWithBalance}
+              selectedVoucherIds={selectedVoucherIds}
+              toggleSelectAll={toggleSelectAll}
+              toggleVoucherSelection={toggleVoucherSelection}
+              handleOpenVoucher={handleOpenVoucher}
+              formatAmount={formatAmount}
+              formatTransactionAmount={hasFxTabs ? undefined : formatTransactionAmount}
+              hideBalances={hideBalances}
+              appMode={appMode}
+              openingBalance={openingBalance}
+              closingBalance={displayClosingBalance}
+              selectedAccount={selectedAccount}
+              formatDisplayDate={formatDisplayDate}
+              showCustomerDestination={showCustomerDestination}
+              destinationFilter="all"
+              testIdPrefix="print-"
+            />
+          </div>
+        </>
       )}
       {!isEurTab && !transactionsLoading && !transactionError && (
         <AccountStatementCards
-          vouchersWithBalance={vouchersWithBalance}
+          vouchersWithBalance={columnHeaders.filteredRows}
+          summaryVouchersWithBalance={vouchersWithBalance}
           selectedVoucherIds={selectedVoucherIds}
           handleOpenVoucher={handleOpenVoucher}
           formatAmount={formatAmount}

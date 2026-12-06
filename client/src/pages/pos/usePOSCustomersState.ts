@@ -13,12 +13,23 @@ import { z } from "zod";
 import { usePaginatedFilterState } from "@/hooks/use-paginated-filter-state";
 import { canCreatePosCustomers } from "@shared/posCustomerAccess";
 
-interface POSCustomer {
+export interface POSCustomer {
   id: number;
   legalName: string;
   phone: string | null;
   balance: number;
   balanceSide: string;
+}
+
+export interface POSCustomerLedgerRow {
+  entryId?: number;
+  id?: number;
+  voucherDate: string;
+  narration?: string | null;
+  voucherDescription?: string | null;
+  voucherType?: string | null;
+  debitAmount?: string | null;
+  creditAmount?: string | null;
 }
 
 const formSchema = z.object({
@@ -80,7 +91,7 @@ export function usePOSCustomersState() {
     queryFn: () => fetch(`/api/pos/customers/${statementCustomer!.id}/transactions`).then((r) => r.json()),
     enabled: !!statementCustomer?.id,
   });
-  const ledgerTxns = Array.isArray(ledgerTxnsRaw) ? ledgerTxnsRaw : [];
+  const ledgerTxns: POSCustomerLedgerRow[] = Array.isArray(ledgerTxnsRaw) ? ledgerTxnsRaw : [];
 
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),

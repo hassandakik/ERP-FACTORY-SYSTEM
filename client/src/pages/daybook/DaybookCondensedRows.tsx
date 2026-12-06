@@ -7,6 +7,7 @@ import { TableCell, TableRow } from "@/components/ui/table";
 import { getVoucherTypeBadge } from "@/lib/voucherTypeBadge";
 import { DaybookRow, Voucher } from "./types";
 import type { DaybookTableProps } from "./daybookTableProps";
+import { Fragment } from "react";
 
 export interface CondensedTypeGroup {
   total: number;
@@ -147,7 +148,9 @@ function CondensedVoucherRow({ voucher, ctx }: { voucher: Voucher; ctx: Condense
       {!ctx.hideAmounts && (
         <TableCell className="text-right">
           <div className="flex items-center justify-end gap-2">
-            <span className="text-sm font-mono">{voucher.retailTransferId ? "—" : ctx.formatAmount(voucher.totalAmount)}</span>
+            <span className="text-sm font-mono">
+              {voucher.retailTransferId ? "—" : ctx.formatAmount(voucher.totalAmount)}
+            </span>
             <CondensedViewButton onView={() => ctx.handleView(voucher)} />
           </div>
         </TableCell>
@@ -175,7 +178,7 @@ function CondensedTypeRows({
       : getVoucherTypeBadge(type);
 
   return (
-    <div style={{ display: "contents" }}>
+    <Fragment>
       <TableRow className="cursor-pointer hover:bg-muted/40" onClick={() => ctx.toggle(typeKey)}>
         <TableCell className="sticky left-0 bg-inherit z-10 pl-10">
           <div className="flex items-center gap-2">
@@ -202,7 +205,7 @@ function CondensedTypeRows({
             <CondensedVoucherRow key={`${typeKey}-v-${row.data.id}`} voucher={row.data} ctx={ctx} />
           )
         )}
-    </div>
+    </Fragment>
   );
 }
 
@@ -220,7 +223,7 @@ export function CondensedDateRows({
   const totalCount = Object.values(dg.types).reduce((s, t) => s + t.rows.length, 0);
 
   return (
-    <div style={{ display: "contents" }}>
+    <Fragment>
       {/* Date header row */}
       <TableRow
         className="cursor-pointer bg-muted/30 hover:bg-muted/50 font-semibold"
@@ -249,6 +252,6 @@ export function CondensedDateRows({
         Object.entries(dg.types).map(([type, tg]) => (
           <CondensedTypeRows key={`${dateKey}-type-${type}`} dateKey={dateKey} type={type} tg={tg} ctx={ctx} />
         ))}
-    </div>
+    </Fragment>
   );
 }

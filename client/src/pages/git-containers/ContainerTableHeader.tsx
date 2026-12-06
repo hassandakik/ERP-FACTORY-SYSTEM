@@ -1,5 +1,6 @@
 // Extracted from ./ContainerTable.tsx
 import React from "react";
+import type { TrackingColumnField } from "@shared/trackingColumnHeaders";
 import { TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { EnrichedContainerRow, OtwColId } from "./gitContainerTypes";
 
@@ -10,23 +11,45 @@ export interface ContainerTableProps {
   readOnly?: boolean;
   propertiesMode?: boolean;
   onOpenDrawer: (c: EnrichedContainerRow) => void;
+  renderColumnHeader?: (field: TrackingColumnField) => React.ReactNode;
   printRef: React.RefObject<HTMLDivElement | null>;
 }
 
-export function ContainerTableHeader({ colVis }: { colVis: ContainerTableProps["colVis"] }) {
+export function ContainerTableHeader({
+  colVis,
+  renderColumnHeader,
+}: Pick<ContainerTableProps, "colVis" | "renderColumnHeader">) {
   return (
     <TableHeader className="sticky top-0 z-50 bg-violet-700 dark:bg-[#32205c]">
       <TableRow className="bg-transparent! hover:bg-transparent! border-b border-violet-500/40 dark:border-violet-400/20">
         <TableHead className="w-[40px] font-bold h-9 text-white text-center">#</TableHead>
-        <TableHead className="w-[110px] font-bold h-9 text-white">Container #</TableHead>
-        {colVis.supplier && <TableHead className="w-[100px] font-bold h-9 text-white">Supplier</TableHead>}
+        <TableHead className="w-[110px] font-bold h-9 text-white">
+          {renderColumnHeader?.("container") ?? "Container #"}
+        </TableHead>
+        {colVis.supplier && (
+          <TableHead className="w-[100px] font-bold h-9 text-white">
+            {renderColumnHeader?.("supplier") ?? "Supplier"}
+          </TableHead>
+        )}
         {colVis.company && <TableHead className="w-[120px] font-bold h-9 text-white">Company</TableHead>}
         {colVis.shopName && <TableHead className="w-[100px] font-bold h-9 text-white">Shop Name</TableHead>}
-        {colVis.eta && <TableHead className="w-[100px] font-bold h-9 text-white">ETA DAS</TableHead>}
+        {colVis.eta && (
+          <TableHead className="w-[100px] font-bold h-9 text-white">
+            {renderColumnHeader?.("eta") ?? "ETA DAS"}
+          </TableHead>
+        )}
         {colVis.cost && <TableHead className="w-[85px] font-bold text-right h-9 text-white">Cost ($)</TableHead>}
         {colVis.freight && <TableHead className="w-[70px] font-bold text-center h-9 text-white">Freight</TableHead>}
-        {colVis.truckNo && <TableHead className="w-[100px] font-bold h-9 text-white">Truck #</TableHead>}
-        {colVis.location && <TableHead className="w-[110px] font-bold h-9 text-white">Location</TableHead>}
+        {colVis.truckNo && (
+          <TableHead className="w-[100px] font-bold h-9 text-white">
+            {renderColumnHeader?.("truck") ?? "Truck #"}
+          </TableHead>
+        )}
+        {colVis.location && (
+          <TableHead className="w-[110px] font-bold h-9 text-white">
+            {renderColumnHeader?.("location") ?? "Location"}
+          </TableHead>
+        )}
         {colVis.borderDate && <TableHead className="w-[100px] font-bold h-9 text-white">Border Date</TableHead>}
         {colVis.maxOffload && <TableHead className="w-[100px] font-bold h-9 text-white">Max Offload</TableHead>}
         {colVis.delayed && <TableHead className="w-[70px] font-bold text-center h-9 text-white">Delayed</TableHead>}

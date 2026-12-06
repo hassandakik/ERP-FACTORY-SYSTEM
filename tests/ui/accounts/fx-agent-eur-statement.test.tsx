@@ -76,6 +76,35 @@ describe("FX agent EUR statement", () => {
     expect(request.has("showDeleted")).toBe(false);
   });
 
+  it("filters the complete EUR period without changing totals, running balances, exports or hidden selection scope", async () => {
+    const page = open((a) => a.delete("/api/vouchers/:id", { ok: true }));
+    await screen.findByTestId("fx-agent-eur-operation-2");
+    expect(screen.getByTestId("fx-agent-eur-mobile-particulars")).toBeInTheDocument();
+    await page.user.click(table().getByRole("checkbox", { name: "Select EUR payment 3" }));
+
+    await page.user.click(screen.getByTestId("fx-agent-eur-desktop-particulars"));
+    const filter = await screen.findByRole("dialog", { name: "Particulars column filter" });
+    await page.user.click(within(filter).getByRole("button", { name: "Deselect all" }));
+    await page.user.click(within(filter).getByRole("checkbox", { name: "EUR_SETTLEMENT 2" }));
+    await page.user.click(within(filter).getByRole("button", { name: "Apply", exact: true }));
+
+    expect(screen.getByText(/Showing 1 of 3 operations/)).toBeInTheDocument();
+    expect(screen.getByTestId("fx-agent-eur-summary")).toHaveTextContent("Transactions3");
+    expect(screen.getByTestId("fx-agent-eur-summary")).toHaveTextContent("EUR ClosingEUR 550.00");
+    expect(screen.getByTestId("fx-agent-eur-operation-2")).toHaveTextContent("EUR 800.00");
+    expect(screen.queryByTestId("fx-agent-eur-operation-1")).toBeNull();
+
+    await page.user.click(table().getByTestId("fx-agent-eur-select-all"));
+    await page.user.click(screen.getByTestId("fx-agent-eur-delete-selected"));
+    expect(await screen.findByRole("alertdialog")).toHaveTextContent("Delete 1 EUR payment(s)?");
+
+    const opened = vi.spyOn(window, "open").mockReturnValue(null);
+    await page.user.keyboard("{Escape}");
+    await page.user.click(screen.getByTestId("fx-agent-export-eur-excel"));
+    expect(opened).toHaveBeenCalledWith(`${URL}.xlsx?startDate=2026-11-01&endDate=2026-11-30`, "_blank");
+    opened.mockRestore();
+  });
+
   it("masks amounts for users barred from balances", async () => {
     open(undefined, { hideBalances: true });
     expect(await screen.findByTestId("fx-agent-eur-operation-2")).toHaveTextContent("Payment");

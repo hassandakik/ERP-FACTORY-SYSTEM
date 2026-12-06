@@ -27,7 +27,7 @@ describe("Daybook page", () => {
     expect(screen.getAllByText("(3 entries)")).toHaveLength(1);
     expect(screen.getAllByText("$ 500").length).toBeGreaterThan(0);
     expect(screen.getByText("Matching vouchers").parentElement).toHaveTextContent("3");
-    const query = view.api.callsTo("GET", "/api/vouchers")[0].query;
+    const query = view.api.callsTo("GET", "/api/daybook")[0].query;
     expect(Object.fromEntries(query)).toMatchObject({
       profile: "page",
       page: "1",
@@ -65,7 +65,7 @@ describe("Daybook page", () => {
     );
     await screen.findAllByText("Payment desc 1");
     await view.user.click(screen.getByRole("button", { name: /Condensed/ }));
-    const table = screen.getByRole("region", { name: "Condensed daybook" });
+    const table = await screen.findByRole("region", { name: "Condensed daybook" });
     const dateRow = within(table).getByText(DAY_LABEL).closest("tr")!;
     expect(dateRow).toHaveTextContent("3");
     expect(dateRow).toHaveTextContent("$ 500");

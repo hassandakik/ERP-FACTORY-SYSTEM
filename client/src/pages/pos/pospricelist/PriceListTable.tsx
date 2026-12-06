@@ -35,6 +35,8 @@ function ItemsTable({ model }: { model: PosPriceListModel }) {
     masters,
     selectedLocationId,
     selectedLocation,
+    columnHeaders,
+    columnSourceItems,
   } = model;
   const [, navigate] = useLocation();
   const [stockMovementOpen, setStockMovementOpen] = useState(false);
@@ -58,10 +60,27 @@ function ItemsTable({ model }: { model: PosPriceListModel }) {
   return (
     <>
       <div className="rounded-xl border max-sm:border-0">
+        {columnHeaders.active && (
+          <div className="flex flex-wrap items-center gap-2 border-b px-3 py-2 text-xs text-muted-foreground">
+            <span>
+              Showing {filteredItems.length} of {columnSourceItems.length} toolbar-matched items. Price and stock
+              summaries keep their original scope.
+            </span>
+            <button type="button" className="underline" onClick={columnHeaders.clear}>
+              Clear column filters
+            </button>
+          </div>
+        )}
+        <div className="flex flex-wrap gap-1 border-b px-3 py-2 sm:hidden" aria-label="POS price list column filters">
+          {(["item", "quantity"] as const).map((field) => columnHeaders.render(field, "mobile"))}
+        </div>
         <Table mobileLayout="cards">
           <TableHeader>
             <TableRow className="bg-muted/40 hover:bg-muted/40">
-              <TableHead className="text-xs">Item Name</TableHead>
+              <TableHead className="text-xs">
+                <span className="sm:hidden">Item Name</span>
+                <span className="hidden sm:inline">{columnHeaders.render("item", "desktop")}</span>
+              </TableHead>
               {showCostPrice && (
                 <TableHead className="text-xs text-right hidden sm:table-cell w-32">Cost Price</TableHead>
               )}
@@ -77,7 +96,12 @@ function ItemsTable({ model }: { model: PosPriceListModel }) {
                   </TableHead>
                 ))}
 
-              {isAllMode && <TableHead className="text-xs text-right w-32">Total Qty</TableHead>}
+              {isAllMode && (
+                <TableHead className="text-xs text-right w-32">
+                  <span className="sm:hidden">Total Qty</span>
+                  <span className="hidden sm:inline">{columnHeaders.render("quantity", "desktop")}</span>
+                </TableHead>
+              )}
 
               {/* Actual sales history for the selected location and date range. */}
               {!isAllMode && <TableHead className="text-xs text-right w-32">Highest Price Sold</TableHead>}
@@ -88,7 +112,9 @@ function ItemsTable({ model }: { model: PosPriceListModel }) {
               {!isAllMode && <TableHead className="text-xs text-right w-48">Selling Price</TableHead>}
 
               {!isAllMode && (
-                <TableHead className="text-xs text-right hidden sm:table-cell w-28">Qty in Stock</TableHead>
+                <TableHead className="text-xs text-right hidden sm:table-cell w-28">
+                  {columnHeaders.render("quantity", "desktop")}
+                </TableHead>
               )}
             </TableRow>
           </TableHeader>
@@ -185,6 +211,13 @@ function ItemsTable({ model }: { model: PosPriceListModel }) {
                 )}
               </TableRow>
             ))}
+            {filteredItems.length === 0 && (
+              <TableRow>
+                <TableCell colSpan={12} className="py-8 text-center text-sm text-muted-foreground">
+                  No price-list items match these column rules.
+                </TableCell>
+              </TableRow>
+            )}
           </TableBody>
         </Table>
       </div>
@@ -215,7 +248,8 @@ function ItemsTable({ model }: { model: PosPriceListModel }) {
 }
 
 export function PriceListBody({ model }: { model: PosPriceListModel }) {
-  const { selectedLocationId, locationsLoading, isError, error, isLoading, isAllMode, masters, filteredItems } = model;
+  const { selectedLocationId, locationsLoading, isError, error, isLoading, isAllMode, masters, columnSourceItems } =
+    model;
   const noMasters = isAllMode && masters.length === 0;
   return (
     <div className="flex-1 overflow-hidden p-4">
@@ -259,9 +293,9 @@ export function PriceListBody({ model }: { model: PosPriceListModel }) {
 
           <StatsBar model={model} />
 
-          {filteredItems.length === 0 && !noMasters ? (
+          {columnSourceItems.length === 0 && !noMasters ? (
             <EmptyState model={model} />
-          ) : filteredItems.length > 0 ? (
+          ) : columnSourceItems.length > 0 ? (
             <ItemsTable model={model} />
           ) : null}
         </>

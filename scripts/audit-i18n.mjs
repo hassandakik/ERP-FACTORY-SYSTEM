@@ -11,6 +11,7 @@ import { readRatchet } from "./lib/ratchets.mjs";
 const DETECTOR_VERSION = 9;
 const compatibilityTranslationFiles = [
   "client/src/i18n/applicationTranslations.ts",
+  "client/src/i18n/erpColumnFilterTranslations.ts",
   "client/src/i18n/sharedInterfaceTranslations.ts",
   "client/src/i18n/factoryDispatchTranslations.ts",
   "client/src/i18n/accountingDocumentTranslations.ts",

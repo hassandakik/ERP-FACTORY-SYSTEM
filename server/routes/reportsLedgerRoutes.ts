@@ -7,6 +7,7 @@ import { getErrorMessage } from "../lib/httpHandlers";
 import { debitMinusCredit, signedOpeningBalance, sumMoney, toMoney } from "../lib/money";
 import { ledgerAccounts, locations, suppliers, voucherEntries, vouchers } from "@shared/schema";
 import { monthlyStatementAccountIds } from "./reportsLedgerRoutesMonthlyStatementAccountIds";
+import { ledgerVoucherDateRange } from "./ledgerVoucherDateRange";
 import { registerLedgerMonthlySummaryRoutes } from "./registerLedgerMonthlySummaryRoutes";
 
 export function registerReportsLedgerRoutes(app: Express) {
@@ -17,12 +18,15 @@ export function registerReportsLedgerRoutes(app: Express) {
       const companyId = req.session.currentCompanyId;
       if (!companyId) return res.status(400).json({ message: "No company selected" });
 
-      const accountId = parseInt(req.params.accountId);
-      const year = parseInt(req.params.year);
-      const month = parseInt(req.params.month);
-      if (isNaN(accountId) || isNaN(year) || isNaN(month)) {
+      const accountId = Number(req.params.accountId);
+      const year = Number(req.params.year);
+      const month = Number(req.params.month);
+      if (!Number.isSafeInteger(accountId) || accountId <= 0 || !Number.isInteger(year) || !Number.isInteger(month)) {
         return res.status(400).json({ message: "Invalid parameters" });
       }
+
+      const range = ledgerVoucherDateRange(year, month, req.query.startDate, req.query.endDate);
+      if (!range) return res.status(400).json({ message: "Invalid ledger date range" });
 
       const account = await db
         .select()
@@ -48,8 +52,6 @@ export function registerReportsLedgerRoutes(app: Express) {
         "November",
         "December",
       ];
-      const startOfMonth = new Date(year, month - 1, 1);
-      const endOfMonth = new Date(year, month, 0);
 
       const openingEntries = await db
         .select({ debit: voucherEntries.debitAmount, credit: voucherEntries.creditAmount })
@@ -61,7 +63,7 @@ export function registerReportsLedgerRoutes(app: Express) {
             eq(vouchers.companyId, companyId),
             isNull(vouchers.deletedAt),
             eq(vouchers.optional, false),
-            lt(vouchers.voucherDate, startOfMonth.toISOString().split("T")[0])
+            lt(vouchers.voucherDate, range.startDate)
           )
         )
         .execute();
@@ -96,15 +98,21 @@ export function registerReportsLedgerRoutes(app: Express) {
             eq(vouchers.companyId, companyId),
             isNull(vouchers.deletedAt),
             eq(vouchers.optional, false),
-            gte(vouchers.voucherDate, startOfMonth.toISOString().split("T")[0]),
-            lte(vouchers.voucherDate, endOfMonth.toISOString().split("T")[0])
+            gte(vouchers.voucherDate, range.startDate),
+            lte(vouchers.voucherDate, range.endDate)
           )
         )
-        .orderBy(vouchers.voucherDate, vouchers.voucherNumber)
+        .orderBy(vouchers.voucherDate, vouchers.voucherNumber, voucherEntries.id)
         .execute();
 
+      // Carry the exact posted running balance before any presentation filtering.
+      let runningBalance = openingBalance;
+      const balances = voucherEntriesData.map((entry) => {
+        runningBalance = runningBalance.plus(toMoney(entry.credit)).minus(toMoney(entry.debit));
+        return runningBalance.toNumber();
+      });
       const vouchersWithDetails = await Promise.all(
-        voucherEntriesData.map(async (entry) => {
+        voucherEntriesData.map(async (entry, index) => {
           let particulars: string;
           if (entry.supplierId) {
             const supplier = await db
@@ -143,6 +151,7 @@ export function registerReportsLedgerRoutes(app: Express) {
             voucherDescription: entry.voucherDescription,
             createdAt: entry.createdAt,
             companyId: entry.companyId,
+            runningBalance: balances[index],
             debit: toMoney(entry.debit).toNumber(),
             credit: toMoney(entry.credit).toNumber(),
           };
@@ -153,6 +162,8 @@ export function registerReportsLedgerRoutes(app: Express) {
       const totalCredit = sumMoney(voucherEntriesData.map((entry) => entry.credit));
       const totals = { debit: totalDebit.toNumber(), credit: totalCredit.toNumber() };
       res.json({
+        companyId,
+        ...range,
         account: { id: account.id, code: account.code, name: account.name },
         month,
         monthName: monthNames[month],

@@ -11,6 +11,9 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { SearchField } from "@/components/ui/search-field";
 import { InventoryTable } from "./InventoryTable";
+import { RowsExportMenu } from "@/components/export/RowsExportMenu";
+import { buildLocationItemsExport, readLocationQuantity } from "./locationItemHeaders";
+import { useLocationItemHeaderFilters } from "./useLocationItemHeaderFilters";
 import type { InventoryItem } from "./locationInventoryTypes";
 import {
   filterLocationInventoryItems,
@@ -19,6 +22,8 @@ import {
 } from "./locationInventoryQuantityFilter";
 
 interface AllItemsViewProps {
+  locationId: number;
+  locationName: string;
   stockQueryEnabled?: boolean;
   showZeroStock: boolean;
   showNegativeStock: boolean;
@@ -37,6 +42,8 @@ interface AllItemsViewProps {
 }
 
 export function AllItemsView({
+  locationId,
+  locationName,
   stockQueryEnabled = false,
   showZeroStock,
   showNegativeStock,
@@ -54,22 +61,26 @@ export function AllItemsView({
   inventory,
 }: AllItemsViewProps) {
   const [quantities, setQuantities] = useState<QuantityFilter[]>([]);
-  const visibleItems = useMemo(
+  const candidates = useMemo(
     () => filterLocationInventoryItems(allItemsFiltered, quantities, showZeroStock, showNegativeStock),
     [allItemsFiltered, quantities, showZeroStock, showNegativeStock]
   );
+  const headers = useLocationItemHeaderFilters(candidates, locationId, () => setSelectedRowIndex(0));
+  const useHeaders = !showMovement && !isLoading;
+  const visibleItems = useHeaders ? headers.filtered : candidates;
+  const exportSheet = useMemo(() => buildLocationItemsExport(visibleItems), [visibleItems]);
   const totals = useMemo(
     () =>
       visibleItems.reduce(
         (sum, item) => {
-          const quantity = Number(item.quantity);
+          const quantity = useHeaders ? (readLocationQuantity(item) ?? 0) : Number(item.quantity);
           sum.quantity += quantity;
           sum.value += quantity * Number(item.averageRate || "0");
           return sum;
         },
         { quantity: 0, value: 0 }
       ),
-    [visibleItems]
+    [visibleItems, useHeaders]
   );
 
   const changeQuantity = (option: QuantityFilter, checked: boolean) => {
@@ -84,7 +95,9 @@ export function AllItemsView({
         <span className="font-semibold text-foreground">{visibleItems.length}</span> Items
         <span className="text-muted-foreground">·</span>
         <span className="font-semibold text-foreground font-mono">
-          {Math.floor(totals.quantity).toLocaleString()}
+          {(useHeaders ? totals.quantity : Math.floor(totals.quantity)).toLocaleString(undefined, {
+            maximumFractionDigits: 6,
+          })}
         </span>{" "}
         BL total
         {canViewCost && (
@@ -140,13 +153,27 @@ export function AllItemsView({
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
+        {useHeaders && headers.active && (
+          <Button type="button" variant="outline" size="sm" onClick={headers.reset}>
+            Clear column filters
+          </Button>
+        )}
+        {useHeaders && (
+          <RowsExportMenu
+            title={`${locationName} displayed inventory (no cost)`}
+            resource="erp.inventory"
+            {...exportSheet}
+            disabled={visibleItems.length === 0}
+            data-testid="button-export-location-items-no-cost"
+          />
+        )}
       </div>
 
       {isLoading ? (
         <p role="status" className="py-8 text-center text-sm text-muted-foreground">
           Loading inventory...
         </p>
-      ) : quantities.length > 0 && visibleItems.length === 0 ? (
+      ) : quantities.length > 0 && candidates.length === 0 ? (
         <p role="status" className="py-8 text-center text-sm text-muted-foreground">
           No items match the selected quantities
         </p>
@@ -154,6 +181,8 @@ export function AllItemsView({
         <InventoryTable
           stockQueryEnabled={stockQueryEnabled}
           filteredStockItems={visibleItems}
+          renderColumnHeader={useHeaders ? headers.render : undefined}
+          filteredLabel={useHeaders && (headers.narrowed || quantities.length > 0)}
           showMovement={showMovement}
           openingInventoryMap={openingInventoryMap}
           selectedRowIndex={selectedRowIndex}
