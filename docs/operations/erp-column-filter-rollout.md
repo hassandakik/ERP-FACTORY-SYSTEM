@@ -157,3 +157,10 @@ The grouped table and phone cards use one shared projection after the existing t
 
 The server still authorizes the same all=true list, including offloaded containers and authorized linked records. Incomplete and wrong-company responses do not reach the table or full-report send action. The existing send permission is unchanged, and the button now names the full report explicitly. No report was sent, and filters do not change report or accounting data. This does not qualify Agent / Duty, ERP Transporter Statement or grouped GIT Detail Workbook. Local fixture checks only.
 
+
+## ERP Tracking → Transporter Statement
+
+All eight statement headers use shared column controls over the complete selected server period, after the original company authorization and running-balance calculation. Transporter, date range, active company and user/role scope isolate the filter state. Description and Number Plate use the same display fallbacks, debit/credit keep the original zero-as-empty convention, and calendar dates use the original ISO date. A row always shows its server-computed running balance, even after sorting or filtering. The opening and closing balances and period totals still refer to the entire period, with a visible notice when header controls are active.
+
+The original PDF and WhatsApp handlers continue to consume the full statement, not the on-screen subset. Browser print uses full-order original rows and exact period balances when filters are active, with a read-only copy of due dates. No postings, allocations, editable row IDs, permissions or server routes changed. Local fixture verification only.
+
