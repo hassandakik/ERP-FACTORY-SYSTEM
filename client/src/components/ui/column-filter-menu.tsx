@@ -4,7 +4,7 @@ import { ArrowDown, ArrowDownUp, ArrowUp, ChevronDown, Filter } from "lucide-rea
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import type { HeaderSelection, HeaderValue } from "@shared/stockItemHeaderFilters";
+import type { HeaderSelection, HeaderValue } from "@shared/columnHeaderFilters";
 
 type ColumnFilterOptionsPage = { values: HeaderValue[]; nextOffset: number | null };
 
