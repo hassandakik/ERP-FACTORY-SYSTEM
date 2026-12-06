@@ -3,7 +3,7 @@
 // posting mutation.
 import type { ExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import type { ClientErrorLike } from "@/lib/clientError";
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type SetStateAction } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import type { useToast } from "@/hooks/use-toast";
@@ -27,7 +27,9 @@ export interface ExtraChargeForm {
 }
 
 type ExtraChargeAction =
-  | { [K in keyof ExtraChargeForm]: { type: "set"; field: K; value: ExtraChargeForm[K] } }[keyof ExtraChargeForm]
+  | {
+      [K in keyof ExtraChargeForm]: { type: "set"; field: K; value: SetStateAction<ExtraChargeForm[K]> };
+    }[keyof ExtraChargeForm]
   | { type: "reset" };
 
 /** Today's calendar date where the user is (not UTC, which can be a day off). */
@@ -47,7 +49,12 @@ export const emptyExtraChargeForm = (): ExtraChargeForm => ({
 
 export function extraChargeReducer(state: ExtraChargeForm, action: ExtraChargeAction): ExtraChargeForm {
   if (action.type === "reset") return emptyExtraChargeForm();
-  return state[action.field] === action.value ? state : { ...state, [action.field]: action.value };
+  const current = state[action.field];
+  const next =
+    typeof action.value === "function"
+      ? (action.value as (previous: typeof current) => typeof current)(current)
+      : action.value;
+  return Object.is(current, next) ? state : { ...state, [action.field]: next };
 }
 
 type ToastFn = ReturnType<typeof useToast>["toast"];
@@ -57,7 +64,7 @@ export function useInsuranceExtraCharges(recordChanges: ExistingRecordChangeAcce
   const [form, dispatch] = useReducer(extraChargeReducer, undefined, emptyExtraChargeForm);
   const setField = useCallback(
     <K extends keyof ExtraChargeForm>(field: K) =>
-      (value: ExtraChargeForm[K]) =>
+      (value: SetStateAction<ExtraChargeForm[K]>) =>
         dispatch({ type: "set", field, value } as ExtraChargeAction),
     []
   );

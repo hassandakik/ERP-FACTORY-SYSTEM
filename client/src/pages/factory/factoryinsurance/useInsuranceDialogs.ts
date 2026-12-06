@@ -1,6 +1,6 @@
 // Extracted from ../useFactoryInsuranceState.tsx: which Insurance dialog is open
 // and for which member, held in one reducer instead of eight useState fields.
-import { useMemo, useReducer } from "react";
+import { useMemo, useReducer, type SetStateAction } from "react";
 import type { InsuranceMember } from "./types";
 
 export interface InsuranceDialogs {
@@ -16,7 +16,7 @@ export interface InsuranceDialogs {
 }
 
 type DialogAction = {
-  [K in keyof InsuranceDialogs]: { field: K; value: InsuranceDialogs[K] };
+  [K in keyof InsuranceDialogs]: { field: K; value: SetStateAction<InsuranceDialogs[K]> };
 }[keyof InsuranceDialogs];
 
 export const initialInsuranceDialogs = (): InsuranceDialogs => {
@@ -35,7 +35,12 @@ export const initialInsuranceDialogs = (): InsuranceDialogs => {
 };
 
 export function insuranceDialogsReducer(state: InsuranceDialogs, action: DialogAction): InsuranceDialogs {
-  return state[action.field] === action.value ? state : { ...state, [action.field]: action.value };
+  const current = state[action.field];
+  const next =
+    typeof action.value === "function"
+      ? (action.value as (previous: typeof current) => typeof current)(current)
+      : action.value;
+  return Object.is(current, next) ? state : { ...state, [action.field]: next };
 }
 
 export function useInsuranceDialogs() {
@@ -43,7 +48,7 @@ export function useInsuranceDialogs() {
   const setters = useMemo(() => {
     const set =
       <K extends keyof InsuranceDialogs>(field: K) =>
-      (value: InsuranceDialogs[K]) =>
+      (value: SetStateAction<InsuranceDialogs[K]>) =>
         dispatch({ field, value } as DialogAction);
     return {
       setShowAddDialog: set("showAddDialog"),

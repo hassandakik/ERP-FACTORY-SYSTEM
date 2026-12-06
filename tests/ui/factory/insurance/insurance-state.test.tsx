@@ -75,6 +75,8 @@ describe("Insurance dialog state", () => {
       editMember: null,
       showAddDialog: false,
     });
+    act(() => result.current.setGenMonth((month) => month + 1));
+    expect(result.current.genMonth).toBe(3);
     act(() => result.current.setDeleteMember(null));
     expect(result.current.deleteMember).toBeNull();
     expect(result.current.showGenDialog).toBe(true);
