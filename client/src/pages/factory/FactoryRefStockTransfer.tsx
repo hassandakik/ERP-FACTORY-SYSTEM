@@ -6,6 +6,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { apiRequest } from "@/lib/queryClient";
+import { read, utils, writeFile } from "@/lib/excelHelper";
+import { confirmAction } from "@/components/ConfirmHost";
 import { MAX_FACTORY_TRANSFER_REFS, parseFactoryTransferColumn,
   type FactoryTransferInput, type FactoryTransferReceipt } from "@shared/factoryRefStockTransfer";
 
@@ -19,24 +21,22 @@ const BASE = "/api/factory/ref-stock-transfers";
 type Options = { locations: { id: number; name: string }[]; businessDate: string };
 const errorMessage = (error: unknown) => error instanceof Error ? error.message : String(error);
 async function downloadRows(filename: string, rows: FactoryLostBaleRow[]) {
-  const XLSX = (await import("xlsx-js-style")).default;
-  const sheet = XLSX.utils.aoa_to_sheet([
+  const workbook = utils.book_new();
+  utils.book_append_sheet(workbook, utils.aoa_to_sheet([
     ["REF CODE", "Article", "Product", "Weight (kg)", "Validation", "Last known location", "Status"],
     ...rows.map(row => [row.reference, row.articleCode ?? "", row.productName ?? "", row.weightKg ?? "", row.error ?? "", row.locationName ?? "", row.status ?? ""]),
-  ]);
-  sheet["!cols"] = [{ wch: 24 }, { wch: 18 }, { wch: 36 }, { wch: 16 }, { wch: 60 }, { wch: 28 }, { wch: 18 }];
-  const workbook = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(workbook, sheet, "REF codes");
-  XLSX.writeFile(workbook, filename + ".xlsx");
+  ]), "REF codes");
+  const sheet = workbook.getWorksheet("REF codes");
+  [24, 18, 36, 16, 60, 28, 18].forEach((width, index) => { if (sheet) sheet.getColumn(index + 1).width = width; });
+  await writeFile(workbook, filename + ".xlsx");
 }
 async function readReferences(file: File) {
   if (file.size > 10 * 1024 * 1024) throw new Error("The spreadsheet must be under 10 MB.");
   if (/\.csv$/i.test(file.name)) return parseFactoryTransferColumn(await file.text());
-  const XLSX = (await import("xlsx-js-style")).default;
-  const workbook = XLSX.read(await file.arrayBuffer(), { type: "array" });
+  const workbook = await read(await file.arrayBuffer());
   const sheet = workbook.Sheets[workbook.SheetNames[0]];
   if (!sheet) throw new Error("No worksheet found.");
-  const rows = XLSX.utils.sheet_to_json<string[]>(sheet, { header: 1, raw: false, defval: "" });
+  const rows = utils.sheet_to_json<string[]>(sheet, { header: 1, defval: "" });
   return parseFactoryTransferColumn(rows.map(row => String(row[0] ?? "")).join("\n"));
 }
 export function useRefTransferOptions(companyId: number) {
@@ -91,9 +91,9 @@ export default function FactoryRefStockTransfer({ companyId, options }: { compan
   }
   async function confirmTransfer() {
     if (!preview || invalidCount || busy) return;
-    if (!window.confirm(preview.kind === "lost"
-      ? "Mark " + preview.rows.length + " bales LOST? Their book value remains unchanged."
-      : "Move " + preview.rows.length + " bales to the destination?")) return;
+    if (!(await confirmAction(preview.kind === "lost"
+      ? { title: "Mark " + preview.rows.length + " bales LOST?", description: "Their book value remains unchanged.", tone: "destructive" }
+      : { title: "Move " + preview.rows.length + " bales to the destination?" }))) return;
     setBusy(true); setError("");
     try {
       const response = await apiRequest("POST", BASE + (preview.kind === "lost" ? "/lost/confirm" : "/confirm"), { ...preview.input, requestId: preview.requestId });
@@ -104,7 +104,8 @@ export default function FactoryRefStockTransfer({ companyId, options }: { compan
     } catch (err) { setError(errorMessage(err)); } finally { setBusy(false); }
   }
   async function reverseTransfer(receipt: FactoryTransferReceipt) {
-    if (busy || !window.confirm("Reverse all " + receipt.items.length + " REF codes in this transfer?")) return;
+    if (busy) return;
+    if (!(await confirmAction({ title: "Reverse all " + receipt.items.length + " REF codes in this transfer?", tone: "destructive" }))) return;
     setBusy(true); setError("");
     try {
       const response = await apiRequest("POST", BASE + "/reverse", { expectedCompanyId: companyId, voucherNumber: receipt.voucherNumber });

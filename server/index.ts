@@ -44,6 +44,7 @@ import { buildSessionMiddleware } from "./startup/sessionMiddleware";
 import { runPostStartupJobs } from "./startup/postStartupJobs";
 import { serveProductionClient } from "./startup/staticServing";
 import { listenWithRetry } from "./startup/listenWithRetry";
+import { logRetailSackActivation } from "./startup/logRetailSackActivation";
 import { registerProcessErrorHandlers } from "./startup/registerProcessErrorHandlers";
 import { startStockTransferOrderWaWorkers } from "./startup/stockTransferOrderWaWorkers";
 import { warmupDb } from "./startup/warmupDb";
@@ -262,6 +263,7 @@ let startupDataReady = false;
     })
     .then(() => {
       listenWithRetry(server, port, () => {
+        logRetailSackActivation();
         if (!pcLocalReadOnly() && shouldStartEdgeBackgroundJobs(readFactoryEdgeConfiguration())) {
           runPostStartupJobs();
           startStockTransferOrderWaWorkers();

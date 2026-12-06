@@ -2,7 +2,7 @@
 
 ## Factory to Retail acceptance
 
-The linked receipt test follows the same Factory bale through Retail using a fresh PostgreSQL database with numbered migrations 0001 through 0034. An advance invoice booking establishes a single $200 payable. Receiving the physical sack adopts the booked voucher. Operators enter 150 and 50 pieces, submit the contents and offload 80 and 120 pieces. Retrying either offload preserves the original movements.
+The linked receipt test follows the same Factory bale through Retail using a fresh PostgreSQL database with numbered migrations 0001 through 0035. An advance invoice booking establishes a single $200 payable. Receiving the physical sack adopts the booked voucher. Operators enter 150 and 50 pieces, submit the contents and offload 80 and 120 pieces. Retrying either offload preserves the original movements.
 
 | Checkpoint | Net sales | Cost of goods sold | Gross profit | Inventory at cost |
 | --- | ---: | ---: | ---: | ---: |
