@@ -23,7 +23,7 @@ export default function Analytics() {
       {/* ── Mobile section selector (shown only on small screens) ── */}
       <div className="md:hidden border-b bg-muted/30 py-2 shrink-0">
         <Select value={activeSection} onValueChange={setActiveSection}>
-          <SelectTrigger className="w-full" data-testid="select-analytics-section">
+          <SelectTrigger className="w-full" data-testid="select-analytics-section" aria-label="Analytics section">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
