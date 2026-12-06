@@ -16,6 +16,12 @@ function inventoryRowClassName(isSelected: boolean, isNegative: boolean) {
     : "even:bg-violet-50/40 hover:bg-violet-100/70 dark:even:bg-violet-400/[0.035] dark:hover:bg-violet-400/10";
 }
 
+function rowQuantities(item: InventoryItem, exactQuantity: boolean) {
+  if (!exactQuantity) return { exactQty: undefined, closingQty: parseFloat(item.quantity || "0") };
+  const exactQty = readLocationQuantity(item);
+  return { exactQty, closingQty: exactQty ?? 0 };
+}
+
 function InventoryItemLinkCell({
   item,
   stockQueryEnabled,
@@ -167,8 +173,7 @@ export function InventoryTableRow({
   /** Column filters are on: show the exact location quantity instead of whole bales. */
   exactQuantity: boolean;
 }) {
-  const exactQty = exactQuantity ? readLocationQuantity(item) : undefined;
-  const closingQty = exactQuantity ? (exactQty ?? 0) : parseFloat(item.quantity || "0");
+  const { exactQty, closingQty } = rowQuantities(item, exactQuantity);
   const openingQty = showMovement ? openingInventoryMap.get(item.stockItemId) || 0 : 0;
   return (
     <tr
