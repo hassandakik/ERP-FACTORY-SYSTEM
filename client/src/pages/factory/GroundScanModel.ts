@@ -1,5 +1,5 @@
 // Extracted from ./GroundScan.tsx: state, queries and handlers for GroundScan.
-import { useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { getErrorDetails } from "@shared/errorUtils";
 import { apiRequest } from "@/lib/queryClient";
 import { normalizeGroundScanReference, STORAGE_KEY } from "./groundscan/utils";
@@ -13,6 +13,7 @@ export function useGroundScanModel() {
     hasMigrationData,
     invalidate,
     isLoading,
+    itemByReference,
     localBales,
     removeMutation,
     scanError,
@@ -49,7 +50,7 @@ export function useGroundScanModel() {
     const value = normalizeGroundScanReference(code);
     if (!value || scanInFlight.current) return;
 
-    if (serverItems.some((b) => normalizeGroundScanReference(b.reference_number) === value)) {
+    if (itemByReference.has(value)) {
       showDuplicate(value);
       return;
     }
@@ -124,6 +125,20 @@ export function useGroundScanModel() {
     }
   }
 
+  // Stable across keystrokes so the memoized table does not re-render while typing.
+  const itemByReferenceRef = useRef(itemByReference);
+  useEffect(() => {
+    itemByReferenceRef.current = itemByReference;
+  }, [itemByReference]);
+  const removeMutate = removeMutation.mutate;
+  const removeScan = useCallback(
+    (refCode: string) => {
+      const item = itemByReferenceRef.current.get(refCode);
+      if (item) removeMutate(item.id);
+    },
+    [removeMutate]
+  );
+
   async function handleMigrateUpload() {
     if (localBales.length === 0) return;
     setUploading(true);
@@ -173,6 +188,7 @@ export function useGroundScanModel() {
     isLoading,
     localBales,
     removeMutation,
+    removeScan,
     scanError,
     scanInput,
     scanRef,

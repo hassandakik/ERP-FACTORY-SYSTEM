@@ -67,3 +67,46 @@ export function prioritizeDailyScanBales(bales: DayBale[]): DayBale[] {
     .sort((a, b) => getDailyScanPriority(a.bale) - getDailyScanPriority(b.bale) || a.index - b.index)
     .map(({ bale }) => bale);
 }
+
+export interface DailyScanView {
+  dayBales: DayBale[];
+  baleByReference: Map<string, DayBale>;
+  scannedRefMap: Map<string, { id: number; scanned_at: string }>;
+  unscanned: DayBale[];
+  scanned: DayBale[];
+  totalKg: number;
+  scannedKg: number;
+}
+
+const EMPTY_DAY: DayBale[] = [];
+
+/** Every list, lookup and total the Daily Scan page shows for one day's response. */
+export function deriveDailyScanView(data: DayBale[] | undefined): DailyScanView {
+  const dayBales = data ?? EMPTY_DAY;
+  const baleByReference = new Map<string, DayBale>();
+  const scannedRefMap = new Map<string, { id: number; scanned_at: string }>();
+  const unscannedRows: DayBale[] = [];
+  const scannedRows: DayBale[] = [];
+  let totalKg = 0;
+  for (const bale of dayBales) {
+    // First match wins, as Array.prototype.find did before.
+    if (!baleByReference.has(bale.reference_number)) baleByReference.set(bale.reference_number, bale);
+    if (bale.scan_id != null && bale.scanned_at) {
+      scannedRefMap.set(bale.reference_number, { id: bale.scan_id, scanned_at: bale.scanned_at });
+    }
+    (bale.scan_id == null ? unscannedRows : scannedRows).push(bale);
+    totalKg += parseFloat(bale.weight_kg || "0");
+  }
+  const scanned = prioritizeDailyScanBales(scannedRows);
+  // Summed in the displayed order, exactly as the previous reduce over `scanned`.
+  const scannedKg = scanned.reduce((s, b) => s + parseFloat(b.weight_kg || "0"), 0);
+  return {
+    dayBales,
+    baleByReference,
+    scannedRefMap,
+    unscanned: prioritizeDailyScanBales(unscannedRows),
+    scanned,
+    totalKg,
+    scannedKg,
+  };
+}

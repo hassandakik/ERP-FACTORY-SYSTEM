@@ -35,6 +35,7 @@ export function DailyScanSection({
         variant="outline"
         size="icon"
         onClick={() => setSelectedDate(addDays(selectedDate, -1))}
+        aria-label="Previous day"
         data-testid="button-daily-scan-prev-day"
       >
         <ChevronLeft className="h-4 w-4" />
@@ -46,6 +47,7 @@ export function DailyScanSection({
           type="date"
           value={selectedDate}
           max={today}
+          aria-label="Production date"
           onChange={(e) => e.target.value && setSelectedDate(e.target.value)}
           className="bg-transparent text-sm font-medium outline-hidden"
           data-testid="input-daily-scan-date"
@@ -56,6 +58,7 @@ export function DailyScanSection({
         variant="outline"
         size="icon"
         onClick={() => setSelectedDate(addDays(selectedDate, 1))}
+        aria-label="Next day"
         disabled={isToday}
         data-testid="button-daily-scan-next-day"
       >

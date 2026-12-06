@@ -20,6 +20,7 @@ export default function DailyScan() {
     isToday,
     lastScan,
     removeMutation,
+    removeScan,
     scanInput,
     scanRef,
     scanned,
@@ -94,7 +95,8 @@ export default function DailyScan() {
       ) : (
         <DailyScanContent
           allDone={allDone}
-          removeMutation={removeMutation}
+          removePending={removeMutation.isPending}
+          removeScan={removeScan}
           scanned={scanned}
           scannedKg={scannedKg}
           scannedRefMap={scannedRefMap}
@@ -162,6 +164,7 @@ export default function DailyScan() {
           <button
             type="button"
             onClick={() => setLastScan(null)}
+            aria-label="Dismiss scan message"
             className="shrink-0 text-muted-foreground hover:text-foreground"
             data-testid="button-scan-feedback-dismiss"
           >

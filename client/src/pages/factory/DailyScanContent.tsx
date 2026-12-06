@@ -1,15 +1,19 @@
-// Extracted from ./DailyScan.tsx
+// Extracted from ./DailyScan.tsx. Memoized: the scan input re-renders the page on
+// every keystroke, and this content can hold thousands of bale rows.
+import { memo } from "react";
 import { X, ChevronDown, ChevronUp, CheckCircle2, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatNumber } from "@/lib/formatNumber";
 import { formatDisplay } from "./DailyScanTypes";
 import { StatusBadge } from "./getDailyScanPriority";
+import { ActionsTableHead } from "./ActionsTableHead";
 import { useDailyScanState } from "./useDailyScanState";
 
-export function DailyScanContent({
+export const DailyScanContent = memo(function DailyScanContent({
   allDone,
-  removeMutation,
+  removePending,
+  removeScan,
   scanned,
   scannedKg,
   scannedRefMap,
@@ -18,10 +22,10 @@ export function DailyScanContent({
   showScanned,
   totalBales,
   unscanned,
-}: Pick<
+}: { removePending: boolean } & Pick<
   ReturnType<typeof useDailyScanState>,
   | "allDone"
-  | "removeMutation"
+  | "removeScan"
   | "scanned"
   | "scannedKg"
   | "scannedRefMap"
@@ -138,7 +142,7 @@ export function DailyScanContent({
                     <TableHead>Worker</TableHead>
                     <TableHead>Status</TableHead>
                     <TableHead className="text-right">Scanned At</TableHead>
-                    <TableHead className="w-10" />
+                    <ActionsTableHead className="w-10" />
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -178,8 +182,9 @@ export function DailyScanContent({
                           <Button
                             variant="ghost"
                             size="icon"
-                            onClick={() => removeMutation.mutate(scanRow.id)}
-                            disabled={removeMutation.isPending}
+                            aria-label={`Remove scan ${b.reference_number}`}
+                            onClick={() => removeScan(scanRow.id)}
+                            disabled={removePending}
                             data-testid={`button-remove-scan-${scanRow.id}`}
                           >
                             <X className="h-4 w-4 text-muted-foreground" />
@@ -196,4 +201,4 @@ export function DailyScanContent({
       )}
     </div>
   );
-}
+});
