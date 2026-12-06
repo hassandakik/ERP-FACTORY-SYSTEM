@@ -11,7 +11,15 @@ describe("Retail Sales History header contract", () => {
       })
     );
     expect(parsed).toMatchObject({ sort: { field: "receipt", direction: "desc" } });
-    expect(retailSalesHistoryHeaderContract.parse(JSON.stringify({ filters: {}, sort: { field: "total", direction: "asc" } }))).toBeNull();
-    expect(retailSalesHistoryHeaderContract.parse(JSON.stringify({ filters: {}, conditions: { status: { operator: "gte", value: "x" } } }))).toBeNull();
+    expect(
+      retailSalesHistoryHeaderContract.parse(
+        JSON.stringify({ filters: {}, sort: { field: "total", direction: "asc" } })
+      )
+    ).toBeNull();
+    expect(
+      retailSalesHistoryHeaderContract.parse(
+        JSON.stringify({ filters: {}, conditions: { status: { operator: "gte", value: "x" } } })
+      )
+    ).toBeNull();
   });
 });

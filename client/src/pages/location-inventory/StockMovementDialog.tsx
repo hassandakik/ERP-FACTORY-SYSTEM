@@ -92,7 +92,16 @@ export function StockMovementDialog(props: StockMovementDialogProps) {
         </DialogHeader>
 
         <div className="min-h-0 flex-1 overflow-hidden bg-muted/10 p-3 md:p-5">
-          {!drillMonth && <div className="mb-2 rounded-lg border bg-background p-2"><StockMovementMonthlyFilters rows={smFacetRows} encoded={movementHeaders} setEncoded={setMovementHeaders} scope="stock-movement-dialog" /></div>}
+          {!drillMonth && (
+            <div className="mb-2 rounded-lg border bg-background p-2">
+              <StockMovementMonthlyFilters
+                rows={smFacetRows}
+                encoded={movementHeaders}
+                setEncoded={setMovementHeaders}
+                scope="stock-movement-dialog"
+              />
+            </div>
+          )}
           <StockMovementDialogContent
             closingNumberCell={closingNumberCell}
             drillMonth={drillMonth}

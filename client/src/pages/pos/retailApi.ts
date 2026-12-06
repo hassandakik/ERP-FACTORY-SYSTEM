@@ -198,7 +198,12 @@ export interface RetailStockCountHistoryPage {
 }
 
 export async function pageRetailStockCountSessions(params: {
-  locationId?: number; status?: string; page: number; pageSize: number; headerFilters?: string; timeZone?: string;
+  locationId?: number;
+  status?: string;
+  page: number;
+  pageSize: number;
+  headerFilters?: string;
+  timeZone?: string;
 }): Promise<RetailStockCountHistoryPage> {
   const query = new URLSearchParams();
   for (const [key, value] of Object.entries(params))

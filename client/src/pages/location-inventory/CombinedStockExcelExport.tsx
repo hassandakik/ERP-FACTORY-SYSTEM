@@ -43,7 +43,9 @@ export function CombinedStockExcelExport({
     { label: "Search", value: search || "All Items" },
     {
       label: "Group",
-      value: groupFilter ? (groups.find((group) => String(group.id) === groupFilter)?.name ?? groupFilter) : "All Groups",
+      value: groupFilter
+        ? (groups.find((group) => String(group.id) === groupFilter)?.name ?? groupFilter)
+        : "All Groups",
     },
     { label: "Location", value: locationFilter || "All Locations" },
     {
@@ -51,7 +53,9 @@ export function CombinedStockExcelExport({
       value:
         categoryFilter.length > 0
           ? categoryFilter
-              .map((id) => (id === "none" ? "No Category" : (uniqueCategories.find((c) => String(c.id) === id)?.name ?? id)))
+              .map((id) =>
+                id === "none" ? "No Category" : (uniqueCategories.find((c) => String(c.id) === id)?.name ?? id)
+              )
               .join(", ")
           : "All Categories",
     },

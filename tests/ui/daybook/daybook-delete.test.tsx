@@ -27,10 +27,7 @@ function open(rows: unknown[], extra?: RenderPageOptions["api"]) {
           total: rows.length,
           active: rows.length,
           optional: 0,
-          totalAmount: rows.reduce(
-            (sum, row) => sum + Number((row as { totalAmount?: string }).totalAmount ?? 0),
-            0
-          ),
+          totalAmount: rows.reduce((sum, row) => sum + Number((row as { totalAmount?: string }).totalAmount ?? 0), 0),
         },
       });
       api.get(LINKS, { linked: {} });

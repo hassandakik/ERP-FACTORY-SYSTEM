@@ -1550,7 +1550,6 @@
           "client/src/pages/useCompanyCustomersData.ts": 1,
           "client/src/pages/useContainerVerificationData.ts": 5,
           "client/src/pages/useDaybookIntercompany.ts": 3,
-          "client/src/pages/useDaybookRows.ts": 1,
           "client/src/pages/useDaybookVoucherDetails.ts": 3,
           "client/src/pages/useDeletedItemsState.ts": 1,
           "client/src/pages/useEditSupplierState.ts": 1,

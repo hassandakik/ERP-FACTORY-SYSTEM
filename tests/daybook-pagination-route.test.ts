@@ -13,17 +13,6 @@ vi.mock("../server/db", () => ({
   },
   pool: { query: harness.poolQuery },
 }));
-vi.mock("@shared/schema", () => ({
-  userLocations: {
-    userId: "userLocations.userId",
-    companyId: "userLocations.companyId",
-    locationId: "userLocations.locationId",
-  },
-}));
-vi.mock("drizzle-orm", () => ({
-  and: (...conditions: unknown[]) => conditions,
-  eq: (column: unknown, value: unknown) => ({ column, value }),
-}));
 vi.mock("../server/services/security/activeCompanyPermissionContext", () => ({
   getActiveCompanyPermissionContext: vi.fn(async () => ({ companyId: 4, userId: "user-7", role: "Admin" })),
 }));

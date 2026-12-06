@@ -109,9 +109,8 @@ describe("Stock Transfers list", () => {
     await page.user.click(within(toolbar).getByTestId("stock-transfers-voucher"));
     await page.user.click(await screen.findByRole("button", { name: "Z to A" }));
     expect(
-      screen
-        .getByTestId("row-transfer-2")
-        .compareDocumentPosition(screen.getByTestId("row-transfer-1")) & Node.DOCUMENT_POSITION_FOLLOWING
+      screen.getByTestId("row-transfer-2").compareDocumentPosition(screen.getByTestId("row-transfer-1")) &
+        Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy();
     await page.user.click(within(toolbar).getByTestId("stock-transfers-status"));
     const picker = await screen.findByRole("dialog", { name: "Status column filter" });

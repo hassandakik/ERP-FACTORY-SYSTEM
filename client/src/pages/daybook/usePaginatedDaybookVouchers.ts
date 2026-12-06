@@ -10,6 +10,7 @@ import {
 } from "@/lib/frontendDataArchitecture";
 import type { Voucher, DaybookRow } from "./types";
 import { collectCompleteDaybookRows } from "@/lib/completeErpDaybookRows";
+import { apiRequest } from "@/lib/queryClient";
 
 interface DaybookFilterState {
   voucherType: string;
@@ -149,8 +150,7 @@ export function usePaginatedDaybookVouchers(options: UsePaginatedDaybookVouchers
           page: pageNumber,
           pageSize: 250,
         });
-        const response = await fetch(url, { credentials: "include" });
-        if (!response.ok) throw new Error("Failed to export cost-center vouchers");
+        const response = await apiRequest("GET", url);
         const batch = (await response.json()) as { items: (Voucher | DaybookRow)[]; totalPages: number };
         if (!Array.isArray(batch.items)) throw new Error("Invalid voucher export result");
         items.push(...(batch.items as DaybookRow[]).flatMap((row) => (row._type === "voucher" ? [row.data] : [])));

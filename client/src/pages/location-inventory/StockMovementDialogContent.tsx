@@ -82,125 +82,132 @@ export function StockMovementDialogContent({
           />
         ) : (
           <div className="space-y-2 p-2">
-          <StockMovementDrillFilters rows={smDrillData?.transactions ?? []} encoded={drillHeaders} setEncoded={setDrillHeaders} />
-          <table
-            {...mobileCards.tableProps}
-            className="w-full border-separate border-spacing-0 text-sm"
-            style={{ minWidth: 1240 }}
-          >
-            <StockMovementDialogSection />
-            <tbody>
-              {smDrillRows.length === 0 && (
-                <tr>
-                  <td colSpan={12} className="px-6 py-20 text-center">
-                    <div className="mx-auto flex max-w-sm flex-col items-center gap-2">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-muted">
-                        <Package className="h-4 w-4 text-muted-foreground" />
+            <StockMovementDrillFilters
+              rows={smDrillData?.transactions ?? []}
+              encoded={drillHeaders}
+              setEncoded={setDrillHeaders}
+            />
+            <table
+              {...mobileCards.tableProps}
+              className="w-full border-separate border-spacing-0 text-sm"
+              style={{ minWidth: 1240 }}
+            >
+              <StockMovementDialogSection />
+              <tbody>
+                {smDrillRows.length === 0 && (
+                  <tr>
+                    <td colSpan={12} className="px-6 py-20 text-center">
+                      <div className="mx-auto flex max-w-sm flex-col items-center gap-2">
+                        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-muted">
+                          <Package className="h-4 w-4 text-muted-foreground" />
+                        </div>
+                        <p className="font-medium text-foreground">No transactions found</p>
+                        <p className="text-xs text-muted-foreground">
+                          There are no movements for {drillMonth.monthName} {drillMonth.year}.
+                        </p>
                       </div>
-                      <p className="font-medium text-foreground">No transactions found</p>
-                      <p className="text-xs text-muted-foreground">
-                        There are no movements for {drillMonth.monthName} {drillMonth.year}.
-                      </p>
-                    </div>
-                  </td>
-                </tr>
-              )}
-
-              {smDrillRows.map((txn, idx: number) => {
-                const editUrl = (() => {
-                  if (txn.isOpeningBalance) return null;
-                  const vt = (txn.vchType || "").toLowerCase();
-                  if (vt === "purchase import") return txn.poId ? `/purchase-orders/${txn.poId}/edit` : null;
-                  if (vt === "production" || vt === "consumption")
-                    return txn.voucherId
-                      ? voucherEditPath({
-                          id: txn.voucherId,
-                          voucherType: vt === "production" ? "Production" : "Consumption",
-                        })
-                      : null;
-                  if (vt.startsWith("pos") || vt.includes("pos"))
-                    return txn.voucherId ? `/pos/edit/${txn.voucherId}` : null;
-                  if (vt.startsWith("stock transfer"))
-                    return txn.voucherId ? voucherEditPath({ id: txn.voucherId, voucherType: "Stock Transfer" }) : null;
-                  if (vt === "sales")
-                    return txn.voucherId ? voucherEditPath({ id: txn.voucherId, voucherType: "Sales" }) : null;
-                  return null;
-                })();
-
-                const dispDate = (() => {
-                  if (txn.isOpeningBalance) return "";
-                  try {
-                    return format(new Date(txn.date), "dd MMM");
-                  } catch {
-                    return txn.date || "";
-                  }
-                })();
-
-                return (
-                  <tr
-                    key={idx}
-                    data-testid={`row-drill-txn-${idx}`}
-                    className={cn(
-                      "group border-b border-border/40 transition-colors hover:bg-muted/30",
-                      txn.isOpeningBalance ? "bg-muted/25 font-medium" : "bg-background"
-                    )}
-                  >
-                    <td className="border-r border-border/40 px-4 py-3.5 text-xs tabular-nums text-muted-foreground whitespace-nowrap">
-                      {dispDate}
                     </td>
-                    <MovementParticulars
-                      txn={txn}
-                      idx={idx}
-                      editUrl={editUrl}
-                      locationName={stockMovementItem?.locationName}
-                    />
-                    <td className="border-r border-border/40 px-4 py-3.5 text-xs text-muted-foreground whitespace-nowrap">
-                      {txn.vchType}
-                    </td>
-                    <td className={inNumberCell}>{fmtN(txn.inwardQty, 0)}</td>
-                    <td className={inNumberCell}>{fmtA(txn.inwardRate)}</td>
-                    <td className={cn(inNumberCell, "border-r border-border/40")}>{fmtA(txn.inwardValue)}</td>
-                    <td className={outNumberCell}>{fmtN(txn.outwardQty, 0)}</td>
-                    <td className={outNumberCell}>{displayIssuedAmount(txn.outwardRate, txn.saleValue, fmtA)}</td>
-                    <td className={cn(outNumberCell, "border-r border-border/40")}>
-                      {displayIssuedAmount(txn.outwardValue, txn.saleValue, fmtA)}
-                    </td>
-                    <td className={closingNumberCell}>{fmtN(txn.closingQty, 0)}</td>
-                    <td className={closingNumberCell}>{fmtA(txn.closingRate)}</td>
-                    <td className={closingNumberCell}>{fmtA(txn.closingValue)}</td>
                   </tr>
-                );
-              })}
+                )}
 
-              {smDrillData?.totals &&
-                smDrillData.transactions?.length > 0 &&
-                (() => {
-                  const t = smDrillData.totals;
-                  const lastTxn = smDrillData.transactions[smDrillData.transactions.length - 1];
+                {smDrillRows.map((txn, idx: number) => {
+                  const editUrl = (() => {
+                    if (txn.isOpeningBalance) return null;
+                    const vt = (txn.vchType || "").toLowerCase();
+                    if (vt === "purchase import") return txn.poId ? `/purchase-orders/${txn.poId}/edit` : null;
+                    if (vt === "production" || vt === "consumption")
+                      return txn.voucherId
+                        ? voucherEditPath({
+                            id: txn.voucherId,
+                            voucherType: vt === "production" ? "Production" : "Consumption",
+                          })
+                        : null;
+                    if (vt.startsWith("pos") || vt.includes("pos"))
+                      return txn.voucherId ? `/pos/edit/${txn.voucherId}` : null;
+                    if (vt.startsWith("stock transfer"))
+                      return txn.voucherId
+                        ? voucherEditPath({ id: txn.voucherId, voucherType: "Stock Transfer" })
+                        : null;
+                    if (vt === "sales")
+                      return txn.voucherId ? voucherEditPath({ id: txn.voucherId, voucherType: "Sales" }) : null;
+                    return null;
+                  })();
+
+                  const dispDate = (() => {
+                    if (txn.isOpeningBalance) return "";
+                    try {
+                      return format(new Date(txn.date), "dd MMM");
+                    } catch {
+                      return txn.date || "";
+                    }
+                  })();
+
                   return (
-                    <tr className="sticky bottom-0 z-10 bg-card/95 font-semibold shadow-[0_-1px_0_0_hsl(var(--border))] backdrop-blur-sm">
-                      <td colSpan={3} className="border-r border-border/50 px-4 py-3.5 text-sm">
-                        Total
+                    <tr
+                      key={idx}
+                      data-testid={`row-drill-txn-${idx}`}
+                      className={cn(
+                        "group border-b border-border/40 transition-colors hover:bg-muted/30",
+                        txn.isOpeningBalance ? "bg-muted/25 font-medium" : "bg-background"
+                      )}
+                    >
+                      <td className="border-r border-border/40 px-4 py-3.5 text-xs tabular-nums text-muted-foreground whitespace-nowrap">
+                        {dispDate}
                       </td>
-                      <td className={inNumberCell}>{fmtN(t.inwardQty, 0)}</td>
-                      <td className={inNumberCell}>{fmtA(t.inwardRate)}</td>
-                      <td className={cn(inNumberCell, "border-r border-border/50")}>{fmtA(t.inwardValue)}</td>
-                      <MovementSalesCells
-                        movement={t}
-                        cellClass={outNumberCell}
-                        borderClass="border-r border-border/50"
-                        fmtQty={fmtN}
-                        fmtRate={fmtA}
-                        fmtValue={fmtA}
+                      <MovementParticulars
+                        txn={txn}
+                        idx={idx}
+                        editUrl={editUrl}
+                        locationName={stockMovementItem?.locationName}
                       />
-                      <td className={closingNumberCell}>{fmtN(lastTxn.closingQty, 0)}</td>
-                      <td className={closingNumberCell}>{fmtA(lastTxn.closingRate)}</td>
-                      <td className={closingNumberCell}>{fmtA(lastTxn.closingValue)}</td>
+                      <td className="border-r border-border/40 px-4 py-3.5 text-xs text-muted-foreground whitespace-nowrap">
+                        {txn.vchType}
+                      </td>
+                      <td className={inNumberCell}>{fmtN(txn.inwardQty, 0)}</td>
+                      <td className={inNumberCell}>{fmtA(txn.inwardRate)}</td>
+                      <td className={cn(inNumberCell, "border-r border-border/40")}>{fmtA(txn.inwardValue)}</td>
+                      <td className={outNumberCell}>{fmtN(txn.outwardQty, 0)}</td>
+                      <td className={outNumberCell}>{displayIssuedAmount(txn.outwardRate, txn.saleValue, fmtA)}</td>
+                      <td className={cn(outNumberCell, "border-r border-border/40")}>
+                        {displayIssuedAmount(txn.outwardValue, txn.saleValue, fmtA)}
+                      </td>
+                      <td className={closingNumberCell}>{fmtN(txn.closingQty, 0)}</td>
+                      <td className={closingNumberCell}>{fmtA(txn.closingRate)}</td>
+                      <td className={closingNumberCell}>{fmtA(txn.closingValue)}</td>
                     </tr>
                   );
-                })()}
-            </tbody>
-          </table></div>
+                })}
+
+                {smDrillData?.totals &&
+                  smDrillData.transactions?.length > 0 &&
+                  (() => {
+                    const t = smDrillData.totals;
+                    const lastTxn = smDrillData.transactions[smDrillData.transactions.length - 1];
+                    return (
+                      <tr className="sticky bottom-0 z-10 bg-card/95 font-semibold shadow-[0_-1px_0_0_hsl(var(--border))] backdrop-blur-sm">
+                        <td colSpan={3} className="border-r border-border/50 px-4 py-3.5 text-sm">
+                          Total
+                        </td>
+                        <td className={inNumberCell}>{fmtN(t.inwardQty, 0)}</td>
+                        <td className={inNumberCell}>{fmtA(t.inwardRate)}</td>
+                        <td className={cn(inNumberCell, "border-r border-border/50")}>{fmtA(t.inwardValue)}</td>
+                        <MovementSalesCells
+                          movement={t}
+                          cellClass={outNumberCell}
+                          borderClass="border-r border-border/50"
+                          fmtQty={fmtN}
+                          fmtRate={fmtA}
+                          fmtValue={fmtA}
+                        />
+                        <td className={closingNumberCell}>{fmtN(lastTxn.closingQty, 0)}</td>
+                        <td className={closingNumberCell}>{fmtA(lastTxn.closingRate)}</td>
+                        <td className={closingNumberCell}>{fmtA(lastTxn.closingValue)}</td>
+                      </tr>
+                    );
+                  })()}
+              </tbody>
+            </table>
+          </div>
         )
       ) : stockMovementLoading ? (
         <div className="space-y-3 p-6">

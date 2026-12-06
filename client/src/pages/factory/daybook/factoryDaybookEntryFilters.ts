@@ -59,10 +59,7 @@ export function filterDaybookEntries<T extends DaybookEntry>(entries: T[], filte
 }
 
 /** Entries grouped by date, transaction type and currency (bale stock entries count their bales). */
-export function groupCondensedDaybookRows(
-  filteredEntries: DaybookEntry[],
-  preserveInputOrder = false
-): CondensedRow[] {
+export function groupCondensedDaybookRows(filteredEntries: DaybookEntry[], preserveInputOrder = false): CondensedRow[] {
   const grouped: Record<string, CondensedRow> = {};
   filteredEntries.forEach((e) => {
     const eDate = e.effectiveDate || e.txDate;

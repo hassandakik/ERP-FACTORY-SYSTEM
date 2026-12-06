@@ -139,7 +139,14 @@ export function openStockCount(
       api.get(PAGE, ({ query }) => {
         if (query.get("headerField")) return { values: ["SC-0070", "SC-0077"], nextOffset: null };
         const items = query.get("pageSize") === "25" ? REPORT.sessions : sessions;
-        return { items, total: items.length, page: 1, pageSize: Number(query.get("pageSize") ?? 20), totalPages: 1, summary: REPORT.summary };
+        return {
+          items,
+          total: items.length,
+          page: 1,
+          pageSize: Number(query.get("pageSize") ?? 20),
+          totalPages: 1,
+          summary: REPORT.summary,
+        };
       });
       rest.api?.(api);
     },

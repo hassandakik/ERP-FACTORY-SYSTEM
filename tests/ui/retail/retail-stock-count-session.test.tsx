@@ -23,8 +23,12 @@ describe("Retail stock count — counting", () => {
     expect(await screen.findByText("No stock counts yet at this location.")).toBeInTheDocument();
     expect(screen.getByText("Start a count or pick a session to continue.")).toBeInTheDocument();
     expect(screen.getByTestId("stock-count-location")).toHaveTextContent("Downtown Store");
-    await waitFor(() => expect(page.api.callsTo("GET", PAGE).filter((call) => call.query.get("locationId") === "4")).toHaveLength(2));
-    expect(new Set(page.api.callsTo("GET", PAGE).map((call) => call.query.get("pageSize")))).toEqual(new Set(["20", "25"]));
+    await waitFor(() =>
+      expect(page.api.callsTo("GET", PAGE).filter((call) => call.query.get("locationId") === "4")).toHaveLength(2)
+    );
+    expect(new Set(page.api.callsTo("GET", PAGE).map((call) => call.query.get("pageSize")))).toEqual(
+      new Set(["20", "25"])
+    );
   });
 
   it("starts a count with every variant snapshotted and opens it", async () => {

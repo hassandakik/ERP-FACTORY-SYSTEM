@@ -243,12 +243,11 @@ export function useFactoryLoadingDispatchLifecycleState({
   const hasApproval = Boolean(preview.data?.needsApproval);
   const canConfirmEnd = Boolean(
     canClose &&
-      closeConfirmed &&
-      preview.data &&
-      preview.data.status === "OPEN" &&
-      preview.data.hasAnyScans &&
-      (!hasApproval ||
-        (supervisory && discrepancyReason.trim().length >= 10 && discrepancyReason.trim().length <= 1000))
+    closeConfirmed &&
+    preview.data &&
+    preview.data.status === "OPEN" &&
+    preview.data.hasAnyScans &&
+    (!hasApproval || (supervisory && discrepancyReason.trim().length >= 10 && discrepancyReason.trim().length <= 1000))
   );
   // Historical closure records may have incomplete snapshots. Never allow
   // missing review data to crash the active dispatch page.

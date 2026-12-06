@@ -58,7 +58,8 @@ export function daybookApi(vouchers: unknown, extra?: RenderPageOptions["api"]):
     api.get("/api/my-erp-pages", { fullAccess: true, pageKeys: [] });
     api.get("/api/vouchers", vouchers as never);
     const toDaybookPage = (payload: unknown) => {
-      if (!payload || typeof payload !== "object" || !("data" in payload) || !Array.isArray(payload.data)) return payload;
+      if (!payload || typeof payload !== "object" || !("data" in payload) || !Array.isArray(payload.data))
+        return payload;
       const source = payload as ReturnType<typeof page>;
       return {
         items: source.data.map((data) => ({ _type: "voucher", data })),

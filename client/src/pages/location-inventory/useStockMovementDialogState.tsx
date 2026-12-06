@@ -11,8 +11,16 @@ import type {
 } from "./locationInventoryTypes";
 import { useMobileCardTable } from "@/components/ui/mobile-card-table";
 import { applyLoadedColumnHeaders } from "@shared/loadedColumnHeaders";
-import { stockMovementMonthlyContract, stockMovementMonthlyKinds, stockMovementMonthlyValues } from "@shared/stockMovementMonthlyHeaders";
-import { stockMovementDrillContract, stockMovementDrillKinds, stockMovementDrillValues } from "@shared/stockMovementDrillHeaders";
+import {
+  stockMovementMonthlyContract,
+  stockMovementMonthlyKinds,
+  stockMovementMonthlyValues,
+} from "@shared/stockMovementMonthlyHeaders";
+import {
+  stockMovementDrillContract,
+  stockMovementDrillKinds,
+  stockMovementDrillValues,
+} from "@shared/stockMovementDrillHeaders";
 
 export interface StockMovementDialogProps {
   stockMovementOpen: boolean;
@@ -61,7 +69,10 @@ export function useStockMovementDialogState({
   const [movementHeaders, setMovementHeaders] = useState("");
   const [drillHeaders, setDrillHeaders] = useState("");
   useEffect(() => setMovementHeaders(""), [stockMovementItem?.stockItemId, stockMovementItem?.locationId]);
-  useEffect(() => setDrillHeaders(""), [stockMovementItem?.stockItemId, stockMovementItem?.locationId, drillMonth?.year, drillMonth?.month]);
+  useEffect(
+    () => setDrillHeaders(""),
+    [stockMovementItem?.stockItemId, stockMovementItem?.locationId, drillMonth?.year, drillMonth?.month]
+  );
   const toSafeNumber = (value: unknown): number => {
     const parsed = typeof value === "number" ? value : Number(value);
     return Number.isFinite(parsed) ? parsed : 0;
@@ -143,8 +154,14 @@ export function useStockMovementDialogState({
       })
     : monthlyRows;
   const smRowsWithYear = useMemo(() => {
-    const headers = stockMovementMonthlyContract.parse(movementHeaders || undefined) ?? stockMovementMonthlyContract.empty;
-    return applyLoadedColumnHeaders(scopedRows, headers, stockMovementMonthlyValues, stockMovementMonthlyKinds) as typeof scopedRows;
+    const headers =
+      stockMovementMonthlyContract.parse(movementHeaders || undefined) ?? stockMovementMonthlyContract.empty;
+    return applyLoadedColumnHeaders(
+      scopedRows,
+      headers,
+      stockMovementMonthlyValues,
+      stockMovementMonthlyKinds
+    ) as typeof scopedRows;
   }, [movementHeaders, scopedRows]);
   const smDrillRows = useMemo(() => {
     const rows = smDrillData?.transactions ?? [];

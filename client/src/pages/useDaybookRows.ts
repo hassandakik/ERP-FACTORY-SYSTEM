@@ -48,7 +48,6 @@ type PaginatedVouchers = ReturnType<typeof usePaginatedDaybookVouchers>;
 
 function useDaybookOverviewStats(
   filteredVouchers: PaginatedVouchers["vouchers"],
-  voucherPageResponse: PaginatedVouchers["response"],
   voucherSummary: PaginatedVouchers["summary"]
 ) {
   // Summary amounts/counts come from the same company-scoped, filtered voucher API.
@@ -62,7 +61,7 @@ function useDaybookOverviewStats(
       optional: voucherSummary?.optional ?? filteredVouchers.filter((voucher) => voucher.optional).length,
       scope: voucherSummary ? "Selected filters" : "Loaded page",
     };
-  }, [filteredVouchers, voucherPageResponse?.total, voucherSummary]);
+  }, [filteredVouchers, voucherSummary]);
 }
 
 export function useDaybookRows(user: { user: { user?: DaybookUser | null }["user"] }["user"]) {
@@ -99,7 +98,10 @@ export function useDaybookRows(user: { user: { user?: DaybookUser | null }["user
     queryFn: ({ signal }) => loadAllRows(signal),
     enabled: Boolean(f.selectedCompany?.id) && f.viewMode === "condensed",
   });
-  const sourceRows = f.viewMode === "condensed" ? (completeRowsQuery.data ?? []) : pageRows;
+  const sourceRows = useMemo(
+    () => (f.viewMode === "condensed" ? (completeRowsQuery.data ?? []) : pageRows),
+    [completeRowsQuery.data, f.viewMode, pageRows]
+  );
 
   // A cancelled request is not a failure, and a failed refetch that left the
   // previous page on screen is not worth a full-table error either.
@@ -121,7 +123,7 @@ export function useDaybookRows(user: { user: { user?: DaybookUser | null }["user
     return sourceRows.filter((row) => row._type === "offload" || allowedVoucherIds.has(row.data.id));
   }, [f.viewMode, filteredVouchers, sourceRows]);
 
-  const overviewStats = useDaybookOverviewStats(filteredVouchers, voucherPageResponse, voucherSummary);
+  const overviewStats = useDaybookOverviewStats(filteredVouchers, voucherSummary);
 
   const visibleRows = useMemo(
     () =>

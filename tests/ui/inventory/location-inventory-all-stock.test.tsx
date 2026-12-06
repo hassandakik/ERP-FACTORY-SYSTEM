@@ -184,8 +184,12 @@ describe("Location Inventory – all stock", () => {
 
     await page.user.click(month);
     expect(await within(dialog).findByTestId("row-drill-txn-0")).toHaveTextContent("Atlas Traders");
-    expect(within(dialog).getByRole("toolbar", { name: "Stock movement transaction column controls" })).toBeInTheDocument();
-    expect(within(dialog).getByTestId("stock-movement-drill-outwardRate")).toHaveAccessibleName(/Outward Selling Price/);
+    expect(
+      within(dialog).getByRole("toolbar", { name: "Stock movement transaction column controls" })
+    ).toBeInTheDocument();
+    expect(within(dialog).getByTestId("stock-movement-drill-outwardRate")).toHaveAccessibleName(
+      /Outward Selling Price/
+    );
     expect(rowCells("row-drill-txn-0").slice(3)).toEqual(["—", "—", "—", "2", "$ 4", "$ 8", "14", "$ 2.88", "$ 40.25"]);
     const [drill] = page.api.callsTo("GET", "/api/inventory/movement/drill");
     // The month drill keeps the dialog's period, the same range the movement report asked for.
@@ -200,8 +204,18 @@ describe("Location Inventory – all stock", () => {
   });
 
   it("filters complete months by the displayed weighted Stock Out selling price", async () => {
-    const december = { ...MOVEMENT.months[0], month: 12, monthName: "December", outwardQty: 3, outwardValue: 6, soldQty: 2, soldValue: 10 };
-    const page = await openAllStock({ api: (api) => api.get("/api/inventory/movement", { ...MOVEMENT, months: [MOVEMENT.months[0], december] }) });
+    const december = {
+      ...MOVEMENT.months[0],
+      month: 12,
+      monthName: "December",
+      outwardQty: 3,
+      outwardValue: 6,
+      soldQty: 2,
+      soldValue: 10,
+    };
+    const page = await openAllStock({
+      api: (api) => api.get("/api/inventory/movement", { ...MOVEMENT, months: [MOVEMENT.months[0], december] }),
+    });
     await page.user.click(await screen.findByTestId("button-allstock-name-11"));
     const dialog = await screen.findByRole("dialog", { name: /Stock Movement/ });
     await within(dialog).findByTestId("row-sm-month-12");

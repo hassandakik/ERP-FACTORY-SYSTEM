@@ -126,8 +126,16 @@ export default function StockTransfers(props: StockTransfersProps) {
         }
       />
 
-      <div className="flex flex-wrap gap-1 rounded-lg border bg-card p-2" role="toolbar" aria-label="Stock transfer column controls">
-        {stockTransferFields.filter((field) => !(hideVoucherNotes && (field === "voucher" || field === "notes"))).map((field) => <StockTransferColumnFilter key={field} state={state} field={field} />)}
+      <div
+        className="flex flex-wrap gap-1 rounded-lg border bg-card p-2"
+        role="toolbar"
+        aria-label="Stock transfer column controls"
+      >
+        {stockTransferFields
+          .filter((field) => !(hideVoucherNotes && (field === "voucher" || field === "notes")))
+          .map((field) => (
+            <StockTransferColumnFilter key={field} state={state} field={field} />
+          ))}
       </div>
 
       {/* Table */}

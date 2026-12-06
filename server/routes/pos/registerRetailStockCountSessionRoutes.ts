@@ -150,11 +150,18 @@ export function registerRetailStockCountSessionRoutes(app: Express) {
       if (!headers) return res.status(400).json({ message: "Invalid column filters" });
       const page = Math.max(Number(req.query.page) || 1, 1);
       const pageSize = Math.min(Math.max(Number(req.query.pageSize) || 25, 1), 100);
-      if (!Number.isInteger(page) || !Number.isInteger(pageSize)) return res.status(400).json({ message: "Invalid page" });
+      if (!Number.isInteger(page) || !Number.isInteger(pageSize))
+        return res.status(400).json({ message: "Invalid page" });
       const timeZone = typeof req.query.timeZone === "string" ? req.query.timeZone : "UTC";
-      if (timeZone.length > 64 || !/^[A-Za-z0-9_+\-/]+$/.test(timeZone)) return res.status(400).json({ message: "Invalid time zone" });
+      if (timeZone.length > 64 || !/^[A-Za-z0-9_+\-/]+$/.test(timeZone))
+        return res.status(400).json({ message: "Invalid time zone" });
       const facetField = req.query.headerField;
-      if (facetField !== undefined && (!retailStockCountHistoryContract.isField(facetField) || typeof req.query.headerSearch !== "string" || !/^\d+$/.test(String(req.query.headerOffset ?? "0"))))
+      if (
+        facetField !== undefined &&
+        (!retailStockCountHistoryContract.isField(facetField) ||
+          typeof req.query.headerSearch !== "string" ||
+          !/^\d+$/.test(String(req.query.headerOffset ?? "0")))
+      )
         return res.status(400).json({ message: "Invalid column facet request" });
       const result = await pageRetailStockCountSessions({
         companyId,
@@ -164,7 +171,10 @@ export function registerRetailStockCountSessionRoutes(app: Express) {
           from: typeof req.query.from === "string" && req.query.from ? new Date(req.query.from) : undefined,
           to: typeof req.query.to === "string" && req.query.to ? new Date(req.query.to) : undefined,
         },
-        headers, timeZone, page, pageSize,
+        headers,
+        timeZone,
+        page,
+        pageSize,
         facetField: retailStockCountHistoryContract.isField(facetField) ? facetField : undefined,
         facetSearch: typeof req.query.headerSearch === "string" ? req.query.headerSearch : undefined,
         facetOffset: Number(req.query.headerOffset ?? 0),

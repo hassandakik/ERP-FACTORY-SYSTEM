@@ -321,5 +321,10 @@ export async function finalizeRetailStockCount(input: CountInput): Promise<Retai
   });
 }
 
-export { listRetailStockCountSessions, pageRetailStockCountSessions, loadRetailStockCountVarianceReport, type RetailStockCountFilters };
+export {
+  listRetailStockCountSessions,
+  pageRetailStockCountSessions,
+  loadRetailStockCountVarianceReport,
+  type RetailStockCountFilters,
+};
 export { loadRetailStockCountSession };

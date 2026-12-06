@@ -148,7 +148,9 @@ function CondensedVoucherRow({ voucher, ctx }: { voucher: Voucher; ctx: Condense
       {!ctx.hideAmounts && (
         <TableCell className="text-right">
           <div className="flex items-center justify-end gap-2">
-            <span className="text-sm font-mono">{voucher.retailTransferId ? "—" : ctx.formatAmount(voucher.totalAmount)}</span>
+            <span className="text-sm font-mono">
+              {voucher.retailTransferId ? "—" : ctx.formatAmount(voucher.totalAmount)}
+            </span>
             <CondensedViewButton onView={() => ctx.handleView(voucher)} />
           </div>
         </TableCell>

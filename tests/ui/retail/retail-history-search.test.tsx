@@ -129,7 +129,10 @@ describe("Retail sales history — search", () => {
 
     Object.defineProperty(window, "innerWidth", { configurable: true, value: 390 });
     expect(screen.getByRole("toolbar", { name: "Sales history column controls" })).toBeInTheDocument();
-    expect(screen.getByTestId("retail-history-column-receipt")).toHaveAttribute("aria-label", expect.stringContaining("filtered"));
+    expect(screen.getByTestId("retail-history-column-receipt")).toHaveAttribute(
+      "aria-label",
+      expect.stringContaining("filtered")
+    );
   });
 
   it("hides the export from users without the Excel export permission", async () => {

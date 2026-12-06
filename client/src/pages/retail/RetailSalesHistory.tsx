@@ -232,7 +232,11 @@ export default function RetailSalesHistory() {
       </Card>
 
       {(submittedFilters || customer) && (
-        <div className="flex flex-wrap gap-1 rounded-md border bg-card p-2" role="toolbar" aria-label="Sales history column controls">
+        <div
+          className="flex flex-wrap gap-1 rounded-md border bg-card p-2"
+          role="toolbar"
+          aria-label="Sales history column controls"
+        >
           {retailSalesHistoryHeaderFields.map((field) => (
             <RetailSalesHistoryColumnFilter key={field} state={state} field={field} />
           ))}

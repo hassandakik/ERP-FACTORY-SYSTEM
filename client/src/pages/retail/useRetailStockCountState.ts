@@ -89,8 +89,14 @@ export function useRetailStockCountState() {
   const [reportPage, setReportPage] = useState(1);
   const [sessionHeaders, setSessionHeadersState] = useState("");
   const [reportHeaders, setReportHeadersState] = useState("");
-  const setSessionHeaders = (value: string) => { setSessionPage(1); setSessionHeadersState(value); };
-  const setReportHeaders = (value: string) => { setReportPage(1); setReportHeadersState(value); };
+  const setSessionHeaders = (value: string) => {
+    setSessionPage(1);
+    setSessionHeadersState(value);
+  };
+  const setReportHeaders = (value: string) => {
+    setReportPage(1);
+    setReportHeadersState(value);
+  };
   const scanRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -101,7 +107,10 @@ export function useRetailStockCountState() {
     setAllowUncounted(false);
     setConfirmVariance(false);
     setScanText("");
-    setSessionPage(1); setReportPage(1); setSessionHeadersState(""); setReportHeadersState("");
+    setSessionPage(1);
+    setReportPage(1);
+    setSessionHeadersState("");
+    setReportHeadersState("");
   }, [companyId]);
 
   const locationsQuery = useQuery({
@@ -117,7 +126,14 @@ export function useRetailStockCountState() {
 
   const sessionsQuery = useQuery({
     queryKey: ["retail-stock-counts", companyId, locationId, sessionHeaders, sessionPage],
-    queryFn: () => pageRetailStockCountSessions({ locationId: locationId || undefined, page: sessionPage, pageSize: 20, headerFilters: sessionHeaders || undefined, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC" }),
+    queryFn: () =>
+      pageRetailStockCountSessions({
+        locationId: locationId || undefined,
+        page: sessionPage,
+        pageSize: 20,
+        headerFilters: sessionHeaders || undefined,
+        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
+      }),
     enabled: retailEnabled,
     refetchInterval: 15_000,
   });
@@ -136,7 +152,14 @@ export function useRetailStockCountState() {
 
   const reportQuery = useQuery({
     queryKey: ["retail-stock-count-report", companyId, locationId, reportHeaders, reportPage],
-    queryFn: () => pageRetailStockCountSessions({ locationId: locationId || undefined, page: reportPage, pageSize: 25, headerFilters: reportHeaders || undefined, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC" }),
+    queryFn: () =>
+      pageRetailStockCountSessions({
+        locationId: locationId || undefined,
+        page: reportPage,
+        pageSize: 25,
+        headerFilters: reportHeaders || undefined,
+        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
+      }),
     enabled: retailEnabled,
   });
 
@@ -291,8 +314,14 @@ export function useRetailStockCountState() {
     selectedId,
     session,
     sessionsQuery,
-    sessionPage, setSessionPage, reportPage, setReportPage,
-    sessionHeaders, setSessionHeaders, reportHeaders, setReportHeaders,
+    sessionPage,
+    setSessionPage,
+    reportPage,
+    setReportPage,
+    sessionHeaders,
+    setSessionHeaders,
+    reportHeaders,
+    setReportHeaders,
     reportQuery,
     setAllowUncounted,
     setConfirmVariance,

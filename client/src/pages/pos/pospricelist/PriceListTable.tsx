@@ -248,17 +248,8 @@ function ItemsTable({ model }: { model: PosPriceListModel }) {
 }
 
 export function PriceListBody({ model }: { model: PosPriceListModel }) {
-  const {
-    selectedLocationId,
-    locationsLoading,
-    isError,
-    error,
-    isLoading,
-    isAllMode,
-    masters,
-    filteredItems,
-    columnSourceItems,
-  } = model;
+  const { selectedLocationId, locationsLoading, isError, error, isLoading, isAllMode, masters, columnSourceItems } =
+    model;
   const noMasters = isAllMode && masters.length === 0;
   return (
     <div className="flex-1 overflow-hidden p-4">

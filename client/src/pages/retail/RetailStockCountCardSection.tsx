@@ -10,7 +10,11 @@ import { cn } from "@/lib/utils";
 import { STATUS_LABELS, statusClass, useRetailStockCountState } from "./useRetailStockCountState";
 import { SelectContent, SelectItem, SelectTrigger, SelectValue, Select } from "@/components/ui/select";
 import { PaginationBar } from "@/components/PaginationBar";
-import { RetailStockCountHistoryFilter, reportHistoryFields, sessionHistoryFields } from "./RetailStockCountHistoryFilters";
+import {
+  RetailStockCountHistoryFilter,
+  reportHistoryFields,
+  sessionHistoryFields,
+} from "./RetailStockCountHistoryFilters";
 
 export function RetailStockCountSection({
   scanMutation,
@@ -75,7 +79,9 @@ export function RetailStockCountCardSection({
       </CardHeader>
       <CardContent className="space-y-2">
         <div className="flex flex-wrap gap-1" role="toolbar" aria-label="Stock count report column controls">
-          {reportHistoryFields.map((field) => <RetailStockCountHistoryFilter key={field} state={state} scope="report" field={field} />)}
+          {reportHistoryFields.map((field) => (
+            <RetailStockCountHistoryFilter key={field} state={state} scope="report" field={field} />
+          ))}
         </div>
         {report && (
           <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
@@ -138,7 +144,16 @@ export function RetailStockCountCardSection({
             </tbody>
           </table>
         </div>
-        {state.reportQuery.data && state.reportQuery.data.totalPages > 1 && <PaginationBar page={state.reportPage} totalPages={state.reportQuery.data.totalPages} total={state.reportQuery.data.total} pageSize={state.reportQuery.data.pageSize} onPageChange={state.setReportPage} noun="sessions" />}
+        {state.reportQuery.data && state.reportQuery.data.totalPages > 1 && (
+          <PaginationBar
+            page={state.reportPage}
+            totalPages={state.reportQuery.data.totalPages}
+            total={state.reportQuery.data.total}
+            pageSize={state.reportQuery.data.pageSize}
+            onPageChange={state.setReportPage}
+            noun="sessions"
+          />
+        )}
       </CardContent>
     </Card>
   );
@@ -149,7 +164,9 @@ export function RetailStockCountCardSection2({
   selectedId,
   sessionsQuery,
   setSelectedId,
-}: Pick<ReturnType<typeof useRetailStockCountState>, "selectedId" | "sessionsQuery" | "setSelectedId"> & { state: ReturnType<typeof useRetailStockCountState> }) {
+}: Pick<ReturnType<typeof useRetailStockCountState>, "selectedId" | "sessionsQuery" | "setSelectedId"> & {
+  state: ReturnType<typeof useRetailStockCountState>;
+}) {
   return (
     <Card className="h-fit">
       <CardHeader className="pb-3">
@@ -157,7 +174,9 @@ export function RetailStockCountCardSection2({
       </CardHeader>
       <CardContent className="space-y-2">
         <div className="flex flex-wrap gap-1" role="toolbar" aria-label="Stock count session column controls">
-          {sessionHistoryFields.map((field) => <RetailStockCountHistoryFilter key={field} state={state} scope="sessions" field={field} />)}
+          {sessionHistoryFields.map((field) => (
+            <RetailStockCountHistoryFilter key={field} state={state} scope="sessions" field={field} />
+          ))}
         </div>
         {(sessionsQuery.data?.items ?? []).map((entry) => (
           <button
@@ -189,7 +208,16 @@ export function RetailStockCountCardSection2({
             No stock counts yet at this location.
           </div>
         )}
-        {sessionsQuery.data && sessionsQuery.data.totalPages > 1 && <PaginationBar page={state.sessionPage} totalPages={sessionsQuery.data.totalPages} total={sessionsQuery.data.total} pageSize={sessionsQuery.data.pageSize} onPageChange={state.setSessionPage} noun="sessions" />}
+        {sessionsQuery.data && sessionsQuery.data.totalPages > 1 && (
+          <PaginationBar
+            page={state.sessionPage}
+            totalPages={sessionsQuery.data.totalPages}
+            total={sessionsQuery.data.total}
+            pageSize={sessionsQuery.data.pageSize}
+            onPageChange={state.setSessionPage}
+            noun="sessions"
+          />
+        )}
       </CardContent>
     </Card>
   );

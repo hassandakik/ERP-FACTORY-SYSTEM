@@ -7,12 +7,17 @@ const rows = Array.from({ length: 160 }, (_, i) => ({
   name: i === 9 ? "100% cotton" : `Item ${i + 1}`,
   category: i < 120 ? "Winter" : i < 150 ? "Summer" : null,
 }));
-const values = { name: (row: (typeof rows)[number]) => row.name, category: (row: (typeof rows)[number]) => row.category };
+const values = {
+  name: (row: (typeof rows)[number]) => row.name,
+  category: (row: (typeof rows)[number]) => row.category,
+};
 const contract = createColumnHeaderContract(["name", "category"] as const);
 
 describe("column filters over a complete loaded result", () => {
   it("combines columns and sorts across the entire input without mutating the source", () => {
-    const state = contract.parse('{"filters":{"category":{"mode":"include","values":["Summer",null]},"name":{"mode":"exclude","values":["Item 159"]}},"sort":{"field":"name","direction":"desc"}}')!;
+    const state = contract.parse(
+      '{"filters":{"category":{"mode":"include","values":["Summer",null]},"name":{"mode":"exclude","values":["Item 159"]}},"sort":{"field":"name","direction":"desc"}}'
+    )!;
     const result = applyLoadedColumnHeaders(rows, state, values);
     expect(result).toHaveLength(39);
     expect(result.slice(0, 3).map((row) => row.id)).toEqual([160, 158, 157]);
@@ -20,7 +25,9 @@ describe("column filters over a complete loaded result", () => {
   });
 
   it("runs each picker against the other columns, and paginates all matching options", () => {
-    const state = contract.parse('{"filters":{"name":{"mode":"include","values":["Item 1"]},"category":{"mode":"include","values":["Winter"]}}}')!;
+    const state = contract.parse(
+      '{"filters":{"name":{"mode":"include","values":["Item 1"]},"category":{"mode":"include","values":["Winter"]}}}'
+    )!;
     const names = loadedColumnFacet(rows, state, values, "name");
     expect(searchLoadedColumnFacet(names, "item", 0)).toMatchObject({ nextOffset: 75 });
     expect(searchLoadedColumnFacet(names, "item", 75).values).toHaveLength(44);
@@ -31,8 +38,10 @@ describe("column filters over a complete loaded result", () => {
   it("distinguishes blank values from no selection", () => {
     const blank = contract.parse('{"filters":{"category":{"mode":"include","values":[null]}}}')!;
     const none = contract.parse('{"filters":{"category":{"mode":"include","values":[]}}}')!;
-    expect(applyLoadedColumnHeaders(rows, blank, values).map((row) => row.id)).toEqual([151,152,153,154,155,156,157,158,159,160]);
+    expect(applyLoadedColumnHeaders(rows, blank, values).map((row) => row.id)).toEqual([
+      151, 152, 153, 154, 155, 156, 157, 158, 159, 160,
+    ]);
     expect(applyLoadedColumnHeaders(rows, none, values)).toEqual([]);
-    expect(loadedColumnFacet(rows, blank, values, "category")).toEqual(["Summer","Winter",null]);
+    expect(loadedColumnFacet(rows, blank, values, "category")).toEqual(["Summer", "Winter", null]);
   });
 });

@@ -9,7 +9,9 @@ export const headerOperators: Record<HeaderKind, readonly HeaderOperator[]> = {
 };
 
 export function parseHeaderOperand(kind: HeaderKind, raw: string): string | number | null {
-  if (!raw.length || /[\u0000-\u001f\u007f]/.test(raw)) return null;
+  if (!raw.length || [...raw].some((character) => character.charCodeAt(0) <= 31 || character.charCodeAt(0) === 127)) {
+    return null;
+  }
   if (kind === "text") return raw.toLowerCase();
   if (kind === "number") {
     if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(raw)) return null;

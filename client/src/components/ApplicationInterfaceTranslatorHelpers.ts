@@ -40,6 +40,7 @@ import {
 } from "@/i18n/supplierProfitReconciliationTranslations";
 import { isReportBuilderText, translateReportBuilderText } from "@/i18n/reportBuilderTranslations";
 import { isMainCatchUpText, translateMainCatchUpText } from "@/i18n/mainCatchUpTranslations";
+import { isErpColumnFilterText, translateErpColumnFilterText } from "@/i18n/erpColumnFilterTranslations";
 import {
   isIntercompanyContainerTradingText,
   translateIntercompanyContainerTradingText,
@@ -132,6 +133,7 @@ const APPROVED_NON_VISUAL_TEXT: ReadonlyArray<(value: string) => boolean> = [
   isReportBuilderText,
   isIntercompanyContainerTradingText,
   isMainCatchUpText,
+  isErpColumnFilterText,
 ];
 
 function isApprovedNonVisualText(value: string): boolean {
@@ -141,6 +143,7 @@ function isApprovedNonVisualText(value: string): boolean {
 /** Translation catalogs in priority order; the first that knows the text wins. */
 const APPROVED_INTERFACE_TRANSLATORS = [
   translateFinalCloseoutText,
+  translateErpColumnFilterText,
   translateApplicationLiteral,
   translateRetailWave1Text,
   translateRetailWave2Text,

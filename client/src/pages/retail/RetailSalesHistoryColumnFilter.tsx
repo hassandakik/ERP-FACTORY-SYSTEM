@@ -16,8 +16,15 @@ const labels: Record<RetailSalesHistoryHeaderField, string> = {
   status: "Status",
 };
 
-export function RetailSalesHistoryColumnFilter({ state, field }: { state: State; field: RetailSalesHistoryHeaderField }) {
-  const headers = retailSalesHistoryHeaderContract.parse(state.headerFilters || undefined) ?? retailSalesHistoryHeaderContract.empty;
+export function RetailSalesHistoryColumnFilter({
+  state,
+  field,
+}: {
+  state: State;
+  field: RetailSalesHistoryHeaderField;
+}) {
+  const headers =
+    retailSalesHistoryHeaderContract.parse(state.headerFilters || undefined) ?? retailSalesHistoryHeaderContract.empty;
   function save(next: typeof headers) {
     if (!retailSalesHistoryHeaderContract.fits(next)) return "Too many selected values.";
     state.setHeaderFilters(retailSalesHistoryHeaderContract.encode(next) ?? "");
@@ -38,7 +45,11 @@ export function RetailSalesHistoryColumnFilter({ state, field }: { state: State;
         kind: retailSalesHistoryHeaderKinds[field],
         current: headers.conditions?.[field],
         save: (condition) => {
-          const next = { ...headers, filters: { ...headers.filters }, conditions: { ...headers.conditions, [field]: condition } };
+          const next = {
+            ...headers,
+            filters: { ...headers.filters },
+            conditions: { ...headers.conditions, [field]: condition },
+          };
           delete next.filters[field];
           return save(next);
         },
@@ -46,7 +57,14 @@ export function RetailSalesHistoryColumnFilter({ state, field }: { state: State;
       sort={headers.sort?.field === field ? headers.sort.direction : undefined}
       onApply={apply}
       onSort={(direction) => save({ ...headers, sort: direction ? { field, direction } : undefined })}
-      queryKey={["retail-history-column", state.companyKey, state.submittedFilters, state.customer?.id, state.headerFilters, field]}
+      queryKey={[
+        "retail-history-column",
+        state.companyKey,
+        state.submittedFilters,
+        state.customer?.id,
+        state.headerFilters,
+        field,
+      ]}
       loadOptions={async (search, offset, signal) => {
         const params = new URLSearchParams();
         const source = {
@@ -58,7 +76,8 @@ export function RetailSalesHistoryColumnFilter({ state, field }: { state: State;
           locationId: state.submittedFilters?.locationId,
           customerId: state.customer?.id,
         };
-        for (const [key, value] of Object.entries(source)) if (value !== undefined && value !== "") params.set(key, String(value));
+        for (const [key, value] of Object.entries(source))
+          if (value !== undefined && value !== "") params.set(key, String(value));
         params.set("headerField", field);
         params.set("timeZone", Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC");
         params.set("headerSearch", search);
