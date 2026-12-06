@@ -1,13 +1,4 @@
-import { useId, useMemo, useState } from "react";
-import { ColumnFilterMenu } from "@/components/ui/column-filter-menu";
 import { useCompany } from "@/contexts/CompanyContext";
-import type { HeaderSelection } from "@shared/columnHeaderFilters";
-import { applyLoadedColumnHeaders, loadedColumnFacet, searchLoadedColumnFacet } from "@shared/loadedColumnHeaders";
-import {
-  combinedInventoryContract,
-  combinedInventoryValues,
-  type CombinedInventoryField,
-} from "./combinedInventoryColumnFilters";
 import { Package, Warehouse, ChevronDown } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -18,6 +9,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SearchField } from "@/components/ui/search-field";
 import type { CombinedStockViewProps } from "./CombinedStockViewTypes";
+import { useCombinedInventoryHeaderFilters } from "./useCombinedInventoryHeaderFilters";
 import { useCombinedStockViewState } from "./useCombinedStockViewState";
 import { CombinedStockViewContent } from "./CombinedStockViewContent";
 import { CombinedStockExcelExport } from "./CombinedStockExcelExport";
@@ -52,37 +44,7 @@ function CombinedStockViewScoped({
   const { mobileCards, uniqueLocationNames, dropdownLocations, uniqueCategories, visibleLocations } =
     useCombinedStockViewState({ allInventoryLocations, allLocations, categoriesList, allStockLocationFilter });
 
-  const [query, setQuery] = useState<string | null>(null);
-  const instance = useId();
-  const state = useMemo(() => combinedInventoryContract.parse(query ?? undefined) ?? combinedInventoryContract.empty, [query]);
-  // useLocationInventoryQueries resolves only after every company-authorized page returns.
-  const filteredCombinedRows = useMemo(() => applyLoadedColumnHeaders(baseRows, state, combinedInventoryValues), [baseRows, state]);
-  const facets = useMemo(() => ({
-    name: loadedColumnFacet(baseRows, state, combinedInventoryValues, "name"),
-    category: loadedColumnFacet(baseRows, state, combinedInventoryValues, "category"),
-  }), [baseRows, state]);
-  const filtersActive = query !== null;
-  function save(next: typeof state) {
-    if (!combinedInventoryContract.fits(next)) return "Too many selected values.";
-    setQuery(combinedInventoryContract.encode(next));
-  }
-  function menu(field: CombinedInventoryField, surface: "table" | "mobile") {
-    return <ColumnFilterMenu
-      label={field === "name" ? "Item Name" : "Category"}
-      testId={`combined-stock-header-${surface}-${field}`}
-      selection={state.filters[field]}
-      sort={state.sort?.field === field ? state.sort.direction : undefined}
-      onApply={(selection?: HeaderSelection) => {
-        const next = { ...state, filters: { ...state.filters } };
-        if (selection) next.filters[field] = selection;
-        else delete next.filters[field];
-        return save(next);
-      }}
-      onSort={(direction) => save({ ...state, sort: direction ? { field, direction } : undefined })}
-      queryKey={["combined-stock-header", instance, field, facets[field]]}
-      loadOptions={async (search, offset) => searchLoadedColumnFacet(facets[field], search, offset)}
-    />;
-  }
+  const { filteredCombinedRows, filtersActive, menu, sortActive, reset } = useCombinedInventoryHeaderFilters(baseRows);
 
   return (
     <div className="space-y-4">
@@ -119,6 +81,7 @@ function CombinedStockViewScoped({
           >
             {menu("name", "mobile")}
             {uniqueCategories.length > 0 && menu("category", "mobile")}
+            {menu("totalQty", "mobile")}
           </div>
         )}
         {/* Filters row */}
@@ -219,7 +182,11 @@ function CombinedStockViewScoped({
               </PopoverContent>
             </Popover>
           )}
-          {filtersActive && <Button type="button" variant="outline" onClick={() => setQuery(null)}>Clear column filters</Button>}
+          {filtersActive && (
+            <Button type="button" variant="outline" onClick={reset}>
+              Clear column filters
+            </Button>
+          )}
           <CombinedStockExcelExport
             rows={filteredCombinedRows}
             visibleLocations={visibleLocations}
@@ -260,7 +227,7 @@ function CombinedStockViewScoped({
               formatAmount={formatAmount}
               mobileCards={mobileCards}
               renderColumnHeader={(field) => menu(field, "table")}
-              sortActive={!!state.sort}
+              sortActive={sortActive}
               openMovement={openMovement}
               uniqueCategories={uniqueCategories}
               visibleLocations={visibleLocations}

@@ -17,3 +17,10 @@ Additional surfaces to inventory include per-location inventory/group/stock move
 - Verify blank selection, multiple selected values, clear, sorting, and same row IDs/order in export. Numeric/date columns need their actual values and suitable filter controls. Do not compare formatted currencies as text.
 - On ledger-like pages, retain original opening/closing and running balances. If subset totals are shown, label them as filtered; filtering cannot revalue inventory or mutate transactions.
 - Confirm no partial deployment. Once coverage and regressions pass, use the normal release path. On the deployed commit, check each registered route with a permitted account and verify restricted roles do not gain access.
+
+## Condition and scope follow-up (branch only)
+
+- View All Stock consumes the shared condition menu for Item Name, Category (literal, case-insensitive Contains or Equals) and Total Quantity (numeric Equals, At Least, At Most, inclusive Between, and numeric sort). Existing checkboxes remain; a condition replaces the checkbox selection on the same column. The table, cards and Excel continue to use the same final rows. Cost and dynamic per-location headers remain unqualified.
+- The shared condition contract supports strict calendar-date operands and inclusive date ranges. A page must explicitly enable them and supply normalized calendar dates. No date page is qualified yet. Existing Stock Items and Tracking query contracts do not accept conditions until explicitly enabled.
+- The new Tracking header-row export is unavailable in All Companies mode because the generic export permission only covers the selected company. Single-company export still uses the existing permission gate and waits for complete rows. Existing unrelated export paths were not changed.
+- The [page discovery baseline](erp-column-filter-page-discovery.md) inventories permission entries and literal route candidates. It is a starting checklist, not proof that every table is wired or verified.

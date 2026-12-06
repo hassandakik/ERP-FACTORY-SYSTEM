@@ -250,7 +250,12 @@ export default function GITContainers(props: { embedded?: boolean }) {
               Clear column filters
             </Button>
           )}
-          <TrackingRowsExport rows={filteredContainers} fields={fields} ready={canExportCompleteRows} />
+          <TrackingRowsExport
+            rows={filteredContainers}
+            fields={fields}
+            ready={canExportCompleteRows}
+            allCompanies={allCompanies}
+          />
         </div>
 
         {activeFilterChips.length > 0 && (

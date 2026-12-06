@@ -33,14 +33,18 @@ export function CombinedStockViewContent({
             {renderColumnHeader("name")}
           </th>
           {uniqueCategories.length > 0 && (
-            <th className="text-left px-4 py-2.5 font-medium text-muted-foreground whitespace-nowrap">{renderColumnHeader("category")}</th>
+            <th className="text-left px-4 py-2.5 font-medium text-muted-foreground whitespace-nowrap">
+              {renderColumnHeader("category")}
+            </th>
           )}
           {visibleLocations.map((loc) => (
             <th key={loc.name} className="text-right px-4 py-2.5 font-medium text-muted-foreground whitespace-nowrap">
               {loc.name}
             </th>
           ))}
-          <th className="text-right px-4 py-2.5 font-medium text-muted-foreground whitespace-nowrap border-l">Total</th>
+          <th className="text-right px-4 py-2.5 font-medium text-muted-foreground whitespace-nowrap border-l">
+            {renderColumnHeader("totalQty")}
+          </th>
           <th className="text-right px-4 py-2.5 font-medium text-muted-foreground whitespace-nowrap">Avg Cost</th>
           <th className="text-right px-4 py-2.5 font-medium text-muted-foreground whitespace-nowrap">Total Value</th>
         </tr>

@@ -76,11 +76,15 @@ export function TrackingRowsExport({
   rows,
   fields,
   ready,
+  allCompanies,
 }: {
   rows: EnrichedContainerRow[];
   fields: readonly TrackingColumnField[];
   ready: boolean;
+  allCompanies: boolean;
 }) {
+  // RowsExportMenu checks export permission in the active company only.
+  if (allCompanies) return null;
   return (
     <RowsExportMenu
       title="Containers OTW"
