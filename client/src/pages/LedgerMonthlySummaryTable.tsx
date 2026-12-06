@@ -4,6 +4,8 @@ import { parseISO } from "date-fns";
 import { ChevronRight } from "lucide-react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
+import { ledgerMonthlyColumns } from "./accounts/ledgerMonthlyColumnHeaders";
 
 interface MonthlyData {
   month: number;
@@ -43,12 +45,16 @@ export function LedgerMonthlySummaryTable({
   formatShortDate,
   formatAmount,
   handleMonthClick,
+  scope,
 }: {
   data: LedgerMonthlySummaryData;
   formatShortDate: (date: Date | string) => string;
   formatAmount: (amount: number | string | null | undefined) => string;
   handleMonthClick: (month: number, year: number) => void;
+  scope: string;
 }) {
+  const months = Array.isArray(data.months) ? data.months : [];
+  const columnHeaders = useLoadedTableColumnMenus(months, ledgerMonthlyColumns, scope, "ledger-monthly");
   return (
     <Card>
       <CardHeader className="pb-0">
@@ -78,14 +84,24 @@ export function LedgerMonthlySummaryTable({
           Debit and credit show posted voucher movements. Net Movement shows the monthly result without changing
           vouchers, cash or other account balances.
         </p>
+        <div className="mb-2 flex flex-wrap gap-1 sm:hidden" data-testid="ledger-monthly-mobile-column-filters">
+          {columnHeaders.render("month", "mobile")}
+          {columnHeaders.render("debit", "mobile")}
+          {columnHeaders.render("credit", "mobile")}
+          {columnHeaders.render("net", "mobile")}
+        </div>
         <div className="border rounded-lg overflow-hidden">
           <Table mobileLayout="cards">
             <TableHeader className="sticky top-0 z-30 bg-background">
               <TableRow className="bg-muted/50">
-                <TableHead>Particulars</TableHead>
-                <TableHead className="text-right hidden sm:table-cell">Transactions</TableHead>
-                <TableHead className="hidden sm:table-cell"></TableHead>
-                <TableHead className="text-right">Net Movement</TableHead>
+                <TableHead>Particulars {columnHeaders.render("month", "desktop")}</TableHead>
+                <TableHead className="text-right hidden sm:table-cell">
+                  Transactions {columnHeaders.render("debit", "desktop")}
+                </TableHead>
+                <TableHead className="hidden sm:table-cell">{columnHeaders.render("credit", "desktop")}</TableHead>
+                <TableHead className="text-right">
+                  Net Movement {columnHeaders.render("net", "desktop")}
+                </TableHead>
                 <TableHead className="text-right">Closing Balance</TableHead>
                 <TableHead className="w-8"></TableHead>
               </TableRow>
@@ -115,7 +131,7 @@ export function LedgerMonthlySummaryTable({
               {(() => {
                 const startYear = parseISO(data.dateRange.startDate).getFullYear();
                 const startMonthNum = parseISO(data.dateRange.startDate).getMonth() + 1;
-                return (Array.isArray(data.months) ? data.months : []).map((month) => {
+                return columnHeaders.filteredRows.map((month) => {
                   const year = month.month >= startMonthNum ? startYear : startYear + 1;
                   return (
                     <TableRow

@@ -9,7 +9,7 @@ For each entry, inventory actual tables and tabs, data boundaries and paging, ro
 
 - [ ] `erp.accounts`: `/accounts`. Source: [`Accounts.tsx`](../../client/src/pages/Accounts.tsx)
 - [ ] `erp.accounts.historical-openings`: `/accounts/historical-openings`. Source: [`HistoricalOpenings.tsx`](../../client/src/pages/accounts/HistoricalOpenings.tsx)
-- [ ] `erp.accounts.ledger`: `/ledger-monthly/:accountId`, `/ledger-vouchers/:accountId/:year/:month`. Source: [`LedgerMonthlySummary.tsx`](../../client/src/pages/LedgerMonthlySummary.tsx), [`LedgerVouchers.tsx`](../../client/src/pages/LedgerVouchers.tsx)
+- [ ] `erp.accounts.ledger`: `/ledger-monthly/:accountId`, `/ledger-vouchers/:accountId/:year/:month`. Source: [`LedgerMonthlySummary.tsx`](../../client/src/pages/LedgerMonthlySummary.tsx), [`LedgerVouchers.tsx`](../../client/src/pages/LedgerVouchers.tsx). Table-level status: ledger-voucher drilldown is qualified separately; the monthly summary's main month table is qualified for Month, Debit, Credit and Net Movement. Its running Closing Balance is intentionally excluded. Rental allocation preview remains unqualified, so this combined route entry stays open.
 - [ ] `erp.vouchers.create`: `/vouchers`. Source: [`Vouchers.tsx`](../../client/src/pages/Vouchers.tsx)
 - [ ] `erp.vouchers.edit`: `/vouchers/:id/edit`. Source: [`LegacyVoucherEditRedirect.tsx`](../../client/src/pages/daybook/LegacyVoucherEditRedirect.tsx)
 - [ ] `erp.vouchers.detail`: `/voucher-detail/:voucherId`. Source: [`VoucherDetail.tsx`](../../client/src/pages/VoucherDetail.tsx)

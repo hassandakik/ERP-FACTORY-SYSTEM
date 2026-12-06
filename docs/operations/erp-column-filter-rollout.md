@@ -217,3 +217,11 @@ Factory `/factory/daybook` exposes one condensed transaction table. Date and Typ
 The rules apply to atomic entries before grouping, so group count and total are recomputed from the matching entries. Grouped Count and Total are derived values and intentionally have no independent rules. Amount visibility remains role-gated and no amount facet is mounted. Expanded voucher/bale/detail tables and the separate Activity tab are not qualified by this entry. The original Summary and Detailed signed Excel actions deliberately retain their existing toolbar scope and are not narrowed by these display-only criteria. No edits, voids, deletions, balances, production amounts or access checks changed.
 
 Focused fixtures cover 513 complete loaded entries with an off-page Date/Type match, grouping and total recomputation, and own-field-free facets. TypeScript and the existing Factory Daybook pagination route suite pass locally. Live role/device behavior, actual workbooks and a deployed browser remain open.
+
+## ERP, Factory and Properties → Ledger Monthly Summary
+
+The shared main month table at `/ledger-monthly/:accountId`, `/factory/ledger-monthly/:accountId` and `/properties/ledger-monthly/:accountId` now filters and sorts Month, Debit, Credit and Net Movement on desktop and phone. Its authenticated report returns the complete bounded month array for the authorized account and selected period, so rules run before the table displays rows. Blank Debit and Credit match the cells that are actually empty when their movement is zero.
+
+Closing Balance is a posted running value and is intentionally not filterable or recomputed. Filtering or sorting months does not change any row's original closing balance, the opening/closing cards, chart, or posted grand totals. The separate read-only rental service-month preview table is not qualified. This screen has no table Excel action, and navigation to month detail retains the original account and calendar month.
+
+Focused fixtures cover signed Net Movement, blank zero Debit/Credit cells and preservation of the original closing balance. The existing ledger report authorization/exactness suites remain the server boundary; a live role/device run and the known timezone-sensitive legacy monthly fixture remain open.
