@@ -3,11 +3,14 @@ import { screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import FactoryDaybook from "@/pages/factory/FactoryDaybook";
 import { factoryDaybookExportActions } from "@/pages/factory/daybook/factoryDaybookExportActions";
-import { exportOperationalWorkbook } from "@/lib/operationalExcelExport";
+import * as operationalExcelExport from "@/lib/operationalExcelExport";
 import { respond, type FakeHandler } from "./fakeApi";
 import { renderPage } from "./pageHarness";
 
-vi.mock("@/lib/operationalExcelExport", () => ({ exportOperationalWorkbook: vi.fn() }));
+// A spy on the real export module (no vi.mock) records each workbook request.
+const exportOperationalWorkbook = vi
+  .spyOn(operationalExcelExport, "exportOperationalWorkbook")
+  .mockResolvedValue(undefined as never);
 
 const date = "2026-11-11";
 const entry = {
@@ -80,7 +83,7 @@ it("downloads both complete monetary workbooks for a user with confirmed amount 
     await page.user.click(await screen.findByTestId("button-daybook-export"));
     await page.user.click(await screen.findByTestId(`export-option-daybook-${type}`));
     await waitFor(() => expect(exportOperationalWorkbook).toHaveBeenCalledTimes(index + 1));
-    expect(vi.mocked(exportOperationalWorkbook).mock.calls[index][0].sheets[0].rows[0]).toMatchObject({
+    expect(exportOperationalWorkbook.mock.calls[index][0].sheets[0].rows[0]).toMatchObject({
       Amount: 913.87,
     });
   }

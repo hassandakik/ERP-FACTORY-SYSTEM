@@ -1,5 +1,5 @@
-import { pool } from "../../../db";
-import type { PayrollAttendanceInput, PayrollWorkerInput } from "./workerPayAmounts";
+import { pool } from "../../db";
+import type { PayrollAttendanceInput, PayrollWorkerInput } from "../../routes/payroll/core/workerPayAmounts";
 
 interface WorkerDueInputs extends PayrollWorkerInput {
   id: number;

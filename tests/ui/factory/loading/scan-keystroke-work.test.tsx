@@ -12,40 +12,20 @@ import { vi } from "vitest";
 import type ExcelJS from "exceljs";
 import GroundScan from "@/pages/factory/GroundScan";
 import DailyScan from "@/pages/factory/DailyScan";
+import * as dailyScanPriority from "@/pages/factory/getDailyScanPriority";
+import * as groundScanUtils from "@/pages/factory/groundscan/utils";
+import * as excelHelper from "@/lib/excelHelper";
 import { DEFAULT_EXCEL_APPEARANCE_SETTINGS } from "../../../../shared/universal-excel/appearanceSettings";
 import { renderPage, respond } from "../../pageHarness";
 
-const spies = vi.hoisted(() => ({ prioritize: 0, deriveGround: 0 }));
-
-vi.mock("@/pages/factory/getDailyScanPriority", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/pages/factory/getDailyScanPriority")>();
-  return {
-    ...actual,
-    deriveDailyScanView: (...args: Parameters<typeof actual.deriveDailyScanView>) => {
-      spies.prioritize++;
-      return actual.deriveDailyScanView(...args);
-    },
-  };
-});
-
-vi.mock("@/pages/factory/groundscan/utils", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/pages/factory/groundscan/utils")>();
-  return {
-    ...actual,
-    deriveGroundScanList: (...args: Parameters<typeof actual.deriveGroundScanList>) => {
-      spies.deriveGround++;
-      return actual.deriveGroundScanList(...args);
-    },
-  };
-});
-
 const files = vi.hoisted(() => ({ written: [] as Array<{ workbook: ExcelJS.Workbook; name: string }> }));
-vi.mock("@/lib/excelHelper", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/excelHelper")>()),
-  writeFile: async (workbook: ExcelJS.Workbook, name: string) => {
-    files.written.push({ workbook, name });
-  },
-}));
+// Spies on the real modules (no vi.mock): each derivation pass is counted and
+// the workbook is captured instead of downloaded.
+const prioritize = vi.spyOn(dailyScanPriority, "deriveDailyScanView");
+const deriveGround = vi.spyOn(groundScanUtils, "deriveGroundScanList");
+vi.spyOn(excelHelper, "writeFile").mockImplementation(async (workbook, name) => {
+  files.written.push({ workbook, name });
+});
 
 const DAY = "/api/factory/daily-bale-scans";
 const ITEMS = "/api/factory/ground-scan-items";
@@ -94,8 +74,8 @@ function typeEachCharacter(input: HTMLElement, text: string) {
 }
 
 beforeEach(() => {
-  spies.prioritize = 0;
-  spies.deriveGround = 0;
+  prioritize.mockClear();
+  deriveGround.mockClear();
   files.written = [];
 });
 
@@ -110,9 +90,10 @@ describe("Daily Scan keystroke work", () => {
         ),
     });
     await screen.findByText("REF-2");
-    const before = spies.prioritize;
+    const before = prioritize.mock.calls.length;
+    expect(before).toBeGreaterThan(0);
     typeEachCharacter(screen.getByTestId("input-daily-scan-ref"), "REF-12345");
-    expect(spies.prioritize).toBe(before);
+    expect(prioritize).toHaveBeenCalledTimes(before);
     expect(screen.getByTestId("text-daily-scan-summary")).toHaveTextContent("150/300 verified");
   });
 
@@ -193,9 +174,10 @@ describe("Ground Scan keystroke work", () => {
       },
     });
     await screen.findByTestId("row-ground-scan-BL-1");
-    const before = spies.deriveGround;
+    const before = deriveGround.mock.calls.length;
+    expect(before).toBeGreaterThan(0);
     typeEachCharacter(screen.getByTestId("input-ground-scan"), "BL-99999");
-    expect(spies.deriveGround).toBe(before);
+    expect(deriveGround).toHaveBeenCalledTimes(before);
     expect(screen.getByTestId("text-ground-scan-count")).toHaveTextContent("300 bales scanned");
     expect(screen.getByTestId("text-ground-scan-weight")).toHaveTextContent("15,075 kg total weight");
   });

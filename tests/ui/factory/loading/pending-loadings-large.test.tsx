@@ -9,15 +9,16 @@ import { act, fireEvent, screen, waitFor, within } from "@testing-library/react"
 import { vi } from "vitest";
 import FactoryPendingLoadings from "@/pages/factory/FactoryPendingLoadings";
 import type { PendingLoad } from "@/pages/factory/FactoryPendingLoadingsTypes";
+import * as priorityScanLoadingControl from "@/pages/factory/PriorityScanLoadingControl";
 import { renderPage } from "../../pageHarness";
 
 const renders = vi.hoisted(() => ({ cards: 0 }));
-vi.mock("@/pages/factory/PriorityScanLoadingControl", () => ({
-  PriorityScanLoadingControl: () => {
-    renders.cards++;
-    return null;
-  },
-}));
+// A spy on the real module (no vi.mock): each card renders this control once,
+// so its render count is the number of card bodies rendered.
+vi.spyOn(priorityScanLoadingControl, "PriorityScanLoadingControl").mockImplementation(() => {
+  renders.cards++;
+  return null;
+});
 
 const COUNT = 250;
 const loads: PendingLoad[] = Array.from({ length: COUNT }, (_, i) => ({

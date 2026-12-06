@@ -3,7 +3,7 @@ import { isExcludedFromCompany12ManagementReports } from "../../lib/payrollOverp
 import type { Request } from "express";
 import { db } from "../../db";
 import { storage } from "../../storage";
-import { loadAccountListSuppliers } from "./accountListSuppliers";
+import { loadAccountListSuppliers } from "../../services/accounting/balances/accountListSuppliers";
 import { sql } from "drizzle-orm";
 import {
   assertPartyBalancePeriod,

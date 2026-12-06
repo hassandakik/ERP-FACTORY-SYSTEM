@@ -1,8 +1,8 @@
 import { and, asc, eq, isNull, or, sql } from "drizzle-orm";
 import { companyScopedSuppliers as suppliers } from "@shared/schema/supplierCompanyScope";
-import { db } from "../../db";
-import { liveVouchersOf } from "../../services/accounting/balances/ledgerBalanceEngine";
-import { higherPriorityTargetsAbsent } from "../../services/accounting/balances/partyLineRules";
+import { db } from "../../../db";
+import { liveVouchersOf } from "./ledgerBalanceEngine";
+import { higherPriorityTargetsAbsent } from "./partyLineRules";
 
 /** All-time directory membership is independent of the dates used to calculate balances. */
 export function loadAccountListSuppliers(companyId: number) {

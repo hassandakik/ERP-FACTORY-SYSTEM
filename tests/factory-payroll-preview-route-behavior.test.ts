@@ -37,7 +37,6 @@ function makeSelectBuilder(result: unknown[]) {
   return builder;
 }
 
-vi.mock("../server/routes/payroll/core/loadWorkerPayInputs", () => ({ loadWorkerPayInputs: harness.dueInputs }));
 vi.mock("../server/auth", () => ({
   requireAuth: (_req: unknown, _res: unknown, next: () => void) => next(),
 }));
@@ -50,6 +49,8 @@ vi.mock("../server/db", () => ({
   db: {
     select: harness.dbSelect,
   },
+  // loadWorkerPayInputs reads every worker's due inputs in one pool query.
+  pool: { query: async () => ({ rows: (await harness.dueInputs()) ?? [] }) },
 }));
 vi.mock("../server/routes/payroll/core/_helpers", () => ({
   getFactoryCompanyId: harness.getFactoryCompanyId,

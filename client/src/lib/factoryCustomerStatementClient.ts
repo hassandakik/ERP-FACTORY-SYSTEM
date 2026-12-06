@@ -1,7 +1,12 @@
 import { assertCompanyReadSnapshot, captureCompanyReadSnapshot } from "@/lib/companyCacheScope";
-import type { StatementData } from "./statementHelpers";
+import type { StatementData } from "@/pages/factory/factorycustomerstatement/statementHelpers";
 
-/** A single company-scoped, cancellable historical statement read. */
+/**
+ * A single company-scoped, cancellable historical Factory customer statement
+ * read. A typed client so the statement page does not call fetch() itself;
+ * apiRequest cannot be used because the read must honour the query's
+ * AbortSignal and answer 404 with null.
+ */
 export async function fetchFactoryCustomerStatement(
   customerId: string,
   filterDateFrom: string,

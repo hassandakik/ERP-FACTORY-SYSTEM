@@ -1,6 +1,6 @@
 import type Decimal from "decimal.js";
 import { toMoney } from "../../../lib/money";
-import { loadWorkerPayInputs } from "./loadWorkerPayInputs";
+import { loadWorkerPayInputs } from "../../../services/payroll/loadWorkerPayInputs";
 import { computeWorkerPayAmounts } from "./workerPayAmounts";
 
 interface PreviewPeriod {

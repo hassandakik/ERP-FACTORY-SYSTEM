@@ -4,7 +4,7 @@
  * reachable, and Print copies every row (react-to-print clones the table into
  * its own document, so off-screen chunks must be mounted before the copy).
  */
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import { vi } from "vitest";
 import { openLocations } from "./locationFixtures";
 import { emulateViewport } from "../../viewport";
@@ -12,26 +12,20 @@ import { emulateViewport } from "../../viewport";
 const ROWS = 1200;
 
 const printJob = vi.hoisted(() => ({ rowsCopied: -1, cardsCopied: -1 }));
-vi.mock("react-to-print", () => ({
-  useReactToPrint:
-    ({
-      contentRef,
-      onBeforePrint,
-      onAfterPrint,
-    }: {
-      contentRef: { current: HTMLElement | null };
-      onBeforePrint?: () => Promise<void>;
-      onAfterPrint?: () => void;
-    }) =>
-    async () => {
-      await onBeforePrint?.();
-      // What react-to-print clones into its print document.
-      const copy = contentRef.current!.cloneNode(true) as HTMLElement;
-      printJob.rowsCopied = copy.querySelectorAll('[data-testid^="row-product-"]').length;
+// The real react-to-print copies the print content with cloneNode before it
+// writes the copy into its print frame. Record what each copy holds.
+const cloneNode = Node.prototype.cloneNode;
+vi.spyOn(Node.prototype, "cloneNode").mockImplementation(function (this: Node, deep?: boolean) {
+  const copy = cloneNode.call(this, deep);
+  if (deep && copy instanceof HTMLElement) {
+    const rows = copy.querySelectorAll('[data-testid^="row-product-"]').length;
+    if (rows > printJob.rowsCopied) {
+      printJob.rowsCopied = rows;
       printJob.cardsCopied = copy.querySelectorAll('[data-testid^="card-product-"]').length;
-      onAfterPrint?.();
-    },
-}));
+    }
+  }
+  return copy;
+});
 
 /**
  * A browser where only the first screenful intersects (the chunk already
@@ -105,8 +99,9 @@ describe("Location inventory with 1,200 products", () => {
     expect(document.querySelector("tfoot")).toHaveTextContent(`Total (${ROWS} products)3,600$ 43,200$ 36,000180,000`);
 
     await page.user.click(screen.getByTestId("button-print"));
-    expect(printJob.rowsCopied).toBe(ROWS);
-    expect(mounted("row-product-")).toBe(40);
+    await waitFor(() => expect(printJob.rowsCopied).toBe(ROWS));
+    // react-to-print finishes asynchronously; the page then returns to its chunk.
+    await waitFor(() => expect(mounted("row-product-")).toBe(40));
 
     await page.user.click(screen.getByRole("button", { name: `Show all ${ROWS} rows` }));
     expect(mounted("row-product-")).toBe(ROWS);
@@ -124,10 +119,10 @@ describe("Location inventory with 1,200 products", () => {
     expect(screen.getByTestId("text-product-totals")).toHaveTextContent(`Total (${ROWS} products, 3,600 bales)`);
 
     await page.user.click(screen.getByTestId("button-print"));
-    expect(printJob.rowsCopied).toBe(ROWS);
+    await waitFor(() => expect(printJob.rowsCopied).toBe(ROWS));
     expect(printJob.cardsCopied).toBe(0);
     // Back to the phone cards after printing.
-    expect(mounted("row-product-")).toBe(0);
+    await waitFor(() => expect(mounted("row-product-")).toBe(0));
     expect(mounted("card-product-")).toBe(40);
 
     await page.user.click(screen.getByRole("button", { name: `Show all ${ROWS} rows` }));

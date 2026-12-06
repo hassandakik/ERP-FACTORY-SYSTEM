@@ -10,19 +10,11 @@ import React from "react";
 import { act, fireEvent, screen, within } from "@testing-library/react";
 import { vi } from "vitest";
 import FactoryContainerLoadingScan from "@/pages/factory/FactoryContainerLoadingScan";
+import * as loadedBales from "@/pages/factory/factorycontainerloadingscan/loadedBales";
 import { renderPage } from "../../pageHarness";
 
-const spies = vi.hoisted(() => ({ summarize: 0 }));
-vi.mock("@/pages/factory/factorycontainerloadingscan/loadedBales", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/pages/factory/factorycontainerloadingscan/loadedBales")>();
-  return {
-    ...actual,
-    summarizeLoadedBales: (...args: Parameters<typeof actual.summarizeLoadedBales>) => {
-      spies.summarize++;
-      return actual.summarizeLoadedBales(...args);
-    },
-  };
-});
+// A spy on the real module (no vi.mock): every grouping pass is counted.
+const summarize = vi.spyOn(loadedBales, "summarizeLoadedBales");
 
 const BALES = 240;
 const ARTICLES = 12;
@@ -54,14 +46,15 @@ function openLoading() {
 }
 
 beforeEach(() => {
-  spies.summarize = 0;
+  summarize.mockClear();
 });
 
 describe("Container Loading keystroke work", () => {
   it("does not regroup the loaded bales while a reference is typed", async () => {
     openLoading();
     await screen.findByTestId(`row-bale-${BALES}`);
-    const before = spies.summarize;
+    const before = summarize.mock.calls.length;
+    expect(before).toBeGreaterThan(0);
     const input = screen.getByTestId("input-scan-code");
     let value = "";
     for (const ch of "REF-99999") {
@@ -71,7 +64,7 @@ describe("Container Loading keystroke work", () => {
       });
     }
     expect(input).toHaveValue("REF-99999");
-    expect(spies.summarize).toBe(before);
+    expect(summarize).toHaveBeenCalledTimes(before);
   });
 
   it("shows every bale, group and total, newest first, and removes the chosen bale", async () => {

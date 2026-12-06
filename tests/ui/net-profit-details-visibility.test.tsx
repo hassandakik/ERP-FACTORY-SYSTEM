@@ -11,8 +11,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({ company: {} as Record<string, unknown>, reportOptions: vi.fn() }));
 
-vi.mock("@/contexts/CompanyContext", () => ({ useCompany: () => ({ selectedCompany: state.company }) }));
-
 vi.mock("@/pages/useNetProfitDetailsState", () => ({
   useNetProfitDetailsState: (...options: unknown[]) => {
     state.reportOptions(...options);
@@ -57,6 +55,10 @@ vi.mock("@/pages/NetProfitDetailsPageHeaderSection", () => ({
 vi.mock("@/pages/NetProfitFormulaCard", () => ({ NetProfitFormulaCard: () => null }));
 
 import NetProfitDetails from "@/pages/NetProfitDetails";
+import * as companyContext from "@/contexts/CompanyContext";
+
+// A spy on the real context module (no vi.mock) supplies the selected company.
+vi.spyOn(companyContext, "useCompany").mockImplementation(() => ({ selectedCompany: state.company }) as never);
 
 afterEach(() => cleanup());
 

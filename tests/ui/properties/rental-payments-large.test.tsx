@@ -9,15 +9,14 @@ import { screen, waitFor, within } from "@testing-library/react";
 import { vi } from "vitest";
 import PropertiesRentalPayments from "@/pages/properties/PropertiesRentalPayments";
 import ErpRentalPayments from "@/pages/erp/ErpRentalPayments";
+import * as erpReportExports from "@/erp-core/erpReportExports";
 import { renderPage } from "../pageHarness";
 
 const exported = vi.hoisted(() => ({ rows: [] as Array<Record<string, unknown>> }));
-vi.mock("@/erp-core/erpReportExports", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/erp-core/erpReportExports")>()),
-  exportErpReportRowsExcel: async ({ rows }: { rows: Array<Record<string, unknown>> }) => {
-    exported.rows = [...rows];
-  },
-}));
+// A spy on the real export module (no vi.mock) captures the exported rows.
+vi.spyOn(erpReportExports, "exportErpReportRowsExcel").mockImplementation(async ({ rows }) => {
+  exported.rows = [...(rows as Array<Record<string, unknown>>)];
+});
 
 class OffscreenIntersectionObserver {
   constructor(private callback: IntersectionObserverCallback) {}

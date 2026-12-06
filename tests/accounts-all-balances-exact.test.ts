@@ -8,7 +8,6 @@
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("../server/auth", () => ({ requireAuth: () => undefined }));
-vi.mock("../server/routes/accounts/accountListSuppliers", () => ({ loadAccountListSuppliers: async () => [] }));
 vi.mock("../server/routes/helpers/partyOpeningSide", () => ({ loadPartyOpeningSides: async () => new Map() }));
 vi.mock("../server/storage", () => ({
   storage: {
@@ -26,7 +25,11 @@ vi.mock("../server/storage", () => ({
     getAllCustomers: async () => [],
   },
 }));
-vi.mock("../server/db", () => ({ db: {} }));
+// The supplier directory query (loadAccountListSuppliers) finds no suppliers.
+vi.mock("../server/db", () => {
+  const noRows = { from: () => noRows, where: () => noRows, orderBy: async () => [] };
+  return { db: { select: () => noRows } };
+});
 
 // Wave 18 C: the balances are the balance engine's rows (its SQL sums the
 // lines exactly); a bank line that also names the ledger is the ledger's.

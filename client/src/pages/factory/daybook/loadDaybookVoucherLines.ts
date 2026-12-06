@@ -1,11 +1,12 @@
 import { assertCompanyReadSnapshot, captureCompanyReadSnapshot } from "@/lib/companyCacheScope";
+import { apiRequest } from "@/lib/queryClient";
 import type { DaybookEntry } from "./types";
 
 type VoucherLine = { accountName?: string; debitAmount?: string; creditAmount?: string };
 
 async function readVoucherLines(id: number): Promise<VoucherLine[]> {
-  const response = await fetch(`/api/vouchers/${id}/view-entries`, { credentials: "include" });
-  if (!response.ok) throw new Error("Voucher entries could not be loaded");
+  // apiRequest rejects a non-OK response; the caller reports any failure.
+  const response = await apiRequest("GET", `/api/vouchers/${id}/view-entries`);
   const raw = await response.json();
   const rows = Array.isArray(raw) ? raw : raw?.entries;
   if (!Array.isArray(rows) || rows.length === 0) throw new Error("Voucher journal has no available detail lines");

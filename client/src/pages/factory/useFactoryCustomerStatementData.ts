@@ -22,7 +22,7 @@ import {
   type StatementData,
 } from "./factorycustomerstatement/statementHelpers";
 import { confirmAction } from "@/components/ConfirmHost";
-import { fetchFactoryCustomerStatement } from "./factorycustomerstatement/fetchFactoryCustomerStatement";
+import { fetchFactoryCustomerStatement } from "@/lib/factoryCustomerStatementClient";
 
 const CUSTOMER_TABS = ["statement", "pricelist"] as const;
 type CustomerTab = (typeof CUSTOMER_TABS)[number];

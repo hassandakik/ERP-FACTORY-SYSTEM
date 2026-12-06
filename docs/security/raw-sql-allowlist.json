@@ -12550,8 +12550,8 @@
       "reason": "The comparison-page test checks the selected report period against recorded fake GET requests; the interpolated dates are test constants."
     },
     {
-      "id": "ff5b9ef3d9e40f301800",
-      "path": "server/routes/accounts/accountListSuppliers.ts",
+      "id": "b9e0206d1edbbd10ce07",
+      "path": "server/services/accounting/balances/accountListSuppliers.ts",
       "kind": "sql.raw",
       "context": "loadAccountListSuppliers",
       "classification": "allowlisted-identifier",

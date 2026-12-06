@@ -5,7 +5,7 @@ import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { getClientDate } from "../../../lib/dateUtils";
 import { requireAuth } from "../../../auth";
-import { loadWorkerPayInputs } from "./loadWorkerPayInputs";
+import { loadWorkerPayInputs } from "../../../services/payroll/loadWorkerPayInputs";
 import { MoneyDecimal, toMoney } from "../../../lib/money";
 import { getFactoryCompanyId } from "./_helpers";
 import { computeWorkerPayAmounts } from "./workerPayAmounts";

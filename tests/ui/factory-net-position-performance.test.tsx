@@ -6,22 +6,29 @@ import { useFactoryNetPositionState } from "@/pages/factory/useFactoryNetPositio
 import { useFactoryNetPositionDetailsState } from "@/pages/factory/useFactoryNetPositionDetailsState";
 import { useCustomNetPositionData } from "@/pages/factory/factorynetposition/components/useCustomNetPositionData";
 import { accountsWithVisibilityKeys } from "@/pages/factory/factorynetposition/accountVisibility";
+import * as companyContext from "@/contexts/CompanyContext";
+import * as currencyContext from "@/contexts/CurrencyContext";
+import * as userPreferences from "@/hooks/use-user-preferences";
+import * as accountDisplayOrder from "@/hooks/useAccountDisplayOrder";
 import type { FactoryNetPositionData } from "@/pages/factory/factorynetposition/detailsTypes";
 
 const selection = vi.hoisted(() => ({ companyId: 7 as number | null, loading: false, mode: "cost" }));
-vi.mock("@/contexts/CompanyContext", () => ({
-  useCompany: () => ({ selectedCompany: selection.companyId === null ? null : { id: selection.companyId } }),
-}));
-vi.mock("@/hooks/use-user-preferences", () => ({
-  useUserPreferences: () => ({
-    prefs: selection.loading ? undefined : { factoryNetPositionValuationMode: selection.mode },
-    isLoading: selection.loading,
-    isPending: false,
-    updatePref: vi.fn(),
-  }),
-}));
-vi.mock("@/contexts/CurrencyContext", () => ({ useCurrencyContext: () => ({ formatAmount: String }) }));
-vi.mock("@/hooks/useAccountDisplayOrder", () => ({ useAccountDisplayOrder: () => ({}) }));
+// Spies on the real modules (no vi.mock) supply the selected company, the
+// saved valuation mode, the currency formatter and the account order.
+vi.spyOn(companyContext, "useCompany").mockImplementation(
+  () => ({ selectedCompany: selection.companyId === null ? null : { id: selection.companyId } }) as never
+);
+vi.spyOn(userPreferences, "useUserPreferences").mockImplementation(
+  () =>
+    ({
+      prefs: selection.loading ? undefined : { factoryNetPositionValuationMode: selection.mode },
+      isLoading: selection.loading,
+      isPending: false,
+      updatePref: vi.fn(),
+    }) as never
+);
+vi.spyOn(currencyContext, "useCurrencyContext").mockImplementation(() => ({ formatAmount: String }) as never);
+vi.spyOn(accountDisplayOrder, "useAccountDisplayOrder").mockImplementation(() => ({}) as never);
 
 const endpoint = "/api/factory/net-position";
 let client: QueryClient;
