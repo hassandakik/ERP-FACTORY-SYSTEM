@@ -116,3 +116,20 @@ The Article Comparison supports all seven headers. The Verified Bale Manifest su
 The comparison and manifest filters operate on the complete authorized report section, not its separately capped Activity list. This is only an on-screen view: the full canonical print sections and the existing secured full-report workbook keep their original rows, order and scope. Filtered screen rows are excluded from printing when an alternate full section is present. The optional no-cost post-close workbook is separate and unchanged.
 
 Five focused local tests covered the loaded criteria/scope and both mounted report tables at 540 articles and 640 bales, including a late barcode with leading zeros, blank versus zero, preserved complete print markup, signed-revision scope and unavailable archived manifests. Physical phone, print preview, permission and release verification remain outstanding.
+
+### Dispatch report table coverage register
+
+This counts rendered tables in Factory → Sales → Loading Dispatch Report, not route patterns. The overall loading and single-trip routes reuse the same component; a section appears only where its existing data and scope allow it.
+
+| Rendered table                | Header coverage on rollout branch                                | Dataset boundary                                                                                                                   |
+| ----------------------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Truck trip overview           | Trip Number, Status, Verified Bales, Verified KG                 | Complete comparison trips, overall loading only                                                                                    |
+| Article comparison            | All seven existing headers                                       | Complete live or signed closure comparison                                                                                         |
+| Verified bale manifest        | Trip (overall only), Reference, Article, Product, KG, Scanned by | Complete live or archived manifest; unavailable old manifests stay unavailable; timezone-aware Scanned at pending                  |
+| Missing bale references       | All six existing headers                                         | Complete comparison discrepancies; independent section filters                                                                     |
+| Unexpected scanned references | All six existing headers                                         | Complete comparison discrepancies; independent section filters                                                                     |
+| Wrong-truck allocations       | All six existing headers                                         | Complete comparison discrepancies; independent section filters                                                                     |
+| Duplicate scan anomalies      | All six existing headers                                         | Complete comparison discrepancies; independent section filters                                                                     |
+| Recent activity               | Not wired                                                        | On-screen rendering shows latest 40; workbook capped at 10,000; needs authorized history query before claiming whole-set filtering |
+
+The five summary tables use one shared renderer. Print and the original Excel remain full-report outputs; no new export or role grant. The no-cost dispatch-close download is independent. Tested locally with independently scoped sibling filters, a 550-row discrepancy and late barcode, no matches, missing-vs-zero trip/weight rules, closure switches, numeric trip sort and original print order. Real device, print media and production role checks remain outstanding.

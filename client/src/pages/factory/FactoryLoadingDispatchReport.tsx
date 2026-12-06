@@ -3,13 +3,15 @@ import { Button } from "@/components/ui/button";
 import {
   FactoryLoadingDispatchReportSection,
   FactoryLoadingDispatchReportPrintStyles,
-  kg,
-  qty,
   tripNumber,
   useFactoryLoadingDispatchReportState,
 } from "./useFactoryLoadingDispatchReportState";
 import { FactoryLoadingDispatchArticleComparison } from "./FactoryLoadingDispatchArticleComparison";
 import { FactoryLoadingDispatchBaleManifest } from "./FactoryLoadingDispatchBaleManifest";
+import {
+  FactoryDispatchReportDiscrepancies,
+  FactoryDispatchReportTripOverview,
+} from "./FactoryDispatchReportSummaryTables";
 
 export default function FactoryLoadingDispatchReport() {
   const {
@@ -146,33 +148,7 @@ export default function FactoryLoadingDispatchReport() {
               </div>
             )}
 
-            {!report.trip && report.comparison.trips.length > 0 && (
-              <section className="dispatch-print-section space-y-2">
-                <h2 className="text-sm font-bold">Truck trip overview</h2>
-                <div className="dispatch-print-table overflow-x-auto rounded-lg border dark:border-slate-700">
-                  <table className="w-full min-w-[580px] text-left text-xs">
-                    <thead className="bg-slate-100 dark:bg-slate-800">
-                      <tr>
-                        <th className="px-2 py-2">Trip number</th>
-                        <th className="px-2 py-2">Status</th>
-                        <th className="px-2 py-2 text-right">Verified Bales</th>
-                        <th className="px-2 py-2 text-right">Verified KG</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {report.comparison.trips.map((t) => (
-                        <tr key={t.id} className="border-t dark:border-slate-700">
-                          <td className="px-2 py-2">{tripNumber(t.dispatchNumber)}</td>
-                          <td className="px-2 py-2">{t.status}</td>
-                          <td className="px-2 py-2 text-right font-mono">{qty(t.scannedBales)}</td>
-                          <td className="px-2 py-2 text-right font-mono">{kg(t.scannedWeightKg)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </section>
-            )}
+            <FactoryDispatchReportTripOverview report={report} routeScope={reportScope} />
 
             <FactoryLoadingDispatchArticleComparison report={report} routeScope={reportScope} />
 
@@ -182,50 +158,7 @@ export default function FactoryLoadingDispatchReport() {
               formatDisplayDateTime={formatDisplayDateTime}
             />
 
-            {(
-              [
-                ["Missing bale references", report.comparison.missingBales],
-                ["Unexpected scanned references", report.comparison.unexpectedBales],
-                ["Wrong-truck allocations", report.comparison.crossTripBales],
-                ["Duplicate scan anomalies", report.comparison.duplicateBales],
-              ] as const
-            ).map(([title, items]) =>
-              items.length ? (
-                <section key={title} className="dispatch-print-section space-y-2">
-                  <h2 className="text-sm font-bold">
-                    {title} ({qty(items.length)})
-                  </h2>
-                  <div className="dispatch-print-table overflow-x-auto rounded-lg border dark:border-slate-700">
-                    <table className="w-full min-w-[650px] text-left text-xs">
-                      <thead className="bg-slate-100 dark:bg-slate-800">
-                        <tr>
-                          <th className="px-2 py-2">Bale Reference</th>
-                          <th className="px-2 py-2">Article</th>
-                          <th className="px-2 py-2">Reason</th>
-                          <th className="px-2 py-2">Scanned Trip</th>
-                          <th className="px-2 py-2">Expected Trip</th>
-                          <th className="px-2 py-2 text-right">KG</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {items.map((b, i) => (
-                          <tr key={b.baleId + "-" + i} className="border-t dark:border-slate-700">
-                            <td className="px-2 py-1.5 font-mono">{b.baleReference}</td>
-                            <td className="px-2 py-1.5">{b.articleCode}</td>
-                            <td className="px-2 py-1.5">{b.reason?.replace(/_/g, " ") || "—"}</td>
-                            <td className="px-2 py-1.5">{b.dispatchNumber ? tripNumber(b.dispatchNumber) : "—"}</td>
-                            <td className="px-2 py-1.5">
-                              {b.expectedDispatchNumber ? tripNumber(b.expectedDispatchNumber) : "—"}
-                            </td>
-                            <td className="px-2 py-1.5 text-right font-mono">{kg(b.weightKg)}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </section>
-              ) : null
-            )}
+            <FactoryDispatchReportDiscrepancies report={report} routeScope={reportScope} />
 
             <section className="dispatch-print-section space-y-2">
               <h2 className="text-sm font-bold">Recent activity</h2>

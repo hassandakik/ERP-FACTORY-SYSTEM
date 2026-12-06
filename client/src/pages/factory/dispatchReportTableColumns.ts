@@ -72,3 +72,50 @@ export function dispatchReportScope(report: Report, routeScope: string) {
     report.closure?.revision,
   ]);
 }
+
+const discrepancyFields = ["reference", "article", "reason", "scannedTrip", "expectedTrip", "kg"] as const;
+export const discrepancySections = [
+  ["missingBales", "Missing bale references"],
+  ["unexpectedBales", "Unexpected scanned references"],
+  ["crossTripBales", "Wrong-truck allocations"],
+  ["duplicateBales", "Duplicate scan anomalies"],
+] as const;
+
+export function discrepancyReason(row: DispatchBaleRow) {
+  return row.reason?.replace(/_/g, " ") || null;
+}
+
+export const dispatchDiscrepancyColumns = defineLoadedTableColumns<DispatchBaleRow, (typeof discrepancyFields)[number]>(
+  discrepancyFields,
+  {
+    reference: "Bale Reference",
+    article: "Article",
+    reason: "Reason",
+    scannedTrip: "Scanned Trip",
+    expectedTrip: "Expected Trip",
+    kg: "KG",
+  },
+  { reference: "text", article: "text", reason: "text", scannedTrip: "number", expectedTrip: "number", kg: "number" },
+  {
+    reference: (row) => text(row.baleReference),
+    article: (row) => text(row.articleCode),
+    reason: discrepancyReason,
+    scannedTrip: (row) => n(row.dispatchNumber || null),
+    expectedTrip: (row) => n(row.expectedDispatchNumber || null),
+    kg: (row) => n(row.weightKg),
+  }
+);
+
+export type DispatchTripRow = Report["comparison"]["trips"][number];
+const tripFields = ["trip", "status", "bales", "kg"] as const;
+export const dispatchReportTripColumns = defineLoadedTableColumns<DispatchTripRow, (typeof tripFields)[number]>(
+  tripFields,
+  { trip: "Trip number", status: "Status", bales: "Verified Bales", kg: "Verified KG" },
+  { trip: "number", status: "text", bales: "number", kg: "number" },
+  {
+    trip: (row) => n(row.dispatchNumber),
+    status: (row) => text(row.status),
+    bales: (row) => n(row.scannedBales),
+    kg: (row) => n(row.scannedWeightKg),
+  }
+);

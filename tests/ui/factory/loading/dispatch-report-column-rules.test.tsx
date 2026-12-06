@@ -2,6 +2,8 @@ import { expect, it } from "vitest";
 import { applyLoadedColumnHeaders } from "@shared/loadedColumnHeaders";
 import {
   dispatchArticleColumns,
+  dispatchDiscrepancyColumns,
+  dispatchReportTripColumns,
   dispatchBaleColumns,
   dispatchReportScope,
   type DispatchArticleRow,
@@ -45,7 +47,7 @@ it("orders numeric truck and weight fields without changing barcode identity or 
     { baleId: 3, baleReference: "00003", articleCode: "B", productName: "Y", weightKg: 44.9, dispatchNumber: 1 },
   ];
   expect(
-    applyLoadedColumnHeaders(
+    applyLoadedColumnHeaders<(typeof rows)[number], (typeof columns.fields)[number]>(
       rows,
       {
         filters: {},
@@ -75,4 +77,55 @@ it("distinguishes loading, route/company, trip, and signed closure revision", ()
   expect(dispatchReportScope({ ...identity, closure: { ...identity.closure!, revision: 2 } }, "company:1")).not.toBe(
     first
   );
+});
+
+it("combines discrepancy reason with an unassigned trip without treating zero KG as blank", () => {
+  const columns = dispatchDiscrepancyColumns;
+  const base = {
+    baleReference: "000002",
+    articleCode: "A",
+    productName: "B",
+    baleId: 4,
+    weightKg: 0,
+    reason: "WRONG_TRUCK",
+  };
+  const rows = [
+    { ...base, dispatchNumber: 1 },
+    { ...base, baleReference: "000003", dispatchNumber: 0 },
+  ];
+  const visible = applyLoadedColumnHeaders<(typeof rows)[number], (typeof columns.fields)[number]>(
+    rows,
+    {
+      filters: {
+        reason: { mode: "include", values: ["WRONG TRUCK"] },
+        scannedTrip: { mode: "include", values: [null] },
+      },
+      conditions: { kg: { operator: "equals", value: "0" } },
+    },
+    columns.values,
+    columns.kinds
+  );
+  expect(visible.map((row) => row.baleReference)).toEqual(["000003"]);
+  expect(rows[1].reason).toBe("WRONG_TRUCK");
+});
+
+it("sorts truck trips numerically after filtering scanned bale counts", () => {
+  const columns = dispatchReportTripColumns;
+  const rows = [
+    { id: "2", dispatchNumber: 10, truckPlate: null, status: "CLOSED", scannedBales: 2, scannedWeightKg: 90.25 },
+    { id: "3", dispatchNumber: 1, truckPlate: null, status: "OPEN", scannedBales: 0, scannedWeightKg: 0 },
+    { id: "1", dispatchNumber: 2, truckPlate: null, status: "CLOSED", scannedBales: 1, scannedWeightKg: 45.125 },
+  ];
+  expect(
+    applyLoadedColumnHeaders<(typeof rows)[number], (typeof columns.fields)[number]>(
+      rows,
+      {
+        filters: {},
+        conditions: { bales: { operator: "gte", value: "1" } },
+        sort: { field: "trip", direction: "asc" },
+      },
+      columns.values,
+      columns.kinds
+    ).map((row) => row.id)
+  ).toEqual(["1", "2"]);
 });
