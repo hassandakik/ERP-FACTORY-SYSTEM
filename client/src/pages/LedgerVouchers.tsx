@@ -53,7 +53,7 @@ export default function LedgerVouchers() {
   const menus = useLoadedTableColumnMenus(
     fullRows,
     headerColumns,
-    JSON.stringify([readScope, routePrefix, accountId, year, month]),
+    JSON.stringify([readScope, routePrefix, accountId, year, month, periodFilter.fromDate, periodFilter.toDate]),
     "ledger-vouchers-column"
   );
   const visibleRows = menus.filteredRows;
@@ -66,7 +66,7 @@ export default function LedgerVouchers() {
     );
   }
 
-  // The existing full-month export is intentionally independent of column filters.
+  // The existing full-period export is intentionally independent of column filters.
   type ExportLine = { date: string; type: string; particulars: string; debit: number; credit: number; balance: number };
   const exportLines: ExportLine[] = data
     ? [
@@ -122,7 +122,7 @@ export default function LedgerVouchers() {
                   ]
                 : undefined
             }
-            period={{ from: periodFilter.fromDate, to: periodFilter.toDate }}
+            period={data ? { from: data.startDate, to: data.endDate } : undefined}
             resource="erp.accounts"
           />
         </PageHeader>
@@ -147,15 +147,14 @@ export default function LedgerVouchers() {
                       Ledger: {data.account.name}
                     </CardTitle>
                     <p className="text-sm text-muted-foreground">
-                      1/{data.monthName.substring(0, 3)}/{data.year} to {new Date(data.year, data.month, 0).getDate()}/
-                      {data.monthName.substring(0, 3)}/{data.year}
+                      {formatShortDate(data.startDate)} to {formatShortDate(data.endDate)}
                     </p>
                   </div>
                   <div className="text-right">
                     <p className="text-sm text-muted-foreground">
                       {visibleRows.length}
                       {menus.active ? ` of ${fullRows.length}` : ""} voucher(s)
-                      {menus.active && <span className="block">Totals and export stay full month</span>}
+                      {menus.active && <span className="block">Totals and export stay full period</span>}
                     </p>
                   </div>
                 </div>
@@ -210,7 +209,7 @@ export default function LedgerVouchers() {
                                 <p className="text-muted-foreground">
                                   {menus.active
                                     ? "No vouchers match the column filters"
-                                    : "No vouchers found for this month"}
+                                    : "No vouchers found for this period"}
                                 </p>
                               </TableCell>
                             </TableRow>

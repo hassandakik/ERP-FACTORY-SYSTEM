@@ -3,7 +3,7 @@ import type { ColumnValues } from "@shared/loadedColumnHeaders";
 import { isInternalHistoricalSupplierRoutineRow } from "@shared/internalHistoricalSupplierRoutineRow";
 import type { LedgerVouchersData } from "./LedgerVouchersHelpers";
 
-type LedgerLine = LedgerVouchersData["vouchers"][number] & { runningBalance: number };
+type LedgerLine = LedgerVouchersData["vouchers"][number];
 export const ledgerVoucherFields = ["date", "kind", "particulars"] as const;
 type Field = (typeof ledgerVoucherFields)[number];
 export const ledgerVoucherLabels: Record<Field, string> = { date: "Date", kind: "Type", particulars: "Particulars" };
@@ -14,21 +14,14 @@ export const ledgerVoucherValues: ColumnValues<LedgerLine, Field> = {
   particulars: (row) => row.particulars || null,
 };
 
-/** Calculate balances in posted order, before hiding entries or applying any displayed rule. */
+/** Presentation-only suppression; server balances include these posted entries. */
 export function prepareLedgerVoucherLines(data: LedgerVouchersData | undefined): LedgerLine[] {
-  if (!data) return [];
-  let balance = data.openingBalance;
-  return data.vouchers
-    .map((v) => {
-      balance = balance + v.credit - v.debit;
-      return { ...v, runningBalance: balance };
-    })
-    .filter((v) => !isInternalHistoricalSupplierRoutineRow({ ...v, voucherDate: v.date }));
+  return (data?.vouchers ?? []).filter((v) => !isInternalHistoricalSupplierRoutineRow({ ...v, voucherDate: v.date }));
 }
 
-export function readLedgerVoucherMonth(
+export function readLedgerVoucherPeriod(
   body: unknown,
-  scope: { companyId: number; accountId: number; year: number; month: number }
+  scope: { companyId: number; accountId: number; year: number; month: number; startDate: string; endDate: string }
 ): LedgerVouchersData {
   const report = body as LedgerVouchersData | null;
   if (
@@ -37,10 +30,19 @@ export function readLedgerVoucherMonth(
     report.account?.id !== scope.accountId ||
     report.year !== scope.year ||
     report.month !== scope.month ||
+    report.startDate !== scope.startDate ||
+    report.endDate !== scope.endDate ||
     !Array.isArray(report.vouchers) ||
-    report.vouchers.some((row) => row?.companyId !== scope.companyId)
+    report.vouchers.some(
+      (row) =>
+        row?.companyId !== scope.companyId ||
+        !Number.isFinite(row.runningBalance) ||
+        typeof row.date !== "string" ||
+        row.date < scope.startDate ||
+        row.date > scope.endDate
+    )
   ) {
-    throw new Error("The server did not return the complete ledger month for this account.");
+    throw new Error("The server did not return the complete ledger period for this account.");
   }
   return report;
 }

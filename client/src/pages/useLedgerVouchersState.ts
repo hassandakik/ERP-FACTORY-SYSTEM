@@ -11,7 +11,7 @@ import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { useCompany } from "@/contexts/CompanyContext";
 import { assertCompanyReadSnapshot, captureCompanyReadSnapshot, companyReadAbortError } from "@/lib/companyCacheScope";
 import type { AuthMe } from "@shared/apiTypes";
-import { readLedgerVoucherMonth } from "./ledgerVoucherHeaders";
+import { readLedgerVoucherPeriod } from "./ledgerVoucherHeaders";
 import { getInitialPeriodValue, type LedgerVouchersData } from "./LedgerVouchersHelpers";
 
 export function useLedgerVouchersState() {
@@ -75,7 +75,14 @@ export function useLedgerVouchersState() {
       if (!response.ok) throw new Error("Failed to fetch ledger vouchers");
       const body: unknown = await response.json();
       assertCompanyReadSnapshot(snapshot);
-      return readLedgerVoucherMonth(body, { companyId, accountId, year, month });
+      return readLedgerVoucherPeriod(body, {
+        companyId,
+        accountId,
+        year,
+        month,
+        startDate: periodFilter.fromDate,
+        endDate: periodFilter.toDate,
+      });
     },
     enabled: !!actor && !!companyId && !!accountId && !!year && !!month,
   });

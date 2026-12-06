@@ -3,15 +3,17 @@ import {
   ledgerVoucherKinds,
   ledgerVoucherValues,
   prepareLedgerVoucherLines,
-  readLedgerVoucherMonth,
+  readLedgerVoucherPeriod,
 } from "@/pages/ledgerVoucherHeaders";
 import type { LedgerVouchersData } from "@/pages/LedgerVouchersHelpers";
 import { applyLoadedColumnHeaders, loadedColumnFacet } from "@shared/loadedColumnHeaders";
 
-const scope = { companyId: 12, accountId: 55, year: 2026, month: 10 };
+const scope = { companyId: 12, accountId: 55, year: 2026, month: 10, startDate: "2026-10-01", endDate: "2026-10-31" };
 const base = {
   companyId: 12,
   account: { id: 55, code: "4001", name: "Test Ledger" },
+  startDate: scope.startDate,
+  endDate: scope.endDate,
   month: 10,
   monthName: "October",
   year: 2026,
@@ -34,9 +36,10 @@ describe("Shared ERP ledger vouchers column filters", () => {
       createdAt: "2026-10-14T12:00:00Z",
       debit: 0,
       credit: index === 0 ? 50 : 1,
+      runningBalance: 150 + index,
     }));
     const data = { ...base, vouchers: records, totals: { debit: 0, credit: 599 }, closingBalance: 699 };
-    const full = prepareLedgerVoucherLines(readLedgerVoucherMonth(data, scope));
+    const full = prepareLedgerVoucherLines(readLedgerVoucherPeriod(data, scope));
     const result = applyLoadedColumnHeaders<(typeof full)[number], keyof typeof ledgerVoucherValues>(
       full,
       {
@@ -70,12 +73,14 @@ describe("Shared ERP ledger vouchers column filters", () => {
       null,
       { ...base, companyId: 13 },
       { ...base, month: 11 },
+      { ...base, startDate: "2026-10-02" },
+      { ...base, endDate: "2026-10-30" },
       { ...base, account: { id: 56 } },
       { ...base, vouchers: [{ companyId: 13 }] },
       { data: [], total: 550 },
     ]) {
-      expect(() => readLedgerVoucherMonth(body, scope)).toThrow("complete ledger month");
+      expect(() => readLedgerVoucherPeriod(body, scope)).toThrow("complete ledger period");
     }
-    expect(readLedgerVoucherMonth(base, scope)).toBe(base);
+    expect(readLedgerVoucherPeriod(base, scope)).toBe(base);
   });
 });
