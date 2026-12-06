@@ -236,8 +236,6 @@ jobs:
   analyze:
     name: Analyze JavaScript / TypeScript
     # Cost control: CodeQL runs weekly and on demand, not on every PR/push.
-    # (A comment inside the `if: |-` block becomes part of the expression and
-    # makes GitHub reject the whole workflow file.)
     if: |-
       ((github.event_name == 'schedule' && (github.event.schedule == '23 4 * * 1'))
       || (github.event_name == 'workflow_dispatch' && (inputs.only == 'all' || inputs.only == 'codeql')))

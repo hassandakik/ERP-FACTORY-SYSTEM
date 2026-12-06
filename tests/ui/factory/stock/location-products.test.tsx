@@ -106,6 +106,7 @@ describe("Location inventory products", () => {
     const open = vi.spyOn(window, "open").mockReturnValue(null);
     const page = await openMain();
     await page.user.click(screen.getByTestId("button-export-location-excel"));
+    // Exports read the book view, which includes lost bales.
     expect(open).toHaveBeenCalledWith(INV_URL + "/export/excel?view=book", "_blank");
     await page.user.click(screen.getByTestId("link-product-8"));
     expect(page.path()).toBe("/factory/bale-product-history/8/11");

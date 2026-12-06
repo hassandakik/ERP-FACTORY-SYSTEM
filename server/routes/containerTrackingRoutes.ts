@@ -24,9 +24,8 @@ import { isEnabled as isCmaPublicEnabled } from "../lib/trackingProviders/cmaPub
 import { isConfigured as is17trackConfigured } from "../lib/trackingProviders/seventeenTrackProvider";
 import { isScraperAvailable } from "../lib/parcelsAppScraper";
 import { isHttpScraperAvailable } from "../lib/httpTrackingScraper";
+import { isPrivilegedRole } from "../lib/privilegedRoles";
 import { emptyBody, stringIdParams, validateRequest, type RequestSchemas } from "../lib/validateRequest";
-
-const ALLOWED_ROLES = ["Admin", "Developer", "Owner"] as const;
 
 // Every write route below answers 410 (tracking automation is disabled) and reads no input.
 // No client calls them any more, so they take no body; the id is never read.
@@ -34,8 +33,7 @@ const disabledActionInput = { body: emptyBody } satisfies RequestSchemas;
 const disabledContainerActionInput = { params: stringIdParams, body: emptyBody } satisfies RequestSchemas;
 
 function requireAllowedRole(req: Request, res: Response): boolean {
-  const role = req.user?.role;
-  if (!ALLOWED_ROLES.includes(role as "Developer" | "Admin" | "Owner")) {
+  if (!isPrivilegedRole(req.user?.role)) {
     res.status(403).json({ message: "Insufficient permissions" });
     return false;
   }

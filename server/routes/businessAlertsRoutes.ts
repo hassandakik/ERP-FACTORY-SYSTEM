@@ -2,6 +2,7 @@ import type { Express } from "express";
 import { getErrorMessage } from "../lib/httpHandlers";
 import { pool } from "../db";
 import { requireAuth } from "../auth";
+import { isPrivilegedRole } from "../lib/privilegedRoles";
 import { z } from "zod";
 import { emptyBody, emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../lib/validateRequest";
 import { runAlertChecks } from "./businessAlertsRoutesHelpers";
@@ -66,8 +67,7 @@ export function registerBusinessAlertRoutes(app: Express) {
   // POST /api/business-alerts/run-checks — trigger checks manually
   app.post("/api/business-alerts/run-checks", requireAuth, validateRequest(runChecksInput), async (req, res) => {
     try {
-      const role = req.session.currentRole ?? "";
-      if (!["Admin", "Developer", "Owner"].includes(role)) {
+      if (!isPrivilegedRole(req.session.currentRole)) {
         return res.status(403).json({ message: "Access denied" });
       }
       const companyId = req.session.currentCompanyId;

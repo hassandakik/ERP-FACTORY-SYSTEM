@@ -19,6 +19,7 @@ import fs from "fs";
 
 import { safeSendFile } from "./_helpers";
 import { registerContainerDocumentUploadRoutes } from "./registerContainerDocumentUploadRoutes";
+import { PRIVILEGED_ROLE_LIST, isPrivilegedRole } from "../../../lib/privilegedRoles";
 
 // client/src/components/AdminOverrideDialog.tsx; the handler keeps its own
 // "Username and password are required." answer for empty values.
@@ -62,8 +63,7 @@ export function registerFactoryDocsRoutes(app: Express) {
           return res.status(401).json({ message: "Invalid username or password." });
         }
 
-        // Confirm the user has an admin-level role (Admin / Owner / Developer)
-        const ADMIN_ROLES = ["Admin", "Owner", "Developer"];
+        const ADMIN_ROLES = [...PRIVILEGED_ROLE_LIST]; // Admin / Owner / Developer
         const companyId = req.session?.factoryCompanyId || req.session?.currentCompanyId;
 
         let hasAdminRole = false;
@@ -72,7 +72,7 @@ export function registerFactoryDocsRoutes(app: Express) {
             .select({ role: userCompanyRoles.role })
             .from(userCompanyRoles)
             .where(and(eq(userCompanyRoles.userId, targetUser.id), eq(userCompanyRoles.companyId, companyId)));
-          if (roleRow && ADMIN_ROLES.includes(roleRow.role)) hasAdminRole = true;
+          if (roleRow && isPrivilegedRole(roleRow.role)) hasAdminRole = true;
         }
 
         // Fallback: check any company role

@@ -15,11 +15,14 @@ vi.mock("@/lib/downloadBlob", () => downloads);
 beforeEach(() => downloads.downloadBlob.mockReset());
 
 const IMPORT = "/api/factory/bales/import";
+// Two active warehouses: with only one, the operational-location rule picks it
+// automatically and the user never chooses.
 const locations = [
   { id: 4, name: "Main Warehouse", active: true },
   // A second open warehouse: with only one, the picker preselects it.
   { id: 6, name: "Overflow Warehouse", active: true },
   { id: 5, name: "Closed Store", active: false },
+  { id: 6, name: "Side Store", active: true },
 ];
 
 async function workbook(rows: unknown[][], name = "bales.xlsx"): Promise<File> {

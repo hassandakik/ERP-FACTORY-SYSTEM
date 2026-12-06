@@ -12192,38 +12192,6 @@
       "reason": "Thin pool.query wrapper used only by this vitest suite against the disposable test database (server/db.ts NODE_ENV=test); no HTTP request, cookie, import file or external data reaches the SQL text."
     },
     {
-      "id": "95edf7eca8d75ce718bf",
-      "path": "tests/retail-sack-concurrency.test.ts",
-      "kind": "query-text",
-      "context": "<module>",
-      "classification": "test-fixture",
-      "userControlled": "no",
-      "dynamicInputs": [
-        {
-          "expression": "escapeIdentifier(name)",
-          "source": "tests/retail-sack-concurrency.test.ts:13 generates a fixed-prefix name from crypto.randomUUID()",
-          "validation": "PostgreSQL driver escapeIdentifier quotes the entire generated database identifier at the DDL call."
-        }
-      ],
-      "reason": "DROP DATABASE requires an identifier. The concurrent test uses the same private, generated UUID name for creation and cleanup and quotes it through node-postgres."
-    },
-    {
-      "id": "d64cc027c1e87410cb5e",
-      "path": "tests/retail-sack-concurrency.test.ts",
-      "kind": "query-text",
-      "context": "<module>",
-      "classification": "test-fixture",
-      "userControlled": "no",
-      "dynamicInputs": [
-        {
-          "expression": "escapeIdentifier(name)",
-          "source": "tests/retail-sack-concurrency.test.ts:13 generates a fixed-prefix name from crypto.randomUUID()",
-          "validation": "PostgreSQL driver escapeIdentifier quotes the entire generated database identifier at the DDL call."
-        }
-      ],
-      "reason": "CREATE DATABASE requires an identifier. The concurrent test uses the same private, generated UUID name for creation and cleanup and quotes it through node-postgres."
-    },
-    {
       "id": "31a6e40ba47150f3b81a",
       "path": "tests/ui/factory/targets/productionTargetsPage.tsx",
       "kind": "assembled-sql-text",
@@ -12338,11 +12306,11 @@
       "dynamicInputs": [
         {
           "expression": "PARENT_IMPORT_DESTINATION_SQL",
-          "source": "Exported string constant at server/services/intercompany/parentImportDestinationRead.ts:11, appended to the test's literal fixture CTE (tests/parent-import-supplier-destination-postgres.test.ts:14-37)",
-          "validation": "Code-owned constant SQL with $1-$3 placeholders only; the test's arguments [ids, [1, 8], 5] are bound parameters."
+          "source": "Exported constant in server/services/intercompany/parentImportDestinationRead.ts:11, a template literal with no interpolation",
+          "validation": "Constant query text; every value is a bound parameter."
         }
       ],
-      "reason": "Runs the production destination query against literal VALUES fixtures. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches the SQL text."
+      "reason": "Runs the production parent-import destination query over a literal fixture CTE; both pieces are constant text and every value is bound. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
       "id": "2efdadf03f3babdd55d1",
@@ -12354,11 +12322,11 @@
       "dynamicInputs": [
         {
           "expression": "PARENT_IMPORT_DESTINATION_SQL",
-          "source": "Exported string constant at server/services/intercompany/parentImportDestinationRead.ts:11, appended to the test's literal fixture CTE (tests/parent-import-supplier-destination-postgres.test.ts:14-37)",
-          "validation": "Code-owned constant SQL with $1-$3 placeholders only; the test's arguments [ids, [1], 5] are bound parameters."
+          "source": "Exported constant in server/services/intercompany/parentImportDestinationRead.ts:11, a template literal with no interpolation",
+          "validation": "Constant query text; every value is a bound parameter."
         }
       ],
-      "reason": "Runs the production destination query against literal VALUES fixtures. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches the SQL text."
+      "reason": "Runs the production parent-import destination query over a literal fixture CTE; both pieces are constant text and every value is bound. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
       "id": "c95e78b7b2d311eab75c",
@@ -12370,11 +12338,11 @@
       "dynamicInputs": [
         {
           "expression": "PARENT_IMPORT_DESTINATION_SQL",
-          "source": "Exported string constant at server/services/intercompany/parentImportDestinationRead.ts:11, appended to the test's literal fixture CTE (tests/parent-import-supplier-destination-postgres.test.ts:14-37)",
-          "validation": "Code-owned constant SQL with $1-$3 placeholders only; the test's arguments [ids, [8], 5] are bound parameters."
+          "source": "Exported constant in server/services/intercompany/parentImportDestinationRead.ts:11, a template literal with no interpolation",
+          "validation": "Constant query text; every value is a bound parameter."
         }
       ],
-      "reason": "Runs the production destination query against literal VALUES fixtures. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches the SQL text."
+      "reason": "Runs the production parent-import destination query over a literal fixture CTE; both pieces are constant text and every value is bound. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
       "id": "5f55f8121d8bcb8b35a5",
@@ -12386,11 +12354,43 @@
       "dynamicInputs": [
         {
           "expression": "PARENT_IMPORT_DESTINATION_SQL",
-          "source": "Exported string constant at server/services/intercompany/parentImportDestinationRead.ts:11, appended to the test's literal fixture CTE (tests/parent-import-supplier-destination-postgres.test.ts:14-37)",
-          "validation": "Code-owned constant SQL with $1-$3 placeholders only; the test's arguments [[100], [1, 8], 6] are bound parameters."
+          "source": "Exported constant in server/services/intercompany/parentImportDestinationRead.ts:11, a template literal with no interpolation",
+          "validation": "Constant query text; every value is a bound parameter."
         }
       ],
-      "reason": "Runs the production destination query against literal VALUES fixtures. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches the SQL text."
+      "reason": "Runs the production parent-import destination query over a literal fixture CTE; both pieces are constant text and every value is bound. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
+    },
+    {
+      "id": "95edf7eca8d75ce718bf",
+      "path": "tests/retail-sack-concurrency.test.ts",
+      "kind": "query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "escapeIdentifier(name)",
+          "source": "tests/retail-sack-concurrency.test.ts:13 generates a fixed-prefix name from crypto.randomUUID()",
+          "validation": "PostgreSQL driver escapeIdentifier quotes the entire generated database identifier at the DDL call."
+        }
+      ],
+      "reason": "DROP DATABASE requires an identifier. The concurrent test uses the same private, generated UUID name for creation and cleanup and quotes it through node-postgres."
+    },
+    {
+      "id": "d64cc027c1e87410cb5e",
+      "path": "tests/retail-sack-concurrency.test.ts",
+      "kind": "query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "escapeIdentifier(name)",
+          "source": "tests/retail-sack-concurrency.test.ts:13 generates a fixed-prefix name from crypto.randomUUID()",
+          "validation": "PostgreSQL driver escapeIdentifier quotes the entire generated database identifier at the DDL call."
+        }
+      ],
+      "reason": "CREATE DATABASE requires an identifier. The concurrent test uses the same private, generated UUID name for creation and cleanup and quotes it through node-postgres."
     }
   ]
 }

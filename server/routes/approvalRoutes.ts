@@ -2,6 +2,7 @@ import type { Express } from "express";
 import { getErrorMessage } from "../lib/httpHandlers";
 import { db } from "../db";
 import { requireAuth } from "../auth";
+import { isPrivilegedRole } from "../lib/privilegedRoles";
 import { validateRequest } from "../lib/validateRequest";
 import { approvalRequests } from "@shared/schema";
 import { eq, and, desc } from "drizzle-orm";
@@ -12,10 +13,9 @@ export function registerApprovalRoutes(app: Express) {
   // ── List all requests for company (Admin / Developer / Owner only) ──────────
   app.get("/api/approvals", requireAuth, async (req, res) => {
     try {
-      const role = req.session.currentRole ?? "";
       const companyId = req.session.currentCompanyId;
       if (!companyId) return res.status(400).json({ message: "No company selected" });
-      if (!["Admin", "Developer", "Owner"].includes(role)) {
+      if (!isPrivilegedRole(req.session.currentRole)) {
         return res.status(403).json({ message: "Access denied" });
       }
       const { status } = req.query;

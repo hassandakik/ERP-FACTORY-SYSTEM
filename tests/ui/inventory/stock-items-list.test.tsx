@@ -5,7 +5,7 @@
  */
 import { screen, waitFor, within } from "@testing-library/react";
 import { respond } from "../pageHarness";
-import { APPLE, choose, itemsPage, openStockItems, waitForItems } from "./stockItemsPage";
+import { APPLE, BANANA, choose, itemsPage, openStockItems, waitForItems } from "./stockItemsPage";
 
 describe("Stock Items – list", () => {
   it("shows each item with its group, grade, category, aliases and status", async () => {
@@ -59,6 +59,46 @@ describe("Stock Items – list", () => {
     expect(screen.getByTestId("input-search")).toHaveValue("");
     expect(screen.getByRole("combobox", { name: "Stock group" })).toHaveTextContent("All Groups");
     expect(await screen.findByTestId("row-stock-item-2")).toBeInTheDocument();
+  });
+
+  it("loads a column's values from the server and filters the list by the chosen ones", async () => {
+    const page = openStockItems({
+      api: (api) =>
+        api.get("/api/stock-items", ({ query }) => {
+          if (query.has("headerField")) return { values: ["Fruit", null], nextOffset: null };
+          return query.has("page") ? itemsPage([APPLE, BANANA]) : [APPLE, BANANA];
+        }),
+    });
+    await waitForItems();
+    await page.user.click(screen.getByTestId("stock-column-filter-table-group"));
+    const values = await screen.findByLabelText("Group values");
+    await waitFor(() => expect(within(values).getAllByRole("checkbox")).toHaveLength(2));
+    const lookup = page.api.callsTo("GET", "/api/stock-items").find((call) => call.query.has("headerField"));
+    expect(Object.fromEntries(lookup?.query ?? [])).toMatchObject({ headerField: "group", headerOffset: "0" });
+    await page.user.click(within(values).getAllByRole("checkbox")[1]);
+    await page.user.click(screen.getByRole("button", { name: "Apply" }));
+    await waitFor(() => {
+      const last = page.api
+        .callsTo("GET", "/api/stock-items")
+        .filter((call) => !call.query.has("headerField"))
+        .at(-1);
+      expect(JSON.parse(last?.query.get("headerFilters") ?? "{}")).toEqual({
+        filters: { group: { mode: "exclude", values: [null] } },
+      });
+    });
+  });
+
+  it("reports a column whose values cannot load", async () => {
+    const page = openStockItems({
+      api: (api) =>
+        api.get("/api/stock-items", ({ query }) => {
+          if (query.has("headerField")) return respond(500, { message: "down" });
+          return query.has("page") ? itemsPage([APPLE, BANANA]) : [APPLE, BANANA];
+        }),
+    });
+    await waitForItems();
+    await page.user.click(screen.getByTestId("stock-column-filter-table-group"));
+    expect(await screen.findByRole("button", { name: "Could not load values. Retry" })).toBeInTheDocument();
   });
 
   it("switches to the grid layout", async () => {

@@ -7,6 +7,7 @@ import { ContainerOffloadLifecycleError } from "./types";
 import { MoneyDecimal, toMoney } from "../../../lib/money";
 import { isPerpetualInventoryActive } from "../../accounting/perpetualInventory/cutover";
 import { isSupplierPartnerCompany } from "../../accounting/perpetualInventory/linkedJournal";
+import { PRIVILEGED_ROLES } from "../../../lib/privilegedRoles";
 
 /** The inventory row an offload locks FOR UPDATE before rewriting its cost. */
 export type InventoryLockRow = { id: number; quantity: string; total_value: string };
@@ -149,7 +150,7 @@ export const OFFLOAD_COST_CORRECTION_FORBIDDEN_CODE = "CONTAINER_OFFLOAD_COST_CO
 export const OFFLOAD_COST_CORRECTION_FORBIDDEN_MESSAGE =
   "Only an Admin or Owner can correct the cost of stock already on hand during an offload.";
 
-export const OFFLOAD_COST_CORRECTION_ROLES = new Set(["Admin", "Owner", "Developer"]);
+export const OFFLOAD_COST_CORRECTION_ROLES = new Set<string>(PRIVILEGED_ROLES);
 
 export interface OffloadCostCorrectionApprover {
   /** The caller's company role; cost corrections need Admin or Owner. */

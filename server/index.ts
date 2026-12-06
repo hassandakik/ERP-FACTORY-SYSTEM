@@ -30,6 +30,7 @@ import { permissionResponseObserver } from "./middleware/permissionResponseObser
 import { registerWebSocketHttpFallback, setupWS } from "./wsServer";
 import { readGlobalForceRefreshToken } from "./services/globalForceRefresh";
 import { requestLogger } from "./middleware/requestLogger";
+import { serverErrorRedaction } from "./middleware/serverErrorRedaction";
 import { bandwidthDebugMiddleware } from "./middleware/bandwidthDebug";
 import { apiRateLimit } from "./middleware/apiRateLimit";
 import { logger } from "./lib/logger";
@@ -52,6 +53,7 @@ import { startSchedulersIfEnabled } from "./startSchedulersIfEnabled";
 import { prepareServerListen } from "./prepareServerListen";
 import { runBootDataOperations } from "./runBootDataOperations";
 import { runBootHistoricalReconciliation } from "./runBootHistoricalReconciliation";
+import { isPrivilegedRole } from "./lib/privilegedRoles";
 
 registerProcessErrorHandlers();
 // A PC's local read-only copy (desktop app only) runs no background jobs.
@@ -142,6 +144,8 @@ app.use(buildVersionHeader(BUILD_VERSION));
 
 // Structured HTTP request logger — fires on res.finish, never logs secrets
 app.use(requestLogger);
+// Production 500 answers carry a generic message and the request id, never the internal error text.
+app.use(serverErrorRedaction());
 
 // Bandwidth debug logging — only active when BANDWIDTH_DEBUG=true.
 // Logs any response ≥ 500 KB: method, path, status, size, duration.
@@ -194,7 +198,7 @@ let startupDataReady = false;
     try {
       // The server selects the signal using the authenticated session's
       // effective role. Never trust a client-provided role for this decision.
-      const target = ["Admin", "Owner", "Developer"].includes(req.session.currentRole ?? "") ? "privileged" : "regular";
+      const target = isPrivilegedRole(req.session.currentRole ?? "") ? "privileged" : "regular";
       const forceRefreshToken = await readGlobalForceRefreshToken(target);
       res.json({ version: BUILD_VERSION, forceRefreshToken, refreshAudience: target });
     } catch (error) {

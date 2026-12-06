@@ -110,7 +110,7 @@ if want static; then
   step ci-node-tests 'node --test tests/ci-*.node.test.mjs'
   step pr-protection-policy 'node scripts/verify-pr-protection-policy.mjs'
   for s in verify:env-docs audit:type-escapes verify:clean-maintenance-types test:type-env-policy audit:doc-index \
-    audit:write-routes audit:write-evidence audit:write-validation audit:toolchain audit:scripts audit:ui-unification check:raw-sql; do
+    audit:write-routes audit:write-evidence audit:write-validation audit:toolchain audit:scripts audit:ui-unification audit:layering-debt check:raw-sql; do
     step "${s//:/-}" "npm run $s"
   done
   step route-access-coverage 'DATABASE_URL= npm run verify:route-access-coverage'

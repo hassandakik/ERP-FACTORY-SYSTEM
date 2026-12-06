@@ -14,6 +14,7 @@ import {
   type ProductionTargetBonusWorker,
 } from "@shared/factoryProductionTargetBonusCore";
 import { parseDate, todayBeirut, rangeFrom, readRates } from "./productionTargetBonusCoreRoutesHelpers";
+import { isPrivilegedRole } from "../../lib/privilegedRoles";
 
 /** READ-ONLY previews and append-only settings. No bonuses are posted here. */
 // The settings handler keeps its own checks and message; this fixes the shape.
@@ -33,8 +34,7 @@ const saveSettingsInput = {
 const companyFor = (req: Request) => Number(req.session.factoryCompanyId || req.session.currentCompanyId) || null;
 function hasBonusAccess(req: Request, res: Response): boolean {
   const role = String(req.session.currentRole || req.user?.role || "");
-  if (["Admin", "Owner", "Developer"].includes(role) || Number(req.session.factoryAdminOverrideUntil || 0) > Date.now())
-    return true;
+  if (isPrivilegedRole(role) || Number(req.session.factoryAdminOverrideUntil || 0) > Date.now()) return true;
   res.status(403).json({ message: "Admin or owner authorization required" });
   return false;
 }
