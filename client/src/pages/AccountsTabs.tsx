@@ -119,6 +119,7 @@ export function AccountsTabs({
                   onSwap={accountOrder.swap}
                   onMove={accountOrder.move}
                   isSavingOrder={accountOrder.isSaving}
+                  filterScope={`${model.selectedCompany?.id ?? "none"}:${model.currentUser?.role ?? "viewer"}:${model.appMode}`}
                 />
               )}
             </div>

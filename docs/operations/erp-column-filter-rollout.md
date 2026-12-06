@@ -246,6 +246,14 @@ Focused component checks cover distinct supplier currency pools, unchanged suppl
 
 The next highest-impact unresolved groups are the separate ERP/Factory stock and location-inventory movement tables, Factory accounting cash/bank/open-items statements, and ERP sales/stock reports. Each needs its own proven authorization, paging and export boundary; the broad TSX markup scan is not a completion metric.
 
+## Account Directory and ERP Containers
+
+The primary grouped Account Directory uses the complete company-scoped `/api/accounts/all` response (or the existing Factory-pinned equivalent) before applying the existing search, display layout and zero-balance rule. Account Name and Account ID now have shared selection, condition and sort controls. Group and child relationships are reconstructed after the rules, so a matching child remains reachable even when its parent does not match. The rules are isolated by company, role and application mode. Balance is intentionally excluded because it may be hidden by role, can include native-wallet presentation and group-derived values, and must not become a facet. Overview account counts and balances retain their original full-list scope; statement/export actions are separate.
+
+ERP `/containers` now applies Container, Supplier, Status, Import Date and Offloaded Date rules to the complete unsold list returned by the existing active-container endpoint, including its already-authorized linked destination rows. Existing search, status and supplier controls run first. Desktop and phone expose the same rule state, and the permission-gated **Export Excel (Filtered)** consumes the same filtered order. Summary cards and their cost total retain their original toolbar/full-list scopes; **Export All (Full)** is unchanged. No cost field enters a facet, so roles denied container costs cannot infer them.
+
+Focused checks cover Account Name and numeric Account ID sorting, phone/desktop controls, unchanged account overview totals, grouped-layout and drag regressions, container phone/desktop controls, unchanged summary counts, filtered workbook row parity and existing export cost-field roles. The separate sold-container list, Supplier Partner list, full export, container details/offload items and Analytics container report remain explicit gaps.
+
 ## Daybook SQL ordering and literal search correction
 
 Numbered ERP/Properties Daybook pages now use the same allowlisted header expression plus date/type/id tie breakers both when selecting `page_rows` and when serializing the JSON array. Literal Contains and facet searches escape PostgreSQL `%`, `_` and backslash, matching the shared client matcher. Disposable PGlite execution verified two mixed voucher/offload pages with exact IDs `2,3` then `4,1`, plus positive and negative percent/underscore/backslash matches. No production database or credentials were used.
