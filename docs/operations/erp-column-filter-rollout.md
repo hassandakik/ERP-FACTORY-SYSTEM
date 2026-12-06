@@ -232,9 +232,19 @@ The shared opened-account statement on ERP `/accounts` and Properties `/properti
 
 Running balances are calculated over every original posted and historical presentation row before column rules run. A rule or sort therefore never recalculates a row balance. Opening, closing and period totals remain the full selected statement period, and selection is cleared when a rule changes so hidden vouchers cannot be bulk-mutated. Original server Excel/PDF/WhatsApp outputs keep their full period scope. Browser printing uses a separate full-period copy and is not narrowed by display rules.
 
-Debit and Credit are intentionally excluded: their cells can show transaction-native amounts and currencies, so one numeric rule would mix units. Balance is intentionally excluded because it is a posted running value. Factory's dedicated supplier-intelligence statement, broker statement, native EUR statement, customer destination, historical-reference subtable and other auxiliary statement tables remain separate gaps.
+Debit and Credit are intentionally excluded: their cells can show transaction-native amounts and currencies, so one numeric rule would mix units. Balance is intentionally excluded because it is a posted running value. Factory customer destination, historical-reference subtable and other auxiliary statement tables remain separate gaps.
 
 Focused checks cover a 513-row off-chunk match with an unchanged running balance, literal punctuation, exact dates, complete-chain acceptance, and refusal of missing, duplicate or changing totals. Existing account statement actions, desktop table, mobile cards, full-period totals and print-copy isolation pass locally.
+
+## Factory supplier, broker and native EUR statements
+
+Three separate statement surfaces now use the shared loaded-row controls only after their existing authenticated endpoints return the complete authorized list. The supplier-intelligence currency-pool tables filter Container, Date, Origin, Status, Kg, Rate and Goods Value independently per currency. The broker visual statement's container table filters Supplier, Container, Date, Unit Price and Weight over the complete company-scoped broker/date-window result. The native EUR wallet statement filters Date, Particulars, Type and Notes over its complete selected period on desktop and phone.
+
+Supplier and broker currency summaries deliberately retain the server's full statement totals, and the broker's multi-currency Goods, Freight, Commission and Total columns have no numeric rules. Supplier Commission and Total Owed are also excluded because the displayed commission can use a different currency and the all-in basis has distinct pre/post-offload semantics. EUR Debit and Credit are excluded from this slice, while its posted running Balance is never filterable or recalculated. EUR opening/closing, transaction totals and the original server PDF/Excel remain full-period outputs. Changing a EUR rule clears bulk selection and Select All is restricted to currently displayed eligible payments, preventing an invisible payment from being deleted.
+
+Focused component checks cover distinct supplier currency pools, unchanged supplier balances, mixed-currency broker totals, full-period EUR totals/running balances, visible-only bulk selection and unchanged full-period export URLs. The supplier directory's separate settlement ledger and broker consolidated ledger/payment tables remain unqualified, as do linked-supplier exposure, currency pools outside the supplier-intelligence container tables, and live role/device/workbook verification.
+
+The next highest-impact unresolved groups are the separate ERP/Factory stock and location-inventory movement tables, Factory accounting cash/bank/open-items statements, and ERP sales/stock reports. Each needs its own proven authorization, paging and export boundary; the broad TSX markup scan is not a completion metric.
 
 ## Daybook SQL ordering and literal search correction
 
