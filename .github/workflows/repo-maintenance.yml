@@ -15,11 +15,8 @@
 name: Repository Maintenance
 
 on:
-  push:
-    branches:
-      - main
   schedule:
-    - cron: "*/15 * * * *"
+    - cron: "7 */6 * * *"
     - cron: "43 4 * * *"
     - cron: "29 2 * * 3"
     - cron: "17 4 * * 1"
@@ -43,7 +40,7 @@ permissions: {}
 
 concurrency:
   group: repo-maintenance-${{ github.event_name }}-${{ github.event.schedule || inputs.only || '' }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event.schedule == '*/15 * * * *' || (github.event_name == 'workflow_dispatch' && inputs.only == 'production-canary') }}
+  cancel-in-progress: ${{ github.event.schedule == '7 */6 * * *' || (github.event_name == 'workflow_dispatch' && inputs.only == 'production-canary') }}
 
 jobs:
   paths:
@@ -96,7 +93,7 @@ jobs:
   canary:
     name: Verify production health
     if: |-
-      ((github.event_name == 'schedule' && (github.event.schedule == '*/15 * * * *'))
+      ((github.event_name == 'schedule' && (github.event.schedule == '7 */6 * * *'))
       || (github.event_name == 'workflow_dispatch' && inputs.only == 'production-canary'))
     permissions:
       contents: read
