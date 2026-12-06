@@ -17,6 +17,8 @@ beforeEach(() => downloads.downloadBlob.mockReset());
 const IMPORT = "/api/factory/bales/import";
 const locations = [
   { id: 4, name: "Main Warehouse", active: true },
+  // A second open warehouse: with only one, the picker preselects it.
+  { id: 6, name: "Overflow Warehouse", active: true },
   { id: 5, name: "Closed Store", active: false },
 ];
 

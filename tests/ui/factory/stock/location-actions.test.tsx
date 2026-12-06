@@ -98,14 +98,14 @@ describe("Remove bales from stock", () => {
     const page = await openMain({ api: (api) => api.post(REMOVE_URL, { removed: 3 }) });
     const box = await openRemove(page);
     expect(box.getByText(/Remove bales of/)).toHaveTextContent(
-      "Remove bales of Shirts from Main. Current stock: 10 bale(s)."
+      "Remove bales of Shirts from Main. Current stock: 8 bale(s)."
     );
     const qty = box.getByLabelText("Quantity to Remove");
     await page.user.clear(qty);
     await page.user.type(qty, "25");
-    // Never more than the bales in stock.
-    expect(qty).toHaveValue(10);
-    await page.user.type(qty, "3", { initialSelectionStart: 0, initialSelectionEnd: 2 });
+    // Never more than the available bales (10 in stock, 2 of them on a loading).
+    expect(qty).toHaveValue(8);
+    await page.user.type(qty, "3", { initialSelectionStart: 0, initialSelectionEnd: 1 });
     expect(qty).toHaveValue(3);
     await page.user.type(box.getByLabelText("Reason"), "damaged");
     await page.user.type(box.getByLabelText("Supervisor Username"), "boss");

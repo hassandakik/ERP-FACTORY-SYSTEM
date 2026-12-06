@@ -106,7 +106,7 @@ describe("Location inventory products", () => {
     const open = vi.spyOn(window, "open").mockReturnValue(null);
     const page = await openMain();
     await page.user.click(screen.getByTestId("button-export-location-excel"));
-    expect(open).toHaveBeenCalledWith(INV_URL + "/export/excel", "_blank");
+    expect(open).toHaveBeenCalledWith(INV_URL + "/export/excel?view=book", "_blank");
     await page.user.click(screen.getByTestId("link-product-8"));
     expect(page.path()).toBe("/factory/bale-product-history/8/11");
   });
@@ -131,7 +131,7 @@ describe("Location list", () => {
 
     await page.user.click(screen.getByTestId("button-export-all-locations"));
     await waitFor(() => expect(downloadFromUrl).toHaveBeenCalledTimes(1));
-    expect(downloadFromUrl.mock.calls[0][0]).toBe("/api/factory/location-inventory/export/all");
+    expect(downloadFromUrl.mock.calls[0][0]).toBe("/api/factory/location-inventory/export/all?view=book");
     expect(downloadFromUrl.mock.calls[0][1].fileName).toMatch(/location.inventory.all.*\.xlsx$/);
   });
 
