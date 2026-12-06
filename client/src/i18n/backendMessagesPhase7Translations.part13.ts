@@ -534,4 +534,9 @@ export const backendMessagesPhase7TranslationsPart13: readonly Phase7BackendMess
     ar: "تم تحديث الصلاحيات الفردية",
     fr: "Accès individuel mis à jour",
   },
+  {
+    en: "Per-person exceptions moved to Individual access in Users & Permissions.",
+    ar: "نُقلت الاستثناءات الخاصة بكل شخص إلى الصلاحيات الفردية في المستخدمون والصلاحيات.",
+    fr: "Les exceptions par personne ont été déplacées vers l’accès individuel dans Utilisateurs et autorisations.",
+  },
 ];

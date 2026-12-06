@@ -69,6 +69,8 @@ export function registerPermissionCatalogRoutes(app: Express) {
         role,
         ...(await readV2UserPolicy(actor.companyId, userId)),
         enforced: false,
+        // Read-only history: these rows are never applied and cannot be edited.
+        retired: true,
       });
     })
   );

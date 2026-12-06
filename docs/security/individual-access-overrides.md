@@ -36,7 +36,7 @@ The server merges overrides into the person's permission map before **every** ro
 - the manifest access boundary's permission keys (`server/lib/permissionMiddleware.ts`) — every API route that declares a module, page, tab, action or export key;
 - `/api/my-permissions`, which the browser uses for menus, tabs and buttons (rows carry `source: "role" | "user_override"`), and `/api/my-erp-pages`;
 - handler-level checks: tickets, Sales Report / item market analysis per company, Cost Center page access, offline stock apply and stock transfer workflow events, LAN location import, Create Only page checks, ticket notification recipients and scheduled WhatsApp stock reports;
-- the V2 effective-permission preview's "today" column.
+- the V2 effective-permission preview's "today" column. V2's own per-person exceptions are retired, so this is the only per-person setting ([details](permissions-v2-effective-engine.md#per-person-exceptions-retired)).
 
 Decisions are read per request from committed data; there is no cache. A saved change applies on the person's next request. Open screens refetch their permissions on focus and every 30 seconds.
 

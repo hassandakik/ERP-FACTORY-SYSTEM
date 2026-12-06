@@ -1,6 +1,5 @@
 import { Users } from "lucide-react";
 import { RolePermissionMatrix } from "./RolePermissionMatrix";
-import { UserAccessOverrides } from "./UserAccessOverrides";
 import { PermissionChangeAudit } from "./PermissionChangeAudit";
 import { UsersSection } from "./UsersSection";
 
@@ -22,7 +21,6 @@ export function UsersPermissionsHub({ appMode, userRole }: UsersPermissionsHubPr
 
       <UsersSection appMode={appMode} />
       {userRole === "Developer" && <RolePermissionMatrix />}
-      {userRole === "Developer" && <UserAccessOverrides />}
       {userRole === "Developer" && <PermissionChangeAudit />}
     </div>
   );

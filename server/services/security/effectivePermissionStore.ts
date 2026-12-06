@@ -109,26 +109,22 @@ export async function loadV2PolicySnapshot(
   const mode = toMode(version.rows[0]?.mode);
   const revision = Number(version.rows[0]?.revision ?? 0);
   try {
-    const [roleRules, userRules] = await Promise.all([
-      db.query<V2RuleRow>(
-        `SELECT r.resource_key AS "resource", r.action_key AS "action", r.decision
-           FROM access_role_rules r
-           JOIN access_role_templates t ON t.id=r.role_id AND t.company_id=r.company_id
-          WHERE r.company_id=$1 AND t.role_key=$2`,
-        [companyId, role]
-      ),
-      db.query<V2RuleRow>(
-        `SELECT resource_key AS "resource", action_key AS "action", decision
-           FROM access_user_overrides WHERE company_id=$1 AND user_id=$2`,
-        [companyId, userId]
-      ),
-    ]);
+    const roleRules = await db.query<V2RuleRow>(
+      `SELECT r.resource_key AS "resource", r.action_key AS "action", r.decision
+         FROM access_role_rules r
+         JOIN access_role_templates t ON t.id=r.role_id AND t.company_id=r.company_id
+        WHERE r.company_id=$1 AND t.role_key=$2`,
+      [companyId, role]
+    );
+    // V2 per-person exceptions are retired: per-person access lives only in
+    // Individual access (user_feature_overrides), which already shapes the
+    // legacy column. Rows left in access_user_overrides are never applied.
     return {
       available: true,
       mode,
       revision: Number.isSafeInteger(revision) && revision >= 0 ? revision : 0,
       roleRules: roleRules.rows,
-      userRules: userRules.rows,
+      userRules: [],
     };
   } catch (error) {
     // A shadow or rolled-back company never enforces V2, so unreadable rules
