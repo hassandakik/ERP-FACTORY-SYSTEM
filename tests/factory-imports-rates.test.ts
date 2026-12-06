@@ -19,7 +19,7 @@
  */
 import request from "supertest";
 import { randomUUID } from "node:crypto";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
 
 import { db, pool } from "../server/db";
 import { companyBusinessDate } from "../server/services/accounting/companyBusinessDate";
@@ -30,107 +30,24 @@ import { writeDaybookEntry as factoryDaybookWriter } from "../server/routes/fact
 import { assertStockImportAllowedTx } from "../server/services/factory/stockImportPolicy";
 import { factoryStockValuation } from "../server/services/accounting/perpetualInventory/factoryValuation";
 import { baleValueClass, isValueNeutralBaleStatusChange } from "../server/services/factory/baleStatusPolicy";
-import { runWithDatabaseMaintenanceScope } from "../server/services/security/databaseScopeRuntimeContext";
 import { deleteAuditLogRowsForTests } from "./helpers/auditLogCleanup";
 import { withFixtureTransaction } from "./helpers/voucherFixtureTransaction";
-import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
-
-const PREFIX = "p19c";
-
-let ctx: TestContext;
-let agent: request.SuperAgentTest;
-let companyB: number;
-const ids: Record<string, number> = {};
-
-const asMaintenance = <T>(work: () => Promise<T>) => runWithDatabaseMaintenanceScope("phase19c-test", work);
-
-async function insertId(text: string, params: unknown[]): Promise<number> {
-  const { rows } = await pool.query<{ id: number }>(text, params);
-  return rows[0].id;
-}
-
-async function setCutover(companyId: number, effectiveFrom: string | null) {
-  await pool.query(`DELETE FROM gl_inventory_cutovers WHERE company_id = $1`, [companyId]);
-  if (effectiveFrom) {
-    await pool.query(
-      `INSERT INTO gl_inventory_cutovers (company_id, effective_from, opening_plan, applied_by)
-       VALUES ($1, $2, '{}'::jsonb, 'test')`,
-      [companyId, effectiveFrom]
-    );
-  }
-}
-
-async function asRole<T>(role: string, work: (roleAgent: request.SuperAgentTest) => Promise<T>): Promise<T> {
-  await pool.query(`UPDATE user_company_roles SET role = $3 WHERE user_id = $1 AND company_id = $2`, [
-    ctx.userId,
-    ctx.companyId,
-    role,
-  ]);
-  try {
-    const roleAgent = request.agent(ctx.app);
-    await roleAgent.post("/api/auth/login").send({ username: `${PREFIX}_testuser`, password: "testpassword123" });
-    await roleAgent.post("/api/auth/set-company").send({ companyId: ctx.companyId });
-    return await work(roleAgent);
-  } finally {
-    await pool.query(`UPDATE user_company_roles SET role = 'Admin' WHERE user_id = $1 AND company_id = $2`, [
-      ctx.userId,
-      ctx.companyId,
-    ]);
-  }
-}
-
-async function bale(status: string, ref: string): Promise<number> {
-  return insertId(
-    `INSERT INTO factory_bales (company_id, bale_code, reference_number, weight_kg, cost_per_kg, total_cost, status)
-     VALUES ($1, 'P19C', $2, 50, 2, 100, $3) RETURNING id`,
-    [ctx.companyId, ref, status]
-  );
-}
-
-async function baleStatus(id: number): Promise<{ status: string; deleted: boolean }> {
-  const { rows } = await pool.query(`SELECT status, deleted_at FROM factory_bales WHERE id = $1`, [id]);
-  return { status: rows[0].status, deleted: rows[0].deleted_at !== null };
-}
-
-async function auditCount(tableName: string, recordId: number): Promise<number> {
-  const { rows } = await pool.query(
-    `SELECT COUNT(*)::int AS n FROM audit_log WHERE company_id = $1 AND table_name = $2 AND record_id = $3`,
-    [ctx.companyId, tableName, recordId]
-  );
-  return rows[0].n;
-}
-
-async function excel(rows: unknown[][]): Promise<Buffer> {
-  const ExcelJS = (await import("exceljs")).default;
-  const workbook = new ExcelJS.Workbook();
-  const sheet = workbook.addWorksheet("Sheet1");
-  for (const row of rows) sheet.addRow(row);
-  return Buffer.from(await workbook.xlsx.writeBuffer());
-}
-
-beforeAll(async () => {
-  ctx = await seedTestData(PREFIX);
-  await pool.query(`UPDATE companies SET company_type = 'factory' WHERE id = $1`, [ctx.companyId]);
-  agent = request.agent(ctx.app);
-  expect(
-    (await agent.post("/api/auth/login").send({ username: `${PREFIX}_testuser`, password: "testpassword123" })).status
-  ).toBe(200);
-  expect((await agent.post("/api/auth/set-company").send({ companyId: ctx.companyId })).status).toBe(200);
-
-  companyB = await insertId(
-    `INSERT INTO companies (code, name, company_type, base_currency) VALUES ($1, $2, 'factory', 'USD') RETURNING id`,
-    [`${PREFIX.toUpperCase()}B${ctx.companyId}`.slice(0, 20), `${PREFIX} company B`]
-  );
-  ids.SUPPLIER = await insertId(
-    `INSERT INTO factory_suppliers (company_id, name, is_active) VALUES ($1, $2, true) RETURNING id`,
-    [ctx.companyId, `${PREFIX} supplier`]
-  );
-  ids.CHARGE_ACCOUNT = await insertId(
-    `INSERT INTO ledger_accounts (company_id, code, name, account_type, opening_balance, opening_balance_side)
-     VALUES ($1, $2, $3, 'Expense', 0, 'Dr') RETURNING id`,
-    [ctx.companyId, `${PREFIX}-CHG-${ctx.companyId}`, `${PREFIX} charge`]
-  );
-}, 120_000);
+import { cleanupTestData, closeTestServer } from "./setup";
+import {
+  PREFIX,
+  agent,
+  asMaintenance,
+  asRole,
+  auditCount,
+  bale,
+  baleStatus,
+  companyB,
+  ctx,
+  excel,
+  ids,
+  insertId,
+  setCutover,
+} from "./helpers/factoryImportsRatesFixture";
 
 afterAll(async () => {
   for (const id of [ctx.companyId, companyB]) {
@@ -206,16 +123,19 @@ describe("F3: bale status changes", () => {
     const ref = "P19C-LOST-REF";
     const id = await bale("IN_STOCK", ref);
     await pool.query("UPDATE factory_bales SET erp_location_id = $2, quantity = 1 WHERE id = $1", [id, ctx.locationId]);
-    const value = async () => asMaintenance(async () => (await factoryStockValuation(db, ctx.companyId)).finished.toFixed(2));
+    const value = async () =>
+      asMaintenance(async () => (await factoryStockValuation(db, ctx.companyId)).finished.toFixed(2));
     const before = await value();
     const input = { expectedCompanyId: ctx.companyId, references: [ref], requestId: randomUUID() };
     const bad = await agent.post("/api/factory/ref-stock-transfers/lost/confirm").send({
-      ...input, references: [ref, "P19C-NOT-FOUND"],
+      ...input,
+      references: [ref, "P19C-NOT-FOUND"],
     });
     expect(bad.status).toBe(409);
     expect((await baleStatus(id)).status).toBe("IN_STOCK");
     const preview = await agent.post("/api/factory/ref-stock-transfers/lost/preview").send({
-      expectedCompanyId: ctx.companyId, references: [ref],
+      expectedCompanyId: ctx.companyId,
+      references: [ref],
     });
     expect(preview.status).toBe(200);
     expect(preview.body[0]).toMatchObject({ reference: ref, status: "IN_STOCK", locationId: ctx.locationId });
@@ -225,21 +145,42 @@ describe("F3: bale status changes", () => {
     expect(await value()).toBe(before);
     const book = await agent.get(`/api/factory/location-inventory/${ctx.locationId}`).query({ view: "book" });
     expect(book.status).toBe(200);
-    const bookRow = (book.body as Array<{ referenceNumbers: string[]; lostCount?: number }>).find(
-      row => row.referenceNumbers.includes(ref),
+    const bookRow = (book.body as Array<{ referenceNumbers: string[]; lostCount?: number }>).find((row) =>
+      row.referenceNumbers.includes(ref)
     );
-    expect(bookRow).toMatchObject({ lostCount: 1, availableBaleCount: 0, lostWeight: 50, totalWeight: 50, baleCount: 1 });
+    expect(bookRow).toMatchObject({
+      lostCount: 1,
+      availableBaleCount: 0,
+      lostWeight: 50,
+      totalWeight: 50,
+      baleCount: 1,
+    });
     const available = await agent.get(`/api/factory/location-inventory/${ctx.locationId}`);
     expect(available.status).toBe(200);
-    expect((available.body as Array<{ referenceNumbers: string[] }>).some(row => row.referenceNumbers.includes(ref))).toBe(false);
-    const proforma = await agent.get(`/api/factory/location-inventory/${ctx.locationId}/available`).query({ view: "book" });
+    expect(
+      (available.body as Array<{ referenceNumbers: string[] }>).some((row) => row.referenceNumbers.includes(ref))
+    ).toBe(false);
+    const proforma = await agent
+      .get(`/api/factory/location-inventory/${ctx.locationId}/available`)
+      .query({ view: "book" });
     expect(proforma.status).toBe(200);
-    expect((proforma.body as Array<{ articleCode: string; baleCount: number }>).some(row => row.articleCode === "P19C" && row.baleCount > 0)).toBe(false);
+    expect(
+      (proforma.body as Array<{ articleCode: string; baleCount: number }>).some(
+        (row) => row.articleCode === "P19C" && row.baleCount > 0
+      )
+    ).toBe(false);
     const repeated = await agent.post("/api/factory/ref-stock-transfers/lost/confirm").send(input);
     expect(repeated.status).toBe(200);
     expect(repeated.body).toEqual(lost.body);
-    const recover = { expectedCompanyId: ctx.companyId, baleId: id, reference: ref,
-      expectedStatus: "LOST", sourceLocationId: ctx.locationId, destinationLocationId: ctx.locationId, requestId: randomUUID() };
+    const recover = {
+      expectedCompanyId: ctx.companyId,
+      baleId: id,
+      reference: ref,
+      expectedStatus: "LOST",
+      sourceLocationId: ctx.locationId,
+      destinationLocationId: ctx.locationId,
+      requestId: randomUUID(),
+    };
     const restored = await agent.post("/api/factory/bales/lookup/stock-actions").send(recover);
     expect(restored.status).toBe(200);
     expect(restored.body).toMatchObject({ reference: ref, status: "IN_STOCK", locationId: ctx.locationId });

@@ -3881,8 +3881,8 @@
       "reason": "ENABLE/FORCE ROW LEVEL SECURITY (line 340) interpolates only the %I-quoted table identity of the committed manifest entry; it can only tighten security. scripts/db/lib/schemaDdl.mjs is imported only by the operator CLI scripts/db/migrate.mjs (and isLosslessTypeChange by its test); no server route or request can supply manifest entries, and the live database's own catalog text never becomes DDL."
     },
     {
-      "id": "dd61af87a6a3fb0e2118",
-      "path": "tests/factory-imports-rates.test.ts",
+      "id": "ba34a3776081a88626bb",
+      "path": "tests/helpers/factoryImportsRatesFixture.ts",
       "kind": "indirect-query-text",
       "context": "insertId",
       "classification": "test-fixture",
@@ -3890,7 +3890,7 @@
       "dynamicInputs": [
         {
           "expression": "text",
-          "source": "insertId callers at tests/factory-imports-rates.test.ts:82,120,124,128,393,398,403,625,778,824 pass interpolation-free template literals",
+          "source": "insertId callers in tests/helpers/factoryImportsRatesFixture.ts (beforeAll seed, bale) and tests/factory-imports-rates.test.ts pass interpolation-free template literals",
           "validation": "Literal SQL; values bound via params."
         }
       ],
