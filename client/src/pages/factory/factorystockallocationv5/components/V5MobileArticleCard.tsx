@@ -1,3 +1,4 @@
+// Extracted from ./FactoryStockAllocationV5MobileList.tsx
 import { AlertTriangle, ChevronDown, ChevronRight, Container, Link2, Pencil, Plus, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";

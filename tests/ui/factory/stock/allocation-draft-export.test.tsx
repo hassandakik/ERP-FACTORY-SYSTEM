@@ -8,7 +8,7 @@ import { vi } from "vitest";
 import type ExcelJS from "exceljs";
 import { respond } from "../../pageHarness";
 import { emulateViewport } from "../../viewport";
-import { ALLOCATION_URL, ROWS, expand, openAllocation, snapshot, tableRow } from "./allocationFixtures";
+import { ALLOCATION_URL, ROWS, TOTALS, expand, openAllocation, snapshot, tableRow } from "./allocationFixtures";
 
 const writeFile = vi.hoisted(() => vi.fn<(workbook: ExcelJS.Workbook, name: string) => Promise<void>>());
 vi.mock("@/lib/excelHelper", async (importOriginal) => ({
@@ -177,6 +177,21 @@ describe("Stock allocation focus and phone layout", () => {
     await page.user.click(screen.getByTestId("button-v5-edit-draft-cancel"));
     await page.user.click(proforma.getByTestId("button-v5-mobile-edit-proforma-100"));
     expect(page.path()).toBe("/factory/stock-allocation-v5/proformas/100/edit");
+  });
+
+  it("marks a shortfall in the phone totals", async () => {
+    emulateViewport(390);
+    const shortfall = { ...TOTALS, freeToPromise: -7 };
+    openAllocation({ api: (api) => api.get(ALLOCATION_URL, snapshot(ROWS, shortfall)) });
+    const totals = within(await screen.findByTestId("v5-mobile-totals"));
+    expect(totals.getByText("-7")).toHaveClass("text-destructive");
+  });
+
+  it("leaves the phone totals out when the response has none", async () => {
+    emulateViewport(390);
+    openAllocation({ api: (api) => api.get(ALLOCATION_URL, snapshot(ROWS, null as never)) });
+    await screen.findByTestId("card-v5-mobile-A1");
+    expect(screen.queryByTestId("v5-mobile-totals")).not.toBeInTheDocument();
   });
 
   it("hides phone actions from View Only users", async () => {

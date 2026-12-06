@@ -1,3 +1,4 @@
+// Extracted from ./FactoryLocationInventoryProductTable.tsx
 // The totals row under the regular and the wipers & garbage tables of Location Inventory.
 import type { FactoryLocationInventoryModel } from "./FactoryLocationInventoryProductView";
 import type { createFactoryLocationProductMetrics } from "./factorylocationinventory/productMetrics";

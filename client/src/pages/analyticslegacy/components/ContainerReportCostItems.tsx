@@ -1,3 +1,4 @@
+// Extracted from ./ContainerReportCostSummary.tsx
 // Rows and phone cards of the Container Report cost summary, one component
 // each so the summary itself stays a layout shell.
 import { CostBreakdownButton } from "./ContainerCostBreakdown";
