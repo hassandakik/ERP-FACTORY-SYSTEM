@@ -8,6 +8,7 @@ import { and, eq } from "drizzle-orm";
 import { companies, userCompanyRoles } from "@shared/schema";
 import { db } from "../../db";
 import { IntercompanyEditError, type EditIdentity, withTradeScope } from "./tradeSync";
+import { isPrivilegedRole } from "../../lib/privilegedRoles";
 
 export type ReceivingTradePair = {
   sourceCompanyId: number;
@@ -26,7 +27,7 @@ export function mayReceiveFromProperties(
     ["Owner", "Developer"].includes(identity.actorRole) &&
     sourceType === "properties" &&
     destinationType === "erp" &&
-    ["Owner", "Admin", "Developer"].includes(destinationMembership ?? "")
+    isPrivilegedRole(destinationMembership ?? "")
   );
 }
 

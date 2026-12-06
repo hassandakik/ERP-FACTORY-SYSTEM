@@ -9,6 +9,7 @@
 import type { Request, Response, NextFunction } from "express";
 import { db } from "../db";
 import { currentPilotEligibilityTx } from "../services/accounting/unifiedRolloutService";
+import { isPrivilegedRole } from "../lib/privilegedRoles";
 
 /**
  * Server-side release switch for the NEW unified financial-posting endpoints
@@ -76,7 +77,8 @@ const DEVELOPER_ONLY_PREFIXES = [
  * never enables the Developer-only unified accounting rollout elsewhere.
  * Do not broaden this exception to /api/accounting/monetary-fx generally.
  */
-export const FX_CORRECTION_ADMIN_ROUTE = /^\/api\/accounting\/monetary-fx\/revaluation\/[1-9][0-9]*\/(?:correction-preview|correct)$/;
+export const FX_CORRECTION_ADMIN_ROUTE =
+  /^\/api\/accounting\/monetary-fx\/revaluation\/[1-9][0-9]*\/(?:correction-preview|correct)$/;
 export function isDeveloperOnlyAccountingPath(path: string): boolean {
   if (FX_CORRECTION_ADMIN_ROUTE.test(normalizedAccountingPath(path))) return false;
   return DEVELOPER_ONLY_PREFIXES.some((p) => prefix(path, p));
@@ -100,7 +102,7 @@ export async function enforceUnifiedAccountingRollout(req: Request, res: Respons
   // Never fall back to an account's global role when authorizing a
   // selected-company accounting mutation.
   const role = String(req.session.currentRole ?? "");
-  if (!["Admin", "Owner", "Developer"].includes(role))
+  if (!isPrivilegedRole(role))
     return res.status(403).json({
       code: "ACCOUNTING_ROLLOUT_ACCESS_DENIED",
       message: "Accounting metadata writes require the selected company's privileged accounting role",

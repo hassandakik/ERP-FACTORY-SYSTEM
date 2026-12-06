@@ -21,8 +21,8 @@ import {
 } from "../../services/accounting/paymentReceiptVoucherPosting";
 import { cancelFxAgentSettlementVoucherTx } from "../../services/factory/fxAgentSettlementCancellation";
 import { createFxAgentSettlementHandlers } from "./createFxAgentSettlementHandlers";
+import { isPrivilegedRole } from "../../lib/privilegedRoles";
 
-const FX_ROLES = ["Admin", "Owner", "Developer"];
 const { settleWalletPayment } = createFxAgentSettlementHandlers();
 
 function sessionCompanyId(req: Request): number {
@@ -99,7 +99,7 @@ export async function finalizeFxWalletDraft(req: Request, res: Response, next: N
   try {
     const draft = await loadFxWalletDraft(cid, id);
     if (!draft) return next();
-    if (!FX_ROLES.includes(String(req.session.currentRole))) {
+    if (!isPrivilegedRole(req.session.currentRole)) {
       return res.status(403).json({ message: "Only Admin and Owner can finalize FX wallet payments" });
     }
     if (
@@ -159,7 +159,7 @@ export async function revertFxEurPaymentToDraft(req: Request, voucherId: number)
   `);
   if (!ops.rows.length) return null;
   const op = ops.rows[0];
-  if (!FX_ROLES.includes(String(req.session.currentRole))) {
+  if (!isPrivilegedRole(req.session.currentRole)) {
     throw Object.assign(new Error("Only Admin and Owner can change FX wallet payments"), { status: 403 });
   }
   if (

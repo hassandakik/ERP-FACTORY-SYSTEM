@@ -18,6 +18,7 @@ import {
 import { registerFactoryBilingualDocumentRoutes } from "./factoryBilingualDocumentRoutes";
 import { registerFactoryBilingualSurfaceRoutes } from "./factoryBilingualSurfaceRoutes";
 import { registerFactoryFrenchCatalogReadRoutes } from "./factoryFrenchCatalogReadRoutes";
+import { isPrivilegedRole } from "../../lib/privilegedRoles";
 
 function getFactoryCompanyId(req: Request): number | null {
   const companyId = Number(req.session?.factoryCompanyId);
@@ -26,7 +27,7 @@ function getFactoryCompanyId(req: Request): number | null {
 
 function isAdmin(req: Request): boolean {
   const role = String(req.user?.role ?? req.session?.currentRole ?? "");
-  return ["Admin", "Owner", "Developer"].includes(role);
+  return isPrivilegedRole(role);
 }
 
 function booleanValue(value: unknown): boolean {

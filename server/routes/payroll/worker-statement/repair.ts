@@ -16,6 +16,7 @@ import { factoryPayrolls, factoryWorkerAdvances, factoryAdvanceRepayments, vouch
 
 import { getFactoryCompanyId } from "./_helpers";
 import { retireVouchersTx, sessionRetirementActor } from "../../../services/accounting/voucherRetirement";
+import { isPrivilegedRole } from "../../../lib/privilegedRoles";
 
 // The client sends {}; the handler also reads an optional body companyId.
 const repairOrphanedVouchersInput = {
@@ -42,7 +43,7 @@ export function registerOrphanedVoucherRepairRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const currentRole = req.session.currentRole;
-        if (!["Admin", "Owner", "Developer"].includes(currentRole ?? "")) {
+        if (!isPrivilegedRole(currentRole ?? "")) {
           return res.status(403).json({ message: "Only Admin, Owner, or Developer can run ledger repair" });
         }
         const companyId = req.body.companyId || getFactoryCompanyId(req);

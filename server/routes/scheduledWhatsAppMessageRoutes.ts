@@ -5,6 +5,7 @@ import { getErrorMessage } from "../lib/httpHandlers";
 import { parseWeeklyTimes } from "../services/scheduledWhatsAppMessages";
 import { z } from "zod";
 import { emptyQuery, stringIdParams, validateRequest, type RequestSchemas } from "../lib/validateRequest";
+import { PRIVILEGED_ROLES } from "../lib/privilegedRoles";
 
 // Shape only: parseScheduleBody keeps the required-field, length, timezone,
 // weekday-time, date and recipient checks with their messages.
@@ -26,7 +27,7 @@ const updateScheduleInput = { params: stringIdParams, query: emptyQuery, body: s
 
 const deleteScheduleInput = { params: stringIdParams, query: emptyQuery } satisfies RequestSchemas;
 
-const managerRoles = new Set(["Admin", "Owner", "Developer"]);
+const managerRoles = new Set<string>(PRIVILEGED_ROLES);
 
 function companyForManager(req: Request, res: Response): number | null {
   if (!managerRoles.has(req.session.currentRole || "")) {

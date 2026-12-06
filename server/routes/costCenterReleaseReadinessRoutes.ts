@@ -10,6 +10,7 @@ import {
   getActiveCompanyPermissionContext,
   ActiveCompanyPermissionContextError,
 } from "../services/security/activeCompanyPermissionContext";
+import { isPrivilegedRole } from "../lib/privilegedRoles";
 
 const TABLES = [
   "cost_centers",
@@ -64,7 +65,7 @@ function register(app: Express, prefix: string): void {
   app.get(prefix + "/release-readiness", requireAuth, async (req, res) => {
     try {
       const context = await getActiveCompanyPermissionContext(req);
-      if (!["Admin", "Owner", "Developer"].includes(context.role))
+      if (!isPrivilegedRole(context.role))
         return res.status(403).json({ message: "Accounting administrator access required" });
       const tables = await pool.query(
         "SELECT c.relname AS name,c.relrowsecurity AS rls,c.relforcerowsecurity AS forced" +

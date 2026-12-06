@@ -1,4 +1,5 @@
-import { ColumnFilterMenu } from "@/components/ui/column-filter-menu";
+import { ColumnFilterMenu, type ColumnFilterOptionsPage } from "@/components/ui/column-filter-menu";
+import { fetchContinuousJson } from "@/lib/continuousListClient";
 import {
   emptyStockItemHeaders,
   encodeStockItemHeaders,
@@ -80,10 +81,12 @@ export function StockItemsHeaderFilter({
         if (model.selectedGradeFilter !== null) params.set("gradeId", String(model.selectedGradeFilter));
         if (model.selectedCategoryFilter !== null) params.set("categoryId", String(model.selectedCategoryFilter));
         if (model.headerFilterQuery) params.set("headerFilters", model.headerFilterQuery);
-        const response = await fetch(`/api/stock-items?${params}`, { credentials: "include", signal });
-        if (!response.ok) throw new Error("Could not load column values");
-        const result = await response.json();
-        if (!Array.isArray(result.values)) throw new Error("Could not load column values");
+        const fallbackError = "Could not load column values";
+        const result = await fetchContinuousJson<ColumnFilterOptionsPage>(`/api/stock-items?${params}`, {
+          signal,
+          fallbackError,
+        });
+        if (!Array.isArray(result.values)) throw new Error(fallbackError);
         return result;
       }}
     />

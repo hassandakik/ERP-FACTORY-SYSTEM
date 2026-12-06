@@ -16,6 +16,7 @@ import { eq, and, sql } from "drizzle-orm";
 import { toMoney } from "../../../lib/money";
 import { validateRequest } from "../../../lib/validateRequest";
 import { cascadeUpdateInput } from "./factoryProductRouteSchemas";
+import { isPrivilegedRole } from "../../../lib/privilegedRoles";
 
 const GRADE_TO_PREFIX: Record<string, string> = {
   CREAM: "HMD10",
@@ -211,7 +212,7 @@ export function registerFactoryProductCascadeRoutes(app: Express) {
         // legacy edit form may resend a null color during an unrelated price edit.
         if (labelDesignColor !== undefined && (labelDesignColor || null) !== (existing.labelDesignColor ?? null)) {
           const userRole = req.user?.role || "";
-          if (!["Admin", "Owner", "Developer"].includes(userRole)) {
+          if (!isPrivilegedRole(userRole)) {
             return res.status(403).json({ message: "Only administrators can change the label design color" });
           }
         }

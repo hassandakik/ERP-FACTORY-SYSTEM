@@ -9,8 +9,8 @@ import { getClientDate } from "../../lib/dateUtils";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { toMoney } from "../../lib/money";
 import { getFxAgentWalletSnapshot, loadFxAgentWallets } from "../../services/factory/fxAgentWalletDb";
+import { PRIVILEGED_ROLE_LIST } from "../../lib/privilegedRoles";
 
-const ROLES = ["Admin", "Owner", "Developer"] as const;
 const company = (req: Request) => Number(req.session.factoryCompanyId || req.session.currentCompanyId || 0);
 const validId = (id: number) => Number.isSafeInteger(id) && id > 0;
 
@@ -71,7 +71,7 @@ export function registerFactoryFxAgentReversalRoutes(app: Express) {
   app.post(
     "/api/factory/fx-agent-wallets/:id/reverse-conversion",
     requireAuth,
-    requireRole(...ROLES),
+    requireRole(...PRIVILEGED_ROLE_LIST),
     validateRequest(reverseConversionInput),
     async (req: Request, res: Response) => {
       try {

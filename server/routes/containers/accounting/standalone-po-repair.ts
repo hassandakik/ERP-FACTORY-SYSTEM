@@ -16,6 +16,7 @@ import {
   normalizedUsdFields,
   type StandaloneRepairSummary,
 } from "./standalone-po-repair-helpers";
+import { isPrivilegedRole } from "../../../lib/privilegedRoles";
 
 /**
  * Repairs historical PO vouchers created while an unrelated global parent
@@ -252,7 +253,7 @@ export async function standalonePoRepairBoundary(req: Request, res: Response, ne
   if (!companyId) return next();
 
   const role = req.user?.role;
-  if (!role || !["Admin", "Owner", "Developer"].includes(role)) return next();
+  if (!role || !isPrivilegedRole(role)) return next();
 
   try {
     const repair = await repairStandalonePurchaseOrderAccounting(companyId);

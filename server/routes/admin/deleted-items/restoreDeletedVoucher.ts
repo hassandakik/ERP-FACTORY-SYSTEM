@@ -18,13 +18,14 @@ import {
   RETIRED_VOUCHER_NOT_RESTORABLE_MESSAGE,
 } from "../../../services/accounting/voucherRetirement";
 import type { Request, Response } from "express";
+import { PRIVILEGED_ROLES } from "../../../lib/privilegedRoles";
 
 /**
  * Wave 9 (ledger safety): restoring a voucher puts it back into every balance,
  * so it is an Admin/Owner action (Developer passes, as with requireRole). The
  * other item types keep the route-level non-POS rule.
  */
-const VOUCHER_RESTORE_ROLES = new Set(["Admin", "Owner", "Developer"]);
+const VOUCHER_RESTORE_ROLES = new Set<string>(PRIVILEGED_ROLES);
 
 export async function restoreDeletedVoucher(
   req: Request,
