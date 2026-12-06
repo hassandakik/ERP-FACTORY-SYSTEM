@@ -18,7 +18,7 @@ import {
   type V2RuleRow,
 } from "@shared/effectivePermissions";
 import { V2PolicyError, type V2PolicyActor } from "./accessControlV2Store";
-import { getApplicableUserFeatureOverrides } from "./userFeatureOverrideStore";
+import { getApplicableUserFeatureOverrides } from "./userFeatureOverrideReader";
 import { applyUserFeatureOverrides } from "@shared/userAccessOverrides";
 import { isV2EnforcementEnabled, refuseV2ModeTransition } from "./permissionsV2Activation";
 

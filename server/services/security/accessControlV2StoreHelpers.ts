@@ -11,7 +11,7 @@ import {
 import { canAccessModule } from "../../lib/permissionHelpers";
 import { applyUserFeatureOverrides } from "@shared/userAccessOverrides";
 import { legacyModuleForResource } from "@shared/effectivePermissions";
-import { getApplicableUserFeatureOverrides } from "./userFeatureOverrideStore";
+import { getApplicableUserFeatureOverrides } from "./userFeatureOverrideReader";
 
 export interface V2RuleChange {
   resource: AccessControlResource;

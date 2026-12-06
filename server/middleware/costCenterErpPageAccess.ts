@@ -7,7 +7,7 @@
 import type { NextFunction, Request, Response } from "express";
 import { getErpUserPageAccess } from "../storage/auth";
 import { effectiveErpPageKeys } from "../services/security/erpViewerPagePolicy";
-import { getApplicableUserFeatureOverrides } from "../services/security/userFeatureOverrideStore";
+import { getApplicableUserFeatureOverrides } from "../services/security/userFeatureOverrideReader";
 import { applyUserOverridesToErpPageKeys } from "@shared/userAccessOverrides";
 import { FEATURE_KEYS } from "@shared/schema";
 import {
