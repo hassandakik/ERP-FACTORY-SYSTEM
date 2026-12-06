@@ -39,7 +39,7 @@ For each entry, inventory actual tables and tabs, data boundaries and paging, ro
 - [ ] `erp.containers.detail`: `/containers/:id`, `/offloads/:id`. Source: [`ContainerDetailPage.tsx`](../../client/src/pages/ContainerDetailPage.tsx), [`OffloadDetail.tsx`](../../client/src/pages/OffloadDetail.tsx)
 - [ ] `erp.containers.verification`: `/containers/:containerId/verification`. Source: [`ContainerVerification.tsx`](../../client/src/pages/ContainerVerification.tsx)
 - [ ] `erp.containers.git`: `/git`, `/mock-git`, `/containers-otw`, `/mock-containers-otw`. Source: [`GITContainers.tsx`](../../client/src/pages/GITContainers.tsx), [`GITMockup.tsx`](../../client/src/pages/GITMockup.tsx)
-- [ ] `erp.daybook`: `/daybook`. Source: [`Daybook.tsx`](../../client/src/pages/Daybook.tsx)
+- [x] `erp.daybook`: `/daybook`. Source: [`Daybook.tsx`](../../client/src/pages/Daybook.tsx). Two distinct tables qualified: detailed and condensed. Both use the authorized mixed voucher/offload feed; see the release register for field coverage and intentional aggregate/account-name/export exclusions.
 - [ ] `erp.transaction-journal`: `/transaction-journal`. Source: [`TransactionJournal.tsx`](../../client/src/pages/TransactionJournal.tsx)
 - [ ] `erp.reports.analytics`: `/analytics`. Source: [`Analytics.tsx`](../../client/src/pages/Analytics.tsx)
 - [ ] `erp.reports.financial-overview`: `/financial-overview`. Source: [`Dashboard.tsx`](../../client/src/pages/Dashboard.tsx)
@@ -103,7 +103,7 @@ For each entry, inventory actual tables and tabs, data boundaries and paging, ro
 - [ ] `properties.dashboard`: `/properties/dashboard`, `/properties/analytics`. Source: [`PropertiesAnalytics.tsx`](../../client/src/pages/properties/PropertiesAnalytics.tsx)
 - [ ] `properties.rentals`: `/properties/rentals`. Source: [`PropertiesRentalsHub.tsx`](../../client/src/pages/properties/PropertiesRentalsHub.tsx)
 - [ ] `properties.accounts`: `/properties/accounts`, `/properties/ledger-monthly/:accountId`, `/properties/ledger-vouchers/:accountId/:year/:month`. Source: [`PropertiesAccounts.tsx`](../../client/src/pages/properties/PropertiesAccounts.tsx), [`PropertiesLedgerMonthly.tsx`](../../client/src/pages/properties/PropertiesLedgerMonthly.tsx), [`PropertiesLedgerVouchers.tsx`](../../client/src/pages/properties/PropertiesLedgerVouchers.tsx)
-- [ ] `properties.daybook`: `/properties/daybook`. Source: [`PropertiesDaybook.tsx`](../../client/src/pages/properties/PropertiesDaybook.tsx)
+- [x] `properties.daybook`: `/properties/daybook`. Source: [`PropertiesDaybook.tsx`](../../client/src/pages/properties/PropertiesDaybook.tsx), shared [`Daybook.tsx`](../../client/src/pages/Daybook.tsx). Two distinct tables qualified: detailed and condensed, with Properties company/role/cost-center scope retained; see the release register for exact fields and exclusions.
 - [ ] `properties.vouchers.create`: `/properties/vouchers`, `/properties/create`. Source: [`PropertiesCreate.tsx`](../../client/src/pages/properties/PropertiesCreate.tsx), [`PropertiesVouchers.tsx`](../../client/src/pages/properties/PropertiesVouchers.tsx)
 - [ ] `properties.vouchers.edit`: `/properties/vouchers/:id/edit`. Source: [`LegacyVoucherEditRedirect.tsx`](../../client/src/pages/daybook/LegacyVoucherEditRedirect.tsx)
 - [ ] `properties.vouchers.detail`: `/properties/voucher-detail/:voucherId`. Source: [`PropertiesVoucherDetail.tsx`](../../client/src/pages/properties/PropertiesVoucherDetail.tsx)
