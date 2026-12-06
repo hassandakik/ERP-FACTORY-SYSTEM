@@ -29,13 +29,16 @@ import {
   userOverrideRefusal,
   userOverrideRefusalMessage,
   USER_OVERRIDE_REASON_MAX_LENGTH,
+  type UserFeatureOverride,
 } from "@shared/userAccessOverrides";
 import {
   companyMemberRole,
   getUserFeatureOverrides,
   replaceUserFeatureOverrides,
   withLockedCompanyMember,
+  type UserFeatureOverrideChange,
 } from "../../services/security/userFeatureOverrideStore";
+import type { DbTransaction } from "../../db";
 import * as schema from "./userManagementWriteSchemas";
 
 const INELIGIBLE_MESSAGES = {
@@ -82,123 +85,160 @@ function sessionCompanyId(req: Request, res: Response): number | null {
   return companyId;
 }
 
-export function registerUserFeatureOverrideRoutes(app: Express) {
-  app.get("/api/user-feature-overrides/:userId", requireAuth, requireRole("Admin"), async (req, res) => {
-    try {
-      const companyId = sessionCompanyId(req, res);
-      if (companyId === null) return;
-      const role = await companyMemberRole(companyId, req.params.userId);
-      if (!role) return res.status(404).json({ message: "User is not assigned to this company" });
-      const self = req.params.userId === (req.user?.id ?? req.session.userId);
-      res.json({ ...(await describeUserAccess(companyId, req.params.userId, role)), self });
-    } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
-    }
-  });
+interface SaveInput {
+  companyId: number;
+  actorId: string;
+  actorName: string;
+  targetId: string;
+  overrides: UserFeatureOverride[];
+  reason: string | null;
+}
 
+type Outcome =
+  | { status: "not_member" }
+  | { status: "ineligible"; role: string }
+  | { status: "refused"; featureKey: string; message: string; code: string }
+  | { status: "saved"; role: string; changes: UserFeatureOverrideChange[] };
+
+/** Session company, actor, target and a valid body; answers the request and returns null otherwise. */
+function readSaveInput(req: Request, res: Response): SaveInput | null {
+  const companyId = sessionCompanyId(req, res);
+  if (companyId === null) return null;
+  const actorId = req.user?.id ?? req.session.userId;
+  const targetId = req.params.userId;
+  if (!actorId) {
+    res.status(401).json({ message: "Unauthorized" });
+    return null;
+  }
+  if (targetId === actorId) {
+    res.status(403).json({
+      code: "SELF_ACCESS_CHANGE_FORBIDDEN",
+      message: "You cannot change your own access. Ask another administrator.",
+    });
+    return null;
+  }
+  const overrides = parseUserFeatureOverrides(req.body?.overrides);
+  if (overrides === null) {
+    res.status(400).json({
+      code: "USER_OVERRIDE_INVALID",
+      message: "overrides must be a unique list of recognized permissions with true or false",
+    });
+    return null;
+  }
+  const reasonText = typeof req.body?.reason === "string" ? req.body.reason.trim() : "";
+  const reason = reasonText ? reasonText.slice(0, USER_OVERRIDE_REASON_MAX_LENGTH) : null;
+  return { companyId, actorId, actorName: req.session.username || "unknown", targetId, overrides, reason };
+}
+
+/** The first override the role may not receive, as a refusal outcome. */
+function firstRefusal(role: string, overrides: readonly UserFeatureOverride[]): Outcome | null {
+  for (const override of overrides) {
+    const refusal = userOverrideRefusal(role, override.featureKey, override.enabled);
+    if (refusal) {
+      return {
+        status: "refused",
+        featureKey: override.featureKey,
+        message: userOverrideRefusalMessage(refusal),
+        code: `USER_OVERRIDE_${refusal.toUpperCase()}`,
+      };
+    }
+  }
+  return null;
+}
+
+/** One audit row per change, in the caller's transaction. */
+async function auditChanges(tx: DbTransaction, input: SaveInput, changes: readonly UserFeatureOverrideChange[]) {
+  for (const change of changes) {
+    await logAudit(
+      {
+        userId: input.actorId,
+        username: input.actorName,
+        companyId: input.companyId,
+        action: change.new === null ? "delete" : change.old === null ? "create" : "update",
+        tableName: "user_feature_overrides",
+        recordId: null,
+        recordIdentifier: `user:${input.targetId} feature:${change.featureKey}`,
+        changes: {
+          enabled: { old: change.old, new: change.new },
+          ...(input.reason ? { reason: { old: null, new: input.reason } } : {}),
+        },
+      },
+      tx
+    );
+  }
+}
+
+/** Replace the overrides with the membership row locked; refusals change nothing. */
+function saveOverrides(input: SaveInput): Promise<Outcome> {
+  return withLockedCompanyMember(input.companyId, input.targetId, async (tx, role): Promise<Outcome> => {
+    if (role === null) return { status: "not_member" };
+    if (userOverrideIneligibleReason(role) !== null) return { status: "ineligible", role };
+    const refused = firstRefusal(role, input.overrides);
+    if (refused) return refused;
+    const changes = await replaceUserFeatureOverrides(tx, {
+      companyId: input.companyId,
+      userId: input.targetId,
+      overrides: input.overrides,
+      actorId: input.actorId,
+      reason: input.reason,
+    });
+    await auditChanges(tx, input, changes);
+    return { status: "saved", role, changes };
+  });
+}
+
+async function sendOutcome(res: Response, input: SaveInput, outcome: Outcome) {
+  switch (outcome.status) {
+    case "not_member":
+      return res.status(404).json({ message: "User is not assigned to this company" });
+    case "ineligible": {
+      const reasonCode = userOverrideIneligibleReason(outcome.role) ?? "unknown_role";
+      return res
+        .status(409)
+        .json({ code: `USER_OVERRIDE_${reasonCode.toUpperCase()}`, message: INELIGIBLE_MESSAGES[reasonCode] });
+    }
+    case "refused":
+      return res.status(400).json({ code: outcome.code, featureKey: outcome.featureKey, message: outcome.message });
+    case "saved":
+      return res.json({
+        message: outcome.changes.length === 0 ? "No changes" : "Individual access updated",
+        changes: outcome.changes,
+        ...(await describeUserAccess(input.companyId, input.targetId, outcome.role)),
+        self: false,
+      });
+  }
+}
+
+async function getUserAccess(req: Request, res: Response) {
+  try {
+    const companyId = sessionCompanyId(req, res);
+    if (companyId === null) return;
+    const role = await companyMemberRole(companyId, req.params.userId);
+    if (!role) return res.status(404).json({ message: "User is not assigned to this company" });
+    const self = req.params.userId === (req.user?.id ?? req.session.userId);
+    res.json({ ...(await describeUserAccess(companyId, req.params.userId, role)), self });
+  } catch (error: unknown) {
+    res.status(500).json({ message: getErrorMessage(error) });
+  }
+}
+
+async function putUserAccess(req: Request, res: Response) {
+  try {
+    const input = readSaveInput(req, res);
+    if (input === null) return;
+    await sendOutcome(res, input, await saveOverrides(input));
+  } catch (error: unknown) {
+    res.status(500).json({ message: getErrorMessage(error) });
+  }
+}
+
+export function registerUserFeatureOverrideRoutes(app: Express) {
+  app.get("/api/user-feature-overrides/:userId", requireAuth, requireRole("Admin"), getUserAccess);
   app.put(
     "/api/user-feature-overrides/:userId",
     requireAuth,
     requireRole("Admin"),
     validateRequest(schema.updateUserFeatureOverridesInput),
-    async (req, res) => {
-      try {
-        const companyId = sessionCompanyId(req, res);
-        if (companyId === null) return;
-        const actorId = req.user?.id ?? req.session.userId;
-        const targetId = req.params.userId;
-        if (!actorId) return res.status(401).json({ message: "Unauthorized" });
-        if (targetId === actorId) {
-          return res.status(403).json({
-            code: "SELF_ACCESS_CHANGE_FORBIDDEN",
-            message: "You cannot change your own access. Ask another administrator.",
-          });
-        }
-
-        const overrides = parseUserFeatureOverrides(req.body?.overrides);
-        if (overrides === null) {
-          return res.status(400).json({
-            code: "USER_OVERRIDE_INVALID",
-            message: "overrides must be a unique list of recognized permissions with true or false",
-          });
-        }
-        const reasonText = typeof req.body?.reason === "string" ? req.body.reason.trim() : "";
-        const reason = reasonText ? reasonText.slice(0, USER_OVERRIDE_REASON_MAX_LENGTH) : null;
-
-        type Outcome =
-          | { status: "not_member" }
-          | { status: "ineligible"; role: string }
-          | { status: "refused"; featureKey: string; message: string; code: string }
-          | { status: "saved"; role: string; changes: Awaited<ReturnType<typeof replaceUserFeatureOverrides>> };
-
-        const outcome: Outcome = await withLockedCompanyMember(companyId, targetId, async (tx, role) => {
-          if (role === null) return { status: "not_member" };
-          if (userOverrideIneligibleReason(role) !== null) return { status: "ineligible", role };
-          for (const override of overrides) {
-            const refusal = userOverrideRefusal(role, override.featureKey, override.enabled);
-            if (refusal) {
-              return {
-                status: "refused",
-                featureKey: override.featureKey,
-                message: userOverrideRefusalMessage(refusal),
-                code: `USER_OVERRIDE_${refusal.toUpperCase()}`,
-              };
-            }
-          }
-
-          const changes = await replaceUserFeatureOverrides(tx, {
-            companyId,
-            userId: targetId,
-            overrides,
-            actorId,
-            reason,
-          });
-          for (const change of changes) {
-            await logAudit(
-              {
-                userId: actorId,
-                username: req.session.username || "unknown",
-                companyId,
-                action: change.new === null ? "delete" : change.old === null ? "create" : "update",
-                tableName: "user_feature_overrides",
-                recordId: null,
-                recordIdentifier: `user:${targetId} feature:${change.featureKey}`,
-                changes: {
-                  enabled: { old: change.old, new: change.new },
-                  ...(reason ? { reason: { old: null, new: reason } } : {}),
-                },
-              },
-              tx
-            );
-          }
-          return { status: "saved", role, changes };
-        });
-
-        switch (outcome.status) {
-          case "not_member":
-            return res.status(404).json({ message: "User is not assigned to this company" });
-          case "ineligible": {
-            const reasonCode = userOverrideIneligibleReason(outcome.role) ?? "unknown_role";
-            return res.status(409).json({
-              code: `USER_OVERRIDE_${reasonCode.toUpperCase()}`,
-              message: INELIGIBLE_MESSAGES[reasonCode],
-            });
-          }
-          case "refused":
-            return res
-              .status(400)
-              .json({ code: outcome.code, featureKey: outcome.featureKey, message: outcome.message });
-          case "saved":
-            return res.json({
-              message: outcome.changes.length === 0 ? "No changes" : "Individual access updated",
-              changes: outcome.changes,
-              ...(await describeUserAccess(companyId, targetId, outcome.role)),
-              self: false,
-            });
-        }
-      } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
-      }
-    }
+    putUserAccess
   );
 }

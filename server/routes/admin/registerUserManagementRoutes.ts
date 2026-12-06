@@ -4,7 +4,6 @@ import type { Express } from "express";
 import { db } from "../../db";
 import { storage } from "../../storage";
 import { requireAuth, requireRole } from "../../auth";
-import { effectiveErpPageKeys } from "../../services/security/erpViewerPagePolicy";
 import { parseErpHiddenCostFields, parseErpPageGrantKeys } from "@shared/erpPageGrantInput";
 import {
   erpUserPageAccess,
@@ -19,8 +18,7 @@ import { validateRequest } from "../../lib/validateRequest";
 import * as schema from "./userManagementWriteSchemas";
 import { registerEmployeeMigrationAndPermissionRoutes } from "./registerEmployeeMigrationAndPermissionRoutes";
 import { registerUserFeatureOverrideRoutes } from "./registerUserFeatureOverrideRoutes";
-import { getApplicableUserFeatureOverrides } from "../../services/security/userFeatureOverrideStore";
-import { applyUserOverridesToErpPageKeys } from "@shared/userAccessOverrides";
+import { loadVisibleErpPageKeys } from "../../services/security/personalAccessReads";
 
 export function registerUserManagementRoutes(app: Express) {
   app.get("/api/admin/legacy-employee-accounts", requireAuth, requireRole("Admin"), async (req, res) => {
@@ -223,21 +221,7 @@ export function registerUserManagementRoutes(app: Express) {
       if (role === "Admin" || role === "Developer") {
         return res.json({ pageKeys: [...FEATURE_KEYS], fullAccess: true, hiddenErpCostFields: [] });
       }
-      const [pageKeys, overrides] = await Promise.all([
-        storage.getErpUserPageAccess(companyId, userId),
-        getApplicableUserFeatureOverrides(companyId, role, userId),
-      ]);
-      // Analytics is part of the Owner role even for existing owners whose
-      // per-user page list was saved before this permission was added.
-      const effectivePageKeys = effectiveErpPageKeys(role, pageKeys);
-      const rolePageKeys =
-        role === "Owner"
-          ? [...new Set([...effectivePageKeys, "analytics"])]
-          : role === "ERP Tester"
-            ? effectivePageKeys.filter((key) => key !== "settings")
-            : effectivePageKeys;
-      // Individual page overrides (page_<key>) add or remove ERP pages last.
-      const visiblePageKeys = applyUserOverridesToErpPageKeys(role, rolePageKeys, overrides, FEATURE_KEYS);
+      const visiblePageKeys = await loadVisibleErpPageKeys(companyId, role, userId);
       res.json({ pageKeys: visiblePageKeys, fullAccess: false, hiddenErpCostFields });
     } catch (error: unknown) {
       res.status(500).json({ message: getErrorMessage(error) });

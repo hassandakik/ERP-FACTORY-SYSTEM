@@ -49,17 +49,48 @@ function choiceOf(enabled: boolean | undefined): IndividualChoice {
   return enabled === undefined ? "inherit" : enabled ? "allow" : "deny";
 }
 
-/** Load, edit and save one person's individual access in the signed-in company. */
-export function useIndividualAccessState(userId: string | undefined) {
+type Translate = (key: IndividualAccessTranslationKey) => string;
+
+/** What the role gives, the staged choice and what applies with it, for every catalog key. */
+function buildRows(
+  data: IndividualAccessResponse | null | undefined,
+  draft: ReadonlyMap<string, boolean>,
+  saved: ReadonlyMap<string, boolean>
+): IndividualAccessRow[] {
+  if (!data?.eligible) return [];
+  const role = data.role;
+  const notApplied = new Set(data.overrides.filter((row) => !row.applied).map((row) => row.featureKey));
+  return userOverrideCatalog(role).map((entry) => {
+    const roleAllowed = data.roleAllowed[entry.key] ?? false;
+    const value = draft.get(entry.key);
+    const blocked = value !== undefined && userOverrideRefusal(role, entry.key, value) !== null;
+    return {
+      entry,
+      roleAllowed,
+      choice: choiceOf(value),
+      nowAllowed: value === undefined || blocked ? roleAllowed : value,
+      changed: value !== saved.get(entry.key),
+      allowRefusal: userOverrideRefusal(role, entry.key, true),
+      notApplied: notApplied.has(entry.key),
+    };
+  });
+}
+
+function matchesSearch(row: IndividualAccessRow, needle: string): boolean {
+  return (
+    !needle ||
+    row.entry.label.toLowerCase().includes(needle) ||
+    row.entry.group.toLowerCase().includes(needle) ||
+    row.entry.key.includes(needle)
+  );
+}
+
+/** The person's access in the signed-in company; null when they have no role there (404). */
+function useIndividualAccessQuery(userId: string | undefined, tr: Translate) {
   const { selectedCompany } = useCompany();
   const companyId = selectedCompany?.id ?? null;
-  const { language } = useApplicationLanguage();
-  const { toast } = useToast();
-  const queryClient = useQueryClient();
-  const tr = (key: IndividualAccessTranslationKey) => translateIndividualAccessText(key, language);
   const endpoint = `/api/user-feature-overrides/${userId ?? ""}`;
   const queryKey = companyQueryKey(endpoint, companyId);
-
   const query = useQuery<IndividualAccessResponse | null>({
     queryKey,
     enabled: !!userId && !!companyId,
@@ -69,77 +100,27 @@ export function useIndividualAccessState(userId: string | undefined) {
         const res = await apiRequest("GET", endpoint);
         return (await res.json()) as IndividualAccessResponse;
       } catch (error) {
-        // 404: the person has no role in the current company.
         if ((error as { status?: number } | null)?.status === 404) return null;
         throw new Error(tr("loadFailed"), { cause: error });
       }
     },
   });
+  return { query, endpoint, queryKey };
+}
 
-  const saved = useMemo(
-    () => new Map((query.data?.overrides ?? []).map((row) => [row.featureKey, row.enabled])),
-    [query.data]
-  );
-  const [draft, setDraft] = useState<Map<string, boolean>>(new Map());
-  const [reason, setReason] = useState("");
-  const [search, setSearch] = useState("");
-  const [typeFilter, setTypeFilter] = useState<TypeFilter>("all");
-  const [onlyChanged, setOnlyChanged] = useState(false);
-
-  useEffect(() => {
-    setDraft(new Map(saved));
-  }, [saved]);
-
-  const data = query.data;
-  const role = data?.role ?? "";
-  const editable = !!data && data.eligible && !data.self;
-
-  const rows: IndividualAccessRow[] = useMemo(() => {
-    if (!data?.eligible) return [];
-    const notApplied = new Set(data.overrides.filter((row) => !row.applied).map((row) => row.featureKey));
-    return userOverrideCatalog(role).map((entry) => {
-      const roleAllowed = data.roleAllowed[entry.key] ?? false;
-      const value = draft.get(entry.key);
-      const allowRefusal = userOverrideRefusal(role, entry.key, true);
-      const blocked = value !== undefined && userOverrideRefusal(role, entry.key, value) !== null;
-      return {
-        entry,
-        roleAllowed,
-        choice: choiceOf(value),
-        nowAllowed: value === undefined || blocked ? roleAllowed : value,
-        changed: value !== saved.get(entry.key),
-        allowRefusal,
-        notApplied: notApplied.has(entry.key),
-      };
-    });
-  }, [data, draft, role, saved]);
-
-  const needle = search.trim().toLowerCase();
-  const visibleRows = rows.filter(
-    (row) =>
-      (typeFilter === "all" || row.entry.type === typeFilter) &&
-      (!onlyChanged || row.choice !== "inherit") &&
-      (!needle ||
-        row.entry.label.toLowerCase().includes(needle) ||
-        row.entry.group.toLowerCase().includes(needle) ||
-        row.entry.key.includes(needle))
-  );
-
-  const changeCount = rows.filter((row) => row.changed).length;
-  const activeCount = saved.size;
-
-  const setChoice = (featureKey: string, choice: IndividualChoice) => {
-    if (!editable) return;
-    if (choice === "allow" && userOverrideRefusal(role, featureKey, true) !== null) return;
-    setDraft((previous) => {
-      const next = new Map(previous);
-      if (choice === "inherit") next.delete(featureKey);
-      else next.set(featureKey, choice === "allow");
-      return next;
-    });
-  };
-
-  const save = useMutation({
+/** Save the complete staged list (and reason); the response replaces the cached access. */
+function useIndividualAccessSave(input: {
+  endpoint: string;
+  queryKey: readonly unknown[];
+  draft: ReadonlyMap<string, boolean>;
+  reason: string;
+  onSaved: () => void;
+  tr: Translate;
+}) {
+  const { endpoint, queryKey, draft, reason, onSaved, tr } = input;
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  return useMutation({
     mutationFn: async () => {
       const overrides = [...draft].map(([featureKey, enabled]) => ({ featureKey, enabled }));
       const body = reason.trim() ? { overrides, reason: reason.trim() } : { overrides };
@@ -148,13 +129,49 @@ export function useIndividualAccessState(userId: string | undefined) {
     },
     onSuccess: (updated) => {
       queryClient.setQueryData(queryKey, updated);
-      setReason("");
+      onSaved();
       toast({ title: tr("savedTitle"), description: tr("savedDescription") });
     },
     onError: (error: Error) => {
       toast({ title: tr("saveFailed"), description: error.message, variant: "destructive" });
     },
   });
+}
+
+/** Load, edit and save one person's individual access in the signed-in company. */
+export function useIndividualAccessState(userId: string | undefined) {
+  const { language } = useApplicationLanguage();
+  const tr: Translate = (key) => translateIndividualAccessText(key, language);
+  const { query, endpoint, queryKey } = useIndividualAccessQuery(userId, tr);
+  const data = query.data;
+  const saved = useMemo(() => new Map((data?.overrides ?? []).map((row) => [row.featureKey, row.enabled])), [data]);
+  const [draft, setDraft] = useState<Map<string, boolean>>(new Map());
+  const [reason, setReason] = useState("");
+  const [search, setSearch] = useState("");
+  const [typeFilter, setTypeFilter] = useState<TypeFilter>("all");
+  const [onlyChanged, setOnlyChanged] = useState(false);
+  useEffect(() => setDraft(new Map(saved)), [saved]);
+
+  const role = data?.role ?? "";
+  const editable = !!data && data.eligible && !data.self;
+  const rows = useMemo(() => buildRows(data, draft, saved), [data, draft, saved]);
+  const needle = search.trim().toLowerCase();
+  const visibleRows = rows.filter(
+    (row) =>
+      (typeFilter === "all" || row.entry.type === typeFilter) &&
+      (!onlyChanged || row.choice !== "inherit") &&
+      matchesSearch(row, needle)
+  );
+  const setChoice = (featureKey: string, choice: IndividualChoice) => {
+    if (!editable || (choice === "allow" && userOverrideRefusal(role, featureKey, true) !== null)) return;
+    setDraft((previous) => {
+      const next = new Map(previous);
+      if (choice === "inherit") next.delete(featureKey);
+      else next.set(featureKey, choice === "allow");
+      return next;
+    });
+  };
+  const save = useIndividualAccessSave({ endpoint, queryKey, draft, reason, onSaved: () => setReason(""), tr });
 
   return {
     tr,
@@ -164,8 +181,8 @@ export function useIndividualAccessState(userId: string | undefined) {
     editable,
     rows,
     visibleRows,
-    changeCount,
-    activeCount,
+    save,
+    setChoice,
     search,
     setSearch,
     typeFilter,
@@ -174,10 +191,10 @@ export function useIndividualAccessState(userId: string | undefined) {
     setOnlyChanged,
     reason,
     setReason,
-    setChoice,
+    changeCount: rows.filter((row) => row.changed).length,
+    activeCount: saved.size,
     discard: () => setDraft(new Map(saved)),
     clearAll: () => setDraft(new Map()),
-    save,
     refusalText: (refusal: UserOverrideRefusal) => tr(REFUSAL_TEXT[refusal]),
   };
 }

@@ -179,19 +179,25 @@ export function applyUserOverridesToErpPageKeys(
   return [...result];
 }
 
+/** One `{ featureKey, enabled }` entry for a recognized, non-POS permission, or null. */
+function parseOverrideEntry(entry: unknown): UserFeatureOverride | null {
+  if (!entry || typeof entry !== "object") return null;
+  const { featureKey, enabled } = entry as Record<string, unknown>;
+  if (typeof featureKey !== "string" || typeof enabled !== "boolean") return null;
+  const known = PERMISSION_BY_KEY[featureKey];
+  return known && known.type !== "pos" ? { featureKey, enabled } : null;
+}
+
 /** Validate a PUT body: unique known keys, booleans, within limits. */
 export function parseUserFeatureOverrides(value: unknown): UserFeatureOverride[] | null {
   if (!Array.isArray(value) || value.length > USER_OVERRIDE_MAX_ENTRIES) return null;
   const seen = new Set<string>();
   const result: UserFeatureOverride[] = [];
   for (const entry of value) {
-    if (!entry || typeof entry !== "object") return null;
-    const { featureKey, enabled } = entry as Record<string, unknown>;
-    if (typeof featureKey !== "string" || typeof enabled !== "boolean") return null;
-    const known = PERMISSION_BY_KEY[featureKey];
-    if (!known || known.type === "pos" || seen.has(featureKey)) return null;
-    seen.add(featureKey);
-    result.push({ featureKey, enabled });
+    const parsed = parseOverrideEntry(entry);
+    if (!parsed || seen.has(parsed.featureKey)) return null;
+    seen.add(parsed.featureKey);
+    result.push(parsed);
   }
   return result;
 }

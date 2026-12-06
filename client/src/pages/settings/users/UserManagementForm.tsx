@@ -177,58 +177,20 @@ export function UserManagementForm({
                 systems they can access. ERP includes all standard business-data pages, while Factory uses its assigned
                 pages.
               </p>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div className="flex items-center justify-between rounded-md border p-3">
-                  <div>
-                    <p className="text-sm font-medium">ERP</p>
-                    <p className="text-xs text-muted-foreground">Accounting &amp; sales</p>
-                  </div>
-                  <Switch
-                    checked={hasErpAccess}
-                    onCheckedChange={setHasErpAccess}
-                    data-testid="switch-drawer-erp-access"
-                  />
-                </div>
-                <div className="flex items-center justify-between rounded-md border p-3">
-                  <div>
-                    <p className="text-sm font-medium">Factory</p>
-                    <p className="text-xs text-muted-foreground">Production &amp; bales</p>
-                  </div>
-                  <Switch
-                    checked={hasFactoryAccess}
-                    onCheckedChange={setHasFactoryAccess}
-                    data-testid="switch-drawer-factory-access"
-                  />
-                </div>
-              </div>
+              <AppAccessSwitches
+                hasErpAccess={hasErpAccess}
+                setHasErpAccess={setHasErpAccess}
+                hasFactoryAccess={hasFactoryAccess}
+                setHasFactoryAccess={setHasFactoryAccess}
+              />
             </>
           ) : (
-            <>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div className="flex items-center justify-between rounded-md border p-3">
-                  <div>
-                    <p className="text-sm font-medium">ERP</p>
-                    <p className="text-xs text-muted-foreground">Accounting &amp; sales</p>
-                  </div>
-                  <Switch
-                    checked={hasErpAccess}
-                    onCheckedChange={setHasErpAccess}
-                    data-testid="switch-drawer-erp-access"
-                  />
-                </div>
-                <div className="flex items-center justify-between rounded-md border p-3">
-                  <div>
-                    <p className="text-sm font-medium">Factory</p>
-                    <p className="text-xs text-muted-foreground">Production &amp; bales</p>
-                  </div>
-                  <Switch
-                    checked={hasFactoryAccess}
-                    onCheckedChange={setHasFactoryAccess}
-                    data-testid="switch-drawer-factory-access"
-                  />
-                </div>
-              </div>
-            </>
+            <AppAccessSwitches
+              hasErpAccess={hasErpAccess}
+              setHasErpAccess={setHasErpAccess}
+              hasFactoryAccess={hasFactoryAccess}
+              setHasFactoryAccess={setHasFactoryAccess}
+            />
           )}
         </CardContent>
       </Card>
@@ -252,9 +214,43 @@ export function UserManagementForm({
         openTabGroups={openTabGroups}
         toggleTabGroup={toggleTabGroup}
       />
-
       {/* Card 5: Individual Access — per-person Allow / Deny on any role permission */}
       <IndividualAccessCard userId={user?.id} />
+    </div>
+  );
+}
+
+/** ERP and Factory app toggles, shared by the View Only and the normal layout. */
+function AppAccessSwitches(props: {
+  hasErpAccess: boolean;
+  setHasErpAccess: (value: boolean) => void;
+  hasFactoryAccess: boolean;
+  setHasFactoryAccess: (value: boolean) => void;
+}) {
+  return (
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <div className="flex items-center justify-between rounded-md border p-3">
+        <div>
+          <p className="text-sm font-medium">ERP</p>
+          <p className="text-xs text-muted-foreground">Accounting &amp; sales</p>
+        </div>
+        <Switch
+          checked={props.hasErpAccess}
+          onCheckedChange={props.setHasErpAccess}
+          data-testid="switch-drawer-erp-access"
+        />
+      </div>
+      <div className="flex items-center justify-between rounded-md border p-3">
+        <div>
+          <p className="text-sm font-medium">Factory</p>
+          <p className="text-xs text-muted-foreground">Production &amp; bales</p>
+        </div>
+        <Switch
+          checked={props.hasFactoryAccess}
+          onCheckedChange={props.setHasFactoryAccess}
+          data-testid="switch-drawer-factory-access"
+        />
+      </div>
     </div>
   );
 }

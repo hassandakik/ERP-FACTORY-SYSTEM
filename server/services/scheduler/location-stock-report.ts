@@ -96,6 +96,34 @@ function permissionAllowed(role: string, explicit: boolean | undefined): boolean
   return explicit !== false;
 }
 
+/** The schedule author's individual access overrides replace their role rows (none for POS/Admin/Developer). */
+async function applyAuthorOverrides(
+  permissionMap: Map<string, boolean>,
+  row: ScheduleRow,
+  role: string,
+  keys: string[]
+): Promise<void> {
+  if (!isUserOverrideEligibleRole(role)) return;
+  // A missing table (code and schema deployed in either order) means no overrides.
+  const overrides = await pool
+    .query<{ feature_key: string; enabled: boolean }>(
+      `SELECT feature_key, enabled
+         FROM user_feature_overrides
+        WHERE company_id = $1 AND user_id = $2 AND feature_key = ANY($3::text[])`,
+      [row.company_id, row.updated_by_user_id, keys]
+    )
+    .catch((error: unknown) => {
+      if ((error as { code?: string } | null)?.code === "42P01") return { rows: [] };
+      throw error;
+    });
+  const applied = applyUserFeatureOverrides(
+    permissionMap,
+    role,
+    overrides.rows.map((override) => ({ featureKey: override.feature_key, enabled: override.enabled }))
+  );
+  for (const [key, enabled] of applied) permissionMap.set(key, enabled);
+}
+
 async function scheduleAuthorStillAuthorized(row: ScheduleRow): Promise<boolean> {
   if (!row.updated_by_user_id) return false;
 
@@ -132,27 +160,7 @@ async function scheduleAuthorStillAuthorized(row: ScheduleRow): Promise<boolean>
     [row.company_id, role, keys]
   );
   const permissionMap = new Map(permissions.rows.map((permission) => [permission.feature_key, permission.enabled]));
-  // The author's individual access overrides replace their role rows.
-  if (isUserOverrideEligibleRole(role)) {
-    // A missing table (code and schema deployed in either order) means no overrides.
-    const overrides = await pool
-      .query<{ feature_key: string; enabled: boolean }>(
-        `SELECT feature_key, enabled
-           FROM user_feature_overrides
-          WHERE company_id = $1 AND user_id = $2 AND feature_key = ANY($3::text[])`,
-        [row.company_id, row.updated_by_user_id, keys]
-      )
-      .catch((error: unknown) => {
-        if ((error as { code?: string } | null)?.code === "42P01") return { rows: [] };
-        throw error;
-      });
-    const applied = applyUserFeatureOverrides(
-      permissionMap,
-      role,
-      overrides.rows.map((override) => ({ featureKey: override.feature_key, enabled: override.enabled }))
-    );
-    for (const [key, enabled] of applied) permissionMap.set(key, enabled);
-  }
+  await applyAuthorOverrides(permissionMap, row, role, keys);
   return keys.every((key) => permissionAllowed(role, permissionMap.get(key)));
 }
 

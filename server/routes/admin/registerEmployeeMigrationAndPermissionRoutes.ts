@@ -15,8 +15,7 @@ import { ledgerAccounts, userCompanyRoles } from "@shared/schema";
 import { and, eq, inArray, isNull, like, sql } from "drizzle-orm";
 import { validateRequest } from "../../lib/validateRequest";
 import * as schema from "./userManagementWriteSchemas";
-import { getApplicableUserFeatureOverrides } from "../../services/security/userFeatureOverrideStore";
-import { mergeUserOverridesIntoRows } from "@shared/userAccessOverrides";
+import { loadMyPermissionRows } from "../../services/security/personalAccessReads";
 
 export function registerEmployeeMigrationAndPermissionRoutes(app: Express) {
   // Legacy EMP-* ledger accounts onto the employee (phase 19 A, G2): one
@@ -240,13 +239,8 @@ export function registerEmployeeMigrationAndPermissionRoutes(app: Express) {
         return res.status(400).json({ message: "No company or role selected" });
       }
 
-      // The role's rows with this person's individual overrides applied, so
-      // menus, tabs and buttons follow the same decision as the server.
-      const allPermissions = await storage.getRoleFeaturePermissions(companyId);
-      const rolePermissions = allPermissions.filter((p) => p.role === role);
-      const overrides = await getApplicableUserFeatureOverrides(companyId, role, req.user?.id ?? req.session.userId);
-
-      res.json(mergeUserOverridesIntoRows(rolePermissions, role, overrides));
+      // Individual overrides applied, so menus, tabs and buttons match the server.
+      res.json(await loadMyPermissionRows(companyId, role, req.user?.id ?? req.session.userId));
     } catch (error: unknown) {
       res.status(500).json({ message: getErrorMessage(error) });
     }

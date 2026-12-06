@@ -22,86 +22,96 @@ const TYPE_FILTERS: ReadonlyArray<{ value: TypeFilter; key: Parameters<Individua
 
 const INELIGIBLE_TEXT = { system_role: "systemRole", pos_role: "posRole", unknown_role: "unknownRole" } as const;
 
-function IndividualAccessEditor({ state }: { state: IndividualAccessState }) {
+function IndividualAccessFilters({ state }: { state: IndividualAccessState }) {
   const { tr } = state;
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <Input
-          value={state.search}
-          onChange={(event) => state.setSearch(event.target.value)}
-          placeholder={tr("search")}
-          aria-label={tr("search")}
-          className="w-full"
-          data-testid="input-individual-access-search"
+    <div className="flex flex-wrap items-center gap-2">
+      <Input
+        value={state.search}
+        onChange={(event) => state.setSearch(event.target.value)}
+        placeholder={tr("search")}
+        aria-label={tr("search")}
+        className="w-full"
+        data-testid="input-individual-access-search"
+      />
+      <Select value={state.typeFilter} onValueChange={(value) => state.setTypeFilter(value as TypeFilter)}>
+        <SelectTrigger className="w-44" aria-label={tr("typeAll")} data-testid="select-individual-access-type">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {TYPE_FILTERS.map((filter) => (
+            <SelectItem key={filter.value} value={filter.value}>
+              {tr(filter.key)}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      <label className="flex items-center gap-2 whitespace-nowrap text-sm">
+        <Checkbox
+          checked={state.onlyChanged}
+          onCheckedChange={(checked) => state.setOnlyChanged(checked === true)}
+          data-testid="checkbox-individual-access-only-changed"
         />
-        <Select value={state.typeFilter} onValueChange={(value) => state.setTypeFilter(value as TypeFilter)}>
-          <SelectTrigger className="w-44" aria-label={tr("typeAll")} data-testid="select-individual-access-type">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {TYPE_FILTERS.map((filter) => (
-              <SelectItem key={filter.value} value={filter.value}>
-                {tr(filter.key)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <label className="flex items-center gap-2 whitespace-nowrap text-sm">
-          <Checkbox
-            checked={state.onlyChanged}
-            onCheckedChange={(checked) => state.setOnlyChanged(checked === true)}
-            data-testid="checkbox-individual-access-only-changed"
-          />
-          {tr("onlyChanged")}
-        </label>
+        {tr("onlyChanged")}
+      </label>
+    </div>
+  );
+}
+
+function IndividualAccessActions({ state }: { state: IndividualAccessState }) {
+  const { tr } = state;
+  const busy = state.save.isPending;
+  return (
+    <div className="space-y-2 border-t pt-3">
+      <Input
+        value={state.reason}
+        onChange={(event) => state.setReason(event.target.value)}
+        placeholder={tr("reason")}
+        aria-label={tr("reason")}
+        maxLength={500}
+        data-testid="input-individual-access-reason"
+      />
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          onClick={() => state.save.mutate()}
+          disabled={state.changeCount === 0 || busy}
+          data-testid="button-save-individual-access"
+        >
+          {busy && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}
+          {busy ? tr("saving") : tr("save")}
+        </Button>
+        <Button
+          variant="outline"
+          onClick={state.discard}
+          disabled={state.changeCount === 0 || busy}
+          data-testid="button-discard-individual-access"
+        >
+          {tr("discard")}
+        </Button>
+        <Button
+          variant="ghost"
+          onClick={state.clearAll}
+          disabled={busy || state.rows.every((row) => row.choice === "inherit")}
+          data-testid="button-clear-individual-access"
+        >
+          {tr("clearAll")}
+        </Button>
+        {state.changeCount > 0 && (
+          <span className="text-xs text-amber-700 dark:text-amber-300" role="status">
+            {state.changeCount} {tr("unsaved")}
+          </span>
+        )}
       </div>
+    </div>
+  );
+}
 
+function IndividualAccessEditor({ state }: { state: IndividualAccessState }) {
+  return (
+    <div className="space-y-3">
+      <IndividualAccessFilters state={state} />
       <IndividualAccessRows state={state} />
-
-      {state.editable && (
-        <div className="space-y-2 border-t pt-3">
-          <Input
-            value={state.reason}
-            onChange={(event) => state.setReason(event.target.value)}
-            placeholder={tr("reason")}
-            aria-label={tr("reason")}
-            maxLength={500}
-            data-testid="input-individual-access-reason"
-          />
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              onClick={() => state.save.mutate()}
-              disabled={state.changeCount === 0 || state.save.isPending}
-              data-testid="button-save-individual-access"
-            >
-              {state.save.isPending && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}
-              {state.save.isPending ? tr("saving") : tr("save")}
-            </Button>
-            <Button
-              variant="outline"
-              onClick={state.discard}
-              disabled={state.changeCount === 0 || state.save.isPending}
-              data-testid="button-discard-individual-access"
-            >
-              {tr("discard")}
-            </Button>
-            <Button
-              variant="ghost"
-              onClick={state.clearAll}
-              disabled={state.save.isPending || state.rows.every((row) => row.choice === "inherit")}
-              data-testid="button-clear-individual-access"
-            >
-              {tr("clearAll")}
-            </Button>
-            {state.changeCount > 0 && (
-              <span className="text-xs text-amber-700 dark:text-amber-300" role="status">
-                {state.changeCount} {tr("unsaved")}
-              </span>
-            )}
-          </div>
-        </div>
-      )}
+      {state.editable && <IndividualAccessActions state={state} />}
     </div>
   );
 }

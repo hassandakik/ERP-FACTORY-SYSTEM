@@ -10,6 +10,7 @@ import {
 } from "@shared/accessControlV2";
 import { canAccessModule } from "../../lib/permissionHelpers";
 import { applyUserFeatureOverrides } from "@shared/userAccessOverrides";
+import { legacyModuleForResource } from "@shared/effectivePermissions";
 import { getApplicableUserFeatureOverrides } from "./userFeatureOverrideStore";
 
 export interface V2RuleChange {
@@ -133,21 +134,7 @@ export async function previewV2(input: {
     ),
   ]);
 
-  const module = resource.startsWith("factory.")
-    ? "mod_factory"
-    : resource.startsWith("retail.")
-      ? "mod_pos"
-      : resource.startsWith("properties.")
-        ? "mod_properties"
-        : resource.startsWith("system.")
-          ? "mod_settings"
-          : ["erp.accounts", "erp.vouchers"].includes(resource)
-            ? "mod_accounting"
-            : resource === "erp.analytics"
-              ? "mod_analytics"
-              : ["erp.stock_items", "erp.stock_transfers", "erp.inventory", "erp.containers"].includes(resource)
-                ? "mod_inventory"
-                : "mod_erp";
+  const module = legacyModuleForResource(resource);
 
   const legacyModuleAllowed =
     role === CREATE_ONLY_ROLE
