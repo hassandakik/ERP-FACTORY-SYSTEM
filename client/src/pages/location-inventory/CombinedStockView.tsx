@@ -1,3 +1,13 @@
+import { useId, useMemo, useState } from "react";
+import { ColumnFilterMenu } from "@/components/ui/column-filter-menu";
+import { useCompany } from "@/contexts/CompanyContext";
+import type { HeaderSelection } from "@shared/columnHeaderFilters";
+import { applyLoadedColumnHeaders, loadedColumnFacet, searchLoadedColumnFacet } from "@shared/loadedColumnHeaders";
+import {
+  combinedInventoryContract,
+  combinedInventoryValues,
+  type CombinedInventoryField,
+} from "./combinedInventoryColumnFilters";
 import { Package, Warehouse, ChevronDown } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -12,9 +22,14 @@ import { useCombinedStockViewState } from "./useCombinedStockViewState";
 import { CombinedStockViewContent } from "./CombinedStockViewContent";
 import { CombinedStockExcelExport } from "./CombinedStockExcelExport";
 
-export function CombinedStockView({
+export function CombinedStockView(props: CombinedStockViewProps) {
+  const { selectedCompany } = useCompany();
+  return <CombinedStockViewScoped key={selectedCompany?.id ?? "none"} {...props} />;
+}
+
+function CombinedStockViewScoped({
   allInventoryLoading,
-  filteredCombinedRows,
+  filteredCombinedRows: baseRows,
   allInventoryData,
   allInventoryLocations,
   allInventoryGroups,
@@ -37,6 +52,38 @@ export function CombinedStockView({
   const { mobileCards, uniqueLocationNames, dropdownLocations, uniqueCategories, visibleLocations } =
     useCombinedStockViewState({ allInventoryLocations, allLocations, categoriesList, allStockLocationFilter });
 
+  const [query, setQuery] = useState<string | null>(null);
+  const instance = useId();
+  const state = useMemo(() => combinedInventoryContract.parse(query ?? undefined) ?? combinedInventoryContract.empty, [query]);
+  // useLocationInventoryQueries resolves only after every company-authorized page returns.
+  const filteredCombinedRows = useMemo(() => applyLoadedColumnHeaders(baseRows, state, combinedInventoryValues), [baseRows, state]);
+  const facets = useMemo(() => ({
+    name: loadedColumnFacet(baseRows, state, combinedInventoryValues, "name"),
+    category: loadedColumnFacet(baseRows, state, combinedInventoryValues, "category"),
+  }), [baseRows, state]);
+  const filtersActive = query !== null;
+  function save(next: typeof state) {
+    if (!combinedInventoryContract.fits(next)) return "Too many selected values.";
+    setQuery(combinedInventoryContract.encode(next));
+  }
+  function menu(field: CombinedInventoryField, surface: "table" | "mobile") {
+    return <ColumnFilterMenu
+      label={field === "name" ? "Item Name" : "Category"}
+      testId={`combined-stock-header-${surface}-${field}`}
+      selection={state.filters[field]}
+      sort={state.sort?.field === field ? state.sort.direction : undefined}
+      onApply={(selection?: HeaderSelection) => {
+        const next = { ...state, filters: { ...state.filters } };
+        if (selection) next.filters[field] = selection;
+        else delete next.filters[field];
+        return save(next);
+      }}
+      onSort={(direction) => save({ ...state, sort: direction ? { field, direction } : undefined })}
+      queryKey={["combined-stock-header", instance, field, facets[field]]}
+      loadOptions={async (search, offset) => searchLoadedColumnFacet(facets[field], search, offset)}
+    />;
+  }
+
   return (
     <div className="space-y-4">
       {/* Stats bar */}
@@ -57,13 +104,23 @@ export function CombinedStockView({
               <span className="text-sm font-semibold font-mono text-primary">
                 {formatAmount(filteredCombinedRows.reduce((s, r) => s + r.totalValue, 0))}
               </span>
-              <span className="text-xs text-muted-foreground">total value</span>
+              <span className="text-xs text-muted-foreground">{filtersActive ? "filtered value" : "total value"}</span>
             </div>
           )}
         </div>
       )}
 
       <Card className="w-full">
+        {/* Keep header filters accessible from mobile cards and when the current result is empty. */}
+        {!allInventoryLoading && (
+          <div
+            className={`flex flex-wrap items-center gap-2 border-b px-4 py-2 ${filteredCombinedRows.length ? "md:hidden phone-land:flex" : ""}`}
+            aria-label="Inventory column filters"
+          >
+            {menu("name", "mobile")}
+            {uniqueCategories.length > 0 && menu("category", "mobile")}
+          </div>
+        )}
         {/* Filters row */}
         <div className="flex flex-col sm:flex-row flex-wrap gap-3 p-4 border-b">
           <SearchField
@@ -162,6 +219,7 @@ export function CombinedStockView({
               </PopoverContent>
             </Popover>
           )}
+          {filtersActive && <Button type="button" variant="outline" onClick={() => setQuery(null)}>Clear column filters</Button>}
           <CombinedStockExcelExport
             rows={filteredCombinedRows}
             visibleLocations={visibleLocations}
@@ -171,6 +229,7 @@ export function CombinedStockView({
             groupFilter={allStockGroupFilter}
             locationFilter={allStockLocationFilter}
             categoryFilter={allStockCategoryFilter}
+            headerFilterActive={filtersActive}
             hideCost={!!posUser}
             disabled={allInventoryLoading}
           />
@@ -196,10 +255,12 @@ export function CombinedStockView({
           <div className="w-full overflow-x-auto" ref={allStockTableRef as React.RefObject<HTMLDivElement>}>
             <CombinedStockViewContent
               allStockGroupFilter={allStockGroupFilter}
-              allStockSelectedRowIndex={allStockSelectedRowIndex}
+              allStockSelectedRowIndex={filtersActive ? -1 : allStockSelectedRowIndex}
               filteredCombinedRows={filteredCombinedRows}
               formatAmount={formatAmount}
               mobileCards={mobileCards}
+              renderColumnHeader={(field) => menu(field, "table")}
+              sortActive={!!state.sort}
               openMovement={openMovement}
               uniqueCategories={uniqueCategories}
               visibleLocations={visibleLocations}
