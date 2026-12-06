@@ -1,27 +1,27 @@
 {
   "generatedBy": "node scripts/verify-raw-sql-allowlist.mjs --write-register",
   "summary": {
-    "scannedFiles": 7629,
+    "scannedFiles": 7642,
     "perRoot": {
       "server": 4115,
       "shared": 270,
       "scripts": 317,
       "migrations": 131,
-      "tests": 2793
+      "tests": 2806
     },
-    "totalSites": 1439,
+    "totalSites": 1438,
     "byCategory": {
       "plpgsql-execute": 19,
       "indirect-query-text": 164,
       "query-text": 649,
-      "assembled-sql-text": 498,
+      "assembled-sql-text": 497,
       "sql.raw": 78,
       "dynamic-identifier": 24,
       "sql-array-join": 7
     },
     "byDisposition": {
       "auto-verified": 734,
-      "reviewed": 705
+      "reviewed": 704
     },
     "userControlledValidated": 1,
     "unresolved": 0
@@ -31036,30 +31036,6 @@
     },
     {
       "findingId": "RSQL-1427",
-      "id": "a4284c25e1280e6c3166",
-      "path": "tests/ui/factory/targets/product-comparison.test.tsx",
-      "line": 169,
-      "category": "assembled-sql-text",
-      "sink": "string assembly",
-      "context": "<module>",
-      "dynamicInputs": [
-        {
-          "expression": "within(periodB).getByLabelText<HTMLInputElement>(\"To\").value",
-          "source": "the Period B To date input rendered by the page under test",
-          "validation": "Not SQL: compared against a fake API request's query string."
-        }
-      ],
-      "userControlled": "no",
-      "validation": "Not SQL: compared against a fake API request's query string.",
-      "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "reviewed:test-fixture",
-      "reason": "The expected HTTP query string (from/to/view) of a report request recorded by the fake API in a frontend test; it is only compared with request URLs and never reaches a database."
-    },
-    {
-      "findingId": "RSQL-1428",
       "id": "cfec9490926ababb1aed",
       "path": "tests/ui/factory/targets/production-comparison-filters.test.tsx",
       "line": 87,
@@ -31088,7 +31064,7 @@
       "reason": "The expected HTTP query string (from/to/view) of a report request recorded by the fake API in a frontend test; it is only compared with request URLs and never reaches a database."
     },
     {
-      "findingId": "RSQL-1429",
+      "findingId": "RSQL-1428",
       "id": "f82455fa3728118037b1",
       "path": "tests/ui/factory/targets/production-comparison.test.tsx",
       "line": 26,
@@ -31117,7 +31093,7 @@
       "reason": "The expected HTTP query string (from/to/view) of a report request recorded by the fake API in a frontend test; it is only compared with request URLs and never reaches a database."
     },
     {
-      "findingId": "RSQL-1430",
+      "findingId": "RSQL-1429",
       "id": "df130713fa0adbdb4ddb",
       "path": "tests/ui/factory/targets/production-comparison.test.tsx",
       "line": 27,
@@ -31146,7 +31122,7 @@
       "reason": "The expected HTTP query string (from/to/view) of a report request recorded by the fake API in a frontend test; it is only compared with request URLs and never reaches a database."
     },
     {
-      "findingId": "RSQL-1431",
+      "findingId": "RSQL-1430",
       "id": "44c157feec9ee39608b7",
       "path": "tests/ui/factory/targets/production-comparison.test.tsx",
       "line": 149,
@@ -31164,7 +31140,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1432",
+      "findingId": "RSQL-1431",
       "id": "31a6e40ba47150f3b81a",
       "path": "tests/ui/factory/targets/productionTargetsPage.tsx",
       "line": 105,
@@ -31198,7 +31174,7 @@
       "reason": "Test helper that builds the expected HTTP query string (page/periodType/periodStart/periodEnd) of a production targets request recorded by the fake API; it never reaches a database."
     },
     {
-      "findingId": "RSQL-1433",
+      "findingId": "RSQL-1432",
       "id": "7e12d3a5882e1e65d267",
       "path": "tests/ui/ui-unification-filter-behavior.test.tsx",
       "line": 93,
@@ -31222,7 +31198,7 @@
       "reason": "The expected HTTP query string (from/to) of a report request recorded by the fake API in a frontend test; it never reaches a database."
     },
     {
-      "findingId": "RSQL-1434",
+      "findingId": "RSQL-1433",
       "id": "c7030604b138a7d7cd87",
       "path": "tests/unified-accounting-certification.test.ts",
       "line": 70,
@@ -31240,7 +31216,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-1435",
+      "findingId": "RSQL-1434",
       "id": "9462459675886f74046e",
       "path": "tests/unified-rental-accounting-service-db.test.ts",
       "line": 33,
@@ -31264,7 +31240,7 @@
       "reason": "Executed object is a drizzle parameterised SQL whose text is code literals; interpolated values become bind parameters. Test file run only by vitest against the disposable test database (server/db.ts:31 NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1436",
+      "findingId": "RSQL-1435",
       "id": "72e5ac9ec1643604d3bc",
       "path": "tests/voucher-account-group-picker.database.test.ts",
       "line": 114,
@@ -31288,7 +31264,7 @@
       "reason": "Text is fixed code; codes/suffixes are bound parameters. Test file run only by vitest against the disposable test database (server/db.ts:31 NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1437",
+      "findingId": "RSQL-1436",
       "id": "93890a1f4a29ace85b40",
       "path": "tests/voucher-balance-guard.test.ts",
       "line": 38,
@@ -31312,7 +31288,7 @@
       "reason": "Every statement run through this wrapper is a literal written in this test; values bound. Test file run only by vitest against the disposable test database (server/db.ts:31 NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "findingId": "RSQL-1438",
+      "findingId": "RSQL-1437",
       "id": "6e73ae5e64c882434b3d",
       "path": "tests/voucher-balance-guard.test.ts",
       "line": 189,
@@ -31336,7 +31312,7 @@
       "reason": "The SQL-shaped template is an expected substring passed to expect(check).toContain() over the committed manifest's erp_voucher_balance_check body; it is never sent to a database."
     },
     {
-      "findingId": "RSQL-1439",
+      "findingId": "RSQL-1438",
       "id": "7bbfdb494f96c479d786",
       "path": "tests/voucher-balance-guard.test.ts",
       "line": 190,

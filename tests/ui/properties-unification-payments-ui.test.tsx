@@ -21,21 +21,11 @@
  */
 import React from "react";
 import { act, fireEvent, renderHook, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { renderWithProviders } from "./helpers";
-import { installFakeApi } from "./fakeApi";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { Company } from "@/contexts/CompanyContext";
+import { renderPage } from "./pageHarness";
+import type { FakeApi } from "./fakeApi";
 import type { PaymentRow } from "@/pages/properties/RentalPaymentsLog";
-
-const company = vi.hoisted(() => ({
-  selectedCompany: {
-    id: 4,
-    code: "PC",
-    name: "Properties Co",
-    companyType: "properties",
-    role: "Admin",
-  } as Record<string, unknown>,
-}));
-vi.mock("@/contexts/CompanyContext", () => ({ useCompany: () => company, useOptionalCompany: () => company }));
 
 import RentalPaymentsLog from "@/pages/properties/RentalPaymentsLog";
 import { PropertiesPaymentsPremium } from "@/pages/properties/property-rental/components/PropertiesPaymentsPremium";
@@ -67,18 +57,20 @@ function openMenu(trigger: HTMLElement) {
   fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false, pointerType: "mouse" });
 }
 
-function setCompany(overrides: Record<string, unknown>) {
-  company.selectedCompany = { id: 4, code: "PC", name: "Properties Co", companyType: "properties", role: "Admin" };
-  Object.assign(company.selectedCompany, overrides);
+const propertiesCompany: Partial<Company> = { id: 4, code: "PC", name: "Properties Co", companyType: "properties" };
+
+function renderLogPage(module: "PROPERTIES" | "ERP", company: Partial<Company>, api: (api: FakeApi) => void) {
+  return renderPage(<RentalPaymentsLog rentalModule={module} testIdPrefix="t" />, {
+    company: { ...propertiesCompany, ...company },
+    api,
+    axe,
+  });
 }
 
-let writeText: ReturnType<typeof vi.fn>;
+// The row-actions column has an icon-only header cell; that known finding is
+// outside what these tests cover.
+const axe = { disableRules: ["empty-table-header"], reason: "icon-only payments actions column header" };
 
-beforeEach(() => {
-  setCompany({});
-  writeText = vi.fn().mockResolvedValue(undefined);
-  Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
-});
 afterEach(() => vi.restoreAllMocks());
 
 describe("rental payments log deletion", () => {
@@ -86,11 +78,11 @@ describe("rental payments log deletion", () => {
     ["PROPERTIES", "/api/properties/rental", "do not automatically transfer"],
     ["ERP", "/api/erp/rental", "Any linked inter-company transfer"],
   ] as const)("%s opens one shared deletion dialog and sends one DELETE", async (module, apiBase, impact) => {
-    if (module === "ERP") setCompany({ companyType: "erp", code: "ERP" });
-    const api = installFakeApi();
-    api.get(`${apiBase}/payments`, [payment(1, { sourceModule: module })]);
-    api.delete(`${apiBase}/payments/:id`, { ok: true, deletedCount: 1 });
-    renderWithProviders(<RentalPaymentsLog rentalModule={module} testIdPrefix="t" />);
+    const company = module === "ERP" ? { companyType: "erp", code: "ERP" } : {};
+    const { api } = renderLogPage(module, company, (fake) => {
+      fake.get(`${apiBase}/payments`, [payment(1, { sourceModule: module })]);
+      fake.delete(`${apiBase}/payments/:id`, { ok: true, deletedCount: 1 });
+    });
 
     await screen.findByTestId("row-payment-1");
     expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
@@ -129,25 +121,21 @@ describe("Properties payment copy labelling", () => {
     return screen.findByRole("menuitem", { name: /Copy (Full History|Results)/ });
   }
 
-  async function renderLog(rows: PaymentRow[]) {
-    const api = installFakeApi();
-    api.get("/api/properties/rental/payments", rows);
-    renderWithProviders(<RentalPaymentsLog rentalModule="PROPERTIES" testIdPrefix="t" />);
+  async function renderLog(company: Partial<Company>, rows: PaymentRow[]) {
+    const page = renderLogPage("PROPERTIES", company, (api) => api.get("/api/properties/rental/payments", rows));
     await screen.findByTestId("row-payment-1");
-    return api;
+    return page;
   }
 
   it("labels the copy as full history only for Hassan Properties with no filters", async () => {
-    setCompany({ id: 13, code: "HP", name: "HASSAN PROPERTIES" });
-    await renderLog([payment(1), payment(2)]);
+    await renderLog({ id: 13, code: "HP", name: "HASSAN PROPERTIES" }, [payment(1), payment(2)]);
     expect(await copyOption()).toHaveTextContent("Copy Full History");
     expect(screen.getByTestId("button-properties-copy-reconciled-history")).toBeInTheDocument();
     expect(screen.getByText("Reconciled account balances (USD)")).toBeInTheDocument();
   });
 
   it("uses ordinary result copy once Hassan Properties applies a filter", async () => {
-    setCompany({ id: 13, code: "HP", name: "HASSAN PROPERTIES" });
-    await renderLog([payment(1), payment(2)]);
+    await renderLog({ id: 13, code: "HP", name: "HASSAN PROPERTIES" }, [payment(1), payment(2)]);
     fireEvent.change(screen.getByTestId("input-prop-rental-payments-search"), { target: { value: "Tenant 1" } });
     await waitFor(() => expect(screen.queryByTestId("row-payment-2")).not.toBeInTheDocument());
     expect(await copyOption()).toHaveTextContent("Copy Results");
@@ -159,13 +147,14 @@ describe("Properties payment copy labelling", () => {
     ["another Properties company", { id: 4, code: "PC" }],
     ["a company reusing Hassan's id without its code", { id: 13, code: "XX" }],
   ])("labels %s copies as ordinary results and copies the visible rows", async (_label, overrides) => {
-    setCompany(overrides);
-    await renderLog([payment(1), payment(2)]);
+    await renderLog(overrides, [payment(1), payment(2)]);
     const option = await copyOption();
     expect(option).toHaveTextContent("Copy Results");
     expect(option).toHaveAttribute("data-testid", "button-properties-copy-payment-history");
     expect(screen.getByText("Voucher-backed cash received (USD)")).toBeInTheDocument();
 
+    // renderPage's user-event session provides the clipboard the page writes to.
+    const writeText = vi.spyOn(navigator.clipboard, "writeText");
     fireEvent.click(option);
     await waitFor(() => expect(writeText).toHaveBeenCalledOnce());
     const copied = String(writeText.mock.calls[0][0]);
@@ -177,7 +166,7 @@ describe("Properties payment copy labelling", () => {
 describe("Properties premium payments table", () => {
   function renderPremium(onDelete?: (row: PaymentRow) => void) {
     const rows = [payment(1), payment(2, { readOnly: true, notes: "Guarantee" }), payment(3, { sourceModule: "ERP" })];
-    return renderWithProviders(
+    return renderPage(
       <PropertiesPaymentsPremium
         payments={rows}
         totalRecords={rows.length}
@@ -196,7 +185,8 @@ describe("Properties premium payments table", () => {
         totalAmount="$300.00"
         amountLabel="Voucher-backed cash received (USD)"
         onDelete={onDelete}
-      />
+      />,
+      { company: propertiesCompany, axe }
     );
   }
 

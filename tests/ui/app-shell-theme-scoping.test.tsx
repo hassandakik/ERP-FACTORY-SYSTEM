@@ -1,130 +1,92 @@
 /**
  * The Factory, Properties and ERP shells each scope their unified theme to
  * themselves: while mounted, a shell marks `<html data-app-shell="<mode>">`
- * (the selector every theme stylesheet keys off) and only that shell's theme
- * stylesheet is loaded with it. The Factory shell also wires the phone layout:
- * its dialogs open as bottom sheets sized from the visual-viewport metrics it
- * publishes, inside a scrolling workspace landmark with phone touch targets.
+ * (the selector every theme stylesheet keys off). The Factory shell also wires
+ * the phone layout: its dialogs open as bottom sheets sized from the
+ * visual-viewport metrics it publishes, inside a scrolling workspace landmark
+ * with phone touch targets.
+ *
+ * The real shells are mounted through the page harness (real providers, wouter
+ * memory router, fake network) on a phone-width window. The probe dialog is
+ * passed through the shells' own `leaveConfirmDialog` slot, which every shell
+ * renders inside its PhoneSheetDialogs provider, exactly where AuthenticatedApp
+ * puts its unsaved-changes dialog.
  *
  * Replaces the TSX source-text checks formerly in
  * client/src/styles/factory-unified-theme-rendering.test.ts:
  *   - shell contains `useDocumentAppShell("<mode>")`  -> "marks the document ..."
- *   - shell imports `styles/<mode>-unified-theme.css` and not the other modes'
- *                                                     -> "loads only its own theme stylesheet"
  *   - FactoryShell contains `useVisualViewportMetrics()` and `<PhoneSheetDialogs>`
  *                                                     -> "opens Factory dialogs as phone sheets ..."
  *   - FactoryShell contains the max-sm touch-target classes, `data-factory-workspace="true"`
  *     and `overflow-y-auto`                           -> "renders the Factory workspace landmark ..."
+ * Which theme stylesheet each shell imports is not observable here: the frontend
+ * Vitest config does not process CSS, so an import leaves no trace in the DOM.
  * The stylesheet-content checks stay in that file.
  */
 import React from "react";
-import { cleanup, render, screen } from "@testing-library/react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-
-const { stub, loadedThemes } = vi.hoisted(() => ({
-  stub: (testId: string) =>
-    function Stub() {
-      return <div data-testid={testId} />;
-    },
-  loadedThemes: [] as string[],
-}));
-
-vi.mock("wouter", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("wouter")>()),
-  useLocation: () => ["/workspace", vi.fn()],
-}));
-vi.mock("@/contexts/ApplicationLanguageContext", () => ({
-  useApplicationLanguage: () => ({ language: "en", t: (key: string) => key }),
-  useOptionalApplicationLanguage: () => null,
-}));
-vi.mock("@/contexts/CompanyContext", () => ({
-  useCompany: () => ({ selectedCompany: { id: 4, name: "Golden Coast", companyType: "factory" } }),
-  useOptionalCompany: () => null,
-}));
-vi.mock("@/hooks/useChristmasMode", () => ({
-  useChristmasMode: () => ({ settingQuery: { data: undefined }, updatePersonalPreference: { isPending: false } }),
-}));
-vi.mock("@/hooks/use-erp-phone-layout", () => ({ useErpPhoneLayout: () => true }));
-vi.mock("@/components/AppTopBar", () => ({ AppTopBar: () => <header /> }));
-vi.mock("@/components/AppSidebar", () => ({ AppSidebar: stub("sidebar") }));
-vi.mock("@/components/FactorySidebar", () => ({ FactorySidebar: stub("sidebar") }));
-vi.mock("@/components/PropertiesSidebar", () => ({ PropertiesSidebar: stub("sidebar") }));
-vi.mock("@/components/DailyRateModal", () => ({ DailyRateModal: () => null, CompanyDailyRateModal: () => null }));
-vi.mock("@/components/OfflineBanner", () => ({ OfflineBanner: () => null }));
-vi.mock("@/components/CommandPalette", () => ({ CommandPalette: () => null }));
-vi.mock("@/components/ErpMobileBottomNav", () => ({ ErpMobileBottomNav: () => null }));
-vi.mock("@/app/ErpAccessBoundary", () => ({
-  ErpAccessBoundary: ({ children }: { children: React.ReactNode }) => <>{children}</>,
-}));
-vi.mock("@/routes/AppRoutes", () => ({ Router: stub("routes") }));
-vi.mock("@/app/PropertiesRoutes", () => ({ PropertiesRoutes: stub("routes") }));
-vi.mock("@/components/FactoryCatalogLanguageSwitch", () => ({ FactoryCatalogLanguageSwitch: () => null }));
-vi.mock("@/components/FactoryMhdViewToggle", () => ({ FactoryMhdViewToggle: () => null }));
-// Record which theme stylesheet a shell module pulls in when it is evaluated.
-vi.mock("@/styles/factory-unified-theme.css", () => {
-  loadedThemes.push("factory");
-  return {};
-});
-vi.mock("@/styles/properties-unified-theme.css", () => {
-  loadedThemes.push("properties");
-  return {};
-});
-vi.mock("@/styles/erp-unified-theme.css", () => {
-  loadedThemes.push("erp");
-  return {};
-});
+import { FactoryShell } from "@/app/FactoryShell";
+import { PropertiesShell } from "@/app/PropertiesShell";
+import { ErpShell } from "@/app/ErpShell";
+import { ThemeProvider } from "@/components/ThemeProvider";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { renderPage } from "./pageHarness";
 
 type Mode = "factory" | "properties" | "erp";
 const MODES: Mode[] = ["factory", "properties", "erp"];
 const user = { id: "u1", username: "rania", role: "Admin" };
-
-// Factory routes are replaced by one open dialog, to observe how the shell frames dialogs. Mocked
-// per load (not hoisted) so the probe and the shell share the same fresh module graph.
-const factoryRoutesProbe = async () => {
-  const { Dialog, DialogContent, DialogDescription, DialogTitle } = await import("@/components/ui/dialog");
-  return {
-    FactoryRoutes: () => (
-      <Dialog open>
-        <DialogContent>
-          <DialogTitle>Record withdrawal</DialogTitle>
-          <DialogDescription>Phone sheet probe</DialogDescription>
-        </DialogContent>
-      </Dialog>
-    ),
-  };
+const ROUTES: Record<Mode, string> = {
+  factory: "/factory/shell-probe",
+  properties: "/properties/shell-probe",
+  erp: "/shell-probe",
 };
 
-async function loadShell(mode: Mode): Promise<React.ReactElement> {
+// Stands in for AuthenticatedApp's leave-confirmation dialog, to observe how a shell frames dialogs.
+const probeDialog = (
+  <Dialog open>
+    <DialogContent>
+      <DialogTitle>Record withdrawal</DialogTitle>
+      <DialogDescription>Phone sheet probe</DialogDescription>
+    </DialogContent>
+  </Dialog>
+);
+
+function shell(mode: Mode, leaveConfirmDialog: React.ReactNode = null): React.ReactElement {
   if (mode === "factory") {
-    vi.doMock("@/components/FactoryRoutes", factoryRoutesProbe);
-    const { FactoryShell } = await import("@/app/FactoryShell");
     return (
       <FactoryShell
+        key="factory"
         user={user}
         myAccess={undefined}
         factoryDefaultPage="/factory"
         handleLogout={vi.fn()}
-        leaveConfirmDialog={null}
+        leaveConfirmDialog={leaveConfirmDialog}
       />
     );
   }
   if (mode === "properties") {
-    const { PropertiesShell } = await import("@/app/PropertiesShell");
     return (
-      <PropertiesShell user={user} currentLocation="/properties" handleLogout={vi.fn()} leaveConfirmDialog={null} />
+      <PropertiesShell
+        key="properties"
+        user={user}
+        currentLocation={ROUTES.properties}
+        handleLogout={vi.fn()}
+        leaveConfirmDialog={leaveConfirmDialog}
+      />
     );
   }
-  const { ErpShell } = await import("@/app/ErpShell");
-  return <ErpShell user={user} hasErpAccess handleLogout={vi.fn()} leaveConfirmDialog={null} />;
+  return <ErpShell key="erp" user={user} hasErpAccess handleLogout={vi.fn()} leaveConfirmDialog={leaveConfirmDialog} />;
 }
 
-function mount(shell: React.ReactElement) {
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false, queryFn: () => new Promise(() => {}) } },
+// App.tsx mounts every shell under the ThemeProvider (the top bar's theme toggle reads it).
+const mount = (ui: React.ReactElement, mode: Mode) => {
+  const view = renderPage(<ThemeProvider>{ui}</ThemeProvider>, {
+    route: ROUTES[mode],
+    appMode: mode === "factory" ? "factory" : "erp",
   });
-  return render(<QueryClientProvider client={client}>{shell}</QueryClientProvider>);
-}
+  return { ...view, rerender: (next: React.ReactElement) => view.rerender(<ThemeProvider>{next}</ThemeProvider>) };
+};
 
 class FakeVisualViewport extends EventTarget {
   height = 640;
@@ -132,51 +94,53 @@ class FakeVisualViewport extends EventTarget {
 }
 
 const root = document.documentElement;
+const originalWidth = window.innerWidth;
+const originalHeight = window.innerHeight;
 
 beforeEach(() => {
-  // A fresh module graph per test, so each shell's own imports are what get evaluated.
-  vi.resetModules();
-  loadedThemes.length = 0;
   Object.defineProperty(window, "visualViewport", { configurable: true, value: new FakeVisualViewport() });
+  // A portrait phone: jsdom has no matchMedia, so the phone layout follows innerWidth.
+  Object.defineProperty(window, "innerWidth", { configurable: true, value: 390 });
   Object.defineProperty(window, "innerHeight", { configurable: true, value: 800 });
 });
 
 afterEach(() => {
-  cleanup();
   Reflect.deleteProperty(window, "visualViewport");
+  Object.defineProperty(window, "innerWidth", { configurable: true, value: originalWidth });
+  Object.defineProperty(window, "innerHeight", { configurable: true, value: originalHeight });
   delete root.dataset.appShell;
 });
 
 describe("unified themes stay scoped to the shell that owns them", () => {
-  it.each(MODES)("loads only its own theme stylesheet: %s", async (mode) => {
-    await loadShell(mode);
-    expect(loadedThemes).toEqual([mode]);
-  });
-
   it.each(MODES)("marks the document with its app shell while mounted: %s", async (mode) => {
-    const view = mount(await loadShell(mode));
+    const view = mount(shell(mode), mode);
     expect(root).toHaveAttribute("data-app-shell", mode);
     view.unmount();
     expect(root).not.toHaveAttribute("data-app-shell");
   });
 
   it("hands the document marker to whichever shell mounts next", async () => {
-    const factory = mount(await loadShell("factory"));
-    const erp = mount(await loadShell("erp"));
+    const view = mount(<>{shell("factory")}</>, "factory");
+    expect(root).toHaveAttribute("data-app-shell", "factory");
+    view.rerender(
+      <>
+        {shell("factory")}
+        {shell("erp")}
+      </>
+    );
     expect(root).toHaveAttribute("data-app-shell", "erp");
     // The Factory shell leaving does not strip the ERP shell's marker.
-    factory.unmount();
+    view.rerender(<>{shell("erp")}</>);
     expect(root).toHaveAttribute("data-app-shell", "erp");
-    erp.unmount();
+    view.unmount();
     expect(root).not.toHaveAttribute("data-app-shell");
   });
 });
 
 describe("Factory phone layout and dialogs stay attached to the Factory shell", () => {
   it("renders the Factory workspace landmark as a scroll region with phone touch targets", async () => {
-    mount(await loadShell("factory"));
-    // The probe dialog is modal, so the landmark is aria-hidden behind it.
-    const main = screen.getByRole("main", { name: "Factory and inventory workspace", hidden: true });
+    mount(shell("factory"), "factory");
+    const main = screen.getByRole("main", { name: "Factory and inventory workspace" });
     expect(main).toHaveAttribute("data-factory-workspace", "true");
     expect(main).toHaveClass(
       "overflow-y-auto",
@@ -189,7 +153,7 @@ describe("Factory phone layout and dialogs stay attached to the Factory shell", 
   });
 
   it("opens Factory dialogs as phone sheets sized to the published visual viewport", async () => {
-    const view = mount(await loadShell("factory"));
+    const view = mount(shell("factory", probeDialog), "factory");
     const dialog = await screen.findByRole("dialog", { name: "Record withdrawal" });
     // PhoneSheetDialogs reaches the portalled dialog through context.
     expect(dialog).toHaveAttribute("data-phone-sheet", "true");

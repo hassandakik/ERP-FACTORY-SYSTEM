@@ -15,21 +15,11 @@
  */
 import { createElement } from "react";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect } from "vitest";
 import { gitContainersUrl } from "@/pages/git-mockup/helpers";
 import { parseGitPagination } from "../../server/routes/git/gitListingProfiles";
-import { renderWithProviders } from "./helpers";
-import { installFakeApi, type FakeApi } from "./fakeApi";
-import { resetPageState } from "./pageMocks";
-
-vi.mock("wouter", async () => (await import("./pageMocks")).wouterMock);
-vi.mock("@/contexts/AppModeContext", async () => (await import("./pageMocks")).appModeMock);
-vi.mock("@/contexts/CompanyContext", async () => (await import("./pageMocks")).companyMock);
-vi.mock("@/contexts/CurrencyContext", async () => (await import("./pageMocks")).currencyMock);
-vi.mock("@/contexts/DateFormatContext", async () => (await import("./pageMocks")).dateFormatMock);
-vi.mock("@/contexts/ConnectivityContext", async () => (await import("./pageMocks")).connectivityMock);
-vi.mock("@/contexts/LocationContext", async () => (await import("./pageMocks")).locationContextMock);
-vi.mock("@/contexts/CursorNavContext", async () => (await import("./pageMocks")).cursorNavMock);
+import { renderPage } from "./pageHarness";
+import type { FakeApi } from "./fakeApi";
 
 interface ReportTab {
   name: string;
@@ -84,15 +74,13 @@ describe.each(REPORT_TABS)(
   ({ name, load, allCompaniesButton, includeOffloaded }) => {
     let api: FakeApi;
 
-    beforeEach(() => {
-      resetPageState();
-      api = installFakeApi();
-      api.get("/api/git/containers", { containers: [] });
-    });
-
     const renderTab = async () => {
       const mod = await load();
-      renderWithProviders(createElement(mod[name] as () => null));
+      const page = renderPage(createElement(mod[name] as () => null), {
+        route: "/git",
+        api: (fake) => fake.get("/api/git/containers", { containers: [] }),
+      });
+      api = page.api;
     };
 
     it("sends the gitContainersUrl query for the session company", async () => {

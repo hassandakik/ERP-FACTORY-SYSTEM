@@ -12,8 +12,12 @@
  *   kg the allocation divisor is the valuation kg.
  * - rawStockOffload route contains "newReceivedKg: dReceivedKg.toNumber()" and
  *   "newContainerLandedCostPerKgUsd: dCostPerKgUsd.toNumber()" -> "server
- *   offload ..." test: rawStockOffloadRoutesTx hands applyOffloadMovingAverage
- *   the received kg and the landed cost per kg.
+ *   offload ..." test: rawStockOffloadRoutesTx, run on an in-memory transaction,
+ *   locks the supplier at the moving average of the received kg and the landed
+ *   cost per kg.
+ *
+ * No module mocks: the shared `db` and `queryClient` objects are spied on and
+ * the offload stage receives a stand-in transaction.
  * - rawStockAdj history route contains the costPerKgUsd-else-costPerKg
  *   expression -> "receipt history ..." test: GET
  *   /api/factory/raw-stock/history/:supplierId returns the USD rate, falling
@@ -25,45 +29,33 @@
 import Decimal from "decimal.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const harness = vi.hoisted(() => ({
-  selectResults: [] as unknown[][],
-  applyOffloadMovingAverage: vi.fn(),
-  invalidateQueries: vi.fn(),
-}));
-
-vi.mock("../server/db", () => ({
-  db: {
-    select: vi.fn(() => {
-      const result = harness.selectResults.shift() ?? [];
-      const builder: Record<string, unknown> = {
-        from: () => builder,
-        innerJoin: () => builder,
-        where: () => builder,
-        orderBy: () => builder,
-        then: (resolve: (value: unknown[]) => unknown, reject: (reason: unknown) => unknown) =>
-          Promise.resolve(result).then(resolve, reject),
-      };
-      return builder;
-    }),
-  },
-}));
-vi.mock("../server/auth", () => ({
-  requireAuth: (_req: unknown, _res: unknown, next: () => void) => next(),
-}));
-vi.mock("../server/services/factory/rawStockLockedRate", () => ({
-  applyOffloadMovingAverage: harness.applyOffloadMovingAverage,
-}));
-vi.mock("@/lib/queryClient", () => ({
-  queryClient: { invalidateQueries: harness.invalidateQueries },
-}));
-
+import { db } from "../server/db";
+import { queryClient } from "@/lib/queryClient";
 import { resolveFactoryOffloadValuationKg } from "../shared/factoryOffloadValuation";
 import { computeContainerLandedCost } from "../server/services/factory/containerLandedCost";
-import { calculateMovingAverageRate } from "../server/services/factory/factoryCostingEngine";
+import { calculateMovingAverageRate, formatFactoryLockedRate } from "../server/services/factory/factoryCostingEngine";
 import { computeEstimatedAvgCostKg } from "../client/src/pages/factory/production-raw-stock/offloadFormCalculations";
 import { invalidateChargeQueries } from "../client/src/pages/factory/factory-containers/postoffloaddialog/utils";
 import { rawStockOffloadRoutesTx } from "../server/routes/factory/raw-stock/rawStockOffloadRoutesTx";
 import { registerRawStockAdjustmentReadRoutes } from "../server/routes/factory/raw-stock/registerRawStockAdjustmentReadRoutes";
+
+/** A drizzle-style select chain that resolves to the next queued result. */
+function selectFrom(queue: unknown[][]) {
+  return () => {
+    const result = queue.shift() ?? [];
+    const builder: Record<string, unknown> = {
+      from: () => builder,
+      innerJoin: () => builder,
+      leftJoin: () => builder,
+      where: () => builder,
+      for: () => builder,
+      orderBy: () => builder,
+      then: (resolve: (value: unknown[]) => unknown, reject: (reason: unknown) => unknown) =>
+        Promise.resolve(result).then(resolve, reject),
+    };
+    return builder;
+  };
+}
 
 type LandedCostContainer = Parameters<typeof computeContainerLandedCost>[0];
 type OffloadTxArgs = Parameters<typeof rawStockOffloadRoutesTx>[0];
@@ -91,8 +83,7 @@ const buildContainer = (actualReceivedKg: string) =>
   }) as unknown as LandedCostContainer;
 
 beforeEach(() => {
-  vi.clearAllMocks();
-  harness.selectResults.splice(0);
+  vi.restoreAllMocks();
 });
 
 describe("partial offload cost consistency", () => {
@@ -176,8 +167,22 @@ describe("partial offload cost consistency", () => {
   it("server offload feeds the supplier moving average the received kg and landed cost per kg", async () => {
     const landed = computeContainerLandedCost(buildContainer("21340"), [], null, []);
     const stop = new Error("stop after moving average");
-    harness.applyOffloadMovingAverage.mockRejectedValueOnce(stop);
-    const tx = {};
+    // The supplier holds 122880 kg at a locked 0.63 USD/kg before this receipt.
+    const selects = [
+      [{ id: 7, currentRawMaterialCostPerKgUsd: "0.630000" }],
+      [{ remainingKg: "122880" }],
+      [{ netAdjustedKg: "0" }],
+    ];
+    const supplierUpdates: Array<Record<string, unknown>> = [];
+    const tx = {
+      select: selectFrom(selects),
+      update: () => ({
+        set: (values: Record<string, unknown>) => {
+          supplierUpdates.push(values);
+          return { where: () => Promise.reject(stop) };
+        },
+      }),
+    };
 
     await expect(
       rawStockOffloadRoutesTx({
@@ -190,18 +195,29 @@ describe("partial offload cost consistency", () => {
           dCostPerKgUsd: new Decimal(landed.costPerKgUsd),
         } as unknown as OffloadTxArgs["rso1"],
         offload: {},
-        tx: tx as OffloadTxArgs["tx"],
+        tx: tx as unknown as OffloadTxArgs["tx"],
         req: { session: {} } as OffloadTxArgs["req"],
         writeOffloadAuditTx: vi.fn(),
       })
     ).rejects.toBe(stop);
 
-    expect(harness.applyOffloadMovingAverage).toHaveBeenCalledWith(tx, {
-      companyId: 1,
-      supplierId: 7,
-      newReceivedKg: 21340,
-      newContainerLandedCostPerKgUsd: landed.costPerKgUsd,
+    expect(selects).toHaveLength(0);
+    const expectedRate = calculateMovingAverageRate({
+      existingQuantityKg: 122880,
+      existingRatePerKg: 0.63,
+      incomingQuantityKg: 21340,
+      incomingRatePerKg: landed.costPerKgUsd,
     });
+    // Had the valuation kg (24000) or the container rate been used, the locked rate would differ.
+    const wrongRate = calculateMovingAverageRate({
+      existingQuantityKg: 122880,
+      existingRatePerKg: 0.63,
+      incomingQuantityKg: 24000,
+      incomingRatePerKg: 12648 / 24000,
+    });
+    expect(supplierUpdates).toHaveLength(1);
+    expect(supplierUpdates[0].currentRawMaterialCostPerKgUsd).toBe(formatFactoryLockedRate(expectedRate));
+    expect(supplierUpdates[0].currentRawMaterialCostPerKgUsd).not.toBe(formatFactoryLockedRate(wrongRate));
   });
 
   it("receipt history shows the USD rate set at offload, falling back to the native rate", async () => {
@@ -211,33 +227,35 @@ describe("partial offload cost consistency", () => {
     };
     registerRawStockAdjustmentReadRoutes(app as unknown as Parameters<typeof registerRawStockAdjustmentReadRoutes>[0]);
 
-    harness.selectResults.push(
-      [],
-      [],
-      [
-        {
-          id: 1,
-          receivedKg: "21340",
-          usedKg: "0",
-          costPerKgUsd: "0.592690",
-          costPerKg: "0.500000",
-          offloadedAt: new Date("2026-05-02T00:00:00Z"),
-          containerNumber: "CMAU7353468",
-          origin: null,
-          currencyCode: "USD",
-        },
-        {
-          id: 2,
-          receivedKg: "10000",
-          usedKg: "0",
-          costPerKgUsd: "0",
-          costPerKg: "0.630000",
-          offloadedAt: new Date("2026-05-01T00:00:00Z"),
-          containerNumber: "LEGACY1",
-          origin: null,
-          currencyCode: "USD",
-        },
-      ]
+    vi.spyOn(db, "select").mockImplementation(
+      selectFrom([
+        [],
+        [],
+        [
+          {
+            id: 1,
+            receivedKg: "21340",
+            usedKg: "0",
+            costPerKgUsd: "0.592690",
+            costPerKg: "0.500000",
+            offloadedAt: new Date("2026-05-02T00:00:00Z"),
+            containerNumber: "CMAU7353468",
+            origin: null,
+            currencyCode: "USD",
+          },
+          {
+            id: 2,
+            receivedKg: "10000",
+            usedKg: "0",
+            costPerKgUsd: "0",
+            costPerKg: "0.630000",
+            offloadedAt: new Date("2026-05-01T00:00:00Z"),
+            containerNumber: "LEGACY1",
+            origin: null,
+            currencyCode: "USD",
+          },
+        ],
+      ]) as unknown as typeof db.select
     );
     const res = { status: vi.fn(), json: vi.fn() };
     res.status.mockReturnValue(res);
@@ -254,9 +272,10 @@ describe("partial offload cost consistency", () => {
   });
 
   it("post-offload refresh invalidates every supplier history query", () => {
+    const invalidateQueries = vi.spyOn(queryClient, "invalidateQueries").mockResolvedValue(undefined);
     invalidateChargeQueries(5);
 
-    const predicates = harness.invalidateQueries.mock.calls
+    const predicates = invalidateQueries.mock.calls
       .map(([filters]) => filters?.predicate)
       .filter((predicate): predicate is (query: { queryKey: unknown[] }) => boolean => Boolean(predicate));
     const matches = (key: unknown) => predicates.some((predicate) => predicate({ queryKey: [key] }));
