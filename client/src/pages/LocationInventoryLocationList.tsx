@@ -270,6 +270,8 @@ export function LocationInventoryLocationList({
         <AllItemsView
           stockQueryEnabled={stockQueryEnabled}
           key={selectedLocationLocal.id}
+          locationId={selectedLocationLocal.id}
+          locationName={selectedLocationLocal.name}
           showZeroStock={showZeroStock}
           showNegativeStock={showNegativeStock}
           isLoading={activeInventoryLoading}
