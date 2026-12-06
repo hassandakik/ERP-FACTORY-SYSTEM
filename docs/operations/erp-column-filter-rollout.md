@@ -24,3 +24,20 @@ Additional surfaces to inventory include per-location inventory/group/stock move
 - The shared condition contract supports strict calendar-date operands and inclusive date ranges. A page must explicitly enable them and supply normalized calendar dates. No date page is qualified yet. Existing Stock Items and Tracking query contracts do not accept conditions until explicitly enabled.
 - The new Tracking header-row export is unavailable in All Companies mode because the generic export permission only covers the selected company. Single-company export still uses the existing permission gate and waits for complete rows. Existing unrelated export paths were not changed.
 - The [page discovery baseline](erp-column-filter-page-discovery.md) inventories permission entries and literal route candidates. It is a starting checklist, not proof that every table is wired or verified.
+
+## Distinct table candidates reviewed in source
+
+- **ERP Inventory, location and group.** [All Items](../../client/src/pages/location-inventory/AllItemsView.tsx) has a pre-existing quantity filter and feeds the [shared inventory rows/footer](../../client/src/pages/location-inventory/InventoryTable.tsx). Keep it distinct from the combined location grid above; qualify its separate query and output path.
+- **Factory Location Inventory, selected location.** [Book and available stock](../../client/src/pages/factory/useFactoryLocationStockQueries.ts) use different queries, and the [product table](../../client/src/pages/factory/FactoryLocationInventoryProductTable.tsx) separates regular and special stock. Its [server-generated Excel](../../client/src/pages/factory/FactoryLocationInventoryProductView.tsx) needs equivalent filters and existing field visibility. Do not substitute a client subset or change the book/proforma scope.
+- **POS Container Tracking.** [RowsExportMenu currently takes visibleContainers](../../client/src/pages/pos/POSContainerTracking.tsx). Confirm whether this result is complete under each role/location, then keep the same rows and order in desktop, mobile and Excel.
+- **POS Daybook.** [The results component](../../client/src/pages/pos/POSDaybookDaybookResultsSection.tsx) paginates searched vouchers. Confirm upstream scope and apply filters before the page slice without changing accounting totals or posting behavior.
+- **Retail Inventory catalog.** [The grid/table catalog](../../client/src/pages/retail/RetailInventoryCatalog.tsx) receives paginated product groups and computes quantities and pricing from visible variants. Apply filter semantics at the catalog API before pagination, and test group/variant and location parity.
+- **Properties rental payment logs and voucher ledger.** [Rental Payments](../../client/src/pages/properties/RentalPaymentsLog.tsx) refuses unverified-currency export and incomplete-history totals; keep those guards. [Ledger vouchers](../../client/src/pages/properties/PropertiesLedgerVouchers.tsx) wrap the shared ERP ledger but require their own company/permission and running-balance verification.
+
+All six entries are discovery only. This list adds real table boundaries to the broader route checklist; it does not qualify those tables for release.
+
+## Factory dispatch Excel in this release
+
+After a successful **End Dispatch** on a Factory truck trip, users with the existing Factory Invoicing Excel permission can choose **Download Excel** or **Skip**. The download requires the particular saved closure revision, reconciles the archived bale count and weight, and contains only Barcode, Item Name, Qty, and KG with total Qty and KG. It does not send anything or alter financial posting, inventory, or the frozen record.
+
+Six focused component tests use fixture HTTP and a permission/UI harness with the actual close/manifest path and XLSX writer. They reopen the resulting file to verify the four columns, totals, literal barcode text and exclusion of price and private fields. Skip, denied export, refused close, wrong revision and incomplete manifest are covered. No live dispatch was closed for testing.
