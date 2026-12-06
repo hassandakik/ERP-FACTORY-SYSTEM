@@ -7,6 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import type { AdvanceRecord } from "../types";
 import { fmt } from "../utils";
+import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { useAdvancesPanelState } from "./useAdvancesPanelState";
 
 export function AdvancesPanelSection({
@@ -34,6 +35,7 @@ export function AdvancesPanelSection({
   | "setReverseTarget"
   | "setSelectedIds"
 > & { onRepay: (advance: AdvanceRecord) => void }) {
+  const { t } = useApplicationLanguage();
   return (
     <div className="border rounded-xl overflow-x-auto">
       <Table mobileLayout="cards">
@@ -60,7 +62,9 @@ export function AdvancesPanelSection({
             <TableHead className="text-xs h-9 font-semibold">Type</TableHead>
             <TableHead className="text-xs h-9 font-semibold">Status</TableHead>
             <TableHead className="text-xs h-9 font-semibold">Notes</TableHead>
-            <TableHead className="text-xs h-9 w-12"></TableHead>
+            <TableHead className="text-xs h-9 w-12">
+              <span className="sr-only">{t("common.actions")}</span>
+            </TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>

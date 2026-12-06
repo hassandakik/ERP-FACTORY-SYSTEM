@@ -17,6 +17,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { useAdvancesPanelState } from "./useAdvancesPanelState";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 
@@ -54,10 +55,15 @@ export function AdvancesToolbar({
   | "setRepayByMonthOpen"
   | "workers"
 >) {
+  const { t } = useApplicationLanguage();
   return (
     <div className="flex flex-wrap items-center gap-3">
       <Select value={filterWorker} onValueChange={setFilterWorker}>
-        <SelectTrigger className="w-48" data-testid="select-filter-worker">
+        <SelectTrigger
+          className="w-48"
+          data-testid="select-filter-worker"
+          aria-label={t("factory.advances.workerFilter")}
+        >
           <SelectValue placeholder="All Workers" />
         </SelectTrigger>
         <SelectContent>
@@ -70,7 +76,11 @@ export function AdvancesToolbar({
         </SelectContent>
       </Select>
       <Select value={filterStatus} onValueChange={setFilterStatus}>
-        <SelectTrigger className="w-40" data-testid="select-filter-status">
+        <SelectTrigger
+          className="w-40"
+          data-testid="select-filter-status"
+          aria-label={t("factory.advances.statusFilter")}
+        >
           <SelectValue placeholder="All Status" />
         </SelectTrigger>
         <SelectContent>

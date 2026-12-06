@@ -2,6 +2,7 @@ import { Fragment } from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PeriodFilter } from "@/components/ui/period-filter";
 import { PageHeader } from "@/components/PageHeader";
+import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 
 import { useAnalyticsLegacy } from "./analyticslegacy/useAnalyticsLegacy";
 import { BalanceSectionsPanel } from "./analyticslegacy/components/BalanceSectionsPanel";
@@ -16,6 +17,7 @@ import { AnalyticsExportMenu } from "./analyticslegacy/components/AnalyticsExpor
 // exclusive `activeSection` blocks is its own panel component.
 export default function Analytics() {
   const analytics = useAnalyticsLegacy();
+  const { t } = useApplicationLanguage();
   const { activeSection, periodFilter, setActiveSection, setPeriodFilter, sidebarGroups } = analytics;
 
   return (
@@ -23,7 +25,11 @@ export default function Analytics() {
       {/* ── Mobile section selector (shown only on small screens) ── */}
       <div className="md:hidden border-b bg-muted/30 py-2 shrink-0">
         <Select value={activeSection} onValueChange={setActiveSection}>
-          <SelectTrigger className="w-full" data-testid="select-analytics-section" aria-label="Analytics section">
+          <SelectTrigger
+            className="w-full"
+            data-testid="select-analytics-section"
+            aria-label={t("analytics.sectionSelector")}
+          >
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

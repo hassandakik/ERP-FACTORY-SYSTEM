@@ -212,6 +212,30 @@ describe("Stock Entry History", () => {
     expect(page.writes()).toEqual([]);
   });
 
+  it("stays quiet when the detail lookup is aborted and writes nothing", async () => {
+    const list = historyRoute([SHIRTS]);
+    let lookups = 0;
+    const page = openStockEntryHistory({
+      api: (api) =>
+        api.get("/api/factory/bales/stock-entry-history", (req) => {
+          if (!req.query.has("scopeDate")) return list(req);
+          lookups++;
+          // A company switch or page exit aborts the pending membership lookup.
+          return Promise.reject(Object.assign(new Error("The operation was aborted."), { name: "AbortError" }));
+        }),
+    });
+    const failure = "Could not load current group bales. Try again.";
+    await page.user.click(await screen.findByTestId("row-worker-1"));
+    // Toasts outlive a test; count only the ones this lookup could add.
+    const before = screen.queryAllByText(failure).length;
+    await page.user.click(screen.getByTestId(`select-assign-worker-${SHIRTS_KEY}`));
+    await page.user.click(await screen.findByRole("option", { name: "Bob" }));
+    await waitFor(() => expect(lookups).toBeGreaterThan(0));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 200)));
+    expect(screen.queryAllByText(failure)).toHaveLength(before);
+    expect(page.writes()).toEqual([]);
+  });
+
   it("sends nothing when the date is unchanged, cancelled or the group has no bales", async () => {
     const page = openStockEntryHistory({
       api: (api) =>

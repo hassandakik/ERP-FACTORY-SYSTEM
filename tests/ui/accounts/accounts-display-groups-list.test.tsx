@@ -84,6 +84,18 @@ describe("Accounts Overview display groups", () => {
     await waitFor(() => expect(rows().slice(1, 3)).toEqual(["row-account-ledger-21", "row-account-ledger-20"]));
   });
 
+  it("moves an account up and saves the shared layout", async () => {
+    const page = open();
+    await screen.findByTestId("row-account-ledger-21");
+    await page.user.click(screen.getByTestId("button-arrange-accounts"));
+    expect(screen.getByRole("button", { name: "Move Mobile Wallet down" })).toBeDisabled();
+    await page.user.click(screen.getByRole("button", { name: "Move Mobile Wallet up" }));
+    await waitFor(() => expect(page.sent("PUT", LAYOUT_URL)).toHaveLength(1));
+    const nodes = (page.sent("PUT", LAYOUT_URL)[0] as { nodes: typeof NODES }).nodes;
+    expect(nodes.find((n) => n.key === "ledger:21")!.order).toBe(1);
+    expect(nodes.find((n) => n.key === "ledger:20")!.order).toBe(2);
+  });
+
   it("restores the order when the save fails", async () => {
     const page = open((a) => a.put(LAYOUT_URL, respond(500, { message: "Layout store down" })));
     await screen.findByTestId("row-account-ledger-20");

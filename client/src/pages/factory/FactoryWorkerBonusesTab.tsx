@@ -55,9 +55,15 @@ export default function FactoryWorkerBonusesTab() {
       <div className="flex flex-wrap gap-3 items-end justify-between">
         <div className="flex flex-wrap gap-3 items-end">
           <div>
-            <Label className="text-xs text-muted-foreground mb-1 block">Worker</Label>
+            <Label id="worker-bonuses-worker-filter" className="text-xs text-muted-foreground mb-1 block">
+              Worker
+            </Label>
             <Select value={workerFilter} onValueChange={setWorkerFilter}>
-              <SelectTrigger className="w-44" data-testid="select-worker-filter">
+              <SelectTrigger
+                className="w-44"
+                data-testid="select-worker-filter"
+                aria-labelledby="worker-bonuses-worker-filter"
+              >
                 <SelectValue placeholder="All workers" />
               </SelectTrigger>
               <SelectContent>
@@ -71,12 +77,18 @@ export default function FactoryWorkerBonusesTab() {
             </Select>
           </div>
           <div>
-            <Label className="text-xs text-muted-foreground mb-1 block">Status</Label>
+            <Label id="worker-bonuses-status-filter" className="text-xs text-muted-foreground mb-1 block">
+              Status
+            </Label>
             <Select
               value={statusFilter}
               onValueChange={(v) => setStatusFilter(v as React.SetStateAction<"all" | "pending" | "paid">)}
             >
-              <SelectTrigger className="w-32" data-testid="select-bonus-status-filter">
+              <SelectTrigger
+                className="w-32"
+                data-testid="select-bonus-status-filter"
+                aria-labelledby="worker-bonuses-status-filter"
+              >
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

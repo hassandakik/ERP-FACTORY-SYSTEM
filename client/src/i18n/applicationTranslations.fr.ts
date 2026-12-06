@@ -255,6 +255,9 @@ export const applicationFrenchTranslations = {
   "pos.customerSearchResults": "Résultats de la recherche de clients",
   "pos.customerSearchFailed": "La recherche de clients a échoué.",
   "pos.paymentTotals": "Totaux des paiements",
+  "factory.advances.workerFilter": "Filtrer les avances par ouvrier",
+  "analytics.sectionSelector": "Section d'analyse",
+  "factory.advances.statusFilter": "Filtrer les avances par statut",
   "analytics.expenses.periodActivity": "Écritures comptabilisées pour la période sélectionnée",
   "analytics.expenses.netExpense": "Dépense nette",
   "analytics.expenses.loadFailed":
