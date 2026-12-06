@@ -51,6 +51,7 @@ export interface CartLine extends RetailPosItem {
 }
 
 export interface SaleItem {
+  sackOrigin?: { sacks: Array<{ sackId: number; sackReference: string; quantity: number }>; legacyQuantity: number };
   id: number;
   variantId: number;
   quantity: number;

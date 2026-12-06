@@ -67,6 +67,11 @@ How each business module and feature behaves today.
 | [pressing-scan-simple-mode.md](modules/pressing-scan-simple-mode.md) | Pressing Scan simplified Ground Scan mode: the current user-based worker scan workflow |
 | [priority-scan-fixed-palette-color-block.md](modules/priority-scan-fixed-palette-color-block.md) | Priority Scan fixed 11-color palette, solid color-box priority labels, legacy-color moves and saved-color print/reprint checks |
 | [retail-fashion-inventory.md](modules/retail-fashion-inventory.md) | Retail fashion intake, generated barcodes and labels, scan-to-sell, barcode stock movements and reports |
+| [online-retail-sack-lifecycle-implementation-status.md](online-retail-sack-lifecycle-implementation-status.md) | Sack lifecycle implementation and release status |
+| [online-retail-sack-lifecycle-phase8.md](online-retail-sack-lifecycle-phase8.md) | Factory and Retail invoice reconciliation, payments and corrections |
+| [online-retail-sack-lifecycle-phase9.md](online-retail-sack-lifecycle-phase9.md) | Sack profitability definitions and Excel exports |
+| [online-retail-sack-lifecycle-phase10.md](online-retail-sack-lifecycle-phase10.md) | Operator permissions and regression coverage |
+| [online-retail-sack-lifecycle-phase11.md](online-retail-sack-lifecycle-phase11.md) | Release verification, operator workflow and activation settings |
 
 ## Accounting — [`accounting/`](accounting/)
 

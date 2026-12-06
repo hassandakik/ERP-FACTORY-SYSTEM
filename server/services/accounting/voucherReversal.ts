@@ -1,3 +1,4 @@
+import { isTrackedRetailPosVoucherTx } from "../retail/retailSackPosVoucherGuard";
 import type { VoucherEntryInsertFields, VoucherInsertFields } from "./accountingTypes";
 import { EXACT_VOUCHER_REVERSAL_SOURCE, exactVoucherReversalKey } from "./exactVoucherReversalIdentity";
 import {
@@ -15,6 +16,8 @@ import {
   INTERCOMPANY_PAIRED_VOUCHER_LOCK_MESSAGE,
   isRentalWorkflowVoucher,
   RENTAL_WORKFLOW_VOUCHER_LOCK_MESSAGE,
+  isRetailSackVoucher,
+  RETAIL_SACK_VOUCHER_LOCK_MESSAGE,
 } from "../../lib/migratedVoucherGuard";
 import { assertNoInventoryCutoverTx } from "./perpetualInventory/cutoverRefusal";
 import type {
@@ -279,10 +282,13 @@ export async function assertExactReversalAllowedTx(
   voucherId: number
 ): Promise<void> {
   const [original] = await tx
-    .select({ sourceModule: vouchers.sourceModule })
+    .select({ sourceModule: vouchers.sourceModule, voucherNumber: vouchers.voucherNumber })
     .from(vouchers)
     .where(and(eq(vouchers.id, voucherId), eq(vouchers.companyId, companyId)))
     .limit(1);
+  if (original && (isRetailSackVoucher(original) || (await isTrackedRetailPosVoucherTx(tx, companyId, original)))) {
+    throw new PostingValidationError("RETAIL_SACK_VOUCHER_LOCKED", RETAIL_SACK_VOUCHER_LOCK_MESSAGE);
+  }
   if (original && isIntercompanyPairedVoucher(original)) {
     throw new PostingValidationError("IC_VOUCHER_IMMUTABLE", INTERCOMPANY_PAIRED_VOUCHER_LOCK_MESSAGE);
   }

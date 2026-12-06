@@ -1,10 +1,13 @@
+import { retailMovementMetadata } from "./retailMovementMetadata";
+import { writeOrdinarySackStockTx } from "../../services/retail/ordinarySackStockTx";
+import { lockSackPosCompanyTx } from "../../services/retail/retailSackPosStockTx";
 // Extracted from ./retailTransferWorkflowRoutes.ts
 import type { Express } from "express";
 import { and, desc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { retailProductVariants, retailProducts, retailStockOperations } from "@shared/schema";
 import { requireAuth, requireNonPOS } from "../../auth";
-import { db } from "../../db";
+import { db, type DbTransaction } from "../../db";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { emptyQuery, validateRequest, validatedInput, type RequestSchemas } from "../../lib/validateRequest";
 import { MoneyDecimal } from "../../lib/money";
@@ -42,6 +45,7 @@ type TransferMeta = {
   quantity?: number;
   sourceUnitCost?: string;
   inTransitValue?: string;
+  sackStock?: unknown;
   dispatchedAt?: string;
   voucherDate?: string;
   revision?: number;
@@ -92,7 +96,7 @@ export function registerRetailTransferDispatchRoutes(app: Express) {
           id: row.id,
           createdAt: row.createdAt,
           createdBy: row.createdBy,
-          ...metadata(row.metadata ?? {}),
+          ...retailMovementMetadata(row.metadata),
         }))
       );
     } catch (error) {
@@ -122,6 +126,7 @@ export function registerRetailTransferDispatchRoutes(app: Express) {
         ]);
         const actor = currentUserId(req);
         const result = await db.transaction(async (tx) => {
+          await lockSackPosCompanyTx(tx, companyId);
           const variant = await ensureRetailVariant(tx, companyId, body.variantId);
           const [variantPhotos] = await tx
             .select({
@@ -144,36 +149,7 @@ export function registerRetailTransferDispatchRoutes(app: Express) {
             .onConflictDoNothing({ target: [retailStockOperations.companyId, retailStockOperations.idempotencyKey] })
             .returning({ id: retailStockOperations.id });
           if (!created) {
-            const [existing] = await tx
-              .select({
-                id: retailStockOperations.id,
-                operationType: retailStockOperations.operationType,
-                metadata: retailStockOperations.metadata,
-              })
-              .from(retailStockOperations)
-              .where(
-                and(
-                  eq(retailStockOperations.companyId, companyId),
-                  eq(retailStockOperations.idempotencyKey, body.idempotencyKey)
-                )
-              )
-              .limit(1);
-            if (existing?.operationType !== "transfer_dispatch")
-              throw new Error("This operation key belongs to another stock transaction");
-            const prior = metadata(existing.metadata ?? {});
-            if (prior.status === "deleted") throw new Error("This transfer was deleted; create a new transfer instead");
-            // An idempotent replay may not change the stock move while silently
-            // reporting success for the old request.
-            if (
-              prior.variantId !== body.variantId ||
-              prior.fromLocationId !== body.fromLocationId ||
-              prior.toLocationId !== body.toLocationId ||
-              prior.quantity !== body.quantity ||
-              (prior.notes ?? "") !== (body.notes ?? "")
-            ) {
-              throw new Error("Transfer idempotency key belongs to a different dispatch");
-            }
-            return { replayed: true, operationId: existing.id, status: prior.status };
+            return await replayTransferDispatch(tx, companyId, body);
           }
           // All stock changes use row locks. Dispatch never permits negative source
           // stock, even if the cashier is otherwise permitted to oversell.
@@ -185,8 +161,27 @@ export function registerRetailTransferDispatchRoutes(app: Express) {
             { variantId: body.variantId, locationId: body.fromLocationId },
           ]);
           const after = source.quantity - body.quantity;
-          await setInventoryQuantity(tx, companyId, body.variantId, body.fromLocationId, after);
-          const inTransitValue = new MoneyDecimal(source.averageCost).times(body.quantity).toDecimalPlaces(2);
+          const moved = await writeOrdinarySackStockTx(tx, {
+            companyId,
+            variantId: body.variantId,
+            locationId: body.fromLocationId,
+            actor: { userId: actor, username: req.user?.username },
+            tracker,
+            kind: "transfer",
+            destination: body.toLocationId,
+            quantity: body.quantity,
+            eventKey: "dispatch:" + created.id,
+            documentId: created.id,
+            revision: 0,
+            reverse: false,
+            deferred: true,
+          });
+          if (!moved) await setInventoryQuantity(tx, companyId, body.variantId, body.fromLocationId, after);
+          const allocation = moved?.allocation;
+          const booked = allocation && "trackedBookedCost" in allocation ? allocation : null;
+          const inTransitValue = booked
+            ? new MoneyDecimal(booked.trackedBookedCost!).plus(booked.legacyBookedCost!)
+            : new MoneyDecimal(source.averageCost).times(body.quantity).toDecimalPlaces(2);
           const details: TransferMeta = {
             status: "otw",
             variantId: body.variantId,
@@ -201,7 +196,10 @@ export function registerRetailTransferDispatchRoutes(app: Express) {
             fromLocationId: body.fromLocationId,
             toLocationId: body.toLocationId,
             quantity: body.quantity,
-            sourceUnitCost: String(source.averageCost),
+            sourceUnitCost: booked
+              ? new MoneyDecimal(booked.exactCost!).div(body.quantity).toFixed(6)
+              : String(source.averageCost),
+            ...(booked ? { sackStock: booked } : {}),
             inTransitValue: inTransitValue.toFixed(2),
             dispatchedAt: new Date().toISOString(),
             voucherDate: await companyBusinessDate(companyId, tx),
@@ -234,7 +232,7 @@ export function registerRetailTransferDispatchRoutes(app: Express) {
             contra: [
               {
                 accountCode: IN_TRANSIT_ASSET,
-                amount: inTransitValue,
+                amount: booked ? new MoneyDecimal(booked.legacyBookedCost!) : inTransitValue,
                 narration: `Retail transfer #${created.id}: in-transit stock asset`,
               },
             ],
@@ -248,4 +246,38 @@ export function registerRetailTransferDispatchRoutes(app: Express) {
       }
     }
   );
+}
+
+async function replayTransferDispatch(tx: DbTransaction, companyId: number, body: z.infer<typeof dispatchInput.body>) {
+  const [existing] = await tx
+    .select({
+      id: retailStockOperations.id,
+      operationType: retailStockOperations.operationType,
+      metadata: retailStockOperations.metadata,
+    })
+    .from(retailStockOperations)
+    .where(
+      and(eq(retailStockOperations.companyId, companyId), eq(retailStockOperations.idempotencyKey, body.idempotencyKey))
+    )
+    .limit(1);
+  if (existing?.operationType !== "transfer_dispatch")
+    throw new Error("This operation key belongs to another stock transaction");
+  const prior = metadata(existing.metadata ?? {});
+  if (prior.status === "deleted") throw new Error("This transfer was deleted; create a new transfer instead");
+  // An idempotent replay may not change the stock move while silently
+  // reporting success for the old request.
+  assertSameDispatch(prior, body);
+  return { replayed: true, operationId: existing.id, status: prior.status };
+}
+
+function assertSameDispatch(prior: TransferMeta, body: z.infer<typeof dispatchInput.body>) {
+  if (
+    prior.variantId !== body.variantId ||
+    prior.fromLocationId !== body.fromLocationId ||
+    prior.toLocationId !== body.toLocationId ||
+    prior.quantity !== body.quantity ||
+    (prior.notes ?? "") !== (body.notes ?? "")
+  ) {
+    throw new Error("Transfer idempotency key belongs to a different dispatch");
+  }
 }

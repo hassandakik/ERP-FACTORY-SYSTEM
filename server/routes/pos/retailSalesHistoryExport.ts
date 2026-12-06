@@ -1,7 +1,8 @@
 /** Complete, company-scoped Retail sale-history export. Never export a capped search result. */
+import { requireRetailLocationScope } from "./retailLocationAccess";
 import type { Express } from "express";
 import type { z } from "zod";
-import { and, desc, eq, exists, gte, lt, lte, or, type SQL } from "drizzle-orm";
+import { and, desc, eq, exists, gte, inArray, lt, lte, or, type SQL } from "drizzle-orm";
 import {
   retailBrands,
   retailPosSaleItems,
@@ -155,9 +156,12 @@ export function registerRetailSalesHistoryExport(app: Express): void {
       const companyId = await requireRetailCompany(req, res);
       if (!companyId) return;
       const filters = retailSaleFilterSchema.parse(req.query);
+      const scope = await requireRetailLocationScope(req, res, companyId, filters.locationId);
+      if (!scope) return;
       if (filters.locationId) await ensureCompanyLocation(companyId, filters.locationId);
       const built = exportConditions(companyId, filters);
       if ("error" in built) return res.status(400).json({ message: built.error });
+      if (scope.locations) built.conditions.push(inArray(retailPosSales.locationId, scope.locations));
       const rows = await loadExportRows(built.conditions);
       if (!rows) return res.status(413).json({ message: TOO_MANY_ROWS });
       res.setHeader("Content-Type", "text/csv; charset=utf-8");

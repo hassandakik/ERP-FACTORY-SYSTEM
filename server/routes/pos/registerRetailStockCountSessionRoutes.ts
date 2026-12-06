@@ -1,8 +1,8 @@
 // Extracted from ./retailStockCountRoutes.ts
-import type { Express } from "express";
-import { and, eq } from "drizzle-orm";
+import type { Express, Request, Response } from "express";
+import { and, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
-import { retailProductVariants, retailProducts } from "@shared/schema";
+import { retailProductVariants, retailProducts, retailStockCountSessions } from "@shared/schema";
 import { requireAuth } from "../../auth";
 import { db } from "../../db";
 import { getErrorMessage } from "../../lib/httpHandlers";
@@ -20,6 +20,7 @@ import {
   startRetailStockCountSession,
 } from "../../services/retail/retailStockCount";
 import { retailStockCountHistoryContract } from "@shared/retailStockCountHistoryHeaders";
+import { requireRetailLocationScope } from "./retailLocationAccess";
 import { currentUserId, ensureCompanyLocation, requireRetailCompany } from "./retailPosContext";
 
 const createSchema = z.strictObject({
@@ -85,19 +86,54 @@ export function respondStockCountError(res: Parameters<Parameters<Express["post"
   res.status(message.includes("not found") ? 404 : 400).json({ message });
 }
 
+// A session's location is fixed at creation. Check its stored identity before any
+// detail, scan, review, cancellation, or finalization uses a caller-supplied session ID.
+export async function requireStockCountSessionCompany(req: Request, res: Response) {
+  const companyId = await requireRetailCompany(req, res);
+  if (!companyId) return null;
+  const scope = await requireRetailLocationScope(req, res, companyId);
+  if (!scope) return null;
+  const sessionId = Number(req.params.id);
+  if (!Number.isSafeInteger(sessionId) || sessionId <= 0 || sessionId > 2147483647) {
+    res.status(400).json({ message: "Invalid session" });
+    return null;
+  }
+  if (scope.locations) {
+    const [session] = await db
+      .select({ id: retailStockCountSessions.id })
+      .from(retailStockCountSessions)
+      .where(
+        and(
+          eq(retailStockCountSessions.companyId, companyId),
+          eq(retailStockCountSessions.id, sessionId),
+          inArray(retailStockCountSessions.locationId, scope.locations)
+        )
+      )
+      .limit(1);
+    if (!session) {
+      res.status(404).json({ message: "Stock count session not found" });
+      return null;
+    }
+  }
+  return companyId;
+}
+
 export function registerRetailStockCountSessionRoutes(app: Express) {
   app.get("/api/pos/retail/stock-counts", requireAuth, async (req, res) => {
     try {
       const companyId = await requireRetailCompany(req, res);
       if (!companyId) return;
-      const locationId = Number(req.query.locationId);
-      const sessions = await listRetailStockCountSessions(companyId, {
-        locationId: Number.isInteger(locationId) && locationId > 0 ? locationId : undefined,
-        status: typeof req.query.status === "string" && req.query.status ? req.query.status : undefined,
-        from: typeof req.query.from === "string" && req.query.from ? new Date(req.query.from) : undefined,
-        to: typeof req.query.to === "string" && req.query.to ? new Date(req.query.to) : undefined,
-        limit: Number(req.query.limit) || undefined,
-      });
+      const location = Number(req.query.locationId);
+      const locationId = Number.isInteger(location) && location > 0 ? location : undefined;
+      const scope = await requireRetailLocationScope(req, res, companyId, locationId);
+      if (!scope) return;
+      const sessions = await loadCountReportSessions(
+        companyId,
+        locationId,
+        scope.locations,
+        req,
+        Number(req.query.limit) || undefined
+      );
       res.json(sessions);
     } catch (error) {
       res.status(400).json({ message: getErrorMessage(error) });
@@ -144,14 +180,11 @@ export function registerRetailStockCountSessionRoutes(app: Express) {
     try {
       const companyId = await requireRetailCompany(req, res);
       if (!companyId) return;
-      const locationId = Number(req.query.locationId);
-      const sessions = await listRetailStockCountSessions(companyId, {
-        locationId: Number.isInteger(locationId) && locationId > 0 ? locationId : undefined,
-        status: typeof req.query.status === "string" && req.query.status ? req.query.status : undefined,
-        from: typeof req.query.from === "string" && req.query.from ? new Date(req.query.from) : undefined,
-        to: typeof req.query.to === "string" && req.query.to ? new Date(req.query.to) : undefined,
-        limit: 200,
-      });
+      const location = Number(req.query.locationId);
+      const locationId = Number.isInteger(location) && location > 0 ? location : undefined;
+      const scope = await requireRetailLocationScope(req, res, companyId, locationId);
+      if (!scope) return;
+      const sessions = await loadCountReportSessions(companyId, locationId, scope.locations, req, 200);
       if (req.query.format === "csv") {
         return sendCsv(
           res,
@@ -178,6 +211,7 @@ export function registerRetailStockCountSessionRoutes(app: Express) {
       const companyId = await requireRetailCompany(req, res);
       if (!companyId) return;
       const body = validatedInput(req, createInput).body;
+      if (!(await requireRetailLocationScope(req, res, companyId, body.locationId))) return;
       await ensureCompanyLocation(companyId, body.locationId);
       const session = await createRetailStockCountSession({
         companyId,
@@ -195,10 +229,9 @@ export function registerRetailStockCountSessionRoutes(app: Express) {
 
   app.get("/api/pos/retail/stock-counts/:id", requireAuth, async (req, res) => {
     try {
-      const companyId = await requireRetailCompany(req, res);
+      const companyId = await requireStockCountSessionCompany(req, res);
       if (!companyId) return;
       const sessionId = Number(req.params.id);
-      if (!Number.isInteger(sessionId) || sessionId <= 0) return res.status(400).json({ message: "Invalid session" });
       const session = await loadRetailStockCountSession(companyId, sessionId);
       if (!session) return res.status(404).json({ message: "Stock count session not found" });
       res.json(session);
@@ -209,10 +242,9 @@ export function registerRetailStockCountSessionRoutes(app: Express) {
 
   app.get("/api/pos/retail/stock-counts/:id/variance", requireAuth, async (req, res) => {
     try {
-      const companyId = await requireRetailCompany(req, res);
+      const companyId = await requireStockCountSessionCompany(req, res);
       if (!companyId) return;
       const sessionId = Number(req.params.id);
-      if (!Number.isInteger(sessionId) || sessionId <= 0) return res.status(400).json({ message: "Invalid session" });
       const report = await loadRetailStockCountVarianceReport(companyId, sessionId);
       if (!report) return res.status(404).json({ message: "Stock count session not found" });
       res.json(report);
@@ -223,7 +255,7 @@ export function registerRetailStockCountSessionRoutes(app: Express) {
 
   app.post("/api/pos/retail/stock-counts/:id/start", requireAuth, validateRequest(startInput), async (req, res) => {
     try {
-      const companyId = await requireRetailCompany(req, res);
+      const companyId = await requireStockCountSessionCompany(req, res);
       if (!companyId) return;
       const { params, body } = validatedInput(req, startInput);
       const sessionId = params.id;
@@ -242,7 +274,7 @@ export function registerRetailStockCountSessionRoutes(app: Express) {
 
   app.post("/api/pos/retail/stock-counts/:id/scan", requireAuth, validateRequest(scanInput), async (req, res) => {
     try {
-      const companyId = await requireRetailCompany(req, res);
+      const companyId = await requireStockCountSessionCompany(req, res);
       if (!companyId) return;
       const { params, body } = validatedInput(req, scanInput);
       const sessionId = params.id;
@@ -279,5 +311,22 @@ export function registerRetailStockCountSessionRoutes(app: Express) {
     } catch (error) {
       respondStockCountError(res, error);
     }
+  });
+}
+
+async function loadCountReportSessions(
+  companyId: number,
+  locationId: number | undefined,
+  allowedLocations: number[] | null,
+  req: Request,
+  limit: number | undefined
+) {
+  return await listRetailStockCountSessions(companyId, {
+    locationId,
+    allowedLocationIds: allowedLocations,
+    status: typeof req.query.status === "string" && req.query.status ? req.query.status : undefined,
+    from: typeof req.query.from === "string" && req.query.from ? new Date(req.query.from) : undefined,
+    to: typeof req.query.to === "string" && req.query.to ? new Date(req.query.to) : undefined,
+    limit,
   });
 }

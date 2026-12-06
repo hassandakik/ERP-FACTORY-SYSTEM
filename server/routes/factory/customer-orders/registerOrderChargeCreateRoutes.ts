@@ -3,7 +3,7 @@ import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { getClientDate } from "../../../lib/dateUtils";
 import type { Express, Request, Response } from "express";
-import { db } from "../../../db";
+import { db, type DbTransaction } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { getOrCreateLedgerAccount, recalculateOrderTotals } from "../_helpers";
 import { customerOrderCharges, customerOrders, customers, ledgerAccounts } from "@shared/schema";
@@ -16,6 +16,7 @@ import { closedPeriodErrorResponse } from "../../../lib/closedPeriodError";
 import {
   finalizedChargeVoucherNumber,
   lockCustomerOrderTx,
+  orderHasRetailSackClaimTx,
   postOrderChargeVoucherTx,
   recalculateFinalizedOrderChargesTx,
   syncOrderTotalsTx,
@@ -37,6 +38,17 @@ export class OrderChargeHttpError extends Error {
   ) {
     super(message);
   }
+}
+
+export async function lockOrderForChargeEditTx(tx: DbTransaction, companyId: number, orderId: number) {
+  const order = await lockCustomerOrderTx(tx, companyId, orderId);
+  if (!order) throw new OrderChargeHttpError(404, "Order not found");
+  if (await orderHasRetailSackClaimTx(tx, companyId, orderId))
+    throw new OrderChargeHttpError(
+      409,
+      "Retail sacks already use this order's posted cost; reverse the linked shipment before changing order charges"
+    );
+  return order;
 }
 
 export function chargeErrorResponse(res: Response, error: unknown, label: string) {
@@ -94,8 +106,7 @@ export function registerOrderChargeCreateRoutes(app: Express) {
             : null;
 
         const result = await db.transaction(async (tx) => {
-          const order = await lockCustomerOrderTx(tx, companyId, orderId);
-          if (!order) throw new OrderChargeHttpError(404, "Order not found");
+          const order = await lockOrderForChargeEditTx(tx, companyId, orderId);
 
           const [newCharge] = await tx
             .insert(customerOrderCharges)
@@ -183,8 +194,7 @@ export function registerOrderChargeCreateRoutes(app: Express) {
           .where(eq(ledgerAccounts.companyId, companyId));
 
         const outcome = await db.transaction(async (tx) => {
-          const order = await lockCustomerOrderTx(tx, companyId, orderId);
-          if (!order) throw new OrderChargeHttpError(404, "Order not found");
+          const order = await lockOrderForChargeEditTx(tx, companyId, orderId);
           if (order.status !== "FINALIZED") throw new OrderChargeHttpError(400, "Order is not finalized");
 
           // Find all charges missing a voucher

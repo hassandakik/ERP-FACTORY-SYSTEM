@@ -36,9 +36,20 @@ export function isGoldenCoastPosCashSettlementVoucher(voucher: GuardedVoucher) {
   return /^GC-POS-.+-(?:create|edit\d+)-CASH(?:-HADI)?(?:-REV-\d+)?$/.test(voucherNumber);
 }
 
+export function isRetailSackJournal(voucher: GuardedVoucher) {
+  if (voucher?.sourceModule?.toUpperCase() === "FACTORY" && /^FDSACK-CR-\d+-\d+$/.test(voucher.voucherNumber ?? ""))
+    return true;
+  return (
+    voucher?.sourceModule?.toLowerCase() === "retail" &&
+    /^RETAIL-SACK-(?:(?:SUB|OFF|REV|SUBREV|OFFREV|CUSTODY|LOSS|CASH-(?:F|R|FR|RR))-)?\d+$/.test(
+      voucher.voucherNumber ?? ""
+    )
+  );
+}
+
 /** True when the Daybook must block both edit and delete controls. */
 export function isVoucherMutationBlocked(voucher: GuardedVoucher) {
-  if (isReadonlyMigratedVoucher(voucher)) return true;
+  if (isReadonlyMigratedVoucher(voucher) || isRetailSackJournal(voucher)) return true;
   if (isGoldenCoastPosCashSettlementVoucher(voucher)) return false;
   return isGoldenCoastProgrammeVoucher(voucher);
 }
@@ -46,6 +57,7 @@ export function isVoucherMutationBlocked(voucher: GuardedVoucher) {
 /** Short label for the lock badge, or null when the voucher is editable/deletable. */
 export function voucherLockLabel(voucher: GuardedVoucher): string | null {
   if (isReadonlyMigratedVoucher(voucher)) return "Read-only migration";
+  if (isRetailSackJournal(voucher)) return "Sack Management posting";
   if (isGoldenCoastProgrammeVoucher(voucher)) return "Golden Coast posting";
   return null;
 }

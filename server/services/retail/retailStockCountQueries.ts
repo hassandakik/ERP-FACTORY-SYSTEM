@@ -127,6 +127,7 @@ export async function loadRetailStockCountSession(companyId: number, sessionId: 
 }
 
 export interface RetailStockCountFilters {
+  allowedLocationIds?: number[] | null;
   locationId?: number;
   status?: string;
   from?: Date;
@@ -254,6 +255,9 @@ export async function listRetailStockCountSessions(companyId: number, filters: R
       and(
         eq(retailStockCountSessions.companyId, companyId),
         filters.locationId ? eq(retailStockCountSessions.locationId, filters.locationId) : undefined,
+        filters.allowedLocationIds
+          ? inArray(retailStockCountSessions.locationId, filters.allowedLocationIds)
+          : undefined,
         filters.status ? eq(retailStockCountSessions.status, filters.status) : undefined,
         filters.from ? sql`${retailStockCountSessions.createdAt} >= ${filters.from}` : undefined,
         filters.to ? sql`${retailStockCountSessions.createdAt} < ${filters.to}` : undefined

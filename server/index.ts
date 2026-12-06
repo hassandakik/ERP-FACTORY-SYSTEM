@@ -45,6 +45,7 @@ import { buildSessionMiddleware } from "./startup/sessionMiddleware";
 import { runPostStartupJobs } from "./startup/postStartupJobs";
 import { serveProductionClient } from "./startup/staticServing";
 import { listenWithRetry } from "./startup/listenWithRetry";
+import { logRetailSackActivation } from "./startup/logRetailSackActivation";
 import { registerProcessErrorHandlers } from "./startup/registerProcessErrorHandlers";
 import { startStockTransferOrderWaWorkers } from "./startup/stockTransferOrderWaWorkers";
 import { warmupDb } from "./startup/warmupDb";
@@ -64,6 +65,9 @@ const BUILD_VERSION = process.env.BUILD_VERSION || process.env.RENDER_GIT_COMMIT
 // The frontend polls /api/boot and reloads when this changes, which recovers
 // stale Vite chunks in Replit's dev environment (where HMR WebSocket can't connect).
 const SERVER_BOOT_ID = Math.random().toString(36).slice(2);
+
+// Online Retail sack operation activation, as loaded by this process (on/off only).
+logRetailSackActivation();
 
 const app = createHttpApp();
 

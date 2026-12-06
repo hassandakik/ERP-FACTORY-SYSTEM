@@ -49,7 +49,10 @@ export async function downloadSupplierTemplate() {
 }
 
 /** Read the first worksheet of a supplier spreadsheet into validated draft rows; throws a user-facing message. */
-export async function parseRetailSupplierSpreadsheetFile(file: File): Promise<RetailSupplierImportRow[]> {
+export async function parseRetailSupplierSpreadsheetFile(
+  file: File,
+  options: { costMode?: "supplier" | "sack" } = {}
+): Promise<RetailSupplierImportRow[]> {
   const workbook = await read(await file.arrayBuffer());
   const worksheet = workbook.Sheets[workbook.SheetNames[0]];
   if (!worksheet) throw new Error("Spreadsheet has no worksheets");
@@ -71,6 +74,28 @@ export async function parseRetailSupplierSpreadsheetFile(file: File): Promise<Re
       sourceRows.push({ rowNumber, values });
     }
   });
+  validateImportHeaders(headers, options.costMode);
+  if (!sourceRows.length) throw new Error("No stock rows found in the spreadsheet");
+  if (sourceRows.length > RETAIL_SUPPLIER_IMPORT_LIMIT) {
+    throw new Error(`Maximum ${RETAIL_SUPPLIER_IMPORT_LIMIT.toLocaleString()} rows per import`);
+  }
+  // Sack cost is allocated from the confirmed receipt by the server. Never
+  // use spreadsheet unit costs for this workflow, even if a value is present.
+  if (options.costMode === "sack") {
+    applySackCost(sourceRows);
+  }
+  return parseRetailSupplierImportRows(sourceRows);
+}
+
+function applySackCost(sourceRows: SourceRow[]) {
+  for (const row of sourceRows) {
+    for (const key of Object.keys(row.values)) {
+      if (["costprice", "cost"].includes(key.toLowerCase().replace(/[ _-]+/g, ""))) delete row.values[key];
+    }
+    row.values["Cost Price"] = 0;
+  }
+}
+function validateImportHeaders(headers: string[], costMode?: "supplier" | "sack") {
   const normalizedHeaders = headers.map((header) => header.toLowerCase().replace(/[ _-]+/g, ""));
   if (!normalizedHeaders.includes("category")) {
     throw new Error("Missing Category column. Download the supplier template and keep its header row.");
@@ -78,15 +103,10 @@ export async function parseRetailSupplierSpreadsheetFile(file: File): Promise<Re
   if (!normalizedHeaders.includes("quantity") && !normalizedHeaders.includes("qty")) {
     throw new Error("Missing Quantity column");
   }
-  if (!normalizedHeaders.some((header) => header === "costprice" || header === "cost")) {
+  if (costMode !== "sack" && !normalizedHeaders.some((header) => header === "costprice" || header === "cost")) {
     throw new Error("Missing Cost Price column");
   }
   if (!normalizedHeaders.some((header) => header === "sellingprice" || header === "price")) {
     throw new Error("Missing Selling Price column");
   }
-  if (!sourceRows.length) throw new Error("No stock rows found in the spreadsheet");
-  if (sourceRows.length > RETAIL_SUPPLIER_IMPORT_LIMIT) {
-    throw new Error(`Maximum ${RETAIL_SUPPLIER_IMPORT_LIMIT.toLocaleString()} rows per import`);
-  }
-  return parseRetailSupplierImportRows(sourceRows);
 }

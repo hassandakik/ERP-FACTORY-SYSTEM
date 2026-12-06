@@ -52,6 +52,7 @@ try {
   for (const company of [
     { code: "PHASE7-ERP", name: "Phase 7 Browser ERP", type: "erp" },
     { code: "PHASE7-FACTORY", name: "Phase 7 Browser Factory", type: "factory" },
+    { code: "PHASE7-RETAIL", name: "Phase 7 Browser Retail", type: "retail" },
     { code: "PHASE7-SP", name: "Phase 7 Browser Supplier Partner", type: "supplier_partner" },
   ]) {
     const result = await client.query(
@@ -65,6 +66,7 @@ try {
 
   const erpCompanyId = companyRows["PHASE7-ERP"];
   const factoryCompanyId = companyRows["PHASE7-FACTORY"];
+  const retailCompanyId = companyRows["PHASE7-RETAIL"];
   const spCompanyId = companyRows["PHASE7-SP"];
 
   const userResult = await client.query(
@@ -129,7 +131,18 @@ try {
   const erpCashAccountId = Number(erpAccounts.rows.find((row) => row.code === "P7-CASH").id);
   const erpSalesAccountId = Number(erpAccounts.rows.find((row) => row.code === "P7-SALES").id);
 
-  for (const companyId of [erpCompanyId, factoryCompanyId, spCompanyId]) {
+  const retailLocations = await client.query(
+    `INSERT INTO locations (company_id, code, name)
+     VALUES ($1, 'P7-RECEIVING', 'Sack receiving'), ($1, 'P7-SHOP', 'Sack shop') RETURNING id, code`,
+    [retailCompanyId],
+  );
+  const retailSupplier = await client.query(
+    `INSERT INTO suppliers (company_id, code, legal_name, email)
+     VALUES ($1, 'P7-SACK-SUPPLIER', 'Sack supplier', '') RETURNING id`,
+    [retailCompanyId],
+  );
+
+  for (const companyId of [erpCompanyId, factoryCompanyId, spCompanyId, retailCompanyId]) {
     await client.query(
       `INSERT INTO user_company_roles (user_id, company_id, role)
        VALUES ($1, $2, 'Developer')`,
@@ -213,6 +226,7 @@ try {
       erp: erpCompanyId,
       factory: factoryCompanyId,
       supplierPartner: spCompanyId,
+      retail: retailCompanyId,
     },
     erp: {
       locationId: erpLocationId,
@@ -224,6 +238,11 @@ try {
     factory: {
       supplierId: factorySupplierId,
       containerId: factoryContainerId,
+    },
+    retail: {
+      supplierId: Number(retailSupplier.rows[0].id),
+      receivingId: Number(retailLocations.rows.find((row) => row.code === "P7-RECEIVING").id),
+      shopId: Number(retailLocations.rows.find((row) => row.code === "P7-SHOP").id),
     },
     supplierPartner: {
       locationId: spLocationId,
