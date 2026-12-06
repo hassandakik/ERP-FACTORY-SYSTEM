@@ -150,3 +150,10 @@ Ten operational headers use the shared menus: Container #, Company, ETA, Truck #
 
 Amount, Fee, Duty and Notes are not in this column-filter slice. The grouped Workbook, separate Truck / Location and Agent / Duty reports, and ERP Transporter Statement are not qualified here. Local fixture checks only; nothing deployed.
 
+
+## ERP Tracking → GIT Tracking → Truck / Location
+
+The grouped table and phone cards use one shared projection after the existing truck, status, shop and search controls. Container #, Supplier (code, then name), Number Plate, Location, Agent, Transporter and Status have header selections, text conditions and sorting within each shop and supplier group. With Truck, No Truck and All Containers retain their original filters. Shop and supplier counts follow visible rows; the original dashboard counts and the separate full WhatsApp print template continue to use the unfiltered report.
+
+The server still authorizes the same all=true list, including offloaded containers and authorized linked records. Incomplete and wrong-company responses do not reach the table or full-report send action. The existing send permission is unchanged, and the button now names the full report explicitly. No report was sent, and filters do not change report or accounting data. This does not qualify Agent / Duty, ERP Transporter Statement or grouped GIT Detail Workbook. Local fixture checks only.
+

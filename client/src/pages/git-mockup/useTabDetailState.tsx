@@ -8,7 +8,8 @@ import { Building2, Boxes, Truck, Anchor, FileCheck2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { gitContainersUrl } from "./helpers";
 import { useCompany } from "@/contexts/CompanyContext";
-import { gitDetailTotals, isCompleteGitDetail } from "./gitFlatHeaders";
+import { gitDetailTotals } from "./gitFlatHeaders";
+import { isCompleteGitReport } from "./gitReportScope";
 import type { GitContainersResponse, EnrichedContainerApi, CompanyViewMode } from "./types";
 import { isExistingRecordReadOnlyRole } from "@shared/createOnlyRolePolicy";
 
@@ -36,7 +37,7 @@ export function useTabDetailState() {
   });
 
   const scopeMismatch =
-    data && activeCompanyId !== undefined && !isCompleteGitDetail(data, companyMode, activeCompanyId);
+    data && activeCompanyId !== undefined && !isCompleteGitReport(data, companyMode, activeCompanyId);
   const allContainers: EnrichedContainerApi[] = useMemo(
     () => (!scopeMismatch && !isError ? (data?.containers ?? []) : []),
     [data?.containers, isError, scopeMismatch]

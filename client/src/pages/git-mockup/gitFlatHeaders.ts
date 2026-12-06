@@ -1,7 +1,7 @@
 import { parseHeaderOperand, type HeaderKind } from "@shared/columnHeaderConditions";
 import type { ColumnValues } from "@shared/loadedColumnHeaders";
 import { parseNum } from "./helpers";
-import type { CompanyViewMode, EnrichedContainerApi, GitContainersResponse } from "./types";
+import type { EnrichedContainerApi } from "./types";
 
 export const gitFlatFields = [
   "container",
@@ -59,17 +59,6 @@ export const gitFlatValues: ColumnValues<EnrichedContainerApi, Field> = {
   transporter: (row) => row.transporter || null,
   agent: (row) => row.agent || null,
 };
-
-// A linked physical container can belong to the source company but be authorized in the
-// selected destination company. Trust the server's report scope, not individual row owner IDs.
-export function isCompleteGitDetail(
-  data: GitContainersResponse & { hasMore?: boolean },
-  mode: CompanyViewMode,
-  activeCompanyId: number
-): boolean {
-  if (data.hasMore || !Array.isArray(data.containers) || data.containers.length !== data.total) return false;
-  return mode === "all" ? data.mode === "all" : data.mode === "single" && data.companyId === activeCompanyId;
-}
 
 export function gitDetailTotals(rows: readonly EnrichedContainerApi[]) {
   return rows.reduce(

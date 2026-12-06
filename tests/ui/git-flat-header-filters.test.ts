@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { gitDetailTotals, gitFlatKinds, gitFlatValues, isCompleteGitDetail } from "@/pages/git-mockup/gitFlatHeaders";
+import { gitDetailTotals, gitFlatKinds, gitFlatValues } from "@/pages/git-mockup/gitFlatHeaders";
+import { isCompleteGitReport } from "@/pages/git-mockup/gitReportScope";
 import type { EnrichedContainerApi } from "@/pages/git-mockup/types";
 import { applyLoadedColumnHeaders, loadedColumnFacet } from "@shared/loadedColumnHeaders";
 
@@ -52,7 +53,7 @@ describe("GIT Detail flat table header filters", () => {
     });
     const source = [...Array.from({ length: 519 }, (_, i) => row(i + 1)), last];
     expect(
-      isCompleteGitDetail(
+      isCompleteGitReport(
         { asOf: "t", mode: "single", companyId: 19, companyName: "Zambia", total: 520, containers: source },
         "session",
         19
@@ -103,11 +104,11 @@ describe("GIT Detail flat table header filters", () => {
       total: 1,
       containers: [row(1)],
     };
-    expect(isCompleteGitDetail(data, "session", 20)).toBe(false);
-    expect(isCompleteGitDetail(data, "all", 19)).toBe(false);
-    expect(isCompleteGitDetail({ ...data, total: 2 }, "session", 19)).toBe(false);
-    expect(isCompleteGitDetail({ ...data, hasMore: true }, "session", 19)).toBe(false);
-    expect(isCompleteGitDetail({ asOf: "t", mode: "all", total: 1, containers: data.containers }, "all", 19)).toBe(
+    expect(isCompleteGitReport(data, "session", 20)).toBe(false);
+    expect(isCompleteGitReport(data, "all", 19)).toBe(false);
+    expect(isCompleteGitReport({ ...data, total: 2 }, "session", 19)).toBe(false);
+    expect(isCompleteGitReport({ ...data, hasMore: true }, "session", 19)).toBe(false);
+    expect(isCompleteGitReport({ asOf: "t", mode: "all", total: 1, containers: data.containers }, "all", 19)).toBe(
       true
     );
   });
