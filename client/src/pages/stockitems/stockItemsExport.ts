@@ -2,6 +2,7 @@ import type { PagedStockItemsResponse, StockItem } from "./types";
 
 export type StockItemsExportFilters = {
   search: string;
+  headerFilterQuery?: string;
   stockGroupId: number | null;
   gradeId: number | null;
   categoryId: number | "none" | null;
@@ -24,6 +25,8 @@ export async function loadStockItemsForExport(
   if (filters.stockGroupId !== null) params.set("stockGroupId", String(filters.stockGroupId));
   if (filters.gradeId !== null) params.set("gradeId", String(filters.gradeId));
   if (filters.categoryId !== null) params.set("categoryId", String(filters.categoryId));
+
+  if (filters.headerFilterQuery) params.set("headerFilters", filters.headerFilterQuery);
 
   const items: StockItem[] = [];
   let expectedTotal = 0;

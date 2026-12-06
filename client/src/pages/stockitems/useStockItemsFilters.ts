@@ -3,6 +3,7 @@ import { usePaginatedFilterState, type FilterStateAction } from "@/hooks/use-pag
 
 interface StockItemsFilters extends Record<string, unknown> {
   searchTerm: string;
+  headerFilterQuery: string;
   selectedGroupFilter: number | null;
   selectedGradeFilter: number | null;
   selectedCategoryFilter: number | "none" | null;
@@ -12,6 +13,7 @@ export function useStockItemsFilters(companyId: number | undefined) {
   const state = usePaginatedFilterState<StockItemsFilters>({
     createInitialFilters: () => ({
       searchTerm: "",
+      headerFilterQuery: "",
       selectedGroupFilter: null,
       selectedGradeFilter: null,
       selectedCategoryFilter: null,
@@ -37,6 +39,7 @@ export function useStockItemsFilters(companyId: number | undefined) {
   return {
     ...state,
     debouncedSearch,
+    setHeaderFilterQuery: (next: string) => state.setFilter("headerFilterQuery", next),
     setSearchTerm: (next: FilterStateAction<string>) => state.setFilter("searchTerm", next),
     setSelectedGroupFilter: (next: FilterStateAction<number | null>) => state.setFilter("selectedGroupFilter", next),
     setSelectedGradeFilter: (next: FilterStateAction<number | null>) => state.setFilter("selectedGradeFilter", next),

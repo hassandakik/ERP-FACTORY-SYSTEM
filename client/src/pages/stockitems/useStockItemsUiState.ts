@@ -19,7 +19,7 @@ export function useStockItemsUiState() {
   // Filters persist per company for the session and reset pagination on every
   // change; the debounce lives inside the hook.
   const {
-    filters: { searchTerm, selectedGroupFilter, selectedGradeFilter, selectedCategoryFilter },
+    filters: { searchTerm, selectedGroupFilter, selectedGradeFilter, selectedCategoryFilter, headerFilterQuery },
     page: currentPage,
     setPage: setCurrentPage,
     resetFilters,
@@ -29,6 +29,7 @@ export function useStockItemsUiState() {
     setSelectedGradeFilter,
     setSelectedCategoryFilter,
     debouncedSearch,
+    setHeaderFilterQuery,
   } = useStockItemsFilters(selectedCompany?.id);
 
   const [selectedStockItemId, setSelectedStockItemId] = useState<number | null>(null);
@@ -68,7 +69,9 @@ export function useStockItemsUiState() {
     {
       page: currentPage,
       pageSize: PAGE_SIZE,
+      companyId: selectedCompany?.id,
       search: debouncedSearch,
+      headerFilterQuery,
       stockGroupId: selectedGroupFilter,
       gradeId: selectedGradeFilter,
       categoryId: selectedCategoryFilter,
@@ -89,6 +92,7 @@ export function useStockItemsUiState() {
       if (selectedGroupFilter !== null) params.set("stockGroupId", String(selectedGroupFilter));
       if (selectedGradeFilter !== null) params.set("gradeId", String(selectedGradeFilter));
       if (selectedCategoryFilter !== null) params.set("categoryId", String(selectedCategoryFilter));
+      if (headerFilterQuery) params.set("headerFilters", headerFilterQuery);
       const res = await fetch(`/api/stock-items?${params}`, { credentials: "include" });
       if (!res.ok) throw new Error("Failed to fetch stock items");
       return res.json();
@@ -96,6 +100,7 @@ export function useStockItemsUiState() {
   });
   return {
     selectedCompany,
+    headerFilterQuery,
     myErpPages,
     hideStockRates,
     searchTerm,
@@ -111,6 +116,7 @@ export function useStockItemsUiState() {
     setSelectedGradeFilter,
     setSelectedCategoryFilter,
     debouncedSearch,
+    setHeaderFilterQuery,
     selectedStockItemId,
     setSelectedStockItemId,
     selectedStockItemName,
