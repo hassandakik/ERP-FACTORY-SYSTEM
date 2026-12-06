@@ -7,7 +7,7 @@ export const stockItemHeaderFields = ["name", "group", "grade", "category", "ali
 export type StockItemHeaderField = (typeof stockItemHeaderFields)[number];
 export type StockItemHeaders = ColumnHeaderFilters<StockItemHeaderField>;
 
-const contract = createColumnHeaderContract(stockItemHeaderFields);
+const contract = createColumnHeaderContract(stockItemHeaderFields, { name: "text" });
 export const emptyStockItemHeaders = contract.empty;
 export const MAX_STOCK_ITEM_HEADER_QUERY = MAX_COLUMN_HEADER_QUERY;
 export const isStockItemHeaderField = contract.isField;

@@ -47,3 +47,27 @@ describe("Excel-style Stock Items column filters", () => {
     expect(rows.map((row) => row.id)).toEqual([3, 2, 1]);
   });
 });
+
+describe("Stock Items Name conditions", () => {
+  it("round trips literal Name text without requiring a checkbox list", () => {
+    const state: StockItemHeaders = {
+      filters: { status: { mode: "include", values: ["Active"] } },
+      conditions: { name: { operator: "contains", value: "40kg_% O'Reilly" } },
+      sort: { field: "name", direction: "asc" },
+    };
+    expect(parseStockItemHeaders(encodeStockItemHeaders(state))).toEqual(state);
+  });
+
+  it("rejects mixed name criteria, unsupported fields/operators, and malformed text", () => {
+    expect(
+      parseStockItemHeaders(
+        '{"filters":{"name":{"mode":"include","values":["A"]}},"conditions":{"name":{"operator":"equals","value":"A"}}}'
+      )
+    ).toBeNull();
+    expect(
+      parseStockItemHeaders('{"filters":{},"conditions":{"category":{"operator":"contains","value":"Winter"}}}')
+    ).toBeNull();
+    expect(parseStockItemHeaders('{"filters":{},"conditions":{"name":{"operator":"gte","value":"A"}}}')).toBeNull();
+    expect(parseStockItemHeaders('{"filters":{},"conditions":{"name":{"operator":"equals","value":""}}}')).toBeNull();
+  });
+});
