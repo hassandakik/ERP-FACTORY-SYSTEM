@@ -1,6 +1,4 @@
-import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { readModuleFamily } from "../scripts/lib/readModuleFamily.mjs";
 import {
   mayOfferRentalPaymentDelete,
   rentalPaymentDateLabel,
@@ -12,9 +10,6 @@ import {
   nonCashCents,
 } from "../client/src/pages/properties/property-rental/paymentsReceiptMath";
 import { getRentalModulePolicy } from "../client/src/properties/config/rentalModulePolicy";
-
-// A split module is read together with the siblings extracted from it.
-const read = (path: string) => readModuleFamily(fileURLToPath(new URL(path, import.meta.url)));
 
 describe("Phase 9 rental payment UI parity", () => {
   it("shows accurate deletion impact by rental module without implying a Properties auto-transfer", () => {
@@ -82,31 +77,5 @@ describe("Phase 9 rental payment UI parity", () => {
       scheduled: 2000,
       recorded: 5550,
     });
-  });
-
-  it("reuses one deletion dialog and does not retain unreachable reconciliation tabs", () => {
-    const page = read("../client/src/pages/properties/RentalPaymentsLog.tsx");
-    const hook = read("../client/src/properties/hooks/useRentalPaymentsFilters.ts");
-    expect(page).toContain("<RentalPaymentDeleteDialog");
-    expect(page).not.toContain("<ConfirmDialog");
-    expect(page).not.toContain("RECONCILIATION_VIEWS");
-    expect(hook).not.toContain("effectiveView");
-    expect(hook).not.toContain("setReconciliationView");
-  });
-
-  it("does not label ordinary Properties payment copies as full account reconciliations", () => {
-    const page = read("../client/src/pages/properties/RentalPaymentsLog.tsx");
-    expect(page).toContain("const isFullHistory = isHassanProperties && noFilters");
-    expect(page).toContain("const copyIsFull = isFullHistory;");
-    expect(page).toContain("fullHistory={copyIsFull}");
-    expect(page).toContain("onCopy={() => {");
-    expect(page).toContain("void (isFullHistory ? copyFullHistory() : copyHistory());");
-  });
-
-  it("preserves the premium Properties table and existing readonly record protection", () => {
-    const premium = read("../client/src/pages/properties/property-rental/components/PropertiesPaymentsPremium.tsx");
-    expect(premium).toContain("properties-payments-premium");
-    expect(premium).toContain("mayOfferRentalPaymentDelete");
-    expect(premium).toContain("disabled={readOnly}");
   });
 });

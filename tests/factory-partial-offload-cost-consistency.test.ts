@@ -1,12 +1,73 @@
-import path from "node:path";
+/**
+ * Partial offload cost consistency: the fixed container value (valuation kg) is
+ * divided by the actual received kg everywhere it is computed or shown.
+ *
+ * Source-text checks replaced by behaviour (the old third test read module text):
+ * - offloadFormCalculations contains "resolveFactoryOffloadValuationKg" and
+ *   "return totalUsd / receivedKg;" (not "/ valuationKg") -> "UI preview ..."
+ *   test: computeEstimatedAvgCostKg on a short receipt equals the server
+ *   landed cost per kg (fixed value / received kg), not fixed value / valuation kg.
+ * - containerLandedCost contains "allocationKg = receivedKg.gt(0) ? receivedKg :
+ *   originalCostBasisKg" -> "landed cost falls back ..." test: with no received
+ *   kg the allocation divisor is the valuation kg.
+ * - rawStockOffload route contains "newReceivedKg: dReceivedKg.toNumber()" and
+ *   "newContainerLandedCostPerKgUsd: dCostPerKgUsd.toNumber()" -> "server
+ *   offload ..." test: rawStockOffloadRoutesTx hands applyOffloadMovingAverage
+ *   the received kg and the landed cost per kg.
+ * - rawStockAdj history route contains the costPerKgUsd-else-costPerKg
+ *   expression -> "receipt history ..." test: GET
+ *   /api/factory/raw-stock/history/:supplierId returns the USD rate, falling
+ *   back to the native rate for legacy rows.
+ * - postoffloaddialog/utils contains
+ *   'key.startsWith("/api/factory/raw-stock/history/")' -> "post-offload
+ *   refresh ..." test: invalidateChargeQueries' predicate matches history keys.
+ */
 import Decimal from "decimal.js";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const harness = vi.hoisted(() => ({
+  selectResults: [] as unknown[][],
+  applyOffloadMovingAverage: vi.fn(),
+  invalidateQueries: vi.fn(),
+}));
+
+vi.mock("../server/db", () => ({
+  db: {
+    select: vi.fn(() => {
+      const result = harness.selectResults.shift() ?? [];
+      const builder: Record<string, unknown> = {
+        from: () => builder,
+        innerJoin: () => builder,
+        where: () => builder,
+        orderBy: () => builder,
+        then: (resolve: (value: unknown[]) => unknown, reject: (reason: unknown) => unknown) =>
+          Promise.resolve(result).then(resolve, reject),
+      };
+      return builder;
+    }),
+  },
+}));
+vi.mock("../server/auth", () => ({
+  requireAuth: (_req: unknown, _res: unknown, next: () => void) => next(),
+}));
+vi.mock("../server/services/factory/rawStockLockedRate", () => ({
+  applyOffloadMovingAverage: harness.applyOffloadMovingAverage,
+}));
+vi.mock("@/lib/queryClient", () => ({
+  queryClient: { invalidateQueries: harness.invalidateQueries },
+}));
+
 import { resolveFactoryOffloadValuationKg } from "../shared/factoryOffloadValuation";
 import { computeContainerLandedCost } from "../server/services/factory/containerLandedCost";
 import { calculateMovingAverageRate } from "../server/services/factory/factoryCostingEngine";
-import { readModuleFamily } from "../scripts/lib/readModuleFamily.mjs";
+import { computeEstimatedAvgCostKg } from "../client/src/pages/factory/production-raw-stock/offloadFormCalculations";
+import { invalidateChargeQueries } from "../client/src/pages/factory/factory-containers/postoffloaddialog/utils";
+import { rawStockOffloadRoutesTx } from "../server/routes/factory/raw-stock/rawStockOffloadRoutesTx";
+import { registerRawStockAdjustmentReadRoutes } from "../server/routes/factory/raw-stock/registerRawStockAdjustmentReadRoutes";
 
-const repoFile = (...parts: string[]) => readModuleFamily(path.join(process.cwd(), ...parts));
+type LandedCostContainer = Parameters<typeof computeContainerLandedCost>[0];
+type OffloadTxArgs = Parameters<typeof rawStockOffloadRoutesTx>[0];
+type RouteHandler = (req: unknown, res: unknown) => Promise<unknown>;
 
 const buildContainer = (actualReceivedKg: string) =>
   ({
@@ -27,7 +88,12 @@ const buildContainer = (actualReceivedKg: string) =>
     commissionAmount: "0",
     dutyStatus: "NONE",
     dutyAmount: "0",
-  }) as any;
+  }) as unknown as LandedCostContainer;
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  harness.selectResults.splice(0);
+});
 
 describe("partial offload cost consistency", () => {
   it("keeps the full container value fixed and divides it by actual received weight", () => {
@@ -73,36 +139,130 @@ describe("partial offload cost consistency", () => {
     expect(actual.toNumber()).not.toBe(canonicalIncomingRate.toNumber());
   });
 
-  it("pins the UI preview, server offload, receipt history, and post-offload refresh to the same sources", () => {
-    // The UI-preview cost math was extracted from OffloadDialog.tsx into the
-    // pure module below during the P1 god-file split; the contract being
-    // pinned (valuation basis vs actual received divisor) is unchanged.
-    const dialog = repoFile("client", "src", "pages", "factory", "production-raw-stock", "offloadFormCalculations.ts");
-    const landedCost = repoFile("server", "services", "factory", "containerLandedCost.ts");
-    const offloadRoute = repoFile("server", "routes", "factory", "raw-stock", "rawStockOffloadRoutes.ts");
-    const historyRoute = repoFile("server", "routes", "factory", "raw-stock", "rawStockAdjRoutes.ts");
-    const invalidation = repoFile(
-      "client",
-      "src",
-      "pages",
-      "factory",
-      "factory-containers",
-      "postoffloaddialog",
-      "utils.ts"
+  it("landed cost falls back to the valuation kg as divisor when nothing was received yet", () => {
+    const notReceived = computeContainerLandedCost(buildContainer("0"), [], null, []);
+    expect(notReceived.valuationKg).toBe(24000);
+    expect(notReceived.allocationKg).toBe(24000);
+    expect(notReceived.costPerKgUsd).toBeCloseTo(12648 / 24000, 6);
+  });
+
+  it("UI preview prices a short receipt exactly like the server landed cost", () => {
+    const preview = computeEstimatedAvgCostKg({
+      actualReceivedKg: "21340",
+      selectedContainerId: "1",
+      selectedContainer: { id: 1, totalKg: "24000", declaredKg: "24000", currencyCode: "USD" },
+      costPerKg: "0.5",
+      fxRateToUsd: "1",
+      freight: "648",
+      freightFxRate: "1",
+      otherCharges: "0",
+      otherChargesFxRate: "1",
+      commissionPersonName: "",
+      commissionRate: "0",
+      commissionFxRate: "1",
+      commissionType: "PER_KG",
+      additionalCharges: [],
+      dutyAmount: "0",
+      dutyPending: false,
+    });
+    const server = computeContainerLandedCost(buildContainer("21340"), [], null, []);
+
+    // Material is valued on the agreed 24000 kg, then divided by the 21340 kg received.
+    expect(preview).toBeCloseTo(12648 / 21340, 6);
+    expect(preview).not.toBeCloseTo(12648 / 24000, 6);
+    expect(preview).toBeCloseTo(server.costPerKgUsd, 6);
+  });
+
+  it("server offload feeds the supplier moving average the received kg and landed cost per kg", async () => {
+    const landed = computeContainerLandedCost(buildContainer("21340"), [], null, []);
+    const stop = new Error("stop after moving average");
+    harness.applyOffloadMovingAverage.mockRejectedValueOnce(stop);
+    const tx = {};
+
+    await expect(
+      rawStockOffloadRoutesTx({
+        rso1: {
+          isSubsequentReceipt: false,
+          companyId: 1,
+          containerId: 1,
+          container: { ...buildContainer("21340"), supplierId: 7 },
+          dReceivedKg: new Decimal("21340"),
+          dCostPerKgUsd: new Decimal(landed.costPerKgUsd),
+        } as unknown as OffloadTxArgs["rso1"],
+        offload: {},
+        tx: tx as OffloadTxArgs["tx"],
+        req: { session: {} } as OffloadTxArgs["req"],
+        writeOffloadAuditTx: vi.fn(),
+      })
+    ).rejects.toBe(stop);
+
+    expect(harness.applyOffloadMovingAverage).toHaveBeenCalledWith(tx, {
+      companyId: 1,
+      supplierId: 7,
+      newReceivedKg: 21340,
+      newContainerLandedCostPerKgUsd: landed.costPerKgUsd,
+    });
+  });
+
+  it("receipt history shows the USD rate set at offload, falling back to the native rate", async () => {
+    const handlers = new Map<string, RouteHandler>();
+    const app = {
+      get: (route: string, ...chain: RouteHandler[]) => handlers.set(route, chain[chain.length - 1]),
+    };
+    registerRawStockAdjustmentReadRoutes(app as unknown as Parameters<typeof registerRawStockAdjustmentReadRoutes>[0]);
+
+    harness.selectResults.push(
+      [],
+      [],
+      [
+        {
+          id: 1,
+          receivedKg: "21340",
+          usedKg: "0",
+          costPerKgUsd: "0.592690",
+          costPerKg: "0.500000",
+          offloadedAt: new Date("2026-05-02T00:00:00Z"),
+          containerNumber: "CMAU7353468",
+          origin: null,
+          currencyCode: "USD",
+        },
+        {
+          id: 2,
+          receivedKg: "10000",
+          usedKg: "0",
+          costPerKgUsd: "0",
+          costPerKg: "0.630000",
+          offloadedAt: new Date("2026-05-01T00:00:00Z"),
+          containerNumber: "LEGACY1",
+          origin: null,
+          currencyCode: "USD",
+        },
+      ]
+    );
+    const res = { status: vi.fn(), json: vi.fn() };
+    res.status.mockReturnValue(res);
+
+    await handlers.get("/api/factory/raw-stock/history/:supplierId")!(
+      { params: { supplierId: "7" }, session: { factoryCompanyId: 1 } },
+      res
     );
 
-    expect(dialog).toContain("resolveFactoryOffloadValuationKg");
-    expect(dialog).toContain("return totalUsd / receivedKg;");
-    expect(dialog).not.toContain("return totalUsd / valuationKg;");
-    expect(landedCost).toContain("const allocationKg = receivedKg.gt(0) ? receivedKg : originalCostBasisKg;");
+    expect(res.status).not.toHaveBeenCalled();
+    const rows = res.json.mock.calls[0][0] as Array<{ rawStockId: number; costPerKg: number }>;
+    expect(rows.find((row) => row.rawStockId === 1)?.costPerKg).toBe(0.59269);
+    expect(rows.find((row) => row.rawStockId === 2)?.costPerKg).toBe(0.63);
+  });
 
-    expect(offloadRoute).toContain("newReceivedKg: dReceivedKg.toNumber()");
-    expect(offloadRoute).toContain("newContainerLandedCostPerKgUsd: dCostPerKgUsd.toNumber()");
+  it("post-offload refresh invalidates every supplier history query", () => {
+    invalidateChargeQueries(5);
 
-    // Receipt history prefers the USD rate set at offload, falling back to the native rate.
-    expect(historyRoute).toContain(
-      "costPerKg: (toMoney(r.costPerKgUsd).isZero() ? toMoney(r.costPerKg) : toMoney(r.costPerKgUsd)).toNumber()"
-    );
-    expect(invalidation).toContain('key.startsWith("/api/factory/raw-stock/history/")');
+    const predicates = harness.invalidateQueries.mock.calls
+      .map(([filters]) => filters?.predicate)
+      .filter((predicate): predicate is (query: { queryKey: unknown[] }) => boolean => Boolean(predicate));
+    const matches = (key: unknown) => predicates.some((predicate) => predicate({ queryKey: [key] }));
+
+    expect(matches("/api/factory/raw-stock/history/7")).toBe(true);
+    expect(matches("/api/factory/raw-stock/history/42")).toBe(true);
+    expect(matches("/api/factory/raw-stock/adjustments")).toBe(false);
   });
 });
