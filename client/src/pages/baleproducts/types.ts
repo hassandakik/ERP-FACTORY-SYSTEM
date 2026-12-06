@@ -9,6 +9,8 @@ export interface ImportPreviewRow {
   articleCode: string;
   name: string;
   category?: string;
+  source?: string;
+  sourceOnly?: boolean;
   description?: string;
   weightPerBaleKg?: string;
   productionPrice?: number | string;

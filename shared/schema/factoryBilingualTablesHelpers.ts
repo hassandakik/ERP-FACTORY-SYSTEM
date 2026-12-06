@@ -30,6 +30,7 @@ export const factoryBaleProducts = pgTable(
     descriptionAr: text("description_ar"),
     weightPerBaleKg: decimal("weight_per_bale_kg", { precision: 10, scale: 2 }),
     categoryId: integer("category_id"),
+    source: text("source"),
     sellingPrice: decimal("selling_price", { precision: 20, scale: 2 }).default("0"),
     productionPrice: decimal("production_price", { precision: 20, scale: 2 }).default("0"),
     labelDesignColor: varchar("label_design_color", { length: 20 }),
@@ -72,6 +73,7 @@ export const insertFactoryBaleProductSchema = createInsertSchema(factoryBaleProd
     sellingPrice: z.string().optional().nullable(),
     productionPrice: z.string().optional().nullable(),
     categoryId: z.number().optional().nullable(),
+    source: z.string().optional().nullable(),
     labelDesignColor: z.string().optional().nullable(),
     active: z.boolean().optional(),
   });

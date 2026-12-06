@@ -1,3 +1,4 @@
+import { factoryOperationalLocationRefusal } from "../../../../services/factory/operationalLocationPolicy";
 // Extracted from ./loading.ts to keep that module under the source-size cap.
 import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../../../lib/httpHandlers";
@@ -47,6 +48,9 @@ export function registerOrderLoadingCreateRoute(app: Express) {
         if (!(await isFactorySessionLocation(req.session, locationId))) {
           return res.status(400).json({ message: "Location not found" });
         }
+
+        const refusal = await factoryOperationalLocationRefusal(req, locationId);
+        if (refusal) return res.status(403).json({ message: refusal });
 
         const parsedCustomerId = parseInt(customerId);
         const parsedProformaId = proformaIdUsed ? parseInt(proformaIdUsed) : null;

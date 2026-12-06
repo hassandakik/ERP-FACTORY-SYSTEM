@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation, useSearch } from "wouter";
+import { useFactoryOperationalLocations } from "@/hooks/useFactoryOperationalLocations";
 import { useToast } from "@/hooks/use-toast";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import type { CameraScanFeedback } from "@/components/MobileBarcodeScanner";
@@ -118,17 +119,13 @@ export function useFactoryContainerLoadingScanUiState() {
     queryKey: ["/api/factory/customers"],
   });
 
-  const { data: locations = [] } = useQuery<Location[]>({
+  const { data: warehouseLocations } = useQuery<Location[]>({
     queryKey: ["/api/locations"],
   });
 
-  // Auto-select when there's exactly one location
-  useEffect(() => {
-    if (orderId) return; // don't override when resuming an existing order
-    if (locations.length === 1) {
-      setSelectedLocationId(String(locations[0].id));
-    }
-  }, [locations, orderId]);
+  const existingLoading = !!orderId || !!new URLSearchParams(search).get("orderId");
+  const operational = useFactoryOperationalLocations(warehouseLocations, selectedLocationId, setSelectedLocationId, !existingLoading);
+  const locations = existingLoading ? (warehouseLocations ?? []) : operational.options;
 
   const { data: proformas = [] } = useQuery<Proforma[]>({
     queryKey: [`/api/factory/customer-proformas?customerId=${customerId}&profile=summary`],

@@ -12,7 +12,7 @@ export async function checkFactorySackProfitLabels(
   claimId: number
 ) {
   const migration = readFileSync(
-    new URL("../../migrations/0034_retail_sack_profitability_labels.sql", import.meta.url),
+    new URL("../../migrations/0035_retail_sack_profitability_labels.sql", import.meta.url),
     "utf8"
   );
   const ids = [reservationId, receiptId];

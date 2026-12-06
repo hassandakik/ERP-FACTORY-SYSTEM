@@ -5,7 +5,7 @@
  *   Raw material     remaining kg × landed USD cost per kg (factory_raw_stock)
  *   Work in progress open mix-batch kg × mix cost per kg, plus bales awaiting
  *                    pressing at their recorded cost
- *   Finished goods   bales held at their recorded cost, including bales reserved
+ *   Finished goods   bales held at their recorded cost, including lost bales still owned and bales reserved
  *                    for unfinalized orders and bales already marked sold on
  *                    orders that are not invoiced yet (their cost of sales is
  *                    posted with the invoice). A bale still marked IN_STOCK on a
@@ -109,7 +109,7 @@ export async function factoryStockValuation(
              COALESCE(array_agg(id) FILTER (WHERE COALESCE(total_cost, 0) = 0), '{}') AS zero_cost
         FROM factory_bales
        WHERE company_id = ${companyId} AND deleted_at IS NULL
-         AND status IN ('PENDING_PRESSING', 'IN_STOCK', 'RESERVED_FOR_ORDER', 'RESERVED_FOR_DISPATCH')
+         AND status IN ('PENDING_PRESSING', 'IN_STOCK', 'RESERVED_FOR_ORDER', 'RESERVED_FOR_DISPATCH', 'LOST')
          AND NOT (status = 'IN_STOCK' AND EXISTS (
            SELECT 1 FROM customer_order_bales cob
              JOIN customer_orders co ON co.id = cob.order_id

@@ -88,7 +88,7 @@ export function registerFactoryFinancialSnapshotRoutes(app: Express) {
         })
         .from(factoryBales)
         .where(
-          and(eq(factoryBales.companyId, companyId), inArray(factoryBales.status, ["IN_STOCK", "RESERVED_FOR_ORDER"]))
+          and(eq(factoryBales.companyId, companyId), inArray(factoryBales.status, ["IN_STOCK", "RESERVED_FOR_ORDER", "LOST"]))
         );
 
       const baleWeightTotal = toMoney(baleAgg[0]?.totalWeight);

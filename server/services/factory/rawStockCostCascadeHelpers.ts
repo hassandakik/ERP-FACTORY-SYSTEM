@@ -64,7 +64,7 @@ async function cascadeBaleFilter(tx: DbTransaction, companyId: number) {
   if (!(await factoryStockEventsActive(tx, companyId))) {
     return sql`${factoryBales.status} NOT IN ('DELETED','REMOVED')`;
   }
-  return sql`${factoryBales.status} IN ('PENDING_PRESSING','IN_STOCK','RESERVED_FOR_ORDER','RESERVED_FOR_DISPATCH')
+  return sql`${factoryBales.status} IN ('PENDING_PRESSING','IN_STOCK','RESERVED_FOR_ORDER','RESERVED_FOR_DISPATCH','LOST')
     AND NOT EXISTS (
       SELECT 1 FROM customer_order_bales cob
         JOIN customer_orders co ON co.id = cob.order_id

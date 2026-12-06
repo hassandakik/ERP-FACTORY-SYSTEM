@@ -22,28 +22,7 @@ run-name: >-
 # Pull requests to main run only the path-filtered mutation tests and the
 # two-topic recorder smoke; neither has publication credentials.
 on:
-  # Rerun the disposable audit when its implementation or CI harness changes.
-  # Ordinary ERP application commits still do not trigger this heavyweight audit.
-  push:
-    branches: [main]
-    paths:
-      - ".github/workflows/nightly-training-audit.yml"
-      - "scripts/record-training-guides.mjs"
-      - "scripts/training-narration.mjs"
-      - "scripts/training-narration-tts.py"
-      - "scripts/verify-nightly-transaction-reconciliation.mjs"
-      - "scripts/validate-training-recording.mjs"
-      - "scripts/upload-reviewed-training-vercel.mjs"
-      - "training/gateway/**"
-      - "scripts/nightly-system-regression.test.mjs"
-      - "scripts/generate-program6c-inventory-classifications.mjs"
-      - "scripts/generate-program6c-inventory-classifications.test.mjs"
-      - "client/src/styles/mobile/factory-mobile-touch-targets.css"
-      - "client/src/main.tsx"
-  # Path filters for pull requests live in the `paths` job (fail-open).
-  pull_request:
-    branches:
-      - main
+  # Cost control: schedule and manual dispatch only (no push / pull_request runs).
   schedule:
     # 02:15 UTC: 04:15 in Beirut winter / 05:15 summer. Cron runs in UTC.
     - cron: "15 2 * * *"

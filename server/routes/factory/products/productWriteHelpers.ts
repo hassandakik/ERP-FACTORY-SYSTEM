@@ -38,6 +38,7 @@ const EDITABLE_PRODUCT_FIELDS = [
   "descriptionAr",
   "weightPerBaleKg",
   "categoryId",
+  "source",
   "sellingPrice",
   "productionPrice",
   "labelDesignColor",

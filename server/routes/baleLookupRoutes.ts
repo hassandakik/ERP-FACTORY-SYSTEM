@@ -79,6 +79,7 @@ export function registerBaleLookupRoutes(app: Express) {
             }
           }
           if (!bale) return { status: 404, body: { message: "Bale not found for this reference" } };
+          if (bale.status === "LOST") return { status: 409, body: { message: "Recover the lost bale before changing its product." } };
 
           // Never modify the product of a bale already assigned to a live
           // loading or a posted sale; release/correct that order first.

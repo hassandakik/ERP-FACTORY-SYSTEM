@@ -27,6 +27,8 @@ export type LookupLabelPrint = Omit<BaleLabelPrint, "scannedAt" | "scannedByUser
 export interface BaleInfo {
   id: number;
   archivedRecord?: boolean;
+  referenceNumber?: string;
+  articleCode?: string | null;
   baleCode: string;
   status: string;
   weightKg: string;

@@ -71,11 +71,14 @@ export function BaleProductsGroupedTable({
                 <TableCell className="text-muted-foreground">
                   {group.items[0]?.categoryId ? categoryMap.get(group.items[0].categoryId) || "-" : "-"}
                 </TableCell>
+                <TableCell className="text-muted-foreground">{Array.from(new Set(group.items.map((item) => item.source || "—"))).join(", ")}</TableCell>
+                <TableCell></TableCell>
                 {!hideAvgRate && <TableCell></TableCell>}
                 {!hideSellingPriceBP && <TableCell></TableCell>}
                 <TableCell className="text-right">
                   <Badge variant="secondary">{group.count}</Badge>
                 </TableCell>
+                <TableCell></TableCell>
               </TableRow>
               {expandedGroups.has(group._key) &&
                 mhd
@@ -101,6 +104,7 @@ export function BaleProductsGroupedTable({
                       <TableCell className="text-sm text-muted-foreground">
                         {product.categoryId ? categoryMap.get(product.categoryId) || "-" : "-"}
                       </TableCell>
+                      <TableCell className="text-sm text-muted-foreground">{product.source || "—"}</TableCell>
                       <TableCell className="text-right text-sm text-muted-foreground">
                         {product.weightPerBaleKg ? `${product.weightPerBaleKg} kg` : "-"}
                       </TableCell>

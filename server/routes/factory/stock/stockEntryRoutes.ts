@@ -1,3 +1,4 @@
+import { factoryOperationalLocationRefusal } from "../../../services/factory/operationalLocationPolicy";
 /**
  * factoryStockRoutes: FactoryStockEntry endpoints.
  *
@@ -45,6 +46,8 @@ function registerBaleStockImportRoute(app: Express) {
         if (!(await isFactorySessionLocation(req.session, erpLocationId))) {
           return res.status(400).json({ message: "Location not found" });
         }
+        const refusal = await factoryOperationalLocationRefusal(req, erpLocationId);
+        if (refusal) return res.status(403).json({ message: refusal });
         if (!bales || !Array.isArray(bales) || bales.length === 0) {
           return res.status(400).json({ message: "No bales to import" });
         }

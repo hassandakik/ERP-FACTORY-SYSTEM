@@ -1415,6 +1415,7 @@ column	public.factory_bale_products.name_ar	{"type":"text","notNull":false,"defa
 column	public.factory_bale_products.name_fr	{"type":"text","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.factory_bale_products.production_price	{"type":"numeric(20,2)","notNull":false,"default":"0","identity":null,"generated":null,"collation":null,"comment":null}
 column	public.factory_bale_products.selling_price	{"type":"numeric(20,2)","notNull":false,"default":"'0'::numeric","identity":null,"generated":null,"collation":null,"comment":null}
+column	public.factory_bale_products.source	{"type":"text","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.factory_bale_products.updated_at	{"type":"timestamp without time zone","notNull":true,"default":"now()","identity":null,"generated":null,"collation":null,"comment":null}
 column	public.factory_bale_products.weight_per_bale_kg	{"type":"numeric","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.factory_bale_recost_runs.applied_at	{"type":"timestamp without time zone","notNull":true,"default":"now()","identity":null,"generated":null,"collation":null,"comment":null}

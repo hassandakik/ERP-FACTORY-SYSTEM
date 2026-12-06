@@ -54,6 +54,7 @@ export function registerFactoryProductCascadeRoutes(app: Express) {
           articleCode,
           description,
           categoryId,
+          source,
           grade,
           productionPrice,
           sellingPrice,
@@ -228,6 +229,7 @@ export function registerFactoryProductCascadeRoutes(app: Express) {
         }
         if (description !== undefined) productUpdate.description = description;
         if (categoryId !== undefined) productUpdate.categoryId = categoryId;
+        if (source !== undefined) productUpdate.source = source || null;
         if (productionPrice !== undefined && productionPrice !== "")
           productUpdate.productionPrice = String(toMoney(productionPrice).toNumber());
         if (sellingPrice !== undefined && sellingPrice !== "")

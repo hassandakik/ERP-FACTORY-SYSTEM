@@ -1,3 +1,4 @@
+import { useFactoryOperationalLocations } from "@/hooks/useFactoryOperationalLocations";
 // Extracted from ./useFactoryProformasModel.ts to keep that module under the source-size cap.
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { keyStartsWith, queryClient } from "@/lib/queryClient";
@@ -107,10 +108,12 @@ export function useFactoryProformasDataModel() {
 
   const priceListMap = Object.fromEntries(customerPriceList.map((p) => [p.article_code, p.price_per_bale]));
 
-  const { data: locations = [] } = useQuery<{ id: number; name: string; code: string }[]>({
+  const { data: warehouseLocations } = useQuery<{ id: number; name: string; code: string; active?: boolean; companyId?: number }[]>({
     queryKey: companyQueryKey("/api/locations", selectedCompany?.id),
     enabled: !!createLoadingProforma && Boolean(selectedCompany?.id),
   });
+
+  const { options: locations } = useFactoryOperationalLocations(warehouseLocations, createLoadingLocationId, setCreateLoadingLocationId, !!createLoadingProforma);
 
   const createLoadingMutation = useMutation({
     mutationFn: async ({ proformaId, locationId }: { proformaId: number; locationId: string }) => {

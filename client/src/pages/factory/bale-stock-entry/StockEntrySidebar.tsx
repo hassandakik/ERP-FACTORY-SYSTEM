@@ -53,7 +53,7 @@ export function StockEntrySidebar({
               Location & Date
             </h2>
             <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-1">
-              <Select value={selectedLocationId} onValueChange={onLocationChange}>
+              <Select value={selectedLocationId} onValueChange={onLocationChange} disabled={activeLocations.length <= 1}>
                 <SelectTrigger className="min-h-11 w-full rounded-xl" {...LOCATION_TRIGGER}>
                   <SelectValue placeholder="Select Warehouse..." />
                 </SelectTrigger>

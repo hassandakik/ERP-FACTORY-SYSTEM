@@ -8,7 +8,7 @@ import { Palette } from "lucide-react";
 import { useCreateBaleProductDialogState, type CreateBaleProductDialogProps } from "./useCreateBaleProductDialogState";
 
 export function CreateBaleProductDialog({ open, onOpenChange, adminAuth }: CreateBaleProductDialogProps) {
-  const { colors, canCreateProduct, categories, form, createMutation } = useCreateBaleProductDialogState({
+  const { colors, canCreateProduct, categories, sources, form, createMutation } = useCreateBaleProductDialogState({
     onOpenChange,
     adminAuth,
   });
@@ -131,6 +131,23 @@ export function CreateBaleProductDialog({ open, onOpenChange, adminAuth }: Creat
                 )}
               />
             </div>
+
+            <FormField
+              control={form.control}
+              name="source"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Source</FormLabel>
+                  <FormControl>
+                    <Input {...field} placeholder="Choose or type a source" list="create-product-sources" data-testid="input-source" />
+                  </FormControl>
+                  <datalist id="create-product-sources">
+                    {sources.map((source) => <option key={source} value={source} />)}
+                  </datalist>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
             <div className="grid grid-cols-2 gap-4">
               <FormField

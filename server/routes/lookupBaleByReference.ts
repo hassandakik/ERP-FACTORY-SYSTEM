@@ -76,6 +76,8 @@ export async function lookupBaleByReference({
 
     baleInfo = {
       id: factoryBale.id,
+      referenceNumber: factoryBale.referenceNumber,
+      articleCode: factoryBale.articleCode,
       baleCode: factoryBale.baleCode,
       productName: resolvedProductName,
       status: factoryBale.status,

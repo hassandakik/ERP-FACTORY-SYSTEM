@@ -1,8 +1,7 @@
 name: Main Certification
 
 on:
-  push:
-    branches: [main]
+  # Cost control: run on demand instead of after every merge.
   workflow_dispatch:
 
 permissions:
