@@ -59,7 +59,10 @@ export function filterDaybookEntries<T extends DaybookEntry>(entries: T[], filte
 }
 
 /** Entries grouped by date, transaction type and currency (bale stock entries count their bales). */
-export function groupCondensedDaybookRows(filteredEntries: DaybookEntry[]): CondensedRow[] {
+export function groupCondensedDaybookRows(
+  filteredEntries: DaybookEntry[],
+  preserveInputOrder = false
+): CondensedRow[] {
   const grouped: Record<string, CondensedRow> = {};
   filteredEntries.forEach((e) => {
     const eDate = e.effectiveDate || e.txDate;
@@ -83,7 +86,9 @@ export function groupCondensedDaybookRows(filteredEntries: DaybookEntry[]): Cond
     grouped[key].totalAmountUsd += parseFloat(e.amountUsd || "0");
     if (grouped[key].fxRateToUsd !== e.fxRateToUsd) grouped[key].fxRateToUsd = null;
   });
-  return Object.values(grouped).sort((a, b) => {
+  const rows = Object.values(grouped);
+  if (preserveInputOrder) return rows;
+  return rows.sort((a, b) => {
     if (b.date !== a.date) return b.date.localeCompare(a.date);
     return a.txType.localeCompare(b.txType);
   });

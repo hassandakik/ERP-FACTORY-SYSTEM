@@ -163,6 +163,7 @@ export function useFactoryDaybookModel() {
     setSearchQuery: fd.setSearchQuery,
     hasActiveFilters: fd.hasActiveFilters,
     clearFilters,
+    columnHeaders: fd.columnHeaders,
     // data
     isLoading: fd.isLoading,
     isError: fd.isError,

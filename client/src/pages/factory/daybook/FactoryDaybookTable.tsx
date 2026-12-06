@@ -200,7 +200,13 @@ export function FactoryDaybookTable({ model }: { model: FactoryDaybookModel }) {
         >
           <TableHeader className="sticky top-0 z-20 bg-muted [&_th]:bg-muted [&_th]:text-foreground/90">
             <TableRow>
-              <TableHead className="sticky left-0 z-10 bg-muted pl-4">Date / Type</TableHead>
+              <TableHead className="sticky left-0 z-10 bg-muted pl-4">
+                <span className="inline-flex items-center gap-1">
+                  Date / Type
+                  {model.columnHeaders?.render("date", "desktop")}
+                  {model.columnHeaders?.render("type", "desktop")}
+                </span>
+              </TableHead>
               <TableHead className="text-right">Count</TableHead>
               <TableHead className="text-right">
                 {showAmounts ? "Total" : <span className="sr-only">Actions</span>}
