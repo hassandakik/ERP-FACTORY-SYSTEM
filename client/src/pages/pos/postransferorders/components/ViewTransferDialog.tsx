@@ -14,6 +14,18 @@ import { cn } from "@/lib/utils";
 
 import type { TransferDetail } from "../types";
 import { fmtQty, formatDate, formatDateTime } from "../utils";
+import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
+import type { TransferDetailItem } from "../types";
+
+const detailItemColumns = defineLoadedTableColumns(
+  ["item", "quantity"] as const,
+  { item: "Item", quantity: "Qty" },
+  { item: "text", quantity: "number" },
+  {
+    item: (row: TransferDetailItem) => row.stockItemName,
+    quantity: (row: TransferDetailItem) => row.quantity,
+  }
+);
 
 type RevisionStatus = "pending" | "approved" | "rejected" | "cancelled" | "superseded";
 
@@ -68,6 +80,12 @@ function ViewTransferDialog({
     },
     enabled: !!voucherId && open,
   });
+  const detailHeaders = useLoadedTableColumnMenus(
+    detail?.items ?? [],
+    detailItemColumns,
+    `pos-transfer-detail:${voucherId ?? "none"}`,
+    "pos-transfer-detail-items"
+  );
 
   return (
     <Dialog
@@ -103,22 +121,49 @@ function ViewTransferDialog({
         ) : detail ? (
           <div className="space-y-4">
             <div className="border rounded-md overflow-hidden">
+              {detailHeaders.active && (
+                <div className="flex flex-wrap items-center gap-2 border-b px-3 py-2 text-xs text-muted-foreground">
+                  <span>
+                    Showing {detailHeaders.filteredRows.length} of {detail.items.length} items. Transfer total remains
+                    the full posted order.
+                  </span>
+                  <button type="button" className="underline" onClick={detailHeaders.clear}>
+                    Clear column filters
+                  </button>
+                </div>
+              )}
+              <div className="flex flex-wrap gap-1 border-b px-3 py-2 sm:hidden" aria-label="Transfer item filters">
+                {detailItemColumns.fields.map((field) => detailHeaders.render(field, "mobile"))}
+              </div>
               <Table>
                 <TableHeader>
                   <TableRow>
                     <TableHead className="w-8 text-xs py-2">#</TableHead>
-                    <TableHead className="text-xs py-2">Item</TableHead>
-                    <TableHead className="text-right text-xs py-2">Qty</TableHead>
+                    <TableHead className="text-xs py-2">
+                      <span className="sm:hidden">Item</span>
+                      <span className="hidden sm:inline">{detailHeaders.render("item", "desktop")}</span>
+                    </TableHead>
+                    <TableHead className="text-right text-xs py-2">
+                      <span className="sm:hidden">Qty</span>
+                      <span className="hidden sm:inline">{detailHeaders.render("quantity", "desktop")}</span>
+                    </TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {detail.items.map((item, idx) => (
+                  {detailHeaders.filteredRows.map((item, idx) => (
                     <TableRow key={item.id}>
                       <TableCell className="text-xs text-muted-foreground py-2">{idx + 1}</TableCell>
                       <TableCell className="text-sm font-medium py-2">{item.stockItemName}</TableCell>
                       <TableCell className="text-right font-mono text-sm py-2">{fmtQty(item.quantity)}</TableCell>
                     </TableRow>
                   ))}
+                  {detailHeaders.filteredRows.length === 0 && (
+                    <TableRow>
+                      <TableCell colSpan={3} className="py-6 text-center text-sm text-muted-foreground">
+                        No transfer items match these column rules.
+                      </TableCell>
+                    </TableRow>
+                  )}
                   <TableRow className="bg-muted/20 font-semibold">
                     <TableCell />
                     <TableCell className="text-xs py-2">Total</TableCell>

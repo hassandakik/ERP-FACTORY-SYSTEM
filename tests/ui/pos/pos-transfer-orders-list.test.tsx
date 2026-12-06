@@ -7,6 +7,19 @@ import { screen, waitFor, within } from "@testing-library/react";
 import { respond } from "../pageHarness";
 import { DEPOT, KIOSK, MARKET, openTransferOrders, PENDING, transferSummary } from "./posTransferFixtures";
 
+async function keepOnly(
+  page: ReturnType<typeof openTransferOrders>,
+  testId: string,
+  dialogName: string,
+  value: string
+) {
+  await page.user.click(screen.getByTestId(testId));
+  const picker = await screen.findByRole("dialog", { name: dialogName });
+  await page.user.click(within(picker).getByRole("button", { name: "Deselect all" }));
+  await page.user.click(within(picker).getByRole("checkbox", { name: value }));
+  await page.user.click(within(picker).getByRole("button", { name: "Apply", exact: true }));
+}
+
 describe("POS transfer orders list", () => {
   it("shows a loading state until the orders arrive", async () => {
     let release: (value: unknown) => void = () => {};
@@ -92,6 +105,19 @@ describe("POS transfer orders list", () => {
     await page.user.type(screen.getByTestId("input-list-search"), "cooking");
     expect(screen.queryByTestId("row-transfer-501")).toBeNull();
     expect(screen.getByTestId("row-transfer-502")).toBeInTheDocument();
+  });
+
+  it("filters the complete authorized order list while preserving toolbar summary cards", async () => {
+    const page = openTransferOrders();
+    await screen.findByTestId("row-transfer-501");
+    expect(screen.getByTestId("pos-transfer-orders-mobile-voucher")).toBeInTheDocument();
+    await keepOnly(page, "pos-transfer-orders-desktop-voucher", "Voucher column filter", "ST-502");
+    expect(screen.queryByTestId("row-transfer-501")).toBeNull();
+    expect(screen.getByTestId("row-transfer-502")).toBeInTheDocument();
+    expect(screen.getByTestId("pos-orders-total")).toHaveTextContent("2");
+    expect(screen.getByTestId("pos-orders-applied")).toHaveTextContent("1");
+    expect(screen.getByTestId("pos-orders-pending")).toHaveTextContent("1");
+    expect(screen.getByText("1 order")).toBeInTheDocument();
   });
 
   it("offers New Transfer only to cashiers with more than one location", async () => {

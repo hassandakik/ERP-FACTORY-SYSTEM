@@ -180,6 +180,21 @@ describe("Viewing a transfer order", () => {
     expect(page.api.callsTo("GET", "/api/pos-transfer-detail")[0].query.get("voucherId")).toBe("502");
   });
 
+  it("filters the complete view-only item table without changing its posted total", async () => {
+    const page = openTransferOrders();
+    await page.user.click(await screen.findByTestId("button-view-501"));
+    const dialog = await screen.findByRole("dialog", { name: /ST-501/ });
+    expect(within(dialog).getByTestId("pos-transfer-detail-items-mobile-item")).toBeInTheDocument();
+    await page.user.click(within(dialog).getByTestId("pos-transfer-detail-items-desktop-item"));
+    const picker = await screen.findByRole("dialog", { name: "Item column filter" });
+    await page.user.click(within(picker).getByRole("button", { name: "Deselect all" }));
+    await page.user.click(within(picker).getByRole("checkbox", { name: "Sugar 50kg" }));
+    await page.user.click(within(picker).getByRole("button", { name: "Apply", exact: true }));
+    expect(within(dialog).queryByText("Rice 25kg")).toBeNull();
+    expect(within(dialog).getByText("Sugar 50kg")).toBeInTheDocument();
+    expect(within(dialog).getByRole("row", { name: /Total/ })).toHaveTextContent("14.5");
+  });
+
   it("shows a rejected revision with its reason", async () => {
     const page = openTransferOrders({
       api: (api) =>
