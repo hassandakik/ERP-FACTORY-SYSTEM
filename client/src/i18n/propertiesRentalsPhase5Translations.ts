@@ -1,14 +1,9 @@
 import type { ApplicationLanguage } from "@shared/applicationLanguageContract";
 import type { Phase5PropertiesRentalsEntry } from "./propertiesRentalsPhase5TranslationTypes";
-import { propertiesRentalsPhase5TranslationsPart1 } from "./propertiesRentalsPhase5Translations.part1";
-import { propertiesRentalsPhase5TranslationsPart2 } from "./propertiesRentalsPhase5Translations.part2";
-import { propertiesRentalsPhase5TranslationsPart3 } from "./propertiesRentalsPhase5Translations.part3";
+import propertiesRentalsPhase5TranslationData from "./data/propertiesRentalsPhase5Translations.json";
 
-export const propertiesRentalsPhase5Translations: readonly Phase5PropertiesRentalsEntry[] = [
-  ...propertiesRentalsPhase5TranslationsPart1,
-  ...propertiesRentalsPhase5TranslationsPart2,
-  ...propertiesRentalsPhase5TranslationsPart3,
-];
+export const propertiesRentalsPhase5Translations: readonly Phase5PropertiesRentalsEntry[] =
+  propertiesRentalsPhase5TranslationData as readonly Phase5PropertiesRentalsEntry[];
 
 const languages = ["en", "ar", "fr"] as const;
 const englishTemplateToken = /\$\{[^}]+\}/g;

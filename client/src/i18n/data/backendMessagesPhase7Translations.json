@@ -1,0 +1,4253 @@
+[
+  {
+    "en": "Search Stock Items",
+    "ar": "البحث في عناصر المخزون",
+    "fr": "Rechercher des articles de stock"
+  },
+  {
+    "en": "Search stock items by name or code and show current quantities",
+    "ar": "ابحث عن عناصر المخزون بالاسم أو الرمز واعرض الكميات الحالية",
+    "fr": "Rechercher des articles par nom ou code et afficher les quantités actuelles"
+  },
+  {
+    "en": "Search Suppliers",
+    "ar": "البحث عن الموردين",
+    "fr": "Rechercher des fournisseurs"
+  },
+  {
+    "en": "Search suppliers by name or code and show contact info",
+    "ar": "ابحث عن الموردين بالاسم أو الرمز واعرض معلومات الاتصال",
+    "fr": "Rechercher des fournisseurs par nom ou code et afficher leurs coordonnées"
+  },
+  {
+    "en": "Search Customers",
+    "ar": "البحث عن العملاء",
+    "fr": "Rechercher des clients"
+  },
+  {
+    "en": "Search customers by name or code",
+    "ar": "ابحث عن العملاء بالاسم أو الرمز",
+    "fr": "Rechercher des clients par nom ou code"
+  },
+  {
+    "en": "Search Ledger Accounts",
+    "ar": "البحث عن حسابات دفتر الأستاذ",
+    "fr": "Rechercher des comptes du grand livre"
+  },
+  {
+    "en": "Search accounting/ledger accounts by name or code",
+    "ar": "ابحث عن الحسابات المحاسبية أو حسابات دفتر الأستاذ بالاسم أو الرمز",
+    "fr": "Rechercher des comptes comptables ou du grand livre par nom ou code"
+  },
+  {
+    "en": "Search Vouchers",
+    "ar": "البحث عن السندات",
+    "fr": "Rechercher des pièces comptables"
+  },
+  {
+    "en": "Search vouchers and transactions by description or voucher number",
+    "ar": "ابحث عن السندات والمعاملات حسب الوصف أو رقم السند",
+    "fr": "Rechercher des pièces et transactions par description ou numéro de pièce"
+  },
+  {
+    "en": "Validate Item Codes",
+    "ar": "التحقق من رموز الأصناف",
+    "fr": "Valider les codes d’articles"
+  },
+  {
+    "en": "Check which item codes exist in the ERP system (useful before imports)",
+    "ar": "تحقق من رموز الأصناف الموجودة في نظام ERP، وهو مفيد قبل الاستيراد",
+    "fr": "Vérifier quels codes d’articles existent dans l’ERP, utile avant les importations"
+  },
+  {
+    "en": "Get Business Alerts",
+    "ar": "الحصول على تنبيهات الأعمال",
+    "fr": "Obtenir les alertes métier"
+  },
+  {
+    "en": "Get today & month sales summary, low-stock alerts, and pricing health",
+    "ar": "احصل على ملخص مبيعات اليوم والشهر وتنبيهات انخفاض المخزون وسلامة التسعير",
+    "fr": "Obtenir le résumé des ventes du jour et du mois, les alertes de stock faible et l’état de la tarification"
+  },
+  {
+    "en": "Validate Import Job",
+    "ar": "التحقق من مهمة الاستيراد",
+    "fr": "Valider la tâche d’importation"
+  },
+  {
+    "en": "Check the status and validation results of an AI import job",
+    "ar": "تحقق من حالة مهمة استيراد بالذكاء الاصطناعي ونتائج التحقق منها",
+    "fr": "Vérifier l’état et les résultats de validation d’une tâche d’importation IA"
+  },
+  {
+    "en": "Prepare Voucher Draft",
+    "ar": "إعداد مسودة سند",
+    "fr": "Préparer un brouillon de pièce"
+  },
+  {
+    "en": "Build a journal / receipt / payment voucher and request approval before posting",
+    "ar": "أنشئ سند قيد أو قبض أو دفع واطلب الموافقة قبل الترحيل",
+    "fr": "Créer une pièce de journal, de reçu ou de paiement et demander une approbation avant comptabilisation"
+  },
+  {
+    "en": "Voucher memo",
+    "ar": "مذكرة السند",
+    "fr": "Mémo de la pièce"
+  },
+  {
+    "en": "Prepare Purchase Order Draft",
+    "ar": "إعداد مسودة أمر شراء",
+    "fr": "Préparer un brouillon de bon de commande"
+  },
+  {
+    "en": "Build a purchase order for a supplier and request approval before creating",
+    "ar": "أنشئ أمر شراء لمورد واطلب الموافقة قبل إنشائه",
+    "fr": "Créer un bon de commande fournisseur et demander une approbation avant sa création"
+  },
+  {
+    "en": "PO description or reference",
+    "ar": "وصف أمر الشراء أو مرجعه",
+    "fr": "Description ou référence du bon de commande"
+  },
+  {
+    "en": "Prepare Price Update Draft",
+    "ar": "إعداد مسودة تحديث الأسعار",
+    "fr": "Préparer un brouillon de mise à jour des prix"
+  },
+  {
+    "en": "Build a batch selling-price update and request approval before applying",
+    "ar": "أنشئ تحديثًا جماعيًا لأسعار البيع واطلب الموافقة قبل تطبيقه",
+    "fr": "Préparer une mise à jour groupée des prix de vente et demander une approbation avant application"
+  },
+  {
+    "en": "Prepare Stock Adjustment Draft",
+    "ar": "إعداد مسودة تسوية المخزون",
+    "fr": "Préparer un brouillon d’ajustement de stock"
+  },
+  {
+    "en": "Prepare an inventory quantity adjustment and request approval before posting",
+    "ar": "أعد تسوية لكمية المخزون واطلب الموافقة قبل الترحيل",
+    "fr": "Préparer un ajustement de quantité de stock et demander une approbation avant comptabilisation"
+  },
+  {
+    "en": "Compare Excel Datasets",
+    "ar": "مقارنة بيانات Excel",
+    "fr": "Comparer des jeux de données Excel"
+  },
+  {
+    "en": "Compare two uploaded Excel files and report differences (items added, removed, changed)",
+    "ar": "قارن ملفي Excel مرفوعين واعرض الفروقات في الأصناف المضافة والمحذوفة والمتغيرة",
+    "fr": "Comparer deux fichiers Excel téléversés et signaler les différences : articles ajoutés, supprimés ou modifiés"
+  },
+  {
+    "en": "What comparison to perform",
+    "ar": "ما المقارنة المطلوب تنفيذها؟",
+    "fr": "Quelle comparaison effectuer ?"
+  },
+  {
+    "en": "No codes provided",
+    "ar": "لم يتم تقديم أي رموز",
+    "fr": "Aucun code fourni"
+  },
+  {
+    "en": "jobId is required",
+    "ar": "معرّف المهمة jobId مطلوب",
+    "fr": "jobId est requis"
+  },
+  {
+    "en": "Import job ${jobId} not found",
+    "ar": "لم يتم العثور على مهمة الاستيراد {0}",
+    "fr": "Tâche d’importation {0} introuvable"
+  },
+  {
+    "en": "File comparison is available via the AI Import page. Upload both Excel files there to compare datasets.",
+    "ar": "تتوفر مقارنة الملفات عبر صفحة الاستيراد بالذكاء الاصطناعي. ارفع ملفي Excel هناك لمقارنة البيانات.",
+    "fr": "La comparaison de fichiers est disponible sur la page d’importation IA. Téléversez-y les deux fichiers Excel pour comparer les données."
+  },
+  {
+    "en": "Voucher draft prepared — awaiting your approval.",
+    "ar": "تم إعداد مسودة السند — بانتظار موافقتك.",
+    "fr": "Brouillon de pièce préparé — en attente de votre approbation."
+  },
+  {
+    "en": "Purchase order draft prepared — awaiting your approval.",
+    "ar": "تم إعداد مسودة أمر الشراء — بانتظار موافقتك.",
+    "fr": "Brouillon de bon de commande préparé — en attente de votre approbation."
+  },
+  {
+    "en": "Price update draft for ${updates.length} items — awaiting your approval.",
+    "ar": "تم إعداد مسودة تحديث الأسعار لـ {0} عنصر — بانتظار موافقتك.",
+    "fr": "Brouillon de mise à jour des prix pour {0} articles — en attente de votre approbation."
+  },
+  {
+    "en": "Stock adjustment draft prepared — awaiting your approval.",
+    "ar": "تم إعداد مسودة تسوية المخزون — بانتظار موافقتك.",
+    "fr": "Brouillon d’ajustement de stock préparé — en attente de votre approbation."
+  },
+  {
+    "en": "Unknown tool: ${toolName}",
+    "ar": "أداة غير معروفة: {0}",
+    "fr": "Outil inconnu : {0}"
+  },
+  {
+    "en": "Invalid companyId in request ${decision.source}.",
+    "ar": "قيمة companyId غير صالحة في الطلب {0}.",
+    "fr": "Valeur companyId non valide dans la requête {0}."
+  },
+  {
+    "en": "All companyId values in the request must match.",
+    "ar": "يجب أن تتطابق جميع قيم companyId في الطلب.",
+    "fr": "Toutes les valeurs companyId de la requête doivent correspondre."
+  },
+  {
+    "en": "Unauthorized",
+    "ar": "غير مصرح",
+    "fr": "Non autorisé"
+  },
+  {
+    "en": "Forbidden",
+    "ar": "ممنوع",
+    "fr": "Interdit"
+  },
+  {
+    "en": "Owners cannot delete records",
+    "ar": "لا يمكن للمالكين حذف السجلات",
+    "fr": "Les propriétaires ne peuvent pas supprimer des enregistrements"
+  },
+  {
+    "en": "POS users cannot delete records",
+    "ar": "لا يمكن لمستخدمي نقاط البيع حذف السجلات",
+    "fr": "Les utilisateurs du point de vente ne peuvent pas supprimer des enregistrements"
+  },
+  {
+    "en": "This manager account does not have delete permission",
+    "ar": "حساب المدير هذا لا يملك صلاحية الحذف",
+    "fr": "Ce compte gestionnaire ne dispose pas de l’autorisation de suppression"
+  },
+  {
+    "en": "You do not have permission to delete records",
+    "ar": "ليست لديك صلاحية حذف السجلات",
+    "fr": "Vous n’êtes pas autorisé à supprimer des enregistrements"
+  },
+  {
+    "en": "You can only create or modify records for today's date",
+    "ar": "يمكنك إنشاء السجلات أو تعديلها لتاريخ اليوم فقط",
+    "fr": "Vous ne pouvez créer ou modifier les enregistrements que pour la date du jour"
+  },
+  {
+    "en": "You can only modify records within ${editDays} day(s) of today",
+    "ar": "يمكنك تعديل السجلات خلال {0} يوم فقط من تاريخ اليوم",
+    "fr": "Vous ne pouvez modifier les enregistrements que dans les {0} jour(s) autour d’aujourd’hui"
+  },
+  {
+    "en": "You can only access data for your assigned locations",
+    "ar": "يمكنك الوصول إلى بيانات المواقع المعيّنة لك فقط",
+    "fr": "Vous ne pouvez accéder qu’aux données de vos emplacements attribués"
+  },
+  {
+    "en": "View Only accounts cannot make changes",
+    "ar": "لا يمكن لحسابات العرض فقط إجراء تغييرات",
+    "fr": "Les comptes en lecture seule ne peuvent pas effectuer de modifications"
+  },
+  {
+    "en": "voucherDate must be a valid YYYY-MM-DD date",
+    "ar": "يجب أن يكون تاريخ السند تاريخًا صالحًا بالتنسيق YYYY-MM-DD",
+    "fr": "La date du bon doit être une date valide au format YYYY-MM-DD"
+  },
+  {
+    "en": "Deleted stock adjustments cannot be changed",
+    "ar": "لا يمكن تغيير تسويات المخزون المحذوفة",
+    "fr": "Les ajustements de stock supprimés ne peuvent pas être modifiés"
+  },
+  {
+    "en": "Invalid stock adjustment data",
+    "ar": "بيانات تسوية المخزون غير صالحة",
+    "fr": "Données d’ajustement de stock non valides"
+  },
+  {
+    "en": "Access denied: This resource is not available for POS users",
+    "ar": "تم رفض الوصول: هذا المورد غير متاح لمستخدمي نقاط البيع",
+    "fr": "Accès refusé : cette ressource n’est pas disponible pour les utilisateurs du point de vente"
+  },
+  {
+    "en": "Gemini API key not configured",
+    "ar": "مفتاح Gemini API غير مهيأ",
+    "fr": "La clé API Gemini n’est pas configurée"
+  },
+  {
+    "en": "OpenAI API key not configured",
+    "ar": "مفتاح OpenAI API غير مهيأ",
+    "fr": "La clé API OpenAI n’est pas configurée"
+  },
+  {
+    "en": "xAI/Grok API key not configured",
+    "ar": "مفتاح xAI/Grok API غير مهيأ",
+    "fr": "La clé API xAI/Grok n’est pas configurée"
+  },
+  {
+    "en": "No AI providers available",
+    "ar": "لا يتوفر أي مزود للذكاء الاصطناعي",
+    "fr": "Aucun fournisseur d’IA n’est disponible"
+  },
+  {
+    "en": "Account not found",
+    "ar": "لم يتم العثور على الحساب",
+    "fr": "Compte introuvable"
+  },
+  {
+    "en": "No database configuration found. Please set DATABASE_URL or provision a PostgreSQL database.",
+    "ar": "لم يتم العثور على إعدادات قاعدة البيانات. يرجى تعيين DATABASE_URL أو توفير قاعدة بيانات PostgreSQL.",
+    "fr": "Aucune configuration de base de données trouvée. Définissez DATABASE_URL ou provisionnez une base PostgreSQL."
+  },
+  {
+    "en": "Stock In Hand (Inventory)",
+    "ar": "المخزون المتوفر",
+    "fr": "Stock disponible"
+  },
+  {
+    "en": "Employee Advances",
+    "ar": "سلف الموظفين",
+    "fr": "Avances aux employés"
+  },
+  {
+    "en": "Owed to Employees",
+    "ar": "مبالغ مستحقة للموظفين",
+    "fr": "Montants dus aux employés"
+  },
+  {
+    "en": "Supplier Credit: ${sup.legalName}",
+    "ar": "رصيد دائن للمورد: {0}",
+    "fr": "Crédit fournisseur : {0}"
+  },
+  {
+    "en": "Supplier Payables",
+    "ar": "ذمم الموردين الدائنة",
+    "fr": "Dettes fournisseurs"
+  },
+  {
+    "en": "Stock On The Way (OTW)",
+    "ar": "المخزون في الطريق",
+    "fr": "Stock en transit"
+  },
+  {
+    "en": "${options.label} failed after ${options.attempts} attempts",
+    "ar": "فشل {0} بعد {1} محاولة",
+    "fr": "Échec de {0} après {1} tentative(s)"
+  },
+  {
+    "en": "Cross-origin state-changing request rejected by origin guard.",
+    "ar": "رفض حارس المصدر طلبًا عابرًا للمصادر يغيّر الحالة.",
+    "fr": "La requête interorigine modifiant l’état a été rejetée par le contrôle d’origine."
+  },
+  {
+    "en": "[AISnapshot] Unknown snapshot type: ${snapshotType}",
+    "ar": "[AISnapshot] نوع لقطة غير معروف: {0}",
+    "fr": "[AISnapshot] Type d’instantané inconnu : {0}"
+  },
+  {
+    "en": "Path traversal rejected: ${JSON.stringify(relPath)}",
+    "ar": "تم رفض اجتياز المسار: {0}",
+    "fr": "Parcours de chemin rejeté : {0}"
+  },
+  {
+    "en": "File not found: ${relPath}",
+    "ar": "الملف غير موجود: {0}",
+    "fr": "Fichier introuvable : {0}"
+  },
+  {
+    "en": "Not a file: ${relPath}",
+    "ar": "ليس ملفًا: {0}",
+    "fr": "Ce n’est pas un fichier : {0}"
+  },
+  {
+    "en": "Directory not found: ${relPath}",
+    "ar": "المجلد غير موجود: {0}",
+    "fr": "Répertoire introuvable : {0}"
+  },
+  {
+    "en": "grep failed: ${getErrorMessage(e)}",
+    "ar": "فشل grep: {0}",
+    "fr": "Échec de grep : {0}"
+  },
+  {
+    "en": "No files to commit",
+    "ar": "لا توجد ملفات للالتزام بها",
+    "fr": "Aucun fichier à valider"
+  },
+  {
+    "en": "Invalid file path: ${f}",
+    "ar": "مسار ملف غير صالح: {0}",
+    "fr": "Chemin de fichier non valide : {0}"
+  },
+  {
+    "en": "GitHub repository is not configured. Please set it in Chatbot Settings → GitHub Integration.",
+    "ar": "مستودع GitHub غير مهيأ. يرجى تعيينه في إعدادات روبوت المحادثة ← تكامل GitHub.",
+    "fr": "Le dépôt GitHub n’est pas configuré. Définissez-le dans Paramètres du chatbot → Intégration GitHub."
+  },
+  {
+    "en": "Nothing to commit — the file content may already be up to date.",
+    "ar": "لا يوجد شيء للالتزام به — قد يكون محتوى الملف محدّثًا بالفعل.",
+    "fr": "Rien à valider — le contenu du fichier est peut-être déjà à jour."
+  },
+  {
+    "en": "Authentication failed. Check your GitHub token in Chatbot Settings.",
+    "ar": "فشلت المصادقة. تحقق من رمز GitHub في إعدادات روبوت المحادثة.",
+    "fr": "Échec de l’authentification. Vérifiez votre jeton GitHub dans les paramètres du chatbot."
+  },
+  {
+    "en": "Push rejected — the remote has conflicting changes. Pull and merge first.",
+    "ar": "تم رفض الدفع — توجد تغييرات متعارضة في المستودع البعيد. اسحب التغييرات وادمجها أولًا.",
+    "fr": "Envoi rejeté — le dépôt distant contient des modifications conflictuelles. Récupérez-les et fusionnez-les d’abord."
+  },
+  {
+    "en": "Repository not found. Check your GitHub URL in Chatbot Settings.",
+    "ar": "لم يتم العثور على المستودع. تحقق من رابط GitHub في إعدادات روبوت المحادثة.",
+    "fr": "Dépôt introuvable. Vérifiez l’URL GitHub dans les paramètres du chatbot."
+  },
+  {
+    "en": "Permission denied. Ensure your token has the required repository write scope.",
+    "ar": "تم رفض الإذن. تأكد من أن الرمز يملك صلاحية الكتابة المطلوبة على المستودع.",
+    "fr": "Autorisation refusée. Vérifiez que votre jeton dispose de la portée d’écriture requise sur le dépôt."
+  },
+  {
+    "en": "Unexpected server error",
+    "ar": "خطأ غير متوقع في الخادم",
+    "fr": "Erreur serveur inattendue"
+  },
+  {
+    "en": "Logger serialization failed",
+    "ar": "فشل تسلسل بيانات السجل",
+    "fr": "Échec de la sérialisation du journal"
+  },
+  {
+    "en": "Admin or Developer access required.",
+    "ar": "يلزم وصول مسؤول أو مطور.",
+    "fr": "Un accès Administrateur ou Développeur est requis."
+  },
+  {
+    "en": "HTTP 5xx rate is elevated",
+    "ar": "معدل أخطاء HTTP 5xx مرتفع",
+    "fr": "Le taux d’erreurs HTTP 5xx est élevé"
+  },
+  {
+    "en": "HTTP p95 latency is elevated",
+    "ar": "زمن استجابة HTTP عند p95 مرتفع",
+    "fr": "La latence HTTP p95 est élevée"
+  },
+  {
+    "en": "Process memory pressure is elevated",
+    "ar": "ضغط ذاكرة العملية مرتفع",
+    "fr": "La pression mémoire du processus est élevée"
+  },
+  {
+    "en": "Database pool has waiting requests",
+    "ar": "توجد طلبات تنتظر في مجمّع اتصالات قاعدة البيانات",
+    "fr": "Des requêtes attendent une connexion dans le pool de base de données"
+  },
+  {
+    "en": "Scheduled job failures: ${job.name}",
+    "ar": "إخفاقات المهام المجدولة: {0}",
+    "fr": "Échecs de tâches planifiées : {0}"
+  },
+  {
+    "en": "External dependency failures: ${dependency.name}",
+    "ar": "إخفاقات التبعيات الخارجية: {0}",
+    "fr": "Échecs de dépendances externes : {0}"
+  },
+  {
+    "en": "Alert webhook returned HTTP ${response.status}",
+    "ar": "أعاد رابط التنبيه HTTP {0}",
+    "fr": "Le webhook d’alerte a renvoyé HTTP {0}"
+  },
+  {
+    "en": "PARCELSAPP_API_KEY is not configured",
+    "ar": "لم يتم إعداد PARCELSAPP_API_KEY",
+    "fr": "PARCELSAPP_API_KEY n’est pas configurée"
+  },
+  {
+    "en": "Tracking request timed out after polling",
+    "ar": "انتهت مهلة طلب التتبع بعد الاستقصاء",
+    "fr": "La demande de suivi a expiré après interrogation"
+  },
+  {
+    "en": "HTTP ${res.status}",
+    "ar": "HTTP {0}",
+    "fr": "HTTP {0}"
+  },
+  {
+    "en": "ParcelsApp POST failed: ${res.status} ${txt.slice(0, 200)}",
+    "ar": "فشل طلب ParcelsApp POST: {0} {1}",
+    "fr": "Échec de la requête POST ParcelsApp : {0} {1}"
+  },
+  {
+    "en": "ParcelsApp POST: server busy (BUSY)",
+    "ar": "ParcelsApp POST: الخادم مشغول (BUSY)",
+    "fr": "ParcelsApp POST : serveur occupé (BUSY)"
+  },
+  {
+    "en": "ParcelsApp POST: no uuid in response (raw=${JSON.stringify(data).slice(0, 120)})",
+    "ar": "ParcelsApp POST: لا يوجد uuid في الاستجابة (raw={0})",
+    "fr": "ParcelsApp POST : aucun uuid dans la réponse (raw={0})"
+  },
+  {
+    "en": "ParcelsApp GET failed: ${res.status} ${txt.slice(0, 200)}",
+    "ar": "فشل طلب ParcelsApp GET: {0} {1}",
+    "fr": "Échec de la requête GET ParcelsApp : {0} {1}"
+  },
+  {
+    "en": "initiateWithRetry: unexpected exit",
+    "ar": "initiateWithRetry: خروج غير متوقع",
+    "fr": "initiateWithRetry : sortie inattendue"
+  },
+  {
+    "en": "Puppeteer not installed",
+    "ar": "Puppeteer غير مثبت",
+    "fr": "Puppeteer n’est pas installé"
+  },
+  {
+    "en": "PUPPETEER_QUEUE_FULL",
+    "ar": "PUPPETEER_QUEUE_FULL",
+    "fr": "PUPPETEER_QUEUE_FULL"
+  },
+  {
+    "en": "reCaptcha detected automation — stealth plugin bypassed",
+    "ar": "اكتشفت reCaptcha الأتمتة — تم تجاوز إضافة التخفي",
+    "fr": "reCaptcha a détecté l’automatisation — contournement du module furtif"
+  },
+  {
+    "en": "No tracking data received from ParcelsApp page",
+    "ar": "لم يتم تلقي بيانات تتبع من صفحة ParcelsApp",
+    "fr": "Aucune donnée de suivi reçue de la page ParcelsApp"
+  },
+  {
+    "en": "Scraper error: ${getErrorMessage(err) ?? \"Unknown\"}",
+    "ar": "خطأ أداة الاستخراج: {0}",
+    "fr": "Erreur de l’extracteur : {0}"
+  },
+  {
+    "en": "PUPPETEER_QUEUE_TIMEOUT",
+    "ar": "PUPPETEER_QUEUE_TIMEOUT",
+    "fr": "PUPPETEER_QUEUE_TIMEOUT"
+  },
+  {
+    "en": "Puppeteer not available",
+    "ar": "Puppeteer غير متاح",
+    "fr": "Puppeteer n’est pas disponible"
+  },
+  {
+    "en": "track-trace: ${msg}",
+    "ar": "التتبع: {0}",
+    "fr": "Suivi : {0}"
+  },
+  {
+    "en": "API response bandwidth exceeded its reporting-window budget",
+    "ar": "تجاوزت استجابة API ميزانية النطاق الترددي لنافذة التقارير",
+    "fr": "La réponse API a dépassé le budget de bande passante de la fenêtre de rapport"
+  },
+  {
+    "en": "Static-asset bandwidth exceeded its reporting-window budget",
+    "ar": "تجاوزت الأصول الثابتة ميزانية النطاق الترددي لنافذة التقارير",
+    "fr": "Les ressources statiques ont dépassé le budget de bande passante de la fenêtre de rapport"
+  },
+  {
+    "en": "An API endpoint exceeded its reporting-window bandwidth budget",
+    "ar": "تجاوزت نقطة نهاية API ميزانية النطاق الترددي لنافذة التقارير",
+    "fr": "Un point de terminaison API a dépassé son budget de bande passante de la fenêtre de rapport"
+  },
+  {
+    "en": "A static asset exceeded its reporting-window bandwidth budget",
+    "ar": "تجاوز أصل ثابت ميزانية النطاق الترددي لنافذة التقارير",
+    "fr": "Une ressource statique a dépassé son budget de bande passante de la fenêtre de rapport"
+  },
+  {
+    "en": "Ranked endpoint performance and bandwidth snapshot",
+    "ar": "لقطة مرتبة لأداء نقاط النهاية والنطاق الترددي",
+    "fr": "Aperçu classé des performances des points de terminaison et de la bande passante"
+  },
+  {
+    "en": "Large HTTP response detected",
+    "ar": "تم اكتشاف استجابة HTTP كبيرة",
+    "fr": "Réponse HTTP volumineuse détectée"
+  },
+  {
+    "en": "Cross-origin observability report rejected.",
+    "ar": "تم رفض تقرير المراقبة العابر للمصادر.",
+    "fr": "Le rapport d’observabilité interorigine a été rejeté."
+  },
+  {
+    "en": "Authentication required.",
+    "ar": "المصادقة مطلوبة.",
+    "fr": "Authentification requise."
+  },
+  {
+    "en": "A non-empty error message is required.",
+    "ar": "يلزم تقديم رسالة خطأ غير فارغة.",
+    "fr": "Un message d’erreur non vide est requis."
+  },
+  {
+    "en": "${message}\n${stack}",
+    "ar": "{0}\n{1}",
+    "fr": "{0}\n{1}"
+  },
+  {
+    "en": "Developer access required for this global maintenance operation",
+    "ar": "يلزم وصول المطور لتنفيذ عملية الصيانة العامة هذه",
+    "fr": "Un accès Développeur est requis pour cette opération de maintenance globale"
+  },
+  {
+    "en": "Voucher not found",
+    "ar": "لم يتم العثور على السند",
+    "fr": "Pièce introuvable"
+  },
+  {
+    "en": "HTTP server error detected",
+    "ar": "تم اكتشاف خطأ في خادم HTTP",
+    "fr": "Erreur du serveur HTTP détectée"
+  },
+  {
+    "en": "Import job not found",
+    "ar": "لم يتم العثور على مهمة الاستيراد",
+    "fr": "Tâche d’importation introuvable"
+  },
+  {
+    "en": "Invalid job id",
+    "ar": "معرّف المهمة غير صالح",
+    "fr": "Identifiant de tâche non valide"
+  },
+  {
+    "en": "Job is already posted",
+    "ar": "تم ترحيل المهمة بالفعل",
+    "fr": "La tâche est déjà comptabilisée"
+  },
+  {
+    "en": "Job is already confirmed",
+    "ar": "تم تأكيد المهمة بالفعل",
+    "fr": "La tâche est déjà confirmée"
+  },
+  {
+    "en": "Job must be validated before confirming",
+    "ar": "يجب التحقق من المهمة قبل تأكيدها",
+    "fr": "La tâche doit être validée avant confirmation"
+  },
+  {
+    "en": "Cannot confirm: ${job.errorRows} row(s) still have errors",
+    "ar": "لا يمكن التأكيد: لا يزال هناك {0} صف يحتوي على أخطاء",
+    "fr": "Confirmation impossible : {0} ligne(s) contiennent encore des erreurs"
+  },
+  {
+    "en": "Job confirmed. Call /post to create the records.",
+    "ar": "تم تأكيد المهمة. استدعِ /post لإنشاء السجلات.",
+    "fr": "Tâche confirmée. Appelez /post pour créer les enregistrements."
+  },
+  {
+    "en": "Row not found",
+    "ar": "لم يتم العثور على الصف",
+    "fr": "Ligne introuvable"
+  },
+  {
+    "en": "Correction not found",
+    "ar": "لم يتم العثور على التصحيح",
+    "fr": "Correction introuvable"
+  },
+  {
+    "en": "No file uploaded",
+    "ar": "لم يتم رفع أي ملف",
+    "fr": "Aucun fichier téléversé"
+  },
+  {
+    "en": "importType is required",
+    "ar": "نوع الاستيراد importType مطلوب",
+    "fr": "importType est requis"
+  },
+  {
+    "en": "importType must be one of: ${SUPPORTED.join(\", \")}",
+    "ar": "يجب أن يكون importType أحد القيم التالية: {0}",
+    "fr": "importType doit être l’une des valeurs suivantes : {0}"
+  },
+  {
+    "en": "Excel file has no sheets",
+    "ar": "ملف Excel لا يحتوي على أوراق",
+    "fr": "Le fichier Excel ne contient aucune feuille"
+  },
+  {
+    "en": "Excel file has no data rows",
+    "ar": "ملف Excel لا يحتوي على صفوف بيانات",
+    "fr": "Le fichier Excel ne contient aucune ligne de données"
+  },
+  {
+    "en": "${rawRows.length} rows staged. Call /validate to check them.",
+    "ar": "تم تجهيز {0} صف. استدعِ /validate للتحقق منها.",
+    "fr": "{0} ligne(s) préparée(s). Appelez /validate pour les vérifier."
+  },
+  {
+    "en": "Job has no rows",
+    "ar": "المهمة لا تحتوي على صفوف",
+    "fr": "La tâche ne contient aucune ligne"
+  },
+  {
+    "en": "instruction is required",
+    "ar": "التعليمة مطلوبة",
+    "fr": "L’instruction est requise"
+  },
+  {
+    "en": "Invalid task id",
+    "ar": "معرّف المهمة غير صالح",
+    "fr": "Identifiant de tâche non valide"
+  },
+  {
+    "en": "Task is already ${task.status}",
+    "ar": "المهمة بحالة {0} بالفعل",
+    "fr": "La tâche est déjà {0}"
+  },
+  {
+    "en": "Task is waiting for an approval",
+    "ar": "المهمة تنتظر موافقة",
+    "fr": "La tâche attend une approbation"
+  },
+  {
+    "en": "Invalid approval id",
+    "ar": "معرّف الموافقة غير صالح",
+    "fr": "Identifiant d’approbation non valide"
+  },
+  {
+    "en": "Approval not found",
+    "ar": "لم يتم العثور على الموافقة",
+    "fr": "Approbation introuvable"
+  },
+  {
+    "en": "Approval is already ${approval.status}",
+    "ar": "الموافقة بحالة {0} بالفعل",
+    "fr": "L’approbation est déjà {0}"
+  },
+  {
+    "en": "Task not found",
+    "ar": "لم يتم العثور على المهمة",
+    "fr": "Tâche introuvable"
+  },
+  {
+    "en": "Could not detect a code column in the file.",
+    "ar": "تعذر اكتشاف عمود الرموز في الملف.",
+    "fr": "Impossible de détecter une colonne de codes dans le fichier."
+  },
+  {
+    "en": "No code column found. Expected one of: ${CODE_HEADERS.slice(0, 5).join(\", \")}",
+    "ar": "لم يتم العثور على عمود للرموز. كان متوقعًا أحد الأعمدة التالية: {0}",
+    "fr": "Aucune colonne de codes trouvée. L’une des colonnes suivantes était attendue : {0}"
+  },
+  {
+    "en": "Empty code cell",
+    "ar": "خلية الرمز فارغة",
+    "fr": "Cellule de code vide"
+  },
+  {
+    "en": "Duplicate code within file: \"${raw}\"",
+    "ar": "رمز مكرر داخل الملف: «{0}»",
+    "fr": "Code dupliqué dans le fichier : « {0} »"
+  },
+  {
+    "en": "\"${raw}\" not found — close matches: ${detail}",
+    "ar": "لم يتم العثور على «{0}» — تطابقات قريبة: {1}",
+    "fr": "« {0} » introuvable — correspondances proches : {1}"
+  },
+  {
+    "en": "Code \"${raw}\" not found in stock items or aliases",
+    "ar": "لم يتم العثور على الرمز «{0}» في عناصر المخزون أو الأسماء البديلة",
+    "fr": "Le code « {0} » est introuvable dans les articles de stock ou les alias"
+  },
+  {
+    "en": "${found} found, ${missing} missing, ${duplicateInFile} duplicates in file, ${closeMatches} close matches",
+    "ar": "تم العثور على {0}، والمفقود {1}، والمكرر في الملف {2}، والتطابقات القريبة {3}",
+    "fr": "{0} trouvé(s), {1} manquant(s), {2} doublon(s) dans le fichier, {3} correspondance(s) proche(s)"
+  },
+  {
+    "en": "Could not detect a name column in the file.",
+    "ar": "تعذر اكتشاف عمود الأسماء في الملف.",
+    "fr": "Impossible de détecter une colonne de noms dans le fichier."
+  },
+  {
+    "en": "No name column found. Expected one of: ${NAME_HEADERS.slice(0, 5).join(\", \")}",
+    "ar": "لم يتم العثور على عمود للأسماء. كان متوقعًا أحد الأعمدة التالية: {0}",
+    "fr": "Aucune colonne de noms trouvée. L’une des colonnes suivantes était attendue : {0}"
+  },
+  {
+    "en": "Possible duplicate group: \"${norm}\" (${members.length} matches)",
+    "ar": "مجموعة مكررة محتملة: «{0}» ({1} تطابقات)",
+    "fr": "Groupe potentiellement dupliqué : « {0} » ({1} correspondance(s))"
+  },
+  {
+    "en": "Likely duplicate of \"${members[0].original}\" (normalises to \"${norm}\")",
+    "ar": "يُحتمل أنه مكرر من «{0}» بعد التطبيع إلى «{1}»",
+    "fr": "Doublon probable de « {0} » après normalisation en « {1} »"
+  },
+  {
+    "en": "This validation type is not yet implemented.",
+    "ar": "نوع التحقق هذا غير منفذ بعد.",
+    "fr": "Ce type de validation n’est pas encore implémenté."
+  },
+  {
+    "en": "\"${validationType}\" validation is coming soon.",
+    "ar": "التحقق «{0}» سيتوفر قريبًا.",
+    "fr": "La validation « {0} » sera bientôt disponible."
+  },
+  {
+    "en": "validationType is required",
+    "ar": "نوع التحقق validationType مطلوب",
+    "fr": "validationType est requis"
+  },
+  {
+    "en": "A file is required for this validation type",
+    "ar": "يلزم ملف لهذا النوع من التحقق",
+    "fr": "Un fichier est requis pour ce type de validation"
+  },
+  {
+    "en": "Access denied",
+    "ar": "تم رفض الوصول",
+    "fr": "Accès refusé"
+  },
+  {
+    "en": "actionType is required",
+    "ar": "نوع الإجراء actionType مطلوب",
+    "fr": "actionType est requis"
+  },
+  {
+    "en": "Only Admin or Developer can approve requests",
+    "ar": "يمكن للمسؤول أو المطور فقط الموافقة على الطلبات",
+    "fr": "Seul un Administrateur ou un Développeur peut approuver les demandes"
+  },
+  {
+    "en": "Request not found",
+    "ar": "لم يتم العثور على الطلب",
+    "fr": "Demande introuvable"
+  },
+  {
+    "en": "Request is not pending",
+    "ar": "الطلب ليس قيد الانتظار",
+    "fr": "La demande n’est pas en attente"
+  },
+  {
+    "en": "You cannot approve your own request",
+    "ar": "لا يمكنك الموافقة على طلبك",
+    "fr": "Vous ne pouvez pas approuver votre propre demande"
+  },
+  {
+    "en": "Only Admin or Developer can reject requests",
+    "ar": "يمكن للمسؤول أو المطور فقط رفض الطلبات",
+    "fr": "Seul un Administrateur ou un Développeur peut rejeter les demandes"
+  },
+  {
+    "en": "You cannot reject your own request",
+    "ar": "لا يمكنك رفض طلبك",
+    "fr": "Vous ne pouvez pas rejeter votre propre demande"
+  },
+  {
+    "en": "Only Admin or Developer can mark requests as executed",
+    "ar": "يمكن للمسؤول أو المطور فقط تعليم الطلبات كمنفذة",
+    "fr": "Seul un Administrateur ou un Développeur peut marquer les demandes comme exécutées"
+  },
+  {
+    "en": "Request must be approved before it can be executed",
+    "ar": "يجب الموافقة على الطلب قبل تنفيذه",
+    "fr": "La demande doit être approuvée avant son exécution"
+  },
+  {
+    "en": "You can only cancel your own requests",
+    "ar": "يمكنك إلغاء طلباتك فقط",
+    "fr": "Vous ne pouvez annuler que vos propres demandes"
+  },
+  {
+    "en": "Only pending requests can be cancelled",
+    "ar": "يمكن إلغاء الطلبات قيد الانتظار فقط",
+    "fr": "Seules les demandes en attente peuvent être annulées"
+  },
+  {
+    "en": "Company deleted successfully",
+    "ar": "تم حذف الشركة بنجاح",
+    "fr": "Entreprise supprimée avec succès"
+  },
+  {
+    "en": "Company ID is required",
+    "ar": "معرّف الشركة مطلوب",
+    "fr": "L’identifiant de l’entreprise est requis"
+  },
+  {
+    "en": "You don't have access to this company",
+    "ar": "ليس لديك وصول إلى هذه الشركة",
+    "fr": "Vous n’avez pas accès à cette entreprise"
+  },
+  {
+    "en": "Failed to save session",
+    "ar": "فشل حفظ الجلسة",
+    "fr": "Échec de l’enregistrement de la session"
+  },
+  {
+    "en": "Company set successfully",
+    "ar": "تم تعيين الشركة بنجاح",
+    "fr": "Entreprise définie avec succès"
+  },
+  {
+    "en": "Too many login attempts. Please try again later.",
+    "ar": "محاولات تسجيل دخول كثيرة جدًا. يرجى المحاولة لاحقًا.",
+    "fr": "Trop de tentatives de connexion. Veuillez réessayer plus tard."
+  },
+  {
+    "en": "Username and password are required",
+    "ar": "اسم المستخدم وكلمة المرور مطلوبان",
+    "fr": "Le nom d’utilisateur et le mot de passe sont requis"
+  },
+  {
+    "en": "Invalid credentials",
+    "ar": "بيانات الاعتماد غير صالحة",
+    "fr": "Identifiants non valides"
+  },
+  {
+    "en": "Account is inactive",
+    "ar": "الحساب غير نشط",
+    "fr": "Le compte est inactif"
+  },
+  {
+    "en": "Failed to logout",
+    "ar": "فشل تسجيل الخروج",
+    "fr": "Échec de la déconnexion"
+  },
+  {
+    "en": "Logged out successfully",
+    "ar": "تم تسجيل الخروج بنجاح",
+    "fr": "Déconnexion réussie"
+  },
+  {
+    "en": "All password fields are required.",
+    "ar": "جميع حقول كلمة المرور مطلوبة.",
+    "fr": "Tous les champs de mot de passe sont requis."
+  },
+  {
+    "en": "New password must be at least 6 characters.",
+    "ar": "يجب ألا تقل كلمة المرور الجديدة عن 6 أحرف.",
+    "fr": "Le nouveau mot de passe doit comporter au moins 6 caractères."
+  },
+  {
+    "en": "New password and confirmation do not match.",
+    "ar": "كلمة المرور الجديدة وتأكيدها غير متطابقين.",
+    "fr": "Le nouveau mot de passe et sa confirmation ne correspondent pas."
+  },
+  {
+    "en": "User not found.",
+    "ar": "لم يتم العثور على المستخدم.",
+    "fr": "Utilisateur introuvable."
+  },
+  {
+    "en": "Current password is incorrect.",
+    "ar": "كلمة المرور الحالية غير صحيحة.",
+    "fr": "Le mot de passe actuel est incorrect."
+  },
+  {
+    "en": "Password is required",
+    "ar": "كلمة المرور مطلوبة",
+    "fr": "Le mot de passe est requis"
+  },
+  {
+    "en": "User not found",
+    "ar": "لم يتم العثور على المستخدم",
+    "fr": "Utilisateur introuvable"
+  },
+  {
+    "en": "Incorrect password",
+    "ar": "كلمة المرور غير صحيحة",
+    "fr": "Mot de passe incorrect"
+  },
+  {
+    "en": "Invalid application language",
+    "ar": "لغة التطبيق غير صالحة",
+    "fr": "Langue d’application non valide"
+  },
+  {
+    "en": "No snapshot provided",
+    "ar": "لم يتم تقديم لقطة",
+    "fr": "Aucun instantané fourni"
+  },
+  {
+    "en": "Invalid contractId",
+    "ar": "معرّف العقد contractId غير صالح",
+    "fr": "contractId non valide"
+  },
+  {
+    "en": "Ledger amounts synced (no rent payments to reallocate).",
+    "ar": "تمت مزامنة مبالغ دفتر الأستاذ، ولا توجد دفعات إيجار لإعادة توزيعها.",
+    "fr": "Montants du grand livre synchronisés, aucun paiement de loyer à réaffecter."
+  },
+  {
+    "en": "Ledger amounts synced (no ledger rows found).",
+    "ar": "تمت مزامنة مبالغ دفتر الأستاذ، ولم يتم العثور على صفوف دفتر أستاذ.",
+    "fr": "Montants du grand livre synchronisés, aucune ligne de grand livre trouvée."
+  },
+  {
+    "en": "Reallocated ${fixed} payment(s) to the correct months.",
+    "ar": "تمت إعادة توزيع {0} دفعة إلى الأشهر الصحيحة.",
+    "fr": "{0} paiement(s) réaffecté(s) aux mois corrects."
+  },
+  {
+    "en": "Bank account code already exists",
+    "ar": "رمز الحساب البنكي موجود بالفعل",
+    "fr": "Le code du compte bancaire existe déjà"
+  },
+  {
+    "en": "Opening balance requires Dr/Cr side",
+    "ar": "يتطلب الرصيد الافتتاحي تحديد الجانب مدين أو دائن",
+    "fr": "Le solde d’ouverture exige un côté Débit ou Crédit"
+  },
+  {
+    "en": "Dr/Cr side requires opening balance amount",
+    "ar": "يتطلب الجانب مدين أو دائن مبلغ رصيد افتتاحي",
+    "fr": "Le côté Débit ou Crédit exige un montant de solde d’ouverture"
+  },
+  {
+    "en": "Linked ledger account not found",
+    "ar": "لم يتم العثور على حساب دفتر الأستاذ المرتبط",
+    "fr": "Compte du grand livre lié introuvable"
+  },
+  {
+    "en": "Linked ledger must be Bank or Cash type. Found: ${linkedLedger.accountType}",
+    "ar": "يجب أن يكون دفتر الأستاذ المرتبط من نوع بنك أو نقد. النوع الموجود: {0}",
+    "fr": "Le grand livre lié doit être de type Banque ou Espèces. Type trouvé : {0}"
+  },
+  {
+    "en": "Fixed asset code already exists",
+    "ar": "رمز الأصل الثابت موجود بالفعل",
+    "fr": "Le code de l’immobilisation existe déjà"
+  },
+  {
+    "en": "Useful life (years) is required and must be greater than 0 when depreciation method is not 'None'",
+    "ar": "العمر الإنتاجي بالسنوات مطلوب ويجب أن يكون أكبر من صفر عندما لا تكون طريقة الإهلاك 'بدون إهلاك'",
+    "fr": "La durée d’utilisation en années est requise et doit être supérieure à 0 lorsque la méthode d’amortissement n’est pas « Aucun »"
+  },
+  {
+    "en": "Invalid asset ID",
+    "ar": "معرّف الأصل غير صالح",
+    "fr": "Identifiant d’immobilisation non valide"
+  },
+  {
+    "en": "Cannot delete: this asset has ${entryCount} voucher entry/entries. Remove related transactions first.",
+    "ar": "لا يمكن الحذف: لهذا الأصل {0} قيد سند. احذف المعاملات المرتبطة أولًا.",
+    "fr": "Suppression impossible : cette immobilisation possède {0} écriture(s) de pièce. Supprimez d’abord les transactions associées."
+  },
+  {
+    "en": "Fixed asset not found",
+    "ar": "لم يتم العثور على الأصل الثابت",
+    "fr": "Immobilisation introuvable"
+  },
+  {
+    "en": "Fixed asset deleted successfully",
+    "ar": "تم حذف الأصل الثابت بنجاح",
+    "fr": "Immobilisation supprimée avec succès"
+  },
+  {
+    "en": "Excel file is empty",
+    "ar": "ملف Excel فارغ",
+    "fr": "Le fichier Excel est vide"
+  },
+  {
+    "en": "This file has already been imported",
+    "ar": "تم استيراد هذا الملف من قبل",
+    "fr": "Ce fichier a déjà été importé"
+  },
+  {
+    "en": "Validation errors",
+    "ar": "أخطاء التحقق",
+    "fr": "Erreurs de validation"
+  },
+  {
+    "en": "No valid item rows found",
+    "ar": "لم يتم العثور على صفوف أصناف صالحة",
+    "fr": "Aucune ligne d’article valide trouvée"
+  },
+  {
+    "en": "${negStockRes.rows.length} item(s) with negative stock",
+    "ar": "عدد الأصناف ذات المخزون السالب: {0}",
+    "fr": "{0} article(s) avec un stock négatif"
+  },
+  {
+    "en": "${pendingCount} pending approval request${pendingCount !== 1 ? \"s\" : \"\"}",
+    "ar": "طلبات الموافقة المعلقة: {0}",
+    "fr": "{0} demande(s) d’approbation en attente"
+  },
+  {
+    "en": "${pendingCount} action${pendingCount !== 1 ? \"s\" : \"\"} are awaiting review by an Admin or Developer.",
+    "ar": "هناك {0} إجراء بانتظار مراجعة مسؤول أو مطور.",
+    "fr": "{0} action(s) attendent l’examen d’un Administrateur ou d’un Développeur."
+  },
+  {
+    "en": "Large withdrawal: ${toMoney(row.amount).toNumber().toLocaleString()}",
+    "ar": "سحب كبير: {0}",
+    "fr": "Retrait important : {0}"
+  },
+  {
+    "en": "Voucher ${row.voucher_number ?? row.id}: \"${row.narration ?? \"No narration\"}\" — ${toMoney(row.amount).toNumber().toLocaleString()} from ${row.account}",
+    "ar": "السند {0}: «{1}» — {2} من {3}",
+    "fr": "Pièce {0} : « {1} » — {2} depuis {3}"
+  },
+  {
+    "en": "${total} row error(s) in recent imports",
+    "ar": "عدد أخطاء الصفوف في عمليات الاستيراد الأخيرة: {0}",
+    "fr": "{0} erreur(s) de ligne dans les importations récentes"
+  },
+  {
+    "en": "Alert checks completed",
+    "ar": "اكتملت فحوصات التنبيه",
+    "fr": "Vérifications d’alerte terminées"
+  },
+  {
+    "en": "Too many messages. Please wait a moment before sending again.",
+    "ar": "عدد الرسائل كبير جدًا. يرجى الانتظار قليلًا قبل الإرسال مرة أخرى.",
+    "fr": "Trop de messages. Veuillez patienter un moment avant d’envoyer à nouveau."
+  },
+  {
+    "en": "Chatbot ${enabled ? \"enabled\" : \"disabled\"} for user",
+    "ar": "روبوت المحادثة {0} للمستخدم",
+    "fr": "Chatbot {0} pour l’utilisateur"
+  },
+  {
+    "en": "Message and sessionId are required",
+    "ar": "الرسالة ومعرّف الجلسة sessionId مطلوبان",
+    "fr": "Le message et sessionId sont requis"
+  },
+  {
+    "en": "Chat error:",
+    "ar": "خطأ في المحادثة:",
+    "fr": "Erreur de conversation :"
+  },
+  {
+    "en": "Not authenticated",
+    "ar": "لم تتم المصادقة",
+    "fr": "Non authentifié"
+  },
+  {
+    "en": "History error:",
+    "ar": "خطأ في السجل:",
+    "fr": "Erreur d’historique :"
+  },
+  {
+    "en": "Session not found",
+    "ar": "لم يتم العثور على الجلسة",
+    "fr": "Session introuvable"
+  },
+  {
+    "en": "Cannot delete a Developer's conversation",
+    "ar": "لا يمكن حذف محادثة مطور",
+    "fr": "Impossible de supprimer la conversation d’un Développeur"
+  },
+  {
+    "en": "filePath and newContent are required",
+    "ar": "مسار الملف filePath والمحتوى الجديد newContent مطلوبان",
+    "fr": "filePath et newContent sont requis"
+  },
+  {
+    "en": "Cannot overwrite an existing file without a stale-check reference. Please re-ask the AI to regenerate the patch.",
+    "ar": "لا يمكن استبدال ملف موجود دون مرجع للتحقق من التقادم. اطلب من الذكاء الاصطناعي إعادة إنشاء التصحيح.",
+    "fr": "Impossible d’écraser un fichier existant sans référence de contrôle d’obsolescence. Demandez à l’IA de régénérer le correctif."
+  },
+  {
+    "en": "The file has changed since the diff was generated. Please re-ask the AI to regenerate the patch.",
+    "ar": "تغيّر الملف منذ إنشاء الفرق. اطلب من الذكاء الاصطناعي إعادة إنشاء التصحيح.",
+    "fr": "Le fichier a changé depuis la génération du diff. Demandez à l’IA de régénérer le correctif."
+  },
+  {
+    "en": "Invalid patch id",
+    "ar": "معرّف التصحيح غير صالح",
+    "fr": "Identifiant de correctif non valide"
+  },
+  {
+    "en": "Patch not found",
+    "ar": "لم يتم العثور على التصحيح",
+    "fr": "Correctif introuvable"
+  },
+  {
+    "en": "Patch has already been reverted",
+    "ar": "تم التراجع عن التصحيح بالفعل",
+    "fr": "Le correctif a déjà été annulé"
+  },
+  {
+    "en": "files array is required",
+    "ar": "مصفوفة الملفات files مطلوبة",
+    "fr": "Le tableau files est requis"
+  },
+  {
+    "en": "Commit message is required",
+    "ar": "رسالة الالتزام مطلوبة",
+    "fr": "Le message de commit est requis"
+  },
+  {
+    "en": "GitHub repository URL is not configured. Please set it in Chatbot Settings → GitHub Integration.",
+    "ar": "رابط مستودع GitHub غير مهيأ. يرجى تعيينه في إعدادات روبوت المحادثة ← تكامل GitHub.",
+    "fr": "L’URL du dépôt GitHub n’est pas configurée. Définissez-la dans Paramètres du chatbot → Intégration GitHub."
+  },
+  {
+    "en": "Only admins can change AI provider",
+    "ar": "يمكن للمسؤولين فقط تغيير مزود الذكاء الاصطناعي",
+    "fr": "Seuls les administrateurs peuvent changer de fournisseur d’IA"
+  },
+  {
+    "en": "Invalid provider. Must be gemini, chatgpt, or grok",
+    "ar": "المزود غير صالح. يجب أن يكون gemini أو chatgpt أو grok",
+    "fr": "Fournisseur non valide. Il doit être gemini, chatgpt ou grok"
+  },
+  {
+    "en": "Source and destination locations are required",
+    "ar": "موقعا المصدر والوجهة مطلوبان",
+    "fr": "Les emplacements source et destination sont requis"
+  },
+  {
+    "en": "At least one item is required",
+    "ar": "يلزم عنصر واحد على الأقل",
+    "fr": "Au moins un article est requis"
+  },
+  {
+    "en": "Source and destination must be different",
+    "ar": "يجب أن يختلف المصدر عن الوجهة",
+    "fr": "La source et la destination doivent être différentes"
+  },
+  {
+    "en": "Source location not found",
+    "ar": "لم يتم العثور على موقع المصدر",
+    "fr": "Emplacement source introuvable"
+  },
+  {
+    "en": "Destination location not found",
+    "ar": "لم يتم العثور على موقع الوجهة",
+    "fr": "Emplacement de destination introuvable"
+  },
+  {
+    "en": "Invalid item or quantity: ${JSON.stringify(i)}",
+    "ar": "صنف أو كمية غير صالحة: {0}",
+    "fr": "Article ou quantité non valide : {0}"
+  },
+  {
+    "en": "Stock item ${stockItemId} not found",
+    "ar": "لم يتم العثور على عنصر المخزون {0}",
+    "fr": "Article de stock {0} introuvable"
+  },
+  {
+    "en": "Quantity ${qty} for stock item ${stockItemId} exceeds available stock (${currentStock})",
+    "ar": "الكمية {0} لعنصر المخزون {1} تتجاوز المخزون المتاح ({2})",
+    "fr": "La quantité {0} de l’article de stock {1} dépasse le stock disponible ({2})"
+  },
+  {
+    "en": "Could not read PDF: ${getErrorMessage(pdfErr)}",
+    "ar": "تعذرت قراءة ملف PDF: {0}",
+    "fr": "Impossible de lire le PDF : {0}"
+  },
+  {
+    "en": "PDF appears to be empty or is image-only (no extractable text)",
+    "ar": "يبدو ملف PDF فارغًا أو يحتوي على صور فقط، ولا يوجد نص قابل للاستخراج",
+    "fr": "Le PDF semble vide ou composé uniquement d’images, sans texte extractible"
+  },
+  {
+    "en": "AI could not find any purchase order items in this PDF. Make sure the PDF contains readable text.",
+    "ar": "لم يتمكن الذكاء الاصطناعي من العثور على أصناف أمر شراء في ملف PDF. تأكد من أن الملف يحتوي على نص مقروء.",
+    "fr": "L’IA n’a trouvé aucun article de bon de commande dans ce PDF. Vérifiez que le PDF contient du texte lisible."
+  },
+  {
+    "en": "CSV file has no data rows",
+    "ar": "ملف CSV لا يحتوي على صفوف بيانات",
+    "fr": "Le fichier CSV ne contient aucune ligne de données"
+  },
+  {
+    "en": "Could not read file: ${getErrorMessage(xlErr)}",
+    "ar": "تعذرت قراءة الملف: {0}",
+    "fr": "Impossible de lire le fichier : {0}"
+  },
+  {
+    "en": "File has no data rows",
+    "ar": "الملف لا يحتوي على صفوف بيانات",
+    "fr": "Le fichier ne contient aucune ligne de données"
+  },
+  {
+    "en": "Could not find item rows in the file. Expected columns like Item_Name / Quantity / Rate, or the file may be in an unusual layout.",
+    "ar": "تعذر العثور على صفوف أصناف في الملف. كان متوقعًا أعمدة مثل Item_Name أو Quantity أو Rate، أو قد يكون تنسيق الملف غير معتاد.",
+    "fr": "Impossible de trouver des lignes d’articles dans le fichier. Des colonnes telles que Item_Name, Quantity ou Rate étaient attendues, ou le fichier utilise peut-être une disposition inhabituelle."
+  },
+  {
+    "en": "PO number is required",
+    "ar": "رقم أمر الشراء مطلوب",
+    "fr": "Le numéro du bon de commande est requis"
+  },
+  {
+    "en": "Container number is required",
+    "ar": "رقم الحاوية مطلوب",
+    "fr": "Le numéro de conteneur est requis"
+  },
+  {
+    "en": "Supplier is required",
+    "ar": "المورد مطلوب",
+    "fr": "Le fournisseur est requis"
+  },
+  {
+    "en": "Selected supplier not found",
+    "ar": "المورد المحدد غير موجود",
+    "fr": "Le fournisseur sélectionné est introuvable"
+  },
+  {
+    "en": "At least one line item is required",
+    "ar": "يلزم بند واحد على الأقل",
+    "fr": "Au moins une ligne d’article est requise"
+  },
+  {
+    "en": "${unresolved.length} item(s) still unresolved: ${unresolved.map((l: any) => l.rawName || l.itemName).join(\", \")}",
+    "ar": "لا يزال هناك {0} صنف غير محلول: {1}",
+    "fr": "{0} article(s) restent non résolus : {1}"
+  },
+  {
+    "en": "A purchase order with number \"${poNumber}\" already exists. Please use a different PO number.",
+    "ar": "يوجد بالفعل أمر شراء بالرقم «{0}». يرجى استخدام رقم أمر شراء مختلف.",
+    "fr": "Un bon de commande portant le numéro « {0} » existe déjà. Utilisez un autre numéro."
+  },
+  {
+    "en": "Container \"${containerNumber}\" already has ${existingPOs.length} PO(s) imported (${existingPOs.map((p: any) => p.poNumber).join(\", \")}). To avoid duplicates, please delete the existing POs first or use a different container number.",
+    "ar": "الحاوية «{0}» لديها بالفعل {1} أمر شراء مستورد ({2}). لتجنب التكرار، احذف أوامر الشراء الحالية أولًا أو استخدم رقم حاوية مختلفًا.",
+    "fr": "Le conteneur « {0} » possède déjà {1} bon(s) de commande importé(s) ({2}). Pour éviter les doublons, supprimez d’abord les bons existants ou utilisez un autre numéro de conteneur."
+  },
+  {
+    "en": "Database connection successful",
+    "ar": "تم الاتصال بقاعدة البيانات بنجاح",
+    "fr": "Connexion à la base de données réussie"
+  },
+  {
+    "en": "Invalid note type. Must be 'Credit Note' or 'Debit Note'",
+    "ar": "نوع الإشعار غير صالح. يجب أن يكون 'إشعار دائن' أو 'إشعار مدين'",
+    "fr": "Type de note non valide. Il doit être « Note de crédit » ou « Note de débit »"
+  },
+  {
+    "en": "Voucher date is required",
+    "ar": "تاريخ السند مطلوب",
+    "fr": "La date de la pièce est requise"
+  },
+  {
+    "en": "Cash/Bank account is required",
+    "ar": "حساب النقد أو البنك مطلوب",
+    "fr": "Le compte Espèces ou Banque est requis"
+  },
+  {
+    "en": "Invalid stockItemId: ${item.stockItemId}",
+    "ar": "معرّف عنصر المخزون stockItemId غير صالح: {0}",
+    "fr": "stockItemId non valide : {0}"
+  },
+  {
+    "en": "Invalid locationId for item ${item.stockItemId}: ${item.locationId}",
+    "ar": "معرّف الموقع locationId غير صالح للصنف {0}: {1}",
+    "fr": "locationId non valide pour l’article {0} : {1}"
+  },
+  {
+    "en": "Invalid quantity for item ${item.stockItemId}: ${item.quantity}",
+    "ar": "كمية غير صالحة للصنف {0}: {1}",
+    "fr": "Quantité non valide pour l’article {0} : {1}"
+  },
+  {
+    "en": "Invalid quantity for item",
+    "ar": "كمية غير صالحة للصنف",
+    "fr": "Quantité d’article non valide"
+  },
+  {
+    "en": "Invalid refund rate for item",
+    "ar": "سعر الاسترداد غير صالح للصنف",
+    "fr": "Taux de remboursement non valide pour l’article"
+  },
+  {
+    "en": "${noteType} created successfully",
+    "ar": "تم إنشاء {0} بنجاح",
+    "fr": "{0} créé(e) avec succès"
+  },
+  {
+    "en": "Invalid credit note ID",
+    "ar": "معرّف الإشعار الدائن غير صالح",
+    "fr": "Identifiant de note de crédit non valide"
+  },
+  {
+    "en": "Credit note not found",
+    "ar": "لم يتم العثور على الإشعار الدائن",
+    "fr": "Note de crédit introuvable"
+  },
+  {
+    "en": "Not a credit/debit note",
+    "ar": "ليس إشعارًا دائنًا أو مدينًا",
+    "fr": "Ce n’est pas une note de crédit ou de débit"
+  },
+  {
+    "en": "${noteType} updated successfully",
+    "ar": "تم تحديث {0} بنجاح",
+    "fr": "{0} mis(e) à jour avec succès"
+  },
+  {
+    "en": "Location ${locationId} not found",
+    "ar": "لم يتم العثور على الموقع {0}",
+    "fr": "Emplacement {0} introuvable"
+  },
+  {
+    "en": "Accounts with Unknown Category",
+    "ar": "حسابات بفئة غير معروفة",
+    "fr": "Comptes de catégorie inconnue"
+  },
+  {
+    "en": "Found ${uncategorizedAccounts.length} account(s) with balance of $${Math.abs(totalUncategorized).toFixed(2)} that don't fit any standard category. These may be causing the imbalance.",
+    "ar": "تم العثور على {0} حساب برصيد قدره ${1} لا يندرج ضمن أي فئة قياسية. قد يكون ذلك سببًا في عدم التوازن.",
+    "fr": "{0} compte(s) présentant un solde de ${1} ne correspondent à aucune catégorie standard. Ils peuvent être à l’origine du déséquilibre."
+  },
+  {
+    "en": "Variance in ${variance.bucket}",
+    "ar": "تباين في {0}",
+    "fr": "Écart dans {0}"
+  },
+  {
+    "en": "Computed value ($${variance.computed.toFixed(2)}) differs from account-level sum ($${variance.fromAccounts.toFixed(2)}) by $${Math.abs(variance.variance).toFixed(2)}. This may indicate double-counting or a calculation discrepancy.",
+    "ar": "تختلف القيمة المحسوبة (${0}) عن مجموع الحسابات (${1}) بمقدار ${2}. قد يشير ذلك إلى احتساب مزدوج أو اختلاف في الحساب.",
+    "fr": "La valeur calculée (${0}) diffère de la somme des comptes (${1}) de ${2}. Cela peut indiquer un double comptage ou un écart de calcul."
+  },
+  {
+    "en": "Stock OTW",
+    "ar": "المخزون في الطريق",
+    "fr": "Stock en transit"
+  },
+  {
+    "en": "Bank",
+    "ar": "البنك",
+    "fr": "Banque"
+  },
+  {
+    "en": "Stock on Floor",
+    "ar": "المخزون على الأرض",
+    "fr": "Stock au sol"
+  },
+  {
+    "en": "Other Assets",
+    "ar": "أصول أخرى",
+    "fr": "Autres actifs"
+  },
+  {
+    "en": "Salary Advances",
+    "ar": "سلف الرواتب",
+    "fr": "Avances sur salaire"
+  },
+  {
+    "en": "Payroll Expenses",
+    "ar": "مصروفات الرواتب",
+    "fr": "Charges de paie"
+  },
+  {
+    "en": "Gov Taxes",
+    "ar": "ضرائب حكومية",
+    "fr": "Taxes gouvernementales"
+  },
+  {
+    "en": "Duty Agent",
+    "ar": "وكيل الرسوم الجمركية",
+    "fr": "Agent en douane"
+  },
+  {
+    "en": "Loans",
+    "ar": "قروض",
+    "fr": "Prêts"
+  },
+  {
+    "en": "Other Liabilities",
+    "ar": "التزامات أخرى",
+    "fr": "Autres passifs"
+  },
+  {
+    "en": "Profit",
+    "ar": "الربح",
+    "fr": "Bénéfice"
+  },
+  {
+    "en": "Payroll Liabilities",
+    "ar": "التزامات الرواتب",
+    "fr": "Dettes de paie"
+  },
+  {
+    "en": "Opening Equity",
+    "ar": "حقوق الملكية الافتتاحية",
+    "fr": "Capitaux propres d’ouverture"
+  },
+  {
+    "en": "Variance in",
+    "ar": "تباين في",
+    "fr": "Écart dans"
+  },
+  {
+    "en": "Computed: $",
+    "ar": "المحسوب: $",
+    "fr": "Calculé : $"
+  },
+  {
+    "en": "Container ${container.containerNumber} has unbalanced entries",
+    "ar": "الحاوية {0} تحتوي على قيود غير متوازنة",
+    "fr": "Le conteneur {0} contient des écritures déséquilibrées"
+  },
+  {
+    "en": "Voucher debits ($${container.voucherDebits.toFixed(2)}) do not equal credits ($${container.voucherCredits.toFixed(2)}). Difference: $${Math.abs(container.difference).toFixed(2)}. This container's offload entries are not balanced.",
+    "ar": "مدينات السند (${0}) لا تساوي الدائنات (${1}). الفرق: ${2}. قيود تفريغ هذه الحاوية غير متوازنة.",
+    "fr": "Les débits de la pièce (${0}) ne sont pas égaux aux crédits (${1}). Différence : ${2}. Les écritures de déchargement de ce conteneur sont déséquilibrées."
+  },
+  {
+    "en": "Negative inventory: ${item.stockItemCode} at ${item.locationName ||",
+    "ar": "مخزون سالب: {0} في ${item.locationName ||",
+    "fr": "Stock négatif : {0} à ${item.locationName ||"
+  },
+  {
+    "en": "Orphaned inventory: ${item.stockItemCode} at deleted/missing location ${item.locationId}",
+    "ar": "مخزون معزول: {0} في موقع محذوف أو مفقود {1}",
+    "fr": "Stock orphelin : {0} dans l’emplacement supprimé ou manquant {1}"
+  },
+  {
+    "en": "Unbalanced voucher: ${voucher.voucherNumber} (${voucher.voucherType}) - Debits: $${debit.toFixed(2)}, Credits: $${credit.toFixed(2)}",
+    "ar": "سند غير متوازن: {0} ({1}) - المدينات: ${2}، الدائنات: ${3}",
+    "fr": "Pièce déséquilibrée : {0} ({1}) - Débits : ${2}, Crédits : ${3}"
+  },
+  {
+    "en": "Stale OTW container: ${container.containerNumber} (${daysSinceCreated} days old) from ${container.supplierName || \"Unknown Supplier\"}",
+    "ar": "حاوية في الطريق متأخرة: {0} (منذ {1} يوم) من {2}",
+    "fr": "Conteneur en transit ancien : {0} ({1} jours) de {2}"
+  },
+  {
+    "en": "Duplicate inventory records: ${duplicate.count} records for same stock item at same location",
+    "ar": "سجلات مخزون مكررة: {0} سجلًا لنفس عنصر المخزون في الموقع نفسه",
+    "fr": "Enregistrements de stock dupliqués : {0} enregistrements pour le même article au même emplacement"
+  },
+  {
+    "en": "Company not selected",
+    "ar": "لم يتم تحديد الشركة",
+    "fr": "Aucune entreprise sélectionnée"
+  },
+  {
+    "en": "fromCurrency and toCurrency are required",
+    "ar": "العملتان fromCurrency وtoCurrency مطلوبتان",
+    "fr": "fromCurrency et toCurrency sont requis"
+  },
+  {
+    "en": "Validation error",
+    "ar": "خطأ في التحقق",
+    "fr": "Erreur de validation"
+  },
+  {
+    "en": "FX Revaluation — ${rateChangeDesc}",
+    "ar": "إعادة تقييم العملات الأجنبية — {0}",
+    "fr": "Réévaluation des devises — {0}"
+  },
+  {
+    "en": "Only Excel files (.xlsx, .xls) are allowed",
+    "ar": "يُسمح فقط بملفات Excel بصيغتي .xlsx و.xls",
+    "fr": "Seuls les fichiers Excel (.xlsx, .xls) sont autorisés"
+  },
+  {
+    "en": "Description is required.",
+    "ar": "الوصف مطلوب.",
+    "fr": "La description est requise."
+  },
+  {
+    "en": "Amount must be a positive number.",
+    "ar": "يجب أن يكون المبلغ رقمًا موجبًا.",
+    "fr": "Le montant doit être un nombre positif."
+  },
+  {
+    "en": "Type must be 'debit' or 'credit'.",
+    "ar": "يجب أن يكون النوع 'مدين' أو 'دائن'.",
+    "fr": "Le type doit être « débit » ou « crédit »."
+  },
+  {
+    "en": "oldContainerId and newContainerId are required.",
+    "ar": "معرّفا الحاويتين القديمة والجديدة oldContainerId وnewContainerId مطلوبان.",
+    "fr": "oldContainerId et newContainerId sont requis."
+  },
+  {
+    "en": "Old and new containers must be different.",
+    "ar": "يجب أن تختلف الحاوية القديمة عن الجديدة.",
+    "fr": "L’ancien et le nouveau conteneur doivent être différents."
+  },
+  {
+    "en": "Old container (id ${oldContainerId}) not found.",
+    "ar": "لم يتم العثور على الحاوية القديمة ذات المعرّف {0}.",
+    "fr": "Ancien conteneur, identifiant {0}, introuvable."
+  },
+  {
+    "en": "New container (id ${newContainerId}) not found.",
+    "ar": "لم يتم العثور على الحاوية الجديدة ذات المعرّف {0}.",
+    "fr": "Nouveau conteneur, identifiant {0}, introuvable."
+  },
+  {
+    "en": "Container ${oldC.container_number} is not currently designated as prepaid for this agent.",
+    "ar": "الحاوية {0} غير مصنفة حاليًا كمدفوعة مسبقًا لهذا الوكيل.",
+    "fr": "Le conteneur {0} n’est pas actuellement désigné comme prépayé pour cet agent."
+  },
+  {
+    "en": "Duty amounts differ between the two containers.",
+    "ar": "تختلف مبالغ الرسوم بين الحاويتين.",
+    "fr": "Les montants de droits diffèrent entre les deux conteneurs."
+  },
+  {
+    "en": "File too large. Maximum allowed size is 10 MB.",
+    "ar": "الملف كبير جدًا. الحد الأقصى المسموح به هو 10 ميغابايت.",
+    "fr": "Fichier trop volumineux. La taille maximale autorisée est de 10 Mo."
+  },
+  {
+    "en": "trackingDescription",
+    "ar": "وصف التتبع",
+    "fr": "Description du suivi"
+  },
+  {
+    "en": "importId required",
+    "ar": "معرّف الاستيراد importId مطلوب",
+    "fr": "importId est requis"
+  },
+  {
+    "en": "Undo data not found — it may have expired (2 hr limit) or already been used.",
+    "ar": "لم يتم العثور على بيانات التراجع — ربما انتهت صلاحيتها خلال ساعتين أو استُخدمت بالفعل.",
+    "fr": "Données d’annulation introuvables — elles ont peut-être expiré après 2 heures ou ont déjà été utilisées."
+  },
+  {
+    "en": "Failed to fetch global transactions",
+    "ar": "فشل جلب المعاملات العامة",
+    "fr": "Échec de la récupération des transactions globales"
+  },
+  {
+    "en": "Failed to fetch voucher types",
+    "ar": "فشل جلب أنواع السندات",
+    "fr": "Échec de la récupération des types de pièces"
+  },
+  {
+    "en": "Invalid voucher ID",
+    "ar": "معرّف السند غير صالح",
+    "fr": "Identifiant de pièce non valide"
+  },
+  {
+    "en": "Failed to fetch voucher detail",
+    "ar": "فشل جلب تفاصيل السند",
+    "fr": "Échec de la récupération des détails de la pièce"
+  },
+  {
+    "en": "Failed to fetch view entries",
+    "ar": "فشل جلب قيود العرض",
+    "fr": "Échec de la récupération des écritures d’affichage"
+  },
+  {
+    "en": "This financial report is blocked because legacy foreign-currency entries or opening balances are unresolved.",
+    "ar": "تم حظر هذا التقرير المالي لأن قيود العملات الأجنبية القديمة أو الأرصدة الافتتاحية لم تُحل بعد.",
+    "fr": "Ce rapport financier est bloqué car des écritures historiques en devises ou des soldes d’ouverture ne sont pas résolus."
+  },
+  {
+    "en": "Admin, Owner, or Developer access is required",
+    "ar": "يلزم وصول مسؤول أو مالك أو مطور",
+    "fr": "Un accès Administrateur, Propriétaire ou Développeur est requis"
+  },
+  {
+    "en": "The approved rows or current database state changed after preview. Run the dry-run again.",
+    "ar": "تغيّرت الصفوف المعتمدة أو حالة قاعدة البيانات الحالية بعد المعاينة. شغّل المعاينة الجافة مرة أخرى.",
+    "fr": "Les lignes approuvées ou l’état actuel de la base de données ont changé après l’aperçu. Relancez l’essai à blanc."
+  },
+  {
+    "en": "Orphaned Inventory at Deleted Locations",
+    "ar": "مخزون معزول في مواقع محذوفة",
+    "fr": "Stock orphelin dans des emplacements supprimés"
+  },
+  {
+    "en": "You have ${orphanedInventory.length} inventory records worth $${totalOrphanedValue.toFixed(2)} at locations that have been deleted. This inventory is counted as an asset but doesn't exist in any active location.",
+    "ar": "لديك {0} سجل مخزون بقيمة ${1} في مواقع محذوفة. يُحتسب هذا المخزون كأصل لكنه غير موجود في أي موقع نشط.",
+    "fr": "Vous avez {0} enregistrement(s) de stock d’une valeur de ${1} dans des emplacements supprimés. Ce stock est comptabilisé comme actif mais n’existe dans aucun emplacement actif."
+  },
+  {
+    "en": "Negative Inventory Quantities",
+    "ar": "كميات مخزون سالبة",
+    "fr": "Quantités de stock négatives"
+  },
+  {
+    "en": "You have ${negativeInventory.length} items with negative quantities. This shouldn't happen and indicates a data issue.",
+    "ar": "لديك {0} صنف بكميات سالبة. هذا غير طبيعي ويشير إلى مشكلة في البيانات.",
+    "fr": "Vous avez {0} article(s) avec des quantités négatives. Cela ne devrait pas arriver et indique un problème de données."
+  },
+  {
+    "en": "Containers In Transit for Over 90 Days",
+    "ar": "حاويات في الطريق لأكثر من 90 يومًا",
+    "fr": "Conteneurs en transit depuis plus de 90 jours"
+  },
+  {
+    "en": "You have ${staleContainers.length} container(s) worth $${totalStaleValue.toFixed(2)} that have been \"On The Way\" for more than 90 days. These may need to be offloaded or marked as lost.",
+    "ar": "لديك {0} حاوية بقيمة ${1} في حالة «في الطريق» لأكثر من 90 يومًا. قد يلزم تفريغها أو تعليمها كمفقودة.",
+    "fr": "Vous avez {0} conteneur(s) d’une valeur de ${1} en statut « En transit » depuis plus de 90 jours. Ils doivent peut-être être déchargés ou marqués comme perdus."
+  },
+  {
+    "en": "Unbalanced Voucher Entries (${unbalancedVouchers.length})",
+    "ar": "قيود سندات غير متوازنة ({0})",
+    "fr": "Écritures de pièces déséquilibrées ({0})"
+  },
+  {
+    "en": "${unbalancedVouchers.length} voucher(s) where debits don't equal credits. Total imbalance: ${totalImbalance.toFixed(2)}. Details: ${voucherDetails}${unbalancedVouchers.length > 10 ? \"...\" : \"\"}",
+    "ar": "يوجد {0} سند لا تتساوى فيه المدينات والدائنات. إجمالي عدم التوازن: {1}. التفاصيل: {2}{3}",
+    "fr": "{0} pièce(s) dont les débits ne sont pas égaux aux crédits. Déséquilibre total : {1}. Détails : {2}{3}"
+  },
+  {
+    "en": "Opening Balance Equity Adjustment",
+    "ar": "تسوية حقوق الملكية للرصيد الافتتاحي",
+    "fr": "Ajustement des capitaux propres d’ouverture"
+  },
+  {
+    "en": "Your opening debit balances ($${totalDrOpenings.toFixed(2)}) differ from opening credit balances ($${totalCrOpenings.toFixed(2)}) by $${openingImbalance.toFixed(2)}. This is treated as implicit opening equity.",
+    "ar": "تختلف أرصدتك الافتتاحية المدينة (${0}) عن الأرصدة الافتتاحية الدائنة (${1}) بمقدار ${2}. يُعامل هذا كحقوق ملكية افتتاحية ضمنية.",
+    "fr": "Vos soldes d’ouverture débiteurs (${0}) diffèrent des soldes d’ouverture créditeurs (${1}) de ${2}. Cet écart est traité comme des capitaux propres d’ouverture implicites."
+  },
+  {
+    "en": "Outstanding Employee Balances",
+    "ar": "أرصدة موظفين مستحقة",
+    "fr": "Soldes employés en cours"
+  },
+  {
+    "en": "You owe ${employeesData.length} employee(s) a total of $${totalOwed.toFixed(2)}. This is recorded as a liability.",
+    "ar": "أنت مدين لـ {0} موظف بإجمالي ${1}. يُسجل ذلك كالتزام.",
+    "fr": "Vous devez un total de ${1} à {0} employé(s). Ce montant est enregistré comme passif."
+  },
+  {
+    "en": "Loans Account \"${loanAcct.name}\" Has Net Debit Balance — Office Charges May Be Posted Backwards",
+    "ar": "حساب القروض «{0}» لديه رصيد مدين صافٍ — قد تكون مصروفات المكتب مُرحلة بالعكس",
+    "fr": "Le compte de prêts « {0} » présente un solde débiteur net — les charges de bureau sont peut-être comptabilisées à l’envers"
+  },
+  {
+    "en": "Missing required fields",
+    "ar": "الحقول المطلوبة مفقودة",
+    "fr": "Champs requis manquants"
+  },
+  {
+    "en": "A parent freight account must be selected when freight is paid by parent company",
+    "ar": "يجب اختيار حساب شحن للشركة الأم عندما تدفع الشركة الأم تكاليف الشحن",
+    "fr": "Un compte de fret de la société mère doit être sélectionné lorsque le fret est payé par la société mère"
+  },
+  {
+    "en": "Container \"${containerNumber}\" already exists in the system. Each container number can only be imported once.",
+    "ar": "الحاوية «{0}» موجودة بالفعل في النظام. لا يمكن استيراد رقم الحاوية نفسه إلا مرة واحدة.",
+    "fr": "Le conteneur « {0} » existe déjà dans le système. Chaque numéro de conteneur ne peut être importé qu’une seule fois."
+  },
+  {
+    "en": "${containerNumber} ${supplier?.legalName || \"Unknown\"}",
+    "ar": "{0} {1}",
+    "fr": "{0} {1}"
+  },
+  {
+    "en": "SP accounts not configured. Please run SP Setup first at /sp/setup.",
+    "ar": "حسابات الشريك المورّد غير مهيأة. يرجى تشغيل إعداد الشريك المورّد أولًا من /sp/setup.",
+    "fr": "Les comptes Partenaire fournisseur ne sont pas configurés. Exécutez d’abord la configuration SP sur /sp/setup."
+  },
+  {
+    "en": "Stock item not found: ${item.barcode || item.itemName}. Please ensure all items exist before importing.",
+    "ar": "لم يتم العثور على عنصر المخزون: {0}. تأكد من وجود جميع الأصناف قبل الاستيراد.",
+    "fr": "Article de stock introuvable : {0}. Vérifiez que tous les articles existent avant l’importation."
+  },
+  {
+    "en": "locationId, type, and items are required",
+    "ar": "معرّف الموقع locationId والنوع والأصناف مطلوبة",
+    "fr": "locationId, le type et les articles sont requis"
+  },
+  {
+    "en": "type must be Production or Consumption",
+    "ar": "يجب أن يكون النوع إنتاجًا أو استهلاكًا",
+    "fr": "Le type doit être Production ou Consommation"
+  },
+  {
+    "en": "Intercompany Payment Request",
+    "ar": "طلب دفع بين الشركات",
+    "fr": "Demande de paiement interentreprises"
+  },
+  {
+    "en": "Payment request from voucher ${voucherNumber} — ${description || \"\"}",
+    "ar": "طلب دفع من السند {0} — {1}",
+    "fr": "Demande de paiement provenant de la pièce {0} — {1}"
+  },
+  {
+    "en": "Invalid ID",
+    "ar": "المعرّف غير صالح",
+    "fr": "Identifiant non valide"
+  },
+  {
+    "en": "Invalid company ID",
+    "ar": "معرّف الشركة غير صالح",
+    "fr": "Identifiant d’entreprise non valide"
+  },
+  {
+    "en": "Some selected recipients do not have a role in the destination company",
+    "ar": "بعض المستلمين المحددين ليس لديهم دور في الشركة الوجهة",
+    "fr": "Certains destinataires sélectionnés n’ont aucun rôle dans l’entreprise de destination"
+  },
+  {
+    "en": "Link not found",
+    "ar": "لم يتم العثور على الرابط",
+    "fr": "Lien introuvable"
+  },
+  {
+    "en": "Please select an account",
+    "ar": "يرجى اختيار حساب",
+    "fr": "Veuillez sélectionner un compte"
+  },
+  {
+    "en": "Request is already",
+    "ar": "الطلب بالفعل",
+    "fr": "La demande est déjà"
+  },
+  {
+    "en": "You are not authorised to approve this request",
+    "ar": "أنت غير مخول بالموافقة على هذا الطلب",
+    "fr": "Vous n’êtes pas autorisé à approuver cette demande"
+  },
+  {
+    "en": "You do not have a role in the destination company",
+    "ar": "ليس لديك دور في الشركة الوجهة",
+    "fr": "Vous n’avez aucun rôle dans l’entreprise de destination"
+  },
+  {
+    "en": "Selected account not found",
+    "ar": "لم يتم العثور على الحساب المحدد",
+    "fr": "Compte sélectionné introuvable"
+  },
+  {
+    "en": "Selected account does not belong to the destination company",
+    "ar": "الحساب المحدد لا ينتمي إلى الشركة الوجهة",
+    "fr": "Le compte sélectionné n’appartient pas à l’entreprise de destination"
+  },
+  {
+    "en": "This request has already been processed by another user.",
+    "ar": "تمت معالجة هذا الطلب بالفعل بواسطة مستخدم آخر.",
+    "fr": "Cette demande a déjà été traitée par un autre utilisateur."
+  },
+  {
+    "en": "You are not authorised to dismiss this request",
+    "ar": "أنت غير مخول برفض هذا الطلب",
+    "fr": "Vous n’êtes pas autorisé à ignorer cette demande"
+  },
+  {
+    "en": "ALREADY_PROCESSED",
+    "ar": "ALREADY_PROCESSED",
+    "fr": "ALREADY_PROCESSED"
+  },
+  {
+    "en": "Invalid request",
+    "ar": "طلب غير صالح",
+    "fr": "Requête non valide"
+  },
+  {
+    "en": "eventType and recipientUserIds[] are required",
+    "ar": "نوع الحدث eventType ومصفوفة معرّفات المستلمين recipientUserIds[] مطلوبان",
+    "fr": "eventType et recipientUserIds[] sont requis"
+  },
+  {
+    "en": "Invalid eventType",
+    "ar": "نوع الحدث eventType غير صالح",
+    "fr": "eventType non valide"
+  },
+  {
+    "en": "Unsupported entity type",
+    "ar": "نوع الكيان غير مدعوم",
+    "fr": "Type d’entité non pris en charge"
+  },
+  {
+    "en": "Invalid entity ID",
+    "ar": "معرّف الكيان غير صالح",
+    "fr": "Identifiant d’entité non valide"
+  },
+  {
+    "en": "Entity not found in current company",
+    "ar": "لم يتم العثور على الكيان في الشركة الحالية",
+    "fr": "Entité introuvable dans l’entreprise actuelle"
+  },
+  {
+    "en": "Side must be Dr or Cr",
+    "ar": "يجب أن يكون الجانب مدينًا أو دائنًا",
+    "fr": "Le côté doit être Débit ou Crédit"
+  },
+  {
+    "en": "No challenge in session",
+    "ar": "لا يوجد تحدٍّ في الجلسة",
+    "fr": "Aucun défi dans la session"
+  },
+  {
+    "en": "Verification failed",
+    "ar": "فشل التحقق",
+    "fr": "Échec de la vérification"
+  },
+  {
+    "en": "Passkey not found",
+    "ar": "لم يتم العثور على مفتاح المرور",
+    "fr": "Clé d’accès introuvable"
+  },
+  {
+    "en": "Passkey verification failed",
+    "ar": "فشل التحقق من مفتاح المرور",
+    "fr": "Échec de la vérification de la clé d’accès"
+  },
+  {
+    "en": "Access denied.",
+    "ar": "تم رفض الوصول.",
+    "fr": "Accès refusé."
+  },
+  {
+    "en": "Account kind must be ledger or bank",
+    "ar": "يجب أن يكون نوع الحساب دفتر أستاذ أو بنكًا",
+    "fr": "Le type de compte doit être grand livre ou banque"
+  },
+  {
+    "en": "Invalid account ID",
+    "ar": "معرّف الحساب غير صالح",
+    "fr": "Identifiant de compte non valide"
+  },
+  {
+    "en": "Cash/bank account not found",
+    "ar": "لم يتم العثور على حساب النقد أو البنك",
+    "fr": "Compte Espèces ou Banque introuvable"
+  },
+  {
+    "en": "Net-profit calculation failed",
+    "ar": "فشل حساب صافي الربح",
+    "fr": "Échec du calcul du bénéfice net"
+  },
+  {
+    "en": "Invalid entry ID",
+    "ar": "معرّف القيد غير صالح",
+    "fr": "Identifiant d’écriture non valide"
+  },
+  {
+    "en": "No active WhatsApp recipients configured",
+    "ar": "لا يوجد مستلمون نشطون مهيؤون في واتساب",
+    "fr": "Aucun destinataire WhatsApp actif n’est configuré"
+  },
+  {
+    "en": "Seed data created successfully",
+    "ar": "تم إنشاء البيانات الأولية بنجاح",
+    "fr": "Données initiales créées avec succès"
+  },
+  {
+    "en": "Need at least 1 user in DB",
+    "ar": "يلزم وجود مستخدم واحد على الأقل في قاعدة البيانات",
+    "fr": "Au moins un utilisateur est requis dans la base de données"
+  },
+  {
+    "en": "Audit tableName is required",
+    "ar": "اسم جدول التدقيق tableName مطلوب",
+    "fr": "Le tableName de l’audit est requis"
+  },
+  {
+    "en": "Audit userId is required",
+    "ar": "معرّف مستخدم التدقيق userId مطلوب",
+    "fr": "Le userId de l’audit est requis"
+  },
+  {
+    "en": "Audit username is required",
+    "ar": "اسم مستخدم التدقيق username مطلوب",
+    "fr": "Le username de l’audit est requis"
+  },
+  {
+    "en": "Email not configured — no Gmail credentials found.",
+    "ar": "البريد الإلكتروني غير مهيأ — لم يتم العثور على بيانات اعتماد Gmail.",
+    "fr": "E-mail non configuré — aucun identifiant Gmail trouvé."
+  },
+  {
+    "en": "No email recipients configured.",
+    "ar": "لم يتم إعداد أي مستلمين للبريد الإلكتروني.",
+    "fr": "Aucun destinataire d’e-mail n’est configuré."
+  },
+  {
+    "en": "ZIP file is ${sizeMB.toFixed(1)} MB — exceeds Gmail's 25 MB attachment limit. Split the export by date range or contact your admin.",
+    "ar": "حجم ملف ZIP هو {0} ميغابايت — يتجاوز حد مرفقات Gmail البالغ 25 ميغابايت. قسّم التصدير حسب نطاق التاريخ أو تواصل مع المسؤول.",
+    "fr": "Le fichier ZIP fait {0} Mo — il dépasse la limite de pièce jointe Gmail de 25 Mo. Fractionnez l’exportation par plage de dates ou contactez votre administrateur."
+  },
+  {
+    "en": "Gmail authentication failed: ${getErrorMessage(verifyErr)}. Check your Gmail address and App Password in settings.",
+    "ar": "فشلت مصادقة Gmail: {0}. تحقق من عنوان Gmail وكلمة مرور التطبيق في الإعدادات.",
+    "fr": "Échec de l’authentification Gmail : {0}. Vérifiez votre adresse Gmail et votre mot de passe d’application dans les paramètres."
+  },
+  {
+    "en": "HTTP server error rate is above the operational threshold.",
+    "ar": "معدل أخطاء خادم HTTP أعلى من الحد التشغيلي.",
+    "fr": "Le taux d’erreurs du serveur HTTP dépasse le seuil opérationnel."
+  },
+  {
+    "en": "Slow request rate is above the operational threshold.",
+    "ar": "معدل الطلبات البطيئة أعلى من الحد التشغيلي.",
+    "fr": "Le taux de requêtes lentes dépasse le seuil opérationnel."
+  },
+  {
+    "en": "Database requests are waiting for a pooled connection.",
+    "ar": "طلبات قاعدة البيانات تنتظر اتصالًا من المجمّع.",
+    "fr": "Des requêtes de base de données attendent une connexion du pool."
+  },
+  {
+    "en": "Node.js heap usage is above the operational threshold.",
+    "ar": "استخدام ذاكرة كومة Node.js أعلى من الحد التشغيلي.",
+    "fr": "L’utilisation du tas Node.js dépasse le seuil opérationnel."
+  },
+  {
+    "en": "Recent critical operational events require review.",
+    "ar": "الأحداث التشغيلية الحرجة الأخيرة تتطلب المراجعة.",
+    "fr": "Des événements opérationnels critiques récents nécessitent un examen."
+  },
+  {
+    "en": "ManualWhatsApp",
+    "ar": "واتساب يدوي",
+    "fr": "WhatsApp manuel"
+  },
+  {
+    "en": "Daily ZIP sent to WhatsApp — ${names.length} companies${rangeLabel}${skippedNote}.",
+    "ar": "تم إرسال ملف ZIP اليومي إلى واتساب — {0} شركة{1}{2}.",
+    "fr": "ZIP quotidien envoyé sur WhatsApp — {0} entreprise(s){1}{2}."
+  },
+  {
+    "en": "No companies found.",
+    "ar": "لم يتم العثور على شركات.",
+    "fr": "Aucune entreprise trouvée."
+  },
+  {
+    "en": "WhatsApp not configured or not ready: ${result.skipReason}.",
+    "ar": "واتساب غير مهيأ أو غير جاهز: {0}.",
+    "fr": "WhatsApp n’est pas configuré ou n’est pas prêt : {0}."
+  },
+  {
+    "en": "WhatsApp send failed after ${waRes.attempts} attempt(s): ${result.error || \"Unknown error\"}",
+    "ar": "فشل الإرسال عبر واتساب بعد {0} محاولة: {1}",
+    "fr": "Échec de l’envoi WhatsApp après {0} tentative(s) : {1}"
+  },
+  {
+    "en": "Security audit unavailable",
+    "ar": "تدقيق الأمان غير متاح",
+    "fr": "Audit de sécurité indisponible"
+  },
+  {
+    "en": "Invalid security event",
+    "ar": "حدث أمني غير صالح",
+    "fr": "Événement de sécurité non valide"
+  },
+  {
+    "en": "Could not find the build directory: ${distPath}, make sure to build the client first",
+    "ar": "تعذر العثور على مجلد البناء {0}. تأكد من بناء الواجهة أولًا.",
+    "fr": "Impossible de trouver le répertoire de build {0}. Assurez-vous d’abord de compiler le client."
+  },
+  {
+    "en": "${label} must be a positive integer",
+    "ar": "يجب أن تكون قيمة {0} عددًا صحيحًا موجبًا",
+    "fr": "{0} doit être un entier positif"
+  },
+  {
+    "en": "Stock transfer not found",
+    "ar": "لم يتم العثور على تحويل المخزون",
+    "fr": "Transfert de stock introuvable"
+  },
+  {
+    "en": "Voucher is not a stock transfer",
+    "ar": "السند ليس تحويل مخزون",
+    "fr": "La pièce n’est pas un transfert de stock"
+  },
+  {
+    "en": "Deleted stock transfers cannot be revised",
+    "ar": "لا يمكن مراجعة تحويلات المخزون المحذوفة",
+    "fr": "Les transferts de stock supprimés ne peuvent pas être révisés"
+  },
+  {
+    "en": "User ID is required",
+    "ar": "معرّف المستخدم مطلوب",
+    "fr": "L’identifiant utilisateur est requis"
+  },
+  {
+    "en": "Revision source and destination locations must be different",
+    "ar": "يجب أن يكون موقع مصدر المراجعة مختلفًا عن موقع الوجهة",
+    "fr": "Les emplacements source et destination de la révision doivent être différents"
+  },
+  {
+    "en": "Reviewer ID is required",
+    "ar": "معرّف المراجع مطلوب",
+    "fr": "L’identifiant du réviseur est requis"
+  },
+  {
+    "en": "Revision not found",
+    "ar": "لم يتم العثور على المراجعة",
+    "fr": "Révision introuvable"
+  },
+  {
+    "en": "Pending revision has no items",
+    "ar": "لا تحتوي المراجعة المعلقة على أصناف",
+    "fr": "La révision en attente ne contient aucun article"
+  },
+  {
+    "en": "Transfer ID is required",
+    "ar": "معرّف التحويل مطلوب",
+    "fr": "L’identifiant du transfert est requis"
+  },
+  {
+    "en": "User session is required",
+    "ar": "جلسة المستخدم مطلوبة",
+    "fr": "Une session utilisateur est requise"
+  },
+  {
+    "en": "POS users may only submit revisions for admin review",
+    "ar": "يمكن لمستخدمي نقطة البيع إرسال المراجعات لموافقة المسؤول فقط",
+    "fr": "Les utilisateurs du point de vente peuvent uniquement soumettre des révisions à la validation administrative"
+  },
+  {
+    "en": "POS user has no assigned source location",
+    "ar": "لا يوجد موقع مصدر معيّن لمستخدم نقطة البيع",
+    "fr": "Aucun emplacement source n’est attribué à l’utilisateur du point de vente"
+  },
+  {
+    "en": "Invalid revision data",
+    "ar": "بيانات المراجعة غير صالحة",
+    "fr": "Données de révision non valides"
+  },
+  {
+    "en": "Voucher ID is required",
+    "ar": "معرّف السند مطلوب",
+    "fr": "L’identifiant de la pièce est requis"
+  },
+  {
+    "en": "Revision ID is required",
+    "ar": "معرّف المراجعة مطلوب",
+    "fr": "L’identifiant de la révision est requis"
+  },
+  {
+    "en": "Invalid rejection data",
+    "ar": "بيانات الرفض غير صالحة",
+    "fr": "Données de rejet non valides"
+  },
+  {
+    "en": "Revision status is immutable. Approve or reject the pending revision instead.",
+    "ar": "حالة المراجعة غير قابلة للتغيير. وافق على المراجعة المعلقة أو ارفضها بدلًا من ذلك.",
+    "fr": "Le statut de la révision est immuable. Approuvez ou rejetez plutôt la révision en attente."
+  },
+  {
+    "en": "Revision history is immutable and cannot be deleted.",
+    "ar": "سجل المراجعات غير قابل للتغيير ولا يمكن حذفه.",
+    "fr": "L’historique des révisions est immuable et ne peut pas être supprimé."
+  },
+  {
+    "en": "Voucher created: ${edited.type} of $${Math.max(...edited.entries.map((e) => e.debit || e.credit))} on ${edited.date}",
+    "ar": "تم إنشاء السند: {0} بقيمة ${1} بتاريخ {2}",
+    "fr": "Pièce créée : {0} de ${1} le {2}"
+  },
+  {
+    "en": "Voucher creation failed: ${getErrorDetails(err).message}",
+    "ar": "فشل إنشاء السند: {0}",
+    "fr": "Échec de la création de la pièce : {0}"
+  },
+  {
+    "en": "Stock transfer failed: ${getErrorDetails(err).message}",
+    "ar": "فشل تحويل المخزون: {0}",
+    "fr": "Échec du transfert de stock : {0}"
+  },
+  {
+    "en": "This draft is incomplete (missing a resolved source/destination location or item quantities), so I didn't submit it. Please provide the exact source location, destination location, and item(s)/quantities.",
+    "ar": "هذه المسودة غير مكتملة (لم يُحدَّد موقع المصدر أو الوجهة أو كميات الأصناف)، لذلك لم أرسلها. يرجى تحديد موقع المصدر وموقع الوجهة والأصناف وكمياتها بدقة.",
+    "fr": "Ce brouillon est incomplet (emplacement source ou destination non résolu, ou quantités manquantes), je ne l’ai donc pas envoyé. Veuillez préciser les emplacements source et destination ainsi que les articles et leurs quantités."
+  },
+  {
+    "en": "This location is not assigned to you",
+    "ar": "هذا الموقع غير مخصص لك",
+    "fr": "Cet emplacement ne vous est pas attribué"
+  },
+  {
+    "en": "Invalid cash ledger account",
+    "ar": "حساب النقد في دفتر الأستاذ غير صالح",
+    "fr": "Compte de trésorerie du grand livre invalide"
+  },
+  {
+    "en": "Invalid company selected",
+    "ar": "الشركة المحددة غير صالحة",
+    "fr": "La société sélectionnée est invalide"
+  },
+  {
+    "en": "No access to the requested company",
+    "ar": "ليس لديك صلاحية الوصول إلى الشركة المطلوبة",
+    "fr": "Vous n’avez pas accès à la société demandée"
+  },
+  {
+    "en": "${containerNumber} - PO ${nums[0]}",
+    "ar": "{0} - أمر شراء {1}",
+    "fr": "{0} - BC {1}",
+    "opaqueCaptures": true
+  },
+  {
+    "en": "start",
+    "ar": "البداية",
+    "fr": "début"
+  },
+  {
+    "en": "today",
+    "ar": "اليوم",
+    "fr": "aujourd’hui"
+  },
+  {
+    "en": "(full history)",
+    "ar": "(السجل الكامل)",
+    "fr": "(historique complet)"
+  },
+  {
+    "en": "(${fromDate || \"start\"} → ${toDate || \"today\"})",
+    "ar": "({0} → {1})",
+    "fr": "({0} → {1})"
+  },
+  {
+    "en": "(${skipped.length} skipped)",
+    "ar": "(تم تخطي {0})",
+    "fr": "({0} ignorée(s))"
+  },
+  {
+    "en": "Unable to resolve company access",
+    "ar": "تعذر تحديد صلاحية الوصول إلى الشركة",
+    "fr": "Impossible de déterminer l’accès à l’entreprise"
+  },
+  {
+    "en": "Cross-company access requires a privileged role",
+    "ar": "الوصول بين الشركات يتطلب دورًا ذا صلاحيات",
+    "fr": "L’accès inter-entreprises requiert un rôle privilégié"
+  },
+  {
+    "en": "No access to this company",
+    "ar": "لا يوجد وصول إلى هذه الشركة",
+    "fr": "Aucun accès à cette entreprise"
+  },
+  {
+    "en": "Remote support auditing is temporarily unavailable. Control remains blocked.",
+    "ar": "تدقيق الدعم عن بعد غير متاح مؤقتًا. يبقى التحكم محظورًا.",
+    "fr": "L’audit du support à distance est temporairement indisponible. Le contrôle reste bloqué."
+  },
+  {
+    "en": "Mouse clicks are blocked on this sensitive ERP route.",
+    "ar": "نقرات الفأرة محظورة في هذا المسار الحساس من النظام.",
+    "fr": "Les clics de souris sont bloqués sur cette route ERP sensible."
+  },
+  {
+    "en": "Unable to manage keyboard control.",
+    "ar": "تعذرت إدارة التحكم بلوحة المفاتيح.",
+    "fr": "Impossible de gérer le contrôle du clavier."
+  },
+  {
+    "en": "Remote support auditing is temporarily unavailable. Keyboard control remains blocked.",
+    "ar": "تدقيق الدعم عن بعد غير متاح مؤقتًا. يبقى التحكم بلوحة المفاتيح محظورًا.",
+    "fr": "L’audit du support à distance est temporairement indisponible. Le contrôle du clavier reste bloqué."
+  },
+  {
+    "en": "Keyboard control is blocked on this sensitive ERP route.",
+    "ar": "التحكم بلوحة المفاتيح محظور في هذا المسار الحساس من النظام.",
+    "fr": "Le contrôle du clavier est bloqué sur cette route ERP sensible."
+  },
+  {
+    "en": "Developer access required.",
+    "ar": "مطلوب وصول المطور.",
+    "fr": "Accès développeur requis."
+  },
+  {
+    "en": "Invalid remote support rollout stage.",
+    "ar": "مرحلة طرح الدعم عن بعد غير صالحة.",
+    "fr": "Étape de déploiement du support à distance invalide."
+  },
+  {
+    "en": "Confirm your password before enabling remote support rollout.",
+    "ar": "أكد كلمة المرور قبل تفعيل طرح الدعم عن بعد.",
+    "fr": "Confirmez votre mot de passe avant d’activer le déploiement du support à distance."
+  },
+  {
+    "en": "Remote support auditing is unavailable. Control was not enabled.",
+    "ar": "تدقيق الدعم عن بعد غير متاح. لم يتم تفعيل التحكم.",
+    "fr": "L’audit du support à distance est indisponible. Le contrôle n’a pas été activé."
+  },
+  {
+    "en": "Frame payload is too large.",
+    "ar": "حجم بيانات الإطار كبير جدًا.",
+    "fr": "La charge utile de l’image est trop volumineuse."
+  },
+  {
+    "en": "Frame producer is sending too quickly.",
+    "ar": "مصدر الإطارات يرسل بسرعة كبيرة.",
+    "fr": "La source d’images émet trop rapidement."
+  },
+  {
+    "en": "Invalid watched user ID.",
+    "ar": "معرف المستخدم المراقب غير صالح.",
+    "fr": "Identifiant d’utilisateur surveillé invalide."
+  },
+  {
+    "en": "Remote support control is not ready for use.",
+    "ar": "التحكم بالدعم عن بعد غير جاهز للاستخدام.",
+    "fr": "Le contrôle du support à distance n’est pas prêt à l’emploi."
+  },
+  {
+    "en": "A valid company and controller are required.",
+    "ar": "مطلوب شركة ومتحكم صالحان.",
+    "fr": "Une entreprise et un contrôleur valides sont requis."
+  },
+  {
+    "en": "Remote support control has not been enabled for rollout.",
+    "ar": "لم يتم تفعيل التحكم بالدعم عن بعد للطرح.",
+    "fr": "Le contrôle du support à distance n’a pas été activé pour le déploiement."
+  },
+  {
+    "en": "Remote support control is limited to the internal rollout cohort.",
+    "ar": "التحكم بالدعم عن بعد مقتصر على مجموعة الطرح الداخلية.",
+    "fr": "Le contrôle du support à distance est réservé au groupe de déploiement interne."
+  },
+  {
+    "en": "Remote support control is not enabled for this company.",
+    "ar": "التحكم بالدعم عن بعد غير مفعّل لهذه الشركة.",
+    "fr": "Le contrôle du support à distance n’est pas activé pour cette entreprise."
+  },
+  {
+    "en": "Download Template",
+    "ar": "تنزيل القالب",
+    "fr": "Télécharger le modèle"
+  },
+  {
+    "en": "History",
+    "ar": "السجل",
+    "fr": "Historique"
+  },
+  {
+    "en": "Generate Payroll",
+    "ar": "إنشاء الرواتب",
+    "fr": "Générer la paie"
+  },
+  {
+    "en": "Payroll Records",
+    "ar": "سجلات الرواتب",
+    "fr": "Dossiers de paie"
+  },
+  {
+    "en": "Worker Master Sheet",
+    "ar": "السجل الرئيسي للعمال",
+    "fr": "Fiche principale des travailleurs"
+  },
+  {
+    "en": "Production Bonus",
+    "ar": "مكافأة الإنتاج",
+    "fr": "Prime de production"
+  },
+  {
+    "en": "Other Bonus",
+    "ar": "مكافأة أخرى",
+    "fr": "Autre prime"
+  },
+  {
+    "en": "Generating...",
+    "ar": "جارٍ الإنشاء...",
+    "fr": "Génération..."
+  },
+  {
+    "en": "Recording payment for",
+    "ar": "تسجيل الدفعة لـ",
+    "fr": "Enregistrement du paiement pour"
+  },
+  {
+    "en": "Reference / Notes",
+    "ar": "المرجع / الملاحظات",
+    "fr": "Référence / notes"
+  },
+  {
+    "en": "Effective Date",
+    "ar": "تاريخ السريان",
+    "fr": "Date d’effet"
+  },
+  {
+    "en": "Worker:",
+    "ar": "العامل:",
+    "fr": "Travailleur :"
+  },
+  {
+    "en": "Approved Production Bonus",
+    "ar": "مكافأة الإنتاج المعتمدة",
+    "fr": "Prime de production approuvée"
+  },
+  {
+    "en": "Current Net Salary",
+    "ar": "صافي الراتب الحالي",
+    "fr": "Salaire net actuel"
+  },
+  {
+    "en": "Decide all pending production bonuses before approving or paying.",
+    "ar": "احسم جميع مكافآت الإنتاج المعلقة قبل اعتماد الراتب أو دفعه.",
+    "fr": "Traitez toutes les primes de production en attente avant d’approuver ou de payer."
+  },
+  {
+    "en": "Saving...",
+    "ar": "جارٍ الحفظ...",
+    "fr": "Enregistrement..."
+  },
+  {
+    "en": "${data.length} payroll records available.",
+    "ar": "يتوفر {0} سجل رواتب.",
+    "fr": "{0} dossier(s) de paie disponible(s)."
+  },
+  {
+    "en": "Bonus",
+    "ar": "مكافأة",
+    "fr": "Prime"
+  },
+  {
+    "en": "Extra Bales",
+    "ar": "البالات الإضافية",
+    "fr": "Balles supplémentaires"
+  },
+  {
+    "en": "Optional notes for this production day…",
+    "ar": "ملاحظات اختيارية ليوم الإنتاج هذا…",
+    "fr": "Notes facultatives pour cette journée de production…"
+  },
+  {
+    "en": "Saved snapshot",
+    "ar": "لقطة محفوظة",
+    "fr": "Instantané enregistré"
+  },
+  {
+    "en": "Preview / not saved",
+    "ar": "معاينة / غير محفوظ",
+    "fr": "Aperçu / non enregistré"
+  },
+  {
+    "en": "Total Target",
+    "ar": "إجمالي الهدف",
+    "fr": "Objectif total"
+  },
+  {
+    "en": "Total Actual",
+    "ar": "الإجمالي الفعلي",
+    "fr": "Total réel"
+  },
+  {
+    "en": "Suggested Bonus",
+    "ar": "المكافأة المقترحة",
+    "fr": "Prime suggérée"
+  },
+  {
+    "en": "Bonus-Ineligible",
+    "ar": "غير مؤهل للمكافأة",
+    "fr": "Non admissible à la prime"
+  },
+  {
+    "en": "worker-assigned bales with no position",
+    "ar": "بالات معيّنة لعمال دون منصب إنتاج",
+    "fr": "balles attribuées à des travailleurs sans poste"
+  },
+  {
+    "en": "Loading position production…",
+    "ar": "جارٍ تحميل إنتاج المناصب…",
+    "fr": "Chargement de la production par poste…"
+  },
+  {
+    "en": "Team Members",
+    "ar": "أعضاء الفريق",
+    "fr": "Membres de l’équipe"
+  },
+  {
+    "en": "Extra",
+    "ar": "إضافي",
+    "fr": "Supplément"
+  },
+  {
+    "en": "Bonus Pool",
+    "ar": "إجمالي المكافأة",
+    "fr": "Enveloppe de prime"
+  },
+  {
+    "en": "Per Person",
+    "ar": "لكل شخص",
+    "fr": "Par personne"
+  },
+  {
+    "en": "Snapshotted",
+    "ar": "محفوظ كلقطة",
+    "fr": "Instantané"
+  },
+  {
+    "en": "No qualifying team members",
+    "ar": "لا يوجد أعضاء فريق مؤهلون",
+    "fr": "Aucun membre d’équipe admissible"
+  },
+  {
+    "en": "No workers to divide pool",
+    "ar": "لا يوجد عمال لتقسيم المكافأة",
+    "fr": "Aucun travailleur pour répartir la prime"
+  },
+  {
+    "en": "No target",
+    "ar": "لا يوجد هدف",
+    "fr": "Aucun objectif"
+  },
+  {
+    "en": "Target met",
+    "ar": "تم تحقيق الهدف",
+    "fr": "Objectif atteint"
+  },
+  {
+    "en": "Plan Notes",
+    "ar": "ملاحظات الخطة",
+    "fr": "Notes du plan"
+  },
+  {
+    "en": "Preview only:",
+    "ar": "معاينة فقط:",
+    "fr": "Aperçu uniquement :"
+  },
+  {
+    "en": "Production plan saved",
+    "ar": "تم حفظ خطة الإنتاج",
+    "fr": "Plan de production enregistré"
+  },
+  {
+    "en": "Team, target and bonus-rule snapshots were frozen for this date.",
+    "ar": "تم تثبيت لقطة الفريق والهدف وقاعدة المكافأة لهذا التاريخ.",
+    "fr": "Les instantanés de l’équipe, de l’objectif et de la règle de prime ont été figés pour cette date."
+  },
+  {
+    "en": "Could not save production plan",
+    "ar": "تعذر حفظ خطة الإنتاج",
+    "fr": "Impossible d’enregistrer le plan de production"
+  },
+  {
+    "en": "No previous position plan found",
+    "ar": "لم يتم العثور على خطة مناصب سابقة",
+    "fr": "Aucun plan de postes précédent trouvé"
+  },
+  {
+    "en": "Copied settings from ${data.fromDate}",
+    "ar": "تم نسخ الإعدادات من {0}",
+    "fr": "Paramètres copiés depuis le {0}"
+  },
+  {
+    "en": "Current-date team membership is kept; target/rate settings were copied.",
+    "ar": "تم الاحتفاظ بعضوية الفريق الحالية ونسخ إعدادات الهدف والمعدل.",
+    "fr": "Les membres actuels de l’équipe sont conservés ; les paramètres d’objectif et de taux ont été copiés."
+  },
+  {
+    "en": "Could not copy previous plan",
+    "ar": "تعذر نسخ الخطة السابقة",
+    "fr": "Impossible de copier le plan précédent"
+  },
+  {
+    "en": "Archive",
+    "ar": "أرشفة",
+    "fr": "Archiver"
+  },
+  {
+    "en": "e.g. T SHIRTS",
+    "ar": "مثال: T SHIRTS",
+    "fr": "ex. T SHIRTS"
+  },
+  {
+    "en": "Production Positions",
+    "ar": "مناصب الإنتاج",
+    "fr": "Postes de production"
+  },
+  {
+    "en": "Team",
+    "ar": "الفريق",
+    "fr": "Équipe"
+  },
+  {
+    "en": "Daily Target",
+    "ar": "الهدف اليومي",
+    "fr": "Objectif quotidien"
+  },
+  {
+    "en": "Loading production positions...",
+    "ar": "جارٍ تحميل مناصب الإنتاج...",
+    "fr": "Chargement des postes de production..."
+  },
+  {
+    "en": "No production positions created yet.",
+    "ar": "لم يتم إنشاء مناصب إنتاج بعد.",
+    "fr": "Aucun poste de production créé pour le moment."
+  },
+  {
+    "en": "No active team members",
+    "ar": "لا يوجد أعضاء فريق نشطون",
+    "fr": "Aucun membre d’équipe actif"
+  },
+  {
+    "en": "Position Name",
+    "ar": "اسم المنصب",
+    "fr": "Nom du poste"
+  },
+  {
+    "en": "Daily Target Bales",
+    "ar": "هدف البالات اليومي",
+    "fr": "Objectif quotidien de balles"
+  },
+  {
+    "en": "Previous targets, bonus rates and worker memberships are retained instead of being overwritten.",
+    "ar": "يتم الاحتفاظ بالأهداف السابقة ومعدلات المكافأة وعضويات العمال بدلاً من استبدالها.",
+    "fr": "Les objectifs précédents, les taux de prime et les affectations des travailleurs sont conservés au lieu d’être remplacés."
+  },
+  {
+    "en": "Loading history...",
+    "ar": "جارٍ تحميل السجل...",
+    "fr": "Chargement de l’historique..."
+  },
+  {
+    "en": "Rule Versions",
+    "ar": "إصدارات القاعدة",
+    "fr": "Versions de la règle"
+  },
+  {
+    "en": "Target:",
+    "ar": "الهدف:",
+    "fr": "Objectif :"
+  },
+  {
+    "en": "No rule history.",
+    "ar": "لا يوجد سجل للقواعد.",
+    "fr": "Aucun historique de règle."
+  },
+  {
+    "en": "Membership History",
+    "ar": "سجل العضوية",
+    "fr": "Historique des affectations"
+  },
+  {
+    "en": "No membership history.",
+    "ar": "لا يوجد سجل للعضوية.",
+    "fr": "Aucun historique d’affectation."
+  },
+  {
+    "en": "Set the team, daily bale target and standard bonus paid for every bale above target.",
+    "ar": "حدد الفريق وهدف البالات اليومي والمكافأة القياسية لكل بالة تتجاوز الهدف.",
+    "fr": "Définissez l’équipe, l’objectif quotidien de balles et la prime standard versée pour chaque balle au-dessus de l’objectif."
+  },
+  {
+    "en": "Changes use an effective date so earlier production history is not rewritten. Workers may belong to multiple positions.",
+    "ar": "تستخدم التغييرات تاريخ سريان حتى لا يُعاد كتابة سجل الإنتاج السابق. ويمكن للعامل الانتماء إلى عدة مناصب.",
+    "fr": "Les modifications utilisent une date d’effet afin de ne pas réécrire l’historique de production. Un travailleur peut appartenir à plusieurs postes."
+  },
+  {
+    "en": "Could not save",
+    "ar": "تعذر الحفظ",
+    "fr": "Impossible d’enregistrer"
+  },
+  {
+    "en": "Production position archived",
+    "ar": "تمت أرشفة منصب الإنتاج",
+    "fr": "Poste de production archivé"
+  },
+  {
+    "en": "History and prior memberships were preserved.",
+    "ar": "تم الاحتفاظ بالسجل والعضويات السابقة.",
+    "fr": "L’historique et les affectations antérieures ont été conservés."
+  },
+  {
+    "en": "Could not archive",
+    "ar": "تعذرت الأرشفة",
+    "fr": "Impossible d’archiver"
+  },
+  {
+    "en": "Position name is required",
+    "ar": "اسم المنصب مطلوب",
+    "fr": "Le nom du poste est requis"
+  },
+  {
+    "en": "Target bales must be a whole number of 0 or more",
+    "ar": "يجب أن يكون هدف البالات عدداً صحيحاً يساوي 0 أو أكثر",
+    "fr": "L’objectif de balles doit être un nombre entier supérieur ou égal à 0"
+  },
+  {
+    "en": "Bonus per extra bale must be 0 or more",
+    "ar": "يجب أن تكون مكافأة كل بالة إضافية 0 أو أكثر",
+    "fr": "La prime par balle supplémentaire doit être supérieure ou égale à 0"
+  },
+  {
+    "en": "Choose production position...",
+    "ar": "اختر منصب الإنتاج...",
+    "fr": "Choisir le poste de production..."
+  },
+  {
+    "en": "Production Position",
+    "ar": "منصب الإنتاج",
+    "fr": "Poste de production"
+  },
+  {
+    "en": "Auto",
+    "ar": "تلقائي",
+    "fr": "Auto"
+  },
+  {
+    "en": "No bonus attribution",
+    "ar": "لا يوجد إسناد للمكافأة",
+    "fr": "Aucune attribution de prime"
+  },
+  {
+    "en": "Single-position workers are assigned automatically. Choose the position only when a worker belongs to more than one.",
+    "ar": "يتم تعيين العمال ذوي المنصب الواحد تلقائياً. اختر المنصب فقط عندما ينتمي العامل إلى أكثر من منصب.",
+    "fr": "Les travailleurs ayant un seul poste sont affectés automatiquement. Choisissez le poste uniquement lorsqu’un travailleur en a plusieurs."
+  },
+  {
+    "en": "No production position — bonus ineligible",
+    "ar": "لا يوجد منصب إنتاج — غير مؤهل للمكافأة",
+    "fr": "Aucun poste de production — non admissible à la prime"
+  },
+  {
+    "en": "Production positions are still loading",
+    "ar": "لا تزال مناصب الإنتاج قيد التحميل",
+    "fr": "Les postes de production sont encore en cours de chargement"
+  },
+  {
+    "en": "The worker-to-position assignments must be loaded before Stock Entry can be saved.",
+    "ar": "يجب تحميل تعيينات العمال للمناصب قبل حفظ إدخال المخزون.",
+    "fr": "Les affectations travailleurs-postes doivent être chargées avant d’enregistrer l’entrée de stock."
+  },
+  {
+    "en": "Production Position required",
+    "ar": "منصب الإنتاج مطلوب",
+    "fr": "Poste de production requis"
+  },
+  {
+    "en": "${item.product.name} is assigned to a worker who belongs to multiple production positions. Choose the correct position first.",
+    "ar": "تم تعيين {0} لعامل ينتمي إلى عدة مناصب إنتاج. اختر المنصب الصحيح أولاً.",
+    "fr": "{0} est attribué à un travailleur appartenant à plusieurs postes de production. Choisissez d’abord le bon poste."
+  },
+  {
+    "en": "Production Position changed",
+    "ar": "تم تغيير منصب الإنتاج",
+    "fr": "Poste de production modifié"
+  },
+  {
+    "en": "The saved position for ${item.product.name} is no longer valid on ${entryDate}. Choose it again.",
+    "ar": "المنصب المحفوظ لـ {0} لم يعد صالحاً بتاريخ {1}. اختره من جديد.",
+    "fr": "Le poste enregistré pour {0} n’est plus valide au {1}. Choisissez-le à nouveau."
+  },
+  {
+    "en": "Loading production bonus suggestions…",
+    "ar": "جارٍ تحميل مقترحات مكافأة الإنتاج…",
+    "fr": "Chargement des suggestions de prime de production…"
+  },
+  {
+    "en": "Reject All",
+    "ar": "رفض الكل",
+    "fr": "Tout rejeter"
+  },
+  {
+    "en": "Approve All",
+    "ar": "اعتماد الكل",
+    "fr": "Tout approuver"
+  },
+  {
+    "en": "Suggested",
+    "ar": "مقترح",
+    "fr": "Suggéré"
+  },
+  {
+    "en": "Calculated from saved position targets and attributed Stock Entry bales.",
+    "ar": "محسوبة من أهداف المناصب المحفوظة والبالات المنسوبة في إدخال المخزون.",
+    "fr": "Calculée à partir des objectifs de poste enregistrés et des balles attribuées dans l’entrée de stock."
+  },
+  {
+    "en": "No production bonus was generated for this worker in this payroll period.",
+    "ar": "لم يتم إنشاء مكافأة إنتاج لهذا العامل في فترة الرواتب هذه.",
+    "fr": "Aucune prime de production n’a été générée pour ce travailleur sur cette période de paie."
+  },
+  {
+    "en": "Reject",
+    "ar": "رفض",
+    "fr": "Rejeter"
+  },
+  {
+    "en": "Production bonus decisions are locked once payroll leaves Draft status.",
+    "ar": "تُقفل قرارات مكافأة الإنتاج بمجرد خروج الراتب من حالة المسودة.",
+    "fr": "Les décisions de prime de production sont verrouillées dès que la paie quitte le statut Brouillon."
+  },
+  {
+    "en": "Production bonus update failed",
+    "ar": "فشل تحديث مكافأة الإنتاج",
+    "fr": "Échec de la mise à jour de la prime de production"
+  },
+  {
+    "en": "Review production bonus",
+    "ar": "مراجعة مكافأة الإنتاج",
+    "fr": "Examiner la prime de production"
+  },
+  {
+    "en": "Production Bonus Review",
+    "ar": "مراجعة مكافأة الإنتاج",
+    "fr": "Examen de la prime de production"
+  },
+  {
+    "en": "Payroll record not found",
+    "ar": "لم يتم العثور على سجل الرواتب",
+    "fr": "Dossier de paie introuvable"
+  },
+  {
+    "en": "Invalid payroll id",
+    "ar": "معرّف الرواتب غير صالح",
+    "fr": "Identifiant de paie invalide"
+  },
+  {
+    "en": "decision must be APPROVED or REJECTED",
+    "ar": "يجب أن يكون القرار APPROVED أو REJECTED",
+    "fr": "la décision doit être APPROVED ou REJECTED"
+  },
+  {
+    "en": "Choose at least one production bonus allocation",
+    "ar": "اختر تخصيصاً واحداً على الأقل لمكافأة الإنتاج",
+    "fr": "Choisissez au moins une attribution de prime de production"
+  },
+  {
+    "en": "Production bonus decisions can only be changed while payroll is DRAFT",
+    "ar": "يمكن تغيير قرارات مكافأة الإنتاج فقط عندما تكون الرواتب في حالة DRAFT",
+    "fr": "Les décisions de prime de production ne peuvent être modifiées que lorsque la paie est en statut DRAFT"
+  },
+  {
+    "en": "No matching production bonus allocations were found on this payroll",
+    "ar": "لم يتم العثور على تخصيصات مكافأة إنتاج مطابقة في هذه الرواتب",
+    "fr": "Aucune attribution de prime de production correspondante n’a été trouvée sur cette paie"
+  },
+  {
+    "en": "Decide the ${productionTotals.pendingCount} pending production bonus item(s) before approving or paying this payroll.",
+    "ar": "احسم {0} من عناصر مكافأة الإنتاج المعلقة قبل اعتماد هذه الرواتب أو دفعها.",
+    "fr": "Traitez les {0} élément(s) de prime de production en attente avant d’approuver ou de payer cette paie."
+  },
+  {
+    "en": "Other bonus must be 0 or more",
+    "ar": "يجب أن تكون المكافأة الأخرى 0 أو أكثر",
+    "fr": "L’autre prime doit être supérieure ou égale à 0"
+  },
+  {
+    "en": "Total bonuses cannot be lower than the approved production bonus ($${approvedProductionBonus.toFixed(2)}).",
+    "ar": "لا يمكن أن يكون إجمالي المكافآت أقل من مكافأة الإنتاج المعتمدة (${0}).",
+    "fr": "Le total des primes ne peut pas être inférieur à la prime de production approuvée (${0})."
+  },
+  {
+    "en": "Payroll numeric values are invalid",
+    "ar": "القيم الرقمية للرواتب غير صالحة",
+    "fr": "Les valeurs numériques de la paie sont invalides"
+  },
+  {
+    "en": "Payroll #${id} status changed from ${current.status} to ${status}",
+    "ar": "تغيرت حالة الرواتب رقم {0} من {1} إلى {2}",
+    "fr": "Le statut de la paie n° {0} est passé de {1} à {2}"
+  },
+  {
+    "en": "Production position not found",
+    "ar": "لم يتم العثور على منصب الإنتاج",
+    "fr": "Poste de production introuvable"
+  },
+  {
+    "en": "One or more selected workers are inactive or belong to another company",
+    "ar": "عامل واحد أو أكثر من العمال المحددين غير نشط أو يتبع شركة أخرى",
+    "fr": "Un ou plusieurs travailleurs sélectionnés sont inactifs ou appartiennent à une autre société"
+  },
+  {
+    "en": "Effective date cannot be before the current rule start (${current.effectiveFrom})",
+    "ar": "لا يمكن أن يكون تاريخ السريان قبل بداية القاعدة الحالية ({0})",
+    "fr": "La date d’effet ne peut pas précéder le début de la règle actuelle ({0})"
+  },
+  {
+    "en": "Effective date cannot precede an active membership start",
+    "ar": "لا يمكن أن يسبق تاريخ السريان بداية عضوية نشطة",
+    "fr": "La date d’effet ne peut pas précéder le début d’une affectation active"
+  },
+  {
+    "en": "Date must be YYYY-MM-DD",
+    "ar": "يجب أن يكون التاريخ بصيغة YYYY-MM-DD",
+    "fr": "La date doit être au format YYYY-MM-DD"
+  },
+  {
+    "en": "One or more production positions belong to another company or do not exist",
+    "ar": "منصب إنتاج واحد أو أكثر يتبع شركة أخرى أو غير موجود",
+    "fr": "Un ou plusieurs postes de production appartiennent à une autre société ou n’existent pas"
+  },
+  {
+    "en": "entries must be an array",
+    "ar": "يجب أن تكون entries مصفوفة",
+    "fr": "entries doit être un tableau"
+  },
+  {
+    "en": "Invalid production position",
+    "ar": "منصب إنتاج غير صالح",
+    "fr": "Poste de production invalide"
+  },
+  {
+    "en": "Duplicate production position in plan",
+    "ar": "منصب إنتاج مكرر في الخطة",
+    "fr": "Poste de production en double dans le plan"
+  },
+  {
+    "en": "Target bales must be a whole number from 0 to 100000",
+    "ar": "يجب أن يكون هدف البالات عدداً صحيحاً من 0 إلى 100000",
+    "fr": "L’objectif de balles doit être un nombre entier compris entre 0 et 100000"
+  },
+  {
+    "en": "Could not resolve production plan",
+    "ar": "تعذر تحديد خطة الإنتاج",
+    "fr": "Impossible de résoudre le plan de production"
+  },
+  {
+    "en": "One or more payroll records were not found",
+    "ar": "لم يتم العثور على سجل واحد أو أكثر من سجلات الرواتب",
+    "fr": "Un ou plusieurs dossiers de paie sont introuvables"
+  },
+  {
+    "en": "Decide pending production bonuses before paying payroll (${pending.length} payroll record${pending.length === 1 ? \"\" : \"s\"}, $${pendingAmount.toFixed(2)} pending).",
+    "ar": "احسم مكافآت الإنتاج المعلقة قبل دفع الرواتب ({0} سجل رواتب، ${2} معلقة).",
+    "fr": "Traitez les primes de production en attente avant de payer la paie ({0} dossier(s), ${2} en attente)."
+  },
+  {
+    "en": "Valid payrollIds required",
+    "ar": "مطلوب payrollIds صالح",
+    "fr": "Des payrollIds valides sont requis"
+  },
+  {
+    "en": "Payroll bulk paid: ${normalizedIds.length} worker${normalizedIds.length !== 1 ? \"s\" : \"\"}",
+    "ar": "تم دفع الرواتب جماعياً لـ {0} عامل{1}",
+    "fr": "Paie groupée versée à {0} travailleur{1}"
+  },
+  {
+    "en": "A production position cannot be assigned without a worker",
+    "ar": "لا يمكن تعيين منصب إنتاج دون عامل",
+    "fr": "Un poste de production ne peut pas être attribué sans travailleur"
+  },
+  {
+    "en": "Invalid worker selection",
+    "ar": "اختيار العامل غير صالح",
+    "fr": "Sélection de travailleur invalide"
+  },
+  {
+    "en": "Selected worker is inactive or belongs to another company",
+    "ar": "العامل المحدد غير نشط أو يتبع شركة أخرى",
+    "fr": "Le travailleur sélectionné est inactif ou appartient à une autre société"
+  },
+  {
+    "en": "Invalid production position selected for ${worker.fullName}",
+    "ar": "تم اختيار منصب إنتاج غير صالح للعامل {0}",
+    "fr": "Poste de production invalide sélectionné pour {0}"
+  },
+  {
+    "en": "${worker.fullName} is not assigned to the selected production position on ${stockEntryDate}",
+    "ar": "العامل {0} غير معيّن في منصب الإنتاج المحدد بتاريخ {1}",
+    "fr": "{0} n’est pas affecté au poste de production sélectionné au {1}"
+  },
+  {
+    "en": "${worker.fullName} belongs to multiple production positions on ${stockEntryDate}. Select a Production Position before saving Stock Entry.",
+    "ar": "العامل {0} ينتمي إلى عدة مناصب إنتاج بتاريخ {1}. اختر منصب الإنتاج قبل حفظ إدخال المخزون.",
+    "fr": "{0} appartient à plusieurs postes de production au {1}. Sélectionnez un poste de production avant d’enregistrer l’entrée de stock."
+  },
+  {
+    "en": "Payroll generated — Worker #${worker.id} (${worker.fullName || worker.employeeCode || \"\"}). Period: ${input.startDate} to ${input.endDate}. Net: $${finalNetSalary.toFixed(2)}",
+    "ar": "تم إنشاء الرواتب — العامل رقم {0} ({1}). الفترة: {2} إلى {3}. الصافي: ${4}",
+    "fr": "Paie générée — Travailleur n° {0} ({1}). Période : {2} à {3}. Net : ${4}"
+  },
+  {
+    "en": "Could not create production bonus proposal",
+    "ar": "تعذر إنشاء مقترح مكافأة الإنتاج",
+    "fr": "Impossible de créer la proposition de prime de production"
+  },
+  {
+    "en": "Failed to load location summary (${response.status})",
+    "ar": "فشل تحميل ملخص المواقع ({0})",
+    "fr": "Échec du chargement du récapitulatif des emplacements ({0})"
+  },
+  {
+    "en": "groupId is required for profile=group",
+    "ar": "groupId مطلوب عندما يكون profile=group",
+    "fr": "groupId est requis lorsque profile=group"
+  },
+  {
+    "en": "Stock group not found",
+    "ar": "لم يتم العثور على مجموعة المخزون",
+    "fr": "Groupe de stock introuvable"
+  },
+  {
+    "en": "Barcode code is required",
+    "ar": "رمز الباركود مطلوب",
+    "fr": "Le code-barres est requis"
+  },
+  {
+    "en": "Barcode code is too long",
+    "ar": "رمز الباركود طويل جدًا",
+    "fr": "Le code-barres est trop long"
+  },
+  {
+    "en": "format must be svg or png",
+    "ar": "يجب أن يكون التنسيق svg أو png",
+    "fr": "Le format doit être svg ou png"
+  },
+  {
+    "en": "Invalid section",
+    "ar": "قسم غير صالح",
+    "fr": "Section invalide"
+  },
+  {
+    "en": "Invalid productId",
+    "ar": "معرّف المنتج غير صالح",
+    "fr": "productId invalide"
+  },
+  {
+    "en": "No location found for this user",
+    "ar": "لم يتم العثور على موقع لهذا المستخدم",
+    "fr": "Aucun emplacement trouvé pour cet utilisateur"
+  },
+  {
+    "en": "Location not found",
+    "ar": "لم يتم العثور على الموقع",
+    "fr": "Emplacement introuvable"
+  },
+  {
+    "en": "No WhatsApp group configured for this location",
+    "ar": "لم يتم إعداد مجموعة واتساب لهذا الموقع",
+    "fr": "Aucun groupe WhatsApp configuré pour cet emplacement"
+  },
+  {
+    "en": "PDF pagination error detected: ${pageCount} pages generated for ${rowCount} stock items (expected ≤${maxAllowedPages}). Report not sent to WhatsApp.",
+    "ar": "تم اكتشاف خطأ في تقسيم صفحات PDF: تم إنشاء {0} صفحة لـ {1} عنصر مخزون (المتوقع ≤{2}). لم يتم إرسال التقرير إلى واتساب.",
+    "fr": "Erreur de pagination PDF détectée : {0} pages générées pour {1} articles en stock (≤{2} attendu). Le rapport n’a pas été envoyé sur WhatsApp."
+  },
+  {
+    "en": "voucherId is required",
+    "ar": "voucherId مطلوب",
+    "fr": "voucherId est requis"
+  },
+  {
+    "en": "Invalid voucherId",
+    "ar": "voucherId غير صالح",
+    "fr": "voucherId invalide"
+  },
+  {
+    "en": "Voucher has no location",
+    "ar": "القسيمة ليس لها موقع",
+    "fr": "Le bon n’a aucun emplacement"
+  },
+  {
+    "en": "PDF generation failed: invalid or empty PDF",
+    "ar": "فشل إنشاء PDF: الملف غير صالح أو فارغ",
+    "fr": "Échec de génération du PDF : PDF invalide ou vide"
+  },
+  {
+    "en": "PDF page count (${pageCount}) is excessive for ${itemCount} items — aborting WhatsApp send",
+    "ar": "عدد صفحات PDF ({0}) كبير جدًا بالنسبة إلى {1} عنصر — تم إيقاف الإرسال عبر واتساب",
+    "fr": "Le nombre de pages PDF ({0}) est excessif pour {1} articles — envoi WhatsApp annulé"
+  },
+  {
+    "en": "pdfBase64 is required",
+    "ar": "pdfBase64 مطلوب",
+    "fr": "pdfBase64 est requis"
+  },
+  {
+    "en": "locationId is required",
+    "ar": "locationId مطلوب",
+    "fr": "locationId est requis"
+  },
+  {
+    "en": "No WhatsApp target configured for this account",
+    "ar": "لم يتم إعداد وجهة واتساب لهذا الحساب",
+    "fr": "Aucune destination WhatsApp configurée pour ce compte"
+  },
+  {
+    "en": "Green API blocked this WhatsApp group because the configured Developer plan has reached its monthly chat limit. The ERP also tried its fallback delivery path. Configure/upgrade an instance that is allowed to message this group.",
+    "ar": "حظرت Green API مجموعة واتساب هذه لأن خطة المطور المهيأة وصلت إلى حد المحادثات الشهري. حاول نظام ERP أيضًا مسار الإرسال الاحتياطي. قم بتهيئة أو ترقية مثيل مسموح له بمراسلة هذه المجموعة.",
+    "fr": "Green API a bloqué ce groupe WhatsApp car le forfait Developer configuré a atteint sa limite mensuelle de conversations. L’ERP a également essayé le mode d’envoi de secours. Configurez ou mettez à niveau une instance autorisée à envoyer des messages à ce groupe."
+  },
+  {
+    "en": "Green API monthly quota has been reached. The ERP also tried its fallback delivery path, but the provider still blocked the send.",
+    "ar": "تم بلوغ الحصة الشهرية لـ Green API. حاول نظام ERP أيضًا مسار الإرسال الاحتياطي، لكن المزود ما زال يمنع الإرسال.",
+    "fr": "Le quota mensuel de Green API a été atteint. L’ERP a également essayé le mode d’envoi de secours, mais le fournisseur bloque toujours l’envoi."
+  },
+  {
+    "en": "Invalid companyId in request path.",
+    "ar": "معرّف الشركة غير صالح في مسار الطلب.",
+    "fr": "Identifiant de société invalide dans le chemin de la requête."
+  },
+  {
+    "en": "Container \"${containerNumber}\" already has ${existingPOs.length} PO(s) imported (${existingPOs.map((p) => p.poNumber).join(\", \")}). To avoid duplicates, please delete the existing POs first or use a different container number.",
+    "ar": "تحتوي الحاوية «{0}» بالفعل على {1} أمر شراء مستورد ({2}). لتجنب التكرار، احذف أوامر الشراء الحالية أولاً أو استخدم رقم حاوية مختلفًا.",
+    "fr": "Le conteneur « {0} » contient déjà {1} bon(s) de commande importé(s) ({2}). Pour éviter les doublons, supprimez d’abord les bons existants ou utilisez un autre numéro de conteneur."
+  },
+  {
+    "en": "startDate cannot be after endDate",
+    "ar": "لا يمكن أن يكون تاريخ البدء بعد تاريخ الانتهاء",
+    "fr": "La date de début ne peut pas être postérieure à la date de fin"
+  },
+  {
+    "en": "Statement PDF generation returned an invalid or empty PDF buffer",
+    "ar": "أعاد إنشاء كشف الحساب PDF ملف PDF غير صالح أو فارغ",
+    "fr": "La génération du relevé PDF a renvoyé un PDF invalide ou vide"
+  },
+  {
+    "en": "Stock transfer belongs to a different company",
+    "ar": "تحويل المخزون يخص شركة أخرى",
+    "fr": "Le transfert de stock appartient à une autre société"
+  },
+  {
+    "en": "Revision item or source location is outside the current company",
+    "ar": "صنف المراجعة أو موقع المصدر خارج نطاق الشركة الحالية",
+    "fr": "L’article de la révision ou l’emplacement source se trouve en dehors de la société actuelle"
+  },
+  {
+    "en": "Transfer changed while saving the revision. Reload the transfer and try again.",
+    "ar": "تغيّر التحويل أثناء حفظ المراجعة. أعد تحميل التحويل وحاول مرة أخرى.",
+    "fr": "Le transfert a changé pendant l’enregistrement de la révision. Rechargez le transfert et réessayez."
+  },
+  {
+    "en": "Revision is stale for item ${result.stockItemId} at source ${result.sourceLocationId}. Expected ${result.expected} or saved value ${result.proposed}, current transfer quantity is ${result.current}.",
+    "ar": "المراجعة قديمة للصنف {0} في المصدر {1}. المتوقع {2} أو القيمة المحفوظة {3}، وكمية التحويل الحالية هي {4}.",
+    "fr": "La révision est obsolète pour l’article {0} à la source {1}. Attendu {2} ou valeur enregistrée {3}, la quantité de transfert actuelle est {4}."
+  },
+  {
+    "en": "Failed to save stock transfer revision",
+    "ar": "فشل حفظ مراجعة تحويل المخزون",
+    "fr": "Échec de l’enregistrement de la révision du transfert de stock"
+  },
+  {
+    "en": "Failed to create stock transfer revision",
+    "ar": "فشل إنشاء مراجعة تحويل المخزون",
+    "fr": "Échec de la création de la révision du transfert de stock"
+  },
+  {
+    "en": "Password must be at least 6 characters",
+    "ar": "يجب ألا تقل كلمة المرور عن 6 أحرف",
+    "fr": "Le mot de passe doit comporter au moins 6 caractères"
+  },
+  {
+    "en": "User not found in this company",
+    "ar": "لم يتم العثور على المستخدم في هذه الشركة",
+    "fr": "Utilisateur introuvable dans cette société"
+  },
+  {
+    "en": "Cannot modify this account",
+    "ar": "لا يمكن تعديل هذا الحساب",
+    "fr": "Impossible de modifier ce compte"
+  },
+  {
+    "en": "Only Developer can change global user credentials",
+    "ar": "يمكن للمطور فقط تغيير بيانات اعتماد المستخدم العامة",
+    "fr": "Seul le Développeur peut modifier les identifiants globaux de l’utilisateur"
+  },
+  {
+    "en": "You cannot remove your own account",
+    "ar": "لا يمكنك إزالة حسابك الخاص",
+    "fr": "Vous ne pouvez pas supprimer votre propre compte"
+  },
+  {
+    "en": "Cannot remove this account",
+    "ar": "لا يمكن إزالة هذا الحساب",
+    "fr": "Impossible de supprimer ce compte"
+  },
+  {
+    "en": "User access removed from this company",
+    "ar": "تمت إزالة وصول المستخدم من هذه الشركة",
+    "fr": "L’accès de l’utilisateur a été supprimé de cette société"
+  },
+  {
+    "en": "Browser mutation request contained an invalid Origin or Referer.",
+    "ar": "احتوى طلب تعديل المتصفح على قيمة Origin أو Referer غير صالحة.",
+    "fr": "La requête de modification du navigateur contenait un en-tête Origin ou Referer non valide."
+  },
+  {
+    "en": "Article code for grade ${grade} must start with ${targetPrefix}",
+    "ar": "يجب أن يبدأ رمز الصنف للدرجة {0} بالبادئة {1}",
+    "fr": "Le code article de la qualité {0} doit commencer par {1}"
+  },
+  {
+    "en": "Row ${rowNumber}: ${label} is not a valid number",
+    "ar": "الصف {0}: {1} ليس رقمًا صالحًا",
+    "fr": "Ligne {0} : {1} n’est pas un nombre valide"
+  },
+  {
+    "en": "Row ${rowNumber}: ${label} must be zero or greater",
+    "ar": "الصف {0}: يجب أن يكون {1} صفرًا أو أكبر",
+    "fr": "Ligne {0} : {1} doit être supérieur ou égal à zéro"
+  },
+  {
+    "en": "Row ${rowNumber}: ${label} is too large",
+    "ar": "الصف {0}: {1} كبير جدًا",
+    "fr": "Ligne {0} : {1} est trop grand"
+  },
+  {
+    "en": "Invalid supplier or proforma id",
+    "ar": "معرّف المورد أو الفاتورة المبدئية غير صالح",
+    "fr": "Identifiant de fournisseur ou de proforma non valide"
+  },
+  {
+    "en": "Import is limited to ${MAX_IMPORT_LINES.toLocaleString()} lines at a time",
+    "ar": "الاستيراد محدود بـ {0} سطر في المرة الواحدة",
+    "fr": "L’import est limité à {0} lignes à la fois"
+  },
+  {
+    "en": "Import stopped: ${reported}${suffix}",
+    "ar": "توقف الاستيراد: {0}{1}",
+    "fr": "Import interrompu : {0}{1}"
+  },
+  {
+    "en": "Import could not be saved. No rows were imported. Check the spreadsheet values and try again.",
+    "ar": "تعذر حفظ الاستيراد. لم يتم استيراد أي صفوف. تحقق من قيم الجدول وحاول مرة أخرى.",
+    "fr": "L’import n’a pas pu être enregistré. Aucune ligne n’a été importée. Vérifiez les valeurs du tableur et réessayez."
+  },
+  {
+    "en": "The rows were imported but the proforma could not be reloaded. Refresh the page instead of importing again.",
+    "ar": "تم استيراد الصفوف لكن تعذر إعادة تحميل الفاتورة المبدئية. حدّث الصفحة بدلاً من الاستيراد مرة أخرى.",
+    "fr": "Les lignes ont été importées mais le proforma n’a pas pu être rechargé. Actualisez la page au lieu de relancer l’import."
+  },
+  {
+    "en": "ERP voucher created",
+    "ar": "تم إنشاء قيد في النظام",
+    "fr": "Écriture ERP créée"
+  },
+  {
+    "en": "ERP voucher posted",
+    "ar": "تم ترحيل قيد في النظام",
+    "fr": "Écriture ERP comptabilisée"
+  },
+  {
+    "en": "ERP credit/debit note created",
+    "ar": "تم إنشاء إشعار دائن أو مدين في النظام",
+    "fr": "Avoir/note de débit ERP créé"
+  },
+  {
+    "en": "ERP credit/debit note updated",
+    "ar": "تم تعديل إشعار دائن أو مدين في النظام",
+    "fr": "Avoir/note de débit ERP modifié"
+  },
+  {
+    "en": "ERP stock adjustment created",
+    "ar": "تم إنشاء تسوية مخزون في النظام",
+    "fr": "Ajustement de stock ERP créé"
+  },
+  {
+    "en": "ERP stock adjustment updated",
+    "ar": "تم تعديل تسوية مخزون في النظام",
+    "fr": "Ajustement de stock ERP modifié"
+  },
+  {
+    "en": "ERP purchase order imported",
+    "ar": "تم استيراد أمر شراء في النظام",
+    "fr": "Bon de commande ERP importé"
+  },
+  {
+    "en": "ERP purchase order updated",
+    "ar": "تم تعديل أمر شراء في النظام",
+    "fr": "Bon de commande ERP modifié"
+  },
+  {
+    "en": "ERP purchase order deleted",
+    "ar": "تم حذف أمر شراء في النظام",
+    "fr": "Bon de commande ERP supprimé"
+  },
+  {
+    "en": "ERP voucher updated",
+    "ar": "تم تعديل قيد في النظام",
+    "fr": "Écriture ERP modifiée"
+  },
+  {
+    "en": "ERP voucher deleted",
+    "ar": "تم حذف قيد في النظام",
+    "fr": "Écriture ERP supprimée"
+  },
+  {
+    "en": "ERP payment posted",
+    "ar": "تم ترحيل دفعة في النظام",
+    "fr": "Paiement ERP comptabilisé"
+  },
+  {
+    "en": "ERP receipt posted",
+    "ar": "تم ترحيل قبض في النظام",
+    "fr": "Encaissement ERP comptabilisé"
+  },
+  {
+    "en": "ERP customer payment overdue",
+    "ar": "تأخر سداد العميل في النظام",
+    "fr": "Paiement client ERP en retard"
+  },
+  {
+    "en": "ERP reconciliation discrepancy",
+    "ar": "اختلاف مطابقة في النظام",
+    "fr": "Écart de rapprochement ERP"
+  },
+  {
+    "en": "ERP FX revaluation posted",
+    "ar": "تم ترحيل إعادة تقييم العملات في النظام",
+    "fr": "Réévaluation de change ERP comptabilisée"
+  },
+  {
+    "en": "Intercompany payment confirmed",
+    "ar": "تم تأكيد دفعة بين الشركات",
+    "fr": "Paiement intersociétés confirmé"
+  },
+  {
+    "en": "${discrepancyCount} accounting/inventory reconciliation discrepancy(s) detected",
+    "ar": "تم اكتشاف {0} فروقات بين المحاسبة والمخزون",
+    "fr": "{0} écart(s) de rapprochement comptabilité/stock détecté(s)"
+  },
+  {
+    "en": "${row.legal_name} — outstanding customer balance past ${dueDate}",
+    "ar": "{0} — رصيد مستحق بعد {1}",
+    "fr": "{0} — solde client impayé depuis le {1}"
+  },
+  {
+    "en": "PO Import company scope does not match the active company.",
+    "ar": "نطاق شركة استيراد أمر الشراء لا يطابق الشركة النشطة.",
+    "fr": "Le périmètre de société de l’import du bon de commande ne correspond pas à la société active."
+  },
+  {
+    "en": "Upload company scope does not match the active company.",
+    "ar": "نطاق شركة الرفع لا يطابق الشركة النشطة.",
+    "fr": "Le périmètre de société du téléversement ne correspond pas à la société active."
+  },
+  {
+    "en": "The selected parent freight account does not belong to the linked parent company",
+    "ar": "حساب الشحن الخاص بالشركة الأم المحدد لا ينتمي إلى الشركة الأم المرتبطة",
+    "fr": "Le compte de fret de la société mère sélectionné n’appartient pas à la société mère liée"
+  },
+  {
+    "en": "endDate must be a single YYYY-MM-DD value",
+    "ar": "يجب أن تكون endDate قيمة واحدة بالتنسيق YYYY-MM-DD",
+    "fr": "endDate doit être une valeur unique au format YYYY-MM-DD"
+  },
+  {
+    "en": "startDate must be a single YYYY-MM-DD value",
+    "ar": "يجب أن تكون startDate قيمة واحدة بالتنسيق YYYY-MM-DD",
+    "fr": "startDate doit être une valeur unique au format YYYY-MM-DD"
+  },
+  {
+    "en": "lang must be a single string value",
+    "ar": "يجب أن تكون lang قيمة نصية واحدة",
+    "fr": "lang doit être une chaîne de caractères unique"
+  },
+  {
+    "en": "accountType must be a single string value",
+    "ar": "يجب أن تكون accountType قيمة نصية واحدة",
+    "fr": "accountType doit être une chaîne de caractères unique"
+  },
+  {
+    "en": "stockItemId must be a single positive integer",
+    "ar": "يجب أن تكون stockItemId عددًا صحيحًا موجبًا واحدًا",
+    "fr": "stockItemId doit être un entier positif unique"
+  },
+  {
+    "en": "locationId must be a single positive integer",
+    "ar": "يجب أن تكون locationId عددًا صحيحًا موجبًا واحدًا",
+    "fr": "locationId doit être un entier positif unique"
+  },
+  {
+    "en": "Invalid inventory movement date range",
+    "ar": "نطاق تاريخ حركة المخزون غير صالح",
+    "fr": "Plage de dates de mouvement de stock invalide"
+  },
+  {
+    "en": "stockItemId, year, month must be single integer values",
+    "ar": "يجب أن تكون stockItemId وyear وmonth قيمًا صحيحة مفردة",
+    "fr": "stockItemId, year et month doivent être des valeurs entières uniques"
+  },
+  {
+    "en": "year must be a valid four-digit year",
+    "ar": "يجب أن تكون year سنة صالحة من أربعة أرقام",
+    "fr": "year doit être une année valide à quatre chiffres"
+  },
+  {
+    "en": "month must be between 1 and 12",
+    "ar": "يجب أن تكون month بين 1 و12",
+    "fr": "month doit être compris entre 1 et 12"
+  },
+  {
+    "en": "fromDate and toDate must each be a single YYYY-MM-DD value",
+    "ar": "يجب أن تكون كل من fromDate وtoDate قيمة واحدة بالتنسيق YYYY-MM-DD",
+    "fr": "fromDate et toDate doivent chacun être une valeur unique au format YYYY-MM-DD"
+  },
+  {
+    "en": "cashAccountId must be a single positive integer",
+    "ar": "يجب أن تكون cashAccountId عددًا صحيحًا موجبًا واحدًا",
+    "fr": "cashAccountId doit être un entier positif unique"
+  },
+  {
+    "en": "Configured intercompany credit account ${configuredAccountId} is missing, inactive, or belongs to another company",
+    "ar": "حساب الائتمان بين الشركات المُكوّن ${configuredAccountId} مفقود أو غير نشط أو ينتمي إلى شركة أخرى",
+    "fr": "Le compte de crédit intersociétés configuré ${configuredAccountId} est introuvable, inactif ou appartient à une autre société"
+  },
+  {
+    "en": "Golden Coast owner-withdrawal clearing account is duplicated",
+    "ar": "حساب مقاصة سحوبات مالك غولدن كوست مكرر",
+    "fr": "Le compte de compensation des retraits du propriétaire de Golden Coast est dupliqué"
+  },
+  {
+    "en": "${GC_OWNER_WITHDRAWAL_CLEARING_CODE} is already used by another ledger role; repair the chart of accounts first",
+    "ar": "{0} مستخدم بالفعل لدور آخر في دفتر الأستاذ؛ أصلح دليل الحسابات أولاً",
+    "fr": "{0} est déjà utilisé par un autre rôle du grand livre ; corrigez d’abord le plan comptable"
+  },
+  {
+    "en": "Could not provision Golden Coast owner-withdrawal clearing account",
+    "ar": "تعذر إنشاء حساب مقاصة سحوبات مالك غولدن كوست",
+    "fr": "Impossible de créer le compte de compensation des retraits du propriétaire de Golden Coast"
+  },
+  {
+    "en": "WhatsApp could not authenticate with any configured Green API instance. Update the WhatsApp Instance ID/API Token in Settings, then try again.",
+    "ar": "تعذر على واتساب المصادقة مع أي مثيل Green API مُكوّن. حدّث معرّف مثيل واتساب ورمز API في الإعدادات، ثم حاول مرة أخرى.",
+    "fr": "WhatsApp n’a pu s’authentifier auprès d’aucune instance Green API configurée. Mettez à jour l’identifiant d’instance WhatsApp et le jeton API dans les paramètres, puis réessayez."
+  },
+  {
+    "en": "Container data not found in preview",
+    "ar": "لم يتم العثور على بيانات الحاوية في المعاينة",
+    "fr": "Données du conteneur introuvables dans l’aperçu"
+  },
+  {
+    "en": "Linked proforma is unavailable. Scan again to bypass.",
+    "ar": "الفاتورة المبدئية المرتبطة غير متوفرة. امسح مرة أخرى للتجاوز.",
+    "fr": "La proforma liée est indisponible. Scannez à nouveau pour contourner."
+  },
+  {
+    "en": "Quantity exceeded (${decision.consumedQty}/${decision.requestedQty}). Scan again to bypass.",
+    "ar": "الكمية التي تم تجاوزها{{0}}/{{1}}الشاشة مرة أخرى",
+    "fr": "Quantité dépassée ({{0}}/{{1}}). Scannez encore pour contourner."
+  },
+  {
+    "en": "Existing loaded bales exceed or do not match the selected proforma capacity",
+    "ar": "البالات المحمّلة الحالية تتجاوز سعة الفاتورة المبدئية المحددة أو لا تطابقها",
+    "fr": "Les balles déjà chargées dépassent la capacité de la proforma sélectionnée ou n’y correspondent pas"
+  },
+  {
+    "en": "Too many requests. Please slow down and try again shortly.",
+    "ar": "طلبات كثيرة جدًا. يرجى التمهّل والمحاولة مرة أخرى بعد قليل.",
+    "fr": "Trop de requêtes. Veuillez ralentir et réessayer dans un instant."
+  },
+  {
+    "en": "enabled must be a boolean",
+    "ar": "يجب أن تكون enabled قيمة منطقية (true أو false)",
+    "fr": "enabled doit être un booléen"
+  },
+  {
+    "en": "date is required and must be a valid date",
+    "ar": "التاريخ مطلوب ويجب أن يكون تاريخًا صالحًا",
+    "fr": "La date est requise et doit être une date valide"
+  },
+  {
+    "en": "kgWaste is required and must be a number",
+    "ar": "قيمة kgWaste مطلوبة ويجب أن تكون رقمًا",
+    "fr": "kgWaste est requis et doit être un nombre"
+  },
+  {
+    "en": "templateId is required and must be an integer",
+    "ar": "معرّف القالب templateId مطلوب ويجب أن يكون عددًا صحيحًا",
+    "fr": "templateId est requis et doit être un entier"
+  },
+  {
+    "en": "Metric not found",
+    "ar": "لم يتم العثور على المقياس",
+    "fr": "Métrique introuvable"
+  },
+  {
+    "en": "each entry requires an integer metricId",
+    "ar": "يتطلب كل إدخال metricId عددًا صحيحًا",
+    "fr": "Chaque entrée requiert un metricId entier"
+  },
+  {
+    "en": "date must be a valid date",
+    "ar": "يجب أن يكون التاريخ تاريخًا صالحًا",
+    "fr": "La date doit être une date valide"
+  },
+  {
+    "en": "availableContainers must be a number",
+    "ar": "يجب أن تكون availableContainers رقمًا",
+    "fr": "availableContainers doit être un nombre"
+  },
+  {
+    "en": "Invalid archive ID",
+    "ar": "معرّف الأرشيف غير صالح",
+    "fr": "Identifiant d’archive non valide"
+  },
+  {
+    "en": "${missingVoucherField[0]} is required",
+    "ar": "الحقل {0} مطلوب",
+    "fr": "Le champ {0} est requis"
+  },
+  {
+    "en": "Attendance WhatsApp Group",
+    "ar": "مجموعة واتساب للحضور",
+    "fr": "Groupe WhatsApp de présence"
+  },
+  {
+    "en": "This group is used only for Attendance Register images. It does not change production or weekly report groups.",
+    "ar": "تُستخدم هذه المجموعة فقط لصور سجل الحضور. ولا تغيّر مجموعات الإنتاج أو التقارير الأسبوعية.",
+    "fr": "Ce groupe est utilisé uniquement pour les images du registre de présence. Il ne modifie pas les groupes de production ni de rapports hebdomadaires."
+  },
+  {
+    "en": "Search WhatsApp groups...",
+    "ar": "ابحث في مجموعات واتساب...",
+    "fr": "Rechercher des groupes WhatsApp..."
+  },
+  {
+    "en": "No WhatsApp groups found.",
+    "ar": "لم يتم العثور على مجموعات واتساب.",
+    "fr": "Aucun groupe WhatsApp trouvé."
+  },
+  {
+    "en": "Could not load factory staff.",
+    "ar": "تعذر تحميل موظفي المصنع.",
+    "fr": "Impossible de charger le personnel de l’usine."
+  },
+  {
+    "en": "Attendance WhatsApp group updated",
+    "ar": "تم تحديث مجموعة واتساب للحضور",
+    "fr": "Groupe WhatsApp de présence mis à jour"
+  },
+  {
+    "en": "Failed to save WhatsApp group",
+    "ar": "تعذر حفظ مجموعة واتساب",
+    "fr": "Impossible d’enregistrer le groupe WhatsApp"
+  },
+  {
+    "en": "Failed to load WhatsApp groups",
+    "ar": "تعذر تحميل مجموعات واتساب",
+    "fr": "Impossible de charger les groupes WhatsApp"
+  },
+  {
+    "en": "No Production WhatsApp group configured. Go to Factory Settings → Production WhatsApp Group.",
+    "ar": "لم يتم إعداد مجموعة واتساب للإنتاج. انتقل إلى إعدادات المصنع ← مجموعة واتساب للإنتاج.",
+    "fr": "Aucun groupe WhatsApp de production n’est configuré. Accédez à Paramètres de l’usine → Groupe WhatsApp de production."
+  },
+  {
+    "en": "Production WhatsApp credentials are not configured.",
+    "ar": "بيانات اعتماد واتساب للإنتاج غير مُعدة.",
+    "fr": "Les identifiants WhatsApp de production ne sont pas configurés."
+  },
+  {
+    "en": "Production WhatsApp sending is disabled.",
+    "ar": "إرسال واتساب للإنتاج معطّل.",
+    "fr": "L’envoi WhatsApp de production est désactivé."
+  },
+  {
+    "en": "Production Targets image sent to the configured Production WhatsApp group.",
+    "ar": "تم إرسال صورة أهداف الإنتاج إلى مجموعة واتساب للإنتاج المُعدة.",
+    "fr": "L’image des objectifs de production a été envoyée au groupe WhatsApp de production configuré."
+  },
+  {
+    "en": "Loading #${data.id} is separate and ready for scanning",
+    "ar": "التحميل رقم {0} منفصل وجاهز للمسح",
+    "fr": "Le chargement n° {0} est séparé et prêt à être scanné"
+  },
+  {
+    "en": "Proforma capacity returned for the wrong loading order",
+    "ar": "تم إرجاع سعة الفاتورة الأولية لطلب تحميل غير صحيح",
+    "fr": "La capacité de la proforma a été renvoyée pour le mauvais ordre de chargement"
+  },
+  {
+    "en": "Only months with movement are shown",
+    "ar": "يتم عرض الأشهر التي تحتوي على حركة فقط",
+    "fr": "Seuls les mois comportant des mouvements sont affichés"
+  },
+  {
+    "en": "Payroll paid: ${input.workerName} – ${input.netSalary.toFixed(2)} (${input.periodStart} – ${input.periodEnd})",
+    "ar": "تم دفع الراتب: {0} – {1} ({2} – {3})",
+    "fr": "Paie versée : {0} – {1} ({2} – {3})"
+  },
+  {
+    "en": "cashAccountId is required for non-zero payroll payment",
+    "ar": "cashAccountId مطلوب لدفعة رواتب غير صفرية",
+    "fr": "cashAccountId est requis pour un paiement de paie non nul"
+  },
+  {
+    "en": "Unable to create Inventory control account for company ${companyId}",
+    "ar": "تعذر إنشاء حساب مراقبة المخزون للشركة {0}",
+    "fr": "Impossible de créer le compte de contrôle des stocks pour la société {0}"
+  },
+  {
+    "en": "${field} must be finite",
+    "ar": "يجب أن تكون قيمة {0} عددًا محدودًا",
+    "fr": "{0} doit être une valeur finie"
+  },
+  {
+    "en": "${field} is outside safe accounting range",
+    "ar": "قيمة {0} خارج النطاق المحاسبي الآمن",
+    "fr": "{0} est hors de la plage comptable sûre"
+  },
+  {
+    "en": "money cents must be a safe integer",
+    "ar": "يجب أن تكون السنتات مبلغًا صحيحًا آمنًا",
+    "fr": "Les centimes monétaires doivent être un entier sûr"
+  },
+  {
+    "en": "Payroll net salary and advances must not be negative",
+    "ar": "يجب ألا يكون صافي راتب الرواتب والسلف سالبًا",
+    "fr": "Le salaire net et les avances de paie ne doivent pas être négatifs"
+  },
+  {
+    "en": "Phase 3 could not create ledger ${name} for company ${companyId}",
+    "ar": "تعذر على المرحلة 3 إنشاء دفتر الأستاذ {0} للشركة {1}",
+    "fr": "La phase 3 n’a pas pu créer le grand livre {0} pour la société {1}"
+  },
+  {
+    "en": "Phase 3 repair left voucher ${voucherId} unbalanced (${row?.debit ?? \"missing\"}/${row?.credit ?? \"missing\"})",
+    "ar": "ترك إصلاح المرحلة 3 السند {0} غير متوازن ({1}/{2})",
+    "fr": "La réparation de la phase 3 a laissé la pièce {0} déséquilibrée ({1}/{2})"
+  },
+  {
+    "en": "Phase 3 refused duplicate-sale repair: voucher 3000 matched ${bad.rows.length}/4 corrupt entries",
+    "ar": "رفضت المرحلة 3 إصلاح البيع المكرر: طابق السند 3000 عدد {0}/4 من القيود التالفة",
+    "fr": "La phase 3 a refusé la réparation de la vente dupliquée : la pièce 3000 correspondait à {0}/4 écritures corrompues"
+  },
+  {
+    "en": "Phase 3 refused duplicate-sale repair: the preserved voucher 3000 entries do not equal its source total",
+    "ar": "رفضت المرحلة 3 إصلاح البيع المكرر: قيود السند 3000 المحفوظة لا تساوي إجمالي المصدر",
+    "fr": "La phase 3 a refusé la réparation de la vente dupliquée : les écritures conservées de la pièce 3000 ne correspondent pas au total source"
+  },
+  {
+    "en": "Phase 3 payroll repair found no source payrolls for ${periodStart}..${periodEnd}",
+    "ar": "لم يعثر إصلاح الرواتب في المرحلة 3 على رواتب مصدر للفترة {0}..{1}",
+    "fr": "La réparation de paie de la phase 3 n’a trouvé aucune paie source pour {0}..{1}"
+  },
+  {
+    "en": "Phase 3 payroll repair found no existing generation voucher for ${periodStart}..${periodEnd}",
+    "ar": "لم يعثر إصلاح الرواتب في المرحلة 3 على سند إنشاء موجود للفترة {0}..{1}",
+    "fr": "La réparation de paie de la phase 3 n’a trouvé aucune pièce de génération existante pour {0}..{1}"
+  },
+  {
+    "en": "Phase 3 could not parse payroll period from: ${row.description}",
+    "ar": "تعذر على المرحلة 3 تحليل فترة الرواتب من: {0}",
+    "fr": "La phase 3 n’a pas pu analyser la période de paie depuis : {0}"
+  },
+  {
+    "en": "Phase 3 historical repair left ${broken.rows.length} true double-entry exception(s) in company ${companyId}:",
+    "ar": "ترك الإصلاح التاريخي للمرحلة 3 عدد {0} من استثناءات القيد المزدوج الحقيقية في الشركة {1}:",
+    "fr": "La réparation historique de la phase 3 a laissé {0} exception(s) réelle(s) en partie double dans la société {1} :"
+  },
+  {
+    "en": "Phase 3 payroll Daybook repair could not prove ${unresolved.rows.length} payroll mirror(s) in company ${companyId}:",
+    "ar": "تعذر على إصلاح دفتر اليومية للرواتب في المرحلة 3 إثبات {0} من مرايا الرواتب في الشركة {1}:",
+    "fr": "La réparation du journal de paie de la phase 3 n’a pas pu valider {0} miroir(s) de paie dans la société {1} :"
+  },
+  {
+    "en": "Phase 3 payroll Daybook repair found amount mismatch(es) in company ${companyId}:",
+    "ar": "وجد إصلاح دفتر اليومية للرواتب في المرحلة 3 اختلافات في المبالغ في الشركة {0}:",
+    "fr": "La réparation du journal de paie de la phase 3 a trouvé des écarts de montant dans la société {0} :"
+  },
+  {
+    "en": "Select a company first",
+    "ar": "اختر شركة أولاً",
+    "fr": "Sélectionnez d'abord une société"
+  },
+  {
+    "en": "Too many recipients",
+    "ar": "عدد المستلمين كبير جداً",
+    "fr": "Trop de destinataires"
+  },
+  {
+    "en": "Invalid recipient",
+    "ar": "المستلم غير صالح",
+    "fr": "Destinataire invalide"
+  },
+  {
+    "en": "Recipient is not an active member of this company",
+    "ar": "المستلم ليس عضواً نشطاً في هذه الشركة",
+    "fr": "Le destinataire n'est pas un membre actif de cette société"
+  },
+  {
+    "en": "Web Push is not configured",
+    "ar": "لم يتم إعداد الإشعارات الفورية",
+    "fr": "Les notifications push ne sont pas configurées"
+  },
+  {
+    "en": "Push provider HTTP ${code}",
+    "ar": "خطأ HTTP {0} في خدمة الإشعارات",
+    "fr": "Erreur HTTP {0} du fournisseur push"
+  },
+  {
+    "en": "Device already registered to another account",
+    "ar": "الجهاز مسجل في حساب آخر",
+    "fr": "Cet appareil est déjà enregistré dans un autre compte"
+  },
+  {
+    "en": "Invalid browser push subscription",
+    "ar": "اشتراك إشعارات المتصفح غير صالح",
+    "fr": "Abonnement push du navigateur invalide"
+  },
+  {
+    "en": "Invalid push subscription",
+    "ar": "اشتراك إشعارات غير صالح",
+    "fr": "Abonnement push invalide"
+  },
+  {
+    "en": "Web Push VAPID configuration is incomplete",
+    "ar": "إعداد مفاتيح VAPID للإشعارات غير مكتمل",
+    "fr": "La configuration VAPID pour Web Push est incomplète"
+  },
+  {
+    "en": "Invalid VAPID private key",
+    "ar": "مفتاح VAPID الخاص غير صالح",
+    "fr": "Clé privée VAPID invalide"
+  },
+  {
+    "en": "Push payload exceeds record size",
+    "ar": "تجاوز حجم رسالة الإشعار الحد المسموح",
+    "fr": "La taille de la notification dépasse la limite autorisée"
+  },
+  {
+    "en": "Delivery error",
+    "ar": "خطأ في تسليم الإشعار",
+    "fr": "Erreur de livraison de la notification"
+  },
+  {
+    "en": "Dakzo Systems",
+    "ar": "داكزو سيستمز",
+    "fr": "Dakzo Systems"
+  },
+  {
+    "en": "Factory bales finalized",
+    "ar": "تم إنهاء بالات المصنع",
+    "fr": "Balles de l'usine finalisées"
+  },
+  {
+    "en": "Factory mix batch created",
+    "ar": "تم إنشاء خلطة المصنع",
+    "fr": "Lot de mélange de l'usine créé"
+  },
+  {
+    "en": "Factory mix batch completed",
+    "ar": "تم إكمال خلطة المصنع",
+    "fr": "Lot de mélange de l'usine terminé"
+  },
+  {
+    "en": "Factory dispatch trip created",
+    "ar": "تم إنشاء رحلة تحميل المصنع",
+    "fr": "Voyage de chargement de l'usine créé"
+  },
+  {
+    "en": "Factory dispatch trip closed",
+    "ar": "تم إغلاق رحلة تحميل المصنع",
+    "fr": "Voyage de chargement de l'usine clôturé"
+  },
+  {
+    "en": "Factory dispatch trip reopened",
+    "ar": "أعيد فتح رحلة تحميل المصنع",
+    "fr": "Voyage de chargement de l'usine rouvert"
+  },
+  {
+    "en": "Factory dispatch trip posted",
+    "ar": "تم ترحيل رحلة تحميل المصنع",
+    "fr": "Voyage de chargement de l'usine comptabilisé"
+  },
+  {
+    "en": "Factory dispatch trip reversed",
+    "ar": "تم عكس رحلة تحميل المصنع",
+    "fr": "Voyage de chargement de l'usine contrepassé"
+  },
+  {
+    "en": "Factory attendance updated",
+    "ar": "تم تحديث حضور المصنع",
+    "fr": "Présence de l'usine mise à jour"
+  },
+  {
+    "en": "Factory container offloaded",
+    "ar": "تم تفريغ حاوية المصنع",
+    "fr": "Conteneur de l'usine déchargé"
+  },
+  {
+    "en": "Factory payroll generated",
+    "ar": "تم إنشاء رواتب المصنع",
+    "fr": "Paie de l'usine générée"
+  },
+  {
+    "en": "Company access denied",
+    "ar": "الوصول إلى الشركة غير مسموح",
+    "fr": "Accès à la société refusé"
+  },
+  {
+    "en": "Could not read push preferences",
+    "ar": "تعذّرت قراءة تفضيلات الإشعارات الفورية",
+    "fr": "Impossible de lire les préférences de notifications push"
+  },
+  {
+    "en": "Could not save push preferences",
+    "ar": "تعذّر حفظ تفضيلات الإشعارات الفورية",
+    "fr": "Impossible d’enregistrer les préférences de notifications push"
+  },
+  {
+    "en": "Invalid notification query",
+    "ar": "طلب الاستعلام عن الإشعارات غير صالح",
+    "fr": "Requête de notifications invalide"
+  },
+  {
+    "en": "History cursor requires history mode",
+    "ar": "يتطلب مؤشر السجل تفعيل وضع السجل",
+    "fr": "Le curseur d’historique nécessite le mode historique"
+  },
+  {
+    "en": "Factory fxRateToUsd for ${ccy} is required.",
+    "ar": "معدل Factory fxRateToUsd للعملة {0} مطلوب.",
+    "fr": "Le taux Factory fxRateToUsd pour {0} est requis."
+  },
+  {
+    "en": "Factory fxRateToUsd for ${ccy} must be numeric.",
+    "ar": "يجب أن يكون معدل Factory fxRateToUsd للعملة {0} رقميًا.",
+    "fr": "Le taux Factory fxRateToUsd pour {0} doit être numérique."
+  },
+  {
+    "en": "Factory fxRateToUsd for ${ccy} must be a positive finite rate.",
+    "ar": "يجب أن يكون معدل Factory fxRateToUsd للعملة {0} موجبًا ومحدودًا.",
+    "fr": "Le taux Factory fxRateToUsd pour {0} doit être positif et fini."
+  },
+  {
+    "en": "clientSaleId must be at most 36 characters",
+    "ar": "يجب ألا يتجاوز clientSaleId 36 حرفًا",
+    "fr": "clientSaleId ne doit pas dépasser 36 caractères"
+  },
+  {
+    "en": "A watched user is required.",
+    "ar": "يجب تحديد مستخدم للمشاهدة.",
+    "fr": "Un utilisateur à surveiller est requis."
+  },
+  {
+    "en": "No company selected.",
+    "ar": "لم يتم تحديد شركة.",
+    "fr": "Aucune société sélectionnée."
+  },
+  {
+    "en": "No active screen feed is available for this user in the selected company.",
+    "ar": "لا توجد مشاركة شاشة نشطة متاحة لهذا المستخدم في الشركة المحددة.",
+    "fr": "Aucun flux d’écran actif n’est disponible pour cet utilisateur dans la société sélectionnée."
+  },
+  {
+    "en": "Service temporarily unavailable — please retry.",
+    "ar": "الخدمة غير متوفرة مؤقتًا — يرجى إعادة المحاولة.",
+    "fr": "Service temporairement indisponible — veuillez réessayer."
+  },
+  {
+    "en": "CSRF token missing or invalid.",
+    "ar": "رمز CSRF مفقود أو غير صالح.",
+    "fr": "Jeton CSRF manquant ou invalide."
+  },
+  {
+    "en": "That color is already assigned to another active priority loading.",
+    "ar": "هذا اللون مخصص بالفعل لعملية تحميل أخرى ذات أولوية نشطة.",
+    "fr": "Cette couleur est déjà attribuée à un autre chargement prioritaire actif."
+  },
+  {
+    "en": "That priority is already assigned to another active priority loading.",
+    "ar": "هذه الأولوية مخصصة بالفعل لعملية تحميل أخرى ذات أولوية نشطة.",
+    "fr": "Cette priorité est déjà attribuée à un autre chargement prioritaire actif."
+  },
+  {
+    "en": "Priority Scan configuration changed at the same time. Please try again.",
+    "ar": "تم تغيير إعدادات المسح حسب الأولوية في الوقت نفسه. يرجى المحاولة مرة أخرى.",
+    "fr": "La configuration du scan prioritaire a été modifiée simultanément. Veuillez réessayer."
+  },
+  {
+    "en": "Failed to load Priority Scan configuration.",
+    "ar": "تعذر تحميل إعدادات المسح حسب الأولوية.",
+    "fr": "Impossible de charger la configuration du scan prioritaire."
+  },
+  {
+    "en": "Invalid loading id",
+    "ar": "معرّف التحميل غير صالح",
+    "fr": "Identifiant de chargement non valide"
+  },
+  {
+    "en": "Priority color must be one of the 11 approved HEX colors.",
+    "ar": "يجب أن يكون لون الأولوية أحد الألوان الأحد عشر المعتمدة بصيغة HEX.",
+    "fr": "La couleur de priorité doit être l’une des 11 couleurs HEX approuvées."
+  },
+  {
+    "en": "Only an existing active priority can be moved without choosing a new color.",
+    "ar": "لا يمكن نقل سوى أولوية نشطة موجودة دون اختيار لون جديد.",
+    "fr": "Seule une priorité active existante peut être déplacée sans choisir de nouvelle couleur."
+  },
+  {
+    "en": "Priority must be a whole number between 1 and 10000.",
+    "ar": "يجب أن تكون الأولوية عددًا صحيحًا بين 1 و10000.",
+    "fr": "La priorité doit être un nombre entier compris entre 1 et 10000."
+  },
+  {
+    "en": "enabled must be true or false.",
+    "ar": "يجب أن تكون قيمة enabled إما true أو false.",
+    "fr": "La valeur enabled doit être true ou false."
+  },
+  {
+    "en": "Pending loading not found.",
+    "ar": "لم يتم العثور على عملية التحميل المعلقة.",
+    "fr": "Chargement en attente introuvable."
+  },
+  {
+    "en": "Only pending loadings in LOADING status can use Priority Scan.",
+    "ar": "يمكن فقط لعمليات التحميل المعلقة بحالة LOADING استخدام المسح حسب الأولوية.",
+    "fr": "Seuls les chargements en attente au statut LOADING peuvent utiliser le scan prioritaire."
+  },
+  {
+    "en": "Link a proforma before enabling Priority Scan for this loading.",
+    "ar": "اربط فاتورة أولية قبل تفعيل المسح حسب الأولوية لهذا التحميل.",
+    "fr": "Associez une proforma avant d’activer le scan prioritaire pour ce chargement."
+  },
+  {
+    "en": "Failed to save Priority Scan configuration.",
+    "ar": "تعذر حفظ إعدادات المسح حسب الأولوية.",
+    "fr": "Impossible d’enregistrer la configuration du scan prioritaire."
+  },
+  {
+    "en": "Failed to clear Priority Scan configuration.",
+    "ar": "تعذر مسح إعدادات المسح حسب الأولوية.",
+    "fr": "Impossible d’effacer la configuration du scan prioritaire."
+  },
+  {
+    "en": "Priority Scan cannot bypass proforma requirements or overload limits. Use the normal Pending Loading scanner for manual exceptions.",
+    "ar": "لا يمكن للمسح حسب الأولوية تجاوز متطلبات البروفرما أو حدود التحميل. استخدم ماسح التحميلات المعلقة العادي للاستثناءات اليدوية.",
+    "fr": "Le scan prioritaire ne peut pas contourner les exigences de proforma ni les limites de chargement. Utilisez le scanner normal des chargements en attente pour les exceptions manuelles."
+  },
+  {
+    "en": "Priority Scan loading changed while the reference was routing. Scan again.",
+    "ar": "تغيّر تحميل المسح حسب الأولوية أثناء توجيه المرجع. امسح المرجع مرة أخرى.",
+    "fr": "Le chargement du scan prioritaire a changé pendant l’acheminement de la référence. Scannez à nouveau."
+  },
+  {
+    "en": "Priority Scan requires an exact bale reference or bale code.",
+    "ar": "يتطلب المسح حسب الأولوية مرجع بالة أو رمز بالة مطابقًا تمامًا.",
+    "fr": "Le scan prioritaire exige une référence de balle ou un code de balle exact."
+  },
+  {
+    "en": "This reference is no longer required by an active Priority Scan loading.",
+    "ar": "لم يعد هذا المرجع مطلوبًا في أي تحميل نشط للمسح حسب الأولوية.",
+    "fr": "Cette référence n’est plus requise par un chargement actif du scan prioritaire."
+  },
+  {
+    "en": "This reference is not required by any active Priority Scan loading. Use the normal Pending Loading scanner for overload or items not requested on the proforma.",
+    "ar": "هذا المرجع غير مطلوب في أي تحميل نشط للمسح حسب الأولوية. استخدم ماسح التحميلات المعلقة العادي للتحميل الزائد أو الأصناف غير المطلوبة في البروفرما.",
+    "fr": "Cette référence n’est requise par aucun chargement actif du scan prioritaire. Utilisez le scanner normal des chargements en attente pour les surcharges ou les articles non demandés sur la proforma."
+  },
+  {
+    "en": "Reference is not available in stock.",
+    "ar": "المرجع غير متوفر في المخزون.",
+    "fr": "La référence n’est pas disponible en stock."
+  },
+  {
+    "en": "Reference has no stock location and cannot be routed.",
+    "ar": "لا يوجد موقع مخزون لهذا المرجع ولا يمكن توجيهه.",
+    "fr": "La référence n’a pas d’emplacement de stock et ne peut pas être acheminée."
+  },
+  {
+    "en": "Reference has no article code and cannot be matched to a priority.",
+    "ar": "لا يحتوي المرجع على رمز صنف ولا يمكن مطابقته مع أولوية.",
+    "fr": "La référence n’a pas de code article et ne peut pas être associée à une priorité."
+  },
+  {
+    "en": "Failed to resolve Priority Scan destination.",
+    "ar": "تعذر تحديد وجهة المسح حسب الأولوية.",
+    "fr": "Impossible de déterminer la destination du scan prioritaire."
+  },
+  {
+    "en": "This loading already satisfies its linked proforma and does not need Priority Scan.",
+    "ar": "هذا التحميل يحقق بالفعل متطلبات البروفرما المرتبطة ولا يحتاج إلى المسح حسب الأولوية.",
+    "fr": "Ce chargement satisfait déjà sa proforma liée et n’a pas besoin du scan prioritaire."
+  },
+  {
+    "en": "Priority Scan routing changed to Loading #${authoritativeTarget.orderId}. Routing again.",
+    "ar": "تغيّر توجيه المسح حسب الأولوية إلى التحميل #{0}. جارٍ إعادة التوجيه.",
+    "fr": "Le routage du scan prioritaire a changé vers le chargement #{0}. Nouvel acheminement en cours."
+  },
+  {
+    "en": "Bale ${bale.referenceNumber} is already in ${orderRef} (${duplicate.status}).",
+    "ar": "البالة {0} موجودة بالفعل في {1} ({2}).",
+    "fr": "La balle {0} se trouve déjà dans {1} ({2})."
+  },
+  {
+    "en": "Post-offload charge requires exactly one company-owned expense account or supplier and a valid payable account.",
+    "ar": "تتطلب الرسوم بعد التفريغ حساب مصروف أو مورّدًا واحدًا تابعًا للشركة، وحساب مستحقات صالحًا.",
+    "fr": "Les frais après déchargement nécessitent un compte de charges ou un fournisseur de la société, ainsi qu'un compte de dettes valide."
+  },
+  {
+    "en": "Charge editing requires a valid same-company ledger destination; no unposted charge changes are permitted.",
+    "ar": "يتطلب تعديل الرسوم حسابًا محاسبيًا صالحًا تابعًا للشركة نفسها. لا يُسمح بتعديلات غير مُرحّلة.",
+    "fr": "La modification des frais exige un compte comptable valide de la même société. Aucune modification non comptabilisée n'est autorisée."
+  },
+  {
+    "en": "Charge #${chargeRow.id} has missing historical voucher/daybook links. Reconcile the original records before editing or undoing it.",
+    "ar": "تفتقد الرسوم رقم {0} إلى روابط السند أو دفتر اليومية التاريخية. يجب تسوية السجلات الأصلية قبل تعديلها أو إلغائها.",
+    "fr": "Les frais n° {0} n'ont pas de liens historiques vers la pièce ou le journal. Rapprochez les écritures originales avant modification ou annulation."
+  },
+  {
+    "en": "Cannot reverse offload while ${activePostOffloadCharges.length} post-offload charge(s) remain active. Undo those charges first so their vouchers and supplier costing are reversed safely.",
+    "ar": "لا يمكن عكس التفريغ مع وجود {0} رسوم نشطة بعد التفريغ. ألغِ هذه الرسوم أولاً لضمان عكس القيود وتكاليف المورد بأمان.",
+    "fr": "Impossible d'annuler le déchargement tant que {0} frais restent actifs. Annulez-les d'abord pour rétablir correctement les écritures et le coût fournisseur."
+  },
+  {
+    "en": "Each post-offload charge needs exactly one ledger account or supplier before it can be saved.",
+    "ar": "يجب تحديد حساب محاسبي واحد أو مورّد واحد لكل رسم بعد التفريغ قبل الحفظ.",
+    "fr": "Chaque frais après déchargement exige exactement un compte comptable ou un fournisseur avant l'enregistrement."
+  },
+  {
+    "en": "Charge ledger account must belong to the selected company.",
+    "ar": "يجب أن ينتمي الحساب المحاسبي للرسوم إلى الشركة المحددة.",
+    "fr": "Le compte comptable des frais doit appartenir à la société sélectionnée."
+  },
+  {
+    "en": "A post-offload charge edit requires exactly one ledger account or supplier.",
+    "ar": "يتطلب تعديل رسم بعد التفريغ حسابًا محاسبيًا واحدًا أو مورّدًا واحدًا.",
+    "fr": "La modification des frais après déchargement exige exactement un compte comptable ou un fournisseur."
+  },
+  {
+    "en": "Select the freight supplier or paying account before offloading.",
+    "ar": "اختر مورّد الشحن أو حساب الدفع قبل التفريغ.",
+    "fr": "Sélectionnez le fournisseur de fret ou le compte de paiement avant le déchargement."
+  },
+  {
+    "en": "Select the other-charges supplier or paying account before offloading.",
+    "ar": "اختر مورّد الرسوم الأخرى أو حساب الدفع قبل التفريغ.",
+    "fr": "Sélectionnez le fournisseur des autres frais ou le compte de paiement avant le déchargement."
+  },
+  {
+    "en": "Select the duty payment account before confirming duties and offloading.",
+    "ar": "اختر حساب سداد الرسوم الجمركية قبل تأكيدها والتفريغ.",
+    "fr": "Sélectionnez le compte de règlement des droits de douane avant leur confirmation et le déchargement."
+  },
+  {
+    "en": "Each positive additional charge needs exactly one paying account or supplier.",
+    "ar": "تتطلب كل رسوم إضافية موجبة حساب دفع واحدًا أو مورّدًا واحدًا.",
+    "fr": "Chaque frais supplémentaire positif exige exactement un compte de paiement ou un fournisseur."
+  },
+  {
+    "en": "Duty on container ${container.containerNumber}",
+    "ar": "رسوم جمركية على الحاوية {0}",
+    "fr": "Droits de douane du conteneur {0}"
+  },
+  {
+    "en": "Duty incurred - container ${container.containerNumber}",
+    "ar": "رسوم جمركية مستحقة - الحاوية {0}",
+    "fr": "Droits engagés - conteneur {0}"
+  },
+  {
+    "en": "Duty paid or payable through account - container ${container.containerNumber}",
+    "ar": "رسوم جمركية مدفوعة أو مستحقة عبر الحساب - الحاوية {0}",
+    "fr": "Droits payés ou dus via le compte - conteneur {0}"
+  },
+  {
+    "en": "Cannot reverse offload while post-offload charges remain active.",
+    "ar": "لا يمكن عكس التفريغ مع وجود رسوم نشطة بعد التفريغ.",
+    "fr": "Impossible d'annuler le déchargement tant que des frais restent actifs."
+  },
+  {
+    "en": "Select the freight supplier before saving supplier-paid freight.",
+    "ar": "اختر مورّد الشحن قبل حفظ رسوم الشحن المستحقة على المورّد.",
+    "fr": "Sélectionnez le fournisseur de fret avant d'enregistrer des frais de fret à sa charge."
+  },
+  {
+    "en": "The selected freight supplier must belong to this company.",
+    "ar": "يجب أن ينتمي مورّد الشحن المحدد إلى هذه الشركة.",
+    "fr": "Le fournisseur de fret sélectionné doit appartenir à cette société."
+  },
+  {
+    "en": "This company has no verified parent company for intercompany credit.",
+    "ar": "لا توجد شركة أم معتمدة لهذه الشركة لتحديث الرصيد بين الشركات.",
+    "fr": "Cette société n'a pas de société mère vérifiée pour le crédit intersociétés."
+  },
+  {
+    "en": "Parent intercompany journal missing for this container; purchase-order edit was not saved.",
+    "ar": "قيد الشركة الأم لهذا الحاوية غير موجود؛ لم يتم حفظ تعديل أمر الشراء.",
+    "fr": "Le journal intersociétés de la société mère est introuvable pour ce conteneur ; la modification du bon de commande n'a pas été enregistrée."
+  },
+  {
+    "en": "No matching parent intercompany journal for container ${poContainerRow?.containerNumber ?? \"unknown\"}; nothing was changed.",
+    "ar": "لا يوجد قيد مطابق لدى الشركة الأم للحاوية {0}؛ لم يتم إجراء أي تعديل.",
+    "fr": "Aucun journal intersociétés correspondant pour le conteneur {0} ; aucune modification effectuée."
+  },
+  {
+    "en": "Intercompany credit not synchronized for container ${_b1ContainerRow?.containerNumber ?? \"unknown\"} (PO ${existingPO.poNumber}). Parent journal missing; no changes saved.",
+    "ar": "لم تتم مزامنة الرصيد بين الشركات للحاوية {0} (أمر الشراء {1}). قيد الشركة الأم مفقود؛ لم تُحفظ التعديلات.",
+    "fr": "Le crédit intersociétés du conteneur {0} (BC {1}) n’a pas été synchronisé. Journal de la société mère introuvable ; modifications non enregistrées."
+  },
+  {
+    "en": "Multiple legacy parent journals match container ${containerNumber}; reconcile them before editing.",
+    "ar": "توجد قيود قديمة متعددة لدى الشركة الأم تطابق الحاوية {0}؛ يرجى مطابقتها قبل التعديل.",
+    "fr": "Plusieurs anciens journaux de la société mère correspondent au conteneur {0} ; rapprochez-les avant de modifier."
+  },
+  {
+    "en": "Only Admin or Developer can permanently delete non-financial entries",
+    "ar": "يمكن للمسؤول أو المطوّر فقط حذف القيود غير المالية نهائيًا.",
+    "fr": "Seul un administrateur ou un développeur peut supprimer définitivement les écritures non financières."
+  },
+  {
+    "en": "Only Admin or Owner can delete bonus payments",
+    "ar": "يمكن للمسؤول أو المالك فقط حذف مدفوعات المكافآت.",
+    "fr": "Seul un administrateur ou le propriétaire peut supprimer les paiements de primes."
+  },
+  {
+    "en": "Only Admin or Owner can reverse bonuses",
+    "ar": "يمكن للمسؤول أو المالك فقط عكس المكافآت.",
+    "fr": "Seul un administrateur ou le propriétaire peut contrepasser les primes."
+  },
+  {
+    "en": "Posted bonus Daybook entries cannot be edited. Reverse the payment instead.",
+    "ar": "لا يمكن تعديل قيود مكافآت الإنتاج المسجلة في دفتر اليومية. اعكس الدفع بدلاً من ذلك.",
+    "fr": "Les écritures de primes comptabilisées dans le journal ne peuvent pas être modifiées. Contrepassez le paiement."
+  },
+  {
+    "en": "Production bonus audit entries cannot be hard-deleted",
+    "ar": "لا يمكن حذف قيود تدقيق مكافآت الإنتاج نهائيًا.",
+    "fr": "Les écritures d'audit des primes de production ne peuvent pas être supprimées définitivement."
+  },
+  {
+    "en": "Reversal audit entries cannot be deleted",
+    "ar": "لا يمكن حذف قيود التدقيق الخاصة بالعكس.",
+    "fr": "Les écritures d'audit de contrepassation ne peuvent pas être supprimées."
+  },
+  {
+    "en": "This is an accounting reversal voucher and must remain in audit history",
+    "ar": "هذا سند عكس محاسبي ويجب الاحتفاظ به في سجل التدقيق.",
+    "fr": "Cette pièce de contrepassation comptable doit rester dans l'historique d'audit."
+  },
+  {
+    "en": "Production ended. No WhatsApp message was sent.",
+    "ar": "انتهى الإنتاج. لم يتم إرسال أي رسالة عبر واتساب.",
+    "fr": "La production est terminée. Aucun message WhatsApp n'a été envoyé."
+  },
+  {
+    "en": "Reactivate POS sales using PATCH /api/vouchers/:id/optional with optional=false so stock and accounting are restored together.",
+    "ar": "أعد تنشيط مبيعات نقطة البيع باستخدام المسار المخصص كي يُعاد المخزون والقيد المحاسبي معًا.",
+    "fr": "Réactivez les ventes PDV par l'opération dédiée afin de rétablir ensemble le stock et la comptabilité."
+  },
+  {
+    "en": "Cannot change a stocked POS sale without its original stock location",
+    "ar": "لا يمكن تغيير بيع نقطة بيع مرتبط بالمخزون دون تحديد موقع المخزون الأصلي",
+    "fr": "Impossible de modifier une vente PDV stockée sans son emplacement de stock d'origine"
+  },
+  {
+    "en": "Cannot reactivate POS ${voucher.voucherNumber}: insufficient stock at the original location for item ${stockItemId} (required ${required.toString()}, available ${current?.quantity ?? \"0\"}).",
+    "ar": "تعذرت إعادة تنشيط البيع {0}: لا توجد كمية كافية من الصنف {1} في الموقع الأصلي (المطلوب {2}، المتاح {3}).",
+    "fr": "Impossible de réactiver la vente {0} : stock insuffisant à l'emplacement d'origine pour l'article {1} (requis : {2}, disponible : {3})."
+  },
+  {
+    "en": "This POS sale has a supplier-partner or intercompany accounting arrangement. ",
+    "ar": "ترتبط عملية بيع نقطة البيع هذه بتسوية محاسبية مع شريك مورد أو بين شركات. ",
+    "fr": "Cette vente PDV comporte un règlement comptable avec un partenaire fournisseur ou intersociétés. "
+  },
+  {
+    "en": "It cannot be made optional until its linked settlements can be reversed together with the sale.",
+    "ar": "لا يمكن جعلها اختيارية قبل التمكن من عكس التسويات المرتبطة مع البيع معًا.",
+    "fr": "Elle ne peut pas devenir facultative tant que les règlements liés ne peuvent pas être contrepassés avec la vente."
+  },
+  {
+    "en": "Factory monitoring company mismatch: cross-tenant evidence rejected",
+    "ar": "بيانات مراقبة المصنع لا تطابق الشركة: رُفضت معلومات شركة أخرى",
+    "fr": "Les données de surveillance de l’usine ne correspondent pas à la société : preuves d’un autre locataire rejetées"
+  },
+  {
+    "en": "Too many Factory mix findings for safe monitoring",
+    "ar": "عدد ملاحظات خلطات المصنع كبير جداً لإجراء مراقبة آمنة",
+    "fr": "Trop d’anomalies de mélanges pour une surveillance sûre"
+  },
+  {
+    "en": "Invalid company",
+    "ar": "الشركة غير صالحة",
+    "fr": "Société invalide"
+  },
+  {
+    "en": "Existing Factory integrity monitor baseline is corrupt",
+    "ar": "الخط المرجعي لمراقبة سلامة المصنع تالف",
+    "fr": "La référence initiale du suivi d’intégrité de l’usine est corrompue"
+  },
+  {
+    "en": "Factory integrity baseline exceeds safe size",
+    "ar": "حجم الخط المرجعي لسلامة المصنع يتجاوز الحد الآمن",
+    "fr": "La référence d’intégrité de l’usine dépasse la taille autorisée"
+  },
+  {
+    "en": "Factory mix monitoring requires Admin, Owner or Developer access.",
+    "ar": "مراقبة خلطات المصنع تتطلب صلاحية مدير أو مالك أو مطور.",
+    "fr": "Le suivi des mélanges exige un accès administrateur, propriétaire ou développeur."
+  },
+  {
+    "en": "Mix lifecycle reconciliation requires Admin, Owner or Developer access.",
+    "ar": "مطابقة دورة الخلطات تتطلب صلاحية مدير أو مالك أو مطور.",
+    "fr": "Le rapprochement du cycle de vie des mélanges exige un accès administrateur, propriétaire ou développeur."
+  },
+  {
+    "en": "Downstream cost reconciliation requires Admin, Owner or Developer access.",
+    "ar": "مطابقة التكاليف اللاحقة تتطلب صلاحية مدير أو مالك أو مطور.",
+    "fr": "Le rapprochement des coûts en aval exige un accès administrateur, propriétaire ou développeur."
+  },
+  {
+    "en": "Raw-stock reconciliation requires Admin, Owner or Developer access.",
+    "ar": "مطابقة المواد الخام تتطلب صلاحية مدير أو مالك أو مطور.",
+    "fr": "Le rapprochement des matières premières exige un accès administrateur, propriétaire ou développeur."
+  },
+  {
+    "en": "Historical reconciliation requires Admin, Owner or Developer access.",
+    "ar": "المطابقة التاريخية تتطلب صلاحية مدير أو مالك أو مطور.",
+    "fr": "Le rapprochement historique exige un accès administrateur, propriétaire ou développeur."
+  },
+  {
+    "en": "Review the proposed source changes before applying them.",
+    "ar": "راجع تغييرات المصادر المقترحة قبل تطبيقها.",
+    "fr": "Vérifiez les changements de sources proposés avant de les appliquer."
+  },
+  {
+    "en": "Mix batch edited: ${edited.batchCode}${edited.name ?",
+    "ar": "تم تعديل خلطة الإنتاج: {0}",
+    "fr": "Lot de mélange modifié : {0}"
+  },
+  {
+    "en": "Mix batch is no longer available",
+    "ar": "خلطة الإنتاج لم تعد متاحة",
+    "fr": "Le lot de mélange n’est plus disponible"
+  },
+  {
+    "en": "Non-finite persisted costing value",
+    "ar": "قيمة تكلفة محفوظة غير صالحة عددياً",
+    "fr": "Valeur de coût enregistré non finie"
+  },
+  {
+    "en": "Company is required",
+    "ar": "يجب تحديد الشركة",
+    "fr": "La société est obligatoire"
+  },
+  {
+    "en": "Historical audit exceeded safe row bounds; run an offline paginated audit.",
+    "ar": "تجاوز التدقيق التاريخي الحد الآمن للسجلات؛ نفّذ تدقيقاً مجزأً دون اتصال.",
+    "fr": "L’audit historique dépasse la limite de lignes sûre ; exécutez un audit paginé hors ligne."
+  },
+  {
+    "en": "Invalid Factory company",
+    "ar": "شركة المصنع غير صالحة",
+    "fr": "Société d’usine invalide"
+  },
+  {
+    "en": "Phase 4 report exceeds safe snapshot bounds",
+    "ar": "تقرير المرحلة الرابعة يتجاوز الحد الآمن للبيانات",
+    "fr": "Le rapport de phase 4 dépasse la limite sûre de l’instantané"
+  },
+  {
+    "en": "Factory company is required",
+    "ar": "يجب تحديد شركة المصنع",
+    "fr": "La société d’usine est obligatoire"
+  },
+  {
+    "en": "Phase 5 mix reconciliation exceeded safe batch bound",
+    "ar": "مطابقة خلطات المرحلة الخامسة تجاوزت الحد الآمن للدفعات",
+    "fr": "Le rapprochement des mélanges de phase 5 dépasse la limite sûre de lots"
+  },
+  {
+    "en": "Lifecycle audit exceeds safe row bounds",
+    "ar": "تدقيق دورة التشغيل يتجاوز الحد الآمن للسجلات",
+    "fr": "L’audit du cycle de vie dépasse la limite sûre de lignes"
+  },
+  {
+    "en": "Mix is not in Deleted Items or belongs to a different company.",
+    "ar": "الخلطة ليست في العناصر المحذوفة أو تتبع شركة أخرى.",
+    "fr": "Le mélange ne se trouve pas dans les éléments supprimés ou appartient à une autre société."
+  },
+  {
+    "en": "Source kg must be positive with no more than 3 decimal places.",
+    "ar": "يجب أن يكون وزن المصدر موجباً وبحد أقصى ثلاث منازل عشرية.",
+    "fr": "Le poids de la source doit être positif et comporter au plus trois décimales."
+  },
+  {
+    "en": "Explain the documentary evidence and original valuation basis (20–1000 characters) before classification.",
+    "ar": "اشرح المستندات المؤيدة وأساس التقييم الأصلي (20 إلى 1000 حرف) قبل التصنيف.",
+    "fr": "Expliquez les justificatifs et la base de valorisation initiale (20 à 1 000 caractères) avant classement."
+  },
+  {
+    "en": "Factory mix integrity scan failed for",
+    "ar": "فشل فحص سلامة خلطات المصنع لـ",
+    "fr": "Le contrôle d’intégrité des mélanges a échoué pour"
+  },
+  {
+    "en": "Your role is not allowed to perform this operational task.",
+    "ar": "دورك لا يسمح بتنفيذ هذه المهمة التشغيلية.",
+    "fr": "Votre rôle ne permet pas d’effectuer cette tâche opérationnelle."
+  },
+  {
+    "en": "Developer access is required for the all-company export center.",
+    "ar": "يتطلب مركز التصدير لجميع الشركات صلاحية المطوّر.",
+    "fr": "L’accès Développeur est requis pour le centre d’export multi-sociétés."
+  },
+  {
+    "en": "API endpoint not found",
+    "ar": "نقطة النهاية غير موجودة",
+    "fr": "Point d’accès API introuvable"
+  },
+  {
+    "en": "Admin or Developer access required for account migration.",
+    "ar": "تتطلب ترحيل الحسابات صلاحية المدير أو المطوّر.",
+    "fr": "L’accès Administrateur ou Développeur est requis pour la migration des comptes."
+  }
+]

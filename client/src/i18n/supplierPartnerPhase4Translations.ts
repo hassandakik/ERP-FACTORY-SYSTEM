@@ -1,16 +1,10 @@
 import type { ApplicationLanguage } from "@shared/applicationLanguageContract";
 import type { Phase4SupplierPartnerEntry } from "./supplierPartnerPhase4TranslationTypes";
 import { currentMainSupplierPartnerTranslations } from "./currentMainSupplierPartnerTranslations";
-import { supplierPartnerPhase4TranslationsPart1 } from "./supplierPartnerPhase4Translations.part1";
-import { supplierPartnerPhase4TranslationsPart2 } from "./supplierPartnerPhase4Translations.part2";
-import { supplierPartnerPhase4TranslationsPart3 } from "./supplierPartnerPhase4Translations.part3";
-import { supplierPartnerPhase4TranslationsPart4 } from "./supplierPartnerPhase4Translations.part4";
+import supplierPartnerPhase4TranslationData from "./data/supplierPartnerPhase4Translations.json";
 
 export const supplierPartnerPhase4Translations: readonly Phase4SupplierPartnerEntry[] = [
-  ...supplierPartnerPhase4TranslationsPart1,
-  ...supplierPartnerPhase4TranslationsPart2,
-  ...supplierPartnerPhase4TranslationsPart3,
-  ...supplierPartnerPhase4TranslationsPart4,
+  ...(supplierPartnerPhase4TranslationData as readonly Phase4SupplierPartnerEntry[]),
   ...currentMainSupplierPartnerTranslations,
 ];
 

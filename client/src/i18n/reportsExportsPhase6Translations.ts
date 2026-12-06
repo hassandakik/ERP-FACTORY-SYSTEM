@@ -1,20 +1,9 @@
 import type { ApplicationLanguage } from "@shared/applicationLanguageContract";
 import type { Phase6ReportsExportsEntry } from "./reportsExportsPhase6TranslationTypes";
-import { reportsExportsPhase6TranslationsPart1 } from "./reportsExportsPhase6Translations.part1";
-import { reportsExportsPhase6TranslationsPart2 } from "./reportsExportsPhase6Translations.part2";
-import { reportsExportsPhase6TranslationsPart3 } from "./reportsExportsPhase6Translations.part3";
-import { reportsExportsPhase6TranslationsPart4 } from "./reportsExportsPhase6Translations.part4";
-import { reportsExportsPhase6TranslationsPart5 } from "./reportsExportsPhase6Translations.part5";
-import { reportsExportsPhase6TranslationsPart6 } from "./reportsExportsPhase6Translations.part6";
+import reportsExportsPhase6TranslationData from "./data/reportsExportsPhase6Translations.json";
 
-export const reportsExportsPhase6Translations: readonly Phase6ReportsExportsEntry[] = [
-  ...reportsExportsPhase6TranslationsPart1,
-  ...reportsExportsPhase6TranslationsPart2,
-  ...reportsExportsPhase6TranslationsPart3,
-  ...reportsExportsPhase6TranslationsPart4,
-  ...reportsExportsPhase6TranslationsPart5,
-  ...reportsExportsPhase6TranslationsPart6,
-];
+export const reportsExportsPhase6Translations: readonly Phase6ReportsExportsEntry[] =
+  reportsExportsPhase6TranslationData as readonly Phase6ReportsExportsEntry[];
 
 const languages = ["en", "ar", "fr"] as const;
 const englishTemplateToken = /\$\{[^}]+\}/g;

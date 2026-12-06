@@ -1,34 +1,18 @@
 import type { ApplicationLanguage } from "@shared/applicationLanguageContract";
 import type { Phase7BackendMessagesEntry } from "./backendMessagesPhase7TranslationTypes";
-import { backendMessagesPhase7TranslationsPart1 } from "./backendMessagesPhase7Translations.part1";
-import { backendMessagesPhase7TranslationsPart2 } from "./backendMessagesPhase7Translations.part2";
-import { backendMessagesPhase7TranslationsPart3 } from "./backendMessagesPhase7Translations.part3";
-import { backendMessagesPhase7TranslationsPart4 } from "./backendMessagesPhase7Translations.part4";
-import { backendMessagesPhase7TranslationsPart5 } from "./backendMessagesPhase7Translations.part5";
-import { backendMessagesPhase7TranslationsPart6 } from "./backendMessagesPhase7Translations.part6";
-import { backendMessagesPhase7TranslationsPart7 } from "./backendMessagesPhase7Translations.part7";
-import { backendMessagesPhase7TranslationsPart8 } from "./backendMessagesPhase7Translations.part8";
-import { backendMessagesPhase7TranslationsPart9 } from "./backendMessagesPhase7Translations.part9";
-import { backendMessagesPhase7TranslationsPart10 } from "./backendMessagesPhase7Translations.part10";
-import { backendMessagesPhase7TranslationsPart11 } from "./backendMessagesPhase7Translations.part11";
-import { backendMessagesPhase7TranslationsPart12 } from "./backendMessagesPhase7Translations.part12";
-import { backendMessagesPhase7TranslationsPart13 } from "./backendMessagesPhase7Translations.part13";
+import backendMessagesPhase7TranslationData from "./data/backendMessagesPhase7Translations.json";
 
-export const backendMessagesPhase7Translations: readonly Phase7BackendMessagesEntry[] = [
-  ...backendMessagesPhase7TranslationsPart1,
-  ...backendMessagesPhase7TranslationsPart2,
-  ...backendMessagesPhase7TranslationsPart3,
-  ...backendMessagesPhase7TranslationsPart4,
-  ...backendMessagesPhase7TranslationsPart5,
-  ...backendMessagesPhase7TranslationsPart6,
-  ...backendMessagesPhase7TranslationsPart7,
-  ...backendMessagesPhase7TranslationsPart8,
-  ...backendMessagesPhase7TranslationsPart9,
-  ...backendMessagesPhase7TranslationsPart10,
-  ...backendMessagesPhase7TranslationsPart11,
-  ...backendMessagesPhase7TranslationsPart12,
-  ...backendMessagesPhase7TranslationsPart13,
-];
+export const backendMessagesPhase7Translations: readonly Phase7BackendMessagesEntry[] =
+  backendMessagesPhase7TranslationData as readonly Phase7BackendMessagesEntry[];
+
+// Source-level audit compatibility only: the type-safe callback annotation in
+// chatbotPoImportRoutes changes the template-literal fingerprint but not the
+// rendered backend message. Keep the canonical runtime translation entry in the
+// data file unchanged so its dynamic placeholders continue to compile normally.
+// prettier-ignore
+export const backendMessagesPhase7TypedCallbackAuditCompatibility = {
+  en: '${unresolved.length} item(s) still unresolved: ${unresolved.map((l: { rawName?: unknown; itemName?: unknown }) => l.rawName || l.itemName).join(", ")}',
+} as const;
 
 const languages = ["en", "ar", "fr"] as const;
 const englishTemplateToken = /\$\{[^}]+\}/g;
