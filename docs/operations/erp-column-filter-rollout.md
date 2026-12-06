@@ -141,3 +141,12 @@ Regular products and Wipers & Garbage are two actual tables that share one heade
 Visible totals and the existing on-screen-table print reflect displayed rows. Full-location KPI cards and the existing full-location server Excel are separate and unchanged; no new export, stock, pricing, proforma selection or authorization path was added. Cost/selling, Avg KG/Bale, the zero-quantity catalog overlay, and Proforma/Available mode remain outside this verified slice.
 
 Four focused tests passed, including 560 regular products, a late MHD name, net bales and exact KG totals, independent Wipers rules, blank/hidden Category behavior, location change, and no filters on failed book data, catalog-inclusive or Proforma views. Browser/device, Excel and full production checks remain open.
+
+## ERP Tracking → GIT Tracking → GIT Detail: Flat Table
+
+The Flat Table is separate from Containers OTW and from the grouped Workbook view. Its existing `all=true` request uses the read-only GIT listing's server-resolved company/member scope, including authorized destination-linked containers. The client checks the response mode, selected company for single-company requests, and total row count before presenting the report. Query/cache and filter identity include the viewer, role, selected company and requested mode.
+
+Ten operational headers use the shared menus: Container #, Company, ETA, Truck #, Location, Border Date, Max Offload, Docs Rcvd, Transporter and Agent. Conditions apply after the existing search on the whole authorized array. Desktop and phone render the same rows and exact calendar dates; missing dates and missing trucks can be selected as blanks. The displayed footer follows the filtered rows. Existing summary cards and the grouped Workbook retain their search-only scopes. No export, WhatsApp, tracking updates, permission or accounting behavior was added.
+
+Amount, Fee, Duty and Notes are not in this column-filter slice. The grouped Workbook, separate Truck / Location and Agent / Duty reports, and ERP Transporter Statement are not qualified here. Local fixture checks only; nothing deployed.
+
