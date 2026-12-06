@@ -19,6 +19,32 @@ import { ErrorState, LoadingState } from "@/components/ui/page-state";
 import { ContainerSpView } from "./containers/ContainerSpView";
 import { ContainerConfirmDialogs } from "./containers/ContainerConfirmDialogs";
 import { getContainerTotalCost } from "./containers/containerTotalCost";
+import { useMemo } from "react";
+import type { Container } from "@shared/schema";
+import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
+
+const containerListFields = ["container", "supplier", "status", "importDate", "offloadDate"] as const;
+
+function containerListColumns(supplierNames: ReadonlyMap<number, string>) {
+  return defineLoadedTableColumns(
+    containerListFields,
+    {
+      container: "Container",
+      supplier: "Supplier",
+      status: "Status",
+      importDate: "Import Date",
+      offloadDate: "Offloaded Date",
+    },
+    { container: "text", supplier: "text", status: "text", importDate: "date", offloadDate: "date" },
+    {
+      container: (row: Container) => row.containerNumber || null,
+      supplier: (row: Container) => supplierNames.get(row.supplierId) ?? "Unknown",
+      status: (row: Container) => row.status || null,
+      importDate: (row: Container) => row.importDate || null,
+      offloadDate: (row: Container) => row.offloadDate || null,
+    }
+  );
+}
 
 export default function Containers() {
   const { formatDisplayDate } = useDateFormat();
@@ -39,6 +65,7 @@ export default function Containers() {
     containersError,
     containersFetching,
     hasLoadedContainers,
+    hasLoadedSuppliers,
     refetchContainers,
     hideContainerCosts,
     canExportCosts,
@@ -59,14 +86,27 @@ export default function Containers() {
     const supplier = suppliers.find((s) => s.id === supplierId);
     return supplier ? supplier.legalName : "Unknown";
   };
+  const supplierNames = useMemo(
+    () => new Map(suppliers.map((supplier) => [supplier.id, supplier.legalName])),
+    [suppliers]
+  );
+  const listColumns = useMemo(() => containerListColumns(supplierNames), [supplierNames]);
+  const listHeaders = useLoadedTableColumnMenus(
+    hasLoadedContainers && hasLoadedSuppliers ? containers : [],
+    listColumns,
+    `erp-containers:${selectedCompany?.id ?? "none"}`,
+    "erp-containers"
+  );
+  const columnRulesReady = hasLoadedContainers && hasLoadedSuppliers;
+  const displayedContainers = columnRulesReady ? listHeaders.filteredRows : containers;
 
   const numberEdit = useContainerNumberEdit();
   // View Only and Create Only cannot rename containers or re-sync their vouchers.
   const { allowed: canChangeExistingRecords } = useExistingRecordChangeAccess();
   const syncAll = useContainerSyncAll();
   const importExport = useContainerImportExport({
-    containers,
-    filteredOtwContainers: containers.filter((container) => container.status === "OTW"),
+    containers: displayedContainers,
+    filteredOtwContainers: displayedContainers.filter((container) => container.status === "OTW"),
     getSupplierName,
     formatDisplayDate,
     canExportCosts,
@@ -188,13 +228,35 @@ export default function Containers() {
         onClearFilters={clearFilters}
       />
 
+      {columnRulesReady && (
+        <div className="space-y-1" aria-label="Container list column filters">
+          <div className="hidden flex-wrap gap-1 sm:flex">
+            {containerListFields.map((field) => listHeaders.render(field, "desktop"))}
+          </div>
+          <div className="flex flex-wrap gap-1 sm:hidden">
+            {containerListFields.map((field) => listHeaders.render(field, "mobile"))}
+          </div>
+          {listHeaders.active && (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="ml-1 text-xs text-muted-foreground">
+                Showing {displayedContainers.length} of {containers.length} toolbar-matched containers. Summary cards
+                retain their original scope.
+              </span>
+              <button type="button" className="text-xs underline" onClick={listHeaders.clear}>
+                Clear column filters
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
       {isLoading ? (
         <LoadingState title="Loading containers…" />
       ) : (
         hasLoadedSources &&
         (!loadError || containers.length > 0) && (
           <ActiveContainersTable
-            containers={containers}
+            containers={displayedContainers}
             allContainers={allContainers}
             propertiesMode={isProperties}
             hideContainerCosts={hideContainerCosts}

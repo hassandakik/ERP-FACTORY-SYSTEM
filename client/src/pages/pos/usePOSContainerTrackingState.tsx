@@ -10,6 +10,7 @@ import { useOptionalApplicationLanguage } from "@/contexts/ApplicationLanguageCo
 import { duoMobileText } from "@/i18n/iphoneDuoMobileTranslations";
 import { useToast } from "@/hooks/use-toast";
 import { getLocalTodayISO } from "./portDeparture";
+import { assertCompletePosContainerData } from "./posTrackingHeaderFilters";
 import {
   COLUMN_PREF_KEY,
   COLUMN_DEFS,
@@ -23,14 +24,14 @@ export { COLUMN_DEFS, type PosUserContext, type PosContainerRow } from "./usePOS
 
 const DEFAULT_VISIBLE_COLUMNS: ColumnKey[] = COLUMN_DEFS.map((column) => column.key);
 
-async function loadPosContainers(): Promise<PosContainerTrackingResponse> {
+async function loadPosContainers(expectedLocationId: number | null): Promise<PosContainerTrackingResponse> {
   const response = await fetch("/api/pos/containers-otw", {
     credentials: "include",
     cache: "no-store",
   });
   const body = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(body.message || "Failed to load containers");
-  return body;
+  return assertCompletePosContainerData(body, expectedLocationId);
 }
 
 export function supplierLabel(row: PosContainerRow): string {
@@ -171,7 +172,7 @@ export function usePOSContainerTrackingState({ posUser }: { posUser?: PosUserCon
       posUser?.currentCompanyId ?? null,
       posUser?.assignedLocationId ?? posUser?.currentLocationId ?? null,
     ],
-    queryFn: loadPosContainers,
+    queryFn: () => loadPosContainers(posUser?.assignedLocationId ?? posUser?.currentLocationId ?? null),
     staleTime: 30_000,
   });
 

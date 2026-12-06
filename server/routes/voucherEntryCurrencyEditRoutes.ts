@@ -1,7 +1,8 @@
+import { assertStoredPairedCashOwnershipTx } from "../services/retail/sackPairedCashPostingGuard";
 import type { Express } from "express";
 import { getErrorMessage } from "../lib/httpHandlers";
 import { and, eq } from "drizzle-orm";
-import { db } from "../db";
+import { db, type DbTransaction } from "../db";
 import { isAutomaticFxRevaluationVoucherTx } from "../services/accounting/automaticFxVoucherGuard";
 import { assertTransactionCompanyScope } from "../services/security/transactionCompanyScope";
 import {
@@ -242,7 +243,7 @@ export function registerVoucherEntryCurrencyEditRoutes(app: Express) {
             .returning();
           // Perpetual inventory (wave 8.3): a stock adjustment voucher carries its inventory line.
           await syncStockAdjustmentInventoryTx(tx, companyId, row.voucher.id);
-          await assertStoredVoucherLinesValidTx(tx, row.voucher);
+          await assertEditedVoucherPostingTx(tx, row.voucher);
           // Audit rides the same transaction, so the edit and its record commit together.
           await writeAuditEvent(
             {
@@ -291,4 +292,12 @@ export function registerVoucherEntryCurrencyEditRoutes(app: Express) {
       return res.status(status).json({ message: getErrorMessage(error) });
     }
   });
+}
+
+async function assertEditedVoucherPostingTx(
+  tx: DbTransaction,
+  voucher: Parameters<typeof assertStoredVoucherLinesValidTx>[1] & { companyId: number }
+) {
+  await assertStoredVoucherLinesValidTx(tx, voucher);
+  await assertStoredPairedCashOwnershipTx(tx, voucher.companyId, voucher.id);
 }

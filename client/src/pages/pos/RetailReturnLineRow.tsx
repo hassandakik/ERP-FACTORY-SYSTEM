@@ -32,6 +32,12 @@ export function RetailReturnLineRow({
         <div className="text-xs text-muted-foreground">
           Remaining {available} · Refund / unit {money(line.grossUnitPrice ?? line.unitPrice)}
         </div>
+        {line.sackOrigin && (
+          <div className="text-xs text-muted-foreground">
+            Original sale: {line.sackOrigin.sacks.map((s) => `${s.sackReference}: ${s.quantity}`).join(" · ")}
+            {line.sackOrigin.legacyQuantity ? ` · Untracked: ${line.sackOrigin.legacyQuantity}` : ""}
+          </div>
+        )}
       </div>
       <div className="flex items-center gap-1">
         <Button

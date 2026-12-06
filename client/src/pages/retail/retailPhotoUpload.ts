@@ -1,4 +1,10 @@
 import { ALLOWED_IMAGE_TYPES, MAX_IMAGE_BYTES } from "./retailInventoryTypes";
+import {
+  addCompanyMutationHeaders,
+  assertCompanyMutationSnapshot,
+  captureCompanyMutationSnapshot,
+  companyReadAbortError,
+} from "@/lib/companyCacheScope";
 
 const MAX_EDGE_PX = 1600;
 
@@ -34,13 +40,20 @@ export async function compressRetailPhoto(file: File): Promise<File> {
 
 /** Uploads one photo to company file storage and returns a host-agnostic retail media URL. */
 export async function uploadRetailPhoto(file: File): Promise<string> {
+  const endpoint = "/api/files/upload";
+  const company = captureCompanyMutationSnapshot("POST", endpoint);
+  if (!company) throw companyReadAbortError();
   const prepared = await compressRetailPhoto(file);
+  assertCompanyMutationSnapshot(company);
   if (!ALLOWED_IMAGE_TYPES.has(prepared.type)) throw new Error("Use JPG, PNG, WEBP or GIF images.");
   if (prepared.size > MAX_IMAGE_BYTES) throw new Error(`${prepared.name} is larger than 10 MB.`);
   const formData = new FormData();
   formData.append("file", prepared);
-  const response = await fetch("/api/files/upload", { method: "POST", body: formData, credentials: "include" });
+  const headers = new Headers();
+  addCompanyMutationHeaders(headers, company);
+  const response = await fetch(endpoint, { method: "POST", headers, body: formData, credentials: "include" });
   const body = await response.json().catch(() => ({}));
+  assertCompanyMutationSnapshot(company);
   if (!response.ok || !body.id) throw new Error(body.message || `Could not upload ${prepared.name}`);
   return `/api/retail/media/${body.id}`;
 }

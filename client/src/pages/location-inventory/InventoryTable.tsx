@@ -1,31 +1,21 @@
 import { Home, Package, Snowflake, Sun, TrendingUp, TrendingDown } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
-import type { StockGroupSummary } from "./locationInventoryTypes";
+import type { InventoryItem, StockGroupSummary } from "./locationInventoryTypes";
+import { locationQuantityTotal, readLocationQuantity } from "./locationItemHeaders";
+import {
+  LocationInventoryItemMobileHeaders,
+  LocationInventoryItemTableHead,
+  type RenderItemColumnHeader,
+} from "./LocationInventoryItemTableHead";
 import { useMobileCardTable } from "@/components/ui/mobile-card-table";
 import { useMemo } from "react";
 import { DirectoryChunks } from "@/components/DirectoryChunks";
 
-interface InventoryItem {
-  inventoryId: number | null;
-  locationId: number;
-  stockItemId: number;
-  quantity: string;
-  averageRate: string | null;
-  totalValue: string | null;
-  stockItemCode: string;
-  stockItemName: string;
-  stockItemUom: string;
-  stockGroupId: number | null;
-  stockGroupName: string | null;
-  stockGroupCode: string | null;
-  stockItemActive: boolean | null;
-  categoryId?: number | null;
-  categoryName?: string | null;
-}
-
 interface InventoryTableProps {
   stockQueryEnabled?: boolean;
+  renderColumnHeader?: RenderItemColumnHeader;
+  filteredLabel?: boolean;
   filteredStockItems: InventoryItem[];
   showMovement: boolean;
   openingInventoryMap: Map<number, number>;
@@ -41,6 +31,8 @@ interface InventoryTableProps {
 
 export function InventoryTable({
   stockQueryEnabled = false,
+  renderColumnHeader,
+  filteredLabel = false,
   filteredStockItems,
   showMovement,
   openingInventoryMap,
@@ -76,7 +68,8 @@ export function InventoryTable({
     [inventory, selectedGroup]
   );
   const renderRow = (item: InventoryItem, index: number) => {
-    const closingQty = parseFloat(item.quantity || "0");
+    const exactQty = readLocationQuantity(item);
+    const closingQty = renderColumnHeader ? (exactQty ?? 0) : parseFloat(item.quantity || "0");
     const openingQty = showMovement ? openingInventoryMap.get(item.stockItemId) || 0 : 0;
     const movement = closingQty - openingQty;
     const isNegative = closingQty < 0;
@@ -161,7 +154,9 @@ export function InventoryTable({
         ) : (
           <td className={`px-3 text-right font-mono font-semibold ${isNegative ? "text-red-600" : ""}`}>
             <span>
-              {Math.floor(closingQty).toLocaleString()}
+              {renderColumnHeader
+                ? (exactQty?.toLocaleString(undefined, { maximumFractionDigits: 6 }) ?? "—")
+                : Math.floor(closingQty).toLocaleString()}
               <span className="ml-2 text-xs font-normal text-muted-foreground">BL</span>
             </span>
           </td>
@@ -181,37 +176,23 @@ export function InventoryTable({
   };
   return (
     <Card className="overflow-hidden rounded-2xl border border-violet-200/60 bg-card shadow-sm dark:border-violet-400/20">
+      {mobileCards.cards && renderColumnHeader && <LocationInventoryItemMobileHeaders render={renderColumnHeader} />}
       <div className="overflow-x-auto">
         <table {...mobileCards.tableProps} className="w-full border-collapse text-sm sm:min-w-[620px]">
-          <thead className="sticky top-0 z-10 bg-violet-50/90 dark:bg-violet-950/40">
-            <tr className="h-11 border-b border-violet-200/60 text-muted-foreground dark:border-violet-400/20">
-              <th className="text-left px-3 font-medium">Item</th>
-              {showMovement ? (
-                <>
-                  <th className="text-left px-3 font-medium">Category</th>
-                  <th className="text-right px-3 font-medium">Opening (BL)</th>
-                  <th className="text-right px-3 font-medium">Closing (BL)</th>
-                  <th className="text-right px-3 font-medium">Movement</th>
-                </>
-              ) : (
-                <>
-                  <th className="text-left px-3 font-medium">Category</th>
-                  <th className={`text-right px-3 font-medium ${canViewCost ? "" : "pr-6"}`}>Quantity</th>
-                </>
-              )}
-              {canViewCost && (
-                <>
-                  <th className="text-right px-3 font-medium">Avg Rate</th>
-                  <th className="text-right px-3 pr-6 font-medium">Total Value</th>
-                </>
-              )}
-            </tr>
-          </thead>
+          <LocationInventoryItemTableHead
+            showMovement={showMovement}
+            canViewCost={canViewCost}
+            renderColumnHeader={renderColumnHeader}
+          />
           {filteredStockItems.length === 0 ? (
             <tbody>
               <tr>
                 <td colSpan={colSpan} className="text-center py-8 text-muted-foreground">
-                  {itemSearchTerm ? "No items found matching your search" : "No items in this group"}
+                  {filteredLabel
+                    ? "No items match these filters"
+                    : itemSearchTerm
+                      ? "No items found matching your search"
+                      : "No items in this group"}
                 </td>
               </tr>
             </tbody>
@@ -228,7 +209,7 @@ export function InventoryTable({
           {filteredStockItems.length > 0 && (
             <tfoot className="border-t-2 border-violet-200/60 bg-violet-50/70 font-semibold dark:border-violet-400/20 dark:bg-violet-950/30">
               <tr className="h-12">
-                <td className="px-3 font-bold">Total</td>
+                <td className="px-3 font-bold">{filteredLabel ? "Filtered total" : "Total"}</td>
                 <td className="px-3"></td>
                 {showMovement ? (
                   <>
@@ -244,7 +225,11 @@ export function InventoryTable({
                   </>
                 ) : (
                   <td className="px-3 text-right font-mono font-bold">
-                    {Math.floor(totals.closing).toLocaleString()}
+                    {renderColumnHeader
+                      ? locationQuantityTotal(filteredStockItems).toLocaleString(undefined, {
+                          maximumFractionDigits: 6,
+                        })
+                      : Math.floor(totals.closing).toLocaleString()}
                     <span className="ml-3">BL</span>
                   </td>
                 )}

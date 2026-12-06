@@ -13,6 +13,7 @@ import type { DisplayRow } from "./LocationVouchersTypes";
 import { useLocationVouchersState } from "./useLocationVouchersState";
 import { LocationVouchersSection, LocationVouchersTotalsRow } from "./LocationVouchersTotals";
 import { LocationVouchersContent } from "./LocationVouchersContent";
+import { LocationVoucherColumnFilters } from "./LocationVoucherColumnFilters";
 
 export default function LocationVouchers(props: { posUser?: unknown }) {
   const {
@@ -21,7 +22,10 @@ export default function LocationVouchers(props: { posUser?: unknown }) {
     calculatedTotals,
     data,
     displayRows,
+    exportRows,
     filteredTransactions,
+    headerFilters,
+    headerRows,
     formatAmount,
     formatDate,
     formatNumber,
@@ -37,6 +41,7 @@ export default function LocationVouchers(props: { posUser?: unknown }) {
     posUser,
     selectedRowIndex,
     setPeriodFilter,
+    setHeaderFilters,
     setSelectedRowIndex,
     setShowAllMonths,
     setShowStockTransfers,
@@ -105,7 +110,7 @@ export default function LocationVouchers(props: { posUser?: unknown }) {
         <RowsExportMenu
           title={`${data?.stockItem?.name ?? "Stock Item"} ${data?.location?.name ?? ""} Vouchers`}
           sheetName="Location Vouchers"
-          rows={displayRows.filter((row: DisplayRow) => !row._isSeparator)}
+          rows={exportRows.filter((row: DisplayRow) => !row._isSeparator)}
           columns={stockVoucherExportColumns(formatDate, !!posUser)}
           footer={filteredTransactions.length > 0 ? stockVoucherExportFooter(calculatedTotals, !!posUser) : undefined}
           resource="erp.inventory"
@@ -125,6 +130,16 @@ export default function LocationVouchers(props: { posUser?: unknown }) {
           </Label>
         </div>
       </div>
+
+      <LocationVoucherColumnFilters
+        rows={headerRows}
+        encoded={headerFilters}
+        setEncoded={(value) => {
+          setHeaderFilters(value);
+          setSelectedRowIndex(-1);
+        }}
+        hideMoney={!!posUser}
+      />
 
       {/* KPI Summary Cards */}
       {filteredTransactions.length > 0 && (

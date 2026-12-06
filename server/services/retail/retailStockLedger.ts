@@ -1,6 +1,8 @@
 import { and, eq, sql } from "drizzle-orm";
 import { retailStockMovements, retailVariantInventory } from "@shared/schema";
+import { MoneyDecimal } from "../../lib/money";
 import { db } from "../../db";
+import { assertNoLiveSackStockTx } from "./retailSackStockGuard";
 
 export type RetailTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -14,12 +16,12 @@ function toNumber(value: string | number | null | undefined): number {
  * Every retail stock write goes through this so sales, returns, transfers,
  * receipts and adjustments serialize on the exact variant + location.
  */
-export async function lockInventoryRow(
+export async function lockInventoryRowExact(
   tx: RetailTransaction,
   companyId: number,
   variantId: number,
   locationId: number
-): Promise<{ quantity: number; averageCost: number }> {
+): Promise<{ quantity: string; averageCost: string; exactValue: string }> {
   await tx
     .insert(retailVariantInventory)
     .values({ companyId, variantId, locationId, quantity: "0", averageCost: "0" })
@@ -30,7 +32,11 @@ export async function lockInventoryRow(
   );
 
   const [inventory] = await tx
-    .select({ quantity: retailVariantInventory.quantity, averageCost: retailVariantInventory.averageCost })
+    .select({
+      quantity: retailVariantInventory.quantity,
+      averageCost: retailVariantInventory.averageCost,
+      basis: retailVariantInventory.sackValueBasis,
+    })
     .from(retailVariantInventory)
     .where(
       and(
@@ -42,21 +48,49 @@ export async function lockInventoryRow(
     .limit(1);
 
   if (!inventory) throw new Error("Retail inventory row could not be created");
-  return { quantity: toNumber(inventory.quantity), averageCost: toNumber(inventory.averageCost) };
+  return {
+    quantity: inventory.quantity,
+    averageCost: inventory.averageCost,
+    exactValue: inventory.basis?.value ?? new MoneyDecimal(inventory.quantity).times(inventory.averageCost).toFixed(12),
+  };
 }
 
-export async function setInventoryQuantity(
+/** Legacy quantity readers retain their numeric interface. */
+export async function lockInventoryRow(
   tx: RetailTransaction,
   companyId: number,
   variantId: number,
-  locationId: number,
-  quantity: number,
-  averageCost?: number
+  locationId: number
+) {
+  const row = await lockInventoryRowExact(tx, companyId, variantId, locationId);
+  return { quantity: toNumber(row.quantity), averageCost: toNumber(row.averageCost) };
+}
+
+export async function setSackInventoryQuantity(
+  tx: RetailTransaction,
+  { companyId, variantId, locationId }: { companyId: number; variantId: number; locationId: number },
+  quantity: number | string,
+  averageCost?: number | string,
+  exactDelta?: string
 ): Promise<void> {
+  let basis: { quantity: string; averageCost: string; value: string } | null = null;
+  if (exactDelta !== undefined) {
+    const previous = await lockInventoryRowExact(tx, companyId, variantId, locationId);
+    let value = new MoneyDecimal(previous.exactValue).plus(exactDelta);
+    const nextQuantity = new MoneyDecimal(quantity),
+      cost = new MoneyDecimal(averageCost ?? previous.averageCost);
+    // A historical projected row may contain less than half a cent of rounding dust.
+    if (nextQuantity.isZero() || value.isNegative()) {
+      if (value.abs().gte("0.005")) throw Error("Exact stock value disagrees with remaining quantity");
+      value = new MoneyDecimal(0);
+    }
+    basis = { quantity: nextQuantity.toFixed(6), averageCost: cost.toFixed(6), value: value.toFixed(12) };
+  }
   await tx
     .update(retailVariantInventory)
     .set({
       quantity: String(quantity),
+      sackValueBasis: basis,
       ...(averageCost === undefined ? {} : { averageCost: String(averageCost) }),
       updatedAt: new Date(),
     })
@@ -67,6 +101,19 @@ export async function setInventoryQuantity(
         eq(retailVariantInventory.locationId, locationId)
       )
     );
+}
+
+/** Legacy paths cannot silently alter a tracked batch's quantity or cost. */
+export async function setInventoryQuantity(
+  tx: RetailTransaction,
+  companyId: number,
+  variantId: number,
+  locationId: number,
+  quantity: number | string,
+  averageCost?: number | string
+): Promise<void> {
+  await assertNoLiveSackStockTx(tx, companyId, variantId, locationId);
+  await setSackInventoryQuantity(tx, { companyId, variantId, locationId }, quantity, averageCost);
 }
 
 /** Weighted average cost after receiving `quantity` units at `unitCost`. */
@@ -89,9 +136,9 @@ export async function addMovement(
     variantId: number;
     locationId: number;
     movementType: string;
-    quantityDelta: number;
-    before: number;
-    after: number;
+    quantityDelta: number | string;
+    before: number | string;
+    after: number | string;
     eventKey: string;
     referenceType?: string;
     referenceId?: string | number;
@@ -110,6 +157,8 @@ export async function addMovement(
     eventKey: input.eventKey,
     referenceType: input.referenceType ?? null,
     referenceId: input.referenceId == null ? null : String(input.referenceId),
+    // UTC-naive, matching count timestamps and report date parameters in every DB timezone.
+    createdAt: new Date(),
     createdBy: input.createdBy,
     metadata: input.metadata ?? {},
   });

@@ -8,13 +8,32 @@ import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/compon
 import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/ui/page-state";
 import { Badge } from "@/components/ui/badge";
-import { isInternalHistoricalSupplierRoutineRow } from "@shared/internalHistoricalSupplierRoutineRow";
+import { useMemo } from "react";
+import { Button } from "@/components/ui/button";
+import { useErpPhoneLayout } from "@/hooks/use-erp-phone-layout";
+import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
+import {
+  ledgerVoucherFields,
+  ledgerVoucherKinds,
+  ledgerVoucherLabels,
+  ledgerVoucherValues,
+  prepareLedgerVoucherLines,
+} from "./ledgerVoucherHeaders";
 import { voucherTypeColors } from "./LedgerVouchersHelpers";
 import { useLedgerVouchersState } from "./useLedgerVouchersState";
+
+const headerColumns = defineLoadedTableColumns(
+  ledgerVoucherFields,
+  ledgerVoucherLabels,
+  ledgerVoucherKinds,
+  ledgerVoucherValues
+);
 
 export default function LedgerVouchers() {
   const {
     navigate,
+    readScope,
+    routePrefix,
     formatAmount,
     formatShortDate,
     accountId,
@@ -29,6 +48,16 @@ export default function LedgerVouchers() {
     handleVoucherClick,
   } = useLedgerVouchersState();
 
+  const isPhone = useErpPhoneLayout();
+  const fullRows = useMemo(() => prepareLedgerVoucherLines(data), [data]);
+  const menus = useLoadedTableColumnMenus(
+    fullRows,
+    headerColumns,
+    JSON.stringify([readScope, routePrefix, accountId, year, month, periodFilter.fromDate, periodFilter.toDate]),
+    "ledger-vouchers-column"
+  );
+  const visibleRows = menus.filteredRows;
+
   if (!accountId || !year || !month) {
     return (
       <div className="p-6">
@@ -37,26 +66,19 @@ export default function LedgerVouchers() {
     );
   }
 
-  // Export rows: the opening line, then the visible vouchers with the same running balance.
+  // The existing full-period export is intentionally independent of column filters.
   type ExportLine = { date: string; type: string; particulars: string; debit: number; credit: number; balance: number };
-  let exportBalance = data?.openingBalance ?? 0;
   const exportLines: ExportLine[] = data
     ? [
         { date: "", type: "", particulars: "Opening Balance", debit: 0, credit: 0, balance: data.openingBalance },
-        ...(Array.isArray(data.vouchers) ? data.vouchers : [])
-          .map((v) => {
-            exportBalance = exportBalance + v.credit - v.debit;
-            return { ...v, runningBalance: exportBalance };
-          })
-          .filter((v) => !isInternalHistoricalSupplierRoutineRow({ ...v, voucherDate: v.date }))
-          .map((v) => ({
-            date: formatShortDate(v.date),
-            type: v.voucherType,
-            particulars: v.particulars,
-            debit: v.debit,
-            credit: v.credit,
-            balance: v.runningBalance,
-          })),
+        ...fullRows.map((v) => ({
+          date: formatShortDate(v.date),
+          type: v.voucherType,
+          particulars: v.particulars,
+          debit: v.debit,
+          credit: v.credit,
+          balance: v.runningBalance,
+        })),
       ]
     : [];
 
@@ -66,7 +88,7 @@ export default function LedgerVouchers() {
       <div className="sm:px-4 sm:pt-4">
         <PageHeader
           title={data?.account?.name || "Loading..."}
-          onBack={() => navigate(`/ledger-monthly/${accountId}`)}
+          onBack={() => navigate(`${routePrefix}/ledger-monthly/${accountId}`)}
           meta={<span>Ledger Vouchers</span>}
         >
           <PeriodFilter value={periodFilter} onChange={setPeriodFilter} data-testid="ledger-vouchers-period-filter" />
@@ -100,7 +122,7 @@ export default function LedgerVouchers() {
                   ]
                 : undefined
             }
-            period={{ from: periodFilter.fromDate, to: periodFilter.toDate }}
+            period={data ? { from: data.startDate, to: data.endDate } : undefined}
             resource="erp.accounts"
           />
         </PageHeader>
@@ -125,43 +147,45 @@ export default function LedgerVouchers() {
                       Ledger: {data.account.name}
                     </CardTitle>
                     <p className="text-sm text-muted-foreground">
-                      1/{data.monthName.substring(0, 3)}/{data.year} to {new Date(data.year, data.month, 0).getDate()}/
-                      {data.monthName.substring(0, 3)}/{data.year}
+                      {formatShortDate(data.startDate)} to {formatShortDate(data.endDate)}
                     </p>
                   </div>
                   <div className="text-right">
                     <p className="text-sm text-muted-foreground">
-                      {Array.isArray(data.vouchers)
-                        ? data.vouchers.filter(
-                            (v) => !isInternalHistoricalSupplierRoutineRow({ ...v, voucherDate: v.date })
-                          ).length
-                        : 0}{" "}
-                      voucher(s)
+                      {visibleRows.length}
+                      {menus.active ? ` of ${fullRows.length}` : ""} voucher(s)
+                      {menus.active && <span className="block">Totals and export stay full period</span>}
                     </p>
                   </div>
                 </div>
               </CardHeader>
               <CardContent className="pt-4">
                 {(() => {
-                  let runningBal = data.openingBalance;
-                  // Preserve every posted line when calculating the running
-                  // balance, then omit just the known internal catchup rows.
-                  const vouchersWithBal = (Array.isArray(data.vouchers) ? data.vouchers : [])
-                    .map((v) => {
-                      runningBal = runningBal + v.credit - v.debit;
-                      return { ...v, runningBalance: runningBal };
-                    })
-                    .filter((v) => !isInternalHistoricalSupplierRoutineRow({ ...v, voucherDate: v.date }));
                   const formatBal = (bal: number) =>
                     bal === 0 ? "—" : `${formatAmount(Math.abs(bal))} ${bal >= 0 ? "Cr" : "Dr"}`;
                   return (
                     <div className="border rounded-lg overflow-x-auto max-sm:border-0">
+                      {(isPhone || menus.active) && (
+                        <div className="flex flex-wrap items-center gap-2 px-2 py-1">
+                          {isPhone &&
+                            ledgerVoucherFields.map((field) => (
+                              <span key={field}>{menus.render(field, "mobile")}</span>
+                            ))}
+                          {menus.active && (
+                            <Button type="button" size="sm" variant="ghost" onClick={menus.clear}>
+                              Clear column filters
+                            </Button>
+                          )}
+                        </div>
+                      )}
                       <ErpListTable pageKey="ledger-vouchers" mobileLayout="cards" scrollLabel="Ledger vouchers">
                         <TableHeader className="sticky top-0 z-30 bg-background">
                           <TableRow className="bg-muted/50">
-                            <TableHead className="w-28">Date</TableHead>
-                            <TableHead className="w-28">Type</TableHead>
-                            <TableHead className="hidden sm:table-cell">Particulars</TableHead>
+                            <TableHead className="w-28">{isPhone ? "Date" : menus.render("date", "desktop")}</TableHead>
+                            <TableHead className="w-28">{isPhone ? "Type" : menus.render("kind", "desktop")}</TableHead>
+                            <TableHead className="hidden sm:table-cell">
+                              {isPhone ? "Particulars" : menus.render("particulars", "desktop")}
+                            </TableHead>
                             <TableHead className="text-right w-32">Debit</TableHead>
                             <TableHead className="text-right w-32">Credit</TableHead>
                             <TableHead className="text-right w-36">Balance</TableHead>
@@ -179,14 +203,18 @@ export default function LedgerVouchers() {
                               {formatBal(data.openingBalance)}
                             </TableCell>
                           </TableRow>
-                          {vouchersWithBal.length === 0 ? (
+                          {visibleRows.length === 0 ? (
                             <TableRow>
                               <TableCell colSpan={6} className="text-center py-8">
-                                <p className="text-muted-foreground">No vouchers found for this period</p>
+                                <p className="text-muted-foreground">
+                                  {menus.active
+                                    ? "No vouchers match the column filters"
+                                    : "No vouchers found for this period"}
+                                </p>
                               </TableCell>
                             </TableRow>
                           ) : (
-                            vouchersWithBal.map((voucher) => (
+                            visibleRows.map((voucher) => (
                               <TableRow
                                 key={voucher.id}
                                 className="cursor-pointer hover-elevate"
@@ -203,6 +231,9 @@ export default function LedgerVouchers() {
                                   >
                                     {voucher.voucherType}
                                   </Badge>
+                                  {isPhone && (
+                                    <span className="block text-xs text-muted-foreground">{voucher.particulars}</span>
+                                  )}
                                 </TableCell>
                                 <TableCell className="text-sm hidden sm:table-cell">{voucher.particulars}</TableCell>
                                 <TableCell className="text-right font-mono text-sm">

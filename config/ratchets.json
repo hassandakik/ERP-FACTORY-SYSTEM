@@ -45,7 +45,11 @@
         "server/services/whatsappService.ts": 955,
         "tests/monetary-fx-valuation.database.test.ts": 1211
       },
-      "routeManifestAdditions": [],
+      "routeManifestAdditions": [
+        "GET /api/stock-query/directory [requireAuth > requireNonPOS > <anonymous>]",
+        "GET /api/pos/retail/sales/search-page [requireAuth > <anonymous>]",
+        "GET /api/pos/retail/stock-counts/page [requireAuth > <anonymous>]"
+      ],
       "routeManifestMountAdditions": [],
       "routeManifestReplacements": [],
       "sourceTextAssertionDelta": {
@@ -1529,7 +1533,6 @@
           "client/src/pages/useCompanyCustomersData.ts": 1,
           "client/src/pages/useContainerVerificationData.ts": 5,
           "client/src/pages/useDaybookIntercompany.ts": 3,
-          "client/src/pages/useDaybookRows.ts": 1,
           "client/src/pages/useDaybookVoucherDetails.ts": 3,
           "client/src/pages/useDeletedItemsState.ts": 1,
           "client/src/pages/useEditSupplierState.ts": 1,
@@ -3546,10 +3549,15 @@
           "tests/ui/retail-daybook-sale-details.test.tsx": 1,
           "tests/ui/retail-inline-selling-prices.test.tsx": 2,
           "tests/ui/retail-inventory-redesign.test.tsx": 1,
+          "tests/ui/retail-ledger-permissions.test.tsx": 5,
           "tests/ui/retail-pos-entry.test.tsx": 4,
           "tests/ui/retail-pos-simplified-checkout.test.tsx": 1,
           "tests/ui/retail-pos-single-settlement.test.tsx": 1,
           "tests/ui/retail-quick-photo.test.tsx": 3,
+          "tests/ui/retail-sack-contents-refresh.test.tsx": 2,
+          "tests/ui/retail-sack-financial-review.test.tsx": 9,
+          "tests/ui/retail-sack-offload-refresh.test.tsx": 4,
+          "tests/ui/retail-sack-profitability.test.tsx": 4,
           "tests/ui/retail-sales-history-export.test.tsx": 1,
           "tests/ui/retail-supplier-import-simple.test.tsx": 3,
           "tests/ui/retail/retail-dashboard-export.test.tsx": 1,

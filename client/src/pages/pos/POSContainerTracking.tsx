@@ -10,6 +10,8 @@ import { usePOSContainerTrackingState2 } from "./usePOSContainerTrackingState2";
 import { POSContainerTrackingSection } from "./POSContainerTrackingSection";
 import { POSContainerTrackingPosContainerMobileList } from "./POSContainerTrackingPosContainerMobileList";
 import { POSContainerTrackingContent } from "./POSContainerTrackingContent";
+import { usePosTrackingHeaderFilters } from "./usePosTrackingHeaderFilters";
+import type { ColumnKey } from "./usePOSContainerTrackingStateHelpers";
 
 export default function POSContainerTracking(props: { posUser?: PosUserContext }) {
   const {
@@ -44,8 +46,20 @@ export default function POSContainerTracking(props: { posUser?: PosUserContext }
     transporterFilter,
     transporterOptions,
     visibleColumns,
-    visibleContainers,
+    visibleContainers: toolbarRows,
   } = usePOSContainerTrackingState2(props);
+  const scope = JSON.stringify([props.posUser?.currentCompanyId, data?.assignedLocation?.id]);
+  const headers = usePosTrackingHeaderFilters(toolbarRows, visibleColumns, scope, todayISO);
+  const visibleContainers = headers.filteredRows;
+  const filtersActive = hasActiveFilters || headers.active;
+  const clearAllFilters = () => {
+    clearFilters();
+    headers.clear();
+  };
+  const toggleHeaderColumn = (field: ColumnKey) => {
+    if (field !== "container" && isColumnVisible(field)) headers.hide(field);
+    toggleColumn(field);
+  };
 
   return (
     <div
@@ -121,6 +135,7 @@ export default function POSContainerTracking(props: { posUser?: PosUserContext }
               }
             },
           }))}
+          disabled={isError || isLoading || visibleContainers.length === 0}
           resource="retail.pos"
           data-testid="button-export-pos-containers"
         />
@@ -168,9 +183,9 @@ export default function POSContainerTracking(props: { posUser?: PosUserContext }
       <POSContainerTrackingContent
         agentFilter={agentFilter}
         agentOptions={agentOptions}
-        clearFilters={clearFilters}
+        clearFilters={clearAllFilters}
         docsFilter={docsFilter}
-        hasActiveFilters={hasActiveFilters}
+        hasActiveFilters={filtersActive}
         isColumnVisible={isColumnVisible}
         search={search}
         setAgentFilter={setAgentFilter}
@@ -183,11 +198,21 @@ export default function POSContainerTracking(props: { posUser?: PosUserContext }
         statusOptions={statusOptions}
         supplierFilter={supplierFilter}
         supplierOptions={supplierOptions}
-        toggleColumn={toggleColumn}
+        toggleColumn={toggleHeaderColumn}
         transporterFilter={transporterFilter}
         transporterOptions={transporterOptions}
       />
 
+      {!isLoading && !isError && (
+        <details className="shrink-0 rounded border p-2 md:hidden phone-land:block">
+          <summary className="cursor-pointer text-sm">Column filters{headers.active ? " (active)" : ""}</summary>
+          <div className="flex flex-wrap gap-1">
+            {COLUMN_DEFS.filter((column) => isColumnVisible(column.key)).map(({ key }) => (
+              <span key={key}>{headers.render(key, "mobile")}</span>
+            ))}
+          </div>
+        </details>
+      )}
       <POSContainerTrackingPosContainerMobileList
         departureEditorProps={departureEditorProps}
         dt={dt}
@@ -201,10 +226,11 @@ export default function POSContainerTracking(props: { posUser?: PosUserContext }
         visibleContainers={visibleContainers}
       />
       <POSContainerTrackingSection
+        renderColumnFilter={(field) => headers.render(field, "desktop")}
         departureEditorProps={departureEditorProps}
         error={error}
         formatDisplayDate={formatDisplayDate}
-        hasActiveFilters={hasActiveFilters}
+        hasActiveFilters={filtersActive}
         isColumnVisible={isColumnVisible}
         isError={isError}
         isLoading={isLoading}

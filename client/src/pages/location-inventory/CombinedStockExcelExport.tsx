@@ -12,6 +12,7 @@ interface CombinedStockExcelExportProps {
   groupFilter: string;
   locationFilter: string;
   categoryFilter: string[];
+  headerFilterActive: boolean;
   hideCost: boolean;
   disabled: boolean;
 }
@@ -25,6 +26,7 @@ export function CombinedStockExcelExport({
   groupFilter,
   locationFilter,
   categoryFilter,
+  headerFilterActive,
   hideCost,
   disabled,
 }: CombinedStockExcelExportProps) {
@@ -37,10 +39,13 @@ export function CombinedStockExcelExport({
     currency
   );
   const filters = [
+    ...(headerFilterActive ? [{ label: "Column filters / sort", value: "Applied to these rows" }] : []),
     { label: "Search", value: search || "All Items" },
     {
       label: "Group",
-      value: groupFilter ? (groups.find((group) => String(group.id) === groupFilter)?.name ?? groupFilter) : "All Groups",
+      value: groupFilter
+        ? (groups.find((group) => String(group.id) === groupFilter)?.name ?? groupFilter)
+        : "All Groups",
     },
     { label: "Location", value: locationFilter || "All Locations" },
     {
@@ -48,7 +53,9 @@ export function CombinedStockExcelExport({
       value:
         categoryFilter.length > 0
           ? categoryFilter
-              .map((id) => (id === "none" ? "No Category" : (uniqueCategories.find((c) => String(c.id) === id)?.name ?? id)))
+              .map((id) =>
+                id === "none" ? "No Category" : (uniqueCategories.find((c) => String(c.id) === id)?.name ?? id)
+              )
               .join(", ")
           : "All Categories",
     },

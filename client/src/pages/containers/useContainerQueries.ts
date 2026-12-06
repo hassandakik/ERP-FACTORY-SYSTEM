@@ -73,7 +73,7 @@ export function useContainerQueries(
   });
 
   const suppliersPath = isSupplierPartner ? "/api/suppliers" : "/api/suppliers?allowParentFallback=true";
-  const { data: suppliers = [] } = useQuery<Supplier[]>({
+  const { data: suppliers = [], isSuccess: hasLoadedSuppliers } = useQuery<Supplier[]>({
     queryKey: companyQueryKey(
       "/api/suppliers",
       selectedCompany?.id,
@@ -109,6 +109,7 @@ export function useContainerQueries(
     containersError,
     containersFetching,
     hasLoadedContainers: rawContainers !== undefined,
+    hasLoadedSuppliers,
     refetchContainers,
     isSoldLoading,
     hideContainerCosts,

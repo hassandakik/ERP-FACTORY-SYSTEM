@@ -57,6 +57,26 @@ export function daybookApi(vouchers: unknown, extra?: RenderPageOptions["api"]):
   return (api) => {
     api.get("/api/my-erp-pages", { fullAccess: true, pageKeys: [] });
     api.get("/api/vouchers", vouchers as never);
+    const toDaybookPage = (payload: unknown) => {
+      if (!payload || typeof payload !== "object" || !("data" in payload) || !Array.isArray(payload.data))
+        return payload;
+      const source = payload as ReturnType<typeof page>;
+      return {
+        items: source.data.map((data) => ({ _type: "voucher", data })),
+        page: source.page,
+        limit: source.pageSize,
+        total: source.total,
+        totalPages: source.totalPages,
+        hasNextPage: source.hasMore,
+        summary: source.summary,
+      };
+    };
+    api.get(
+      "/api/daybook",
+      typeof vouchers === "function"
+        ? async (request) => toDaybookPage(await (vouchers as (request: unknown) => unknown)(request))
+        : toDaybookPage(vouchers)
+    );
     extra?.(api);
   };
 }

@@ -110,7 +110,16 @@ export function useRetailInventoryState() {
   const selectedLocation = locations.find((entry) => String(entry.id) === locationId);
   const selectedCategory = navigationData?.categories.find((entry) => entry.key === categoryKey);
 
-  const catalogPageValues = { ...filterValues, page, sort, categoryKey, expandedBrandKey, photoStatus, priceStatus };
+  const catalogPageValues = {
+    ...filterValues,
+    page,
+    sort,
+    categoryKey,
+    expandedBrandKey,
+    photoStatus,
+    priceStatus,
+    headerFilters: view.headerFilters,
+  };
   const catalogParams = catalogPageParams(catalogPageValues, receiptFilters);
 
   const {
@@ -188,6 +197,12 @@ export function useRetailInventoryState() {
   return {
     actionDialogs,
     companyKey,
+    catalogBaseParams: appendReceiptFilters(
+      new URLSearchParams(catalogQueryString({ ...catalogPageValues, headerFilters: undefined })),
+      receiptFilters
+    ).toString(),
+    headerFilters: view.headerFilters,
+    setHeaderFilters: view.setHeaderFilters,
     receiptFilters,
     setReceiptFilters: view.setReceiptFilters,
     brands,

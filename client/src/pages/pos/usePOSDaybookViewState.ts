@@ -4,6 +4,8 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { format, isValid, parseISO } from "date-fns";
 import { useChristmasMode } from "@/hooks/useChristmasMode";
+import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
+import { assertCompanyReadSnapshot, captureCompanyReadSnapshot, companyReadAbortError } from "@/lib/companyCacheScope";
 import { useClientTablePagination } from "@/hooks/use-client-table-pagination";
 import { getDefaultPeriodValue, type PeriodFilterValue } from "@/components/ui/period-filter";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -16,7 +18,17 @@ import { sendInvoicePdfWithRetry } from "./utils/posPrintHelpers";
 import type { AuthMe } from "@shared/apiTypes";
 import type { Voucher, VoucherWithItems } from "./posdaybook/types";
 
+import {
+  posDaybookFields,
+  posDaybookKinds,
+  posDaybookLabels,
+  posDaybookValues,
+  readCompletePosDaybook,
+} from "./posdaybook/daybookHeaders";
+
 const POS_DAYBOOK_PAGE_SIZE = 100;
+const headerColumns = defineLoadedTableColumns(posDaybookFields, posDaybookLabels, posDaybookKinds, posDaybookValues);
+const emptyVouchers: Voucher[] = [];
 
 export function usePOSDaybookViewState() {
   const { formatDisplayDate } = useDateFormat();
@@ -62,6 +74,8 @@ export function usePOSDaybookViewState() {
     queryKey: ["/api/auth/me"],
   });
 
+  const companyId = selectedCompany?.id;
+  const readScope = JSON.stringify([currentUser?.id, currentUser?.role, currentUser?.currentRole, companyId]);
   const isAdminOrOwner = ["Admin", "Owner", "Developer"].includes(currentUser?.role ?? "");
   const isPOS = currentUser?.role === "POS";
   const daybookEditDays = Number(currentUser?.daybookEditDays || 0);
@@ -69,29 +83,34 @@ export function usePOSDaybookViewState() {
   const canSeeProfitCost = isAdminOrOwner;
 
   const { data: myLocations = [] } = useQuery<{ id: number; name: string }[]>({
-    queryKey: ["/api/my-locations"],
-    enabled: isPOS,
+    queryKey: ["/api/my-locations", readScope],
+    enabled: isPOS && companyId !== undefined,
   });
   const assignedLocationIds = useMemo(() => new Set(myLocations.map((location) => location.id)), [myLocations]);
 
   const {
-    data: vouchers = [],
+    data: vouchers = emptyVouchers,
     isLoading,
     isError,
     error,
     refetch,
   } = useQuery<Voucher[]>({
-    queryKey: ["/api/vouchers", selectedCompany?.id, periodFilter.fromDate, periodFilter.toDate],
-    queryFn: async () => {
+    queryKey: ["/api/vouchers", companyId, periodFilter.fromDate, periodFilter.toDate, readScope],
+    queryFn: async ({ signal }) => {
+      const snapshot = captureCompanyReadSnapshot();
+      if (snapshot.companyId !== companyId) throw companyReadAbortError();
+      assertCompanyReadSnapshot(snapshot);
       const params = new URLSearchParams({
         startDate: periodFilter.fromDate,
         endDate: periodFilter.toDate,
       });
-      const response = await fetch(`/api/vouchers?${params.toString()}`, { credentials: "include" });
+      const response = await fetch(`/api/vouchers?${params.toString()}`, { credentials: "include", signal });
       if (!response.ok) throw new Error("Failed to load POS transactions");
-      return response.json();
+      const body: unknown = await response.json();
+      assertCompanyReadSnapshot(snapshot);
+      return readCompletePosDaybook(body);
     },
-    enabled: !isLoadingUser && Boolean(selectedCompany?.id),
+    enabled: !!currentUser && companyId !== undefined,
   });
 
   const filteredVouchers = useMemo(
@@ -116,30 +135,59 @@ export function usePOSDaybookViewState() {
     [assignedLocationIds, isPOS, vouchers]
   );
 
-  const visibleVouchers = showHidden
-    ? filteredVouchers
-    : filteredVouchers.filter((voucher) => !hiddenRowIds.has(voucher.id));
+  const visibleVouchers = useMemo(
+    () => (showHidden ? filteredVouchers : filteredVouchers.filter((voucher) => !hiddenRowIds.has(voucher.id))),
+    [showHidden, filteredVouchers, hiddenRowIds]
+  );
 
   // Keep summary totals tied to the selected date, not the text/type table search.
-  const searchedVouchers = visibleVouchers.filter((voucher) => {
-    const matchesKind =
-      transactionKind === "all" ||
-      (transactionKind === "sales" ? voucher.voucherType === "Sales" : voucher.voucherType !== "Sales");
-    const term = transactionSearch.trim().toLocaleLowerCase();
-    const matchesSearch =
-      !term ||
-      [voucher.voucherNumber, voucher.voucherType, voucher.locationName, voucher.description].some((value) =>
-        String(value ?? "")
-          .toLocaleLowerCase()
-          .includes(term)
-      );
-    return matchesKind && matchesSearch;
-  });
-  const pagination = useClientTablePagination(searchedVouchers.length, POS_DAYBOOK_PAGE_SIZE);
+  const searchedVouchers = useMemo(
+    () =>
+      visibleVouchers.filter((voucher) => {
+        const matchesKind =
+          transactionKind === "all" ||
+          (transactionKind === "sales" ? voucher.voucherType === "Sales" : voucher.voucherType !== "Sales");
+        const term = transactionSearch.trim().toLocaleLowerCase();
+        const matchesSearch =
+          !term ||
+          [voucher.voucherNumber, voucher.voucherType, voucher.locationName, voucher.description].some((value) =>
+            String(value ?? "")
+              .toLocaleLowerCase()
+              .includes(term)
+          );
+        return matchesKind && matchesSearch;
+      }),
+    [visibleVouchers, transactionKind, transactionSearch]
+  );
+  const resetHeaderPage: () => void = () => pagination.resetPage();
+  const headerScope = JSON.stringify([
+    readScope,
+    periodFilter.fromDate,
+    periodFilter.toDate,
+    showHidden,
+    [...assignedLocationIds].sort((a, b) => a - b),
+  ]);
+  const headerMenus = useLoadedTableColumnMenus(
+    searchedVouchers,
+    headerColumns,
+    headerScope,
+    "pos-daybook-header",
+    resetHeaderPage
+  );
+  const columnVouchers = headerMenus.filteredRows;
+  const pagination = useClientTablePagination(columnVouchers.length, POS_DAYBOOK_PAGE_SIZE);
   const { resetPage } = pagination;
   useEffect(() => {
     resetPage();
-  }, [resetPage, periodFilter.fromDate, periodFilter.toDate, transactionKind, transactionSearch, showHidden]);
+  }, [
+    resetPage,
+    periodFilter.fromDate,
+    periodFilter.toDate,
+    transactionKind,
+    transactionSearch,
+    showHidden,
+    headerScope,
+  ]);
 
   const { data: voucherDetails, isLoading: detailsLoading } = useQuery<VoucherWithItems>({
     queryKey: selectedVoucher ? [`/api/vouchers/${selectedVoucher.id}`] : ["pos-daybook-no-selection"],
@@ -184,6 +232,8 @@ export function usePOSDaybookViewState() {
     canSeeProfitCost,
     christmasSetting,
     currentUser,
+    columnVouchers,
+    headerMenus,
     detailsLoading,
     error,
     filteredVouchers,

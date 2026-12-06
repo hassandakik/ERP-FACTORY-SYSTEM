@@ -111,7 +111,8 @@ export function FactoryLocationInventoryProductView({ inventory }: { inventory: 
             );
           }}
           data-testid="button-export-location-excel"
-          title="Export Excel"
+          aria-label="Export full location to Excel"
+          title="Export full location to Excel"
         >
           <FileSpreadsheet className="h-4 w-4" />
         </Button>
@@ -143,7 +144,9 @@ export function FactoryLocationInventoryProductView({ inventory }: { inventory: 
               className="inventory-stat-card"
               icon={<AlertTriangle className="h-4 w-4 text-amber-400" />}
               label="Lost Bales"
-              value={inventory.activeInventoryData.reduce((sum, product) => sum + (product.lostCount ?? 0), 0).toLocaleString()}
+              value={inventory.activeInventoryData
+                .reduce((sum, product) => sum + (product.lostCount ?? 0), 0)
+                .toLocaleString()}
               sub="Included in total bales and values; not available for loading"
               accent="bg-amber-500/10"
             />
@@ -285,17 +288,22 @@ export function FactoryLocationInventoryProductView({ inventory }: { inventory: 
       {/* Main card — toolbar + table */}
       {inventory.bookInventoryError ? (
         <div className="rounded-md border border-destructive/30 p-4 text-sm" role="alert">
-          Owned inventory could not be loaded. <Button variant="outline" size="sm" onClick={() => void inventory.refetchBookInventory()}>Retry</Button>
+          Owned inventory could not be loaded.{" "}
+          <Button variant="outline" size="sm" onClick={() => void inventory.refetchBookInventory()}>
+            Retry
+          </Button>
         </div>
-      ) : <FactoryLocationInventoryProductTable
-        inventory={inventory}
-        metrics={metrics}
-        renderers={renderers}
-        mhd={mhd}
-        categorySearch={categorySearch}
-        setCategorySearch={setCategorySearch}
-        matchingCategoryNames={matchingCategoryNames}
-      />}
+      ) : (
+        <FactoryLocationInventoryProductTable
+          inventory={inventory}
+          metrics={metrics}
+          renderers={renderers}
+          mhd={mhd}
+          categorySearch={categorySearch}
+          setCategorySearch={setCategorySearch}
+          matchingCategoryNames={matchingCategoryNames}
+        />
+      )}
 
       <FactoryLocationInventoryProductFooterDialogs inventory={inventory} />
     </div>

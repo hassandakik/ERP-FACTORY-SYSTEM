@@ -89,6 +89,12 @@ export function FactoryDaybookFilters({ model }: { model: FactoryDaybookModel })
           ))}
         </SelectContent>
       </Select>
+      {model.columnHeaders && (
+        <div className="flex flex-wrap gap-1 sm:hidden" data-testid="factory-daybook-mobile-column-filters">
+          {model.columnHeaders.render("date", "mobile")}
+          {model.columnHeaders.render("type", "mobile")}
+        </div>
+      )}
     </DaybookFilterBar>
   );
 }

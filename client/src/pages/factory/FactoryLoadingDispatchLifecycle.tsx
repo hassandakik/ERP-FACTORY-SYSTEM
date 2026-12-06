@@ -18,6 +18,7 @@ import {
 } from "./useFactoryLoadingDispatchLifecycleState";
 import { FactoryLoadingDispatchLifecycleDispatchLifecycle } from "./FactoryLoadingDispatchLifecycleDispatchLifecycle";
 import { LoadingState } from "@/components/ui/page-state";
+import { FactoryDispatchCloseExcelDialog } from "./FactoryDispatchCloseExcelDialog";
 import { FactoryLoadingDispatchLifecycleDialog } from "./FactoryLoadingDispatchLifecycleDialog";
 
 export default function FactoryLoadingDispatchLifecycle(props: Props & { compact?: boolean }) {
@@ -31,6 +32,8 @@ export default function FactoryLoadingDispatchLifecycle(props: Props & { compact
     companyId,
     discrepancyReason,
     dispatchId,
+    downloadTarget,
+    dismissDownload,
     endMutation,
     formatDisplayDateTime,
     frozen,
@@ -103,6 +106,13 @@ export default function FactoryLoadingDispatchLifecycle(props: Props & { compact
         setDiscrepancyReason={setDiscrepancyReason}
         supervisory={supervisory}
       />
+
+      {downloadTarget &&
+        downloadTarget.companyId === companyId &&
+        downloadTarget.orderId === orderId &&
+        downloadTarget.dispatchId === dispatchId && (
+          <FactoryDispatchCloseExcelDialog target={downloadTarget} dismiss={dismissDownload} />
+        )}
 
       <Dialog
         open={reopenOpen}

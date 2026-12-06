@@ -157,6 +157,7 @@ export default function FactorySupplierStatement() {
                 groupNetToSupplier={groupNetToSupplier}
                 groupPaid={groupPaid}
                 groupOutstanding={groupOutstanding}
+                filterScope={`${companyId ?? ""}:${supplierId}`}
               />
             );
           })}

@@ -1,10 +1,12 @@
+import type { z } from "zod";
 // Extracted from ./retailStockOpsRoutes.ts
 import type Decimal from "decimal.js";
+import { requireRetailLocationScope } from "./retailLocationAccess";
 import type { Express } from "express";
 import { and, eq } from "drizzle-orm";
 import { retailPosSales, retailStockOperations } from "@shared/schema";
 import { requireAuth } from "../../auth";
-import { db } from "../../db";
+import { db, type DbTransaction } from "../../db";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { validateRequest, validatedInput } from "../../lib/validateRequest";
 import { retailExchangeInput } from "./retailStockOpsRoutesSchemas";
@@ -36,10 +38,12 @@ export function registerRetailExchangeRoutes(app: Express) {
       if (!companyId) return;
       const body = validatedInput(req, retailExchangeInput).body;
       const userId = currentUserId(req);
+      const scope = await requireRetailLocationScope(req, res, companyId, body.locationId);
+      if (!scope) return;
       // A shift is optional, as for sales: a refund made without one stays off every
       // drawer (see validateRetailShiftTx) rather than landing on a closed shift.
       if (
-        !isRetailManagerRole(req.user?.role) &&
+        !isRetailManagerRole(scope.role) &&
         (body.refundDestination === "account" || body.returnItems.some((item) => !item.restock))
       ) {
         return res
@@ -64,27 +68,7 @@ export function registerRetailExchangeRoutes(app: Express) {
           .onConflictDoNothing({ target: [retailStockOperations.companyId, retailStockOperations.idempotencyKey] })
           .returning({ id: retailStockOperations.id });
         if (!operation) {
-          const [previous] = await tx
-            .select({ metadata: retailStockOperations.metadata })
-            .from(retailStockOperations)
-            .where(
-              and(
-                eq(retailStockOperations.companyId, companyId),
-                eq(retailStockOperations.idempotencyKey, body.idempotencyKey)
-              )
-            )
-            .limit(1);
-          const meta = previous?.metadata ?? {};
-          return {
-            replayed: true,
-            operationId: 0,
-            returnId: Number(meta.returnId ?? 0),
-            newSaleId: Number(meta.newSaleId ?? 0),
-            refundValue: toMoney(meta.refundValue as string | number | null | undefined),
-            receivableReversed:
-              meta.receivableReversed == null ? null : toMoney(meta.receivableReversed as string | number),
-            tenderRefund: meta.tenderRefund == null ? null : toMoney(meta.tenderRefund as string | number),
-          };
+          return await replayRetailExchange(tx, companyId, body, scope.locations);
         }
 
         const returned = await createRetailReturnInTx(tx, {
@@ -225,4 +209,50 @@ export function registerRetailExchangeRoutes(app: Express) {
       res.status(message.includes("Insufficient stock") ? 409 : 400).json({ message });
     }
   });
+}
+
+async function replayRetailExchange(
+  tx: DbTransaction,
+  companyId: number,
+  body: z.infer<typeof retailExchangeInput.body>,
+  allowedLocations: number[] | null
+) {
+  const [previous] = await tx
+    .select({ metadata: retailStockOperations.metadata })
+    .from(retailStockOperations)
+    .where(
+      and(
+        eq(retailStockOperations.companyId, companyId),
+        eq(retailStockOperations.operationType, "exchange"),
+        eq(retailStockOperations.referenceId, String(body.saleId)),
+        eq(retailStockOperations.idempotencyKey, body.idempotencyKey)
+      )
+    )
+    .limit(1);
+  if (!previous) throw Error("Exchange request ID already used for a different operation");
+  const meta = previous.metadata;
+  // Older exchanges can contain only the refund split. Where available,
+  // the replacement or original sale proves the register used for this exchange.
+  const replacementId = Number(meta.newSaleId ?? 0);
+  const [sale] = await tx
+    .select({ locationId: retailPosSales.locationId })
+    .from(retailPosSales)
+    .where(and(eq(retailPosSales.companyId, companyId), eq(retailPosSales.id, replacementId || body.saleId)))
+    .limit(1);
+  if (sale ? sale.locationId !== body.locationId : Boolean(replacementId || allowedLocations)) {
+    throw Error("Exchange location must match the original exchange location");
+  }
+  return existingExchangeSummary(meta);
+}
+
+function existingExchangeSummary(meta: Record<string, unknown>) {
+  return {
+    replayed: true,
+    operationId: 0,
+    returnId: Number(meta.returnId ?? 0),
+    newSaleId: Number(meta.newSaleId ?? 0),
+    refundValue: toMoney(meta.refundValue as string | number | null | undefined),
+    receivableReversed: meta.receivableReversed == null ? null : toMoney(meta.receivableReversed as string | number),
+    tenderRefund: meta.tenderRefund == null ? null : toMoney(meta.tenderRefund as string | number),
+  };
 }

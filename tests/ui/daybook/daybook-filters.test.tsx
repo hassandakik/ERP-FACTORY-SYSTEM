@@ -10,7 +10,7 @@ import { ADMIN, DAY, daybookApi, page, voucher } from "./daybookFixtures";
 
 const ROWS = [voucher(1, "Payment", "120.50"), voucher(3, "Journal", "300.00", { optional: true })];
 const lastQuery = (view: ReturnType<typeof renderPage>) =>
-  Object.fromEntries(view.api.callsTo("GET", "/api/vouchers").at(-1)!.query);
+  Object.fromEntries(view.api.callsTo("GET", "/api/daybook").at(-1)!.query);
 
 function open(role = "Admin", pageKeys: string[] | null = null) {
   return renderPage(<Daybook user={ADMIN} />, {

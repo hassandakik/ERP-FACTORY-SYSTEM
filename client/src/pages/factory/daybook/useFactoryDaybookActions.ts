@@ -20,6 +20,7 @@ export function useFactoryDaybookActions(transactionsActive: boolean) {
     fd.setSearchQuery("");
     fd.setMinAmount("");
     fd.setMaxAmount("");
+    fd.columnHeaders.clear();
   };
 
   // ── Session persistence: restore scroll position on mount ─────────────────

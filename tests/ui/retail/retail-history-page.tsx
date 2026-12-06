@@ -8,7 +8,7 @@ import type { RetailCustomerHistory, RetailCustomerSummary } from "@/pages/pos/r
 import type { FakeApi } from "../fakeApi";
 import { renderPage, type RenderedPage, type RenderPageOptions } from "../pageHarness";
 
-export const SEARCH_URL = "/api/pos/retail/sales/search";
+export const SEARCH_URL = "/api/pos/retail/sales/search-page";
 export const CUSTOMERS_URL = "/api/pos/retail/customers";
 export const STORE = { id: 4, code: "STR", name: "Downtown Store", active: true };
 
@@ -83,6 +83,17 @@ export const WALK_IN: RetailSale = {
   items: [],
 };
 
+export function salesPage(items: RetailSale[] = [SALE, WALK_IN], overrides: Record<string, number> = {}) {
+  return {
+    items,
+    total: items.length,
+    page: 1,
+    pageSize: 25,
+    totalPages: items.length > 0 ? 1 : 0,
+    ...overrides,
+  };
+}
+
 export const CUSTOMER_HISTORY: RetailCustomerHistory = {
   customer: { ...CUSTOMER, createdAt: "2025-01-01T00:00:00Z" },
   sales: [],
@@ -111,7 +122,7 @@ export function openHistory(options: RenderPageOptions = {}): RenderedPage {
     company: { companyType: "retail", ...options.company },
     api: (api: FakeApi) => {
       api.get("/api/locations", [{ id: 0, name: "All" }, STORE]);
-      api.get(SEARCH_URL, [SALE, WALK_IN]);
+      api.get(SEARCH_URL, salesPage());
       api.get(CUSTOMERS_URL, [CUSTOMER]);
       api.get(`${CUSTOMERS_URL}/:id/history`, CUSTOMER_HISTORY);
       options.api?.(api);

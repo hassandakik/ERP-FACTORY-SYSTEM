@@ -1,6 +1,9 @@
+import type { z } from "zod";
+import { writeOrdinarySackStockTx } from "../../services/retail/ordinarySackStockTx";
+import { lockSackPosCompanyTx } from "../../services/retail/retailSackPosStockTx";
 // Extracted from ./retailStockOpsRoutes.ts
-import type { Express } from "express";
-import { and, eq, sql } from "drizzle-orm";
+import type { Express, Request, Response } from "express";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import {
   locations,
   retailBrands,
@@ -10,12 +13,13 @@ import {
   retailVariantInventory,
 } from "@shared/schema";
 import { requireAuth, requireNonPOS } from "../../auth";
-import { db } from "../../db";
+import { db, type DbTransaction } from "../../db";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { validateRequest, validatedInput } from "../../lib/validateRequest";
 import { retailReceiptInput } from "./retailStockOpsRoutesSchemas";
 import { lineAmount } from "../../lib/money";
 import { RETAIL_GRNI_ACCOUNT, trackRetailStockValueTx } from "../../services/retail/retailInventoryJournal";
+import { requireRetailLocationScope } from "./retailLocationAccess";
 import { currentUserId, ensureCompanyLocation, requireRetailCompany } from "./retailPosContext";
 import {
   addMovement,
@@ -31,7 +35,7 @@ export const toNumber = (value: unknown) => {
 };
 
 /** Variant identity + stock at every location, used by barcode stock operations. */
-async function loadVariantStock(companyId: number, match: ReturnType<typeof eq>) {
+async function loadVariantStock(companyId: number, match: ReturnType<typeof eq>, allowed: number[] | null) {
   const [variant] = await db
     .select({
       variantId: retailProductVariants.id,
@@ -65,7 +69,11 @@ async function loadVariantStock(companyId: number, match: ReturnType<typeof eq>)
     .from(retailVariantInventory)
     .innerJoin(locations, eq(locations.id, retailVariantInventory.locationId))
     .where(
-      and(eq(retailVariantInventory.companyId, companyId), eq(retailVariantInventory.variantId, variant.variantId))
+      and(
+        eq(retailVariantInventory.companyId, companyId),
+        eq(retailVariantInventory.variantId, variant.variantId),
+        allowed ? inArray(retailVariantInventory.locationId, allowed) : undefined
+      )
     )
     .orderBy(locations.name);
   const { productImageUrls, productActive, ...rest } = variant;
@@ -85,28 +93,7 @@ async function loadVariantStock(companyId: number, match: ReturnType<typeof eq>)
 
 export function registerRetailStockReceiptRoutes(app: Express) {
   /** Barcode lookup for stock operations: exact variant plus its stock at every location (archived included). */
-  app.get("/api/retail/stock/lookup", requireAuth, requireNonPOS, async (req, res) => {
-    try {
-      const companyId = await requireRetailCompany(req, res);
-      if (!companyId) return;
-      const barcode = String(req.query.barcode ?? "").trim();
-      const variantId = Number(req.query.variantId);
-      let result = null;
-      if (barcode) {
-        result =
-          (await loadVariantStock(companyId, eq(retailProductVariants.barcode, barcode))) ??
-          (await loadVariantStock(companyId, sql`lower(${retailProductVariants.barcode}) = lower(${barcode})`));
-      } else if (Number.isInteger(variantId) && variantId > 0) {
-        result = await loadVariantStock(companyId, eq(retailProductVariants.id, variantId));
-      } else {
-        return res.status(400).json({ message: "Barcode is required" });
-      }
-      if (!result) return res.status(404).json({ code: "BARCODE_NOT_FOUND", message: "Barcode not found" });
-      res.json(result);
-    } catch (error) {
-      res.status(400).json({ message: getErrorMessage(error) });
-    }
-  });
+  app.get("/api/retail/stock/lookup", requireAuth, requireNonPOS, lookupRetailStock);
 
   /** Receive / restock: increases the exact variant at one location and updates its average cost. */
   app.post(
@@ -120,23 +107,14 @@ export function registerRetailStockReceiptRoutes(app: Express) {
         if (!companyId) return;
         const body = validatedInput(req, retailReceiptInput).body;
         const userId = currentUserId(req);
+        if (!(await requireRetailLocationScope(req, res, companyId, body.locationId))) return;
         await ensureCompanyLocation(companyId, body.locationId);
         const variant = await ensureRetailVariant(db, companyId, body.variantId);
         const unitCost = body.unitCost ?? toNumber(variant.cost);
 
         const result = await db.transaction(async (tx) => {
-          const [operation] = await tx
-            .insert(retailStockOperations)
-            .values({
-              companyId,
-              operationType: "receive",
-              idempotencyKey: body.idempotencyKey,
-              referenceId: body.reference ?? null,
-              createdBy: userId,
-              metadata: { locationId: body.locationId, variantId: body.variantId, unitCost, notes: body.notes ?? null },
-            })
-            .onConflictDoNothing({ target: [retailStockOperations.companyId, retailStockOperations.idempotencyKey] })
-            .returning({ id: retailStockOperations.id });
+          await lockSackPosCompanyTx(tx, companyId);
+          const [operation] = await beginStockReceipt(tx, companyId, body, userId, unitCost);
           if (!operation) return { replayed: true };
           const stock = await lockInventoryRow(tx, companyId, body.variantId, body.locationId);
           // Wave 17 (D): the value received is journalled once the Retail inventory opening is applied.
@@ -145,7 +123,18 @@ export function registerRetailStockReceiptRoutes(app: Express) {
           ]);
           const after = stock.quantity + body.quantity;
           const averageCost = nextAverageCost(stock.quantity, stock.averageCost, body.quantity, unitCost);
-          await setInventoryQuantity(tx, companyId, body.variantId, body.locationId, after, averageCost);
+          const tracked = await writeOrdinarySackStockTx(tx, {
+            companyId,
+            kind: "adjust",
+            target: after,
+            variantId: body.variantId,
+            locationId: body.locationId,
+            actor: { userId, username: req.user?.username },
+            eventKey: "receive-stock:" + operation.id,
+            tracker: stockValue,
+            gainCost: String(unitCost),
+          });
+          if (!tracked) await setInventoryQuantity(tx, companyId, body.variantId, body.locationId, after, averageCost);
           await addMovement(tx, {
             companyId,
             variantId: body.variantId,
@@ -158,7 +147,12 @@ export function registerRetailStockReceiptRoutes(app: Express) {
             referenceType: "retail_receive",
             referenceId: operation.id,
             createdBy: userId,
-            metadata: { reason: body.notes || "Stock received", reference: body.reference ?? null, unitCost },
+            metadata: {
+              ...(tracked ? { sackStock: tracked.allocation } : {}),
+              reason: body.notes || "Stock received",
+              reference: body.reference ?? null,
+              unitCost,
+            },
           });
           const receivedValue = lineAmount(body.quantity, unitCost);
           await stockValue.post({
@@ -182,4 +176,54 @@ export function registerRetailStockReceiptRoutes(app: Express) {
       }
     }
   );
+}
+
+async function beginStockReceipt(
+  tx: DbTransaction,
+  companyId: number,
+  body: z.infer<typeof retailReceiptInput.body>,
+  userId: string,
+  unitCost: number
+) {
+  return await tx
+    .insert(retailStockOperations)
+    .values({
+      companyId,
+      operationType: "receive",
+      idempotencyKey: body.idempotencyKey,
+      referenceId: body.reference ?? null,
+      createdBy: userId,
+      metadata: { locationId: body.locationId, variantId: body.variantId, unitCost, notes: body.notes ?? null },
+    })
+    .onConflictDoNothing({ target: [retailStockOperations.companyId, retailStockOperations.idempotencyKey] })
+    .returning({ id: retailStockOperations.id });
+}
+
+async function lookupRetailStock(req: Request, res: Response) {
+  try {
+    const companyId = await requireRetailCompany(req, res);
+    if (!companyId) return;
+    const scope = await requireRetailLocationScope(req, res, companyId);
+    if (!scope) return;
+    const barcode = String(req.query.barcode ?? "").trim();
+    const variantId = Number(req.query.variantId);
+    let result = null;
+    if (barcode) {
+      result =
+        (await loadVariantStock(companyId, eq(retailProductVariants.barcode, barcode), scope.locations)) ??
+        (await loadVariantStock(
+          companyId,
+          sql`lower(${retailProductVariants.barcode}) = lower(${barcode})`,
+          scope.locations
+        ));
+    } else if (Number.isInteger(variantId) && variantId > 0) {
+      result = await loadVariantStock(companyId, eq(retailProductVariants.id, variantId), scope.locations);
+    } else {
+      return res.status(400).json({ message: "Barcode is required" });
+    }
+    if (!result) return res.status(404).json({ code: "BARCODE_NOT_FOUND", message: "Barcode not found" });
+    res.json(result);
+  } catch (error) {
+    res.status(400).json({ message: getErrorMessage(error) });
+  }
 }

@@ -92,6 +92,7 @@ export interface DaybookChunkIdentity {
   isPos: boolean;
   locationIds: number[];
   direction: string;
+  headerFilters: string | null;
 }
 
 /** Cursor scope binding a continuous chunk to every filter that shaped it. */
@@ -113,6 +114,7 @@ export function daybookChunkScope(identity: DaybookChunkIdentity): string {
     isPos: identity.isPos,
     locationIds: [...identity.locationIds].sort((a, b) => a - b),
     direction: identity.direction,
+    headerFilters: identity.headerFilters,
   });
 }
 
@@ -142,6 +144,7 @@ export function sendDaybookChunk(
   res.setHeader("Access-Control-Expose-Headers", "X-Total-Count");
   return res.json({
     items,
+    summary: row?.summary ?? null,
     total,
     limit: chunk.limit,
     hasMore,
@@ -167,6 +170,7 @@ export function sendDaybookPage(
   res.setHeader("Access-Control-Expose-Headers", "X-Total-Count, X-Page, X-Page-Size, X-Total-Pages");
   return res.json({
     items,
+    summary: row?.summary ?? null,
     total,
     page,
     limit,

@@ -1,6 +1,5 @@
 // Extracted from ./PropertyRentalPage.tsx to keep that module under the source-size cap.
 import type { ClientErrorLike } from "@/lib/clientError";
-import { useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { rentalSectionHref } from "@/properties/config/rentalSections";
@@ -14,6 +13,7 @@ import { PropertyRentalPhoneHeaderActions } from "./PropertyRentalPhoneHeaderAct
 import { PropertyRentalHeaderActions } from "./PropertyRentalHeaderActions";
 import { usePropertyRentalPageUiState } from "./usePropertyRentalPageUiState";
 import { usePropertyRentalOverview } from "./usePropertyRentalOverview";
+import { usePropertyRentalUnitSelection } from "./usePropertyRentalUnitSelection";
 
 export function usePropertyRentalPageState({ rentalModule, unitType, testIdPrefix }: Props) {
   const uiState = usePropertyRentalPageUiState(rentalModule, unitType);
@@ -51,7 +51,7 @@ export function usePropertyRentalPageState({ rentalModule, unitType, testIdPrefi
     unitType
   );
   const {
-    grouped,
+    grouped: allGroups,
     totals: nativeTotals,
     usesRentExpensePaidBasis,
     contractTotalsAreUsd,
@@ -68,14 +68,17 @@ export function usePropertyRentalPageState({ rentalModule, unitType, testIdPrefi
   const contractTotalsAvailable = kwachaView ? convertedTotals !== null : contractTotalsAreUsd;
   const ledgerUsdMoney = (amount: number) => formatMoneyDisplay(amount, { currency: "USD" });
   const summaryMoney = (amount: number) =>
-    contractTotalsAvailable ? formatMoneyDisplay(amount, { currency: kwachaView ? currencyState.selectedCurrency : "USD" }) : "Currency conversion unavailable — see contracts";
+    contractTotalsAvailable
+      ? formatMoneyDisplay(amount, { currency: kwachaView ? currencyState.selectedCurrency : "USD" })
+      : "Currency conversion unavailable — see contracts";
   const paidValue =
-    kwachaView && !showHistoricalPaid && !usesRentExpensePaidBasis ? summaryMoney(totals.totalPaid) :
-    paidFigure.amount === null
-      ? showHistoricalPaid || usesRentExpensePaidBasis
-        ? "Unavailable"
-        : "Non-USD or unverified currencies — see contracts"
-      : formatMoneyDisplay(paidFigure.amount, { currency: paidFigure.currency });
+    kwachaView && !showHistoricalPaid && !usesRentExpensePaidBasis
+      ? summaryMoney(totals.totalPaid)
+      : paidFigure.amount === null
+        ? showHistoricalPaid || usesRentExpensePaidBasis
+          ? "Unavailable"
+          : "Non-USD or unverified currencies — see contracts"
+        : formatMoneyDisplay(paidFigure.amount, { currency: paidFigure.currency });
   const guaranteeValue = showHistoricalPaid
     ? reconciledAccountTotalsReady
       ? formatMoneyDisplay(summaryGuarantee, { currency: "USD" })
@@ -164,12 +167,13 @@ export function usePropertyRentalPageState({ rentalModule, unitType, testIdPrefi
   const editableUnitInGroup = (groupUnits: Unit[]) =>
     groupUnits.find((u) => u.unitType === unitType && !u.isShared && !u.isInternalLeaseProjection);
   const openRenameGroup = (name: string, groupUnits: Unit[]) => {
-    const unit = editableUnitInGroup(groupUnits);
+    const originalUnits = allGroups.find(([group]) => group === name)?.[1] ?? groupUnits;
+    const unit = editableUnitInGroup(originalUnits);
     if (!isPropertiesRental || !unit) return;
     setRenameGroup({
       name,
       unitId: unit.id,
-      count: groupUnits.filter((u) => u.unitType === unitType && !u.isShared && !u.isInternalLeaseProjection).length,
+      count: originalUnits.filter((u) => u.unitType === unitType && !u.isShared && !u.isInternalLeaseProjection).length,
     });
     setNewGroupName(name);
   };
@@ -177,37 +181,25 @@ export function usePropertyRentalPageState({ rentalModule, unitType, testIdPrefi
   const openUnit = units.find((u) => u.id === openUnitId) ?? null;
   const confirmDeleteUnit = confirmDeleteUnitId ? (units.find((u) => u.id === confirmDeleteUnitId) ?? null) : null;
 
-  // ── Bulk payment selection state ──────────────────────────
-  const [selectedContractIds, setSelectedContractIds] = useState<Set<number>>(new Set());
-  const [bulkPayOpen, setBulkPayOpen] = useState(false);
-
-  const contractedUnits = useMemo(
-    () => units.filter((u) => u.contract && !u.isShared && !u.isInternalLeaseProjection),
-    [units]
-  );
-
-  const toggleSelect = (contractId: number, e: React.MouseEvent) => {
-    e.stopPropagation();
-    setSelectedContractIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(contractId)) next.delete(contractId);
-      else next.add(contractId);
-      return next;
-    });
-  };
-
-  const toggleSelectAll = () => {
-    if (selectedContractIds.size === contractedUnits.length) {
-      setSelectedContractIds(new Set());
-    } else {
-      setSelectedContractIds(new Set(contractedUnits.map((u) => u.contract!.id)));
-    }
-  };
-
-  const selectedUnits = useMemo(
-    () => units.filter((u) => u.contract && selectedContractIds.has(u.contract.id)),
-    [units, selectedContractIds]
-  );
+  const {
+    grouped,
+    unitHeaderFilters,
+    contractedUnits,
+    selectedContractIds,
+    setSelectedContractIds,
+    bulkPayOpen,
+    setBulkPayOpen,
+    selectedUnits,
+    toggleSelect,
+    toggleSelectAll,
+  } = usePropertyRentalUnitSelection({
+    units,
+    groups: allGroups,
+    scope: JSON.stringify([selectedCompany?.id, rentalModule, unitType]),
+    usePropertiesFilters: isPropertiesRental,
+    canFilter: isPropertiesRental && Boolean(selectedCompany?.id) && unitsQuery.isSuccess && Array.isArray(units),
+    testIdPrefix,
+  });
 
   const showGroupUnitCount = rentalModule === "FACTORY" && unitType === "SHOP";
   const isPhoneLayout = useErpPhoneLayout();
@@ -263,6 +255,7 @@ export function usePropertyRentalPageState({ rentalModule, unitType, testIdPrefi
     deleteUnit,
     editableUnitInGroup,
     grouped,
+    unitHeaderFilters,
     guaranteeLedgerMismatch,
     guaranteeValue,
     headerActionsForWidth,

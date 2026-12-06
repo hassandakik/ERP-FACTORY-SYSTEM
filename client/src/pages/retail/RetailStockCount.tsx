@@ -1,7 +1,7 @@
 import { ClipboardList } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RetailNav } from "./RetailNav";
@@ -12,6 +12,7 @@ import {
   RetailStockCountSection3,
 } from "./RetailStockCountCardSection";
 import { RetailStockCountSessionCard } from "./RetailStockCountSessionCard";
+import { RetailStockCountVarianceTable } from "./RetailStockCountVarianceTable";
 
 const FINALIZE_TITLE = { id: "stock-count-finalize-title", className: "text-lg font-semibold" };
 const FINALIZE_DIALOG = { role: "dialog", "aria-modal": true, "aria-labelledby": FINALIZE_TITLE.id } as const;
@@ -24,10 +25,12 @@ const FINALIZE_DIALOG = { role: "dialog", "aria-modal": true, "aria-labelledby":
  * `retail_stock_movements` row per counted line and is atomic + idempotent.
  */
 export default function RetailStockCount() {
+  const state = useRetailStockCountState();
   const {
     allowUncounted,
     canChangeCounts,
     canCount,
+    companyId,
     confirmVariance,
     createMutation,
     exportStockCountCsv,
@@ -59,7 +62,7 @@ export default function RetailStockCount() {
     setSelectedId,
     transitionMutation,
     varianceQuery,
-  } = useRetailStockCountState();
+  } = state;
 
   if (!retailEnabled) return null;
 
@@ -83,6 +86,7 @@ export default function RetailStockCount() {
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
         <RetailStockCountCardSection2
+          state={state}
           selectedId={selectedId}
           sessionsQuery={sessionsQuery}
           setSelectedId={setSelectedId}
@@ -111,46 +115,12 @@ export default function RetailStockCount() {
             />
           )}
 
-          {session?.status === "finalized" && varianceQuery.data && (
-            <Card>
-              <CardHeader className="pb-3">
-                <CardTitle className="text-lg">Variance report — {session.code}</CardTitle>
-              </CardHeader>
-              <CardContent className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="border-b text-left text-xs uppercase text-muted-foreground">
-                      <th className="p-2">Product</th>
-                      <th className="p-2 text-right">Snapshot</th>
-                      <th className="p-2 text-right">Counted</th>
-                      <th className="p-2 text-right">Count variance</th>
-                      <th className="p-2 text-right">Sales during count</th>
-                      <th className="p-2 text-right">Movement</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {varianceQuery.data.lines.map((line) => (
-                      <tr key={line.id} className="border-b last:border-0" data-no-translate>
-                        <td className="p-2">
-                          <div className="font-medium">{line.name}</div>
-                          <div className="text-xs text-muted-foreground">
-                            {line.color} · {line.size} · {line.barcode}
-                          </div>
-                        </td>
-                        <td className="p-2 text-right">{line.expectedQuantity}</td>
-                        <td className="p-2 text-right">{line.countedQuantity ?? "—"}</td>
-                        <td className="p-2 text-right">{line.varianceQuantity ?? "—"}</td>
-                        <td className="p-2 text-right">{line.movementDuringCount ?? "—"}</td>
-                        <td className="p-2 text-right">{line.movementDelta ?? "—"}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </CardContent>
-            </Card>
+          {companyId && session?.status === "finalized" && varianceQuery.data && (
+            <RetailStockCountVarianceTable companyId={companyId} session={session} report={varianceQuery.data} />
           )}
 
           <RetailStockCountCardSection
+            state={state}
             exportStockCountCsv={exportStockCountCsv}
             exportingCsv={exportingCsv}
             report={report}

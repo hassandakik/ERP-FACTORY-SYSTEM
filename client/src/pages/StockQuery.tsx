@@ -12,6 +12,8 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { ErpListFilters, ErpListTable, ErpListPagination, formatErpNumber, useErpServerPagination } from "@/erp-core";
 import { erpRequestUrl, erpCompanyDataKey } from "@/erp-core/erpData";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { StockQueryHeaderFilter } from "./StockQueryHeaderFilter";
+import { stockQueryDirectoryFields } from "@shared/stockQueryDirectoryHeaders";
 
 interface StockItem {
   id: number;
@@ -46,6 +48,11 @@ export default function StockQuery() {
   const initialQ = new URLSearchParams(search).get("q") || "";
   const [searchTerm, setSearchTerm] = useState(initialQ);
   const [debouncedSearch, setDebouncedSearch] = useState(initialQ);
+  const [headerFilters, setHeaderFiltersState] = useState("");
+  const setHeaderFilters = (value: string) => {
+    setHeaderFiltersState(value);
+    resetPage();
+  };
   const {
     page: currentPage,
     pageSize,
@@ -53,7 +60,7 @@ export default function StockQuery() {
     resetPage,
   } = useErpServerPagination({
     companyId: selectedCompany?.id,
-    filterKey: debouncedSearch,
+    filterKey: `${debouncedSearch}:${headerFilters}`,
     pageSize: 100,
   });
   const [, navigate] = useLocation();
@@ -63,10 +70,13 @@ export default function StockQuery() {
     return () => clearTimeout(timer);
   }, [searchTerm]);
 
-  const stockQueryUrl = erpRequestUrl("/api/stock-items", {
+  useEffect(() => setHeaderFiltersState(""), [selectedCompany?.id]);
+
+  const stockQueryUrl = erpRequestUrl("/api/stock-query/directory", {
     page: currentPage,
     pageSize,
     search: debouncedSearch.trim() || undefined,
+    headerFilters: headerFilters || undefined,
   });
 
   const {
@@ -139,6 +149,25 @@ export default function StockQuery() {
         searchAutoFocus
         searchWrapperClassName="sm:max-w-md"
       />
+      {!isFactory && (
+        <div
+          className="flex flex-wrap gap-1 rounded-lg border bg-card p-2 md:hidden phone-land:flex"
+          role="toolbar"
+          aria-label="Stock Query column controls"
+        >
+          {stockQueryDirectoryFields.map((field) => (
+            <StockQueryHeaderFilter
+              key={field}
+              field={field}
+              encoded={headerFilters}
+              setEncoded={setHeaderFilters}
+              companyId={selectedCompany?.id}
+              search={debouncedSearch}
+              surface="toolbar"
+            />
+          ))}
+        </div>
+      )}
 
       {/* ── Result count ── */}
       {!isLoading && (items.length > 0 || hasSearch) && (
@@ -182,9 +211,36 @@ export default function StockQuery() {
           >
             <TableHeader className="sticky top-0 z-30 bg-muted">
               <TableRow className="h-11 bg-muted/40 border-b">
-                <TableHead className="text-left px-4 font-medium w-32">Code</TableHead>
-                <TableHead className="text-left px-4 font-medium">Name</TableHead>
-                <TableHead className="text-left px-4 font-medium w-24">Status</TableHead>
+                <TableHead className="text-left px-4 font-medium w-32">
+                  <StockQueryHeaderFilter
+                    field="code"
+                    encoded={headerFilters}
+                    setEncoded={setHeaderFilters}
+                    companyId={selectedCompany?.id}
+                    search={debouncedSearch}
+                    surface="table"
+                  />
+                </TableHead>
+                <TableHead className="text-left px-4 font-medium">
+                  <StockQueryHeaderFilter
+                    field="name"
+                    encoded={headerFilters}
+                    setEncoded={setHeaderFilters}
+                    companyId={selectedCompany?.id}
+                    search={debouncedSearch}
+                    surface="table"
+                  />
+                </TableHead>
+                <TableHead className="text-left px-4 font-medium w-24">
+                  <StockQueryHeaderFilter
+                    field="status"
+                    encoded={headerFilters}
+                    setEncoded={setHeaderFilters}
+                    companyId={selectedCompany?.id}
+                    search={debouncedSearch}
+                    surface="table"
+                  />
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>

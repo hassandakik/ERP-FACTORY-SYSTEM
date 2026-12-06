@@ -3,6 +3,7 @@ import { useMemo, useEffect } from "react";
 import { useQuery, useInfiniteQuery } from "@tanstack/react-query";
 import { getQueryFn, queryClient } from "@/lib/queryClient";
 import { fetchAccountStatementChunk, type AccountStatementChunk } from "@/lib/accountStatementContinuousClient";
+import { completeAccountStatement } from "@/lib/completeAccountStatement";
 import { Account, Transaction } from "../accounts/accountTypes";
 import type { GroupOption } from "./useAccountsLegacyModel";
 import { useAccountsLegacyStatementSharing } from "./useAccountsLegacyStatementSharing";
@@ -222,15 +223,19 @@ export function useAccountsLegacyStatementModel() {
     void fetchNextStatementPage();
   }, [statementHasNextPage, statementFetchingNextPage, transactionsQueryIsError, fetchNextStatementPage]);
 
-  const rawTransactionData = useMemo(() => {
+  const statementCompletion = useMemo(() => {
     const pages = statementPages?.pages ?? [];
     const first = pages[0];
-    if (!first) return undefined;
-    return {
-      ...first,
-      transactions: pages.flatMap((page) => page.transactions),
-    };
+    if (!first) return { data: undefined, error: null as Error | null };
+    try {
+      const completion = completeAccountStatement(pages);
+      if (!completion.complete) return { data: undefined, error: null as Error | null };
+      return { data: { ...first, transactions: completion.transactions }, error: null as Error | null };
+    } catch (error) {
+      return { data: undefined, error: error instanceof Error ? error : new Error("Invalid account statement") };
+    }
   }, [statementPages?.pages]);
+  const rawTransactionData = statementCompletion.data;
 
   useEffect(() => {
     if (!selectedAccount || !rawTransactionData) return;
@@ -269,8 +274,8 @@ export function useAccountsLegacyStatementModel() {
     refetchAccounts,
     allAccounts,
     groupOptions,
-    transactionsLoading,
-    transactionsQueryError,
+    transactionsLoading: transactionsLoading || (!transactionsQueryIsError && !!statementPages && !rawTransactionData),
+    transactionsQueryError: transactionsQueryError ?? statementCompletion.error,
     transactionsFetching,
     refetchTransactions,
     rawTransactionData,

@@ -25,6 +25,8 @@ import type { CondensedRow, FactoryDaybookModel } from "./useFactoryDaybookModel
 
 /** Groups shown per page; one group is one transaction type on one day. */
 const GROUPS_PER_PAGE = 100;
+// Groups render as several table bodies; each carries the table body styling.
+const BODY_CLASS = "text-foreground dark:[&_td]:border-border/70 dark:[&_tr]:border-border/70";
 
 function BaleSummaryRow({ row, model }: { row: CondensedRow; model: FactoryDaybookModel }) {
   return (
@@ -69,7 +71,7 @@ function CondensedGroupRows({ row, model }: { row: CondensedRow; model: FactoryD
   const toggle = () => model.setExpandedRowKey(isExpanded ? null : row.key);
   return (
     <>
-      <TableBody>
+      <TableBody className={BODY_CLASS}>
         <TableRow
           data-testid={`row-condensed-${row.date}-${row.txType}`}
           // The whole row stays a mouse target; keyboard and screen-reader users get a real
@@ -113,7 +115,7 @@ function CondensedGroupRows({ row, model }: { row: CondensedRow; model: FactoryD
         </TableRow>
       </TableBody>
       {isExpanded && row.txType === "BALE_STOCK_ENTRY" && (
-        <TableBody>
+        <TableBody className={BODY_CLASS}>
           <BaleSummaryRow row={row} model={model} />
         </TableBody>
       )}
@@ -121,6 +123,7 @@ function CondensedGroupRows({ row, model }: { row: CondensedRow; model: FactoryD
         <DirectoryChunks
           table
           columns={3}
+          chunkClassName={BODY_CLASS}
           count={row.entries.length}
           render={(start, end) =>
             row.entries
@@ -149,7 +152,8 @@ function currencyTotalsByDate(rows: CondensedRow[]) {
     totals.set(row.currencyCode, (totals.get(row.currencyCode) ?? 0) + row.totalAmountCurrency);
     days.set(row.date, totals);
   }
-  return days;
+  // Each day lists its currencies in a stable order.
+  return new Map([...days].map(([date, totals]) => [date, [...totals].sort(([a], [b]) => a.localeCompare(b))]));
 }
 
 export function FactoryDaybookTable({ model }: { model: FactoryDaybookModel }) {
@@ -216,7 +220,13 @@ export function FactoryDaybookTable({ model }: { model: FactoryDaybookModel }) {
         >
           <TableHeader className="sticky top-0 z-20 bg-muted [&_th]:bg-muted [&_th]:text-foreground/90">
             <TableRow>
-              <TableHead className="sticky left-0 z-10 bg-muted pl-4">Date / Type</TableHead>
+              <TableHead className="sticky left-0 z-10 bg-muted pl-4">
+                <span className="inline-flex items-center gap-1">
+                  Date / Type
+                  {model.columnHeaders?.render("date", "desktop")}
+                  {model.columnHeaders?.render("type", "desktop")}
+                </span>
+              </TableHead>
               <TableHead className="text-right">Count</TableHead>
               <TableHead className="text-right">
                 {showAmounts ? "Total" : <span className="sr-only">Actions</span>}
@@ -225,7 +235,7 @@ export function FactoryDaybookTable({ model }: { model: FactoryDaybookModel }) {
           </TableHeader>
           {Array.from(dateGroups.entries()).map(([date, rows]) => (
             <Fragment key={date}>
-              <TableBody>
+              <TableBody className={BODY_CLASS}>
                 <TableRow className="bg-muted/30 font-semibold hover:bg-muted/50" data-testid={`row-date-${date}`}>
                   <TableCell className="sticky left-0 z-10 bg-inherit pl-4 text-sm font-semibold">
                     {formatDisplayDate(date + "T00:00:00")}
@@ -233,12 +243,15 @@ export function FactoryDaybookTable({ model }: { model: FactoryDaybookModel }) {
                   <TableCell />
                   <TableCell className="text-right font-mono font-semibold tabular-nums">
                     {showAmounts && (
-                      <div className="flex flex-wrap justify-end gap-x-3">
-                        {Array.from(dayTotals.get(date)!, ([currency, amount]) => (
-                          <span className="whitespace-nowrap" key={currency}>
+                      <div className="space-y-0.5">
+                        {dayTotals.get(date)!.map(([currency, total]) => (
+                          <div key={currency} className="whitespace-nowrap">
                             {currencySymbol(currency)}
-                            {formatNumber(amount)}
-                          </span>
+                            {formatNumber(total)}
+                            {currency !== "USD" && (
+                              <span className="ml-1 text-xs text-muted-foreground">{currency}</span>
+                            )}
+                          </div>
                         ))}
                       </div>
                     )}

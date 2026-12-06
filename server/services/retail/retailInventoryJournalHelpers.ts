@@ -20,7 +20,11 @@ export async function rowValues(tx: DbTransaction, companyId: number, keys: Reta
   const values = new Map<string, Decimal>();
   for (const key of keys) {
     const [row] = await tx
-      .select({ quantity: retailVariantInventory.quantity, averageCost: retailVariantInventory.averageCost })
+      .select({
+        quantity: retailVariantInventory.quantity,
+        averageCost: retailVariantInventory.averageCost,
+        basis: retailVariantInventory.sackValueBasis,
+      })
       .from(retailVariantInventory)
       .where(
         and(
@@ -30,7 +34,14 @@ export async function rowValues(tx: DbTransaction, companyId: number, keys: Reta
         )
       )
       .limit(1);
-    values.set(keyOf(key), row ? toMoney(row.quantity).times(toMoney(row.averageCost)) : new MoneyDecimal(0));
+    values.set(
+      keyOf(key),
+      row
+        ? row.basis
+          ? toMoney(row.basis.value)
+          : toMoney(row.quantity).times(toMoney(row.averageCost))
+        : new MoneyDecimal(0)
+    );
   }
   return values;
 }
@@ -38,6 +49,8 @@ export async function rowValues(tx: DbTransaction, companyId: number, keys: Reta
 export interface RetailStockValueTracker {
   /** Takes the value of more rows before the writer changes them (rows already taken are kept). */
   include(keys: RetailStockKey[]): Promise<void>;
+  /** Replace the lossy aggregate delta of a tracked return with its immutable booked cents. */
+  adjustSackReturnDelta?(key: RetailStockKey, adjustment: Decimal): void;
   /**
    * Journals the value the writer moved since the tracker was taken. `contra`
    * lines are signed (debit positive): a receipt credits RETAIL-GRNI with the
@@ -65,4 +78,19 @@ export interface RetailInventoryReconciliation {
   subLedger: string;
   difference: string;
   stockRows: number;
+  sackValuation?: {
+    trackedExactValue: string;
+    trackedBookedValue: string;
+    projectionResidual: string;
+    submittedSacks: number;
+  };
+  locationControl?: Awaited<ReturnType<typeof import("./retailLocationAssetControl").retailLocationAssetControl>>;
+  pendingSackControl?: {
+    pendingSacks: number;
+    invalidReceipts: number;
+    expected: string;
+    ledger: string;
+    difference: string;
+    reconciled: boolean;
+  };
 }

@@ -61,7 +61,6 @@ import {
   retailInventoryAccountIds,
   retailInventoryOpeningTx,
   retailInventoryOpeningVoucherNumber,
-  retailStockSubLedgerValue,
   rows,
 } from "./planRetailInventoryOpeningTx";
 import {
@@ -184,6 +183,85 @@ export function retailStockSourceId(raw: string | number): string {
   return text.length <= 60 ? text : createHash("sha256").update(text).digest("hex").slice(0, 24);
 }
 
+type StockPosting = Parameters<RetailStockValueTracker["post"]>[0];
+type StockSnapshot = { unique: RetailStockKey[]; before: Map<string, Decimal>; batchAdjustments: Map<string, Decimal> };
+async function locationValueChanges(
+  tx: DbTransaction,
+  companyId: number,
+  { unique, before, batchAdjustments }: StockSnapshot
+) {
+  const after = await rowValues(tx, companyId, unique);
+  const deltaByLocation = new Map<number, Decimal>();
+  for (const key of unique) {
+    const delta = (after.get(keyOf(key)) ?? new MoneyDecimal(0))
+      .minus(before.get(keyOf(key)) ?? 0)
+      .plus(batchAdjustments.get(keyOf(key)) ?? 0);
+    deltaByLocation.set(key.locationId, (deltaByLocation.get(key.locationId) ?? new MoneyDecimal(0)).plus(delta));
+  }
+  return deltaByLocation;
+}
+
+async function buildStockJournalLines(
+  tx: DbTransaction,
+  companyId: number,
+  input: StockPosting,
+  sourceId: string,
+  deltaByLocation: Map<number, Decimal>
+) {
+  const lines: RetailJournalLine[] = [];
+  let defaultInventory: number | null = null;
+  for (const [locationId, delta] of [...deltaByLocation.entries()].sort((a, b) => a[0] - b[0])) {
+    const settings = await ensureRetailAccountingSettingsTx(tx, companyId, locationId);
+    defaultInventory ??= settings.inventoryAssetLedgerAccountId;
+    lines.push({
+      ledgerAccountId: settings.inventoryAssetLedgerAccountId,
+      amount: cents(delta),
+      narration: `Retail stock ${input.kind} #${sourceId} · location ${locationId}`,
+    });
+  }
+  if (input.alreadyDebited && defaultInventory) {
+    lines.push({
+      ledgerAccountId: defaultInventory,
+      amount: cents(input.alreadyDebited).negated(),
+      narration: `Retail stock ${input.kind} #${sourceId} · already journalled`,
+    });
+  }
+  for (const contra of input.contra ?? []) {
+    lines.push({
+      ledgerAccountId: await retailSystemAccountIdTx(tx, companyId, contra.accountCode),
+      amount: cents(contra.amount),
+      narration: contra.narration,
+    });
+  }
+  const residual = lines.reduce((acc, line) => acc.plus(line.amount), new MoneyDecimal(0)).negated();
+  if (!residual.isZero()) {
+    lines.push({
+      ledgerAccountId: await retailSystemAccountIdTx(tx, companyId, RETAIL_INVENTORY_ADJUSTMENT_ACCOUNT),
+      amount: residual,
+      narration: `Retail stock ${input.kind} #${sourceId} · adjustment`,
+    });
+  }
+  return lines;
+}
+
+async function verifyLocationTotals(
+  executor: DatabaseOrTransaction,
+  companyId: number,
+  ids: number[],
+  stock: Awaited<ReturnType<typeof import("./readSackAwareRetailValue").readSackAwareRetailValue>>
+) {
+  const { retailLocationAssetControl } = await import("./retailLocationAssetControl");
+  const locationControl = stock.locationValues
+    ? await retailLocationAssetControl(executor, companyId, ids, stock.locationValues)
+    : undefined;
+  if (
+    stock.locationValues &&
+    !stock.locationValues.reduce((v, l) => v.plus(l.value), new MoneyDecimal(0)).eq(stock.value)
+  )
+    throw Error("Location inventory values do not add up to the company total");
+  return locationControl;
+}
+
 /**
  * Takes the value of the rows a stock writer is about to change (call it after
  * locking them, before the change), and returns the tracker that journals the
@@ -198,6 +276,7 @@ export async function trackRetailStockValueTx(
   if (!opening) return { include: async () => {}, post: async () => null };
   const unique: RetailStockKey[] = [];
   const before = new Map<string, Decimal>();
+  const batchAdjustments = new Map<string, Decimal>();
   const include = async (more: RetailStockKey[]) => {
     const fresh = [...new Map(more.map((key) => [keyOf(key), key])).values()].filter((key) => !before.has(keyOf(key)));
     if (!fresh.length) return;
@@ -207,47 +286,15 @@ export async function trackRetailStockValueTx(
   await include(keys);
   return {
     include,
+    adjustSackReturnDelta(key, adjustment) {
+      const id = keyOf(key);
+      if (!before.has(id)) throw Error("Missing tracked return stock snapshot");
+      batchAdjustments.set(id, (batchAdjustments.get(id) ?? new MoneyDecimal(0)).plus(adjustment));
+    },
     async post(input) {
       const sourceId = retailStockSourceId(input.sourceId);
-      const after = await rowValues(tx, companyId, unique);
-      const deltaByLocation = new Map<number, Decimal>();
-      for (const key of unique) {
-        const delta = (after.get(keyOf(key)) ?? new MoneyDecimal(0)).minus(before.get(keyOf(key)) ?? 0);
-        deltaByLocation.set(key.locationId, (deltaByLocation.get(key.locationId) ?? new MoneyDecimal(0)).plus(delta));
-      }
-      const lines: RetailJournalLine[] = [];
-      let defaultInventory: number | null = null;
-      for (const [locationId, delta] of [...deltaByLocation.entries()].sort((a, b) => a[0] - b[0])) {
-        const settings = await ensureRetailAccountingSettingsTx(tx, companyId, locationId);
-        defaultInventory ??= settings.inventoryAssetLedgerAccountId;
-        lines.push({
-          ledgerAccountId: settings.inventoryAssetLedgerAccountId,
-          amount: cents(delta),
-          narration: `Retail stock ${input.kind} #${sourceId} · location ${locationId}`,
-        });
-      }
-      if (input.alreadyDebited && defaultInventory) {
-        lines.push({
-          ledgerAccountId: defaultInventory,
-          amount: cents(input.alreadyDebited).negated(),
-          narration: `Retail stock ${input.kind} #${sourceId} · already journalled`,
-        });
-      }
-      for (const contra of input.contra ?? []) {
-        lines.push({
-          ledgerAccountId: await retailSystemAccountIdTx(tx, companyId, contra.accountCode),
-          amount: cents(contra.amount),
-          narration: contra.narration,
-        });
-      }
-      const residual = lines.reduce((acc, line) => acc.plus(line.amount), new MoneyDecimal(0)).negated();
-      if (!residual.isZero()) {
-        lines.push({
-          ledgerAccountId: await retailSystemAccountIdTx(tx, companyId, RETAIL_INVENTORY_ADJUSTMENT_ACCOUNT),
-          amount: residual,
-          narration: `Retail stock ${input.kind} #${sourceId} · adjustment`,
-        });
-      }
+      const deltaByLocation = await locationValueChanges(tx, companyId, { unique, before, batchAdjustments });
+      const lines = await buildStockJournalLines(tx, companyId, input, sourceId, deltaByLocation);
       return postRetailJournalTx(tx, {
         companyId,
         locationId: unique.length === 1 ? unique[0].locationId : null,
@@ -270,7 +317,8 @@ export async function trackRetailStockValueTx(
 export async function retailInventoryReconciliationTx(
   executor: DatabaseOrTransaction,
   companyId: number,
-  asOf?: string
+  asOf?: string,
+  includeLocations = false
 ): Promise<RetailInventoryReconciliation> {
   const accountIds = await retailInventoryAccountIds(executor, companyId);
   const [code] = await rows<{ id: number }>(
@@ -278,10 +326,14 @@ export async function retailInventoryReconciliationTx(
     sql`SELECT id FROM ledger_accounts WHERE company_id = ${companyId} AND code = 'RETAIL-INVENTORY' LIMIT 1`
   );
   const ids = [...new Set([...accountIds, ...(code ? [code.id] : [])])].sort((a, b) => a - b);
-  const stock = await retailStockSubLedgerValue(executor, companyId);
+  const { readSackAwareRetailValue } = await import("./readSackAwareRetailValue");
+  const stock = await readSackAwareRetailValue(executor, companyId, includeLocations && !asOf);
+  const locationControl = await verifyLocationTotals(executor, companyId, ids, stock);
   const ledger = cents(await ledgerBalanceOf(executor, companyId, ids, asOf));
   const subLedger = cents(stock.value);
   const opening = await retailInventoryOpeningTx(executor, companyId);
+  const { readPendingSackControl } = await import("./readPendingSackControl");
+  const pendingSackControl = asOf ? undefined : await readPendingSackControl(executor, companyId);
   return {
     companyId,
     applicable: stock.rows > 0 || ids.length > 0,
@@ -291,5 +343,8 @@ export async function retailInventoryReconciliationTx(
     subLedger: subLedger.toFixed(2),
     difference: ledger.minus(subLedger).toFixed(2),
     stockRows: stock.rows,
+    ...(stock.sackValuation ? { sackValuation: stock.sackValuation } : {}),
+    ...(locationControl ? { locationControl } : {}),
+    ...(pendingSackControl ? { pendingSackControl } : {}),
   };
 }

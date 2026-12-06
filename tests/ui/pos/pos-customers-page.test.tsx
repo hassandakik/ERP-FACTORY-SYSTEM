@@ -24,6 +24,14 @@ function openCustomers(options: RenderPageOptions = {}) {
   });
 }
 
+async function keepOnly(page: ReturnType<typeof openCustomers>, testId: string, dialogName: string, value: string) {
+  await page.user.click(screen.getByTestId(testId));
+  const picker = await screen.findByRole("dialog", { name: dialogName });
+  await page.user.click(within(picker).getByRole("button", { name: "Deselect all" }));
+  await page.user.click(within(picker).getByRole("checkbox", { name: value }));
+  await page.user.click(within(picker).getByRole("button", { name: "Apply", exact: true }));
+}
+
 describe("POS customers", () => {
   it("lists customers and totals only debit balances as receivables", async () => {
     openCustomers();
@@ -64,6 +72,17 @@ describe("POS customers", () => {
     expect(screen.getByText("No customers found")).toBeInTheDocument();
     await page.user.click(screen.getByTestId("button-reset-filters"));
     expect(screen.getByTestId("row-customer-3")).toBeInTheDocument();
+  });
+
+  it("filters the complete customer directory without changing company totals", async () => {
+    const page = openCustomers();
+    await screen.findByTestId("row-customer-1");
+    expect(screen.getByTestId("pos-customers-mobile-name")).toBeInTheDocument();
+    await keepOnly(page, "pos-customers-desktop-name", "Customer Name column filter", "Bella Shop");
+    expect(screen.queryByTestId("row-customer-1")).toBeNull();
+    expect(screen.getByTestId("row-customer-2")).toBeInTheDocument();
+    expect(screen.getByTestId("text-total-customers")).toHaveTextContent("3");
+    expect(screen.getByTestId("text-total-receivables")).toHaveTextContent("190.50");
   });
 
   it("creates a customer with an opening balance, sending the exact request", async () => {
@@ -148,5 +167,24 @@ describe("POS customers", () => {
     const totals = within(dialog).getByText("Total").closest("tr")!;
     expect(totals).toHaveTextContent(/Total\$ 180\$ 60\$ 150/);
     expect(page.api.callsTo("GET", "/api/pos/customers/1/transactions")).toHaveLength(1);
+  });
+
+  it("filters the on-screen statement after computing running balances and leaves the full print copy intact", async () => {
+    const page = openCustomers({
+      api: (api) =>
+        api.get("/api/pos/customers/:id/transactions", [
+          { entryId: 1, voucherDate: "2026-11-01", narration: "Sale SV-1", debitAmount: "80", creditAmount: "0" },
+          { entryId: 2, voucherDate: "2026-11-02", narration: "Sale SV-2", debitAmount: "100", creditAmount: "0" },
+          { entryId: 3, voucherDate: "2026-11-03", narration: "Receipt", debitAmount: "0", creditAmount: "60" },
+        ]),
+    });
+    await page.user.click(await screen.findByTestId("row-customer-1"));
+    const statement = await screen.findByRole("dialog", { name: "Ahmed Traders" });
+    expect(within(statement).getByTestId("pos-customer-statement-mobile-description")).toBeInTheDocument();
+    await keepOnly(page, "pos-customer-statement-desktop-description", "Description column filter", "Receipt");
+    expect(within(statement).queryByText("Sale SV-1")).toBeNull();
+    expect(within(statement).getByText("Receipt").closest("tr")).toHaveTextContent(/\$ 150Dr$/);
+    expect(within(statement).getByText("Total").closest("tr")).toHaveTextContent(/Total\$ 180\$ 60\$ 150/);
+    expect(screen.getAllByText("Sale SV-1")).toHaveLength(1);
   });
 });

@@ -1,7 +1,9 @@
 // Extracted from ./useFactoryDaybookModel.ts: Factory Daybook filters, paged query and entry state.
 import { useMemo, useEffect } from "react";
+import { useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
 import { filterDaybookEntries, findDeepLinkedEntry, groupCondensedDaybookRows } from "./factoryDaybookEntryFilters";
 import { useFactoryDaybookFilterState } from "./useFactoryDaybookFilterState";
+import { factoryDaybookColumns } from "./factoryDaybookColumnHeaders";
 
 type FilterState = ReturnType<typeof useFactoryDaybookFilterState>;
 
@@ -47,7 +49,7 @@ export function useFactoryDaybookFiltersModel(transactionsActive: boolean) {
   useDaybookEntryDeepLink(entries, !transactionsActive || isLoading, urlEntryHandled, setViewEntry, setUrlEntryHandled);
 
   // ── Client-side filters (search, amount range, status) ────────────────────
-  const filteredEntries = useMemo(
+  const toolbarFilteredEntries = useMemo(
     () =>
       filterDaybookEntries(entries, {
         isAdminOrOwner,
@@ -72,13 +74,28 @@ export function useFactoryDaybookFiltersModel(transactionsActive: boolean) {
     ]
   );
 
+  // fetchAllDaybookEntries validates the complete authorized server result
+  // before this hook receives it, so shared loaded-row facets are safe here.
+  const columnHeaders = useLoadedTableColumnMenus(
+    toolbarFilteredEntries,
+    factoryDaybookColumns,
+    `factory-daybook:${filterState.companyId ?? "none"}`,
+    "factory-daybook",
+    () => filterState.setExpandedRowKey(null)
+  );
+  const filteredEntries = columnHeaders.filteredRows;
+
   // ── Condensed grouped rows ────────────────────────────────────────────────
-  const condensedRows = useMemo(() => groupCondensedDaybookRows(filteredEntries), [filteredEntries]);
+  const condensedRows = useMemo(
+    () => groupCondensedDaybookRows(filteredEntries, columnHeaders.sorted),
+    [filteredEntries, columnHeaders.sorted]
+  );
 
   return {
     ...filterState,
     filteredEntries,
+    columnHeaders,
     condensedRows,
-    hasActiveFilters: hasActiveDaybookFilters(factoryDaybookFilterState),
+    hasActiveFilters: hasActiveDaybookFilters(factoryDaybookFilterState) || columnHeaders.active,
   };
 }

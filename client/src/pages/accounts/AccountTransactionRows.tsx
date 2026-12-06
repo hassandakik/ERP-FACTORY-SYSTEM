@@ -7,6 +7,7 @@ export type { AccountStatementRow, AccountTransactionRowsProps } from "./Account
 
 export function AccountTransactionRows({
   vouchersWithBalance,
+  summaryVouchersWithBalance,
   selectedVoucherIds,
   toggleSelectAll,
   toggleVoucherSelection,
@@ -21,6 +22,8 @@ export function AccountTransactionRows({
   formatDisplayDate,
   showCustomerDestination = false,
   destinationFilter = "all",
+  columnHeaders,
+  testIdPrefix = "",
 }: AccountTransactionRowsProps) {
   const {
     showDestination,
@@ -37,6 +40,7 @@ export function AccountTransactionRows({
     balSide,
   } = useAccountTransactionRowsState({
     vouchersWithBalance,
+    summaryVouchersWithBalance,
     selectedVoucherIds,
     toggleSelectAll,
     toggleVoucherSelection,
@@ -61,14 +65,14 @@ export function AccountTransactionRows({
                 checked={allSelectableSelected}
                 onCheckedChange={handleSelectAllRows}
                 aria-label="Select all"
-                data-testid="checkbox-select-all"
+                data-testid={`${testIdPrefix}checkbox-select-all`}
               />
             </TableHead>
             <TableHead className="col-date w-[100px] py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Date
+              Date {columnHeaders?.render("date", "desktop")}
             </TableHead>
             <TableHead className="col-particulars py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Particulars
+              Particulars {columnHeaders?.render("particulars", "desktop")} {columnHeaders?.render("type", "desktop")}
             </TableHead>
             {appMode === "factory" && (
               <TableHead className="py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
@@ -122,6 +126,7 @@ export function AccountTransactionRows({
           totalCredit={totalCredit}
           totalDebit={totalDebit}
           virtualRows={virtualRows}
+          testIdPrefix={testIdPrefix}
         />
       </Table>
     </div>

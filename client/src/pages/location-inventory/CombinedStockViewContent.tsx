@@ -1,5 +1,7 @@
 // Extracted from ./CombinedStockView.tsx
 import { Badge } from "@/components/ui/badge";
+import type { ReactNode } from "react";
+import type { CombinedInventoryField } from "./combinedInventoryColumnFilters";
 import { cn } from "@/lib/utils";
 import type { CombinedStockViewProps } from "./CombinedStockViewTypes";
 import { useCombinedStockViewState } from "./useCombinedStockViewState";
@@ -10,6 +12,8 @@ export function CombinedStockViewContent({
   filteredCombinedRows,
   formatAmount,
   mobileCards,
+  renderColumnHeader,
+  sortActive,
   openMovement,
   uniqueCategories,
   visibleLocations,
@@ -17,23 +21,30 @@ export function CombinedStockViewContent({
   CombinedStockViewProps,
   "allStockGroupFilter" | "allStockSelectedRowIndex" | "filteredCombinedRows" | "formatAmount" | "openMovement"
 > &
-  Pick<ReturnType<typeof useCombinedStockViewState>, "mobileCards" | "uniqueCategories" | "visibleLocations">) {
+  Pick<ReturnType<typeof useCombinedStockViewState>, "mobileCards" | "uniqueCategories" | "visibleLocations"> & {
+    renderColumnHeader: (field: CombinedInventoryField) => ReactNode;
+    sortActive: boolean;
+  }) {
   return (
     <table {...mobileCards.tableProps} className="w-full text-sm border-collapse">
       <thead className="sticky top-0 z-30 bg-muted">
         <tr className="bg-muted/60 border-b">
           <th className="text-left px-4 py-2.5 font-medium text-muted-foreground whitespace-nowrap sticky left-0 bg-muted/60 z-10">
-            Item Name
+            {renderColumnHeader("name")}
           </th>
           {uniqueCategories.length > 0 && (
-            <th className="text-left px-4 py-2.5 font-medium text-muted-foreground whitespace-nowrap">Category</th>
+            <th className="text-left px-4 py-2.5 font-medium text-muted-foreground whitespace-nowrap">
+              {renderColumnHeader("category")}
+            </th>
           )}
           {visibleLocations.map((loc) => (
             <th key={loc.name} className="text-right px-4 py-2.5 font-medium text-muted-foreground whitespace-nowrap">
               {loc.name}
             </th>
           ))}
-          <th className="text-right px-4 py-2.5 font-medium text-muted-foreground whitespace-nowrap border-l">Total</th>
+          <th className="text-right px-4 py-2.5 font-medium text-muted-foreground whitespace-nowrap border-l">
+            {renderColumnHeader("totalQty")}
+          </th>
           <th className="text-right px-4 py-2.5 font-medium text-muted-foreground whitespace-nowrap">Avg Cost</th>
           <th className="text-right px-4 py-2.5 font-medium text-muted-foreground whitespace-nowrap">Total Value</th>
         </tr>
@@ -46,7 +57,7 @@ export function CombinedStockViewContent({
           for (const row of filteredCombinedRows) {
             const currentIdx = rowIdx++;
             // Group separator when group changes
-            if (!allStockGroupFilter && row.stockGroupName !== lastGroup) {
+            if (!sortActive && !allStockGroupFilter && row.stockGroupName !== lastGroup) {
               lastGroup = row.stockGroupName;
               const groupRows = filteredCombinedRows.filter((r) => r.stockGroupName === row.stockGroupName);
               const groupTotal = groupRows.reduce((s, r) => s + r.totalQty, 0);

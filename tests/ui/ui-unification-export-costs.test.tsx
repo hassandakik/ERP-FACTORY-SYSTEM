@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_EXCEL_APPEARANCE_SETTINGS } from "@shared/universal-excel/appearanceSettings";
@@ -161,6 +161,48 @@ for (const policy of ["hide_export_cost_price", "container_costs", "allowed", "p
     }
   });
 }
+
+it("applies complete-list container headers to cards and the filtered workbook while preserving summary scope", async () => {
+  api([]).get("/api/containers/active", [
+    container,
+    {
+      ...container,
+      id: 12,
+      containerNumber: "Excluded ERP",
+      status: "OFFLOADED",
+      offloadDate: "2026-11-20",
+    },
+  ]);
+  mountContainers();
+  await screen.findByText("Shipment ERP");
+  expect(screen.getByTestId("erp-containers-mobile-container")).toBeInTheDocument();
+  await userEvent.click(screen.getByTestId("button-status-all"));
+
+  await userEvent.click(screen.getByTestId("erp-containers-desktop-container"));
+  const filter = await screen.findByRole("dialog", { name: "Container column filter" });
+  await userEvent.click(within(filter).getByRole("button", { name: "Deselect all" }));
+  await userEvent.click(within(filter).getByRole("checkbox", { name: "Shipment ERP" }));
+  await userEvent.click(within(filter).getByRole("button", { name: "Apply", exact: true }));
+
+  expect(screen.getByText(/Showing 1 of 2 toolbar-matched containers/)).toBeInTheDocument();
+  expect(screen.getByTestId("text-total-containers")).toHaveTextContent("2");
+  expect(screen.queryByText("Excluded ERP")).toBeNull();
+
+  await chooseExport("Export Excel (Filtered)");
+  const values = await workbookValues();
+  expect(values).toContain("Shipment ERP");
+  expect(values).not.toContain("Excluded ERP");
+
+  await userEvent.click(screen.getByRole("button", { name: "Clear column filters" }));
+  await userEvent.click(screen.getByTestId("button-status-offloaded"));
+  await userEvent.click(screen.getByTestId("erp-containers-desktop-offloadDate"));
+  const dates = await screen.findByRole("dialog", { name: "Offloaded Date column filter" });
+  const offloadedDate = await within(dates).findByRole("checkbox", { name: "2026-11-20" });
+  await userEvent.click(within(dates).getByRole("button", { name: "Deselect all" }));
+  await userEvent.click(offloadedDate);
+  await userEvent.click(within(dates).getByRole("button", { name: "Apply", exact: true }));
+  expect(screen.getByText("Excluded ERP")).toBeInTheDocument();
+});
 
 it("does not use the previous company's access or rows during a switch", async () => {
   api([])

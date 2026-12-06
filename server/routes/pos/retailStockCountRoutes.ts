@@ -25,10 +25,11 @@ import {
   recordRetailStockCountEntry,
   updateRetailStockCountLine,
 } from "../../services/retail/retailStockCount";
-import { currentUserId, requireRetailCompany } from "./retailPosContext";
+import { currentUserId } from "./retailPosContext";
 import {
   registerRetailStockCountSessionRoutes,
   respondStockCountError,
+  requireStockCountSessionCompany,
   sessionInput,
 } from "./registerRetailStockCountSessionRoutes";
 
@@ -68,7 +69,7 @@ export function registerRetailStockCountRoutes(app: Express): void {
     validateRequest(lineInput),
     async (req, res) => {
       try {
-        const companyId = await requireRetailCompany(req, res);
+        const companyId = await requireStockCountSessionCompany(req, res);
         if (!companyId) return;
         const { params } = validatedInput(req, lineInput);
         const sessionId = params.id;
@@ -117,7 +118,7 @@ export function registerRetailStockCountRoutes(app: Express): void {
 
   app.post("/api/pos/retail/stock-counts/:id/review", requireAuth, validateRequest(reviewInput), async (req, res) => {
     try {
-      const companyId = await requireRetailCompany(req, res);
+      const companyId = await requireStockCountSessionCompany(req, res);
       if (!companyId) return;
       const { params, body } = validatedInput(req, reviewInput);
       const sessionId = params.id;
@@ -136,7 +137,7 @@ export function registerRetailStockCountRoutes(app: Express): void {
 
   app.post("/api/pos/retail/stock-counts/:id/recount", requireAuth, validateRequest(recountInput), async (req, res) => {
     try {
-      const companyId = await requireRetailCompany(req, res);
+      const companyId = await requireStockCountSessionCompany(req, res);
       if (!companyId) return;
       const { params } = validatedInput(req, recountInput);
       const sessionId = params.id;
@@ -161,7 +162,7 @@ export function registerRetailStockCountRoutes(app: Express): void {
     validateRequest(finalizeInput),
     async (req, res) => {
       try {
-        const companyId = await requireRetailCompany(req, res);
+        const companyId = await requireStockCountSessionCompany(req, res);
         if (!companyId) return;
         const { params } = validatedInput(req, finalizeInput);
         const sessionId = params.id;
@@ -190,7 +191,7 @@ export function registerRetailStockCountRoutes(app: Express): void {
     validateRequest(cancelInput),
     async (req, res) => {
       try {
-        const companyId = await requireRetailCompany(req, res);
+        const companyId = await requireStockCountSessionCompany(req, res);
         if (!companyId) return;
         const { params, body } = validatedInput(req, cancelInput);
         const sessionId = params.id;

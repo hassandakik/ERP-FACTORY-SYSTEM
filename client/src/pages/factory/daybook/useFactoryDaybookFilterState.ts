@@ -207,6 +207,7 @@ export function useFactoryDaybookFilterState(transactionsActive: boolean) {
     toast,
     navigate,
     routePrefix,
+    companyId: selectedCompany?.id,
     currentUser,
     isAdminOrOwner,
     savedScrollY: saved?.scrollY ?? 0,

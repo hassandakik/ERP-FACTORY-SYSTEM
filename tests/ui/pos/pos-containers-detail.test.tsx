@@ -3,7 +3,7 @@
  * quantities without cost or freight, search, and the no-cost Excel export.
  */
 import React from "react";
-import { screen } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import POSContainerDetail from "@/pages/pos/POSContainerDetail";
 import { renderPage, respond, type RenderPageOptions } from "../pageHarness";
 
@@ -48,6 +48,14 @@ function openDetail(options: RenderPageOptions = {}) {
   });
 }
 
+async function keepOnly(page: ReturnType<typeof openDetail>, testId: string, dialogName: string, value: string) {
+  await page.user.click(screen.getByTestId(testId));
+  const picker = await screen.findByRole("dialog", { name: dialogName });
+  await page.user.click(within(picker).getByRole("button", { name: "Deselect all" }));
+  await page.user.click(within(picker).getByRole("checkbox", { name: value }));
+  await page.user.click(within(picker).getByRole("button", { name: "Apply", exact: true }));
+}
+
 describe("POS container detail", () => {
   it("lists item quantities with the container total, and no cost columns", async () => {
     const page = openDetail();
@@ -83,6 +91,25 @@ describe("POS container detail", () => {
     expect(screen.getByText("No items match your search")).toBeInTheDocument();
   });
 
+  it("filters complete item lines while preserving the posted total and full no-cost export", async () => {
+    const page = openDetail();
+    await screen.findByTestId("row-pos-container-item-1");
+    expect(screen.getByTestId("pos-container-detail-items-mobile-item")).toBeInTheDocument();
+    await keepOnly(page, "pos-container-detail-items-desktop-item", "Item Name column filter", "Sugar 50kg");
+    expect(screen.queryByText("Rice 25kg")).toBeNull();
+    expect(screen.getByText("Sugar 50kg")).toBeInTheDocument();
+    expect(screen.getByTestId("text-pos-container-total-qty")).toHaveTextContent("160.5");
+    await page.user.click(screen.getByTestId("button-pos-container-no-cost-export"));
+    expect(await screen.findByText("No-cost export downloaded")).toBeInTheDocument();
+    await waitFor(() => expect(downloads).toHaveLength(1));
+    const { ExcelJS } = await import("@/lib/excelHelper");
+    const workbook = new ExcelJS.Workbook();
+    await workbook.xlsx.load(await downloads[0].blob.arrayBuffer());
+    const sheet = workbook.getWorksheet("Container Items")!;
+    expect(sheet.getRow(4).getCell(3).value).toBe("Rice 25kg");
+    expect(sheet.getRow(5).getCell(3).value).toBe("Sugar 50kg");
+  });
+
   it("says when a container has no items", async () => {
     openDetail({ api: (api) => api.get("/api/pos/containers-otw/:id", { ...DETAIL, items: [], totalQty: 0 }) });
     expect(await screen.findByText("No items found in this container")).toBeInTheDocument();
@@ -92,7 +119,7 @@ describe("POS container detail", () => {
     const page = openDetail();
     await page.user.click(await screen.findByTestId("button-pos-container-no-cost-export"));
     expect(await screen.findByText("No-cost export downloaded")).toBeInTheDocument();
-    expect(downloads).toHaveLength(1);
+    await waitFor(() => expect(downloads).toHaveLength(1));
     expect(downloads[0].filename).toMatch(/^container-msku2-no-cost_\d{4}-\d{2}-\d{2}\.xlsx$/);
 
     const { ExcelJS } = await import("@/lib/excelHelper");
