@@ -45,7 +45,11 @@
         "server/services/whatsappService.ts": 955,
         "tests/monetary-fx-valuation.database.test.ts": 1211
       },
-      "routeManifestAdditions": [],
+      "routeManifestAdditions": [
+        "GET /api/stock-query/directory [requireAuth > requireNonPOS > <anonymous>]",
+        "GET /api/pos/retail/sales/search-page [requireAuth > <anonymous>]",
+        "GET /api/pos/retail/stock-counts/page [requireAuth > <anonymous>]"
+      ],
       "routeManifestMountAdditions": [],
       "routeManifestReplacements": [],
       "sourceTextAssertionDelta": {
