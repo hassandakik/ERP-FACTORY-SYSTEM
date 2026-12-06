@@ -29,6 +29,7 @@ export function ContainerTable({
   propertiesMode = false,
   onOpenDrawer,
   printRef,
+  renderColumnHeader,
 }: ContainerTableProps) {
   const isPhone = useErpPhoneLayout();
   const virtualRows = useBoundedTableRows({
@@ -63,7 +64,7 @@ export function ContainerTable({
             wrapperClassName="overflow-visible border-0 rounded-none"
             mobileLayout="cards"
           >
-            <ContainerTableHeader colVis={colVis} />
+            <ContainerTableHeader colVis={colVis} renderColumnHeader={renderColumnHeader} />
             <TableBody>
               {containers.length === 0 ? (
                 <TableRow>

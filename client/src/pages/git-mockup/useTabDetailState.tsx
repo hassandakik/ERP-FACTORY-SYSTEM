@@ -6,29 +6,42 @@ import { authenticatedUserQueryOptions } from "@/contracts/sessionQueryContracts
 import { Button } from "@/components/ui/button";
 import { Building2, Boxes, Truck, Anchor, FileCheck2 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { gitContainersUrl, parseNum } from "./helpers";
+import { gitContainersUrl } from "./helpers";
+import { useCompany } from "@/contexts/CompanyContext";
+import { gitDetailTotals } from "./gitFlatHeaders";
+import { isCompleteGitReport } from "./gitReportScope";
 import type { GitContainersResponse, EnrichedContainerApi, CompanyViewMode } from "./types";
 import { isExistingRecordReadOnlyRole } from "@shared/createOnlyRolePolicy";
 
 export function useTabDetailState() {
   const { data: viewer } = useQuery(authenticatedUserQueryOptions());
+  const { selectedCompany } = useCompany();
+  const activeCompanyId = selectedCompany?.id;
   const role = viewer?.currentRole ?? viewer?.role;
   const isTester = role === "ERP Tester";
   const isViewer = isExistingRecordReadOnlyRole(role);
   const restrictedViewer = isTester || isViewer;
-  const [companyMode, setCompanyMode] = useState<CompanyViewMode>("session");
+  const [selectedMode, setCompanyMode] = useState<CompanyViewMode>("session");
   const [view, setView] = useState<"workbook" | "flat">("workbook");
   const [search, setSearch] = useState("");
 
+  const companyMode = restrictedViewer ? "session" : selectedMode;
+  const flatScope = JSON.stringify([viewer?.id, role, activeCompanyId, companyMode]);
   const queryUrl = gitContainersUrl({ allCompanies: companyMode === "all" });
 
   const { data, isLoading, isError, error } = useQuery<GitContainersResponse>({
-    queryKey: [queryUrl],
+    queryKey: [queryUrl, flatScope],
+    enabled: !!viewer && activeCompanyId !== undefined,
     staleTime: 60_000,
     retry: 1,
   });
 
-  const allContainers: EnrichedContainerApi[] = useMemo(() => data?.containers ?? [], [data?.containers]);
+  const scopeMismatch =
+    data && activeCompanyId !== undefined && !isCompleteGitReport(data, companyMode, activeCompanyId);
+  const allContainers: EnrichedContainerApi[] = useMemo(
+    () => (!scopeMismatch && !isError ? (data?.containers ?? []) : []),
+    [data?.containers, isError, scopeMismatch]
+  );
 
   const filtered = useMemo(() => {
     if (!search) return allContainers;
@@ -37,14 +50,7 @@ export function useTabDetailState() {
     );
   }, [allContainers, search]);
 
-  const totals = useMemo(
-    () => ({
-      amount: filtered.reduce((s, r) => s + parseNum(r.grandTotal), 0),
-      fee: filtered.reduce((s, r) => s + parseNum(r.transportFee), 0),
-      duty: filtered.reduce((s, r) => s + parseNum(r.dutyFee), 0),
-    }),
-    [filtered]
-  );
+  const totals = useMemo(() => gitDetailTotals(filtered), [filtered]);
 
   const companies = useMemo(() => {
     const seen = new Map<number, { id: number; name: string; rows: EnrichedContainerApi[] }>();
@@ -145,8 +151,11 @@ export function useTabDetailState() {
     search,
     setSearch,
     isLoading,
-    isError,
-    error,
+    isError: isError || !!scopeMismatch,
+    error: scopeMismatch
+      ? new Error("The server did not return the complete selected report. Reload and try again.")
+      : error,
+    flatScope,
     allContainers,
     filtered,
     totals,

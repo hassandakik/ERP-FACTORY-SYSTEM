@@ -204,6 +204,9 @@ export function SupplierDetailDialog(props: SupplierDetailDialogProps) {
           posLoading={posLoading}
           runningDestinationNet={runningDestinationNet}
           sortedPOs={sortedPOs}
+          supplier={supplier}
+          companyFilter={companyFilter}
+          dateFilter={dateFilter}
         />
       </DialogContent>
     </Dialog>

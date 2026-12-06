@@ -6,7 +6,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { respond } from "../pageHarness";
 import type { RenderedPage } from "../pageHarness";
-import { BASE, openStockCount, session } from "./retail-stock-count-page";
+import { BASE, PAGE, REPORT, openStockCount, session } from "./retail-stock-count-page";
 
 const mocks = vi.hoisted(() => ({ downloadFromUrl: vi.fn(async () => undefined) }));
 vi.mock("@/lib/exportFile", async (importOriginal) => ({
@@ -97,6 +97,7 @@ describe("Retail stock count — review and finalize", () => {
     const rows = within(report).getAllByRole("row").slice(1);
     expect(rows.map((row) => row.textContent)).toEqual([
       "Linen ShirtBlue · M · ZR-000153-2-1-1",
+      "Denim SkirtBlack · S · ZR-000224202",
       "Silk ScarfRed · One Size · ZR-00031————",
     ]);
     expect(screen.getByTestId("stock-count-finalized")).toHaveTextContent(
@@ -106,6 +107,33 @@ describe("Retail stock count — review and finalize", () => {
     expect(screen.getAllByTestId("stock-count-line-recount").every((box) => (box as HTMLInputElement).disabled)).toBe(
       true
     );
+  });
+
+  it("filters the complete finalized line list without changing the session totals", async () => {
+    const page = openStockCount({
+      sessions: [session({ status: "finalized" })],
+      detail: session({ status: "finalized", finalizedAt: "2026-12-02T10:00:00Z", movementCount: 2 }),
+    });
+    await openSession(page);
+    expect(screen.getByTestId("retail-stock-count-lines-mobile-product")).toBeInTheDocument();
+    await page.user.click(screen.getByTestId("retail-stock-count-lines-desktop-product"));
+    const picker = await screen.findByRole("dialog", { name: "Product column filter" });
+    await page.user.click(within(picker).getByRole("button", { name: "Deselect all" }));
+    await page.user.click(within(picker).getByRole("checkbox", { name: "Linen Shirt · Zara · LS-1" }));
+    await page.user.click(within(picker).getByRole("button", { name: "Apply", exact: true }));
+
+    const lines = screen.getAllByTestId("stock-count-line");
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toHaveTextContent("Linen Shirt");
+    expect(lines[0]).toHaveTextContent("53-2");
+    expect(screen.getByText(/Showing 1 of 3 finalized count lines/)).toBeInTheDocument();
+    expect(screen.getAllByText("Lines").find((element) => element.tagName === "DIV")?.parentElement).toHaveTextContent(
+      "Lines3"
+    );
+    expect(
+      screen.getAllByText("Counted").find((element) => element.tagName === "DIV")?.parentElement
+    ).toHaveTextContent("Counted2 · 1 uncounted");
+    expect(page.writes()).toEqual([]);
   });
 
   it("lists the count history with its variance totals and opens a past count", async () => {
@@ -149,6 +177,38 @@ describe("Retail stock count — review and finalize", () => {
     );
     expect(screen.getAllByTestId("stock-count-line")[0]).toHaveTextContent("53-2");
     expect(page.writes()).toEqual([]);
+  });
+
+  it("filters the paged report with the same controls at phone width", async () => {
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: 390 });
+    const page = openStockCount({
+      api: (api) =>
+        api.get(PAGE, ({ query }) => {
+          if (query.get("headerField")) return { values: ["SC-0070", "SC-0077"], nextOffset: null };
+          const report = query.get("pageSize") === "25";
+          const items = report ? (query.get("headerFilters") ? [REPORT.sessions[0]] : REPORT.sessions) : [session()];
+          return {
+            items,
+            total: items.length,
+            page: 1,
+            pageSize: Number(query.get("pageSize")),
+            totalPages: 1,
+            summary: REPORT.summary,
+          };
+        }),
+    });
+    const toolbar = await screen.findByRole("toolbar", { name: "Stock count report column controls" });
+    await page.user.click(within(toolbar).getByTestId("stock-count-report-session"));
+    const picker = await screen.findByRole("dialog", { name: "Session column filter" });
+    await page.user.click(within(picker).getByRole("button", { name: "Deselect all" }));
+    await page.user.click(within(picker).getByRole("checkbox", { name: "SC-0070" }));
+    await page.user.click(within(picker).getByRole("button", { name: "Apply", exact: true }));
+    await waitFor(() =>
+      expect(page.api.callsTo("GET", PAGE).at(-1)?.query.get("headerFilters")).toContain('"session"')
+    );
+    const table = toolbar.parentElement?.querySelector("table");
+    expect(table).toHaveTextContent("SC-0070");
+    expect(table).not.toHaveTextContent("SC-0077");
   });
 
   it("shows nothing for a company that is not a retail company", async () => {

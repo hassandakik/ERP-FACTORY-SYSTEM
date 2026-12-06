@@ -119,6 +119,7 @@ export function AccountsTabs({
                   onSwap={accountOrder.swap}
                   onMove={accountOrder.move}
                   isSavingOrder={accountOrder.isSaving}
+                  filterScope={`${model.selectedCompany?.id ?? "none"}:${model.currentUser?.role ?? "viewer"}:${model.appMode}`}
                 />
               )}
             </div>
@@ -155,6 +156,7 @@ export function AccountsTabs({
                 isBrokerSupplier={false}
                 factoryStatementLoading={false}
                 brokerStatementLoading={false}
+                statementScope={`${model.selectedCompany?.id ?? "none"}:${selectedAccount.type}:${selectedAccount.accountId}:${model.periodFilter.fromDate || "start"}:${model.periodFilter.toDate || "end"}`}
               />
             </>
           )}

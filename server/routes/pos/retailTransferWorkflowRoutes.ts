@@ -1,13 +1,16 @@
+import { receiveSackDispatchTx } from "../../services/retail/receiveSackDispatchTx";
+import { writeOrdinarySackStockTx } from "../../services/retail/ordinarySackStockTx";
+import { lockSackPosCompanyTx } from "../../services/retail/retailSackPosStockTx";
 import type { Express } from "express";
 import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { retailStockOperations } from "@shared/schema";
 import { requireAuth, requireNonPOS } from "../../auth";
-import { db } from "../../db";
+import { db, type DbTransaction } from "../../db";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { emptyQuery, idParams, validateRequest, validatedInput, type RequestSchemas } from "../../lib/validateRequest";
 import { MoneyDecimal } from "../../lib/money";
-import { trackRetailStockValueTx } from "../../services/retail/retailInventoryJournal";
+import { type RetailStockValueTracker, trackRetailStockValueTx } from "../../services/retail/retailInventoryJournal";
 import {
   addMovement,
   lockInventoryRow,
@@ -55,6 +58,7 @@ export function registerRetailTransferWorkflowRoutes(app: Express): void {
         const actor = currentUserId(req);
         const allowed = await retailAllowedLocationIds(req, companyId);
         const result = await db.transaction(async (tx) => {
+          await lockSackPosCompanyTx(tx, companyId);
           // Lock transfer itself: two receivers cannot receive the same dispatch.
           await tx.execute(
             sql`SELECT id FROM retail_stock_operations WHERE id = ${transferId} AND company_id = ${companyId} FOR UPDATE`
@@ -73,16 +77,7 @@ export function registerRetailTransferWorkflowRoutes(app: Express): void {
               return { replayed: true, operationId: transferId, status: "received" as const };
             throw new Error("Transfer has already been received");
           }
-          if (
-            details.status !== "otw" ||
-            !details.variantId ||
-            !details.toLocationId ||
-            !details.fromLocationId ||
-            !details.quantity ||
-            details.sourceUnitCost == null ||
-            details.inTransitValue == null
-          )
-            throw new Error("Transfer has incomplete dispatch evidence");
+          assertDispatchEvidence(details);
           // Only the receiving store must be open. Closing the source after
           // dispatch must not strand the goods (and their value) in transit.
           await ensureCompanyLocation(companyId, details.toLocationId);
@@ -91,14 +86,15 @@ export function registerRetailTransferWorkflowRoutes(app: Express): void {
             { variantId: details.variantId, locationId: details.toLocationId },
           ]);
           const after = dest.quantity + details.quantity;
-          await setInventoryQuantity(
-            tx,
+          const actorInfo = { userId: actor, username: req.user?.username };
+          const received = await receiveTransferInventory(tx, details, {
             companyId,
-            details.variantId,
-            details.toLocationId,
+            transferId,
+            actorInfo,
+            tracker,
             after,
-            nextAverageCost(dest.quantity, dest.averageCost, details.quantity, toNumber(details.sourceUnitCost))
-          );
+            dest,
+          });
           await addMovement(tx, {
             companyId,
             variantId: details.variantId,
@@ -111,7 +107,12 @@ export function registerRetailTransferWorkflowRoutes(app: Express): void {
             referenceType: "retail_transfer",
             referenceId: transferId,
             createdBy: actor,
-            metadata: { ...details, phase: "receive", fromLocationId: details.fromLocationId },
+            metadata: {
+              ...details,
+              ...(received ? { sackStock: received.allocation } : {}),
+              phase: "receive",
+              fromLocationId: details.fromLocationId,
+            },
           });
           await tracker.post({
             kind: "transfer",
@@ -121,7 +122,7 @@ export function registerRetailTransferWorkflowRoutes(app: Express): void {
             contra: [
               {
                 accountCode: IN_TRANSIT_ASSET,
-                amount: new MoneyDecimal(details.inTransitValue).negated(),
+                amount: new MoneyDecimal(received?.legacyBookedCost ?? details.inTransitValue).negated(),
                 narration: `Retail transfer #${transferId}: clear in-transit stock asset`,
               },
             ],
@@ -152,4 +153,75 @@ export function registerRetailTransferWorkflowRoutes(app: Express): void {
       }
     }
   );
+}
+
+type TransferEvidence = ReturnType<typeof metadata> & {
+  variantId: number;
+  fromLocationId: number;
+  toLocationId: number;
+  quantity: number;
+  sourceUnitCost: string;
+  inTransitValue: string;
+};
+function assertDispatchEvidence(details: ReturnType<typeof metadata>): asserts details is TransferEvidence {
+  if (
+    details.status !== "otw" ||
+    !details.variantId ||
+    !details.toLocationId ||
+    !details.fromLocationId ||
+    !details.quantity ||
+    details.sourceUnitCost == null ||
+    details.inTransitValue == null
+  )
+    throw new Error("Transfer has incomplete dispatch evidence");
+}
+async function receiveTransferInventory(
+  tx: DbTransaction,
+  details: TransferEvidence,
+  context: {
+    companyId: number;
+    transferId: number;
+    actorInfo: { userId: string; username?: string | null };
+    tracker: RetailStockValueTracker;
+    after: number;
+    dest: { quantity: number; averageCost: number };
+  }
+) {
+  const { companyId, transferId, actorInfo, tracker, after, dest } = context;
+  const received = details.sackStock
+    ? await receiveSackDispatchTx(tx, {
+        companyId,
+        documentId: transferId,
+        variantId: details.variantId,
+        from: details.fromLocationId,
+        to: details.toLocationId,
+        quantity: details.quantity,
+        allocation: details.sackStock,
+        actor: actorInfo,
+        tracker,
+      })
+    : null;
+  const legacy = received
+    ? null
+    : await writeOrdinarySackStockTx(tx, {
+        companyId,
+        kind: "adjust",
+        target: after,
+        gainCost: details.sourceUnitCost,
+        actor: actorInfo,
+        tracker,
+        variantId: details.variantId,
+        locationId: details.toLocationId,
+        eventKey: "receive:" + transferId,
+      });
+  if (!received && !legacy)
+    await setInventoryQuantity(
+      tx,
+      companyId,
+      details.variantId,
+      details.toLocationId,
+      after,
+      nextAverageCost(dest.quantity, dest.averageCost, details.quantity, toNumber(details.sourceUnitCost))
+    );
+  return received;
 }

@@ -37,6 +37,29 @@ describe("Accounts Overview list", () => {
     expect(row("row-account-ledger-9")).toHaveTextContent("Old Petty Cash");
   });
 
+  it("filters and sorts the complete account directory without changing overview totals", async () => {
+    const page = open();
+    await screen.findByTestId("row-account-customer-7");
+    expect(screen.getByTestId("account-directory-mobile-name")).toBeInTheDocument();
+
+    await page.user.click(screen.getByTestId("account-directory-desktop-accountId"));
+    await page.user.click(await screen.findByRole("button", { name: "Smallest first" }));
+    const ordered = screen.getAllByTestId(/^row-account-/).map((entry) => entry.getAttribute("data-testid"));
+    expect(ordered).toEqual(["row-account-ledger-3", "row-account-supplier-4", "row-account-customer-7"]);
+
+    await page.user.click(screen.getByTestId("account-directory-desktop-name"));
+    const filter = await screen.findByRole("dialog", { name: "Account Name column filter" });
+    await page.user.click(within(filter).getByRole("button", { name: "Deselect all" }));
+    await page.user.click(within(filter).getByRole("checkbox", { name: "Diallo Trading" }));
+    await page.user.click(within(filter).getByRole("button", { name: "Apply", exact: true }));
+
+    expect(screen.getByTestId("row-account-customer-7")).toBeInTheDocument();
+    expect(screen.queryByTestId("row-account-ledger-3")).toBeNull();
+    expect(screen.getByText("Showing 1 matching account rows.")).toBeInTheDocument();
+    expect(screen.getByTestId("accounts-total-count")).toHaveTextContent("4");
+    expect(screen.getByTestId("accounts-with-balance-count")).toHaveTextContent("3");
+  });
+
   it("asks for book balances as of the period end", async () => {
     const page = open();
     await screen.findByTestId("row-account-customer-7");

@@ -29,6 +29,7 @@ export function useRetailCompanyReset(
     setReceiptFilters,
     setCategoryKey,
     setExpandedBrandKey,
+    setHeaderFilters,
   } = f;
   useEffect(() => {
     setLocationId("");
@@ -52,6 +53,7 @@ export function useRetailCompanyReset(
     setCategoryKey(null);
     setExpandedBrandKey(null);
     setSelected(new Set());
+    setHeaderFilters("");
   }, [
     companyKey,
     setLocationId,
@@ -75,5 +77,6 @@ export function useRetailCompanyReset(
     setCategoryKey,
     setExpandedBrandKey,
     setSelected,
+    setHeaderFilters,
   ]);
 }

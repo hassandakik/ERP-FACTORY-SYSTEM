@@ -7,6 +7,18 @@ import { ChargeRow, formatAmount, formatNumber } from "./OffloadDetailChargeRow"
 import type { OffloadDetailData } from "@/pages/OffloadDetailChargeRow";
 import type { useOffloadDetailData } from "./useOffloadDetailData";
 import type { useOffloadDetailTotals } from "./useOffloadDetailTotals";
+import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
+import type { OffloadItem } from "./OffloadDetailChargeRow";
+
+const offloadItemColumns = defineLoadedTableColumns(
+  ["item", "quantity"] as const,
+  { item: "Item", quantity: "Quantity" },
+  { item: "text", quantity: "number" },
+  {
+    item: (row: OffloadItem) => offloadItemDisplayName(row),
+    quantity: (row: OffloadItem) => row.quantity || null,
+  }
+);
 
 export function OffloadDetailItemsAndCharges({
   offload,
@@ -45,23 +57,49 @@ export function OffloadDetailItemsAndCharges({
   displayOffloadTotal: number;
   navigate: ReturnType<typeof useOffloadDetailData>["navigate"];
 }) {
+  const itemHeaders = useLoadedTableColumnMenus(
+    sortedItems,
+    offloadItemColumns,
+    `offload-detail:${offload.companyId}:${offload.id}`,
+    "offload-detail-items"
+  );
   return (
     <>
       {offload.items.length > 0 && (
         <div>
           <p className="text-sm font-medium mb-2 text-muted-foreground uppercase tracking-wide">Stock Items</p>
+          {itemHeaders.active && (
+            <div className="mb-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+              <span>
+                Showing {itemHeaders.filteredRows.length} of {sortedItems.length} posted items. Offload quantities and
+                financial totals remain the full posted receipt.
+              </span>
+              <button type="button" className="underline" onClick={itemHeaders.clear}>
+                Clear column filters
+              </button>
+            </div>
+          )}
+          <div className="mb-2 flex flex-wrap gap-1 sm:hidden" aria-label="Offload item column filters">
+            {offloadItemColumns.fields.map((field) => itemHeaders.render(field, "mobile"))}
+          </div>
           <div className="border rounded-md overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="sticky top-0 z-30 bg-muted">
                 <tr className="border-b bg-muted/40">
-                  <th className="text-left p-3 font-medium">Item</th>
-                  <th className="text-right p-3 font-medium">{copy.offloaded}</th>
+                  <th className="text-left p-3 font-medium">
+                    <span className="sm:hidden">Item</span>
+                    <span className="hidden sm:inline">{itemHeaders.render("item", "desktop")}</span>
+                  </th>
+                  <th className="text-right p-3 font-medium">
+                    <span className="sm:hidden">{copy.offloaded}</span>
+                    <span className="hidden sm:inline">{itemHeaders.render("quantity", "desktop")}</span>
+                  </th>
                   <th className="text-right p-3 font-medium">Rate</th>
                   <th className="text-right p-3 font-medium">{copy.originalLanded}</th>
                 </tr>
               </thead>
               <tbody>
-                {sortedItems.map((item) => (
+                {itemHeaders.filteredRows.map((item) => (
                   <tr key={item.id} className="border-b last:border-0">
                     <td className="p-3">{offloadItemDisplayName(item)}</td>
                     <td className="p-3 text-right font-mono">{formatNumber(Number(item.quantity))}</td>
@@ -69,6 +107,13 @@ export function OffloadDetailItemsAndCharges({
                     <td className="p-3 text-right font-mono">{formatAmount(Number(item.totalValue))}</td>
                   </tr>
                 ))}
+                {itemHeaders.filteredRows.length === 0 && (
+                  <tr>
+                    <td colSpan={4} className="p-6 text-center text-sm text-muted-foreground">
+                      No posted items match these column rules.
+                    </td>
+                  </tr>
+                )}
                 <tr className="border-t-2 bg-muted/20 font-medium">
                   <td className="p-3">Total</td>
                   <td className="p-3 text-right font-mono">

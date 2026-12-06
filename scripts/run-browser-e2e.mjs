@@ -4,6 +4,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import pg from "pg";
 import puppeteer from "puppeteer";
+import { runRetailSackOperator } from "../tests/e2e/retail-sack-operator.mjs";
 
 const { Pool } = pg;
 
@@ -392,6 +393,12 @@ try {
     expectStatus(auth, "auth/me");
     const shell = await openRoute(devPage, "/tracking");
     return { username: auth.body?.username, path: shell.path };
+  });
+
+  await runCase("Retail sack receipt, counted contents and shop offloads through the operator UI", devPage, async () => {
+    await selectCompany(devPage, "PHASE7-RETAIL");
+    await openRoute(devPage, "/retail/inventory");
+    return runRetailSackOperator(devPage, fixture, queryOne, outputDir);
   });
 
   await runCase("ERP POS sale updates inventory", devPage, async () => {

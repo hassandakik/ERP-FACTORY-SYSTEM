@@ -143,6 +143,7 @@ export function useTransporterStatementModel() {
     handleSendWhatsApp,
     reallocateMutation,
     closingBal,
+    statementFilterScope: transporterStatementData.statementFilterScope,
     transporterControl,
     customPeriodCount,
     resetPeriod,

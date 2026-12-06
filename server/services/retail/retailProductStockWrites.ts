@@ -1,3 +1,5 @@
+import { writeOrdinarySackStockTx } from "./ordinarySackStockTx";
+import { lockSackPosCompanyTx } from "./retailSackPosStockTx";
 import { and, eq, sql } from "drizzle-orm";
 import { retailVariantInventory, type RetailProductWrite } from "@shared/schema";
 import { retailStockMovements } from "@shared/schema/retailPos";
@@ -5,6 +7,7 @@ import { db } from "../../db";
 import { toMoney } from "../../lib/money";
 import { trackRetailStockValueTx } from "./retailInventoryJournal";
 import { correctRetailSupplierPurchaseCostTx } from "./retailSupplierPurchaseCostCorrection";
+import { assertNoLiveSackStockTx } from "./retailSackStockGuard";
 
 type RetailTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -14,22 +17,22 @@ export class RetailStockConflictError extends Error {
   readonly status = 409;
 }
 
-export async function writeVariantInventoryWithMovement(
-  tx: RetailTransaction,
-  input: {
-    companyId: number;
-    variantId: number;
-    cost: number;
-    previousCost?: number;
-    mayEditPurchase?: boolean;
-    username?: string | null;
-    stocks: RetailProductWrite["variants"][number]["stocks"];
-    createdBy: string;
-    referenceType: "retail_product_create" | "retail_product_edit";
-    referenceId: string;
-    eventPrefix: string;
-  }
-) {
+type ProductStockWrite = {
+  companyId: number;
+  variantId: number;
+  cost: number;
+  previousCost?: number;
+  mayEditPurchase?: boolean;
+  username?: string | null;
+  stocks: RetailProductWrite["variants"][number]["stocks"];
+  createdBy: string;
+  referenceType: "retail_product_create" | "retail_product_edit";
+  referenceId: string;
+  eventPrefix: string;
+};
+
+async function lockProductStocks(tx: RetailTransaction, input: ProductStockWrite) {
+  await lockSackPosCompanyTx(tx, input.companyId);
   // Lock the variant's stock rows so a concurrent POS sale cannot interleave
   // between reading the current quantity and writing the edited one.
   await tx.execute(
@@ -46,9 +49,15 @@ export async function writeVariantInventoryWithMovement(
       and(eq(retailVariantInventory.companyId, input.companyId), eq(retailVariantInventory.variantId, input.variantId))
     );
   const existing = new Map(existingRows.map((row) => [row.locationId, asNumber(row.quantity)]));
-  const averageCosts = new Map(existingRows.map(row => [row.locationId, asNumber(row.averageCost)]));
+  const averageCosts = new Map(existingRows.map((row) => [row.locationId, asNumber(row.averageCost)]));
   const existingCosts = new Map(existingRows.map((row) => [row.locationId, row.averageCost]));
   const desired = new Map(input.stocks.map((stock) => [stock.locationId, Number(stock.quantity)]));
+  return { existing, averageCosts, existingCosts, desired };
+}
+
+type StockRows = Awaited<ReturnType<typeof lockProductStocks>>;
+type StockValue = Awaited<ReturnType<typeof trackRetailStockValueTx>>;
+function validateQuantities(input: ProductStockWrite, existing: StockRows["existing"]) {
   for (const stock of input.stocks) {
     if (stock.expectedQuantity === undefined) continue;
     const current = existing.get(stock.locationId) ?? 0;
@@ -58,33 +67,38 @@ export async function writeVariantInventoryWithMovement(
       );
     }
   }
-  const locationIds = [...new Set([...existing.keys(), ...desired.keys()])].sort((a, b) => a - b);
-  const costChanged = input.previousCost !== undefined && input.previousCost !== input.cost;
-  const quantitiesUnchanged = locationIds.every(locationId =>
-    (existing.get(locationId) ?? 0) === (desired.get(locationId) ?? 0));
-  const correctedPurchase = input.referenceType === "retail_product_edit" && input.previousCost !== undefined
-    ? await correctRetailSupplierPurchaseCostTx(tx, {
-        companyId: input.companyId, productId: Number(input.referenceId), variantId: input.variantId,
-        newUnitCost: input.cost, costChanged, quantitiesUnchanged,
-        mayEditPurchase: input.mayEditPurchase === true,
-        actor: { userId: input.createdBy, username: input.username },
-      })
-    : false;
-  // Wave 17 (D): the value set here (quantity and cost) is journalled against
-  // RETAIL-INVENTORY-ADJUSTMENT once the Retail inventory opening is applied.
-  const stockValue = await trackRetailStockValueTx(
-    tx,
-    input.companyId,
-    locationIds.map((locationId) => ({ variantId: input.variantId, locationId }))
-  );
+}
 
-  for (const locationId of locationIds) {
-    const before = existing.get(locationId) ?? 0;
-    const after = desired.get(locationId) ?? 0;
-    // Metadata/selling-price edits must not reset weighted average inventory cost.
-    const averageCost = correctedPurchase || costChanged || !averageCosts.has(locationId)
-      ? input.cost : averageCosts.get(locationId)!;
+async function writeLocationStock(
+  tx: RetailTransaction,
+  input: ProductStockWrite,
+  locationId: number,
+  rows: StockRows,
+  posting: { stockValue: StockValue; costChanged: boolean; correctedPurchase: boolean }
+) {
+  const { existing, desired, averageCosts, existingCosts } = rows;
+  const { stockValue, costChanged, correctedPurchase } = posting;
+  const before = existing.get(locationId) ?? 0;
+  const after = desired.get(locationId) ?? 0;
+  // Metadata/selling-price edits must not reset weighted average inventory cost.
+  let averageCost =
+    correctedPurchase || costChanged || !averageCosts.has(locationId) ? input.cost : averageCosts.get(locationId)!;
 
+  // An unchanged metadata/price edit must not rewrite exact inventory decimals.
+  if (!correctedPurchase && !costChanged && existing.has(locationId) && before === after) return;
+  const tracked = await writeOrdinarySackStockTx(tx, {
+    companyId: input.companyId,
+    variantId: input.variantId,
+    locationId,
+    actor: { userId: input.createdBy, username: input.username },
+    tracker: stockValue,
+    eventKey: input.eventPrefix + ":" + input.variantId + ":" + locationId,
+    kind: "adjust",
+    target: after,
+    gainCost: String(input.cost),
+  });
+  if (tracked) averageCost = Number(tracked.average);
+  else
     await tx
       .insert(retailVariantInventory)
       .values({
@@ -99,28 +113,68 @@ export async function writeVariantInventoryWithMovement(
         set: { quantity: String(after), averageCost: String(averageCost), updatedAt: new Date() },
       });
 
-    const delta = after - before;
-    const costBefore = toMoney(existingCosts.get(locationId) ?? "0").toFixed(6);
-    const costAfter = toMoney(averageCost).toFixed(6);
-    // Supplier-cost corrections already update their source purchase voucher.
-    // Other product edits need a cost snapshot even when quantity is unchanged.
-    if (correctedPurchase || (toMoney(delta).toDecimalPlaces(6).isZero() && costBefore === costAfter)) continue;
+  const delta = after - before;
+  const costBefore = toMoney(existingCosts.get(locationId) ?? "0").toFixed(6);
+  const costAfter = toMoney(averageCost).toFixed(6);
+  // Supplier-cost corrections already update their source purchase voucher.
+  // Other product edits need a cost snapshot even when quantity is unchanged.
+  if (correctedPurchase || (toMoney(delta).toDecimalPlaces(6).isZero() && costBefore === costAfter)) return;
 
-    await tx.insert(retailStockMovements).values({
-      companyId: input.companyId,
-      variantId: input.variantId,
-      locationId,
-      movementType: "adjustment",
-      quantityDelta: String(delta),
-      quantityBefore: String(before),
-      quantityAfter: String(after),
-      eventKey: `${input.eventPrefix}:${input.variantId}:${locationId}`.slice(0, 255),
-      referenceType: input.referenceType,
-      referenceId: input.referenceId,
-      createdBy: input.createdBy,
-      metadata: { source: input.referenceType, averageCostBefore: costBefore, averageCostAfter: costAfter },
-    });
-  }
+  await tx.insert(retailStockMovements).values({
+    companyId: input.companyId,
+    variantId: input.variantId,
+    locationId,
+    movementType: "adjustment",
+    quantityDelta: String(delta),
+    quantityBefore: String(before),
+    quantityAfter: String(after),
+    eventKey: `${input.eventPrefix}:${input.variantId}:${locationId}`.slice(0, 255),
+    referenceType: input.referenceType,
+    referenceId: input.referenceId,
+    createdBy: input.createdBy,
+    createdAt: new Date(),
+    metadata: {
+      ...(tracked ? { sackStock: tracked.allocation } : {}),
+      source: input.referenceType,
+      averageCostBefore: costBefore,
+      averageCostAfter: costAfter,
+    },
+  });
+}
+
+export async function writeVariantInventoryWithMovement(tx: RetailTransaction, input: ProductStockWrite) {
+  const rows = await lockProductStocks(tx, input);
+  const { existing, desired } = rows;
+  validateQuantities(input, existing);
+  const locationIds = [...new Set([...existing.keys(), ...desired.keys()])].sort((a, b) => a - b);
+  const costChanged = input.previousCost !== undefined && input.previousCost !== input.cost;
+  const quantitiesUnchanged = locationIds.every(
+    (locationId) => (existing.get(locationId) ?? 0) === (desired.get(locationId) ?? 0)
+  );
+  if (costChanged) await assertNoLiveSackStockTx(tx, input.companyId, input.variantId);
+  const correctedPurchase =
+    input.referenceType === "retail_product_edit" && input.previousCost !== undefined
+      ? await correctRetailSupplierPurchaseCostTx(tx, {
+          companyId: input.companyId,
+          productId: Number(input.referenceId),
+          variantId: input.variantId,
+          newUnitCost: input.cost,
+          costChanged,
+          quantitiesUnchanged,
+          mayEditPurchase: input.mayEditPurchase === true,
+          actor: { userId: input.createdBy, username: input.username },
+        })
+      : false;
+  // Wave 17 (D): the value set here (quantity and cost) is journalled against
+  // RETAIL-INVENTORY-ADJUSTMENT once the Retail inventory opening is applied.
+  const stockValue = await trackRetailStockValueTx(
+    tx,
+    input.companyId,
+    locationIds.map((locationId) => ({ variantId: input.variantId, locationId }))
+  );
+
+  for (const locationId of locationIds)
+    await writeLocationStock(tx, input, locationId, rows, { stockValue, costChanged, correctedPurchase });
   if (correctedPurchase) return;
   await stockValue.post({
     kind: "product",

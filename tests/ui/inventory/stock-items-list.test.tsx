@@ -84,6 +84,7 @@ describe("Stock Items – list", () => {
         .at(-1);
       expect(JSON.parse(last?.query.get("headerFilters") ?? "{}")).toEqual({
         filters: { group: { mode: "exclude", values: [null] } },
+        conditions: {},
       });
     });
   });

@@ -1,3 +1,9 @@
+import type { TrackingColumnField } from "@shared/trackingColumnHeaders";
+import {
+  TrackingColumnFilter,
+  TrackingRowsExport,
+  visibleTrackingHeaderFields,
+} from "./git-containers/TrackingColumnFilters";
 import { ChangeEvent } from "react";
 import { Redirect } from "wouter";
 import { Button } from "@/components/ui/button";
@@ -26,6 +32,11 @@ export default function GITContainers(props: { embedded?: boolean }) {
     atPort,
     atSea,
     colVis,
+    headerFilterQuery,
+    setHeaderFilterQuery,
+    headerScope,
+    headerQueryUrl,
+    canExportCompleteRows,
     companyFilter,
     containerFilters,
     data,
@@ -127,6 +138,7 @@ export default function GITContainers(props: { embedded?: boolean }) {
     setNotesFilter("ALL");
     setSortOrder("DEFAULT");
     setSearch("");
+    setHeaderFilterQuery(null);
   }
 
   async function sendToWhatsApp() {
@@ -176,6 +188,18 @@ export default function GITContainers(props: { embedded?: boolean }) {
     );
   }
 
+  const fields = visibleTrackingHeaderFields(colVis);
+  const headerMenu = (field: TrackingColumnField, surface: "desktop" | "mobile") => (
+    <TrackingColumnFilter
+      key={field}
+      field={field}
+      surface={surface}
+      query={headerFilterQuery}
+      scope={headerScope}
+      queryUrl={headerQueryUrl}
+      onChange={setHeaderFilterQuery}
+    />
+  );
   const sessionCompanyId = data?.mode === "single" && data.companyId ? data.companyId : null;
 
   return (
@@ -217,6 +241,23 @@ export default function GITContainers(props: { embedded?: boolean }) {
         {/* ── Search + Filters Toggle ── (narrow phones: search row, then paired controls) */}
         <GITContainersToolbar state={state} gitFilterCount={gitFilterCount} sendToWhatsApp={sendToWhatsApp} />
 
+        <div className="flex shrink-0 flex-wrap items-center gap-1" aria-label="Tracking column filters and export">
+          <div className="flex flex-wrap gap-1 sm:hidden phone-land:flex">
+            {fields.map((field) => headerMenu(field, "mobile"))}
+          </div>
+          {headerFilterQuery && (
+            <Button type="button" variant="outline" size="sm" onClick={() => setHeaderFilterQuery(null)}>
+              Clear column filters
+            </Button>
+          )}
+          <TrackingRowsExport
+            rows={filteredContainers}
+            fields={fields}
+            ready={canExportCompleteRows}
+            allCompanies={allCompanies}
+          />
+        </div>
+
         {activeFilterChips.length > 0 && (
           <GITContainersActiveFilterChips
             activeFilterChips={activeFilterChips}
@@ -243,6 +284,7 @@ export default function GITContainers(props: { embedded?: boolean }) {
             readOnly={isViewOnly}
             propertiesMode={isProperties}
             onOpenDrawer={openDrawer}
+            renderColumnHeader={(field) => headerMenu(field, "desktop")}
             printRef={printRef}
           />
         </div>

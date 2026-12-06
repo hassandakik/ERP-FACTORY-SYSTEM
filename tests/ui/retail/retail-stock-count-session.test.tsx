@@ -6,7 +6,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { respond } from "../pageHarness";
 import type { RenderedPage } from "../pageHarness";
-import { BASE, openStockCount, session } from "./retail-stock-count-page";
+import { BASE, PAGE, openStockCount, session } from "./retail-stock-count-page";
 
 async function openSession(page: RenderedPage) {
   await page.user.click(await screen.findByTestId("stock-count-session"));
@@ -23,9 +23,12 @@ describe("Retail stock count — counting", () => {
     expect(await screen.findByText("No stock counts yet at this location.")).toBeInTheDocument();
     expect(screen.getByText("Start a count or pick a session to continue.")).toBeInTheDocument();
     expect(screen.getByTestId("stock-count-location")).toHaveTextContent("Downtown Store");
-    await waitFor(() => expect(page.api.callsTo("GET", BASE).at(-1)?.query.get("locationId")).toBe("4"));
-    expect(Object.fromEntries(page.api.callsTo("GET", BASE).at(-1)!.query)).toEqual({ locationId: "4", limit: "50" });
-    expect(page.api.callsTo("GET", `${BASE}/report`).at(-1)?.query.get("locationId")).toBe("4");
+    await waitFor(() =>
+      expect(page.api.callsTo("GET", PAGE).filter((call) => call.query.get("locationId") === "4")).toHaveLength(2)
+    );
+    expect(new Set(page.api.callsTo("GET", PAGE).map((call) => call.query.get("pageSize")))).toEqual(
+      new Set(["20", "25"])
+    );
   });
 
   it("starts a count with every variant snapshotted and opens it", async () => {

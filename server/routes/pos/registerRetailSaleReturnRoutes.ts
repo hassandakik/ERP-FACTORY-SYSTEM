@@ -1,5 +1,7 @@
 // Extracted from ./retailPosRoutes.ts to keep that module under the source-size cap.
-import type { Express } from "express";
+import { requireRetailLocationScope } from "./retailLocationAccess";
+import { hasCompanyFeaturePermissions } from "../../lib/permissionMiddleware";
+import type { Express, Request, Response } from "express";
 import { and, desc, eq } from "drizzle-orm";
 import { listRetailPaymentAccounts } from "../../services/retail/retailPaymentAccounts";
 import { retailPosSales } from "@shared/schema";
@@ -21,27 +23,7 @@ import { registerRetailSaleCreateRoutes } from "./registerRetailSaleCreateRoutes
 export function registerRetailSaleReturnRoutes(app: Express) {
   registerRetailSaleCreateRoutes(app);
 
-  app.get("/api/pos/retail/sales", requireAuth, async (req, res) => {
-    try {
-      const companyId = await requireRetailCompany(req, res);
-      if (!companyId) return;
-      const locationId = Number(req.query.locationId);
-      const limit = Math.min(Math.max(Number(req.query.limit) || 25, 1), 100);
-      if (!Number.isInteger(locationId) || locationId <= 0)
-        return res.status(400).json({ message: "Location is required" });
-      await ensureCompanyLocation(companyId, locationId);
-      const sales = await db
-        .select({ id: retailPosSales.id })
-        .from(retailPosSales)
-        .where(and(eq(retailPosSales.companyId, companyId), eq(retailPosSales.locationId, locationId)))
-        .orderBy(desc(retailPosSales.createdAt))
-        .limit(limit);
-      const details = await Promise.all(sales.map((sale) => loadSaleResponse(companyId, sale.id)));
-      res.json(details.filter(Boolean));
-    } catch (error) {
-      res.status(400).json({ message: getErrorMessage(error) });
-    }
-  });
+  app.get("/api/pos/retail/sales", requireAuth, listRecentRetailSales);
 
   app.get("/api/pos/retail/payment-accounts", requireAuth, async (req, res) => {
     try {
@@ -59,9 +41,12 @@ export function registerRetailSaleReturnRoutes(app: Express) {
       if (!companyId) return;
       const { params, body } = validatedInput(req, returnInput);
       const saleId = params.saleId;
+      const scope = await requireRetailLocationScope(req, res, companyId, body.locationId);
+      if (!scope) return;
       await ensureCompanyLocation(companyId, body.locationId);
+      const showCost = scope.role !== "POS" && (await hasCompanyFeaturePermissions(req, ["fld_cost_price"]));
       const userId = currentUserId(req);
-      const refusal = await retailReturnRefusal({ companyId, saleId, role: req.user?.role, ...body });
+      const refusal = await retailReturnRefusal({ companyId, saleId, role: scope.role, ...body });
       if (refusal) return res.status(refusal.status).json(refusal.body);
 
       const result = await db.transaction(async (tx) => {
@@ -119,16 +104,46 @@ export function registerRetailSaleReturnRoutes(app: Express) {
       });
 
       res.status(result.replayed ? 200 : 201).json({
-        ...result,
+        returnId: result.returnId,
+        replayed: result.replayed,
         // Exact amounts inside; a number only in the response.
         refundAmount: result.refundAmount.toDecimalPlaces(2).toNumber(),
         refundTaxAmount: result.refundTaxAmount.toDecimalPlaces(2).toNumber(),
         refundValue: result.refundValue.toNumber(),
-        costValue: result.costValue.toNumber(),
+        ...(showCost ? { costValue: result.costValue.toNumber() } : {}),
         sale: await loadSaleResponse(companyId, saleId),
       });
     } catch (error) {
       res.status(400).json({ message: getErrorMessage(error) });
     }
   });
+}
+
+async function recentRetailSales(companyId: number, locationId: number, limit: number) {
+  const sales = await db
+    .select({ id: retailPosSales.id })
+    .from(retailPosSales)
+    .where(and(eq(retailPosSales.companyId, companyId), eq(retailPosSales.locationId, locationId)))
+    .orderBy(desc(retailPosSales.createdAt))
+    .limit(limit);
+  const details = await Promise.all(sales.map((sale) => loadSaleResponse(companyId, sale.id)));
+  return details;
+}
+
+async function listRecentRetailSales(req: Request, res: Response) {
+  try {
+    const companyId = await requireRetailCompany(req, res);
+    if (!companyId) return;
+    const locationId = Number(req.query.locationId);
+    const limit = Math.min(Math.max(Number(req.query.limit) || 25, 1), 100);
+    if (!Number.isInteger(locationId) || locationId <= 0)
+      return res.status(400).json({ message: "Location is required" });
+    const scope = await requireRetailLocationScope(req, res, companyId, locationId);
+    if (!scope) return;
+    await ensureCompanyLocation(companyId, locationId);
+    const details = await recentRetailSales(companyId, locationId, limit);
+    res.json(details.filter(Boolean));
+  } catch (error) {
+    res.status(400).json({ message: getErrorMessage(error) });
+  }
 }

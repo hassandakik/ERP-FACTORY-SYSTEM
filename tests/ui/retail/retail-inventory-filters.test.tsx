@@ -171,7 +171,7 @@ describe("Retail inventory filters", () => {
         .map((cell) => cell.textContent)
     );
     expect(rows).toEqual([
-      ["2", "$40.00 – $45.00", "6", "Main Store · City Mall"],
+      ["2", "$40.00 – $45.00", "6", "City Mall · Main Store"],
       ["1", "$9.50", "12", "City Mall"],
     ]);
     await page.user.click(screen.getAllByRole("button", { name: "Details" })[0]);

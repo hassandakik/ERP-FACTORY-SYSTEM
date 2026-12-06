@@ -5,16 +5,20 @@
  *
  * Extracted from FactoryLocationInventoryProductView.tsx during the god-file split.
  */
+import type { ReactNode } from "react";
+import type { FactoryOwnedInventoryField } from "../ownedInventoryHeaderFilters";
 import { SrTh } from "@/pages/factory/proformaA11y";
 
 export function InventoryTableColumns({
   proformaMode,
   hideSellingPrice,
   col,
+  renderHeader,
 }: {
   proformaMode: boolean;
   hideSellingPrice: boolean;
   col: (key: string) => boolean;
+  renderHeader?: (field: FactoryOwnedInventoryField) => ReactNode;
 }) {
   return (
     <>
@@ -37,15 +41,41 @@ export function InventoryTableColumns({
         <tr className="h-10">
           {proformaMode && <SrTh className="px-2" label="Select" />}
           <th className="text-left px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide whitespace-nowrap">
-            Product
+            {renderHeader ? (
+              <>
+                {" "}
+                <span className="print:hidden">{renderHeader("product")}</span>
+                <span className="hidden print:inline">Product</span>
+              </>
+            ) : (
+              "Product"
+            )}
           </th>
           {col("category") && (
             <th className="text-left px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-              Category
+              {renderHeader ? (
+                <>
+                  {" "}
+                  <span className="print:hidden">{renderHeader("category")}</span>
+                  <span className="hidden print:inline">Category</span>
+                </>
+              ) : (
+                "Category"
+              )}
             </th>
           )}
           <th className="text-right px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide whitespace-nowrap">
-            {proformaMode ? "Available" : "Bales"}
+            {renderHeader ? (
+              <>
+                {" "}
+                <span className="print:hidden">{renderHeader("bales")}</span>
+                <span className="hidden print:inline">Bales</span>
+              </>
+            ) : proformaMode ? (
+              "Available"
+            ) : (
+              "Bales"
+            )}
           </th>
           {proformaMode && (
             <th className="text-right px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide">Qty</th>
@@ -82,7 +112,15 @@ export function InventoryTableColumns({
           )}
           {col("total_kg") && (
             <th className="text-right px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide whitespace-nowrap">
-              Total KG
+              {renderHeader ? (
+                <>
+                  {" "}
+                  <span className="print:hidden">{renderHeader("total_kg")}</span>
+                  <span className="hidden print:inline">Total KG</span>
+                </>
+              ) : (
+                "Total KG"
+              )}
             </th>
           )}
           {!proformaMode && col("actions") && (

@@ -126,11 +126,12 @@ export function useBaleProductsState() {
     enabled: Boolean(selectedCompany?.id),
   });
 
-  const sources = productSourceOptions(products ?? []);
+  const scopedProducts = accessReady ? products : undefined;
+  const sources = productSourceOptions(scopedProducts ?? []);
   const categoryMap = new Map<number, string>();
   categories?.forEach((c) => categoryMap.set(c.id, c.name));
 
-  const allActiveProducts = products?.filter((p) => p.active !== false);
+  const allActiveProducts = scopedProducts?.filter((p) => p.active !== false);
   const noColorCount = allActiveProducts?.filter((p) => !p.labelDesignColor).length ?? 0;
   const distinctWeights = Array.from(
     new Set((allActiveProducts ?? []).map((p) => p.weightPerBaleKg).filter(Boolean) as string[])
@@ -142,7 +143,7 @@ export function useBaleProductsState() {
     ?.filter((p) => filterSource === null || (p.source?.trim().toLowerCase() ?? "") === filterSource)
     ?.filter((p) => filterWeight === null || String(p.weightPerBaleKg) === filterWeight)
     ?.filter((p) => productMatchesSearch(p, searchQuery));
-  const hiddenProducts = products?.filter((p) => p.active === false);
+  const hiddenProducts = scopedProducts?.filter((p) => p.active === false);
 
   const toggleSelectId = (id: number) => {
     setSelectedIds((prev) => {
@@ -258,7 +259,7 @@ export function useBaleProductsState() {
     noColorCount,
     pendingAdminAuth,
     pendingDelete,
-    products,
+    products: scopedProducts,
     recordChanges,
     searchQuery,
     selectedActiveIds,

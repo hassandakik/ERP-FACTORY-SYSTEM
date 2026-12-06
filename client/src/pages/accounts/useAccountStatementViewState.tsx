@@ -6,6 +6,8 @@ import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
 import { fxEurStatementUrl } from "./FxAgentEurStatement";
 import type { AccountStatementViewProps } from "./AccountStatementViewTypes";
 import { useAccountStatementViewOptions } from "./useAccountStatementViewOptions";
+import { useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
+import { accountStatementColumns } from "./accountStatementColumnHeaders";
 
 export function useAccountStatementViewState({
   selectedAccount,
@@ -36,6 +38,7 @@ export function useAccountStatementViewState({
   factoryStatementLoading,
   brokerStatementLoading,
   transactionError,
+  statementScope,
 }: AccountStatementViewProps) {
   const { toast } = useToast();
   const {
@@ -110,11 +113,10 @@ export function useAccountStatementViewState({
     if (!url) return;
     try {
       await downloadFromUrl(url, {
-        fileName: exportFileName(
-          `account statement ${selectedAccount.name} ${isEurTab ? "EUR" : lang}`,
-          "pdf",
-          { from: periodFilter?.fromDate, to: periodFilter?.toDate }
-        ),
+        fileName: exportFileName(`account statement ${selectedAccount.name} ${isEurTab ? "EUR" : lang}`, "pdf", {
+          from: periodFilter?.fromDate,
+          to: periodFilter?.toDate,
+        }),
       });
     } catch (error) {
       toast({
@@ -125,7 +127,10 @@ export function useAccountStatementViewState({
     }
   };
   // Rule changes and statement sends are business writes; read-only roles do not see them.
-  const showWhatsApp = canChangeExistingRecords && !!normalizeWhatsAppStatementAccountType(selectedAccount.type) && (appMode === "factory" || appMode === "erp");
+  const showWhatsApp =
+    canChangeExistingRecords &&
+    !!normalizeWhatsAppStatementAccountType(selectedAccount.type) &&
+    (appMode === "factory" || appMode === "erp");
   // The phone header's one-tap PDF follows the interface language; other languages stay in the menu.
   const phonePdfLanguage: "en" | "fr" | "ar" = language === "ar" || language === "fr" ? language : "en";
 
@@ -151,6 +156,13 @@ export function useAccountStatementViewState({
   const openingSide =
     selectedAccount.type === "supplier" ? (openingBalance > 0 ? "Cr" : "Dr") : balSide(openingBalance);
   const showNativeBalance = !!nativeWallet?.synchronized;
+  const columnHeaders = useLoadedTableColumnMenus(
+    vouchersWithBalance,
+    accountStatementColumns,
+    statementScope ?? `${appMode}:${selectedAccount.type}:${selectedAccount.accountId}`,
+    "account-statement",
+    () => selectedVoucherIds.forEach((id) => toggleVoucherSelection(id))
+  );
   return {
     appMode,
     balSide,
@@ -208,5 +220,6 @@ export function useAccountStatementViewState({
     transactionsLoading,
     vouchersWithBalance,
     waRule,
+    columnHeaders,
   };
 }

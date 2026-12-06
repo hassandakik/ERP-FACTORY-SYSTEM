@@ -115,7 +115,7 @@ describe("Location Inventory – locations and stock groups", () => {
     expect(screen.getByTestId("row-item-desktop-12")).toHaveTextContent("$ 5");
 
     await page.user.type(screen.getByTestId("input-item-search"), "zzz");
-    expect(await screen.findByText("No items found matching your search")).toBeInTheDocument();
+    expect(await screen.findByText("No items match these filters")).toBeInTheDocument();
 
     await page.user.click(screen.getByRole("button", { name: WAREHOUSE.name }));
     expect(await screen.findByTestId("row-group-2")).toBeInTheDocument();

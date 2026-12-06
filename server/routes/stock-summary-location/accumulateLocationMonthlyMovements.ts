@@ -19,7 +19,7 @@ import {
 } from "@shared/schema";
 import type { initLocationMonthlyBuckets } from "./initLocationMonthlyBuckets";
 
-type Bucket = { inQty: Decimal; inVal: Decimal; outQty: Decimal; outVal: Decimal };
+type Bucket = { inQty: Decimal; inVal: Decimal; outQty: Decimal; outVal: Decimal; soldQty: Decimal; soldVal: Decimal };
 
 export async function accumulateLocationMonthlyMovements({
   ZERO,
@@ -33,7 +33,7 @@ export async function accumulateLocationMonthlyMovements({
 >) {
   const monthBuckets: Record<number, Bucket> = {};
   for (let m = 1; m <= 12; m++) {
-    monthBuckets[m] = { inQty: ZERO, inVal: ZERO, outQty: ZERO, outVal: ZERO };
+    monthBuckets[m] = { inQty: ZERO, inVal: ZERO, outQty: ZERO, outVal: ZERO, soldQty: ZERO, soldVal: ZERO };
   }
   const addIn = (month: number, qty: Decimal, val: Decimal) => {
     monthBuckets[month].inQty = monthBuckets[month].inQty.plus(qty);
@@ -42,6 +42,10 @@ export async function accumulateLocationMonthlyMovements({
   const addOut = (month: number, qty: Decimal, val: Decimal) => {
     monthBuckets[month].outQty = monthBuckets[month].outQty.plus(qty);
     monthBuckets[month].outVal = monthBuckets[month].outVal.plus(val);
+  };
+  const addSale = (month: number, qty: Decimal, val: Decimal) => {
+    monthBuckets[month].soldQty = monthBuckets[month].soldQty.plus(qty);
+    monthBuckets[month].soldVal = monthBuckets[month].soldVal.plus(val);
   };
 
   // 1. Stock Transfers - In and Out based on source/destination matching this location
@@ -117,6 +121,7 @@ export async function accumulateLocationMonthlyMovements({
       month: sql<number>`EXTRACT(MONTH FROM ${vouchers.voucherDate})`,
       quantity: salesItems.quantity,
       totalCost: salesItems.totalCost,
+      totalSales: salesItems.totalSales,
     })
     .from(salesItems)
     .innerJoin(vouchers, eq(salesItems.voucherId, vouchers.id))
@@ -134,6 +139,7 @@ export async function accumulateLocationMonthlyMovements({
   for (const row of salesData) {
     const month = Number(row.month);
     addOut(month, toMoney(row.quantity), toMoney(row.totalCost));
+    addSale(month, toMoney(row.quantity), toMoney(row.totalSales));
   }
 
   // 4. Credit / Debit Note Items at this location

@@ -1,3 +1,4 @@
+import { assertStoredPairedCashOwnershipTx } from "../../../services/retail/sackPairedCashPostingGuard";
 /**
  * voucherSalesUpdateRoutes: VoucherOptionalUpdate endpoints.
  *
@@ -6,7 +7,7 @@
  */
 import type { Express } from "express";
 import { getErrorMessage, errorStatus } from "../../../lib/httpHandlers";
-import { db } from "../../../db";
+import { db, type DbTransaction } from "../../../db";
 import { storage } from "../../../storage";
 import { requireAuth, requireNonPOS } from "../../../auth";
 import { z } from "zod";
@@ -114,18 +115,7 @@ export function registerVoucherOptionalUpdateRoutes(app: Express) {
           // Re-check balanced lines while the voucher is locked, not against the
           // pre-transaction snapshot. A failed activation changes no inventory.
           if (wasOptional && !willBeOptional) {
-            await assertStoredVoucherLinesValidTx(tx, { ...lockedVoucher, optional: false });
-            // A historic off-ledger draft may still point at a group account.
-            // Re-check its saved target IDs before activating its ledger impact.
-            const activationTargets = await tx
-              .select({ ledgerAccountId: voucherEntries.ledgerAccountId })
-              .from(voucherEntries)
-              .where(eq(voucherEntries.voucherId, id));
-            await assertPostingLedgerLeavesTx(
-              tx,
-              lockedVoucher.companyId,
-              activationTargets.flatMap((entry) => (entry.ledgerAccountId == null ? [] : [entry.ledgerAccountId]))
-            );
+            await assertOptionalVoucherActivationTx(tx, lockedVoucher);
           }
 
           const toggleVoucher = {
@@ -235,5 +225,25 @@ export function registerVoucherOptionalUpdateRoutes(app: Express) {
         res.status(errorStatus(error)).json({ message: getErrorMessage(error) });
       }
     }
+  );
+}
+
+async function assertOptionalVoucherActivationTx(
+  tx: DbTransaction,
+  lockedVoucher: Parameters<typeof assertStoredVoucherLinesValidTx>[1] & { companyId: number }
+) {
+  const id = lockedVoucher.id;
+  await assertStoredVoucherLinesValidTx(tx, { ...lockedVoucher, optional: false });
+  await assertStoredPairedCashOwnershipTx(tx, lockedVoucher.companyId, id, true);
+  // A historic off-ledger draft may still point at a group account.
+  // Re-check its saved target IDs before activating its ledger impact.
+  const activationTargets = await tx
+    .select({ ledgerAccountId: voucherEntries.ledgerAccountId })
+    .from(voucherEntries)
+    .where(eq(voucherEntries.voucherId, id));
+  await assertPostingLedgerLeavesTx(
+    tx,
+    lockedVoucher.companyId,
+    activationTargets.flatMap((entry) => (entry.ledgerAccountId == null ? [] : [entry.ledgerAccountId]))
   );
 }

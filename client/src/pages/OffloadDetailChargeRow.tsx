@@ -23,7 +23,7 @@ export function formatDisplayDate(date: Date) {
   return format(date, "dd MMM yyyy");
 }
 
-interface OffloadItem {
+export interface OffloadItem {
   id: number;
   stockItemId: number;
   stockItemName: string | null;

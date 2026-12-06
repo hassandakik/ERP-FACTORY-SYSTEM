@@ -1,5 +1,6 @@
 // Extracted from ./StockGroupsView.tsx
 import { Badge } from "@/components/ui/badge";
+import { formatStockGroupQuantity } from "./stockGroupOverviewHeaders";
 import { useStockGroupsViewState } from "./useStockGroupsViewState";
 import { StockGroupsViewSection, StockGroupsActionsBar } from "./StockGroupsViewHeader";
 
@@ -13,6 +14,8 @@ export function StockGroupsViewContent({
   formatAmount,
   groupExportMenu,
   groupSearchControls,
+  renderGroupHeader,
+  headerFiltersActive,
   handleExportInventory,
   handlePrintWithOption,
   openGroup,
@@ -40,6 +43,8 @@ export function StockGroupsViewContent({
   | "formatAmount"
   | "groupExportMenu"
   | "groupSearchControls"
+  | "renderGroupHeader"
+  | "headerFiltersActive"
   | "handleExportInventory"
   | "handlePrintWithOption"
   | "openGroup"
@@ -108,7 +113,7 @@ export function StockGroupsViewContent({
             />
           ))}
         </div>
-      ) : filteredStockGroups.length === 0 ? (
+      ) : filteredStockGroups.length === 0 && !renderGroupHeader ? (
         <div className="rounded-2xl border border-dashed border-violet-300/80 bg-violet-50/40 py-16 text-center text-muted-foreground dark:border-violet-500/30 dark:bg-violet-900/10">
           {emptyMessage}
         </div>
@@ -117,9 +122,13 @@ export function StockGroupsViewContent({
           <table className="w-full min-w-[720px] border-collapse text-sm">
             <thead>
               <tr className="border-b border-violet-200/80 bg-violet-50/80 text-muted-foreground dark:border-violet-500/20 dark:bg-[#172447]">
-                <th className="text-left px-4 py-3 font-medium">Name</th>
-                <th className="text-center px-4 py-3 font-medium">Items</th>
-                <th className="text-right px-4 py-3 font-medium">Total Qty (BL)</th>
+                <th className="text-left px-4 py-3 font-medium">{renderGroupHeader?.("name", "desktop") ?? "Name"}</th>
+                <th className="text-center px-4 py-3 font-medium">
+                  {renderGroupHeader?.("items", "desktop") ?? "Items"}
+                </th>
+                <th className="text-right px-4 py-3 font-medium">
+                  {renderGroupHeader?.("quantity", "desktop") ?? "Total Qty (BL)"}
+                </th>
                 {canViewCost && (
                   <>
                     <th className="text-right px-4 py-3 font-medium">Avg Rate</th>
@@ -130,6 +139,13 @@ export function StockGroupsViewContent({
               </tr>
             </thead>
             <tbody>
+              {filteredStockGroups.length === 0 && (
+                <tr>
+                  <td className="px-4 py-8 text-center text-muted-foreground" colSpan={canViewCost ? 6 : 4}>
+                    {emptyMessage}
+                  </td>
+                </tr>
+              )}
               {filteredStockGroups.map((g) => (
                 <tr
                   key={g.groupId}
@@ -157,7 +173,7 @@ export function StockGroupsViewContent({
                     </Badge>
                   </td>
                   <td className="px-4 py-3 text-right font-mono">
-                    {Math.floor(g.totalQuantity).toLocaleString()}
+                    {formatStockGroupQuantity(g.totalQuantity, !!renderGroupHeader)}
                     <span className="ml-1 text-xs text-muted-foreground font-normal">BL</span>
                   </td>
                   {canViewCost && (
@@ -176,12 +192,17 @@ export function StockGroupsViewContent({
             </tbody>
             <tfoot>
               <tr className="border-t border-violet-300/60 bg-violet-100/70 font-semibold dark:border-violet-400/25 dark:bg-violet-500/15">
-                <td className="px-4 py-3 font-bold text-violet-800 dark:text-violet-200">Total</td>
+                <td className="px-4 py-3 font-bold text-violet-800 dark:text-violet-200">
+                  {headerFiltersActive ? "Filtered total" : "Total"}
+                </td>
                 <td className="px-4 py-3 text-center">
                   <Badge variant="secondary">{filteredStockGroups.reduce((s, g) => s + g.itemCount, 0)}</Badge>
                 </td>
                 <td className="px-4 py-3 text-right font-mono font-bold">
-                  {Math.floor(filteredStockGroups.reduce((s, g) => s + g.totalQuantity, 0)).toLocaleString()}
+                  {formatStockGroupQuantity(
+                    filteredStockGroups.reduce((s, g) => s + g.totalQuantity, 0),
+                    !!renderGroupHeader
+                  )}
                   <span className="ml-1 text-xs font-normal text-muted-foreground">BL</span>
                 </td>
                 {canViewCost && (

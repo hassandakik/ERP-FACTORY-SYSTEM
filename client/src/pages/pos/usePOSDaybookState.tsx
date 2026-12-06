@@ -14,6 +14,8 @@ export function usePOSDaybookState() {
     canSeeProfitCost,
     christmasSetting,
     currentUser,
+    columnVouchers,
+    headerMenus,
     detailsLoading,
     error,
     filteredVouchers,
@@ -84,8 +86,13 @@ export function usePOSDaybookState() {
     canEditDaybook,
     canSeeProfitCost,
     christmasSetting,
-    clearAllFilters,
+    clearAllFilters: () => {
+      clearAllFilters();
+      headerMenus.clear();
+    },
     currentUser,
+    columnVouchers,
+    headerMenus,
     detailsLoading,
     error,
     formatCashAmount,

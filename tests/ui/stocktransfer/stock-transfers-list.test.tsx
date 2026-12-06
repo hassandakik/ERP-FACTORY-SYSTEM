@@ -102,6 +102,30 @@ describe("Stock Transfers list", () => {
     expect(await screen.findByTestId("row-transfer-1")).toBeInTheDocument();
   });
 
+  it("filters and sorts the complete authorized transfer list on desktop and phone", async () => {
+    const page = openList();
+    await screen.findByTestId("row-transfer-1");
+    const toolbar = screen.getByRole("toolbar", { name: "Stock transfer column controls" });
+    await page.user.click(within(toolbar).getByTestId("stock-transfers-voucher"));
+    await page.user.click(await screen.findByRole("button", { name: "Z to A" }));
+    expect(
+      screen.getByTestId("row-transfer-2").compareDocumentPosition(screen.getByTestId("row-transfer-1")) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    await page.user.click(within(toolbar).getByTestId("stock-transfers-status"));
+    const picker = await screen.findByRole("dialog", { name: "Status column filter" });
+    await page.user.click(within(picker).getByRole("button", { name: "Deselect all" }));
+    await page.user.click(within(picker).getByRole("checkbox", { name: "Pending" }));
+    await page.user.click(within(picker).getByRole("button", { name: "Apply", exact: true }));
+    expect(screen.queryByTestId("row-transfer-1")).toBeNull();
+    expect(screen.getByTestId("row-transfer-2")).toBeInTheDocument();
+    expect(screen.queryByTestId("card-transfer-1")).toBeNull();
+    expect(screen.getByTestId("card-transfer-2")).toBeInTheDocument();
+    const stat = (label: string) => screen.getByText(label, { selector: "p" }).nextElementSibling;
+    expect(stat("Transfers")).toHaveTextContent("2");
+    expect(stat("Total Value")).toHaveTextContent("$ 350");
+  });
+
   it("opens the transfer's voucher in the daybook", async () => {
     const page = openList();
     await page.user.click(await screen.findByTestId("button-open-2"));
@@ -220,5 +244,7 @@ describe("Stock Transfers list", () => {
     expect(first).not.toHaveTextContent("TRANSFER-100");
     expect(first).not.toHaveTextContent("Weekly restock");
     expect(screen.queryByRole("columnheader", { name: "Notes" })).toBeNull();
+    expect(screen.queryByTestId("stock-transfers-voucher")).toBeNull();
+    expect(screen.queryByTestId("stock-transfers-notes")).toBeNull();
   });
 });

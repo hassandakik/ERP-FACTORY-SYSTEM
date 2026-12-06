@@ -19,9 +19,8 @@ const mapNumericFields = <T extends Record<string, unknown>>(row: T, fields: str
 /** The bound parameters of the dashboard queries, with and without a location. */
 export function retailDashboardParams(filters: RetailReportFilters, slowMovingDays: number) {
   const inventoryParams: unknown[] = filters.locationId ? [filters.companyId, filters.locationId] : [filters.companyId];
-  const financialParams: unknown[] = filters.locationId
-    ? [filters.companyId, filters.from, filters.to, filters.locationId]
-    : [filters.companyId, filters.from, filters.to];
+  const financialParams: unknown[] = [filters.companyId, filters.from.toISOString(), filters.to.toISOString()];
+  if (filters.locationId) financialParams.push(filters.locationId);
   const slowMovingParams: unknown[] = filters.locationId
     ? [filters.companyId, filters.locationId, slowMovingDays]
     : [filters.companyId, slowMovingDays];

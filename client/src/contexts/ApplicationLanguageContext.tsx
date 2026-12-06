@@ -33,11 +33,14 @@ import {
   type ApplicationDirection,
 } from "@/i18n/applicationDirection";
 
-const LazyApplicationInterfaceTranslator = lazy(() =>
-  import("@/components/ApplicationInterfaceTranslator").then((module) => ({
-    default: module.ApplicationInterfaceTranslator,
-  }))
-);
+const LazyApplicationInterfaceTranslator = lazy(async () => {
+  const [translator, sack] = await Promise.all([
+    import("@/components/ApplicationInterfaceTranslator"),
+    import("@/i18n/retailSackTranslations"),
+  ]);
+  sack.installSackCatalog();
+  return { default: translator.ApplicationInterfaceTranslator };
+});
 
 interface LanguagePreferenceResponse {
   preferredLanguage?: ApplicationLanguage;

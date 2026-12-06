@@ -15,7 +15,23 @@ import { FxAgentEurStatementToolbar } from "./FxAgentEurStatementToolbar";
 import { useFxAgentEurStatementModel } from "./useFxAgentEurStatementModel";
 import { FxAgentEurStatementTableHeader } from "./FxAgentEurStatementTableHeader";
 import { FxAgentEurOpeningBalanceRow } from "./FxAgentEurOpeningBalanceRow";
+import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
+import type { EurOperation } from "./fxEurStatementUrlTypes";
 export { fxEurStatementUrl } from "./fxEurStatementUrl";
+
+const eurStatementColumns = defineLoadedTableColumns(
+  ["date", "particulars", "type", "notes"] as const,
+  { date: "Date", particulars: "Particulars", type: "Type", notes: "Notes" },
+  { date: "date", particulars: "text", type: "text", notes: "text" },
+  {
+    date: (row: EurOperation) => row.date || null,
+    particulars: (row: EurOperation) => row.description || null,
+    type: (row: EurOperation) =>
+      row.kind === "EUR_SETTLEMENT" ? "Payment" : row.kind === "USD_TO_EUR" ? "Conversion" : "Reversal",
+    notes: (row: EurOperation) => row.detail || null,
+  }
+);
+const noEurOperations: EurOperation[] = [];
 
 /** Native EUR operations only; historical USD GL is shown in the other tab. */
 export function FxAgentEurStatement(props: {
@@ -25,7 +41,6 @@ export function FxAgentEurStatement(props: {
 }) {
   const statementState = useFxAgentEurStatementModel(props);
   const {
-    allSelected,
     confirmDelete,
     data,
     deleteMutation,
@@ -37,7 +52,6 @@ export function FxAgentEurStatement(props: {
     reverseId,
     reverseMutation,
     reverseReason,
-    selectable,
     selectedIds,
     selectedPayments,
     setConfirmDelete,
@@ -50,6 +64,15 @@ export function FxAgentEurStatement(props: {
     walletId,
   } = statementState;
 
+  const fullOperations = data?.rows ?? noEurOperations;
+  const headers = useLoadedTableColumnMenus(
+    fullOperations,
+    eurStatementColumns,
+    `fx-eur:${walletId}:${periodFilter.fromDate ?? ""}:${periodFilter.toDate ?? ""}:${showDeleted}`,
+    "fx-agent-eur",
+    () => setSelectedIds(new Set())
+  );
+
   if (isPending) return <Skeleton className="h-44 w-full" />;
   if (error)
     return (
@@ -60,7 +83,11 @@ export function FxAgentEurStatement(props: {
   if (!data) return null;
 
   const format = (amount: string) => (hideBalances ? "••••" : "EUR " + eur(amount));
-  const operations = data.rows;
+  const operations = headers.filteredRows;
+  const visibleSelectable = operations.filter(
+    (op) => recordChanges.allowed && op.kind === "EUR_SETTLEMENT" && !op.deleted && op.voucherId != null
+  );
+  const visibleAllSelected = visibleSelectable.length > 0 && visibleSelectable.every((op) => selectedIds.has(op.id));
   const exportUrl = (extension: string) => fxEurStatementUrl(walletId, periodFilter, extension, showDeleted);
 
   return (
@@ -76,11 +103,27 @@ export function FxAgentEurStatement(props: {
         exportUrl={exportUrl}
       />
 
+      {headers.active && (
+        <div className="flex flex-wrap items-center gap-2 rounded-md border px-3 py-2 text-xs text-muted-foreground">
+          <span>
+            Showing {operations.length} of {data.rows.length} operations. Running balances, totals and exports still
+            cover the full authorized period.
+          </span>
+          <Button type="button" size="sm" variant="ghost" onClick={headers.clear}>
+            Clear column filters
+          </Button>
+        </div>
+      )}
+
+      <div className="flex flex-wrap gap-1 md:hidden print:hidden" aria-label="EUR statement column filters">
+        {eurStatementColumns.fields.map((field) => headers.render(field, "mobile"))}
+      </div>
+
       {!hideBalances && (
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" data-testid="fx-agent-eur-summary">
           {(
             [
-              ["Transactions", String(operations.filter((op) => !op.deleted).length)],
+              ["Transactions", String(data.rows.filter((op) => !op.deleted).length)],
               ["EUR Debit", data.totalEurIn],
               ["EUR Credit", data.totalEurOut],
               ["EUR Closing", data.closingEur],
@@ -105,10 +148,11 @@ export function FxAgentEurStatement(props: {
         <Table>
           <FxAgentEurStatementTableHeader
             recordChanges={recordChanges}
-            allSelected={allSelected}
-            selectable={selectable}
+            allSelected={visibleAllSelected}
+            selectable={visibleSelectable}
             setSelectedIds={setSelectedIds}
             hideBalances={hideBalances}
+            renderHeader={headers.render}
           />
           <TableBody>
             <FxAgentEurOpeningBalanceRow hideBalances={hideBalances} format={format} data={data} />

@@ -74,6 +74,8 @@ export function registerLocationMonthlySummaryRoutes(app: Express) {
       const totalYearInVal = sumMoney(buckets.map((b) => b.inVal));
       const totalYearOutQty = sumMoney(buckets.map((b) => b.outQty));
       const totalYearOutVal = sumMoney(buckets.map((b) => b.outVal));
+      const totalYearSoldQty = sumMoney(buckets.map((b) => b.soldQty));
+      const totalYearSoldVal = sumMoney(buckets.map((b) => b.soldVal));
 
       const currentDate = new Date();
       const currentYear = currentDate.getFullYear();
@@ -114,6 +116,9 @@ export function registerLocationMonthlySummaryRoutes(app: Express) {
         outwardQty: number;
         outwardValue: number;
         outwardRate: number;
+        soldQty: number;
+        soldValue: number;
+        soldRate: number;
         closingQty: number;
         closingValue: number;
         closingRate: number;
@@ -140,6 +145,9 @@ export function registerLocationMonthlySummaryRoutes(app: Express) {
           outwardQty: bucket.outQty.toNumber(),
           outwardValue: bucket.outVal.toNumber(),
           outwardRate: rate(bucket.outVal, bucket.outQty),
+          soldQty: bucket.soldQty.toNumber(),
+          soldValue: bucket.soldVal.toNumber(),
+          soldRate: rate(bucket.soldVal, bucket.soldQty),
           closingQty: closingQty.toNumber(),
           closingValue: closingVal.toNumber(),
           closingRate: rate(closingVal, closingQty),
@@ -177,6 +185,9 @@ export function registerLocationMonthlySummaryRoutes(app: Express) {
         outwardQty: totalYearOutQty.toNumber(),
         outwardValue: totalYearOutVal.toNumber(),
         outwardRate: rate(totalYearOutVal, totalYearOutQty),
+        soldQty: totalYearSoldQty.toNumber(),
+        soldValue: totalYearSoldVal.toNumber(),
+        soldRate: rate(totalYearSoldVal, totalYearSoldQty),
         closingQty: year === currentYear ? Math.round(actualQty * 1000) / 1000 : qty3(runningQty).toNumber(),
         closingValue: year === currentYear ? actualValue : runningVal.toNumber(),
         closingRate: year === currentYear ? actualRate : rate(runningVal, runningQty),

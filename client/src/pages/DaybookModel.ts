@@ -30,14 +30,20 @@ export function useDaybookModel({ user }: { user: { user?: DaybookUser | null }[
   const linkedVoucherIds = useDaybookLinkedVoucherIds(f.selectedCompany?.id, displayedRows);
 
   const [retailPurchase, setRetailPurchase] = useState<{ id: number; companyId: number } | null>(null);
-  const [retailTransfer, setRetailTransfer] = useState<{ id: number; companyId: number; editing: boolean; canEdit: boolean } | null>(null);
+  const [retailTransfer, setRetailTransfer] = useState<{
+    id: number;
+    companyId: number;
+    editing: boolean;
+    canEdit: boolean;
+  } | null>(null);
   const canEditTransfer = f.recordChanges.allowed && ["Admin", "Owner", "Developer"].includes(user?.role ?? "");
   const openRetailTransfer = (v: Voucher, editing: boolean) => {
     if (!v.retailTransferId || !f.selectedCompany?.id) return;
     setRetailTransfer({ id: v.retailTransferId, companyId: f.selectedCompany.id, editing, canEdit: canEditTransfer });
   };
   const canEdit = (v: Voucher) =>
-    !v.retailPurchaseId && (!v.retailTransferId || canEditTransfer) &&
+    !v.retailPurchaseId &&
+    (!v.retailTransferId || canEditTransfer) &&
     f.recordChanges.allowed &&
     v.voucherType !== "Purchase" &&
     user?.role !== "POS" &&
@@ -132,6 +138,8 @@ export function useDaybookModel({ user }: { user: { user?: DaybookUser | null }[
     isExportingReport: f.isExportingReport,
     periodFilter: f.periodFilter,
     filters: f.filters,
+    headerFilterQuery: f.headerFilterQuery,
+    setHeaderFilterQuery: f.setHeaderFilterQuery,
     voucherPage: f.voucherPage,
     setVoucherPage: f.setVoucherPage,
     setPeriodFilter: f.setPeriodFilter,
@@ -195,6 +203,7 @@ export function useDaybookModel({ user }: { user: { user?: DaybookUser | null }[
     editRemove: f.editRemove,
     accountNameCache,
     voucherPageResponse,
+    daybookQueryUrl: daybookRows.queryUrl,
     isLoading,
     refetchVouchers,
     daybookErrorMessage,

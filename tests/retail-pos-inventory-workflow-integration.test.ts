@@ -604,6 +604,19 @@ describe("Source-aware Retail voucher deletion", () => {
       "RETAIL-SALE-" + saleId,
     ]);
     const voucherId = Number(rows[0].id);
+    // Model a POS application clock an hour behind the database clock, even on UTC CI workers.
+    // Both the inventory opening and the original sale voucher keep their actual posting timestamps.
+    const clocks = await pool.query<{ posted_after_opening: boolean; sale_before_opening: boolean }>(
+      `
+      UPDATE retail_pos_sales s SET created_at=o.applied_at-interval '1 hour'
+      FROM retail_inventory_openings o,vouchers v
+      WHERE s.company_id=$1 AND s.id=$2 AND o.company_id=s.company_id
+        AND v.id=s.accounting_voucher_id AND v.company_id=s.company_id
+      RETURNING v.created_at>=o.applied_at AS posted_after_opening,s.created_at<o.applied_at AS sale_before_opening
+    `,
+      [ctx.companyId, saleId]
+    );
+    expect(clocks.rows).toEqual([{ posted_after_opening: true, sale_before_opening: true }]);
     const deleted = await agent.delete("/api/vouchers/" + voucherId);
     expect(deleted.status, deleted.text).toBe(200);
     expect(await stock(capId, ctx.locationId)).toEqual(originalStock);

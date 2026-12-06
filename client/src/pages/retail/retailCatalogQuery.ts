@@ -27,6 +27,7 @@ interface CatalogPageValues extends CatalogFilterValues {
   expandedBrandKey: string | null;
   photoStatus: RetailPhotoStatus;
   priceStatus: RetailPriceStatus;
+  headerFilters?: string;
 }
 
 /** Query string for one page of the flat, filtered catalog. */
@@ -42,5 +43,6 @@ export function catalogQueryString(filters: CatalogPageValues): string {
   if (filters.priceStatus !== "all") params.set("priceStatus", filters.priceStatus);
   if (filters.locationId) params.set("locationId", filters.locationId);
   if (filters.showArchived) params.set("archived", "include");
+  if (filters.headerFilters) params.set("headerFilters", filters.headerFilters);
   return params.toString();
 }

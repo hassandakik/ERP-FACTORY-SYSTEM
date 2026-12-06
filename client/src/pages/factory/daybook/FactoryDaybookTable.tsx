@@ -8,7 +8,7 @@
  * The "Total" figures disappear entirely when ERP cost permissions hide
  * daybook amounts.
  */
-import { useEffect } from "react";
+import { Fragment, useEffect } from "react";
 import { ChevronDown, ChevronRight, Eye } from "lucide-react";
 import { DaybookResults, DaybookTableState } from "@/components/daybook/DaybookFrame";
 import { PaginationBar } from "@/components/PaginationBar";
@@ -149,6 +149,14 @@ export function FactoryDaybookTable({ model }: { model: FactoryDaybookModel }) {
     if (!dateGroups.has(row.date)) dateGroups.set(row.date, []);
     dateGroups.get(row.date)!.push(row);
   }
+  // Date separators summarize the complete authorized, filtered result rather
+  // than whichever groups happen to fall on the current client page.
+  const currencyTotalsByDate = new Map<string, Map<string, number>>();
+  for (const row of condensedRows) {
+    const totals = currencyTotalsByDate.get(row.date) ?? new Map<string, number>();
+    totals.set(row.currencyCode, (totals.get(row.currencyCode) ?? 0) + row.totalAmountCurrency);
+    currencyTotalsByDate.set(row.date, totals);
+  }
   const showState = isLoading || isError || filteredEntries.length === 0;
 
   return (
@@ -200,7 +208,13 @@ export function FactoryDaybookTable({ model }: { model: FactoryDaybookModel }) {
         >
           <TableHeader className="sticky top-0 z-20 bg-muted [&_th]:bg-muted [&_th]:text-foreground/90">
             <TableRow>
-              <TableHead className="sticky left-0 z-10 bg-muted pl-4">Date / Type</TableHead>
+              <TableHead className="sticky left-0 z-10 bg-muted pl-4">
+                <span className="inline-flex items-center gap-1">
+                  Date / Type
+                  {model.columnHeaders?.render("date", "desktop")}
+                  {model.columnHeaders?.render("type", "desktop")}
+                </span>
+              </TableHead>
               <TableHead className="text-right">Count</TableHead>
               <TableHead className="text-right">
                 {showAmounts ? "Total" : <span className="sr-only">Actions</span>}
@@ -209,10 +223,11 @@ export function FactoryDaybookTable({ model }: { model: FactoryDaybookModel }) {
           </TableHeader>
           <TableBody className="text-foreground dark:[&_td]:border-border/70 dark:[&_tr]:border-border/70">
             {Array.from(dateGroups.entries()).map(([date, rows]) => {
-              const dayTotal = rows.reduce((sum, row) => sum + row.totalAmountCurrency, 0);
-              const dayCurrency = rows[0]?.currencyCode ?? "USD";
+              const dayCurrencyTotals = [...(currencyTotalsByDate.get(date)?.entries() ?? [])].sort(([a], [b]) =>
+                a.localeCompare(b)
+              );
               return (
-                <div key={date} style={{ display: "contents" }}>
+                <Fragment key={date}>
                   <TableRow className="bg-muted/30 font-semibold hover:bg-muted/50" data-testid={`row-date-${date}`}>
                     <TableCell className="sticky left-0 z-10 bg-inherit pl-4 text-sm font-semibold">
                       {formatDisplayDate(date + "T00:00:00")}
@@ -220,17 +235,24 @@ export function FactoryDaybookTable({ model }: { model: FactoryDaybookModel }) {
                     <TableCell />
                     <TableCell className="text-right font-mono font-semibold tabular-nums">
                       {showAmounts && (
-                        <>
-                          {currencySymbol(dayCurrency)}
-                          {formatNumber(dayTotal)}
-                        </>
+                        <div className="space-y-0.5">
+                          {dayCurrencyTotals.map(([currency, total]) => (
+                            <div key={currency} className="whitespace-nowrap">
+                              {currencySymbol(currency)}
+                              {formatNumber(total)}
+                              {currency !== "USD" && (
+                                <span className="ml-1 text-xs text-muted-foreground">{currency}</span>
+                              )}
+                            </div>
+                          ))}
+                        </div>
                       )}
                     </TableCell>
                   </TableRow>
                   {rows.map((row) => (
                     <CondensedGroupRows key={row.key} row={row} model={model} />
                   ))}
-                </div>
+                </Fragment>
               );
             })}
           </TableBody>

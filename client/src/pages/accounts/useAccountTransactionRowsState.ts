@@ -11,6 +11,7 @@ import {
 
 export function useAccountTransactionRowsState({
   vouchersWithBalance,
+  summaryVouchersWithBalance = vouchersWithBalance,
   selectedVoucherIds,
   toggleSelectAll,
   toggleVoucherSelection,
@@ -22,6 +23,7 @@ export function useAccountTransactionRowsState({
 }: Pick<
   AccountTransactionRowsProps,
   | "vouchersWithBalance"
+  | "summaryVouchersWithBalance"
   | "selectedVoucherIds"
   | "toggleSelectAll"
   | "toggleVoucherSelection"
@@ -44,7 +46,7 @@ export function useAccountTransactionRowsState({
     let credit = 0;
     const selectable: AccountStatementRow[] = [];
 
-    for (const voucher of vouchersWithBalance) {
+    for (const voucher of summaryVouchersWithBalance) {
       debit += voucher.totalDebit || 0;
       credit += voucher.totalCredit || 0;
     }
@@ -54,7 +56,7 @@ export function useAccountTransactionRowsState({
     }
 
     return { totalDebit: debit, totalCredit: credit, selectableRows: selectable };
-  }, [vouchersWithBalance, displayedVouchers]);
+  }, [summaryVouchersWithBalance, displayedVouchers]);
   const isSupplier = selectedAccount.type === "supplier";
   const isReferenceRow = (v: AccountStatementRow) =>
     v.voucherType === HISTORICAL_REFERENCE_TYPE || v.voucherType === HISTORICAL_FACTORY_INVOICE_TYPE;

@@ -99,6 +99,7 @@ export default function FactoryBrokerVisualStatement() {
             allCurrencies={allCurrencies}
             formatDisplayDate={formatDisplayDate}
             containerTotals={containerTotals}
+            filterScope={brokerId}
           />
 
           {/* ── Section 2: Payments ──────────────────────────────────────── */}

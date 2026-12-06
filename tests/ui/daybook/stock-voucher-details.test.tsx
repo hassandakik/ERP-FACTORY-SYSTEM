@@ -32,6 +32,15 @@ async function openDetails(v: ReturnType<typeof voucher>, entries: unknown[], ex
   const view = renderPage(<Daybook user={ADMIN} />, {
     route: "/daybook",
     api: daybookApi(page([v]), (api) => {
+      api.get("/api/daybook", {
+        items: [{ _type: "voucher", data: v }],
+        page: 1,
+        limit: 100,
+        total: 1,
+        totalPages: 1,
+        hasNextPage: false,
+        summary: { total: 1, active: 1, optional: 0, totalAmount: Number(v.totalAmount) },
+      });
       api.get("/api/vouchers/:id/view-entries", { entries });
       extra?.(api);
     }),

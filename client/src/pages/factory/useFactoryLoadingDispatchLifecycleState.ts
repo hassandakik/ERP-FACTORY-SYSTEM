@@ -9,6 +9,7 @@ import { companyQueryKey } from "@/lib/companyQueryScope";
 import { factoryActionCapabilities } from "@shared/factoryActionCapabilities";
 import { useCompany } from "@/contexts/CompanyContext";
 import type { FactoryMyAccess } from "@shared/apiTypes";
+import { parseDispatchClosureTarget, type DispatchClosureTarget } from "./dispatchCloseManifestWorkbook";
 
 interface ClosingSummary {
   expectedBales: number | null;
@@ -152,6 +153,7 @@ export function useFactoryLoadingDispatchLifecycleState({
   const [reopenReason, setReopenReason] = useState("");
   const [frozenClosureId, setFrozenClosureId] = useState<string | null>(null);
   const [showHistory, setShowHistory] = useState(false);
+  const [downloadTarget, setDownloadTarget] = useState<DispatchClosureTarget | null>(null);
 
   const preview = useQuery<ClosePreview>({
     queryKey: companyQueryKey(previewUrl, companyId),
@@ -193,17 +195,20 @@ export function useFactoryLoadingDispatchLifecycleState({
   const endMutation = useMutation({
     mutationFn: async () => {
       if (!preview.data) throw new Error("Review current verification before ending this trip");
+      const scope = { companyId, orderId, dispatchId };
       const response = await apiRequest("POST", base + "/close", {
         confirm: true,
         fingerprint: preview.data.fingerprint,
         ...(preview.data.needsApproval ? { discrepancyReason: discrepancyReason.trim() } : {}),
       });
-      return response.json() as Promise<{ revision: number; status: string; approvedWithDiscrepancies: boolean }>;
+      const data = (await response.json()) as { revision: number; status: string; closureId: string };
+      return { data, target: parseDispatchClosureTarget(scope, data) };
     },
-    onSuccess: (data) => {
+    onSuccess: ({ data, target }) => {
       setCloseOpen(false);
       setCloseConfirmed(false);
       setDiscrepancyReason("");
+      setDownloadTarget(target);
       invalidate();
       toast({
         title: "Dispatch ended and locked",
@@ -258,6 +263,8 @@ export function useFactoryLoadingDispatchLifecycleState({
     companyId,
     discrepancyReason,
     dispatchId,
+    downloadTarget,
+    dismissDownload: () => setDownloadTarget(null),
     endMutation,
     formatDisplayDateTime,
     frozen,

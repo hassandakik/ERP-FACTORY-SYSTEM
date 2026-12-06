@@ -456,7 +456,15 @@ const exactTranslations = new Map<string, Phase3SharedUiEntry>();
 for (const entry of retailFashionTranslations) {
   if (!entry.en.includes("${")) exactTranslations.set(entry.en, entry);
 }
-const templateTranslator = createPhase3TemplateTranslator(retailFashionTranslations);
+let templateTranslator = createPhase3TemplateTranslator(retailFashionTranslations);
+
+/** Called before the non-English DOM translator makes its first pass. */
+export function installRetailSackTranslations(entries: readonly Phase3SharedUiEntry[]) {
+  for (const entry of entries) {
+    if (!entry.en.includes("${")) exactTranslations.set(entry.en, entry);
+  }
+  templateTranslator = createPhase3TemplateTranslator([...retailFashionTranslations, ...entries]);
+}
 
 /**
  * Whether the text is approved retail copy, which the interface translator may

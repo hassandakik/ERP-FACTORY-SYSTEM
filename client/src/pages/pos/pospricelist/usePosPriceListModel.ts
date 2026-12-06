@@ -167,6 +167,8 @@ export function usePosPriceListModel({ posUser }: POSPriceListProps) {
     error: pd.error,
     locationPricedList: pd.locationPricedList,
     filteredItems: pd.filteredItems,
+    columnSourceItems: pd.columnSourceItems,
+    columnHeaders: pd.columnHeaders,
     stockGroups: pd.stockGroups,
     isItemUnpriced: pd.isItemUnpriced,
     unpricedCount: pd.unpricedCount,

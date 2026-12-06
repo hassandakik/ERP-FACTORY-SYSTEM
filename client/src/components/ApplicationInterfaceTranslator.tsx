@@ -10,7 +10,15 @@ import {
 export { translateApprovedInterfaceText } from "./ApplicationInterfaceTranslatorHelpers";
 
 const TRANSLATABLE_ATTRIBUTES = ["aria-label", "title", "placeholder"] as const;
-const PORTAL_SELECTOR = "[data-radix-portal], [data-i18n-portal]";
+// Radix Dialog mounts its content directly under body in current releases.
+const PORTAL_SELECTOR = '[data-radix-portal], [data-i18n-portal], [role="dialog"], [role="alertdialog"]';
+const TRANSLATION_OBSERVER_OPTIONS: MutationObserverInit = {
+  childList: true,
+  subtree: true,
+  characterData: true,
+  attributes: true,
+  attributeFilter: [...TRANSLATABLE_ATTRIBUTES],
+};
 
 type TranslatableAttribute = (typeof TRANSLATABLE_ATTRIBUTES)[number];
 
@@ -67,6 +75,40 @@ export function translateInterfaceTree(root: Node, language: ApplicationLanguage
   }
 }
 
+function eachPortal(node: Node, visit: (portal: Element) => void) {
+  if (!(node instanceof Element)) return;
+  if (node.matches(PORTAL_SELECTOR)) visit(node);
+  node.querySelectorAll(PORTAL_SELECTOR).forEach(visit);
+}
+
+function observePortals(root: Element, onContentChange: MutationCallback, onPortal: (portal: Element) => void) {
+  const active = new Map<Element, MutationObserver>();
+  function open(portal: Element) {
+    if (root.contains(portal) || active.has(portal)) return;
+    const observer = new MutationObserver(onContentChange);
+    active.set(portal, observer);
+    observer.observe(portal, TRANSLATION_OBSERVER_OPTIONS);
+    onPortal(portal);
+  }
+  function close(portal: Element) {
+    active.get(portal)?.disconnect();
+    active.delete(portal);
+  }
+  document.querySelectorAll(PORTAL_SELECTOR).forEach(open);
+  const observer = new MutationObserver((records) => {
+    for (const record of records) {
+      for (const node of record.removedNodes) eachPortal(node, close);
+      for (const node of record.addedNodes) eachPortal(node, open);
+    }
+  });
+  // Observe descendants only inside the app root and individual mounted portals.
+  observer.observe(document.body, { childList: true });
+  return () => {
+    observer.disconnect();
+    for (const portal of active.keys()) close(portal);
+  };
+}
+
 export function ApplicationInterfaceTranslator({ language }: { language: ApplicationLanguage }) {
   useEffect(() => {
     if (language === "en") return;
@@ -93,39 +135,19 @@ export function ApplicationInterfaceTranslator({ language }: { language: Applica
     };
 
     translateInterfaceTree(root, language);
-    document.querySelectorAll(PORTAL_SELECTOR).forEach((portal) => translateInterfaceTree(portal, language));
-
-    const rootObserver = new MutationObserver((records) => {
+    const onContentChange: MutationCallback = (records) => {
       for (const record of records) {
         for (const node of record.addedNodes) schedule(node);
         if (record.type === "characterData" || record.type === "attributes") schedule(record.target);
       }
-    });
-    rootObserver.observe(root, {
-      childList: true,
-      subtree: true,
-      characterData: true,
-      attributes: true,
-      attributeFilter: [...TRANSLATABLE_ATTRIBUTES],
-    });
-
-    const portalObserver = new MutationObserver((records) => {
-      for (const record of records) {
-        for (const node of record.addedNodes) {
-          if (node.nodeType !== Node.ELEMENT_NODE) continue;
-          const element = node as Element;
-          if (element.matches(PORTAL_SELECTOR)) schedule(element);
-          element.querySelectorAll(PORTAL_SELECTOR).forEach(schedule);
-        }
-      }
-    });
-    // Radix portals mount as body children. A shallow observer avoids making
-    // every unrelated application subtree mutation part of the translation path.
-    portalObserver.observe(document.body, { childList: true });
+    };
+    const rootObserver = new MutationObserver(onContentChange);
+    rootObserver.observe(root, TRANSLATION_OBSERVER_OPTIONS);
+    const stopObservingPortals = observePortals(root, onContentChange, schedule);
 
     return () => {
       rootObserver.disconnect();
-      portalObserver.disconnect();
+      stopObservingPortals();
       pending.clear();
       if (frame !== null) window.cancelAnimationFrame(frame);
 

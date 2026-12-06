@@ -2032,7 +2032,7 @@
     },
     "/api/retail/financial/inventory-opening/preview": {
       "status": 403,
-      "shape": "{message:scalar}"
+      "shape": "{code:scalar,message:scalar}"
     },
     "/api/retail/financial/inventory-reconciliation": {
       "status": 409,

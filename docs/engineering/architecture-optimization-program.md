@@ -176,6 +176,15 @@ inventory golden artifacts are byte-identical to both that commit and the origin
 pinning mechanism; no snapshot was regenerated and no new override or exception was added.
 The combined candidate must pass the same required checks and regression lanes again.
 
+The frozen regression baseline later advances to the independently merged `a344f6d5c` release.
+Retail sack lifecycle (#3635) had added its routes to `config/route-manifest.json` without moving
+the baseline, so main itself failed both regression lanes. At `a344f6d5c` the route manifest is
+byte-identical to main, and both financial and inventory golden artifacts are byte-identical to the
+previous `0197ce118` baseline. Individual access (#3666) does not change the frozen manifest: its
+two routes, GET and PUT `/api/user-feature-overrides/:userId`, are exact reviewed entries in
+`routeManifestAdditions` (`config/ratchets.json`), the same way main's three pending Retail reads
+are. No snapshot was regenerated and no exception was added.
+
 The integrated source tree has 7,612 application files, none over 300 lines. Reviewed
 extractions keep all 37 lifecycle emission sites, notification rule guards, transaction
 boundaries, and payment/receipt prompt fallbacks intact. Local verification passes 44
