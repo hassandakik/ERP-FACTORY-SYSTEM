@@ -15,15 +15,12 @@
  *     audit row per change commits in the same transaction.
  */
 import type { Express, Request, Response } from "express";
-import { and, eq } from "drizzle-orm";
-import { db } from "../../db";
 import { storage } from "../../storage";
 import { requireAuth, requireRole } from "../../auth";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { validateRequest } from "../../lib/validateRequest";
 import { buildPermissionMap, canAccess } from "../../lib/permissionHelpers";
 import { logAudit } from "../_helpers";
-import { userCompanyRoles } from "@shared/schema";
 import {
   applyUserFeatureOverrides,
   parseUserFeatureOverrides,
@@ -33,7 +30,12 @@ import {
   userOverrideRefusalMessage,
   USER_OVERRIDE_REASON_MAX_LENGTH,
 } from "@shared/userAccessOverrides";
-import { getUserFeatureOverrides, replaceUserFeatureOverrides } from "../../services/security/userFeatureOverrideStore";
+import {
+  companyMemberRole,
+  getUserFeatureOverrides,
+  replaceUserFeatureOverrides,
+  withLockedCompanyMember,
+} from "../../services/security/userFeatureOverrideStore";
 import * as schema from "./userManagementWriteSchemas";
 
 const INELIGIBLE_MESSAGES = {
@@ -41,15 +43,6 @@ const INELIGIBLE_MESSAGES = {
   pos_role: "POS users keep their POS access; individual access does not apply.",
   unknown_role: "This role does not support individual access.",
 } as const;
-
-async function companyRoleOf(companyId: number, userId: string): Promise<string | null> {
-  const [membership] = await db
-    .select({ role: userCompanyRoles.role })
-    .from(userCompanyRoles)
-    .where(and(eq(userCompanyRoles.companyId, companyId), eq(userCompanyRoles.userId, userId)))
-    .limit(1);
-  return membership?.role ?? null;
-}
 
 async function describeUserAccess(companyId: number, userId: string, role: string) {
   const [roleRows, stored] = await Promise.all([
@@ -94,7 +87,7 @@ export function registerUserFeatureOverrideRoutes(app: Express) {
     try {
       const companyId = sessionCompanyId(req, res);
       if (companyId === null) return;
-      const role = await companyRoleOf(companyId, req.params.userId);
+      const role = await companyMemberRole(companyId, req.params.userId);
       if (!role) return res.status(404).json({ message: "User is not assigned to this company" });
       const self = req.params.userId === (req.user?.id ?? req.session.userId);
       res.json({ ...(await describeUserAccess(companyId, req.params.userId, role)), self });
@@ -138,15 +131,8 @@ export function registerUserFeatureOverrideRoutes(app: Express) {
           | { status: "refused"; featureKey: string; message: string; code: string }
           | { status: "saved"; role: string; changes: Awaited<ReturnType<typeof replaceUserFeatureOverrides>> };
 
-        const outcome: Outcome = await db.transaction(async (tx) => {
-          const [membership] = await tx
-            .select({ role: userCompanyRoles.role })
-            .from(userCompanyRoles)
-            .where(and(eq(userCompanyRoles.companyId, companyId), eq(userCompanyRoles.userId, targetId)))
-            .for("update")
-            .limit(1);
-          if (!membership) return { status: "not_member" };
-          const role = membership.role;
+        const outcome: Outcome = await withLockedCompanyMember(companyId, targetId, async (tx, role) => {
+          if (role === null) return { status: "not_member" };
           if (userOverrideIneligibleReason(role) !== null) return { status: "ineligible", role };
           for (const override of overrides) {
             const refusal = userOverrideRefusal(role, override.featureKey, override.enabled);

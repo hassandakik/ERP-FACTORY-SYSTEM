@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { useToast } from "@/hooks/use-toast";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import {
   translateIndividualAccessText,
@@ -55,6 +55,7 @@ export function useIndividualAccessState(userId: string | undefined) {
   const companyId = selectedCompany?.id ?? null;
   const { language } = useApplicationLanguage();
   const { toast } = useToast();
+  const queryClient = useQueryClient();
   const tr = (key: IndividualAccessTranslationKey) => translateIndividualAccessText(key, language);
   const endpoint = `/api/user-feature-overrides/${userId ?? ""}`;
   const queryKey = companyQueryKey(endpoint, companyId);
@@ -64,10 +65,14 @@ export function useIndividualAccessState(userId: string | undefined) {
     enabled: !!userId && !!companyId,
     retry: false,
     queryFn: async () => {
-      const res = await fetch(endpoint, { credentials: "include" });
-      if (res.status === 404) return null;
-      if (!res.ok) throw new Error(tr("loadFailed"));
-      return res.json();
+      try {
+        const res = await apiRequest("GET", endpoint);
+        return (await res.json()) as IndividualAccessResponse;
+      } catch (error) {
+        // 404: the person has no role in the current company.
+        if ((error as { status?: number } | null)?.status === 404) return null;
+        throw new Error(tr("loadFailed"), { cause: error });
+      }
     },
   });
 

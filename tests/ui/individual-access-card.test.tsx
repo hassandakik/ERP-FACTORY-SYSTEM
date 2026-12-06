@@ -5,26 +5,21 @@
  * account are explained instead of edited, and keys that can never be granted
  * have Allow disabled. The server side is covered by
  * tests/user-feature-overrides-http.test.ts.
+ *
+ * Runs through the real language provider, company context and request
+ * helper; only the network (fetch) is faked.
  */
 import React from "react";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-
-const apiRequest = vi.fn();
-vi.mock("@/lib/queryClient", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/queryClient")>();
-  return { ...actual, apiRequest: (...args: unknown[]) => apiRequest(...args) };
-});
-let language = "en";
-vi.mock("@/contexts/ApplicationLanguageContext", () => ({
-  useApplicationLanguage: () => ({ language }),
-}));
-vi.mock("@/contexts/CompanyContext", () => ({
-  useCompany: () => ({ selectedCompany: { id: 7, name: "Test Co", role: "Admin" } }),
-}));
-
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { ApplicationLanguageProvider } from "@/contexts/ApplicationLanguageContext";
+import { CompanyContext } from "@/contexts/CompanyContext";
+import { APPLICATION_LANGUAGE_STORAGE_KEY } from "@shared/applicationLanguageContract";
 import { IndividualAccessCard } from "@/pages/settings/users/IndividualAccessCard";
+import { installFakeApi, respond, type FakeApi } from "./fakeApi";
+
+const ENDPOINT = "/api/user-feature-overrides/:userId";
 
 function response(overrides: Record<string, unknown> = {}) {
   return {
@@ -41,32 +36,38 @@ function response(overrides: Record<string, unknown> = {}) {
   };
 }
 
-let current: Record<string, unknown> | null = response();
+const company = { id: 7, name: "Test Co", role: "Admin" };
+const companyContext = {
+  selectedCompany: company,
+  companies: [company],
+  isLoading: false,
+  isCheckingCompanySession: false,
+  error: null,
+  selectCompany: async () => true,
+} as unknown as React.ContextType<typeof CompanyContext>;
+
+let api: FakeApi;
 
 beforeEach(() => {
-  language = "en";
-  current = response();
-  apiRequest.mockReset();
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async () =>
-      current === null
-        ? new Response("{}", { status: 404 })
-        : new Response(JSON.stringify(current), { status: 200, headers: { "Content-Type": "application/json" } })
-    )
-  );
+  window.localStorage.setItem(APPLICATION_LANGUAGE_STORAGE_KEY, "en");
+  api = installFakeApi();
+  api.get(ENDPOINT, response());
 });
 
 afterEach(() => {
   cleanup();
-  vi.unstubAllGlobals();
+  window.localStorage.removeItem(APPLICATION_LANGUAGE_STORAGE_KEY);
 });
 
 function renderCard(userId = "u1") {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
-      <IndividualAccessCard userId={userId} />
+      <ApplicationLanguageProvider>
+        <CompanyContext.Provider value={companyContext}>
+          <IndividualAccessCard userId={userId} />
+        </CompanyContext.Provider>
+      </ApplicationLanguageProvider>
     </QueryClientProvider>
   );
   fireEvent.click(screen.getByTestId("button-toggle-individual-access"));
@@ -83,15 +84,15 @@ describe("Individual Access card", () => {
   });
 
   it("stages a Deny and saves the complete list with the reason", async () => {
-    apiRequest.mockResolvedValue({
-      json: async () =>
-        response({
-          overrides: [
-            { featureKey: "tab_workers_payroll", enabled: true, applied: true, reason: null },
-            { featureKey: "page_analytics", enabled: false, applied: true, reason: "Temp" },
-          ],
-        }),
-    });
+    api.put(
+      ENDPOINT,
+      response({
+        overrides: [
+          { featureKey: "tab_workers_payroll", enabled: true, applied: true, reason: null },
+          { featureKey: "page_analytics", enabled: false, applied: true, reason: "Temp" },
+        ],
+      })
+    );
     renderCard();
     fireEvent.click(await screen.findByTestId("individual-access-deny-page_analytics"));
     expect(screen.getByTestId("individual-access-row-page_analytics")).toHaveTextContent("Now: Denied");
@@ -99,8 +100,10 @@ describe("Individual Access card", () => {
     fireEvent.change(screen.getByTestId("input-individual-access-reason"), { target: { value: "Temp" } });
     fireEvent.click(screen.getByTestId("button-save-individual-access"));
 
-    await waitFor(() => expect(apiRequest).toHaveBeenCalledTimes(1));
-    expect(apiRequest).toHaveBeenCalledWith("PUT", "/api/user-feature-overrides/u1", {
+    await waitFor(() => expect(api.callsTo("PUT", ENDPOINT)).toHaveLength(1));
+    const [save] = api.callsTo("PUT", ENDPOINT);
+    expect(save.path).toBe("/api/user-feature-overrides/u1");
+    expect(save.body).toEqual({
       overrides: [
         { featureKey: "tab_workers_payroll", enabled: true },
         { featureKey: "page_analytics", enabled: false },
@@ -138,7 +141,7 @@ describe("Individual Access card", () => {
   });
 
   it("explains POS and system roles instead of offering an editor", async () => {
-    current = response({ role: "POS", eligible: false, ineligibleReason: "pos_role", overrides: [] });
+    api.get(ENDPOINT, response({ role: "POS", eligible: false, ineligibleReason: "pos_role", overrides: [] }));
     renderCard();
     expect(await screen.findByTestId("individual-access-ineligible")).toHaveTextContent(
       /POS users keep their POS access/
@@ -146,13 +149,13 @@ describe("Individual Access card", () => {
     expect(screen.queryByTestId("individual-access-rows")).not.toBeInTheDocument();
     cleanup();
 
-    current = response({ role: "Admin", eligible: false, ineligibleReason: "system_role", overrides: [] });
+    api.get(ENDPOINT, response({ role: "Admin", eligible: false, ineligibleReason: "system_role", overrides: [] }));
     renderCard();
     expect(await screen.findByTestId("individual-access-ineligible")).toHaveTextContent(/always have full access/);
   });
 
   it("shows the administrator's own access read-only", async () => {
-    current = response({ self: true });
+    api.get(ENDPOINT, response({ self: true }));
     renderCard();
     expect(await screen.findByTestId("individual-access-self")).toBeInTheDocument();
     expect(screen.getByTestId("individual-access-deny-page_analytics")).toBeDisabled();
@@ -160,18 +163,18 @@ describe("Individual Access card", () => {
   });
 
   it("shows the card in Arabic and French", async () => {
-    language = "ar";
+    window.localStorage.setItem(APPLICATION_LANGUAGE_STORAGE_KEY, "ar");
     renderCard();
     expect(await screen.findByText("الصلاحيات الفردية")).toBeInTheDocument();
     expect(await screen.findByTestId("individual-access-deny-page_analytics")).toHaveTextContent("منع");
     cleanup();
-    language = "fr";
+    window.localStorage.setItem(APPLICATION_LANGUAGE_STORAGE_KEY, "fr");
     renderCard();
     expect(await screen.findByTestId("individual-access-allow-page_analytics")).toHaveTextContent("Autoriser");
   });
 
   it("explains when the user has no role in the current company", async () => {
-    current = null;
+    api.get(ENDPOINT, respond(404, { message: "User is not assigned to this company" }));
     renderCard();
     expect(await screen.findByText(/no role in the current company/)).toBeInTheDocument();
   });

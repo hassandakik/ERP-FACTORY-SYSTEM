@@ -7,9 +7,9 @@
  * session; nothing is cached across requests.
  */
 import { and, eq } from "drizzle-orm";
-import type { DatabaseOrTransaction } from "../../db";
+import { db, type DatabaseOrTransaction, type DbTransaction } from "../../db";
 import { storage } from "../../storage";
-import { userFeatureOverrides } from "@shared/schema";
+import { userCompanyRoles, userFeatureOverrides } from "@shared/schema";
 import { buildPermissionMap, type PermissionRow } from "../../lib/permissionHelpers";
 import { applyUserFeatureOverrides, type UserFeatureOverride } from "@shared/userAccessOverrides";
 import { getApplicableUserFeatureOverrides, getUserFeatureOverrides } from "./userFeatureOverrideReader";
@@ -19,6 +19,37 @@ export {
   getUserFeatureOverrides,
   type StoredUserFeatureOverride,
 } from "./userFeatureOverrideReader";
+
+/** The person's role in the company, or null when they are not a member. */
+export async function companyMemberRole(companyId: number, userId: string): Promise<string | null> {
+  const [membership] = await db
+    .select({ role: userCompanyRoles.role })
+    .from(userCompanyRoles)
+    .where(and(eq(userCompanyRoles.companyId, companyId), eq(userCompanyRoles.userId, userId)))
+    .limit(1);
+  return membership?.role ?? null;
+}
+
+/**
+ * Run `work` in one transaction with the person's company membership row
+ * locked (FOR UPDATE), so a concurrent role change waits for it. `role` is
+ * null when the person is not a member of the company.
+ */
+export async function withLockedCompanyMember<T>(
+  companyId: number,
+  userId: string,
+  work: (tx: DbTransaction, role: string | null) => Promise<T>
+): Promise<T> {
+  return db.transaction(async (tx) => {
+    const [membership] = await tx
+      .select({ role: userCompanyRoles.role })
+      .from(userCompanyRoles)
+      .where(and(eq(userCompanyRoles.companyId, companyId), eq(userCompanyRoles.userId, userId)))
+      .for("update")
+      .limit(1);
+    return work(tx, membership?.role ?? null);
+  });
+}
 
 /** Role rows for the company with this person's overrides applied. */
 export async function loadUserPermissionMap(
