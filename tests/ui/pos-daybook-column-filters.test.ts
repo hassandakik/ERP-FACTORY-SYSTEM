@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { applyLoadedColumnHeaders, loadedColumnFacet } from "@shared/loadedColumnHeaders";
 import {
   posDaybookKinds,
+  posDaybookLabels,
   posDaybookNotes,
   posDaybookTime,
   posDaybookUsdAmount,
@@ -104,6 +105,8 @@ describe("POS Daybook Excel-style column filters", () => {
     const legacy = row(4, { currency: undefined, totalAmount: "12.50" });
     expect(posDaybookUsdAmount(usd)).toBe("12.5");
     expect(posDaybookZmwAmount(zmw)).toBe("250");
+    expect(posDaybookLabels.amountUsd).toBe("Posted Amount (USD)");
+    expect(posDaybookLabels.amountZmw).toBe("Posted Amount (ZMW)");
     expect(posDaybookUsdAmount(transfer)).toBeNull();
     expect(posDaybookUsdAmount(legacy)).toBeNull();
     const rows = [usd, zmw, transfer, legacy];

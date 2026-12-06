@@ -11,8 +11,8 @@ export const posDaybookLabels: Record<Field, string> = {
   receipt: "Receipt #",
   kind: "Type",
   location: "Location",
-  amountUsd: "Amount (USD)",
-  amountZmw: "Amount (ZMW)",
+  amountUsd: "Posted Amount (USD)",
+  amountZmw: "Posted Amount (ZMW)",
   notes: "Notes",
 };
 export const posDaybookKinds: Record<Field, HeaderKind> = {
@@ -43,7 +43,7 @@ export function posDaybookNotes(voucher: Voucher): string | null {
   return voucher.description?.replace(/\s+/g, " ").trim() || null;
 }
 
-/** Amount values use the same sale-only projections as the cell, split by explicit currency. */
+/** Stable posted sale amounts, split by explicit currency and independent of the display-currency formatter. */
 export function posDaybookUsdAmount(voucher: Voucher): string | null {
   if (voucher.voucherType !== "Sales" || voucher.currency !== "USD") return null;
   const amount = Number(voucher.totalAmount);
