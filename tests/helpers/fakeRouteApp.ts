@@ -41,6 +41,7 @@ export function createFakeRouteApp(fixture: () => { companyId: number; today: st
     const request = {
       method,
       path,
+      originalUrl: path,
       params: {},
       query: {},
       body: {},

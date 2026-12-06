@@ -201,8 +201,23 @@ export function auditWriteRouteCoverage(options = {}) {
     if (!existing) registrationOwners.set(routePath, [file]);
     else if (!existing.includes(file)) existing.push(file);
   };
+  // Routes built from a path constant — const BASE = "/api/x"; app.post(BASE + "/y")
+  // or app.post(`${BASE}/y`) — are owned by the file that declares the constant.
+  const PATH_CONSTANT_PATTERN = /\bconst\s+([A-Za-z_$][\w$]*)\s*=\s*"(\/api\/[^"]*)"/g;
+  const constantRegistrations = (source) => {
+    const found = [];
+    for (const [, name, prefix] of source.matchAll(PATH_CONSTANT_PATTERN)) {
+      const pattern = new RegExp(
+        `\\.(?:get|post|put|patch|delete)\\(\\s*(?:${name}\\s*(?:\\+\\s*"([^"]*)")?\\s*[,)]|\`\\$\\{${name}\\}([^\`$]*)\`)`,
+        "g"
+      );
+      for (const match of source.matchAll(pattern)) found.push(prefix + (match[1] ?? match[2] ?? ""));
+    }
+    return found;
+  };
   for (const [file, source] of sources) {
     for (const match of source.matchAll(REGISTRATION_PATTERN)) recordOwner(match[1], file);
+    for (const routePath of constantRegistrations(source)) recordOwner(routePath, file);
     for (const match of source.matchAll(ARRAY_REGISTRATION_PATTERN)) {
       for (const literal of match[1].matchAll(/"([^"]+)"/g)) recordOwner(literal[1], file);
     }
