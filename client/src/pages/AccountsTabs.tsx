@@ -155,6 +155,7 @@ export function AccountsTabs({
                 isBrokerSupplier={false}
                 factoryStatementLoading={false}
                 brokerStatementLoading={false}
+                statementScope={`${model.selectedCompany?.id ?? "none"}:${selectedAccount.type}:${selectedAccount.accountId}:${model.periodFilter.fromDate || "start"}:${model.periodFilter.toDate || "end"}`}
               />
             </>
           )}

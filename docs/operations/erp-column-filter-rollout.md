@@ -225,3 +225,17 @@ The shared main month table at `/ledger-monthly/:accountId`, `/factory/ledger-mo
 Closing Balance is a posted running value and is intentionally not filterable or recomputed. Filtering or sorting months does not change any row's original closing balance, the opening/closing cards, chart, or posted grand totals. The separate read-only rental service-month preview table is not qualified. This screen has no table Excel action, and navigation to month detail retains the original account and calendar month.
 
 Focused fixtures cover signed Net Movement, blank zero Debit/Credit cells and preservation of the original closing balance. The existing ledger report authorization/exactness suites remain the server boundary; a live role/device run and the known timezone-sensitive legacy monthly fixture remain open.
+
+## ERP and Properties → Customer and Supplier Account Statements
+
+The shared opened-account statement on ERP `/accounts` and Properties `/properties/accounts` now filters and sorts Date, Particulars and Type on desktop and phone, including customer-linked ledgers and supplier accounts. The cursor client waits for the final authorized chunk and validates the first-chunk total, every later total, the final row count and unique entry IDs before exposing criteria or rows. Missing, duplicate or changing-period responses are refused instead of filtering a partial statement.
+
+Running balances are calculated over every original posted and historical presentation row before column rules run. A rule or sort therefore never recalculates a row balance. Opening, closing and period totals remain the full selected statement period, and selection is cleared when a rule changes so hidden vouchers cannot be bulk-mutated. Original server Excel/PDF/WhatsApp outputs keep their full period scope. Browser printing uses a separate full-period copy and is not narrowed by display rules.
+
+Debit and Credit are intentionally excluded: their cells can show transaction-native amounts and currencies, so one numeric rule would mix units. Balance is intentionally excluded because it is a posted running value. Factory's dedicated supplier-intelligence statement, broker statement, native EUR statement, customer destination, historical-reference subtable and other auxiliary statement tables remain separate gaps.
+
+Focused checks cover a 513-row off-chunk match with an unchanged running balance, literal punctuation, exact dates, complete-chain acceptance, and refusal of missing, duplicate or changing totals. Existing account statement actions, desktop table, mobile cards, full-period totals and print-copy isolation pass locally.
+
+## Daybook SQL ordering and literal search correction
+
+Numbered ERP/Properties Daybook pages now use the same allowlisted header expression plus date/type/id tie breakers both when selecting `page_rows` and when serializing the JSON array. Literal Contains and facet searches escape PostgreSQL `%`, `_` and backslash, matching the shared client matcher. Disposable PGlite execution verified two mixed voucher/offload pages with exact IDs `2,3` then `4,1`, plus positive and negative percent/underscore/backslash matches. No production database or credentials were used.

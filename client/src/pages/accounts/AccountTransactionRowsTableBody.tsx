@@ -29,6 +29,7 @@ export function AccountTransactionRowsTableBody({
   totalCredit,
   totalDebit,
   virtualRows,
+  testIdPrefix = "",
 }: Pick<
   AccountTransactionRowsProps,
   | "appMode"
@@ -42,6 +43,7 @@ export function AccountTransactionRowsTableBody({
   | "openingBalance"
   | "selectedVoucherIds"
   | "toggleVoucherSelection"
+  | "testIdPrefix"
 > &
   Pick<
     ReturnType<typeof useAccountTransactionRowsState>,
@@ -59,7 +61,7 @@ export function AccountTransactionRowsTableBody({
   return (
     <TableBody>
       {!hideBalances && (
-        <TableRow className="bg-accent/20 border-b border-border/60" data-testid="row-opening-balance">
+        <TableRow className="bg-accent/20 border-b border-border/60" data-testid={`${testIdPrefix}row-opening-balance`}>
           <TableCell className="py-3 print:hidden" />
           <TableCell className="py-3 text-xs text-muted-foreground tabular-nums font-mono" />
           <TableCell className="py-3 text-xs text-muted-foreground tabular-nums font-mono" colSpan={colSpanMid - 1}>
@@ -112,9 +114,9 @@ export function AccountTransactionRowsTableBody({
             data-history-row={`${v.voucherId}-${v.entryId}`}
             className={isReference ? REFERENCE_ROW_CLASS : VOUCHER_ROW_CLASS}
             onClick={isReference ? undefined : () => handleOpenVoucher(v)}
-            data-testid={
+            data-testid={`${testIdPrefix}${
               isReference ? `row-historical-reference-${Math.abs(v.voucherId)}` : `row-voucher-${v.voucherId}`
-            }
+            }`}
           >
             <TableCell className="py-3 print:hidden" onClick={(e) => e.stopPropagation()}>
               {isReference ? null : (

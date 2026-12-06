@@ -21,6 +21,7 @@ type AccountStatementCardsProps = Omit<
  */
 export function AccountStatementCards({
   vouchersWithBalance,
+  summaryVouchersWithBalance = vouchersWithBalance,
   selectedVoucherIds,
   handleOpenVoucher,
   formatAmount: fmt,
@@ -40,7 +41,7 @@ export function AccountStatementCards({
 
   let totalDebit = 0;
   let totalCredit = 0;
-  for (const voucher of vouchersWithBalance) {
+  for (const voucher of summaryVouchersWithBalance) {
     totalDebit += voucher.totalDebit || 0;
     totalCredit += voucher.totalCredit || 0;
   }
@@ -57,11 +58,12 @@ export function AccountStatementCards({
     return { text, side: isDebit ? "Dr" : "Cr" };
   };
 
-  const displayedVouchers = !showCustomerDestination || destinationFilter === "all"
-    ? vouchersWithBalance
-    : vouchersWithBalance.filter((row) => destinationFilter === "__none__"
-      ? !row.destination?.trim()
-      : row.destination?.trim() === destinationFilter);
+  const displayedVouchers =
+    !showCustomerDestination || destinationFilter === "all"
+      ? vouchersWithBalance
+      : vouchersWithBalance.filter((row) =>
+          destinationFilter === "__none__" ? !row.destination?.trim() : row.destination?.trim() === destinationFilter
+        );
   const rendered = displayedVouchers.slice(0, visibleCount);
   const remaining = displayedVouchers.length - visibleCount;
 
@@ -110,10 +112,13 @@ export function AccountStatementCards({
                 )
               }
               valueClassName={amount?.side === "Dr" ? "text-emerald-600" : "text-orange-600"}
-              fields={
-                [
-                  ...(showCustomerDestination ? [{ label: "Destination", value: voucher.destination?.trim() || "—" }] : []),
-                  ...(hideBalances || voucher.runningBalance == null ? [] : [
+              fields={[
+                ...(showCustomerDestination
+                  ? [{ label: "Destination", value: voucher.destination?.trim() || "—" }]
+                  : []),
+                ...(hideBalances || voucher.runningBalance == null
+                  ? []
+                  : [
                       {
                         label: "Balance",
                         numeric: true,
@@ -125,9 +130,9 @@ export function AccountStatementCards({
                             </span>
                           </span>
                         ),
-                      }]),
-                ]
-              }
+                      },
+                    ]),
+              ]}
               onOpen={isReference ? undefined : () => handleOpenVoucher(voucher)}
               openLabel={isReference ? undefined : `Open voucher ${voucher.voucherNumber || description}`}
               selected={selectedVoucherIds.has(voucher.voucherId)}
@@ -148,7 +153,7 @@ export function AccountStatementCards({
         </Button>
       )}
 
-      {!hideBalances && vouchersWithBalance.length > 0 && (
+      {!hideBalances && summaryVouchersWithBalance.length > 0 && (
         <dl className="grid grid-cols-2 gap-x-3 gap-y-1 rounded-lg border bg-muted/40 px-3 py-2 text-sm">
           <dt className="text-muted-foreground">Period debit</dt>
           <dd className="text-end font-mono tabular-nums" dir="ltr">
