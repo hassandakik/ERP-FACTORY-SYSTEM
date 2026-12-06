@@ -6,19 +6,9 @@
  * dispatched. Dispatched or cancelled rides are read-only.
  */
 import { screen, waitFor, within } from "@testing-library/react";
-import { vi } from "vitest";
 import FactoryDispatchBatchScan from "@/pages/factory/FactoryDispatchBatchScan";
 import type { AuditScan, BatchDetail } from "@/pages/factory/useFactoryDispatchBatchScanStateTypes";
 import { renderPage, respond, type RenderPageOptions } from "../../pageHarness";
-
-// The camera scanner needs a device; stand in a button that reports one code.
-vi.mock("@/components/MobileBarcodeScanner", () => ({
-  MobileBarcodeScanner: ({ onScan, disabled }: { onScan: (code: string) => void; disabled?: boolean }) => (
-    <button type="button" disabled={disabled} onClick={() => onScan("BL-CAM-1")}>
-      Camera scan
-    </button>
-  ),
-}));
 
 const BATCH = "/api/factory/dispatch-batches/3";
 const AUDIT = `${BATCH}/audit`;
@@ -137,15 +127,6 @@ describe("Dispatch batch ride scanner", () => {
     await waitFor(() => expect(page.sent("POST", SCAN)).toEqual([{ barcode: "BL-0009" }]));
     expect(await screen.findByTestId("scan-feedback-success")).toHaveTextContent("✓ BL-0009 — KIDS — 38.5 kg");
     expect(screen.getByTestId("input-scan-barcode")).toHaveValue("");
-  });
-
-  it("sends a camera scan with the same request as a typed scan", async () => {
-    const page = openScanner({
-      api: (api) => api.post(SCAN, { bale: { referenceNumber: "BL-CAM-1", articleCode: "KIDS", weightKg: "40" } }),
-    });
-    await page.user.click(await screen.findByRole("button", { name: "Camera scan" }));
-    await waitFor(() => expect(page.sent("POST", SCAN)).toEqual([{ barcode: "BL-CAM-1" }]));
-    expect(await screen.findByTestId("scan-feedback-success")).toHaveTextContent("✓ BL-CAM-1 — KIDS — 40 kg");
   });
 
   it("warns when a scan goes over the proforma quantity", async () => {

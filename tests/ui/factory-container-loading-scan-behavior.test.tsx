@@ -147,11 +147,6 @@ vi.mock("wouter", () => ({
   useLocation: () => [`/factory/sales/loading${harness.search}`, harness.navigate],
   useSearch: () => harness.search,
 }));
-// The operational location picker reads the active company (not a Beirut factory here).
-vi.mock("@/contexts/CompanyContext", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/contexts/CompanyContext")>()),
-  useCompany: () => ({ selectedCompany: { id: 1, name: "Test Factory" } }),
-}));
 vi.mock("@/contexts/AppModeContext", () => ({ useAppMode: () => "factory" }));
 vi.mock("@/contexts/ApplicationLanguageContext", () => ({
   useApplicationLanguage: () => ({ language: "en" }),
