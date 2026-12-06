@@ -13,7 +13,12 @@ import { useCursorNav } from "@/contexts/CursorNavContext";
 import type { AuthMe } from "@shared/apiTypes";
 import { useMobileCardTable } from "@/components/ui/mobile-card-table";
 import { applyLoadedColumnHeaders } from "@shared/loadedColumnHeaders";
-import { stockMovementMonthlyContract, stockMovementMonthlyKinds, stockMovementMonthlyValues } from "@shared/stockMovementMonthlyHeaders";
+import {
+  stockMovementMonthlyContract,
+  stockMovementMonthlyKinds,
+  stockMovementMonthlyValues,
+} from "@shared/stockMovementMonthlyHeaders";
+import { useCompany } from "@/contexts/CompanyContext";
 
 const useView = scopedHistoryViewState("location-monthly");
 
@@ -29,6 +34,9 @@ export interface MonthlyData {
   outwardQty: number;
   outwardValue: number;
   outwardRate: number;
+  soldQty?: number;
+  soldValue?: number;
+  soldRate?: number;
   closingQty: number;
   closingValue: number;
   closingRate: number;
@@ -74,6 +82,9 @@ interface LocationMonthlySummaryData {
     outwardQty: number;
     outwardValue: number;
     outwardRate: number;
+    soldQty?: number;
+    soldValue?: number;
+    soldRate?: number;
     closingQty: number;
     closingValue: number;
     closingRate: number;
@@ -94,7 +105,37 @@ export function hasActivity(m: MonthlyData) {
   );
 }
 
+export function projectLocationMonthlySales<
+  T extends {
+    outwardQty: number;
+    outwardValue: number;
+    outwardRate: number;
+    soldQty?: number;
+    soldValue?: number;
+    soldRate?: number;
+  },
+>(row: T): T {
+  return {
+    ...row,
+    outwardQty: row.soldQty ?? row.outwardQty,
+    outwardValue: row.soldValue ?? row.outwardValue,
+    outwardRate: row.soldRate ?? row.outwardRate,
+  };
+}
+
+export function locationMonthlyScopeKey(input: {
+  companyId?: number;
+  role?: string | null;
+  stockItemId: number;
+  locationId: number;
+  fromDate: string;
+  toDate: string;
+}) {
+  return `${input.companyId ?? "none"}:${input.role ?? "erp"}:${input.stockItemId}:${input.locationId}:${input.fromDate}:${input.toDate}`;
+}
+
 export function useLocationMonthlySummaryState({ posUser }: { posUser?: AuthMe } = {}) {
+  const { selectedCompany } = useCompany();
   const mobileCards = useMobileCardTable();
   const mobileCardsSecondary = useMobileCardTable();
   const { formatAmount } = useCurrencyContext();
@@ -120,10 +161,26 @@ export function useLocationMonthlySummaryState({ posUser }: { posUser?: AuthMe }
   const [detailMonth, setDetailMonth] = useState(0);
   const [detailMonthName, setDetailMonthName] = useState("");
   const [detailDirection, setDetailDirection] = useState<"in" | "out">("out");
+  const scopeKey = locationMonthlyScopeKey({
+    companyId: selectedCompany?.id,
+    role: posUser?.role,
+    stockItemId,
+    locationId,
+    fromDate: periodFilter.fromDate,
+    toDate: periodFilter.toDate,
+  });
+  useEffect(() => {
+    setMovementHeaders("");
+    setSelectedRowIndex(-1);
+    setDetailOpen(false);
+    setDetailMonth(0);
+  }, [scopeKey, setSelectedRowIndex]);
 
   const { data: detailData, isLoading: detailLoading } = useQuery<MonthlyDetailResponse>({
     queryKey: [
       `/api/locations/${locationId}/stock-items/${stockItemId}/monthly-detail`,
+      selectedCompany?.id,
+      posUser?.role,
       { year: detailYear, month: detailMonth },
     ],
     queryFn: async () => {
@@ -144,13 +201,22 @@ export function useLocationMonthlySummaryState({ posUser }: { posUser?: AuthMe }
   const queryKey = isAllLocationsMode
     ? [
         `/api/stock-items/${stockItemId}/monthly-summary`,
+        selectedCompany?.id,
+        posUser?.role,
         { startDate: periodFilter.fromDate, endDate: periodFilter.toDate },
       ]
     : [
         `/api/locations/${locationId}/stock-items/${stockItemId}/monthly-summary`,
+        selectedCompany?.id,
+        posUser?.role,
         { startDate: periodFilter.fromDate, endDate: periodFilter.toDate },
       ];
-  const { data, isLoading, isError, refetch } = useQuery<LocationMonthlySummaryData>({
+  const {
+    data: rawData,
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery<LocationMonthlySummaryData>({
     queryKey,
     queryFn: async () => {
       const response = await fetch(apiUrl, { credentials: "include" });
@@ -160,13 +226,31 @@ export function useLocationMonthlySummaryState({ posUser }: { posUser?: AuthMe }
     enabled: stockItemId > 0,
   });
 
+  // The endpoint keeps outwardQty/outwardValue as inventory valuation inputs.
+  // The Stock Out display is sales-only and must use the separately authorized
+  // sold quantity/revenue projection, never transfer or adjustment cost.
+  const data = useMemo<LocationMonthlySummaryData | undefined>(() => {
+    if (!rawData) return undefined;
+    return {
+      ...rawData,
+      monthlyData: rawData.monthlyData.map(projectLocationMonthlySales),
+      grandTotal: projectLocationMonthlySales(rawData.grandTotal),
+    };
+  }, [rawData]);
+
   const visibleRows = useMemo(() => {
     if (!data?.monthlyData) return [];
     return showAllMonths ? data.monthlyData : data.monthlyData.filter(hasActivity);
   }, [data?.monthlyData, showAllMonths]);
   const tableRows = useMemo(() => {
-    const headers = stockMovementMonthlyContract.parse(movementHeaders || undefined) ?? stockMovementMonthlyContract.empty;
-    return applyLoadedColumnHeaders(visibleRows, headers, stockMovementMonthlyValues, stockMovementMonthlyKinds) as typeof visibleRows;
+    const headers =
+      stockMovementMonthlyContract.parse(movementHeaders || undefined) ?? stockMovementMonthlyContract.empty;
+    return applyLoadedColumnHeaders(
+      visibleRows,
+      headers,
+      stockMovementMonthlyValues,
+      stockMovementMonthlyKinds
+    ) as typeof visibleRows;
   }, [movementHeaders, visibleRows]);
 
   const handleMonthClick = useCallback(

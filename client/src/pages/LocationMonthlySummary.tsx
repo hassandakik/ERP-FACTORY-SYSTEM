@@ -13,6 +13,41 @@ import { LocationMonthlySummaryTotals } from "./LocationMonthlySummaryTotals";
 import { LocationMonthlySummaryTransactionsDialog } from "./LocationMonthlySummaryTransactionsDialog";
 import { StockMovementMonthlyFilters } from "./StockMovementMonthlyFilters";
 
+const blankZero = (value: unknown) => toSafeNumber(value) || null;
+const exportGroups = [
+  ["Opening", "opening"],
+  ["Stock In", "inward"],
+  ["Stock Out", "outward"],
+  ["Closing", "closing"],
+] as const;
+
+export function buildLocationMonthlyExportColumns(posUser: boolean): RowsExportColumn<MonthlyData>[] {
+  return [
+    { header: "Month", value: (month) => month.monthName },
+    ...exportGroups.flatMap(([label, key]): RowsExportColumn<MonthlyData>[] => [
+      {
+        header: key === "outward" ? "Stock Out Sold Qty" : `${label} Qty`,
+        value: (month) => blankZero(month[`${key}Qty`]),
+        type: "number",
+      },
+      ...(posUser
+        ? []
+        : [
+            {
+              header: key === "outward" ? "Stock Out Selling Price" : `${label} Rate`,
+              value: (month: MonthlyData) => blankZero(month[`${key}Rate`]),
+              type: "number" as const,
+            },
+            {
+              header: key === "outward" ? "Stock Out Sales Value" : `${label} Value`,
+              value: (month: MonthlyData) => blankZero(month[`${key}Value`]),
+              type: "number" as const,
+            },
+          ]),
+    ]),
+  ];
+}
+
 export default function LocationMonthlySummary(props: { posUser?: AuthMe }) {
   const {
     refetch,
@@ -70,33 +105,7 @@ export default function LocationMonthlySummary(props: { posUser?: AuthMe }) {
   }
 
   const uom = data?.stockItem?.uom || "Units";
-  const blankZero = (value: unknown) => toSafeNumber(value) || null;
-  const exportGroups = [
-    ["Opening", "opening"],
-    ["Stock In", "inward"],
-    ["Stock Out", "outward"],
-    ["Closing", "closing"],
-  ] as const;
-  const exportColumns: RowsExportColumn<MonthlyData>[] = [
-    { header: "Month", value: (month) => month.monthName },
-    ...exportGroups.flatMap(([label, key]): RowsExportColumn<MonthlyData>[] => [
-      { header: `${label} Qty`, value: (month) => blankZero(month[`${key}Qty`]), type: "number" },
-      ...(posUser
-        ? []
-        : [
-            {
-              header: `${label} Rate`,
-              value: (month: MonthlyData) => blankZero(month[`${key}Rate`]),
-              type: "number" as const,
-            },
-            {
-              header: `${label} Value`,
-              value: (month: MonthlyData) => blankZero(month[`${key}Value`]),
-              type: "number" as const,
-            },
-          ]),
-    ]),
-  ];
+  const exportColumns = buildLocationMonthlyExportColumns(Boolean(posUser));
   const exportFooter = data?.grandTotal
     ? [
         "Total",
@@ -197,7 +206,13 @@ export default function LocationMonthlySummary(props: { posUser?: AuthMe }) {
             Monthly Stock Movement
             <span className="ml-2 text-sm font-normal text-muted-foreground">({uom})</span>
           </CardTitle>
-          <StockMovementMonthlyFilters rows={visibleRows} encoded={movementHeaders} setEncoded={setMovementHeaders} hideMoney={Boolean(posUser)} scope="location-monthly" />
+          <StockMovementMonthlyFilters
+            rows={visibleRows}
+            encoded={movementHeaders}
+            setEncoded={setMovementHeaders}
+            hideMoney={Boolean(posUser)}
+            scope="location-monthly"
+          />
         </CardHeader>
         <LocationMonthlySummaryCardContentSection
           data={data}
