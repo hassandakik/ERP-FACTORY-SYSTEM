@@ -1,4 +1,5 @@
 // Extracted from ./BalesHistory.tsx to keep that module under the source-size cap.
+import { useMemo } from "react";
 import { Check, Pencil, Printer, RefreshCw, Trash2, Undo2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,6 +18,17 @@ import {
   reprintProps,
   saveNameProps,
 } from "./baleshistory/balesHistoryA11y";
+
+type BaleTableState = ReturnType<typeof useBalesHistoryState>;
+
+function orderBaleGroups(groups: BaleTableState["groupedFiltered"], mhd: BaleTableState["mhd"]) {
+  return mhd
+    .sortRows(groups, (group) => group.articleCode)
+    .map((group) => ({
+      group,
+      uniqueStatuses: [...new Set(group.rows.map(({ bale }) => bale.status))],
+    }));
+}
 
 export function BalesHistoryTableBodySection({
   canChangeExistingRecords,
@@ -43,7 +55,7 @@ export function BalesHistoryTableBodySection({
   updateStatus,
   wrapAdminAction,
 }: Pick<
-  ReturnType<typeof useBalesHistoryState>,
+  BaleTableState,
   | "canChangeExistingRecords"
   | "editingNameId"
   | "editingNameValue"
@@ -68,18 +80,17 @@ export function BalesHistoryTableBodySection({
   | "updateStatus"
   | "wrapAdminAction"
 >) {
+  const orderedGroups = useMemo(() => orderBaleGroups(groupedFiltered, mhd), [groupedFiltered, mhd]);
   return (
     <TableBody>
-      {mhd
-        .sortRows(groupedFiltered, (group) => group.articleCode)
-        .map((group) => {
+      {orderedGroups
+        // Each product header stays adjacent to its expanded bale rows.
+        .map(({ group, uniqueStatuses }) => {
           const isExpanded = expandedGroups.has(group.key);
           const allGroupSelected = group.rows.every((r) => selectedIds.has(r.bale.id));
           const someGroupSelected = group.rows.some((r) => selectedIds.has(r.bale.id));
-          const uniqueStatuses = [...new Set(group.rows.map((r) => r.bale.status as string))];
 
           return [
-            // ── Group summary row ──
             <BalesHistoryGroupSummaryRow
               key={`group-${group.key}`}
               group={group}

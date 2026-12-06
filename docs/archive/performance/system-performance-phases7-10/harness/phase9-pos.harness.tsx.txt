@@ -1,0 +1,49 @@
+/** Phase 9 measurement harness (temporary; archived with the evidence). */
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import { openPos } from "./pos/retailPosPage";
+import { retailItem } from "./pos/retailPosFixtures";
+
+const N = 60;
+const items = Array.from({ length: N }, (_, i) =>
+  retailItem({ variantId: 1000 + i, name: `Item ${i}`, barcode: String(300000 + i), imageUrls: [`/uploads/retail/p${i}.jpg`] })
+);
+const results: Record<string, unknown> = {};
+afterAll(() => {
+  require("node:fs").writeFileSync(process.env.HARNESS_OUT ?? "/dev/stdout", JSON.stringify(results, null, 1));
+});
+const median = (v: number[]) => [...v].sort((a, b) => a - b)[Math.floor(v.length / 2)];
+
+it("POS keystrokes and search remounts", async () => {
+  let release: (() => void) | null = null;
+  openPos({
+    api: (api) =>
+      api.get("/api/pos/retail/items", ({ query }) =>
+        query.get("search")
+          ? new Promise((resolve) => {
+              release = () => resolve(items.slice().reverse());
+            })
+          : items
+      ),
+  });
+  await screen.findByRole("button", { name: /Add Item 59/ });
+  const input = screen.getByTestId("retail-pos-scan");
+  const samples: number[] = [];
+  let value = "";
+  for (let k = 0; k < 20; k++) {
+    value += "x";
+    const t0 = performance.now();
+    act(() => {
+      fireEvent.change(input, { target: { value } });
+    });
+    samples.push(performance.now() - t0);
+  }
+  results.keystrokeMedianMs = median(samples);
+  const before = new Set(document.querySelectorAll("img"));
+  await waitFor(() => expect(release).not.toBeNull(), { timeout: 3000 });
+  results.loadingMessageShown = Boolean(screen.queryByText("Loading variants…"));
+  await act(async () => release!());
+  await screen.findByRole("button", { name: /Add Item 0/ });
+  const after = [...document.querySelectorAll("img")];
+  results.photosBefore = before.size;
+  results.photosRecreated = after.filter((img) => !before.has(img)).length;
+}, 60000);

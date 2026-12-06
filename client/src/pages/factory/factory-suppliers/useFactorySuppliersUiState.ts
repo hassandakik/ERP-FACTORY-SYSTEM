@@ -6,11 +6,11 @@ import { useAdminOverride } from "@/hooks/use-admin-override";
 import { useEscapeBack } from "@/hooks/use-escape-back";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useToast } from "@/hooks/use-toast";
-import { factoryApiRequest } from "@/lib/factoryApi";
+import { getQueryFn } from "@/lib/queryClient";
+import { useCompany } from "@/contexts/CompanyContext";
 import type { FactorySupplier } from "@shared/schema";
 import type { BulkFxPreview, StatementResponse, SupplierWithBalance } from "./factorySupplierTypes";
 import {
-  responseMessage,
   type BulkFxForm,
   type DueContainer,
   type FxConversionForm,
@@ -24,6 +24,8 @@ import {
 } from "./useFactorySuppliersModelTypes";
 
 export function useFactorySuppliersUiState() {
+  const { selectedCompany } = useCompany();
+  const companyId = selectedCompany?.id;
   const { wrapAdminAction, AdminDialog } = useAdminOverride();
   const { formatDisplayDate } = useDateFormat();
   const { toast } = useToast();
@@ -130,13 +132,13 @@ export function useFactorySuppliersUiState() {
   );
 
   const { data: suppliers, isLoading } = useQuery<SupplierWithBalance[]>({
-    queryKey: ["/api/factory/suppliers/with-balances", listIncludeOtw],
-    queryFn: async () => {
-      const url = `/api/factory/suppliers/with-balances?includeOtw=${listIncludeOtw}`;
-      const response = await factoryApiRequest("GET", url);
-      if (!response.ok) throw new Error("Failed to fetch suppliers");
-      return response.json() as Promise<SupplierWithBalance[]>;
-    },
+    queryKey: ["/api/factory/suppliers/with-balances", listIncludeOtw, companyId],
+    queryFn: (context) =>
+      getQueryFn<SupplierWithBalance[]>({ on401: "throw" })({
+        ...context,
+        queryKey: [`/api/factory/suppliers/with-balances?includeOtw=${listIncludeOtw}`],
+      }),
+    enabled: !!companyId,
   });
 
   const {
@@ -144,33 +146,24 @@ export function useFactorySuppliersUiState() {
     isLoading: statementLoading,
     isError: statementError,
   } = useQuery<StatementResponse>({
-    queryKey: ["/api/factory/suppliers", statementSupplierId, "statement", supplierIncludeOtw],
-    queryFn: async () => {
-      const response = await factoryApiRequest(
-        "GET",
-        `/api/factory/suppliers/${statementSupplierId}/statement?includeOtw=${supplierIncludeOtw}`
-      );
-      if (!response.ok) {
-        const error = await response.json().catch(() => ({}));
-        throw new Error(responseMessage(error, "Failed to load statement"));
-      }
-      return response.json() as Promise<StatementResponse>;
-    },
-    enabled: !!statementSupplierId,
+    queryKey: ["/api/factory/suppliers", statementSupplierId, "statement", supplierIncludeOtw, companyId],
+    queryFn: (context) =>
+      getQueryFn<StatementResponse>({ on401: "throw" })({
+        ...context,
+        queryKey: [`/api/factory/suppliers/${statementSupplierId}/statement?includeOtw=${supplierIncludeOtw}`],
+      }),
+    enabled: !!companyId && !!statementSupplierId,
     retry: 1,
   });
 
   const { data: brokerOverviewStatement, isLoading: brokerOverviewLoading } = useQuery<unknown>({
-    queryKey: ["/api/factory/suppliers", parentViewSupplierId, "broker-statement", brokerIncludeOtw],
-    queryFn: async () => {
-      const response = await factoryApiRequest(
-        "GET",
-        `/api/factory/suppliers/${parentViewSupplierId}/broker-statement?includeOtw=${brokerIncludeOtw}`
-      );
-      if (!response.ok) throw new Error("Failed to load broker overview");
-      return response.json();
-    },
-    enabled: !!parentViewSupplierId && !statementSupplierId,
+    queryKey: ["/api/factory/suppliers", parentViewSupplierId, "broker-statement", brokerIncludeOtw, companyId],
+    queryFn: (context) =>
+      getQueryFn<unknown>({ on401: "throw" })({
+        ...context,
+        queryKey: [`/api/factory/suppliers/${parentViewSupplierId}/broker-statement?includeOtw=${brokerIncludeOtw}`],
+      }),
+    enabled: !!companyId && !!parentViewSupplierId && !statementSupplierId,
   });
   return {
     wrapAdminAction,

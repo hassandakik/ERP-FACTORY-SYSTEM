@@ -1,4 +1,5 @@
 import { EmptyState } from "@/components/ui/page-state";
+import { DirectoryChunks } from "@/components/DirectoryChunks";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -6,6 +7,39 @@ import { ArrowRightLeft, Pencil, Trash2, Package } from "lucide-react";
 import { formatUsd } from "@/lib/moneyDisplay";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import type { SupplierStatementRowsProps, StatementExportRow } from "./SupplierStatementRowsTypes";
+
+function supplierClosingBalanceLabel(
+  currencyTotals: SupplierStatementRowsProps["currencyTotals"],
+  fmtCcAmt: (currency: string, amount: number) => string
+) {
+  return (
+    Object.entries(currencyTotals)
+      .filter(([, value]) => Math.abs(value) > 0.005)
+      .map(([cc, value]) => fmtCcAmt(cc, value) + (value > 0 ? " CR" : " DR"))
+      .join(" / ") || "—"
+  );
+}
+
+function SupplierStatementHeaders() {
+  return (
+    <TableHeader className="sticky top-0 z-30">
+      <TableRow className="bg-muted border-b-2 border-border/60 hover:bg-muted">
+        <TableHead className="text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">Date</TableHead>
+        <TableHead className="text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">Type</TableHead>
+        <TableHead className="text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
+          Reference
+        </TableHead>
+        <TableHead className="text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
+          Amount
+        </TableHead>
+        <TableHead className="text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
+          Balance
+        </TableHead>
+        <TableHead className="w-8 py-2" />
+      </TableRow>
+    </TableHeader>
+  );
+}
 
 export function SupplierStatementRows({
   statementData,
@@ -29,11 +63,7 @@ export function SupplierStatementRows({
   const fmtCcAmt = (cc: string, amt: number) =>
     cc !== "USD" ? `${cc} ${formatNum(String(Math.abs(amt).toFixed(2)))}` : formatUsd(Math.abs(amt), 2);
 
-  const finalBalanceStr =
-    Object.entries(currencyTotals)
-      .filter(([, v]) => Math.abs(v) > 0.005)
-      .map(([cc, v]) => fmtCcAmt(cc, v) + (v > 0 ? " CR" : " DR"))
-      .join(" / ") || "—";
+  const finalBalanceStr = supplierClosingBalanceLabel(currencyTotals, fmtCcAmt);
 
   return (
     <div className="space-y-3">
@@ -143,99 +173,87 @@ export function SupplierStatementRows({
 
       <div className="table-responsive">
         <Table>
-          <TableHeader className="sticky top-0 z-30">
-            <TableRow className="bg-muted border-b-2 border-border/60 hover:bg-muted">
-              <TableHead className="text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
-                Date
-              </TableHead>
-              <TableHead className="text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
-                Type
-              </TableHead>
-              <TableHead className="text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
-                Reference
-              </TableHead>
-              <TableHead className="text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
-                Amount
-              </TableHead>
-              <TableHead className="text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
-                Balance
-              </TableHead>
-              <TableHead className="w-8 py-2" />
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {displayedRows.map((row) => {
-              const balEntry = balanceByKey[row.key];
-              const balCc = balEntry?.cc ?? row.rowCc;
-              const bal = balEntry?.bal ?? 0;
-              return (
-                <TableRow key={row.key}>
-                  <TableCell className="whitespace-nowrap text-sm">{formatDate(row.date || "")}</TableCell>
-                  <TableCell>{typeBadge(row.type)}</TableCell>
-                  <TableCell className="text-sm font-medium">
-                    <div className="flex flex-col gap-0.5">
-                      <div className="flex items-center gap-1 flex-wrap">
-                        <span>{row.ref}</span>
-                        {row.status && (
-                          <StatusBadge
-                            status={row.status}
-                            label={statusDisplayLabel(row.status)}
-                            showIcon={false}
-                            className="text-xs ml-1"
-                          />
+          <SupplierStatementHeaders />
+          <DirectoryChunks
+            table
+            columns={6}
+            count={displayedRows.length}
+            render={(start, end) =>
+              displayedRows.slice(start, end).map((row) => {
+                const balEntry = balanceByKey[row.key];
+                const balCc = balEntry?.cc ?? row.rowCc;
+                const bal = balEntry?.bal ?? 0;
+                return (
+                  <TableRow key={row.key}>
+                    <TableCell className="whitespace-nowrap text-sm">{formatDate(row.date || "")}</TableCell>
+                    <TableCell>{typeBadge(row.type)}</TableCell>
+                    <TableCell className="text-sm font-medium">
+                      <div className="flex flex-col gap-0.5">
+                        <div className="flex items-center gap-1 flex-wrap">
+                          <span>{row.ref}</span>
+                          {row.status && (
+                            <StatusBadge
+                              status={row.status}
+                              label={statusDisplayLabel(row.status)}
+                              showIcon={false}
+                              className="text-xs ml-1"
+                            />
+                          )}
+                        </div>
+                        {row.detail && <span className="text-xs text-muted-foreground font-normal">{row.detail}</span>}
+                      </div>
+                    </TableCell>
+                    <TableCell
+                      className={`text-right text-sm tabular-nums font-medium ${row.optional ? "text-muted-foreground line-through" : row.type === "payment" ? "text-green-600 dark:text-green-400" : row.type === "purchase" || row.type === "freight" || row.type === "commission" ? "text-red-600 dark:text-red-400" : row.amountIsNeg ? "text-destructive" : ""}`}
+                    >
+                      {row.type !== "payment" &&
+                      row.type !== "purchase" &&
+                      row.type !== "freight" &&
+                      row.type !== "commission" &&
+                      row.amountIsNeg
+                        ? "−"
+                        : ""}
+                      {row.amount}
+                      {!row.optional &&
+                        (row.type === "purchase" || row.type === "freight" || row.type === "commission") && (
+                          <span className="ml-1 text-xs font-normal opacity-70">CR</span>
+                        )}
+                      {!row.optional && row.type === "payment" && (
+                        <span className="ml-1 text-xs font-normal opacity-70">DR</span>
+                      )}
+                      {row.optional && <span className="ml-1 text-xs font-normal opacity-70">(Optional)</span>}
+                    </TableCell>
+                    <TableCell
+                      className={`text-right text-sm tabular-nums font-medium ${bal > 0 ? "text-red-600 dark:text-red-400" : bal < 0 ? "text-green-600 dark:text-green-400" : "text-muted-foreground"}`}
+                    >
+                      {fmtCcAmt(balCc, bal)}
+                      {bal > 0 ? " CR" : bal < 0 ? " DR" : ""}
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-1">
+                        {row.onMove && (
+                          <Button variant="ghost" size="icon" title="Move to another supplier" onClick={row.onMove}>
+                            <ArrowRightLeft className="h-3.5 w-3.5 text-blue-500" />
+                          </Button>
+                        )}
+                        {row.onEdit && (
+                          <Button variant="ghost" size="icon" onClick={row.onEdit}>
+                            <Pencil className="h-3.5 w-3.5 text-muted-foreground" />
+                          </Button>
+                        )}
+                        {row.onDelete && (
+                          <Button variant="ghost" size="icon" onClick={row.onDelete}>
+                            <Trash2 className="h-3.5 w-3.5 text-destructive" />
+                          </Button>
                         )}
                       </div>
-                      {row.detail && <span className="text-xs text-muted-foreground font-normal">{row.detail}</span>}
-                    </div>
-                  </TableCell>
-                  <TableCell
-                    className={`text-right text-sm tabular-nums font-medium ${row.optional ? "text-muted-foreground line-through" : row.type === "payment" ? "text-green-600 dark:text-green-400" : row.type === "purchase" || row.type === "freight" || row.type === "commission" ? "text-red-600 dark:text-red-400" : row.amountIsNeg ? "text-destructive" : ""}`}
-                  >
-                    {row.type !== "payment" &&
-                    row.type !== "purchase" &&
-                    row.type !== "freight" &&
-                    row.type !== "commission" &&
-                    row.amountIsNeg
-                      ? "−"
-                      : ""}
-                    {row.amount}
-                    {!row.optional &&
-                      (row.type === "purchase" || row.type === "freight" || row.type === "commission") && (
-                        <span className="ml-1 text-xs font-normal opacity-70">CR</span>
-                      )}
-                    {!row.optional && row.type === "payment" && (
-                      <span className="ml-1 text-xs font-normal opacity-70">DR</span>
-                    )}
-                    {row.optional && <span className="ml-1 text-xs font-normal opacity-70">(Optional)</span>}
-                  </TableCell>
-                  <TableCell
-                    className={`text-right text-sm tabular-nums font-medium ${bal > 0 ? "text-red-600 dark:text-red-400" : bal < 0 ? "text-green-600 dark:text-green-400" : "text-muted-foreground"}`}
-                  >
-                    {fmtCcAmt(balCc, bal)}
-                    {bal > 0 ? " CR" : bal < 0 ? " DR" : ""}
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex items-center gap-1">
-                      {row.onMove && (
-                        <Button variant="ghost" size="icon" title="Move to another supplier" onClick={row.onMove}>
-                          <ArrowRightLeft className="h-3.5 w-3.5 text-blue-500" />
-                        </Button>
-                      )}
-                      {row.onEdit && (
-                        <Button variant="ghost" size="icon" onClick={row.onEdit}>
-                          <Pencil className="h-3.5 w-3.5 text-muted-foreground" />
-                        </Button>
-                      )}
-                      {row.onDelete && (
-                        <Button variant="ghost" size="icon" onClick={row.onDelete}>
-                          <Trash2 className="h-3.5 w-3.5 text-destructive" />
-                        </Button>
-                      )}
-                    </div>
-                  </TableCell>
-                </TableRow>
-              );
-            })}
+                    </TableCell>
+                  </TableRow>
+                );
+              })
+            }
+          />
+          <TableBody>
             {Object.entries(currencyTotals)
               .filter(([, v]) => v !== 0)
               .map(([cc, total]) => (

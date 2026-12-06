@@ -1,13 +1,69 @@
+import type { InsuranceMember } from "./factoryinsurance/types";
 // Extracted from ./FactoryInsurance.tsx to keep that module under the source-size cap.
 import { Edit, Shield, ToggleLeft, ToggleRight, Trash2 } from "lucide-react";
 import { queryClient } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DirectoryChunks } from "@/components/DirectoryChunks";
+import { Table, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useFactoryInsuranceState } from "./useFactoryInsuranceState";
 import { EmptyState, LoadingState } from "@/components/ui/page-state";
 import { formatUsd } from "@/lib/moneyDisplay";
+
+function InsuranceMemberActions({
+  member: m,
+  recordChanges,
+  setDeleteMember,
+  setEditMember,
+  toggleMutation,
+}: Pick<
+  ReturnType<typeof useFactoryInsuranceState>,
+  "recordChanges" | "setDeleteMember" | "setEditMember" | "toggleMutation"
+> & { member: InsuranceMember }) {
+  return (
+    <TableCell className="text-right">
+      {recordChanges.allowed && (
+        <div className="flex items-center justify-end gap-1" onClick={(e) => e.stopPropagation()}>
+          <Button
+            size="icon"
+            variant="ghost"
+            className="h-8 w-8 rounded-lg border border-slate-200 bg-slate-50/70 hover:bg-blue-100 dark:border-slate-600/70 dark:bg-slate-800/60 dark:hover:bg-slate-700"
+            onClick={() => setEditMember(m)}
+            title="Edit member"
+            data-testid={`button-edit-${m.id}`}
+          >
+            <Edit className="h-4 w-4" />
+          </Button>
+          <Button
+            size="icon"
+            variant="ghost"
+            className="h-8 w-8 rounded-lg border border-slate-200 bg-slate-50/70 hover:bg-blue-100 dark:border-slate-600/70 dark:bg-slate-800/60 dark:hover:bg-slate-700"
+            onClick={() => toggleMutation.mutate(m)}
+            title={m.active ? "Deactivate" : "Activate"}
+            data-testid={`button-toggle-${m.id}`}
+          >
+            {m.active ? (
+              <ToggleRight className="h-4 w-4 text-green-600" />
+            ) : (
+              <ToggleLeft className="h-4 w-4 text-muted-foreground" />
+            )}
+          </Button>
+          <Button
+            size="icon"
+            variant="ghost"
+            className="h-8 w-8 rounded-lg border border-slate-200 bg-slate-50/70 hover:bg-blue-100 dark:border-slate-600/70 dark:bg-slate-800/60 dark:hover:bg-slate-700"
+            onClick={() => setDeleteMember(m)}
+            title="Delete member"
+            data-testid={`button-delete-${m.id}`}
+          >
+            <Trash2 className="h-4 w-4 text-destructive" />
+          </Button>
+        </div>
+      )}
+    </TableCell>
+  );
+}
 
 export function FactoryInsuranceCardSection({
   filteredMembers,
@@ -99,99 +155,68 @@ export function FactoryInsuranceCardSection({
                 </TableHead>
               </TableRow>
             </TableHeader>
-            <TableBody>
-              {filteredMembers.map((m) => (
-                <TableRow
-                  key={m.id}
-                  className="cursor-pointer border-slate-100 transition-colors even:bg-slate-50/80 hover:bg-blue-50/80 dark:border-slate-700/60 dark:even:bg-[hsl(var(--factory-hue)_45%_16%)]/55 dark:hover:bg-blue-900/25"
-                  onClick={() => setStatementMember(m)}
-                  data-testid={`row-member-${m.id}`}
-                >
-                  <TableCell className="whitespace-nowrap font-semibold text-slate-900 dark:text-slate-100">
-                    {m.name}
-                  </TableCell>
-                  <TableCell className="font-mono text-sm text-slate-700 dark:text-slate-200">
-                    {m.insuranceNumber || "—"}
-                  </TableCell>
-                  <TableCell>
-                    <span
-                      className={
-                        m.nationality
-                          ? `inline-flex rounded-lg px-2.5 py-1 text-xs font-semibold ${m.nationality.toLowerCase() === "lebanese" ? "bg-violet-100 text-violet-800 dark:bg-violet-500/20 dark:text-violet-200" : "bg-blue-100 text-blue-800 dark:bg-blue-500/20 dark:text-blue-200"}`
-                          : "text-muted-foreground"
-                      }
-                    >
-                      {m.nationality || "—"}
-                    </span>
-                  </TableCell>
-                  <TableCell className="text-muted-foreground">{m.positionWorking || "—"}</TableCell>
-                  <TableCell>{formatDisplayDate(m.startDate)}</TableCell>
-                  <TableCell>{m.dob ? formatDisplayDate(m.dob) : "—"}</TableCell>
-                  <TableCell className="text-right font-mono font-semibold text-slate-900 dark:text-slate-100">
-                    {formatUsd(parseFloat(m.amount), 2)}
-                  </TableCell>
-                  <TableCell>
-                    {m.active ? (
-                      <Badge
-                        variant="secondary"
-                        className="gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-emerald-700 dark:border-emerald-500/25 dark:bg-emerald-500/15 dark:text-emerald-300"
-                        data-testid={`badge-status-${m.id}`}
+            <DirectoryChunks
+              table
+              columns={9}
+              count={filteredMembers.length}
+              render={(start, end) =>
+                filteredMembers.slice(start, end).map((m) => (
+                  <TableRow
+                    key={m.id}
+                    className="cursor-pointer border-slate-100 transition-colors even:bg-slate-50/80 hover:bg-blue-50/80 dark:border-slate-700/60 dark:even:bg-[hsl(var(--factory-hue)_45%_16%)]/55 dark:hover:bg-blue-900/25"
+                    onClick={() => setStatementMember(m)}
+                    data-testid={`row-member-${m.id}`}
+                  >
+                    <TableCell className="whitespace-nowrap font-semibold text-slate-900 dark:text-slate-100">
+                      {m.name}
+                    </TableCell>
+                    <TableCell className="font-mono text-sm text-slate-700 dark:text-slate-200">
+                      {m.insuranceNumber || "—"}
+                    </TableCell>
+                    <TableCell>
+                      <span
+                        className={
+                          m.nationality
+                            ? `inline-flex rounded-lg px-2.5 py-1 text-xs font-semibold ${m.nationality.toLowerCase() === "lebanese" ? "bg-violet-100 text-violet-800 dark:bg-violet-500/20 dark:text-violet-200" : "bg-blue-100 text-blue-800 dark:bg-blue-500/20 dark:text-blue-200"}`
+                            : "text-muted-foreground"
+                        }
                       >
-                        <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> Active
-                      </Badge>
-                    ) : (
-                      <Badge
-                        variant="outline"
-                        className="rounded-full text-muted-foreground"
-                        data-testid={`badge-status-${m.id}`}
-                      >
-                        Inactive
-                      </Badge>
-                    )}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    {recordChanges.allowed && (
-                      <div className="flex items-center justify-end gap-1" onClick={(e) => e.stopPropagation()}>
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          className="h-8 w-8 rounded-lg border border-slate-200 bg-slate-50/70 hover:bg-blue-100 dark:border-slate-600/70 dark:bg-slate-800/60 dark:hover:bg-slate-700"
-                          onClick={() => setEditMember(m)}
-                          title="Edit member"
-                          data-testid={`button-edit-${m.id}`}
+                        {m.nationality || "—"}
+                      </span>
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">{m.positionWorking || "—"}</TableCell>
+                    <TableCell>{formatDisplayDate(m.startDate)}</TableCell>
+                    <TableCell>{m.dob ? formatDisplayDate(m.dob) : "—"}</TableCell>
+                    <TableCell className="text-right font-mono font-semibold text-slate-900 dark:text-slate-100">
+                      {formatUsd(parseFloat(m.amount), 2)}
+                    </TableCell>
+                    <TableCell>
+                      {m.active ? (
+                        <Badge
+                          variant="secondary"
+                          className="gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-emerald-700 dark:border-emerald-500/25 dark:bg-emerald-500/15 dark:text-emerald-300"
+                          data-testid={`badge-status-${m.id}`}
                         >
-                          <Edit className="h-4 w-4" />
-                        </Button>
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          className="h-8 w-8 rounded-lg border border-slate-200 bg-slate-50/70 hover:bg-blue-100 dark:border-slate-600/70 dark:bg-slate-800/60 dark:hover:bg-slate-700"
-                          onClick={() => toggleMutation.mutate(m)}
-                          title={m.active ? "Deactivate" : "Activate"}
-                          data-testid={`button-toggle-${m.id}`}
+                          <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> Active
+                        </Badge>
+                      ) : (
+                        <Badge
+                          variant="outline"
+                          className="rounded-full text-muted-foreground"
+                          data-testid={`badge-status-${m.id}`}
                         >
-                          {m.active ? (
-                            <ToggleRight className="h-4 w-4 text-green-600" />
-                          ) : (
-                            <ToggleLeft className="h-4 w-4 text-muted-foreground" />
-                          )}
-                        </Button>
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          className="h-8 w-8 rounded-lg border border-slate-200 bg-slate-50/70 hover:bg-blue-100 dark:border-slate-600/70 dark:bg-slate-800/60 dark:hover:bg-slate-700"
-                          onClick={() => setDeleteMember(m)}
-                          title="Delete member"
-                          data-testid={`button-delete-${m.id}`}
-                        >
-                          <Trash2 className="h-4 w-4 text-destructive" />
-                        </Button>
-                      </div>
-                    )}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
+                          Inactive
+                        </Badge>
+                      )}
+                    </TableCell>
+                    <InsuranceMemberActions
+                      member={m}
+                      {...{ recordChanges, setDeleteMember, setEditMember, toggleMutation }}
+                    />
+                  </TableRow>
+                ))
+              }
+            />
           </Table>
         )}
       </CardContent>

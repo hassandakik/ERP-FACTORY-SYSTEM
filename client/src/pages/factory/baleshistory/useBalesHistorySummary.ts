@@ -2,47 +2,43 @@
 import { searchAny } from "@shared/searchNormalization";
 import { useMemo } from "react";
 import type { BaleRow } from "./useBalesHistoryModelTypes";
-import { useBalesHistoryDataModel } from "./useBalesHistoryDataModel";
+import type { useBalesHistoryDataModel } from "./useBalesHistoryDataModel";
 
-export function useBalesHistorySummary({
+interface BaleGroup {
+  key: string;
+  productName: string;
+  articleCode: string;
+  sellingPrice: string | null;
+  totalQty: number;
+  totalWeightKg: number;
+  rows: BaleRow[];
+}
+
+type SummaryInputs = Pick<
+  ReturnType<typeof useBalesHistoryDataModel>,
+  "balesData" | "batchFilter" | "dateFilter" | "searchTerm" | "setExpandedGroups" | "statusFilter"
+>;
+
+function entryDate(bale: BaleRow["bale"]) {
+  // Backdated stock entries carry their own date. Pressing batches can have only a creation timestamp.
+  return bale.stockEntryDate || (bale.createdAt ? new Date(bale.createdAt).toLocaleDateString("en-CA") : null);
+}
+
+function visibleRows({
   balesData,
   batchFilter,
-  dateFilter,
-  searchTerm,
-  setExpandedGroups,
   statusFilter,
-}: Pick<
-  Awaited<ReturnType<typeof useBalesHistoryDataModel>>,
-  "balesData" | "batchFilter" | "dateFilter" | "searchTerm" | "setExpandedGroups" | "statusFilter"
->) {
-  const filtered = (balesData || []).filter((row) => {
-    const bale = row.bale;
-    const product = row.product;
-    const batch = row.mixBatch;
-
-    // Always hide deleted bales
+  searchTerm,
+  dateFilter,
+}: Omit<SummaryInputs, "setExpandedGroups">) {
+  return (balesData ?? []).filter(({ bale, product, mixBatch }) => {
     if (bale.status === "REMOVED" || bale.status === "DELETED") return false;
-
     if (batchFilter !== "all" && String(bale.mixBatchId) !== batchFilter) return false;
     if (statusFilter !== "all" && bale.status !== statusFilter) return false;
-
-    // When the user is actively searching by text, skip the date filter so
-    // bales from any date are included (e.g. searching an old reference number).
-    if (dateFilter && !searchTerm) {
-      // Prefer stockEntryDate (set on all stock-entry/waste-dispatch bales) so
-      // backdated entries appear on the correct day. Fall back to createdAt for
-      // pressing-batch bales that don't carry a stockEntryDate.
-      const baleDate = bale.stockEntryDate
-        ? bale.stockEntryDate
-        : bale.createdAt
-          ? new Date(bale.createdAt).toLocaleDateString("en-CA")
-          : null;
-      if (baleDate !== dateFilter) return false;
-    }
-
-    if (
-      searchTerm &&
-      !searchAny(
+    if (dateFilter && entryDate(bale) !== dateFilter) return false;
+    return (
+      !searchTerm ||
+      searchAny(
         searchTerm,
         bale.baleCode,
         bale.referenceNumber,
@@ -52,54 +48,85 @@ export function useBalesHistorySummary({
         bale.articleCode,
         product?.name,
         product?.articleCode,
-        batch?.name
+        mixBatch?.name
       )
-    ) {
-      return false;
-    }
-
-    return true;
+    );
   });
+}
 
-  const totalWeight = filtered.reduce((sum: number, row) => sum + parseFloat(row.bale.weightKg || "0"), 0);
-  const totalBales = filtered.reduce((sum: number, row) => sum + (row.bale.quantity || 1), 0);
-
-  const groupedFiltered = useMemo(() => {
-    const map = new Map<
-      string,
-      {
-        key: string;
-        productName: string;
-        articleCode: string;
-        sellingPrice: string | null;
-        totalQty: number;
-        totalWeightKg: number;
-        rows: BaleRow[];
-      }
-    >();
-    for (const row of filtered) {
-      const { bale, product } = row;
-      const name = product?.name || bale.productName || bale.category || "-";
-      const article = product?.articleCode || bale.category || "-";
-      const key = `${name}|||${article}`;
-      if (!map.has(key)) {
-        map.set(key, {
-          key,
-          productName: name,
-          articleCode: article,
-          sellingPrice: product?.sellingPrice ?? null,
-          totalQty: 0,
-          totalWeightKg: 0,
-          rows: [],
-        });
-      }
-      const g = map.get(key)!;
-      g.rows.push(row);
-      g.totalQty += bale.quantity || 1;
-      g.totalWeightKg += parseFloat(bale.weightKg || "0");
+function groupRows(rows: BaleRow[]) {
+  const groups = new Map<string, BaleGroup>();
+  let totalBales = 0;
+  let totalWeight = 0;
+  for (const row of rows) {
+    const { bale, product } = row;
+    const productName = product?.name || bale.productName || bale.category || "-";
+    const articleCode = product?.articleCode || bale.category || "-";
+    const key = `${productName}|||${articleCode}`;
+    let group = groups.get(key);
+    if (!group) {
+      group = {
+        key,
+        productName,
+        articleCode,
+        sellingPrice: product?.sellingPrice ?? null,
+        totalQty: 0,
+        totalWeightKg: 0,
+        rows: [],
+      };
+      groups.set(key, group);
     }
-    return Array.from(map.values());
-  }, [filtered]);
+    const quantity = bale.quantity || 1;
+    const weight = parseFloat(bale.weightKg || "0");
+    group.rows.push(row);
+    group.totalQty += quantity;
+    group.totalWeightKg += weight;
+    totalBales += quantity;
+    totalWeight += weight;
+  }
+  return { groupedFiltered: Array.from(groups.values()), totalBales, totalWeight };
+}
+
+function classification({ bale, product }: BaleRow) {
+  for (const value of [bale.category, bale.productName, product?.name]) {
+    if (typeof value !== "string") continue;
+    const name = value.toLowerCase();
+    if (name.includes("garbage")) return "garbage";
+    if (name.includes("wiper")) return "wipers";
+  }
+  return "regular";
+}
+
+function dailyStock(rows: BaleRow[] | null, date: string) {
+  const totals = { regular: { qty: 0, kg: 0 }, garbage: { qty: 0, kg: 0 }, wipers: { qty: 0, kg: 0 } };
+  for (const row of rows ?? []) {
+    if (row.bale.status !== "IN_STOCK" || entryDate(row.bale) !== date) continue;
+    const bucket = totals[classification(row)];
+    bucket.qty += row.bale.quantity || 1;
+    bucket.kg += parseFloat(row.bale.weightKg || "0");
+  }
+  return totals;
+}
+
+export function useBalesHistorySummary({
+  balesData,
+  batchFilter,
+  dateFilter,
+  searchTerm,
+  setExpandedGroups,
+  statusFilter,
+}: SummaryInputs) {
+  // Searching spans all dates; the selected date still controls the daily stock cards.
+  const search = searchTerm.trim();
+  const listDate = search ? "" : dateFilter;
+  const filtered = useMemo(
+    () => visibleRows({ balesData, batchFilter, dateFilter: listDate, searchTerm: search, statusFilter }),
+    [balesData, batchFilter, listDate, search, statusFilter]
+  );
+  const groups = useMemo(() => groupRows(filtered), [filtered]);
+  const todayStr = new Date().toLocaleDateString("en-CA");
+  const summaryDate = dateFilter || todayStr;
+  const { regular, garbage, wipers } = useMemo(() => dailyStock(balesData, summaryDate), [balesData, summaryDate]);
 
   function toggleGroup(key: string) {
     setExpandedGroups((prev) => {
@@ -110,55 +137,17 @@ export function useBalesHistorySummary({
     });
   }
 
-  const todayStr = new Date().toLocaleDateString("en-CA");
-  const summaryDate = dateFilter || todayStr;
-  const todayInStock = (balesData || []).filter((row) => {
-    const bale = row.bale;
-    if (bale.status !== "IN_STOCK") return false;
-    const baleDate = bale.stockEntryDate
-      ? bale.stockEntryDate
-      : bale.createdAt
-        ? new Date(bale.createdAt).toLocaleDateString("en-CA")
-        : null;
-    return baleDate === summaryDate;
-  });
-
-  // Robust classification: check category → productName → product.name with includes() matching
-  // so "Garbage Bales", "GARBAGE", " garbage " and "wiper"/"WIPERS" all classify correctly
-  const getBaleClassification = (row: BaleRow): "garbage" | "wipers" | "regular" => {
-    const candidates = [row.bale?.category, row.bale?.productName, row.product?.name]
-      .filter((v): v is string => typeof v === "string" && v.length > 0)
-      .map((v) => v.toLowerCase().trim());
-
-    for (const c of candidates) {
-      if (c.includes("garbage")) return "garbage";
-      if (c.includes("wiper")) return "wipers";
-    }
-    return "regular";
-  };
-
-  const todayGarbage = todayInStock.filter((row) => getBaleClassification(row) === "garbage");
-  const todayWipers = todayInStock.filter((row) => getBaleClassification(row) === "wipers");
-  const todayRegular = todayInStock.filter((row) => getBaleClassification(row) === "regular");
-  const regularQty = todayRegular.reduce((sum: number, row) => sum + (row.bale.quantity || 1), 0);
-  const regularKg = todayRegular.reduce((sum: number, row) => sum + parseFloat(row.bale.weightKg || "0"), 0);
-  const garbageQty = todayGarbage.reduce((sum: number, row) => sum + (row.bale.quantity || 1), 0);
-  const garbageKg = todayGarbage.reduce((sum: number, row) => sum + parseFloat(row.bale.weightKg || "0"), 0);
-  const wipersQty = todayWipers.reduce((sum: number, row) => sum + (row.bale.quantity || 1), 0);
-  const wipersKg = todayWipers.reduce((sum: number, row) => sum + parseFloat(row.bale.weightKg || "0"), 0);
   return {
     filtered,
-    garbageKg,
-    garbageQty,
-    groupedFiltered,
-    regularKg,
-    regularQty,
+    ...groups,
+    garbageKg: garbage.kg,
+    garbageQty: garbage.qty,
+    regularKg: regular.kg,
+    regularQty: regular.qty,
     summaryDate,
     todayStr,
     toggleGroup,
-    totalBales,
-    totalWeight,
-    wipersKg,
-    wipersQty,
+    wipersKg: wipers.kg,
+    wipersQty: wipers.qty,
   };
 }

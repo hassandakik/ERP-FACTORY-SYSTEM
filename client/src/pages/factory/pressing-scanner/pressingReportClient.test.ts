@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { captureCompanyReadSnapshot } from "@/lib/companyCacheScope";
 import {
   pressingParams,
   pressingCell,
@@ -168,6 +169,7 @@ describe("pressing history client", () => {
   });
 
   it("exports a true workbook with the selected filtered records", async () => {
+    const exportScope = captureCompanyReadSnapshot();
     vi.stubGlobal(
       "fetch",
       vi.fn(async (url: string) => ({
@@ -200,7 +202,8 @@ describe("pressing history client", () => {
     );
     expect(XLSX.writeFile).toHaveBeenCalledWith(
       expect.anything(),
-      "pressing-machines-detailed-2026-10-27_2026-10-27.xlsx"
+      "pressing-machines-detailed-2026-10-27_2026-10-27.xlsx",
+      exportScope
     );
   });
 

@@ -211,7 +211,12 @@ export function finiteNumber(value: unknown): number | null {
 }
 
 export function cursorDate(value: unknown): string | null {
-  if (value instanceof Date && Number.isFinite(value.getTime())) return value.toISOString().slice(0, 10);
+  // pg parses a DATE at local midnight. A UTC conversion can move the cursor to yesterday.
+  if (value instanceof Date && Number.isFinite(value.getTime())) {
+    return [value.getFullYear(), value.getMonth() + 1, value.getDate()]
+      .map((part, index) => String(part).padStart(index === 0 ? 4 : 2, "0"))
+      .join("-");
+  }
   const text = String(value ?? "").slice(0, 10);
   return ISO_DATE.test(text) ? text : null;
 }

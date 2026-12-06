@@ -2,21 +2,24 @@ import { differenceErpReconciliation } from "@shared/erpNetPositionReconciliatio
 // Extracted from ./NetProfitDetails.tsx to keep that module under the source-size cap.
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useState } from "react";
+import { loadNetProfitSnapshots } from "./netprofitdetails/loadNetProfitSnapshots";
 import { getDefaultPeriodValue } from "@/components/ui/period-filter";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { downloadFromUrl } from "@/lib/exportFile";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
-import { useCompany } from "@/contexts/CompanyContext";
 import { useAccountDisplayOrder } from "@/hooks/useAccountDisplayOrder";
 import type { InlineOrderActions } from "@/components/accounts/InlineOrderButtons";
-import type { AccountItem, BreakdownItem } from "./netprofitdetails/NetPositionSidePanel";
+import { differenceNetProfitSection } from "./netprofitdetails/differenceNetProfitSection";
 import { todayStr, type NetProfitData } from "./NetProfitDetailsTypes";
 
-export function useNetProfitDetailsState() {
+export function useNetProfitDetailsState(
+  companyId: number | undefined,
+  includeReconciliation: boolean,
+  roleReady: boolean
+) {
   const { formatHistoricalBaseAmount: formatAmount } = useCurrencyContext();
-  const { selectedCompany } = useCompany();
   const accountOrder = useAccountDisplayOrder();
   const displayLayout = accountOrder.layout;
   const orderActions: InlineOrderActions = {
@@ -45,69 +48,28 @@ export function useNetProfitDetailsState() {
   // A date range shows the CHANGE in balances over the selected period:
   // closing snapshot at To minus opening snapshot immediately before From.
   // A single To date remains an as-of balance sheet.
-  const previousDay = (iso: string) => {
-    const date = new Date(`${iso}T12:00:00Z`);
-    date.setUTCDate(date.getUTCDate() - 1);
-    return date.toISOString().slice(0, 10);
-  };
-  const differenceRows = (closing: AccountItem[], opening: AccountItem[]): AccountItem[] => {
-    const key = (a: AccountItem) => `${a.id ?? ""}|${a.code}|${a.name}|${a.category}`;
-    const old = new Map(opening.map((a) => [key(a), a.value]));
-    const seen = new Set<string>();
-    const rows = closing.map((a) => {
-      const k = key(a);
-      seen.add(k);
-      return { ...a, value: Math.round((a.value - (old.get(k) ?? 0)) * 100) / 100 };
-    });
-    for (const a of opening)
-      if (!seen.has(key(a))) {
-        rows.push({ ...a, value: -a.value });
-      }
-    return rows.filter((a) => Math.abs(a.value) >= 0.005);
-  };
-  // Equity has no breakdown, so diff it only where the section carries one.
-  const differenceSection = <T extends { total: number; breakdown?: BreakdownItem[]; accounts: AccountItem[] }>(
-    closing: T,
-    opening: T
-  ): T => ({
-    ...closing,
-    total: Math.round((closing.total - opening.total) * 100) / 100,
-    ...(closing.breakdown
-      ? {
-          breakdown: closing.breakdown.map((b) => ({
-            ...b,
-            value:
-              Math.round((b.value - (opening.breakdown?.find((old) => old.name === b.name)?.value ?? 0)) * 100) / 100,
-          })),
-        }
-      : {}),
-    accounts: differenceRows(closing.accounts, opening.accounts),
-  });
   const periodEnd = toDate || (fromDate ? todayStr() : "");
   const { data, isPending, isFetching, error, refetch } = useQuery<NetProfitData>({
-    queryKey: ["/api/stats/net-profit", selectedCompany?.id, fromDate, periodEnd],
+    queryKey: ["/api/stats/net-profit", companyId, fromDate, periodEnd, includeReconciliation],
+    enabled: Boolean(companyId) && roleReady,
     staleTime: 30_000,
     refetchOnMount: "always",
     refetchOnWindowFocus: true,
-    queryFn: async () => {
-      const fetchSnapshot = async (date: string) => {
-        const query = `?reconcile=1${date ? `&toDate=${encodeURIComponent(date)}` : ""}`;
-        const response = await apiRequest("GET", `/api/stats/net-profit${query}`);
-        if (!response.ok) throw new Error(await response.text());
-        return response.json() as Promise<NetProfitData>;
-      };
-      const closing = await fetchSnapshot(periodEnd);
-      if (!fromDate) return closing;
-      const opening = await fetchSnapshot(previousDay(fromDate));
+    queryFn: async (context) => {
+      const [closing, opening] = await loadNetProfitSnapshots(context, fromDate, periodEnd, includeReconciliation);
+      if (!opening) return closing;
       const diff = (a: number, b: number) => Math.round((a - b) * 100) / 100;
       return {
         ...closing,
         erpReconciliation: differenceErpReconciliation(closing.erpReconciliation, opening.erpReconciliation),
-        forUs: differenceSection(closing.forUs, opening.forUs),
-        onUs: differenceSection(closing.onUs, opening.onUs),
-        equity: closing.equity && opening.equity ? differenceSection(closing.equity, opening.equity) : closing.equity,
-        income: differenceSection(closing.income, opening.income),
-        expenses: differenceSection(closing.expenses, opening.expenses),
+        forUs: differenceNetProfitSection(closing.forUs, opening.forUs),
+        onUs: differenceNetProfitSection(closing.onUs, opening.onUs),
+        equity:
+          closing.equity && opening.equity
+            ? differenceNetProfitSection(closing.equity, opening.equity)
+            : closing.equity,
+        income: differenceNetProfitSection(closing.income, opening.income),
+        expenses: differenceNetProfitSection(closing.expenses, opening.expenses),
         forUsTotal: diff(closing.forUsTotal, opening.forUsTotal),
         onUsTotal: diff(closing.onUsTotal, opening.onUsTotal),
         netPosition: diff(closing.netPosition, opening.netPosition),
@@ -164,7 +126,6 @@ export function useNetProfitDetailsState() {
     orderActions,
     period,
     refetch,
-    selectedCompany,
     sendWhatsApp,
     setFxHistorySide,
     setPeriod,

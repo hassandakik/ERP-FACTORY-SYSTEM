@@ -1,6 +1,5 @@
 // Extracted from ./FactoryCustomers.tsx to keep that module under the source-size cap.
 import { downloadBlob } from "@/lib/downloadBlob";
-import { searchAny } from "@shared/searchNormalization";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient } from "@/lib/queryClient";
@@ -16,7 +15,7 @@ import { companyQueryKey } from "@/lib/companyQueryScope";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import type { Customer } from "./factorycustomers/types";
 import { exportFileName } from "@/lib/exportFile";
-import { summarizeFactoryCustomerBalances } from "./useFactoryCustomersStateTotals";
+import { useCustomerDirectoryProjection } from "./factorycustomers/useCustomerDirectoryProjection";
 
 export function useFactoryCustomersState() {
   const { toast } = useToast();
@@ -195,20 +194,14 @@ export function useFactoryCustomersState() {
     });
   };
 
-  const filtered = customers.filter((c) => {
-    if (!search) return true;
-    return searchAny(search, c.legalName, c.code, c.phone);
-  });
-  const zeroBalanceCount = filtered.filter((customer) => Math.abs(customer.balance ?? 0) <= 0.001).length;
-  const visibleCustomers = (
-    showZeroBalance ? filtered : filtered.filter((customer) => Math.abs(customer.balance ?? 0) > 0.001)
-  ).filter(
-    (customer) => balanceFilter === "all" || customer.balanceSide?.toUpperCase() === balanceFilter.toUpperCase()
+  const { visibleCustomers, zeroBalanceCount, totalDebit, totalCredit } = useCustomerDirectoryProjection(
+    customers,
+    search,
+    showZeroBalance,
+    balanceFilter
   );
   const { page: safePage, setPage, totalPages, paginate } = useClientTablePagination(visibleCustomers.length, pageSize);
   const pagedCustomers = paginate(visibleCustomers);
-
-  const { totalDebit, totalCredit } = summarizeFactoryCustomerBalances(customers);
   const netBalance = totalDebit - totalCredit;
 
   const exportVisibleCustomers = () => {

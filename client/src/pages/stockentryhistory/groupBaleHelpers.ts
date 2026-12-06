@@ -1,4 +1,4 @@
-import type { QueryClient } from "@tanstack/react-query";
+import type { QueryClient, QueryFunctionContext } from "@tanstack/react-query";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 
 import { fetchAllStockEntryHistoryPages } from "./utils";
@@ -11,20 +11,56 @@ interface GroupBaleQueryResult {
 
 interface CreateGroupBaleHelpersInput {
   useLite: boolean;
-  expandedGroupBaleKeys: string[];
-  groupBaleQueries: GroupBaleQueryResult[];
+  groupBaleQueries: Map<string, GroupBaleQueryResult>;
   queryClient: QueryClient;
   params: URLSearchParams;
   companyId: number | string | null | undefined;
 }
 
 export function groupKey(group: GroupRow) {
-  return `${group.stockEntryDate}|${group.erpLocationId}|${group.workerId}|${group.productId}`;
+  // Imported rows can share nullable IDs while retaining different names/codes.
+  return JSON.stringify([
+    group.stockEntryDate,
+    group.erpLocationId,
+    group.workerId,
+    group.productId,
+    group.workerName,
+    group.productName,
+    group.articleCode,
+  ]);
+}
+
+export function groupBalesQuery(
+  group: GroupRow,
+  companyId: CreateGroupBaleHelpersInput["companyId"],
+  filters: URLSearchParams
+) {
+  const params = new URLSearchParams({
+    startDate: group.stockEntryDate,
+    endDate: group.stockEntryDate,
+    scopeDate: "1",
+    workerId: String(group.workerId ?? "null"),
+    productId: String(group.productId ?? "null"),
+    locationId: String(group.erpLocationId ?? "null"),
+    groupLabels: JSON.stringify([group.workerName, group.productName, group.articleCode]),
+  });
+  for (const filter of ["status", "search"]) {
+    const value = filters.get(filter);
+    if (value) params.set(filter, value);
+  }
+  return {
+    queryKey: companyQueryKey("/api/factory/bales/stock-entry-history/group", companyId, params.toString()),
+    queryFn: async ({ signal }: QueryFunctionContext) => {
+      const rows = await fetchAllStockEntryHistoryPages(params, signal);
+      return rows.filter((row) => groupKey(row) === groupKey(group)).flatMap((row) => row.bales ?? []);
+    },
+    staleTime: 30_000,
+    refetchOnWindowFocus: false,
+  };
 }
 
 export function createStockEntryHistoryGroupBaleHelpers({
   useLite,
-  expandedGroupBaleKeys,
   groupBaleQueries,
   queryClient,
   params,
@@ -32,44 +68,19 @@ export function createStockEntryHistoryGroupBaleHelpers({
 }: CreateGroupBaleHelpersInput) {
   function getGroupBales(group: GroupRow): BaleDetail[] {
     if (!useLite) return group.bales;
-    const key = groupKey(group) + "-bales";
-    const index = expandedGroupBaleKeys.indexOf(key);
-    if (index < 0) return [];
-    return groupBaleQueries[index]?.data ?? [];
+    return groupBaleQueries.get(groupKey(group))?.data ?? [];
   }
 
   async function resolveGroupBaleIds(group: GroupRow): Promise<number[]> {
-    const cached = getGroupBales(group);
-    if (cached.length > 0) return cached.map((bale) => bale.id);
     if (!useLite) return group.bales.map((bale) => bale.id);
-
-    const groupParams = new URLSearchParams();
-    groupParams.set("startDate", group.stockEntryDate);
-    groupParams.set("endDate", group.stockEntryDate);
-    groupParams.set("scopeDate", "1");
-    groupParams.set("workerId", String(group.workerId ?? "null"));
-    groupParams.set("productId", String(group.productId ?? "null"));
-    groupParams.set("locationId", String(group.erpLocationId ?? "null"));
-
-    const activeStatus = params.get("status");
-    const activeSearch = params.get("search");
-    if (activeStatus) groupParams.set("status", activeStatus);
-    if (activeSearch) groupParams.set("search", activeSearch);
-
-    const rows = await queryClient.fetchQuery<GroupRow[]>({
-      queryKey: companyQueryKey("/api/factory/bales/stock-entry-history/group", companyId, groupParams.toString()),
-      queryFn: () => fetchAllStockEntryHistoryPages(groupParams),
-      staleTime: 0,
-    });
-    return rows.flatMap((row) => row.bales ?? []).map((bale) => bale.id);
+    // Validate current group membership before a bulk write, even if the
+    // read-only expansion is still within its short display cache window.
+    const bales = await queryClient.fetchQuery({ ...groupBalesQuery(group, companyId, params), staleTime: 0 });
+    return bales.map((bale) => bale.id);
   }
 
   function isGroupBalesLoading(group: GroupRow): boolean {
-    if (!useLite) return false;
-    const key = groupKey(group) + "-bales";
-    const index = expandedGroupBaleKeys.indexOf(key);
-    if (index < 0) return false;
-    return groupBaleQueries[index]?.isLoading ?? false;
+    return groupBaleQueries.get(groupKey(group))?.isLoading ?? false;
   }
 
   async function fetchGroupsWithBales(): Promise<GroupRow[]> {

@@ -18,6 +18,23 @@ import { isInventoryValuationOnlyAccount } from "../../lib/inventoryPnlAccounts"
 import { minusMoney, roundCents, toMoney } from "../../lib/money";
 import type { Request, Response } from "express";
 
+function loadNetProfitPartiesAndSettings(
+  companyId: number,
+  toDate: string | null,
+  useSharedNetPosition: boolean,
+  isSupplierPartner: boolean
+) {
+  return Promise.all([
+    loadNetPositionParties(
+      companyId,
+      useSharedNetPosition
+        ? standardNetPositionPartyOptions(toDate, "live")
+        : erpNetPositionPartyOptions("live", toDate, isSupplierPartner)
+    ),
+    isSupplierPartner ? storage.getCompanySettings(companyId) : undefined,
+  ]);
+}
+
 export async function statsNetProfitRoutesStep({ req, res }: { req: Request; res: Response }) {
   const companyId = req.session.currentCompanyId;
   if (!companyId) {
@@ -56,12 +73,11 @@ export async function statsNetProfitRoutesStep({ req, res }: { req: Request; res
 
   // All the report's raw inputs - company row, ledger accounts and the three
   // grouped balance maps - are loaded in ./netProfitDataLoad.
-  const [netPositionCurrency, reportData, companySettings] = await Promise.all([
+  const [netPositionCurrency, reportData] = await Promise.all([
     getNetPositionCurrencySummary(companyId, toDate),
     // Live P&L is as-of the Beirut business day. All-time supplier/creditor
     // and balance-sheet maps remain unchanged in the data loader.
     loadNetProfitData(companyId, toDate, businessToday),
-    storage.getCompanySettings(companyId),
   ]);
   const { companyRecord, companyAccounts, companyBaseCurrency, accountBalances, profitAndLossBalances } = reportData;
 
@@ -98,11 +114,11 @@ export async function statsNetProfitRoutesStep({ req, res }: { req: Request; res
   // basis, master openings with their side, each line counted once.
   // Supplier-partner companies exclude customers by design. Amounts not in
   // the ledger are reported in `notInLedger`, never in the totals.
-  const parties = await loadNetPositionParties(
+  const [parties, companySettings] = await loadNetProfitPartiesAndSettings(
     companyId,
-    useSharedNetPosition
-      ? standardNetPositionPartyOptions(toDate, "live")
-      : erpNetPositionPartyOptions("live", toDate, isSupplierPartner)
+    toDate,
+    useSharedNetPosition,
+    isSupplierPartner
   );
   // Ledger accounts a customer owns are left out: the engine rolls them
   // into the customer line added below.

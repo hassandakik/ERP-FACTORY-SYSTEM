@@ -1,14 +1,20 @@
 // Extracted from ./useFactoryPayrollDataModel.ts
+import { projectionDates } from "./utils";
 import { useState, useMemo } from "react";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useCompany } from "@/contexts/CompanyContext";
+import { companyQueryKey } from "@/lib/companyQueryScope";
+import { captureCompanyReadSnapshot, assertCompanyReadSnapshot } from "@/lib/companyCacheScope";
+import { useQuery } from "@tanstack/react-query";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useToast } from "@/hooks/use-toast";
-import { apiRequest } from "@/lib/queryClient";
+import { apiRequest, getQueryFn } from "@/lib/queryClient";
 import type { FactoryWorker } from "@shared/schema";
 import type { AttendanceEntry, CashAccount, PayrollGroup, PayrollRecord, PreviewWorkerRow } from "./types";
 
 export function useFactoryPayrollState() {
+  const { selectedCompany } = useCompany();
+  const companyId = selectedCompany?.id;
   const { formatDisplayDate } = useDateFormat();
   const { toast } = useToast();
   const recordChanges = useExistingRecordChangeAccess();
@@ -78,27 +84,23 @@ export function useFactoryPayrollState() {
   const isDeveloper = currentUser?.role === "Developer";
 
   const { data: payrolls, isLoading } = useQuery<PayrollRecord[]>({
-    queryKey: ["/api/factory/payrolls"],
-    queryFn: async () => {
-      const res = await fetch("/api/factory/payrolls", { credentials: "include" });
-      return res.json();
-    },
+    queryKey: companyQueryKey("/api/factory/payrolls", companyId),
+    enabled: !!companyId,
   });
 
   const { data: workers } = useQuery<FactoryWorker[]>({
-    queryKey: ["/api/factory/workers"],
-    queryFn: async () => {
-      const res = await fetch("/api/factory/workers", { credentials: "include" });
-      return res.json();
-    },
+    queryKey: companyQueryKey("/api/factory/workers", companyId, "picker"),
+    queryFn: (context) =>
+      getQueryFn<FactoryWorker[]>({ on401: "throw" })({
+        ...context,
+        queryKey: ["/api/factory/workers?profile=picker"],
+      }),
+    enabled: !!companyId && runOpen,
   });
 
   const { data: cashAccounts } = useQuery<CashAccount[]>({
-    queryKey: ["/api/factory/cash-accounts"],
-    queryFn: async () => {
-      const res = await fetch("/api/factory/cash-accounts", { credentials: "include" });
-      return res.json();
-    },
+    queryKey: companyQueryKey("/api/factory/cash-accounts", companyId),
+    enabled: !!companyId && (runOpen || payOpen || bulkPayOpen || fixAcctOpen),
     staleTime: 60_000,
     refetchOnWindowFocus: false,
   });
@@ -106,44 +108,25 @@ export function useFactoryPayrollState() {
   const activeWorkers = useMemo(() => workers?.filter((w) => w.active) || [], [workers]);
 
   // Projection: auto-compute date range from selected period
-  const projDates = useMemo(() => {
-    const now = new Date();
-    const pad = (n: number) => String(n).padStart(2, "0");
-    const fmtD = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-    if (projectionPeriod === "daily") {
-      const t = fmtD(now);
-      return { start: t, end: t };
-    }
-    if (projectionPeriod === "weekly") {
-      const s = new Date(now);
-      s.setDate(now.getDate() - 6);
-      return { start: fmtD(s), end: fmtD(now) };
-    }
-    if (projectionPeriod === "biweekly") {
-      const s = new Date(now);
-      s.setDate(now.getDate() - 13);
-      return { start: fmtD(s), end: fmtD(now) };
-    }
-    // monthly — first to last of current month
-    const first = new Date(now.getFullYear(), now.getMonth(), 1);
-    const last = new Date(now.getFullYear(), now.getMonth() + 1, 0);
-    return { start: fmtD(first), end: fmtD(last) };
-  }, [projectionPeriod]);
+  const projDates = useMemo(() => projectionDates(projectionPeriod), [projectionPeriod]);
 
-  const { data: projectionRows, isFetching: projectionFetching } = useQuery<PreviewWorkerRow[]>({
-    queryKey: ["/api/factory/payrolls/preview/projection", projDates.start, projDates.end],
-    queryFn: async () => {
-      const res = await apiRequest("POST", "/api/factory/payrolls/preview", {
+  const { data: projectionTotal, isFetching: projectionFetching } = useQuery<number>({
+    queryKey: companyQueryKey("/api/factory/payrolls", companyId, "projection", projDates.start, projDates.end),
+    enabled: !!companyId,
+    queryFn: async ({ signal }) => {
+      const scope = captureCompanyReadSnapshot();
+      assertCompanyReadSnapshot(scope);
+      const res = await apiRequest("POST", "/api/factory/payrolls/preview?summary=1", {
         periodStart: projDates.start,
         periodEnd: projDates.end,
       });
-      if (!res.ok) return [];
-      return res.json();
+      const summary: { net: number } = await res.json();
+      assertCompanyReadSnapshot(scope);
+      signal.throwIfAborted();
+      return summary.net;
     },
     staleTime: 5 * 60 * 1000,
-    // Keep the last valid projection visible during background refreshes or period changes.
-    // Never clear it to a loading placeholder after a successful response.
-    placeholderData: keepPreviousData,
+    placeholderData: (previous, query) => (query?.queryKey[1] === companyId ? previous : undefined),
     refetchOnWindowFocus: false,
   });
   return {
@@ -221,7 +204,7 @@ export function useFactoryPayrollState() {
     cashAccounts,
     activeWorkers,
     projDates,
-    projectionRows,
+    projectionTotal,
     projectionFetching,
   };
 }

@@ -1,8 +1,8 @@
-import { normalizeSearchText } from "@shared/searchNormalization";
 import type { Express, NextFunction, Request, Response } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { requireAuth } from "../../auth";
 import { pool } from "../../db";
+import { daybookRowFilters, factoryDaybookResultSql } from "./factoryDaybookResultSql";
 import { buildProductionDaybookCtes } from "./factoryProductionDaybookProjection";
 import { BONUS_VOUCHER_EXCLUSIONS_SQL_TEXT } from "./bonusDaybookVoucherExclusion";
 import { buildPaginationIntegrityConditions } from "../../services/factory/daybookSourceIntegrity";
@@ -107,30 +107,20 @@ export function registerFactoryDaybookPaginationRoutes(app: Express): void {
         `NOT EXISTS (SELECT 1 FROM factory_daybook_entries captured WHERE captured.company_id = v.company_id AND captured.reference_table = 'vouchers' AND captured.reference_id = v.id)`
       );
 
-      const outerConditions = [`dedup_rank = 1`];
-      if (search) {
-        const param = bind(`%${search}%`);
-        const compactParam = bind(`%${normalizeSearchText(search)}%`);
-        outerConditions.push(
-          `(
-            description ILIKE ${param}
-            OR "txType" ILIKE ${param}
-            OR regexp_replace(lower(COALESCE(description, '')), '[^[:alnum:]]+', '', 'g') LIKE ${compactParam}
-            OR regexp_replace(lower(COALESCE("txType", '')), '[^[:alnum:]]+', '', 'g') LIKE ${compactParam}
-          )`
-        );
-      }
-      if (optionalStatus === "exclude") outerConditions.push(`optional = false`);
-      else if (optionalStatus === "only") outerConditions.push(`optional = true`);
-      if (Number.isFinite(minAmount)) outerConditions.push(`"amountCurrency"::numeric >= ${bind(minAmount)}`);
-      if (Number.isFinite(maxAmount)) outerConditions.push(`"amountCurrency"::numeric <= ${bind(maxAmount)}`);
+      const outerConditions = daybookRowFilters({ search, optionalStatus, minAmount, maxAmount }, bind);
 
+      // Without a post-deduplication filter, keeping the newest invoice per
+      // reference cannot add or remove a transaction type.
+      const typesOnly = optionsOnly && outerConditions.length === 1;
       const includeProduction = (!txType || txType === "BALE_STOCK_ENTRY") && (!currencyCode || currencyCode === "USD");
       const productionCtes = includeProduction
-        ? buildProductionDaybookCtes({ companyParam, bind, startDate, endDate, currentUserId, elevatedRole, ownOnly })
+        ? buildProductionDaybookCtes(
+            { companyParam, bind, startDate, endDate, currentUserId, elevatedRole, ownOnly },
+            typesOnly
+          )
         : "";
-      const limitParam = bind(paginated ? limit : null);
-      const offsetParam = bind(paginated ? offset : 0);
+      const limitParam = optionsOnly ? null : bind(paginated ? limit : null);
+      const offsetParam = optionsOnly ? null : bind(paginated ? offset : 0);
 
       const query = `
           WITH ${productionCtes ? `${productionCtes},` : ""}
@@ -194,10 +184,15 @@ export function registerFactoryDaybookPaginationRoutes(app: Express): void {
                 f.tx_date
               ) AS sort_date
             FROM factory_daybook_entries f
-            LEFT JOIN vouchers live_voucher
-              ON f.reference_table = 'vouchers'
-             AND live_voucher.id = f.reference_id
-             AND live_voucher.deleted_at IS NULL
+            -- Limit the lookup to its unique voucher key. With the many source
+            -- integrity predicates, a plain outer join can rescan all vouchers
+            -- for each entry when the planner underestimates the surviving rows.
+            LEFT JOIN LATERAL (
+              SELECT v.* FROM vouchers v
+              WHERE f.reference_table = 'vouchers' AND v.id = f.reference_id
+                AND v.company_id = f.company_id AND v.deleted_at IS NULL
+              LIMIT 1
+            ) live_voucher ON TRUE
             LEFT JOIN factory_raw_stock offload_raw_stock
               ON f.tx_type = 'OFFLOAD_RAW_STOCK'
              AND offload_raw_stock.id = f.reference_id
@@ -236,47 +231,7 @@ export function registerFactoryDaybookPaginationRoutes(app: Express): void {
             FROM vouchers v
             WHERE ${voucherConditions.join(" AND ")}
           ),
-          combined AS (
-            SELECT * FROM real_rows
-            UNION ALL
-            SELECT * FROM synthetic_rows
-            ${includeProduction ? "UNION ALL SELECT * FROM production_rows" : ""}
-          ),
-          ranked AS (
-            SELECT
-              combined.*,
-              CASE
-                WHEN "txType" IN ('INVOICE','INVOICE_REVERTED','ORDER_VERIFIED','ORDER_CANCELLED') AND "referenceId" IS NOT NULL
-                  THEN ROW_NUMBER() OVER (PARTITION BY "txType", "referenceId" ORDER BY ABS(id) DESC)
-                ELSE 1
-              END AS dedup_rank
-            FROM combined
-          ),
-          filtered AS (
-            SELECT * FROM ranked WHERE ${outerConditions.join(" AND ")}
-          ),
-          page_rows AS (
-            SELECT
-              id, "companyId", "txDate", "txType", "referenceId", "referenceTable", description,
-              "metaJson", "currencyCode", "amountCurrency", "fxRateToUsd", "amountUsd", "effectiveDate",
-              "createdAt", "createdBy", optional, "voucherNumber", sort_date
-            FROM filtered
-            ORDER BY sort_date ${sortDirection}, ABS(id) ${sortDirection}, id ${sortDirection}
-            LIMIT ${limitParam} OFFSET ${offsetParam}
-          )
-          ${
-            optionsOnly
-              ? `SELECT DISTINCT "txType" FROM filtered WHERE "txType" <> 'WORKER_EDITED' ORDER BY "txType"`
-              : `SELECT
-            (SELECT COUNT(*)::int FROM filtered) AS total,
-            COALESCE(
-              (
-                SELECT jsonb_agg(to_jsonb(page_rows) - 'sort_date' ORDER BY sort_date ${sortDirection}, ABS(id) ${sortDirection}, id ${sortDirection})
-                FROM page_rows
-              ),
-              '[]'::jsonb
-            ) AS items`
-          }
+          ${factoryDaybookResultSql({ typesOnly, optionsOnly, includeProduction, outerConditions, sortDirection, limitParam, offsetParam })}
         `;
 
       const result = await pool.query(query, values);

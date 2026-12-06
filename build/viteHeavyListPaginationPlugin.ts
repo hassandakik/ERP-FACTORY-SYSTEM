@@ -21,6 +21,13 @@ function replaceExactly(source: string, before: string, after: string, label: st
   return source.slice(0, first) + after + source.slice(first + before.length);
 }
 
+function hasCompleteDaybookExport(family: string): boolean {
+  if (family.includes("factoryDaybookExportActions(fd)")) {
+    return family.includes("const rows = await fetchAllDaybookEntries(new URLSearchParams(context.queryParams));");
+  }
+  return /\(await fetchAllDaybookEntries\(new URLSearchParams\((?:\w+\.)?queryParams\)\)\)\.filter\(/.test(family);
+}
+
 function transformStockEntryShell(source: string): string {
   // The current StockEntryHistory page performs a direct paged query and already
   // forwards its search/date filters to the API. The older condensed view used
@@ -129,11 +136,7 @@ export function heavyListPaginationPlugin(): Plugin {
         // The complete-data exports and server-side filters are committed to the
         // source (split across extracted siblings); the rewrite only applies to
         // the older client-filtered model.
-        if (
-          /\(await fetchAllDaybookEntries\(new URLSearchParams\((?:\w+\.)?queryParams\)\)\)\.filter\(/.test(
-            readModuleFamilySource(normalizedId, source)
-          )
-        ) {
+        if (hasCompleteDaybookExport(readModuleFamilySource(normalizedId, source))) {
           return null;
         }
         return { code: transformFactoryDaybookModel(source), map: null };

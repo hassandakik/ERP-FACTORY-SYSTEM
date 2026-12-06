@@ -86,13 +86,10 @@ export async function computeNetProfitBalances({
   // of the containers table, so skip the container-based calculation to avoid double-counting.
   const isSpCompany = companyRecord?.companyType === "supplier_partner";
   // From the cut-over, Goods in Transit in the ledger carries the containers on the way.
-  const { value: stockOtwValue } = await readErpNetPositionOtw({
-    companyId,
-    asOf: toDate,
-    report: "live",
-    ledgerStock,
-    isSupplierPartner: isSpCompany,
-  });
+  const [{ value: stockOtwValue }, rental] = await Promise.all([
+    readErpNetPositionOtw({ companyId, asOf: toDate, report: "live", ledgerStock, isSupplierPartner: isSpCompany }),
+    computeRentalOutstanding(companyId, toDate, currentCfaRate, businessToday),
+  ]);
 
   if (stockOtwValue > 0) {
     snp1.forUsTotal = plusMoney(snp1.forUsTotal, stockOtwValue);
@@ -108,7 +105,6 @@ export async function computeNetProfitBalances({
   // Rental Outstanding (Tenant Receivables) is computed in
   // ./netProfitRentalSection, which returns the two figures rather than
   // reaching into these accumulators.
-  const rental = await computeRentalOutstanding(companyId, toDate, currentCfaRate, businessToday);
   if (rental.prepaidRent > 0.005) {
     const val = rental.prepaidRent;
     snp1.forUsTotal = round2(plusMoney(snp1.forUsTotal, val));

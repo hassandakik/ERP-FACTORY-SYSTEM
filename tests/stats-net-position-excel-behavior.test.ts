@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const harness = vi.hoisted(() => {
-  const selectResults: unknown[][] = [];
+  const selectResults: { value: string }[][] = [];
   const poolResults: unknown[][] = [];
   const workbooks: FakeWorkbook[] = [];
 
@@ -262,7 +262,8 @@ describe("net position Excel behavior", () => {
     // is no longer read by the ERP export.
     harness.poolResults.push([{ ledger_account_id: "1", debit_amount: "120", credit_amount: "20" }]);
     harness.companyStockValue.mockResolvedValue("40.00");
-    harness.selectResults.push([{ id: 90, grandTotal: "25", itemsTotal: "20", status: "OTW" }]);
+    // The OTW query returns a single aggregate row, including when no containers match.
+    harness.selectResults.push([{ value: "25.00" }]);
 
     const res = responseHarness();
     await route()({ session: { currentCompanyId: 4, userId: "admin-1", username: "admin" }, query: {} }, res);
@@ -290,7 +291,7 @@ describe("net position Excel behavior", () => {
 
   it("uses the historical stock valuation for an as-of export date", async () => {
     harness.poolResults.push([]);
-    harness.selectResults.push([]);
+    harness.selectResults.push([{ value: "0" }]);
     harness.companyStockValue.mockResolvedValue("30.00");
 
     const res = responseHarness();
@@ -306,7 +307,7 @@ describe("net position Excel behavior", () => {
       { ledger_account_id: "1", debit_amount: "0.2", credit_amount: "0" },
     ]);
     harness.companyStockValue.mockResolvedValue("0.46");
-    harness.selectResults.push([]);
+    harness.selectResults.push([{ value: "0" }]);
 
     const res = responseHarness();
     await route()({ session: { currentCompanyId: 4, userId: "admin-1" }, query: {} }, res);

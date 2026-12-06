@@ -1,3 +1,5 @@
+import { useMemo } from "react";
+import { getQueryFn } from "@/lib/queryClient";
 import { useQuery } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
 
@@ -128,13 +130,14 @@ export function useGoldenCoastFreshStartPresentation(input: {
       selectedCompany?.id ?? null,
       input.toDate || null,
     ],
-    queryFn: async () => {
+    queryFn: (context) => {
       const params = new URLSearchParams();
       if (input.toDate) params.set("toDate", input.toDate);
       const suffix = params.toString() ? `?${params.toString()}` : "";
-      const response = await fetch(`/api/stats/net-profit${suffix}`, { credentials: "include" });
-      if (!response.ok) throw new Error(`Failed to load Net Position (${response.status})`);
-      return response.json();
+      return getQueryFn<NetPositionResponse>({ on401: "throw" })({
+        ...context,
+        queryKey: [`/api/stats/net-profit${suffix}`],
+      });
     },
     enabled: isGoldenCoastFreshStart,
     staleTime: 30_000,
@@ -142,6 +145,9 @@ export function useGoldenCoastFreshStartPresentation(input: {
     retry: false,
   });
 
-  if (!isGoldenCoastFreshStart || accountId == null) return null;
-  return resolveGoldenCoastFreshStartPresentation(data, accountId);
+  return useMemo(
+    () =>
+      isGoldenCoastFreshStart && accountId != null ? resolveGoldenCoastFreshStartPresentation(data, accountId) : null,
+    [data, accountId, isGoldenCoastFreshStart]
+  );
 }

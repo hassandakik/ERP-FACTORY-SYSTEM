@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { getQueryFn, apiRequest, queryClient } from "@/lib/queryClient";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useCompany } from "@/contexts/CompanyContext";
 import type { InsuranceMember } from "./factoryinsurance/types";
@@ -55,7 +55,8 @@ export function useFactoryInsuranceState() {
   const extraChargeRequestRef = useRef<{ fingerprint: string; id: string } | null>(null);
 
   const { data: ledgerAccounts = [] } = useQuery<LedgerAccountOption[]>({
-    queryKey: ["/api/ledger-accounts?includeHidden=true&profile=picker"],
+    queryKey: ["/api/ledger-accounts?includeHidden=true&profile=picker", selectedCompany?.id],
+    enabled: !!selectedCompany,
     staleTime: 60_000,
     refetchOnWindowFocus: false,
   });
@@ -66,15 +67,13 @@ export function useFactoryInsuranceState() {
     [ledgerAccounts]
   );
   const { data: insExpenseBalance } = useQuery<{ balance: number }>({
-    queryKey: ["/api/accounts/ledger", insuranceExpenseAccount?.id, "balance"],
-    queryFn: async () => {
-      const res = await fetch(`/api/accounts/ledger/${insuranceExpenseAccount!.id}/balance`, {
-        credentials: "include",
-      });
-      if (!res.ok) throw new Error("Failed to fetch balance");
-      return res.json();
-    },
-    enabled: !!insuranceExpenseAccount?.id,
+    queryKey: ["/api/accounts/ledger", selectedCompany?.id, insuranceExpenseAccount?.id, "balance"],
+    queryFn: (context) =>
+      getQueryFn<{ balance: number }>({ on401: "throw" })({
+        ...context,
+        queryKey: [`/api/accounts/ledger/${insuranceExpenseAccount!.id}/balance`],
+      }),
+    enabled: !!selectedCompany && !!insuranceExpenseAccount?.id,
     staleTime: 30_000,
   });
 
@@ -132,15 +131,12 @@ export function useFactoryInsuranceState() {
     error: membersError,
   } = useQuery<InsuranceMember[]>({
     queryKey: ["/api/insurance/members", selectedCompany?.id, includeInactive],
-    queryFn: async () => {
-      const params = new URLSearchParams({ includeInactive: String(includeInactive) });
-      const res = await fetch(`/api/insurance/members?${params}`, { credentials: "include" });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body?.message || `Failed to load members (${res.status})`);
-      }
-      return res.json();
-    },
+    enabled: !!selectedCompany,
+    queryFn: (context) =>
+      getQueryFn<InsuranceMember[]>({ on401: "throw" })({
+        ...context,
+        queryKey: [`/api/insurance/members?includeInactive=${includeInactive}`],
+      }),
     staleTime: 5 * 60 * 1000,
     refetchOnWindowFocus: false,
   });

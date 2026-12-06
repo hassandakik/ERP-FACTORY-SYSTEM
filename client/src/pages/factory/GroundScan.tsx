@@ -1,10 +1,7 @@
-import { ScanLine, Trash2, AlertCircle, X, Package, Loader2, Upload, ServerCrash } from "lucide-react";
+import { ScanLine, Trash2, AlertCircle, Package, Loader2, Upload, ServerCrash } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { MobileBarcodeScanner } from "@/components/MobileBarcodeScanner";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ActionsTableHead } from "./ActionsTableHead";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -18,7 +15,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import { formatNumber } from "@/lib/formatNumber";
-import { StatusBadge } from "./groundscan/components/StatusBadge";
+import { GroundScanTable } from "./groundscan/components/GroundScanTable";
 import { GroundScanSection } from "./useGroundScanState";
 import { useGroundScanModel } from "./GroundScanModel";
 
@@ -173,82 +170,11 @@ export default function GroundScan() {
           <p className="text-sm">Scan a bale to add it to the list</p>
         </div>
       ) : (
-        <div className="ground-scan-table-shell rounded-md border overflow-x-auto">
-          <Table className="ground-scan-table">
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-8">#</TableHead>
-                <TableHead>Ref Code</TableHead>
-                <TableHead>Article Code</TableHead>
-                <TableHead>Product Name</TableHead>
-                <TableHead className="text-right">Weight (kg)</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Date Produced</TableHead>
-                <TableHead>Worker</TableHead>
-                <ActionsTableHead className="w-8" />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {gs.scannedBales.map((bale, idx) => (
-                <TableRow key={bale.refCode} data-testid={`row-ground-scan-${bale.refCode}`}>
-                  <TableCell className="text-muted-foreground text-xs">{gs.scannedBales.length - idx}</TableCell>
-                  <TableCell className="font-mono text-sm" data-testid={`text-ground-scan-ref-${bale.refCode}`}>
-                    {bale.refCode}
-                  </TableCell>
-                  <TableCell data-testid={`text-ground-scan-article-${bale.refCode}`}>
-                    {bale.articleCode ? (
-                      <Badge variant="outline">{bale.articleCode}</Badge>
-                    ) : (
-                      <span className="text-muted-foreground text-xs">—</span>
-                    )}
-                  </TableCell>
-                  <TableCell data-testid={`text-ground-scan-product-${bale.refCode}`}>{bale.productName}</TableCell>
-                  <TableCell className="text-right font-mono" data-testid={`text-ground-scan-weight-${bale.refCode}`}>
-                    {formatNumber(bale.weightKg, 2)}
-                  </TableCell>
-                  <TableCell data-testid={`text-ground-scan-status-${bale.refCode}`}>
-                    <StatusBadge status={bale.status} isInLoadingOrder={bale.isInLoadingOrder} />
-                  </TableCell>
-                  <TableCell
-                    className="text-sm text-muted-foreground"
-                    data-testid={`text-ground-scan-date-produced-${bale.refCode}`}
-                  >
-                    {bale.dateBaleProduced ? (
-                      (() => {
-                        const [y, m, d] = bale.dateBaleProduced.split("-");
-                        return `${d}/${m}/${y}`;
-                      })()
-                    ) : (
-                      <span className="text-muted-foreground">—</span>
-                    )}
-                  </TableCell>
-                  <TableCell
-                    className="text-sm text-muted-foreground"
-                    data-testid={`text-ground-scan-worker-${bale.refCode}`}
-                  >
-                    {bale.workerName ?? <span className="text-muted-foreground">—</span>}
-                  </TableCell>
-                  <TableCell>
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      className="ground-scan-remove"
-                      aria-label={`Remove scan ${bale.refCode}`}
-                      onClick={() => {
-                        const item = gs.serverItems.find((i) => i.reference_number === bale.refCode);
-                        if (item) gs.removeMutation.mutate(item.id);
-                      }}
-                      disabled={gs.removeMutation.isPending}
-                      data-testid={`button-ground-scan-remove-${bale.refCode}`}
-                    >
-                      <X className="h-4 w-4" />
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+        <GroundScanTable
+          scannedBales={gs.scannedBales}
+          onRemove={gs.removeScan}
+          removeDisabled={gs.removeMutation.isPending}
+        />
       )}
     </div>
   );

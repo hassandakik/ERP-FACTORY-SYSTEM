@@ -1,13 +1,9 @@
-import { eq, and, sql, isNull } from "drizzle-orm";
+import type { factoryContainers } from "@shared/schema";
 
-import { factorySuppliers, factoryContainers } from "@shared/schema";
-
-import { db } from "../../../db";
 import { buildBrokerStatement } from "../suppliers/broker";
-import { loadSupplierSettlementBalances } from "../suppliers/balance/settlementPools";
+import { loadSupplierSettlementReport } from "../suppliers/balance/settlementPools";
 import { MoneyDecimal, toMoney } from "../../../lib/money";
 import type { FactoryNetPositionAsOf } from "@shared/factoryNetPositionAsOf";
-import { netPositionRecordedThrough } from "../../../services/factory/netPositionAsOf";
 import { resolveStoredFxRate } from "../../../services/factory/currencyConversion";
 
 /**
@@ -113,18 +109,15 @@ export async function computeNetPositionSupplierBalances(
   ctx: NetPositionSupplierContext
 ): Promise<NetPositionSupplierBalances> {
   // ── 1. Factory supplier balances (What We Owe) ──────────────────────
-  const suppliersList = await db
-    .select()
-    .from(factorySuppliers)
-    .where(
-      and(
-        eq(factorySuppliers.companyId, ctx.companyId),
-        ctx.knownAt
-          ? netPositionRecordedThrough(sql`${factorySuppliers.createdAt}`, ctx.knownAt, "utc-naive-timestamp")
-          : sql`TRUE`
-      )
-    )
-    .orderBy(factorySuppliers.name);
+  const {
+    suppliersList,
+    containers: allContainersF,
+    balances: settlementBySupplier,
+  } = await loadSupplierSettlementReport(
+    ctx.companyId,
+    { includeOtw: true, asOf: ctx.asOf, knownAt: ctx.knownAt, configuredFxRates: {} },
+    ctx.contextOnly
+  );
 
   // Authoritative locked rate (USD) per supplier — same map rawStockReceiptRoutes.ts
   // builds, so "Factory Raw Material Stock" here can never disagree with the Raw
@@ -141,21 +134,6 @@ export async function computeNetPositionSupplierBalances(
     }
   }
 
-  const allContainersF = await db
-    .select()
-    .from(factoryContainers)
-    .where(
-      and(
-        eq(factoryContainers.companyId, ctx.companyId),
-        ctx.knownAt
-          ? sql`(${factoryContainers.deletedAt} IS NULL OR NOT ${netPositionRecordedThrough(sql`${factoryContainers.deletedAt}`, ctx.knownAt, "utc-naive-timestamp")})`
-          : isNull(factoryContainers.deletedAt),
-        ctx.knownAt
-          ? netPositionRecordedThrough(sql`${factoryContainers.createdAt}`, ctx.knownAt, "utc-naive-timestamp")
-          : sql`DATE(${factoryContainers.createdAt}) <= ${ctx.asOf}::date`
-      )
-    );
-
   if (ctx.contextOnly) {
     return {
       supplierLockedRateMapNp,
@@ -165,16 +143,6 @@ export async function computeNetPositionSupplierBalances(
       totalSupplierOverpayments: 0,
     };
   }
-
-  // Standalone suppliers: the inside Settlement Statement's currency pools with
-  // OTW containers included, the same figures as the Suppliers page card with
-  // "Include OTW" on. Each pool converts once at the Factory Settings rate.
-  const settlementBySupplier = await loadSupplierSettlementBalances(ctx.companyId, {
-    includeOtw: true,
-    asOf: ctx.asOf,
-    knownAt: ctx.knownAt,
-    configuredFxRates: {},
-  });
 
   // Brokers exactly as the Suppliers page identifies them (flagged broker or
   // has linked suppliers); linked suppliers roll into their broker.

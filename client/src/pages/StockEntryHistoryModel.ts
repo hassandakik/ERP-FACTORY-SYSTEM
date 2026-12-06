@@ -9,11 +9,14 @@ import { companyQueryKey } from "@/lib/companyQueryScope";
 import type { FactoryMyAccess } from "@shared/apiTypes";
 import { fetchProduction, type ProductionResponse } from "./factory/factoryProductionTargetsModel";
 import type { StockEntryWorker } from "./stockentryhistory/derived";
-import type { BaleDetail, GroupRow, StockEntryHistoryPage, StockEntryHistoryProps } from "./stockentryhistory/types";
+import type { GroupRow, StockEntryHistoryPage, StockEntryHistoryProps } from "./stockentryhistory/types";
 import { buildStockEntryWorkerGroups, buildStockEntryWorkerTargets } from "./stockEntryHistoryWorkerGroups";
-import { createStockEntryHistoryGroupBaleHelpers, groupKey } from "./stockentryhistory/groupBaleHelpers";
+import {
+  createStockEntryHistoryGroupBaleHelpers,
+  groupBalesQuery,
+  groupKey,
+} from "./stockentryhistory/groupBaleHelpers";
 import { useStockEntryHistoryMutations } from "./stockentryhistory/useStockEntryHistoryMutations";
-import { fetchAllStockEntryHistoryPages } from "./stockentryhistory/utils";
 
 export function useStockEntryHistoryModel({
   onActiveDateChange,
@@ -149,50 +152,23 @@ export function useStockEntryHistoryModel({
     [groups, workerTargets, workers]
   );
 
-  const expandedGroupBaleKeys = useMemo(
-    () => Array.from(expandedKeys).filter((key) => key.endsWith("-bales")),
-    [expandedKeys]
+  const expandedGroups = useMemo(
+    () =>
+      useLite && dateRangeValid && selectedCompany?.id
+        ? groups.filter(
+            (group) =>
+              expandedKeys.has(String(group.workerId ?? "unassigned")) && expandedKeys.has(groupKey(group) + "-bales")
+          )
+        : [],
+    [useLite, dateRangeValid, selectedCompany?.id, groups, expandedKeys]
   );
   const groupBaleQueries = useQueries({
-    queries: expandedGroupBaleKeys.map((key) => {
-      const baseKey = key.replace(/-bales$/, "");
-      const group = groups.find((item) => groupKey(item) === baseKey);
-      if (!group) {
-        return {
-          queryKey: ["stock-entry-history", selectedCompany?.id ?? "no-company", "missing-group", key],
-          queryFn: async () => [] as BaleDetail[],
-          enabled: false,
-        };
-      }
-
-      const groupParams = new URLSearchParams();
-      groupParams.set("startDate", group.stockEntryDate);
-      groupParams.set("endDate", group.stockEntryDate);
-      groupParams.set("scopeDate", "1");
-      groupParams.set("workerId", String(group.workerId ?? "null"));
-      groupParams.set("productId", String(group.productId ?? "null"));
-      groupParams.set("locationId", String(group.erpLocationId ?? "null"));
-      if (debouncedSearch.trim()) groupParams.set("search", debouncedSearch.trim());
-
-      return {
-        queryKey: companyQueryKey(
-          "/api/factory/bales/stock-entry-history/group",
-          selectedCompany?.id,
-          groupParams.toString()
-        ),
-        queryFn: (): Promise<BaleDetail[]> =>
-          fetchAllStockEntryHistoryPages(groupParams).then((rows) => rows.flatMap((item) => item.bales ?? [])),
-        staleTime: 0,
-        refetchOnWindowFocus: true,
-        enabled: useLite && Boolean(selectedCompany?.id),
-      };
-    }),
+    queries: expandedGroups.map((group) => groupBalesQuery(group, selectedCompany?.id, params)),
   });
 
   const { getGroupBales, resolveGroupBaleIds, isGroupBalesLoading } = createStockEntryHistoryGroupBaleHelpers({
     useLite,
-    expandedGroupBaleKeys,
-    groupBaleQueries,
+    groupBaleQueries: new Map(expandedGroups.map((group, index) => [groupKey(group), groupBaleQueries[index]])),
     queryClient,
     params,
     companyId: selectedCompany?.id,
@@ -240,6 +216,7 @@ export function useStockEntryHistoryModel({
     refetch,
     hasNextPage,
     isFetchingNextPage,
+    isFetching,
     fetchNextPage,
     firstPage,
     groups,

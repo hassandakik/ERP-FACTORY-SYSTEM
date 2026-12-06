@@ -1,4 +1,4 @@
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, isNull, sql, type SQL } from "drizzle-orm";
 import {
   factoryContainerCommissions,
   factoryContainers,
@@ -18,6 +18,7 @@ import {
 } from "../../../../services/factory/netPositionAsOf";
 import { voucherEntryCurrencyColumns } from "../../../../services/factory/voucherEntryCurrency";
 import { supplierUsdEquivalent, type SupplierUsdEquivalent } from "./supplierUsdEquivalent";
+import { indexSupplierRows, indexSupplierTransfers, supplierRows } from "./indexSupplierRows";
 import {
   buildSettlementStatementRow,
   computeSettlementCurrencyGroups,
@@ -31,20 +32,19 @@ export interface SupplierSettlementBalance extends SupplierUsdEquivalent {
   settlementBalances: { currencyCode: string; balance: string }[];
 }
 
-/**
- * Settlement pools for every supplier of a company, loaded in bulk with the
- * same filters the statement endpoint uses. `asOf` (YYYY-MM-DD) limits the
- * data to what existed on that date, for the historical Net Position.
- */
-export async function loadSupplierSettlementBalances(
-  companyId: number,
-  options: {
-    includeOtw: boolean;
-    asOf?: string | null;
-    knownAt?: FactoryNetPositionAsOf;
-    configuredFxRates: Readonly<Record<string, number>>;
-  }
-): Promise<Map<number, SupplierSettlementBalance>> {
+interface SettlementOptions {
+  includeOtw: boolean;
+  asOf?: string | null;
+  knownAt?: FactoryNetPositionAsOf;
+  configuredFxRates: Readonly<Record<string, number>>;
+}
+
+export async function loadSupplierSettlementBalances(companyId: number, options: SettlementOptions) {
+  return (await loadSupplierSettlementReport(companyId, options)).balances;
+}
+
+/** The report and its inventory valuations share one company- and date-scoped set of source rows. */
+export async function loadSupplierSettlementReport(companyId: number, options: SettlementOptions, contextOnly = false) {
   const { includeOtw, asOf, knownAt, configuredFxRates } = options;
   const seen = (column: typeof factoryContainers.createdAt) =>
     knownAt
@@ -52,18 +52,14 @@ export async function loadSupplierSettlementBalances(
       : asOf
         ? sql`DATE(${column}) <= ${asOf}::date`
         : sql`TRUE`;
+  const recordedByCutoff = (createdAt: SQL) =>
+    knownAt ? netPositionRecordedThrough(createdAt, knownAt, "utc-naive-timestamp") : undefined;
   const result = new Map<number, SupplierSettlementBalance>();
   const suppliersQuery = db
     .select()
     .from(factorySuppliers)
-    .where(
-      and(
-        eq(factorySuppliers.companyId, companyId),
-        knownAt
-          ? netPositionRecordedThrough(sql`${factorySuppliers.createdAt}`, knownAt, "utc-naive-timestamp")
-          : sql`TRUE`
-      )
-    );
+    .where(and(eq(factorySuppliers.companyId, companyId), recordedByCutoff(sql`${factorySuppliers.createdAt}`)))
+    .orderBy(factorySuppliers.name);
 
   const containerDate = (column: typeof factoryContainers.createdAt) => seen(column);
   const containersQuery = db
@@ -79,15 +75,18 @@ export async function loadSupplierSettlementBalances(
         containerDate(factoryContainers.createdAt)
       )
     );
+  if (contextOnly) {
+    const [suppliersList, containers] = await Promise.all([suppliersQuery, containersQuery]);
+    return { suppliersList, containers, balances: result };
+  }
+
   const commissionsQuery = db
     .select()
     .from(factoryContainerCommissions)
     .where(
       and(
         eq(factoryContainerCommissions.companyId, companyId),
-        knownAt
-          ? netPositionRecordedThrough(sql`${factoryContainerCommissions.createdAt}`, knownAt, "utc-naive-timestamp")
-          : sql`TRUE`
+        recordedByCutoff(sql`${factoryContainerCommissions.createdAt}`)
       )
     );
   // The statement treats an ARRIVED container with raw stock as OFFLOADED; the
@@ -142,9 +141,7 @@ export async function loadSupplierSettlementBalances(
       and(
         eq(factorySupplierPayments.companyId, companyId),
         asOf ? sql`${factorySupplierPayments.date} <= ${asOf}` : sql`TRUE`,
-        knownAt
-          ? netPositionRecordedThrough(sql`${factorySupplierPayments.createdAt}`, knownAt, "utc-naive-timestamp")
-          : sql`TRUE`
+        recordedByCutoff(sql`${factorySupplierPayments.createdAt}`)
       )
     );
   const voucherPaymentsQuery = db
@@ -190,9 +187,7 @@ export async function loadSupplierSettlementBalances(
       and(
         eq(factorySupplierFxTransfers.companyId, companyId),
         asOf ? sql`${factorySupplierFxTransfers.date} <= ${asOf}` : sql`TRUE`,
-        knownAt
-          ? netPositionRecordedThrough(sql`${factorySupplierFxTransfers.createdAt}`, knownAt, "utc-naive-timestamp")
-          : sql`TRUE`
+        recordedByCutoff(sql`${factorySupplierFxTransfers.createdAt}`)
       )
     );
 
@@ -224,23 +219,31 @@ export async function loadSupplierSettlementBalances(
     commissionsByContainer.set(cm.containerId, list);
   }
 
+  const containersBySupplier = indexSupplierRows(containers, (row) => row.supplierId);
+  const chargesBySupplier = indexSupplierRows(offloadCharges, (row) => row.supplierId);
+  const columnChargesBySupplier = indexSupplierRows(columnCharges, (row) => row.supplierId);
+  const paymentsBySupplier = indexSupplierRows(payments, (row) => row.supplierId);
+  const vouchersBySupplier = indexSupplierRows(voucherPayments, (row) => row.factorySupplierId);
+  const transfersBySupplier = indexSupplierTransfers(fxTransfers);
+
   for (const s of suppliersList) {
     const groups = computeSettlementCurrencyGroups({
       supplierId: s.id,
       openingBalance: s.openingBalance,
       isLinkedSupplier: !!s.parentId,
-      statement: containers
-        .filter((c) => c.supplierId === s.id)
-        .map((c) => buildSettlementStatementRow(c, commissionsByContainer.get(c.id) ?? [], false)),
+      statement: supplierRows(containersBySupplier, s.id).map((c) =>
+        buildSettlementStatementRow(c, commissionsByContainer.get(c.id) ?? [], false)
+      ),
       charges: [
-        ...offloadCharges.filter((oc) => oc.supplierId === s.id),
-        ...columnCharges
-          .filter((oc) => oc.supplierId === s.id)
-          .map((oc) => ({ amount: oc.amount, currencyCode: oc.currencyCode || "USD" })),
+        ...supplierRows(chargesBySupplier, s.id),
+        ...supplierRows(columnChargesBySupplier, s.id).map((oc) => ({
+          amount: oc.amount,
+          currencyCode: oc.currencyCode || "USD",
+        })),
       ],
-      payments: payments.filter((p) => p.supplierId === s.id),
-      voucherPayments: voucherPayments.filter((v) => v.factorySupplierId === s.id),
-      fxTransfers: fxTransfers.filter((t) => t.fromSupplierId === s.id || t.toSupplierId === s.id),
+      payments: supplierRows(paymentsBySupplier, s.id),
+      voucherPayments: supplierRows(vouchersBySupplier, s.id),
+      fxTransfers: supplierRows(transfersBySupplier, s.id),
     });
     const settlementBalances = groups.map((g) => ({ currencyCode: g.currencyCode, balance: g.netPayable }));
     result.set(s.id, {
@@ -249,5 +252,5 @@ export async function loadSupplierSettlementBalances(
       ...supplierUsdEquivalent(settlementBalances, configuredFxRates),
     });
   }
-  return result;
+  return { suppliersList, containers, balances: result };
 }

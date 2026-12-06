@@ -1,0 +1,284 @@
+{
+  "version": 1,
+  "dateUtc": "2026-12-04",
+  "branch": "feature/system-wide-performance-optimization",
+  "baseCommit": "93acd35bfa4fa15f59296f6f3ab28d04bddc6ccd",
+  "result": "PASS",
+  "scope": "Completion of system performance phases 2 through 5",
+  "phaseResults": [
+    {
+      "phase": 2,
+      "passed": 63,
+      "failed": 0,
+      "skipped": 0,
+      "evidence": "phase2.json"
+    },
+    {
+      "phase": 3,
+      "passed": 83,
+      "failed": 0,
+      "skipped": 0,
+      "evidence": "phase3.json"
+    },
+    {
+      "phase": 4,
+      "passed": 299,
+      "failed": 0,
+      "skipped": 0,
+      "evidence": "phase4.json"
+    },
+    {
+      "phase": 5,
+      "passed": 184,
+      "failed": 0,
+      "skipped": 0,
+      "evidence": "phase5.json"
+    }
+  ],
+  "testCountNote": "Counts are distinct within each phase; overlapping suites across phases are not presented as one unique total.",
+  "repositoryChecks": [
+    {
+      "check": "eslint",
+      "command": "node node_modules/eslint/bin/eslint.js client/src/pages/stockentryhistory/groupBaleHelpers.ts client/src/pages/stockentryhistory/utils.tsx server/routes/factory-payroll/reads.ts server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts server/routes/payroll/core/reads.ts server/services/payroll/productionBonusPayrollServiceHelpers.ts tests/factory-payroll-production-bonus-decision-coverage.test.ts tests/factory-stock-entry-history-pagination.database.test.ts tests/ui/inventory/stock-entry-history-pages.test.ts tests/ui/inventory/stock-entry-history.test.tsx tests/ui/inventory/stockEntryHistoryPage.tsx",
+      "exitCode": 0,
+      "seconds": 4.28,
+      "log": "/tmp/phases2-5-eslint.log"
+    },
+    {
+      "check": "format",
+      "command": "node node_modules/prettier/bin/prettier.cjs --check client/src/pages/stockentryhistory/groupBaleHelpers.ts client/src/pages/stockentryhistory/utils.tsx server/routes/factory-payroll/reads.ts server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts server/routes/payroll/core/reads.ts server/services/payroll/productionBonusPayrollServiceHelpers.ts tests/factory-payroll-production-bonus-decision-coverage.test.ts tests/factory-stock-entry-history-pagination.database.test.ts tests/ui/inventory/stock-entry-history-pages.test.ts tests/ui/inventory/stock-entry-history.test.tsx tests/ui/inventory/stockEntryHistoryPage.tsx",
+      "exitCode": 0,
+      "seconds": 1.29,
+      "log": "/tmp/phases2-5-format.log"
+    },
+    {
+      "check": "raw-sql",
+      "command": "node scripts/verify-raw-sql-allowlist.mjs",
+      "exitCode": 0,
+      "seconds": 20.71,
+      "log": "/tmp/phases2-5-raw-sql.log"
+    },
+    {
+      "check": "bandwidth",
+      "command": "npm run verify:bandwidth",
+      "exitCode": 0,
+      "seconds": 1.06,
+      "log": "/tmp/phases2-5-bandwidth.log"
+    },
+    {
+      "check": "performance-contract",
+      "command": "node scripts/verify-performance-certification.mjs",
+      "exitCode": 0,
+      "seconds": 0.1,
+      "log": "/tmp/phases2-5-performance-contract.log"
+    },
+    {
+      "check": "route-inventory",
+      "command": "node scripts/audit-ui-performance-routes.mjs --check",
+      "exitCode": 0,
+      "seconds": 0.9,
+      "log": "/tmp/phases2-5-route-inventory.log"
+    },
+    {
+      "check": "doc-index",
+      "command": "node scripts/audit-doc-index.mjs",
+      "exitCode": 0,
+      "seconds": 1.52,
+      "log": "/tmp/phases2-5-doc-index.log"
+    },
+    {
+      "check": "whitespace",
+      "command": "git diff --check",
+      "exitCode": 0,
+      "seconds": 0.05,
+      "log": "/tmp/phases2-5-whitespace.log"
+    },
+    {
+      "check": "final-operand-eslint",
+      "command": "node node_modules/eslint/bin/eslint.js server/services/payroll/productionBonusPayrollServiceHelpers.ts tests/factory-payroll-production-bonus-decision-coverage.test.ts",
+      "exitCode": 0,
+      "seconds": 2.3,
+      "log": "/tmp/phases2-5-final-operand-eslint.log"
+    },
+    {
+      "check": "final-operand-format",
+      "command": "node node_modules/prettier/bin/prettier.cjs --check server/services/payroll/productionBonusPayrollServiceHelpers.ts tests/factory-payroll-production-bonus-decision-coverage.test.ts",
+      "exitCode": 0,
+      "seconds": 0.7,
+      "log": "/tmp/phases2-5-final-operand-format.log"
+    },
+    {
+      "check": "final-raw-sql",
+      "command": "node scripts/verify-raw-sql-allowlist.mjs",
+      "exitCode": 0,
+      "seconds": 21.27,
+      "log": "/tmp/phases2-5-final-raw-sql.log"
+    }
+  ],
+  "typescript": {
+    "result": "PASS",
+    "programs": [
+      {
+        "check": "typescript-client",
+        "command": "node --max-old-space-size=4096 node_modules/.bin/tsc --noEmit -p /workspace/scratch/09ddb3c1b866/erp/artifacts/system-performance-phases2-5/tsconfig-client.json",
+        "environment": {
+          "GOMAXPROCS": "2",
+          "GOMEMLIMIT": "3GiB",
+          "GOGC": "100"
+        },
+        "scope": [
+          "client/src",
+          "shared"
+        ],
+        "exitCode": 0,
+        "seconds": 51.56,
+        "peakRssMiB": 3346,
+        "log": "/tmp/phases2-5-types-client.log",
+        "config": {
+          "extends": "/workspace/scratch/09ddb3c1b866/erp/tsconfig.json",
+          "compilerOptions": {
+            "tsBuildInfoFile": "/tmp/phases2-5-client.tsbuildinfo"
+          },
+          "include": [
+            "/workspace/scratch/09ddb3c1b866/erp/client/src/**/*",
+            "/workspace/scratch/09ddb3c1b866/erp/shared/**/*"
+          ]
+        }
+      },
+      {
+        "check": "typescript-server",
+        "command": "node --max-old-space-size=4096 node_modules/.bin/tsc --noEmit -p /workspace/scratch/09ddb3c1b866/erp/artifacts/system-performance-phases2-5/tsconfig-server.json",
+        "environment": {
+          "GOMAXPROCS": "2",
+          "GOMEMLIMIT": "3GiB",
+          "GOGC": "100"
+        },
+        "scope": [
+          "server",
+          "shared"
+        ],
+        "exitCode": 0,
+        "seconds": 104.21,
+        "peakRssMiB": 4904,
+        "log": "/tmp/phases2-5-types-server.log",
+        "config": {
+          "extends": "/workspace/scratch/09ddb3c1b866/erp/tsconfig.json",
+          "compilerOptions": {
+            "tsBuildInfoFile": "/tmp/phases2-5-server.tsbuildinfo"
+          },
+          "include": [
+            "/workspace/scratch/09ddb3c1b866/erp/server/**/*",
+            "/workspace/scratch/09ddb3c1b866/erp/shared/**/*"
+          ]
+        }
+      }
+    ],
+    "method": "Check all client/src and shared sources in one program, then all server and shared sources in another. Both temporary configurations extend the repository tsconfig.json and preserve its compiler options and exclusions. Only include roots and the incremental-cache destination differ. All original source roots are covered.",
+    "monolithicAttempts": [
+      {
+        "command": "npm run check",
+        "exitCode": 137,
+        "seconds": 42.3,
+        "log": "/tmp/phases2-5-types.log"
+      },
+      {
+        "command": "npm run check",
+        "environment": {
+          "GOMAXPROCS": "2",
+          "GOMEMLIMIT": "2GiB",
+          "GOGC": "50"
+        },
+        "exitCode": 137,
+        "seconds": 192.91,
+        "log": "/tmp/phases2-5-types-bounded.log"
+      }
+    ],
+    "limitNote": "The monolithic invocation was killed by the host with exit 137 and no TypeScript diagnostics, including the retry with bounded native-compiler memory/concurrency. The two complete source programs finished with zero diagnostics. The installed tsc is the Go-backed TypeScript 7.0.2 wrapper, so the package script Node heap setting does not constrain its native heap.",
+    "reproduction": "Create temporary configs within the repository extending tsconfig.json, with include roots client/src/**/* plus shared/**/*, or server/**/* plus shared/**/*, and distinct tsBuildInfoFile destinations. Run the listed compiler with GOMAXPROCS=2 GOMEMLIMIT=3GiB GOGC=100. Temporary configs were removed after verification."
+  },
+  "productionBuild": {
+    "command": "npm run build",
+    "exitCode": 0,
+    "seconds": 17.02,
+    "log": "/tmp/phases2-5-build.log"
+  },
+  "builtArtifactSha256": {
+    "dist/index.js": "ea57fa9377b1b78b52c8f0196a86322edcefd4be7108a79b15b25dcfea2a4796",
+    "dist/public/index.html": "b1d35e390dd7d517c049e6e659ddd56c5f76e5402e1299bec21a13abb94ec65c"
+  },
+  "changedApplicationChecks": {
+    "base": "93acd35bfa4fa15f59296f6f3ab28d04bddc6ccd",
+    "scope": "Changed application modules: function line count, complexity, nesting and parameters; application source-size policy. Import graph is outside this focused check.",
+    "functionFindings": [],
+    "source": [
+      {
+        "file": "client/src/pages/stockentryhistory/groupBaleHelpers.ts",
+        "lines": 95,
+        "sha256": "00c23b467589548db5efa6cc575b0387d504aef1503478703177e2a53fc6b420",
+        "status": "ok",
+        "reason": null
+      },
+      {
+        "file": "client/src/pages/stockentryhistory/utils.tsx",
+        "lines": 140,
+        "sha256": "583c04df591d7a848ebb0fe8fbad4caf1db0fc47b3c5fc75a499d1ebb2b950cf",
+        "status": "ok",
+        "reason": null
+      },
+      {
+        "file": "server/routes/factory-payroll/reads.ts",
+        "lines": 164,
+        "sha256": "e42f048ca39caa0829e784f1d54e380e86cea08720cabd082359888b6fd77b10",
+        "status": "ok",
+        "reason": null
+      },
+      {
+        "file": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts",
+        "lines": 332,
+        "sha256": "dcf466adfccb21a0a1ac8cb218e30846095602a3b23f5b38a38ab4284fa4f493",
+        "status": "warning",
+        "reason": null
+      },
+      {
+        "file": "server/routes/payroll/core/reads.ts",
+        "lines": 136,
+        "sha256": "df62d0e506ec95a1a32c74f61c0c3e3c2ccd46288c5df7b7c6b8bc9aed987c06",
+        "status": "ok",
+        "reason": null
+      },
+      {
+        "file": "server/services/payroll/productionBonusPayrollServiceHelpers.ts",
+        "lines": 235,
+        "sha256": "3c306b75b0ea3e20b336119ad3a91c9e0f4550a91a6360f6cf20d3b747d6846d",
+        "status": "ok",
+        "reason": null
+      }
+    ]
+  },
+  "changedTypeScriptSourceSha256": {
+    "client/src/pages/stockentryhistory/groupBaleHelpers.ts": "00c23b467589548db5efa6cc575b0387d504aef1503478703177e2a53fc6b420",
+    "client/src/pages/stockentryhistory/utils.tsx": "583c04df591d7a848ebb0fe8fbad4caf1db0fc47b3c5fc75a499d1ebb2b950cf",
+    "server/routes/factory-payroll/reads.ts": "e42f048ca39caa0829e784f1d54e380e86cea08720cabd082359888b6fd77b10",
+    "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts": "dcf466adfccb21a0a1ac8cb218e30846095602a3b23f5b38a38ab4284fa4f493",
+    "server/routes/payroll/core/reads.ts": "df62d0e506ec95a1a32c74f61c0c3e3c2ccd46288c5df7b7c6b8bc9aed987c06",
+    "server/services/payroll/productionBonusPayrollServiceHelpers.ts": "3c306b75b0ea3e20b336119ad3a91c9e0f4550a91a6360f6cf20d3b747d6846d",
+    "tests/factory-payroll-production-bonus-decision-coverage.test.ts": "4c8a249a4ee2601540fd4952a8a7cf964b5a60465b71736aab89b798ae60f4d4",
+    "tests/factory-stock-entry-history-pagination.database.test.ts": "2d71b8ffa24ffb2380def7ca67582b37c6c93d59bd13bdafc62cf8bf812b4d35",
+    "tests/ui/inventory/stock-entry-history-pages.test.ts": "0afe808013aa295dd4a4201c73960a0d31b8e78e290616d80a5f9aa16dee66e5",
+    "tests/ui/inventory/stock-entry-history.test.tsx": "1dd65030f04a08e0f0d350769de872072e009e8e490a44b082df298439220be1",
+    "tests/ui/inventory/stockEntryHistoryPage.tsx": "161067804e391d007517c00b7cf4bd91a0b232b1dec2b5061d3193a8f414f383"
+  },
+  "evidenceValidation": {
+    "currentSourceBindingsChecked": 91,
+    "sourceHashMismatches": 0,
+    "phase5TimingDistributionsChecked": 14,
+    "quantileMismatches": 0
+  },
+  "independentReviews": [
+    "History group identity, exact nullable SQL labels, safe parameter binding, legacy-response filtering and stable complete pagination reviewed; the newly found ordering defect was reproduced and corrected.",
+    "Payroll snapshot reviewed against the real attachment and manual-edit paths, company scoping, numeric text/null behavior, signed aggregates, status coverage, query batching and locking; ten added regression cases reproduced the defects and pass after correction.",
+    "Phase 3 baseline repository hashes and executed-module hashes verified separately; the executed copies had one additional trailing line feed, documented in phase3.json."
+  ],
+  "releaseState": "Verified and committed on the performance branch; production release measurements are a separate deployment verification step.",
+  "measurementNotes": "Local synthetic fixtures. Phase 3 measures aggregation stages; Phase 4 and Phase 5 database timings measure final handlers with real PostgreSQL. Isolated page fixtures use mocked network responses. Sample counts and baseline revisions are recorded per profile. Only the payroll-list timing was repeated after the final backend snapshot extension; unaffected Daybook and browser evidence retains its original source and artifact binding."
+}

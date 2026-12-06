@@ -26,7 +26,7 @@ vi.mock("@/contexts/CursorNavContext", async () => (await import("./pageMocks"))
 vi.mock("@/lib/queryClient", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/queryClient")>()),
   apiRequest: vi.fn(async (_method: string, url: string) => {
-    if (url !== "/api/factory/payrolls/preview") return { ok: true, json: async () => ({}) };
+    if (url !== "/api/factory/payrolls/preview?summary=1") return { ok: true, json: async () => ({}) };
     const rows = await new Promise((resolve) => preview.resolvers.push(resolve));
     return { ok: true, json: async () => rows };
   }),
@@ -87,7 +87,7 @@ describe("Factory payroll overview", () => {
     const total = await screen.findByTestId("stat-projection-total");
     expect(total).toHaveTextContent("—");
     await waitFor(() => expect(preview.resolvers).toHaveLength(1));
-    preview.resolvers[0]([{ net: 100 }, { net: 50 }]);
+    preview.resolvers[0]({ net: 150 });
     await waitFor(() => expect(total).toHaveTextContent("$150.00"));
 
     await user.click(screen.getByTestId("select-projection-period"));
@@ -95,7 +95,7 @@ describe("Factory payroll overview", () => {
     await waitFor(() => expect(preview.resolvers).toHaveLength(2));
     // Still calculating the new period: the previous amount stays.
     expect(total).toHaveTextContent("$150.00");
-    preview.resolvers[1]([{ net: 70 }]);
+    preview.resolvers[1]({ net: 70 });
     await waitFor(() => expect(total).toHaveTextContent("$70.00"));
   });
 

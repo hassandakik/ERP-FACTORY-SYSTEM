@@ -8,9 +8,10 @@
  * The "Total" figures disappear entirely when ERP cost permissions hide
  * daybook amounts.
  */
-import { Fragment, useEffect } from "react";
+import { Fragment, useEffect, useMemo } from "react";
 import { ChevronDown, ChevronRight, Eye } from "lucide-react";
 import { DaybookResults, DaybookTableState } from "@/components/daybook/DaybookFrame";
+import { DirectoryChunks } from "@/components/DirectoryChunks";
 import { PaginationBar } from "@/components/PaginationBar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -19,26 +20,15 @@ import { ErpListTable } from "@/erp-core";
 import { useClientTablePagination } from "@/hooks/use-client-table-pagination";
 import { formatNumber } from "@/lib/formatNumber";
 import { currencySymbol, formatTxType, getFactoryTxTypeBadge, mergeBaleEntries } from "./daybookUtils";
-import type { DaybookEntry, DisplayEntry } from "./types";
 import { FactoryDaybookEntryRow } from "./FactoryDaybookEntryRow";
 import type { CondensedRow, FactoryDaybookModel } from "./useFactoryDaybookModel";
 
 /** Groups shown per page; one group is one transaction type on one day. */
 const GROUPS_PER_PAGE = 100;
+// Groups render as several table bodies; each carries the table body styling.
+const BODY_CLASS = "text-foreground dark:[&_td]:border-border/70 dark:[&_tr]:border-border/70";
 
-function BaleSummaryRow({
-  row,
-  expandedEntries,
-  model,
-}: {
-  row: CondensedRow;
-  expandedEntries: DisplayEntry[];
-  model: FactoryDaybookModel;
-}) {
-  const mergedEntry =
-    expandedEntries.length > 0
-      ? mergeBaleEntries(expandedEntries.map((e) => (e as DisplayEntry)._source ?? (e as DaybookEntry)))
-      : undefined;
+function BaleSummaryRow({ row, model }: { row: CondensedRow; model: FactoryDaybookModel }) {
   return (
     <TableRow className="bg-muted/20">
       <TableCell className="sticky left-0 z-10 bg-inherit pl-16 text-sm">
@@ -53,7 +43,7 @@ function BaleSummaryRow({
               {formatNumber(row.totalAmountCurrency)}
             </span>
           )}
-          {mergedEntry && (
+          {row.entries.length > 0 && (
             <Button
               size="icon"
               variant="ghost"
@@ -62,7 +52,7 @@ function BaleSummaryRow({
               aria-label="View details"
               onClick={(e) => {
                 e.stopPropagation();
-                model.setViewEntry(mergedEntry);
+                model.setViewEntry(mergeBaleEntries(row.entries));
               }}
               data-testid="button-view-bale-summary"
             >
@@ -77,62 +67,93 @@ function BaleSummaryRow({
 
 function CondensedGroupRows({ row, model }: { row: CondensedRow; model: FactoryDaybookModel }) {
   const isExpanded = model.expandedRowKey === row.key;
-  const expandedEntries = isExpanded ? model.getEntriesForCondensedRow(row.key) : [];
   const { variant, className } = getFactoryTxTypeBadge(row.txType);
   const toggle = () => model.setExpandedRowKey(isExpanded ? null : row.key);
   return (
     <>
-      <TableRow
-        data-testid={`row-condensed-${row.date}-${row.txType}`}
-        // The whole row stays a mouse target; keyboard and screen-reader users get a real
-        // disclosure button in the first cell. aria-expanded is not valid on a plain table
-        // row (only treegrid rows), which the axe browser scan reports as aria-conditional-attr.
-        onClick={toggle}
-        className="cursor-pointer hover:bg-muted/40"
-      >
-        <TableCell className="sticky left-0 z-10 bg-inherit pl-10">
-          <button
-            type="button"
-            onClick={(event) => {
-              event.stopPropagation();
-              toggle();
-            }}
-            aria-expanded={isExpanded}
-            data-testid={`button-toggle-condensed-${row.date}-${row.txType}`}
-            className="flex min-w-0 items-center gap-2 rounded-sm text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            {isExpanded ? (
-              <ChevronDown className="h-3 w-3 shrink-0 text-muted-foreground" aria-hidden="true" />
-            ) : (
-              <ChevronRight className="h-3 w-3 shrink-0 text-muted-foreground" aria-hidden="true" />
+      <TableBody className={BODY_CLASS}>
+        <TableRow
+          data-testid={`row-condensed-${row.date}-${row.txType}`}
+          // The whole row stays a mouse target; keyboard and screen-reader users get a real
+          // disclosure button in the first cell. aria-expanded is not valid on a plain table
+          // row (only treegrid rows), which the axe browser scan reports as aria-conditional-attr.
+          onClick={toggle}
+          className="cursor-pointer hover:bg-muted/40"
+        >
+          <TableCell className="sticky left-0 z-10 bg-inherit pl-10">
+            <button
+              type="button"
+              onClick={(event) => {
+                event.stopPropagation();
+                toggle();
+              }}
+              aria-expanded={isExpanded}
+              data-testid={`button-toggle-condensed-${row.date}-${row.txType}`}
+              className="flex min-w-0 items-center gap-2 rounded-sm text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              {isExpanded ? (
+                <ChevronDown className="h-3 w-3 shrink-0 text-muted-foreground" aria-hidden="true" />
+              ) : (
+                <ChevronRight className="h-3 w-3 shrink-0 text-muted-foreground" aria-hidden="true" />
+              )}
+              <Badge variant={variant} className={className}>
+                {formatTxType(row.txType)}
+              </Badge>
+              <span className="sr-only"> on {row.date}</span>
+            </button>
+          </TableCell>
+          <TableCell className="text-right font-mono text-sm text-muted-foreground tabular-nums">{row.count}</TableCell>
+          <TableCell className="text-right font-mono font-medium tabular-nums">
+            {model.showAmounts && (
+              <>
+                {currencySymbol(row.currencyCode)}
+                {formatNumber(row.totalAmountCurrency)}
+                {row.currencyCode !== "USD" && <div className="text-xs text-muted-foreground">{row.currencyCode}</div>}
+              </>
             )}
-            <Badge variant={variant} className={className}>
-              {formatTxType(row.txType)}
-            </Badge>
-            <span className="sr-only"> on {row.date}</span>
-          </button>
-        </TableCell>
-        <TableCell className="text-right font-mono text-sm text-muted-foreground tabular-nums">{row.count}</TableCell>
-        <TableCell className="text-right font-mono font-medium tabular-nums">
-          {model.showAmounts && (
-            <>
-              {currencySymbol(row.currencyCode)}
-              {formatNumber(row.totalAmountCurrency)}
-              {row.currencyCode !== "USD" && <div className="text-xs text-muted-foreground">{row.currencyCode}</div>}
-            </>
-          )}
-        </TableCell>
-      </TableRow>
+          </TableCell>
+        </TableRow>
+      </TableBody>
       {isExpanded && row.txType === "BALE_STOCK_ENTRY" && (
-        <BaleSummaryRow row={row} expandedEntries={expandedEntries} model={model} />
+        <TableBody className={BODY_CLASS}>
+          <BaleSummaryRow row={row} model={model} />
+        </TableBody>
       )}
-      {isExpanded &&
-        row.txType !== "BALE_STOCK_ENTRY" &&
-        expandedEntries.map((entry) => (
-          <FactoryDaybookEntryRow key={(entry as DisplayEntry)._vKey ?? entry.id} entry={entry} model={model} />
-        ))}
+      {isExpanded && row.txType !== "BALE_STOCK_ENTRY" && (
+        <DirectoryChunks
+          table
+          columns={3}
+          chunkClassName={BODY_CLASS}
+          count={row.entries.length}
+          render={(start, end) =>
+            row.entries
+              .slice(start, end)
+              .map((entry) => <FactoryDaybookEntryRow key={entry.id} entry={entry} model={model} />)
+          }
+        />
+      )}
     </>
   );
+}
+
+function groupsByDate(rows: CondensedRow[]) {
+  const dateGroups = new Map<string, CondensedRow[]>();
+  for (const row of rows) {
+    if (!dateGroups.has(row.date)) dateGroups.set(row.date, []);
+    dateGroups.get(row.date)!.push(row);
+  }
+  return dateGroups;
+}
+
+function currencyTotalsByDate(rows: CondensedRow[]) {
+  const days = new Map<string, Map<string, number>>();
+  for (const row of rows) {
+    const totals = days.get(row.date) ?? new Map<string, number>();
+    totals.set(row.currencyCode, (totals.get(row.currencyCode) ?? 0) + row.totalAmountCurrency);
+    days.set(row.date, totals);
+  }
+  // Each day lists its currencies in a stable order.
+  return new Map([...days].map(([date, totals]) => [date, [...totals].sort(([a], [b]) => a.localeCompare(b))]));
 }
 
 export function FactoryDaybookTable({ model }: { model: FactoryDaybookModel }) {
@@ -144,19 +165,9 @@ export function FactoryDaybookTable({ model }: { model: FactoryDaybookModel }) {
     resetPage();
   }, [resetPage, periodFilter.fromDate, periodFilter.toDate, txTypeFilter, statusFilter, searchQuery]);
 
-  const dateGroups = new Map<string, CondensedRow[]>();
-  for (const row of pagination.paginate(condensedRows)) {
-    if (!dateGroups.has(row.date)) dateGroups.set(row.date, []);
-    dateGroups.get(row.date)!.push(row);
-  }
-  // Date separators summarize the complete authorized, filtered result rather
-  // than whichever groups happen to fall on the current client page.
-  const currencyTotalsByDate = new Map<string, Map<string, number>>();
-  for (const row of condensedRows) {
-    const totals = currencyTotalsByDate.get(row.date) ?? new Map<string, number>();
-    totals.set(row.currencyCode, (totals.get(row.currencyCode) ?? 0) + row.totalAmountCurrency);
-    currencyTotalsByDate.set(row.date, totals);
-  }
+  const { paginate } = pagination;
+  const dateGroups = useMemo(() => groupsByDate(paginate(condensedRows)), [paginate, condensedRows]);
+  const dayTotals = useMemo(() => currencyTotalsByDate(condensedRows), [condensedRows]);
   const showState = isLoading || isError || filteredEntries.length === 0;
 
   return (
@@ -201,6 +212,7 @@ export function FactoryDaybookTable({ model }: { model: FactoryDaybookModel }) {
       ) : (
         <ErpListTable
           pageKey="factory-daybook-condensed"
+          className="text-foreground dark:[&_td]:border-border/70 dark:[&_tr]:border-border/70"
           scrollLabel="Condensed factory daybook"
           // Phones restack rows as cards; the Factory phone regression forbids sideways table scroll.
           mobileLayout="cards"
@@ -221,41 +233,36 @@ export function FactoryDaybookTable({ model }: { model: FactoryDaybookModel }) {
               </TableHead>
             </TableRow>
           </TableHeader>
-          <TableBody className="text-foreground dark:[&_td]:border-border/70 dark:[&_tr]:border-border/70">
-            {Array.from(dateGroups.entries()).map(([date, rows]) => {
-              const dayCurrencyTotals = [...(currencyTotalsByDate.get(date)?.entries() ?? [])].sort(([a], [b]) =>
-                a.localeCompare(b)
-              );
-              return (
-                <Fragment key={date}>
-                  <TableRow className="bg-muted/30 font-semibold hover:bg-muted/50" data-testid={`row-date-${date}`}>
-                    <TableCell className="sticky left-0 z-10 bg-inherit pl-4 text-sm font-semibold">
-                      {formatDisplayDate(date + "T00:00:00")}
-                    </TableCell>
-                    <TableCell />
-                    <TableCell className="text-right font-mono font-semibold tabular-nums">
-                      {showAmounts && (
-                        <div className="space-y-0.5">
-                          {dayCurrencyTotals.map(([currency, total]) => (
-                            <div key={currency} className="whitespace-nowrap">
-                              {currencySymbol(currency)}
-                              {formatNumber(total)}
-                              {currency !== "USD" && (
-                                <span className="ml-1 text-xs text-muted-foreground">{currency}</span>
-                              )}
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </TableCell>
-                  </TableRow>
-                  {rows.map((row) => (
-                    <CondensedGroupRows key={row.key} row={row} model={model} />
-                  ))}
-                </Fragment>
-              );
-            })}
-          </TableBody>
+          {Array.from(dateGroups.entries()).map(([date, rows]) => (
+            <Fragment key={date}>
+              <TableBody className={BODY_CLASS}>
+                <TableRow className="bg-muted/30 font-semibold hover:bg-muted/50" data-testid={`row-date-${date}`}>
+                  <TableCell className="sticky left-0 z-10 bg-inherit pl-4 text-sm font-semibold">
+                    {formatDisplayDate(date + "T00:00:00")}
+                  </TableCell>
+                  <TableCell />
+                  <TableCell className="text-right font-mono font-semibold tabular-nums">
+                    {showAmounts && (
+                      <div className="space-y-0.5">
+                        {dayTotals.get(date)!.map(([currency, total]) => (
+                          <div key={currency} className="whitespace-nowrap">
+                            {currencySymbol(currency)}
+                            {formatNumber(total)}
+                            {currency !== "USD" && (
+                              <span className="ml-1 text-xs text-muted-foreground">{currency}</span>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </TableCell>
+                </TableRow>
+              </TableBody>
+              {rows.map((row) => (
+                <CondensedGroupRows key={row.key} row={row} model={model} />
+              ))}
+            </Fragment>
+          ))}
         </ErpListTable>
       )}
     </DaybookResults>

@@ -1,11 +1,17 @@
 // Extracted from ./useFactoryWorkersModel.tsx
-import { searchAny } from "@shared/searchNormalization";
+import { normalizeSearchText } from "@shared/searchNormalization";
 import { useMemo } from "react";
 import { queryClient } from "@/lib/queryClient";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import type { FactoryWorker } from "@shared/schema";
 import { useFactoryWorkersRosterModel } from "./useFactoryWorkersRosterModel";
 import { getErrorMessage } from "./factoryWorkerErrors";
+
+function parseCodeNumber(code: string | null | undefined): number {
+  if (!code) return Infinity;
+  const m = code.match(/(\d+)$/);
+  return m ? parseInt(m[1], 10) : Infinity;
+}
 
 export function useFactoryWorkersHandlers() {
   const r = useFactoryWorkersRosterModel();
@@ -94,12 +100,6 @@ export function useFactoryWorkersHandlers() {
     }
   };
 
-  function parseCodeNumber(code: string | null | undefined): number {
-    if (!code) return Infinity;
-    const m = code.match(/(\d+)$/);
-    return m ? parseInt(m[1], 10) : Infinity;
-  }
-
   // Unique option lists derived from the full worker roster
   const uniquePositions = useMemo(
     () => [...new Set((r.workers ?? []).map((w) => w.position).filter(Boolean))].sort() as string[],
@@ -138,64 +138,70 @@ export function useFactoryWorkersHandlers() {
     r.setAdvanceFilter("all");
   };
 
+  const orderedWorkers = useMemo(
+    () => [...(r.workers ?? [])].sort((a, b) => parseCodeNumber(a.employeeCode) - parseCodeNumber(b.employeeCode)),
+    [r.workers]
+  );
+  const needle = normalizeSearchText(r.searchQuery);
+  const searching = !!needle;
+  const searchIndex = useMemo(() => {
+    if (!searching) return null;
+    return new Map(
+      orderedWorkers.map((w) => [
+        w.id,
+        [
+          w.fullName,
+          w.employeeCode,
+          w.position,
+          w.department,
+          w.phone1,
+          w.city,
+          w.country,
+          w.salaryType,
+          w.nationality,
+        ].map(normalizeSearchText),
+      ])
+    );
+  }, [orderedWorkers, searching]);
   const filteredWorkers = useMemo(() => {
-    if (!r.workers) return [];
-    return r.workers
-      .filter((w) => {
-        if (r.statusFilter === "Active" && !w.active) return false;
-        if (r.statusFilter === "Inactive" && w.active) return false;
+    return orderedWorkers.filter((w) => {
+      if (r.statusFilter === "Active" && !w.active) return false;
+      if (r.statusFilter === "Inactive" && w.active) return false;
+      if (needle && !searchIndex?.get(w.id)?.some((value) => value.includes(needle))) return false;
+      // ── Column filters ─────────────────────────────────────────────
+      if (r.positionFilter !== "all" && w.position !== r.positionFilter) return false;
+      if (r.locationFilter !== "all") {
+        const loc = w.city || w.country || "";
+        if (loc !== r.locationFilter) return false;
+      }
+      if (r.nationalityFilter !== "all" && w.nationality !== r.nationalityFilter) return false;
+      if (r.salaryTypeFilter !== "all" && w.salaryType !== r.salaryTypeFilter) return false;
 
-        // ── Text search ────────────────────────────────────────────────
-        if (r.searchQuery) {
-          const matches = searchAny(
-            r.searchQuery,
-            w.fullName,
-            w.employeeCode,
-            w.position,
-            w.department,
-            w.phone1,
-            w.city,
-            w.country,
-            w.salaryType,
-            w.nationality
-          );
-          if (!matches) return false;
+      if (r.salaryRangeFilter !== "all") {
+        const salary = parseFloat(w.baseSalary || "0");
+        if (r.salaryRangeFilter === "5000+") {
+          // "$5,000 and above" — inclusive lower bound
+          if (salary < 5000) return false;
+        } else {
+          // Half-open interval [lo, hi): "Under $500" means salary < 500
+          const [lo, hi] = r.salaryRangeFilter.split("-").map(Number);
+          if (salary < lo || salary >= hi) return false;
         }
+      }
 
-        // ── Column filters ─────────────────────────────────────────────
-        if (r.positionFilter !== "all" && w.position !== r.positionFilter) return false;
-        if (r.locationFilter !== "all") {
-          const loc = w.city || w.country || "";
-          if (loc !== r.locationFilter) return false;
-        }
-        if (r.nationalityFilter !== "all" && w.nationality !== r.nationalityFilter) return false;
-        if (r.salaryTypeFilter !== "all" && w.salaryType !== r.salaryTypeFilter) return false;
+      if (r.transportFilter === "has" && !(parseFloat(w.transportAllowance || "0") > 0)) return false;
+      if (r.transportFilter === "none" && parseFloat(w.transportAllowance || "0") > 0) return false;
 
-        if (r.salaryRangeFilter !== "all") {
-          const salary = parseFloat(w.baseSalary || "0");
-          if (r.salaryRangeFilter === "5000+") {
-            // "$5,000 and above" — inclusive lower bound
-            if (salary < 5000) return false;
-          } else {
-            // Half-open interval [lo, hi): "Under $500" means salary < 500
-            const [lo, hi] = r.salaryRangeFilter.split("-").map(Number);
-            if (salary < lo || salary >= hi) return false;
-          }
-        }
+      if (r.advanceFilter === "has" && !(parseFloat(w.pendingAdvanceBalance || "0") > 0)) return false;
+      if (r.advanceFilter === "none" && parseFloat(w.pendingAdvanceBalance || "0") > 0) return false;
 
-        if (r.transportFilter === "has" && !(parseFloat(w.transportAllowance || "0") > 0)) return false;
-        if (r.transportFilter === "none" && parseFloat(w.transportAllowance || "0") > 0) return false;
-
-        if (r.advanceFilter === "has" && !(parseFloat(w.pendingAdvanceBalance || "0") > 0)) return false;
-        if (r.advanceFilter === "none" && parseFloat(w.pendingAdvanceBalance || "0") > 0) return false;
-
-        return true;
-      })
-      .sort((a, b) => parseCodeNumber(a.employeeCode) - parseCodeNumber(b.employeeCode));
+      return true;
+    });
   }, [
-    r.workers,
+    orderedWorkers,
+    searchIndex,
+    needle,
     r.statusFilter,
-    r.searchQuery,
     r.positionFilter,
     r.locationFilter,
     r.nationalityFilter,

@@ -1,0 +1,122 @@
+/**
+ * Phase 8 measurement harness (temporary; source archived under
+ * docs/archive/performance/system-performance-phases7-10/harness/).
+ * Mounts the real Ground Scan and Daily Scan pages with large populated lists
+ * and times typed keystrokes in the scan input.
+ */
+import React, { Profiler } from "react";
+import { act, fireEvent, screen } from "@testing-library/react";
+import { vi } from "vitest";
+import GroundScan from "@/pages/factory/GroundScan";
+import DailyScan from "@/pages/factory/DailyScan";
+import { renderPage } from "./pageHarness";
+
+const ROWS = Number(process.env.PHASE8_ROWS ?? 2000);
+const KEYS = 20;
+
+function groundItem(i: number) {
+  return {
+    id: i,
+    location_id: null,
+    reference_number: `BL-${String(i).padStart(5, "0")}`,
+    article_code: `ART-${i % 40}`,
+    product_name: `Product ${i % 90}`,
+    weight_kg: "50.5",
+    status: "IN_STOCK",
+    is_in_loading_order: false,
+    scanned_at: "2026-11-30T08:00:00Z",
+    date_bale_produced: "2026-11-01",
+    worker_name: "Mwila",
+  };
+}
+
+function dayBale(i: number) {
+  const scanned = i % 2 === 0;
+  return {
+    id: i,
+    reference_number: `REF-${i}`,
+    article_code: `ART-${i % 40}`,
+    product_name: `Product ${i % 90}`,
+    weight_kg: "50.5",
+    status: i % 7 === 0 ? "sold" : "in_stock",
+    is_in_loading_order: false,
+    is_deleted: false,
+    date_bale_produced: "2026-09-23",
+    worker_name: "Ali",
+    scan_id: scanned ? 100000 + i : null,
+    scanned_at: scanned ? "2026-09-23T09:15:00Z" : null,
+  };
+}
+
+function percentile(values: number[], p: number) {
+  const sorted = [...values].sort((a, b) => a - b);
+  return sorted[Math.min(sorted.length - 1, Math.ceil((p / 100) * sorted.length) - 1)];
+}
+
+async function typeAndMeasure(testId: string, commits: { n: number }) {
+  const input = screen.getByTestId(testId) as HTMLInputElement;
+  const samples: number[] = [];
+  commits.n = 0;
+  let value = "";
+  for (let k = 0; k < KEYS; k++) {
+    value += String.fromCharCode(65 + (k % 26));
+    const t0 = performance.now();
+    act(() => {
+      fireEvent.change(input, { target: { value } });
+    });
+    samples.push(performance.now() - t0);
+  }
+  return { median: percentile(samples, 50), p95: percentile(samples, 95), commitsPerKey: commits.n / KEYS };
+}
+
+const results: Record<string, unknown> = {};
+
+afterAll(() => {
+  require("node:fs").writeFileSync(
+    process.env.HARNESS_OUT ?? "/dev/stdout",
+    JSON.stringify({ rows: ROWS, keys: KEYS, ...results }, null, 1)
+  );
+});
+
+describe("phase 8 keystroke harness", () => {
+  it("Ground Scan", async () => {
+    const commits = { n: 0 };
+    renderPage(
+      <Profiler id="gs" onRender={() => commits.n++}>
+        <GroundScan />
+      </Profiler>,
+      {
+        appMode: "factory",
+        route: "/factory/bale-stock-entry",
+        api: (fake) => {
+          fake.get("/api/factory/stock-entry/in-stock-locations", []);
+          fake.get("/api/factory/ground-scan-items", Array.from({ length: ROWS }, (_, i) => groundItem(i + 1)));
+        },
+      }
+    );
+    await screen.findByTestId("row-ground-scan-BL-00001", undefined, { timeout: 30000 });
+    results.groundScan = await typeAndMeasure("input-ground-scan", commits);
+  }, 120000);
+
+  it("Daily Scan", async () => {
+    const commits = { n: 0 };
+    renderPage(
+      <Profiler id="ds" onRender={() => commits.n++}>
+        <DailyScan />
+      </Profiler>,
+      {
+        appMode: "factory",
+        route: "/factory/bale-stock-entry",
+        api: (fake) => {
+          fake.get("/api/factory/daily-bale-scans", Array.from({ length: ROWS }, (_, i) => dayBale(i + 1)));
+        },
+      }
+    );
+    await screen.findByText("REF-1", undefined, { timeout: 30000 });
+    fireEvent.click(screen.getByTestId("button-toggle-scanned-section"));
+    await screen.findByText("REF-2");
+    results.dailyScan = await typeAndMeasure("input-daily-scan-ref", commits);
+  }, 120000);
+});
+
+vi.setConfig({ testTimeout: 120000 });

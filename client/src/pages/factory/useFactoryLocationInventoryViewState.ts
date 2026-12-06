@@ -10,8 +10,8 @@ import { companyQueryKey } from "@/lib/companyQueryScope";
 import { getApiRequest } from "@/lib/factoryApi";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useToast } from "@/hooks/use-toast";
-import { useReactToPrint } from "react-to-print";
 import { useLabelDesignColors } from "@/hooks/useLabelDesignColors";
+import { usePrintAllRows } from "@/components/PrintAllRows";
 import type {
   FactoryBaleProduct,
   FactoryProformaLine,
@@ -53,7 +53,6 @@ export function useFactoryLocationInventoryViewState() {
   const [prodSortField, setProdSortField] = useView<SortField>("prodSortField", "name");
   const [prodSortDir, setProdSortDir] = useView<SortDir>("prodSortDir", "asc");
   const [, navigate] = useLocation();
-  const printRef = useRef<HTMLDivElement>(null);
   const { formatAmount } = useCurrencyContext();
   const { toast } = useToast();
   const appMode = useAppMode();
@@ -123,7 +122,7 @@ export function useFactoryLocationInventoryViewState() {
     pendingFn: (() => void) | null;
   }>({ open: false, items: [], pendingFn: null });
 
-  const handlePrint = useReactToPrint({ contentRef: printRef });
+  const { printRef, printingAll, handlePrint } = usePrintAllRows();
 
   const {
     myAccess,
@@ -240,6 +239,7 @@ export function useFactoryLocationInventoryViewState() {
     overloadWarning,
     setOverloadWarning,
     handlePrint,
+    printingAll,
     locations,
     locationsLoading,
     myAccess,

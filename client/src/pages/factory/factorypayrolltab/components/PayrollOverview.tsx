@@ -45,7 +45,6 @@ export function PayrollOverview({ payroll }: { payroll: FactoryPayrollState }) {
     isDeveloper,
     payrolls,
     isLoading,
-    projectionRows,
     projectionTotal,
     payrollGroups,
     toggleGroup,
@@ -146,7 +145,7 @@ export function PayrollOverview({ payroll }: { payroll: FactoryPayrollState }) {
                 data-testid="stat-projection-total"
                 aria-live="polite"
               >
-                {projectionRows === undefined ? "—" : formatUsd(projectionTotal, 2)}
+                {projectionTotal === undefined ? "—" : formatUsd(projectionTotal, 2)}
               </p>
             </div>
           </>

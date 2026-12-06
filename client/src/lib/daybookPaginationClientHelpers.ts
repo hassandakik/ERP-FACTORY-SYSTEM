@@ -1,4 +1,5 @@
 // Extracted from ./daybookPaginationClient.ts
+import { assertCompanyReadSnapshot, captureCompanyReadSnapshot } from "./companyCacheScope";
 import { type PaginationEnvelope } from "./progressivePagination";
 
 export const ENDPOINT = "/api/factory/daybook";
@@ -63,6 +64,8 @@ export async function fetchAllDaybookEntries(
   baseParams: URLSearchParams,
   signal?: AbortSignal
 ): Promise<PaginatedDaybookEntry[]> {
+  const scope = captureCompanyReadSnapshot();
+  assertCompanyReadSnapshot(scope);
   const fetchOptions: RequestInit = signal ? { credentials: "include", signal } : { credentials: "include" };
   const firstResponse = await fetch(actionUrl(baseParams, 1), fetchOptions);
   if (!firstResponse.ok) {
@@ -77,6 +80,7 @@ export async function fetchAllDaybookEntries(
   const expectedTotal = typeof first.total === "number" && Number.isFinite(first.total) ? first.total : null;
 
   for (let page = 2; page <= totalPages; page += 1) {
+    assertCompanyReadSnapshot(scope);
     const response = await fetch(actionUrl(baseParams, page), fetchOptions);
     if (!response.ok) {
       const body = await response.json().catch(() => ({}));
@@ -98,5 +102,6 @@ export async function fetchAllDaybookEntries(
     throw new Error("Daybook changed while loading; refresh to get a consistent list");
   }
 
+  assertCompanyReadSnapshot(scope);
   return entries;
 }

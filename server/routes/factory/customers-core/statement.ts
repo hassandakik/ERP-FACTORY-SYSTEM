@@ -54,43 +54,56 @@ export function registerFactoryCustomerStatementRoutes(app: Express) {
         .where(and(eq(customers.id, customerId), eq(customers.companyId, companyId)));
       if (!customer) return res.status(404).json({ message: "Customer not found" });
 
-      // Get finalized invoices
-      const invoices = await db
-        .select({
-          id: customerOrders.id,
-          invoiceNumber: customerOrders.invoiceNumber,
-          orderDate: customerOrders.orderDate,
-          finalizedAt: customerOrders.finalizedAt,
-          grandTotal: customerOrders.grandTotal,
-          subtotalBales: customerOrders.subtotalBales,
-          freightAmount: customerOrders.freightAmount,
-          otherChargesTotal: customerOrders.otherChargesTotal,
-          totalQtyBales: customerOrders.totalQtyBales,
-          totalWeightKg: sql<string>`COALESCE((SELECT SUM(cob.weight) FROM customer_order_bales cob WHERE cob.order_id = ${sql.raw("customer_orders.id")}), 0)`,
-          containerNumber: customerOrders.containerNumber,
-          destination: customerOrders.destination,
-          status: customerOrders.status,
-          createdAt: customerOrders.createdAt,
-        })
-        .from(customerOrders)
-        .where(
-          and(
-            eq(customerOrders.companyId, companyId),
-            eq(customerOrders.customerId, customerId),
-            eq(customerOrders.status, "FINALIZED")
+      // Ledger rows from the balance engine plus the amounts not yet in the
+      // ledger as flagged memo rows (statementRows.ts). `runningBalance` and
+      // `currentBalance` keep the page's combined meaning (ledger + not in the
+      // ledger); `ledgerRunningBalance` / `ledgerBalance` are the ledger alone.
+      const dateFrom = typeof req.query.dateFrom === "string" ? req.query.dateFrom : "";
+      const dateTo = typeof req.query.dateTo === "string" ? req.query.dateTo : "";
+      if ([dateFrom, dateTo].some((date) => date && !/^\d{4}-\d{2}-\d{2}$/.test(date))) {
+        return res.status(400).json({ message: "Invalid statement date filter" });
+      }
+      // Independent, company-scoped reads; keep the statement's financial projection unchanged.
+      const [invoices, orderContainers, statement] = await Promise.all([
+        db
+          .select({
+            id: customerOrders.id,
+            invoiceNumber: customerOrders.invoiceNumber,
+            orderDate: customerOrders.orderDate,
+            finalizedAt: customerOrders.finalizedAt,
+            grandTotal: customerOrders.grandTotal,
+            subtotalBales: customerOrders.subtotalBales,
+            freightAmount: customerOrders.freightAmount,
+            otherChargesTotal: customerOrders.otherChargesTotal,
+            totalQtyBales: customerOrders.totalQtyBales,
+            totalWeightKg: sql<string>`COALESCE((SELECT SUM(cob.weight) FROM customer_order_bales cob WHERE cob.order_id = ${sql.raw("customer_orders.id")}), 0)`,
+            containerNumber: customerOrders.containerNumber,
+            destination: customerOrders.destination,
+            status: customerOrders.status,
+            createdAt: customerOrders.createdAt,
+          })
+          .from(customerOrders)
+          .where(
+            and(
+              eq(customerOrders.companyId, companyId),
+              eq(customerOrders.customerId, customerId),
+              eq(customerOrders.status, "FINALIZED")
+            )
           )
-        )
-        .orderBy(desc(customerOrders.createdAt));
-
-      // Build orderId → field maps for the finalized statement rows.
-      const orderContainers = await db
-        .select({
-          id: customerOrders.id,
-          containerNumber: customerOrders.containerNumber,
-          destination: customerOrders.destination,
-        })
-        .from(customerOrders)
-        .where(and(eq(customerOrders.companyId, companyId), eq(customerOrders.customerId, customerId)));
+          .orderBy(desc(customerOrders.createdAt)),
+        db
+          .select({
+            id: customerOrders.id,
+            containerNumber: customerOrders.containerNumber,
+            destination: customerOrders.destination,
+          })
+          .from(customerOrders)
+          .where(and(eq(customerOrders.companyId, companyId), eq(customerOrders.customerId, customerId))),
+        buildFactoryCustomerStatement(companyId, customerId, {
+          from: dateFrom || undefined,
+          to: dateTo || undefined,
+        }),
+      ]);
       const containerByOrderId = new Map<number, string | null>(
         orderContainers.map((order) => [order.id, order.containerNumber ?? null])
       );
@@ -102,19 +115,6 @@ export function registerFactoryCustomerStatementRoutes(app: Express) {
         invoices.map((inv) => [inv.id, toMoney(inv.totalWeightKg).toNumber()])
       );
 
-      // Ledger rows from the balance engine plus the amounts not yet in the
-      // ledger as flagged memo rows (statementRows.ts). `runningBalance` and
-      // `currentBalance` keep the page's combined meaning (ledger + not in the
-      // ledger); `ledgerRunningBalance` / `ledgerBalance` are the ledger alone.
-      const dateFrom = typeof req.query.dateFrom === "string" ? req.query.dateFrom : "";
-      const dateTo = typeof req.query.dateTo === "string" ? req.query.dateTo : "";
-      if ([dateFrom, dateTo].some((date) => date && !/^\d{4}-\d{2}-\d{2}$/.test(date))) {
-        return res.status(400).json({ message: "Invalid statement date filter" });
-      }
-      const statement = await buildFactoryCustomerStatement(companyId, customerId, {
-        from: dateFrom || undefined,
-        to: dateTo || undefined,
-      });
       const balanceHistory = withRunningBalances(statement).map(({ row, combined, ledger }) => {
         const { ledgerEffect: _ledgerEffect, combinedEffect: _combinedEffect, ...rest } = row;
         const orderId = row.referenceType === "INVOICE" ? row.referenceId : null;

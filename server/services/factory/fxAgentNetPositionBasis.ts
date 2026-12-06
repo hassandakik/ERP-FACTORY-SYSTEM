@@ -23,6 +23,46 @@ export interface FxWalletReportLedgerBasis {
   roundingOnly: boolean;
 }
 
+function openingWalletLedgerBases(accounts: readonly WalletLedgerAccount[], walletAccountIds: ReadonlySet<number>) {
+  const bases = new Map<number, FxWalletReportLedgerBasis>();
+  for (const account of accounts) {
+    if (!walletAccountIds.has(account.id)) continue;
+    const side =
+      account.openingBalanceSide === "Dr" || account.openingBalanceSide === "Cr"
+        ? account.openingBalanceSide
+        : defaultOpeningSide(account.accountType, account.subType);
+    const opening = signedOpeningBalance(account.openingBalance, side);
+    bases.set(account.id, { postedUsd: opening, preciseUsd: opening, roundingOnly: true });
+  }
+  return bases;
+}
+
+interface WalletLedgerTotal {
+  ledgerAccountId: number | null;
+  debit: MoneyInput;
+  credit: MoneyInput;
+  preciseNet: MoneyInput;
+  roundingOnly: boolean;
+}
+
+/** Apply the report's PostgreSQL aggregates, with per-line rounding evidence already computed. */
+export function buildFxWalletReportBasesFromTotals(
+  accounts: readonly WalletLedgerAccount[],
+  walletAccountIds: ReadonlySet<number>,
+  totals: readonly WalletLedgerTotal[]
+) {
+  const bases = openingWalletLedgerBases(accounts, walletAccountIds);
+  for (const row of totals) {
+    if (row.ledgerAccountId === null) continue;
+    const basis = bases.get(row.ledgerAccountId);
+    if (!basis) continue;
+    basis.postedUsd = basis.postedUsd.plus(toMoney(row.debit)).minus(toMoney(row.credit));
+    basis.preciseUsd = basis.preciseUsd.plus(toMoney(row.preciseNet));
+    basis.roundingOnly = row.roundingOnly;
+  }
+  return bases;
+}
+
 /**
  * Keep two bases for wallet accounts only: the actual posted cents used by
  * Net Position and the historical base amounts used by the wallet/ledger
@@ -35,16 +75,7 @@ export function buildFxWalletReportLedgerBases<T extends WalletLedgerLine>(
   entries: Iterable<T>,
   includeLine: (entry: T) => boolean
 ): Map<number, FxWalletReportLedgerBasis> {
-  const bases = new Map<number, FxWalletReportLedgerBasis>();
-  for (const account of accounts) {
-    if (!walletAccountIds.has(account.id)) continue;
-    const side =
-      account.openingBalanceSide === "Dr" || account.openingBalanceSide === "Cr"
-        ? account.openingBalanceSide
-        : defaultOpeningSide(account.accountType, account.subType);
-    const opening = signedOpeningBalance(account.openingBalance, side);
-    bases.set(account.id, { postedUsd: opening, preciseUsd: opening, roundingOnly: true });
-  }
+  const bases = openingWalletLedgerBases(accounts, walletAccountIds);
   if (bases.size === 0) return bases;
 
   for (const entry of entries) {

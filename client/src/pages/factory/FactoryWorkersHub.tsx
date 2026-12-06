@@ -1,13 +1,10 @@
+import { Suspense } from "react";
+import { lazyRetry } from "@/lib/lazyRetry";
 import { useQuery } from "@tanstack/react-query";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { PeopleHubTabStrip } from "@/pages/factory/people/PeopleHubTabStrip";
 import { HardHat, DollarSign, CalendarDays, Banknote, Gift, BarChart3 } from "lucide-react";
 import FactoryWorkers from "@/pages/factory/FactoryWorkers";
-import FactoryPayrollTab from "@/pages/factory/FactoryPayrollTab";
-import FactoryAttendance from "@/pages/factory/FactoryAttendance";
-import FactoryAdvancesTab from "@/pages/factory/FactoryAdvancesTab";
-import FactoryWorkerBonusesTab from "@/pages/factory/FactoryWorkerBonusesTab";
-import FactoryWorkerAttendanceReport from "@/pages/factory/FactoryWorkerAttendanceReport";
 import { LoadingSkeleton } from "@/components/LoadingSkeleton";
 import { RestrictedTabsState } from "@/components/RestrictedTabsState";
 import { useHubQueryState } from "@/hooks/use-hub-query-state";
@@ -15,6 +12,12 @@ import type { FactoryMyAccess } from "@shared/apiTypes";
 import { FACTORY_WORKERS_HUB_TABS } from "@/factory/config/navigationPresentation";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
+
+const FactoryPayrollTab = lazyRetry(() => import("@/pages/factory/FactoryPayrollTab"));
+const FactoryAttendance = lazyRetry(() => import("@/pages/factory/FactoryAttendance"));
+const FactoryAdvancesTab = lazyRetry(() => import("@/pages/factory/FactoryAdvancesTab"));
+const FactoryWorkerBonusesTab = lazyRetry(() => import("@/pages/factory/FactoryWorkerBonusesTab"));
+const FactoryWorkerAttendanceReport = lazyRetry(() => import("@/pages/factory/FactoryWorkerAttendanceReport"));
 
 type TabValue = "workers" | "payroll" | "attendance" | "report" | "advances" | "bonuses";
 
@@ -63,15 +66,28 @@ const ALL_TAB_OPTIONS: {
   },
 ];
 
+function visibleWorkerTabs(
+  myAccess: FactoryMyAccess | undefined,
+  companyId: number | undefined,
+  settings: Record<string, unknown> | undefined
+) {
+  const hiddenTabs =
+    myAccess?.companyId === companyId && myAccess?.hasFactoryAccess === true
+      ? myAccess.hiddenCostFields
+      : Object.values(FACTORY_WORKERS_HUB_TABS);
+
+  return ALL_TAB_OPTIONS.filter(({ settingKey, hiddenKey }) => {
+    if (hiddenKey && hiddenTabs.includes(hiddenKey)) return false;
+    if (settingKey && settings && settings[settingKey] === false) return false;
+    return true;
+  });
+}
+
 export default function FactoryWorkersHub() {
   const { selectedCompany } = useCompany();
-  const { data: settings } = useQuery({
+  const { data: settings, isPending: settingsPending } = useQuery<Record<string, unknown>>({
     queryKey: companyQueryKey("/api/factory/settings", selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
-    queryFn: async () => {
-      const response = await fetch("/api/factory/settings");
-      return response.ok ? response.json() : {};
-    },
     staleTime: 60000,
   });
 
@@ -80,16 +96,7 @@ export default function FactoryWorkersHub() {
     enabled: Boolean(selectedCompany?.id),
     staleTime: 5 * 60000,
   });
-  const hiddenTabs =
-    myAccess?.companyId === selectedCompany?.id && myAccess?.hasFactoryAccess === true
-      ? myAccess.hiddenCostFields
-      : Object.values(FACTORY_WORKERS_HUB_TABS);
-
-  const visibleOptions = ALL_TAB_OPTIONS.filter(({ settingKey, hiddenKey }) => {
-    if (hiddenKey && hiddenTabs.includes(hiddenKey)) return false;
-    if (settingKey && settings && settings[settingKey] === false) return false;
-    return true;
-  });
+  const visibleOptions = visibleWorkerTabs(myAccess, selectedCompany?.id, settings);
   const visibleValues = visibleOptions.map((option) => option.value);
 
   const accessReady = myAccess?.companyId === selectedCompany?.id;
@@ -102,7 +109,7 @@ export default function FactoryWorkersHub() {
     clearKeys: ["mode"],
   });
 
-  if (!accessReady) return <LoadingSkeleton variant="page" className="p-4" />;
+  if (!accessReady || (tab !== "workers" && settingsPending)) return <LoadingSkeleton variant="page" className="p-4" />;
 
   if (visibleOptions.length === 0) {
     return <RestrictedTabsState />;
@@ -112,36 +119,38 @@ export default function FactoryWorkersHub() {
     <Tabs value={tab} onValueChange={(value) => setTab(value as TabValue)}>
       <PeopleHubTabStrip tabs={visibleOptions} ariaLabel="Worker sections" testIdPrefix="workers" />
 
-      {visibleValues.includes("workers") && (
-        <TabsContent value="workers" className="mt-0">
-          <FactoryWorkers />
-        </TabsContent>
-      )}
-      {visibleValues.includes("payroll") && (
-        <TabsContent value="payroll" className="mt-0">
-          <FactoryPayrollTab />
-        </TabsContent>
-      )}
-      {visibleValues.includes("attendance") && (
-        <TabsContent value="attendance" className="mt-0">
-          <FactoryAttendance />
-        </TabsContent>
-      )}
-      {visibleValues.includes("report") && (
-        <TabsContent value="report" className="mt-0">
-          <FactoryWorkerAttendanceReport />
-        </TabsContent>
-      )}
-      {visibleValues.includes("advances") && (
-        <TabsContent value="advances" className="mt-0">
-          <FactoryAdvancesTab />
-        </TabsContent>
-      )}
-      {visibleValues.includes("bonuses") && (
-        <TabsContent value="bonuses" className="mt-0">
-          <FactoryWorkerBonusesTab />
-        </TabsContent>
-      )}
+      <Suspense fallback={<LoadingSkeleton variant="page" />}>
+        {visibleValues.includes("workers") && (
+          <TabsContent value="workers" className="mt-0">
+            <FactoryWorkers />
+          </TabsContent>
+        )}
+        {visibleValues.includes("payroll") && (
+          <TabsContent value="payroll" className="mt-0">
+            <FactoryPayrollTab />
+          </TabsContent>
+        )}
+        {visibleValues.includes("attendance") && (
+          <TabsContent value="attendance" className="mt-0">
+            <FactoryAttendance />
+          </TabsContent>
+        )}
+        {visibleValues.includes("report") && (
+          <TabsContent value="report" className="mt-0">
+            <FactoryWorkerAttendanceReport />
+          </TabsContent>
+        )}
+        {visibleValues.includes("advances") && (
+          <TabsContent value="advances" className="mt-0">
+            <FactoryAdvancesTab />
+          </TabsContent>
+        )}
+        {visibleValues.includes("bonuses") && (
+          <TabsContent value="bonuses" className="mt-0">
+            <FactoryWorkerBonusesTab />
+          </TabsContent>
+        )}
+      </Suspense>
     </Tabs>
   );
 }
