@@ -1,0 +1,169 @@
+// Extracted from ../useFactoryInsuranceState.tsx: the Extra Charges form (one
+// reducer instead of nine separate useState fields), its account pickers and the
+// posting mutation.
+import type { ExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
+import type { ClientErrorLike } from "@/lib/clientError";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import type { useToast } from "@/hooks/use-toast";
+
+export interface LedgerAccountOption {
+  id: number;
+  name: string;
+  code?: string | null;
+}
+
+export interface ExtraChargeForm {
+  date: string;
+  amount: string;
+  drId: number | null;
+  crId: number | null;
+  drSearch: string;
+  crSearch: string;
+  drOpen: boolean;
+  crOpen: boolean;
+  notes: string;
+}
+
+type ExtraChargeAction =
+  | { [K in keyof ExtraChargeForm]: { type: "set"; field: K; value: ExtraChargeForm[K] } }[keyof ExtraChargeForm]
+  | { type: "reset" };
+
+/** Today's calendar date where the user is (not UTC, which can be a day off). */
+export const localToday = () => new Date().toLocaleDateString("en-CA");
+
+export const emptyExtraChargeForm = (): ExtraChargeForm => ({
+  date: localToday(),
+  amount: "",
+  drId: null,
+  crId: null,
+  drSearch: "",
+  crSearch: "",
+  drOpen: false,
+  crOpen: false,
+  notes: "",
+});
+
+export function extraChargeReducer(state: ExtraChargeForm, action: ExtraChargeAction): ExtraChargeForm {
+  if (action.type === "reset") return emptyExtraChargeForm();
+  return state[action.field] === action.value ? state : { ...state, [action.field]: action.value };
+}
+
+type ToastFn = ReturnType<typeof useToast>["toast"];
+
+export function useInsuranceExtraCharges(recordChanges: ExistingRecordChangeAccess, toast: ToastFn) {
+  const [showExtraCharges, setShowExtraCharges] = useState(false);
+  const [form, dispatch] = useReducer(extraChargeReducer, undefined, emptyExtraChargeForm);
+  const setField = useCallback(
+    <K extends keyof ExtraChargeForm>(field: K) =>
+      (value: ExtraChargeForm[K]) =>
+        dispatch({ type: "set", field, value } as ExtraChargeAction),
+    []
+  );
+  const setters = useMemo(
+    () => ({
+      setEcDate: setField("date"),
+      setEcAmount: setField("amount"),
+      setEcDrId: setField("drId"),
+      setEcCrId: setField("crId"),
+      setEcDrSearch: setField("drSearch"),
+      setEcCrSearch: setField("crSearch"),
+      setEcDrOpen: setField("drOpen"),
+      setEcCrOpen: setField("crOpen"),
+      setEcNotes: setField("notes"),
+    }),
+    [setField]
+  );
+  const ecDrRef = useRef<HTMLDivElement>(null);
+  const ecCrRef = useRef<HTMLDivElement>(null);
+  // Reuse the request ID when retrying an unchanged form after a network error.
+  const extraChargeRequestRef = useRef<{ fingerprint: string; id: string } | null>(null);
+
+  const { data: ledgerAccounts = [] } = useQuery<LedgerAccountOption[]>({
+    queryKey: ["/api/ledger-accounts?includeHidden=true&profile=picker"],
+    staleTime: 60_000,
+    refetchOnWindowFocus: false,
+  });
+
+  // Find the Insurance Expense account dynamically from the fetched accounts list
+  const insuranceExpenseAccount = useMemo(
+    () => ledgerAccounts.find((a) => a.name === "Insurance Expense"),
+    [ledgerAccounts]
+  );
+  const { data: insExpenseBalance } = useQuery<{ balance: number }>({
+    queryKey: ["/api/accounts/ledger", insuranceExpenseAccount?.id, "balance"],
+    queryFn: async () => {
+      const res = await fetch(`/api/accounts/ledger/${insuranceExpenseAccount!.id}/balance`, {
+        credentials: "include",
+      });
+      if (!res.ok) throw new Error("Failed to fetch balance");
+      return res.json();
+    },
+    enabled: !!insuranceExpenseAccount?.id,
+    staleTime: 30_000,
+  });
+
+  const extraChargesMutation = useMutation({
+    mutationFn: async () => {
+      if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
+      const amt = parseFloat(form.amount);
+      if (!form.drId || !form.crId || isNaN(amt) || amt <= 0)
+        throw new Error("Fill in all fields with a valid amount.");
+      if (form.drId === form.crId) throw new Error("Debit and credit accounts must be different.");
+      const fingerprint = JSON.stringify([form.date, amt.toFixed(2), form.drId, form.crId, form.notes]);
+      if (extraChargeRequestRef.current?.fingerprint !== fingerprint) {
+        extraChargeRequestRef.current = { fingerprint, id: crypto.randomUUID() };
+      }
+      return apiRequest("POST", "/api/insurance/extra-charges", {
+        voucherDate: form.date,
+        amount: amt.toFixed(2),
+        debitAccountId: form.drId,
+        creditAccountId: form.crId,
+        notes: form.notes,
+        clientRequestId: extraChargeRequestRef.current.id,
+      });
+    },
+    onSuccess: () => {
+      extraChargeRequestRef.current = null;
+      queryClient.invalidateQueries({ queryKey: ["/api/accounts/ledger"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/vouchers"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/daybook"] });
+      setShowExtraCharges(false);
+      dispatch({ type: "reset" });
+      toast({ title: "Extra charge posted", description: "Voucher created and visible in Daybook & Accounts." });
+    },
+    onError: (e: ClientErrorLike) => toast({ title: "Failed", description: e.message, variant: "destructive" }),
+  });
+
+  // Close account dropdowns on outside click
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (ecDrRef.current && !ecDrRef.current.contains(e.target as Node)) setters.setEcDrOpen(false);
+      if (ecCrRef.current && !ecCrRef.current.contains(e.target as Node)) setters.setEcCrOpen(false);
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, [setters]);
+
+  return {
+    showExtraCharges,
+    setShowExtraCharges,
+    ecDate: form.date,
+    ecAmount: form.amount,
+    ecDrId: form.drId,
+    ecCrId: form.crId,
+    ecDrSearch: form.drSearch,
+    ecCrSearch: form.crSearch,
+    ecDrOpen: form.drOpen,
+    ecCrOpen: form.crOpen,
+    ecNotes: form.notes,
+    ...setters,
+    ecDrRef,
+    ecCrRef,
+    ledgerAccounts,
+    insuranceExpenseAccount,
+    insExpenseBalance,
+    extraChargesMutation,
+  };
+}

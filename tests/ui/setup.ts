@@ -1,5 +1,22 @@
 import "@testing-library/jest-dom";
-import { beforeEach } from "vitest";
+import { beforeEach, vi } from "vitest";
+
+// Every UI test runs on the same calendar day. Tests and pages both read
+// "today" from `new Date()`; on the real clock a run that crosses midnight, or
+// a UTC date (`toISOString`) read near midnight local time, gives the test and
+// the page different days, and year-boundary fixtures drift. Only `Date` is
+// faked — timers stay real — and the clock keeps moving from local noon on a
+// fixed mid-month day, so elapsed-time logic still works and no UTC offset can
+// change the date. A test that needs another day calls vi.setSystemTime; one
+// that installs its own fake timers replaces this for its duration, and the
+// next test gets the fixed day back.
+export const UI_TEST_NOW = new Date(2026, 5, 15, 12, 0, 0);
+const freezeUiTestDate = () => {
+  vi.useFakeTimers({ toFake: ["Date"], shouldAdvanceTime: true });
+  vi.setSystemTime(UI_TEST_NOW);
+};
+freezeUiTestDate();
+beforeEach(freezeUiTestDate);
 
 // jsdom does not implement ResizeObserver — stub it so components using it don't crash
 global.ResizeObserver = class ResizeObserver {
