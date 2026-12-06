@@ -35,38 +35,10 @@ export function AdvancesPanelSection({
   | "setReverseTarget"
   | "setSelectedIds"
 > & { onRepay: (advance: AdvanceRecord) => void }) {
-  const { t } = useApplicationLanguage();
   return (
     <div className="border rounded-xl overflow-x-auto">
       <Table mobileLayout="cards">
-        <TableHeader>
-          <TableRow className="bg-muted/40 hover:bg-muted/40">
-            <TableHead className="w-10 h-9">
-              <Checkbox
-                checked={filtered.length > 0 && filtered.every((a) => selectedIds.has(a.id))}
-                onCheckedChange={(checked) => {
-                  if (checked) {
-                    setSelectedIds(new Set(filtered.map((a) => a.id)));
-                  } else {
-                    setSelectedIds(new Set());
-                  }
-                }}
-                data-testid="checkbox-select-all"
-                aria-label="Select all"
-              />
-            </TableHead>
-            <TableHead className="text-xs h-9 font-semibold">Worker</TableHead>
-            <TableHead className="text-xs h-9 font-semibold">Date</TableHead>
-            <TableHead className="text-xs h-9 font-semibold text-right">Amount</TableHead>
-            <TableHead className="text-xs h-9 font-semibold text-right">Remaining</TableHead>
-            <TableHead className="text-xs h-9 font-semibold">Type</TableHead>
-            <TableHead className="text-xs h-9 font-semibold">Status</TableHead>
-            <TableHead className="text-xs h-9 font-semibold">Notes</TableHead>
-            <TableHead className="text-xs h-9 w-12">
-              <span className="sr-only">{t("common.actions")}</span>
-            </TableHead>
-          </TableRow>
-        </TableHeader>
+        <AdvancesTableHeader filtered={filtered} selectedIds={selectedIds} setSelectedIds={setSelectedIds} />
         <TableBody>
           {isLoading ? (
             [...Array(5)].map((_, i) => (
@@ -222,5 +194,43 @@ export function AdvancesPanelSection({
         </TableBody>
       </Table>
     </div>
+  );
+}
+
+function AdvancesTableHeader({
+  filtered,
+  selectedIds,
+  setSelectedIds,
+}: Pick<ReturnType<typeof useAdvancesPanelState>, "filtered" | "selectedIds" | "setSelectedIds">) {
+  const { t } = useApplicationLanguage();
+  return (
+    <TableHeader>
+      <TableRow className="bg-muted/40 hover:bg-muted/40">
+        <TableHead className="w-10 h-9">
+          <Checkbox
+            checked={filtered.length > 0 && filtered.every((a) => selectedIds.has(a.id))}
+            onCheckedChange={(checked) => {
+              if (checked) {
+                setSelectedIds(new Set(filtered.map((a) => a.id)));
+              } else {
+                setSelectedIds(new Set());
+              }
+            }}
+            data-testid="checkbox-select-all"
+            aria-label="Select all"
+          />
+        </TableHead>
+        <TableHead className="text-xs h-9 font-semibold">Worker</TableHead>
+        <TableHead className="text-xs h-9 font-semibold">Date</TableHead>
+        <TableHead className="text-xs h-9 font-semibold text-right">Amount</TableHead>
+        <TableHead className="text-xs h-9 font-semibold text-right">Remaining</TableHead>
+        <TableHead className="text-xs h-9 font-semibold">Type</TableHead>
+        <TableHead className="text-xs h-9 font-semibold">Status</TableHead>
+        <TableHead className="text-xs h-9 font-semibold">Notes</TableHead>
+        <TableHead className="text-xs h-9 w-12">
+          <span className="sr-only">{t("common.actions")}</span>
+        </TableHead>
+      </TableRow>
+    </TableHeader>
   );
 }

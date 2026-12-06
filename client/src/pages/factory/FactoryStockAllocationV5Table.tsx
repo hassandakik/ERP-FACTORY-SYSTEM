@@ -3,7 +3,6 @@ import { Fragment } from "react";
 import { openAllocationContainers, visibleAllocationProformas } from "./factorystockallocationv5/openAllocationDetails";
 import { EmptyState, LoadingState } from "@/components/ui/page-state";
 import { RefreshCw } from "lucide-react";
-import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { FactoryStockAllocationV5MobileList } from "./factorystockallocationv5/components/FactoryStockAllocationV5MobileList";
 import type { useFactoryMhdView } from "@/hooks/use-factory-mhd-view";
@@ -14,6 +13,7 @@ import { DirectoryChunks } from "@/components/DirectoryChunks";
 import { PrintAllRowsProvider } from "@/components/PrintAllRows";
 import { useCardLayout } from "@/hooks/use-card-layout";
 import { V5ArticleSummaryRow } from "./factorystockallocationv5/components/V5ArticleSummaryRow";
+import { V5TotalsRow } from "./factorystockallocationv5/components/V5TotalsRow";
 
 export function FactoryStockAllocationV5Table({
   model,
@@ -132,43 +132,7 @@ export function FactoryStockAllocationV5Table({
                     }
                   />
                 </PrintAllRowsProvider>
-                <tbody>
-                  {/* Totals row */}
-                  {model.totals && (
-                    <tr className="sticky bottom-0 z-10 border-t-2 bg-slate-100 text-xs font-semibold dark:bg-slate-800">
-                      <td className="sticky left-0 z-20 border-r bg-slate-100 px-4 py-3 dark:bg-slate-800">
-                        Totals <span className="font-normal text-muted-foreground">({model.rows.length} products)</span>
-                      </td>
-                      <td className="border-r px-3 py-3 text-xs text-muted-foreground">Total</td>
-                      <td className="border-r px-2 py-3 text-center font-mono tabular-nums">
-                        <span className="text-green-700 dark:text-green-400">{model.totals.stockAvailable}</span>
-                      </td>
-                      <td className="border-r px-2 py-3 text-center font-mono tabular-nums text-amber-600 dark:text-amber-400">
-                        {model.totals.expectedToLoad}
-                      </td>
-                      <td className="border-r px-2 py-3 text-center font-mono tabular-nums text-blue-600 dark:text-blue-400">
-                        {model.totals.totalLoaded > 0 ? model.totals.totalLoaded : "—"}
-                      </td>
-                      <td className="border-r px-2 py-3 text-center">
-                        <span
-                          className={cn(
-                            "inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-bold font-mono tabular-nums ring-1",
-                            model.totals.freeToPromise < 0
-                              ? "bg-destructive/10 text-destructive ring-destructive/30"
-                              : model.totals.freeToPromise === 0
-                                ? "bg-muted text-muted-foreground ring-border"
-                                : "bg-green-500/10 text-green-700 dark:text-green-400 ring-green-500/30"
-                          )}
-                        >
-                          {model.totals.freeToPromise > 0
-                            ? `+${model.totals.freeToPromise}`
-                            : model.totals.freeToPromise}
-                        </span>
-                      </td>
-                      <td />
-                    </tr>
-                  )}
-                </tbody>
+                <tbody>{model.totals && <V5TotalsRow totals={model.totals} productCount={model.rows.length} />}</tbody>
               </table>
             </div>
           )}

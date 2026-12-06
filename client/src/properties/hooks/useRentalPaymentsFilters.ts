@@ -4,6 +4,62 @@ import { isRentalDayInRange, rentalPeriodBounds } from "@/properties/config/rent
 import type { PaymentRow } from "@/pages/properties/RentalPaymentsLog";
 import type { PaymentsPeriod } from "@/pages/properties/property-rental/components/PropertiesPaymentsPremium";
 
+type FilterOption = { value: string; label: string };
+
+function unitOptionsFor(payments: readonly PaymentRow[]): FilterOption[] {
+  const uniqueUnits = new Map<string, string>();
+  payments.forEach((payment) => {
+    if (payment.unitId != null && !uniqueUnits.has(String(payment.unitId))) {
+      uniqueUnits.set(
+        String(payment.unitId),
+        [payment.unitNumber, payment.locationGroup].filter(Boolean).join(" — ") || `Unit ${payment.unitId}`
+      );
+    }
+  });
+  return [...uniqueUnits.entries()]
+    .map(([value, label]) => ({ value, label }))
+    .sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }));
+}
+
+function tenantOptionsFor(payments: readonly PaymentRow[]): FilterOption[] {
+  return [...new Set(payments.map((p) => p.tenantName).filter((name): name is string => Boolean(name)))]
+    .sort((a, b) => a.localeCompare(b))
+    .map((value) => ({ value, label: value }));
+}
+
+interface PaymentFilters {
+  search: string;
+  period: PaymentsPeriod;
+  selectedUnit: string;
+  selectedTenant: string;
+}
+
+function matchesPaymentSearch(p: PaymentRow, search: string) {
+  if (!search.trim()) return true;
+  return searchAny(
+    search,
+    p.tenantName,
+    p.unitNumber,
+    p.locationGroup,
+    p.notes,
+    p.sourceModule,
+    String(p.voucherId ?? "")
+  );
+}
+
+/** Unit, tenant and period filters apply to the Properties payments page only. */
+function paymentMatcher(filters: PaymentFilters, isPropertiesPayments: boolean) {
+  const bounds = rentalPeriodBounds(filters.period);
+  const { selectedUnit, selectedTenant, period } = filters;
+  return (p: PaymentRow) => {
+    if (!matchesPaymentSearch(p, filters.search)) return false;
+    if (!isPropertiesPayments) return true;
+    if (selectedUnit !== "all" && String(p.unitId) !== selectedUnit) return false;
+    if (selectedTenant !== "all" && p.tenantName !== selectedTenant) return false;
+    return period === "all" || (bounds != null && isRentalDayInRange(p.paymentDate, bounds));
+  };
+}
+
 /** Display-only filtering using the configured company business calendar.
  * No server posting dates, recorded transaction dates, or allocations change.
  */
@@ -29,28 +85,8 @@ export function useRentalPaymentsFilters(
     setSelectedUnit("all");
     setSelectedTenant("all");
   }, [companyId]);
-  const unitOptions = useMemo(() => {
-    const uniqueUnits = new Map<string, string>();
-    payments.forEach((payment) => {
-      if (payment.unitId != null && !uniqueUnits.has(String(payment.unitId))) {
-        uniqueUnits.set(
-          String(payment.unitId),
-          [payment.unitNumber, payment.locationGroup].filter(Boolean).join(" — ") || `Unit ${payment.unitId}`
-        );
-      }
-    });
-    return [...uniqueUnits.entries()]
-      .map(([value, label]) => ({ value, label }))
-      .sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }));
-  }, [payments]);
-
-  const tenantOptions = useMemo(
-    () =>
-      [...new Set(payments.map((p) => p.tenantName).filter((name): name is string => Boolean(name)))]
-        .sort((a, b) => a.localeCompare(b))
-        .map((value) => ({ value, label: value })),
-    [payments]
-  );
+  const unitOptions = useMemo(() => unitOptionsFor(payments), [payments]);
+  const tenantOptions = useMemo(() => tenantOptionsFor(payments), [payments]);
 
   const selectedUnit =
     !companyChanged && unitOptions.some((option) => option.value === selectedUnitState) ? selectedUnitState : "all";
@@ -72,27 +108,9 @@ export function useRentalPaymentsFilters(
   // lower priority so fast typing never waits on re-rendering it.
   const deferredSearch = useDeferredValue(effectiveSearch);
   const filtered = useMemo(() => {
-    const bounds = rentalPeriodBounds(effectivePeriod);
-    return payments.filter((p) => {
-      if (
-        deferredSearch.trim() &&
-        !searchAny(
-          deferredSearch,
-          p.tenantName,
-          p.unitNumber,
-          p.locationGroup,
-          p.notes,
-          p.sourceModule,
-          String(p.voucherId ?? "")
-        )
-      )
-        return false;
-      if (isPropertiesPayments && selectedUnit !== "all" && String(p.unitId) !== selectedUnit) return false;
-      if (isPropertiesPayments && selectedTenant !== "all" && p.tenantName !== selectedTenant) return false;
-      if (isPropertiesPayments && effectivePeriod !== "all" && (!bounds || !isRentalDayInRange(p.paymentDate, bounds)))
-        return false;
-      return true;
-    });
+    const filters = { search: deferredSearch, period: effectivePeriod, selectedUnit, selectedTenant };
+    const matches = paymentMatcher(filters, isPropertiesPayments);
+    return payments.filter(matches);
   }, [payments, deferredSearch, effectivePeriod, selectedUnit, selectedTenant, isPropertiesPayments]);
 
   const noFilters =

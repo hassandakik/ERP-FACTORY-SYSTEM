@@ -10,9 +10,8 @@ import { companyQueryKey } from "@/lib/companyQueryScope";
 import { getApiRequest } from "@/lib/factoryApi";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useToast } from "@/hooks/use-toast";
-import { useReactToPrint } from "react-to-print";
 import { useLabelDesignColors } from "@/hooks/useLabelDesignColors";
-import { usePrintAllRowsState } from "@/components/PrintAllRows";
+import { usePrintAllRows } from "@/components/PrintAllRows";
 import type {
   FactoryBaleProduct,
   FactoryProformaLine,
@@ -54,7 +53,6 @@ export function useFactoryLocationInventoryViewState() {
   const [prodSortField, setProdSortField] = useView<SortField>("prodSortField", "name");
   const [prodSortDir, setProdSortDir] = useView<SortDir>("prodSortDir", "asc");
   const [, navigate] = useLocation();
-  const printRef = useRef<HTMLDivElement>(null);
   const { formatAmount } = useCurrencyContext();
   const { toast } = useToast();
   const appMode = useAppMode();
@@ -124,10 +122,7 @@ export function useFactoryLocationInventoryViewState() {
     pendingFn: (() => void) | null;
   }>({ open: false, items: [], pendingFn: null });
 
-  // Every row is mounted while react-to-print copies the table, so the printout is
-  // the complete inventory even though the screen mounts nearby rows only.
-  const { printingAll, onBeforePrint, onAfterPrint } = usePrintAllRowsState();
-  const handlePrint = useReactToPrint({ contentRef: printRef, onBeforePrint, onAfterPrint });
+  const { printRef, printingAll, handlePrint } = usePrintAllRows();
 
   const {
     myAccess,

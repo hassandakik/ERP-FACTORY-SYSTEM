@@ -54,7 +54,7 @@ export function InventoryTable({
   selectedGroup,
 }: InventoryTableProps) {
   const mobileCards = useMobileCardTable();
-  const colSpan = canViewCost ? (showMovement ? 7 : 5) : showMovement ? 5 : 3;
+  const colSpan = inventoryColSpan(canViewCost, showMovement);
   // Footer totals are summed once per data change, in the same order as before.
   const totals = useMemo(() => {
     let opening = 0;
@@ -81,9 +81,6 @@ export function InventoryTable({
     const movement = closingQty - openingQty;
     const isNegative = closingQty < 0;
     const isMovementNeg = movement < 0;
-    const category = (item.categoryName || "").toLowerCase();
-    const isWinter = category.includes("winter");
-    const isSummer = category.includes("summer");
     const historyPath = `/locations/${item.locationId}/stock-items/${item.stockItemId}/history`;
     const itemPath = stockQueryEnabled ? `/stock-query/${item.stockItemId}` : historyPath;
     return (
@@ -136,29 +133,7 @@ export function InventoryTable({
           </a>
         </td>
         <td className="px-3">
-          {item.categoryName ? (
-            <Badge
-              variant="secondary"
-              className={
-                isWinter
-                  ? "inline-flex gap-1 rounded-lg border border-violet-200 bg-violet-100/90 px-2 py-1 text-[11px] font-medium text-violet-800 dark:border-violet-400/25 dark:bg-violet-500/20 dark:text-violet-200"
-                  : isSummer
-                    ? "inline-flex gap-1 rounded-lg border border-amber-200 bg-amber-100/90 px-2 py-1 text-[11px] font-medium text-amber-800 dark:border-amber-400/25 dark:bg-amber-500/20 dark:text-amber-200"
-                    : "inline-flex gap-1 rounded-lg border border-blue-200 bg-blue-100/90 px-2 py-1 text-[11px] font-medium text-blue-800 dark:border-blue-400/25 dark:bg-blue-500/20 dark:text-blue-200"
-              }
-            >
-              {isWinter ? (
-                <Snowflake className="h-3 w-3" aria-hidden="true" />
-              ) : isSummer ? (
-                <Sun className="h-3 w-3" aria-hidden="true" />
-              ) : (
-                <Home className="h-3 w-3" aria-hidden="true" />
-              )}
-              {item.categoryName}
-            </Badge>
-          ) : (
-            <span className="text-muted-foreground text-xs">—</span>
-          )}
+          <CategoryBadge categoryName={item.categoryName} />
         </td>
         {showMovement ? (
           <>
@@ -290,5 +265,42 @@ export function InventoryTable({
         </div>
       )}
     </Card>
+  );
+}
+
+/** Columns in the desktop table: item and category, plus movement and cost columns when shown. */
+function inventoryColSpan(canViewCost: boolean, showMovement: boolean) {
+  return 3 + (showMovement ? 2 : 0) + (canViewCost ? 2 : 0);
+}
+
+const CATEGORY_BADGE_BASE = "inline-flex gap-1 rounded-lg border px-2 py-1 text-[11px] font-medium";
+const CATEGORY_TONES = {
+  winter: {
+    tone: "border-violet-200 bg-violet-100/90 text-violet-800 dark:border-violet-400/25 dark:bg-violet-500/20 dark:text-violet-200",
+    Icon: Snowflake,
+  },
+  summer: {
+    tone: "border-amber-200 bg-amber-100/90 text-amber-800 dark:border-amber-400/25 dark:bg-amber-500/20 dark:text-amber-200",
+    Icon: Sun,
+  },
+  other: {
+    tone: "border-blue-200 bg-blue-100/90 text-blue-800 dark:border-blue-400/25 dark:bg-blue-500/20 dark:text-blue-200",
+    Icon: Home,
+  },
+};
+
+function CategoryBadge({ categoryName }: { categoryName: string | null | undefined }) {
+  if (!categoryName) return <span className="text-muted-foreground text-xs">—</span>;
+  const category = categoryName.toLowerCase();
+  const { tone, Icon } = category.includes("winter")
+    ? CATEGORY_TONES.winter
+    : category.includes("summer")
+      ? CATEGORY_TONES.summer
+      : CATEGORY_TONES.other;
+  return (
+    <Badge variant="secondary" className={`${CATEGORY_BADGE_BASE} ${tone}`}>
+      <Icon className="h-3 w-3" aria-hidden="true" />
+      {categoryName}
+    </Badge>
   );
 }

@@ -211,13 +211,8 @@ export function useFactoryContainerLoadingScanHandlers({
     }
   };
 
-  const orderBales = orderDetail?.bales;
-  const bales = useMemo(() => orderBales || [], [orderBales]);
-
-  // Derived once per order response, not on every scan-field keystroke.
-  const { groupedBalesMap, orderedGroups, totalWeight, loadedByArticle } = useMemo(
-    () => summarizeLoadedBales(bales),
-    [bales]
+  const { bales, groupedBalesMap, orderedGroups, totalWeight, loadedByArticle } = useLoadedBaleSummary(
+    orderDetail?.bales
   );
 
   const {
@@ -262,4 +257,13 @@ export function useFactoryContainerLoadingScanHandlers({
     totalLines,
     totalWeight,
   };
+}
+
+/** Groups and totals of the loaded bales, derived once per order response, not on every scan-field keystroke. */
+function useLoadedBaleSummary<Bale extends Parameters<typeof summarizeLoadedBales>[0][number]>(
+  orderBales: Bale[] | undefined
+) {
+  const bales = useMemo(() => orderBales || [], [orderBales]);
+  const summary = useMemo(() => summarizeLoadedBales(bales), [bales]);
+  return { bales, ...summary };
 }

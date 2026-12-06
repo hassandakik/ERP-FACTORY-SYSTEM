@@ -94,51 +94,17 @@ export const BaleGroupCard = memo(function BaleGroupCard({
         <div className="border-t bg-muted/5">
           <Table>
             <TableBody>
-              {newestFirst.map((bale) => {
-                const scanAudit = scanAuditByBaleId.get(bale.id);
-                const scannedAtText = formatScanDateTime(scanAudit?.scannedAt ?? null);
-
-                return (
-                  <TableRow
-                    key={bale.id}
-                    className="border-border/60 hover:bg-muted/30"
-                    data-testid={`row-bale-${bale.id}`}
-                  >
-                    <TableCell className="py-2.5" data-testid={`text-bale-ref-${bale.id}`}>
-                      <div className="font-mono text-sm font-medium">{bale.baleReference}</div>
-                      {bale.baleName && <div className="mt-0.5 text-xs text-muted-foreground">{bale.baleName}</div>}
-                      {scanAudit && (scanAudit.scannedBy || scannedAtText) && (
-                        <div
-                          className="mt-0.5 text-[11px] text-muted-foreground/80"
-                          data-testid={`text-bale-scan-audit-${bale.id}`}
-                        >
-                          {scanAudit.scannedBy ? tr("scannedBy", { name: scanAudit.scannedBy }) : tr("scanned")}
-                          {scannedAtText ? ` • ${scannedAtText}` : ""}
-                        </div>
-                      )}
-                    </TableCell>
-                    <TableCell className="py-2.5 text-right font-mono text-sm text-muted-foreground">
-                      {formatNumber(parseFloat(bale.weight || "0"), 2)} {tr("kgUnit")}
-                    </TableCell>
-                    <TableCell className="w-[44px] py-2.5">
-                      {canChange && (
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-8 w-8 text-muted-foreground hover:text-destructive"
-                          onClick={() => onRemove({ id: bale.id, baleReference: bale.baleReference })}
-                          disabled={removePending}
-                          data-testid={`button-remove-bale-${bale.id}`}
-                          title={tr("returnBaleToStock")}
-                          aria-label={tr("returnNamedBaleToStock", { reference: bale.baleReference })}
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </Button>
-                      )}
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
+              {newestFirst.map((bale) => (
+                <LoadedBaleRow
+                  key={bale.id}
+                  bale={bale}
+                  scanAudit={scanAuditByBaleId.get(bale.id)}
+                  canChange={canChange}
+                  removePending={removePending}
+                  tr={tr}
+                  onRemove={onRemove}
+                />
+              ))}
             </TableBody>
           </Table>
         </div>
@@ -146,3 +112,50 @@ export const BaleGroupCard = memo(function BaleGroupCard({
     </div>
   );
 });
+
+function LoadedBaleRow({
+  bale,
+  scanAudit,
+  canChange,
+  removePending,
+  tr,
+  onRemove,
+}: Pick<BaleGroupCardProps, "canChange" | "removePending" | "tr" | "onRemove"> & {
+  bale: BaleGroupCardProps["group"]["bales"][number];
+  scanAudit: BaleScanAudit | undefined;
+}) {
+  const scannedAtText = formatScanDateTime(scanAudit?.scannedAt ?? null);
+  return (
+    <TableRow className="border-border/60 hover:bg-muted/30" data-testid={`row-bale-${bale.id}`}>
+      <TableCell className="py-2.5" data-testid={`text-bale-ref-${bale.id}`}>
+        <div className="font-mono text-sm font-medium">{bale.baleReference}</div>
+        {bale.baleName && <div className="mt-0.5 text-xs text-muted-foreground">{bale.baleName}</div>}
+        {scanAudit && (scanAudit.scannedBy || scannedAtText) && (
+          <div className="mt-0.5 text-[11px] text-muted-foreground/80" data-testid={`text-bale-scan-audit-${bale.id}`}>
+            {scanAudit.scannedBy ? tr("scannedBy", { name: scanAudit.scannedBy }) : tr("scanned")}
+            {scannedAtText ? ` • ${scannedAtText}` : ""}
+          </div>
+        )}
+      </TableCell>
+      <TableCell className="py-2.5 text-right font-mono text-sm text-muted-foreground">
+        {formatNumber(parseFloat(bale.weight || "0"), 2)} {tr("kgUnit")}
+      </TableCell>
+      <TableCell className="w-[44px] py-2.5">
+        {canChange && (
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-8 w-8 text-muted-foreground hover:text-destructive"
+            onClick={() => onRemove({ id: bale.id, baleReference: bale.baleReference })}
+            disabled={removePending}
+            data-testid={`button-remove-bale-${bale.id}`}
+            title={tr("returnBaleToStock")}
+            aria-label={tr("returnNamedBaleToStock", { reference: bale.baleReference })}
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+          </Button>
+        )}
+      </TableCell>
+    </TableRow>
+  );
+}

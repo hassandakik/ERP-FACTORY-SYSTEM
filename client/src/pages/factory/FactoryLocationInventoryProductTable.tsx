@@ -7,6 +7,7 @@ import type { useFactoryMhdView } from "@/hooks/use-factory-mhd-view";
 import type { createFactoryLocationProductRenderers } from "./FactoryLocationInventoryProductRenderers";
 import type { createFactoryLocationProductMetrics } from "./factorylocationinventory/productMetrics";
 import { FactoryLocationInventoryProductToolbar } from "./FactoryLocationInventoryProductToolbar";
+import { SectionTotalRow } from "./FactoryLocationInventorySectionTotal";
 import { useMemo } from "react";
 import { DirectoryChunks } from "@/components/DirectoryChunks";
 import { PrintAllRowsProvider } from "@/components/PrintAllRows";
@@ -42,6 +43,20 @@ export function FactoryLocationInventoryProductTable({
   // Mount only the layout on screen. A printout always uses the desktop table,
   // which the print document's width selects, with every row mounted.
   const cardLayout = useCardLayout(MOBILE_QUERY);
+  const regularTotals = {
+    products: inventory.regularProducts.length,
+    bales: metrics.totalBales,
+    kg: metrics.totalKg,
+    sellValue: metrics.totalSellValue,
+    prodValue: metrics.totalProdValue,
+  };
+  const specialTotals = {
+    products: inventory.specialProducts.length,
+    bales: metrics.spTotalBales,
+    kg: metrics.spTotalKg,
+    sellValue: metrics.spTotalSellValue,
+    prodValue: metrics.spTotalProdValue,
+  };
   const showCards = cardLayout && !inventory.printingAll;
   const showTable = !cardLayout || inventory.printingAll;
   return (
@@ -175,32 +190,7 @@ export function FactoryLocationInventoryProductTable({
                 )}
                 <tfoot>
                   {inventory.regularProducts.length > 0 && (
-                    <tr className="inventory-section-total border-t bg-muted/50 h-12 font-bold">
-                      {inventory.proformaMode && <td></td>}
-                      <td className="px-3" colSpan={metrics.col("category") ? 2 : 1}>
-                        Total ({inventory.regularProducts.length} products)
-                      </td>
-                      <td className="text-right px-3 font-mono">{metrics.totalBales.toLocaleString()}</td>
-                      {inventory.proformaMode && <td></td>}
-                      {inventory.proformaMode && <td></td>}
-                      {metrics.col("avg_kg") && (
-                        <td className="text-right px-3 font-mono">
-                          {inventory.proformaMode ? inventory.fmt(metrics.totalKg) : ""}
-                        </td>
-                      )}
-                      {!inventory.hideSellingPrice && metrics.col("sell_price") && <td></td>}
-                      {!inventory.hideSellingPrice && metrics.col("sell_value") && (
-                        <td className="text-right px-3 font-mono">{inventory.formatAmount(metrics.totalSellValue)}</td>
-                      )}
-                      {!inventory.hideSellingPrice && metrics.col("cost_price") && <td></td>}
-                      {!inventory.hideSellingPrice && metrics.col("cost_value") && (
-                        <td className="text-right px-3 font-mono">{inventory.formatAmount(metrics.totalProdValue)}</td>
-                      )}
-                      {metrics.col("total_kg") && (
-                        <td className="text-right px-3 font-mono">{inventory.fmt(metrics.totalKg)}</td>
-                      )}
-                      {!inventory.proformaMode && metrics.col("actions") && <td></td>}
-                    </tr>
+                    <SectionTotalRow inventory={inventory} metrics={metrics} totals={regularTotals} />
                   )}
                 </tfoot>
               </table>
@@ -236,36 +226,7 @@ export function FactoryLocationInventoryProductTable({
                       }
                     />
                     <tfoot>
-                      <tr className="inventory-section-total border-t bg-muted/50 h-12 font-bold">
-                        {inventory.proformaMode && <td></td>}
-                        <td className="px-3" colSpan={metrics.col("category") ? 2 : 1}>
-                          Total ({inventory.specialProducts.length} products)
-                        </td>
-                        <td className="text-right px-3 font-mono">{metrics.spTotalBales.toLocaleString()}</td>
-                        {inventory.proformaMode && <td></td>}
-                        {inventory.proformaMode && <td></td>}
-                        {metrics.col("avg_kg") && (
-                          <td className="text-right px-3 font-mono">
-                            {inventory.proformaMode ? inventory.fmt(metrics.spTotalKg) : ""}
-                          </td>
-                        )}
-                        {!inventory.hideSellingPrice && metrics.col("sell_price") && <td></td>}
-                        {!inventory.hideSellingPrice && metrics.col("sell_value") && (
-                          <td className="text-right px-3 font-mono">
-                            {inventory.formatAmount(metrics.spTotalSellValue)}
-                          </td>
-                        )}
-                        {!inventory.hideSellingPrice && metrics.col("cost_price") && <td></td>}
-                        {!inventory.hideSellingPrice && metrics.col("cost_value") && (
-                          <td className="text-right px-3 font-mono">
-                            {inventory.formatAmount(metrics.spTotalProdValue)}
-                          </td>
-                        )}
-                        {metrics.col("total_kg") && (
-                          <td className="text-right px-3 font-mono">{inventory.fmt(metrics.spTotalKg)}</td>
-                        )}
-                        {!inventory.proformaMode && metrics.col("actions") && <td></td>}
-                      </tr>
+                      <SectionTotalRow inventory={inventory} metrics={metrics} totals={specialTotals} />
                     </tfoot>
                   </table>
                 </div>

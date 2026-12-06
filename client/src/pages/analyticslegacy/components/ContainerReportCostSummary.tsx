@@ -3,13 +3,13 @@ import { useMemo } from "react";
 import { DirectoryChunks } from "@/components/DirectoryChunks";
 import { useCardLayout } from "@/hooks/use-card-layout";
 import { MOBILE_QUERY } from "@/lib/breakpoints";
-import { CostBreakdownButton } from "./ContainerCostBreakdown";
+import { ContainerCostCardItem, ContainerCostTableRow } from "./ContainerReportCostItems";
 import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { ReportContainer } from "../types";
 import type { AnalyticsLegacyState } from "../useAnalyticsLegacy";
 
-interface SupplierGroup {
+export interface SupplierGroup {
   supplierId: number;
   supplierName: string;
   containers: ReportContainer[];
@@ -17,8 +17,8 @@ interface SupplierGroup {
   offloadingCharges: number;
   totalContainerCost: number;
 }
-type CostRow = { kind: "container"; container: ReportContainer } | { kind: "subtotal"; group: SupplierGroup };
-type CostCard = CostRow | { kind: "header"; group: SupplierGroup };
+export type CostRow = { kind: "container"; container: ReportContainer } | { kind: "subtotal"; group: SupplierGroup };
+export type CostCard = CostRow | { kind: "header"; group: SupplierGroup };
 
 export function ContainerReportCostSummary({
   formatAmount,
@@ -64,6 +64,7 @@ export function ContainerReportCostSummary({
       ]),
     [supplierGroups]
   );
+  const itemProps = { isAllCompanies, colSpan, getDate, formatAmount };
   return (
     <div className="space-y-4">
       <div className="grid gap-3 sm:grid-cols-3" data-testid="container-report-cost-summary">
@@ -100,42 +101,15 @@ export function ContainerReportCostSummary({
               columns={colSpan}
               count={rows.length}
               render={(start, end) =>
-                rows.slice(start, end).map((item) =>
-                  item.kind === "container" ? (
-                    <TableRow key={item.container.id}>
-                      <TableCell className="font-mono text-sm">{item.container.containerNumber}</TableCell>
-                      <TableCell className="text-sm">{item.container.supplierName}</TableCell>
-                      {isAllCompanies && <TableCell className="text-sm">{item.container.companyName}</TableCell>}
-                      <TableCell className="text-sm">{item.container.status}</TableCell>
-                      <TableCell className="text-sm">{getDate(item.container)}</TableCell>
-                      <TableCell className="text-right font-mono text-sm">
-                        {formatAmount(parseFloat(item.container.grandTotal || "0"))}
-                      </TableCell>
-                      <TableCell className="text-right font-mono text-sm">
-                        {formatAmount(parseFloat(item.container.offloadingCharges || "0"))}
-                      </TableCell>
-                      <TableCell className="text-right font-mono text-sm">
-                        <CostBreakdownButton container={item.container} formatAmount={formatAmount} />
-                      </TableCell>
-                    </TableRow>
-                  ) : (
-                    <TableRow key={"subtotal-" + item.group.supplierId} className="bg-muted/40 font-semibold">
-                      <TableCell colSpan={colSpan - 3} className="text-sm">
-                        {item.group.supplierName} — {item.group.containers.length} container
-                        {item.group.containers.length !== 1 ? "s" : ""}
-                      </TableCell>
-                      <TableCell className="text-right font-mono text-sm">
-                        {formatAmount(item.group.grandTotal)}
-                      </TableCell>
-                      <TableCell className="text-right font-mono text-sm">
-                        {formatAmount(item.group.offloadingCharges)}
-                      </TableCell>
-                      <TableCell className="text-right font-mono text-sm">
-                        {formatAmount(item.group.totalContainerCost)}
-                      </TableCell>
-                    </TableRow>
-                  )
-                )
+                rows
+                  .slice(start, end)
+                  .map((item) => (
+                    <ContainerCostTableRow
+                      key={item.kind === "container" ? item.container.id : "subtotal-" + item.group.supplierId}
+                      item={item}
+                      {...itemProps}
+                    />
+                  ))
               }
             />
             <TableBody>
@@ -155,67 +129,15 @@ export function ContainerReportCostSummary({
             count={cards.length}
             chunkClassName="space-y-2"
             render={(start, end) =>
-              cards.slice(start, end).map((item) =>
-                item.kind === "header" ? (
-                  <div
-                    key={"header-" + item.group.supplierId}
-                    className="pt-1 text-xs font-semibold text-muted-foreground uppercase tracking-wide px-1"
-                  >
-                    {item.group.supplierName}
-                  </div>
-                ) : item.kind === "container" ? (
-                  <Card key={item.container.id}>
-                    <CardContent className="p-4 space-y-2">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-mono font-medium">{item.container.containerNumber}</span>
-                        <span className="text-sm text-muted-foreground">{item.container.status}</span>
-                      </div>
-                      <div className="flex items-center justify-between gap-2 text-sm">
-                        <span className="text-muted-foreground">
-                          {isAllCompanies ? `${item.container.companyName} · ` : ""}
-                          {getDate(item.container)}
-                        </span>
-                      </div>
-                      <div className="flex items-center justify-between gap-2 text-sm">
-                        <span className="text-muted-foreground">Purchase Grand Total</span>
-                        <span className="font-mono">{formatAmount(parseFloat(item.container.grandTotal || "0"))}</span>
-                      </div>
-                      <div className="flex items-center justify-between gap-2 text-sm">
-                        <span className="text-muted-foreground">Offloading & Extras</span>
-                        <span className="font-mono">
-                          {formatAmount(parseFloat(item.container.offloadingCharges || "0"))}
-                        </span>
-                      </div>
-                      <div className="flex items-center justify-between gap-2 border-t pt-2 text-sm">
-                        <span className="font-semibold">Total Container Cost</span>
-                        <span className="font-mono">
-                          <CostBreakdownButton container={item.container} formatAmount={formatAmount} />
-                        </span>
-                      </div>
-                    </CardContent>
-                  </Card>
-                ) : (
-                  <Card key={"subtotal-" + item.group.supplierId} className="bg-muted/40">
-                    <CardContent className="p-3 space-y-2">
-                      <span className="text-sm font-semibold">
-                        {item.group.supplierName} ({item.group.containers.length})
-                      </span>
-                      <div className="flex justify-between text-xs gap-2">
-                        <span>Grand Total</span>
-                        <span className="font-mono">{formatAmount(item.group.grandTotal)}</span>
-                      </div>
-                      <div className="flex justify-between text-xs gap-2">
-                        <span>Offloading & Extras</span>
-                        <span className="font-mono">{formatAmount(item.group.offloadingCharges)}</span>
-                      </div>
-                      <div className="flex justify-between border-t pt-2 text-sm font-semibold gap-2">
-                        <span>Total Container Cost</span>
-                        <span className="font-mono">{formatAmount(item.group.totalContainerCost)}</span>
-                      </div>
-                    </CardContent>
-                  </Card>
-                )
-              )
+              cards
+                .slice(start, end)
+                .map((item) => (
+                  <ContainerCostCardItem
+                    key={item.kind === "container" ? item.container.id : item.kind + "-" + item.group.supplierId}
+                    item={item}
+                    {...itemProps}
+                  />
+                ))
             }
           />
           <Card className="bg-muted/50">

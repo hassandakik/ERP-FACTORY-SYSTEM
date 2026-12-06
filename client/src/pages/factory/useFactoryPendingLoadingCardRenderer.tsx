@@ -35,6 +35,56 @@ const PendingLoadCard = memo(function PendingLoadCard({
   return <>{renderBody.current(load, nested)}</>;
 });
 
+/** Customer, loading and proforma badges with the loading's scan totals. */
+function PendingLoadSummary({ load, formatDate }: { load: PendingLoad; formatDate: (value: string | null) => string }) {
+  return (
+    <>
+      <div className="flex flex-wrap items-center gap-2">
+        <span
+          className="text-sm font-bold tracking-tight text-slate-900 dark:text-slate-100 sm:text-base"
+          data-testid={"text-customer-" + load.id}
+        >
+          {load.customerName || "Customer #" + load.customerId}
+        </span>
+        <Badge
+          variant="secondary"
+          className="rounded-md border border-primary/20 bg-primary/10 px-2 py-0.5 font-semibold text-primary"
+          data-testid={"badge-load-id-" + load.id}
+        >
+          Loading #{load.id}
+        </Badge>
+        {load.proformaIdUsed ? (
+          <Badge
+            variant="outline"
+            className="max-w-full gap-1 rounded-lg border-slate-200 bg-slate-50/80 text-slate-600 dark:border-slate-700 dark:bg-slate-800/50 dark:text-slate-300"
+            data-testid={"badge-proforma-" + load.id}
+          >
+            <Link className="h-3 w-3 shrink-0" />
+            <span className="max-w-56 truncate sm:max-w-72">
+              {load.proformaName || "Proforma #" + load.proformaIdUsed}
+            </span>
+          </Badge>
+        ) : (
+          <Badge variant="outline" className="text-muted-foreground" data-testid={"badge-no-proforma-" + load.id}>
+            No proforma linked
+          </Badge>
+        )}
+      </div>
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-slate-500 dark:text-slate-400 sm:text-sm">
+        <span className="inline-flex items-center gap-1.5">
+          <Clock className="h-3.5 w-3.5" /> Started: {formatDate(load.loadingStartedAt)}
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <Package className="h-3.5 w-3.5" /> {(load.totalQtyBales || 0).toLocaleString()} bales scanned
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <Weight className="h-3.5 w-3.5" /> {formatKg(load.totalWeightKg)}
+        </span>
+      </div>
+    </>
+  );
+}
+
 export function useFactoryPendingLoadingCardRenderer({
   cancelMutation,
   editingNoteId,
@@ -88,48 +138,7 @@ export function useFactoryPendingLoadingCardRenderer({
     >
       <div className="flex flex-col gap-3 px-4 py-3.5 xl:flex-row xl:items-center xl:justify-between xl:gap-6">
         <div className="min-w-0 flex-1 space-y-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <span
-              className="text-sm font-bold tracking-tight text-slate-900 dark:text-slate-100 sm:text-base"
-              data-testid={"text-customer-" + load.id}
-            >
-              {load.customerName || "Customer #" + load.customerId}
-            </span>
-            <Badge
-              variant="secondary"
-              className="rounded-md border border-primary/20 bg-primary/10 px-2 py-0.5 font-semibold text-primary"
-              data-testid={"badge-load-id-" + load.id}
-            >
-              Loading #{load.id}
-            </Badge>
-            {load.proformaIdUsed ? (
-              <Badge
-                variant="outline"
-                className="max-w-full gap-1 rounded-lg border-slate-200 bg-slate-50/80 text-slate-600 dark:border-slate-700 dark:bg-slate-800/50 dark:text-slate-300"
-                data-testid={"badge-proforma-" + load.id}
-              >
-                <Link className="h-3 w-3 shrink-0" />
-                <span className="max-w-56 truncate sm:max-w-72">
-                  {load.proformaName || "Proforma #" + load.proformaIdUsed}
-                </span>
-              </Badge>
-            ) : (
-              <Badge variant="outline" className="text-muted-foreground" data-testid={"badge-no-proforma-" + load.id}>
-                No proforma linked
-              </Badge>
-            )}
-          </div>
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-slate-500 dark:text-slate-400 sm:text-sm">
-            <span className="inline-flex items-center gap-1.5">
-              <Clock className="h-3.5 w-3.5" /> Started: {formatDate(load.loadingStartedAt)}
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <Package className="h-3.5 w-3.5" /> {(load.totalQtyBales || 0).toLocaleString()} bales scanned
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <Weight className="h-3.5 w-3.5" /> {formatKg(load.totalWeightKg)}
-            </span>
-          </div>
+          <PendingLoadSummary load={load} formatDate={formatDate} />
           {recordChanges.allowed && editingNoteId === load.id ? (
             <div className="flex max-w-xl items-start gap-2">
               <Textarea

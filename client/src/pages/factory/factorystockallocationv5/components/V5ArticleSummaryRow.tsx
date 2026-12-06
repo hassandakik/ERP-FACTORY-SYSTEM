@@ -48,6 +48,31 @@ export const V5ArticleSummaryRow = memo(function V5ArticleSummaryRow({
       </td>
       <td className="border-r px-3 py-2.5 font-mono text-xs text-muted-foreground">{row.articleCode}</td>
 
+      <V5QuantityCells row={row} />
+      <V5FreeToPromiseCell freeToPromise={row.freeToPromise} />
+
+      <td className="px-2 py-2.5 text-center">
+        {hasDetails ? (
+          <Button
+            size="icon"
+            variant="ghost"
+            onClick={() => onToggle(row.articleCode)}
+            {...labelled("View details", `button-v5-expand-${row.articleCode}`)}
+          >
+            {isExpanded ? <ChevronDown className="h-3.5 w-3.5" /> : <MoreHorizontal className="h-4 w-4" />}
+          </Button>
+        ) : (
+          <span className="text-muted-foreground/30 text-xs">—</span>
+        )}
+      </td>
+    </tr>
+  );
+});
+
+/** Stock available, expected to load and loaded. */
+function V5QuantityCells({ row }: { row: V5Row }) {
+  return (
+    <>
       <td className="border-r px-2 py-2.5 text-center font-mono text-xs tabular-nums">
         {row.stockAvailable > 0 ? (
           <span className="text-green-700 dark:text-green-400 font-medium">{row.stockAvailable}</span>
@@ -73,41 +98,30 @@ export const V5ArticleSummaryRow = memo(function V5ArticleSummaryRow({
       >
         {row.totalLoaded > 0 ? row.totalLoaded : <span className="text-muted-foreground/40">—</span>}
       </td>
-
-      <td className="border-r px-2 py-2.5 text-center">
-        <div className="flex flex-col items-center gap-0.5">
-          <span
-            className={cn(
-              "inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-bold font-mono tabular-nums ring-1",
-              row.freeToPromise < 0
-                ? "bg-destructive/10 text-destructive ring-destructive/30"
-                : row.freeToPromise === 0
-                  ? "bg-muted text-muted-foreground ring-border"
-                  : "bg-green-500/10 text-green-700 dark:text-green-400 ring-green-500/30"
-            )}
-          >
-            {row.freeToPromise > 0 ? `+${row.freeToPromise}` : row.freeToPromise}
-          </span>
-          {isShortage && (
-            <span className="text-[11px] text-destructive/70 font-normal">need {Math.abs(row.freeToPromise)} more</span>
-          )}
-        </div>
-      </td>
-
-      <td className="px-2 py-2.5 text-center">
-        {hasDetails ? (
-          <Button
-            size="icon"
-            variant="ghost"
-            onClick={() => onToggle(row.articleCode)}
-            {...labelled("View details", `button-v5-expand-${row.articleCode}`)}
-          >
-            {isExpanded ? <ChevronDown className="h-3.5 w-3.5" /> : <MoreHorizontal className="h-4 w-4" />}
-          </Button>
-        ) : (
-          <span className="text-muted-foreground/30 text-xs">—</span>
-        )}
-      </td>
-    </tr>
+    </>
   );
-});
+}
+
+function V5FreeToPromiseCell({ freeToPromise }: { freeToPromise: number }) {
+  return (
+    <td className="border-r px-2 py-2.5 text-center">
+      <div className="flex flex-col items-center gap-0.5">
+        <span
+          className={cn(
+            "inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-bold font-mono tabular-nums ring-1",
+            freeToPromise < 0
+              ? "bg-destructive/10 text-destructive ring-destructive/30"
+              : freeToPromise === 0
+                ? "bg-muted text-muted-foreground ring-border"
+                : "bg-green-500/10 text-green-700 dark:text-green-400 ring-green-500/30"
+          )}
+        >
+          {freeToPromise > 0 ? `+${freeToPromise}` : freeToPromise}
+        </span>
+        {freeToPromise < 0 && (
+          <span className="text-[11px] text-destructive/70 font-normal">need {Math.abs(freeToPromise)} more</span>
+        )}
+      </div>
+    </td>
+  );
+}

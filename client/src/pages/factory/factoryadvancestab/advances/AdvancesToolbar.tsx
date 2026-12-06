@@ -55,40 +55,15 @@ export function AdvancesToolbar({
   | "setRepayByMonthOpen"
   | "workers"
 >) {
-  const { t } = useApplicationLanguage();
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <Select value={filterWorker} onValueChange={setFilterWorker}>
-        <SelectTrigger
-          className="w-48"
-          data-testid="select-filter-worker"
-          aria-label={t("factory.advances.workerFilter")}
-        >
-          <SelectValue placeholder="All Workers" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="all">All Workers</SelectItem>
-          {(workers || []).map((w) => (
-            <SelectItem key={w.id} value={String(w.id)}>
-              {w.fullName}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-      <Select value={filterStatus} onValueChange={setFilterStatus}>
-        <SelectTrigger
-          className="w-40"
-          data-testid="select-filter-status"
-          aria-label={t("factory.advances.statusFilter")}
-        >
-          <SelectValue placeholder="All Status" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="all">All Status</SelectItem>
-          <SelectItem value="outstanding">Outstanding</SelectItem>
-          <SelectItem value="paid">Fully Paid</SelectItem>
-        </SelectContent>
-      </Select>
+      <AdvancesFilters
+        filterStatus={filterStatus}
+        filterWorker={filterWorker}
+        setFilterStatus={setFilterStatus}
+        setFilterWorker={setFilterWorker}
+        workers={workers}
+      />
       <div className="ml-auto flex items-center gap-2 flex-wrap">
         <RowsExportMenu
           title="Worker Advances"
@@ -155,5 +130,54 @@ export function AdvancesToolbar({
         )}
       </div>
     </div>
+  );
+}
+
+/** The worker and status filters, labelled for screen readers. */
+function AdvancesFilters({
+  filterStatus,
+  filterWorker,
+  setFilterStatus,
+  setFilterWorker,
+  workers,
+}: Pick<
+  ReturnType<typeof useAdvancesPanelState>,
+  "filterStatus" | "filterWorker" | "setFilterStatus" | "setFilterWorker" | "workers"
+>) {
+  const { t } = useApplicationLanguage();
+  return (
+    <>
+      <Select value={filterWorker} onValueChange={setFilterWorker}>
+        <SelectTrigger
+          className="w-48"
+          data-testid="select-filter-worker"
+          aria-label={t("factory.advances.workerFilter")}
+        >
+          <SelectValue placeholder="All Workers" />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="all">All Workers</SelectItem>
+          {(workers || []).map((w) => (
+            <SelectItem key={w.id} value={String(w.id)}>
+              {w.fullName}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      <Select value={filterStatus} onValueChange={setFilterStatus}>
+        <SelectTrigger
+          className="w-40"
+          data-testid="select-filter-status"
+          aria-label={t("factory.advances.statusFilter")}
+        >
+          <SelectValue placeholder="All Status" />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="all">All Status</SelectItem>
+          <SelectItem value="outstanding">Outstanding</SelectItem>
+          <SelectItem value="paid">Fully Paid</SelectItem>
+        </SelectContent>
+      </Select>
+    </>
   );
 }

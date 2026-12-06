@@ -7,6 +7,59 @@ import type { RentalModule } from "@/properties/config/rentalModulePolicy";
 import { rentalPaymentDateLabel, mayOfferRentalPaymentDelete } from "@/properties/config/rentalPaymentPresentation";
 import { MONTH_NAMES, type PaymentRow } from "./RentalPaymentsLogModel";
 
+function VoucherCell({ voucherId }: { voucherId: PaymentRow["voucherId"] }) {
+  return (
+    <td className="px-3 py-2">
+      {voucherId ? (
+        <span className="text-xs text-muted-foreground font-mono">#{voucherId}</span>
+      ) : (
+        <span
+          className="inline-flex items-center gap-1 text-xs text-amber-600 dark:text-amber-400"
+          title="No accounting entry — payment was recorded without a cash account"
+        >
+          <AlertTriangle className="h-3 w-3" />
+          No entry
+        </span>
+      )}
+    </td>
+  );
+}
+
+function PaymentRowAction({
+  p,
+  rentalModule,
+  canChange,
+  onDelete,
+}: {
+  p: PaymentRow;
+  rentalModule: RentalModule;
+  canChange: boolean;
+  onDelete: (payment: PaymentRow) => void;
+}) {
+  if (!mayOfferRentalPaymentDelete(p.sourceModule, p.readOnly, rentalModule)) {
+    return (
+      <span
+        className="text-xs text-muted-foreground"
+        title="Original posted guarantee voucher; no editable payment record exists."
+      >
+        Read-only
+      </span>
+    );
+  }
+  if (!canChange) return null;
+  return (
+    <Button
+      size="icon"
+      variant="ghost"
+      onClick={() => onDelete(p)}
+      aria-label="Delete payment"
+      data-testid={`button-delete-payment-${p.id}`}
+    >
+      <Trash2 className="h-4 w-4 text-destructive" />
+    </Button>
+  );
+}
+
 export function RentalPaymentsLogRow({
   p,
   striped,
@@ -51,38 +104,9 @@ export function RentalPaymentsLogRow({
         )}
         {p.notes ?? ""}
       </td>
-      <td className="px-3 py-2">
-        {p.voucherId ? (
-          <span className="text-xs text-muted-foreground font-mono">#{p.voucherId}</span>
-        ) : (
-          <span
-            className="inline-flex items-center gap-1 text-xs text-amber-600 dark:text-amber-400"
-            title="No accounting entry — payment was recorded without a cash account"
-          >
-            <AlertTriangle className="h-3 w-3" />
-            No entry
-          </span>
-        )}
-      </td>
+      <VoucherCell voucherId={p.voucherId} />
       <td className="px-2 py-1 text-right">
-        {!mayOfferRentalPaymentDelete(p.sourceModule, p.readOnly, rentalModule) ? (
-          <span
-            className="text-xs text-muted-foreground"
-            title="Original posted guarantee voucher; no editable payment record exists."
-          >
-            Read-only
-          </span>
-        ) : !canChange ? null : (
-          <Button
-            size="icon"
-            variant="ghost"
-            onClick={() => onDelete(p)}
-            aria-label="Delete payment"
-            data-testid={`button-delete-payment-${p.id}`}
-          >
-            <Trash2 className="h-4 w-4 text-destructive" />
-          </Button>
-        )}
+        <PaymentRowAction p={p} rentalModule={rentalModule} canChange={canChange} onDelete={onDelete} />
       </td>
     </tr>
   );

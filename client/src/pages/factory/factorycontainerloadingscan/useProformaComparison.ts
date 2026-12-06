@@ -78,14 +78,10 @@ export function useProformaComparison({
   const totalLines = proformaProgress.length;
 
   const remainingProformaBales = proformaCapacity?.remainingTotalQty ?? 0;
-  const extraArticles = useMemo(() => {
-    const proformaArticleCodes = new Set(
-      proformaCapacityArticles(proformaCapacity)
-        .filter((article) => article.isOnProforma)
-        .map((article) => article.normalizedArticleCode)
-    );
-    return Object.keys(loadedByArticle).filter((code) => !proformaArticleCodes.has(normalizeProformaArticleCode(code)));
-  }, [proformaCapacity, loadedByArticle]);
+  const extraArticles = useMemo(
+    () => findExtraArticles(proformaCapacity, loadedByArticle),
+    [proformaCapacity, loadedByArticle]
+  );
 
   return {
     stockCounts,
@@ -97,4 +93,17 @@ export function useProformaComparison({
     remainingProformaBales,
     extraArticles,
   };
+}
+
+/** Loaded article codes that are not on the proforma. */
+function findExtraArticles(
+  proformaCapacity: Parameters<typeof proformaCapacityArticles>[0],
+  loadedByArticle: Record<string, unknown>
+) {
+  const proformaArticleCodes = new Set(
+    proformaCapacityArticles(proformaCapacity)
+      .filter((article) => article.isOnProforma)
+      .map((article) => article.normalizedArticleCode)
+  );
+  return Object.keys(loadedByArticle).filter((code) => !proformaArticleCodes.has(normalizeProformaArticleCode(code)));
 }

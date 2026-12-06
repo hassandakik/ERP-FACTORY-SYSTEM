@@ -9,30 +9,8 @@ import { visibleTabInterval } from "@/lib/queryPolicies";
 import type { GroundScanItem, ScannedBale, StockLocation } from "./groundscan/types";
 import { loadLocalBales, LOCATION_KEY, deriveGroundScanList } from "./groundscan/utils";
 
-export function useGroundScanState() {
-  const [scanInput, setScanInput] = useState("");
-  const [scanning, setScanning] = useState(false);
-  const [exporting, setExporting] = useState(false);
-  const [scanError, setScanError] = useState("");
-  const [uploading, setUploading] = useState(false);
-
-  const [selectedLocationId, setSelectedLocationId] = useState<string>(
-    () => localStorage.getItem(LOCATION_KEY) ?? "all"
-  );
-
-  const [localBales, setLocalBales] = useState<ScannedBale[]>(() => loadLocalBales());
-
-  const scanRef = useRef<HTMLInputElement>(null);
-  const { toast } = useToast();
-
-  const hasMigrationData = localBales.length > 0;
-
-  const { data: stockLocations } = useQuery<StockLocation[]>({
-    queryKey: ["/api/factory/stock-entry/in-stock-locations?groundScan=1"],
-    staleTime: 30_000,
-    refetchInterval: visibleTabInterval(60_000),
-  });
-
+/** The selected location's Ground Scan list, derived once per response. */
+function useGroundScanList(selectedLocationId: string) {
   const { data: rawServerItems = [], isLoading } = useQuery<GroundScanItem[]>({
     queryKey: ["/api/factory/ground-scan-items", selectedLocationId],
     queryFn: async () => {
@@ -57,10 +35,38 @@ export function useGroundScanState() {
   // Derive the visible list once per server response or location change. The
   // scan input re-renders this hook on every keystroke, so filtering,
   // de-duplication, row mapping and the weight total must not be recomputed then.
-  const { serverItems, scannedBales, totalWeight, itemByReference } = useMemo(
+  const list = useMemo(
     () => deriveGroundScanList(rawServerItems, selectedLocationId),
     [rawServerItems, selectedLocationId]
   );
+  return { ...list, isLoading };
+}
+
+export function useGroundScanState() {
+  const [scanInput, setScanInput] = useState("");
+  const [scanning, setScanning] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [scanError, setScanError] = useState("");
+  const [uploading, setUploading] = useState(false);
+
+  const [selectedLocationId, setSelectedLocationId] = useState<string>(
+    () => localStorage.getItem(LOCATION_KEY) ?? "all"
+  );
+
+  const [localBales, setLocalBales] = useState<ScannedBale[]>(() => loadLocalBales());
+
+  const scanRef = useRef<HTMLInputElement>(null);
+  const { toast } = useToast();
+
+  const hasMigrationData = localBales.length > 0;
+
+  const { data: stockLocations } = useQuery<StockLocation[]>({
+    queryKey: ["/api/factory/stock-entry/in-stock-locations?groundScan=1"],
+    staleTime: 30_000,
+    refetchInterval: visibleTabInterval(60_000),
+  });
+
+  const { serverItems, scannedBales, totalWeight, itemByReference, isLoading } = useGroundScanList(selectedLocationId);
 
   useEffect(() => {
     const t = setTimeout(() => scanRef.current?.focus(), 100);

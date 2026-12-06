@@ -1,8 +1,5 @@
-import { Fragment } from "react";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PeriodFilter } from "@/components/ui/period-filter";
 import { PageHeader } from "@/components/PageHeader";
-import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 
 import { useAnalyticsLegacy } from "./analyticslegacy/useAnalyticsLegacy";
 import { BalanceSectionsPanel } from "./analyticslegacy/components/BalanceSectionsPanel";
@@ -12,42 +9,22 @@ import { SalesSectionPanel } from "./analyticslegacy/components/SalesSectionPane
 import { ContainersSectionPanel } from "./analyticslegacy/components/ContainersSectionPanel";
 import { ReportsSectionPanel } from "./analyticslegacy/components/ReportsSectionPanel";
 import { AnalyticsExportMenu } from "./analyticslegacy/components/AnalyticsExportMenu";
+import { AnalyticsMobileSectionSelect } from "./analyticslegacy/components/AnalyticsMobileSectionSelect";
 
 // Layout shell. State lives in useAnalyticsLegacy; each group of mutually
 // exclusive `activeSection` blocks is its own panel component.
 export default function Analytics() {
   const analytics = useAnalyticsLegacy();
-  const { t } = useApplicationLanguage();
   const { activeSection, periodFilter, setActiveSection, setPeriodFilter, sidebarGroups } = analytics;
 
   return (
     <div className="flex flex-col h-full md:flex-row">
       {/* ── Mobile section selector (shown only on small screens) ── */}
-      <div className="md:hidden border-b bg-muted/30 py-2 shrink-0">
-        <Select value={activeSection} onValueChange={setActiveSection}>
-          <SelectTrigger
-            className="w-full"
-            data-testid="select-analytics-section"
-            aria-label={t("analytics.sectionSelector")}
-          >
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {sidebarGroups.map((group) => (
-              <Fragment key={group.label}>
-                <div className="px-2 py-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                  {group.label}
-                </div>
-                {group.items.map((item) => (
-                  <SelectItem key={item.key} value={item.key}>
-                    {item.label}
-                  </SelectItem>
-                ))}
-              </Fragment>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
+      <AnalyticsMobileSectionSelect
+        activeSection={activeSection}
+        setActiveSection={setActiveSection}
+        sidebarGroups={sidebarGroups}
+      />
 
       {/* ── Desktop left nav (hidden on mobile) ── */}
       <nav
