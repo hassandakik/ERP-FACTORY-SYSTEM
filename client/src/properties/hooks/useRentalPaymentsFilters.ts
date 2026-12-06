@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { searchAny } from "@shared/searchNormalization";
 import { isRentalDayInRange, rentalPeriodBounds } from "@/properties/config/rentalReportingPresentation";
 import type { PaymentRow } from "@/pages/properties/RentalPaymentsLog";
@@ -65,11 +65,14 @@ export function useRentalPaymentsFilters(
     if (selectedTenantState !== "all" && selectedTenant === "all") setSelectedTenant("all");
   }, [companyChanged, selectedUnitState, selectedUnit, selectedTenantState, selectedTenant]);
 
+  // The search box updates immediately; the (possibly long) list follows at a
+  // lower priority so fast typing never waits on re-rendering it.
+  const deferredSearch = useDeferredValue(effectiveSearch);
   const filtered = useMemo(() => {
     const bounds = rentalPeriodBounds(effectivePeriod);
     return payments.filter((p) => {
-      if (effectiveSearch.trim() && !searchAny(
-        effectiveSearch, p.tenantName, p.unitNumber, p.locationGroup, p.notes,
+      if (deferredSearch.trim() && !searchAny(
+        deferredSearch, p.tenantName, p.unitNumber, p.locationGroup, p.notes,
         p.sourceModule, String(p.voucherId ?? "")
       )) return false;
       if (isPropertiesPayments && selectedUnit !== "all" && String(p.unitId) !== selectedUnit) return false;
@@ -78,7 +81,7 @@ export function useRentalPaymentsFilters(
           (!bounds || !isRentalDayInRange(p.paymentDate, bounds))) return false;
       return true;
     });
-  }, [payments, effectiveSearch, effectivePeriod, selectedUnit, selectedTenant, isPropertiesPayments]);
+  }, [payments, deferredSearch, effectivePeriod, selectedUnit, selectedTenant, isPropertiesPayments]);
 
   const noFilters = !effectiveSearch.trim() && effectivePeriod === "all" && selectedUnit === "all" && selectedTenant === "all";
   return {
