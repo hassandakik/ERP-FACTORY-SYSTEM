@@ -72,6 +72,27 @@ describe("Location vouchers", () => {
     // Date, particulars, type, in, out, closing: no rates or values.
     expect(sale).toHaveLength(6);
     expect(sale.join(" ")).not.toMatch(/\$/);
+    const controls = screen.getByRole("toolbar", { name: "Location voucher column controls" });
+    expect(within(controls).queryByTestId("location-vouchers-inwardRate")).toBeNull();
+    expect(within(controls).queryByTestId("location-vouchers-closingValue")).toBeNull();
+  });
+
+  it("filters complete loaded rows without recomputing running balances or period totals", async () => {
+    const page = openLocation();
+    await screen.findByText("PRD-2 Bagging");
+    const controls = screen.getByRole("toolbar", { name: "Location voucher column controls" });
+    await page.user.click(within(controls).getByTestId("location-vouchers-type"));
+    const picker = await screen.findByRole("dialog", { name: "Vch Type column filter" });
+    await page.user.click(within(picker).getByRole("button", { name: "Deselect all" }));
+    await page.user.click(within(picker).getByRole("checkbox", { name: "Production" }));
+    await page.user.click(within(picker).getByRole("button", { name: "Apply", exact: true }));
+
+    expect(screen.getByText("Opening Balance")).toBeInTheDocument();
+    expect(screen.getByText("PRD-2 Bagging")).toBeInTheDocument();
+    expect(screen.queryByText("POS SALE-30")).toBeNull();
+    expect(rowOf("PRD-2 Bagging")).toHaveTextContent("23");
+    expect(rowOf("PRD-2 Bagging")).toHaveTextContent("100");
+    expect([cells(totalsRow())[1], cells(totalsRow())[4], cells(totalsRow())[7]]).toEqual(["8", "3", "20"]);
   });
 
   it("switches to the whole year in one list", async () => {
