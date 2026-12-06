@@ -30,6 +30,7 @@ import { permissionResponseObserver } from "./middleware/permissionResponseObser
 import { registerWebSocketHttpFallback, setupWS } from "./wsServer";
 import { readGlobalForceRefreshToken } from "./services/globalForceRefresh";
 import { requestLogger } from "./middleware/requestLogger";
+import { serverErrorRedaction } from "./middleware/serverErrorRedaction";
 import { bandwidthDebugMiddleware } from "./middleware/bandwidthDebug";
 import { apiRateLimit } from "./middleware/apiRateLimit";
 import { logger } from "./lib/logger";
@@ -139,6 +140,8 @@ app.use(buildVersionHeader(BUILD_VERSION));
 
 // Structured HTTP request logger — fires on res.finish, never logs secrets
 app.use(requestLogger);
+// Production 500 answers carry a generic message and the request id, never the internal error text.
+app.use(serverErrorRedaction());
 
 // Bandwidth debug logging — only active when BANDWIDTH_DEBUG=true.
 // Logs any response ≥ 500 KB: method, path, status, size, duration.
