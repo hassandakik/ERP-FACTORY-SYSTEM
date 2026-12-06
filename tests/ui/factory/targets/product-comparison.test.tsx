@@ -163,11 +163,10 @@ describe("Product Comparison", () => {
 
     fireEvent.change(within(periodA).getByLabelText("To"), { target: { value: "2026-11-25" } });
     const periodB = screen.getByText("Period B").parentElement as HTMLElement;
+    fireEvent.change(within(periodB).getByLabelText("To"), { target: { value: "2026-11-21" } });
     fireEvent.change(within(periodB).getByLabelText("From"), { target: { value: "2026-11-19" } });
     await waitFor(() => expect(queries(page)).toContain("from=2026-11-25&to=2026-11-25"));
-    expect(queries(page)).toContain(
-      `from=2026-11-19&to=${within(periodB).getByLabelText<HTMLInputElement>("To").value}`
-    );
+    expect(queries(page)).toContain("from=2026-11-19&to=2026-11-21");
     expect(screen.queryByText("The From date must be on or before the To date.")).not.toBeInTheDocument();
   });
 

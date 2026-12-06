@@ -8,11 +8,12 @@ import { beforeEach, vi } from "vitest";
 // faked — timers stay real — and the clock keeps moving from local noon on a
 // fixed mid-month day, so elapsed-time logic still works and no UTC offset can
 // change the date. A test that needs another day calls vi.setSystemTime; one
-// that installs its own fake timers replaces this for its duration, and the
-// next test gets the fixed day back.
+// that installs its own fake timers keeps them (in beforeAll they last the
+// whole file), starting from the same fixed day; once a test goes back to
+// real timers, the next test gets the Date-only clock again.
 export const UI_TEST_NOW = new Date(2026, 5, 15, 12, 0, 0);
 const freezeUiTestDate = () => {
-  vi.useFakeTimers({ toFake: ["Date"], shouldAdvanceTime: true });
+  if (!vi.isFakeTimers()) vi.useFakeTimers({ toFake: ["Date"], shouldAdvanceTime: true });
   vi.setSystemTime(UI_TEST_NOW);
 };
 freezeUiTestDate();
