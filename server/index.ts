@@ -64,6 +64,9 @@ const BUILD_VERSION = process.env.BUILD_VERSION || process.env.RENDER_GIT_COMMIT
 // stale Vite chunks in Replit's dev environment (where HMR WebSocket can't connect).
 const SERVER_BOOT_ID = Math.random().toString(36).slice(2);
 
+// Online Retail sack operation activation, as loaded by this process (on/off only).
+logRetailSackActivation();
+
 const app = createHttpApp();
 
 // Compress text-based HTTP responses (gzip/deflate) — reduces bandwidth by 60-80%.
@@ -263,7 +266,6 @@ let startupDataReady = false;
     })
     .then(() => {
       listenWithRetry(server, port, () => {
-        logRetailSackActivation();
         if (!pcLocalReadOnly() && shouldStartEdgeBackgroundJobs(readFactoryEdgeConfiguration())) {
           runPostStartupJobs();
           startStockTransferOrderWaWorkers();

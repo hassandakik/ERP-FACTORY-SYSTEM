@@ -1,6 +1,6 @@
 /**
- * Logs which Online Retail sack operations this process has enabled, once the
- * server is listening. Operators confirm a release activation from the
+ * Logs which Online Retail sack operations this process has enabled when the
+ * server module loads. Operators confirm a release activation from the
  * deployment logs without signing in. Only on/off states are logged.
  */
 import { logger } from "../lib/logger";
