@@ -4797,7 +4797,7 @@
       "reason": "SQL text is literal at every caller. Test-only. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "id": "7557b548034c01257c71",
+      "id": "33187b5c682d540f3fa2",
       "path": "server/routes/retailCatalogRoutes.ts",
       "kind": "query-text",
       "context": "registerRetailCatalogRoutes",
@@ -4805,12 +4805,27 @@
       "userControlled": "no",
       "dynamicInputs": [
         {
+          "expression": "retailCatalogProductValue",
+          "source": "server/services/retail/retailCatalogHeaderQuery.ts exports one code-owned product expression",
+          "validation": "constant SQL expression; no request value enters"
+        },
+        {
           "expression": "where.text",
-          "source": "where.text from buildCatalogWhere at retailCatalogRoutes.ts:469",
-          "validation": "every request value goes through add() (:111-114) which pushes to params and returns only \"$n\"; other clauses are literals; stockStatus comparator is a literal ternary (:189)"
+          "source": "buildCatalogWhere returns literal clauses and $n placeholders",
+          "validation": "all request values are appended to facetParams"
+        },
+        {
+          "expression": "other",
+          "source": "retailCatalogHeaderPredicate with the current product field skipped",
+          "validation": "allowlisted field contract; any values are bound"
+        },
+        {
+          "expression": "searchPredicate",
+          "source": "fixed POSITION expression with a generated $n placeholder",
+          "validation": "facet search is lowercased and bound through bindFacet"
         }
       ],
-      "reason": "Only literal clauses and $n placeholders are concatenated; request filter values are bound via where.params."
+      "reason": "Facet SQL is assembled only from reviewed literal expressions and $n placeholders; header field is allowlisted and every request value is bound."
     },
     {
       "id": "3f7b8805df123ac2dee3",
@@ -11115,7 +11130,7 @@
       "reason": "The eligibility predicate is assembled from a typed table-alias literal and a frozen tuple of status constants; no request or database value is interpolated."
     },
     {
-      "id": "58e6c0e00684a11e9b47",
+      "id": "38ee9cfbebfb6bfc2162",
       "path": "server/routes/retailCatalogRoutes.ts",
       "kind": "query-text",
       "context": "registerRetailCatalogRoutes",
@@ -11123,22 +11138,33 @@
       "userControlled": "no",
       "dynamicInputs": [
         {
-          "expression": "where.text",
-          "source": "server/routes/retailCatalogRoutes.ts:171 where = buildCatalogWhere(companyId, query); built in server/routes/buildCatalogWhere.ts:112",
-          "validation": "every request value goes through add() (server/routes/buildCatalogWhere.ts:114-117), which pushes to params and returns only a $n placeholder; the remaining clauses are code-owned literals"
+          "expression": "scopedWhere",
+          "source": "buildCatalogWhere plus retailCatalogHeaderPredicate",
+          "validation": "both builders emit only literal SQL and $n placeholders; request values are bound in pageParams"
         },
         {
-          "expression": "limitParam",
-          "source": "server/routes/retailCatalogRoutes.ts:184 limitParam is '$' plus (where.params.length + 1)",
-          "validation": "text is '$' followed by an array length; query.pageSize is bound via pageParams (:183)"
-        },
-        {
-          "expression": "offsetParam",
-          "source": "server/routes/retailCatalogRoutes.ts:185 offsetParam is '$' plus (where.params.length + 2)",
-          "validation": "text is '$' followed by an array length; the computed offset is bound via pageParams (:183)"
+          "expression": "orderBy",
+          "source": "retailCatalogHeaderOrder or the existing query.sort literal ternary",
+          "validation": "field and direction pass the retailCatalogHeaderContract allowlist; returned fragments are code-owned literals"
         }
       ],
-      "reason": "The product id page query interpolates only $n placeholder text from buildCatalogWhere and the LIMIT/OFFSET placeholders, plus a literal ORDER BY chosen by a ternary on query.sort (:187); every request value is a bound parameter."
+      "reason": "The page query uses only reviewed predicate placeholders and an allowlisted code-owned ORDER BY; limit, offset and request criteria remain bound."
+    },
+    {
+      "id": "4091c05a1ec2346ae738",
+      "path": "server/routes/retailCatalogRoutes.ts",
+      "kind": "query-text",
+      "context": "registerRetailCatalogRoutes",
+      "classification": "placeholder-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "scopedWhere",
+          "source": "buildCatalogWhere plus retailCatalogHeaderPredicate",
+          "validation": "both builders emit only literal SQL and $n placeholders; all request values are bound in headerParams"
+        }
+      ],
+      "reason": "The count query shares the exact authorized page predicate and contains no request text, only bound placeholders."
     },
     {
       "id": "1646ec76625bc357b2c2",
