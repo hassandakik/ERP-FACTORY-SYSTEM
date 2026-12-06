@@ -60,6 +60,7 @@ import {
   ActiveCompanyPermissionContextError,
   getActiveCompanyPermissionContext,
 } from "../services/security/activeCompanyPermissionContext";
+import { isPrivilegedRole } from "../lib/privilegedRoles";
 
 export function registerFactoryRoutes(app: Express, requireAuth: RequestHandler, db: Database) {
   // Negotiated wire compaction runs after security gates but before the legacy
@@ -138,7 +139,7 @@ export function registerFactoryRoutes(app: Express, requireAuth: RequestHandler,
 
     try {
       const context = await getActiveCompanyPermissionContext(req);
-      if (["Admin", "Owner", "Developer"].includes(context.role)) return next();
+      if (isPrivilegedRole(context.role)) return next();
       const overrideUntil = req.session?.factoryAdminOverrideUntil;
       if (overrideUntil && Date.now() < overrideUntil) return next();
       return res.status(403).json({

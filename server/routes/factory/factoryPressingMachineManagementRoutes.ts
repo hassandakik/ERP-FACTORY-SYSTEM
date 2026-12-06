@@ -19,6 +19,7 @@ import {
 import { logAudit } from "../helpers/auditHelpers";
 import { logger } from "../../lib/logger";
 import { emptyBody, emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
+import { isPrivilegedRole } from "../../lib/privilegedRoles";
 
 // client/src/pages/factory/PressingMachineManagement.tsx posts {}.
 const activateInput = { query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
@@ -82,7 +83,7 @@ export function registerFactoryPressingMachineManagementRoutes(app: Express) {
         companyId: ctx.companyId,
         userId: ctx.userId,
         // Company-wide dashboard and scanner for Admin, Owner and Developer.
-        canManage: ["Admin", "Owner", "Developer"].includes(ctx.role) && !ctx.posViewOnly,
+        canManage: isPrivilegedRole(ctx.role) && !ctx.posViewOnly,
         // Read-only accounts must not auto-activate a station or capture scans.
         // This mirrors the POST /activate role guard and the global write policy.
         canScan: !ctx.posViewOnly && !["View Only", "Create Only", "ERP Tester"].includes(ctx.role),

@@ -19,8 +19,9 @@ import {
   signRepairToken,
   verifyRepairToken,
 } from "../services/factory/repairToken";
+import { PRIVILEGED_ROLES } from "../lib/privilegedRoles";
 
-const ALLOWED_ROLES = new Set(["Admin", "Owner", "Developer"]);
+const ALLOWED_ROLES = new Set<string>(PRIVILEGED_ROLES);
 
 interface RepairCenterTokenPayload {
   purpose: "historical-currency-repair-center";

@@ -31,6 +31,7 @@ import {
   type Phase9VoucherReversalPayload,
 } from "./voucherReversalEnvelope.mjs";
 import { phase9AnyVoucherSnapshotTx } from "./paymentSnapshot";
+import { isPrivilegedRole } from "../lib/privilegedRoles";
 
 type Queryable = Pick<PoolClient, "query">;
 type Context = { readonly overrideConflicts: readonly string[]; readonly siteId: string };
@@ -76,7 +77,7 @@ async function authorize(client: Queryable, event: Phase9VoucherReversalEvent): 
     throw new Phase9EventConflict("PHASE9_ACTOR_ACCESS_REVOKED", { actorUserId: event.actorUserId });
   }
   // requireRole lets a Developer through as well.
-  if (!["Admin", "Owner", "Developer"].includes(String(row.role))) {
+  if (!isPrivilegedRole(String(row.role))) {
     throw new Phase9EventConflict("PHASE9_ACTOR_ROLE_NOT_PERMITTED", {
       actorUserId: event.actorUserId,
       role: String(row.role),

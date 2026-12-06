@@ -12416,6 +12416,70 @@
         }
       ],
       "reason": "The expected HTTP query string (from/to/view) of a report request recorded by the fake API in a frontend test; it is only compared with request URLs and never reaches a database."
+    },
+    {
+      "id": "cffbbe23623d11c3c74e",
+      "path": "tests/parent-import-supplier-destination-postgres.test.ts",
+      "kind": "query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "PARENT_IMPORT_DESTINATION_SQL",
+          "source": "Exported constant in server/services/intercompany/parentImportDestinationRead.ts:11, a template literal with no interpolation",
+          "validation": "Constant query text; every value is a bound parameter."
+        }
+      ],
+      "reason": "Runs the production parent-import destination query over a literal fixture CTE; both pieces are constant text and every value is bound. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
+    },
+    {
+      "id": "2efdadf03f3babdd55d1",
+      "path": "tests/parent-import-supplier-destination-postgres.test.ts",
+      "kind": "query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "PARENT_IMPORT_DESTINATION_SQL",
+          "source": "Exported constant in server/services/intercompany/parentImportDestinationRead.ts:11, a template literal with no interpolation",
+          "validation": "Constant query text; every value is a bound parameter."
+        }
+      ],
+      "reason": "Runs the production parent-import destination query over a literal fixture CTE; both pieces are constant text and every value is bound. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
+    },
+    {
+      "id": "c95e78b7b2d311eab75c",
+      "path": "tests/parent-import-supplier-destination-postgres.test.ts",
+      "kind": "query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "PARENT_IMPORT_DESTINATION_SQL",
+          "source": "Exported constant in server/services/intercompany/parentImportDestinationRead.ts:11, a template literal with no interpolation",
+          "validation": "Constant query text; every value is a bound parameter."
+        }
+      ],
+      "reason": "Runs the production parent-import destination query over a literal fixture CTE; both pieces are constant text and every value is bound. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
+    },
+    {
+      "id": "5f55f8121d8bcb8b35a5",
+      "path": "tests/parent-import-supplier-destination-postgres.test.ts",
+      "kind": "query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "PARENT_IMPORT_DESTINATION_SQL",
+          "source": "Exported constant in server/services/intercompany/parentImportDestinationRead.ts:11, a template literal with no interpolation",
+          "validation": "Constant query text; every value is a bound parameter."
+        }
+      ],
+      "reason": "Runs the production parent-import destination query over a literal fixture CTE; both pieces are constant text and every value is bound. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     }
   ]
 }

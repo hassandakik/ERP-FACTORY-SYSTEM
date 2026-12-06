@@ -4,6 +4,8 @@
  * Registered by ./index.ts in the same order as the original single file;
  * Express resolves first-match, so that order is behaviour.
  */
+import { applyLoadedColumnHeaders, loadedColumnFacet, searchLoadedColumnFacet } from "@shared/loadedColumnHeaders";
+import { trackingColumnContract, trackingColumnValues } from "@shared/trackingColumnHeaders";
 import type { Express, Request, Response } from "express";
 import { logger } from "../../lib/logger";
 import { requireAuth, requireRole } from "../../auth";
@@ -81,6 +83,25 @@ export function registerGitReportRoutes(app: Express) {
 
       const companyIds = scope.mode === "all" ? scope.companyIds : [scope.companyId];
       const listingQuery = req.query as GitListingQuery;
+      const headers = trackingColumnContract.parse(req.query.headerFilters);
+      if (!headers) {
+        res.status(400).json({ message: "Invalid Tracking column filters" });
+        return;
+      }
+      const { headerField, headerSearch = "", headerOffset = "0" } = req.query;
+      if (
+        headerField !== undefined &&
+        (!trackingColumnContract.isField(headerField) ||
+          typeof headerSearch !== "string" ||
+          headerSearch.length > 500 ||
+          headerSearch.includes("\u0000") ||
+          typeof headerOffset !== "string" ||
+          !/^\d{1,7}$/.test(headerOffset) ||
+          req.query.cursor !== undefined)
+      ) {
+        res.status(400).json({ message: "Invalid Tracking column value request" });
+        return;
+      }
       const continuous = req.query.continuous === "1" || typeof req.query.cursor === "string";
       const chunkSize = continuousChunkSize(req);
       const continuousScope = continuousCursorScope("git-containers", {
@@ -129,7 +150,17 @@ export function registerGitReportRoutes(app: Express) {
       if (preFilter) enriched = preFilter(enriched);
 
       const facets = buildGitFacets(enriched);
-      const filtered = sortGitRows(applyGitTableFilters(enriched, listingQuery), listingQuery.sort);
+      const existingMatches = sortGitRows(applyGitTableFilters(enriched, listingQuery), listingQuery.sort);
+      if (trackingColumnContract.isField(headerField)) {
+        const values = loadedColumnFacet(existingMatches, headers, trackingColumnValues, headerField);
+        res.setHeader("Cache-Control", "private, no-store");
+        res.json(searchLoadedColumnFacet(values, String(headerSearch), Number(headerOffset)));
+        return;
+      }
+      const filtered =
+        req.query.headerFilters === undefined
+          ? existingMatches
+          : applyLoadedColumnHeaders(existingMatches, headers, trackingColumnValues);
       const summary = buildGitTableSummary(filtered);
       const asOf = new Date().toISOString();
 

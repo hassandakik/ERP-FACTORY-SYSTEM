@@ -14,6 +14,7 @@ import {
 } from "@shared/schema";
 import { db } from "../../db";
 import { IntercompanyEditError, type EditIdentity, withTradeScope } from "../../services/intercompany/tradeSync";
+import { isPrivilegedRole } from "../../lib/privilegedRoles";
 
 export function actor(req: Request): EditIdentity {
   const initiatingCompanyId = Number(req.session.currentCompanyId);
@@ -21,7 +22,7 @@ export function actor(req: Request): EditIdentity {
     !Number.isSafeInteger(initiatingCompanyId) ||
     initiatingCompanyId < 1 ||
     !req.session.userId ||
-    !["Owner", "Admin", "Developer"].includes(String(req.session.currentRole))
+    !isPrivilegedRole(String(req.session.currentRole))
   ) {
     throw new IntercompanyEditError("IC_PHASE5_FORBIDDEN", "Owner, Admin or Developer membership required", 403);
   }

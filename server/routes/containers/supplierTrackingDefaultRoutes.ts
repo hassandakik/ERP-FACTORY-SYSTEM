@@ -16,8 +16,7 @@ import {
   listSupplierTrackingDefaults,
   saveSupplierTrackingDefault,
 } from "../../services/supplierTrackingDefaults";
-
-const MANAGE_ROLES = ["Admin", "Owner", "Developer"] as const;
+import { PRIVILEGED_ROLE_LIST } from "../../lib/privilegedRoles";
 
 const saveDefaultInput = {
   params: z.strictObject({ supplierId: positiveIntParam }),
@@ -44,7 +43,7 @@ export function registerSupplierTrackingDefaultRoutes(app: Express) {
     "/api/tracking-defaults/suppliers/:supplierId",
     requireAuth,
     requireNonPOS,
-    requireRole(...MANAGE_ROLES),
+    requireRole(...PRIVILEGED_ROLE_LIST),
     validateRequest(saveDefaultInput),
     async (req, res) => {
       if (!req.session.currentCompanyId) {
@@ -67,7 +66,7 @@ export function registerSupplierTrackingDefaultRoutes(app: Express) {
     "/api/tracking-defaults/backfill",
     requireAuth,
     requireNonPOS,
-    requireRole(...MANAGE_ROLES),
+    requireRole(...PRIVILEGED_ROLE_LIST),
     validateRequest(backfillInput),
     async (req, res) => {
       if (!req.session.currentCompanyId) {

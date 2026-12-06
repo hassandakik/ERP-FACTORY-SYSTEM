@@ -3,14 +3,20 @@ import { and, eq } from "drizzle-orm";
 import { db } from "../db";
 import { getActiveCompanyPermissionContext } from "../services/security/activeCompanyPermissionContext";
 import { factoryUserPageAccess, factoryUserProfiles } from "@shared/schema";
-import { FACTORY_ACCESS_REGISTRY, FACTORY_SETTINGS_PAGES, factoryPageAllowsRole, hasFactoryPageKey } from "@shared/factoryAccessRegistry";
+import {
+  FACTORY_ACCESS_REGISTRY,
+  FACTORY_SETTINGS_PAGES,
+  factoryPageAllowsRole,
+  hasFactoryPageKey,
+} from "@shared/factoryAccessRegistry";
 import {
   normalizeFactoryHiddenFields,
   normalizePersistedFactoryPageKeysFailClosed,
   resolveFactoryEffectiveHiddenFields,
 } from "@shared/factoryPermissionCatalog";
+import { PRIVILEGED_ROLES } from "./privilegedRoles";
 
-export const FACTORY_PRIVILEGED_ROLES = new Set(["Admin", "Owner", "Developer"]);
+export const FACTORY_PRIVILEGED_ROLES = new Set<string>(PRIVILEGED_ROLES);
 
 export type FactoryAccessState = {
   userId: string;

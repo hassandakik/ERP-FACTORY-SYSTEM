@@ -6,9 +6,9 @@ import { postFxRevaluation, type FxRevaluationResult } from "../services/account
 import { invalidateCompanyFxRateCaches } from "../services/accounting/invalidateCompanyFxRateCaches";
 import { logger } from "../lib/logger";
 import { isExistingRecordReadOnlyRole } from "@shared/createOnlyRolePolicy";
+import { isPrivilegedRole } from "../lib/privilegedRoles";
 
 /** Roles that may save a rate for any date and replace an existing one. */
-const RATE_EDITOR_ROLES = ["Admin", "Owner", "Developer"];
 
 type CurrencyPair = { fromCurrency: string; toCurrency: string };
 
@@ -21,7 +21,7 @@ export function rateSaveAccess(role: string | undefined, posViewOnly: boolean | 
   if (!role || isExistingRecordReadOnlyRole(role) || posViewOnly) {
     return null;
   }
-  return { isRateEditor: RATE_EDITOR_ROLES.includes(role) };
+  return { isRateEditor: isPrivilegedRole(role) };
 }
 
 /** The date and pair checks of a save, in order; returns the refusal or null. */

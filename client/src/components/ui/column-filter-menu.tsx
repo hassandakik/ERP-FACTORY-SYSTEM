@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { HeaderSelection, HeaderValue } from "@shared/columnHeaderFilters";
 
-type ColumnFilterOptionsPage = { values: HeaderValue[]; nextOffset: number | null };
+export type ColumnFilterOptionsPage = { values: HeaderValue[]; nextOffset: number | null };
 
 type ColumnFilterMenuProps = {
   label: string;

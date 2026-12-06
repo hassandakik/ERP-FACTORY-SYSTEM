@@ -10,8 +10,9 @@ import {
 } from "../services/security/activeCompanyPermissionContext";
 import { toMoney } from "../lib/money";
 import { reversalPairSql } from "./costCenterReportingRoutes";
+import { PRIVILEGED_ROLES } from "../lib/privilegedRoles";
 
-const EDIT_ROLES = new Set(["Admin", "Owner", "Developer"]);
+const EDIT_ROLES = new Set<string>(PRIVILEGED_ROLES);
 
 const READ_ROLES = new Set(["Admin", "Owner", "Developer", "Manager"]);
 
