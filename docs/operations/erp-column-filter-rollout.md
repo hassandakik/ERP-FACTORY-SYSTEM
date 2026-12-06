@@ -164,3 +164,6 @@ All eight statement headers use shared column controls over the complete selecte
 
 The original PDF and WhatsApp handlers continue to consume the full statement, not the on-screen subset. Browser print uses full-order original rows and exact period balances when filters are active, with a read-only copy of due dates. No postings, allocations, editable row IDs, permissions or server routes changed. Local fixture verification only.
 
+
+Release regression: a selected date range with no statement entries must carry forward only the balance through that date range, not the all-time balance. The read endpoint now derives opening/closing from the original ledger rows before any client header filter changes which rows are shown. Early, between-entry, after-last-entry, signed opening, same-day ordering and inclusive bounds are tested. The pre-existing server WhatsApp text (both the image caption and text-only fallback) computes its own all-time figure and is not certified here. The image uses the corrected period amount; check the caption and fallback period labels against their balance before certifying share parity. No external send or live ledger action was performed.
+
