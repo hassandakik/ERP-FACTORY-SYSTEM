@@ -3890,7 +3890,7 @@
       "dynamicInputs": [
         {
           "expression": "text",
-          "source": "insertId callers in tests/helpers/factoryImportsRatesFixture.ts (beforeAll seed, bale) and tests/factory-imports-rates.test.ts pass interpolation-free template literals",
+          "source": "insertId callers at tests/helpers/factoryImportsRatesFixture.ts:47,51,55, tests/factory-imports-rates.test.ts:75,387,392,397 and tests/factory-rates-transfer-legs.test.ts:197,350,396 pass interpolation-free template literals",
           "validation": "Literal SQL; values bound via params."
         }
       ],
