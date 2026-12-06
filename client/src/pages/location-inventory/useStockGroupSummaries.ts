@@ -18,6 +18,7 @@ interface UseStockGroupSummariesParams {
   itemSearchTerm: string;
   itemCategoryFilter: string[];
   selectedGroup: StockGroupSummary | null;
+  currentLocationId: number | undefined;
   viewAllItems?: boolean;
 }
 
@@ -37,6 +38,7 @@ export function useStockGroupSummaries({
   itemSearchTerm,
   itemCategoryFilter,
   selectedGroup,
+  currentLocationId,
   viewAllItems = false,
 }: UseStockGroupSummariesParams) {
   const openingInventoryMap = useMemo(() => {
@@ -46,7 +48,11 @@ export function useStockGroupSummaries({
   }, [openingInventoryData]);
 
   const showMovement = !!(fromDate && asOfDate);
-  const activeInventoryData = showMovement ? closingInventoryData : inventoryData;
+  const currentInventory = useMemo(
+    () => (Array.isArray(inventoryData) ? inventoryData.filter((row) => row.locationId === currentLocationId) : []),
+    [inventoryData, currentLocationId]
+  );
+  const activeInventoryData = showMovement ? closingInventoryData : currentInventory;
   const activeInventoryLoading = showMovement ? closingInventoryLoading || openingInventoryLoading : inventoryLoading;
 
   // All items (respecting zero filter)
@@ -109,7 +115,9 @@ export function useStockGroupSummaries({
   // Items within the selected group, with search + category + negative stock toggle
   const filteredStockItems = useMemo(() => {
     if (!selectedGroup) return [];
-    return selectedGroup.items
+    // The clicked group identifies the selection, not the current stock rows.
+    const source = showMovement ? selectedGroup : stockGroups.find((group) => group.groupId === selectedGroup.groupId);
+    return (source?.items ?? [])
       .filter((item) => {
         if (showNegativeStock && parseFloat(item.quantity || "0") >= 0) return false;
         if (itemCategoryFilter.length > 0) {
@@ -120,7 +128,7 @@ export function useStockGroupSummaries({
         return searchAny(itemSearchTerm, item.stockItemName, item.stockItemCode);
       })
       .sort((a, b) => a.stockItemName.localeCompare(b.stockItemName));
-  }, [selectedGroup, itemSearchTerm, itemCategoryFilter, showNegativeStock]);
+  }, [selectedGroup, stockGroups, showMovement, itemSearchTerm, itemCategoryFilter, showNegativeStock]);
 
   // The flat view applies its quantity selection after search, including zero and negative rows.
   const allItemsFiltered = useMemo(() => {

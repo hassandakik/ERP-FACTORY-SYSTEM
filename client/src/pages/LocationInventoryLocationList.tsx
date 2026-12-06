@@ -126,6 +126,10 @@ export function LocationInventoryLocationList({
   inventory: InventoryItem[];
   allItemsFiltered: InventoryItem[];
 }) {
+  const currentGroup =
+    showMovement || !selectedGroup
+      ? selectedGroup
+      : stockGroups.find((group) => group.groupId === selectedGroup.groupId);
   return (
     <div className="space-y-4 py-3 sm:px-6 sm:py-4">
       {/* ── Breadcrumb ──────────────────────────────────────────────── */}
@@ -241,29 +245,43 @@ export function LocationInventoryLocationList({
       )}
 
       {/* ── STOCK GROUP SELECTED: items table ───────────────────────── */}
-      {selectedLocationLocal && selectedGroup && !viewAllItems && (
-        <StockGroupItemsView
-          stockQueryEnabled={stockQueryEnabled}
-          selectedGroup={selectedGroup}
-          posUser={posUser}
-          canViewCost={canViewInventoryCost}
-          formatAmount={formatAmount}
-          setArchiveDialogOpen={setArchiveDialogOpen}
-          canChangeExistingRecords={canChangeExistingRecords}
-          itemSearchTerm={itemSearchTerm}
-          setItemSearchTerm={setItemSearchTerm}
-          itemCategoryFilter={itemCategoryFilter}
-          setItemCategoryFilter={setItemCategoryFilter}
-          categoriesList={categoriesList}
-          filteredStockItems={filteredStockItems}
-          showMovement={showMovement}
-          openingInventoryMap={openingInventoryMap}
-          selectedRowIndex={selectedRowIndex}
-          setSelectedRowIndex={setSelectedRowIndex}
-          navigate={navigate}
-          inventory={inventory}
-        />
-      )}
+      {selectedLocationLocal &&
+        selectedGroup &&
+        !viewAllItems &&
+        (activeInventoryLoading && !showMovement ? (
+          <p role="status" className="py-8 text-center text-sm text-muted-foreground">
+            Loading inventory...
+          </p>
+        ) : !currentGroup ? (
+          <p role="status" className="py-8 text-center text-sm text-muted-foreground">
+            No current items in this stock group.
+          </p>
+        ) : (
+          <StockGroupItemsView
+            key={JSON.stringify([selectedLocationLocal.id, currentGroup.groupId, showMovement])}
+            locationId={selectedLocationLocal.id}
+            locationName={selectedLocationLocal.name}
+            stockQueryEnabled={stockQueryEnabled}
+            selectedGroup={currentGroup}
+            posUser={posUser}
+            canViewCost={canViewInventoryCost}
+            formatAmount={formatAmount}
+            setArchiveDialogOpen={setArchiveDialogOpen}
+            canChangeExistingRecords={canChangeExistingRecords}
+            itemSearchTerm={itemSearchTerm}
+            setItemSearchTerm={setItemSearchTerm}
+            itemCategoryFilter={itemCategoryFilter}
+            setItemCategoryFilter={setItemCategoryFilter}
+            categoriesList={categoriesList}
+            filteredStockItems={filteredStockItems}
+            showMovement={showMovement}
+            openingInventoryMap={openingInventoryMap}
+            selectedRowIndex={selectedRowIndex}
+            setSelectedRowIndex={setSelectedRowIndex}
+            navigate={navigate}
+            inventory={inventory}
+          />
+        ))}
 
       {/* ── VIEW ALL ITEMS ───────────────────────────────────────────── */}
       {selectedLocationLocal && viewAllItems && !selectedGroup && (
