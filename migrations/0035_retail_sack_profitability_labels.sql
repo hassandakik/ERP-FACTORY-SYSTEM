@@ -1,5 +1,8 @@
 -- Earlier reservations captured the physical bale, scan and invoice revision
 -- without copying the signed description to the destination company's receipt.
+-- The backfill reads and updates rows of every company, so it runs in the
+-- company-scope maintenance mode (transaction-local) required by tenant RLS.
+SELECT set_config('app.company_scope_maintenance', 'on', true);
 WITH proven AS (
   SELECT r.id AS reservation_id,r.company_id,r.metadata,
          jsonb_strip_nulls(jsonb_build_object('baleType',nullif(trim(b.product_name),''),
