@@ -15,50 +15,9 @@ export function FactoryPosMobileCart({ model }: { model: FactoryPosModel }) {
   const { ccPrefix, validRows, totalQty, totalWeight, total, netTotal, totalExpenseAmount } = model;
   return (
     <div className="md:hidden space-y-1 pb-36">
-      {model.rows.map((row, idx) => {
-        if (!row.productId) return null;
-        return (
-          <div
-            key={row.id}
-            className="rounded-xl border border-border/70 bg-card px-3 py-2.5 shadow-sm flex items-center gap-2 hover-elevate active-elevate-2 cursor-pointer"
-            {...activationProps(() => model.openMobileRowEdit(idx), { role: null })}
-            data-testid={`mobile-row-card-${idx}`}
-          >
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-1.5">
-                <span className="text-xs text-muted-foreground shrink-0">{idx + 1}.</span>
-                <span className="text-sm font-medium truncate">{row.productName}</span>
-              </div>
-              {row.refSacReference && (
-                <p className="text-xs text-muted-foreground">
-                  {row.refSacReference} · {row.weightPerBale} kg
-                </p>
-              )}
-              <div className="text-xs text-muted-foreground mt-0.5 flex items-center gap-2">
-                Qty: {row.quantity} · Price: {ccPrefix}
-                {formatNum(row.unitPrice)}
-              </div>
-            </div>
-            <div className="shrink-0 flex items-center gap-1.5">
-              <span className="text-sm font-semibold font-mono">
-                {ccPrefix}
-                {formatNum(row.quantity * row.unitPrice)}
-              </span>
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  model.deleteRow(idx);
-                }}
-                data-testid={`mobile-delete-row-${idx}`}
-              >
-                <Trash2 className="h-3.5 w-3.5 text-destructive" />
-              </Button>
-            </div>
-          </div>
-        );
-      })}
+      {model.rows.map((row, idx) =>
+        row.productId ? <FactoryPosMobileRowCard key={row.id} model={model} row={row} idx={idx} /> : null
+      )}
 
       {/* Tap to add item */}
       <button
@@ -96,6 +55,57 @@ export function FactoryPosMobileCart({ model }: { model: FactoryPosModel }) {
             </span>
           )}
         </div>
+      </div>
+    </div>
+  );
+}
+
+function FactoryPosMobileRowCard({
+  model,
+  row,
+  idx,
+}: {
+  model: FactoryPosModel;
+  row: FactoryPosModel["rows"][number];
+  idx: number;
+}) {
+  return (
+    <div
+      className="rounded-xl border border-border/70 bg-card px-3 py-2.5 shadow-sm flex items-center gap-2 hover-elevate active-elevate-2 cursor-pointer"
+      {...activationProps(() => model.openMobileRowEdit(idx), { role: null })}
+      data-testid={`mobile-row-card-${idx}`}
+    >
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center gap-1.5">
+          <span className="text-xs text-muted-foreground shrink-0">{idx + 1}.</span>
+          <span className="text-sm font-medium truncate">{row.productName}</span>
+        </div>
+        {row.refSacReference && (
+          <p className="text-xs text-muted-foreground">
+            {row.refSacReference} · {row.weightPerBale} kg
+          </p>
+        )}
+        <div className="text-xs text-muted-foreground mt-0.5 flex items-center gap-2">
+          Qty: {row.quantity} · Price: {model.ccPrefix}
+          {formatNum(row.unitPrice)}
+        </div>
+      </div>
+      <div className="shrink-0 flex items-center gap-1.5">
+        <span className="text-sm font-semibold font-mono">
+          {model.ccPrefix}
+          {formatNum(row.quantity * row.unitPrice)}
+        </span>
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={(e) => {
+            e.stopPropagation();
+            model.deleteRow(idx);
+          }}
+          data-testid={`mobile-delete-row-${idx}`}
+        >
+          <Trash2 className="h-3.5 w-3.5 text-destructive" />
+        </Button>
       </div>
     </div>
   );

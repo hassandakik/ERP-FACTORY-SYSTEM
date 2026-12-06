@@ -193,33 +193,7 @@ export function RepayByMonthDialog({
                     </div>
 
                     {/* Expanded worker rows */}
-                    {isExpanded && (
-                      <div className="divide-y">
-                        <div className="grid grid-cols-[1fr_auto_auto] gap-x-4 px-4 py-1 text-xs font-medium text-muted-foreground bg-muted/20">
-                          <span>Worker</span>
-                          <span className="text-right">Original</span>
-                          <span className="text-right">Remaining</span>
-                        </div>
-                        {items.map((adv) => (
-                          <div
-                            key={adv.id}
-                            className="grid grid-cols-[1fr_auto_auto] gap-x-4 px-4 py-2 text-sm"
-                            data-testid={`row-rbm-advance-${adv.id}`}
-                          >
-                            <span className="font-medium">{adv.workerName}</span>
-                            <span className="font-mono text-right text-muted-foreground">{fmt(adv.amount)}</span>
-                            <span className="font-mono text-right font-semibold text-amber-700 dark:text-amber-400">
-                              {fmt(adv.remainingBalance)}
-                            </span>
-                          </div>
-                        ))}
-                        <div className="grid grid-cols-[1fr_auto_auto] gap-x-4 px-4 py-2 text-sm bg-muted/20">
-                          <span className="font-semibold text-muted-foreground">Total</span>
-                          <span></span>
-                          <span className="font-mono text-right font-bold">{fmt(total)}</span>
-                        </div>
-                      </div>
-                    )}
+                    {isExpanded && <RepayByMonthAdvanceRows items={items} total={total} />}
                   </div>
                 );
               })}
@@ -245,5 +219,35 @@ export function RepayByMonthDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function RepayByMonthAdvanceRows({ items, total }: { items: AdvanceRecord[]; total: number }) {
+  return (
+    <div className="divide-y">
+      <div className="grid grid-cols-[1fr_auto_auto] gap-x-4 px-4 py-1 text-xs font-medium text-muted-foreground bg-muted/20">
+        <span>Worker</span>
+        <span className="text-right">Original</span>
+        <span className="text-right">Remaining</span>
+      </div>
+      {items.map((adv) => (
+        <div
+          key={adv.id}
+          className="grid grid-cols-[1fr_auto_auto] gap-x-4 px-4 py-2 text-sm"
+          data-testid={`row-rbm-advance-${adv.id}`}
+        >
+          <span className="font-medium">{adv.workerName}</span>
+          <span className="font-mono text-right text-muted-foreground">{fmt(adv.amount)}</span>
+          <span className="font-mono text-right font-semibold text-amber-700 dark:text-amber-400">
+            {fmt(adv.remainingBalance)}
+          </span>
+        </div>
+      ))}
+      <div className="grid grid-cols-[1fr_auto_auto] gap-x-4 px-4 py-2 text-sm bg-muted/20">
+        <span className="font-semibold text-muted-foreground">Total</span>
+        <span></span>
+        <span className="font-mono text-right font-bold">{fmt(total)}</span>
+      </div>
+    </div>
   );
 }

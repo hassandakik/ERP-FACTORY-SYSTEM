@@ -139,32 +139,7 @@ export function ContainerSpView(props: ContainerSpViewProps) {
                 )}
                 data-testid={`row-sp-container-${c.id}`}
               >
-                <div className="flex flex-1 min-w-0 items-center gap-3">
-                  <div className="shrink-0 w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
-                    <Package className="h-5 w-5 text-primary" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-semibold text-sm font-mono">{c.displayName}</span>
-                      <Badge
-                        variant="outline"
-                        className={
-                          c.statusCancelled
-                            ? "text-muted-foreground border-muted-foreground/40"
-                            : c.statusOffloaded
-                              ? "text-green-600 border-green-600/40"
-                              : "text-blue-600 border-blue-600/40"
-                        }
-                      >
-                        {c.statusLabel}
-                      </Badge>
-                    </div>
-                    <p className="text-xs text-muted-foreground mt-0.5">
-                      {c.supplierName}
-                      {c.subName ? ` · PO ${c.subName}` : ""}
-                    </p>
-                  </div>
-                </div>
+                <ContainerSpRowIdentity container={c} />
                 <div className="text-left sm:text-right">
                   <p className="text-xs text-muted-foreground">{c.dateLabel}</p>
                   <p className="text-sm font-mono">{formatDisplayDate(c.date)}</p>
@@ -262,6 +237,48 @@ export function ContainerSpView(props: ContainerSpViewProps) {
           </div>
         </DialogContent>
       </Dialog>
+    </div>
+  );
+}
+
+interface ContainerSpRowIdentityProps {
+  container: {
+    displayName: string;
+    subName: string | null;
+    supplierName: string;
+    statusLabel: string;
+    statusOffloaded: boolean;
+    statusCancelled: boolean;
+  };
+}
+
+function ContainerSpRowIdentity({ container }: ContainerSpRowIdentityProps) {
+  return (
+    <div className="flex flex-1 min-w-0 items-center gap-3">
+      <div className="shrink-0 w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
+        <Package className="h-5 w-5 text-primary" />
+      </div>
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className="font-semibold text-sm font-mono">{container.displayName}</span>
+          <Badge
+            variant="outline"
+            className={
+              container.statusCancelled
+                ? "text-muted-foreground border-muted-foreground/40"
+                : container.statusOffloaded
+                  ? "text-green-600 border-green-600/40"
+                  : "text-blue-600 border-blue-600/40"
+            }
+          >
+            {container.statusLabel}
+          </Badge>
+        </div>
+        <p className="text-xs text-muted-foreground mt-0.5">
+          {container.supplierName}
+          {container.subName ? ` · PO ${container.subName}` : ""}
+        </p>
+      </div>
     </div>
   );
 }

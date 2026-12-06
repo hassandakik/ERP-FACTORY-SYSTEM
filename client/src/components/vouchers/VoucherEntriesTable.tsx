@@ -3,7 +3,7 @@ import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Plus, Check } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { ENTRY_TYPE_BADGE, type VoucherEntriesTableProps } from "./VoucherEntriesTableTypes";
+import { ENTRY_TYPE_BADGE, type VoucherEntriesTableProps, type VoucherEntry } from "./VoucherEntriesTableTypes";
 import { useVoucherEntriesTableState } from "./useVoucherEntriesTableState";
 import { VoucherEntriesTableSection } from "./VoucherEntriesTableSection";
 import { VoucherRemoveEntryButton } from "./VoucherEntryInputCells";
@@ -77,52 +77,17 @@ export function VoucherEntriesTable(props: VoucherEntriesTableProps) {
       />
 
       <div className="sm:hidden space-y-2">
-        {fields.map((field, index) => {
-          const entry = entries[index];
-          const hasAccount = (entry?.accountId ?? 0) > 0;
-          const typeBadge = entry?.accountType ? ENTRY_TYPE_BADGE[entry.accountType] : null;
-          const amount = parseFloat(entry?.amount || "0");
-          return (
-            <div
-              key={field.id}
-              className="rounded-md border bg-card px-3 py-2.5 flex items-center gap-2 hover-elevate active-elevate-2 cursor-pointer"
-              {...activationProps(() => openMobileEdit(index), { role: null })}
-              data-testid={`mobile-entry-card-${index}`}
-            >
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-1.5">
-                  <span className="text-xs text-muted-foreground shrink-0 tabular-nums">{index + 1}.</span>
-                  {hasAccount ? (
-                    <span className="text-sm font-medium truncate">{entry.accountName}</span>
-                  ) : (
-                    <span className="text-sm text-muted-foreground italic">Tap to select account</span>
-                  )}
-                </div>
-                {hasAccount && typeBadge && (
-                  <span
-                    className={`inline-block text-[11px] font-medium px-1.5 py-0 rounded-sm mt-0.5 ${typeBadge.cls}`}
-                  >
-                    {typeBadge.label}
-                  </span>
-                )}
-                {entry?.narration && (
-                  <p className="text-[11px] text-muted-foreground truncate mt-0.5 italic">{entry.narration}</p>
-                )}
-              </div>
-              <div className="shrink-0 flex items-center gap-1.5">
-                {amount > 0 && <span className="text-sm font-semibold font-mono">{formatAmount(amount)}</span>}
-                {fields.length > 1 && (
-                  <VoucherRemoveEntryButton
-                    index={index}
-                    onRemove={remove}
-                    testId={`mobile-remove-entry-${index}`}
-                    iconClassName="h-3.5 w-3.5 text-destructive"
-                  />
-                )}
-              </div>
-            </div>
-          );
-        })}
+        {fields.map((field, index) => (
+          <VoucherMobileEntryCard
+            key={field.id}
+            entry={entries[index]}
+            index={index}
+            canRemove={fields.length > 1}
+            formatAmount={formatAmount}
+            onOpen={openMobileEdit}
+            onRemove={remove}
+          />
+        ))}
 
         <button
           type="button"
@@ -249,5 +214,62 @@ export function VoucherEntriesTable(props: VoucherEntriesTableProps) {
         </SheetContent>
       </Sheet>
     </>
+  );
+}
+
+function VoucherMobileEntryCard({
+  entry,
+  index,
+  canRemove,
+  formatAmount,
+  onOpen,
+  onRemove,
+}: {
+  entry: VoucherEntry | undefined;
+  index: number;
+  canRemove: boolean;
+  formatAmount: (value: number) => string;
+  onOpen: (index: number) => void;
+  onRemove: (index: number) => void;
+}) {
+  const hasAccount = (entry?.accountId ?? 0) > 0;
+  const typeBadge = entry?.accountType ? ENTRY_TYPE_BADGE[entry.accountType] : null;
+  const amount = parseFloat(entry?.amount || "0");
+  return (
+    <div
+      className="rounded-md border bg-card px-3 py-2.5 flex items-center gap-2 hover-elevate active-elevate-2 cursor-pointer"
+      {...activationProps(() => onOpen(index), { role: null })}
+      data-testid={`mobile-entry-card-${index}`}
+    >
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center gap-1.5">
+          <span className="text-xs text-muted-foreground shrink-0 tabular-nums">{index + 1}.</span>
+          {hasAccount ? (
+            <span className="text-sm font-medium truncate">{entry?.accountName}</span>
+          ) : (
+            <span className="text-sm text-muted-foreground italic">Tap to select account</span>
+          )}
+        </div>
+        {hasAccount && typeBadge && (
+          <span className={`inline-block text-[11px] font-medium px-1.5 py-0 rounded-sm mt-0.5 ${typeBadge.cls}`}>
+            {typeBadge.label}
+          </span>
+        )}
+        {entry?.narration && (
+          <p className="text-[11px] text-muted-foreground truncate mt-0.5 italic">{entry.narration}</p>
+        )}
+      </div>
+      <div className="shrink-0 flex items-center gap-1.5">
+        {amount > 0 && <span className="text-sm font-semibold font-mono">{formatAmount(amount)}</span>}
+        {canRemove && (
+          <VoucherRemoveEntryButton
+            index={index}
+            onRemove={onRemove}
+            testId={`mobile-remove-entry-${index}`}
+            iconClassName="h-3.5 w-3.5 text-destructive"
+          />
+        )}
+      </div>
+    </div>
   );
 }

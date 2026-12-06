@@ -46,16 +46,7 @@ export function FactoryStockAllocationV5Toolbar({
                 <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", model.catDropOpen && "rotate-180")} />
               </div>
             </button>
-            {model.categoryFilter.length > 0 && (
-              <button
-                type="button"
-                onClick={() => model.setCategoryFilter([])}
-                aria-label="Clear category filter"
-                className="absolute right-[30px] top-1/2 flex h-4 w-4 -translate-y-1/2 items-center justify-center rounded-full bg-primary/20 text-primary hover:bg-primary/30"
-              >
-                <X className="h-2.5 w-2.5" />
-              </button>
-            )}
+            <CategoryFilterClearButton model={model} />
             {model.catDropOpen && (
               <div className="absolute left-0 top-full z-50 mt-1.5 max-h-[min(24rem,70dvh)] w-full min-w-56 overflow-y-auto rounded-lg border bg-popover shadow-lg sm:w-56">
                 <button
@@ -182,5 +173,20 @@ export function FactoryStockAllocationV5Toolbar({
         </button>
       </div>
     </div>
+  );
+}
+
+/** Clears the category filter; laid over the filter button since a button may not contain another. */
+function CategoryFilterClearButton({ model }: { model: ReturnType<typeof useFactoryStockAllocationV5Model> }) {
+  if (model.categoryFilter.length === 0) return null;
+  return (
+    <button
+      type="button"
+      onClick={() => model.setCategoryFilter([])}
+      aria-label="Clear category filter"
+      className="absolute right-[30px] top-1/2 flex h-4 w-4 -translate-y-1/2 items-center justify-center rounded-full bg-primary/20 text-primary hover:bg-primary/30"
+    >
+      <X className="h-2.5 w-2.5" />
+    </button>
   );
 }

@@ -35,36 +35,12 @@ export function FinalizeProformaCustomerPicker({
     <div>
       <label className="text-sm font-medium mb-1 block">Customer</label>
       {showCreateCustomer ? (
-        <div className="flex items-center gap-2">
-          <Input
-            placeholder="Customer name..."
-            value={newCustomerName}
-            onChange={(e) => setNewCustomerName(e.target.value)}
-            className="flex-1"
-            data-testid="input-new-customer-name"
-          />
-          <Button
-            size="sm"
-            onClick={() => {
-              if (newCustomerName.trim()) createCustomerMutation.mutate({ legalName: newCustomerName.trim() });
-            }}
-            disabled={!newCustomerName.trim() || createCustomerMutation.isPending}
-            data-testid="button-save-new-customer"
-          >
-            <Check className="h-4 w-4 mr-1" /> Save
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              setShowCreateCustomer(false);
-              setNewCustomerName("");
-            }}
-            data-testid="button-cancel-new-customer"
-          >
-            <X className="h-4 w-4" />
-          </Button>
-        </div>
+        <FinalizeProformaNewCustomerForm
+          newCustomerName={newCustomerName}
+          setNewCustomerName={setNewCustomerName}
+          createCustomerMutation={createCustomerMutation}
+          setShowCreateCustomer={setShowCreateCustomer}
+        />
       ) : (
         <div className="space-y-2">
           <div className="flex items-center gap-2">
@@ -104,6 +80,51 @@ export function FinalizeProformaCustomerPicker({
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+function FinalizeProformaNewCustomerForm({
+  newCustomerName,
+  setNewCustomerName,
+  createCustomerMutation,
+  setShowCreateCustomer,
+}: {
+  newCustomerName: string;
+  setNewCustomerName: Dispatch<SetStateAction<string>>;
+  createCustomerMutation: UseMutationResult<Response, Error, { legalName: string }, unknown>;
+  setShowCreateCustomer: Dispatch<SetStateAction<boolean>>;
+}) {
+  return (
+    <div className="flex items-center gap-2">
+      <Input
+        placeholder="Customer name..."
+        value={newCustomerName}
+        onChange={(e) => setNewCustomerName(e.target.value)}
+        className="flex-1"
+        data-testid="input-new-customer-name"
+      />
+      <Button
+        size="sm"
+        onClick={() => {
+          if (newCustomerName.trim()) createCustomerMutation.mutate({ legalName: newCustomerName.trim() });
+        }}
+        disabled={!newCustomerName.trim() || createCustomerMutation.isPending}
+        data-testid="button-save-new-customer"
+      >
+        <Check className="h-4 w-4 mr-1" /> Save
+      </Button>
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={() => {
+          setShowCreateCustomer(false);
+          setNewCustomerName("");
+        }}
+        data-testid="button-cancel-new-customer"
+      >
+        <X className="h-4 w-4" />
+      </Button>
     </div>
   );
 }

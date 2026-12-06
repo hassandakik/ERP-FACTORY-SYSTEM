@@ -28,6 +28,34 @@ interface StockItemAutocompleteProps {
   hideDropdown?: boolean;
 }
 
+// Keep keyboard navigation inside this dropdown. scrollIntoView can move ancestor
+// scroll containers or the whole page, which made autocomplete fields visibly jump.
+function useKeepSelectedOptionVisible(
+  dropdownRef: React.RefObject<HTMLDivElement | null>,
+  selectedIndex: number,
+  isOpen: boolean,
+  itemCount: number
+) {
+  useEffect(() => {
+    const dropdown = dropdownRef.current;
+    if (!isOpen || !dropdown || itemCount === 0) return;
+
+    const selectedElement = dropdown.children[selectedIndex] as HTMLElement | undefined;
+    if (!selectedElement) return;
+
+    const itemTop = selectedElement.offsetTop;
+    const itemBottom = itemTop + selectedElement.offsetHeight;
+    const visibleTop = dropdown.scrollTop;
+    const visibleBottom = visibleTop + dropdown.clientHeight;
+
+    if (itemTop < visibleTop) {
+      dropdown.scrollTop = itemTop;
+    } else if (itemBottom > visibleBottom) {
+      dropdown.scrollTop = itemBottom - dropdown.clientHeight;
+    }
+  }, [dropdownRef, selectedIndex, isOpen, itemCount]);
+}
+
 export function StockItemAutocomplete({
   value,
   onChange,
@@ -137,26 +165,7 @@ export function StockItemAutocomplete({
     }
   };
 
-  // Keep keyboard navigation inside this dropdown. scrollIntoView can move ancestor
-  // scroll containers or the whole page, which made autocomplete fields visibly jump.
-  useEffect(() => {
-    const dropdown = dropdownRef.current;
-    if (!isOpen || !dropdown || filteredItems.length === 0) return;
-
-    const selectedElement = dropdown.children[selectedIndex] as HTMLElement | undefined;
-    if (!selectedElement) return;
-
-    const itemTop = selectedElement.offsetTop;
-    const itemBottom = itemTop + selectedElement.offsetHeight;
-    const visibleTop = dropdown.scrollTop;
-    const visibleBottom = visibleTop + dropdown.clientHeight;
-
-    if (itemTop < visibleTop) {
-      dropdown.scrollTop = itemTop;
-    } else if (itemBottom > visibleBottom) {
-      dropdown.scrollTop = itemBottom - dropdown.clientHeight;
-    }
-  }, [selectedIndex, isOpen, filteredItems.length]);
+  useKeepSelectedOptionVisible(dropdownRef, selectedIndex, isOpen, filteredItems.length);
 
   return (
     <div className="relative">

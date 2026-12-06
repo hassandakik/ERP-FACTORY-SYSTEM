@@ -89,28 +89,7 @@ export function CurrencyPools({
         <div>
           <div className="table-responsive">
             <Table mobileLayout="cards">
-              <TableHeader className="sticky top-0 z-30">
-                <TableRow className="bg-muted border-b-2 border-border/60 hover:bg-muted">
-                  <TableHead className="text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
-                    Currency
-                  </TableHead>
-                  <TableHead className="text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
-                    Containers
-                  </TableHead>
-                  <TableHead className="text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
-                    Total Weight
-                  </TableHead>
-                  <TableHead className="text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
-                    Gross Value
-                  </TableHead>
-                  <TableHead className="text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
-                    Commission
-                  </TableHead>
-                  <TableHead className="text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
-                    Net Payable
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
+              <CurrencyPoolsTableHeader />
               <TableBody>
                 {statementData.currencyGroups.map((group) => {
                   const hasFreight = parseFloat(group.totalFreight || "0") > 0.005;
@@ -274,5 +253,32 @@ export function CurrencyPools({
         </div>
       )}
     </div>
+  );
+}
+
+function CurrencyPoolsTableHeader() {
+  return (
+    <TableHeader className="sticky top-0 z-30">
+      <TableRow className="bg-muted border-b-2 border-border/60 hover:bg-muted">
+        <TableHead className="text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
+          Currency
+        </TableHead>
+        <TableHead className="text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
+          Containers
+        </TableHead>
+        <TableHead className="text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
+          Total Weight
+        </TableHead>
+        <TableHead className="text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
+          Gross Value
+        </TableHead>
+        <TableHead className="text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
+          Commission
+        </TableHead>
+        <TableHead className="text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
+          Net Payable
+        </TableHead>
+      </TableRow>
+    </TableHeader>
   );
 }

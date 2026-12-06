@@ -3,7 +3,16 @@
 // posting mutation.
 import type { ExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import type { ClientErrorLike } from "@/lib/clientError";
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type SetStateAction } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+  type RefObject,
+  type SetStateAction,
+} from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import type { useToast } from "@/hooks/use-toast";
@@ -59,8 +68,7 @@ export function extraChargeReducer(state: ExtraChargeForm, action: ExtraChargeAc
 
 type ToastFn = ReturnType<typeof useToast>["toast"];
 
-export function useInsuranceExtraCharges(recordChanges: ExistingRecordChangeAccess, toast: ToastFn) {
-  const [showExtraCharges, setShowExtraCharges] = useState(false);
+function useExtraChargeForm() {
   const [form, dispatch] = useReducer(extraChargeReducer, undefined, emptyExtraChargeForm);
   const setField = useCallback(
     <K extends keyof ExtraChargeForm>(field: K) =>
@@ -82,11 +90,11 @@ export function useInsuranceExtraCharges(recordChanges: ExistingRecordChangeAcce
     }),
     [setField]
   );
-  const ecDrRef = useRef<HTMLDivElement>(null);
-  const ecCrRef = useRef<HTMLDivElement>(null);
-  // Reuse the request ID when retrying an unchanged form after a network error.
-  const extraChargeRequestRef = useRef<{ fingerprint: string; id: string } | null>(null);
+  return { form, dispatch, setters };
+}
 
+/** Ledger accounts for the pickers, plus the Insurance Expense account and its balance. */
+function useInsuranceLedgerAccounts() {
   const { data: ledgerAccounts = [] } = useQuery<LedgerAccountOption[]>({
     queryKey: ["/api/ledger-accounts?includeHidden=true&profile=picker"],
     staleTime: 60_000,
@@ -101,15 +109,40 @@ export function useInsuranceExtraCharges(recordChanges: ExistingRecordChangeAcce
   const { data: insExpenseBalance } = useQuery<{ balance: number }>({
     queryKey: ["/api/accounts/ledger", insuranceExpenseAccount?.id, "balance"],
     queryFn: async () => {
-      const res = await fetch(`/api/accounts/ledger/${insuranceExpenseAccount!.id}/balance`, {
-        credentials: "include",
-      });
-      if (!res.ok) throw new Error("Failed to fetch balance");
+      const res = await apiRequest("GET", `/api/accounts/ledger/${insuranceExpenseAccount!.id}/balance`);
       return res.json();
     },
     enabled: !!insuranceExpenseAccount?.id,
     staleTime: 30_000,
   });
+  return { ledgerAccounts, insuranceExpenseAccount, insExpenseBalance };
+}
+
+/** Close the debit/credit account dropdowns on a click outside them. */
+function useCloseAccountPickersOnOutsideClick(
+  ecDrRef: RefObject<HTMLDivElement | null>,
+  ecCrRef: RefObject<HTMLDivElement | null>,
+  setEcDrOpen: (open: boolean) => void,
+  setEcCrOpen: (open: boolean) => void
+) {
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (ecDrRef.current && !ecDrRef.current.contains(e.target as Node)) setEcDrOpen(false);
+      if (ecCrRef.current && !ecCrRef.current.contains(e.target as Node)) setEcCrOpen(false);
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, [ecDrRef, ecCrRef, setEcDrOpen, setEcCrOpen]);
+}
+
+export function useInsuranceExtraCharges(recordChanges: ExistingRecordChangeAccess, toast: ToastFn) {
+  const [showExtraCharges, setShowExtraCharges] = useState(false);
+  const { form, dispatch, setters } = useExtraChargeForm();
+  const ecDrRef = useRef<HTMLDivElement>(null);
+  const ecCrRef = useRef<HTMLDivElement>(null);
+  // Reuse the request ID when retrying an unchanged form after a network error.
+  const extraChargeRequestRef = useRef<{ fingerprint: string; id: string } | null>(null);
+  const { ledgerAccounts, insuranceExpenseAccount, insExpenseBalance } = useInsuranceLedgerAccounts();
 
   const extraChargesMutation = useMutation({
     mutationFn: async () => {
@@ -143,15 +176,7 @@ export function useInsuranceExtraCharges(recordChanges: ExistingRecordChangeAcce
     onError: (e: ClientErrorLike) => toast({ title: "Failed", description: e.message, variant: "destructive" }),
   });
 
-  // Close account dropdowns on outside click
-  useEffect(() => {
-    const handler = (e: MouseEvent) => {
-      if (ecDrRef.current && !ecDrRef.current.contains(e.target as Node)) setters.setEcDrOpen(false);
-      if (ecCrRef.current && !ecCrRef.current.contains(e.target as Node)) setters.setEcCrOpen(false);
-    };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
-  }, [setters]);
+  useCloseAccountPickersOnOutsideClick(ecDrRef, ecCrRef, setters.setEcDrOpen, setters.setEcCrOpen);
 
   return {
     showExtraCharges,
