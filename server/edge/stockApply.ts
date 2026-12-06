@@ -85,7 +85,7 @@ async function authorize(client: Queryable, event: Phase9StockEvent): Promise<vo
     [event.companyId, role, ACTION_KEY]
   );
   // The actor's individual override on the same key replaces the role row
-  // (shared/userAccessOverrides.ts); a database without the table has none.
+  // (shared/userAccessOverrides.ts). The table exists: `npm start` migrates first.
   const overrides = isUserOverrideEligibleRole(role)
     ? await client
         .query(
