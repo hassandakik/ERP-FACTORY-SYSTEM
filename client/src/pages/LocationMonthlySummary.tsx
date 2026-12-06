@@ -11,6 +11,7 @@ import { LocationMonthlySummaryCardContentSection } from "./LocationMonthlySumma
 import { ErrorState } from "@/components/ui/page-state";
 import { LocationMonthlySummaryTotals } from "./LocationMonthlySummaryTotals";
 import { LocationMonthlySummaryTransactionsDialog } from "./LocationMonthlySummaryTransactionsDialog";
+import { StockMovementMonthlyFilters } from "./StockMovementMonthlyFilters";
 
 export default function LocationMonthlySummary(props: { posUser?: AuthMe }) {
   const {
@@ -46,6 +47,9 @@ export default function LocationMonthlySummary(props: { posUser?: AuthMe }) {
     showAllMonths,
     tableScrollContainer,
     visibleRows,
+    tableRows,
+    movementHeaders,
+    setMovementHeaders,
   } = useLocationMonthlySummaryState(props);
 
   if (isLoading) {
@@ -193,6 +197,7 @@ export default function LocationMonthlySummary(props: { posUser?: AuthMe }) {
             Monthly Stock Movement
             <span className="ml-2 text-sm font-normal text-muted-foreground">({uom})</span>
           </CardTitle>
+          <StockMovementMonthlyFilters rows={visibleRows} encoded={movementHeaders} setEncoded={setMovementHeaders} hideMoney={Boolean(posUser)} scope="location-monthly" />
         </CardHeader>
         <LocationMonthlySummaryCardContentSection
           data={data}
@@ -211,7 +216,7 @@ export default function LocationMonthlySummary(props: { posUser?: AuthMe }) {
           setDetailOpen={setDetailOpen}
           setDetailYear={setDetailYear}
           tableScrollContainer={tableScrollContainer}
-          visibleRows={visibleRows}
+          visibleRows={tableRows}
         />
       </Card>
 

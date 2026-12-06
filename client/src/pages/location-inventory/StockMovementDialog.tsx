@@ -4,6 +4,7 @@ import { Package, ArrowLeft, ArrowRight } from "lucide-react";
 import { PeriodFilter } from "@/components/ui/period-filter";
 import { useStockMovementDialogState, type StockMovementDialogProps } from "./useStockMovementDialogState";
 import { StockMovementDialogContent } from "./StockMovementDialogContent";
+import { StockMovementMonthlyFilters } from "../StockMovementMonthlyFilters";
 
 export function StockMovementDialog(props: StockMovementDialogProps) {
   const {
@@ -28,8 +29,14 @@ export function StockMovementDialog(props: StockMovementDialogProps) {
     setStockMovementOpen,
     setStockMovementPeriod,
     smDrillData,
+    smDrillRows,
+    drillHeaders,
+    setDrillHeaders,
     smDrillLoading,
     smRowsWithYear,
+    smFacetRows,
+    movementHeaders,
+    setMovementHeaders,
     stockMovementData,
     stockMovementItem,
     stockMovementLoading,
@@ -85,6 +92,7 @@ export function StockMovementDialog(props: StockMovementDialogProps) {
         </DialogHeader>
 
         <div className="min-h-0 flex-1 overflow-hidden bg-muted/10 p-3 md:p-5">
+          {!drillMonth && <div className="mb-2 rounded-lg border bg-background p-2"><StockMovementMonthlyFilters rows={smFacetRows} encoded={movementHeaders} setEncoded={setMovementHeaders} scope="stock-movement-dialog" /></div>}
           <StockMovementDialogContent
             closingNumberCell={closingNumberCell}
             drillMonth={drillMonth}
@@ -101,6 +109,9 @@ export function StockMovementDialog(props: StockMovementDialogProps) {
             refetchStockMovement={refetchStockMovement}
             setDrillMonth={setDrillMonth}
             smDrillData={smDrillData}
+            smDrillRows={smDrillRows}
+            drillHeaders={drillHeaders}
+            setDrillHeaders={setDrillHeaders}
             smDrillError={smDrillError}
             smDrillLoading={smDrillLoading}
             smRowsWithYear={smRowsWithYear}
