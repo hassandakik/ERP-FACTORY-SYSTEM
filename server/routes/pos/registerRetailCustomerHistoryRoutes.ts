@@ -1,6 +1,6 @@
 // Extracted from ./retailCustomerRoutes.ts
 import type { Express } from "express";
-import { and, desc, eq, gte, inArray, isNull, lte, or } from "drizzle-orm";
+import { and, count, desc, eq, exists, gte, inArray, isNull, lte, or } from "drizzle-orm";
 import {
   normalizeRetailReceiptNumber,
   parseRetailSaleSearchDate,
@@ -226,6 +226,87 @@ export function registerRetailCustomerHistoryRoutes(app: Express) {
         .limit(limit);
       const results = (await Promise.all(rows.map((row) => loadSaleResponse(companyId, row.id)))).filter(Boolean);
       res.json(results);
+    } catch (error) {
+      res.status(400).json({ message: getErrorMessage(error) });
+    }
+  });
+
+  /** Paged history contract. Keeps the legacy array endpoint intact. */
+  app.get("/api/pos/retail/sales/search-page", requireAuth, async (req, res) => {
+    try {
+      const companyId = await requireRetailCompany(req, res);
+      if (!companyId) return;
+      const query = retailSaleSearchSchema.parse({
+        receipt: req.query.receipt,
+        customerId: req.query.customerId,
+        barcode: req.query.barcode,
+        search: req.query.search,
+        dateFrom: req.query.dateFrom,
+        dateTo: req.query.dateTo,
+        locationId: req.query.locationId,
+      });
+      const page = Math.max(Number(req.query.page) || 1, 1);
+      const pageSize = Math.min(Math.max(Number(req.query.pageSize) || 25, 1), 100);
+      if (!Number.isInteger(page) || !Number.isInteger(pageSize))
+        return res.status(400).json({ message: "Invalid page" });
+      if (query.locationId) await ensureCompanyLocation(companyId, query.locationId);
+
+      const conditions = [eq(retailPosSales.companyId, companyId)];
+      if (query.customerId) conditions.push(eq(retailPosSales.customerId, query.customerId));
+      if (query.locationId) conditions.push(eq(retailPosSales.locationId, query.locationId));
+      const from = parseRetailSaleSearchDate(query.dateFrom, false);
+      const to = parseRetailSaleSearchDate(query.dateTo, true);
+      if (from) conditions.push(gte(retailPosSales.createdAt, from));
+      if (to) conditions.push(lte(retailPosSales.createdAt, to));
+      if (query.receipt) {
+        const receiptId = normalizeRetailReceiptNumber(query.receipt);
+        if (!receiptId) return res.json({ items: [], total: 0, page: 1, pageSize, totalPages: 0 });
+        conditions.push(eq(retailPosSales.id, receiptId));
+      }
+      if (query.barcode || query.search) {
+        const itemConditions = [
+          eq(retailPosSaleItems.companyId, companyId),
+          eq(retailPosSaleItems.saleId, retailPosSales.id),
+        ];
+        if (query.barcode) itemConditions.push(eq(retailProductVariants.barcode, query.barcode));
+        if (query.search)
+          itemConditions.push(
+            or(
+              punctuationInsensitiveSearch(retailProducts.name, query.search),
+              punctuationInsensitiveSearch(retailProducts.code, query.search),
+              punctuationInsensitiveSearch(retailProductVariants.sku, query.search),
+              punctuationInsensitiveSearch(retailProductVariants.barcode, query.search),
+              punctuationInsensitiveSearch(retailProductVariants.color, query.search),
+              punctuationInsensitiveSearch(retailProductVariants.size, query.search),
+              punctuationInsensitiveSearch(retailBrands.name, query.search)
+            )!
+          );
+        conditions.push(
+          exists(
+            db
+              .select({ id: retailPosSaleItems.id })
+              .from(retailPosSaleItems)
+              .innerJoin(retailProductVariants, eq(retailProductVariants.id, retailPosSaleItems.variantId))
+              .innerJoin(retailProducts, eq(retailProducts.id, retailProductVariants.productId))
+              .leftJoin(retailBrands, eq(retailBrands.id, retailProducts.brandId))
+              .where(and(...itemConditions))
+          )
+        );
+      }
+      const where = and(...conditions);
+      const [totalRow] = await db.select({ value: count() }).from(retailPosSales).where(where);
+      const total = Number(totalRow?.value ?? 0);
+      const totalPages = total ? Math.ceil(total / pageSize) : 0;
+      const safePage = totalPages ? Math.min(page, totalPages) : 1;
+      const rows = await db
+        .select({ id: retailPosSales.id })
+        .from(retailPosSales)
+        .where(where)
+        .orderBy(desc(retailPosSales.createdAt), desc(retailPosSales.id))
+        .limit(pageSize)
+        .offset((safePage - 1) * pageSize);
+      const items = (await Promise.all(rows.map((row) => loadSaleResponse(companyId, row.id)))).filter(Boolean);
+      res.json({ items, total, page: safePage, pageSize, totalPages });
     } catch (error) {
       res.status(400).json({ message: getErrorMessage(error) });
     }

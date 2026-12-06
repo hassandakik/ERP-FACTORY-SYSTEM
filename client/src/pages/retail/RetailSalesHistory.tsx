@@ -13,6 +13,7 @@ import { RetailNav } from "./RetailNav";
 import { money } from "./retailInventoryTypes";
 import { SaleBreakdown } from "./SaleBreakdown";
 import { useRetailSalesHistoryState } from "./useRetailSalesHistoryState";
+import { PaginationBar } from "@/components/PaginationBar";
 
 /**
  * Retail history workspace: find any past sale by receipt number, customer, item/barcode or date,
@@ -33,12 +34,14 @@ export default function RetailSalesHistory() {
     customersQuery,
     historyQuery,
     customerHistoryQuery,
+    page,
+    setPage,
   } = useRetailSalesHistoryState();
 
   const historyActions = { draft: filters, submitted: submittedFilters, submit: setSubmittedFilters, customer };
   if (!retailEnabled) return null;
 
-  const sales = historyQuery.data ?? [];
+  const sales = historyQuery.data?.items ?? [];
 
   return (
     <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-4 p-3 pb-24 md:p-5 xl:pb-5">
@@ -258,6 +261,16 @@ export default function RetailSalesHistory() {
           !sales.length && <EmptyState title="No sales match those filters." className="p-6 lg:col-span-2" />
         )}
       </div>
+      {historyQuery.data && historyQuery.data.totalPages > 1 && (
+        <PaginationBar
+          page={page}
+          totalPages={historyQuery.data.totalPages}
+          total={historyQuery.data.total}
+          pageSize={historyQuery.data.pageSize}
+          onPageChange={setPage}
+          noun="sales"
+        />
+      )}
     </div>
   );
 }
