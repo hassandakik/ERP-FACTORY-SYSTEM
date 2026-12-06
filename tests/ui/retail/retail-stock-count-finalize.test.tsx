@@ -109,6 +109,33 @@ describe("Retail stock count — review and finalize", () => {
     );
   });
 
+  it("filters the complete finalized line list without changing the session totals", async () => {
+    const page = openStockCount({
+      sessions: [session({ status: "finalized" })],
+      detail: session({ status: "finalized", finalizedAt: "2026-12-02T10:00:00Z", movementCount: 2 }),
+    });
+    await openSession(page);
+    expect(screen.getByTestId("retail-stock-count-lines-mobile-product")).toBeInTheDocument();
+    await page.user.click(screen.getByTestId("retail-stock-count-lines-desktop-product"));
+    const picker = await screen.findByRole("dialog", { name: "Product column filter" });
+    await page.user.click(within(picker).getByRole("button", { name: "Deselect all" }));
+    await page.user.click(within(picker).getByRole("checkbox", { name: "Linen Shirt · Zara · LS-1" }));
+    await page.user.click(within(picker).getByRole("button", { name: "Apply", exact: true }));
+
+    const lines = screen.getAllByTestId("stock-count-line");
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toHaveTextContent("Linen Shirt");
+    expect(lines[0]).toHaveTextContent("53-2");
+    expect(screen.getByText(/Showing 1 of 3 finalized count lines/)).toBeInTheDocument();
+    expect(screen.getAllByText("Lines").find((element) => element.tagName === "DIV")?.parentElement).toHaveTextContent(
+      "Lines3"
+    );
+    expect(
+      screen.getAllByText("Counted").find((element) => element.tagName === "DIV")?.parentElement
+    ).toHaveTextContent("Counted2 · 1 uncounted");
+    expect(page.writes()).toEqual([]);
+  });
+
   it("lists the count history with its variance totals and opens a past count", async () => {
     const page = openStockCount();
     const summary = await screen.findByText("Net variance (units)");

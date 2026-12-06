@@ -12,9 +12,49 @@ import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import type { RefObject } from "react";
 import type { RetailStockCountSessionLine } from "@/pages/pos/retailTypes";
+import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
 
 const COUNT_INPUT = { type: "number", min: "0", step: "1", "aria-label": "Counted" } as const;
 const RECOUNT_CHECKBOX = { type: "checkbox", "aria-label": "Recount" } as const;
+
+type CountLineDisplay = RetailStockCountSessionLine & { difference: number | null; statusLabel: string };
+
+const readOnlyLineColumns = defineLoadedTableColumns(
+  ["product", "color", "size", "barcode", "expected", "counted", "difference", "status", "notes"] as const,
+  {
+    product: "Product",
+    color: "Color",
+    size: "Size",
+    barcode: "Barcode",
+    expected: "Expected",
+    counted: "Counted",
+    difference: "Difference",
+    status: "Status",
+    notes: "Notes",
+  },
+  {
+    product: "text",
+    color: "text",
+    size: "text",
+    barcode: "text",
+    expected: "number",
+    counted: "number",
+    difference: "number",
+    status: "text",
+    notes: "text",
+  },
+  {
+    product: (line: CountLineDisplay) => [line.name, line.brand, line.code].filter(Boolean).join(" · "),
+    color: (line: CountLineDisplay) => line.color || null,
+    size: (line: CountLineDisplay) => line.size || null,
+    barcode: (line: CountLineDisplay) => line.barcode || null,
+    expected: (line: CountLineDisplay) => String(line.expectedQuantity),
+    counted: (line: CountLineDisplay) => (line.countedQuantity === null ? null : String(line.countedQuantity)),
+    difference: (line: CountLineDisplay) => (line.difference === null ? null : String(line.difference)),
+    status: (line: CountLineDisplay) => line.statusLabel,
+    notes: (line: CountLineDisplay) => line.notes || null,
+  }
+);
 
 export function RetailStockCountSessionCard({
   session,
@@ -51,6 +91,20 @@ export function RetailStockCountSessionCard({
     unknown
   >;
 }) {
+  const readOnly = session.status === "finalized" || session.status === "canceled";
+  const displaySource: CountLineDisplay[] = lines.map((line) => ({
+    ...line,
+    difference:
+      line.countedQuantity === null ? null : Number((line.countedQuantity - line.expectedQuantity).toFixed(6)),
+    statusLabel: LINE_STATUS_LABELS[line.status],
+  }));
+  const lineHeaders = useLoadedTableColumnMenus(
+    displaySource,
+    readOnlyLineColumns,
+    `retail-stock-count-lines:${session.id}:${session.status}`,
+    "retail-stock-count-lines"
+  );
+  const displayedLines = readOnly ? lineHeaders.filteredRows : displaySource;
   return (
     <Card>
       <CardHeader className="space-y-3 pb-3">
@@ -137,28 +191,42 @@ export function RetailStockCountSessionCard({
         )}
       </CardHeader>
       <CardContent className="space-y-3">
+        {readOnly && (
+          <>
+            {lineHeaders.active && (
+              <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                <span>
+                  Showing {displayedLines.length} of {displaySource.length} finalized count lines. Session totals and
+                  exports remain the full count.
+                </span>
+                <button type="button" className="underline" onClick={lineHeaders.clear}>
+                  Clear column filters
+                </button>
+              </div>
+            )}
+            <div className="flex flex-wrap gap-1 md:hidden" aria-label="Finalized stock-count line filters">
+              {readOnlyLineColumns.fields.map((field) => lineHeaders.render(field, "mobile"))}
+            </div>
+          </>
+        )}
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b text-left text-xs uppercase text-muted-foreground">
-                <th className="p-2">Product</th>
-                <th className="p-2">Color</th>
-                <th className="p-2">Size</th>
-                <th className="p-2">Barcode</th>
-                <th className="p-2 text-right">Expected</th>
-                <th className="p-2 text-right">Counted</th>
-                <th className="p-2 text-right">Difference</th>
-                <th className="p-2">Status</th>
-                <th className="p-2">Notes</th>
+                {readOnlyLineColumns.fields.map((field) => (
+                  <th
+                    key={field}
+                    className={cn("p-2", ["expected", "counted", "difference"].includes(field) && "text-right")}
+                  >
+                    {readOnly ? lineHeaders.render(field, "desktop") : readOnlyLineColumns.labels[field]}
+                  </th>
+                ))}
                 <th className="p-2">Recount</th>
               </tr>
             </thead>
             <tbody>
-              {lines.map((line) => {
-                const difference =
-                  line.countedQuantity === null
-                    ? null
-                    : Number((line.countedQuantity - line.expectedQuantity).toFixed(6));
+              {displayedLines.map((line) => {
+                const difference = line.difference;
                 return (
                   <tr key={line.id} className="border-b last:border-0" data-testid="stock-count-line">
                     <td className="p-2" data-no-translate>
@@ -219,6 +287,13 @@ export function RetailStockCountSessionCard({
                   </tr>
                 );
               })}
+              {readOnly && displayedLines.length === 0 && (
+                <tr>
+                  <td colSpan={10} className="p-6 text-center text-sm text-muted-foreground">
+                    No finalized count lines match these column rules.
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>
