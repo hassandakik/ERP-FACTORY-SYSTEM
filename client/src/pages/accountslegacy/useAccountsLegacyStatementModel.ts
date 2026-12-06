@@ -10,6 +10,15 @@ import { useAccountsLegacyStatementSharing } from "./useAccountsLegacyStatementS
 
 type AccountList = { accounts: Account[]; asOfDate: string };
 
+type StatementModelState = ReturnType<typeof useAccountsLegacyStatementSharing>["d"];
+
+/** Parent groups are only offered while editing a ledger (not a group) account. */
+function needsParentGroups(d: StatementModelState) {
+  return (
+    !!d.selectedCompany && d.editDialogOpen && !!d.alterSelectedAccount && d.alterSelectedAccount.subType !== "Group"
+  );
+}
+
 export function useAccountsLegacyStatementModel() {
   const {
     d,
@@ -102,8 +111,7 @@ export function useAccountsLegacyStatementModel() {
         ...context,
         queryKey: [`/api/ledger-accounts/parent-groups?companyId=${d.selectedCompany!.id}`],
       }),
-    enabled:
-      !!d.selectedCompany && d.editDialogOpen && !!d.alterSelectedAccount && d.alterSelectedAccount.subType !== "Group",
+    enabled: needsParentGroups(d),
   });
 
   // Memoized on its primitive parts so the key keeps one identity per statement
