@@ -10,6 +10,11 @@ import { eq, and, inArray, sql, isNull } from "drizzle-orm";
 import { buildVoucherPage, filterAndSortVouchers, parseVoucherListQuery } from "./voucherListPaging";
 import { buildUnifiedSupplierLedger } from "./unifiedSupplierLedger";
 import { resolveSupplierDestinations } from "../../services/intercompany/supplierDestinationRead";
+import { resolveParentImportDestinations } from "../../services/intercompany/parentImportDestinationRead";
+import {
+  createTenantDatabaseScope,
+  runWithDatabaseScopeRuntimeContext,
+} from "../../services/security/databaseScopeRuntimeContext";
 import {
   assertActiveCompanyAccess,
   getAccessibleCompanyIds,
@@ -107,11 +112,10 @@ export function registerVoucherListRoutes(app: Express) {
       }
 
       const { companyId, startDate, endDate } = req.query;
-      const companyIds = companyId
-        ? [await resolveAuthorizedCompanyId(req, companyId)]
-        : isPrivilegedRole(access.role)
-          ? [...(await getAccessibleCompanyIds(access.userId))].sort((left, right) => left - right)
-          : [access.activeCompanyId];
+      const accessibleCompanyIds = isPrivilegedRole(access.role)
+        ? [...(await getAccessibleCompanyIds(access.userId))].sort((left, right) => left - right)
+        : [access.activeCompanyId];
+      const companyIds = companyId ? [await resolveAuthorizedCompanyId(req, companyId)] : accessibleCompanyIds;
 
       // Wave 14: one supplier rule (the posting company) — the engine's lines
       // and period opening per company, never the global parent setting.
@@ -168,9 +172,20 @@ export function registerVoucherListRoutes(app: Express) {
         accessibleCompanyIds: companyIds,
         voucherIds: result.flatMap((row) => (row.voucherId == null ? [] : [row.voucherId])),
       });
+      const journalIds = result.flatMap((row) =>
+        row.voucherType === "Journal" && row.voucherId != null && !destinations.byVoucherId.has(row.voucherId)
+          ? [row.voucherId]
+          : []
+      );
+      const importedJournalDestinations = await runWithDatabaseScopeRuntimeContext(
+        createTenantDatabaseScope(access.activeCompanyId, accessibleCompanyIds, "authorized-companies"),
+        () => resolveParentImportDestinations({ voucherIds: journalIds, accessibleCompanyIds, supplierId })
+      );
       for (const row of result) {
         if (row.type !== "voucher") continue;
-        const destination = row.voucherId == null ? undefined : destinations.byVoucherId.get(row.voucherId);
+        const destination = row.voucherId == null
+          ? undefined
+          : destinations.byVoucherId.get(row.voucherId) ?? importedJournalDestinations.get(row.voucherId);
         const ordinaryPurchase = !destination && row.voucherType === "Purchase";
         row.destinationCompanyId = destination?.destinationCompanyId ?? (ordinaryPurchase ? row.companyId : null);
         row.destinationCompanyName = destination?.destinationCompanyName ?? (ordinaryPurchase ? row.companyName : null);
