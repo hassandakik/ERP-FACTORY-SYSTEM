@@ -18,6 +18,7 @@ export function useStockItemsExport({
   locations,
   myErpPages,
   searchTerm,
+  headerFilterQuery,
   selectedCategoryFilter,
   selectedCompany,
   selectedGradeFilter,
@@ -34,6 +35,7 @@ export function useStockItemsExport({
   | "locations"
   | "myErpPages"
   | "searchTerm"
+  | "headerFilterQuery"
   | "selectedCategoryFilter"
   | "selectedCompany"
   | "selectedGradeFilter"
@@ -55,6 +57,7 @@ export function useStockItemsExport({
       const [allItems, pricesRes, costDubaiRes, aliasesRes] = await Promise.all([
         loadStockItemsForExport({
           search: searchTerm,
+          headerFilterQuery,
           stockGroupId: selectedGroupFilter,
           gradeId: selectedGradeFilter,
           categoryId: selectedCategoryFilter,
@@ -116,6 +119,7 @@ export function useStockItemsExport({
           { label: "Group", value: String(selectedGroupFilter ?? "All") },
           { label: "Grade", value: String(selectedGradeFilter ?? "All") },
           { label: "Category", value: String(selectedCategoryFilter ?? "All") },
+          ...(headerFilterQuery ? [{ label: "Column filters", value: "Applied" }] : []),
         ],
         allowedColumnTags: allowStockRates ? ["stock-rates", "stock-cost"] : [],
         sheets: [

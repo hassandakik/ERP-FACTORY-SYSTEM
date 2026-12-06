@@ -10,6 +10,8 @@ import { useStockItemsViewState, type StockItemsModel } from "./useStockItemsVie
 import { StockItemsViewErpListTableSection } from "./StockItemsViewErpListTableSection";
 import { StockItemsViewSection } from "./StockItemsViewSection";
 import { StockItemsMobileList } from "./StockItemsMobileList";
+import { stockItemHeaderFields } from "@shared/stockItemHeaderFilters";
+import { StockItemsHeaderFilter } from "./StockItemsHeaderFilter";
 import { StockItemsToolbar } from "./StockItemsToolbar";
 
 export function StockItemsView(props: { stockItems: StockItemsModel }) {
@@ -184,6 +186,21 @@ export function StockItemsView(props: { stockItems: StockItemsModel }) {
         }
       </ErpMobileFilters>
 
+      <div
+        className={viewMode === "list" ? "flex flex-wrap gap-1 md:hidden phone-land:flex" : "flex flex-wrap gap-1"}
+        role="group"
+        aria-label="Column filters"
+      >
+        {stockItemHeaderFields.map((field) => (
+          <StockItemsHeaderFilter
+            key={`${selectedCompany?.id}-${field}`}
+            field={field}
+            model={props.stockItems}
+            surface="toolbar"
+          />
+        ))}
+      </div>
+
       {isLoading ? (
         <div className="space-y-2">
           <Skeleton className="h-12 w-full" />
@@ -204,6 +221,7 @@ export function StockItemsView(props: { stockItems: StockItemsModel }) {
         <>
           {viewMode === "list" ? (
             <StockItemsViewErpListTableSection
+              headerModel={props.stockItems}
               aliasMap={aliasMap}
               allPageSelected={allPageSelected}
               currentPage={currentPage}
