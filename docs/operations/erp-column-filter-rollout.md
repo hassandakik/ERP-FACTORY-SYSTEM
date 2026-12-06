@@ -100,3 +100,11 @@ The permission-gated, no-cost workbook contains only displayed Stock Code, Item,
 Five focused local tests covered the actual summary hook and mounted group screen/table with fixture UI and export boundaries: refreshed/removed groups, wrong-location rows, 1,204 rows, desktop/phone shared selection, a signed fractional footer, and ordered no-cost XLSX round trip. The full browser, permissions and performance-stack release checks remain outstanding.
 
 **Movement date-change correction:** when the dates change with a stock group open, its details and summary now resolve by ID from the newly selected closing snapshot. The panel waits for both snapshots and does not fall back to the clicked group's earlier rows. A failed opening request cannot be combined with closing quantities as though the opening was zero. This corrects report display only; it does not add historical header filters or change posted quantities or valuation. The regression changes the actual From/To input controls in a fixture, and independently verifies opening 7, closing 4 and movement −3 (previous stale closing 10 would report +3). No production test was run.
+
+### ERP Inventory → By Location → stock-group overview (current)
+
+Name, Items and Total Qty (BL) use shared typed column menus across the full authorized group summary, after the existing search/category and stock options. Desktop and phone retain identical visible group order and signed fractional totals; the full-location cards remain full location totals. No-results tables retain a way to change or clear header filters. Filters reset across locations and current versus historical views.
+
+A separate permission-gated displayed-groups Excel contains only Name, Items and Total Qty (BL), in the table order. Legacy full-location Excel, per-group PDF, row drilldowns, POS export permissions, historical movement, posted valuation, and Avg Rate/Total Value display are unchanged. This does not qualify cost-column filtering or the historical overview.
+
+Four focused local tests passed, including a 510-group mounted phone/desktop fixture with a late match, −6.75 BL displayed and projected to the export, no-match controls, the original drilldown selection, and location/role/mode checks. The full production/browser/export permission suite remains outstanding.

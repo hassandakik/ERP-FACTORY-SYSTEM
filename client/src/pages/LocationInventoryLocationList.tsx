@@ -209,6 +209,8 @@ export function LocationInventoryLocationList({
       {/* ── LOCATION SELECTED, no group, no view-all: stock groups ──── */}
       {selectedLocationLocal && !selectedGroup && !viewAllItems && (
         <StockGroupsView
+          key={JSON.stringify([selectedLocationLocal.id, showMovement])}
+          showMovement={showMovement}
           selectedLocationLocal={selectedLocationLocal}
           posUser={posUser}
           canViewCost={canViewInventoryCost}
