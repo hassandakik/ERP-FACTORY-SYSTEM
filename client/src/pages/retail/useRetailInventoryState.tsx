@@ -110,6 +110,9 @@ export function useRetailInventoryState() {
     queryKey: ["retail-products", "page", companyKey, catalogParams],
     queryFn: ({ signal }) => getJson(`/api/retail/products-page?${catalogParams}`, signal),
     enabled: retailEnabled && !detailMatch,
+    // While a new filter loads, keep this company's current page mounted (cards and
+    // photos stay in place; catalogPending already marks the grid as updating).
+    placeholderData: (previous, previousQuery) => (previousQuery?.queryKey[2] === companyKey ? previous : undefined),
   });
   const catalogPending = isFetching || search.trim() !== debouncedSearch;
   const refreshInventory = () => {

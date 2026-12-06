@@ -7,8 +7,10 @@ import { RetailErpPosItemPicker, RetailErpPosSaleGrid } from "./RetailErpPosWork
 import { RetailLastSaleSummary } from "./RetailPOSPanels";
 import { RetailOrderDiscountControl } from "./RetailOrderDiscountControl";
 import { RetailCheckoutTotals } from "./RetailCheckoutTotals";
-import { money, scanBeep, type CartLine } from "./retailPosTypes";
+import { money, scanBeep, type CartLine, type RetailPosItem } from "./retailPosTypes";
 import { useRetailPOSState } from "./useRetailPOSState";
+
+const NO_ITEMS: RetailPosItem[] = [];
 
 export function RetailPOSPosWorkspaceColumnsSection({
   addItem,
@@ -152,7 +154,7 @@ export function RetailPOSPosWorkspaceColumnsSection({
         </div>
       </PosSalePanel>
       <RetailErpPosItemPicker
-        items={itemsQuery.data ?? []}
+        items={itemsQuery.data ?? NO_ITEMS}
         cart={cart}
         loading={itemsQuery.isLoading}
         hasLocation={Boolean(selectedLocation?.id)}

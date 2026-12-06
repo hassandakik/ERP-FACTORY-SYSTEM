@@ -45,6 +45,12 @@ export function useRetailPOSCatalog({
         `/api/pos/retail/items?locationId=${selectedLocation!.id}&search=${encodeURIComponent(search)}&limit=60&inStockOnly=true`
       ),
     enabled: selectedCompany?.companyType === "retail" && Boolean(selectedLocation?.id),
+    // Keep this location's previous results on screen while the next search loads,
+    // instead of swapping the list (and every photo) for a loading message per query.
+    placeholderData: (previous, previousQuery) =>
+      previousQuery?.queryKey[1] === selectedCompany?.id && previousQuery?.queryKey[2] === selectedLocation?.id
+        ? previous
+        : undefined,
   });
 
   const checkoutItems: CartRequestLine[] = useMemo(
