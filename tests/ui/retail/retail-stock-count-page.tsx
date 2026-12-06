@@ -115,6 +115,7 @@ export const VARIANCE: RetailStockCountVarianceReport = {
   session: session({ status: "finalized" }),
   lines: [
     { ...LINES[0], movement: { delta: -2, count: 1 }, movementDuringCount: -1, movementDelta: -1 },
+    { ...LINES[1], movement: { delta: 2, count: 1 }, movementDuringCount: 0, movementDelta: 2 },
     { ...LINES[2], movement: { delta: 0, count: 0 }, movementDuringCount: null },
   ],
 };

@@ -97,6 +97,7 @@ describe("Retail stock count — review and finalize", () => {
     const rows = within(report).getAllByRole("row").slice(1);
     expect(rows.map((row) => row.textContent)).toEqual([
       "Linen ShirtBlue · M · ZR-000153-2-1-1",
+      "Denim SkirtBlack · S · ZR-000224202",
       "Silk ScarfRed · One Size · ZR-00031————",
     ]);
     expect(screen.getByTestId("stock-count-finalized")).toHaveTextContent(
