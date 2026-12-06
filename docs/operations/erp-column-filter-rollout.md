@@ -133,3 +133,11 @@ This counts rendered tables in Factory → Sales → Loading Dispatch Report, no
 | Recent activity               | Not wired                                                        | On-screen rendering shows latest 40; workbook capped at 10,000; needs authorized history query before claiming whole-set filtering |
 
 The five summary tables use one shared renderer. Print and the original Excel remain full-report outputs; no new export or role grant. The no-cost dispatch-close download is independent. Tested locally with independently scoped sibling filters, a 550-row discrepancy and late barcode, no matches, missing-vs-zero trip/weight rules, closure switches, numeric trip sort and original print order. Real device, print media and production role checks remain outstanding.
+
+### Factory → Location Inventory: owned stock tables
+
+Regular products and Wipers & Garbage are two actual tables that share one header renderer. The default owned-stock view uses the complete location book result (including owned LOST bales), after existing toolbar filters. Product uses the displayed Standard/MHD name and article code; Category, Bales and Total KG use the rendered values. Column menus are available on both the desktop table and phone cards. Sections keep independent rules and preserve original product IDs. A company, location, stock mode, displayed vocabulary or relevant column change invalidates rules for the active scope.
+
+Visible totals and the existing on-screen-table print reflect displayed rows. Full-location KPI cards and the existing full-location server Excel are separate and unchanged; no new export, stock, pricing, proforma selection or authorization path was added. Cost/selling, Avg KG/Bale, the zero-quantity catalog overlay, and Proforma/Available mode remain outside this verified slice.
+
+Four focused tests passed, including 560 regular products, a late MHD name, net bales and exact KG totals, independent Wipers rules, blank/hidden Category behavior, location change, and no filters on failed book data, catalog-inclusive or Proforma views. Browser/device, Excel and full production checks remain open.
