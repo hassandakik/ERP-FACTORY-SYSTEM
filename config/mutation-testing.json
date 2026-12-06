@@ -45,7 +45,7 @@
     "tests/authorization-policy-boundaries.test.ts"
   ],
   "floors": {
-    "server/lib/money.ts": 86,
+    "server/lib/money.ts": 92,
     "server/lib/inventoryMath.ts": 81,
     "server/lib/closedPeriodError.ts": 90,
     "server/services/accounting/currencyAmounts.ts": 95,
