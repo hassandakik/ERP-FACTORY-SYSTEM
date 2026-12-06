@@ -134,12 +134,18 @@ async function scheduleAuthorStillAuthorized(row: ScheduleRow): Promise<boolean>
   const permissionMap = new Map(permissions.rows.map((permission) => [permission.feature_key, permission.enabled]));
   // The author's individual access overrides replace their role rows.
   if (isUserOverrideEligibleRole(role)) {
-    const overrides = await pool.query<{ feature_key: string; enabled: boolean }>(
-      `SELECT feature_key, enabled
-         FROM user_feature_overrides
-        WHERE company_id = $1 AND user_id = $2 AND feature_key = ANY($3::text[])`,
-      [row.company_id, row.updated_by_user_id, keys]
-    );
+    // A missing table (code and schema deployed in either order) means no overrides.
+    const overrides = await pool
+      .query<{ feature_key: string; enabled: boolean }>(
+        `SELECT feature_key, enabled
+           FROM user_feature_overrides
+          WHERE company_id = $1 AND user_id = $2 AND feature_key = ANY($3::text[])`,
+        [row.company_id, row.updated_by_user_id, keys]
+      )
+      .catch((error: unknown) => {
+        if ((error as { code?: string } | null)?.code === "42P01") return { rows: [] };
+        throw error;
+      });
     const applied = applyUserFeatureOverrides(
       permissionMap,
       role,

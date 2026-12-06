@@ -28,6 +28,7 @@ type Row = Record<string, unknown>;
 let schedules: Row[] = [];
 let roles: Row[] = [];
 let permissions: Row[] = [];
+let userOverrides: Row[] | Error = [];
 let claimWins = true;
 let orphans = 0;
 const updates: unknown[][] = [];
@@ -56,6 +57,7 @@ beforeEach(() => {
   schedules = [schedule()];
   roles = [{ active: true, company_id: 4, role: "Owner" }];
   permissions = [];
+  userOverrides = [];
   claimWins = true;
   orphans = 0;
   updates.length = 0;
@@ -69,6 +71,10 @@ beforeEach(() => {
     if (sql.includes("FROM location_whatsapp_stock_schedules s")) return { rows: schedules };
     if (sql.includes("FROM users u")) return { rows: roles };
     if (sql.includes("FROM role_feature_permissions")) return { rows: permissions };
+    if (sql.includes("FROM user_feature_overrides")) {
+      if (userOverrides instanceof Error) throw userOverrides;
+      return { rows: userOverrides };
+    }
     if (sql.includes("SET last_status = $2")) {
       updates.push(params);
       return { rows: [] };
@@ -204,6 +210,39 @@ describe("location stock report schedule", () => {
     expect(deps.deliver).toHaveBeenCalledTimes(1);
     // Admins bypass the per-role permission table entirely.
     expect(deps.query.mock.calls.some(([sql]) => String(sql).includes("role_feature_permissions"))).toBe(false);
+  });
+
+  it("applies the author's individual access overrides over their role", async () => {
+    roles = [{ active: true, company_id: 4, role: "Normal User" }];
+    await check(AT_1830);
+    expect(deps.deliver).not.toHaveBeenCalled();
+
+    userOverrides = [{ feature_key: "exp_whatsapp_send", enabled: true }];
+    await check(AT_1830);
+    expect(deps.deliver).toHaveBeenCalledTimes(1);
+    expect(deps.query).toHaveBeenCalledWith(expect.stringContaining("FROM user_feature_overrides"), [
+      4,
+      "7",
+      ["exp_whatsapp_send"],
+    ]);
+
+    roles = [{ active: true, company_id: 4, role: "Owner" }];
+    userOverrides = [{ feature_key: "exp_whatsapp_send", enabled: false }];
+    await check(AT_1830);
+    expect(deps.deliver).toHaveBeenCalledTimes(1);
+  });
+
+  it("ignores overrides for POS authors and treats a missing overrides table as none", async () => {
+    roles = [{ active: true, company_id: 4, role: "POS" }];
+    userOverrides = [{ feature_key: "exp_whatsapp_send", enabled: false }];
+    await check(AT_1830);
+    expect(deps.query.mock.calls.some(([sql]) => String(sql).includes("user_feature_overrides"))).toBe(false);
+
+    roles = [{ active: true, company_id: 4, role: "Owner" }];
+    userOverrides = Object.assign(new Error("missing"), { code: "42P01" });
+    deps.deliver.mockClear();
+    await check(AT_1830);
+    expect(deps.deliver).toHaveBeenCalledTimes(1);
   });
 
   it("records a delivery that did not go out, and a crashed one", async () => {
