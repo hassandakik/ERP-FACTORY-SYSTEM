@@ -1,7 +1,7 @@
 {
   "formatVersion": 1,
   "description": "Ordered snapshot of every registered Express route (method, path, guard chain) and middleware mount. Regenerate with UPDATE_ROUTE_MANIFEST=1 only when a route change is intended; during a file split the manifest must not change at all.",
-  "routeCount": 2560,
+  "routeCount": 2562,
   "middlewareMountCount": 89,
   "routes": [
     "POST /api/stock-transfer-order/wa-approval/webhook [validateRequest > stockTransferOrderWaWebhookHandler]",
@@ -2098,6 +2098,8 @@
     "GET /api/erp-user-hidden-costs/:userId [requireAuth > <anonymous> > <anonymous>]",
     "PUT /api/erp-user-hidden-costs/:userId [requireAuth > <anonymous> > validateRequest > <anonymous>]",
     "GET /api/my-erp-pages [requireAuth > <anonymous>]",
+    "GET /api/user-feature-overrides/:userId [requireAuth > <anonymous> > <anonymous>]",
+    "PUT /api/user-feature-overrides/:userId [requireAuth > <anonymous> > validateRequest > <anonymous>]",
     "GET /api/permissions-v2/catalog [requireAuth > <anonymous>]",
     "GET /api/permissions-v2/roles [requireAuth > <anonymous>]",
     "GET /api/permissions-v2/users [requireAuth > <anonymous>]",

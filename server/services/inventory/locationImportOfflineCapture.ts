@@ -25,7 +25,8 @@ import { capturePhase9StockAdjustTx } from "../../edge/stockOutbox";
 import { offlineEdgeText } from "../../i18n/offlineEdgeMessages";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { toMoney } from "../../lib/money";
-import { buildPermissionMap, canAccess } from "../../lib/permissionHelpers";
+import { canAccess } from "../../lib/permissionHelpers";
+import { loadUserPermissionMap } from "../../services/security/userFeatureOverrideStore";
 import { applyQuickAdjustmentCoreTx } from "../../routes/inventory/inventoryQuickAdjustCore";
 import { storage } from "../../storage";
 
@@ -40,7 +41,7 @@ export interface LanLocationImportRow {
 export async function lanCanImportInventory(req: Request, companyId: number): Promise<boolean> {
   const role = String(req.session.currentRole ?? req.user?.role ?? "");
   if (role === "Admin" || role === "Developer") return true;
-  const permissions = buildPermissionMap(await storage.getRoleFeaturePermissions(companyId), role);
+  const permissions = await loadUserPermissionMap(companyId, role, req.session.userId ?? req.user?.id);
   return canAccess(role, ADJUST_ACTION, permissions);
 }
 

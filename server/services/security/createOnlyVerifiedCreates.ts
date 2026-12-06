@@ -19,8 +19,8 @@ import type { AccessControlResource } from "@shared/accessControlV2";
 import { db } from "../../db";
 import { getTrustedClientDate } from "../../lib/dateUtils";
 import { requireVerifiedBusinessAction } from "./accessControlV2Enforcement";
-import { storage } from "../../storage";
-import { buildPermissionMap, canAccessPage } from "../../lib/permissionHelpers";
+import { canAccessPage } from "../../lib/permissionHelpers";
+import { loadUserPermissionMap } from "./userFeatureOverrideStore";
 import { CREATE_ONLY_VERIFIED_CREATE_SIGNATURES, type CreateOnlyVerifiedCreateName } from "./createOnlyWritePolicy";
 import { createOnlyRequestRules, isNonZeroAmount, isPresent, requestBody } from "./createOnlyRequestRules";
 
@@ -60,8 +60,8 @@ interface VerifiedCreateGuard {
 async function createOnlyPageDisabled(req: Request, pageKey: string): Promise<boolean> {
   const companyId = Number(req.session?.currentCompanyId);
   if (!Number.isSafeInteger(companyId) || companyId <= 0) return true;
-  const permissions = await storage.getRoleFeaturePermissions(companyId);
-  return !canAccessPage("Create Only", pageKey, buildPermissionMap(permissions, "Create Only"));
+  const permissions = await loadUserPermissionMap(companyId, "Create Only", req.session?.userId);
+  return !canAccessPage("Create Only", pageKey, permissions);
 }
 
 const VERIFIED_CREATE_GUARDS: Record<CreateOnlyVerifiedCreateName, VerifiedCreateGuard> = {

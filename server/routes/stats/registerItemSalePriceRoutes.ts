@@ -4,7 +4,8 @@ import { pool } from "../../db";
 import { getItemMarketBulkSalePrices } from "../../services/reports/itemMarketBulkSalePrices";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { logger } from "../../lib/logger";
-import { buildPermissionMap, canAccess } from "../../lib/permissionHelpers";
+import { canAccess } from "../../lib/permissionHelpers";
+import { loadUserPermissionMap } from "../../services/security/userFeatureOverrideStore";
 import { requirePageAccess } from "../../lib/permissionMiddleware";
 import {
   assertCompaniesAccess,
@@ -95,8 +96,7 @@ export function registerItemSalePriceRoutes(app: Express) {
         }
 
         if (role !== "Developer" && role !== "Admin") {
-          const permissionRows = await storage.getRoleFeaturePermissions(companyId);
-          const permissionMap = buildPermissionMap(permissionRows, role);
+          const permissionMap = await loadUserPermissionMap(companyId, role, userId);
           if (!canAccess(role, "page_sales_report", permissionMap)) {
             throw new CompanyAccessError(
               403,
@@ -216,8 +216,8 @@ export function registerItemSalePriceRoutes(app: Express) {
                 );
               }
               if (role !== "Developer" && role !== "Admin") {
-                const permissions = await storage.getRoleFeaturePermissions(entry.companyId);
-                if (!canAccess(role, "page_sales_report", buildPermissionMap(permissions, role))) {
+                const permissionMap = await loadUserPermissionMap(entry.companyId, role, userId);
+                if (!canAccess(role, "page_sales_report", permissionMap)) {
                   throw new CompanyAccessError(
                     403,
                     `You do not have Sales Report access in ${company.name}`,

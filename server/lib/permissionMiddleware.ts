@@ -1,7 +1,7 @@
 import type { Request, Response, NextFunction } from "express";
 import { logger } from "./logger";
-import { storage } from "../storage";
-import { buildPermissionMap, canAccess } from "./permissionHelpers";
+import { canAccess } from "./permissionHelpers";
+import { loadUserPermissionMap } from "../services/security/userFeatureOverrideStore";
 import { getFactoryAccessState, hasExplicitNormalUserFactoryGrant } from "./factoryAccessControl";
 import {
   ActiveCompanyPermissionContextError,
@@ -25,7 +25,7 @@ declare global {
 }
 
 function permissionStateKey(context: ActiveCompanyPermissionContext): string {
-  return `${context.companyId}:${context.role}`;
+  return `${context.companyId}:${context.role}:${context.userId}`;
 }
 
 async function getPermissionState(req: Request): Promise<PermissionState> {
@@ -45,10 +45,11 @@ async function getPermissionState(req: Request): Promise<PermissionState> {
     return state;
   }
 
-  const rows = await storage.getRoleFeaturePermissions(context.companyId);
+  // The role's rows with this person's individual overrides applied
+  // (shared/userAccessOverrides.ts). POS keeps its role rows unchanged.
   const state = {
     context,
-    permissionMap: buildPermissionMap(rows, context.role),
+    permissionMap: await loadUserPermissionMap(context.companyId, context.role, context.userId),
   };
   req._permissionStates.set(key, state);
   return state;

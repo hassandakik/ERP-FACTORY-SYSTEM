@@ -55,15 +55,15 @@ function positiveId(raw: string): number {
 async function actorForTicket(req: Request) {
   const ctx = await getActiveCompanyPermissionContext(req);
   const isPrivileged = ["Admin", "Developer", "Owner", "Manager"].includes(ctx.role);
-  const manage = isPrivileged && (await permitted(ctx.companyId, ctx.role, "act_ticket_manage_all"));
+  const manage = isPrivileged && (await permitted(ctx.companyId, ctx.role, "act_ticket_manage_all", ctx.userId));
   return {
     userId: ctx.userId,
     companyId: ctx.companyId,
     role: ctx.role,
     canAccessPage: true,
     canManageAll: manage,
-    canFinalize: await permitted(ctx.companyId, ctx.role, "act_ticket_finalize"),
-    canReopen: await permitted(ctx.companyId, ctx.role, "act_ticket_reopen"),
+    canFinalize: await permitted(ctx.companyId, ctx.role, "act_ticket_finalize", ctx.userId),
+    canReopen: await permitted(ctx.companyId, ctx.role, "act_ticket_reopen", ctx.userId),
   };
 }
 
@@ -128,7 +128,7 @@ export function registerTicketRoutes(app: Express) {
         if (
           ticketInput.voucherId &&
           (!["Admin", "Developer", "Owner", "Manager"].includes(ctx.role) ||
-            !(await permitted(ctx.companyId, ctx.role, "page_vouchers")))
+            !(await permitted(ctx.companyId, ctx.role, "page_vouchers", ctx.userId)))
         )
           return res.status(403).json({ message: "Voucher linking requires accounting access" });
         const ticket = await createSupportTicket(

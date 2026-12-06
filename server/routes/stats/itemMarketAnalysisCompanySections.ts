@@ -2,7 +2,8 @@
 import type { Request } from "express";
 import type { z } from "zod";
 import { pool } from "../../db";
-import { buildPermissionMap, canAccess } from "../../lib/permissionHelpers";
+import { canAccess } from "../../lib/permissionHelpers";
+import { loadUserPermissionMap } from "../../services/security/userFeatureOverrideStore";
 import { CompanyAccessError } from "../../security/companyAccessBoundary";
 import { getItemMarketAnalysis } from "../../services/reports/itemMarketAnalysisService";
 import { resolveStockInSalesLocationIds } from "../../services/reports/stockInSalesLocationAccess";
@@ -89,8 +90,7 @@ async function resolveCompanyReportRole(context: ItemMarketAnalysisContext, comp
   }
 
   if (role !== "Developer" && role !== "Admin") {
-    const permissionRows = await storage.getRoleFeaturePermissions(company.id);
-    const permissionMap = buildPermissionMap(permissionRows, role);
+    const permissionMap = await loadUserPermissionMap(company.id, role, userId);
     if (!canAccess(role, "page_sales_report", permissionMap)) {
       throw new CompanyAccessError(
         403,

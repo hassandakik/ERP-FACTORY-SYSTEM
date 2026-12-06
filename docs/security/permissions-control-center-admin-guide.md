@@ -2,7 +2,7 @@
 
 **Scope:** day-to-day administration of company roles and the V2 permission matrix. Today the V2 matrix runs in **shadow mode**: it is reviewed and audited, but it does not change anyone's live permissions until the owner approves activation for a specific company. Company roles (the Company Roles editor) are live and work as before.
 
-Related: [effective permission engine](permissions-v2-effective-engine.md) · [activation runbook](permissions-control-center-activation.md) · [staging certification](permissions-v2-staging-certification.md) · [frontend page audit](permissions-v2-frontend-page-audit.md).
+Related: [individual access (live)](individual-access-overrides.md) · [effective permission engine](permissions-v2-effective-engine.md) · [activation runbook](permissions-control-center-activation.md) · [staging certification](permissions-v2-staging-certification.md) · [frontend page audit](permissions-v2-frontend-page-audit.md).
 
 ## 1. Assign company roles (live)
 
@@ -34,6 +34,8 @@ Rules can only be edited while the company is in shadow mode. To change an activ
 2. Change the cells you need for that person only, give a reason, review and save. **Reset visible to role** stages `Inherit` for the visible cells.
 3. You cannot save overrides for yourself or for Admin/Developer members.
 4. An override can only narrow access once V2 is active. An `Allow` never gives more than the person's role already allows today.
+
+To **give or take away** a module, page, tab, action, field or export for one person today, whatever their role, use **Individual Access** in the person's drawer instead. It is live, not shadow, and does not apply to POS, Admin or Developer accounts. See [individual access](individual-access-overrides.md).
 
 ## 4. Preview effective permissions
 

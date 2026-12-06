@@ -9,6 +9,8 @@ import {
   type AccessDecision,
 } from "@shared/accessControlV2";
 import { canAccessModule } from "../../lib/permissionHelpers";
+import { applyUserFeatureOverrides } from "@shared/userAccessOverrides";
+import { getApplicableUserFeatureOverrides } from "./userFeatureOverrideStore";
 
 export interface V2RuleChange {
   resource: AccessControlResource;
@@ -155,7 +157,15 @@ export async function previewV2(input: {
   const legacyModuleAllowed =
     role === CREATE_ONLY_ROLE
       ? null
-      : canAccessModule(role, module, new Map(legacyRows.rows.map((x) => [x.feature_key, x.enabled])));
+      : canAccessModule(
+          role,
+          module,
+          applyUserFeatureOverrides(
+            new Map(legacyRows.rows.map((x) => [x.feature_key, x.enabled])),
+            role,
+            await getApplicableUserFeatureOverrides(companyId, role, userId)
+          )
+        );
 
   const evaluationInput = {
     role,

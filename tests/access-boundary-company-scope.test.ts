@@ -28,6 +28,11 @@ const harness = vi.hoisted(() => ({
 
 vi.mock("../server/storage", () => ({ storage: harness.storage }));
 vi.mock("../server/db", () => ({ db: harness.db }));
+// No individual access overrides in these scenarios (shared/userAccessOverrides.ts).
+vi.mock("../server/services/security/userFeatureOverrideReader", () => ({
+  getUserFeatureOverrides: async () => [],
+  getApplicableUserFeatureOverrides: async () => [],
+}));
 vi.mock("../server/lib/logger", () => ({ logger: harness.logger }));
 vi.mock("../server/services/security/activeCompanyPermissionContext", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../server/services/security/activeCompanyPermissionContext")>();

@@ -8,6 +8,7 @@ import {
   recordLocationStockDeliveryFailure,
   recoverStaleLocationStockDeliveries,
 } from "../locationStockWhatsAppDelivery";
+import { applyUserFeatureOverrides, isUserOverrideEligibleRole } from "@shared/userAccessOverrides";
 
 interface ScheduleRow {
   location_id: number;
@@ -131,6 +132,21 @@ async function scheduleAuthorStillAuthorized(row: ScheduleRow): Promise<boolean>
     [row.company_id, role, keys]
   );
   const permissionMap = new Map(permissions.rows.map((permission) => [permission.feature_key, permission.enabled]));
+  // The author's individual access overrides replace their role rows.
+  if (isUserOverrideEligibleRole(role)) {
+    const overrides = await pool.query<{ feature_key: string; enabled: boolean }>(
+      `SELECT feature_key, enabled
+         FROM user_feature_overrides
+        WHERE company_id = $1 AND user_id = $2 AND feature_key = ANY($3::text[])`,
+      [row.company_id, row.updated_by_user_id, keys]
+    );
+    const applied = applyUserFeatureOverrides(
+      permissionMap,
+      role,
+      overrides.rows.map((override) => ({ featureKey: override.feature_key, enabled: override.enabled }))
+    );
+    for (const [key, enabled] of applied) permissionMap.set(key, enabled);
+  }
   return keys.every((key) => permissionAllowed(role, permissionMap.get(key)));
 }
 
