@@ -2,6 +2,7 @@
 import { ChevronRight, ChevronDown } from "lucide-react";
 import type { AnalyticsLegacyState } from "../useAnalyticsLegacy";
 import type { NetProfitStatementData } from "@/pages/analyticslegacy/typesTypes";
+import { activationProps } from "@/lib/keyboardActivation";
 
 export function NetProfitPurchaseAccountsRow({
   toggleNetProfitSection,
@@ -18,7 +19,7 @@ export function NetProfitPurchaseAccountsRow({
     <div>
       <div
         className="flex justify-between items-center p-3 cursor-pointer hover-elevate"
-        onClick={() => toggleNetProfitSection("purchaseAccounts")}
+        {...activationProps(() => toggleNetProfitSection("purchaseAccounts"))}
         data-testid="row-purchase-accounts"
       >
         <span className="flex items-center gap-2">
@@ -43,7 +44,7 @@ export function NetProfitPurchaseAccountsRow({
                 <div
                   key={acc.id}
                   className="flex justify-between items-center px-6 py-2 text-sm text-muted-foreground cursor-pointer hover-elevate"
-                  onClick={() => window.open(`/ledger-monthly/${acc.id}`, "_blank")}
+                  {...activationProps(() => window.open(`/ledger-monthly/${acc.id}`, "_blank"))}
                   data-testid={`row-purchase-account-${acc.id}`}
                 >
                   <span className="flex items-center gap-2">

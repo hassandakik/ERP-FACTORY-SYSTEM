@@ -3,6 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import type { CombinedStockViewProps } from "./CombinedStockViewTypes";
 import { useCombinedStockViewState } from "./useCombinedStockViewState";
+import { activationProps } from "@/lib/keyboardActivation";
 
 export function CombinedStockViewContent({
   allStockGroupFilter,
@@ -91,7 +92,9 @@ export function CombinedStockViewContent({
                     isSelected ? "bg-accent" : "bg-background"
                   )}
                   title="View stock movement across all locations"
-                  onClick={() => openMovement(null, null, row.stockItemId, row.stockItemName)}
+                  {...activationProps(() => openMovement(null, null, row.stockItemId, row.stockItemName), {
+                    role: null,
+                  })}
                   data-testid={`button-allstock-name-${row.stockItemId}`}
                 >
                   <span className="hover:underline">{row.stockItemName}</span>
@@ -114,10 +117,13 @@ export function CombinedStockViewContent({
                       key={loc.name}
                       className="px-4 py-2 text-right font-mono whitespace-nowrap text-muted-foreground hover:text-foreground hover:underline"
                       title={cellQty !== 0 ? `View movement at ${loc.name}` : undefined}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        if (cellQty !== 0) openMovement(loc.id, loc.name, row.stockItemId, row.stockItemName);
-                      }}
+                      {...activationProps(
+                        (e) => {
+                          e.stopPropagation();
+                          if (cellQty !== 0) openMovement(loc.id, loc.name, row.stockItemId, row.stockItemName);
+                        },
+                        { role: null }
+                      )}
                     >
                       {cellQty !== 0 ? (
                         <span className={cellQty < 0 ? "text-red-600 dark:text-red-400" : undefined}>

@@ -42,12 +42,13 @@ export function StockEntryHistoryEditableDateCell({
   }
 
   return (
-    <span
-      className="cursor-pointer hover:underline hover:text-primary"
+    <button
+      type="button"
+      className="cursor-pointer hover:underline hover:text-primary text-left"
       title="Click to edit date"
       onClick={() => setEditingDateKey(editKey)}
     >
       {dateStr ? formatDisplayDate(dateStr) : "—"}
-    </span>
+    </button>
   );
 }

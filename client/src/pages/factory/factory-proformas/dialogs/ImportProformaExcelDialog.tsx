@@ -16,6 +16,7 @@ import { DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import type { Customer } from "../../factoryproformas/types";
 import { EXCEL_FILE_INPUT } from "@/pages/factory/proformaA11y";
+import { activationProps } from "@/lib/keyboardActivation";
 
 export function ImportProformaExcelDialog({
   bulkImportMutation,
@@ -133,7 +134,7 @@ export function ImportProformaExcelDialog({
             </div>
             <div
               className="border-2 border-dashed rounded-md p-6 text-center cursor-pointer hover-elevate transition-colors"
-              onClick={() => excelFileInputRef.current?.click()}
+              {...activationProps(() => excelFileInputRef.current?.click())}
               onDragOver={(e) => e.preventDefault()}
               onDrop={(e) => {
                 e.preventDefault();

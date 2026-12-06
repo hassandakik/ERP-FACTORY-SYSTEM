@@ -4,6 +4,7 @@ import { ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { activationProps } from "@/lib/keyboardActivation";
 
 export function MultiSelectFilter<T extends { id: number; name: string }>({
   label,
@@ -34,7 +35,7 @@ export function MultiSelectFilter<T extends { id: number; name: string }>({
         <div className="max-h-72 space-y-1 overflow-y-auto">
           <div
             className="flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 hover-elevate"
-            onClick={() => onChange([])}
+            {...activationProps(() => onChange([]), { role: null })}
             data-testid={`${testId}-all`}
           >
             <Checkbox checked={selectedIds.length === 0} className="pointer-events-none h-4 w-4" />
@@ -48,7 +49,10 @@ export function MultiSelectFilter<T extends { id: number; name: string }>({
               <div
                 key={item.id}
                 className="flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 hover-elevate"
-                onClick={() => onChange(selected ? selectedIds.filter((value) => value !== id) : [...selectedIds, id])}
+                {...activationProps(
+                  () => onChange(selected ? selectedIds.filter((value) => value !== id) : [...selectedIds, id]),
+                  { role: null }
+                )}
                 data-testid={`${testId}-option-${item.id}`}
               >
                 <Checkbox checked={selected} className="pointer-events-none h-4 w-4" />

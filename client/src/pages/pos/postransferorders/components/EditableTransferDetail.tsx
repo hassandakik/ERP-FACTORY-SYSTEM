@@ -186,8 +186,11 @@ function EditableTransferDetail(props: {
               }}
             />
           </div>
-          {/* Mobile backdrop */}
-          <div
+          {/* Mobile backdrop: a pointer shortcut for the panel's own close control, so it is not a tab stop. */}
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-label="Close item panel"
             className="sm:hidden fixed inset-0 z-30 bg-black/30"
             onClick={() => {
               setPanelOpen(false);

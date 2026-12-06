@@ -2,6 +2,7 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { searchAny } from "@shared/searchNormalization";
+import { activationProps } from "@/lib/keyboardActivation";
 
 interface StockItem {
   id: number;
@@ -193,6 +194,7 @@ export function StockItemAutocomplete({
       {isOpen && filteredItems.length > 0 && !hideDropdown && (
         <div
           ref={dropdownRef}
+          role="listbox"
           className="absolute z-50 w-full mt-1 max-h-60 overflow-auto rounded-md border bg-popover text-popover-foreground shadow-md"
         >
           {filteredItems.map((item, index) => (
@@ -203,7 +205,8 @@ export function StockItemAutocomplete({
                 index === selectedIndex && "bg-accent text-accent-foreground"
               )}
               onMouseDown={(e) => e.preventDefault()}
-              onClick={() => handleSelect(item)}
+              {...activationProps(() => handleSelect(item), { role: "option" })}
+              aria-selected={index === selectedIndex}
             >
               {item.name}
             </div>

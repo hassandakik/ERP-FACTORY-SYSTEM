@@ -89,14 +89,16 @@ export function FinalizeProformaCustomerPicker({
               <div className="text-center text-muted-foreground text-sm py-3">No customers found</div>
             ) : (
               filteredCustomers.map((c) => (
-                <div
+                <button
+                  type="button"
                   key={c.id}
-                  className={`px-3 py-2 cursor-pointer text-sm hover-elevate ${selectedCustomerId === String(c.id) ? "bg-primary/10 font-medium" : ""}`}
+                  className={`block w-full px-3 py-2 text-left cursor-pointer text-sm hover-elevate ${selectedCustomerId === String(c.id) ? "bg-primary/10 font-medium" : ""}`}
                   onClick={() => setSelectedCustomerId(String(c.id))}
+                  aria-pressed={selectedCustomerId === String(c.id)}
                   data-testid={`row-customer-${c.id}`}
                 >
                   {c.legalName}
-                </div>
+                </button>
               ))
             )}
           </div>

@@ -7,6 +7,8 @@ import { groupKey } from "./stockentryhistory/groupBaleHelpers";
 import { formatDailyNum, formatHistoryTime } from "./stockentryhistory/utils";
 import type { GroupRow } from "@/pages/stockentryhistory/types";
 import type { useStockEntryHistoryModel } from "./StockEntryHistoryModel";
+import { activationProps } from "@/lib/keyboardActivation";
+import { StopRowActivation } from "@/components/StopRowActivation";
 
 const REASSIGN_TRIGGER = { className: "h-6 w-36 text-xs", "aria-label": "Reassign" };
 
@@ -48,13 +50,13 @@ export function StockEntryHistoryWorkerEntries({
                 <tr
                   key={key}
                   className="border-t border-border/40 hover-elevate cursor-pointer"
-                  onClick={() => seh.toggleExpand(key + "-bales")}
+                  {...activationProps(() => seh.toggleExpand(key + "-bales"), { role: null })}
                   data-testid={`row-group-${key}`}
                 >
                   <td className="px-8 py-1.5 text-muted-foreground">
                     {groupExpanded ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
                   </td>
-                  <td className="px-3 py-1.5" onClick={(event) => event.stopPropagation()}>
+                  <StopRowActivation className="px-3 py-1.5" as="td">
                     <StockEntryHistoryEditableDateCell
                       dateStr={group.stockEntryDate}
                       editKey={`group-${key}`}
@@ -70,7 +72,7 @@ export function StockEntryHistoryWorkerEntries({
                         seh.updateDateMutation.mutate({ ids: baleIds, stockEntryDate: newDate });
                       }}
                     />
-                  </td>
+                  </StopRowActivation>
                   <td className="px-3 py-1.5">{group.locationName}</td>
                   <td className="px-3 py-1.5">
                     {group.productName || "—"}
@@ -79,7 +81,7 @@ export function StockEntryHistoryWorkerEntries({
                   <td className="px-3 py-1.5 text-right font-medium">{group.baleCount}</td>
                   <td className="px-3 py-1.5 text-right">{formatDailyNum(parseFloat(group.totalWeight || "0"))}</td>
                   <td className="px-3 py-1.5 text-right">{formatDailyNum(parseFloat(group.avgWeight || "0"))}</td>
-                  <td className="px-3 py-1.5" onClick={(event) => event.stopPropagation()}>
+                  <StopRowActivation className="px-3 py-1.5" as="td">
                     <Select
                       value={group.workerId ? String(group.workerId) : ""}
                       onValueChange={async (value) => {
@@ -109,7 +111,7 @@ export function StockEntryHistoryWorkerEntries({
                           ))}
                       </SelectContent>
                     </Select>
-                  </td>
+                  </StopRowActivation>
                 </tr>,
                 groupExpanded && (
                   <tr key={key + "-bales-detail"} className="bg-muted/20">

@@ -10,6 +10,7 @@ import { Building2, ChevronDown } from "lucide-react";
 import { type ViewFilter } from "./salesReportComparisonModel";
 import { SalesReportComparisonExport } from "./SalesReportComparisonExport";
 import type { useSalesReportComparisonModel } from "./useSalesReportComparisonState";
+import { activationProps } from "@/lib/keyboardActivation";
 
 export function SalesReportComparisonHeader({ sc }: { sc: ReturnType<typeof useSalesReportComparisonModel> }) {
   return (
@@ -64,7 +65,7 @@ export function SalesReportComparisonHeader({ sc }: { sc: ReturnType<typeof useS
                   <div
                     key={c.code}
                     className="flex items-center gap-2 px-2 py-1.5 rounded-md cursor-pointer hover-elevate"
-                    onClick={() => sc.toggleCompany(c.code)}
+                    {...activationProps(() => sc.toggleCompany(c.code), { role: null })}
                     data-testid={`option-company-${c.code}`}
                   >
                     <Checkbox checked={sc.selectedCodes.includes(c.code)} className="h-4 w-4" />
@@ -151,7 +152,7 @@ export function SalesReportComparisonHeader({ sc }: { sc: ReturnType<typeof useS
                       <div
                         key={c.code}
                         className="flex items-center gap-2 px-2 py-1.5 rounded-md cursor-pointer hover-elevate"
-                        onClick={() => sc.toggleCompany(c.code)}
+                        {...activationProps(() => sc.toggleCompany(c.code), { role: null })}
                         data-testid={`option-company-${c.code}`}
                       >
                         <Checkbox checked={sc.selectedCodes.includes(c.code)} className="h-4 w-4" />

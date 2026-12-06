@@ -5,6 +5,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { EtaFilterValue } from "./gitContainerTypes";
+import { activationProps } from "@/lib/keyboardActivation";
 
 const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -268,7 +269,7 @@ function Row({
     <div
       className="flex items-center gap-1.5 py-[5px] rounded-xs cursor-pointer hover:bg-muted/60 select-none text-xs"
       style={{ paddingLeft: `${6 + depth * 14}px`, paddingRight: "6px" }}
-      onClick={onClick}
+      {...activationProps(onClick, { role: null })}
     >
       {/* Expand/collapse chevron */}
       {expandable ? (

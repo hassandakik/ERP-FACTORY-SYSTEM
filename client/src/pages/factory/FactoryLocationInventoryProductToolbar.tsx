@@ -11,6 +11,7 @@ import type { FactoryLocationInventoryModel } from "./FactoryLocationInventoryPr
 import type { useFactoryMhdView } from "@/hooks/use-factory-mhd-view";
 import type { createFactoryLocationProductRenderers } from "./FactoryLocationInventoryProductRenderers";
 import type { createFactoryLocationProductMetrics } from "./factorylocationinventory/productMetrics";
+import { activationProps } from "@/lib/keyboardActivation";
 
 export function FactoryLocationInventoryProductToolbar({
   inventory,
@@ -87,7 +88,7 @@ export function FactoryLocationInventoryProductToolbar({
             <div className="max-h-64 overflow-y-auto">
               <div
                 className="flex items-center gap-2 px-2 py-1.5 rounded-xs cursor-pointer hover-elevate text-xs"
-                onClick={() => inventory.setCategoryFilter([])}
+                {...activationProps(() => inventory.setCategoryFilter([]), { role: null })}
                 data-testid="badge-category-all"
               >
                 <Checkbox
@@ -102,11 +103,13 @@ export function FactoryLocationInventoryProductToolbar({
                 <div
                   key={name}
                   className="flex items-center gap-2 px-2 py-1.5 rounded-xs cursor-pointer hover-elevate text-xs"
-                  onClick={() =>
-                    inventory.setCategoryFilter((prev) =>
-                      prev.includes(name) ? prev.filter((c) => c !== name) : [...prev, name]
-                    )
-                  }
+                  {...activationProps(
+                    () =>
+                      inventory.setCategoryFilter((prev) =>
+                        prev.includes(name) ? prev.filter((c) => c !== name) : [...prev, name]
+                      ),
+                    { role: null }
+                  )}
                   data-testid={`badge-category-${name}`}
                 >
                   <Checkbox

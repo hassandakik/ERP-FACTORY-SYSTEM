@@ -8,6 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { useFactoryInsuranceState } from "./useFactoryInsuranceState";
 import { EmptyState, LoadingState } from "@/components/ui/page-state";
 import { formatUsd } from "@/lib/moneyDisplay";
+import { StopRowActivation } from "@/components/StopRowActivation";
 
 export function FactoryInsuranceCardSection({
   filteredMembers,
@@ -151,7 +152,7 @@ export function FactoryInsuranceCardSection({
                   </TableCell>
                   <TableCell className="text-right">
                     {recordChanges.allowed && (
-                      <div className="flex items-center justify-end gap-1" onClick={(e) => e.stopPropagation()}>
+                      <StopRowActivation className="flex items-center justify-end gap-1">
                         <Button
                           size="icon"
                           variant="ghost"
@@ -186,7 +187,7 @@ export function FactoryInsuranceCardSection({
                         >
                           <Trash2 className="h-4 w-4 text-destructive" />
                         </Button>
-                      </div>
+                      </StopRowActivation>
                     )}
                   </TableCell>
                 </TableRow>

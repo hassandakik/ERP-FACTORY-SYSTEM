@@ -16,6 +16,8 @@ import { generateDateRange } from "../utils";
 import { SummaryCard } from "./SummaryCard";
 import { usePerWorkerViewState } from "./usePerWorkerViewState";
 import { PerWorkerViewCard } from "./PerWorkerViewCard";
+import { activationProps } from "@/lib/keyboardActivation";
+import { StopRowActivation } from "@/components/StopRowActivation";
 
 export function PerWorkerView() {
   const {
@@ -166,7 +168,7 @@ export function PerWorkerView() {
                         key={date}
                         data-testid={`row-date-${date}`}
                         className={`cursor-pointer border-b border-border/50 transition-colors last:border-0 hover:bg-muted/20 ${isFriday || isSaturday ? "bg-muted/15" : isSunday ? "bg-blue-50/30 dark:bg-blue-950/15" : ""}`}
-                        onClick={() => toggleDate(date)}
+                        {...activationProps(() => toggleDate(date), { role: null })}
                       >
                         <td className="px-4 py-3 text-muted-foreground">{idx + 1}</td>
                         <td className="px-4 py-3 font-medium">
@@ -182,7 +184,7 @@ export function PerWorkerView() {
                           {dayName}
                           {isSunday ? " *" : ""}
                         </td>
-                        <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
+                        <StopRowActivation className="px-4 py-3" as="td">
                           <div className="flex items-center gap-2">
                             <Checkbox
                               data-testid={`checkbox-date-${date}`}
@@ -195,7 +197,7 @@ export function PerWorkerView() {
                               {isChecked ? "Present" : "Absent"}
                             </span>
                           </div>
-                        </td>
+                        </StopRowActivation>
                       </tr>
                     );
                   })}

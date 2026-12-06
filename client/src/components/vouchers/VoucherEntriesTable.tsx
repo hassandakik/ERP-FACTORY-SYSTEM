@@ -8,6 +8,7 @@ import { useVoucherEntriesTableState } from "./useVoucherEntriesTableState";
 import { VoucherEntriesTableSection } from "./VoucherEntriesTableSection";
 import { VoucherRemoveEntryButton } from "./VoucherEntryInputCells";
 import { SearchField } from "@/components/ui/search-field";
+import { activationProps } from "@/lib/keyboardActivation";
 export type { VoucherEntry } from "./VoucherEntriesTableTypes";
 
 export function VoucherEntriesTable(props: VoucherEntriesTableProps) {
@@ -85,7 +86,7 @@ export function VoucherEntriesTable(props: VoucherEntriesTableProps) {
             <div
               key={field.id}
               className="rounded-md border bg-card px-3 py-2.5 flex items-center gap-2 hover-elevate active-elevate-2 cursor-pointer"
-              onClick={() => openMobileEdit(index)}
+              {...activationProps(() => openMobileEdit(index), { role: null })}
               data-testid={`mobile-entry-card-${index}`}
             >
               <div className="flex-1 min-w-0">
@@ -123,14 +124,15 @@ export function VoucherEntriesTable(props: VoucherEntriesTableProps) {
           );
         })}
 
-        <div
-          className="rounded-md border border-dashed border-muted-foreground/30 px-3 py-3 flex items-center gap-2 text-muted-foreground cursor-pointer hover-elevate active-elevate-2"
+        <button
+          type="button"
+          className="w-full rounded-md border border-dashed border-muted-foreground/30 px-3 py-3 flex items-center gap-2 text-left text-muted-foreground cursor-pointer hover-elevate active-elevate-2"
           onClick={handleMobileAddRow}
           data-testid="mobile-add-entry-card"
         >
           <Plus className="h-4 w-4" />
           <span className="text-sm">Tap to add entry</span>
-        </div>
+        </button>
 
         <div className="rounded-md border bg-muted/30 px-3 py-2 flex items-center justify-between gap-2">
           <span className="text-xs text-muted-foreground">

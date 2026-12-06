@@ -6,6 +6,7 @@ import type { Account } from "./accountTypes";
 import { sumAccountGroupDisplayUsd } from "./accountGroupDisplayUsd";
 import type { AccountDisplayLayout } from "./DisplayAccountGroups";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
+import { StopRowActivation } from "@/components/StopRowActivation";
 
 export interface AccountTableProps {
   filteredAccounts: Account[];
@@ -57,7 +58,7 @@ export function useAccountTableState(
     const previousKey = index > 0 ? layoutKey(ordered[index - 1]) : null;
     const nextKey = index >= 0 && index < ordered.length - 1 ? layoutKey(ordered[index + 1]) : null;
     return (
-      <span className="inline-flex items-center shrink-0" onClick={(e) => e.stopPropagation()}>
+      <StopRowActivation className="inline-flex items-center shrink-0" as="span">
         <GripVertical className="h-3.5 w-3.5 text-muted-foreground hidden sm:block" />
         <Button
           size="icon"
@@ -79,7 +80,7 @@ export function useAccountTableState(
         >
           <ArrowDown className="h-3.5 w-3.5" />
         </Button>
-      </span>
+      </StopRowActivation>
     );
   };
 

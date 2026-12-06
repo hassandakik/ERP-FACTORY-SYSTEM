@@ -9,6 +9,8 @@ import { Pencil, Star, Trash2 } from "lucide-react";
 import { format } from "date-fns";
 import { useSupplierProformasState } from "./useSupplierProformasState";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
+import { activationProps } from "@/lib/keyboardActivation";
+import { StopRowActivation } from "@/components/StopRowActivation";
 
 export function SupplierProformasSection({
   isError,
@@ -99,10 +101,10 @@ export function SupplierProformasSection({
               <div
                 key={p.id}
                 className={`flex items-center justify-between gap-2 p-2 rounded-md cursor-pointer ${selectedProformaId === p.id ? "bg-accent" : "hover-elevate"}`}
-                onClick={() => setSelectedProformaId(p.id)}
+                {...activationProps(() => setSelectedProformaId(p.id), { role: null })}
                 data-testid={`row-proforma-${p.id}`}
               >
-                <div className="min-w-0 flex-1" onClick={(e) => renamingId === p.id && e.stopPropagation()}>
+                <StopRowActivation className="min-w-0 flex-1" enabled={renamingId === p.id}>
                   {renamingId === p.id ? (
                     <Input
                       ref={renameInputRef}
@@ -134,7 +136,7 @@ export function SupplierProformasSection({
                       </div>
                     </>
                   )}
-                </div>
+                </StopRowActivation>
                 {recordChanges.allowed && renamingId !== p.id && (
                   <Button
                     variant="ghost"

@@ -8,6 +8,7 @@ import { Package, Search } from "lucide-react";
 import { formatNumber, formatQty } from "./OpeningStockDetailHelpers";
 import { useOpeningStockDetailState } from "./useOpeningStockDetailState";
 import { OpeningStockDetailDialogContent } from "./OpeningStockDetailDialogContent";
+import { activationProps } from "@/lib/keyboardActivation";
 
 export default function OpeningStockDetail() {
   const {
@@ -109,7 +110,7 @@ export default function OpeningStockDetail() {
                   <div
                     key={item.id}
                     className="grid grid-cols-7 p-3 cursor-pointer hover-elevate"
-                    onClick={() => handleItemClick(item.id)}
+                    {...activationProps(() => handleItemClick(item.id))}
                     data-testid={`row-stock-item-${item.id}`}
                   >
                     <div className="font-medium truncate flex items-center gap-1" title={item.name}>

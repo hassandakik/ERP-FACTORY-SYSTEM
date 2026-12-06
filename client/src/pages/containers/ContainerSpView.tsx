@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Plus, Package, Eye, Ban, Loader2, Truck, Check } from "lucide-react";
 import { useContainerSpViewState, type ContainerSpViewProps } from "./useContainerSpViewState";
 import { ContainerSpViewFilters } from "./ContainerSpViewFilters";
+import { activationProps } from "@/lib/keyboardActivation";
 
 export function ContainerSpView(props: ContainerSpViewProps) {
   const {
@@ -130,9 +131,12 @@ export function ContainerSpView(props: ContainerSpViewProps) {
                 className={`flex flex-col gap-3 p-4 rounded-xl border border-border bg-card sm:flex-row sm:items-center sm:gap-4 ${
                   rowIsNavigable ? "hover-elevate cursor-pointer" : "opacity-75"
                 }`}
-                onClick={() => {
-                  if (rowIsNavigable) setLocation(detailPath);
-                }}
+                {...activationProps(
+                  () => {
+                    if (rowIsNavigable) setLocation(detailPath);
+                  },
+                  { role: null }
+                )}
                 data-testid={`row-sp-container-${c.id}`}
               >
                 <div className="flex flex-1 min-w-0 items-center gap-3">

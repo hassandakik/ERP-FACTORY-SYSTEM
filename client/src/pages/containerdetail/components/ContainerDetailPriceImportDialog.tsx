@@ -5,6 +5,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Upload } from "lucide-react";
 import type { ContainerPriceImportPreviewRow, useContainerDetailModel } from "../useContainerDetailModel";
 import { EmptyState } from "@/components/ui/page-state";
+import { activationProps } from "@/lib/keyboardActivation";
 
 type Model = ReturnType<typeof useContainerDetailModel>;
 export function ContainerDetailPriceImportDialog({ model }: { model: Model }) {
@@ -46,7 +47,7 @@ export function ContainerDetailPriceImportDialog({ model }: { model: Model }) {
           {/* File upload area */}
           <div
             className="border-2 border-dashed rounded-md p-6 flex flex-col items-center gap-3 cursor-pointer hover-elevate"
-            onClick={() => priceImportFileRef.current?.click()}
+            {...activationProps(() => priceImportFileRef.current?.click(), { role: null })}
             onDragOver={(e) => e.preventDefault()}
             onDrop={(e) => {
               e.preventDefault();

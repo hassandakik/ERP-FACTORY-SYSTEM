@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { STATUS_LABELS, statusClass, useRetailStockCountState } from "./useRetailStockCountState";
 import { SelectContent, SelectItem, SelectTrigger, SelectValue, Select } from "@/components/ui/select";
+import { activationProps } from "@/lib/keyboardActivation";
 
 export function RetailStockCountSection({
   scanMutation,
@@ -109,7 +110,7 @@ export function RetailStockCountCardSection({
                 <tr
                   key={entry.id}
                   className="cursor-pointer border-b last:border-0 hover:bg-muted/40"
-                  onClick={() => setSelectedId(entry.id)}
+                  {...activationProps(() => setSelectedId(entry.id), { role: null })}
                   data-no-translate
                 >
                   <td className="p-2 font-medium">{entry.code}</td>

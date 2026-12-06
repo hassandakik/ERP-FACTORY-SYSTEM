@@ -3,6 +3,7 @@ import { MovementSalesCells } from "./stockMovementPresentation";
 import { ChevronRight, Package } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useStockMovementDialogState } from "./useStockMovementDialogState";
+import { activationProps } from "@/lib/keyboardActivation";
 
 export function StockMovementMonthlyTable({
   closingNumberCell,
@@ -107,7 +108,9 @@ export function StockMovementMonthlyTable({
               key={`${m.year}-${m.month}`}
               data-testid={`row-sm-month-${m.month}`}
               className="group cursor-pointer bg-background transition-colors hover:bg-muted/30"
-              onClick={() => setDrillMonth({ year: m.year, month: m.month, monthName: m.monthName })}
+              {...activationProps(() => setDrillMonth({ year: m.year, month: m.month, monthName: m.monthName }), {
+                role: null,
+              })}
             >
               <td className="border-r border-t border-border/40 px-5 py-4 font-semibold whitespace-nowrap">
                 <span className="flex items-center justify-between gap-3">

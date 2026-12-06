@@ -17,6 +17,7 @@ import {
   XCircle,
 } from "lucide-react";
 import type { StepStatus, TaskStatus, PlanStep, AgentTask, AgentTaskDetail } from "./ApprovalCard";
+import { activationProps } from "@/lib/keyboardActivation";
 export { ApprovalCard } from "./ApprovalCard";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -63,7 +64,7 @@ export function StepRow({ step }: { step: PlanStep }) {
     <div className="group">
       <div
         className="flex items-start gap-3 py-2.5 px-3 rounded-md hover-elevate cursor-default"
-        onClick={() => hasResult && setOpen((o) => !o)}
+        {...activationProps(() => hasResult && setOpen((o) => !o))}
         data-testid={`step-row-${step.id}`}
       >
         <div className="mt-0.5 shrink-0">{STEP_ICON[step.status]}</div>

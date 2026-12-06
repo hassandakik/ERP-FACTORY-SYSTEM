@@ -5,6 +5,7 @@ import { DollarSign, ChevronRight, ChevronDown, BarChart3 } from "lucide-react";
 import type { AnalyticsLegacyState } from "../useAnalyticsLegacy";
 import { NetProfitPurchaseAccountsRow } from "./NetProfitPurchaseAccountsRow";
 import { NetProfitRightPane } from "./NetProfitRightPane";
+import { activationProps } from "@/lib/keyboardActivation";
 
 export function ReportsSectionPanel({ analytics }: { analytics: AnalyticsLegacyState }) {
   const {
@@ -68,7 +69,7 @@ export function ReportsSectionPanel({ analytics }: { analytics: AnalyticsLegacyS
                       {/* Opening Stock */}
                       <div
                         className={`flex justify-between items-center p-3 ${appMode !== "factory" ? "cursor-pointer hover-elevate" : ""}`}
-                        onClick={() => appMode !== "factory" && navigate("/opening-stock")}
+                        {...activationProps(() => appMode !== "factory" && navigate("/opening-stock"))}
                         data-testid="row-opening-stock"
                       >
                         <span className="flex items-center gap-2">
@@ -93,7 +94,7 @@ export function ReportsSectionPanel({ analytics }: { analytics: AnalyticsLegacyS
                         <div>
                           <div
                             className="flex justify-between items-center p-3 cursor-pointer hover-elevate"
-                            onClick={() => toggleNetProfitSection("directIncomes")}
+                            {...activationProps(() => toggleNetProfitSection("directIncomes"))}
                             data-testid="row-direct-incomes"
                           >
                             <span className="flex items-center gap-2">
@@ -146,7 +147,7 @@ export function ReportsSectionPanel({ analytics }: { analytics: AnalyticsLegacyS
                         <div>
                           <div
                             className="flex justify-between items-center p-3 cursor-pointer hover-elevate"
-                            onClick={() => toggleNetProfitSection("directExpenses")}
+                            {...activationProps(() => toggleNetProfitSection("directExpenses"))}
                             data-testid="row-direct-expenses"
                           >
                             <span className="flex items-center gap-2">
@@ -209,7 +210,7 @@ export function ReportsSectionPanel({ analytics }: { analytics: AnalyticsLegacyS
                             <>
                               <div
                                 className="flex justify-between items-center p-3 cursor-pointer hover-elevate"
-                                onClick={() => toggleNetProfitSection("indirectExpenses")}
+                                {...activationProps(() => toggleNetProfitSection("indirectExpenses"))}
                                 data-testid="row-indirect-expenses"
                               >
                                 <span className="flex items-center gap-2">

@@ -21,6 +21,7 @@ import { Plus, TruckIcon } from "lucide-react";
 import { API, fmtUsd, type Transporter } from "./FactoryTransportersPaymentDialog";
 import { TransporterStatement } from "./FactoryTransportersTransporterStatement";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
+import { activationProps } from "@/lib/keyboardActivation";
 
 // ─────────────────────────────────────────────────────────────
 // ADD TRANSPORTER DIALOG
@@ -243,7 +244,7 @@ export default function FactoryTransporters() {
                     <tr
                       key={t.id}
                       className="border-b hover-elevate cursor-pointer"
-                      onClick={() => setSelectedId(t.id)}
+                      {...activationProps(() => setSelectedId(t.id), { role: null })}
                       data-testid={`row-transporter-${t.id}`}
                     >
                       <td className="px-4 py-3 font-medium">{t.name}</td>

@@ -13,6 +13,7 @@ import type { Product } from "@/pages/factory/useFactoryStockQueryWorkspaceState
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import type { DisplayColumn } from "@/pages/factory/useFactoryStockQueryWorkspaceState";
+import { activationProps } from "@/lib/keyboardActivation";
 
 export function FactoryStockQuerySalesPanel({
   sales,
@@ -124,7 +125,7 @@ export function FactoryStockQuerySalesPanel({
                   <tr
                     key={`${s.orderId}-${s.productId}`}
                     className="cursor-pointer border-t hover:bg-muted/60"
-                    onClick={() => setSelectedId(s.productId)}
+                    {...activationProps(() => setSelectedId(s.productId), { role: null })}
                   >
                     <td className={cell}>{dateDisplay(s.date)}</td>
                     <td className={cell + " font-medium"}>{s.customerName}</td>

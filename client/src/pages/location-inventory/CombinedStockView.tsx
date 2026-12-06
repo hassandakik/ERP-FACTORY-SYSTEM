@@ -11,6 +11,7 @@ import type { CombinedStockViewProps } from "./CombinedStockViewTypes";
 import { useCombinedStockViewState } from "./useCombinedStockViewState";
 import { CombinedStockViewContent } from "./CombinedStockViewContent";
 import { CombinedStockExcelExport } from "./CombinedStockExcelExport";
+import { activationProps } from "@/lib/keyboardActivation";
 
 export function CombinedStockView({
   allInventoryLoading,
@@ -135,11 +136,13 @@ export function CombinedStockView({
                       <div
                         key={cat.id}
                         className="flex items-center gap-2 px-2 py-1.5 rounded-md hover-elevate cursor-pointer"
-                        onClick={() =>
-                          setAllStockCategoryFilter((prev) =>
-                            checked ? prev.filter((v) => v !== val) : [...prev, val]
-                          )
-                        }
+                        {...activationProps(
+                          () =>
+                            setAllStockCategoryFilter((prev) =>
+                              checked ? prev.filter((v) => v !== val) : [...prev, val]
+                            ),
+                          { role: null }
+                        )}
                       >
                         <Checkbox checked={checked} />
                         <span className="text-sm">{cat.name}</span>

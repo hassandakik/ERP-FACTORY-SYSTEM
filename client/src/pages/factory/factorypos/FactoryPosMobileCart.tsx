@@ -9,6 +9,7 @@ import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { formatNum } from "./utils";
 import type { FactoryPosModel } from "./useFactoryPosModel";
+import { activationProps } from "@/lib/keyboardActivation";
 
 export function FactoryPosMobileCart({ model }: { model: FactoryPosModel }) {
   const { ccPrefix, validRows, totalQty, totalWeight, total, netTotal, totalExpenseAmount } = model;
@@ -20,7 +21,7 @@ export function FactoryPosMobileCart({ model }: { model: FactoryPosModel }) {
           <div
             key={row.id}
             className="rounded-xl border border-border/70 bg-card px-3 py-2.5 shadow-sm flex items-center gap-2 hover-elevate active-elevate-2 cursor-pointer"
-            onClick={() => model.openMobileRowEdit(idx)}
+            {...activationProps(() => model.openMobileRowEdit(idx), { role: null })}
             data-testid={`mobile-row-card-${idx}`}
           >
             <div className="flex-1 min-w-0">
@@ -28,7 +29,11 @@ export function FactoryPosMobileCart({ model }: { model: FactoryPosModel }) {
                 <span className="text-xs text-muted-foreground shrink-0">{idx + 1}.</span>
                 <span className="text-sm font-medium truncate">{row.productName}</span>
               </div>
-              {row.refSacReference && <p className="text-xs text-muted-foreground">{row.refSacReference} · {row.weightPerBale} kg</p>}
+              {row.refSacReference && (
+                <p className="text-xs text-muted-foreground">
+                  {row.refSacReference} · {row.weightPerBale} kg
+                </p>
+              )}
               <div className="text-xs text-muted-foreground mt-0.5 flex items-center gap-2">
                 Qty: {row.quantity} · Price: {ccPrefix}
                 {formatNum(row.unitPrice)}
@@ -56,14 +61,15 @@ export function FactoryPosMobileCart({ model }: { model: FactoryPosModel }) {
       })}
 
       {/* Tap to add item */}
-      <div
-        className="rounded-xl border border-dashed border-orange-500/35 px-3 py-3 flex items-center gap-2 text-muted-foreground cursor-pointer hover-elevate active-elevate-2"
+      <button
+        type="button"
+        className="w-full rounded-xl border border-dashed border-orange-500/35 px-3 py-3 flex items-center gap-2 text-left text-muted-foreground cursor-pointer hover-elevate active-elevate-2"
         onClick={model.openMobileBrowse}
         data-testid="mobile-add-item-card"
       >
         <Plus className="h-4 w-4" />
         <span className="text-sm">Tap to add item</span>
-      </div>
+      </button>
 
       {/* Mobile summary */}
       <div className="rounded-xl border border-orange-500/25 bg-orange-500/5 px-3 py-2 flex items-center justify-between gap-2 mt-2">

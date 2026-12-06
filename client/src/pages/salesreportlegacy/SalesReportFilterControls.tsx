@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import type { ApiListRow } from "@shared/apiTypes";
 
 import type { GroupingType, ProfitFilter } from "./types";
+import { activationProps } from "@/lib/keyboardActivation";
 
 type Setter<T> = Dispatch<SetStateAction<T>>;
 
@@ -101,7 +102,7 @@ export function SalesReportFilterControls({
             <div className="space-y-1">
               <div
                 className="flex items-center gap-2 px-2 py-1.5 rounded-sm hover-elevate cursor-pointer"
-                onClick={() => setSelectedCompanies([])}
+                {...activationProps(() => setSelectedCompanies([]), { role: null })}
                 data-testid="option-all-companies"
               >
                 <Checkbox checked={selectedCompanies.length === 0} className="h-4 w-4 pointer-events-none" />
@@ -112,11 +113,13 @@ export function SalesReportFilterControls({
                 <div
                   key={code}
                   className="flex items-center gap-2 px-2 py-1.5 rounded-sm hover-elevate cursor-pointer"
-                  onClick={() =>
-                    setSelectedCompanies((prev) =>
-                      prev.includes(code) ? prev.filter((c) => c !== code) : [...prev, code]
-                    )
-                  }
+                  {...activationProps(
+                    () =>
+                      setSelectedCompanies((prev) =>
+                        prev.includes(code) ? prev.filter((c) => c !== code) : [...prev, code]
+                      ),
+                    { role: null }
+                  )}
                   data-testid={`option-company-${code}`}
                 >
                   <Checkbox checked={selectedCompanies.includes(code)} className="h-4 w-4 pointer-events-none" />
@@ -186,7 +189,7 @@ export function SalesReportFilterControls({
           <div className="space-y-1">
             <div
               className="flex items-center gap-2 px-2 py-1.5 rounded-sm hover-elevate cursor-pointer"
-              onClick={() => setSelectedLocations([])}
+              {...activationProps(() => setSelectedLocations([]), { role: null })}
             >
               <Checkbox checked={selectedLocations.length === 0} className="h-4 w-4" />
               <span className="text-sm font-medium">All Locations</span>
@@ -196,11 +199,15 @@ export function SalesReportFilterControls({
               <div
                 key={loc.id}
                 className="flex items-center gap-2 px-2 py-1.5 rounded-sm hover-elevate cursor-pointer"
-                onClick={() =>
-                  setSelectedLocations((prev) =>
-                    prev.includes(String(loc.id)) ? prev.filter((l) => l !== String(loc.id)) : [...prev, String(loc.id)]
-                  )
-                }
+                {...activationProps(
+                  () =>
+                    setSelectedLocations((prev) =>
+                      prev.includes(String(loc.id))
+                        ? prev.filter((l) => l !== String(loc.id))
+                        : [...prev, String(loc.id)]
+                    ),
+                  { role: null }
+                )}
                 data-testid={`option-location-${loc.id}`}
               >
                 <Checkbox checked={selectedLocations.includes(String(loc.id))} className="h-4 w-4" />
@@ -225,7 +232,7 @@ export function SalesReportFilterControls({
           <div className="space-y-1">
             <div
               className="flex items-center gap-2 px-2 py-1.5 rounded-sm hover-elevate cursor-pointer"
-              onClick={() => setSelectedStockGroups([])}
+              {...activationProps(() => setSelectedStockGroups([]), { role: null })}
             >
               <Checkbox checked={selectedStockGroups.length === 0} className="h-4 w-4" />
               <span className="text-sm font-medium">All Groups</span>
@@ -235,11 +242,13 @@ export function SalesReportFilterControls({
               <div
                 key={g.id}
                 className="flex items-center gap-2 px-2 py-1.5 rounded-sm hover-elevate cursor-pointer"
-                onClick={() =>
-                  setSelectedStockGroups((prev) =>
-                    prev.includes(String(g.id)) ? prev.filter((x) => x !== String(g.id)) : [...prev, String(g.id)]
-                  )
-                }
+                {...activationProps(
+                  () =>
+                    setSelectedStockGroups((prev) =>
+                      prev.includes(String(g.id)) ? prev.filter((x) => x !== String(g.id)) : [...prev, String(g.id)]
+                    ),
+                  { role: null }
+                )}
                 data-testid={`option-group-${g.id}`}
               >
                 <Checkbox checked={selectedStockGroups.includes(String(g.id))} className="h-4 w-4" />

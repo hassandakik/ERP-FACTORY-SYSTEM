@@ -12,6 +12,7 @@ import { AlertCircle, Trash2, Check } from "lucide-react";
 import type { Location, PosDraftSummary, PosStockPrintRow } from "./posTypes";
 import { PrintInvoiceDialog } from "./PrintInvoiceDialog";
 import { LocationStockReportDialog } from "./LocationStockReportDialog";
+import { activationProps } from "@/lib/keyboardActivation";
 
 export interface POSDialogsProps {
   zeroStockAlert: boolean;
@@ -118,7 +119,10 @@ export function POSDialogs({
                 key={draft.id}
                 className="flex items-center justify-between p-3 border rounded-md hover:bg-muted/50 transition-colors"
               >
-                <div className="flex-1 min-w-0 mr-4 cursor-pointer" onClick={() => handleLoadDraft(draft.id)}>
+                <div
+                  className="flex-1 min-w-0 mr-4 cursor-pointer"
+                  {...activationProps(() => handleLoadDraft(draft.id))}
+                >
                   {(() => {
                     const count = parseInt(String(draft.item_count ?? draft.itemCount ?? 0), 10);
                     const totalQty = parseFloat(String(draft.total_qty ?? draft.totalQty ?? 0));

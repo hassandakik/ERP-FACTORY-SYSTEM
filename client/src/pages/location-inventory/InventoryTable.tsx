@@ -3,6 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import type { StockGroupSummary } from "./locationInventoryTypes";
 import { useMobileCardTable } from "@/components/ui/mobile-card-table";
+import { activationProps } from "@/lib/keyboardActivation";
 
 interface InventoryItem {
   inventoryId: number | null;
@@ -115,7 +116,7 @@ export function InventoryTable({
                           ? "bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/25 dark:hover:bg-rose-900/30"
                           : "even:bg-violet-50/40 hover:bg-violet-100/70 dark:even:bg-violet-400/[0.035] dark:hover:bg-violet-400/10"
                     }`}
-                    onClick={() => setSelectedRowIndex(index)}
+                    {...activationProps(() => setSelectedRowIndex(index), { role: null })}
                   >
                     <td className="px-3 font-medium min-w-0">
                       <a
@@ -133,8 +134,12 @@ export function InventoryTable({
                         data-testid={`link-item-desktop-${item.stockItemId}`}
                       >
                         <span className="flex items-center gap-2.5 min-w-0">
-                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-violet-200/60 bg-violet-500/10 text-violet-700 dark:border-violet-400/20 dark:bg-violet-400/15 dark:text-violet-200"><Package className="h-4 w-4" aria-hidden="true" /></span>
-                           <span className="truncate font-semibold text-foreground hover:text-violet-700 dark:hover:text-violet-300">{item.stockItemName}</span>
+                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-violet-200/60 bg-violet-500/10 text-violet-700 dark:border-violet-400/20 dark:bg-violet-400/15 dark:text-violet-200">
+                            <Package className="h-4 w-4" aria-hidden="true" />
+                          </span>
+                          <span className="truncate font-semibold text-foreground hover:text-violet-700 dark:hover:text-violet-300">
+                            {item.stockItemName}
+                          </span>
                           {/* The code is a column on desktop search; phone cards show it under the name. */}
                           <span className="hidden font-mono text-xs font-normal text-muted-foreground in-data-[mobile-cards=true]:inline">
                             {item.stockItemCode}
@@ -149,13 +154,24 @@ export function InventoryTable({
                     </td>
                     <td className="px-3">
                       {item.categoryName ? (
-                        <Badge variant="secondary" className={isWinter
-                           ? "inline-flex gap-1 rounded-lg border border-violet-200 bg-violet-100/90 px-2 py-1 text-[11px] font-medium text-violet-800 dark:border-violet-400/25 dark:bg-violet-500/20 dark:text-violet-200"
-                           : isSummer
-                             ? "inline-flex gap-1 rounded-lg border border-amber-200 bg-amber-100/90 px-2 py-1 text-[11px] font-medium text-amber-800 dark:border-amber-400/25 dark:bg-amber-500/20 dark:text-amber-200"
-                             : "inline-flex gap-1 rounded-lg border border-blue-200 bg-blue-100/90 px-2 py-1 text-[11px] font-medium text-blue-800 dark:border-blue-400/25 dark:bg-blue-500/20 dark:text-blue-200"}>
-                          {isWinter ? <Snowflake className="h-3 w-3" aria-hidden="true" /> : isSummer ? <Sun className="h-3 w-3" aria-hidden="true" /> : <Home className="h-3 w-3" aria-hidden="true" />}
-                           {item.categoryName}
+                        <Badge
+                          variant="secondary"
+                          className={
+                            isWinter
+                              ? "inline-flex gap-1 rounded-lg border border-violet-200 bg-violet-100/90 px-2 py-1 text-[11px] font-medium text-violet-800 dark:border-violet-400/25 dark:bg-violet-500/20 dark:text-violet-200"
+                              : isSummer
+                                ? "inline-flex gap-1 rounded-lg border border-amber-200 bg-amber-100/90 px-2 py-1 text-[11px] font-medium text-amber-800 dark:border-amber-400/25 dark:bg-amber-500/20 dark:text-amber-200"
+                                : "inline-flex gap-1 rounded-lg border border-blue-200 bg-blue-100/90 px-2 py-1 text-[11px] font-medium text-blue-800 dark:border-blue-400/25 dark:bg-blue-500/20 dark:text-blue-200"
+                          }
+                        >
+                          {isWinter ? (
+                            <Snowflake className="h-3 w-3" aria-hidden="true" />
+                          ) : isSummer ? (
+                            <Sun className="h-3 w-3" aria-hidden="true" />
+                          ) : (
+                            <Home className="h-3 w-3" aria-hidden="true" />
+                          )}
+                          {item.categoryName}
                         </Badge>
                       ) : (
                         <span className="text-muted-foreground text-xs">—</span>

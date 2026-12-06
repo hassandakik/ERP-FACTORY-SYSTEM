@@ -9,6 +9,7 @@ import { fetchHistoryBales } from "../optimizedData";
 import { fmt, fmtKg } from "../utils";
 import type { useWasteDispatchModel } from "../useWasteDispatchModel";
 import type { HistoryBale } from "../optimizedTypes";
+import { activationProps } from "@/lib/keyboardActivation";
 
 export type WasteDispatchModel = ReturnType<typeof useWasteDispatchModel>;
 
@@ -57,9 +58,12 @@ export function DispatchHistoryItem({
     <div ref={itemRef}>
       <div
         className={`flex flex-wrap items-center justify-between gap-2 px-4 transition-colors hover:bg-orange-50/60 dark:hover:bg-slate-800/65 ${isDetailed ? "py-3" : "py-2.5 cursor-pointer"}`}
-        onClick={() => {
-          if (!isDetailed) toggleHistoryItem(dispatch.id);
-        }}
+        {...activationProps(
+          () => {
+            if (!isDetailed) toggleHistoryItem(dispatch.id);
+          },
+          { role: null }
+        )}
         data-testid={`row-dispatch-${dispatch.id}`}
       >
         {/* The row toggles on click; this button gives keyboard and screen-reader users the same toggle. */}

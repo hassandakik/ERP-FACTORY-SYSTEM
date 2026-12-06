@@ -11,6 +11,7 @@ import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAc
 import { useEscapeBack } from "@/hooks/use-escape-back";
 import type { EditableShippingField } from "./InvoiceOrderRow";
 import { labelled } from "../factoryA11yProps";
+import { StopRowActivation } from "@/components/StopRowActivation";
 
 interface Props {
   orderId: number;
@@ -56,9 +57,9 @@ export function EditableShippingCell({ orderId, field, value, multiline = false,
   }
 
   return (
-    <div
+    <StopRowActivation
       className="min-w-[100px] max-w-[220px]"
-      onClick={(event) => event.stopPropagation()}
+
       onDragStart={(event) => event.stopPropagation()}
     >
       {editing ? (
@@ -144,6 +145,6 @@ export function EditableShippingCell({ orderId, field, value, multiline = false,
           )}
         </button>
       )}
-    </div>
+    </StopRowActivation>
   );
 }

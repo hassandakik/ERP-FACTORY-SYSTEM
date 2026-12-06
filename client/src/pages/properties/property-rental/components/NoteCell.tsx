@@ -12,6 +12,8 @@ import { useToast } from "@/hooks/use-toast";
 import { Pencil, Check, X } from "lucide-react";
 import { useApiBase } from "../shared";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
+import { activationProps } from "@/lib/keyboardActivation";
+import { StopRowActivation } from "@/components/StopRowActivation";
 
 export // ── Inline Note Cell ─────────────────────────────────────
 function NoteCell({ contractId, note, testId }: { contractId: number; note: string | null; testId: string }) {
@@ -58,7 +60,7 @@ function NoteCell({ contractId, note, testId }: { contractId: number; note: stri
 
   if (editing) {
     return (
-      <div className="flex flex-col gap-1 min-w-[160px]" onClick={(e) => e.stopPropagation()}>
+      <StopRowActivation className="flex flex-col gap-1 min-w-[160px]">
         <textarea
           ref={textareaRef}
           value={value}
@@ -89,17 +91,17 @@ function NoteCell({ contractId, note, testId }: { contractId: number; note: stri
             <X className="h-3 w-3" />
           </Button>
         </div>
-      </div>
+      </StopRowActivation>
     );
   }
 
   return (
     <div
       className="group flex items-start gap-1 cursor-pointer min-w-[100px] max-w-[220px]"
-      onClick={(e) => {
+      {...activationProps((e) => {
         e.stopPropagation();
         setEditing(true);
-      }}
+      })}
       data-testid={`${testId}-note-display`}
     >
       {note ? (

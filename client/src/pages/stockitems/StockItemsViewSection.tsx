@@ -6,6 +6,7 @@ import { Edit, Package } from "lucide-react";
 import { PAGE_SIZE } from "./utils";
 import { useStockItemsViewState } from "./useStockItemsViewState";
 import { PaginationBar } from "@/components/PaginationBar";
+import { StopRowActivation } from "@/components/StopRowActivation";
 
 export function StockItemsViewSection({
   aliasMap,
@@ -54,13 +55,13 @@ export function StockItemsViewSection({
           {displayItems.map((item) => (
             <article key={item.id} className="stock-items-grid-card" data-testid={"grid-stock-item-" + item.id}>
               <div className="flex items-start gap-3">
-                <div className="pt-1" onClick={(event) => event.stopPropagation()}>
+                <StopRowActivation className="pt-1">
                   <Checkbox
                     checked={selectedIds.includes(item.id)}
                     onCheckedChange={(checked) => handleSelectItem(item.id, checked === true)}
                     aria-label={"Select " + item.name}
                   />
-                </div>
+                </StopRowActivation>
                 <span className="stock-items-row-icon">
                   <Package className="h-5 w-5" aria-hidden="true" />
                 </span>

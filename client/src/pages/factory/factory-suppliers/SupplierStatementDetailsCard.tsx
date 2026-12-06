@@ -13,15 +13,17 @@ export function SupplierStatementDetailsCard({
 }) {
   return (
     <div className="rounded-xl border overflow-hidden">
-      <div
-        className="flex items-center justify-between gap-2 px-4 py-3 border-b bg-muted/20 cursor-pointer hover-elevate"
+      <button
+        type="button"
+        className="flex w-full items-center justify-between gap-2 px-4 py-3 border-b bg-muted/20 text-left cursor-pointer hover-elevate"
         onClick={() => toggleStmtSection("supplierDetails")}
+        aria-expanded={!collapsedStmtSections.has("supplierDetails")}
       >
         <span className="text-sm font-semibold">Supplier Details</span>
         <ChevronDown
           className={`h-4 w-4 text-muted-foreground transition-transform ${collapsedStmtSections.has("supplierDetails") ? "" : "rotate-180"}`}
         />
-      </div>
+      </button>
       {!collapsedStmtSections.has("supplierDetails") && (
         <div className="p-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-sm">

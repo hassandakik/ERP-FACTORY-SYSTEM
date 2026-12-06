@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/dialog";
 import type { AdvanceRecord } from "../types";
 import { fmt } from "../utils";
+import { activationProps } from "@/lib/keyboardActivation";
 
 export function RepayByMonthDialog({
   advances,
@@ -135,14 +136,16 @@ export function RepayByMonthDialog({
                     {/* Month header row */}
                     <div
                       className="flex items-center justify-between px-4 py-3 bg-muted/40 cursor-pointer hover-elevate"
-                      onClick={() =>
-                        setRepayByMonthExpanded((prev) => {
-                          const next = new Set(prev);
-                          if (next.has(monthKey)) next.delete(monthKey);
-                          else next.add(monthKey);
-                          return next;
-                        })
-                      }
+                      {...activationProps(
+                        () =>
+                          setRepayByMonthExpanded((prev) => {
+                            const next = new Set(prev);
+                            if (next.has(monthKey)) next.delete(monthKey);
+                            else next.add(monthKey);
+                            return next;
+                          }),
+                        { role: null }
+                      )}
                       data-testid={`row-rbm-month-${monthKey}`}
                     >
                       <div className="flex items-center gap-2">

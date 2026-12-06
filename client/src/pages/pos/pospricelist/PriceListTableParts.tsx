@@ -8,6 +8,7 @@ import { TableCell } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import type { PriceListRow } from "./types";
 import type { PosPriceListModel } from "./usePosPriceListModel";
+import { activationProps } from "@/lib/keyboardActivation";
 
 /**
  * The editor is only mounted for the cell that `editingItem` points at, so the
@@ -90,7 +91,7 @@ export function MasterPriceCells({ model, item }: { model: PosPriceListModel; it
                   "flex items-center justify-end gap-1.5 group/cell",
                   canEdit && "cursor-pointer rounded-md px-2 py-1 hover-elevate"
                 )}
-                onClick={() => canEdit && model.startEdit(item.stockItemId, m.id, price)}
+                {...activationProps(() => canEdit && model.startEdit(item.stockItemId, m.id, price))}
                 title={canEdit ? `Click to edit ${m.name} price` : undefined}
                 data-testid={`cell-price-${item.stockItemId}-${m.id}`}
               >
@@ -123,7 +124,9 @@ export function SingleLocationPriceCell({ model, item }: { model: PosPriceListMo
             canEdit && "group cursor-pointer rounded-md px-2 py-1 hover-elevate"
           )}
           data-testid={`cell-price-${item.stockItemId}`}
-          onClick={() => canEdit && model.startEdit(item.stockItemId, selectedLocationId!, item.sellingPrice)}
+          {...activationProps(
+            () => canEdit && model.startEdit(item.stockItemId, selectedLocationId!, item.sellingPrice)
+          )}
           title={canEdit ? "Click to edit price" : undefined}
         >
           <span className="font-semibold tabular-nums">

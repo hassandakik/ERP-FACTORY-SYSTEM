@@ -13,6 +13,7 @@ import { PeriodFilter, type PeriodFilterValue } from "@/components/ui/period-fil
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Location, StockItemData, StockMovementSummaryData } from "../../stocktransferorder/types";
 import { useMobileCardTable } from "@/components/ui/mobile-card-table";
+import { activationProps } from "@/lib/keyboardActivation";
 
 type StockMovementDialogProps = {
   formatAmount: (amount: number) => string;
@@ -171,14 +172,17 @@ export function StockMovementDialog({
                       </td>
                       <td
                         className={`text-right px-3 py-2 tabular-nums border-r text-green-700 dark:text-green-400 font-medium ${month.inwardQty > 0 ? "cursor-pointer underline underline-offset-2 decoration-dotted hover:text-green-900 dark:hover:text-green-200" : ""}`}
-                        onClick={() => {
-                          if (month.inwardQty <= 0) return;
-                          setDetailYear(parseInt(historyPeriod.fromDate.slice(0, 4)));
-                          setDetailMonth(month.month);
-                          setDetailMonthName(month.monthName);
-                          setDetailDirection("in");
-                          setDetailOpen(true);
-                        }}
+                        {...activationProps(
+                          () => {
+                            if (month.inwardQty <= 0) return;
+                            setDetailYear(parseInt(historyPeriod.fromDate.slice(0, 4)));
+                            setDetailMonth(month.month);
+                            setDetailMonthName(month.monthName);
+                            setDetailDirection("in");
+                            setDetailOpen(true);
+                          },
+                          { role: null }
+                        )}
                         title={month.inwardQty > 0 ? "Click to see individual transactions" : undefined}
                       >
                         {formatQty(month.inwardQty)}
@@ -191,14 +195,17 @@ export function StockMovementDialog({
                       </td>
                       <td
                         className={`text-right px-3 py-2 tabular-nums border-r text-red-700 dark:text-red-400 font-medium ${month.outwardQty > 0 ? "cursor-pointer underline underline-offset-2 decoration-dotted hover:text-red-900 dark:hover:text-red-200" : ""}`}
-                        onClick={() => {
-                          if (month.outwardQty <= 0) return;
-                          setDetailYear(parseInt(historyPeriod.fromDate.slice(0, 4)));
-                          setDetailMonth(month.month);
-                          setDetailMonthName(month.monthName);
-                          setDetailDirection("out");
-                          setDetailOpen(true);
-                        }}
+                        {...activationProps(
+                          () => {
+                            if (month.outwardQty <= 0) return;
+                            setDetailYear(parseInt(historyPeriod.fromDate.slice(0, 4)));
+                            setDetailMonth(month.month);
+                            setDetailMonthName(month.monthName);
+                            setDetailDirection("out");
+                            setDetailOpen(true);
+                          },
+                          { role: null }
+                        )}
                         title={month.outwardQty > 0 ? "Click to see individual transactions" : undefined}
                       >
                         {formatQty(month.outwardQty)}

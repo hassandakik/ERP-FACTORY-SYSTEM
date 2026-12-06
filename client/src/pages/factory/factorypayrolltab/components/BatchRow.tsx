@@ -15,6 +15,7 @@ import type { BatchRowProps, PayrollRecord } from "../types";
 import { STATUS_CONFIG, fmt, fmtDate } from "../utils";
 import { formatUsd } from "@/lib/moneyDisplay";
 import { BatchRowActions } from "./BatchRowActions";
+import { activationProps } from "@/lib/keyboardActivation";
 
 function pendingProductionBonus(payroll: PayrollRecord): number {
   const value = Number(payroll.pendingProductionBonus ?? 0);
@@ -57,7 +58,7 @@ export function BatchRow({
     <div>
       <div
         className={`group flex cursor-pointer items-center gap-3 px-4 py-3.5 transition-colors hover:bg-muted/40 ${isExpanded ? "bg-muted/20" : ""}`}
-        onClick={() => toggleGroup(group.key)}
+        {...activationProps(() => toggleGroup(group.key), { role: null })}
         data-testid={`group-${group.key}`}
       >
         <div className="flex min-w-0 flex-1 items-center gap-3">

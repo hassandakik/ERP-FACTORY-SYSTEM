@@ -19,6 +19,7 @@ import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import type { useStockTransferOrderModel } from "./useStockTransferOrderModel";
 import { SendStockTransferWhatsAppDialog } from "./SendStockTransferWhatsAppDialog";
+import { activationProps } from "@/lib/keyboardActivation";
 
 type Model = ReturnType<typeof useStockTransferOrderModel>;
 
@@ -39,7 +40,7 @@ function SourceLocationOption({
   return (
     <div
       className="flex items-center gap-3 p-2 rounded-md hover-elevate cursor-pointer"
-      onClick={onToggle}
+      {...activationProps(onToggle, { role: null })}
       data-testid={`location-checkbox-${location.id}`}
     >
       <Checkbox

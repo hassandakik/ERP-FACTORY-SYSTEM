@@ -108,51 +108,47 @@ export function CustomNetPositionView({
               const key = rowVisibilityKey("forUs", a, index, forUsAccounts);
               const hidden = hiddenKeys.has(key);
               return (
-                <button
+                // The History and ledger links sit beside the toggle, not inside it: a button may not
+                // contain other controls.
+                <div
                   key={key}
-                  type="button"
-                  onClick={() => toggleKey(key)}
-                  data-testid={`button-toggle-${key}`}
-                  className={`w-full flex items-center justify-between px-3 py-2 rounded-md text-sm hover-elevate transition-opacity ${hidden ? "opacity-40" : ""}`}
+                  className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-md text-sm hover-elevate transition-opacity ${hidden ? "opacity-40" : ""}`}
                 >
                   <div className="flex items-center gap-2 min-w-0">
-                    {hidden ? (
-                      <EyeOff className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-                    ) : (
-                      <Eye className="h-3.5 w-3.5 text-green-500 shrink-0" />
-                    )}
-                    <span className={hidden ? "text-muted-foreground line-through" : "text-foreground"}>{a.name}</span>
+                    <button
+                      type="button"
+                      onClick={() => toggleKey(key)}
+                      data-testid={`button-toggle-${key}`}
+                      className="flex min-w-0 items-center gap-2 text-left"
+                    >
+                      {hidden ? (
+                        <EyeOff className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                      ) : (
+                        <Eye className="h-3.5 w-3.5 text-green-500 shrink-0" />
+                      )}
+                      <span className={hidden ? "text-muted-foreground line-through" : "text-foreground"}>
+                        {a.name}
+                      </span>
+                    </button>
                     {(a.code === "FX_UNREALIZED_GAIN" || a.code === "FX_UNREALIZED_LOSS") && onFxClick && (
-                      <span
-                        role="link"
-                        tabIndex={0}
+                      <button
+                        type="button"
                         className="text-primary hover:underline text-xs font-medium inline-flex items-center gap-1"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onFxClick(a.code === "FX_UNREALIZED_GAIN" ? "gain" : "loss");
-                        }}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter" || e.key === " ") {
-                            e.preventDefault();
-                            e.stopPropagation();
-                            onFxClick(a.code === "FX_UNREALIZED_GAIN" ? "gain" : "loss");
-                          }
-                        }}
+                        onClick={() => onFxClick(a.code === "FX_UNREALIZED_GAIN" ? "gain" : "loss")}
                       >
                         History <ExternalLink className="h-3 w-3" />
-                      </span>
+                      </button>
                     )}
                     {a.id && (
-                      <span
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          window.open(`/factory/ledger-monthly/${a.id}`, "_blank");
-                        }}
+                      <button
+                        type="button"
+                        onClick={() => window.open(`/factory/ledger-monthly/${a.id}`, "_blank")}
+                        aria-label={`Open ${a.name} ledger in a new tab`}
                         className="text-muted-foreground hover:text-foreground shrink-0"
                         data-testid={`link-ledger-forus-${a.id}`}
                       >
                         <ExternalLink className="h-3 w-3" />
-                      </span>
+                      </button>
                     )}
                   </div>
                   <FactoryFxDisplayAmount
@@ -161,7 +157,7 @@ export function CustomNetPositionView({
                     formatAmount={formatAmount}
                     className={`shrink-0 whitespace-nowrap font-mono tabular-nums ${hidden ? "text-muted-foreground" : "text-green-600"}`}
                   />
-                </button>
+                </div>
               );
             })}
             <div className="flex justify-between items-center px-3 py-2 rounded-md bg-green-50 dark:bg-green-950/30 mt-1">
@@ -190,51 +186,47 @@ export function CustomNetPositionView({
               const key = rowVisibilityKey("onUs", a, index, onUsAccounts);
               const hidden = hiddenKeys.has(key);
               return (
-                <button
+                // The History and ledger links sit beside the toggle, not inside it: a button may not
+                // contain other controls.
+                <div
                   key={key}
-                  type="button"
-                  onClick={() => toggleKey(key)}
-                  data-testid={`button-toggle-${key}`}
-                  className={`w-full flex items-center justify-between px-3 py-2 rounded-md text-sm hover-elevate transition-opacity ${hidden ? "opacity-40" : ""}`}
+                  className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-md text-sm hover-elevate transition-opacity ${hidden ? "opacity-40" : ""}`}
                 >
                   <div className="flex items-center gap-2 min-w-0">
-                    {hidden ? (
-                      <EyeOff className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-                    ) : (
-                      <Eye className="h-3.5 w-3.5 text-red-500 shrink-0" />
-                    )}
-                    <span className={hidden ? "text-muted-foreground line-through" : "text-foreground"}>{a.name}</span>
+                    <button
+                      type="button"
+                      onClick={() => toggleKey(key)}
+                      data-testid={`button-toggle-${key}`}
+                      className="flex min-w-0 items-center gap-2 text-left"
+                    >
+                      {hidden ? (
+                        <EyeOff className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                      ) : (
+                        <Eye className="h-3.5 w-3.5 text-red-500 shrink-0" />
+                      )}
+                      <span className={hidden ? "text-muted-foreground line-through" : "text-foreground"}>
+                        {a.name}
+                      </span>
+                    </button>
                     {(a.code === "FX_UNREALIZED_GAIN" || a.code === "FX_UNREALIZED_LOSS") && onFxClick && (
-                      <span
-                        role="link"
-                        tabIndex={0}
+                      <button
+                        type="button"
                         className="text-primary hover:underline text-xs font-medium inline-flex items-center gap-1"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onFxClick(a.code === "FX_UNREALIZED_GAIN" ? "gain" : "loss");
-                        }}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter" || e.key === " ") {
-                            e.preventDefault();
-                            e.stopPropagation();
-                            onFxClick(a.code === "FX_UNREALIZED_GAIN" ? "gain" : "loss");
-                          }
-                        }}
+                        onClick={() => onFxClick(a.code === "FX_UNREALIZED_GAIN" ? "gain" : "loss")}
                       >
                         History <ExternalLink className="h-3 w-3" />
-                      </span>
+                      </button>
                     )}
                     {a.id && (
-                      <span
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          window.open(`/factory/ledger-monthly/${a.id}`, "_blank");
-                        }}
+                      <button
+                        type="button"
+                        onClick={() => window.open(`/factory/ledger-monthly/${a.id}`, "_blank")}
+                        aria-label={`Open ${a.name} ledger in a new tab`}
                         className="text-muted-foreground hover:text-foreground shrink-0"
                         data-testid={`link-ledger-onus-${a.id}`}
                       >
                         <ExternalLink className="h-3 w-3" />
-                      </span>
+                      </button>
                     )}
                   </div>
                   <FactoryFxDisplayAmount
@@ -243,7 +235,7 @@ export function CustomNetPositionView({
                     formatAmount={formatAmount}
                     className={`shrink-0 whitespace-nowrap font-mono tabular-nums ${hidden ? "text-muted-foreground" : "text-red-600"}`}
                   />
-                </button>
+                </div>
               );
             })}
 

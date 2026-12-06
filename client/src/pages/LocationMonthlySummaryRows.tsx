@@ -1,5 +1,6 @@
 // Extracted from ./LocationMonthlySummaryCardContentSection.tsx: header, month rows and grand total of the summary table.
 import { hasActivity, type useLocationMonthlySummaryState } from "./useLocationMonthlySummaryState";
+import { activationProps } from "@/lib/keyboardActivation";
 
 type SummaryState = ReturnType<typeof useLocationMonthlySummaryState>;
 type MonthRow = SummaryState["visibleRows"][number];
@@ -151,7 +152,7 @@ export function SummaryMonthRow({
   return (
     <tr
       className={monthRowClass(isSelected, isActive, isClickable)}
-      onClick={() => isClickable && isActive && state.handleMonthClick(month.month)}
+      {...activationProps(() => isClickable && isActive && state.handleMonthClick(month.month), { role: null })}
       data-testid={`row-month-${month.month}`}
       data-row-index={idx}
     >

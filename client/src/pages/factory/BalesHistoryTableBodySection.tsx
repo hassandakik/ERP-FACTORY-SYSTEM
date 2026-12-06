@@ -17,6 +17,7 @@ import {
   reprintProps,
   saveNameProps,
 } from "./baleshistory/balesHistoryA11y";
+import { activationProps } from "@/lib/keyboardActivation";
 
 export function BalesHistoryTableBodySection({
   canChangeExistingRecords,
@@ -143,10 +144,10 @@ export function BalesHistoryTableBodySection({
                         ) : (
                           <div
                             className="flex items-center gap-1 group cursor-pointer text-sm text-muted-foreground"
-                            onClick={() => {
+                            {...activationProps(() => {
                               if (canChangeExistingRecords)
                                 startEditName(bale.id, product?.name || bale.productName || "");
-                            }}
+                            })}
                             data-testid={`text-product-name-${bale.id}`}
                           >
                             <span>

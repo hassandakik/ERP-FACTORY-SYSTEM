@@ -29,8 +29,9 @@ export function EditableCellInput({
 
   if (!editing) {
     return (
-      <span
-        className="shipping-editable cursor-pointer hover:text-foreground text-sm"
+      <button
+        type="button"
+        className="shipping-editable cursor-pointer hover:text-foreground text-sm text-left"
         onClick={() => {
           setDraft(value);
           setEditing(true);
@@ -42,7 +43,7 @@ export function EditableCellInput({
         ) : (
           value || <span className="text-muted-foreground italic text-xs">{placeholder || "—"}</span>
         )}
-      </span>
+      </button>
     );
   }
   return (
