@@ -1,3 +1,4 @@
+import { assertPairedCashOwnershipTx } from "../retail/sackPairedCashPostingGuard";
 import { and, desc, eq, sql } from "drizzle-orm";
 import {
   accountingPostingRequests,
@@ -32,6 +33,80 @@ import {
 } from "./databasePostingDependenciesHelpers";
 export { collectPostingTargetIds, type PostingTargetIds } from "./databasePostingDependenciesHelpers";
 
+function postingOwnership(): CentralPostingDependencies["ownership"] {
+  return {
+    async validateVoucherOwnership({ tx, companyId, voucher, entries }) {
+      const targets = collectPostingTargetIds(entries);
+      await assertPairedCashOwnershipTx(tx, companyId, voucher, entries);
+
+      if (voucher.locationId != null) {
+        await assertCompanyOwnedIds({
+          tx,
+          companyId,
+          ids: [positiveId(voucher.locationId, "locationId")],
+          table: locations,
+          label: "Location",
+        });
+      }
+
+      await Promise.all([
+        assertCompanyOwnedIds({
+          tx,
+          companyId,
+          ids: targets.ledgerAccountId,
+          table: ledgerAccounts,
+          label: "Ledger account",
+        }),
+        assertCompanyOwnedIds({
+          tx,
+          companyId,
+          ids: targets.bankAccountId,
+          table: bankAccounts,
+          label: "Bank account",
+        }),
+        assertCompanyOwnedIds({
+          tx,
+          companyId,
+          ids: targets.fixedAssetId,
+          table: fixedAssets,
+          label: "Fixed asset",
+        }),
+        assertCompanyOwnedIds({
+          tx,
+          companyId,
+          ids: targets.supplierId,
+          table: companyScopedSuppliers,
+          label: "Supplier",
+        }),
+        assertCompanyOwnedIds({
+          tx,
+          companyId,
+          ids: targets.employeeId,
+          table: employees,
+          label: "Employee",
+        }),
+        assertCompanyOwnedIds({
+          tx,
+          companyId,
+          ids: targets.customerId,
+          table: customers,
+          label: "Customer",
+        }),
+        assertCompanyOwnedIds({
+          tx,
+          companyId,
+          ids: targets.factorySupplierId,
+          table: factorySuppliers,
+          label: "Factory supplier",
+        }),
+      ]);
+
+      await assertPostingLedgerLeavesTx(tx, companyId, targets.ledgerAccountId);
+      await assertCustomerLinkedLedgerPairs({ tx, companyId, entries });
+    },
+  };
+}
+
 /**
  * Database-backed dependencies for the central posting engine.
  *
@@ -44,76 +119,7 @@ export { collectPostingTargetIds, type PostingTargetIds } from "./databasePostin
  */
 export function createDatabasePostingDependencies(): CentralPostingDependencies {
   return {
-    ownership: {
-      async validateVoucherOwnership({ tx, companyId, voucher, entries }) {
-        const targets = collectPostingTargetIds(entries);
-
-        if (voucher.locationId != null) {
-          await assertCompanyOwnedIds({
-            tx,
-            companyId,
-            ids: [positiveId(voucher.locationId, "locationId")],
-            table: locations,
-            label: "Location",
-          });
-        }
-
-        await Promise.all([
-          assertCompanyOwnedIds({
-            tx,
-            companyId,
-            ids: targets.ledgerAccountId,
-            table: ledgerAccounts,
-            label: "Ledger account",
-          }),
-          assertCompanyOwnedIds({
-            tx,
-            companyId,
-            ids: targets.bankAccountId,
-            table: bankAccounts,
-            label: "Bank account",
-          }),
-          assertCompanyOwnedIds({
-            tx,
-            companyId,
-            ids: targets.fixedAssetId,
-            table: fixedAssets,
-            label: "Fixed asset",
-          }),
-          assertCompanyOwnedIds({
-            tx,
-            companyId,
-            ids: targets.supplierId,
-            table: companyScopedSuppliers,
-            label: "Supplier",
-          }),
-          assertCompanyOwnedIds({
-            tx,
-            companyId,
-            ids: targets.employeeId,
-            table: employees,
-            label: "Employee",
-          }),
-          assertCompanyOwnedIds({
-            tx,
-            companyId,
-            ids: targets.customerId,
-            table: customers,
-            label: "Customer",
-          }),
-          assertCompanyOwnedIds({
-            tx,
-            companyId,
-            ids: targets.factorySupplierId,
-            table: factorySuppliers,
-            label: "Factory supplier",
-          }),
-        ]);
-
-        await assertPostingLedgerLeavesTx(tx, companyId, targets.ledgerAccountId);
-        await assertCustomerLinkedLedgerPairs({ tx, companyId, entries });
-      },
-    },
+    ownership: postingOwnership(),
 
     idempotency: {
       async findExisting({ tx, companyId, source, requestFingerprint }) {

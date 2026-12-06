@@ -6,6 +6,7 @@
  * exist. Walk-in stays the default — a sale only stores a customer when the cashier
  * picked one.
  */
+import { requireRetailLocationScope } from "./retailLocationAccess";
 import type { Express } from "express";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { z } from "zod";
@@ -51,11 +52,16 @@ export function registerRetailCustomerRoutes(app: Express): void {
         const { params, body } = validatedInput(req, saleCustomerInput);
         const saleId = params.saleId;
         const [sale] = await db
-          .select({ id: retailPosSales.id, customerId: retailPosSales.customerId })
+          .select({
+            id: retailPosSales.id,
+            customerId: retailPosSales.customerId,
+            locationId: retailPosSales.locationId,
+          })
           .from(retailPosSales)
           .where(and(eq(retailPosSales.id, saleId), eq(retailPosSales.companyId, companyId)))
           .limit(1);
         if (!sale) return res.status(404).json({ message: "Retail sale not found" });
+        if (!(await requireRetailLocationScope(req, res, companyId, sale.locationId))) return;
         // Customer receivable journal entries are immutable. Once a sale has posted to the
         // customer's ledger (an on-account tender, or a refund credited to their account),
         // changing its customer needs a supervised reversal/repost, not a name update.

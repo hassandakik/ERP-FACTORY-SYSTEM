@@ -1,3 +1,4 @@
+import { RetailSackProfitabilityLink } from "./RetailSackProfitabilityLink";
 import { useState } from "react";
 import { ArrowLeft, Boxes, Plus, RefreshCw, Upload } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
@@ -11,34 +12,35 @@ import { RetailInventoryOverview } from "./RetailInventoryOverview";
 import { RetailInventoryFilters } from "./RetailInventoryFilters";
 import { RetailInventoryCatalog } from "./RetailInventoryCatalog";
 import { RetailSackHistoryButton } from "./RetailSackHistoryButton";
+import { RetailSackManagementButton } from "./RetailSackManagement";
+import { RetailSackLocationInventory } from "./RetailSackLocationInventory";
+import { useSackOperatorAccess } from "./useSackOperatorAccess";
+import { queryClient } from "@/lib/queryClient";
 
 export default function RetailInventory() {
   const state = useRetailInventoryState();
+  const [sackView, setSackView] = useState<{ companyId: number; location: string; reference: string } | null>(null);
+  const canViewSacks = useSackOperatorAccess(state.companyKey).intake;
+  const activeSackView = canViewSacks && sackView?.companyId === state.companyKey ? sackView : null;
+  const openSackView = () =>
+    setSackView({
+      companyId: state.companyKey,
+      location: state.locationId,
+      reference: state.receiptFilters?.sack ?? "",
+    });
   const [view, setView] = useState<"grid" | "table">("grid");
   const {
-    actionDialogs,
-    brands,
-    bulkBar,
-    catalogFilters,
-    detailFailed,
-    detailMatch,
-    detailProduct,
-    editingProduct,
-    editorOpen,
-    handleVariantAction,
-    locations,
-    navigate,
-    openEditor,
-    recordChanges,
     retailEnabled,
-    selected,
-    setEditingProduct,
+    detailMatch,
+    locations,
+    editorOpen,
     setEditorOpen,
-    setProductActive,
-    setSupplierImportOpen,
+    editingProduct,
+    brands,
     supplierImportOpen,
-    toggleVariant,
-    toggleVariants,
+    setSupplierImportOpen,
+    bulkBar,
+    actionDialogs,
   } = state;
 
   if (!retailEnabled) {
@@ -53,80 +55,189 @@ export default function RetailInventory() {
     );
   }
 
-  if (detailMatch) {
-    if (!detailProduct) {
-      return (
-        <div className="space-y-3 p-6 text-sm text-muted-foreground">
-          <p data-i18n-ui>{detailFailed ? "Retail product not found" : "Loading product…"}</p>
-          {detailFailed && (
-            <Button variant="outline" onClick={() => navigate("/retail/inventory")}>
-              <ArrowLeft className="mr-2 h-4 w-4" /> Inventory
-            </Button>
+  if (detailMatch) return <InventoryDetail state={state} />;
+  return (
+    <div className="mx-auto min-w-0 max-w-[1700px] space-y-4 p-3 pb-28 sm:p-5 sm:pb-28 md:p-6 md:pb-28">
+      <InventoryHeader
+        state={state}
+        active={!!activeSackView}
+        canViewSacks={canViewSacks}
+        toggleSackView={() => (activeSackView ? setSackView(null) : openSackView())}
+      />
+
+      {activeSackView ? (
+        <RetailSackLocationInventory
+          key={state.companyKey}
+          companyId={state.companyKey}
+          locations={locations}
+          initialLocation={activeSackView.location}
+          initialReference={activeSackView.reference}
+          onBack={() => setSackView(null)}
+        />
+      ) : (
+        <>
+          <RetailInventoryOverview
+            overview={state.overview}
+            locations={locations}
+            locationId={state.locationId}
+            onLocation={(id) => {
+              state.setPage(1);
+              state.setLocationId(id);
+            }}
+            loading={state.overviewLoading}
+            failed={state.overviewFailed}
+          />
+          <RetailInventoryFilters state={state} view={view} onView={setView} />
+          {canViewSacks && state.receiptFilters?.sack && (
+            <div className="rounded-lg border p-3 flex flex-wrap items-center justify-between gap-2 text-sm">
+              <span>
+                For exact remaining quantities from this sack, use the tracked batch view rather than historical receipt
+                matching.
+              </span>
+              <Button variant="outline" onClick={openSackView}>
+                Open exact sack stock
+              </Button>
+            </div>
           )}
-        </div>
-      );
-    }
-    return (
-      <RetailStockByColorSizeCard
-        detailProduct={detailProduct}
-        recordChanges={recordChanges}
-        setEditingProduct={setEditingProduct}
-        setEditorOpen={setEditorOpen}
-        catalogFilters={catalogFilters}
-        selected={selected}
-        toggleVariant={toggleVariant}
-        toggleVariants={toggleVariants}
-        openEditor={openEditor}
-        setProductActive={setProductActive}
-        handleVariantAction={handleVariantAction}
-        bulkBar={bulkBar}
-        actionDialogs={actionDialogs}
-        editorOpen={editorOpen}
-        editingProduct={editingProduct}
+          <RetailInventoryCatalog state={state} view={view} />
+        </>
+      )}
+      <ProductEditor
+        open={editorOpen}
+        onOpenChange={setEditorOpen}
+        product={editingProduct}
         brands={brands}
         locations={locations}
       />
-    );
-  }
-
-  return (
-    <div className="mx-auto min-w-0 max-w-[1700px] space-y-4 p-3 pb-28 sm:p-5 sm:pb-28 md:p-6 md:pb-28">
-      <PageHeader
-        title="Retail Inventory"
-        subtitle="Manage products, variants and stock across every location."
-        icon={<Boxes className="h-6 w-6" />}
-      >
-        <Button variant="outline" className="h-11 gap-2" onClick={state.refreshInventory}>
-          <RefreshCw className="h-4 w-4" /> Refresh
-        </Button>
-        {!recordChanges.isCreateOnly && <RetailSackHistoryButton key={state.companyKey} companyId={state.companyKey} />}
-        {!recordChanges.isCreateOnly && (
-          <Button variant="outline" className="h-11 gap-2" onClick={() => setSupplierImportOpen(true)}
-            disabled={!recordChanges.allowed} title={recordChanges.reason ?? undefined}>
-            <Upload className="h-4 w-4" /> Supplier Stock Import
-          </Button>
-        )}
-        <Button className="h-11 gap-2" onClick={() => {
-          setEditingProduct(null);
-          setEditorOpen(true);
-        }}>
-          <Plus className="h-4 w-4" /> Add Product
-        </Button>
-      </PageHeader>
-      <RetailInventoryOverview
-        overview={state.overview}
-        locations={locations}
-        locationId={state.locationId}
-        onLocation={(id) => { state.setPage(1); state.setLocationId(id); }}
-        loading={state.overviewLoading}
-        failed={state.overviewFailed}
-      />
-      <RetailInventoryFilters state={state} view={view} onView={setView} />
-      <RetailInventoryCatalog state={state} view={view} />
-      <ProductEditor open={editorOpen} onOpenChange={setEditorOpen} product={editingProduct} brands={brands} locations={locations} />
       <RetailSupplierImportDialog open={supplierImportOpen} onOpenChange={setSupplierImportOpen} />
       {bulkBar}
       {actionDialogs}
     </div>
+  );
+}
+
+type InventoryState = ReturnType<typeof useRetailInventoryState>;
+function InventoryDetail({ state }: { state: InventoryState }) {
+  const {
+    detailProduct,
+    detailFailed,
+    navigate,
+    recordChanges,
+    setEditingProduct,
+    setEditorOpen,
+    catalogFilters,
+    selected,
+    toggleVariant,
+    toggleVariants,
+    openEditor,
+    setProductActive,
+    handleVariantAction,
+    bulkBar,
+    actionDialogs,
+    editorOpen,
+    editingProduct,
+    brands,
+    locations,
+  } = state;
+
+  if (!detailProduct) {
+    return (
+      <div className="space-y-3 p-6 text-sm text-muted-foreground">
+        <p data-i18n-ui>{detailFailed ? "Retail product not found" : "Loading product…"}</p>
+        {detailFailed && (
+          <Button variant="outline" onClick={() => navigate("/retail/inventory")}>
+            <ArrowLeft className="mr-2 h-4 w-4" /> Inventory
+          </Button>
+        )}
+      </div>
+    );
+  }
+  return (
+    <RetailStockByColorSizeCard
+      detailProduct={detailProduct}
+      recordChanges={recordChanges}
+      setEditingProduct={setEditingProduct}
+      setEditorOpen={setEditorOpen}
+      catalogFilters={catalogFilters}
+      selected={selected}
+      toggleVariant={toggleVariant}
+      toggleVariants={toggleVariants}
+      openEditor={openEditor}
+      setProductActive={setProductActive}
+      handleVariantAction={handleVariantAction}
+      bulkBar={bulkBar}
+      actionDialogs={actionDialogs}
+      editorOpen={editorOpen}
+      editingProduct={editingProduct}
+      brands={brands}
+      locations={locations}
+    />
+  );
+}
+
+function InventoryHeader({
+  state,
+  active,
+  canViewSacks,
+  toggleSackView,
+}: {
+  state: InventoryState;
+  active: boolean;
+  canViewSacks: boolean;
+  toggleSackView: () => void;
+}) {
+  const { recordChanges, setSupplierImportOpen, setEditingProduct, setEditorOpen } = state;
+  return (
+    <PageHeader
+      title="Retail Inventory"
+      subtitle="Manage products, variants and stock across every location."
+      icon={<Boxes className="h-6 w-6" />}
+    >
+      <Button
+        variant="outline"
+        className="h-11 gap-2"
+        onClick={() => {
+          if (active) {
+            void queryClient.invalidateQueries({ queryKey: ["retail-sack-location-inventory", state.companyKey] });
+            void queryClient.invalidateQueries({ queryKey: ["retail-sack-location-options", state.companyKey] });
+          } else state.refreshInventory();
+        }}
+      >
+        <RefreshCw className="h-4 w-4" /> Refresh
+      </Button>
+      <RetailSackProfitabilityLink companyId={state.companyKey} />
+      {canViewSacks && (
+        <Button
+          variant={active ? "default" : "outline"}
+          className="h-11 gap-2"
+          onClick={toggleSackView}
+          aria-pressed={Boolean(active)}
+        >
+          <Boxes className="h-4 w-4" /> Location Inventory by Sack
+        </Button>
+      )}
+      {canViewSacks && <RetailSackManagementButton key={state.companyKey} companyId={state.companyKey} />}
+      {!recordChanges.isCreateOnly && <RetailSackHistoryButton key={state.companyKey} companyId={state.companyKey} />}
+      {!recordChanges.isCreateOnly && (
+        <Button
+          variant="outline"
+          className="h-11 gap-2"
+          onClick={() => setSupplierImportOpen(true)}
+          disabled={!recordChanges.allowed}
+          title={recordChanges.reason ?? undefined}
+        >
+          <Upload className="h-4 w-4" /> Supplier Stock Import
+        </Button>
+      )}
+      <Button
+        className="h-11 gap-2"
+        onClick={() => {
+          setEditingProduct(null);
+          setEditorOpen(true);
+        }}
+      >
+        <Plus className="h-4 w-4" /> Add Product
+      </Button>
+    </PageHeader>
   );
 }

@@ -525,32 +525,6 @@
       "reason": "Guard test helper builds an INSERT from a literal table name and the keys of a test-written row object; every value is bound as a parameter. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "id": "0b7550cfab0643995c9c",
-      "path": "server/services/retail/retailVariantReports.ts",
-      "kind": "query-text",
-      "context": "getRetailStockReport",
-      "classification": "placeholder-text",
-      "userControlled": "no",
-      "dynamicInputs": [
-        {
-          "expression": "locationJoin",
-          "source": "literal `AND ... location_id = $n` with $n from params.push(filters.locationId) in getRetailStockReport (server/services/retail/retailVariantReports.ts:66)",
-          "validation": "empty string or literal SQL plus a `$n` placeholder; the location id is bound"
-        },
-        {
-          "expression": "where.join(\" AND \")",
-          "source": "server/services/retail/retailVariantReports.ts:23-41 variantWhere()",
-          "validation": "every filter value (companyId, brandId, color, size, search) goes through add() -> params.push and returns \"$n\"; remaining fragments are literals"
-        },
-        {
-          "expression": "havingClause",
-          "source": "HAVING clause joined from literal predicates selected by filters.status; slow-days value bound via params.push (retailVariantReports.ts)",
-          "validation": "status only selects among fixed literal fragments; numeric slowDays is clamped and bound"
-        }
-      ],
-      "reason": "where[] holds literal predicates with $n placeholders only; user filters (search, color, size, brand) are bound parameters. limit is clamped numerically by Math.min/Math.max."
-    },
-    {
       "id": "0bc7d73865135beff423",
       "path": "server/routes/admin/schemaDiagnosticRoutes.ts",
       "kind": "query-text",
@@ -601,22 +575,6 @@
         }
       ],
       "reason": "Scanner false positive: this template is a human-readable detail message stored in check.detail, which is passed as a bound parameter in persistChecks (historicalSalesCostRepair.ts:126-145), never as SQL text."
-    },
-    {
-      "id": "0f53928a71f25dd1689a",
-      "path": "server/services/retail/retailVariantReports.ts",
-      "kind": "assembled-sql-text",
-      "context": "getRetailVariantSalesReport",
-      "classification": "placeholder-text",
-      "userControlled": "indirect-validated",
-      "dynamicInputs": [
-        {
-          "expression": "params.push(filters.locationId)",
-          "source": "request filter value pushed into the bound-parameter array by params.push in getRetailVariantSalesReport (server/services/retail/retailVariantReports.ts:131)",
-          "validation": "the helper returns only `$${array.length}` (or the new length); the filter value itself travels as a bound parameter"
-        }
-      ],
-      "reason": "Only `$n` placeholder text and code-owned SQL fragments are generated; every request-derived value is pushed into the bound-parameter array and sent by node-postgres as a parameter."
     },
     {
       "id": "0fa4efd745583501e846",
@@ -1142,22 +1100,6 @@
         }
       ],
       "reason": "Fixture INSERT at :217-221 embeds a constant fake evidence fingerprint produced by repeating a literal letter; every other part is a string literal. Test file run only by vitest against the disposable test database inside a transaction that is rolled back; no HTTP request, cookie, import file or external data reaches this text."
-    },
-    {
-      "id": "1bf04b9beac8172bd21a",
-      "path": "server/services/retail/retailVariantReports.ts",
-      "kind": "assembled-sql-text",
-      "context": "variantWhere",
-      "classification": "placeholder-text",
-      "userControlled": "indirect-validated",
-      "dynamicInputs": [
-        {
-          "expression": "add(filters.companyId)",
-          "source": "request filter value pushed into the bound-parameter array by add in variantWhere (server/services/retail/retailVariantReports.ts:28)",
-          "validation": "the helper returns only `$${array.length}` (or the new length); the filter value itself travels as a bound parameter"
-        }
-      ],
-      "reason": "Only `$n` placeholder text and code-owned SQL fragments are generated; every request-derived value is pushed into the bound-parameter array and sent by node-postgres as a parameter."
     },
     {
       "id": "b6cfc980eade9e8c9116",
@@ -3069,22 +3011,6 @@
         }
       ],
       "reason": "where is literal SQL with $n placeholders only; every query filter (dates, status, category, assignee) is bound via params, so request data never becomes SQL text."
-    },
-    {
-      "id": "4978baf9e26cdda06b10",
-      "path": "server/services/retail/retailVariantReports.ts",
-      "kind": "assembled-sql-text",
-      "context": "getRetailStockReport",
-      "classification": "placeholder-text",
-      "userControlled": "indirect-validated",
-      "dynamicInputs": [
-        {
-          "expression": "params.push(filters.locationId)",
-          "source": "request filter value pushed into the bound-parameter array by params.push in getRetailStockReport (server/services/retail/retailVariantReports.ts:49)",
-          "validation": "the helper returns only `$${array.length}` (or the new length); the filter value itself travels as a bound parameter"
-        }
-      ],
-      "reason": "Only `$n` placeholder text and code-owned SQL fragments are generated; every request-derived value is pushed into the bound-parameter array and sent by node-postgres as a parameter."
     },
     {
       "id": "49b1f1fe15ed4c5dd074",
@@ -5971,22 +5897,6 @@
       "reason": "Arguments are literals and the output consists of constant column names; partyId is bound separately via sql`${partyId}`."
     },
     {
-      "id": "902ce67765d0c4c9158d",
-      "path": "server/services/retail/retailVariantReports.ts",
-      "kind": "assembled-sql-text",
-      "context": "variantWhere",
-      "classification": "placeholder-text",
-      "userControlled": "indirect-validated",
-      "dynamicInputs": [
-        {
-          "expression": "add(filters.brandId)",
-          "source": "request filter value pushed into the bound-parameter array by add in variantWhere (server/services/retail/retailVariantReports.ts:30)",
-          "validation": "the helper returns only `$${array.length}` (or the new length); the filter value itself travels as a bound parameter"
-        }
-      ],
-      "reason": "Only `$n` placeholder text and code-owned SQL fragments are generated; every request-derived value is pushed into the bound-parameter array and sent by node-postgres as a parameter."
-    },
-    {
       "id": "90417ffdacc80961524e",
       "path": "scripts/db/lib/schemaDdl.mjs",
       "kind": "assembled-sql-text",
@@ -6207,37 +6117,6 @@
         }
       ],
       "reason": "Test adapter that runs the guard's own constant statements against the disposable PC database."
-    },
-    {
-      "id": "94c13a3685ae08731b0c",
-      "path": "server/services/retail/retailVariantReports.ts",
-      "kind": "query-text",
-      "context": "getRetailVariantSalesReport",
-      "classification": "placeholder-text",
-      "userControlled": "no",
-      "dynamicInputs": [
-        {
-          "expression": "fromParam",
-          "source": "`$n` placeholder returned by the local bind()/params.push() helper in getRetailVariantSalesReport (server/services/retail/retailVariantReports.ts:133)",
-          "validation": "text is `$` followed by an array length; cursor/limit/date values are bound parameters, cursor is HMAC-scoped and decoded before binding"
-        },
-        {
-          "expression": "toParam",
-          "source": "`$n` placeholder returned by the local bind()/params.push() helper in getRetailVariantSalesReport (server/services/retail/retailVariantReports.ts:133)",
-          "validation": "text is `$` followed by an array length; cursor/limit/date values are bound parameters, cursor is HMAC-scoped and decoded before binding"
-        },
-        {
-          "expression": "locationClause",
-          "source": "literal `AND ... location_id = $n` with $n from params.push(filters.locationId) in getRetailVariantSalesReport (server/services/retail/retailVariantReports.ts:133)",
-          "validation": "empty string or literal SQL plus a `$n` placeholder; the location id is bound"
-        },
-        {
-          "expression": "where.join(\" AND \")",
-          "source": "server/services/retail/retailVariantReports.ts:23-41 variantWhere()",
-          "validation": "every filter value (companyId, brandId, color, size, search) goes through add() -> params.push and returns \"$n\"; remaining fragments are literals"
-        }
-      ],
-      "reason": "where[] holds literal predicates with $n placeholders only; user filters (search, color, size, brand) are bound parameters. limit is clamped numerically by Math.min/Math.max."
     },
     {
       "id": "eedde52c64d1f989bfff",
@@ -12480,6 +12359,38 @@
         }
       ],
       "reason": "Runs the production parent-import destination query over a literal fixture CTE; both pieces are constant text and every value is bound. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
+    },
+    {
+      "id": "95edf7eca8d75ce718bf",
+      "path": "tests/retail-sack-concurrency.test.ts",
+      "kind": "query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "escapeIdentifier(name)",
+          "source": "tests/retail-sack-concurrency.test.ts:13 generates a fixed-prefix name from crypto.randomUUID()",
+          "validation": "PostgreSQL driver escapeIdentifier quotes the entire generated database identifier at the DDL call."
+        }
+      ],
+      "reason": "DROP DATABASE requires an identifier. The concurrent test uses the same private, generated UUID name for creation and cleanup and quotes it through node-postgres."
+    },
+    {
+      "id": "d64cc027c1e87410cb5e",
+      "path": "tests/retail-sack-concurrency.test.ts",
+      "kind": "query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "escapeIdentifier(name)",
+          "source": "tests/retail-sack-concurrency.test.ts:13 generates a fixed-prefix name from crypto.randomUUID()",
+          "validation": "PostgreSQL driver escapeIdentifier quotes the entire generated database identifier at the DDL call."
+        }
+      ],
+      "reason": "CREATE DATABASE requires an identifier. The concurrent test uses the same private, generated UUID name for creation and cleanup and quotes it through node-postgres."
     }
   ]
 }

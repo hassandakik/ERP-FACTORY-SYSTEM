@@ -1,3 +1,4 @@
+import { assertStoredPairedCashOwnershipTx } from "../../../services/retail/sackPairedCashPostingGuard";
 import { assertPostingLedgerLeavesTx } from "../../../services/accounting/postableLedgerAccountPolicy";
 /**
  * voucherSalesUpdateRoutes: VoucherUpdate endpoints.
@@ -7,7 +8,7 @@ import { assertPostingLedgerLeavesTx } from "../../../services/accounting/postab
  */
 import type { Express } from "express";
 import { getErrorMessage, errorStatus } from "../../../lib/httpHandlers";
-import { db } from "../../../db";
+import { db, type DbTransaction } from "../../../db";
 import { storage } from "../../../storage";
 import { requireAuth } from "../../../auth";
 import { z } from "zod";
@@ -226,30 +227,16 @@ export function registerVoucherUpdateRoutes(app: Express) {
           });
         }
 
-        if (replacesEntries) {
-          const targets = await linkCustomerLedgerTargets(tx, existingVoucher.companyId, replacementTargets);
-          await assertPostingLedgerLeavesTx(
-            tx,
-            existingVoucher.companyId,
-            targets.flatMap((target) => (target.ledgerAccountId == null ? [] : [target.ledgerAccountId]))
-          );
-          await tx.delete(voucherEntries).where(eq(voucherEntries.voucherId, id));
-          for (const [index, entry] of (req.body.entries as ReplacementEntryInput[]).entries()) {
-            await tx.insert(voucherEntries).values({
-              voucherId: id,
-              ...targets[index],
-              debitAmount: String(entry.debitAmount || "0"),
-              creditAmount: String(entry.creditAmount || "0"),
-              narration: typeof entry.narration === "string" ? entry.narration : "",
-            });
-          }
-        }
+        if (replacesEntries)
+          await replaceVoucherEntries(tx, existingVoucher.companyId, id, replacementTargets, req.body.entries);
 
         // Phase 22 A (D3): an engine voucher keeps balancing exactly (ROUNDING line).
         if (replacesEntries && !willBeOptional) {
           await rebalanceVoucherRoundingTx(tx, { companyId: existingVoucher.companyId, voucherId: id });
         }
 
+        if (replacesEntries || (wasOptional && !willBeOptional))
+          await assertStoredPairedCashOwnershipTx(tx, existingVoucher.companyId, id);
         // Perpetual inventory (wave 8.3): a stock adjustment voucher carries its inventory line.
         await syncStockAdjustmentInventoryTx(tx, existingVoucher.companyId, id);
 
@@ -292,4 +279,29 @@ export function registerVoucherUpdateRoutes(app: Express) {
       res.status(errorStatus(error)).json({ message: getErrorMessage(error) });
     }
   });
+}
+
+async function replaceVoucherEntries(
+  tx: DbTransaction,
+  companyId: number,
+  id: number,
+  replacementTargets: ReplacementEntryTargets[],
+  entries: ReplacementEntryInput[]
+) {
+  const targets = await linkCustomerLedgerTargets(tx, companyId, replacementTargets);
+  await assertPostingLedgerLeavesTx(
+    tx,
+    companyId,
+    targets.flatMap((target) => (target.ledgerAccountId == null ? [] : [target.ledgerAccountId]))
+  );
+  await tx.delete(voucherEntries).where(eq(voucherEntries.voucherId, id));
+  for (const [index, entry] of entries.entries()) {
+    await tx.insert(voucherEntries).values({
+      voucherId: id,
+      ...targets[index],
+      debitAmount: String(entry.debitAmount || "0"),
+      creditAmount: String(entry.creditAmount || "0"),
+      narration: typeof entry.narration === "string" ? entry.narration : "",
+    });
+  }
 }

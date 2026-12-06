@@ -1,8 +1,9 @@
+import { assertStoredPairedCashOwnershipTx } from "../../../services/retail/sackPairedCashPostingGuard";
 // Extracted from ./with-entries.ts
 import { assertResolvedZmwVoucherEntriesTx } from "../../../services/accounting/zambiaVoucherRatePolicy";
 import type { Express } from "express";
 import { getErrorMessage, errorStatus } from "../../../lib/httpHandlers";
-import { db } from "../../../db";
+import { db, type DbTransaction } from "../../../db";
 import { storage } from "../../../storage";
 import { requireAuth } from "../../../auth";
 import { validateRequest } from "../../../lib/validateRequest";
@@ -256,7 +257,7 @@ export function registerVoucherWithEntriesRoutes(app: Express) {
 
           // Phase 22 A (D3): an engine voucher balances exactly; the rounding
           // remainder of the new lines goes to its ROUNDING line.
-          await rebalanceVoucherRoundingTx(tx, { companyId: existingVoucher.companyId, voucherId: id });
+          await finalizeReplacementEntriesTx(tx, existingVoucher.companyId, id);
 
           // Phase 22 (B), PE10: the order-charge and container-charge syncs commit
           // with the edit (they used to run after it, on the pool).
@@ -297,4 +298,9 @@ export function registerVoucherWithEntriesRoutes(app: Express) {
       }
     }
   );
+}
+
+async function finalizeReplacementEntriesTx(tx: DbTransaction, companyId: number, id: number) {
+  await rebalanceVoucherRoundingTx(tx, { companyId: companyId, voucherId: id });
+  await assertStoredPairedCashOwnershipTx(tx, companyId, id);
 }

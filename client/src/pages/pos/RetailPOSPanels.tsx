@@ -102,13 +102,7 @@ export function RetailLastSaleSummary({
         <strong>Sale #{sale.id}</strong>
         <span>{money(sale.totalAmount)}</span>
       </div>
-      <div className="mt-1 space-y-0.5 text-xs text-muted-foreground" data-no-translate>
-        {sale.items.map((item) => (
-          <div key={item.id}>
-            {item.quantity} × {item.name} · {item.color} · {item.size}
-          </div>
-        ))}
-      </div>
+      <LastSaleItemList sale={sale} />
       {sale.payments?.length ? (
         <div className="mt-2 border-t pt-2 text-xs text-muted-foreground">
           {sale.payments.map((payment) => (
@@ -207,32 +201,7 @@ export function RetailRecentSalesCard({
                 </Button>
               </div>
             </div>
-            <div className="space-y-1.5">
-              {sale.items.map((item) => {
-                const remaining = Math.max(0, item.quantity - item.returnedQuantity);
-                return (
-                  <div key={item.id} className="flex items-center gap-2 text-sm">
-                    <RetailItemImage item={item} className="h-9 w-9" />
-                    <span className="min-w-0 flex-1 truncate" data-no-translate>
-                      {item.name} · {item.color} · {item.size}{" "}
-                      <span className="text-muted-foreground">× {item.quantity}</span>
-                    </span>
-                    {item.returnedQuantity > 0 && (
-                      <span className="text-xs text-muted-foreground">Returned {item.returnedQuantity}</span>
-                    )}
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      disabled={sale.status !== "completed" || remaining < 1 || returnPending}
-                      onClick={() => onReturnOne(sale, item)}
-                    >
-                      <RotateCcw className="mr-1 h-3.5 w-3.5" />
-                      Return 1
-                    </Button>
-                  </div>
-                );
-              })}
-            </div>
+            <SoldItems sale={sale} returnPending={returnPending} onReturnOne={onReturnOne} />
             {sale.status === "completed" && (
               <div className="mt-3 flex flex-wrap justify-end gap-2">
                 <Button size="sm" variant="outline" onClick={() => onExchange(sale)}>
@@ -248,5 +217,68 @@ export function RetailRecentSalesCard({
         {!isLoading && !sales.length && <EmptyState title="No retail sales at this location yet." />}
       </CardContent>
     </Card>
+  );
+}
+
+function SaleItemOrigin({ item }: { item: RetailSale["items"][number] }) {
+  const origin = item.sackOrigin;
+  if (!origin) return null;
+  return (
+    <span className="block text-xs text-muted-foreground">
+      {origin.sacks.map((s) => `${s.sackReference}: ${s.quantity}`).join(" · ")}
+      {origin.legacyQuantity ? ` · Untracked: ${origin.legacyQuantity}` : ""}
+    </span>
+  );
+}
+
+function LastSaleItemList({ sale }: { sale: RetailSale }) {
+  return (
+    <div className="mt-1 space-y-0.5 text-xs text-muted-foreground" data-no-translate>
+      {sale.items.map((item) => (
+        <div key={item.id}>
+          {item.quantity} × {item.name} · {item.color} · {item.size}
+          <SaleItemOrigin item={item} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function SoldItems({
+  sale,
+  returnPending,
+  onReturnOne,
+}: {
+  sale: RetailSale;
+  returnPending: boolean;
+  onReturnOne: (sale: RetailSale, item: RetailSale["items"][number]) => void;
+}) {
+  return (
+    <div className="space-y-1.5">
+      {sale.items.map((item) => {
+        const remaining = Math.max(0, item.quantity - item.returnedQuantity);
+        return (
+          <div key={item.id} className="flex items-center gap-2 text-sm">
+            <RetailItemImage item={item} className="h-9 w-9" />
+            <span className="min-w-0 flex-1 truncate" data-no-translate>
+              {item.name} · {item.color} · {item.size} <span className="text-muted-foreground">× {item.quantity}</span>
+              <SaleItemOrigin item={item} />
+            </span>
+            {item.returnedQuantity > 0 && (
+              <span className="text-xs text-muted-foreground">Returned {item.returnedQuantity}</span>
+            )}
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={sale.status !== "completed" || remaining < 1 || returnPending}
+              onClick={() => onReturnOne(sale, item)}
+            >
+              <RotateCcw className="mr-1 h-3.5 w-3.5" />
+              Return 1
+            </Button>
+          </div>
+        );
+      })}
+    </div>
   );
 }

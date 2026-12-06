@@ -64,6 +64,18 @@ describe("supplier spreadsheet (.xlsx)", () => {
     ]);
   });
 
+  it.each([[], ["Cost"], ["Cost Price"], ["Cost", "Cost-Price"]].map((costHeaders) => ({ costHeaders })))(
+    "ignores spreadsheet costs for sack contents with columns $costHeaders",
+    async ({ costHeaders }) => {
+      const file = await xlsxFile([
+        ["Category", "Qty", "Price", ...costHeaders],
+        ["Shirts", 2, 9, ...costHeaders.map(() => 400)],
+      ]);
+      const [row] = await parseRetailSupplierSpreadsheetFile(file, { costMode: "sack" });
+      expect(row).toMatchObject({ quantity: 2, sellingPrice: 9, costPrice: 0, errors: [] });
+    }
+  );
+
   it("caps an import at 5,000 rows", async () => {
     const rows: unknown[][] = [["Category", "Quantity", "Cost Price", "Selling Price"]];
     for (let index = 0; index < 5001; index += 1) rows.push(["Shirts", 1, 1, 1]);

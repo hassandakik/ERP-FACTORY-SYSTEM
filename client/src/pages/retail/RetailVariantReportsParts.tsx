@@ -40,6 +40,7 @@ const ALL = "__all__";
 
 /** Filter dropdown whose "All" choice keeps the empty-string state value. */
 export function FilterSelect({
+  disabled,
   label,
   allLabel,
   value,
@@ -47,13 +48,14 @@ export function FilterSelect({
   options,
 }: {
   label: string;
+  disabled?: boolean;
   allLabel: string;
   value: string;
   onChange: (value: string) => void;
   options: Array<{ value: string; label: string }>;
 }) {
   return (
-    <Select value={value || ALL} onValueChange={(v) => onChange(v === ALL ? "" : v)}>
+    <Select disabled={disabled} value={value || ALL} onValueChange={(v) => onChange(v === ALL ? "" : v)}>
       <SelectTrigger className={selectClass} aria-label={label}>
         <SelectValue placeholder={allLabel} />
       </SelectTrigger>
