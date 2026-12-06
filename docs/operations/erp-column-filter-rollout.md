@@ -254,6 +254,14 @@ ERP `/containers` now applies Container, Supplier, Status, Import Date and Offlo
 
 Focused checks cover Account Name and numeric Account ID sorting, phone/desktop controls, unchanged account overview totals, grouped-layout and drag regressions, container phone/desktop controls, unchanged summary counts, filtered workbook row parity and existing export cost-field roles. The separate sold-container list, Supplier Partner list, full export, container details/offload items and Analytics container report remain explicit gaps.
 
+## Posted offload items and supplier purchase orders
+
+The posted offload detail at `/offloads/:id` now applies Item and Quantity rules to the complete Stock Items table returned by the existing company-authorized receipt endpoint. Desktop and phone use the same ordered projection. Rate, Total Value, additional charges and all financial columns remain deliberately unavailable as facets. The posted total quantity, item value and charge totals continue to use the full immutable receipt rather than the displayed subset.
+
+The Purchase Orders table inside an opened ERP supplier uses the existing complete, unpaginated supplier endpoint after its active-company/access-company and supplier ownership checks. Container, Import Date, Company and Destination now have shared desktop and phone controls. Total is excluded because its presentation and currency basis are not an eligible single-currency rule in this slice. The tab count, selected-scope grand total, purchase-order navigation and original export retain their full authorized scope.
+
+Focused component checks cover phone/desktop parity, a hidden posted item with unchanged receipt quantity/value totals, and a hidden supplier PO with unchanged PO count/grand total. The offload charges table, container-detail tables, supplier ledger/returns, supplier directory and PO editing/import surfaces remain explicit gaps.
+
 ## Daybook SQL ordering and literal search correction
 
 Numbered ERP/Properties Daybook pages now use the same allowlisted header expression plus date/type/id tie breakers both when selecting `page_rows` and when serializing the JSON array. Literal Contains and facet searches escape PostgreSQL `%`, `_` and backslash, matching the shared client matcher. Disposable PGlite execution verified two mixed voucher/offload pages with exact IDs `2,3` then `4,1`, plus positive and negative percent/underscore/backslash matches. No production database or credentials were used.
