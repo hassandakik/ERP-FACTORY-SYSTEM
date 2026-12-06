@@ -31,6 +31,23 @@ describe("application interface translator runtime behavior", () => {
     expect(surface.textContent).toContain("طباعة الإيصال");
   });
 
+  it("translates shared ERP column-filter controls", () => {
+    const surface = document.createElement("section");
+    surface.innerHTML = `
+      <button>Clear column filters</button>
+      <h2>Stock count report column controls</h2>
+    `;
+    document.body.appendChild(surface);
+
+    translateInterfaceTree(surface, "fr");
+    expect(surface.textContent).toContain("Effacer les filtres de colonnes");
+    expect(surface.textContent).toContain("Contrôles des colonnes du rapport de comptage");
+
+    translateInterfaceTree(surface, "ar");
+    expect(surface.textContent).toContain("مسح عوامل تصفية الأعمدة");
+    expect(surface.textContent).toContain("عناصر تحكم أعمدة تقرير جرد المخزون");
+  });
+
   it("treats plain content and table data as business values by default", () => {
     const surface = document.createElement("section");
     surface.innerHTML = `

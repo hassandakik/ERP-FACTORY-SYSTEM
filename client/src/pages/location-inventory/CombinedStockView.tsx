@@ -1,3 +1,4 @@
+import { useCompany } from "@/contexts/CompanyContext";
 import { Package, Warehouse, ChevronDown } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -8,14 +9,20 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SearchField } from "@/components/ui/search-field";
 import type { CombinedStockViewProps } from "./CombinedStockViewTypes";
+import { useCombinedInventoryHeaderFilters } from "./useCombinedInventoryHeaderFilters";
 import { useCombinedStockViewState } from "./useCombinedStockViewState";
 import { CombinedStockViewContent } from "./CombinedStockViewContent";
 import { CombinedStockExcelExport } from "./CombinedStockExcelExport";
 import { activationProps } from "@/lib/keyboardActivation";
 
-export function CombinedStockView({
+export function CombinedStockView(props: CombinedStockViewProps) {
+  const { selectedCompany } = useCompany();
+  return <CombinedStockViewScoped key={selectedCompany?.id ?? "none"} {...props} />;
+}
+
+function CombinedStockViewScoped({
   allInventoryLoading,
-  filteredCombinedRows,
+  filteredCombinedRows: baseRows,
   allInventoryData,
   allInventoryLocations,
   allInventoryGroups,
@@ -38,6 +45,8 @@ export function CombinedStockView({
   const { mobileCards, uniqueLocationNames, dropdownLocations, uniqueCategories, visibleLocations } =
     useCombinedStockViewState({ allInventoryLocations, allLocations, categoriesList, allStockLocationFilter });
 
+  const { filteredCombinedRows, filtersActive, menu, sortActive, reset } = useCombinedInventoryHeaderFilters(baseRows);
+
   return (
     <div className="space-y-4">
       {!allInventoryLoading && filteredCombinedRows.length > 0 && (
@@ -46,10 +55,22 @@ export function CombinedStockView({
           locationCount={uniqueLocationNames.length}
           posUser={posUser}
           formatAmount={formatAmount}
+          filtersActive={filtersActive}
         />
       )}
 
       <Card className="w-full">
+        {/* Keep header filters accessible from mobile cards and when the current result is empty. */}
+        {!allInventoryLoading && (
+          <div
+            className={`flex flex-wrap items-center gap-2 border-b px-4 py-2 ${filteredCombinedRows.length ? "md:hidden phone-land:flex" : ""}`}
+            aria-label="Inventory column filters"
+          >
+            {menu("name", "mobile")}
+            {uniqueCategories.length > 0 && menu("category", "mobile")}
+            {menu("totalQty", "mobile")}
+          </div>
+        )}
         {/* Filters row */}
         <div className="flex flex-col sm:flex-row flex-wrap gap-3 p-4 border-b">
           <SearchField
@@ -150,6 +171,11 @@ export function CombinedStockView({
               </PopoverContent>
             </Popover>
           )}
+          {filtersActive && (
+            <Button type="button" variant="outline" onClick={reset}>
+              Clear column filters
+            </Button>
+          )}
           <CombinedStockExcelExport
             rows={filteredCombinedRows}
             visibleLocations={visibleLocations}
@@ -159,6 +185,7 @@ export function CombinedStockView({
             groupFilter={allStockGroupFilter}
             locationFilter={allStockLocationFilter}
             categoryFilter={allStockCategoryFilter}
+            headerFilterActive={filtersActive}
             hideCost={!!posUser}
             disabled={allInventoryLoading}
           />
@@ -184,10 +211,12 @@ export function CombinedStockView({
           <div className="w-full overflow-x-auto" ref={allStockTableRef as React.RefObject<HTMLDivElement>}>
             <CombinedStockViewContent
               allStockGroupFilter={allStockGroupFilter}
-              allStockSelectedRowIndex={allStockSelectedRowIndex}
+              allStockSelectedRowIndex={filtersActive ? -1 : allStockSelectedRowIndex}
               filteredCombinedRows={filteredCombinedRows}
               formatAmount={formatAmount}
               mobileCards={mobileCards}
+              renderColumnHeader={(field) => menu(field, "table")}
+              sortActive={sortActive}
               openMovement={openMovement}
               uniqueCategories={uniqueCategories}
               visibleLocations={visibleLocations}
@@ -204,11 +233,13 @@ function CombinedStockStatsBar({
   locationCount,
   posUser,
   formatAmount,
+  filtersActive,
 }: {
-  rows: CombinedStockViewProps["filteredCombinedRows"];
+  rows: readonly { totalValue: number }[];
   locationCount: number;
   posUser: CombinedStockViewProps["posUser"];
   formatAmount: CombinedStockViewProps["formatAmount"];
+  filtersActive: boolean;
 }) {
   return (
     <div className="flex flex-wrap gap-3 mb-4">
@@ -227,7 +258,7 @@ function CombinedStockStatsBar({
           <span className="text-sm font-semibold font-mono text-primary">
             {formatAmount(rows.reduce((s, r) => s + r.totalValue, 0))}
           </span>
-          <span className="text-xs text-muted-foreground">total value</span>
+          <span className="text-xs text-muted-foreground">{filtersActive ? "filtered value" : "total value"}</span>
         </div>
       )}
     </div>

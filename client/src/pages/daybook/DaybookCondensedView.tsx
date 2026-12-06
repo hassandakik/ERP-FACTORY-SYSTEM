@@ -17,6 +17,7 @@ export function renderDaybookCondensedView({
   navigate,
   accountNameCache,
   handleView,
+  columnHeaders,
 }: {
   visibleRows: DaybookTableProps["visibleRows"];
   offloadAlphabetical: Exclude<DaybookTableProps["offloadAlphabetical"], undefined>;
@@ -29,6 +30,7 @@ export function renderDaybookCondensedView({
   navigate: DaybookTableProps["navigate"];
   accountNameCache: DaybookTableProps["accountNameCache"];
   handleView: DaybookTableProps["handleView"];
+  columnHeaders: NonNullable<DaybookTableProps["columnHeaders"]>;
 }) {
   const { dateOrder, dateGroups } = groupCondensedRows(visibleRows, offloadAlphabetical);
 
@@ -58,10 +60,10 @@ export function renderDaybookCondensedView({
         <TableHeader className="sticky top-0 z-20 bg-muted [&_th]:bg-muted [&_th]:text-foreground/90">
           <TableRow>
             <TableHead className="sticky left-0 bg-muted z-10 pl-4">
-              {offloadAlphabetical ? "Offloaded containers" : "Date / Type"}
+              <span className="flex items-center gap-1">{offloadAlphabetical ? "Offloaded containers" : "Date / Type"} {columnHeaders.date} {columnHeaders.type}</span>
             </TableHead>
             <TableHead className="text-right">Count</TableHead>
-            {!hideAmounts && <TableHead className="text-right">Total</TableHead>}
+            {!hideAmounts && <TableHead className="text-right"><span className="flex items-center justify-end gap-1">Total {columnHeaders.amount}</span></TableHead>}
           </TableRow>
         </TableHeader>
         <TableBody className="text-foreground dark:[&_tr]:border-border/70 dark:[&_td]:border-border/70">

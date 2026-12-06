@@ -11,6 +11,7 @@ import { readRatchet } from "./lib/ratchets.mjs";
 const DETECTOR_VERSION = 9;
 const compatibilityTranslationFiles = [
   "client/src/i18n/applicationTranslations.ts",
+  "client/src/i18n/erpColumnFilterTranslations.ts",
   "client/src/i18n/sharedInterfaceTranslations.ts",
   "client/src/i18n/factoryDispatchTranslations.ts",
   "client/src/i18n/accountingDocumentTranslations.ts",
@@ -38,6 +39,15 @@ const compatibilityTranslationFiles = [
   "client/src/i18n/retailFinancialTranslations.ts",
   "client/src/i18n/retailFashionTranslations.ts",
   "client/src/i18n/data/wave8ReleaseTranslations.json",
+  "client/src/i18n/retailSackWorkflowLabels.ts",
+  "client/src/i18n/retailSackReportLabels.ts",
+  "client/src/i18n/retailSackUiMessages.ts",
+  "client/src/i18n/retailSackAccessMessages.ts",
+  "client/src/i18n/retailSackFactoryMessages.ts",
+  "client/src/i18n/retailSackMovementMessages.ts",
+  "client/src/i18n/retailSackReceiptMessages.ts",
+  "client/src/i18n/retailSackSalesMessages.ts",
+  "client/src/i18n/retailSackSettlementMessages.ts",
   "client/src/i18n/payrollUiTranslations.ts",
   "client/src/i18n/supplierProfitReconciliationTranslations.ts",
   "client/src/i18n/reportBuilderTranslations.ts",

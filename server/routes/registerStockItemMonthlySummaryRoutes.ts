@@ -38,7 +38,7 @@ export function registerStockItemMonthlySummaryRoutes(app: Express) {
 
       // Get the stock item info
       const stockItem = await storage.getStockItemById(stockItemId);
-      if (!stockItem) {
+      if (!stockItem || stockItem.companyId !== companyId) {
         return res.status(404).json({ message: "Stock item not found" });
       }
 
@@ -50,6 +50,9 @@ export function registerStockItemMonthlySummaryRoutes(app: Express) {
         inwardValue: number;
         outwardQty: number;
         outwardValue: number;
+        soldQty: number;
+        soldValue: number;
+        soldRate: number;
         closingQty: number;
         closingValue: number;
       }> = [];
@@ -177,9 +180,12 @@ export function registerStockItemMonthlySummaryRoutes(app: Express) {
         );
 
       // Initialize monthly buckets
-      const monthBuckets: Record<number, { inQty: Decimal; inVal: Decimal; outQty: Decimal; outVal: Decimal }> = {};
+      const monthBuckets: Record<
+        number,
+        { inQty: Decimal; inVal: Decimal; outQty: Decimal; outVal: Decimal; soldQty: Decimal; soldVal: Decimal }
+      > = {};
       for (let m = 1; m <= 12; m++) {
-        monthBuckets[m] = { inQty: ZERO, inVal: ZERO, outQty: ZERO, outVal: ZERO };
+        monthBuckets[m] = { inQty: ZERO, inVal: ZERO, outQty: ZERO, outVal: ZERO, soldQty: ZERO, soldVal: ZERO };
       }
       const addIn = (month: number, qty: Decimal, val: Decimal) => {
         monthBuckets[month].inQty = monthBuckets[month].inQty.plus(qty);
@@ -188,6 +194,10 @@ export function registerStockItemMonthlySummaryRoutes(app: Express) {
       const addOut = (month: number, qty: Decimal, val: Decimal) => {
         monthBuckets[month].outQty = monthBuckets[month].outQty.plus(qty);
         monthBuckets[month].outVal = monthBuckets[month].outVal.plus(val);
+      };
+      const addSale = (month: number, qty: Decimal, val: Decimal) => {
+        monthBuckets[month].soldQty = monthBuckets[month].soldQty.plus(qty);
+        monthBuckets[month].soldVal = monthBuckets[month].soldVal.plus(val);
       };
 
       // Process Container Offload Inwards — modern method (exact inventory values)
@@ -228,6 +238,7 @@ export function registerStockItemMonthlySummaryRoutes(app: Express) {
       for (const row of salesData) {
         const month = Number(row.month);
         addOut(month, toMoney(row.quantity), toMoney(row.totalSales));
+        addSale(month, toMoney(row.quantity), toMoney(row.totalSales));
       }
 
       // Calculate running closing balance
@@ -249,6 +260,9 @@ export function registerStockItemMonthlySummaryRoutes(app: Express) {
           inwardValue: bucket.inVal.toNumber(),
           outwardQty: bucket.outQty.toNumber(),
           outwardValue: bucket.outVal.toNumber(),
+          soldQty: bucket.soldQty.toNumber(),
+          soldValue: bucket.soldVal.toNumber(),
+          soldRate: bucket.soldQty.greaterThan(0) ? bucket.soldVal.dividedBy(bucket.soldQty).toNumber() : 0,
           closingQty: runningQty.toNumber(),
           closingValue: runningVal.toNumber(),
         });
@@ -260,6 +274,13 @@ export function registerStockItemMonthlySummaryRoutes(app: Express) {
         inwardValue: sumMoney(Object.values(monthBuckets).map((b) => b.inVal)).toNumber(),
         outwardQty: sumMoney(Object.values(monthBuckets).map((b) => b.outQty)).toNumber(),
         outwardValue: sumMoney(Object.values(monthBuckets).map((b) => b.outVal)).toNumber(),
+        soldQty: sumMoney(Object.values(monthBuckets).map((b) => b.soldQty)).toNumber(),
+        soldValue: sumMoney(Object.values(monthBuckets).map((b) => b.soldVal)).toNumber(),
+        soldRate: (() => {
+          const qty = sumMoney(Object.values(monthBuckets).map((b) => b.soldQty));
+          const value = sumMoney(Object.values(monthBuckets).map((b) => b.soldVal));
+          return qty.greaterThan(0) ? value.dividedBy(qty).toNumber() : 0;
+        })(),
         closingQty: runningQty.toNumber(),
         closingValue: runningVal.toNumber(),
       };

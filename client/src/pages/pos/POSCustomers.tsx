@@ -14,6 +14,18 @@ import { usePOSCustomersState } from "./usePOSCustomersState";
 import { POSCustomersDialogSection } from "./POSCustomersDialogSection";
 import { POSCustomersSection } from "./POSCustomersSection";
 import { POSCustomerOpeningFields } from "./POSCustomerOpeningFields";
+import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
+import type { POSCustomer } from "./usePOSCustomersState";
+
+const customerColumns = defineLoadedTableColumns(
+  ["name", "phone"] as const,
+  { name: "Customer Name", phone: "Phone" },
+  { name: "text", phone: "text" },
+  {
+    name: (row: POSCustomer) => row.legalName,
+    phone: (row: POSCustomer) => row.phone || null,
+  }
+);
 
 export default function POSCustomers() {
   const {
@@ -49,6 +61,13 @@ export default function POSCustomers() {
     totalReceivables,
     txnsLoading,
   } = usePOSCustomersState();
+  const customerHeaders = useLoadedTableColumnMenus(
+    filteredCustomers,
+    customerColumns,
+    `pos-customers:${selectedCompany?.id ?? "none"}:${searchQuery}`,
+    "pos-customers"
+  );
+  const displayedCustomers = customerHeaders.filteredRows;
 
   return (
     <div className="container mx-auto p-4 md:p-6 space-y-5">
@@ -180,47 +199,75 @@ export default function POSCustomers() {
             className="py-12"
           />
         ) : (
-          <div className="border rounded-xl overflow-hidden">
-            <div className="table-responsive">
-              <Table mobileLayout="cards">
-                <TableHeader>
-                  <TableRow className="bg-muted/40 hover:bg-muted/40">
-                    <TableHead className="text-xs">Customer Name</TableHead>
-                    <TableHead className="text-xs hidden sm:table-cell">Phone</TableHead>
-                    <TableHead className="text-xs text-right">Balance</TableHead>
-                    <TableHead className="text-xs">Side</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filteredCustomers.map((customer) => (
-                    <TableRow
-                      key={customer.id}
-                      className="cursor-pointer hover-elevate"
-                      onClick={() => setStatementCustomer(customer)}
-                      data-testid={`row-customer-${customer.id}`}
-                    >
-                      <TableCell className="font-medium text-sm">
-                        <span className="underline decoration-dotted underline-offset-2">{customer.legalName}</span>
-                      </TableCell>
-                      <TableCell className="text-sm hidden sm:table-cell text-muted-foreground">
-                        {customer.phone || "—"}
-                      </TableCell>
-                      <TableCell className="text-right font-mono text-sm">
-                        {formatCashAmount(customer.balance || 0)}
-                      </TableCell>
-                      <TableCell>
-                        <Badge
-                          variant="secondary"
-                          className={drCrClass(customer.balanceSide || "Dr")}
-                          data-testid={`badge-balance-side-${customer.id}`}
-                        >
-                          {customer.balanceSide || "Dr"}
-                        </Badge>
-                      </TableCell>
+          <div className="space-y-2">
+            {customerHeaders.active && (
+              <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                <span>
+                  Showing {displayedCustomers.length} of {filteredCustomers.length} customers. Customer totals remain
+                  the full company scope.
+                </span>
+                <button type="button" className="underline" onClick={customerHeaders.clear}>
+                  Clear column filters
+                </button>
+              </div>
+            )}
+            <div className="flex flex-wrap gap-1 sm:hidden" aria-label="POS customer column filters">
+              {customerColumns.fields.map((field) => customerHeaders.render(field, "mobile"))}
+            </div>
+            <div className="border rounded-xl overflow-hidden">
+              <div className="table-responsive">
+                <Table mobileLayout="cards">
+                  <TableHeader>
+                    <TableRow className="bg-muted/40 hover:bg-muted/40">
+                      <TableHead className="text-xs">
+                        <span className="sm:hidden">Customer Name</span>
+                        <span className="hidden sm:inline">{customerHeaders.render("name", "desktop")}</span>
+                      </TableHead>
+                      <TableHead className="text-xs hidden sm:table-cell">
+                        {customerHeaders.render("phone", "desktop")}
+                      </TableHead>
+                      <TableHead className="text-xs text-right">Balance</TableHead>
+                      <TableHead className="text-xs">Side</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                  </TableHeader>
+                  <TableBody>
+                    {displayedCustomers.map((customer) => (
+                      <TableRow
+                        key={customer.id}
+                        className="cursor-pointer hover-elevate"
+                        onClick={() => setStatementCustomer(customer)}
+                        data-testid={`row-customer-${customer.id}`}
+                      >
+                        <TableCell className="font-medium text-sm">
+                          <span className="underline decoration-dotted underline-offset-2">{customer.legalName}</span>
+                        </TableCell>
+                        <TableCell className="text-sm hidden sm:table-cell text-muted-foreground">
+                          {customer.phone || "—"}
+                        </TableCell>
+                        <TableCell className="text-right font-mono text-sm">
+                          {formatCashAmount(customer.balance || 0)}
+                        </TableCell>
+                        <TableCell>
+                          <Badge
+                            variant="secondary"
+                            className={drCrClass(customer.balanceSide || "Dr")}
+                            data-testid={`badge-balance-side-${customer.id}`}
+                          >
+                            {customer.balanceSide || "Dr"}
+                          </Badge>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                    {displayedCustomers.length === 0 && (
+                      <TableRow>
+                        <TableCell colSpan={4} className="py-8 text-center text-sm text-muted-foreground">
+                          No customers match these column rules.
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
             </div>
           </div>
         )}

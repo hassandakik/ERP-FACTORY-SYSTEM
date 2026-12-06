@@ -2,24 +2,8 @@
 import { Home, Package, Snowflake, Sun, TrendingUp, TrendingDown } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { activationProps } from "@/lib/keyboardActivation";
-
-export interface InventoryTableItem {
-  inventoryId: number | null;
-  locationId: number;
-  stockItemId: number;
-  quantity: string;
-  averageRate: string | null;
-  totalValue: string | null;
-  stockItemCode: string;
-  stockItemName: string;
-  stockItemUom: string;
-  stockGroupId: number | null;
-  stockGroupName: string | null;
-  stockGroupCode: string | null;
-  stockItemActive: boolean | null;
-  categoryId?: number | null;
-  categoryName?: string | null;
-}
+import type { InventoryItem } from "./locationInventoryTypes";
+import { readLocationQuantity } from "./locationItemHeaders";
 
 function inventoryRowClassName(isSelected: boolean, isNegative: boolean) {
   if (isSelected) {
@@ -37,7 +21,7 @@ function InventoryItemLinkCell({
   stockQueryEnabled,
   navigate,
 }: {
-  item: InventoryTableItem;
+  item: InventoryItem;
   stockQueryEnabled: boolean;
   navigate: (path: string) => void;
 }) {
@@ -144,11 +128,13 @@ function InventoryMovementCells({ openingQty, closingQty }: { openingQty: number
   );
 }
 
-function InventoryQuantityCell({ closingQty }: { closingQty: number }) {
+function InventoryQuantityCell({ closingQty, exactQty }: { closingQty: number; exactQty?: number | null }) {
   return (
     <td className={`px-3 text-right font-mono font-semibold ${closingQty < 0 ? "text-red-600" : ""}`}>
       <span>
-        {Math.floor(closingQty).toLocaleString()}
+        {exactQty === undefined
+          ? Math.floor(closingQty).toLocaleString()
+          : (exactQty?.toLocaleString(undefined, { maximumFractionDigits: 6 }) ?? "—")}
         <span className="ml-2 text-xs font-normal text-muted-foreground">BL</span>
       </span>
     </td>
@@ -166,8 +152,9 @@ export function InventoryTableRow({
   navigate,
   formatAmount,
   canViewCost,
+  exactQuantity,
 }: {
-  item: InventoryTableItem;
+  item: InventoryItem;
   index: number;
   isSelected: boolean;
   showMovement: boolean;
@@ -177,8 +164,11 @@ export function InventoryTableRow({
   navigate: (path: string) => void;
   formatAmount: (amt: number) => string;
   canViewCost: boolean;
+  /** Column filters are on: show the exact location quantity instead of whole bales. */
+  exactQuantity: boolean;
 }) {
-  const closingQty = parseFloat(item.quantity || "0");
+  const exactQty = exactQuantity ? readLocationQuantity(item) : undefined;
+  const closingQty = exactQuantity ? (exactQty ?? 0) : parseFloat(item.quantity || "0");
   const openingQty = showMovement ? openingInventoryMap.get(item.stockItemId) || 0 : 0;
   return (
     <tr
@@ -191,7 +181,7 @@ export function InventoryTableRow({
       {showMovement ? (
         <InventoryMovementCells openingQty={openingQty} closingQty={closingQty} />
       ) : (
-        <InventoryQuantityCell closingQty={closingQty} />
+        <InventoryQuantityCell closingQty={closingQty} exactQty={exactQty} />
       )}
       {canViewCost && (
         <>

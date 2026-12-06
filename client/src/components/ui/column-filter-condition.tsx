@@ -1,0 +1,80 @@
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  headerOperators,
+  parseHeaderCondition,
+  type HeaderCondition,
+  type HeaderKind,
+  type HeaderOperator,
+} from "@shared/columnHeaderConditions";
+
+export type ColumnFilterConditionProps = {
+  kind: HeaderKind;
+  current?: HeaderCondition;
+  save: (condition: HeaderCondition) => string | void;
+};
+
+const labels: Record<HeaderKind, Partial<Record<HeaderOperator, string>>> = {
+  text: { contains: "Contains", equals: "Equals" },
+  number: { equals: "Equals", gte: "At least", lte: "At most", between: "Between (inclusive)" },
+  date: { equals: "On", gte: "On or after", lte: "On or before", between: "Between (inclusive)" },
+};
+
+export function ColumnFilterCondition({ kind, current, save }: ColumnFilterConditionProps) {
+  const [operator, setOperator] = useState(current?.operator ?? headerOperators[kind][0]);
+  const [value, setValue] = useState(current?.value ?? "");
+  const [end, setEnd] = useState(current?.end ?? "");
+  const [error, setError] = useState("");
+  const type = kind === "date" ? "date" : "text";
+  return (
+    <details open={current ? true : undefined} className="space-y-2 rounded border p-2">
+      <summary className="cursor-pointer text-sm">Filter by condition</summary>
+      <select
+        className="w-full rounded border bg-background p-1 text-sm"
+        value={operator}
+        aria-label="Condition operator"
+        onChange={(event) => setOperator(event.target.value as HeaderOperator)}
+      >
+        {headerOperators[kind].map((choice) => (
+          <option key={choice} value={choice}>
+            {labels[kind][choice]}
+          </option>
+        ))}
+      </select>
+      <Input
+        type={type}
+        inputMode={kind === "number" ? "decimal" : undefined}
+        aria-label="Condition value"
+        value={value}
+        onChange={(event) => setValue(event.target.value)}
+      />
+      {operator === "between" && (
+        <Input
+          type={type}
+          inputMode={kind === "number" ? "decimal" : undefined}
+          aria-label="Condition upper value"
+          value={end}
+          onChange={(event) => setEnd(event.target.value)}
+        />
+      )}
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        onClick={() => {
+          const parsed = parseHeaderCondition(kind, { operator, value, end: operator === "between" ? end : undefined });
+          if (!parsed) setError("Enter a valid value or range.");
+          else setError(save(parsed) ?? "");
+        }}
+      >
+        Apply condition
+      </Button>
+    </details>
+  );
+}

@@ -42,6 +42,8 @@ describe("POS Daybook assigned-location receipt actions", () => {
       <POSDaybookDaybookResultsSection
         {...({
           currentUser: { id: "cashier-a", role: "POS" },
+          columnVouchers: [sale, transfer],
+          headerMenus: { active: false, clear: vi.fn(), render: vi.fn() },
           error: null,
           formatCashAmount: (value: number) => `$${value.toFixed(2)}`,
           hiddenRowIds: new Set<number>(),

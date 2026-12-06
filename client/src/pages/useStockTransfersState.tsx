@@ -1,6 +1,6 @@
 // Extracted from ./StockTransfers.tsx to keep that module under the source-size cap.
 import { searchAny } from "@shared/searchNormalization";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useDebounce } from "@/hooks/use-debounce";
 import { useLocation } from "wouter";
@@ -18,6 +18,8 @@ import { getDefaultPeriodValue, PeriodFilterValue } from "@/components/ui/period
 import { useDateJump } from "@/hooks/use-date-jump";
 import { usePaginatedFilterState } from "@/hooks/use-paginated-filter-state";
 import { useCompany } from "@/contexts/CompanyContext";
+import { applyLoadedColumnHeaders } from "@shared/loadedColumnHeaders";
+import { stockTransferContract, stockTransferKinds, stockTransferValues } from "@shared/stockTransferHeaders";
 
 export interface StockTransferRow {
   transferId: number;
@@ -68,6 +70,15 @@ export function useStockTransfersState({ hideVoucherNotes = false }: StockTransf
   const debouncedSearch = useDebounce(search, 300);
   const [editingTransfer, setEditingTransfer] = useState<StockTransferRow | null>(null);
   const [editNotes, setEditNotes] = useState("");
+  const [headerFilters, setHeaderFiltersState] = useState("");
+  const setHeaderFilters = (value: string) => {
+    setHeaderFiltersState(value);
+    setEditingTransfer(null);
+  };
+  useEffect(() => {
+    setHeaderFiltersState("");
+    setEditingTransfer(null);
+  }, [selectedCompany?.id]);
 
   const startDate = period.fromDate ?? "";
   const endDate = period.toDate ?? "";
@@ -104,7 +115,7 @@ export function useStockTransfersState({ hideVoucherNotes = false }: StockTransf
     },
   });
 
-  const filtered = transfers.filter((t) => {
+  const searchFiltered = transfers.filter((t) => {
     if (!debouncedSearch.trim()) return true;
     return searchAny(
       debouncedSearch,
@@ -115,6 +126,13 @@ export function useStockTransfersState({ hideVoucherNotes = false }: StockTransf
       ...(t.stockItemNames ?? [])
     );
   });
+  const headers = stockTransferContract.parse(headerFilters || undefined) ?? stockTransferContract.empty;
+  const filtered = applyLoadedColumnHeaders(
+    searchFiltered,
+    headers,
+    stockTransferValues,
+    stockTransferKinds
+  ) as StockTransferRow[];
 
   const openVoucher = (voucherId: number) => {
     setLocation(`/daybook?voucherId=${voucherId}`);
@@ -165,6 +183,9 @@ export function useStockTransfersState({ hideVoucherNotes = false }: StockTransf
     startEdit,
     totalValue,
     transfers,
+    searchFiltered,
+    headerFilters,
+    setHeaderFilters,
     updateNotesMutation,
   };
 }

@@ -21,11 +21,14 @@ export function ledgerEntry(id: number, overrides: Record<string, unknown> = {})
 
 /** November 2026 for Shop Cash: opens at 1,000 Cr, takes 500 in, pays 200 out, closes at 1,300 Cr. */
 export function ledgerMonth(overrides: Record<string, unknown> = {}) {
-  return {
+  const report = {
+    companyId: 1,
     account: LEDGER_ACCOUNT,
     month: 11,
     monthName: "November",
     year: 2026,
+    startDate: "2026-11-01",
+    endDate: "2026-11-30",
     openingBalance: 1000,
     vouchers: [
       ledgerEntry(1, { credit: 500, particulars: "Cash sale", voucherType: "Receipt" }),
@@ -35,6 +38,12 @@ export function ledgerMonth(overrides: Record<string, unknown> = {}) {
     closingBalance: 1300,
     ...overrides,
   };
+  let runningBalance = Number(report.openingBalance);
+  report.vouchers = report.vouchers.map((voucher) => {
+    runningBalance += Number(voucher.credit) - Number(voucher.debit);
+    return { ...voucher, runningBalance };
+  });
+  return report;
 }
 
 export function optionalDraft(id: number, overrides: Record<string, unknown> = {}) {

@@ -15,8 +15,8 @@ import {
   loadContainerPlates,
   loadTransporterPaymentTermsDays,
   loadTransporterStatementEntries,
-  windowTransporterStatement,
 } from "./transporterStatementLedger";
+import { windowTransporterStatement } from "./transporterStatementPeriod";
 
 export function registerTransporterStatementReadRoutes(app: Express) {
   // GET /api/transporter-statement/:accountId/statement
@@ -60,9 +60,8 @@ export function registerTransporterStatementReadRoutes(app: Express) {
         paidMap,
       });
       const { filteredRows, filteredOpeningBalance, closingBalance } = windowTransporterStatement(
-        allRows,
-        built,
-        { ob, obSide },
+        built.statementRows,
+        openingRunningBalance.toFixed(2),
         { dateFrom, dateTo }
       );
 

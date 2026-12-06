@@ -7,6 +7,17 @@ import { sumAccountGroupDisplayUsd } from "./accountGroupDisplayUsd";
 import type { AccountDisplayLayout } from "./DisplayAccountGroups";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { StopRowActivation } from "@/components/StopRowActivation";
+import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
+
+const accountDirectoryColumns = defineLoadedTableColumns(
+  ["name", "accountId"] as const,
+  { name: "Account Name", accountId: "Account ID" },
+  { name: "text", accountId: "number" },
+  {
+    name: (account: Account) => account.name || null,
+    accountId: (account: Account) => (account.accountId > 0 ? String(account.accountId) : null),
+  }
+);
 
 export interface AccountTableProps {
   filteredAccounts: Account[];
@@ -24,6 +35,7 @@ export interface AccountTableProps {
   onMove?: (key: string, targetKey: string) => void;
   isSavingOrder?: boolean;
   searchActive?: boolean;
+  filterScope: string;
 }
 
 export function useAccountTableState(
@@ -32,7 +44,8 @@ export function useAccountTableState(
   isSavingOrder: Exclude<AccountTableProps["isSavingOrder"], undefined>,
   onSwap: AccountTableProps["onSwap"],
   displayLayout: AccountTableProps["displayLayout"],
-  filteredAccounts: AccountTableProps["filteredAccounts"]
+  filteredAccounts: AccountTableProps["filteredAccounts"],
+  filterScope: string
 ) {
   const { formatHistoricalBaseAmount } = useCurrencyContext();
 
@@ -137,7 +150,7 @@ export function useAccountTableState(
     return result;
   }, [filteredAccounts, displayLayout]);
 
-  const visibleAccounts = useMemo(() => {
+  const baseVisibleAccounts = useMemo(() => {
     if (showZeroBalances) return orderedAccounts;
 
     const nonZeroAccounts = orderedAccounts.filter((account) => Math.abs(Number(account.balance) || 0) > 0.001);
@@ -147,6 +160,14 @@ export function useAccountTableState(
       (account) => Math.abs(Number(account.balance) || 0) > 0.001 || parentIdsWithVisibleChildren.has(account.accountId)
     );
   }, [orderedAccounts, showZeroBalances]);
+
+  const headers = useLoadedTableColumnMenus(
+    baseVisibleAccounts,
+    accountDirectoryColumns,
+    filterScope,
+    "account-directory"
+  );
+  const visibleAccounts = headers.filteredRows;
 
   const accountIds = new Set(visibleAccounts.map((a) => a.accountId));
   const parents = visibleAccounts.filter((a) => !a.parentId || !accountIds.has(a.parentId));
@@ -168,5 +189,6 @@ export function useAccountTableState(
     moveButtons,
     parents,
     childMap,
+    headers,
   };
 }

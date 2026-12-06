@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useAppMode, getModePrefix } from "@/contexts/AppModeContext";
 import { formatNumber, drCrClass, creditPositiveBalanceClass } from "@/lib/formatNumber";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
+import { useCompany } from "@/contexts/CompanyContext";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { format } from "date-fns";
 import { PageHeader } from "@/components/PageHeader";
@@ -34,6 +35,7 @@ export default function LedgerMonthlySummary() {
   const { formatAmountRaw: formatAmount } = useCurrencyContext();
   const { formatShortDate } = useDateFormat();
   const appMode = useAppMode();
+  const { selectedCompany } = useCompany();
   const [, navigate] = useLocation();
   const handleBack = useBackToParent();
   const [, params] = useRoute("/ledger-monthly/:accountId");
@@ -120,6 +122,7 @@ export default function LedgerMonthlySummary() {
               formatShortDate={formatShortDate}
               formatAmount={formatAmount}
               handleMonthClick={handleMonthClick}
+              scope={`${selectedCompany?.id ?? "none"}:${accountId}:${startDate}:${endDate}`}
             />
 
             {/* Historic rental allocations are verified from posted payment links.

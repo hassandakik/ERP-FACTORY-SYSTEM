@@ -12,6 +12,38 @@ import {
   rowUsesCanonical,
   type StatementRow,
 } from "./useFactorySupplierStatementState";
+import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
+
+const containerColumns = defineLoadedTableColumns(
+  ["container", "date", "origin", "status", "kg", "rate", "goodsValue"] as const,
+  {
+    container: "Container",
+    date: "Date",
+    origin: "Origin",
+    status: "Status",
+    kg: "Kg",
+    rate: "Rate",
+    goodsValue: "Goods Value",
+  },
+  {
+    container: "text",
+    date: "date",
+    origin: "text",
+    status: "text",
+    kg: "number",
+    rate: "number",
+    goodsValue: "number",
+  },
+  {
+    container: (row: StatementRow) => row.containerNumber ?? null,
+    date: (row: StatementRow) => row.date ?? null,
+    origin: (row: StatementRow) => row.origin ?? null,
+    status: (row: StatementRow) => row.status ?? null,
+    kg: (row: StatementRow) => row.actualReceivedKg || row.totalKg || null,
+    rate: (row: StatementRow) => row.ratePerKg || null,
+    goodsValue: (row: StatementRow) => row.value ?? null,
+  }
+);
 
 export function FactorySupplierCurrencyGroupCard({
   group,
@@ -21,6 +53,7 @@ export function FactorySupplierCurrencyGroupCard({
   groupNetToSupplier,
   groupPaid,
   groupOutstanding,
+  filterScope,
 }: {
   group: CurrencyGroup;
   formatDisplayDate: (date: Date | string) => string;
@@ -29,7 +62,14 @@ export function FactorySupplierCurrencyGroupCard({
   groupNetToSupplier: number;
   groupPaid: number;
   groupOutstanding: number;
+  filterScope: string;
 }) {
+  const headers = useLoadedTableColumnMenus(
+    group.containers as StatementRow[],
+    containerColumns,
+    `factory-supplier:${filterScope}:${group.currencyCode}`,
+    `factory-supplier-${group.currencyCode}`
+  );
   return (
     <Card>
       <CardHeader>
@@ -41,18 +81,35 @@ export function FactorySupplierCurrencyGroupCard({
         </CardTitle>
       </CardHeader>
       <CardContent>
+        {headers.active && (
+          <div className="mb-3 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+            <span>
+              Showing {headers.filteredRows.length} of {group.containers.length} containers. Currency totals still cover
+              the full statement.
+            </span>
+            <button type="button" className="underline" onClick={headers.clear}>
+              Clear column filters
+            </button>
+          </div>
+        )}
+        <div
+          className="mb-3 flex flex-wrap gap-1 md:hidden print:hidden"
+          aria-label="Supplier statement column filters"
+        >
+          {containerColumns.fields.map((field) => headers.render(field, "mobile"))}
+        </div>
         <div className="table-responsive">
           <Table mobileLayout="cards">
             <TableHeader className="sticky top-0 z-30 bg-background">
               <TableRow>
-                <TableHead>Container</TableHead>
-                <TableHead>Date</TableHead>
-                <TableHead>Origin</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">Kg</TableHead>
-                <TableHead className="text-right">Rate</TableHead>
+                <TableHead>{headers.render("container", "desktop")}</TableHead>
+                <TableHead>{headers.render("date", "desktop")}</TableHead>
+                <TableHead>{headers.render("origin", "desktop")}</TableHead>
+                <TableHead>{headers.render("status", "desktop")}</TableHead>
+                <TableHead className="text-right">{headers.render("kg", "desktop")}</TableHead>
+                <TableHead className="text-right">{headers.render("rate", "desktop")}</TableHead>
                 <TableHead className="text-right">
-                  Goods Value
+                  {headers.render("goodsValue", "desktop")}
                   <span className="block text-xs font-normal text-muted-foreground">({group.currencyCode})</span>
                 </TableHead>
                 <TableHead className="text-right">
@@ -75,7 +132,7 @@ export function FactorySupplierCurrencyGroupCard({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {group.containers.map((c: StatementRow) => {
+              {headers.filteredRows.map((c: StatementRow) => {
                 const rowTotal = getRowTotalOwed(c);
                 const isCanonical = rowUsesCanonical(c);
                 const { amount: commAmt, currency: commCcy } = rowCommissionDisplay(c);
@@ -125,6 +182,13 @@ export function FactorySupplierCurrencyGroupCard({
                   </TableRow>
                 );
               })}
+              {headers.filteredRows.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={9} className="py-6 text-center text-sm text-muted-foreground">
+                    No containers match these column rules.
+                  </TableCell>
+                </TableRow>
+              )}
             </TableBody>
           </Table>
         </div>

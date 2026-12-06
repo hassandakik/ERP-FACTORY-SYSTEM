@@ -1,6 +1,7 @@
 // Extracted from ./retailPosRoutes.ts to keep that module under the source-size cap.
+import { requireRetailLocationScope } from "./retailLocationAccess";
 import type { Express } from "express";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import { locations, retailBrands, retailProducts, retailProductVariants, retailVariantInventory } from "@shared/schema";
 import { requireAuth } from "../../auth";
@@ -24,6 +25,7 @@ import {
   type RetailSaleLineRequest,
 } from "../../services/retail/retailSaleService";
 import { registerRetailItemRoutes } from "./registerRetailItemRoutes";
+import { retailSellableQuantitySql } from "../../services/retail/retailSackPosAvailability";
 
 const idempotencyKeySchema = z.string().trim().min(8).max(191);
 
@@ -146,6 +148,8 @@ export function registerRetailCartRoutes(app: Express) {
       const companyId = await requireRetailCompany(req, res);
       if (!companyId) return;
       const body = validatedInput(req, cartPreviewInput).body;
+      const scope = await requireRetailLocationScope(req, res, companyId, body.locationId);
+      if (!scope) return;
       if (body.locationId) await ensureCompanyLocation(companyId, body.locationId);
       const requestedLines: RetailSaleLineRequest[] = body.items.map((item) => ({
         variantId: item.variantId,
@@ -173,7 +177,7 @@ export function registerRetailCartRoutes(app: Express) {
       const effectiveDiscountPercent = effectiveManualDiscountPercent(priced);
       const hasPriceOverride = priced.lines.some((line) => line.priceOverride);
       const policy = evaluateRetailDiscountPolicy({
-        role: req.user?.role,
+        role: scope.role,
         discountLimitPercent: settings.discountLimitPercent,
         requireManagerApproval: settings.requireManagerApproval,
         priceOverrideRequiresApproval: settings.priceOverrideRequiresApproval,
@@ -203,66 +207,17 @@ export function registerRetailCartRoutes(app: Express) {
       const locationId = Number(req.query.locationId);
       if (!Number.isInteger(locationId) || locationId <= 0)
         return res.status(400).json({ message: "Location is required" });
+      const scope = await requireRetailLocationScope(req, res, companyId, locationId);
+      if (!scope) return;
       await ensureCompanyLocation(companyId, locationId);
       const barcode = String(req.params.barcode ?? "").trim();
       if (!barcode) return res.status(400).json({ message: "Barcode is required" });
 
-      const lookup = (match: ReturnType<typeof eq>) =>
-        db
-          .select({
-            variantId: retailProductVariants.id,
-            productId: retailProducts.id,
-            code: retailProducts.code,
-            name: retailProducts.name,
-            category: retailProducts.category,
-            brand: retailBrands.name,
-            color: retailProductVariants.color,
-            variantImageUrls: retailProductVariants.imageUrls,
-            productImageUrls: retailProducts.imageUrls,
-            size: retailProductVariants.size,
-            sku: retailProductVariants.sku,
-            barcode: retailProductVariants.barcode,
-            price: retailProductVariants.sellingPrice,
-            quantity: retailVariantInventory.quantity,
-            variantActive: retailProductVariants.active,
-            productActive: retailProducts.active,
-          })
-          .from(retailProductVariants)
-          .innerJoin(retailProducts, eq(retailProducts.id, retailProductVariants.productId))
-          .leftJoin(retailBrands, eq(retailBrands.id, retailProducts.brandId))
-          .leftJoin(
-            retailVariantInventory,
-            and(
-              eq(retailVariantInventory.variantId, retailProductVariants.id),
-              eq(retailVariantInventory.locationId, locationId),
-              eq(retailVariantInventory.companyId, companyId)
-            )
-          )
-          .where(and(eq(retailProductVariants.companyId, companyId), match))
-          .limit(1);
-      // Exact match first; scanners and keyboards sometimes change letter case of alphanumeric codes.
-      let [row] = await lookup(eq(retailProductVariants.barcode, barcode));
-      if (!row) [row] = await lookup(sql`lower(${retailProductVariants.barcode}) = lower(${barcode})`);
+      const row = await findRetailBarcode(companyId, locationId, barcode);
       if (!row) return res.status(404).json({ code: "BARCODE_NOT_FOUND", message: "Barcode not found" });
 
       const { variantImageUrls, productImageUrls, variantActive, productActive, ...rest } = row;
-      const otherLocations = await db
-        .select({
-          locationId: retailVariantInventory.locationId,
-          locationName: locations.name,
-          quantity: retailVariantInventory.quantity,
-        })
-        .from(retailVariantInventory)
-        .innerJoin(locations, eq(locations.id, retailVariantInventory.locationId))
-        .where(
-          and(
-            eq(retailVariantInventory.companyId, companyId),
-            eq(retailVariantInventory.variantId, row.variantId),
-            sql`${retailVariantInventory.locationId} <> ${locationId}`,
-            sql`${retailVariantInventory.quantity} > 0`
-          )
-        )
-        .orderBy(locations.name);
+      const otherLocations = await otherLocationStock(companyId, row.variantId, scope.locations, locationId);
       const item = {
         ...rest,
         imageUrls: resolveRetailItemImages(variantImageUrls, productImageUrls),
@@ -282,4 +237,83 @@ export function registerRetailCartRoutes(app: Express) {
       res.status(400).json({ message: getErrorMessage(error) });
     }
   });
+}
+
+async function otherLocationStock(
+  companyId: number,
+  variantId: number,
+  allowedLocations: number[] | null,
+  locationId: number
+) {
+  const otherSellable = retailSellableQuantitySql(
+    companyId,
+    sql`${retailVariantInventory.variantId}`,
+    sql`${retailVariantInventory.locationId}`,
+    sql`${retailVariantInventory.quantity}`
+  );
+  const otherLocations = await db
+    .select({
+      locationId: retailVariantInventory.locationId,
+      locationName: locations.name,
+      quantity: otherSellable,
+    })
+    .from(retailVariantInventory)
+    .innerJoin(locations, eq(locations.id, retailVariantInventory.locationId))
+    .where(
+      and(
+        eq(retailVariantInventory.companyId, companyId),
+        eq(retailVariantInventory.variantId, variantId),
+        allowedLocations ? inArray(retailVariantInventory.locationId, allowedLocations) : undefined,
+        sql`${retailVariantInventory.locationId} <> ${locationId}`,
+        sql`${otherSellable} > 0`
+      )
+    )
+    .orderBy(locations.name);
+  return otherLocations;
+}
+
+async function findRetailBarcode(companyId: number, locationId: number, barcode: string) {
+  const sellable = retailSellableQuantitySql(
+    companyId,
+    sql`${retailProductVariants.id}`,
+    sql`${locationId}`,
+    sql`${retailVariantInventory.quantity}`
+  );
+  const lookup = (match: ReturnType<typeof eq>) =>
+    db
+      .select({
+        variantId: retailProductVariants.id,
+        productId: retailProducts.id,
+        code: retailProducts.code,
+        name: retailProducts.name,
+        category: retailProducts.category,
+        brand: retailBrands.name,
+        color: retailProductVariants.color,
+        variantImageUrls: retailProductVariants.imageUrls,
+        productImageUrls: retailProducts.imageUrls,
+        size: retailProductVariants.size,
+        sku: retailProductVariants.sku,
+        barcode: retailProductVariants.barcode,
+        price: retailProductVariants.sellingPrice,
+        quantity: sellable,
+        variantActive: retailProductVariants.active,
+        productActive: retailProducts.active,
+      })
+      .from(retailProductVariants)
+      .innerJoin(retailProducts, eq(retailProducts.id, retailProductVariants.productId))
+      .leftJoin(retailBrands, eq(retailBrands.id, retailProducts.brandId))
+      .leftJoin(
+        retailVariantInventory,
+        and(
+          eq(retailVariantInventory.variantId, retailProductVariants.id),
+          eq(retailVariantInventory.locationId, locationId),
+          eq(retailVariantInventory.companyId, companyId)
+        )
+      )
+      .where(and(eq(retailProductVariants.companyId, companyId), match))
+      .limit(1);
+  // Exact match first; scanners and keyboards sometimes change letter case of alphanumeric codes.
+  let [row] = await lookup(eq(retailProductVariants.barcode, barcode));
+  if (!row) [row] = await lookup(sql`lower(${retailProductVariants.barcode}) = lower(${barcode})`);
+  return row;
 }

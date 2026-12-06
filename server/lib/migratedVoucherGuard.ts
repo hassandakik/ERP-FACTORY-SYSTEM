@@ -72,6 +72,21 @@ export function isRentalWorkflowVoucher(voucher: { voucherNumber?: string | null
   );
 }
 
+/** Sack-owned journals must be corrected through the sack lifecycle. */
+export const RETAIL_SACK_VOUCHER_LOCK_MESSAGE =
+  "This voucher belongs to a Retail sack. Correct it through Sack Management to preserve stock and supplier accounting.";
+
+export function isRetailSackVoucher(voucher: { sourceModule?: string | null; voucherNumber?: string | null }): boolean {
+  if (voucher.sourceModule?.toUpperCase() === "FACTORY" && /^FDSACK-CR-\d+-\d+$/.test(voucher.voucherNumber ?? ""))
+    return true;
+  return (
+    voucher.sourceModule?.toLowerCase() === "retail" &&
+    /^RETAIL-SACK-(?:(?:SUB|OFF|REV|SUBREV|OFFREV|CUSTODY|LOSS|CASH-(?:F|R|FR|RR))-)?\d+$/.test(
+      voucher.voucherNumber ?? ""
+    )
+  );
+}
+
 /**
  * Single check for every voucher mutation route: returns the reason a voucher
  * may not be changed, or null when it is editable. Callers must use this rather
@@ -87,5 +102,6 @@ export function voucherMutationBlockReason(voucher: {
   if (isGoldenCoastProgrammeVoucher(voucher)) return GOLDEN_COAST_PROGRAMME_VOUCHER_MESSAGE;
   if (isIntercompanyPairedVoucher(voucher)) return INTERCOMPANY_PAIRED_VOUCHER_LOCK_MESSAGE;
   if (isRentalWorkflowVoucher(voucher)) return RENTAL_WORKFLOW_VOUCHER_LOCK_MESSAGE;
+  if (isRetailSackVoucher(voucher)) return RETAIL_SACK_VOUCHER_LOCK_MESSAGE;
   return null;
 }

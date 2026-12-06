@@ -1,16 +1,22 @@
 // Extracted from ./FactoryLocationInventoryProductView.tsx
+import { useOptionalCompany } from "@/contexts/CompanyContext";
+import { Button } from "@/components/ui/button";
+import {
+  factoryOwnedInventoryFields,
+  useFactoryOwnedInventoryHeaders,
+} from "./factorylocationinventory/ownedInventoryHeaderFilters";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Layers } from "lucide-react";
 import { InventoryTableColumns } from "./factorylocationinventory/components/InventoryTableColumns";
 import type { FactoryLocationInventoryModel } from "./FactoryLocationInventoryProductView";
 import type { useFactoryMhdView } from "@/hooks/use-factory-mhd-view";
 import type { createFactoryLocationProductRenderers } from "./FactoryLocationInventoryProductRenderers";
-import type { createFactoryLocationProductMetrics } from "./factorylocationinventory/productMetrics";
+import { createFactoryLocationProductMetrics } from "./factorylocationinventory/productMetrics";
 import { FactoryLocationInventoryProductToolbar } from "./FactoryLocationInventoryProductToolbar";
 
 export function FactoryLocationInventoryProductTable({
   inventory,
-  metrics,
+  metrics: baseMetrics,
   renderers,
   mhd,
   categorySearch,
@@ -25,6 +31,41 @@ export function FactoryLocationInventoryProductTable({
   setCategorySearch: (value: string) => void;
   matchingCategoryNames: string[];
 }) {
+  const { col } = baseMetrics;
+  const companyId = useOptionalCompany()?.selectedCompany?.id;
+  const enabled =
+    !!companyId &&
+    !!inventory.selectedLocation &&
+    !inventory.proformaMode &&
+    !inventory.showZeroStock &&
+    !inventory.inventoryLoading &&
+    !inventory.bookInventoryError;
+  const { regular, special, regularHeaders, specialHeaders } = useFactoryOwnedInventoryHeaders({
+    enabled,
+    regular: mhd.sortRows(inventory.regularProducts, (prod) => prod.articleCode),
+    special: mhd.sortRows(inventory.specialProducts, (prod) => prod.articleCode),
+    nameFor: mhd.nameFor,
+    scope: JSON.stringify([
+      companyId,
+      inventory.selectedLocation?.id,
+      inventory.proformaMode,
+      inventory.showZeroStock,
+      mhd.mode,
+      mhd.revision,
+      col("category"),
+      col("total_kg"),
+    ]),
+  });
+  const narrowed = !!(regularHeaders?.active || specialHeaders?.active);
+  const metrics = narrowed
+    ? createFactoryLocationProductMetrics({ ...inventory, regularProducts: regular, specialProducts: special })
+    : baseMetrics;
+  const showSpecialSection = special.length > 0 || !!specialHeaders?.active;
+  const hasCandidates = inventory.regularProducts.length > 0 || inventory.specialProducts.length > 0;
+  const visibleHeaderFields = factoryOwnedInventoryFields.filter(
+    (field) => field === "product" || field === "bales" || col(field)
+  );
+
   return (
     <div className="inventory-table-shell rounded-xl border overflow-hidden w-full" ref={inventory.printRef}>
       {/* Toolbar strip */}
@@ -35,6 +76,22 @@ export function FactoryLocationInventoryProductTable({
         matchingCategoryNames={matchingCategoryNames}
         metrics={metrics}
       />
+
+      {narrowed && (
+        <div className="flex flex-wrap items-center gap-2 px-4 py-2 text-xs text-muted-foreground print:hidden">
+          <span>Showing {regular.length + special.length} products. Excel exports the full location.</span>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              regularHeaders?.clear();
+              specialHeaders?.clear();
+            }}
+          >
+            Clear column filters
+          </Button>
+        </div>
+      )}
 
       {/* Loading skeleton */}
       {(inventory.inventoryLoading || (inventory.proformaMode && inventory.availableLoading)) && (
@@ -48,7 +105,14 @@ export function FactoryLocationInventoryProductTable({
       {/* Mobile cards */}
       {!inventory.inventoryLoading && !(inventory.proformaMode && inventory.availableLoading) && (
         <div className="md:hidden p-4 space-y-3">
-          {inventory.regularProducts.length === 0 && inventory.specialProducts.length === 0 ? (
+          {regularHeaders && (
+            <div className="flex flex-wrap gap-1 print:hidden" aria-label="Regular inventory column filters">
+              {visibleHeaderFields.map((field) => (
+                <span key={field}>{regularHeaders.render(field, "mobile")}</span>
+              ))}
+            </div>
+          )}
+          {!hasCandidates ? (
             <div className="text-center py-8 text-muted-foreground" data-testid="text-no-products">
               No products found
               {inventory.productSearch || inventory.categoryFilter.length > 0
@@ -57,17 +121,18 @@ export function FactoryLocationInventoryProductTable({
             </div>
           ) : (
             <>
-              {mhd
-                .sortRows(inventory.regularProducts, (prod) => prod.articleCode)
-                .map((prod) => renderers.renderMobileCard(prod))}
-              {inventory.regularProducts.length > 0 && (
+              {regular.map((prod) => renderers.renderMobileCard(prod))}
+              {regularHeaders?.active && !regular.length && (
+                <p className="text-xs text-muted-foreground">No regular products match the column filters.</p>
+              )}
+              {regular.length > 0 && (
                 <div
                   className="inventory-mobile-total rounded-xl border p-3 bg-muted/30"
                   data-testid="text-product-totals"
                 >
                   <div className="flex items-center justify-between gap-2 font-bold text-sm">
                     <span>
-                      Total ({inventory.regularProducts.length} products, {metrics.totalBales.toLocaleString()} bales)
+                      Total ({regular.length} products, {metrics.totalBales.toLocaleString()} bales)
                     </span>
                     <span className="font-mono">{inventory.fmt(metrics.totalKg)} KG</span>
                   </div>
@@ -79,22 +144,29 @@ export function FactoryLocationInventoryProductTable({
                   )}
                 </div>
               )}
-              {inventory.specialProducts.length > 0 && (
+              {showSpecialSection && (
                 <>
                   <p className="text-sm font-semibold text-muted-foreground uppercase tracking-wide pt-2">
                     Wipers &amp; Garbage
                   </p>
-                  {mhd
-                    .sortRows(inventory.specialProducts, (prod) => prod.articleCode)
-                    .map((prod) => renderers.renderMobileCard(prod, "-sp"))}
+                  {specialHeaders && (
+                    <div className="flex flex-wrap gap-1 print:hidden" aria-label="Wipers and garbage column filters">
+                      {visibleHeaderFields.map((field) => (
+                        <span key={field}>{specialHeaders.render(field, "mobile")}</span>
+                      ))}
+                    </div>
+                  )}
+                  {special.map((prod) => renderers.renderMobileCard(prod, "-sp"))}
+                  {!special.length && (
+                    <p className="text-xs text-muted-foreground">No wipers or garbage match the column filters.</p>
+                  )}
                   <div
                     className="inventory-mobile-total rounded-xl border p-3 bg-muted/30"
                     data-testid="text-special-product-totals"
                   >
                     <div className="flex items-center justify-between gap-2 font-bold text-sm">
                       <span>
-                        Total ({inventory.specialProducts.length} products, {metrics.spTotalBales.toLocaleString()}{" "}
-                        bales)
+                        Total ({special.length} products, {metrics.spTotalBales.toLocaleString()} bales)
                       </span>
                       <span className="font-mono">{inventory.fmt(metrics.spTotalKg)} KG</span>
                     </div>
@@ -127,9 +199,10 @@ export function FactoryLocationInventoryProductTable({
                 proformaMode={inventory.proformaMode}
                 hideSellingPrice={inventory.hideSellingPrice}
                 col={metrics.col}
+                renderHeader={regularHeaders ? (field) => regularHeaders.render(field, "desktop") : undefined}
               />
               <tbody>
-                {inventory.regularProducts.length === 0 && inventory.specialProducts.length === 0 ? (
+                {!hasCandidates || (regularHeaders?.active && !regular.length) ? (
                   <tr>
                     <td
                       colSpan={metrics.colSpan}
@@ -137,25 +210,21 @@ export function FactoryLocationInventoryProductTable({
                       data-testid="text-no-products-desktop"
                     >
                       No products found
-                      {inventory.productSearch || inventory.categoryFilter.length > 0
+                      {regularHeaders?.active || inventory.productSearch || inventory.categoryFilter.length > 0
                         ? " matching your filters"
                         : " at this location"}
                     </td>
                   </tr>
                 ) : (
-                  <>
-                    {mhd
-                      .sortRows(inventory.regularProducts, (prod) => prod.articleCode)
-                      .map((prod) => renderers.renderProductRow(prod))}
-                  </>
+                  <>{regular.map((prod) => renderers.renderProductRow(prod))}</>
                 )}
               </tbody>
               <tfoot>
-                {inventory.regularProducts.length > 0 && (
+                {regular.length > 0 && (
                   <tr className="inventory-section-total border-t bg-muted/50 h-12 font-bold">
                     {inventory.proformaMode && <td></td>}
                     <td className="px-3" colSpan={metrics.col("category") ? 2 : 1}>
-                      Total ({inventory.regularProducts.length} products)
+                      Total ({regular.length} products)
                     </td>
                     <td className="text-right px-3 font-mono">{metrics.totalBales.toLocaleString()}</td>
                     {inventory.proformaMode && <td></td>}
@@ -183,7 +252,7 @@ export function FactoryLocationInventoryProductTable({
             </table>
           </div>
 
-          {inventory.specialProducts.length > 0 && (
+          {showSpecialSection && (
             <div className="mt-6">
               <p className="inventory-special-heading text-sm font-semibold text-muted-foreground mb-2 uppercase tracking-wide">
                 <Layers className="inventory-special-icon h-4 w-4" /> Wipers &amp; Garbage
@@ -203,17 +272,23 @@ export function FactoryLocationInventoryProductTable({
                     proformaMode={inventory.proformaMode}
                     hideSellingPrice={inventory.hideSellingPrice}
                     col={metrics.col}
+                    renderHeader={specialHeaders ? (field) => specialHeaders.render(field, "desktop") : undefined}
                   />
                   <tbody>
-                    {mhd
-                      .sortRows(inventory.specialProducts, (prod) => prod.articleCode)
-                      .map((prod) => renderers.renderProductRow(prod, "-sp"))}
+                    {special.map((prod) => renderers.renderProductRow(prod, "-sp"))}
+                    {!special.length && (
+                      <tr>
+                        <td colSpan={metrics.colSpan} className="py-8 text-center text-muted-foreground">
+                          No wipers or garbage match the column filters.
+                        </td>
+                      </tr>
+                    )}
                   </tbody>
                   <tfoot>
                     <tr className="inventory-section-total border-t bg-muted/50 h-12 font-bold">
                       {inventory.proformaMode && <td></td>}
                       <td className="px-3" colSpan={metrics.col("category") ? 2 : 1}>
-                        Total ({inventory.specialProducts.length} products)
+                        Total ({special.length} products)
                       </td>
                       <td className="text-right px-3 font-mono">{metrics.spTotalBales.toLocaleString()}</td>
                       {inventory.proformaMode && <td></td>}
@@ -250,7 +325,8 @@ export function FactoryLocationInventoryProductTable({
 
       {!inventory.inventoryLoading && inventory.filteredProducts.length > 0 && (
         <div className="inventory-table-footer px-4 py-3 border-t text-xs text-muted-foreground">
-          Showing {inventory.filteredProducts.length} of {inventory.activeInventoryData.length} products
+          Showing {narrowed ? regular.length + special.length : inventory.filteredProducts.length} of{" "}
+          {inventory.activeInventoryData.length} products
         </div>
       )}
     </div>

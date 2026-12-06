@@ -1,10 +1,18 @@
 import { Card } from "@/components/ui/card";
-import type { StockGroupSummary } from "./locationInventoryTypes";
+import type { InventoryItem, StockGroupSummary } from "./locationInventoryTypes";
+import { locationQuantityTotal } from "./locationItemHeaders";
+import {
+  LocationInventoryItemMobileHeaders,
+  LocationInventoryItemTableHead,
+  type RenderItemColumnHeader,
+} from "./LocationInventoryItemTableHead";
 import { useMobileCardTable } from "@/components/ui/mobile-card-table";
-import { InventoryTableRow, type InventoryTableItem as InventoryItem } from "./InventoryTableRow";
+import { InventoryTableRow } from "./InventoryTableRow";
 
 interface InventoryTableProps {
   stockQueryEnabled?: boolean;
+  renderColumnHeader?: RenderItemColumnHeader;
+  filteredLabel?: boolean;
   filteredStockItems: InventoryItem[];
   showMovement: boolean;
   openingInventoryMap: Map<number, number>;
@@ -20,6 +28,8 @@ interface InventoryTableProps {
 
 export function InventoryTable({
   stockQueryEnabled = false,
+  renderColumnHeader,
+  filteredLabel = false,
   filteredStockItems,
   showMovement,
   openingInventoryMap,
@@ -35,32 +45,14 @@ export function InventoryTable({
   const mobileCards = useMobileCardTable();
   return (
     <Card className="overflow-hidden rounded-2xl border border-violet-200/60 bg-card shadow-sm dark:border-violet-400/20">
+      {mobileCards.cards && renderColumnHeader && <LocationInventoryItemMobileHeaders render={renderColumnHeader} />}
       <div className="overflow-x-auto">
         <table {...mobileCards.tableProps} className="w-full border-collapse text-sm sm:min-w-[620px]">
-          <thead className="sticky top-0 z-10 bg-violet-50/90 dark:bg-violet-950/40">
-            <tr className="h-11 border-b border-violet-200/60 text-muted-foreground dark:border-violet-400/20">
-              <th className="text-left px-3 font-medium">Item</th>
-              {showMovement ? (
-                <>
-                  <th className="text-left px-3 font-medium">Category</th>
-                  <th className="text-right px-3 font-medium">Opening (BL)</th>
-                  <th className="text-right px-3 font-medium">Closing (BL)</th>
-                  <th className="text-right px-3 font-medium">Movement</th>
-                </>
-              ) : (
-                <>
-                  <th className="text-left px-3 font-medium">Category</th>
-                  <th className={`text-right px-3 font-medium ${canViewCost ? "" : "pr-6"}`}>Quantity</th>
-                </>
-              )}
-              {canViewCost && (
-                <>
-                  <th className="text-right px-3 font-medium">Avg Rate</th>
-                  <th className="text-right px-3 pr-6 font-medium">Total Value</th>
-                </>
-              )}
-            </tr>
-          </thead>
+          <LocationInventoryItemTableHead
+            showMovement={showMovement}
+            canViewCost={canViewCost}
+            renderColumnHeader={renderColumnHeader}
+          />
           <tbody>
             {filteredStockItems.length === 0 ? (
               <tr>
@@ -68,7 +60,11 @@ export function InventoryTable({
                   colSpan={canViewCost ? (showMovement ? 7 : 5) : showMovement ? 5 : 3}
                   className="text-center py-8 text-muted-foreground"
                 >
-                  {itemSearchTerm ? "No items found matching your search" : "No items in this group"}
+                  {filteredLabel
+                    ? "No items match these filters"
+                    : itemSearchTerm
+                      ? "No items found matching your search"
+                      : "No items in this group"}
                 </td>
               </tr>
             ) : (
@@ -85,6 +81,7 @@ export function InventoryTable({
                   navigate={navigate}
                   formatAmount={formatAmount}
                   canViewCost={canViewCost}
+                  exactQuantity={Boolean(renderColumnHeader)}
                 />
               ))
             )}
@@ -92,7 +89,7 @@ export function InventoryTable({
           {filteredStockItems.length > 0 && (
             <tfoot className="border-t-2 border-violet-200/60 bg-violet-50/70 font-semibold dark:border-violet-400/20 dark:bg-violet-950/30">
               <tr className="h-12">
-                <td className="px-3 font-bold">Total</td>
+                <td className="px-3 font-bold">{filteredLabel ? "Filtered total" : "Total"}</td>
                 <td className="px-3"></td>
                 {showMovement ? (
                   <>
@@ -124,9 +121,13 @@ export function InventoryTable({
                   </>
                 ) : (
                   <td className="px-3 text-right font-mono font-bold">
-                    {Math.floor(
-                      filteredStockItems.reduce((sum, item) => sum + parseFloat(item.quantity || "0"), 0)
-                    ).toLocaleString()}
+                    {renderColumnHeader
+                      ? locationQuantityTotal(filteredStockItems).toLocaleString(undefined, {
+                          maximumFractionDigits: 6,
+                        })
+                      : Math.floor(
+                          filteredStockItems.reduce((sum, item) => sum + parseFloat(item.quantity || "0"), 0)
+                        ).toLocaleString()}
                     <span className="ml-3">BL</span>
                   </td>
                 )}

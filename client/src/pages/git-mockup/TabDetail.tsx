@@ -2,12 +2,12 @@ import { formatUsd } from "@/lib/moneyDisplay";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/page-state";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { AlertTriangle, FileX, CheckCircle2, XCircle, LayoutGrid, List } from "lucide-react";
+import { AlertTriangle, FileX, LayoutGrid, List } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { fmtD, parseNum, COMPANY_COLORS, getRealRowBg } from "./helpers";
+import { COMPANY_COLORS } from "./helpers";
 import { WorkbookLegend, RealWorkbookBlock } from "./WorkbookBlock";
 import { SearchField } from "@/components/ui/search-field";
+import { GitDetailFlatTable } from "./GitDetailFlatTable";
 import { useTabDetailState } from "./useTabDetailState";
 
 export function TabDetail() {
@@ -21,6 +21,7 @@ export function TabDetail() {
     error,
     allContainers,
     filtered,
+    flatScope,
     totals,
     companies,
     summaryCards,
@@ -99,7 +100,7 @@ export function TabDetail() {
               data-testid="input-git-detail-search"
             />
             <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-semibold tabular-nums text-muted-foreground">
-              {filtered.length} rows
+              {filtered.length} {view === "flat" ? "rows before column filters" : "rows"}
             </span>
             <div className="ml-auto flex items-center gap-1 rounded-xl bg-muted/65 p-1">
               <Button
@@ -160,81 +161,7 @@ export function TabDetail() {
               )}
             </div>
           ) : (
-            <div className="overflow-x-auto rounded-2xl border border-border/70 bg-card/85 shadow-sm">
-              <Table
-                className="text-xs whitespace-nowrap [&_th]:font-semibold [&_th]:uppercase [&_th]:tracking-wide"
-                mobileLayout="cards"
-              >
-                <TableHeader>
-                  <TableRow className="bg-muted/70">
-                    <TableHead>Container #</TableHead>
-                    <TableHead className="text-right">Amount</TableHead>
-                    <TableHead>Company</TableHead>
-                    <TableHead>ETA</TableHead>
-                    <TableHead>Truck #</TableHead>
-                    <TableHead>Location</TableHead>
-                    <TableHead>Border Date</TableHead>
-                    <TableHead>Max Offload</TableHead>
-                    <TableHead className="text-center">Docs Rcvd</TableHead>
-                    <TableHead>Transporter</TableHead>
-                    <TableHead className="text-right">Fee</TableHead>
-                    <TableHead>Agent</TableHead>
-                    <TableHead className="text-right">Duty</TableHead>
-                    <TableHead>Notes</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filtered.map((r) => (
-                    <TableRow
-                      key={r.id}
-                      className={cn("transition-colors hover:bg-violet-500/10", getRealRowBg(r))}
-                      data-testid={`row-git-${r.containerNumber}`}
-                    >
-                      <TableCell className="font-mono font-semibold">{r.containerNumber}</TableCell>
-                      <TableCell className="text-right font-medium">{formatUsd(parseNum(r.grandTotal), 2)}</TableCell>
-                      <TableCell>{r.companyName}</TableCell>
-                      <TableCell>{fmtD(r.eta)}</TableCell>
-                      <TableCell className="font-mono">{r.numberPlate ?? "—"}</TableCell>
-                      <TableCell>{r.trackingLocation ?? "—"}</TableCell>
-                      <TableCell>{fmtD(r.borderDate)}</TableCell>
-                      <TableCell className={cn(r.isOverdue ? "text-red-600 font-bold" : "")}>
-                        {fmtD(r.maxOffloadDate)}
-                        {r.daysDelayed ? (
-                          <span className="ml-1 text-red-600 text-[11px]">+{r.daysDelayed}d</span>
-                        ) : null}
-                      </TableCell>
-                      <TableCell className="text-center">
-                        {r.docReceived ? (
-                          <CheckCircle2 className="h-3.5 w-3.5 text-green-600 mx-auto" />
-                        ) : (
-                          <XCircle className="h-3.5 w-3.5 text-red-500 mx-auto" />
-                        )}
-                      </TableCell>
-                      <TableCell>{r.transporter ?? "—"}</TableCell>
-                      <TableCell className="text-right">
-                        {parseNum(r.transportFee) > 0 ? formatUsd(parseNum(r.transportFee), 0) : "—"}
-                      </TableCell>
-                      <TableCell>{r.agent ?? "—"}</TableCell>
-                      <TableCell className="text-right">
-                        {parseNum(r.dutyFee) > 0 ? formatUsd(parseNum(r.dutyFee), 0) : "—"}
-                      </TableCell>
-                      <TableCell className="max-w-32 truncate text-muted-foreground">
-                        {r.trackingDescription ?? "—"}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                  <TableRow className="border-t-2 font-semibold bg-muted/40">
-                    <TableCell className="text-center">Totals ({filtered.length})</TableCell>
-                    <TableCell className="text-right">{formatUsd(totals.amount, 2)}</TableCell>
-                    <TableCell colSpan={8} />
-                    <TableCell className="text-right">{formatUsd(totals.fee, 0)}</TableCell>
-                    <TableCell />
-                    <TableCell className="text-right">{formatUsd(totals.duty, 0)}</TableCell>
-                    <TableCell colSpan={1} />
-                  </TableRow>
-                </TableBody>
-              </Table>
-            </div>
+            <GitDetailFlatTable key={flatScope} scope={flatScope} rows={filtered} />
           )}
         </>
       )}

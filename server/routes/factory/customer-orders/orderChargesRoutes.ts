@@ -9,7 +9,6 @@ import { moneyString, parseMoneyInput, toMoney } from "../../../lib/money";
 import { retireVouchersTx, sessionRetirementActor } from "../../../services/accounting/voucherRetirement";
 import {
   finalizedChargeVoucherNumber,
-  lockCustomerOrderTx,
   postOrderChargeVoucherTx,
   recalculateFinalizedOrderChargesTx,
   preChargeVoucherNumber,
@@ -18,6 +17,7 @@ import {
 } from "./orderChargeLedger";
 import {
   registerOrderChargeCreateRoutes,
+  lockOrderForChargeEditTx,
   OrderChargeHttpError,
   chargeErrorResponse,
 } from "./registerOrderChargeCreateRoutes";
@@ -62,8 +62,7 @@ export function registerOrderChargesRoutes(app: Express) {
         if (Object.keys(updateData).length === 0) return res.status(400).json({ message: "Nothing to update" });
 
         await db.transaction(async (tx) => {
-          const order = await lockCustomerOrderTx(tx, companyId, orderId);
-          if (!order) throw new OrderChargeHttpError(404, "Order not found");
+          const order = await lockOrderForChargeEditTx(tx, companyId, orderId);
 
           // Read the charge BEFORE update so we have the voucherId
           const [chargeBeforeUpdate] = await tx
@@ -157,8 +156,7 @@ export function registerOrderChargesRoutes(app: Express) {
         const { id: orderId, chargeId } = validatedInput(req, deleteChargeInput).params;
 
         await db.transaction(async (tx) => {
-          const order = await lockCustomerOrderTx(tx, companyId, orderId);
-          if (!order) throw new OrderChargeHttpError(404, "Order not found");
+          const order = await lockOrderForChargeEditTx(tx, companyId, orderId);
 
           // Phase 6: read FK linkage BEFORE deleting the charge so we can drop the linked voucher precisely
           const [chargeRow] = await tx

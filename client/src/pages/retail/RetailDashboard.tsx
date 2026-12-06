@@ -1,3 +1,4 @@
+import { RetailSackProfitabilityLink } from "./RetailSackProfitabilityLink";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
@@ -42,7 +43,9 @@ export default function RetailDashboard() {
   const thirtyDaysAgo = useMemo(() => new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000), [now]);
   const [from, setFrom] = useState(isoDateInput(thirtyDaysAgo));
   const [to, setTo] = useState(isoDateInput(now));
-  const [locationId, setLocationId] = useState("");
+  const [chosenLocationId, setLocationId] = useState("");
+  const assignedLocation = selectedCompany?.assignedLocationId;
+  const locationId = assignedLocation ? String(assignedLocation) : chosenLocationId;
   const companyKey = selectedCompany?.id ?? 0;
   const retailEnabled = selectedCompany?.companyType === "retail";
 
@@ -71,7 +74,7 @@ export default function RetailDashboard() {
   const { data: audit } = useQuery<RetailAudit>({
     queryKey: ["retail-audit", companyKey],
     queryFn: () => getJson("/api/retail/reporting/audit"),
-    enabled: retailEnabled,
+    enabled: retailEnabled && !assignedLocation,
     staleTime: 60_000,
   });
 
@@ -97,6 +100,7 @@ export default function RetailDashboard() {
         icon={<BarChart3 className="h-6 w-6" />}
         subtitle="Sales, margin, inventory health, and variant-level reconciliation from the retail movement ledger."
       >
+        <RetailSackProfitabilityLink companyId={companyKey} basePath="/retail/reports" />
         <Button variant="outline" onClick={() => navigate("/retail/inventory")}>
           <Boxes className="mr-2 h-4 w-4" />
           Inventory
@@ -149,7 +153,11 @@ export default function RetailDashboard() {
           </label>
           <label className="space-y-1 text-xs font-medium text-muted-foreground sm:col-span-2">
             Location
-            <Select value={locationId || "__all__"} onValueChange={(v) => setLocationId(v === "__all__" ? "" : v)}>
+            <Select
+              disabled={!!assignedLocation}
+              value={locationId || "__all__"}
+              onValueChange={(v) => setLocationId(v === "__all__" ? "" : v)}
+            >
               <SelectTrigger className="h-10 w-full text-sm text-foreground" aria-label="Location">
                 <SelectValue placeholder="All locations" />
               </SelectTrigger>
@@ -168,39 +176,7 @@ export default function RetailDashboard() {
         </CardContent>
       </Card>
 
-      {audit ? (
-        <div
-          className={`flex flex-col gap-2 rounded-lg border p-4 sm:flex-row sm:items-center sm:justify-between ${
-            audit.ready ? "bg-muted/20" : "border-destructive/40 bg-destructive/5"
-          }`}
-        >
-          <div className="flex items-start gap-3">
-            {audit.ready ? (
-              <ShieldCheck className="mt-0.5 h-5 w-5" />
-            ) : (
-              <AlertTriangle className="mt-0.5 h-5 w-5 text-destructive" />
-            )}
-            <div>
-              <p className="font-medium">
-                {audit.ready ? "Retail reconciliation is clean" : "Retail reconciliation needs attention"}
-              </p>
-              <p className="text-sm text-muted-foreground">
-                {audit.errors} blocking error{audit.errors === 1 ? "" : "s"} · {audit.warnings} warning
-                {audit.warnings === 1 ? "" : "s"}
-              </p>
-            </div>
-          </div>
-          {!audit.ready ? (
-            <div className="text-sm text-muted-foreground">
-              {audit.issues
-                .slice(0, 2)
-                .map((issue) => issue.message)
-                .join(" · ")}
-            </div>
-          ) : null}
-        </div>
-      ) : null}
-
+      {!assignedLocation && audit && <DashboardAuditNotice audit={audit} />}
       {error ? (
         <Card>
           <CardContent className="p-6 text-sm text-destructive">
@@ -289,8 +265,43 @@ export default function RetailDashboard() {
         </>
       ) : null}
 
-      <RetailVariantReports companyKey={companyKey} />
+      <RetailVariantReports companyKey={companyKey} assignedLocation={assignedLocation} />
       <RetailFinancialPanel companyKey={companyKey} />
+    </div>
+  );
+}
+
+function DashboardAuditNotice({ audit }: { audit: RetailAudit }) {
+  return (
+    <div
+      className={`flex flex-col gap-2 rounded-lg border p-4 sm:flex-row sm:items-center sm:justify-between ${
+        audit.ready ? "bg-muted/20" : "border-destructive/40 bg-destructive/5"
+      }`}
+    >
+      <div className="flex items-start gap-3">
+        {audit.ready ? (
+          <ShieldCheck className="mt-0.5 h-5 w-5" />
+        ) : (
+          <AlertTriangle className="mt-0.5 h-5 w-5 text-destructive" />
+        )}
+        <div>
+          <p className="font-medium">
+            {audit.ready ? "Retail reconciliation is clean" : "Retail reconciliation needs attention"}
+          </p>
+          <p className="text-sm text-muted-foreground">
+            {audit.errors} blocking error{audit.errors === 1 ? "" : "s"} · {audit.warnings} warning
+            {audit.warnings === 1 ? "" : "s"}
+          </p>
+        </div>
+      </div>
+      {!audit.ready ? (
+        <div className="text-sm text-muted-foreground">
+          {audit.issues
+            .slice(0, 2)
+            .map((issue) => issue.message)
+            .join(" · ")}
+        </div>
+      ) : null}
     </div>
   );
 }

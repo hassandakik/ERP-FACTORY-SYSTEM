@@ -1,7 +1,7 @@
 // Extracted from ./TabTruckLocation.tsx
 import { Warehouse } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { groupBySupplier } from "./helpers";
+import { truckSuppliedBy } from "./gitTruckHeaders";
 import { STATUS_BADGE as STATUS_BADGE_MAP } from "./types";
 import type { useTabTruckLocationModel } from "./TabTruckLocationModel";
 
@@ -15,19 +15,17 @@ export function TruckLocationTable({ m }: { m: ReturnType<typeof useTabTruckLoca
         <table className="w-full min-w-[860px] border-collapse text-xs">
           <thead>
             <tr className="border-b border-border bg-slate-100/80 text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:bg-[#20223c] dark:text-slate-200">
-              <th className="px-3 py-3 text-center">Container #</th>
-              <th className="px-3 py-3 text-center">Supplier</th>
-              <th className="px-3 py-3 text-center">Number Plate</th>
-              <th className="px-3 py-3 text-center">Location</th>
-              <th className="px-3 py-3 text-center">Agent</th>
-              <th className="px-3 py-3 text-center">Transporter</th>
-              <th className="px-3 py-3 text-center">Status</th>
+              <th className="px-3 py-3 text-center">{m.columnMenus.render("container", "desktop")}</th>
+              <th className="px-3 py-3 text-center">{m.columnMenus.render("supplier", "desktop")}</th>
+              <th className="px-3 py-3 text-center">{m.columnMenus.render("plate", "desktop")}</th>
+              <th className="px-3 py-3 text-center">{m.columnMenus.render("location", "desktop")}</th>
+              <th className="px-3 py-3 text-center">{m.columnMenus.render("agent", "desktop")}</th>
+              <th className="px-3 py-3 text-center">{m.columnMenus.render("transporter", "desktop")}</th>
+              <th className="px-3 py-3 text-center">{m.columnMenus.render("status", "desktop")}</th>
             </tr>
           </thead>
           <tbody>
-            {m.visibleShops.flatMap((shop, shopIndex) => {
-              const shopRows = m.visibleRows.filter((r) => (r.shopName ?? r.companyName ?? "Unknown") === shop);
-              const supplierGroups = groupBySupplier(shopRows);
+            {m.visibleGroups.flatMap(({ shop, count, supplierGroups }, shopIndex) => {
               const shopHeader = (
                 <tr key={"shop-" + shop}>
                   <td colSpan={7} className="px-1.5 py-1.5">
@@ -44,7 +42,7 @@ export function TruckLocationTable({ m }: { m: ReturnType<typeof useTabTruckLoca
                         {shop}
                       </span>
                       <span className="absolute right-3 hidden rounded-full border border-white/30 bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold sm:inline-flex">
-                        {shopRows.length} container{shopRows.length !== 1 ? "s" : ""}
+                        {count} container{count !== 1 ? "s" : ""}
                       </span>
                     </div>
                   </td>
@@ -65,13 +63,14 @@ export function TruckLocationTable({ m }: { m: ReturnType<typeof useTabTruckLoca
                 const dataRows = supplierContainers.map((r) => (
                   <tr
                     key={r.id}
+                    data-testid={"git-truck-row-" + r.id}
                     className="border-b border-border/50 transition-colors last:border-b-0 hover:bg-violet-50/70 dark:hover:bg-violet-500/10"
                   >
                     <td className="px-3 py-2 text-center font-mono font-semibold tracking-tight">
                       {r.containerNumber}
                     </td>
                     <td className="px-3 py-2 text-center">
-                      {r.supplierCode ?? <span className="text-muted-foreground">—</span>}
+                      {truckSuppliedBy(r) ?? <span className="text-muted-foreground">—</span>}
                     </td>
                     <td className="px-3 py-2 text-center font-mono">
                       {r.numberPlate ?? <span className="text-muted-foreground">—</span>}

@@ -1,10 +1,12 @@
 // Extracted from ./TransporterStatementModel.tsx
 import type { ClientErrorLike } from "@/lib/clientError";
-import { useState, useMemo } from "react";
+import { useState, useMemo, type SetStateAction } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { authenticatedUserQueryOptions } from "@/contracts/sessionQueryContracts";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { useCompany } from "@/contexts/CompanyContext";
+import { assertCompanyReadSnapshot, captureCompanyReadSnapshot, companyReadAbortError } from "@/lib/companyCacheScope";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import type { StatementResponse, Transporter } from "./transporterstatement/types";
 import { monthAgo, today } from "./transporterstatement/utils";
@@ -19,13 +21,24 @@ export function useTransporterStatementData() {
   const queryClient = useQueryClient();
   const { formatDisplayDate: formatDate } = useDateFormat();
 
-  const [selectedAccountId, setSelectedAccountId] = useState<string>("");
+  const { selectedCompany } = useCompany();
+  const companyId = selectedCompany?.id;
+  const accountScope = JSON.stringify([viewer?.id, role, companyId]);
+  const [selection, setSelection] = useState({ scope: accountScope, id: "" });
+  const selectedAccountId = selection.scope === accountScope ? selection.id : "";
+  function setSelectedAccountId(value: SetStateAction<string>) {
+    setSelection((prev) => ({
+      scope: accountScope,
+      id: typeof value === "function" ? value(prev.scope === accountScope ? prev.id : "") : value,
+    }));
+  }
   const [dateFrom, setDateFrom] = useState(monthAgo());
   const [dateTo, setDateTo] = useState(today());
 
   // Load Loans accounts
   const { data: transporters = [], isLoading: loadingTransporters } = useQuery<Transporter[]>({
-    queryKey: ["/api/transporter-statement/transporters"],
+    queryKey: ["/api/transporter-statement/transporters", accountScope],
+    enabled: !!viewer && companyId !== undefined,
   });
 
   // Load statement
@@ -36,21 +49,29 @@ export function useTransporterStatementData() {
     isError: statementError,
     error: statementErrorObj,
   } = useQuery<StatementResponse>({
-    queryKey: ["/api/transporter-statement", selectedAccountId, "statement", dateFrom, dateTo],
-    queryFn: async () => {
+    queryKey: ["/api/transporter-statement", selectedAccountId, "statement", dateFrom, dateTo, accountScope],
+    queryFn: async ({ signal }) => {
+      const scope = captureCompanyReadSnapshot();
+      if (scope.companyId !== companyId) throw companyReadAbortError();
+      assertCompanyReadSnapshot(scope);
       const params = new URLSearchParams();
       if (dateFrom) params.set("dateFrom", dateFrom);
       if (dateTo) params.set("dateTo", dateTo);
       const r = await fetch(`/api/transporter-statement/${selectedAccountId}/statement?${params}`, {
         credentials: "include",
+        signal,
       });
       if (!r.ok) {
         const body = await r.json().catch(() => ({}));
         throw new Error(body?.message ?? `Server error ${r.status}`);
       }
-      return r.json();
+      const body: StatementResponse = await r.json();
+      assertCompanyReadSnapshot(scope);
+      if (String(body.account?.id) !== selectedAccountId || !Array.isArray(body.rows))
+        throw new Error("The server did not return the selected statement.");
+      return body;
     },
-    enabled: !!selectedAccountId,
+    enabled: !!viewer && companyId !== undefined && !!selectedAccountId,
   });
 
   // Settings mutation callback
@@ -107,6 +128,7 @@ export function useTransporterStatementData() {
     queryClient,
     formatDate,
     selectedAccountId,
+    statementFilterScope: JSON.stringify([accountScope, selectedAccountId, dateFrom, dateTo]),
     setSelectedAccountId,
     dateFrom,
     setDateFrom,

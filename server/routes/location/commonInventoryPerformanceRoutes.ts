@@ -11,6 +11,13 @@ import { db } from "../../db";
 import { requireAuth } from "../../auth";
 import { inventory, locations, stockCategories, stockGroups, stockItems } from "@shared/schema";
 import { and, asc, eq, isNull, or, sql, type SQL } from "drizzle-orm";
+import { requireNonPOS } from "../../auth";
+import { stockQueryDirectoryContract } from "@shared/stockQueryDirectoryHeaders";
+import {
+  stockQueryDirectoryConditions,
+  stockQueryDirectoryFacet,
+  stockQueryDirectoryOrder,
+} from "../../services/inventory/stockQueryDirectoryQuery";
 
 function parsePage(value: unknown): number {
   return Math.max(1, Number.parseInt(String(value), 10) || 1);
@@ -28,6 +35,72 @@ function parseInventoryPageSize(value: unknown): number {
 }
 
 export function registerCommonInventoryPerformanceRoutes(app: Express): void {
+  app.get("/api/stock-query/directory", requireAuth, requireNonPOS, async (req: Request, res: Response) => {
+    try {
+      const companyId = req.session.currentCompanyId;
+      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      const page = parsePage(req.query.page);
+      const pageSize = Math.min(100, parsePageSize(req.query.pageSize));
+      const offset = (page - 1) * pageSize;
+      const baseConditions: (SQL | undefined)[] = [eq(stockItems.companyId, companyId), isNull(stockItems.deletedAt)];
+      const search = typeof req.query.search === "string" ? req.query.search.trim() : "";
+      if (search) {
+        baseConditions.push(
+          or(
+            punctuationInsensitiveSearch(stockItems.name, search),
+            punctuationInsensitiveSearch(stockItems.code, search)
+          )
+        );
+      }
+      const headers = stockQueryDirectoryContract.parse(req.query.headerFilters);
+      if (!headers) return res.status(400).json({ message: "Invalid Stock Query column filters" });
+      if (req.query.headerField !== undefined) {
+        if (!stockQueryDirectoryContract.isField(req.query.headerField)) {
+          return res.status(400).json({ message: "Invalid Stock Query column" });
+        }
+        const rawOffset = req.query.headerOffset ?? "0";
+        const facetOffset = typeof rawOffset === "string" && /^\d{1,6}$/.test(rawOffset) ? Number(rawOffset) : -1;
+        const facetSearch = req.query.headerSearch ?? "";
+        if (
+          facetOffset < 0 ||
+          facetOffset > 100000 ||
+          typeof facetSearch !== "string" ||
+          facetSearch.length > 500 ||
+          facetSearch.includes("\u0000")
+        ) {
+          return res.status(400).json({ message: "Invalid column value search" });
+        }
+        return res.json(
+          await stockQueryDirectoryFacet({
+            baseConditions,
+            headers,
+            field: req.query.headerField,
+            search: facetSearch.trim(),
+            offset: facetOffset,
+          })
+        );
+      }
+      const where = and(...baseConditions, ...stockQueryDirectoryConditions(headers));
+      const [countRows, data] = await Promise.all([
+        db
+          .select({ total: sql<number>`count(*)::int` })
+          .from(stockItems)
+          .where(where),
+        db
+          .select({ id: stockItems.id, code: stockItems.code, name: stockItems.name, active: stockItems.active })
+          .from(stockItems)
+          .where(where)
+          .orderBy(...stockQueryDirectoryOrder(headers))
+          .limit(pageSize)
+          .offset(offset),
+      ]);
+      const total = countRows[0]?.total ?? 0;
+      return res.json({ data, page, pageSize, total, totalPages: Math.ceil(total / pageSize) });
+    } catch (error: unknown) {
+      return res.status(500).json({ message: getErrorMessage(error) });
+    }
+  });
+
   app.get("/api/stock-items", requireAuth, async (req: Request, res: Response, next: NextFunction) => {
     if (!req.query.page) return next();
 

@@ -1,5 +1,5 @@
 import type { ClientErrorLike } from "@/lib/clientError";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -18,10 +18,27 @@ import { PageHeader } from "@/components/PageHeader";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Plus, TruckIcon } from "lucide-react";
-import { API, fmtUsd, type Transporter } from "./FactoryTransportersPaymentDialog";
+import { API, fmtUsd } from "./FactoryTransportersPaymentDialog";
 import { TransporterStatement } from "./FactoryTransportersTransporterStatement";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
-import { activationProps } from "@/lib/keyboardActivation";
+import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
+import { FactoryTransportersFilterTable } from "./FactoryTransportersFilterTable";
+import {
+  readFactoryTransporterDirectory,
+  transporterFields,
+  transporterKinds,
+  transporterLabels,
+  transporterValues,
+  type TransporterDirectoryRow,
+} from "./factoryTransporterFilterModel";
+
+const tableColumns = defineLoadedTableColumns(
+  transporterFields,
+  transporterLabels,
+  transporterKinds,
+  transporterValues
+);
+const noRows: TransporterDirectoryRow[] = [];
 
 // ─────────────────────────────────────────────────────────────
 // ADD TRANSPORTER DIALOG
@@ -118,16 +135,29 @@ export default function FactoryTransporters() {
     setAddOpen(false);
   }, [selectedCompany?.id]);
   const {
-    data: transporters = [],
+    data: directoryResponse,
     isLoading,
     isError: transportersError,
     refetch: refetchTransporters,
-  } = useQuery<Transporter[]>({
+  } = useQuery<unknown>({
     queryKey: companyQueryKey(API, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
   });
 
-  if (selectedId !== null) {
+  const scopedRows = useMemo(
+    () => readFactoryTransporterDirectory(directoryResponse, selectedCompany?.id),
+    [directoryResponse, selectedCompany?.id]
+  );
+  const scopeError = directoryResponse !== undefined && scopedRows === null;
+  const transporters = scopedRows ?? noRows;
+  const headers = useLoadedTableColumnMenus(
+    transporters,
+    tableColumns,
+    String(selectedCompany?.id),
+    "factory-transporter-header"
+  );
+
+  if (selectedId !== null && transporters.some((row) => row.id === selectedId)) {
     return (
       <div className="p-4 sm:p-6">
         <TransporterStatement transporterId={selectedId} onBack={() => setSelectedId(null)} />
@@ -148,14 +178,13 @@ export default function FactoryTransporters() {
         <div className="flex flex-wrap items-center gap-2">
           <RowsExportMenu
             title="Transporters"
-            rows={transporters}
-            columns={[
-              { header: "Transporter", value: (t) => t.name },
-              { header: "Phone", value: (t) => t.phone },
-              { header: "Total Charged (USD)", value: (t) => t.totalCharged, type: "number" },
-              { header: "Total Paid (USD)", value: (t) => t.totalPaid, type: "number" },
-              { header: "Outstanding (USD)", value: (t) => t.outstanding, type: "number" },
-            ]}
+            rows={headers.filteredRows}
+            columns={transporterFields.map((field) => ({
+              header: transporterLabels[field],
+              value: (row: TransporterDirectoryRow) => row[field],
+              type: transporterKinds[field] === "number" ? ("number" as const) : ("text" as const),
+            }))}
+            disabled={isLoading || transportersError || scopeError || headers.filteredRows.length === 0}
             resource="factory.accounting"
             data-testid="button-export-transporters"
           />
@@ -205,6 +234,17 @@ export default function FactoryTransporters() {
         </div>
       )}
 
+      {headers.active && !scopeError && (
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="text-sm text-muted-foreground">
+            Showing {headers.filteredRows.length} of {transporters.length} transporters
+          </p>
+          <Button type="button" variant="outline" size="sm" onClick={headers.clear}>
+            Clear column filters
+          </Button>
+        </div>
+      )}
+
       {/* Transporters list */}
       <Card>
         <CardContent className="p-0">
@@ -214,7 +254,7 @@ export default function FactoryTransporters() {
                 <Skeleton key={i} className="h-12 w-full" />
               ))}
             </div>
-          ) : transportersError && transporters.length === 0 ? (
+          ) : scopeError || (transportersError && transporters.length === 0) ? (
             <ErrorState
               onAction={() => void refetchTransporters()}
               actionLabel="Try again"
@@ -228,43 +268,11 @@ export default function FactoryTransporters() {
               className="rounded-none border-0"
             />
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead className="sticky top-0 z-30 bg-muted">
-                  <tr className="border-b text-left text-muted-foreground">
-                    <th className="px-4 py-3 font-medium">Transporter</th>
-                    <th className="px-4 py-3 font-medium">Phone</th>
-                    <th className="px-4 py-3 text-right font-medium">Total Charged</th>
-                    <th className="px-4 py-3 text-right font-medium">Total Paid</th>
-                    <th className="px-4 py-3 text-right font-medium">Outstanding</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {transporters.map((t) => (
-                    <tr
-                      key={t.id}
-                      className="border-b hover-elevate cursor-pointer"
-                      {...activationProps(() => setSelectedId(t.id), { role: null })}
-                      data-testid={`row-transporter-${t.id}`}
-                    >
-                      <td className="px-4 py-3 font-medium">{t.name}</td>
-                      <td className="px-4 py-3 text-muted-foreground">{t.phone || "—"}</td>
-                      <td className="px-4 py-3 text-right tabular-nums">{fmtUsd(t.totalCharged)}</td>
-                      <td
-                        className={`px-4 py-3 text-right tabular-nums ${t.totalPaid > 0 ? "text-green-600 dark:text-green-400" : ""}`}
-                      >
-                        {fmtUsd(t.totalPaid)}
-                      </td>
-                      <td
-                        className={`px-4 py-3 text-right tabular-nums font-medium ${t.outstanding > 0 ? "text-red-600 dark:text-red-400" : t.outstanding < 0 ? "text-green-600 dark:text-green-400" : ""}`}
-                      >
-                        {fmtUsd(t.outstanding)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <FactoryTransportersFilterTable
+              rows={headers.filteredRows}
+              renderFilter={headers.render}
+              onSelect={setSelectedId}
+            />
           )}
         </CardContent>
       </Card>

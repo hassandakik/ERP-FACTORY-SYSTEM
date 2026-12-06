@@ -1,4 +1,6 @@
 // Extracted from ./POSContainerTracking.tsx to keep that module under the source-size cap.
+import type { ReactNode } from "react";
+import { COLUMN_DEFS, type ColumnKey } from "./usePOSContainerTrackingStateHelpers";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -8,6 +10,7 @@ import { usePOSContainerTrackingState2 } from "./usePOSContainerTrackingState2";
 
 export function POSContainerTrackingSection({
   departureEditorProps,
+  renderColumnFilter,
   error,
   formatDisplayDate,
   hasActiveFilters,
@@ -31,7 +34,7 @@ export function POSContainerTrackingSection({
   | "todayISO"
   | "visibleColumns"
   | "visibleContainers"
->) {
+> & { renderColumnFilter: (field: ColumnKey) => ReactNode }) {
   return (
     <div
       className="pos-container-table hidden min-h-[320px] flex-1 overflow-auto md:block phone-land:hidden"
@@ -56,20 +59,11 @@ export function POSContainerTrackingSection({
         <Table className="min-w-[1120px]">
           <TableHeader className="sticky top-0 z-10">
             <TableRow>
-              {isColumnVisible("container") ? <TableHead className="whitespace-nowrap">Container #</TableHead> : null}
-              {isColumnVisible("supplier") ? <TableHead className="whitespace-nowrap">Supplier</TableHead> : null}
-              {isColumnVisible("status") ? <TableHead className="whitespace-nowrap">Status</TableHead> : null}
-              {isColumnVisible("eta") ? <TableHead className="whitespace-nowrap">ETA</TableHead> : null}
-              {isColumnVisible("portDeparture") ? <TableHead className="whitespace-nowrap">Left Port</TableHead> : null}
-              {isColumnVisible("daysSinceDeparture") ? (
-                <TableHead className="whitespace-nowrap">Days Since</TableHead>
-              ) : null}
-              {isColumnVisible("truck") ? <TableHead className="whitespace-nowrap">Truck #</TableHead> : null}
-              {isColumnVisible("location") ? <TableHead className="whitespace-nowrap">Location</TableHead> : null}
-              {isColumnVisible("agent") ? <TableHead className="whitespace-nowrap">Agent</TableHead> : null}
-              {isColumnVisible("transporter") ? <TableHead className="whitespace-nowrap">Transporter</TableHead> : null}
-              {isColumnVisible("docs") ? <TableHead className="whitespace-nowrap">Docs</TableHead> : null}
-              {isColumnVisible("docsSent") ? <TableHead className="whitespace-nowrap">Docs Sent</TableHead> : null}
+              {COLUMN_DEFS.filter((column) => isColumnVisible(column.key)).map(({ key }) => (
+                <TableHead key={key} className="whitespace-nowrap">
+                  {renderColumnFilter(key)}
+                </TableHead>
+              ))}
             </TableRow>
           </TableHeader>
           <TableBody>

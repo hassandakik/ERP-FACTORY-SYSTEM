@@ -7,12 +7,23 @@ import { SearchField } from "@/components/ui/search-field";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
+import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
 
-interface PosContainerItem {
+export interface PosContainerItem {
   itemName: string;
   itemCode: string;
   quantity: string;
 }
+
+const containerItemColumns = defineLoadedTableColumns(
+  ["item", "quantity"] as const,
+  { item: "Item Name", quantity: "Qty" },
+  { item: "text", quantity: "number" },
+  {
+    item: (row: PosContainerItem) => row.itemName,
+    quantity: (row: PosContainerItem) => row.quantity,
+  }
+);
 
 export interface PosContainerDetailResponse {
   container: {
@@ -59,6 +70,13 @@ export function POSContainerDetailView({
   setSearch: Dispatch<SetStateAction<string>>;
   filteredItems: PosContainerItem[];
 }) {
+  const itemHeaders = useLoadedTableColumnMenus(
+    filteredItems,
+    containerItemColumns,
+    `pos-container-detail:${data.container.id}:${search}`,
+    "pos-container-detail-items"
+  );
+  const displayedItems = itemHeaders.filteredRows;
   return (
     <div
       className="flex h-full min-h-0 flex-col gap-4 overflow-hidden p-3 sm:p-4 lg:p-5"
@@ -183,23 +201,47 @@ export function POSContainerDetailView({
       </div>
 
       <div className="min-h-0 flex-1 overflow-auto rounded-xl border bg-card/30 shadow-xs" data-table-scroll-region>
+        {itemHeaders.active && (
+          <div className="flex flex-wrap items-center gap-2 border-b px-3 py-2 text-xs text-muted-foreground">
+            <span>
+              Showing {displayedItems.length} of {filteredItems.length} searched item lines. Posted quantity totals and
+              the full no-cost export remain unchanged.
+            </span>
+            <button type="button" className="underline" onClick={itemHeaders.clear}>
+              Clear column filters
+            </button>
+          </div>
+        )}
+        <div className="flex flex-wrap gap-1 border-b px-3 py-2 sm:hidden" aria-label="Container item column filters">
+          {containerItemColumns.fields.map((field) => itemHeaders.render(field, "mobile"))}
+        </div>
         <Table>
           <TableHeader className="sticky top-0 z-10 bg-background">
             <TableRow>
               <TableHead className="w-16 text-center">No.</TableHead>
-              <TableHead>Item Name</TableHead>
-              <TableHead className="w-32 text-right">Qty</TableHead>
+              <TableHead>
+                <span className="sm:hidden">Item Name</span>
+                <span className="hidden sm:inline">{itemHeaders.render("item", "desktop")}</span>
+              </TableHead>
+              <TableHead className="w-32 text-right">
+                <span className="sm:hidden">Qty</span>
+                <span className="hidden sm:inline">{itemHeaders.render("quantity", "desktop")}</span>
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {filteredItems.length === 0 ? (
+            {displayedItems.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={3} className="h-32 text-center text-muted-foreground">
-                  {search ? "No items match your search" : "No items found in this container"}
+                  {itemHeaders.active
+                    ? "No items match these column rules"
+                    : search
+                      ? "No items match your search"
+                      : "No items found in this container"}
                 </TableCell>
               </TableRow>
             ) : (
-              filteredItems.map((item, index) => (
+              displayedItems.map((item, index) => (
                 <TableRow
                   key={`${item.itemCode}-${item.itemName}-${index}`}
                   className="transition-colors hover:bg-muted/40"

@@ -1,10 +1,11 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import {
   retailInventoryOpenings,
   retailPosPayments,
   retailPosReturns,
   retailPosSaleItems,
   retailPosSales,
+  retailStockMovements,
   retailVariantInventory,
   type Voucher,
   type VoucherEntry,
@@ -16,6 +17,7 @@ import type { VoucherRetirementActor } from "../accounting/voucherRetirement";
 import { cents } from "./retailLedgerPosting";
 import { ensureRetailAccountingSettingsTx } from "./retailAccountingSettingsService";
 import { addMovement, lockInventoryRow } from "./retailStockLedger";
+import { assertNoLiveSackStockTx } from "./retailSackStockGuard";
 import { refundRetailPaymentsTx, validateRetailShiftTx } from "./retailFinancialService";
 
 function check(condition: unknown, message: string): asserts condition {
@@ -49,6 +51,19 @@ async function loadDeletableRetailSaleTx(tx: DbTransaction, voucher: Voucher, so
     sale.status === "completed",
     "This Retail sale was already canceled; its existing cancellation must remain linked"
   );
+  const [tracked] = await tx
+    .select({ id: retailStockMovements.id })
+    .from(retailStockMovements)
+    .where(
+      and(
+        eq(retailStockMovements.companyId, companyId),
+        eq(retailStockMovements.referenceType, "retail_pos_sale"),
+        eq(retailStockMovements.referenceId, String(saleId)),
+        sql`${retailStockMovements.metadata} ? 'sackAllocation'`
+      )
+    )
+    .limit(1);
+  check(!tracked, "This sale has tracked sack allocations; cancel through Retail POS instead of deleting the voucher");
   const [returned] = await tx
     .select({ id: retailPosReturns.id })
     .from(retailPosReturns)
@@ -89,7 +104,8 @@ async function loadDeletableRetailSaleTx(tx: DbTransaction, voucher: Voucher, so
 async function verifyOriginalRetailCostTx(
   tx: DbTransaction,
   { companyId, saleId, sale, items }: { companyId: number; saleId: number; sale: SaleRow; items: SaleItemRow[] },
-  entries: VoucherEntry[]
+  entries: VoucherEntry[],
+  postedAt: Date
 ) {
   const [opening] = await tx
     .select()
@@ -97,7 +113,8 @@ async function verifyOriginalRetailCostTx(
     .where(eq(retailInventoryOpenings.companyId, companyId))
     .limit(1);
   if (opening) {
-    check(opening.appliedAt <= sale.createdAt, "The sale predates the inventory opening; reverse through Retail POS");
+    // The opening and original voucher use the database clock. POS stores the application UTC timestamp separately.
+    check(opening.appliedAt <= postedAt, "The sale predates the inventory opening; reverse through Retail POS");
   }
   const settings = await ensureRetailAccountingSettingsTx(tx, companyId, sale.locationId);
   const totalCost = items.reduce(
@@ -147,6 +164,7 @@ async function restoreRetailSaleItemTx(
   const unitCost = toMoney(item.unitCost);
   check(quantity.gt(0) && unitCost.gte(0), "Invalid original Retail sale item");
   await lockInventoryRow(tx, companyId, item.variantId, sale.locationId);
+  await assertNoLiveSackStockTx(tx, companyId, item.variantId, sale.locationId);
   const [stock] = await tx
     .select()
     .from(retailVariantInventory)
@@ -202,7 +220,7 @@ export async function reverseRetailSaleForDeletionTx(
 ): Promise<void> {
   const loaded = await loadDeletableRetailSaleTx(tx, voucher, sourceId);
   const { companyId, saleId, sale, items } = loaded;
-  const { opening, originalCost } = await verifyOriginalRetailCostTx(tx, loaded, entries);
+  const { opening, originalCost } = await verifyOriginalRetailCostTx(tx, loaded, entries, voucher.createdAt);
   let restoredValue = new MoneyDecimal(0);
   for (const item of items) {
     restoredValue = restoredValue.plus(

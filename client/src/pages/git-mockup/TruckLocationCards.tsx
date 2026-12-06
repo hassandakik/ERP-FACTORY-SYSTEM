@@ -1,6 +1,6 @@
 // Extracted from ./TabTruckLocation.tsx
 import { cn } from "@/lib/utils";
-import { groupBySupplier } from "./helpers";
+import { truckSuppliedBy } from "./gitTruckHeaders";
 import { STATUS_BADGE as STATUS_BADGE_MAP } from "./types";
 import { ErpMobileRecordCard, ErpMobileRecordList } from "@/components/ui/erp-mobile-records";
 import type { useTabTruckLocationModel } from "./TabTruckLocationModel";
@@ -8,9 +8,7 @@ import type { useTabTruckLocationModel } from "./TabTruckLocationModel";
 export function TruckLocationCards({ m }: { m: ReturnType<typeof useTabTruckLocationModel> }) {
   return (
     <div className="space-y-4" data-testid="git-trucks-cards">
-      {m.visibleShops.map((shop, shopIndex) => {
-        const shopRows = m.visibleRows.filter((r) => (r.shopName ?? r.companyName ?? "Unknown") === shop);
-        const supplierGroups = groupBySupplier(shopRows);
+      {m.visibleGroups.map(({ shop, count, supplierGroups }, shopIndex) => {
         return (
           <section key={shop} className="space-y-2" data-testid={"git-trucks-shop-" + shop}>
             <h3
@@ -23,7 +21,7 @@ export function TruckLocationCards({ m }: { m: ReturnType<typeof useTabTruckLoca
             >
               <span className="block">{shop}</span>
               <span className="mt-1 block text-[11px] font-medium normal-case opacity-85">
-                {shopRows.length} container{shopRows.length !== 1 ? "s" : ""}
+                {count} container{count !== 1 ? "s" : ""}
               </span>
             </h3>
             {supplierGroups.map(({ name: supplierName, rows: supplierRows }) => (
@@ -39,7 +37,7 @@ export function TruckLocationCards({ m }: { m: ReturnType<typeof useTabTruckLoca
                       key={r.id}
                       data-testid={"git-truck-card-" + r.id}
                       title={<span className="font-mono">{r.containerNumber}</span>}
-                      subtitle={r.supplierCode ?? supplierName}
+                      subtitle={truckSuppliedBy(r) ?? "—"}
                       badges={
                         <span
                           className={cn(

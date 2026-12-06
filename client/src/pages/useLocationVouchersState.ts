@@ -8,10 +8,12 @@ import { useDateJump } from "@/hooks/use-date-jump";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useCursorNav } from "@/contexts/CursorNavContext";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMobileCardTable } from "@/components/ui/mobile-card-table";
 import type { DisplayRow, LocationVouchersData, RangeVouchersData, Transaction } from "./LocationVouchersTypes";
 import { voucherEditPath } from "@/pages/daybook/voucherEditRoute";
+import { applyLoadedColumnHeaders } from "@shared/loadedColumnHeaders";
+import { locationVoucherContract, locationVoucherKinds, locationVoucherValues } from "@shared/locationVoucherHeaders";
 
 const useView = scopedHistoryViewState("location-vouchers");
 
@@ -34,6 +36,8 @@ export function useLocationVouchersState({ posUser }: { posUser?: unknown } = {}
   useDateJump((date) => setPeriodFilter({ fromDate: date, toDate: date, preset: "custom" }));
   const [showStockTransfers, setShowStockTransfers] = useView("showStockTransfers", false);
   const [showAllMonths, setShowAllMonths] = useView("showAllMonths", false);
+  const [headerFilters, setHeaderFilters] = useState("");
+  useEffect(() => setHeaderFilters(""), [locationId, stockItemId, year, month, showAllMonths]);
 
   // Single-month query
   const {
@@ -110,38 +114,56 @@ export function useLocationVouchersState({ posUser }: { posUser?: unknown } = {}
     });
   }, [allTransactions, showStockTransfers]);
 
-  // When showing all months, build rows with month separator rows injected
-  const displayRows = useMemo(() => {
-    if (!showAllMonths) return filteredTransactions;
-    const monthNames = [
-      "January",
-      "February",
-      "March",
-      "April",
-      "May",
-      "June",
-      "July",
-      "August",
-      "September",
-      "October",
-      "November",
-      "December",
-    ];
-    const rows: DisplayRow[] = [];
-    let lastMonth = -1;
-    for (const txn of filteredTransactions) {
-      if (!txn.isOpeningBalance) {
-        const d = new Date(txn.date);
-        const m = d.getMonth(); // 0-indexed
-        if (m !== lastMonth) {
-          lastMonth = m;
-          rows.push({ ...txn, _isSeparator: true, _separatorLabel: monthNames[m] + " " + year });
+  const headerRows = useMemo(() => filteredTransactions.filter((txn) => !txn.isOpeningBalance), [filteredTransactions]);
+  const headerState = locationVoucherContract.parse(headerFilters || undefined) ?? locationVoucherContract.empty;
+  const visibleTransactions = useMemo(() => {
+    const opening = filteredTransactions.filter((txn) => txn.isOpeningBalance);
+    const rows = applyLoadedColumnHeaders(
+      headerRows,
+      headerState,
+      locationVoucherValues,
+      locationVoucherKinds
+    ) as Transaction[];
+    return [...opening, ...rows];
+  }, [filteredTransactions, headerRows, headerState]);
+
+  // When showing all months, build rows with month separator rows injected.
+  const buildDisplayRows = useCallback(
+    (transactions: Transaction[]) => {
+      if (!showAllMonths) return transactions;
+      const monthNames = [
+        "January",
+        "February",
+        "March",
+        "April",
+        "May",
+        "June",
+        "July",
+        "August",
+        "September",
+        "October",
+        "November",
+        "December",
+      ];
+      const rows: DisplayRow[] = [];
+      let lastMonth = -1;
+      for (const txn of transactions) {
+        if (!txn.isOpeningBalance) {
+          const d = new Date(txn.date);
+          const m = d.getMonth(); // 0-indexed
+          if (m !== lastMonth) {
+            lastMonth = m;
+            rows.push({ ...txn, _isSeparator: true, _separatorLabel: monthNames[m] + " " + year });
+          }
         }
+        rows.push(txn);
       }
-      rows.push(txn);
-    }
-    return rows;
-  }, [filteredTransactions, showAllMonths, year]);
+      return rows;
+    },
+    [showAllMonths, year]
+  );
+  const displayRows = useMemo(() => buildDisplayRows(visibleTransactions), [buildDisplayRows, visibleTransactions]);
+  const exportRows = useMemo(() => buildDisplayRows(filteredTransactions), [buildDisplayRows, filteredTransactions]);
 
   const calculatedTotals = useMemo(() => {
     const nonOpening = filteredTransactions.filter((t) => !t.isOpeningBalance);
@@ -184,7 +206,7 @@ export function useLocationVouchersState({ posUser }: { posUser?: unknown } = {}
     if (url) navigate(url);
   };
 
-  const navigableRows = useMemo(() => filteredTransactions.filter((t) => !t.isOpeningBalance), [filteredTransactions]);
+  const navigableRows = useMemo(() => visibleTransactions.filter((t) => !t.isOpeningBalance), [visibleTransactions]);
 
   const handleTableKeyDown = useCallback(
     (e: KeyboardEvent) => {
@@ -255,7 +277,10 @@ export function useLocationVouchersState({ posUser }: { posUser?: unknown } = {}
     calculatedTotals,
     data,
     displayRows,
+    exportRows,
     filteredTransactions,
+    headerFilters,
+    headerRows,
     formatAmount,
     formatDate,
     formatNumber,
@@ -271,6 +296,7 @@ export function useLocationVouchersState({ posUser }: { posUser?: unknown } = {}
     posUser,
     selectedRowIndex,
     setPeriodFilter,
+    setHeaderFilters,
     setSelectedRowIndex,
     setShowAllMonths,
     setShowStockTransfers,

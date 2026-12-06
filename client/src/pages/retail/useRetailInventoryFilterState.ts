@@ -30,6 +30,7 @@ export function useRetailInventoryFilterState() {
   const [page, setPage] = useState(1);
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [showArchived, setShowArchived] = useState(false);
+  const [headerFilters, setHeaderFilters] = useState("");
   const filters = {
     editorOpen,
     setEditorOpen,
@@ -66,6 +67,8 @@ export function useRetailInventoryFilterState() {
     debouncedSearch,
     showArchived,
     setShowArchived,
+    headerFilters,
+    setHeaderFilters,
   };
   return { filters, setDebouncedSearch };
 }

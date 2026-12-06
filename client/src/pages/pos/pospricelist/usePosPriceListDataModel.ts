@@ -3,6 +3,27 @@ import type { POSPriceListProps, PriceListRow } from "./types";
 import { usePosPriceListFilters } from "./usePosPriceListFilters";
 import { usePosPriceListQueries } from "./usePosPriceListQueries";
 import { usePosPriceListDerived } from "./usePosPriceListDerived";
+import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
+
+const singleLocationColumns = defineLoadedTableColumns(
+  ["item", "quantity"] as const,
+  { item: "Item Name", quantity: "Qty in Stock" },
+  { item: "text", quantity: "number" },
+  {
+    item: (row: PriceListRow) => row.name,
+    quantity: (row: PriceListRow) => row.quantity ?? null,
+  }
+);
+
+const allLocationColumns = defineLoadedTableColumns(
+  ["item", "quantity"] as const,
+  { item: "Item Name", quantity: "Total Qty" },
+  { item: "text", quantity: "number" },
+  {
+    item: (row: PriceListRow) => row.name,
+    quantity: (row: PriceListRow) => row.totalQuantity ?? null,
+  }
+);
 
 export function usePosPriceListDataModel({ posUser }: { posUser: POSPriceListProps["posUser"] }) {
   const filters = usePosPriceListFilters();
@@ -103,6 +124,23 @@ export function usePosPriceListDataModel({ posUser }: { posUser: POSPriceListPro
     selectedLocation,
     updatePriceMutation,
   } = derived;
+  const columnSourceItems = filteredItems;
+  const columnHeaders = useLoadedTableColumnMenus(
+    columnSourceItems,
+    isAllMode ? allLocationColumns : singleLocationColumns,
+    JSON.stringify([
+      selectedLocationId,
+      isAllMode,
+      search,
+      groupFilter,
+      showUnpriced,
+      hideZeroQty,
+      [...hiddenUnpricedGroups].sort(),
+    ]),
+    "pos-price-list",
+    () => setEditingItem(null)
+  );
+  const displayedItems = columnHeaders.filteredRows;
 
   const startEdit = (stockItemId: number, locationId: number, currentPrice: string | null | undefined) => {
     if (!canEditPrices) return;
@@ -123,7 +161,7 @@ export function usePosPriceListDataModel({ posUser }: { posUser: POSPriceListPro
   const navigateEdit = (direction: "up" | "down") => {
     const current = editingItemRef.current;
     if (!current) return;
-    const items = filteredItems;
+    const items = displayedItems;
     const idx = items.findIndex((i) => i.stockItemId === current.stockItemId);
     if (idx === -1) return;
     const nextIdx = direction === "up" ? idx - 1 : idx + 1;
@@ -141,7 +179,7 @@ export function usePosPriceListDataModel({ posUser }: { posUser: POSPriceListPro
       navigateEdit(direction === "left" ? "up" : "down");
       return;
     }
-    const items = filteredItems;
+    const items = displayedItems;
     const idx = items.findIndex((i) => i.stockItemId === current.stockItemId);
     if (idx === -1) return;
     const masterIdx = visibleMasters.findIndex((m) => m.id === current.locationId);
@@ -219,7 +257,9 @@ export function usePosPriceListDataModel({ posUser }: { posUser: POSPriceListPro
     unpricedCount,
     unpricedByGroup,
     zeroQtyCount,
-    filteredItems,
+    filteredItems: displayedItems,
+    columnSourceItems,
+    columnHeaders,
     selectedLocation,
     updatePriceMutation,
     startEdit,

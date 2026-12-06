@@ -3,6 +3,7 @@ import type { RefObject } from "react";
 import { getErrorDetails } from "@shared/errorUtils";
 import { apiRequest } from "@/lib/queryClient";
 import type { useToast } from "@/hooks/use-toast";
+import { groupBySupplier } from "./helpers";
 import type { EnrichedContainerApi } from "./types";
 
 export const shopOf = (r: EnrichedContainerApi) => r.shopName ?? r.companyName ?? "Unknown";
@@ -58,6 +59,21 @@ export function truckLocationRows(allContainers: EnrichedContainerApi[], filters
   const visibleShops = [...new Set(visibleRows.map(shopOf))].sort(naturalOrder);
   const activeFilterCount = Number(filters.statusFilter !== "all") + Number(filters.shopFilter !== "all");
   return { withTruck, noTruck, shops, shopOptions, statusOptions, visibleRows, visibleShops, activeFilterCount };
+}
+
+/** Preserve natural shop / supplier grouping and the row sort within each group on both layouts. */
+export function groupTruckRows(rows: readonly EnrichedContainerApi[]) {
+  const byShop = new Map<string, EnrichedContainerApi[]>();
+  for (const row of rows) {
+    const shop = shopOf(row);
+    const existing = byShop.get(shop);
+    if (existing) existing.push(row);
+    else byShop.set(shop, [row]);
+  }
+  return [...byShop.keys()].sort(naturalOrder).map((shop) => {
+    const rows = byShop.get(shop)!;
+    return { shop, count: rows.length, supplierGroups: groupBySupplier(rows) };
+  });
 }
 
 // The API has a 2 MB JSON body limit. Base64 expands binary data by ~33%,

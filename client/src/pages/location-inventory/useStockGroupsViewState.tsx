@@ -1,4 +1,7 @@
 // Extracted from ./StockGroupsView.tsx to keep that module under the source-size cap.
+import { RowsExportMenu } from "@/components/export/RowsExportMenu";
+import { useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
+import { buildStockGroupOverviewExport, stockGroupOverviewColumns } from "./stockGroupOverviewHeaders";
 import { Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -23,6 +26,7 @@ export interface StockGroupsViewProps {
   openRenameDialog: (loc: Location, e?: { stopPropagation: () => void }) => void;
   openWaGroupDialog: (loc: Location, e?: { stopPropagation: () => void }) => void;
   activeInventoryLoading: boolean;
+  showMovement?: boolean;
   stockGroups: StockGroupSummary[];
   totalItems: number;
   totalQty: number;
@@ -58,6 +62,7 @@ export function useStockGroupsViewState({
   openRenameDialog,
   openWaGroupDialog,
   activeInventoryLoading,
+  showMovement = false,
   stockGroups,
   totalItems,
   totalQty,
@@ -76,7 +81,7 @@ export function useStockGroupsViewState({
   groupCategoryFilter,
   setGroupCategoryFilter,
   categoriesList,
-  filteredStockGroups,
+  filteredStockGroups: baseGroups,
   setSelectedGroup,
   setItemCategoryFilter,
 }: StockGroupsViewProps) {
@@ -88,6 +93,15 @@ export function useStockGroupsViewState({
         ? `WhatsApp group linked but stock reports disabled${selectedLocationLocal.whatsappGroupName ? `: ${selectedLocationLocal.whatsappGroupName}` : ""}`
         : "Link WhatsApp group for stock reports";
   const isPhone = useErpPhoneLayout();
+  const showHeaderMenus = !showMovement && !activeInventoryLoading;
+  const scope = JSON.stringify([selectedLocationLocal.id, showMovement]);
+  const headers = useLoadedTableColumnMenus(
+    showHeaderMenus ? baseGroups : [],
+    stockGroupOverviewColumns,
+    scope,
+    "stock-group-overview"
+  );
+  const filteredStockGroups = showHeaderMenus ? headers.filteredRows : baseGroups;
 
   const openGroup = (g: StockGroupSummary) => {
     setSelectedGroup(g);
@@ -155,14 +169,31 @@ export function useStockGroupsViewState({
           ))}
         </SelectContent>
       </Select>
+      {showHeaderMenus && headers.active && (
+        <Button type="button" variant="outline" onClick={headers.clear}>
+          Clear column filters
+        </Button>
+      )}
+      {showHeaderMenus && !posUser && (
+        <RowsExportMenu
+          title={`${selectedLocationLocal.name} displayed stock groups (no cost)`}
+          resource="erp.inventory"
+          {...buildStockGroupOverviewExport(filteredStockGroups)}
+          disabled={!filteredStockGroups.length}
+          data-testid="button-export-filtered-stock-groups"
+        />
+      )}
     </div>
   );
 
-  const emptyMessage = groupSearchTerm
-    ? "No groups match your search."
-    : showZeroStock
-      ? "No stock items found for this location."
-      : 'No items with stock. Toggle "Show zero stock" to see all items.';
+  const emptyMessage =
+    showHeaderMenus && headers.active
+      ? "No groups match the column filters."
+      : groupSearchTerm
+        ? "No groups match your search."
+        : showZeroStock
+          ? "No stock items found for this location."
+          : 'No items with stock. Toggle "Show zero stock" to see all items.';
   return {
     activeInventoryLoading,
     canManageLocation,
@@ -173,6 +204,8 @@ export function useStockGroupsViewState({
     formatAmount,
     groupExportMenu,
     groupSearchControls,
+    renderGroupHeader: showHeaderMenus ? headers.render : undefined,
+    headerFiltersActive: showHeaderMenus && headers.active,
     handleExportInventory,
     handlePrintWithOption,
     isPhone,

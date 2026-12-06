@@ -74,11 +74,13 @@ export function SummaryTableHead({ posUser }: { posUser: SummaryState["posUser"]
             <th className="text-right px-3 py-1.5 font-medium border-r text-green-700 dark:text-green-400">Value</th>
           </>
         )}
-        <th className="text-right px-3 py-1.5 font-medium border-r text-red-700 dark:text-red-400">Qty</th>
+        <th className="text-right px-3 py-1.5 font-medium border-r text-red-700 dark:text-red-400">Sold Qty</th>
         {!posUser && (
           <>
-            <th className="text-right px-3 py-1.5 font-medium border-r text-red-700 dark:text-red-400">Rate</th>
-            <th className="text-right px-3 py-1.5 font-medium border-r text-red-700 dark:text-red-400">Value</th>
+            <th className="text-right px-3 py-1.5 font-medium border-r text-red-700 dark:text-red-400">
+              Selling Price
+            </th>
+            <th className="text-right px-3 py-1.5 font-medium border-r text-red-700 dark:text-red-400">Sales Value</th>
           </>
         )}
         <th className="text-right px-3 py-1.5 font-medium text-primary">Qty</th>

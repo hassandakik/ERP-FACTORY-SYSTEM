@@ -13,8 +13,11 @@ import {
   type StockTransfersProps,
 } from "./useStockTransfersState";
 import { StockTransfersContent } from "./StockTransfersContent";
+import { StockTransferColumnFilter } from "./StockTransferColumnFilter";
+import { stockTransferFields } from "@shared/stockTransferHeaders";
 
 export default function StockTransfers(props: StockTransfersProps) {
+  const state = useStockTransfersState(props);
   const {
     refetch,
     isError,
@@ -41,7 +44,7 @@ export default function StockTransfers(props: StockTransfersProps) {
     totalValue,
     transfers,
     updateNotesMutation,
-  } = useStockTransfersState(props);
+  } = state;
 
   const exportColumns: RowsExportColumn<StockTransferRow>[] = [
     ...(hideVoucherNotes ? [] : [{ header: "Voucher", value: (t: StockTransferRow) => t.voucherNumber }]),
@@ -122,6 +125,18 @@ export default function StockTransfers(props: StockTransfersProps) {
           ) : undefined
         }
       />
+
+      <div
+        className="flex flex-wrap gap-1 rounded-lg border bg-card p-2"
+        role="toolbar"
+        aria-label="Stock transfer column controls"
+      >
+        {stockTransferFields
+          .filter((field) => !(hideVoucherNotes && (field === "voucher" || field === "notes")))
+          .map((field) => (
+            <StockTransferColumnFilter key={field} state={state} field={field} />
+          ))}
+      </div>
 
       {/* Table */}
       {isLoading ? (

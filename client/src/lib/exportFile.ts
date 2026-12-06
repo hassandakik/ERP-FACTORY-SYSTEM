@@ -107,6 +107,8 @@ export interface DownloadFromUrlOptions {
   signal?: AbortSignal;
   /** Prefer `fileName` even when the server names the file. */
   preferLocalFileName?: boolean;
+  /** Recheck the visible report scope after reading and validating the file. */
+  assertCurrent?: () => void;
 }
 
 /**
@@ -145,6 +147,7 @@ export async function downloadFromUrl(url: string, options: DownloadFromUrlOptio
   }
   const serverName = fileNameFromContentDisposition(response.headers.get("Content-Disposition"));
   const resolvedName = preferLocalFileName ? fileName : (serverName ?? fileName);
+  options.assertCurrent?.();
   downloadBlob(blob, resolvedName);
   return resolvedName;
 }

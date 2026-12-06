@@ -95,6 +95,13 @@ vi.mock("@tanstack/react-query", () => ({
     };
     return { isPending: false, mutate: vi.fn(execute), mutateAsync: vi.fn(execute) };
   },
+  useInfiniteQuery: () => ({
+    data: { pages: [{ values: [], nextOffset: null }] },
+    isLoading: false,
+    hasNextPage: false,
+    fetchNextPage: vi.fn(),
+    isFetchingNextPage: false,
+  }),
 }));
 vi.mock("react-hook-form", () => ({
   useForm: () => harness.formApi,
@@ -255,6 +262,7 @@ describe("Daybook page behavior", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     sessionStorage.clear();
+    harness.erpPages.hiddenErpCostFields = [];
     harness.apiRequest.mockResolvedValue({ ok: true, json: async () => ({}) });
     harness.loadAllVouchers.mockResolvedValue([
       {
@@ -277,8 +285,19 @@ describe("Daybook page behavior", () => {
     expect(screen.getByRole("heading", { name: "Daybook" })).toBeInTheDocument();
     expect(screen.getByTestId("daybook-table")).toHaveTextContent("detailed:2");
     expect(screen.getByTestId("pagination-total")).toHaveTextContent("2");
+    expect(screen.getByTestId("daybook-column-mobile-date")).toBeInTheDocument();
+    expect(screen.getByTestId("daybook-column-mobile-type")).toBeInTheDocument();
+    expect(screen.getByTestId("daybook-column-mobile-description")).toBeInTheDocument();
+    expect(screen.getByTestId("daybook-column-mobile-amount")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "View 2" }));
     expect(screen.getByTestId("details-dialog")).toHaveTextContent("J-2");
+  });
+
+  it("does not mount amount facets when Daybook amounts are hidden", () => {
+    harness.erpPages.hiddenErpCostFields = ["daybook_amounts"];
+    render(<Daybook user={{ role: "Admin" }} />);
+    expect(screen.queryByTestId("daybook-column-mobile-amount")).toBeNull();
+    expect(screen.getByTestId("daybook-column-mobile-description")).toBeInTheDocument();
   });
 
   it("navigates sales edits to POS and journal edits to the correct voucher tab", () => {

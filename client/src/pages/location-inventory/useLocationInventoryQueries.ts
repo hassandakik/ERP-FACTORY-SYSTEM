@@ -101,9 +101,14 @@ export function useLocationInventoryQueries({
     selectedLocationLocal && fromDate
       ? locationInventoryFullUrl(selectedLocationLocal.id, `asOfDate=${encodeURIComponent(fromDate)}`)
       : null;
-  const { data: openingInventoryData = [], isLoading: openingInventoryLoading } = useQuery<InventoryItem[]>({
+  const {
+    data: openingInventoryRows,
+    isLoading: openingInventoryLoading,
+    isSuccess: openingInventoryReady,
+  } = useQuery<InventoryItem[]>({
     queryKey: openingInventoryUrl ? [openingInventoryUrl] : [],
     enabled: !!openingInventoryUrl && !!companyId,
+    placeholderData: undefined,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   });
@@ -112,9 +117,14 @@ export function useLocationInventoryQueries({
     selectedLocationLocal && asOfDate
       ? locationInventoryFullUrl(selectedLocationLocal.id, `asOfDate=${encodeURIComponent(asOfDate)}`)
       : null;
-  const { data: closingInventoryData = [], isLoading: closingInventoryLoading } = useQuery<InventoryItem[]>({
+  const {
+    data: closingInventoryRows,
+    isLoading: closingInventoryLoading,
+    isSuccess: closingInventoryReady,
+  } = useQuery<InventoryItem[]>({
     queryKey: closingInventoryUrl ? [closingInventoryUrl] : [],
     enabled: !!closingInventoryUrl && !!companyId,
+    placeholderData: undefined,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   });
@@ -159,7 +169,11 @@ export function useLocationInventoryQueries({
   // queryFn always resolves to a flat array of inventory rows.
   const allInventoryData = Array.isArray(allInventoryRaw) ? allInventoryRaw : [];
 
-  const { data: allNegativeStock = [], isLoading: negativeStockLoading, isError: negativeStockError } = useQuery<NegativeInventoryRow[]>({
+  const {
+    data: allNegativeStock = [],
+    isLoading: negativeStockLoading,
+    isError: negativeStockError,
+  } = useQuery<NegativeInventoryRow[]>({
     queryKey: companyId ? ["/api/inventory/negative", companyId] : [],
     queryFn: async () => {
       const res = await fetch("/api/inventory/negative", { credentials: "include" });
@@ -182,6 +196,14 @@ export function useLocationInventoryQueries({
     staleTime: 5 * 60 * 1000,
   });
 
+  // Treat the historical movement inputs as a pair. A rejected or malformed
+  // opening response must not turn a valid closing count into a fabricated increase.
+  const movementReady =
+    openingInventoryReady &&
+    closingInventoryReady &&
+    Array.isArray(openingInventoryRows) &&
+    Array.isArray(closingInventoryRows);
+
   return {
     canManageWhatsapp,
     waChats,
@@ -190,9 +212,9 @@ export function useLocationInventoryQueries({
     locationsLoading,
     inventoryData,
     inventoryLoading,
-    openingInventoryData,
+    openingInventoryData: movementReady ? openingInventoryRows : [],
     openingInventoryLoading,
-    closingInventoryData,
+    closingInventoryData: movementReady ? closingInventoryRows : [],
     closingInventoryLoading,
     allInventoryData,
     allInventoryLoading,

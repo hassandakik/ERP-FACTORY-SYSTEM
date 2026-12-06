@@ -14,9 +14,13 @@ interface VoucherEntry {
   companyId?: number;
   debit: number;
   credit: number;
+  runningBalance: number;
 }
 
 export interface LedgerVouchersData {
+  companyId: number;
+  startDate: string;
+  endDate: string;
   account: {
     id: number;
     code: string;

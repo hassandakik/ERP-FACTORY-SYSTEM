@@ -3,6 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { companies, locations } from "@shared/schema";
 import { requireAuth, requireNonPOS } from "../auth";
 import { db } from "../db";
+import { requireRetailLocationScope } from "./pos/retailLocationAccess";
 import { getErrorMessage } from "../lib/httpHandlers";
 import { getRetailDashboard, runRetailAudit } from "../services/retail/retailReporting";
 import {
@@ -110,6 +111,17 @@ async function validateLocation(companyId: number, locationId?: number): Promise
   if (!location) throw new Error("Retail report location is not active or does not belong to the selected company");
 }
 
+async function reportLocation(req: Request, res: Response, companyId: number, companyWide = false) {
+  const requested = parseOptionalPositiveInteger(req.query.locationId);
+  const scope = await requireRetailLocationScope(req, res, companyId, requested);
+  if (!scope) return null;
+  if (scope.role === "POS" || (companyWide && scope.locations)) {
+    res.status(403).json({ message: "This report requires company-wide Retail access." });
+    return null;
+  }
+  return { locationId: scope.locations?.[0] ?? requested };
+}
+
 export function registerRetailReportingRoutes(app: Express): void {
   app.get("/api/retail/reporting/dashboard", requireAuth, requireNonPOS, async (req, res) => {
     try {
@@ -120,7 +132,9 @@ export function registerRetailReportingRoutes(app: Express): void {
       const defaultFrom = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
       const from = parseDate(req.query.from, defaultFrom);
       const to = parseDate(req.query.to, now);
-      const locationId = parseOptionalPositiveInteger(req.query.locationId);
+      const scope = await reportLocation(req, res, companyId);
+      if (!scope) return;
+      const { locationId } = scope;
       const slowMovingDays = parseOptionalPositiveInteger(req.query.slowMovingDays) ?? 60;
       const limit = Math.min(parseOptionalPositiveInteger(req.query.limit) ?? 10, 50);
 
@@ -137,7 +151,9 @@ export function registerRetailReportingRoutes(app: Express): void {
     try {
       const companyId = await requireRetailCompany(req, res);
       if (!companyId) return;
-      const filters = variantReportFilters(req, companyId);
+      const scope = await reportLocation(req, res, companyId);
+      if (!scope) return;
+      const filters = { ...variantReportFilters(req, companyId), locationId: scope.locationId };
       await validateLocation(companyId, filters.locationId);
       const rows = await getRetailStockReport(filters);
       if (req.query.format === "csv") return sendCsv(res, "retail-stock", toCsv(rows, STOCK_REPORT_COLUMNS));
@@ -151,7 +167,9 @@ export function registerRetailReportingRoutes(app: Express): void {
     try {
       const companyId = await requireRetailCompany(req, res);
       if (!companyId) return;
-      const filters = variantReportFilters(req, companyId);
+      const scope = await reportLocation(req, res, companyId);
+      if (!scope) return;
+      const filters = { ...variantReportFilters(req, companyId), locationId: scope.locationId };
       if (filters.from && filters.to && filters.from >= filters.to) {
         return res.status(400).json({ message: "Report start date must be before end date" });
       }
@@ -168,6 +186,7 @@ export function registerRetailReportingRoutes(app: Express): void {
     try {
       const companyId = await requireRetailCompany(req, res);
       if (!companyId) return;
+      if (!(await reportLocation(req, res, companyId, true))) return;
       res.json(await runRetailAudit(companyId));
     } catch (error) {
       res.status(500).json({ message: getErrorMessage(error) });
@@ -178,25 +197,30 @@ export function registerRetailReportingRoutes(app: Express): void {
     try {
       const companyId = await requireRetailCompany(req, res);
       if (!companyId) return;
+      if (!(await reportLocation(req, res, companyId, true))) return;
       const audit = await runRetailAudit(companyId);
-      res.status(audit.ready ? 200 : 409).json({
-        ready: audit.ready,
-        blockingErrors: audit.errors,
-        warnings: audit.warnings,
-        checks: {
-          posToStock: !audit.issues.some((issue) => issue.code === "duplicate_pos_deductions"),
-          returnsToStock: !audit.issues.some((issue) => issue.code === "return_stock_restoration"),
-          transferConservation: !audit.issues.some((issue) => issue.code === "transfer_conservation"),
-          inventoryToMovementHistory: !audit.issues.some(
-            (issue) => issue.code === "incorrect_inventory_totals" || issue.code === "movement_chain_break"
-          ),
-          variantIntegrity: !audit.issues.some(
-            (issue) => issue.code === "duplicate_barcodes" || issue.code === "orphan_variants"
-          ),
-        },
-      });
+      sendRetailReadiness(res, audit);
     } catch (error) {
       res.status(500).json({ message: getErrorMessage(error) });
     }
+  });
+}
+
+function sendRetailReadiness(res: Response, audit: Awaited<ReturnType<typeof runRetailAudit>>) {
+  res.status(audit.ready ? 200 : 409).json({
+    ready: audit.ready,
+    blockingErrors: audit.errors,
+    warnings: audit.warnings,
+    checks: {
+      posToStock: !audit.issues.some((issue) => issue.code === "duplicate_pos_deductions"),
+      returnsToStock: !audit.issues.some((issue) => issue.code === "return_stock_restoration"),
+      transferConservation: !audit.issues.some((issue) => issue.code === "transfer_conservation"),
+      inventoryToMovementHistory: !audit.issues.some(
+        (issue) => issue.code === "incorrect_inventory_totals" || issue.code === "movement_chain_break"
+      ),
+      variantIntegrity: !audit.issues.some(
+        (issue) => issue.code === "duplicate_barcodes" || issue.code === "orphan_variants"
+      ),
+    },
   });
 }

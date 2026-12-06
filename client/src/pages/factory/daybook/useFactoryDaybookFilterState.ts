@@ -210,6 +210,7 @@ export function useFactoryDaybookFilterState() {
     toast,
     navigate,
     routePrefix,
+    companyId: selectedCompany?.id,
     currentUser,
     isAdminOrOwner,
     initialDaybookStateRef,

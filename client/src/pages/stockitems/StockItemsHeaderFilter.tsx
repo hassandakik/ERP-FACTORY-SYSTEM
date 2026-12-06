@@ -45,7 +45,8 @@ export function StockItemsHeaderFilter({
     model.setHeaderFilterQuery(encodeStockItemHeaders(next) ?? "");
   }
   function apply(selection?: HeaderSelection) {
-    const next = { ...filters, filters: { ...filters.filters } };
+    const next = { ...filters, filters: { ...filters.filters }, conditions: { ...filters.conditions } };
+    delete next.conditions[field];
     if (selection) next.filters[field] = selection;
     else delete next.filters[field];
     return save(next);
@@ -55,6 +56,23 @@ export function StockItemsHeaderFilter({
       label={stockItemHeaderLabels[field]}
       testId={`stock-column-filter-${surface}-${field}`}
       selection={filters.filters[field]}
+      condition={
+        field === "name"
+          ? {
+              kind: "text",
+              current: filters.conditions?.name,
+              save: (condition) => {
+                const next = {
+                  ...filters,
+                  filters: { ...filters.filters },
+                  conditions: { ...filters.conditions, name: condition },
+                };
+                delete next.filters.name;
+                return save(next);
+              },
+            }
+          : undefined
+      }
       sort={filters.sort?.field === field ? filters.sort.direction : undefined}
       onApply={apply}
       onSort={(direction) => save({ ...filters, sort: direction ? { field, direction } : undefined })}
