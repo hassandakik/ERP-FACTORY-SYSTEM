@@ -24,6 +24,7 @@ export default function FactoryLoadingDispatchReport() {
     orderId,
     query,
     recordLabel,
+    reportScope,
     report,
     valid,
   } = useFactoryLoadingDispatchReportState();
@@ -173,9 +174,13 @@ export default function FactoryLoadingDispatchReport() {
               </section>
             )}
 
-            <FactoryLoadingDispatchArticleComparison report={report} />
+            <FactoryLoadingDispatchArticleComparison report={report} routeScope={reportScope} />
 
-            <FactoryLoadingDispatchBaleManifest report={report} formatDisplayDateTime={formatDisplayDateTime} />
+            <FactoryLoadingDispatchBaleManifest
+              report={report}
+              routeScope={reportScope}
+              formatDisplayDateTime={formatDisplayDateTime}
+            />
 
             {(
               [

@@ -108,3 +108,11 @@ Name, Items and Total Qty (BL) use shared typed column menus across the full aut
 A separate permission-gated displayed-groups Excel contains only Name, Items and Total Qty (BL), in the table order. Legacy full-location Excel, per-group PDF, row drilldowns, POS export permissions, historical movement, posted valuation, and Avg Rate/Total Value display are unchanged. This does not qualify cost-column filtering or the historical overview.
 
 Four focused local tests passed, including a 510-group mounted phone/desktop fixture with a late match, −6.75 BL displayed and projected to the export, no-match controls, the original drilldown selection, and location/role/mode checks. The full production/browser/export permission suite remains outstanding.
+
+### Factory → Sales → Loading Dispatch Report (article comparison and verified manifest)
+
+The Article Comparison supports all seven headers. The Verified Bale Manifest supports Trip (overall report only), Bale Reference, Article, Product, KG and Scanned by. Scanned at keeps the existing timezone-aware display without a new date rule. The same scrollable table and headers are available on a phone. A separate filter scope binds the company/route, order, truck, and closure revision. Rendered blank expected quantities stay distinct from numeric zero, barcodes stay text, and earlier closures without a saved manifest do not gain inferred bale rows.
+
+The comparison and manifest filters operate on the complete authorized report section, not its separately capped Activity list. This is only an on-screen view: the full canonical print sections and the existing secured full-report workbook keep their original rows, order and scope. Filtered screen rows are excluded from printing when an alternate full section is present. The optional no-cost post-close workbook is separate and unchanged.
+
+Five focused local tests covered the loaded criteria/scope and both mounted report tables at 540 articles and 640 bales, including a late barcode with leading zeros, blank versus zero, preserved complete print markup, signed-revision scope and unavailable archived manifests. Physical phone, print preview, permission and release verification remain outstanding.
