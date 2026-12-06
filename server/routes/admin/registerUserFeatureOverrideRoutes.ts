@@ -36,9 +36,9 @@ import {
   getUserFeatureOverrides,
   replaceUserFeatureOverrides,
   withLockedCompanyMember,
+  type OverrideTransaction,
   type UserFeatureOverrideChange,
 } from "../../services/security/userFeatureOverrideStore";
-import type { DbTransaction } from "../../db";
 import * as schema from "./userManagementWriteSchemas";
 
 const INELIGIBLE_MESSAGES = {
@@ -147,7 +147,7 @@ function firstRefusal(role: string, overrides: readonly UserFeatureOverride[]): 
 }
 
 /** One audit row per change, in the caller's transaction. */
-async function auditChanges(tx: DbTransaction, input: SaveInput, changes: readonly UserFeatureOverrideChange[]) {
+async function auditChanges(tx: OverrideTransaction, input: SaveInput, changes: readonly UserFeatureOverrideChange[]) {
   for (const change of changes) {
     await logAudit(
       {

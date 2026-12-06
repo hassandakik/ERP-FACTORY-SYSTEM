@@ -20,6 +20,9 @@ export {
   type StoredUserFeatureOverride,
 } from "./userFeatureOverrideReader";
 
+/** The transaction withLockedCompanyMember hands to its callback. */
+export type OverrideTransaction = DbTransaction;
+
 /** The person's role in the company, or null when they are not a member. */
 export async function companyMemberRole(companyId: number, userId: string): Promise<string | null> {
   const [membership] = await db
@@ -38,7 +41,7 @@ export async function companyMemberRole(companyId: number, userId: string): Prom
 export async function withLockedCompanyMember<T>(
   companyId: number,
   userId: string,
-  work: (tx: DbTransaction, role: string | null) => Promise<T>
+  work: (tx: OverrideTransaction, role: string | null) => Promise<T>
 ): Promise<T> {
   return db.transaction(async (tx) => {
     const [membership] = await tx
