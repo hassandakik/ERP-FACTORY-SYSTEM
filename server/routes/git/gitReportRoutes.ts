@@ -5,7 +5,7 @@
  * Express resolves first-match, so that order is behaviour.
  */
 import { applyLoadedColumnHeaders, loadedColumnFacet, searchLoadedColumnFacet } from "@shared/loadedColumnHeaders";
-import { trackingColumnContract, trackingColumnValues } from "@shared/trackingColumnHeaders";
+import { trackingColumnContract, trackingColumnKinds, trackingColumnValues } from "@shared/trackingColumnHeaders";
 import type { Express, Request, Response } from "express";
 import { logger } from "../../lib/logger";
 import { requireAuth, requireRole } from "../../auth";
@@ -152,7 +152,13 @@ export function registerGitReportRoutes(app: Express) {
       const facets = buildGitFacets(enriched);
       const existingMatches = sortGitRows(applyGitTableFilters(enriched, listingQuery), listingQuery.sort);
       if (trackingColumnContract.isField(headerField)) {
-        const values = loadedColumnFacet(existingMatches, headers, trackingColumnValues, headerField);
+        const values = loadedColumnFacet(
+          existingMatches,
+          headers,
+          trackingColumnValues,
+          headerField,
+          trackingColumnKinds
+        );
         res.setHeader("Cache-Control", "private, no-store");
         res.json(searchLoadedColumnFacet(values, String(headerSearch), Number(headerOffset)));
         return;
@@ -160,7 +166,7 @@ export function registerGitReportRoutes(app: Express) {
       const filtered =
         req.query.headerFilters === undefined
           ? existingMatches
-          : applyLoadedColumnHeaders(existingMatches, headers, trackingColumnValues);
+          : applyLoadedColumnHeaders(existingMatches, headers, trackingColumnValues, trackingColumnKinds);
       const summary = buildGitTableSummary(filtered);
       const asOf = new Date().toISOString();
 

@@ -33,7 +33,11 @@ export function ContainerTableHeader({
         )}
         {colVis.company && <TableHead className="w-[120px] font-bold h-9 text-white">Company</TableHead>}
         {colVis.shopName && <TableHead className="w-[100px] font-bold h-9 text-white">Shop Name</TableHead>}
-        {colVis.eta && <TableHead className="w-[100px] font-bold h-9 text-white">ETA DAS</TableHead>}
+        {colVis.eta && (
+          <TableHead className="w-[100px] font-bold h-9 text-white">
+            {renderColumnHeader?.("eta") ?? "ETA DAS"}
+          </TableHead>
+        )}
         {colVis.cost && <TableHead className="w-[85px] font-bold text-right h-9 text-white">Cost ($)</TableHead>}
         {colVis.freight && <TableHead className="w-[70px] font-bold text-center h-9 text-white">Freight</TableHead>}
         {colVis.truckNo && (

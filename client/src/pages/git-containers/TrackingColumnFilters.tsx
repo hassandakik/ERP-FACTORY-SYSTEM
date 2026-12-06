@@ -5,20 +5,22 @@ import type { HeaderSelection, HeaderValue } from "@shared/columnHeaderFilters";
 import {
   trackingColumnContract,
   trackingColumnFields,
+  trackingColumnKinds,
   trackingColumnLabels,
   trackingColumnValues,
   type TrackingColumnField,
 } from "@shared/trackingColumnHeaders";
 import type { EnrichedContainerRow, OtwColId } from "./gitContainerTypes";
 
-const visibility: Partial<Record<TrackingColumnField, OtwColId>> = {
+const visibility: Record<Exclude<TrackingColumnField, "container">, OtwColId> = {
   supplier: "supplier",
+  eta: "eta",
   truck: "truckNo",
   location: "location",
 };
 
 export function visibleTrackingHeaderFields(colVis: Record<OtwColId, boolean>) {
-  return trackingColumnFields.filter((field) => field === "container" || colVis[visibility[field]!]);
+  return trackingColumnFields.filter((field) => field === "container" || colVis[visibility[field]]);
 }
 
 export function TrackingColumnFilter({
@@ -48,9 +50,23 @@ export function TrackingColumnFilter({
       trigger={<span className={surface === "desktop" ? "text-white" : undefined}>{trackingColumnLabels[field]}</span>}
       testId={`tracking-column-${surface}-${field}`}
       selection={filters.filters[field]}
+      condition={{
+        kind: trackingColumnKinds[field],
+        current: filters.conditions?.[field],
+        save: (condition) => {
+          const next = {
+            ...filters,
+            filters: { ...filters.filters },
+            conditions: { ...filters.conditions, [field]: condition },
+          };
+          delete next.filters[field];
+          return save(next);
+        },
+      }}
       sort={filters.sort?.field === field ? filters.sort.direction : undefined}
       onApply={(selection?: HeaderSelection) => {
-        const next = { ...filters, filters: { ...filters.filters } };
+        const next = { ...filters, filters: { ...filters.filters }, conditions: { ...filters.conditions } };
+        delete next.conditions[field];
         if (selection) next.filters[field] = selection;
         else delete next.filters[field];
         return save(next);

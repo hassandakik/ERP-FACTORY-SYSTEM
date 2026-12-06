@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
-import { TrackingRowsExport } from "@/pages/git-containers/TrackingColumnFilters";
-import type { EnrichedContainerRow } from "@/pages/git-containers/gitContainerTypes";
+import {
+  TrackingColumnFilter,
+  TrackingRowsExport,
+  visibleTrackingHeaderFields,
+} from "@/pages/git-containers/TrackingColumnFilters";
+import type { EnrichedContainerRow, OtwColId } from "@/pages/git-containers/gitContainerTypes";
 
 const activeCompanyRows = [{ containerNo: "LATE" }, { containerNo: "EARLY" }] as EnrichedContainerRow[];
 
@@ -27,4 +31,34 @@ describe("Tracking header export scope", () => {
         .disabled
     ).toBe(true);
   });
+});
+
+it("only offers ETA when visible, and exports the exact date-only field unchanged", () => {
+  expect(visibleTrackingHeaderFields({} as Record<OtwColId, boolean>)).not.toContain("eta");
+  const fields = visibleTrackingHeaderFields({ eta: true } as Record<OtwColId, boolean>);
+  expect(fields).toEqual(["container", "eta"]);
+  const rows = [{ containerNumber: "X", eta: "2028-02-29" }] as EnrichedContainerRow[];
+  const result = TrackingRowsExport({ rows, fields, ready: true, allCompanies: false });
+  const etaColumn = result?.props.columns.find((column: { header: string }) => column.header === "ETA DAS");
+  expect(etaColumn?.value(rows[0])).toBe("2028-02-29");
+});
+
+it("shares the typed condition across desktop and mobile and replaces checkbox selections on that column", () => {
+  let query: string | null = '{"filters":{"eta":{"mode":"include","values":[null]}}}';
+  const root = {
+    field: "eta" as const,
+    scope: "company1",
+    queryUrl: "/api/git/containers",
+    onChange: (next: string | null) => {
+      query = next;
+    },
+  };
+  const desktop = TrackingColumnFilter({ ...root, query, surface: "desktop" });
+  expect(desktop.props.condition.kind).toBe("date");
+  desktop.props.condition.save({ operator: "equals", value: "2028-02-29" });
+  const mobile = TrackingColumnFilter({ ...root, query, surface: "mobile" });
+  expect(mobile.props.condition.current).toEqual({ operator: "equals", value: "2028-02-29" });
+  expect(mobile.props.selection).toBeUndefined();
+  mobile.props.onApply();
+  expect(query).toBeNull();
 });
