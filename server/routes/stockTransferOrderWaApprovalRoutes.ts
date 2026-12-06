@@ -16,6 +16,7 @@ import { BATCH_STATE_CHANGED, actor, admins, errorResponse, groupPattern, idOf, 
 import { registerStockTransferOrderWaDeliveryRoutes } from "./registerStockTransferOrderWaDeliveryRoutes";
 import { z } from "zod";
 import { emptyBody, emptyQuery, stringParam, validateRequest, validatedInput, type RequestSchemas } from "../lib/validateRequest";
+import { isPrivilegedRole } from "../lib/privilegedRoles";
 
 // The handlers keep their own value checks and messages.
 const settingsInput = {
@@ -54,7 +55,7 @@ export function registerStockTransferOrderWaApprovalRoutes(app: Express) {
       ]);
       const wa = await getWaSettings();
       return res.json({ settings: s.rows[0] || {enabled:false,approvalGroupChatId:null,authorizedPhoneE164:null},
-        destinations: d.rows, groups: g.rows, canConfigure: ["Admin","Owner","Developer"].includes(a.role), connected: Boolean(wa?.enabled && wa.instanceId && wa.apiToken), webhookConfigured: webhookTokenIsConfigured(), executionEnabled: stockTransferOrderWaExecutionEnabled(), deliveryEnabled: stockTransferOrderWaDeliveryEnabled() });
+        destinations: d.rows, groups: g.rows, canConfigure: isPrivilegedRole(a.role), connected: Boolean(wa?.enabled && wa.instanceId && wa.apiToken), webhookConfigured: webhookTokenIsConfigured(), executionEnabled: stockTransferOrderWaExecutionEnabled(), deliveryEnabled: stockTransferOrderWaDeliveryEnabled() });
     } catch(e) { return errorResponse(res, e); }
   });
   registerStockTransferOrderWaReadinessRoutes(app);

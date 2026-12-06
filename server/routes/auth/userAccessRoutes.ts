@@ -9,6 +9,7 @@ import { z } from "zod";
 import { userCompanyRoles, userLocationCashAccounts, userLocations, userPreferences } from "@shared/schema";
 import { and, eq } from "drizzle-orm";
 import { registerUserLocationPreferenceRoutes } from "./registerUserLocationPreferenceRoutes";
+import { isPrivilegedRole } from "../../lib/privilegedRoles";
 
 // requireAuth has already refused a :companyId that is not a positive integer.
 const userCompanyParams = z.strictObject({ userId: stringParam, companyId: stringParam });
@@ -88,7 +89,7 @@ export function registerUserAccessRoutes(app: Express) {
   app.get("/api/user-location-cash-accounts/:userId/:companyId", requireAuth, async (req, res) => {
     try {
       const { currentRole } = req.session;
-      if (!currentRole || !["Admin", "Owner", "Developer"].includes(currentRole)) {
+      if (!currentRole || !isPrivilegedRole(currentRole)) {
         return res.status(403).json({ message: "Admin access required" });
       }
       const { userId, companyId: companyIdStr } = req.params;

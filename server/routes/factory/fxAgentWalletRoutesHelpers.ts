@@ -4,10 +4,11 @@ import { sql } from "drizzle-orm";
 import { db } from "../../db";
 import { getClientDate } from "../../lib/dateUtils";
 import { toMoney } from "../../lib/money";
+import { PRIVILEGED_ROLE_LIST } from "../../lib/privilegedRoles";
 
 export const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-export const ROLES = ["Admin", "Owner", "Developer"] as const;
+export const ROLES = PRIVILEGED_ROLE_LIST;
 
 export function company(req: Request) {
   return Number(req.session.factoryCompanyId || req.session.currentCompanyId || 0);

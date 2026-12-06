@@ -53,6 +53,9 @@ export const RATCHET_CHECKS = {
     ],
   },
   "god-file-boundaries": { commands: [vitest("tests/god-file-boundaries.test.ts")] },
+  "layering-debt-ratchet": {
+    commands: [[node, "scripts/audit-layering-debt-ratchet.mjs"], vitest("tests/layering-debt-ratchet.test.ts")],
+  },
   "i18n-audit-policy": { commands: [[node, "scripts/verify-i18n-audit-classifier.mjs"]] },
   "i18n-phase14-baseline": { commands: [[node, "scripts/audit-i18n.mjs"]] },
   "i18n-phase9-final-release": { commands: [[node, "scripts/verify-final-i18n-baseline.mjs"]] },

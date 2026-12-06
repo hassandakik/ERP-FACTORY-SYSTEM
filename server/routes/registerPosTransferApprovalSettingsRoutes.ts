@@ -7,6 +7,7 @@ import { emptyQuery, validateRequest, type RequestSchemas } from "../lib/validat
 import { z } from "zod";
 import { getActiveCompanyPermissionContext } from "../services/security/activeCompanyPermissionContext";
 import { fetchGreenApiChats, getGreenInstanceState, getWaSettings } from "../services/whatsappService";
+import { isPrivilegedRole } from "../lib/privilegedRoles";
 
 type NoCostItem = { stockItemName: string; sourceLocationName: string; quantity: number };
 
@@ -52,7 +53,7 @@ export function registerPosTransferApprovalSettingsRoutes(app: Express) {
   app.get("/api/settings/pos-transfer-approval", requireAuth, async (req, res) => {
     try {
       const actor = await context(req);
-      if (!["Admin", "Owner", "Developer"].includes(actor.role)) return res.sendStatus(403);
+      if (!isPrivilegedRole(actor.role)) return res.sendStatus(403);
       const [settings, users, groups] = await Promise.all([
         pool.query(
           'SELECT user_id AS "userId", group_id AS "groupId" FROM pos_transfer_approval_settings WHERE company_id=$1',
@@ -85,7 +86,7 @@ export function registerPosTransferApprovalSettingsRoutes(app: Express) {
     async (req, res) => {
       try {
         const actor = await context(req);
-        if (!["Admin", "Owner", "Developer"].includes(actor.role)) return res.sendStatus(403);
+        if (!isPrivilegedRole(actor.role)) return res.sendStatus(403);
         const userId: unknown = req.body?.userId;
         const groupId: unknown = req.body?.groupId;
         if (userId !== null && (typeof userId !== "string" || !userId.trim() || userId.length > 200)) {
@@ -134,7 +135,7 @@ export function registerPosTransferApprovalSettingsRoutes(app: Express) {
   app.get("/api/settings/pos-transfer-approval/delivery-health", requireAuth, async (req, res) => {
     try {
       const actor = await context(req);
-      if (!["Admin", "Owner", "Developer"].includes(actor.role)) return res.sendStatus(403);
+      if (!isPrivilegedRole(actor.role)) return res.sendStatus(403);
       const saved = await pool.query(
         'SELECT s.user_id AS "userId", grp.name AS "groupName", grp.chat_id AS "chatId" ' +
           "FROM pos_transfer_approval_settings s " +

@@ -24,6 +24,7 @@ import { sql, type SQL } from "drizzle-orm";
 import type { PgTable } from "drizzle-orm/pg-core";
 import type { DeletedItemRow } from "./permanent-delete";
 import { toMoney } from "../../../lib/money";
+import { PRIVILEGED_ROLES } from "../../../lib/privilegedRoles";
 
 // The soft-deleted rows each type lists in Deleted Items (see ./list.ts).
 // Wave 18 (B): suppliers are company-owned (suppliers.company_id), so they
@@ -116,7 +117,7 @@ export async function isInDeletedItems(type: string, itemId: number, companyId: 
  * undone), each one runs in one transaction with its audit row (the row as it
  * was and the dependent rows removed with it), scoped to the active company.
  */
-export const PERMANENT_DELETE_ROLES = new Set(["Admin", "Owner", "Developer"]);
+export const PERMANENT_DELETE_ROLES = new Set<string>(PRIVILEGED_ROLES);
 
 /** The row as it is, for the audit (null when it is gone). */
 export async function snapshotRow(

@@ -1,12 +1,8 @@
 name: Native Builds
 
 on:
-  pull_request:
-    branches:
-      - main
+  # Cost control: weekly schedule, desktop release tags and manual dispatch only.
   push:
-    branches:
-      - main
     tags:
       - desktop-v*
   schedule:

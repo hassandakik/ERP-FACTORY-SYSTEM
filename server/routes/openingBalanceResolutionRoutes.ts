@@ -7,8 +7,9 @@ import { requireAuth, requireNonPOS } from "../auth";
 import { normalizeOpeningBalanceCurrency } from "../services/accounting/openingBalanceCurrency";
 import { storage } from "../storage";
 import { ownKey } from "../lib/sqlTextGuards";
+import { PRIVILEGED_ROLES } from "../lib/privilegedRoles";
 
-const ALLOWED_ROLES = new Set(["Admin", "Owner", "Developer"]);
+const ALLOWED_ROLES = new Set<string>(PRIVILEGED_ROLES);
 
 // Shape only: the handler checks the entity type and id, and
 // normalizeOpeningBalanceCurrency keeps the amount, currency and rate rules.

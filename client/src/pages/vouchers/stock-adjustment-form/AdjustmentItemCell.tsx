@@ -1,8 +1,6 @@
-// Extracted from ./AdjustmentSpreadsheet.tsx
 import type { StockAdjustmentFormModel } from "./useStockAdjustmentFormModel";
-import type { Dispatch } from "react";
-import type { SetStateAction } from "react";
-import type { RefObject } from "react";
+import type { Dispatch, RefObject, SetStateAction } from "react";
+import { useUnmountSafeTimeout } from "@/hooks/use-unmount-safe-timeout";
 
 export function AdjustmentItemCell({
   activeAdjustmentRow,
@@ -48,6 +46,7 @@ export function AdjustmentItemCell({
   adjustmentHighlightedIndex: number;
   adjustmentFields: { model: StockAdjustmentFormModel }["model"]["adjustmentFields"];
 }) {
+  const later = useUnmountSafeTimeout(); // blur/Enter focus work is dropped if the row unmounts first
   return (
     <div className="flex-1 min-w-[120px] border-r h-9 sm:h-10">
       <input
@@ -71,7 +70,7 @@ export function AdjustmentItemCell({
         }}
         onBlur={() => {
           const focusIdAtBlur = adjustmentFocusIdRef.current;
-          setTimeout(() => {
+          later(() => {
             if (adjustmentFocusIdRef.current === focusIdAtBlur) {
               setActiveAdjustmentRow(null);
               setAdjustmentSearchTerm("");
@@ -113,14 +112,10 @@ export function AdjustmentItemCell({
                 stockAdjustmentForm.setValue(`entries.${index}.rate`, item.averageRate || "0");
                 setAdjustmentSearchTerm("");
                 setShowAdjustmentSidebar(false);
-                setTimeout(() => {
-                  const qty = document.querySelector(
-                    `[data-testid="input-adjustment-qty-${index}"]`
-                  ) as HTMLInputElement;
-                  if (qty) {
-                    qty.focus();
-                    qty.select();
-                  }
+                later(() => {
+                  const qty = document.querySelector<HTMLInputElement>(`[data-testid="input-adjustment-qty-${index}"]`);
+                  qty?.focus();
+                  qty?.select();
                 }, 50);
               }
             }

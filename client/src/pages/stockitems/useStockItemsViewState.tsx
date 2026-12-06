@@ -21,6 +21,7 @@ export function useStockItemsViewState({ stockItems }: { stockItems: StockItemsM
     searchTerm,
     setSearchTerm,
     debouncedSearch,
+    headerFilterQuery,
     selectedGroupFilter,
     setSelectedGroupFilter,
     selectedGradeFilter,
@@ -139,9 +140,9 @@ export function useStockItemsViewState({ stockItems }: { stockItems: StockItemsM
       )}
     </>
   );
-  const activeSelectFilterCount = [selectedGroupFilter, selectedGradeFilter, selectedCategoryFilter].filter(
-    (value) => value !== null
-  ).length;
+  const activeSelectFilterCount =
+    [selectedGroupFilter, selectedGradeFilter, selectedCategoryFilter].filter((value) => value !== null).length +
+    (headerFilterQuery ? 1 : 0);
   return {
     activeSelectFilterCount,
     aliasMap,
