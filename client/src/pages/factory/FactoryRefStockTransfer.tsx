@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { apiRequest } from "@/lib/queryClient";
+import { confirmAction } from "@/components/ConfirmHost";
 import { MAX_FACTORY_TRANSFER_REFS, parseFactoryTransferColumn,
   type FactoryTransferInput, type FactoryTransferReceipt } from "@shared/factoryRefStockTransfer";
 
@@ -19,7 +20,7 @@ const BASE = "/api/factory/ref-stock-transfers";
 type Options = { locations: { id: number; name: string }[]; businessDate: string };
 const errorMessage = (error: unknown) => error instanceof Error ? error.message : String(error);
 async function downloadRows(filename: string, rows: FactoryLostBaleRow[]) {
-  const XLSX = (await import("xlsx-js-style")).default;
+  const XLSX = await import("@/lib/excelHelper");
   const sheet = XLSX.utils.aoa_to_sheet([
     ["REF CODE", "Article", "Product", "Weight (kg)", "Validation", "Last known location", "Status"],
     ...rows.map(row => [row.reference, row.articleCode ?? "", row.productName ?? "", row.weightKg ?? "", row.error ?? "", row.locationName ?? "", row.status ?? ""]),
@@ -27,16 +28,16 @@ async function downloadRows(filename: string, rows: FactoryLostBaleRow[]) {
   sheet["!cols"] = [{ wch: 24 }, { wch: 18 }, { wch: 36 }, { wch: 16 }, { wch: 60 }, { wch: 28 }, { wch: 18 }];
   const workbook = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(workbook, sheet, "REF codes");
-  XLSX.writeFile(workbook, filename + ".xlsx");
+  await XLSX.writeFile(workbook, filename + ".xlsx");
 }
 async function readReferences(file: File) {
   if (file.size > 10 * 1024 * 1024) throw new Error("The spreadsheet must be under 10 MB.");
   if (/\.csv$/i.test(file.name)) return parseFactoryTransferColumn(await file.text());
-  const XLSX = (await import("xlsx-js-style")).default;
-  const workbook = XLSX.read(await file.arrayBuffer(), { type: "array" });
+  const XLSX = await import("@/lib/excelHelper");
+  const workbook = await XLSX.read(file);
   const sheet = workbook.Sheets[workbook.SheetNames[0]];
   if (!sheet) throw new Error("No worksheet found.");
-  const rows = XLSX.utils.sheet_to_json<string[]>(sheet, { header: 1, raw: false, defval: "" });
+  const rows = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, defval: "" });
   return parseFactoryTransferColumn(rows.map(row => String(row[0] ?? "")).join("\n"));
 }
 export function useRefTransferOptions(companyId: number) {
@@ -91,9 +92,9 @@ export default function FactoryRefStockTransfer({ companyId, options }: { compan
   }
   async function confirmTransfer() {
     if (!preview || invalidCount || busy) return;
-    if (!window.confirm(preview.kind === "lost"
+    if (!(await confirmAction({ title: preview.kind === "lost"
       ? "Mark " + preview.rows.length + " bales LOST? Their book value remains unchanged."
-      : "Move " + preview.rows.length + " bales to the destination?")) return;
+      : "Move " + preview.rows.length + " bales to the destination?" }))) return;
     setBusy(true); setError("");
     try {
       const response = await apiRequest("POST", BASE + (preview.kind === "lost" ? "/lost/confirm" : "/confirm"), { ...preview.input, requestId: preview.requestId });
@@ -104,7 +105,7 @@ export default function FactoryRefStockTransfer({ companyId, options }: { compan
     } catch (err) { setError(errorMessage(err)); } finally { setBusy(false); }
   }
   async function reverseTransfer(receipt: FactoryTransferReceipt) {
-    if (busy || !window.confirm("Reverse all " + receipt.items.length + " REF codes in this transfer?")) return;
+    if (busy || !(await confirmAction({ title: "Reverse all " + receipt.items.length + " REF codes in this transfer?" }))) return;
     setBusy(true); setError("");
     try {
       const response = await apiRequest("POST", BASE + "/reverse", { expectedCompanyId: companyId, voucherNumber: receipt.voucherNumber });
@@ -143,7 +144,7 @@ export default function FactoryRefStockTransfer({ companyId, options }: { compan
           <div className="flex flex-wrap items-center gap-3">
             <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm">
               <Upload className="h-4 w-4" /> Import Excel / CSV
-              <input aria-label="Import Excel REF codes" className="sr-only" type="file" accept=".xlsx,.xls,.csv" onChange={async e => {
+              <input aria-label="Import Excel REF codes" className="sr-only" type="file" accept=".xlsx,.csv" onChange={async e => {
                 const file = e.target.files?.[0]; e.target.value = "";
                 if (!file) return;
                 setBusy(true); reset();
