@@ -366,6 +366,8 @@ describe("bale cost from pressing and stock entry", () => {
 
   it("costs a stock-entry bale with no mix at its production price per bale", async () => {
     const { statusCode, body } = await call("POST /api/factory/stock-entry", {
+      // The Beirut Port location policy reads the caller's real company role.
+      session: { userId: String(supervisorId) },
       body: { items: [{ productId, qty: 2, weightPerBaleKg: "25" }], erpLocationId: locationId, entryDate: today },
     });
     expect({ statusCode, message: body?.message }).toEqual({ statusCode: 200, message: undefined });
