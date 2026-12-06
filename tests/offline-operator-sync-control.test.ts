@@ -23,6 +23,7 @@ import { cleanupTestData, closeTestServer, seedTestData, setupTestApp, type Test
 const PREFIX = "p10sync";
 let ctx: TestContext;
 let agent: ReturnType<typeof request.agent>;
+let app: Awaited<ReturnType<typeof setupTestApp>>;
 
 function control(body: Record<string, unknown>) {
   return agent.post("/api/edge/operator/sync-control").send({ password: "testpassword123", ...body });
@@ -33,7 +34,11 @@ beforeAll(async () => {
   // every business write stays refused.
   edge.config = { mode: "lan", primary: false, siteId: SITE, writeMode: "read-only" };
   ctx = await seedTestData(PREFIX);
-  agent = request.agent(await setupTestApp({ edgeBoundary: true }));
+  // Mounted in server/index.ts order: edge boundary first, then the app-wide
+  // origin guard and CSRF middleware, which therefore never see the operator
+  // routes; the routes check both themselves.
+  app = await setupTestApp({ edgeBoundary: true, csrfProtection: true });
+  agent = request.agent(app);
   expect(
     (await agent.post("/api/auth/login").send({ username: `${PREFIX}_testuser`, password: "testpassword123" })).status
   ).toBe(200);
@@ -90,6 +95,40 @@ describe("Phase 10 pause / resume on the factory LAN server", () => {
         ctx.userId,
         ctx.companyId,
       ]);
+    }
+  });
+
+  // The edge boundary is registered before the app-wide origin guard and CSRF
+  // middleware, so the operator write must apply both itself.
+  it("refuses a cross-site request and a request without the session's CSRF token", async () => {
+    const browser = request.agent(app);
+    await browser.post("/api/auth/login").send({ username: `${PREFIX}_testuser`, password: "testpassword123" });
+    await browser.post("/api/auth/set-company").send({ companyId: ctx.companyId });
+    // A short reason fails validation (400) once the request is past the guards,
+    // so nothing here changes the pause state.
+    const body = { password: "testpassword123", action: "pause", reason: "short" };
+
+    const crossSite = await browser
+      .post("/api/edge/operator/sync-control")
+      .set("Origin", "https://attacker.example")
+      .send(body);
+    expect(crossSite.status).toBe(403);
+    expect(crossSite.body.code).toBe("CSRF_ORIGIN_MISMATCH");
+
+    const previous = process.env.CSRF_ENFORCE;
+    process.env.CSRF_ENFORCE = "1";
+    try {
+      const token = (await browser.get("/api/csrf-token")).body.csrfToken;
+      expect(token).toMatch(/^[0-9a-f]{64}$/);
+      const missing = await browser.post("/api/edge/operator/sync-control").send(body);
+      expect(missing.status).toBe(403);
+      expect(missing.body.code).toBe("CSRF_TOKEN_MISMATCH");
+
+      const withToken = await browser.post("/api/edge/operator/sync-control").set("X-CSRF-Token", token).send(body);
+      expect(withToken.status).toBe(400);
+    } finally {
+      if (previous === undefined) delete process.env.CSRF_ENFORCE;
+      else process.env.CSRF_ENFORCE = previous;
     }
   });
 });

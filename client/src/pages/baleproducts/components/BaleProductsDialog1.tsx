@@ -33,6 +33,7 @@ export function BaleProductsDialog1({ model }: { model: Model }) {
     hideAvgRate,
     hideSellingPriceBP,
     categories,
+    sources,
     editProductMutation,
     deleteProductMutation,
   } = model;
@@ -50,6 +51,7 @@ export function BaleProductsDialog1({ model }: { model: Model }) {
       articleCode?: string;
       weightPerBaleKg?: number | null;
       categoryId?: number | null;
+      source?: string | null;
       description?: string;
       productionPrice?: string;
       sellingPrice?: string;
@@ -68,6 +70,8 @@ export function BaleProductsDialog1({ model }: { model: Model }) {
 
     const categoryId = editForm.categoryId ? Number(editForm.categoryId) : null;
     if (categoryId !== (editingProduct.categoryId ?? null)) payload.categoryId = categoryId;
+    const source = editForm.source.trim() || null;
+    if (source !== (editingProduct.source ?? null)) payload.source = source;
 
     const description = editForm.description.trim();
     if (description !== (editingProduct.description ?? "")) payload.description = description;
@@ -182,6 +186,20 @@ export function BaleProductsDialog1({ model }: { model: Model }) {
                 ))}
               </SelectContent>
             </Select>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="edit-product-source">Source</Label>
+            <Input
+              id="edit-product-source"
+              value={editForm.source}
+              onChange={(event) => setEditForm({ ...editForm, source: event.target.value })}
+              placeholder="Choose or type a source"
+              list="edit-product-sources"
+              data-testid="input-edit-product-source"
+            />
+            <datalist id="edit-product-sources">
+              {sources.map((source) => <option key={source} value={source} />)}
+            </datalist>
           </div>
           <div className="space-y-2">
             <Label>Grade</Label>

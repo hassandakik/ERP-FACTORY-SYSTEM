@@ -118,6 +118,7 @@ export function BalesHistorySection({
           <SelectItem value="PRESSED">Pressed</SelectItem>
           <SelectItem value="FINALIZED">Finalized</SelectItem>
           <SelectItem value="IN_STOCK">In Stock</SelectItem>
+          <SelectItem value="LOST">Lost</SelectItem>
           <SelectItem value="RESERVED">Reserved</SelectItem>
           <SelectItem value="SOLD">Sold</SelectItem>
           <SelectItem value="REPACKED">Repacked</SelectItem>

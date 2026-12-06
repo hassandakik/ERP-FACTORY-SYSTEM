@@ -11,9 +11,10 @@ import { getAccessibleCompanyIds } from "../security/companyAccessBoundary";
 import { COST_CENTER_ERP_PAGE_KEY } from "../middleware/costCenterErpPageAccess";
 import { toMoney } from "../lib/money";
 import { assertSqlAlias } from "../lib/sqlTextGuards";
+import { PRIVILEGED_ROLES } from "../lib/privilegedRoles";
 const READ = new Set(["Developer", "Owner", "Admin", "Manager"]);
 
-const WRITE = new Set(["Developer", "Owner", "Admin"]);
+const WRITE = new Set<string>(PRIVILEGED_ROLES);
 
 // Keep both current-company and consolidated exports aligned with the report tabs.
 export const COST_CENTER_EXPORT_VIEWS = ["summary", "activity", "departments", "accounts", "months"] as const;

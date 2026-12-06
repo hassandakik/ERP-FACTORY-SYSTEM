@@ -1,5 +1,6 @@
 import { getErrorDetails } from "@shared/errorUtils";
 import { useState, useRef } from "react";
+import { useFactoryOperationalLocations } from "@/hooks/useFactoryOperationalLocations";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Upload, Download, FileSpreadsheet } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -34,7 +35,7 @@ export function ImportBalesTab() {
   const modeApiRequest = getApiRequest(appMode);
 
   const { data: locations } = useQuery<Location[]>({ queryKey: ["/api/locations"] });
-  const activeLocations = (locations || []).filter((l) => l.active);
+  const { options: activeLocations } = useFactoryOperationalLocations(locations, selectedLocationId, setSelectedLocationId);
 
   const downloadTemplate = async () => {
     const headers = ["ITEM NAME", "WEIGHT", "ITEM BARCODE", "QUANTITY", "PRODUCTION DATE", "REF NUMBER"];
@@ -181,7 +182,7 @@ export function ImportBalesTab() {
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
           <p className="text-sm text-muted-foreground mb-1.5">Warehouse Location</p>
-          <Select value={selectedLocationId} onValueChange={setSelectedLocationId}>
+          <Select value={selectedLocationId} onValueChange={setSelectedLocationId} disabled={activeLocations.length <= 1}>
             <SelectTrigger {...IMPORT_LOCATION_TRIGGER}>
               <SelectValue placeholder="Select Location..." />
             </SelectTrigger>

@@ -4,6 +4,8 @@ import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
+import { authorizeFactoryPageAccess, sendFactoryAccessDenied } from "../../../lib/factoryAccessControl";
+import { getActiveCompanyPermissionContext } from "../../../services/security/activeCompanyPermissionContext";
 import { factoryCategories, factoryBaleProducts, factoryBales } from "@shared/schema";
 import { eq, and, inArray, isNull, not } from "drizzle-orm";
 import { amount, plus } from "./locationInventoryRoutesAmount";
@@ -26,6 +28,19 @@ function registerLocationInventoryReadRoutes(app: Express) {
       if (locationId === null) return res.status(400).json({ message: "Invalid id" });
       if (isNaN(locationId)) return res.status(400).json({ message: "Invalid location ID" });
 
+      const bookView = req.query.view === "book";
+      if (bookView) {
+        // POS-only access to the shared availability endpoint is not permission
+        // to browse all owned inventory or missing-stock records.
+        const decision = await authorizeFactoryPageAccess(req, "factory/location-inventory");
+        if (!decision.allowed) return sendFactoryAccessDenied(res, decision);
+        const context = await getActiveCompanyPermissionContext(req);
+        if (context.companyId !== companyId ||
+            (context.assignedLocationId !== null && context.assignedLocationId !== locationId)) {
+          return res.status(403).json({ message: "Location is outside your assigned factory inventory." });
+        }
+      }
+
       const bales = await db
         .select()
         .from(factoryBales)
@@ -33,7 +48,7 @@ function registerLocationInventoryReadRoutes(app: Express) {
           and(
             eq(factoryBales.companyId, companyId),
             eq(factoryBales.erpLocationId, locationId),
-            eq(factoryBales.status, "IN_STOCK"),
+            bookView ? inArray(factoryBales.status, ["IN_STOCK", "LOST"]) : eq(factoryBales.status, "IN_STOCK"),
             isNull(factoryBales.deletedAt),
             not(hasCurrentBaleOrder(companyId))
           )
@@ -86,6 +101,9 @@ function registerLocationInventoryReadRoutes(app: Express) {
           sellingPrice: string;
           productionPrice: number;
           referenceNumbers: string[];
+          lostCount?: number;
+          lostWeight?: number;
+          availableBaleCount?: number;
         }
       >();
 
@@ -102,11 +120,17 @@ function registerLocationInventoryReadRoutes(app: Express) {
           : b.category || null;
         const categoryId = product?.categoryId || null;
         const refNum: string = b.referenceNumber || "";
+        const lost = b.status === "LOST";
         if (existing) {
           existing.quantity = plus(existing.quantity, qty);
           existing.totalWeight = plus(existing.totalWeight, weight);
           existing.totalCost = plus(existing.totalCost, productionPrice);
           existing.baleCount += 1;
+          if (bookView) {
+            existing.lostCount = (existing.lostCount ?? 0) + (lost ? 1 : 0);
+            existing.lostWeight = plus(existing.lostWeight ?? 0, lost ? weight : 0);
+            existing.availableBaleCount = (existing.availableBaleCount ?? 0) + (lost ? 0 : 1);
+          }
           if (refNum) existing.referenceNumbers.push(refNum);
         } else {
           grouped.set(groupKey, {
@@ -125,6 +149,7 @@ function registerLocationInventoryReadRoutes(app: Express) {
             sellingPrice,
             productionPrice,
             referenceNumbers: refNum ? [refNum] : [],
+            ...(bookView ? { lostCount: lost ? 1 : 0, lostWeight: lost ? weight : 0, availableBaleCount: lost ? 0 : 1 } : {}),
           });
         }
       }

@@ -58,6 +58,7 @@
     "audit:lint-ratchet": "node scripts/audit-lint-warnings.mjs",
     "audit:ux-consistency": "node scripts/audit-ux-module-consistency.mjs",
     "audit:ui-unification": "node scripts/audit-ui-unification-ratchet.mjs",
+    "audit:layering-debt": "node scripts/audit-layering-debt-ratchet.mjs",
     "audit:access-control-v2-routes": "node scripts/audit-access-control-v2-routes.mjs",
     "audit:security-posture": "node scripts/audit-security-posture.mjs",
     "verify:permissions-shadow-migration": "bash scripts/permissions/validate-shadow-migration.sh",
@@ -281,6 +282,7 @@
     "minimatch@>=7.0.0 <11.0.8": "^11.0.8",
     "glob@>=9.0.0 <14.0.6": "14.0.6",
     "cross-spawn@>=7.0.0 <7.1.0": "7.1.2",
+    "tar@<8.0.2": "8.1.2",
     "deepmerge": "file:vendor/secure-deepmerge",
     "typed-rest-client": {
       "qs": "6.16.1"

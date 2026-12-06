@@ -17,6 +17,7 @@ const products = [
     name: "Adult Shirts",
     nameAr: "قمصان",
     categoryId: 10,
+    source: "Europe",
     weightPerBaleKg: "45",
     productionPrice: "100",
     sellingPrice: "125",
@@ -31,6 +32,7 @@ const products = [
     name: "Baby Blankets",
     nameAr: "بطانيات",
     categoryId: 20,
+    source: "Canada",
     weightPerBaleKg: "50",
     productionPrice: "80",
     sellingPrice: "0",
@@ -222,6 +224,32 @@ describe("bale products page behavior", () => {
 
     fireEvent.click(screen.getByTestId("button-clear-search"));
     expect(screen.getByTestId("row-product-1")).toBeInTheDocument();
+  });
+
+  it("hides label color pills by default and toggles them through Actions", () => {
+    render(<BaleProducts />);
+    expect(screen.queryByTestId("quick-label-color-none-1")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("menu-toggle-product-colors"));
+    expect(screen.getByTestId("quick-label-color-none-1")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("menu-toggle-product-colors"));
+    expect(screen.queryByTestId("quick-label-color-none-1")).not.toBeInTheDocument();
+  });
+
+  it("shows and filters sources and edits source without changing category", async () => {
+    render(<BaleProducts />);
+    expect(screen.getByTestId("row-product-1")).toHaveTextContent("Europe");
+    expect(screen.getByTestId("row-product-2")).toHaveTextContent("Canada");
+    fireEvent.click(screen.getByRole("button", { name: "Canada" }));
+    expect(screen.queryByTestId("row-product-1")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "All sources" }));
+    fireEvent.click(screen.getByTestId("button-edit-product-1"));
+    fireEvent.change(screen.getByTestId("input-edit-product-source"), { target: { value: "France" } });
+    fireEvent.click(screen.getByTestId("button-save-edit-product"));
+    await waitFor(() =>
+      expect(harness.apiRequest).toHaveBeenCalledWith("POST", "/api/factory/bale-products/1/cascade-update", {
+        source: "France",
+      })
+    );
   });
 
   it("bulk hides selected active products and refreshes the product query", async () => {

@@ -59,12 +59,13 @@ describe("CI ownership", () => {
     expect(circle).toMatch(/branches:\s*\n\s*only:\s*main/);
   });
 
-  it("bridges CircleCI to the exact-head workflow that runs on main", () => {
+  it("bridges CircleCI to the exact-head Main Certification workflow", () => {
     const certification = read(MAIN_CERTIFICATION);
     const circle = read(CIRCLECI);
 
     expect(certification).toMatch(/^name: Main Certification$/m);
-    expect(certification).toMatch(/push:\s*\n\s*branches: \[main\]/);
+    // Run on demand since #3664 cut GitHub Actions minutes; it no longer reruns on every push.
+    expect(certification).toMatch(/^on:\s*\n(?:\s*#.*\n)*\s*workflow_dispatch:/m);
     expect(circle).toContain('run.name === "Main Certification"');
     expect(circle).not.toContain('run.name === "CI"');
   });

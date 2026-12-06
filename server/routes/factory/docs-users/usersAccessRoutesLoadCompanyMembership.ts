@@ -2,16 +2,14 @@
 import { db } from "../../../db";
 import { userCompanyRoles } from "@shared/schema";
 import { and, eq } from "drizzle-orm";
+import { isPrivilegedRole } from "../../../lib/privilegedRoles";
 
 export function requesterIsDeveloper(currentRole: unknown, requestRole: unknown): boolean {
   return currentRole === "Developer" || requestRole === "Developer";
 }
 
 export function canManageFactoryUsers(currentRole: unknown, requestRole: unknown): boolean {
-  return (
-    ["Admin", "Owner", "Developer"].includes(String(currentRole ?? "")) ||
-    ["Admin", "Developer"].includes(String(requestRole ?? ""))
-  );
+  return isPrivilegedRole(String(currentRole ?? "")) || ["Admin", "Developer"].includes(String(requestRole ?? ""));
 }
 
 export async function loadCompanyMembership(userId: string, companyId: number) {

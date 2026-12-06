@@ -13,11 +13,12 @@ export function BarcodeReferenceSummaryCard({
   baleInfo,
   result,
 }: {
-  labelPrint: LookupLabelPrint;
+  labelPrint: LookupLabelPrint | null;
   model: { model: BarcodeLookupModel }["model"];
   baleInfo: BaleInfo | null;
   result: ReferenceLookupResult;
 }) {
+  const reference = baleInfo?.referenceNumber || labelPrint?.referenceNumber || model.referenceLookup.variables || "";
   return (
     <div className="space-y-4 p-3 sm:p-5">
       <div className="grid grid-cols-2 gap-4 rounded-xl border border-slate-200/80 bg-slate-50/70 p-4 shadow-inner shadow-slate-100 dark:border-slate-600/30 dark:bg-slate-900/60 dark:shadow-none lg:grid-cols-4 lg:gap-5 lg:p-5">
@@ -29,7 +30,7 @@ export function BarcodeReferenceSummaryCard({
             className="break-all font-mono text-lg font-extrabold tracking-tight text-slate-900 dark:text-slate-50 sm:text-xl"
             data-testid="text-reference-number"
           >
-            {labelPrint.referenceNumber}
+            {reference}
           </p>
         </div>
         <div>
@@ -40,11 +41,11 @@ export function BarcodeReferenceSummaryCard({
             className="break-all font-mono text-base font-bold text-slate-900 dark:text-slate-50"
             data-testid="text-ref-article-code"
           >
-            {labelPrint.articleCode || "—"}
+            {labelPrint?.articleCode || baleInfo?.articleCode || result.product?.articleCode || "—"}
           </p>
           <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1" data-testid="text-ref-printed-at">
             <Clock className="h-3 w-3" />
-            {model.formatDateOnly(labelPrint.printedAt) ?? "N/A"}
+            {model.formatDateOnly(labelPrint?.printedAt) ?? "N/A"}
           </p>
         </div>
         <div>
@@ -56,7 +57,7 @@ export function BarcodeReferenceSummaryCard({
           </p>
           <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1" data-testid="text-ref-printed-by">
             <User className="h-3 w-3" />
-            {labelPrint.printedByName || labelPrint.printedByUserId || "Unknown"}
+            {labelPrint?.printedByName || labelPrint?.printedByUserId || "No printed label"}
           </p>
         </div>
         <div>
@@ -64,7 +65,7 @@ export function BarcodeReferenceSummaryCard({
             Pieces
           </p>
           <p className="font-mono text-xl font-bold text-slate-900 dark:text-slate-50" data-testid="text-ref-pieces">
-            {labelPrint.pieces ?? 1}
+            {labelPrint?.pieces ?? 1}
           </p>
         </div>
         {baleInfo?.workerName && (
@@ -85,13 +86,13 @@ export function BarcodeReferenceSummaryCard({
           <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.09em] text-slate-500 dark:text-slate-400">
             {baleInfo ? "Actual Weight" : "Approx. Weight"}
           </p>
-          {baleInfo && !baleInfo.archivedRecord && model.canChangeExistingRecords ? (
+          {baleInfo && baleInfo.status !== "LOST" && !baleInfo.archivedRecord && model.canChangeExistingRecords ? (
             <button
               className="group flex items-center gap-2 rounded-md text-left transition-colors hover:text-blue-600 focus-visible:outline-2 focus-visible:outline-blue-500 dark:hover:text-blue-300"
               onClick={() =>
                 model.setWeightEditBale({
                   id: baleInfo.id,
-                  referenceNumber: labelPrint.referenceNumber,
+                  referenceNumber: reference,
                   weightKg: baleInfo.weightKg,
                 })
               }
@@ -104,7 +105,7 @@ export function BarcodeReferenceSummaryCard({
             </button>
           ) : (
             <span className="font-mono text-xl font-extrabold tracking-tight">
-              {model.smartNum(baleInfo ? baleInfo.weightKg : labelPrint.approxWeightKg)} KG
+              {model.smartNum(baleInfo ? baleInfo.weightKg : labelPrint?.approxWeightKg ?? "0")} KG
             </span>
           )}
         </div>
@@ -128,19 +129,19 @@ export function BarcodeReferenceSummaryCard({
             {result.legacyMissingRecord ? "Legacy deleted bale record is missing — use Recover Missing Bale to reconcile it." : "No linked bale record — showing label-print details only."}
           </div>
         )}
-        {labelPrint.scannedAt ? (
+        {labelPrint?.scannedAt ? (
           <div className="ml-auto flex items-center gap-1.5 rounded-lg border border-emerald-500/25 bg-emerald-500/10 px-3 py-2 text-sm font-semibold text-emerald-700 dark:text-emerald-300">
             <CheckCircle2 className="h-4 w-4 text-green-500" />
             Scanned {model.formatDateOnly(labelPrint.scannedAt)}
           </div>
-        ) : model.canChangeExistingRecords && !baleInfo?.archivedRecord ? (
+        ) : labelPrint && model.canChangeExistingRecords && !baleInfo?.archivedRecord && baleInfo?.status !== "LOST" ? (
           <div className="ml-auto">
             <Button
               size="sm"
               variant="outline"
               className="h-10 rounded-lg border-blue-400/50 bg-blue-50/80 px-4 font-semibold text-blue-700 hover:bg-blue-100 dark:border-blue-400/40 dark:bg-blue-500/15 dark:text-blue-200 dark:hover:bg-blue-500/25"
               disabled={model.markScanned.isPending}
-              onClick={() => model.markScanned.mutate(labelPrint.referenceNumber)}
+              onClick={() => model.markScanned.mutate(reference)}
               data-testid="button-mark-scanned"
             >
               {model.markScanned.isPending ? "Scanning..." : "Mark as Scanned"}
@@ -151,6 +152,7 @@ export function BarcodeReferenceSummaryCard({
 
       {baleInfo && (
         <div className="flex flex-wrap items-start gap-x-8 gap-y-3 rounded-xl border border-indigo-100/70 bg-indigo-50/40 p-4 dark:border-indigo-300/15 dark:bg-indigo-400/5">
+          {result.locationInfo && <InfoRow label={baleInfo.status === "LOST" ? "Last known location" : "Location"} value={result.locationInfo.name} />}
           {(baleInfo.stockEntryDate || baleInfo.finalizedAt) && (
             <InfoRow
               label="Date Produced"

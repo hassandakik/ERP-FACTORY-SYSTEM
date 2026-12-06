@@ -37,6 +37,7 @@ export function createFactoryLocationProductRowRenderer(
   } = inventory;
   const col = (key: string) => !hiddenColumns.has(key);
   const renderProductRow = (prod: FactoryBaleProduct, testIdSuffix = "") => {
+    const availableBales = prod.availableBaleCount ?? (prod.baleCount - (prod.loadingCount ?? 0));
     const weightPerBale = prod.baleCount > 0 ? prod.totalWeight / prod.baleCount : 0;
     const isSelected = selections.has(prod.productId);
     const selection = selections.get(prod.productId);
@@ -86,6 +87,7 @@ export function createFactoryLocationProductRowRenderer(
         )}
         <td className="text-right px-3 font-mono whitespace-nowrap">
           <span>{prod.baleCount - (prod.loadingCount ?? 0)}</span>
+          {!proformaMode && !!prod.lostCount && <div className="text-xs font-medium text-amber-600 dark:text-amber-400 whitespace-normal leading-tight" title={`Lost weight: ${fmt(prod.lostWeight ?? 0)} KG`}>{prod.lostCount} lost<br />{availableBales} available</div>}
         </td>
         {proformaMode && (
           <td className="text-right px-3">
@@ -150,7 +152,7 @@ export function createFactoryLocationProductRowRenderer(
               >
                 <Package className="h-3.5 w-3.5" />
               </Button>
-              {canReprint && myAccess?.fullAccess && (
+              {availableBales > 0 && canReprint && myAccess?.fullAccess && (
                 <Button
                   size="icon"
                   variant="ghost"
@@ -162,14 +164,14 @@ export function createFactoryLocationProductRowRenderer(
                   <Tag className="h-3.5 w-3.5" />
                 </Button>
               )}
-              {canChangeExistingRecords && (
+              {availableBales > 0 && canChangeExistingRecords && (
                 <Button
                   size="icon"
                   variant="ghost"
                   className="h-7 w-7 text-destructive"
                   title="Remove bales"
                   onClick={() => {
-                    setDeleteProduct(prod);
+                    setDeleteProduct({ ...prod, baleCount: availableBales, quantity: availableBales, loadingCount: 0, totalWeight: prod.totalWeight - (prod.lostWeight ?? 0) });
                     setDeleteQty(1);
                     setDeleteDialogOpen(true);
                   }}

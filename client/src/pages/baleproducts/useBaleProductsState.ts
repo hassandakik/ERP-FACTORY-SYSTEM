@@ -10,6 +10,7 @@ import { useAppMode } from "@/contexts/AppModeContext";
 import { getApiRequest } from "@/lib/factoryApi";
 import { useLabelDesignColors } from "@/hooks/useLabelDesignColors";
 import { productMatchesSearch } from "@shared/factoryProductSearch";
+import { productSourceOptions } from "@shared/factoryProductSource";
 import type { FactoryBaleProduct, FactoryCategory } from "@shared/schema";
 import type { ImportPreviewRow } from "./types";
 import type { AuthMe, FactoryMyAccess } from "@shared/apiTypes";
@@ -36,6 +37,7 @@ export function useBaleProductsState() {
     articleCode: "",
     weightPerBaleKg: "",
     categoryId: "",
+    source: "",
     description: "",
     grade: "",
     productionPrice: "",
@@ -49,6 +51,7 @@ export function useBaleProductsState() {
   const [showNoColor, setShowNoColor] = useState(false);
   const [filterCategoryId, setFilterCategoryId] = useState<number | null>(null);
   const [filterWeight, setFilterWeight] = useState<string | null>(null);
+  const [filterSource, setFilterSource] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
@@ -63,6 +66,7 @@ export function useBaleProductsState() {
         articleCode: editingProduct.articleCode || "",
         weightPerBaleKg: editingProduct.weightPerBaleKg ? String(editingProduct.weightPerBaleKg) : "",
         categoryId: editingProduct.categoryId ? String(editingProduct.categoryId) : "",
+        source: editingProduct.source ?? "",
         description: editingProduct.description || "",
         grade: "",
         productionPrice:
@@ -122,6 +126,7 @@ export function useBaleProductsState() {
     enabled: Boolean(selectedCompany?.id),
   });
 
+  const sources = productSourceOptions(products ?? []);
   const categoryMap = new Map<number, string>();
   categories?.forEach((c) => categoryMap.set(c.id, c.name));
 
@@ -134,6 +139,7 @@ export function useBaleProductsState() {
     ?.filter((p) => !showZeroPrice || parseFloat(p.sellingPrice || "0") === 0)
     ?.filter((p) => !showNoColor || !p.labelDesignColor)
     ?.filter((p) => filterCategoryId === null || p.categoryId === filterCategoryId)
+    ?.filter((p) => filterSource === null || (p.source?.trim().toLowerCase() ?? "") === filterSource)
     ?.filter((p) => filterWeight === null || String(p.weightPerBaleKg) === filterWeight)
     ?.filter((p) => productMatchesSearch(p, searchQuery));
   const hiddenProducts = products?.filter((p) => p.active === false);
@@ -235,6 +241,8 @@ export function useBaleProductsState() {
     expandedGroups,
     fileInputRef,
     filterCategoryId,
+    filterSource,
+    sources,
     filterWeight,
     hiddenProducts,
     hideAvgRate,
@@ -264,6 +272,7 @@ export function useBaleProductsState() {
     setExpandedCategories,
     setExpandedGroups,
     setFilterCategoryId,
+    setFilterSource,
     setFilterWeight,
     setImportDialogOpen,
     setImportError,

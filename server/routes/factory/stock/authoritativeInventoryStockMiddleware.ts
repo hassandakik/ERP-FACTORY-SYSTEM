@@ -15,6 +15,9 @@ const authoritativeInventoryStockRateLimit = rateLimit({
 function isInventoryJsonTarget(req: Request): boolean {
   if (req.method !== "GET") return false;
   const suffix = req.path.replace(/\/+$/, "") || "/";
+  // The explicitly requested book report includes owned LOST stock. Never
+  // substitute it for the availability endpoints used by sales and loading.
+  if (suffix === "/" && req.query.view === "book") return false;
   return suffix === "/" || suffix === "/available";
 }
 

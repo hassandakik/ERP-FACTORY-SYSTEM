@@ -9,6 +9,7 @@ import { getErrorMessage } from "../../lib/httpHandlers";
 import { writeAuditEvent } from "../../services/audit";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
+import { isPrivilegedRole } from "../../lib/privilegedRoles";
 
 type ViewRow = { articleCode: string; itemName: string; sortOrder: number };
 type ViewSnapshot = { revision: number; rows: ViewRow[]; updatedAt: string };
@@ -105,7 +106,7 @@ export function registerFactoryMhdViewRoutes(app: Express, requireAuth: AuthMidd
       return res.json({
         ...readView(settings[0]?.extraSettings),
         products,
-        canEdit: ["Admin", "Owner", "Developer"].includes(String(req.user?.role ?? "")),
+        canEdit: isPrivilegedRole(String(req.user?.role ?? "")),
       });
     } catch (error) {
       return res.status(500).json({ message: getErrorMessage(error) });

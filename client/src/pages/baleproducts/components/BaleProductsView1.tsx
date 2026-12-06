@@ -9,7 +9,7 @@ import { BaleProductsView1Section } from "./BaleProductsView1Section";
 import { BaleProductsGroupedTable } from "./BaleProductsGroupedTable";
 import { BaleProductsFlatTable } from "./BaleProductsFlatTable";
 
-export function BaleProductsView1(props: { model: Model }) {
+export function BaleProductsView1(props: { model: Model; showColors: boolean }) {
   const {
     activeProducts,
     bulkToggleActiveMutation,
@@ -23,6 +23,8 @@ export function BaleProductsView1(props: { model: Model }) {
     distinctWeights,
     expandedGroups,
     filterCategoryId,
+    filterSource,
+    sources,
     filterWeight,
     groupedProducts,
     hiddenProducts,
@@ -38,6 +40,7 @@ export function BaleProductsView1(props: { model: Model }) {
     selectedIds,
     setEditingProduct,
     setFilterCategoryId,
+    setFilterSource,
     setFilterWeight,
     setSearchQuery,
     setSelectedIds,
@@ -60,6 +63,8 @@ export function BaleProductsView1(props: { model: Model }) {
         categories={categories}
         distinctWeights={distinctWeights}
         filterCategoryId={filterCategoryId}
+        filterSource={filterSource}
+        sources={sources}
         filterWeight={filterWeight}
         hiddenProducts={hiddenProducts}
         hideSellingPriceBP={hideSellingPriceBP}
@@ -69,6 +74,7 @@ export function BaleProductsView1(props: { model: Model }) {
         selectedHiddenIds={selectedHiddenIds}
         selectedIds={selectedIds}
         setFilterCategoryId={setFilterCategoryId}
+        setFilterSource={setFilterSource}
         setFilterWeight={setFilterWeight}
         setSearchQuery={setSearchQuery}
         setSelectedIds={setSelectedIds}
@@ -114,6 +120,7 @@ export function BaleProductsView1(props: { model: Model }) {
             hideSellingPriceBP={hideSellingPriceBP}
             mhd={mhd}
             toggleSelectId={toggleSelectId}
+            showColors={props.showColors}
             designColors={designColors}
             colorUpdateMutation={colorUpdateMutation}
             canEditProducts={canEditProducts}
@@ -156,6 +163,7 @@ export function BaleProductsView1(props: { model: Model }) {
                   <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
                     Category
                   </TableHead>
+                  <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Source</TableHead>
                   <TableHead className="w-[100px]"></TableHead>
                 </TableRow>
               </TableHeader>
@@ -178,6 +186,7 @@ export function BaleProductsView1(props: { model: Model }) {
                     <TableCell className="text-muted-foreground">
                       {product.categoryId ? categoryMap.get(product.categoryId) || "-" : "-"}
                     </TableCell>
+                    <TableCell className="text-muted-foreground">{product.source || "—"}</TableCell>
                     <TableCell>
                       {canChangeExistingRecords && (
                         <Button

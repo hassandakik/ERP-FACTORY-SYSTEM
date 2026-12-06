@@ -18,6 +18,8 @@
 import type { Express, Request, Response } from "express";
 import rateLimit from "express-rate-limit";
 import { requireAuth } from "../auth";
+import { csrfTokenGuard } from "../security/csrfProtection";
+import { originGuard } from "../security/originGuard";
 import { pool } from "../db";
 import { storage } from "../storage";
 import {
@@ -95,24 +97,33 @@ function cloudOperatorConsole() {
   }
 }
 
+// The edge boundary registers these routes before the app-wide origin guard and
+// CSRF middleware (server/index.ts), so each write mounts both itself.
 export function registerPhase10OperatorRoutes(app: Express, config: EdgeConfiguration) {
   if (config.mode === "lan") {
-    app.post("/api/edge/operator/sync-control", operatorWriteLimit, requireAuth, async (req, res) => {
-      res.setHeader("Cache-Control", "no-store");
-      try {
-        const { userId, companyId } = await operatorContext(req, ["Admin", "Owner"], req.body?.password);
-        await recordPhase10OperatorSyncControl(pool, {
-          siteId: String(config.siteId),
-          companyId,
-          userId,
-          action: req.body?.action,
-          reason: req.body?.reason,
-        });
-        return res.json(await readPhase10SyncControl(pool, String(config.siteId)));
-      } catch (error) {
-        return sendOperatorError(res, error, "EDGE_OPERATOR_SYNC_CONTROL_UNAVAILABLE");
+    app.post(
+      "/api/edge/operator/sync-control",
+      operatorWriteLimit,
+      originGuard,
+      csrfTokenGuard,
+      requireAuth,
+      async (req, res) => {
+        res.setHeader("Cache-Control", "no-store");
+        try {
+          const { userId, companyId } = await operatorContext(req, ["Admin", "Owner"], req.body?.password);
+          await recordPhase10OperatorSyncControl(pool, {
+            siteId: String(config.siteId),
+            companyId,
+            userId,
+            action: req.body?.action,
+            reason: req.body?.reason,
+          });
+          return res.json(await readPhase10SyncControl(pool, String(config.siteId)));
+        } catch (error) {
+          return sendOperatorError(res, error, "EDGE_OPERATOR_SYNC_CONTROL_UNAVAILABLE");
+        }
       }
-    });
+    );
     return;
   }
 
@@ -132,25 +143,32 @@ export function registerPhase10OperatorRoutes(app: Express, config: EdgeConfigur
     }
   });
 
-  app.post("/api/edge/operator/conflicts/decide", operatorWriteLimit, requireAuth, async (req, res) => {
-    res.setHeader("Cache-Control", "no-store");
-    const console = cloudOperatorConsole();
-    if (!console) return res.status(404).json({ code: "EDGE_OPERATOR_CONSOLE_DISABLED" });
-    try {
-      const { userId, companyId } = await operatorContext(req, ["Admin", "Developer"], req.body?.password);
-      if (companyId !== console.companyId) return res.status(403).json({ code: "EDGE_OPERATOR_COMPANY_MISMATCH" });
-      return res.json(
-        await decidePhase10Conflict(pool, {
-          siteId: console.siteId,
-          stream: req.body?.stream,
-          sequence: String(req.body?.sequence ?? ""),
-          decision: req.body?.decision,
-          userId,
-          reason: req.body?.reason,
-        })
-      );
-    } catch (error) {
-      return sendOperatorError(res, error, "EDGE_OPERATOR_DECISION_UNAVAILABLE");
+  app.post(
+    "/api/edge/operator/conflicts/decide",
+    operatorWriteLimit,
+    originGuard,
+    csrfTokenGuard,
+    requireAuth,
+    async (req, res) => {
+      res.setHeader("Cache-Control", "no-store");
+      const console = cloudOperatorConsole();
+      if (!console) return res.status(404).json({ code: "EDGE_OPERATOR_CONSOLE_DISABLED" });
+      try {
+        const { userId, companyId } = await operatorContext(req, ["Admin", "Developer"], req.body?.password);
+        if (companyId !== console.companyId) return res.status(403).json({ code: "EDGE_OPERATOR_COMPANY_MISMATCH" });
+        return res.json(
+          await decidePhase10Conflict(pool, {
+            siteId: console.siteId,
+            stream: req.body?.stream,
+            sequence: String(req.body?.sequence ?? ""),
+            decision: req.body?.decision,
+            userId,
+            reason: req.body?.reason,
+          })
+        );
+      } catch (error) {
+        return sendOperatorError(res, error, "EDGE_OPERATOR_DECISION_UNAVAILABLE");
+      }
     }
-  });
+  );
 }

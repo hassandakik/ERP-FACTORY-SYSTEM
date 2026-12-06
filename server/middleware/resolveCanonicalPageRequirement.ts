@@ -52,6 +52,9 @@ export function resolveCanonicalPageRequirement(
     return requirement("factory/analytics");
   }
 
+  if (hasPrefix(path, "/ref-stock-transfers")) {
+    return requirement("factory/vouchers", ["hide_tab_vouchers_transfer"]);
+  }
   if (hasPrefix(path, "/stock-query-report")) {
     return requirement("factory/stock-query");
   }

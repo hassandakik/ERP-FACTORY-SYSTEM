@@ -12,6 +12,7 @@ import {
   getPairPaymentHistory,
   listPaymentRelationships,
 } from "../../services/intercompany/paymentQueries";
+import { isPrivilegedRole } from "../../lib/privilegedRoles";
 
 const id = z.coerce.number().int().positive();
 const amount = z
@@ -76,7 +77,7 @@ function actor(req: Request): EditIdentity {
     !Number.isSafeInteger(companyId) ||
     companyId < 1 ||
     !req.session.userId ||
-    !["Owner", "Admin", "Developer"].includes(String(req.session.currentRole))
+    !isPrivilegedRole(String(req.session.currentRole))
   ) {
     throw new IntercompanyEditError(
       "IC_PAYMENT_FORBIDDEN",

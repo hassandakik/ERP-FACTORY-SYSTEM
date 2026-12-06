@@ -37,7 +37,7 @@ describe("factory location inventory", () => {
     } as never);
     let body: { totalWeight: number; totalCost: number; quantity: number }[] = [];
     await handler!(
-      { params: { locationId: "1" }, session: { factoryCompanyId: 7 } },
+      { params: { locationId: "1" }, query: {}, session: { factoryCompanyId: 7 } },
       { status: () => ({ json: () => undefined }), json: (b: typeof body) => (body = b) }
     );
 

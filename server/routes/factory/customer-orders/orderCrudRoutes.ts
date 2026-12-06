@@ -1,3 +1,4 @@
+import { factoryOperationalLocationRefusal } from "../../../services/factory/operationalLocationPolicy";
 import { logAudit } from "../../helpers/auditHelpers";
 import { orderAuditIdentifier } from "./orderAuditIdentifier";
 import { getErrorMessage } from "../../../lib/httpHandlers";
@@ -51,6 +52,10 @@ export function registerOrderCrudRoutes(app: Express) {
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 
         const parsed = insertCustomerOrderSchema.parse({ ...req.body, companyId, status: "DRAFT" });
+        if (parsed.locationId != null) {
+          const refusal = await factoryOperationalLocationRefusal(req, parsed.locationId);
+          if (refusal) return res.status(403).json({ message: refusal });
+        }
 
         // Guard and insert in one locked transaction. Guarding outside it let two
         // orders for the same proforma each read the last remaining slot.

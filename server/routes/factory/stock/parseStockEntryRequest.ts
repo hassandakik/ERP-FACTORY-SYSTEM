@@ -1,3 +1,4 @@
+import { factoryOperationalLocationRefusal } from "../../../services/factory/operationalLocationPolicy";
 // Extracted from ./registerStockEntryRoute.ts
 import type { Request, Response } from "express";
 import { isFactorySessionLocation } from "../../helpers/companyOwnership";
@@ -16,5 +17,7 @@ export async function parseStockEntryRequest(req: Request, res: Response) {
   if (!(await isFactorySessionLocation(req.session, erpLocationId))) {
     return { done: true as const, value: res.status(400).json({ message: "Location not found" }) };
   }
+  const refusal = await factoryOperationalLocationRefusal(req, erpLocationId);
+  if (refusal) return { done: true as const, value: res.status(403).json({ message: refusal }) };
   return { done: false as const, companyId, items, erpLocationId, mixBatchId, entryDate };
 }

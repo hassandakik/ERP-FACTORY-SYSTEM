@@ -11,6 +11,7 @@ import {
   recordSmartTransferImportFeedback,
   resetSmartTransferFeedback,
 } from "../../services/smartTransferFeedback";
+import { isPrivilegedRole } from "../../lib/privilegedRoles";
 
 const smartTransferPreviewSchema = z.object({
   destinationLocationId: z.coerce.number().int().positive(),
@@ -225,7 +226,7 @@ export function registerSmartTransferPreviewRoutes(app: Express) {
         const role = req.session.currentRole;
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         if (!userId) return res.status(401).json({ message: "Unauthorized" });
-        if (!["Admin", "Owner", "Developer"].includes(role || "")) {
+        if (!isPrivilegedRole(role || "")) {
           return res.status(403).json({ message: "Only admins can reset the smart transfer feedback baseline" });
         }
         const resetSessionId = await resetSmartTransferFeedback({ companyId, userId });

@@ -1,0 +1,201 @@
+import { useEffect, useState, type ReactNode } from "react";
+import { useInfiniteQuery, type QueryKey } from "@tanstack/react-query";
+import { ArrowDown, ArrowDownUp, ArrowUp, ChevronDown, Filter } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import type { HeaderSelection, HeaderValue } from "@shared/stockItemHeaderFilters";
+
+export type ColumnFilterOptionsPage = { values: HeaderValue[]; nextOffset: number | null };
+
+type ColumnFilterMenuProps = {
+  label: string;
+  selection?: HeaderSelection;
+  sort?: "asc" | "desc";
+  onApply: (selection?: HeaderSelection) => string | void;
+  onSort: (direction?: "asc" | "desc") => string | void;
+  queryKey: QueryKey;
+  loadOptions: (search: string, offset: number, signal: AbortSignal) => Promise<ColumnFilterOptionsPage>;
+  testId?: string;
+  trigger?: ReactNode;
+};
+
+const isChecked = (selection: HeaderSelection, value: HeaderValue) =>
+  selection.mode === "include" ? selection.values.includes(value) : !selection.values.includes(value);
+
+export function ColumnFilterMenu({
+  label,
+  selection,
+  sort,
+  onApply,
+  onSort,
+  queryKey,
+  loadOptions,
+  testId,
+  trigger,
+}: ColumnFilterMenuProps) {
+  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [draft, setDraft] = useState<HeaderSelection>({ mode: "exclude", values: [] });
+  const [message, setMessage] = useState("");
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(search), 250);
+    return () => clearTimeout(timer);
+  }, [search]);
+  const options = useInfiniteQuery({
+    queryKey: [...queryKey, debouncedSearch],
+    queryFn: ({ pageParam, signal }) => loadOptions(debouncedSearch, pageParam, signal),
+    enabled: open,
+    initialPageParam: 0,
+    getNextPageParam: (last) => last.nextOffset ?? undefined,
+  });
+  const values = [...new Set(options.data?.pages.flatMap((page) => page.values) ?? [])];
+  const Icon = selection ? Filter : sort === "asc" ? ArrowUp : sort === "desc" ? ArrowDown : ChevronDown;
+  function commit(result: string | void) {
+    if (result) setMessage(result);
+    else setOpen(false);
+  }
+
+  function toggle(value: HeaderValue) {
+    setDraft((old) => ({
+      mode: old.mode,
+      values: old.values.includes(value) ? old.values.filter((v) => v !== value) : [...old.values, value],
+    }));
+  }
+
+  return (
+    <Popover
+      open={open}
+      onOpenChange={(next) => {
+        if (next) {
+          setSearch("");
+          setDebouncedSearch("");
+          setDraft(selection ?? { mode: "exclude", values: [] });
+          setMessage("");
+        }
+        setOpen(next);
+      }}
+    >
+      <PopoverTrigger asChild>
+        <Button
+          type="button"
+          variant={selection || sort ? "secondary" : "ghost"}
+          size="sm"
+          data-testid={testId}
+          className="h-8 gap-1 px-2"
+          aria-label={`Filter ${label}${selection ? " (filtered)" : ""}${sort ? ` (sorted ${sort === "asc" ? "ascending" : "descending"})` : ""}`}
+        >
+          {trigger ?? label}
+          <Icon size={15} aria-hidden="true" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent
+        align="start"
+        aria-label={`${label} column filter`}
+        className="w-72 max-w-[calc(100vw-1rem)] space-y-2"
+      >
+        <div className="flex flex-wrap gap-1" aria-label={`Sort ${label}`}>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => commit(onSort("asc"))}
+            aria-pressed={sort === "asc"}
+          >
+            <ArrowDownUp size={14} aria-hidden="true" /> A to Z
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => commit(onSort("desc"))}
+            aria-pressed={sort === "desc"}
+          >
+            Z to A
+          </Button>
+          {sort && (
+            <Button type="button" size="sm" variant="ghost" onClick={() => commit(onSort())}>
+              Clear sort
+            </Button>
+          )}
+        </div>
+        <Input
+          aria-label={`Search ${label} values`}
+          placeholder="Search values…"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+        <div className="flex gap-1">
+          <Button type="button" variant="ghost" size="sm" onClick={() => setDraft({ mode: "exclude", values: [] })}>
+            Select all
+          </Button>
+          <Button type="button" variant="ghost" size="sm" onClick={() => setDraft({ mode: "include", values: [] })}>
+            Deselect all
+          </Button>
+        </div>
+        <div
+          className="max-h-52 overflow-auto rounded border p-1"
+          aria-label={`${label} values`}
+          aria-busy={options.isPending || options.isFetchingNextPage}
+        >
+          {options.isPending && (
+            <p role="status" className="p-2 text-sm">
+              Loading values…
+            </p>
+          )}
+          {options.isError && (
+            <Button type="button" variant="ghost" size="sm" onClick={() => void options.refetch()}>
+              Could not load values. Retry
+            </Button>
+          )}
+          {!options.isPending && !options.isError && values.length === 0 && (
+            <p className="p-2 text-sm">No values found</p>
+          )}
+          {values.map((value) => (
+            <label
+              key={value === null ? "null" : "v:" + value}
+              className="flex cursor-pointer items-start gap-2 break-words p-1 text-sm"
+            >
+              <input
+                type="checkbox"
+                className="mt-1 shrink-0"
+                checked={isChecked(draft, value)}
+                onChange={() => toggle(value)}
+              />
+              <span className="min-w-0">{value ?? "(Blanks)"}</span>
+            </label>
+          ))}
+          {options.hasNextPage && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => void options.fetchNextPage()}
+              disabled={options.isFetchingNextPage}
+            >
+              {options.isFetchingNextPage ? "Loading…" : "Load more values"}
+            </Button>
+          )}
+        </div>
+        {message && (
+          <p role="alert" className="text-sm text-destructive">
+            {message}
+          </p>
+        )}
+        <div className="flex justify-between gap-2">
+          <Button type="button" variant="ghost" size="sm" onClick={() => commit(onApply())}>
+            Clear filter
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            onClick={() => commit(onApply(draft.mode === "exclude" && !draft.values.length ? undefined : draft))}
+          >
+            Apply
+          </Button>
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}

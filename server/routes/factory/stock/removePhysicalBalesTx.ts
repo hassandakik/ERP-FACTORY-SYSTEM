@@ -67,6 +67,9 @@ export async function removePhysicalBalesTx(
         "Cannot physically delete a bale in a verified or finalized loading. Use the approved financial reversal first."
       );
     }
+    if (originalBale.status === "LOST") {
+      throw new PhysicalBaleDeletionError("Recover the lost bale before using Stock Removal. Lost stock is not a write-off.");
+    }
     if (["SOLD", "DISPATCHED"].includes(originalBale.status)) {
       throw new PhysicalBaleDeletionError(
         "Cannot physically delete a sold/dispatched bale. Use the controlled return process first."

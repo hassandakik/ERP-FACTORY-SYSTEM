@@ -104,7 +104,10 @@ export function useBaleProductsView1State({ model }: { model: Model }) {
     showNoColor,
     setShowNoColor,
     filterCategoryId,
+    filterSource,
+    sources,
     setFilterCategoryId,
+    setFilterSource,
     filterWeight,
     setFilterWeight,
     searchQuery,
@@ -146,6 +149,8 @@ export function useBaleProductsView1State({ model }: { model: Model }) {
     distinctWeights,
     expandedGroups,
     filterCategoryId,
+    filterSource,
+    sources,
     filterWeight,
     groupedProducts,
     hiddenProducts,
@@ -161,6 +166,7 @@ export function useBaleProductsView1State({ model }: { model: Model }) {
     selectedIds,
     setEditingProduct,
     setFilterCategoryId,
+    setFilterSource,
     setFilterWeight,
     setSearchQuery,
     setSelectedIds,
@@ -190,6 +196,7 @@ export function BaleProductsView1TableHeaderSection({
         </TableHead>
         <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Name</TableHead>
         <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Category</TableHead>
+        <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Source</TableHead>
         <TableHead className="text-right text-xs font-semibold text-muted-foreground uppercase tracking-wide">
           Wt/Bale (kg)
         </TableHead>

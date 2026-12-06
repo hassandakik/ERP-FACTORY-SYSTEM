@@ -1,3 +1,9 @@
+import { isStockItemHeaderField, parseStockItemHeaders } from "@shared/stockItemHeaderFilters";
+import {
+  stockItemHeaderConditions,
+  stockItemHeaderOrder,
+  stockItemHeaderValues,
+} from "../../../services/inventory/stockItemHeaderQuery";
 /**
  * stockGroupsItemsRoutes: StockItem endpoints.
  *
@@ -15,7 +21,7 @@ import { masterDataDbErrorResponse } from "../../../lib/masterDataDbError";
 import { requireAuth, requireNonPOS } from "../../../auth";
 import { logAudit } from "../../_helpers";
 import { stockItems, insertStockItemSchema } from "@shared/schema";
-import { eq, and, or, asc, sql, isNull, ilike, type SQL } from "drizzle-orm";
+import { eq, and, or, sql, isNull, ilike, type SQL } from "drizzle-orm";
 import { toMoney } from "../../../lib/money";
 import {
   finishStockItemEditCaptureTx,
@@ -72,7 +78,36 @@ export function registerStockItemRoutes(app: Express) {
       } else if (active === "false") {
         conditions.push(eq(stockItems.active, false));
       }
-      const where = and(...conditions);
+      const headers = parseStockItemHeaders(req.query.headerFilters);
+      if (!headers) return res.status(400).json({ message: "Invalid stock item column filters" });
+      if (req.query.headerField !== undefined) {
+        if (!isStockItemHeaderField(req.query.headerField)) {
+          return res.status(400).json({ message: "Invalid stock item column" });
+        }
+        const rawOffset = req.query.headerOffset ?? "0";
+        const offset = typeof rawOffset === "string" && /^\d{1,6}$/.test(rawOffset) ? Number(rawOffset) : -1;
+        const search = req.query.headerSearch ?? "";
+        if (
+          offset < 0 ||
+          offset > 100000 ||
+          typeof search !== "string" ||
+          search.length > 500 ||
+          search.includes("\u0000")
+        ) {
+          return res.status(400).json({ message: "Invalid column value search" });
+        }
+        return res.json(
+          await stockItemHeaderValues({
+            baseConditions: conditions,
+            headers,
+            field: req.query.headerField,
+            search: search.trim(),
+            offset,
+          })
+        );
+      }
+
+      const where = and(...conditions, ...stockItemHeaderConditions(headers));
 
       const [{ total }] = await db
         .select({ total: sql<number>`count(*)::int` })
@@ -83,7 +118,7 @@ export function registerStockItemRoutes(app: Express) {
         .select()
         .from(stockItems)
         .where(where)
-        .orderBy(asc(stockItems.name), asc(stockItems.id))
+        .orderBy(...stockItemHeaderOrder(headers))
         .limit(pageSizeNum)
         .offset(offset);
 

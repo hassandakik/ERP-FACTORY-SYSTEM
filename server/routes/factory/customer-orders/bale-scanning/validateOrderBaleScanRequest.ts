@@ -1,5 +1,7 @@
+import { factoryOperationalLocationPolicy } from "../../../../services/factory/operationalLocationPolicy";
 // Extracted from ./scan.ts to keep that module under the source-size cap.
 import type { Request, Response } from "express";
+import { operationalLocationAllowed, BEIRUT_PORT_ONLY_MESSAGE } from "@shared/factoryOperationalLocation";
 import { parseId } from "../../../../lib/parseId";
 import { getCompanyBusinessDate } from "../../../../lib/dateUtils";
 import { db } from "../../../../db";
@@ -32,6 +34,9 @@ export async function validateOrderBaleScanRequest(req: Request, res: Response) 
     return { done: true as const, value: res.status(400).json({ message: "Location not found" }) };
   }
 
+  const locationPolicy = await factoryOperationalLocationPolicy(req);
+  if (!operationalLocationAllowed(locationPolicy, locationId)) return { done: true as const, value: res.status(403).json({ message: BEIRUT_PORT_ONLY_MESSAGE }) };
+
   const isPriorityScan = req.body.priorityScan === true;
   if (isPriorityScan && (req.body.allowBypassProforma === true || req.body.allowBypassOverload === true)) {
     return {
@@ -59,6 +64,9 @@ export async function validateOrderBaleScanRequest(req: Request, res: Response) 
     .where(and(eq(customerOrders.id, orderId), eq(customerOrders.companyId, companyId)));
   if (!order || order.deletedAt)
     return { done: true as const, value: res.status(404).json({ message: "Order not found" }) };
+  if (order.locationId != null && !operationalLocationAllowed(locationPolicy, order.locationId)) {
+    return { done: true as const, value: res.status(403).json({ message: BEIRUT_PORT_ONLY_MESSAGE }) };
+  }
   if (!["DRAFT", "LOADING", "PENDING_VERIFICATION"].includes(order.status)) {
     return {
       done: true as const,

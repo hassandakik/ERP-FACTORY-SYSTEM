@@ -1,3 +1,4 @@
+import { factoryOperationalLocationRefusal } from "../../../services/factory/operationalLocationPolicy";
 /**
  * factoryCustomerProformaRoutes: FactoryCustomerProformaLoading endpoints.
  *
@@ -33,6 +34,9 @@ export function registerFactoryCustomerProformaLoadingRoutes(app: Express) {
         if (!Number.isInteger(locationId) || locationId <= 0) {
           return res.status(400).json({ message: "locationId is required" });
         }
+
+        const refusal = await factoryOperationalLocationRefusal(req, locationId);
+        if (refusal) return res.status(403).json({ message: refusal });
 
         const result = await createLoadingFromProformaAtomically({
           companyId,

@@ -9,9 +9,10 @@ import { logger } from "../../lib/logger";
 import type { PressingReportFilters } from "@shared/pressingReportContracts";
 import { canEditPressingTargets } from "./pressingHourlyTargetRules";
 import { PRESSING_TIME_ZONE } from "@shared/pressingTimeZone";
+import { PRIVILEGED_ROLES } from "../../lib/privilegedRoles";
 
 // Individual worker history stays scoped. View Only can read company-wide reports but never correct scans.
-const MANAGER_ROLES = new Set(["Admin", "Owner", "Developer"]);
+const MANAGER_ROLES = new Set<string>(PRIVILEGED_ROLES);
 
 export type QueryCtx = { companyId: number; userId: string; supervisor: boolean; canCorrect: boolean };
 

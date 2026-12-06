@@ -3,6 +3,7 @@ import { sql } from "drizzle-orm";
 import type { DatabaseOrTransaction } from "../../db";
 import { toMoney } from "../../lib/money";
 import { classifyAccountType } from "./accountClassification";
+import { PRIVILEGED_ROLES } from "../../lib/privilegedRoles";
 
 /**
  * Accounts with history (wave 16 B, owner decision; re-audit section 10 HIGH).
@@ -44,7 +45,7 @@ const LINE_COLUMNS: ReadonlySet<AccountLineColumn> = new Set([
   "customer_id",
 ]);
 
-export const ACCOUNT_HISTORY_EDIT_ROLES: ReadonlySet<string> = new Set(["Admin", "Owner", "Developer"]);
+export const ACCOUNT_HISTORY_EDIT_ROLES: ReadonlySet<string> = new Set<string>(PRIVILEGED_ROLES);
 
 export const ACCOUNT_OPENING_CHANGE_FORBIDDEN_CODE = "ACCOUNT_OPENING_CHANGE_FORBIDDEN" as const;
 export const ACCOUNT_OPENING_CHANGE_FORBIDDEN_MESSAGE =

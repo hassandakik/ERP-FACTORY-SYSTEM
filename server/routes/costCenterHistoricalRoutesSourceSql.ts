@@ -10,6 +10,7 @@ import {
 } from "../services/security/activeCompanyPermissionContext";
 import { sumMoney, toMoney } from "../lib/money";
 import { reversalPairSql } from "./costCenterReportingRoutes";
+import { PRIVILEGED_ROLES } from "../lib/privilegedRoles";
 
 export type SourceKind = "VOUCHER_ENTRY" | "FACTORY_DAYBOOK";
 
@@ -53,7 +54,7 @@ export class HistoryError extends Error {
 
 const rolesRead = new Set(["Admin", "Owner", "Developer", "Manager"]);
 
-const rolesWrite = new Set(["Admin", "Owner", "Developer"]);
+const rolesWrite = new Set<string>(PRIVILEGED_ROLES);
 
 export const idSchema = z.coerce.number().int().positive().max(2147483647);
 

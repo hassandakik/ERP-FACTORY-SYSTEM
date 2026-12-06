@@ -137,7 +137,7 @@ async function finishedStockAt(companyId: number, scope: FactoryNetPositionAsOf,
     ), in_stock AS (
       SELECT c.*,
              CASE
-               WHEN c.unchanged THEN c.status = 'IN_STOCK' AND NOT c.allocated_then
+               WHEN c.unchanged THEN c.status IN ('IN_STOCK', 'LOST') AND NOT c.allocated_then
                ELSE (c.finalized_before
                        OR (c.legacy_entry AND c.status NOT IN ('PENDING_PRESSING','LABEL_PRINTED','PRESSED','RESERVED')))
                     AND c.status NOT IN ('PENDING_PRESSING','LABEL_PRINTED','PRESSED','RESERVED')

@@ -47,7 +47,7 @@ const USD_COST_PER_KG = sql.raw(`CASE
       END`);
 
 export async function loadNetPositionInventoryInputs(ctx: NetPositionInventoryContext) {
-  // Match the Location Inventory page: only available IN_STOCK bales and
+  // Match the Location Inventory page: owned IN_STOCK and LOST bales (lost stock retains its valuation) and
   // catalogue production/selling prices, aggregated across all company locations.
   const invResult = await db.execute(sql`
     SELECT COALESCE(SUM(p.production_price::numeric), 0) AS total_cost,
@@ -56,7 +56,7 @@ export async function loadNetPositionInventoryInputs(ctx: NetPositionInventoryCo
     FROM factory_bales b
     LEFT JOIN factory_bale_products p ON p.id = b.product_id AND p.company_id = ${ctx.companyId}
     WHERE b.company_id = ${ctx.companyId}
-      AND b.status = 'IN_STOCK'
+      AND b.status IN ('IN_STOCK', 'LOST')
       AND b.deleted_at IS NULL
       AND NOT EXISTS (
         SELECT 1 FROM customer_order_bales cob

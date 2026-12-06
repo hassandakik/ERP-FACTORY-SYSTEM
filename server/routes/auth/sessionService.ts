@@ -1,11 +1,12 @@
 import { sessionRepository } from "./sessionRepository";
+import { PRIVILEGED_ROLES } from "../../lib/privilegedRoles";
 
-const ADMIN_SESSION_ROLES = new Set(["Admin", "Owner", "Developer"]);
+const ADMIN_SESSION_ROLES = new Set<string>(PRIVILEGED_ROLES);
 
 export class SessionRouteError extends Error {
   constructor(
     public readonly statusCode: number,
-    message: string,
+    message: string
   ) {
     super(message);
     this.name = "SessionRouteError";
@@ -27,7 +28,7 @@ export const sessionService = {
     const rows = await sessionRepository.listActiveSessions(
       params.userId,
       includeAllUsers,
-      isDeveloper ? undefined : params.companyId,
+      isDeveloper ? undefined : params.companyId
     );
     const ips = Array.from(new Set(rows.map((row) => row.sess?.ip).filter(Boolean))) as string[];
 
@@ -80,7 +81,8 @@ export const sessionService = {
     const isAdmin = ADMIN_SESSION_ROLES.has(params.role || "");
     const isOwnSession = session.sess?.userId === params.userId;
     const targetCompanyId = Number(session.sess?.currentCompanyId);
-    const isSameCompany = Number.isInteger(params.companyId) && (params.companyId ?? 0) > 0 && targetCompanyId === params.companyId;
+    const isSameCompany =
+      Number.isInteger(params.companyId) && (params.companyId ?? 0) > 0 && targetCompanyId === params.companyId;
     const isDeveloperSession = session.sess?.currentRole === "Developer";
     if (!isDeveloper && !isOwnSession && (!isAdmin || !isSameCompany || isDeveloperSession)) {
       throw new SessionRouteError(403, "Access denied");

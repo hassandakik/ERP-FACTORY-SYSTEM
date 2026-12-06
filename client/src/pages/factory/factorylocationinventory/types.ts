@@ -29,6 +29,10 @@ export interface FactoryBaleProduct {
   totalCost: number;
   baleCount: number;
   loadingCount?: number;
+  /** Book-view quantities only. Operational availability is never increased by LOST stock. */
+  lostCount?: number;
+  lostWeight?: number;
+  availableBaleCount?: number;
   sellingPrice: string;
   productionPrice: number;
   reservedQty?: number;

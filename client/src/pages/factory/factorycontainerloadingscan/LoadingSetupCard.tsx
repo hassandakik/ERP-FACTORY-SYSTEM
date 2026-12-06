@@ -84,7 +84,7 @@ export function LoadingSetupCard({ model }: { model: FactoryContainerLoadingScan
           <SetupLabel htmlFor="loading-setup-location" icon={MapPin}>
             {model.tr("loadingLocation")}
           </SetupLabel>
-          <Select value={model.selectedLocationId} onValueChange={model.setSelectedLocationId} disabled={!!orderId}>
+          <Select value={model.selectedLocationId} onValueChange={model.setSelectedLocationId} disabled={!!orderId || model.locations.length <= 1}>
             <SelectTrigger {...LOCATION_TRIGGER}>
               <SelectValue placeholder={model.tr("selectLocation")} />
             </SelectTrigger>

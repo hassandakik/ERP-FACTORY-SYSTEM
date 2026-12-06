@@ -33,6 +33,7 @@ export function BaleProductsDialog2({ model }: { model: Model }) {
               <TableHead>Article Code</TableHead>
               <TableHead>Name</TableHead>
               <TableHead>Category</TableHead>
+              <TableHead>Source</TableHead>
               <TableHead>Weight/Bale</TableHead>
               <TableHead>Cost Price</TableHead>
               <TableHead>Sell Price</TableHead>
@@ -43,8 +44,9 @@ export function BaleProductsDialog2({ model }: { model: Model }) {
             {importPreview.map((row, idx) => (
               <TableRow key={idx}>
                 <TableCell className="font-mono font-medium">{row.articleCode}</TableCell>
-                <TableCell>{row.name}</TableCell>
-                <TableCell className="text-muted-foreground">{row.category || "Uncategorized"}</TableCell>
+                <TableCell>{row.sourceOnly ? "Existing product — source only" : row.name}</TableCell>
+                <TableCell className="text-muted-foreground">{row.sourceOnly ? "Unchanged" : row.category || "Uncategorized"}</TableCell>
+                <TableCell className="text-muted-foreground">{row.source || "Unchanged"}</TableCell>
                 <TableCell>{row.weightPerBaleKg || "-"}</TableCell>
                 <TableCell>
                   {row.productionPrice != null ? Number(row.productionPrice).toLocaleString() : "-"}

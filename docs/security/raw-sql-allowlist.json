@@ -3934,22 +3934,6 @@
       "reason": "ENABLE/FORCE ROW LEVEL SECURITY (line 340) interpolates only the %I-quoted table identity of the committed manifest entry; it can only tighten security. scripts/db/lib/schemaDdl.mjs is imported only by the operator CLI scripts/db/migrate.mjs (and isLosslessTypeChange by its test); no server route or request can supply manifest entries, and the live database's own catalog text never becomes DDL."
     },
     {
-      "id": "dd61af87a6a3fb0e2118",
-      "path": "tests/factory-imports-rates.test.ts",
-      "kind": "indirect-query-text",
-      "context": "insertId",
-      "classification": "test-fixture",
-      "userControlled": "no",
-      "dynamicInputs": [
-        {
-          "expression": "text",
-          "source": "insertId callers at tests/factory-imports-rates.test.ts:82,120,124,128,393,398,403,625,778,824 pass interpolation-free template literals",
-          "validation": "Literal SQL; values bound via params."
-        }
-      ],
-      "reason": "SQL text is literal at every caller. Test-only. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
-    },
-    {
       "id": "3789243fa30328af7257",
       "path": "tests/intercompany-foundation.test.ts",
       "kind": "indirect-query-text",
@@ -12580,6 +12564,86 @@
         }
       ],
       "reason": "Supplier visibility uses the canonical line ownership columns with a fixed voucher-entry alias. Only these internal identifiers enter the raw fragment."
+    },
+    {
+      "id": "5f55f8121d8bcb8b35a5",
+      "path": "tests/parent-import-supplier-destination-postgres.test.ts",
+      "kind": "query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "PARENT_IMPORT_DESTINATION_SQL",
+          "source": "Exported constant in server/services/intercompany/parentImportDestinationRead.ts:11, a template literal with no interpolation",
+          "validation": "Constant query text; every value is a bound parameter."
+        }
+      ],
+      "reason": "Runs the production parent-import destination query over a literal fixture CTE; both pieces are constant text and every value is bound. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
+    },
+    {
+      "id": "c95e78b7b2d311eab75c",
+      "path": "tests/parent-import-supplier-destination-postgres.test.ts",
+      "kind": "query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "PARENT_IMPORT_DESTINATION_SQL",
+          "source": "Exported constant in server/services/intercompany/parentImportDestinationRead.ts:11, a template literal with no interpolation",
+          "validation": "Constant query text; every value is a bound parameter."
+        }
+      ],
+      "reason": "Runs the production parent-import destination query over a literal fixture CTE; both pieces are constant text and every value is bound. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
+    },
+    {
+      "id": "cffbbe23623d11c3c74e",
+      "path": "tests/parent-import-supplier-destination-postgres.test.ts",
+      "kind": "query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "PARENT_IMPORT_DESTINATION_SQL",
+          "source": "Exported constant in server/services/intercompany/parentImportDestinationRead.ts:11, a template literal with no interpolation",
+          "validation": "Constant query text; every value is a bound parameter."
+        }
+      ],
+      "reason": "Runs the production parent-import destination query over a literal fixture CTE; both pieces are constant text and every value is bound. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
+    },
+    {
+      "id": "2efdadf03f3babdd55d1",
+      "path": "tests/parent-import-supplier-destination-postgres.test.ts",
+      "kind": "query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "PARENT_IMPORT_DESTINATION_SQL",
+          "source": "Exported constant in server/services/intercompany/parentImportDestinationRead.ts:11, a template literal with no interpolation",
+          "validation": "Constant query text; every value is a bound parameter."
+        }
+      ],
+      "reason": "Runs the production parent-import destination query over a literal fixture CTE; both pieces are constant text and every value is bound. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
+    },
+    {
+      "id": "ba34a3776081a88626bb",
+      "path": "tests/helpers/factoryImportsRatesFixture.ts",
+      "kind": "indirect-query-text",
+      "context": "insertId",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "text",
+          "source": "insertId callers at tests/helpers/factoryImportsRatesFixture.ts:47,51,55, tests/factory-imports-rates.test.ts:75,387,392,397 and tests/factory-rates-transfer-legs.test.ts:197,350,396 pass interpolation-free template literals",
+          "validation": "Literal SQL; values bound via params."
+        }
+      ],
+      "reason": "SQL text is literal at every caller. Test-only. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     }
   ]
 }

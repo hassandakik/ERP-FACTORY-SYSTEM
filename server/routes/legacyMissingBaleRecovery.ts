@@ -81,7 +81,7 @@ export async function reconstructLegacyMissingBaleTx(
       AND upper(trim(coalesce(nullif(p.article_code,''),p.code)))=upper(trim(${evidence.article_code}))
       AND i.quantity >= 1 + (SELECT count(*) FROM factory_bales b
         WHERE b.company_id=p.company_id AND b.erp_location_id=l.id AND b.deleted_at IS NULL
-          AND b.status IN ('IN_STOCK','RESERVED_FOR_ORDER')
+          AND b.status IN ('IN_STOCK','RESERVED_FOR_ORDER','LOST')
           AND (b.product_id=p.id OR (b.product_id IS NULL AND coalesce(b.article_code,b.bale_code)=s.code)))
     FOR UPDATE OF i
   `);

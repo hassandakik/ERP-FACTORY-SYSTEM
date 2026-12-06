@@ -6,6 +6,7 @@ import { db } from "../../../db";
 import { verifySupervisorPassword } from "../_helpers";
 import { cleanProductCode } from "./productArticleCodes";
 import type { createFactoryProductInput } from "./factoryProductRouteSchemas";
+import { isPrivilegedRole } from "../../../lib/privilegedRoles";
 
 type CreateFactoryProductBody = z.infer<typeof createFactoryProductInput.body>;
 
@@ -16,6 +17,7 @@ const OPTIONAL_TEXT_FIELDS = [
   "sellingPrice",
   "productionPrice",
   "labelDesignColor",
+  "source",
 ] as const;
 
 /**
@@ -27,7 +29,7 @@ export async function productCreationAuthorizationError(
   adminAuth: CreateFactoryProductBody["adminAuth"],
   companyId: number
 ) {
-  const isPrivileged = ["Admin", "Owner", "Developer"].includes(callerRole);
+  const isPrivileged = isPrivilegedRole(callerRole);
   if (isPrivileged) return null;
   if (!adminAuth?.username || !adminAuth?.password) {
     return "Admin authorization required to create products";
@@ -44,7 +46,7 @@ export async function productCreationAuthorizationError(
     .select()
     .from(userCompanyRoles)
     .where(and(eq(userCompanyRoles.userId, adminUser.id), eq(userCompanyRoles.companyId, companyId)));
-  if (!adminRole || !["Admin", "Owner", "Developer"].includes(adminRole.role)) {
+  if (!adminRole || !isPrivilegedRole(adminRole.role)) {
     return "The provided user does not have admin access to this company";
   }
   return null;

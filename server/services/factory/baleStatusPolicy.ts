@@ -27,7 +27,7 @@
  */
 import { HttpError } from "../../lib/httpHandlers";
 
-export const FINISHED_GOODS_BALE_STATUSES = ["IN_STOCK", "RESERVED_FOR_ORDER", "RESERVED_FOR_DISPATCH"] as const;
+export const FINISHED_GOODS_BALE_STATUSES = ["IN_STOCK", "RESERVED_FOR_ORDER", "RESERVED_FOR_DISPATCH", "LOST"] as const;
 export const PRE_STOCK_BALE_STATUSES = ["LABEL_PRINTED", "PRESSED", "RESERVED"] as const;
 
 export type BaleValueClass = "finished" | "wip" | "preStock" | "outOfStock";
@@ -42,7 +42,9 @@ export function baleValueClass(status: string | null | undefined): BaleValueClas
 
 /** The statuses the generic status routes accept as a target. */
 export const VALUE_NEUTRAL_TARGET_STATUSES = [
-  ...FINISHED_GOODS_BALE_STATUSES,
+  "IN_STOCK",
+  "RESERVED_FOR_ORDER",
+  "RESERVED_FOR_DISPATCH",
   ...PRE_STOCK_BALE_STATUSES,
   "PENDING_PRESSING",
 ] as const;
@@ -53,6 +55,7 @@ export const KNOWN_BALE_STATUSES = [
   "LABEL_PRINTED",
   "PRESSED",
   "IN_STOCK",
+  "LOST",
   "RESERVED",
   "RESERVED_FOR_ORDER",
   "RESERVED_FOR_DISPATCH",
@@ -90,7 +93,9 @@ export function isValueNeutralBaleStatusChange(
   to: string,
   deletedAt?: Date | string | null
 ): boolean {
-  if (deletedAt) return false;
+  // LOST stays in finished-goods valuation, but only the audited missing/recovery
+  // workflow may enter or leave that state.
+  if (deletedAt || from === "LOST" || to === "LOST") return false;
   if (!(VALUE_NEUTRAL_TARGET_STATUSES as readonly string[]).includes(to)) return false;
   const fromClass = baleValueClass(from);
   if (fromClass === "outOfStock") return false;
