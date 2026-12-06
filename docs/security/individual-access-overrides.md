@@ -58,7 +58,7 @@ The company is always the session's active company. The membership row is locked
 
 ## Database
 
-`migrations/0034_user_feature_overrides.sql` is expand-only: it creates `user_feature_overrides` (unique per company, user and key; `user_id` cascades when a user is deleted) and changes no existing row. Rollback is safe at any time: delete a person's overrides from the editor, or redeploy the previous commit (the table is then unused).
+`migrations/0036_user_feature_overrides.sql` is expand-only: it creates `user_feature_overrides` (unique per company, user and key; `user_id` cascades when a user is deleted) and changes no existing row. Rollback is safe at any time: delete a person's overrides from the editor, or redeploy the previous commit (the table is then unused).
 
 ## Verification
 
