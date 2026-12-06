@@ -1,5 +1,5 @@
 // Extracted from ./useFactoryContainerLoadingScanModel.ts to keep that module under the source-size cap.
-import { type ChangeEvent, type KeyboardEvent, useCallback } from "react";
+import { type ChangeEvent, type KeyboardEvent, useCallback, useMemo } from "react";
 import { getErrorDetails } from "@shared/errorUtils";
 import { summarizeLoadedBales } from "./loadedBales";
 import { useProformaComparison } from "./useProformaComparison";
@@ -211,9 +211,14 @@ export function useFactoryContainerLoadingScanHandlers({
     }
   };
 
-  const bales = orderDetail?.bales || [];
+  const orderBales = orderDetail?.bales;
+  const bales = useMemo(() => orderBales || [], [orderBales]);
 
-  const { groupedBalesMap, orderedGroups, totalWeight, loadedByArticle } = summarizeLoadedBales(bales);
+  // Derived once per order response, not on every scan-field keystroke.
+  const { groupedBalesMap, orderedGroups, totalWeight, loadedByArticle } = useMemo(
+    () => summarizeLoadedBales(bales),
+    [bales]
+  );
 
   const {
     stockCounts,
