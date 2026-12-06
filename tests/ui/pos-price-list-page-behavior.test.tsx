@@ -92,6 +92,13 @@ const mastersData = {
 };
 
 vi.mock("@tanstack/react-query", () => ({
+  useInfiniteQuery: () => ({
+    data: { pages: [{ values: [], nextOffset: null }] },
+    isLoading: false,
+    isFetchingNextPage: false,
+    hasNextPage: false,
+    fetchNextPage: vi.fn(),
+  }),
   useQuery: ({ queryKey }: any) => {
     const root = queryKey?.[0];
     if (root === "/api/auth/me") return { data: { role: "Admin" } };
