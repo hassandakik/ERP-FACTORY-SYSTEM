@@ -1,8 +1,9 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { RetailInventoryCatalog } from "@/pages/retail/RetailInventoryCatalog";
 import type { RetailProduct, RetailVariant } from "@/pages/retail/retailInventoryTypes";
 import type { useRetailInventoryState } from "@/pages/retail/useRetailInventoryState";
+import { renderPage } from "./pageHarness";
 
 const variant = (id: number, color: string, size: string, quantity: number): RetailVariant => ({
   id, color, size, quantity, imageUrls: [], barcode: String(1000 + id), sku: null,
@@ -29,7 +30,7 @@ function makeState() {
 describe("compact retail inventory catalog", () => {
   it("shows the exact structured identity once and opens the original product label job", () => {
     const state = makeState();
-    render(<RetailInventoryCatalog state={state} view="grid" />);
+    renderPage(<RetailInventoryCatalog state={state} view="grid" />);
     const card = within(screen.getByTestId("retail-catalog-item"));
     const camera = card.getByTestId("retail-photo-action");
     expect(camera.getAttribute("data-placement")).toBe("overlay");
@@ -51,7 +52,7 @@ describe("compact retail inventory catalog", () => {
   });
   it("offers reprinting in the desktop table and mobile compact rows", () => {
     const state = makeState();
-    render(<RetailInventoryCatalog state={state} view="table" />);
+    renderPage(<RetailInventoryCatalog state={state} view="table" />);
     const table = within(screen.getByRole("table"));
     const desktopCamera = table.getByTestId("retail-photo-action");
     const mobileCamera = within(screen.getByTestId("retail-catalog-item")).getByTestId("retail-photo-action");
@@ -68,7 +69,7 @@ describe("compact retail inventory catalog", () => {
   it("disables reprint when no variants match the current stock filter", () => {
     const state = makeState();
     state.catalogFilters = { ...state.catalogFilters, color: "GREEN" };
-    render(<RetailInventoryCatalog state={state} view="grid" />);
+    renderPage(<RetailInventoryCatalog state={state} view="grid" />);
     expect((screen.getByRole("button", { name: "Reprint label" }) as HTMLButtonElement).disabled).toBe(true);
   });
 });

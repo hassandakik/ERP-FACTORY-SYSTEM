@@ -83,7 +83,9 @@ describe("Factory selections reset on a company switch", () => {
   it("closes an open transporter statement", async () => {
     const { default: FactoryTransporters } = await import("@/pages/factory/FactoryTransporters");
     const { api, switchCompany } = mount(<FactoryTransporters />, (fake) => {
-      fake.get("/api/factory/transporters", [{ id: 5, name: "Atlas Haulage", balance: "0" }]);
+      fake.get("/api/factory/transporters", [
+        { id: 5, companyId: 71, name: "Atlas Haulage", phone: null, totalCharged: 0, totalPaid: 0, outstanding: 0 },
+      ]);
       fake.get("/api/factory/transporters/5", {
         id: 5,
         name: "Atlas Haulage",
@@ -110,7 +112,9 @@ describe("Factory selections reset on a company switch", () => {
     expect(accountKeys).toEqual([["/api/factory/transporter-accounts", companyA.company.id]]);
     await user.keyboard("{Escape}");
 
-    api.get("/api/factory/transporters", [{ id: 9, name: "Beta Freight", balance: "0" }]);
+    api.get("/api/factory/transporters", [
+      { id: 9, companyId: 72, name: "Beta Freight", phone: null, totalCharged: 0, totalPaid: 0, outstanding: 0 },
+    ]);
     switchCompany();
     expect(await screen.findByTestId("row-transporter-9")).toBeInTheDocument();
     expect(screen.queryByTestId("button-back-transporters")).not.toBeInTheDocument();

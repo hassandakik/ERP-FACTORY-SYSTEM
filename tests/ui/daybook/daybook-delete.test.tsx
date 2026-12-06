@@ -16,6 +16,23 @@ function open(rows: unknown[], extra?: RenderPageOptions["api"]) {
   return renderPage(<Daybook user={ADMIN} />, {
     route: "/daybook",
     api: daybookApi(page(rows), (api) => {
+      api.get("/api/daybook", {
+        items: rows.map((data) => ({ _type: "voucher", data })),
+        page: 1,
+        limit: 100,
+        total: rows.length,
+        totalPages: rows.length ? 1 : 0,
+        hasNextPage: false,
+        summary: {
+          total: rows.length,
+          active: rows.length,
+          optional: 0,
+          totalAmount: rows.reduce(
+            (sum, row) => sum + Number((row as { totalAmount?: string }).totalAmount ?? 0),
+            0
+          ),
+        },
+      });
       api.get(LINKS, { linked: {} });
       extra?.(api);
     }),
