@@ -135,6 +135,8 @@ export async function searchRetailSalesHistoryPage(params: {
   dateFrom?: string;
   dateTo?: string;
   locationId?: number;
+  headerFilters?: string;
+  timeZone?: string;
   page: number;
   pageSize: number;
 }): Promise<{ items: RetailSale[]; total: number; page: number; pageSize: number; totalPages: number }> {

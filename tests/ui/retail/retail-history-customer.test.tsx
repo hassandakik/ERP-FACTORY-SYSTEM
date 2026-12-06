@@ -30,7 +30,9 @@ describe("Retail sales history — customer", () => {
     expect(screen.getByText("Sale #990 → #1001").parentElement).toHaveTextContent("15.75");
     expect(page.api.callsTo("GET", `${CUSTOMERS_URL}/:id/history`)[0].path).toBe(`${CUSTOMERS_URL}/9/history`);
 
-    await waitFor(() => expect(searches(page)).toEqual([{ customerId: "9", page: "1", pageSize: "25" }]));
+    await waitFor(() =>
+      expect(searches(page)).toEqual([{ customerId: "9", timeZone: "UTC", page: "1", pageSize: "25" }])
+    );
     expect(await screen.findAllByTestId("retail-history-sale")).toHaveLength(2);
 
     await page.user.click(screen.getByTestId("retail-history-export"));

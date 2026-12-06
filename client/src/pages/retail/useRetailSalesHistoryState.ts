@@ -22,6 +22,11 @@ export function useRetailSalesHistoryState() {
   const [customerTerm, setCustomerTerm] = useState("");
   const [customer, setCustomer] = useState<RetailCustomerSummary | null>(null);
   const [page, setPage] = useState(1);
+  const [headerFilters, setHeaderFiltersState] = useState("");
+  const setHeaderFilters = (value: string) => {
+    setPage(1);
+    setHeaderFiltersState(value);
+  };
   const setSubmittedFilters = (value: typeof filters | null) => {
     setPage(1);
     setSubmittedFiltersState(value);
@@ -30,6 +35,7 @@ export function useRetailSalesHistoryState() {
   useEffect(() => {
     setCustomer(null);
     setSubmittedFiltersState(null);
+    setHeaderFiltersState("");
     setPage(1);
   }, [companyKey]);
 
@@ -46,7 +52,7 @@ export function useRetailSalesHistoryState() {
   });
 
   const historyQuery = useQuery({
-    queryKey: ["retail-history-sales", companyKey, submittedFilters, customer?.id, page],
+    queryKey: ["retail-history-sales", companyKey, submittedFilters, customer?.id, headerFilters, page],
     queryFn: () =>
       searchRetailSalesHistoryPage({
         receipt: submittedFilters?.receipt || undefined,
@@ -56,6 +62,8 @@ export function useRetailSalesHistoryState() {
         dateTo: submittedFilters?.dateTo || undefined,
         locationId: submittedFilters?.locationId || undefined,
         customerId: customer?.id,
+        headerFilters: headerFilters || undefined,
+        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
         page,
         pageSize: 25,
       }),
@@ -83,5 +91,8 @@ export function useRetailSalesHistoryState() {
     customerHistoryQuery,
     page,
     setPage,
+    companyKey,
+    headerFilters,
+    setHeaderFilters,
   };
 }

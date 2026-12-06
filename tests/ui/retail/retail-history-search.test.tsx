@@ -39,6 +39,7 @@ describe("Retail sales history — search", () => {
       search: "linen",
       barcode: "ZR-0001",
       locationId: "4",
+      timeZone: "UTC",
       page: "1",
       pageSize: "25",
     });
@@ -104,6 +105,31 @@ describe("Retail sales history — search", () => {
     await page.user.click(screen.getByRole("button", { name: "Next page" }));
     expect(await screen.findByText("Sale #1002")).toBeInTheDocument();
     expect(searches(page).at(-1)).toMatchObject({ page: "2", pageSize: "25" });
+  });
+
+  it("applies the same server-side sale headers on desktop and phone", async () => {
+    const page = openHistory({
+      api: (api) =>
+        api.get(SEARCH_URL, ({ query }) => {
+          if (query.get("headerField")) return { values: ["1001", "1002"], nextOffset: null };
+          return query.get("headerFilters") ? salesPage([SALE]) : salesPage();
+        }),
+    });
+    await page.user.click(await screen.findByTestId("retail-history-search"));
+    for (const field of ["receipt", "date", "customer", "status"])
+      expect(screen.getByTestId(`retail-history-column-${field}`)).toBeInTheDocument();
+    await page.user.click(screen.getByTestId("retail-history-column-receipt"));
+    const picker = await screen.findByRole("dialog", { name: "Receipt column filter" });
+    await page.user.click(within(picker).getByRole("button", { name: "Deselect all" }));
+    await page.user.click(within(picker).getByRole("checkbox", { name: "1001" }));
+    await page.user.click(within(picker).getByRole("button", { name: "Apply", exact: true }));
+    await waitFor(() => expect(searches(page).at(-1)?.headerFilters).toContain('"receipt"'));
+    expect(await screen.findByText("Sale #1001")).toBeInTheDocument();
+    expect(screen.queryByText("Sale #1002")).toBeNull();
+
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: 390 });
+    expect(screen.getByRole("toolbar", { name: "Sales history column controls" })).toBeInTheDocument();
+    expect(screen.getByTestId("retail-history-column-receipt")).toHaveAttribute("aria-label", expect.stringContaining("filtered"));
   });
 
   it("hides the export from users without the Excel export permission", async () => {

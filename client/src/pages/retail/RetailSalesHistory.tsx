@@ -14,12 +14,15 @@ import { money } from "./retailInventoryTypes";
 import { SaleBreakdown } from "./SaleBreakdown";
 import { useRetailSalesHistoryState } from "./useRetailSalesHistoryState";
 import { PaginationBar } from "@/components/PaginationBar";
+import { RetailSalesHistoryColumnFilter } from "./RetailSalesHistoryColumnFilter";
+import { retailSalesHistoryHeaderFields } from "@shared/retailSalesHistoryHeaderFilters";
 
 /**
  * Retail history workspace: find any past sale by receipt number, customer, item/barcode or date,
  * and inspect one customer's purchases, receipts, returns and exchanges.
  */
 export default function RetailSalesHistory() {
+  const state = useRetailSalesHistoryState();
   const {
     retailEnabled,
     filters,
@@ -36,7 +39,7 @@ export default function RetailSalesHistory() {
     customerHistoryQuery,
     page,
     setPage,
-  } = useRetailSalesHistoryState();
+  } = state;
 
   const historyActions = { draft: filters, submitted: submittedFilters, submit: setSubmittedFilters, customer };
   if (!retailEnabled) return null;
@@ -227,6 +230,14 @@ export default function RetailSalesHistory() {
           <RetailHistoryActions {...historyActions} />
         </CardContent>
       </Card>
+
+      {(submittedFilters || customer) && (
+        <div className="flex flex-wrap gap-1 rounded-md border bg-card p-2" role="toolbar" aria-label="Sales history column controls">
+          {retailSalesHistoryHeaderFields.map((field) => (
+            <RetailSalesHistoryColumnFilter key={field} state={state} field={field} />
+          ))}
+        </div>
+      )}
 
       <div className="grid gap-3 lg:grid-cols-2">
         {sales.map((sale) => (
