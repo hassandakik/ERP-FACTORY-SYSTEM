@@ -3,6 +3,7 @@ import type { StockAdjustmentFormModel } from "./useStockAdjustmentFormModel";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import type { RefObject } from "react";
+import { useEffect, useRef } from "react";
 
 export function AdjustmentItemCell({
   activeAdjustmentRow,
@@ -48,6 +49,10 @@ export function AdjustmentItemCell({
   adjustmentHighlightedIndex: number;
   adjustmentFields: { model: StockAdjustmentFormModel }["model"]["adjustmentFields"];
 }) {
+  // Blur and Enter defer focus work; cancel it if the row unmounts first.
+  const timers = useRef<number[]>([]);
+  useEffect(() => () => timers.current.forEach((id) => window.clearTimeout(id)), []);
+  const later = (fn: () => void, ms: number) => timers.current.push(window.setTimeout(fn, ms));
   return (
     <div className="flex-1 min-w-[120px] border-r h-9 sm:h-10">
       <input
@@ -71,7 +76,7 @@ export function AdjustmentItemCell({
         }}
         onBlur={() => {
           const focusIdAtBlur = adjustmentFocusIdRef.current;
-          setTimeout(() => {
+          later(() => {
             if (adjustmentFocusIdRef.current === focusIdAtBlur) {
               setActiveAdjustmentRow(null);
               setAdjustmentSearchTerm("");
@@ -113,7 +118,7 @@ export function AdjustmentItemCell({
                 stockAdjustmentForm.setValue(`entries.${index}.rate`, item.averageRate || "0");
                 setAdjustmentSearchTerm("");
                 setShowAdjustmentSidebar(false);
-                setTimeout(() => {
+                later(() => {
                   const qty = document.querySelector(
                     `[data-testid="input-adjustment-qty-${index}"]`
                   ) as HTMLInputElement;
