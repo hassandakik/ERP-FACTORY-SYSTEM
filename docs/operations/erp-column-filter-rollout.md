@@ -167,3 +167,10 @@ The original PDF and WhatsApp handlers continue to consume the full statement, n
 
 Release regression: a selected date range with no statement entries must carry forward only the balance through that date range, not the all-time balance. The read endpoint now derives opening/closing from the original ledger rows before any client header filter changes which rows are shown. Early, between-entry, after-last-entry, signed opening, same-day ordering and inclusive bounds are tested. The pre-existing server WhatsApp text (both the image caption and text-only fallback) computes its own all-time figure and is not certified here. The image uses the corrected period amount; check the caption and fallback period labels against their balance before certifying share parity. No external send or live ledger action was performed.
 
+
+## POS → Daybook: transaction results
+
+Receipt #, Type and Location use the shared header filters on the full existing unpaginated date-window array, after server active-company/assigned-cashier restrictions and existing local type, text and hidden-row filters. The shared projection feeds the 100-row page window and its count. Filter changes reset that page; phone controls use the same rules and display the location beneath the receipt. The unpaginated read now checks the active company snapshot and response shape before using any result.
+
+Existing posted KPIs, receipt detail, hide/unhide, printing, transfer visibility and WhatsApp permissions are unchanged by the filters. Time, Amount (native ZMW and base values can differ), Notes and Actions do not have new header rules here. Local fixture checks only.
+

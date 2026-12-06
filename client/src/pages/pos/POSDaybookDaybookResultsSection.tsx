@@ -8,11 +8,15 @@ import { ErpListTable } from "@/erp-core";
 import { Button } from "@/components/ui/button";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { usePOSDaybookState } from "./usePOSDaybookState";
+import { posDaybookFields, posDaybookLocation, posDaybookType } from "./posdaybook/daybookHeaders";
+import { useErpPhoneLayout } from "@/hooks/use-erp-phone-layout";
 import { formatPosVoucherAmount } from "./posdaybook/zmwDisplay";
 import { usePrintPosReceipt } from "./utils/usePrintPosReceipt";
 
 export function POSDaybookDaybookResultsSection({
   currentUser,
+  columnVouchers,
+  headerMenus,
   error,
   formatCashAmount,
   hiddenRowIds,
@@ -35,6 +39,8 @@ export function POSDaybookDaybookResultsSection({
 }: Pick<
   ReturnType<typeof usePOSDaybookState>,
   | "currentUser"
+  | "columnVouchers"
+  | "headerMenus"
   | "error"
   | "formatCashAmount"
   | "hiddenRowIds"
@@ -56,22 +62,33 @@ export function POSDaybookDaybookResultsSection({
   | "whatsappMutation"
 >) {
   const printReceipt = usePrintPosReceipt();
+  const isPhone = useErpPhoneLayout();
   return (
     <DaybookResults
-      count={searchedVouchers.length}
+      count={columnVouchers.length}
       tools={
-        <DaybookShowHiddenButton
-          showHidden={showHidden}
-          onToggle={() => setFilter("showHidden", (value) => !value)}
-          hiddenCount={hiddenRowIds.size}
-        />
+        <div className="flex flex-wrap items-center gap-2">
+          <DaybookShowHiddenButton
+            showHidden={showHidden}
+            onToggle={() => setFilter("showHidden", (value) => !value)}
+            hiddenCount={hiddenRowIds.size}
+          />
+          {!showState &&
+            isPhone &&
+            posDaybookFields.map((field) => <span key={field}>{headerMenus.render(field, "mobile")}</span>)}
+          {!showState && headerMenus.active && (
+            <Button type="button" size="sm" variant="ghost" onClick={headerMenus.clear}>
+              Clear column filters
+            </Button>
+          )}
+        </div>
       }
       footer={
         !showState && (
           <PaginationBar
             page={pagination.page}
             totalPages={pagination.totalPages}
-            total={searchedVouchers.length}
+            total={columnVouchers.length}
             pageSize={pagination.pageSize}
             onPageChange={pagination.setPage}
             noun="transactions"
@@ -105,16 +122,27 @@ export function POSDaybookDaybookResultsSection({
           <TableHeader>
             <TableRow>
               <TableHead className="whitespace-nowrap">Time</TableHead>
-              <TableHead className="whitespace-nowrap">Receipt #</TableHead>
-              <TableHead>Type</TableHead>
-              <TableHead className="hidden sm:table-cell">Location</TableHead>
+              <TableHead className="whitespace-nowrap">
+                {isPhone ? "Receipt #" : headerMenus.render("receipt", "desktop")}
+              </TableHead>
+              <TableHead>{isPhone ? "Type" : headerMenus.render("kind", "desktop")}</TableHead>
+              <TableHead className="hidden sm:table-cell">
+                {isPhone ? "Location" : headerMenus.render("location", "desktop")}
+              </TableHead>
               <TableHead className="whitespace-nowrap text-right">Amount</TableHead>
               <TableHead className="hidden md:table-cell">Notes</TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {pagination.paginate(searchedVouchers).map((voucher) => {
+            {columnVouchers.length === 0 && (
+              <TableRow>
+                <TableCell colSpan={7} className="py-8 text-center">
+                  No transactions match the column filters.
+                </TableCell>
+              </TableRow>
+            )}
+            {pagination.paginate(columnVouchers).map((voucher) => {
               const canResend =
                 !isPOS || (voucher.userId != null && String(voucher.userId) === String(currentUser?.id));
               const isSending = whatsappMutation.isPending && whatsappMutation.variables?.id === voucher.id;
@@ -128,6 +156,11 @@ export function POSDaybookDaybookResultsSection({
                   </TableCell>
                   <TableCell className="whitespace-nowrap text-sm font-semibold tabular-nums">
                     {voucher.voucherNumber}
+                    {isPhone && (
+                      <span className="block text-xs font-normal text-muted-foreground">
+                        {posDaybookLocation(voucher)}
+                      </span>
+                    )}
                   </TableCell>
                   <TableCell>
                     <Badge
@@ -135,12 +168,10 @@ export function POSDaybookDaybookResultsSection({
                         voucher.voucherType === "Sales" ? "pos-daybook-sale-badge" : "pos-daybook-transfer-badge"
                       }
                     >
-                      {voucher.voucherType === "Sales" ? "Sale" : "Transfer"}
+                      {posDaybookType(voucher)}
                     </Badge>
                   </TableCell>
-                  <TableCell className="hidden sm:table-cell">
-                    {voucher.locationName || `Location ${voucher.locationId}`}
-                  </TableCell>
+                  <TableCell className="hidden sm:table-cell">{posDaybookLocation(voucher)}</TableCell>
                   <TableCell className="whitespace-nowrap text-right font-semibold tabular-nums">
                     {voucher.voucherType === "Sales" ? formatPosVoucherAmount(voucher, formatCashAmount) : "—"}
                   </TableCell>
