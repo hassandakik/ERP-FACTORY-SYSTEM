@@ -5,6 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { API } from "./PropertiesIntercompanyPOImportTypes";
+import { SupplierParentCutoverReview } from "./SupplierParentCutoverReview";
 
 type ReviewPage = {
   sourceCompanyId: number;
@@ -100,6 +101,9 @@ export function ExistingPoReviewPanel({ companyId }: { companyId: number }) {
               Refresh
             </Button>
           </div>
+          {destination && (
+            <SupplierParentCutoverReview key={destination} companyId={companyId} erpCompanyId={Number(destination)} />
+          )}
           {query.isPending && <p className="text-sm text-muted-foreground">Loading purchase orders…</p>}
           {query.isError && <p role="alert" className="text-destructive">{query.error.message}</p>}
           {query.data && (
