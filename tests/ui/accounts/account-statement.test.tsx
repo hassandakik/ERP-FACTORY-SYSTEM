@@ -126,6 +126,7 @@ describe("Account statement actions", () => {
       a.get("/api/whatsapp/chats/pos", [
         { id: "chat-1", name: "Diallo Accounts", type: "group" },
         { id: "chat-2", name: "Ops Team", type: "group" },
+        { id: "243812345678@c.us", name: "Mohammad", contactName: "Mohammad El Ali", type: "contact" },
       ]);
       a.put("/api/accounts/7/whatsapp-rule", { enabled: true });
     });
@@ -135,6 +136,14 @@ describe("Account statement actions", () => {
     await page.user.click(within(dialog).getByLabelText("Enable Rule"));
     const save = within(dialog).getByRole("button", { name: "Save Rule" });
     expect(save).toBeDisabled();
+    const search = within(dialog).getByPlaceholderText("Search name or phone number...");
+    await page.user.type(search, "el a");
+    expect(await within(dialog).findByRole("button", { name: /Mohammad El Ali/ })).toBeInTheDocument();
+    expect(within(dialog).queryByRole("button", { name: /Diallo Accounts/ })).toBeNull();
+    await page.user.clear(search);
+    await page.user.type(search, "+243 812");
+    expect(within(dialog).getByRole("button", { name: /Mohammad El Ali/ })).toBeInTheDocument();
+    await page.user.clear(search);
     await page.user.click(await within(dialog).findByRole("button", { name: /Diallo Accounts/ }));
     await page.user.click(within(dialog).getByLabelText("Receipt"));
     await page.user.click(save);
