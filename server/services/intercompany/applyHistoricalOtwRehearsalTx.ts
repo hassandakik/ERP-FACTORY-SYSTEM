@@ -16,6 +16,7 @@ import { loadTradeTx } from "./tradeSyncLoadTradeTx";
 import { assertPhase5MirroredLines } from "./linkedLineGuard";
 import { collectCutoverCompanyControls } from "./collectCutoverCompanyControls";
 import { assertHistoricalOtwControls } from "./historicalOtwPostChecks";
+import { historicalPolicySnapshot } from "./historicalLifecyclePolicy";
 import { assertOriginalVoucherEvidence } from "./assertOriginalVoucherEvidence";
 
 import { HISTORICAL_OTW_EVENT,historicalOtwKey } from "./historicalOtwProvenance";
@@ -164,7 +165,7 @@ export async function applyHistoricalOtwRehearsalTx(tx:DbTransaction,baseline:Cu
     const [destinationPo]=await tx.update(purchaseOrders).set({...resaleFreight,supplierId:policy.destinationSupplierId,voucherId:destinationVoucher}).where(and(eq(purchaseOrders.id,old.po.id),eq(purchaseOrders.companyId,destination))).returning();
     if(!destinationPo)throw new Error("Original ERP destination PO could not be preserved");
     await assertTransactionCompanyScope(tx,properties);
-    const manifest={version:"historical-po-source-manifest-v1",baselineDigest:baseline.digest,planDigest:plan.digest,container:old.physical,
+    const manifest={version:"historical-po-source-manifest-v2",accountingPolicy:historicalPolicySnapshot(policy),destinationPurchaseVoucherId:destinationVoucher,sourcePurchaseVoucherId:originalVoucher,sourceSaleVoucherId:sale,sourceCostVoucherId:costVoucher,originalReleaseVoucherId:release,baselineDigest:baseline.digest,planDigest:plan.digest,container:old.physical,
       originalPo:old.po,originalLines:old.originalLines,capitalization:row.capitalization,periodicEvidence:row.periodicEvidence,stockMapping:row.stock,
       confirmedLandedCost:cost,chargeEvidence:row.confirmation.evidence,parentProof:row.confirmation.parentProof??null,supplierHistoryDigest:mapped.historyDigest,
       sourcePoId:sourcePo.id,destinationPoId:destinationPo.id,lineLinks:links,postedVoucherIds};

@@ -166,7 +166,7 @@ export async function loadTradeTx(tx: DbTransaction, tradeId: number, lock = tru
     if (lock&&(!historicalReceiptRehearsal||process.env.NODE_ENV!=="test")) rejectEdit("Historical PO conversion requires its dedicated lifecycle reconciliation", "IC_HISTORICAL_LIFECYCLE_HELD");
     historicalReceiptBasis=await verifyHistoricalOtwManifestTx(tx,{tradeId:trade.id,containerId:physical.id,sourceCompanyId:trade.sourceCompanyId,
       sourcePoId:trade.originalSupplierPoId!,destinationPoId:dest.id,manifestDigest:batch.fileSha256,
-      landedCost:imported.confirmedLandedCost,lineIds:links.map(l=>l.destinationLineId)});
+      landedCost:imported.confirmedLandedCost,lineIds:links.map(l=>l.destinationLineId),policy,destinationPurchaseVoucherId:dest.voucherId});
   } else if (batch.originKind !== "excel" || links.some((l) => l.originalExcelRow === null || l.originalPoLineId !== null)) {
     rejectEdit("Trade line provenance is inconsistent");
   }
