@@ -222,9 +222,7 @@ export function FactoryDaybookTable({ model }: { model: FactoryDaybookModel }) {
             <TableRow>
               <TableHead className="sticky left-0 z-10 bg-muted pl-4">
                 <span className="inline-flex items-center gap-1">
-                  Date / Type
-                  {model.columnHeaders?.render("date", "desktop")}
-                  {model.columnHeaders?.render("type", "desktop")}
+                  {model.columnHeaders?.render("date", "desktop") ?? "Date"} / {model.columnHeaders?.render("type", "desktop") ?? "Type"}
                 </span>
               </TableHead>
               <TableHead className="text-right">Count</TableHead>
