@@ -294,15 +294,16 @@ describe("banks in every dated net position", () => {
       workbook.getWorksheet(sheet)!.eachRow((row) => rows.push((row.values as unknown[]).slice(1)));
       return rows;
     };
-    const assets = cells("What We Have (Assets)");
-    const liabilities = cells("What We Owe (Liabilities)");
+    const rows = cells("Detailed");
+    const assets = rows.map((row) => row.slice(0, 7));
+    const liabilities = rows.map((row) => row.slice(8, 15));
     const find = (rows: unknown[][], name: string) => rows.filter((row) => row.includes(name));
     expect(find(assets, `${PREFIX} bank MAIN`)).toHaveLength(1);
     expect(find(assets, `${PREFIX} bank MAIN`)[0]).toContain(1250);
     expect(find(assets, `${PREFIX} bank LINKED`)[0]).toContain(250);
     expect(find(assets, `${PREFIX} LINKCASH`)[0]).toContain(600);
     expect(find(liabilities, `${PREFIX} bank OD`)[0]).toContain(300);
-    expect(find(assets, "TOTAL")[0]).toContain(2140);
+    expect(workbook.getWorksheet("Detailed")!.getCell("E4").value).toMatchObject({ result: 2140 });
   });
 
   it("the dated snapshot (monthly Excel, schedulers, WhatsApp)", async () => {
