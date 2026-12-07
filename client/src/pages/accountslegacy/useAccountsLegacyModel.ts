@@ -10,8 +10,7 @@ import { useMemo, useEffect } from "react";
 import { insertBankAccountSchema, updateLedgerAccountSchema } from "@shared/schema";
 import { Account } from "../accounts/accountTypes";
 import { readNotInLedger } from "./NotInLedgerSection";
-import { buildAccountStatementTabUrl } from "./accountStatementNavigation";
-import { VOUCHER_TAB_MAP } from "./useAccountsLegacyModelConstants";
+import { buildAccountStatementTabUrl, openAccountVoucherTab } from "./accountStatementNavigation";
 import { useAccountsLegacyStatementRows } from "./useAccountsLegacyStatementRows";
 
 export interface GroupOption {
@@ -90,34 +89,7 @@ export function useAccountsLegacyModel() {
   };
 
   const handleOpenVoucher = (v: VoucherNavigationRow) => {
-    const id = v.voucherId;
-    const rawType = (v.voucherType || "").toLowerCase().replace(/\s+/g, "");
-
-    // POS / Sales → open in the POS edit page
-    if (rawType === "sales" || rawType === "pos") {
-      st.d.navigate(`${st.d.modePrefix.replace(/^\/erp/, "")}/pos/edit/${id}`);
-      return;
-    }
-
-    // Purchase → try to resolve the container; fall back to vouchers page
-    if (rawType === "purchase") {
-      fetch(`/api/vouchers/${id}/view-entries`, { credentials: "include" })
-        .then((r) => (r.ok ? r.json() : null))
-        .then((data) => {
-          const po = data && !Array.isArray(data) ? data.purchaseOrder : null;
-          if (po?.containerId) {
-            st.d.navigate(`${st.d.modePrefix}/containers/${po.containerId}`);
-          } else {
-            st.d.navigate(`${st.d.modePrefix}/vouchers?edit=${id}&tab=purchase`);
-          }
-        })
-        .catch(() => st.d.navigate(`${st.d.modePrefix}/vouchers?edit=${id}&tab=purchase`));
-      return;
-    }
-
-    // All other voucher types → map to the correct Vouchers tab
-    const tab = VOUCHER_TAB_MAP[rawType] ?? "journal";
-    st.d.navigate(`${st.d.modePrefix}/vouchers?edit=${id}&tab=${tab}`);
+    void openAccountVoucherTab(st.d.modePrefix, v);
   };
 
   // Populate bank form fields whenever a bank account is selected for editing.
