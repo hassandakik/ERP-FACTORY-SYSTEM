@@ -82,11 +82,17 @@ BEGIN
      AND a.company_id=r.erp_company_id AND a.account_type='Expense' AND a.deleted_at IS NULL
      AND (a.name='Purchases' OR a.code='PURCHASES')
      AND e.supplier_id IS NULL AND e.debit_amount=r.invoice_total AND e.credit_amount=0
+     AND COALESCE(e.base_debit_amount,e.debit_amount)=r.invoice_total AND COALESCE(e.base_credit_amount,e.credit_amount)=0
+     AND COALESCE(e.transaction_currency,'USD')='USD'
+     AND e.bank_account_id IS NULL AND e.customer_id IS NULL AND e.employee_id IS NULL AND e.fixed_asset_id IS NULL AND e.factory_supplier_id IS NULL
  )
  OR NOT EXISTS(
    SELECT 1 FROM public.voucher_entries e WHERE e.voucher_id=v_id AND e.company_id=r.erp_company_id
      AND e.supplier_id=r.supplier_id AND e.ledger_account_id IS NULL
      AND e.debit_amount=0 AND e.credit_amount=r.invoice_total
+     AND COALESCE(e.base_debit_amount,e.debit_amount)=0 AND COALESCE(e.base_credit_amount,e.credit_amount)=r.invoice_total
+     AND COALESCE(e.transaction_currency,'USD')='USD'
+     AND e.bank_account_id IS NULL AND e.customer_id IS NULL AND e.employee_id IS NULL AND e.fixed_asset_id IS NULL AND e.factory_supplier_id IS NULL
  )
  THEN RAISE EXCEPTION 'Verified Factory completion requires the exact local supplier payable, not a parent-credit posting'; END IF;
 END $check$;
@@ -108,6 +114,8 @@ BEGIN
    IF m IS NOT NULL THEN RAISE EXCEPTION 'Factory manifest requires a verified export'; END IF;
    RETURN NEW;
  END IF;
+ IF NEW.status IS DISTINCT FROM 'PENDING_REVIEW' OR NEW.container_id IS NOT NULL OR NEW.import_log_id IS NOT NULL OR NEW.imported_at IS NOT NULL
+ THEN RAISE EXCEPTION 'Verified Factory import must start as pending reconciliation'; END IF;
 
  -- Optional Factory schema must exist, as required by the 0042 origin guard.
  IF to_regclass('public.factory_dispatch_trip_exports') IS NULL OR
@@ -145,7 +153,7 @@ BEGIN
    ), rates AS (
      SELECT "articleCode" AS code,rate FROM jsonb_to_recordset(src.preview->'rates') AS x("articleCode" text,rate numeric)
    ), expected AS (
-     SELECT s.code,s.quantity,r.rate,s.quantity*r.rate AS total FROM source_rows s JOIN rates r USING(code)
+     SELECT COALESCE(s.code,r.code) AS code,s.quantity,r.rate,s.quantity*r.rate AS total FROM source_rows s FULL JOIN rates r USING(code)
    )
    (SELECT code,quantity,rate,total FROM manifest EXCEPT ALL SELECT * FROM expected)
    UNION ALL (SELECT * FROM expected EXCEPT ALL SELECT code,quantity,rate,total FROM manifest)
