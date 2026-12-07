@@ -17,6 +17,9 @@ import { loadTradeTx } from "../server/services/intercompany/tradeSyncLoadTradeT
 import { historicalOtwKey } from "../server/services/intercompany/historicalOtwProvenance";
 import { rehearseHistoricalLinkedReceiptTx } from "../server/services/intercompany/receipt";
 import { rehearseHistoricalCancellationTx } from "../server/services/intercompany/cancel";
+import { rehearseHistoricalLinkedTradeEditTx } from "../server/services/intercompany/historicalLinkedTradeEdit";
+import { rehearseHistoricalMirroredPaymentTx } from "../server/services/intercompany/confirmMirroredPayment";
+import { rehearseHistoricalPaymentReversalTx } from "../server/services/intercompany/paymentSync";
 import { assertOriginalVoucherEvidence } from "../server/services/intercompany/assertOriginalVoucherEvidence";
 import { assertTransactionCompanyScope } from "../server/services/security/transactionCompanyScope";
 
@@ -24,12 +27,15 @@ describe("Historical OTW conversion disposable database rehearsal",()=>{
   it.each([
     ["direct-git","receive"],["periodic-supplier","receive"],["periodic-freight","receive"],
     ["direct-git","cancel"],["periodic-supplier","cancel"],["periodic-freight","cancel"],
+    ["direct-git","adjust-receive"],["periodic-supplier","adjust-receive"],["periodic-freight","adjust-receive"],
+    ["periodic-supplier","payment-reverse"],
   ] as const)("preserves original canonical IDs, accounting basis and freight creditor (%s / %s)",async(mode,operation)=>{
     await withRolledBackPool(async client=>{
       const w=await createIntercompanyTradeWorld(client);
       const erp=w.destinationCompanyId,properties=w.sourceCompanyId,asOf="2026-06-02";
       const external=await w.supplier(erp,"OTW-EXT","Verified OTW creditor");
       const cash=await w.ledger(erp,"OTW-CASH","Cash");
+      const sourceCash=await w.ledger(properties,"OTW-RECEIVE","Cash");
       const locationId=await w.one("INSERT INTO locations(company_id,code,name) VALUES($1,$2,'Historic ERP receiving yard') RETURNING id",[erp,w.tag+"Y"]);
       const inventoryAccountId=await w.one("INSERT INTO ledger_accounts(company_id,code,name,account_type) VALUES($1,'INVENTORY','Inventory','Asset') RETURNING id",[erp]);
       const purchaseAccount=mode==="direct-git"?w.accounts.destinationGitAccountId:await w.one("INSERT INTO ledger_accounts(company_id,code,name,account_type,opening_balance,active) VALUES($1,'PURCHASES','Purchases','Expense',0,true) RETURNING id",[erp]);
@@ -124,7 +130,57 @@ describe("Historical OTW conversion disposable database rehearsal",()=>{
         await expect(applyHistoricalOtwRehearsalTx(tx,baseline,request,plan.digest,{userId:w.userId,username:"historical-otw-test",role:"Developer"})).rejects.toThrow();
         // Receipt is a separate lifecycle operation on the same canonical PO.
         // It must not recreate external liability or invent a periodic GIT journal.
-        const verifiedTrade=(await loadTradeTx(tx,trade.tradeId,false)).trade;
+        let verifiedTrade=(await loadTradeTx(tx,trade.tradeId,false)).trade;
+        let expectedCost="100.00",expectedQty=1;
+        if(operation==="payment-reverse"){
+          const actor=w.identity(erp,"Developer");
+          const paymentInput={relationshipId:w.relationshipId,requestKey:w.tag+"-new-cash",paymentDate:"2026-06-10",currency:"USD" as const,transactionAmount:"40.00",historicalRate:"1",
+            sourceReceiptAccount:{type:"cash" as const,id:sourceCash},destinationPaymentAccount:{type:"cash" as const,id:cash},transferReference:w.tag+"-actual",confirmationEvidence:"Both new cash movements verified for disposable test",reason:"New linked resale payment",confirmedSourceReceipt:true,confirmedDestinationPayment:true,
+            allocations:[{tradeId:trade.tradeId,expectedVersion:verifiedTrade.version,amount:"40.00"}]};
+          const paid=await rehearseHistoricalMirroredPaymentTx(tx,paymentInput,actor);
+          expect(paid).toMatchObject({usdAmount:"40.00",unallocatedCredit:"0.00",replayed:false});
+          expect(await rehearseHistoricalMirroredPaymentTx(tx,paymentInput,actor)).toMatchObject({paymentId:paid.paymentId,replayed:true});
+          const reverseInput={paymentId:paid.paymentId,requestKey:w.tag+"-cash-reverse",reversalDate:"2026-06-11",reason:"Both new cash movements reversed",confirmedSourceReversal:true,confirmedDestinationReversal:true};
+          await expect(rehearseHistoricalPaymentReversalTx(tx,{...reverseInput,reversalDate:"2026-06-09"},actor)).rejects.toThrow();
+          const reversed=await rehearseHistoricalPaymentReversalTx(tx,reverseInput,actor);
+          expect(reversed).toMatchObject({paymentId:paid.paymentId,reversed:true,replayed:false});
+          expect(await rehearseHistoricalPaymentReversalTx(tx,reverseInput,actor)).toMatchObject({paymentId:paid.paymentId,replayed:true});
+          await expect(rehearseHistoricalPaymentReversalTx(tx,{...reverseInput,reason:"Changed proof"},actor)).rejects.toThrow();
+          const events=await tx.select().from(intercompanyPaymentAllocations).where(eq(intercompanyPaymentAllocations.paymentId,paid.paymentId));
+          expect(events.map(e=>e.allocationKind).sort()).toEqual(["manual","reversal_release"]);
+          expect(events.reduce((sum,e)=>sum+Number(e.amount),0)).toBe(0);
+          await assertTransactionCompanyScope(tx,erp);
+          const final=await collectCutoverCompanyControls(tx,erp,"2026-06-20");
+          expect(final.ledger.find(l=>l.kind==="ledger"&&l.id===cash)?.historicalBaseClosing).toBe("-70.00");
+          expect(final.ledger.find(l=>l.kind==="supplier"&&l.id===w.partnerSupplierId)?.historicalBaseClosing).toBe("-100.00");
+          await assertTransactionCompanyScope(tx,properties);
+          const parent=await collectCutoverCompanyControls(tx,properties,"2026-06-20");
+          expect(parent.ledger.find(l=>l.kind==="ledger"&&l.id===sourceCash)?.historicalBaseClosing??"0.00").toBe("0.00");
+          expect(parent.ledger.find(l=>l.kind==="supplier"&&l.id===result.supplierResults.results[0].targetSupplierId)?.historicalBaseClosing).toBe("-30.00");
+          await assertOriginalVoucherEvidence(tx,baseline,ids);
+          return;
+        }
+        if(operation==="adjust-receive"){
+          const actor=w.identity(erp,"Developer");
+          const first={tradeId:trade.tradeId,expectedVersion:verifiedTrade.version,requestKey:w.tag+"-goods-increase",postingDate:"2026-06-10",reason:"New supplier quantity and price correction",supplierAdjustmentReference:w.tag+"-debit-note",documentEvidence:"New supplier invoice correction confirmed in rehearsal",confirmedNewSupplierAdjustment:true as const,lines:[{lineLinkId:link.id,quantity:"2",rate:((goods+20)/2).toFixed(2),itemName:"Bales"}]};
+          const increased=await rehearseHistoricalLinkedTradeEditTx(tx,first,actor,verifiedTrade);
+          expect(increased).toMatchObject({landedCost:"120.00",replayed:false});
+          expect(await rehearseHistoricalLinkedTradeEditTx(tx,first,actor,verifiedTrade)).toMatchObject({revisionId:increased.revisionId,replayed:true});
+          await expect(rehearseHistoricalLinkedTradeEditTx(tx,{...first,documentEvidence:"Different original evidence"},actor,verifiedTrade)).rejects.toThrow();
+          verifiedTrade=(await loadTradeTx(tx,trade.tradeId,false)).trade;
+          const second={...first,expectedVersion:verifiedTrade.version,requestKey:w.tag+"-goods-decrease",postingDate:"2026-06-11",supplierAdjustmentReference:w.tag+"-credit-note",documentEvidence:"New supplier credit note separately confirmed",lines:[{...first.lines[0],rate:((goods+10)/2).toFixed(2)}]};
+          expect(await rehearseHistoricalLinkedTradeEditTx(tx,second,actor,verifiedTrade)).toMatchObject({landedCost:"110.00",replayed:false});
+          verifiedTrade=(await loadTradeTx(tx,trade.tradeId,false)).trade;
+          expectedCost="110.00";expectedQty=2;
+          await assertTransactionCompanyScope(tx,erp);
+          const revised=await collectCutoverCompanyControls(tx,erp,"2026-06-20");
+          expect(revised.ledger.find(l=>l.kind==="ledger"&&l.id===purchaseAccount)?.historicalBaseClosing).toBe(expectedCost);
+          if(freightAccount!==null)expect(revised.ledger.find(l=>l.kind==="ledger"&&l.id===freightAccount)?.historicalBaseClosing).toBe("-20.00");
+          await assertTransactionCompanyScope(tx,properties);
+          const parent=await collectCutoverCompanyControls(tx,properties,"2026-06-20");
+          expect(parent.ledger.find(l=>l.kind==="supplier"&&l.id===result.supplierResults.results[0].targetSupplierId)?.historicalBaseClosing).toBe(freightAccount===null?"-40.00":"-20.00");
+          await assertOriginalVoucherEvidence(tx,baseline,ids);
+        }
         if(operation==="cancel"){
           const cancellationInput={tradeId:trade.tradeId,expectedVersion:verifiedTrade.version,requestKey:w.tag+"-cancel",
             postingDate:"2026-06-20",reason:"Cancel only the new internal resale",
@@ -156,7 +212,7 @@ describe("Historical OTW conversion disposable database rehearsal",()=>{
           confirmPhysicalArrival:true,confirmNoAdditionalUnpostedCharges:true};
         const receiver=w.identity(erp,"Developer");
         const posted=await rehearseHistoricalLinkedReceiptTx(tx,receiptInput,receiver,verifiedTrade);
-        expect(posted).toMatchObject({tradeId:trade.tradeId,landedCost:"100.00",replayed:false});
+        expect(posted).toMatchObject({tradeId:trade.tradeId,landedCost:expectedCost,replayed:false});
         await assertTransactionCompanyScope(tx,erp);
         const [receipt]=await tx.select().from(intercompanyDestinationReceipts).where(eq(intercompanyDestinationReceipts.id,posted.receiptId));
         expect(receipt.accountingBasis).toBe(mode==="direct-git"?"git":"historical-periodic");
@@ -164,18 +220,18 @@ describe("Historical OTW conversion disposable database rehearsal",()=>{
         else expect(receipt.receiptVoucherId).toBeNull();
         const items=await tx.select().from(intercompanyDestinationReceiptItems).where(eq(intercompanyDestinationReceiptItems.receiptId,receipt.id));
         expect(items).toHaveLength(1);
-        expect(items[0]).toMatchObject({stockItemId:w.stockItemId,quantity:"1.000",landedValue:"100.00",valueMoved:"100.00"});
+        expect(items[0]).toMatchObject({stockItemId:w.stockItemId,quantity:expectedQty.toFixed(3),landedValue:expectedCost,valueMoved:expectedCost});
         const [receivedStock]=await tx.select().from(inventory).where(and(eq(inventory.companyId,erp),eq(inventory.locationId,locationId),eq(inventory.stockItemId,w.stockItemId)));
-        expect(Number(receivedStock.quantity)).toBe(1);
-        expect(Number(receivedStock.totalValue)).toBe(100);
+        expect(Number(receivedStock.quantity)).toBe(expectedQty);
+        expect(Number(receivedStock.totalValue)).toBe(Number(expectedCost));
         await w.q("SET CONSTRAINTS ic_destination_receipt_sum, ic_destination_receipt_item_sum IMMEDIATE");
         const final=await collectCutoverCompanyControls(tx,erp,"2026-06-20");
         const finalBalance=(kind:string,id:number)=>final.ledger.find(l=>l.kind===kind&&l.id===id)?.historicalBaseClosing??"0.00";
-        expect(finalBalance("ledger",purchaseAccount)).toBe(mode==="direct-git"?"0.00":"100.00");
-        expect(finalBalance("ledger",inventoryAccountId)).toBe(mode==="direct-git"?"100.00":"0.00");
+        expect(finalBalance("ledger",purchaseAccount)).toBe(mode==="direct-git"?"0.00":expectedCost);
+        expect(finalBalance("ledger",inventoryAccountId)).toBe(mode==="direct-git"?expectedCost:"0.00");
         expect(finalBalance("ledger",cash)).toBe("-70.00");
         expect(finalBalance("supplier",external)).toBe("0.00");
-        expect(finalBalance("supplier",w.partnerSupplierId)).toBe("-100.00");
+        expect(finalBalance("supplier",w.partnerSupplierId)).toBe("-"+expectedCost);
         if(freightAccount!==null)expect(finalBalance("ledger",freightAccount)).toBe("-20.00");
         expect(await rehearseHistoricalLinkedReceiptTx(tx,receiptInput,receiver,verifiedTrade)).toMatchObject({receiptId:posted.receiptId,replayed:true});
         await expect(rehearseHistoricalLinkedReceiptTx(tx,{...receiptInput,reason:"Changed receipt reason"},receiver,verifiedTrade)).rejects.toThrow();
