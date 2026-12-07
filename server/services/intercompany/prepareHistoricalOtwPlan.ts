@@ -2,6 +2,7 @@ import { auditDigest, exactAmount, validCutoverDate } from "./cutoverAuditCore";
 import { prepareSupplierTransferPlan,type CutoverBaseline,type SupplierTransferRequest } from "./supplierTransferPlan";
 import { historicalStockAssignments,type HistoricalStockAssignment } from "./historicalOtwStockMapping";
 import { verifyOriginalOtwCapitalization } from "./historicalOtwCapitalization";
+import { verifyLegacyPeriodicPurchase } from "./historicalPeriodicPurchaseEvidence";
 import { lineTotal } from "./tradeRevisionMath";
 
 export type HistoricalOtwRequest=SupplierTransferRequest&{
@@ -46,6 +47,7 @@ export function prepareHistoricalOtwPlan(baseline:CutoverBaseline,request:Histor
     let cost:ReturnType<typeof exactHistoricalPoCost>|null=null;
     let capitalization:ReturnType<typeof verifyOriginalOtwCapitalization>|null=null;
     let stock:HistoricalStockAssignment[]=[];
+    let periodicEvidence:ReturnType<typeof verifyLegacyPeriodicPurchase>|null=null;
     if(!c||c.companyId!==erp||c.deleted||c.status!=="OTW"||c.offloadDate)reasons.push("not-owned-unreceived-otw");
     if(d.receipts.some(r=>r.containerId===containerId)||d.sales.some(r=>r.containerId===containerId)||
       d.voucherRows.some(v=>v.companyId===erp&&(v.voucherNumber==="STOCK-IN-"+containerId||v.voucherNumber.startsWith("STOCK-IN-"+containerId+"-"))))reasons.push("historical-receipt-or-sale-evidence");
@@ -82,12 +84,16 @@ export function prepareHistoricalOtwPlan(baseline:CutoverBaseline,request:Histor
         if(charges.some(r=>r.ledgerAccountId!==null)||charges.reduce((s,r)=>s.plus(exactAmount(r.amount)),exactAmount("0")).eq(exactAmount(cost.charges)) === false)throw new Error("Separate container charges do not match confirmed PO cost");
         if(!confirmation||confirmation.evidence.trim().length<8||confirmation.evidence.length>2000||
           !exactAmount(confirmation.cost).eq(exactAmount(cost.landed)))throw new Error("Explicit landed cost and documentary evidence are required");
-        if(policy?.destinationGitAccountId)capitalization=verifyOriginalOtwCapitalization(d,po,policy.destinationGitAccountId,cost.landed,request.postingDate);
+        if(d.inventoryCutovers.some(x=>x.companyId===po.companyId&&x.cutover===null)&&!d.voucherRows.some(v=>v.companyId===po.companyId&&v.voucherNumber==="GIT-PO-"+po.id)&&!d.postingMarkers.some(m=>m.companyId===po.companyId&&m.sourceType==="perpetual-po-git"&&m.sourceId===String(po.id))){
+          // Evidence only; never route a periodic purchase into the GIT writer.
+          periodicEvidence=verifyLegacyPeriodicPurchase(d,po,cost.landed,request.postingDate);
+          reasons.push("legacy-periodic-rehearsal-required");
+        }else if(policy?.destinationGitAccountId)capitalization=verifyOriginalOtwCapitalization(d,po,policy.destinationGitAccountId,cost.landed,request.postingDate);
       }catch(error){reasons.push(error instanceof Error?error.message:"Cost evidence unresolved");}
       try{stock=historicalStockAssignments(d,po.id,erp,properties);}catch(error){reasons.push(error instanceof Error?error.message:"Stock mapping unresolved");}
     }
     return {containerId,containerNumber:c?.containerNumber??null,originalPoIds:pos.map(p=>p.id),originalSupplierId:po?.supplierId??null,
-      originalPoNumber:po?.poNumber??null,policyId:policy?.id??null,policyVersion:policy?.version??null,cost,capitalization,stock,
+      originalPoNumber:po?.poNumber??null,policyId:policy?.id??null,policyVersion:policy?.version??null,cost,capitalization,periodicEvidence,stock,
       confirmation:confirmation?{...confirmation,evidence:confirmation.evidence.trim()}:null,heldReasons:[...new Set(reasons)].sort()};
   });
   const ready=rows.filter(r=>!r.heldReasons.length&&r.cost&&r.capitalization);
