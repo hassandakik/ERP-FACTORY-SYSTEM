@@ -1,0 +1,62 @@
+version: 2.1
+
+# Manual pilot only. Not a required check or a production certification signal.
+# Use this alternate config path instead of enabling the legacy Actions bridge.
+parameters:
+  run_erp_ci_pilot:
+    type: boolean
+    default: false
+  exercise_failed_check:
+    type: boolean
+    default: false
+
+jobs:
+  validate-erp-repository:
+    docker:
+      - image: cimg/node:24.22.2
+    resource_class: small
+    steps:
+      - checkout
+      - run:
+          name: Verify exact checkout and canonical toolchain
+          command: |
+            set -euo pipefail
+            test -n "${CIRCLE_SHA1:-}"
+            test "$(git rev-parse HEAD)" = "$CIRCLE_SHA1"
+            test "$(node --version)" = v24.22.2
+            npm run verify:lockfile
+            npm run audit:toolchain
+      - restore_cache:
+          keys:
+            - erp-pilot-npm-v1-{{ arch }}-node24.22.2-{{ checksum "package-lock.json" }}
+      - run:
+          name: Install locked dependencies without production credentials
+          command: npm ci --no-audit --bin-links=true
+          no_output_timeout: 8m
+      - save_cache:
+          key: erp-pilot-npm-v1-{{ arch }}-node24.22.2-{{ checksum "package-lock.json" }}
+          paths:
+            - ~/.npm/_cacache
+      - run:
+          name: Run CI contract and repository policy checks
+          command: |
+            set -euo pipefail
+            node --test tests/ci-*.node.test.mjs
+            npm run audit:type-escapes
+            npm run audit:write-routes
+            npm run check:raw-sql
+      - when:
+          condition: << pipeline.parameters.exercise_failed_check >>
+          steps:
+            - run:
+                name: Deliberately fail this non-production check
+                command: exit 1
+
+workflows:
+  erp-ci-pilot-not-release:
+    when:
+      and:
+        - equal: [dot/circleci-erp-pilot, << pipeline.git.branch >>]
+        - << pipeline.parameters.run_erp_ci_pilot >>
+    jobs:
+      - validate-erp-repository
