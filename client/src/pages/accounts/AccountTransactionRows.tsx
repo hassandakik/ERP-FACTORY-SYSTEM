@@ -69,10 +69,10 @@ export function AccountTransactionRows({
               />
             </TableHead>
             <TableHead className="col-date w-[100px] py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Date {columnHeaders?.render("date", "desktop")}
+              {columnHeaders?.render("date", "desktop") ?? "Date"}
             </TableHead>
             <TableHead className="col-particulars py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Particulars {columnHeaders?.render("particulars", "desktop")} {columnHeaders?.render("type", "desktop")}
+              {columnHeaders?.render("particulars", "desktop") ?? "Particulars"} {columnHeaders?.render("type", "desktop")}
             </TableHead>
             {appMode === "factory" && (
               <TableHead className="py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
