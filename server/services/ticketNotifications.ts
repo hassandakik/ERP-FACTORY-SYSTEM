@@ -16,13 +16,20 @@ import type { ClaimedEvent, Delivery } from "./ticketNotificationsTypes";
 export { enqueueTicketOverdueReminders } from "./ticketNotificationsOverdue";
 const MAX_EVENTS_PER_TICK = 40;
 const MAX_DELIVERIES_PER_TICK = 80;
+// An individual access override (user_feature_overrides) replaces the role
+// row for the person; POS, Admin and Developer never use overrides.
+const TICKET_OVERRIDE_SQL = `SELECT 1 FROM user_feature_overrides o
+  WHERE o.company_id=r.company_id AND o.user_id=r.user_id AND o.feature_key='page_ticket_management'
+   AND r.role IN ('Owner','Manager','Normal User','ERP Tester','View Only','Create Only')`;
 const TICKET_PAGE_ALLOWED_SQL = `AND (r.role IN ('Admin','Developer')
- OR (r.role='Normal User' AND EXISTS (SELECT 1 FROM role_feature_permissions p
+ OR EXISTS (${TICKET_OVERRIDE_SQL} AND o.enabled=true)
+ OR (NOT EXISTS (${TICKET_OVERRIDE_SQL}) AND (
+  (r.role='Normal User' AND EXISTS (SELECT 1 FROM role_feature_permissions p
   WHERE p.company_id=r.company_id AND p.role=r.role
    AND p.feature_key='page_ticket_management' AND p.enabled=true))
  OR (r.role NOT IN ('Admin','Developer','Normal User') AND NOT EXISTS
   (SELECT 1 FROM role_feature_permissions p WHERE p.company_id=r.company_id
-   AND p.role=r.role AND p.feature_key='page_ticket_management' AND p.enabled=false)))`;
+   AND p.role=r.role AND p.feature_key='page_ticket_management' AND p.enabled=false)))))`;
 
 async function materializeOneEvent(): Promise<boolean> {
   const client = await pool.connect();

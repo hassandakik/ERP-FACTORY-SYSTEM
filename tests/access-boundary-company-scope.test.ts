@@ -8,6 +8,13 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+/** Drizzle select chain stub that finds no rows. */
+interface EmptySelect {
+  from(): EmptySelect;
+  where(): EmptySelect;
+  orderBy(): Promise<never[]>;
+}
+
 const harness = vi.hoisted(() => ({
   getActiveCompanyPermissionContext: vi.fn(),
   storage: {
@@ -21,8 +28,13 @@ const harness = vi.hoisted(() => ({
     warn: vi.fn(),
     info: vi.fn(),
   },
+  // The only database read on these paths is the person's individual access
+  // overrides (userFeatureOverrideReader): answer it with none.
   db: {
-    select: vi.fn(),
+    select: vi.fn(() => {
+      const chain: EmptySelect = { from: () => chain, where: () => chain, orderBy: async () => [] };
+      return chain;
+    }),
   },
 }));
 

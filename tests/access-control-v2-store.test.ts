@@ -77,23 +77,17 @@ describe("Permissions V2 Phase 2 shadow store", () => {
     expect(client.release).toHaveBeenCalledOnce();
   });
 
-  it("does not let a user override target a person from another company", async () => {
-    client.query.mockImplementation(async (sql: string) => {
-      if (sql.includes("SELECT revision::text")) return { rows: [{ revision: "0", mode: "shadow" }] };
-      if (sql.includes("SELECT role FROM user_company_roles")) return { rows: [] };
-      return { rows: [] };
-    });
+  it("refuses V2 per-person exceptions, which are retired, before touching the database", async () => {
     await expect(
       saveV2Rules({
         actor,
-        subject: { kind: "user", userId: "outside-company" },
+        subject: { kind: "user", userId: "user-2" },
         expectedRevision: 0,
-        reason: "Cross-company attempt blocked",
+        reason: "Per-person exception attempt",
         changes: [change],
       })
-    ).rejects.toMatchObject({ code: "USER_NOT_IN_COMPANY", status: 404 });
-    expect(client.query.mock.calls.some(([sql]) => String(sql).includes("access_user_overrides"))).toBe(false);
-    expect(client.query.mock.calls.at(-1)?.[0]).toBe("ROLLBACK");
+    ).rejects.toMatchObject({ code: "V2_USER_OVERRIDES_RETIRED", status: 410 });
+    expect(client.query).not.toHaveBeenCalled();
   });
 
   it("preserves all business data and refuses protected privileges", () => {

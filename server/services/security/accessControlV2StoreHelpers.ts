@@ -9,6 +9,9 @@ import {
   type AccessDecision,
 } from "@shared/accessControlV2";
 import { canAccessModule } from "../../lib/permissionHelpers";
+import { applyUserFeatureOverrides } from "@shared/userAccessOverrides";
+import { legacyModuleForResource } from "@shared/effectivePermissions";
+import { getApplicableUserFeatureOverrides } from "./userFeatureOverrideReader";
 
 export interface V2RuleChange {
   resource: AccessControlResource;
@@ -116,46 +119,35 @@ export async function previewV2(input: {
   action: AccessControlAction;
 }) {
   const { companyId, role, userId, resource, action } = input;
-  const [r, u, legacyRows] = await Promise.all([
+  // V2 per-person exceptions are retired; the person's Individual access
+  // overrides shape the legacy column below instead.
+  const [r, legacyRows] = await Promise.all([
     pool.query<{ decision: AccessDecision }>(
       `SELECT r.decision FROM access_role_rules r
        JOIN access_role_templates t ON t.id=r.role_id AND t.company_id=r.company_id
        WHERE r.company_id=$1 AND t.role_key=$2 AND r.resource_key=$3 AND r.action_key=$4`,
       [companyId, role, resource, action]
     ),
-    userId
-      ? pool.query<{ decision: AccessDecision }>(
-          `SELECT decision FROM access_user_overrides
-            WHERE company_id=$1 AND user_id=$2 AND resource_key=$3 AND action_key=$4`,
-          [companyId, userId, resource, action]
-        )
-      : Promise.resolve({ rows: [] as Array<{ decision: AccessDecision }> }),
     pool.query<{ feature_key: string; enabled: boolean }>(
       "SELECT feature_key,enabled FROM role_feature_permissions WHERE company_id=$1 AND role=$2",
       [companyId, role]
     ),
   ]);
 
-  const module = resource.startsWith("factory.")
-    ? "mod_factory"
-    : resource.startsWith("retail.")
-      ? "mod_pos"
-      : resource.startsWith("properties.")
-        ? "mod_properties"
-        : resource.startsWith("system.")
-          ? "mod_settings"
-          : ["erp.accounts", "erp.vouchers"].includes(resource)
-            ? "mod_accounting"
-            : resource === "erp.analytics"
-              ? "mod_analytics"
-              : ["erp.stock_items", "erp.stock_transfers", "erp.inventory", "erp.containers"].includes(resource)
-                ? "mod_inventory"
-                : "mod_erp";
+  const module = legacyModuleForResource(resource);
 
   const legacyModuleAllowed =
     role === CREATE_ONLY_ROLE
       ? null
-      : canAccessModule(role, module, new Map(legacyRows.rows.map((x) => [x.feature_key, x.enabled])));
+      : canAccessModule(
+          role,
+          module,
+          applyUserFeatureOverrides(
+            new Map(legacyRows.rows.map((x) => [x.feature_key, x.enabled])),
+            role,
+            await getApplicableUserFeatureOverrides(companyId, role, userId)
+          )
+        );
 
   const evaluationInput = {
     role,
@@ -164,7 +156,6 @@ export async function previewV2(input: {
     resource,
     action,
     roleDecision: r.rows[0]?.decision,
-    userDecision: u.rows[0]?.decision,
     legacyAllowed: legacyModuleAllowed ?? undefined,
   };
   const unverified = evaluateAccessControl({ ...evaluationInput, routeVerified: false });
@@ -176,7 +167,7 @@ export async function previewV2(input: {
     resource,
     action,
     roleDecision: r.rows[0]?.decision ?? "inherit",
-    userDecision: u.rows[0]?.decision ?? "inherit",
+    userDecision: "inherit" as const,
     legacyModuleAllowed,
     legacyModuleOnly: true, // route, page, field and domain hard guards NOT covered
     routeVerified: false,

@@ -21,6 +21,7 @@ import {
   readV2Audit,
   readV2Revision,
   saveV2Rules,
+  v2UserOverridesRetired,
 } from "../../services/security/accessControlV2Store";
 import {
   readEffectivePermissions,
@@ -59,10 +60,15 @@ const roleSave = saveBase
     roleKey: z.enum(V2_EDITABLE_ROLES),
   })
   .strict();
-const userSave = saveBase
-  .extend({
-    userId: z.string().min(1).max(128),
+// Retired endpoint: the old request shape is accepted, then refused with 410.
+const retiredUserSave = z
+  .object({
+    userId: z.string().max(128),
+    expectedRevision: z.number(),
+    reason: z.string().max(500),
+    changes: z.array(z.unknown()).max(100),
   })
+  .partial()
   .strict();
 const modeChange = z
   .object({
@@ -72,7 +78,7 @@ const modeChange = z
   })
   .strict();
 const roleRulesInput = { query: emptyQuery, body: roleSave } satisfies RequestSchemas;
-const userOverridesInput = { query: emptyQuery, body: userSave } satisfies RequestSchemas;
+const userOverridesInput = { query: emptyQuery, body: retiredUserSave } satisfies RequestSchemas;
 const activationInput = { query: emptyQuery, body: modeChange } satisfies RequestSchemas;
 const previewParams = z
   .object({
@@ -153,24 +159,10 @@ export function registerPermissionControlCenterRoutes(app: Express): void {
     "/api/permissions-v2/user-overrides",
     requireAuth,
     validateRequest(userOverridesInput),
-    handle(async (req, res) => {
-      const actor = await requirePolicyAdmin(req);
-      const { body } = validatedInput(req, userOverridesInput);
-      const saved = await saveV2Rules({
-        actor,
-        subject: { kind: "user", userId: body.userId },
-        expectedRevision: body.expectedRevision,
-        changes: body.changes,
-        reason: body.reason,
-      });
-      recordPermissionSignal({
-        kind: "policy_change",
-        code: "USER_OVERRIDES_SAVED",
-        companyId: actor.companyId,
-        userId: actor.userId,
-        detail: { revision: saved.revision, applied: saved.applied },
-      });
-      res.json(saved);
+    handle(async (req) => {
+      // Retired: still answers only company administrators, then refuses.
+      await requirePolicyAdmin(req);
+      throw v2UserOverridesRetired();
     })
   );
 

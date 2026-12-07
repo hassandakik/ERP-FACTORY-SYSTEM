@@ -5,7 +5,13 @@ import { z } from "zod";
 import { locations } from "./common";
 import { ledgerAccounts } from "./accounting";
 import { userCompanyRoles, roleFeaturePermissions, insertRoleFeaturePermissionSchema } from "./usersHelpers";
-export { userCompanyRoles, roleFeaturePermissions, insertRoleFeaturePermissionSchema } from "./usersHelpers";
+export {
+  userCompanyRoles,
+  roleFeaturePermissions,
+  insertRoleFeaturePermissionSchema,
+  userFeatureOverrides,
+  type UserFeatureOverrideRow,
+} from "./usersHelpers";
 
 export const users = pgTable("users", {
   id: varchar("id")

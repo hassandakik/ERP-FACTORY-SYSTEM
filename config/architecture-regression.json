@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "baselineCommit": "0197ce1180e08cedba8409457ad8f88ff85c1e97",
-  "purpose": "Focused behavior regression gate, additional to the full existing suites. Coverage is not exhaustive. Existing golden files must not be regenerated merely to pass refactors. This baseline includes the independently merged notification routes and preserves both frozen characterization snapshots byte-for-byte.",
+  "baselineCommit": "a344f6d5cd978a1c312d2dc895c84efef29df5dc",
+  "purpose": "Focused behavior regression gate, additional to the full existing suites. Coverage is not exhaustive. Existing golden files must not be regenerated merely to pass refactors. This baseline is the independently merged main release a344f6d5c, which includes the notification and Retail sack lifecycle routes and preserves both frozen characterization snapshots byte-for-byte.",
   "protectedArtifacts": [
     "config/route-manifest.json",
     "tests/snapshots/report-characterization.json",

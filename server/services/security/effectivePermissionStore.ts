@@ -18,6 +18,8 @@ import {
   type V2RuleRow,
 } from "@shared/effectivePermissions";
 import { V2PolicyError, type V2PolicyActor } from "./accessControlV2Store";
+import { getApplicableUserFeatureOverrides } from "./userFeatureOverrideReader";
+import { applyUserFeatureOverrides } from "@shared/userAccessOverrides";
 import { isV2EnforcementEnabled, refuseV2ModeTransition } from "./permissionsV2Activation";
 
 const SCHEMA_MISSING_CODES = new Set(["42P01", "42703", "42883"]);
@@ -47,14 +49,25 @@ export async function canonicalCompanyRole(
   return result.rows[0]?.role ?? null;
 }
 
-async function loadLegacyModules(companyId: number, role: string, db: Queryable): Promise<Record<string, boolean>> {
+async function loadLegacyModules(
+  companyId: number,
+  role: string,
+  userId: string,
+  db: Queryable
+): Promise<Record<string, boolean>> {
   const rows = await db.query<{ feature_key: string; enabled: boolean }>(
     "SELECT feature_key, enabled FROM role_feature_permissions WHERE company_id=$1 AND role=$2",
     [companyId, role]
   );
-  const permissionMap = buildPermissionMap(
-    rows.rows.map((row) => ({ role, featureKey: row.feature_key, enabled: row.enabled })),
-    role
+  // Individual access overrides change today's decision for this person too.
+  const overrides = await getApplicableUserFeatureOverrides(companyId, role, userId);
+  const permissionMap = applyUserFeatureOverrides(
+    buildPermissionMap(
+      rows.rows.map((row) => ({ role, featureKey: row.feature_key, enabled: row.enabled })),
+      role
+    ),
+    role,
+    overrides
   );
   return Object.fromEntries(LEGACY_MODULE_KEYS.map((key) => [key, canAccessModule(role, key, permissionMap)]));
 }
@@ -96,26 +109,22 @@ export async function loadV2PolicySnapshot(
   const mode = toMode(version.rows[0]?.mode);
   const revision = Number(version.rows[0]?.revision ?? 0);
   try {
-    const [roleRules, userRules] = await Promise.all([
-      db.query<V2RuleRow>(
-        `SELECT r.resource_key AS "resource", r.action_key AS "action", r.decision
-           FROM access_role_rules r
-           JOIN access_role_templates t ON t.id=r.role_id AND t.company_id=r.company_id
-          WHERE r.company_id=$1 AND t.role_key=$2`,
-        [companyId, role]
-      ),
-      db.query<V2RuleRow>(
-        `SELECT resource_key AS "resource", action_key AS "action", decision
-           FROM access_user_overrides WHERE company_id=$1 AND user_id=$2`,
-        [companyId, userId]
-      ),
-    ]);
+    const roleRules = await db.query<V2RuleRow>(
+      `SELECT r.resource_key AS "resource", r.action_key AS "action", r.decision
+         FROM access_role_rules r
+         JOIN access_role_templates t ON t.id=r.role_id AND t.company_id=r.company_id
+        WHERE r.company_id=$1 AND t.role_key=$2`,
+      [companyId, role]
+    );
+    // V2 per-person exceptions are retired: per-person access lives only in
+    // Individual access (user_feature_overrides), which already shapes the
+    // legacy column. Rows left in access_user_overrides are never applied.
     return {
       available: true,
       mode,
       revision: Number.isSafeInteger(revision) && revision >= 0 ? revision : 0,
       roleRules: roleRules.rows,
-      userRules: userRules.rows,
+      userRules: [],
     };
   } catch (error) {
     // A shadow or rolled-back company never enforces V2, so unreadable rules
@@ -140,7 +149,7 @@ export async function readEffectivePermissions(
   const role = await canonicalCompanyRole(companyId, userId);
   if (!role) throw new V2PolicyError(404, "USER_NOT_IN_COMPANY", "User is not assigned to this company");
   const [legacyModules, v2] = await Promise.all([
-    loadLegacyModules(companyId, role, pool),
+    loadLegacyModules(companyId, role, userId, pool),
     loadV2PolicySnapshot(companyId, role, userId),
   ]);
   return computeEffectivePermissions({

@@ -36,3 +36,14 @@ export const updateErpUserHiddenCostsInput = {
   query: emptyQuery,
   body: z.strictObject({ hiddenCostFields: z.array(z.string()).optional() }),
 } satisfies RequestSchemas;
+
+// parseUserFeatureOverrides (shared/userAccessOverrides.ts) decides which keys
+// are recognized; the handler answers with its own messages.
+export const updateUserFeatureOverridesInput = {
+  params: userIdParams,
+  query: emptyQuery,
+  body: z.strictObject({
+    overrides: z.array(z.strictObject({ featureKey: z.string().max(100), enabled: z.boolean() })).max(500),
+    reason: z.string().max(500).optional(),
+  }),
+} satisfies RequestSchemas;

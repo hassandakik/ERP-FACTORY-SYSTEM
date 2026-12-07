@@ -8,8 +8,8 @@ import { requireAuth } from "../auth";
 import { requirePageAccess } from "../lib/permissionMiddleware";
 import { getActiveCompanyPermissionContext } from "../services/security/activeCompanyPermissionContext";
 import { supportTickets, supportTicketNotificationContacts, userCompanyRoles, users, vouchers } from "@shared/schema";
-import { storage } from "../storage";
-import { buildPermissionMap, canAccess } from "../lib/permissionHelpers";
+import { canAccess } from "../lib/permissionHelpers";
+import { loadUserPermissionMap } from "../services/security/userFeatureOverrideStore";
 import { validateRequest, validatedInput, type RequestSchemas } from "../lib/validateRequest";
 
 export function respondError(res: Response, error: unknown) {
@@ -37,10 +37,9 @@ export function respondError(res: Response, error: unknown) {
   return res.status(500).json({ message: "Ticket operation failed" });
 }
 
-export async function permitted(companyId: number, role: string, key: string): Promise<boolean> {
+export async function permitted(companyId: number, role: string, key: string, userId?: string): Promise<boolean> {
   if (role === "Developer" || role === "Admin") return true;
-  const permissions = await storage.getRoleFeaturePermissions(companyId);
-  return canAccess(role, key, buildPermissionMap(permissions, role));
+  return canAccess(role, key, await loadUserPermissionMap(companyId, role, userId));
 }
 
 const contactInput = z
@@ -74,10 +73,10 @@ export function registerTicketListRoutes(app: Express) {
       const ctx = await getActiveCompanyPermissionContext(req);
       const allowed =
         ["Admin", "Developer", "Owner", "Manager"].includes(ctx.role) &&
-        (await permitted(ctx.companyId, ctx.role, "act_ticket_manage_all"));
+        (await permitted(ctx.companyId, ctx.role, "act_ticket_manage_all", ctx.userId));
       return res.json({
         canViewDashboard: allowed,
-        canExport: allowed && (await permitted(ctx.companyId, ctx.role, "exp_ticket_export")),
+        canExport: allowed && (await permitted(ctx.companyId, ctx.role, "exp_ticket_export", ctx.userId)),
       });
     } catch (error) {
       return respondError(res, error);
@@ -177,7 +176,7 @@ export function registerTicketListRoutes(app: Express) {
       // Voucher discovery is limited to staff with a pre-existing accounting role.
       if (
         !["Admin", "Developer", "Owner", "Manager"].includes(ctx.role) ||
-        !(await permitted(ctx.companyId, ctx.role, "page_vouchers"))
+        !(await permitted(ctx.companyId, ctx.role, "page_vouchers", ctx.userId))
       )
         return res.status(403).json({ message: "Voucher search requires accounting access" });
       const q = String(req.query.q ?? "")
@@ -204,7 +203,7 @@ export function registerTicketListRoutes(app: Express) {
       const limit = 30;
       const isAdmin =
         ["Admin", "Developer", "Owner", "Manager"].includes(ctx.role) &&
-        (await permitted(ctx.companyId, ctx.role, "act_ticket_manage_all"));
+        (await permitted(ctx.companyId, ctx.role, "act_ticket_manage_all", ctx.userId));
       const allowed = isAdmin
         ? sql`true`
         : or(

@@ -28,9 +28,10 @@ describe("Phase 7 backend-message translations", () => {
     // Notification Phases 1–4 and the latest-main catalog bring the total to 836;
     // 5 preference and history validation phrases from Phases 5–6 bring it to 841.
     // The 9 chat, route and journal messages surfaced by the architecture
-    // refactor bring the combined catalog to 850.
-    expect(backendMessagesPhase7Translations).toHaveLength(850);
-    expect(new Set(backendMessagesPhase7Translations.map((entry) => entry.en)).size).toBe(850);
+    // refactor bring the combined catalog to 850; the 11 Individual access
+    // refusals and results bring it to 861.
+    expect(backendMessagesPhase7Translations).toHaveLength(861);
+    expect(new Set(backendMessagesPhase7Translations.map((entry) => entry.en)).size).toBe(861);
 
     for (const entry of backendMessagesPhase7Translations) {
       expect(entry.en.trim()).not.toBe("");

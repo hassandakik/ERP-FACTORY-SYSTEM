@@ -5879,6 +5879,15 @@ column	public.user_company_roles.user_id	{"type":"character varying","notNull":t
 column	public.user_credential_versions.credential_version	{"type":"integer","notNull":true,"default":"0","identity":null,"generated":null,"collation":null,"comment":null}
 column	public.user_credential_versions.updated_at	{"type":"timestamp without time zone","notNull":true,"default":"now()","identity":null,"generated":null,"collation":null,"comment":null}
 column	public.user_credential_versions.user_id	{"type":"character varying","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.user_feature_overrides.company_id	{"type":"integer","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.user_feature_overrides.created_at	{"type":"timestamp without time zone","notNull":true,"default":"now()","identity":null,"generated":null,"collation":null,"comment":null}
+column	public.user_feature_overrides.enabled	{"type":"boolean","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.user_feature_overrides.feature_key	{"type":"text","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.user_feature_overrides.id	{"type":"integer","notNull":true,"default":"nextval('user_feature_overrides_id_seq'::regclass)","identity":null,"generated":null,"collation":null,"comment":null}
+column	public.user_feature_overrides.reason	{"type":"text","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.user_feature_overrides.updated_at	{"type":"timestamp without time zone","notNull":true,"default":"now()","identity":null,"generated":null,"collation":null,"comment":null}
+column	public.user_feature_overrides.updated_by	{"type":"character varying","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.user_feature_overrides.user_id	{"type":"character varying","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.user_language_preferences.created_at	{"type":"timestamp without time zone","notNull":true,"default":"now()","identity":null,"generated":null,"collation":null,"comment":null}
 column	public.user_language_preferences.preferred_language	{"type":"character varying(2)","notNull":true,"default":"'en'::character varying","identity":null,"generated":null,"collation":null,"comment":null}
 column	public.user_language_preferences.updated_at	{"type":"timestamp without time zone","notNull":true,"default":"now()","identity":null,"generated":null,"collation":null,"comment":null}
@@ -8017,6 +8026,11 @@ constraint	public.user_company_roles.user_company_roles_pkey	{"type":"p","def":"
 constraint	public.user_company_roles.user_company_roles_user_fk	{"type":"f","def":"FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE NOT VALID","validated":false}
 constraint	public.user_credential_versions.user_credential_versions_pkey	{"type":"p","def":"PRIMARY KEY (user_id)","validated":true}
 constraint	public.user_credential_versions.user_credential_versions_user_id_fkey	{"type":"f","def":"FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE","validated":true}
+constraint	public.user_feature_overrides.user_feature_overrides_company_id_fkey	{"type":"f","def":"FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE RESTRICT","validated":true}
+constraint	public.user_feature_overrides.user_feature_overrides_feature_key_check	{"type":"c","def":"CHECK (length(feature_key) >= 1 AND length(feature_key) <= 100)","validated":true}
+constraint	public.user_feature_overrides.user_feature_overrides_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
+constraint	public.user_feature_overrides.user_feature_overrides_reason_check	{"type":"c","def":"CHECK (reason IS NULL OR length(reason) <= 500)","validated":true}
+constraint	public.user_feature_overrides.user_feature_overrides_user_id_fkey	{"type":"f","def":"FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE","validated":true}
 constraint	public.user_language_preferences.user_language_preferences_language_check	{"type":"c","def":"CHECK (preferred_language::text = ANY (ARRAY['en'::character varying::text, 'ar'::character varying::text, 'fr'::character varying::text]))","validated":true}
 constraint	public.user_language_preferences.user_language_preferences_pkey	{"type":"p","def":"PRIMARY KEY (user_id)","validated":true}
 constraint	public.user_language_preferences.user_language_preferences_user_id_fkey	{"type":"f","def":"FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE","validated":true}
@@ -9753,6 +9767,9 @@ index	public.user_company_roles_pkey	{"table":"public.user_company_roles","def":
 index	public.user_company_roles_user_company_idx	{"table":"public.user_company_roles","def":"CREATE INDEX user_company_roles_user_company_idx ON public.user_company_roles USING btree (user_id, company_id)","valid":true,"constraint":false}
 index	public.user_company_roles_user_idx	{"table":"public.user_company_roles","def":"CREATE INDEX user_company_roles_user_idx ON public.user_company_roles USING btree (user_id)","valid":true,"constraint":false}
 index	public.user_credential_versions_pkey	{"table":"public.user_credential_versions","def":"CREATE UNIQUE INDEX user_credential_versions_pkey ON public.user_credential_versions USING btree (user_id)","valid":true,"constraint":true}
+index	public.user_feature_overrides_company_user_idx	{"table":"public.user_feature_overrides","def":"CREATE INDEX user_feature_overrides_company_user_idx ON public.user_feature_overrides USING btree (company_id, user_id)","valid":true,"constraint":false}
+index	public.user_feature_overrides_pkey	{"table":"public.user_feature_overrides","def":"CREATE UNIQUE INDEX user_feature_overrides_pkey ON public.user_feature_overrides USING btree (id)","valid":true,"constraint":true}
+index	public.user_feature_overrides_unique	{"table":"public.user_feature_overrides","def":"CREATE UNIQUE INDEX user_feature_overrides_unique ON public.user_feature_overrides USING btree (company_id, user_id, feature_key)","valid":true,"constraint":false}
 index	public.user_language_preferences_pkey	{"table":"public.user_language_preferences","def":"CREATE UNIQUE INDEX user_language_preferences_pkey ON public.user_language_preferences USING btree (user_id)","valid":true,"constraint":true}
 index	public.user_location_cash_accounts_pkey	{"table":"public.user_location_cash_accounts","def":"CREATE UNIQUE INDEX user_location_cash_accounts_pkey ON public.user_location_cash_accounts USING btree (id)","valid":true,"constraint":true}
 index	public.user_locations_company_idx	{"table":"public.user_locations","def":"CREATE INDEX user_locations_company_idx ON public.user_locations USING btree (company_id)","valid":true,"constraint":false}
@@ -10316,6 +10333,7 @@ sequence	public.transporter_payment_allocations_id_seq	{"type":"integer","start"
 sequence	public.transporter_payment_settings_id_seq	{"type":"integer","start":"1","increment":"1","min":"1","max":"2147483647","cache":"1","cycle":false,"ownedBy":"public.transporter_payment_settings.id"}
 sequence	public.user_activity_log_id_seq	{"type":"integer","start":"1","increment":"1","min":"1","max":"2147483647","cache":"1","cycle":false,"ownedBy":"public.user_activity_log.id"}
 sequence	public.user_company_roles_id_seq	{"type":"integer","start":"1","increment":"1","min":"1","max":"2147483647","cache":"1","cycle":false,"ownedBy":"public.user_company_roles.id"}
+sequence	public.user_feature_overrides_id_seq	{"type":"integer","start":"1","increment":"1","min":"1","max":"2147483647","cache":"1","cycle":false,"ownedBy":"public.user_feature_overrides.id"}
 sequence	public.user_location_cash_accounts_id_seq	{"type":"integer","start":"1","increment":"1","min":"1","max":"2147483647","cache":"1","cycle":false,"ownedBy":"public.user_location_cash_accounts.id"}
 sequence	public.user_locations_id_seq	{"type":"integer","start":"1","increment":"1","min":"1","max":"2147483647","cache":"1","cycle":false,"ownedBy":"public.user_locations.id"}
 sequence	public.user_notes_id_seq	{"type":"integer","start":"1","increment":"1","min":"1","max":"2147483647","cache":"1","cycle":false,"ownedBy":"public.user_notes.id"}
@@ -10852,6 +10870,7 @@ table	public.transporter_payment_settings	{"kind":"r","unlogged":false,"rls":fal
 table	public.user_activity_log	{"kind":"r","unlogged":false,"rls":false,"forceRls":false,"partitionKey":null,"comment":null}
 table	public.user_company_roles	{"kind":"r","unlogged":false,"rls":false,"forceRls":false,"partitionKey":null,"comment":null}
 table	public.user_credential_versions	{"kind":"r","unlogged":false,"rls":false,"forceRls":false,"partitionKey":null,"comment":null}
+table	public.user_feature_overrides	{"kind":"r","unlogged":false,"rls":false,"forceRls":false,"partitionKey":null,"comment":null}
 table	public.user_language_preferences	{"kind":"r","unlogged":false,"rls":false,"forceRls":false,"partitionKey":null,"comment":null}
 table	public.user_location_cash_accounts	{"kind":"r","unlogged":false,"rls":false,"forceRls":false,"partitionKey":null,"comment":null}
 table	public.user_locations	{"kind":"r","unlogged":false,"rls":false,"forceRls":false,"partitionKey":null,"comment":null}

@@ -17,7 +17,7 @@ describe("Phase 5 company-scoped user access backend", () => {
     expect(sql).not.toMatch(/password|email|token/i);
   });
 
-  it("rejects an administrator changing their own user-level exceptions", async () => {
+  it("refuses user-level exceptions, which are retired, even for an administrator's own account", async () => {
     await expect(
       saveV2Rules({
         actor: { companyId: 44, userId: "admin-1" },
@@ -26,7 +26,7 @@ describe("Phase 5 company-scoped user access backend", () => {
         reason: "Disallowed own policy update",
         changes: [{ resource: "erp.vouchers", action: "view", decision: "allow" }],
       })
-    ).rejects.toMatchObject({ status: 403, code: "SELF_ESCALATION_FORBIDDEN" });
+    ).rejects.toMatchObject({ status: 410, code: "V2_USER_OVERRIDES_RETIRED" });
     expect(mockPool.query).not.toHaveBeenCalled();
   });
 

@@ -269,21 +269,21 @@ describe("Permissions V2 effective engine over HTTP", () => {
       reason: "Back to shadow to stage rules",
     });
     const start = await revision(admin);
-    const escalate = await admin.put("/api/permissions-v2/user-overrides").send({
-      userId: createOnly.id,
+    const escalate = await admin.put("/api/permissions-v2/role-rules").send({
+      roleKey: "Create Only",
       expectedRevision: start,
       reason: "Try to let Create Only edit",
       changes: [{ resource: "erp.suppliers", action: "edit", decision: "allow" }],
     });
     expect(escalate.status).toBe(403);
     expect(escalate.body.code).toBe("CREATE_ONLY_IMMUTABLE");
-    const vouchers = await admin.put("/api/permissions-v2/user-overrides").send({
-      userId: createOnly.id,
+    const vouchers = await admin.put("/api/permissions-v2/role-rules").send({
+      roleKey: "Create Only",
       expectedRevision: start,
       reason: "Allow Create Only to add vouchers",
       changes: [{ resource: "erp.vouchers", action: "create", decision: "allow" }],
     });
-    expect(vouchers.status).toBe(200);
+    expect(vouchers.status, vouchers.text).toBe(200);
     await withEnv({ PERMISSIONS_V2_COMPANY_ACTIVATION: "enabled", PERMISSIONS_V2_ENFORCEMENT: "enabled" }, async () => {
       await admin
         .put("/api/permissions-v2/activation")
@@ -297,14 +297,14 @@ describe("Permissions V2 effective engine over HTTP", () => {
     await admin
       .put("/api/permissions-v2/activation")
       .send({ mode: "shadow", expectedRevision: start + 2, reason: "Return to shadow after hard limits" });
-    const self = await admin.put("/api/permissions-v2/user-overrides").send({
-      userId: ctx.userId,
+    // Put the Create Only role rule back so later cases start from defaults.
+    const reset = await admin.put("/api/permissions-v2/role-rules").send({
+      roleKey: "Create Only",
       expectedRevision: start + 3,
-      reason: "Grant myself more access",
-      changes: [{ resource: "erp.vouchers", action: "view", decision: "allow" }],
+      reason: "Reset the Create Only voucher rule",
+      changes: [{ resource: "erp.vouchers", action: "create", decision: "inherit" }],
     });
-    expect(self.status).toBe(403);
-    expect(self.body.code).toBe("SELF_ESCALATION_FORBIDDEN");
+    expect(reset.status, reset.text).toBe(200);
   });
 
   it("keeps the policy control center to company administrators of the active company", async () => {
@@ -350,31 +350,42 @@ describe("Permissions V2 effective engine over HTTP", () => {
     expect(real.status, real.text).toBe(200);
   });
 
-  it("saves a user override with the current revision only, audits it and leaves the company role alone", async () => {
+  it("refuses V2 per-person exceptions, which moved to Individual access, and never applies old rows", async () => {
     const before = await revision(admin);
     const change = { resource: "erp.suppliers", action: "view", decision: "deny" };
-    const stale = await admin.put("/api/permissions-v2/user-overrides").send({
-      userId: createOnly.id,
-      expectedRevision: before + 5,
-      reason: "Restrict supplier view for testing",
-      changes: [change],
-    });
-    expect([stale.status, stale.body.code]).toEqual([409, "POLICY_STALE_REVISION"]);
-
-    const saved = await admin.put("/api/permissions-v2/user-overrides").send({
+    const refused = await admin.put("/api/permissions-v2/user-overrides").send({
       userId: createOnly.id,
       expectedRevision: before,
       reason: "Restrict supplier view for testing",
       changes: [change],
     });
-    expect(saved.status, saved.text).toBe(200);
-    expect(await revision(admin)).toBeGreaterThan(before);
-    const [{ audits }] = (
-      await pool.query("SELECT count(*)::int AS audits FROM access_policy_change_audit WHERE company_id = $1", [
-        ctx.companyId,
-      ])
-    ).rows;
-    expect(audits).toBeGreaterThan(0);
+    expect([refused.status, refused.body.code]).toEqual([410, "V2_USER_OVERRIDES_RETIRED"]);
+    expect(await revision(admin)).toBe(before);
+    const stored = await pool.query(
+      "SELECT count(*)::int AS n FROM access_user_overrides WHERE company_id = $1 AND user_id = $2",
+      [ctx.companyId, createOnly.id]
+    );
+    expect(stored.rows[0].n).toBe(0);
+
+    // A row left over from before the retirement is shown as history only.
+    await pool.query(
+      `INSERT INTO access_user_overrides(company_id,user_id,resource_key,action_key,decision,updated_by)
+       VALUES($1,$2,'erp.suppliers','view','deny',$3)`,
+      [ctx.companyId, createOnly.id, ctx.userId]
+    );
+    const history = await admin.get(`/api/permissions-v2/users/${createOnly.id}/overrides`);
+    expect(history.body).toMatchObject({ retired: true, enforced: false });
+    const effective = await admin.get(`/api/permissions-v2/users/${createOnly.id}/effective`);
+    expect(effective.status, effective.text).toBe(200);
+    expect(effective.body.decisions["erp.suppliers"].view.ruleSource).toBeNull();
+    const preview = await admin
+      .get("/api/permissions-v2/preview")
+      .query({ userId: createOnly.id, resource: "erp.suppliers", action: "view" });
+    expect(preview.body.userDecision).toBe("inherit");
+    await pool.query("DELETE FROM access_user_overrides WHERE company_id = $1 AND user_id = $2", [
+      ctx.companyId,
+      createOnly.id,
+    ]);
     const [membership] = await db
       .select({ role: schema.userCompanyRoles.role })
       .from(schema.userCompanyRoles)

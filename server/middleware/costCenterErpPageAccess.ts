@@ -7,6 +7,9 @@
 import type { NextFunction, Request, Response } from "express";
 import { getErpUserPageAccess } from "../storage/auth";
 import { effectiveErpPageKeys } from "../services/security/erpViewerPagePolicy";
+import { getApplicableUserFeatureOverrides } from "../services/security/userFeatureOverrideReader";
+import { applyUserOverridesToErpPageKeys } from "@shared/userAccessOverrides";
+import { FEATURE_KEYS } from "@shared/schema";
 import {
   ActiveCompanyPermissionContextError,
   getActiveCompanyPermissionContext,
@@ -23,8 +26,12 @@ export const COST_CENTER_ERP_PAGE_KEY = "accounts";
  */
 export async function hasCostCenterErpPageAccess(companyId: number, userId: string, role: string): Promise<boolean> {
   if (role === "Admin" || role === "Developer") return true;
-  const pages = await getErpUserPageAccess(companyId, userId);
-  return effectiveErpPageKeys(role, pages).includes(COST_CENTER_ERP_PAGE_KEY);
+  const [pages, overrides] = await Promise.all([
+    getErpUserPageAccess(companyId, userId),
+    getApplicableUserFeatureOverrides(companyId, role, userId),
+  ]);
+  const pageKeys = applyUserOverridesToErpPageKeys(role, effectiveErpPageKeys(role, pages), overrides, FEATURE_KEYS);
+  return pageKeys.includes(COST_CENTER_ERP_PAGE_KEY);
 }
 
 export async function enforceCostCenterErpPageAccess(req: Request, res: Response, next: NextFunction): Promise<void> {

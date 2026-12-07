@@ -15,6 +15,7 @@ import { ledgerAccounts, userCompanyRoles } from "@shared/schema";
 import { and, eq, inArray, isNull, like, sql } from "drizzle-orm";
 import { validateRequest } from "../../lib/validateRequest";
 import * as schema from "./userManagementWriteSchemas";
+import { loadMyPermissionRows } from "../../services/security/personalAccessReads";
 
 export function registerEmployeeMigrationAndPermissionRoutes(app: Express) {
   // Legacy EMP-* ledger accounts onto the employee (phase 19 A, G2): one
@@ -238,11 +239,8 @@ export function registerEmployeeMigrationAndPermissionRoutes(app: Express) {
         return res.status(400).json({ message: "No company or role selected" });
       }
 
-      // Get all permissions for this company and role
-      const allPermissions = await storage.getRoleFeaturePermissions(companyId);
-      const rolePermissions = allPermissions.filter((p) => p.role === role);
-
-      res.json(rolePermissions);
+      // Individual overrides applied, so menus, tabs and buttons match the server.
+      res.json(await loadMyPermissionRows(companyId, role, req.user?.id ?? req.session.userId));
     } catch (error: unknown) {
       res.status(500).json({ message: getErrorMessage(error) });
     }

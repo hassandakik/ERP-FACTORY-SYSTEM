@@ -65,3 +65,29 @@ export const insertRoleFeaturePermissionSchema = createInsertSchema(roleFeatureP
     featureKey: z.string().min(1, "Feature key is required"),
     enabled: z.boolean().default(true),
   });
+
+/**
+ * Individual access overrides: one person's Allow (enabled=true) or Deny
+ * (enabled=false) on a role permission key in one company. Rules and hard
+ * limits: shared/userAccessOverrides.ts.
+ */
+export const userFeatureOverrides = pgTable(
+  "user_feature_overrides",
+  {
+    id: serial("id").primaryKey(),
+    companyId: integer("company_id").notNull(),
+    userId: varchar("user_id").notNull(),
+    featureKey: text("feature_key").notNull(),
+    enabled: boolean("enabled").notNull(),
+    reason: text("reason"),
+    updatedBy: varchar("updated_by"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (t) => ({
+    uniqueCompanyUserFeature: uniqueIndex("user_feature_overrides_unique").on(t.companyId, t.userId, t.featureKey),
+    companyUserIdx: index("user_feature_overrides_company_user_idx").on(t.companyId, t.userId),
+  })
+);
+
+export type UserFeatureOverrideRow = typeof userFeatureOverrides.$inferSelect;

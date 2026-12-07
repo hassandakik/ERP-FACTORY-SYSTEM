@@ -10,14 +10,14 @@ For one person, in one company, for one business resource and action (for exampl
 
 1. **Membership.** The role is read from `user_company_roles` for the active company. Nothing in the request (body, query, header or session copy of the role) can choose the company, the user or the role. A person with no role in the company gets nothing.
 2. **System roles.** Admin and Developer are system-managed and are never evaluated through V2.
-3. **Hard restrictions.** No role rule or override can lift these:
+3. **Hard restrictions.** No role rule can lift these:
    - system users and maintenance are Admin/Developer only; company settings are Admin/Owner/Developer;
    - `manage_users` and `repair` are never granted to an operational role;
    - View Only can only view and export;
    - Create Only can view, export, and create only on the resources with a handler-verified create (suppliers, customers, stock items, factory bale batches and customer orders, rental units and contracts, retail products, supplier-partner sales);
    - ERP Tester never manages settings.
-4. **Legacy decision.** Today's role semantics from `role_feature_permissions` at module level (Normal User denied by default; Owner, Manager and POS allowed unless restricted).
-5. **V2 rules.** A user override beats the role rule; `inherit` falls through.
+4. **Legacy decision.** Today's role semantics from `role_feature_permissions` at module level (Normal User denied by default; Owner, Manager and POS allowed unless restricted), with the person's [Individual access](individual-access-overrides.md) overrides applied.
+5. **V2 rules.** The role rule for the resource and action; `inherit` falls through. V2 has no per-person exceptions: they were retired in favour of Individual access, which is the only per-person setting (see below).
 6. **Effective result.**
    - In **shadow** or **rolled_back** mode, or while `PERMISSIONS_V2_ENFORCEMENT` is off, the effective result is exactly the legacy decision. V2 is reported as `proposed` only.
    - In **active** mode with `PERMISSIONS_V2_ENFORCEMENT=enabled`, the effective result is **legacy AND V2**. V2 is restrict-only: an `allow` never widens what the legacy system allows.
@@ -37,7 +37,16 @@ Decisions are computed per request from committed database state. There is no ca
 
 `PUT /api/permissions-v2/activation` takes `{ "mode", "expectedRevision", "reason" }`. It refuses `active` with `409 PERMISSIONS_V2_ACTIVATION_NOT_AUTHORIZED` unless `PERMISSIONS_V2_COMPANY_ACTIVATION=enabled`. A stale revision gets `409 POLICY_STALE_REVISION`. Moving to `shadow` or `rolled_back` is always allowed. The mode change, revision increment and audit row commit in one transaction; the audit shows it as `policy:mode`.
 
-Role rules and user overrides can be edited only while the company is in `shadow` mode. To change an active company's rules, move it to `shadow`, edit, review the preview, then activate again. Each step is audited.
+Role rules can be edited only while the company is in `shadow` mode. To change an active company's rules, move it to `shadow`, edit, review the preview, then activate again. Each step is audited.
+
+## Per-person exceptions (retired)
+
+V2 used to stage per-person exceptions in `access_user_overrides` from a Developer-only "User Access — Shadow Overrides" card. They were never enforced and could only restrict. Per-person access now lives in one place, [Individual access](individual-access-overrides.md), which can grant or deny and is enforced today.
+
+- `PUT /api/permissions-v2/user-overrides` answers company administrators with `410 V2_USER_OVERRIDES_RETIRED`; anyone else still gets `403`.
+- The evaluator, the preview and the effective-permission endpoints no longer read `access_user_overrides`, so leftover rows are never applied.
+- `GET /api/permissions-v2/users/:userId/overrides` still shows leftover rows as read-only history (`retired: true`).
+- The table and its rows are kept (expand/contract); no migration drops them.
 
 ## Enforcement middleware
 
@@ -49,7 +58,8 @@ Role rules and user overrides can be edited only while the company is in `shadow
 - Administrators cannot assign roles in another company (existing scope policy).
 - Nobody except a Developer can change or remove their **own** company role: `403 SELF_ROLE_CHANGE_FORBIDDEN`.
 - A company's last Admin cannot be demoted, removed or have their account deleted: `409 LAST_COMPANY_ADMINISTRATOR`. The check locks the company's Admin rows, so two Admins demoting each other at once cannot both succeed.
-- Administrators cannot save overrides for themselves (`SELF_ESCALATION_FORBIDDEN`) or for Admin/Developer members, and Create Only can never be given edit, delete, approve, finalize, void, reverse or import rights.
+- Create Only can never be given edit, delete, approve, finalize, void, reverse or import rights.
+- Individual access refuses changes to your own account (`SELF_ACCESS_CHANGE_FORBIDDEN`) and to Admin, Developer and POS members.
 
 ## Operator switches
 

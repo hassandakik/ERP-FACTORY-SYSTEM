@@ -2,8 +2,8 @@
 import { drizzle } from "drizzle-orm/node-postgres";
 import type { PoolClient } from "pg";
 import type { DbTransaction } from "../db";
-import { buildPermissionMap, canAccess } from "../lib/permissionHelpers";
-import { storage } from "../storage";
+import { canAccess } from "../lib/permissionHelpers";
+import { loadUserPermissionMap } from "../services/security/userFeatureOverrideStore";
 import { saveStockTransferLifecycleTx } from "../services/stockTransferLifecycle";
 import { Phase9EventConflict } from "./cloudEventStore.mjs";
 import {
@@ -83,7 +83,7 @@ export async function authorizeActor(
     throw new Phase9EventConflict("PHASE9_ACTOR_ROLE_NOT_PERMITTED", { actorUserId: event.actorUserId, role });
   }
   if (options.action && role !== "Admin" && role !== "Developer") {
-    const permissions = buildPermissionMap(await storage.getRoleFeaturePermissions(event.companyId), role);
+    const permissions = await loadUserPermissionMap(event.companyId, role, event.actorUserId);
     if (!canAccess(role, options.action, permissions)) {
       throw new Phase9EventConflict("PHASE9_ACTOR_ROLE_NOT_PERMITTED", {
         actorUserId: event.actorUserId,

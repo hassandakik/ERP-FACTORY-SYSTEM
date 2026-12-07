@@ -10,6 +10,7 @@ import { companies, inventory, locations, stockCategories, stockItems } from "..
 
 vi.mock("../server/auth", () => ({
   requireAuth: (_req: Request, _res: Response, next: NextFunction) => next(),
+  requireNonPOS: (_req: Request, _res: Response, next: NextFunction) => next(),
 }));
 
 const runId = `icf-${Date.now()}`;
@@ -21,10 +22,7 @@ let secondItemId = 0;
 let uncategorizedItemId = 0;
 
 beforeAll(async () => {
-  const [company] = await db
-    .insert(companies)
-    .values({ code: runId, name: runId, baseCurrency: "USD" })
-    .returning();
+  const [company] = await db.insert(companies).values({ code: runId, name: runId, baseCurrency: "USD" }).returning();
   companyId = company.id;
 
   const [firstLocation, secondLocation] = await db

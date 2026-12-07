@@ -4249,5 +4249,60 @@
     "en": "Admin or Developer access required for account migration.",
     "ar": "تتطلب ترحيل الحسابات صلاحية المدير أو المطوّر.",
     "fr": "L’accès Administrateur ou Développeur est requis pour la migration des comptes."
+  },
+  {
+    "en": "You cannot change your own access. Ask another administrator.",
+    "ar": "لا يمكنك تغيير صلاحياتك بنفسك. اطلب ذلك من مسؤول آخر.",
+    "fr": "Vous ne pouvez pas modifier votre propre accès. Demandez à un autre administrateur."
+  },
+  {
+    "en": "overrides must be a unique list of recognized permissions with true or false",
+    "ar": "يجب أن تكون overrides قائمة فريدة من الصلاحيات المعترف بها مع true أو false",
+    "fr": "overrides doit être une liste unique d’autorisations reconnues avec true ou false"
+  },
+  {
+    "en": "Admin and Developer accounts always have full access; individual access does not apply.",
+    "ar": "حسابات المسؤول والمطور لديها دائماً صلاحية كاملة؛ لا تنطبق الصلاحيات الفردية.",
+    "fr": "Les comptes Admin et Développeur ont toujours un accès complet ; l’accès individuel ne s’applique pas."
+  },
+  {
+    "en": "POS users keep their POS access; individual access does not apply.",
+    "ar": "يحتفظ مستخدمو نقطة البيع بصلاحياتهم؛ لا تنطبق الصلاحيات الفردية.",
+    "fr": "Les utilisateurs POS conservent leur accès POS ; l’accès individuel ne s’applique pas."
+  },
+  {
+    "en": "This role does not support individual access.",
+    "ar": "هذا الدور لا يدعم الصلاحيات الفردية.",
+    "fr": "Ce rôle ne prend pas en charge l’accès individuel."
+  },
+  {
+    "en": "This permission is not recognised.",
+    "ar": "هذه الصلاحية غير معروفة.",
+    "fr": "Cette autorisation n’est pas reconnue."
+  },
+  {
+    "en": "Settings, user management, company management and remote support cannot be granted individually.",
+    "ar": "لا يمكن منح الإعدادات وإدارة المستخدمين وإدارة الشركات والدعم عن بُعد بشكل فردي.",
+    "fr": "Les paramètres, la gestion des utilisateurs et des sociétés et l’assistance à distance ne peuvent pas être accordés individuellement."
+  },
+  {
+    "en": "View Only and Create Only users cannot be granted actions.",
+    "ar": "لا يمكن منح الإجراءات لمستخدمي العرض فقط والإنشاء فقط.",
+    "fr": "Les utilisateurs Lecture seule et Création seule ne peuvent pas recevoir d’actions."
+  },
+  {
+    "en": "ERP Tester can never be granted Settings.",
+    "ar": "لا يمكن أبداً منح الإعدادات لمختبر ERP.",
+    "fr": "Le testeur ERP ne peut jamais recevoir les paramètres."
+  },
+  {
+    "en": "Individual access updated",
+    "ar": "تم تحديث الصلاحيات الفردية",
+    "fr": "Accès individuel mis à jour"
+  },
+  {
+    "en": "Per-person exceptions moved to Individual access in Users & Permissions.",
+    "ar": "نُقلت الاستثناءات الخاصة بكل شخص إلى الصلاحيات الفردية في المستخدمون والصلاحيات.",
+    "fr": "Les exceptions par personne ont été déplacées vers l’accès individuel dans Utilisateurs et autorisations."
   }
 ]

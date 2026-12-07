@@ -46,6 +46,18 @@ export class V2PolicyError extends Error {
   }
 }
 
+/**
+ * V2 per-person exceptions are retired. Per-person access is managed in one
+ * place: Individual access (PUT /api/user-feature-overrides/:userId).
+ */
+export function v2UserOverridesRetired(): V2PolicyError {
+  return new V2PolicyError(
+    410,
+    "V2_USER_OVERRIDES_RETIRED",
+    "Per-person exceptions moved to Individual access in Users & Permissions."
+  );
+}
+
 function revisionNumber(raw: string | number | null | undefined): number {
   const number = Number(raw ?? 0);
   if (!Number.isSafeInteger(number) || number < 0) {
@@ -155,17 +167,11 @@ export async function saveV2Rules(input: {
   reason: string;
 }): Promise<{ revision: number; mode: "shadow"; applied: number }> {
   const { actor, subject, changes, expectedRevision, reason } = input;
-  if (subject.kind === "role") {
-    if (!(V2_EDITABLE_ROLES as readonly string[]).includes(subject.roleKey)) {
-      throw new V2PolicyError(403, "SYSTEM_ROLE_LOCKED", "This role cannot be configured");
-    }
-    assertV2ChangesSafe(subject.roleKey, changes);
-  } else {
-    if (subject.userId === actor.userId) {
-      throw new V2PolicyError(403, "SELF_ESCALATION_FORBIDDEN", "Cannot edit your own overrides");
-    }
-    assertV2ChangesSafe(null, changes);
+  if (subject.kind !== "role") throw v2UserOverridesRetired();
+  if (!(V2_EDITABLE_ROLES as readonly string[]).includes(subject.roleKey)) {
+    throw new V2PolicyError(403, "SYSTEM_ROLE_LOCKED", "This role cannot be configured");
   }
+  assertV2ChangesSafe(subject.roleKey, changes);
 
   const client = await pool.connect();
   try {
@@ -190,50 +196,25 @@ export async function saveV2Rules(input: {
       throw new V2PolicyError(409, "POLICY_STALE_REVISION", "Permissions changed; refresh before saving");
     }
 
-    let roleId: string | null = null;
-    if (subject.kind === "role") {
-      const row = await client.query<{ id: string }>(
-        `INSERT INTO access_role_templates(company_id, role_key, display_name, system_managed)
-         VALUES($1,$2,$2,true)
-         ON CONFLICT(company_id,role_key) DO UPDATE SET updated_at=access_role_templates.updated_at
-         RETURNING id::text`,
-        [actor.companyId, subject.roleKey]
-      );
-      roleId = row.rows[0]?.id ?? null;
-      if (!roleId) throw new V2PolicyError(503, "ROLE_TEMPLATE_MISSING", "Role template is unavailable");
-    } else {
-      const userRow = await client.query<{ role: string }>(
-        `SELECT role FROM user_company_roles WHERE company_id=$1 AND user_id=$2 FOR SHARE`,
-        [actor.companyId, subject.userId]
-      );
-      if (userRow.rows.length === 0) {
-        throw new V2PolicyError(404, "USER_NOT_IN_COMPANY", "User is not assigned to this company");
-      }
-      if (userRow.rows.some((x) => x.role === "Developer" || x.role === "Admin")) {
-        throw new V2PolicyError(403, "SYSTEM_ROLE_LOCKED", "Cannot modify administrator overrides");
-      }
-      assertV2ChangesSafe(userRow.rows[0].role, changes);
-    }
+    const row = await client.query<{ id: string }>(
+      `INSERT INTO access_role_templates(company_id, role_key, display_name, system_managed)
+       VALUES($1,$2,$2,true)
+       ON CONFLICT(company_id,role_key) DO UPDATE SET updated_at=access_role_templates.updated_at
+       RETURNING id::text`,
+      [actor.companyId, subject.roleKey]
+    );
+    const roleId = row.rows[0]?.id ?? null;
+    if (!roleId) throw new V2PolicyError(503, "ROLE_TEMPLATE_MISSING", "Role template is unavailable");
 
     const before = await loadRules(client, actor.companyId, subject);
     for (const change of changes) {
-      if (subject.kind === "role") {
-        await client.query(
-          `INSERT INTO access_role_rules(company_id,role_id,resource_key,action_key,decision,updated_by)
-           VALUES($1,$2,$3,$4,$5,$6)
-           ON CONFLICT(company_id,role_id,resource_key,action_key)
-           DO UPDATE SET decision=EXCLUDED.decision, updated_by=EXCLUDED.updated_by, updated_at=NOW()`,
-          [actor.companyId, roleId, change.resource, change.action, change.decision, actor.userId]
-        );
-      } else {
-        await client.query(
-          `INSERT INTO access_user_overrides(company_id,user_id,resource_key,action_key,decision,updated_by)
-           VALUES($1,$2,$3,$4,$5,$6)
-           ON CONFLICT(company_id,user_id,resource_key,action_key)
-           DO UPDATE SET decision=EXCLUDED.decision, updated_by=EXCLUDED.updated_by, updated_at=NOW()`,
-          [actor.companyId, subject.userId, change.resource, change.action, change.decision, actor.userId]
-        );
-      }
+      await client.query(
+        `INSERT INTO access_role_rules(company_id,role_id,resource_key,action_key,decision,updated_by)
+         VALUES($1,$2,$3,$4,$5,$6)
+         ON CONFLICT(company_id,role_id,resource_key,action_key)
+         DO UPDATE SET decision=EXCLUDED.decision, updated_by=EXCLUDED.updated_by, updated_at=NOW()`,
+        [actor.companyId, roleId, change.resource, change.action, change.decision, actor.userId]
+      );
     }
     const after = await loadRules(client, actor.companyId, subject);
     const nextRevision = revision + 1;
@@ -251,7 +232,7 @@ export async function saveV2Rules(input: {
         nextRevision,
         actor.userId,
         subject.kind,
-        subject.kind === "role" ? subject.roleKey : subject.userId,
+        subject.roleKey,
         JSON.stringify(before),
         JSON.stringify(after),
         reason,

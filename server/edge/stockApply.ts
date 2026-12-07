@@ -13,6 +13,11 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import type { PoolClient } from "pg";
 import type { DbTransaction } from "../db";
 import { buildPermissionMap, canAccess } from "../lib/permissionHelpers";
+import {
+  applyUserFeatureOverrides,
+  isUserOverrideEligibleRole,
+  type UserFeatureOverride,
+} from "@shared/userAccessOverrides";
 import { toMoney } from "../lib/money";
 import {
   applyQuickAdjustmentCoreTx,
@@ -79,7 +84,19 @@ async function authorize(client: Queryable, event: Phase9StockEvent): Promise<vo
        FROM role_feature_permissions WHERE company_id = $1 AND role = $2 AND feature_key = $3`,
     [event.companyId, role, ACTION_KEY]
   );
-  if (!canAccess(role, ACTION_KEY, buildPermissionMap(permissions.rows, role))) {
+  // The actor's individual override on the same key replaces the role row
+  // (shared/userAccessOverrides.ts). The table exists: `npm start` migrates first.
+  const overrides = isUserOverrideEligibleRole(role)
+    ? await client
+        .query(
+          `SELECT feature_key AS "featureKey", enabled
+             FROM user_feature_overrides WHERE company_id = $1 AND user_id = $2 AND feature_key = $3`,
+          [event.companyId, event.actorUserId, ACTION_KEY]
+        )
+        .then((result) => result.rows as UserFeatureOverride[])
+    : [];
+  const permissionMap = applyUserFeatureOverrides(buildPermissionMap(permissions.rows, role), role, overrides);
+  if (!canAccess(role, ACTION_KEY, permissionMap)) {
     throw new Phase9EventConflict("PHASE9_ACTOR_ROLE_NOT_PERMITTED", {
       actorUserId: event.actorUserId,
       role,

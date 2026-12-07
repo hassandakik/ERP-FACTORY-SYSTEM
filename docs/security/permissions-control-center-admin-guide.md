@@ -2,7 +2,7 @@
 
 **Scope:** day-to-day administration of company roles and the V2 permission matrix. Today the V2 matrix runs in **shadow mode**: it is reviewed and audited, but it does not change anyone's live permissions until the owner approves activation for a specific company. Company roles (the Company Roles editor) are live and work as before.
 
-Related: [effective permission engine](permissions-v2-effective-engine.md) · [activation runbook](permissions-control-center-activation.md) · [staging certification](permissions-v2-staging-certification.md) · [frontend page audit](permissions-v2-frontend-page-audit.md).
+Related: [individual access (live)](individual-access-overrides.md) · [effective permission engine](permissions-v2-effective-engine.md) · [activation runbook](permissions-control-center-activation.md) · [staging certification](permissions-v2-staging-certification.md) · [frontend page audit](permissions-v2-frontend-page-audit.md).
 
 ## 1. Assign company roles (live)
 
@@ -28,19 +28,15 @@ Rules the server enforces:
 
 Rules can only be edited while the company is in shadow mode. To change an active company's rules, move it back to shadow first (section 8).
 
-## 3. Apply individual overrides (V2, shadow)
+## 3. Change one person's access
 
-1. Open **User Access**, pick a company member.
-2. Change the cells you need for that person only, give a reason, review and save. **Reset visible to role** stages `Inherit` for the visible cells.
-3. You cannot save overrides for yourself or for Admin/Developer members.
-4. An override can only narrow access once V2 is active. An `Allow` never gives more than the person's role already allows today.
+Use **Individual Access** in the person's drawer (**Settings → Users & Permissions**, open the person). It can **give or take away** a module, page, tab, action, field or export for that person today, whatever their role. It is live, not shadow, and does not apply to POS, Admin or Developer accounts. See [individual access](individual-access-overrides.md).
+
+V2 no longer has per-person exceptions. The old Developer-only "User Access — Shadow Overrides" card was removed and its save endpoint answers `410 V2_USER_OVERRIDES_RETIRED` ([details](permissions-v2-effective-engine.md#per-person-exceptions-retired)).
 
 ## 4. Preview effective permissions
 
-In **User Access**, choose a resource and action under **View as user**:
-
-- **Effective now** is what the server decides today for that person, and why: *current role permissions*, *system restriction*, *system role* or *active V2 rules*.
-- The line above it is the **proposed** V2 decision from role rules and overrides.
+`GET /api/permissions-v2/users/:userId/effective` (company Admin/Developer) returns what the server decides today for each resource and action, and why: *current role permissions* (including Individual access), *system restriction*, *system role* or *active V2 rules*, next to the **proposed** V2 decision from role rules. `GET /api/permissions-v2/preview?userId=…&resource=…&action=…` explains one decision.
 
 When they differ, activating V2 would change that person's access. Every person can see their own effective permissions through `GET /api/permissions-v2/me`. The preview never impersonates anyone and never runs an action.
 
@@ -66,7 +62,7 @@ Assigning the role stays off until the release is approved. Follow [the activati
 | `VIEW_ONLY_WRITE_DENIED`, "View Only accounts cannot make changes" | The person's current role is View Only | Expected. Check Company Roles if this is wrong |
 | `BUSINESS_ACTION_NOT_VERIFIED` | A Create Only user tried something other than an approved new record | Expected |
 | `BUSINESS_ACTION_DENIED` | A Create Only form carried a refused field (opening balance, opening stock, backdated contract, another company) | Create the record without it; an editing role adds balances later |
-| `PERMISSION_V2_DENIED` | The company's active V2 rules refuse this action | Check **Effective now** in User Access; adjust rules (section 8) |
+| `PERMISSION_V2_DENIED` | The company's active V2 rules refuse this action | Check the person's effective permissions (section 4); adjust rules (section 8) |
 | `PERMISSION_SERVICE_UNAVAILABLE` (503) | V2 is enforcing and the policy could not be read | Retry; if it persists, roll back the company (section 8) and check database health |
 | `ERP_TESTER_SETTINGS_DENIED` | ERP Tester tried settings or user administration | Expected |
 | `SELF_ROLE_CHANGE_FORBIDDEN` | You tried to change your own role | Ask another administrator |
@@ -83,7 +79,7 @@ Open tabs refresh their access automatically when the server refuses something f
 
 Activation needs two operator switches (`PERMISSIONS_V2_COMPANY_ACTIVATION` and `PERMISSIONS_V2_ENFORCEMENT`) that stay off until the owner approves. Then, for one pilot company:
 
-1. In shadow mode, set the role rules and overrides and check **Effective now** for the affected people.
+1. In shadow mode, set the role rules and check the effective permissions (section 4) for the affected people.
 2. Activate: `PUT /api/permissions-v2/activation` with `{"mode": "active", "expectedRevision": <current>, "reason": "…"}`.
 3. Watch the monitoring (section 9) for one business day before widening.
 
