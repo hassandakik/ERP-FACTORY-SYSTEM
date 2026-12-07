@@ -23,7 +23,20 @@ export async function collectCutoverCompanyControls(tx: DbTransaction, companyId
   }).from(inventory).leftJoin(stockItems, and(eq(stockItems.id, inventory.stockItemId), eq(stockItems.companyId, companyId)))
     .where(eq(inventory.companyId, companyId)).orderBy(inventory.id).limit(limit), "inventory");
   const closedPeriods = await tx.select().from(fiscalPeriodClosures).where(eq(fiscalPeriodClosures.companyId, companyId)).orderBy(fiscalPeriodClosures.id);
+  const sumSide = (values: string[], side: "debit" | "credit") =>
+    values.reduce((sum, value) => {
+      const amount = exactAmount(value);
+      return side === "debit" && amount.gt(0) || side === "credit" && amount.lt(0) ? sum.plus(amount.abs()) : sum;
+    }, exactAmount("0")).toFixed(2);
   const totals = {
+    trialBalance: {
+      openingDebit: sumSide(ledger.map((row) => row.masterOpening), "debit"),
+      openingCredit: sumSide(ledger.map((row) => row.masterOpening), "credit"),
+      movementDebit: ledger.reduce((sum, row) => sum.plus(exactAmount(row.periodDebit)), exactAmount("0")).toFixed(2),
+      movementCredit: ledger.reduce((sum, row) => sum.plus(exactAmount(row.periodCredit)), exactAmount("0")).toFixed(2),
+      historicalClosingDebit: sumSide(ledger.map((row) => row.historicalBaseClosing), "debit"),
+      historicalClosingCredit: sumSide(ledger.map((row) => row.historicalBaseClosing), "credit"),
+    },
     openingNet: ledger.reduce((sum, row) => sum.plus(exactAmount(row.masterOpening)), exactAmount("0")).toFixed(2),
     closingNet: ledger.reduce((sum, row) => sum.plus(exactAmount(row.historicalBaseClosing)), exactAmount("0")).toFixed(2),
     stockValue: stock.reduce((sum, row) => sum.plus(exactAmount(row.totalValue)), exactAmount("0")).toFixed(2),

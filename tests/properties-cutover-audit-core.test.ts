@@ -40,9 +40,11 @@ describe("Properties cutover audit controls", () => {
     const po = { id: 5, companyId: 10, poNumber: "PO-1", voucherId: 99 };
     const marker = { companyId: 30, voucherId: 7, sourceType: "po-import", sourceId: "10:PO-1:parent-intercompany", idempotencyKey: "infra:po-import:10:PO-1:parent-intercompany" };
     const voucher = { id: 7, companyId: 30, voucherType: "Journal", optional: false, deletedAt: null };
-    expect(historicalParentLinks([po], [marker], [voucher])[0]).toMatchObject({ status: "recorded", originalParentCompanyId: 30, parentVoucherId: 7 });
-    expect(historicalParentLinks([po], [marker, { ...marker, voucherId: 8 }], [voucher])[0].status).toBe("ambiguous-or-invalid");
-    expect(historicalParentLinks([po], [marker], [{ ...voucher, companyId: 20 }])[0].parentVoucherId).toBeNull();
-    expect(historicalParentLinks([po, { ...po, id: 6 }], [marker], [voucher])[0].parentVoucherId).toBeNull();
+    const local = { id: 99, companyId: 10, voucherType: "Purchase", optional: false, deletedAt: null };
+    expect(historicalParentLinks([po], [marker], [voucher, local])[0]).toMatchObject({ status: "recorded", originalParentCompanyId: 30, parentVoucherId: 7 });
+    expect(historicalParentLinks([po], [marker, { ...marker, voucherId: 8 }], [voucher, local])[0].status).toBe("ambiguous-or-invalid");
+    expect(historicalParentLinks([po], [marker], [{ ...voucher, companyId: 20 }, local])[0].parentVoucherId).toBeNull();
+    expect(historicalParentLinks([po, { ...po, id: 6 }], [marker], [voucher, local])[0].parentVoucherId).toBeNull();
+    expect(historicalParentLinks([po], [marker], [voucher])[0].parentVoucherId).toBeNull();
   });
 });

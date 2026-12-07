@@ -127,6 +127,8 @@ export function historicalParentLinks(pos: readonly HistoricalPo[], markers: rea
   return pos.map((po) => {
     const key = `${po.companyId}:${po.poNumber}:parent-intercompany`;
     const candidates = markerBySource.get(key) ?? [];
+    const localVoucher = po.voucherId === null ? undefined : voucherById.get(po.voucherId);
+    const localValid = Boolean(localVoucher && localVoucher.companyId === po.companyId && localVoucher.voucherType === "Purchase" && !localVoucher.optional && !localVoucher.deletedAt);
     const valid = candidates.filter((marker) => {
       const voucher = voucherById.get(marker.voucherId);
       return voucher && voucher.companyId === marker.companyId && marker.companyId !== po.companyId &&
@@ -136,9 +138,9 @@ export function historicalParentLinks(pos: readonly HistoricalPo[], markers: rea
       poId: po.id,
       companyId: po.companyId,
       markerCandidates: candidates,
-      status: poCounts.get(key) === 1 && candidates.length === 1 && valid.length === 1 ? "recorded" : candidates.length ? "ambiguous-or-invalid" : "not-recorded",
-      parentVoucherId: poCounts.get(key) === 1 && candidates.length === 1 && valid.length === 1 ? valid[0].voucherId : null,
-      originalParentCompanyId: poCounts.get(key) === 1 && candidates.length === 1 && valid.length === 1 ? valid[0].companyId : null,
+      status: localValid && poCounts.get(key) === 1 && candidates.length === 1 && valid.length === 1 ? "recorded" : candidates.length ? "ambiguous-or-invalid" : "not-recorded",
+      parentVoucherId: localValid && poCounts.get(key) === 1 && candidates.length === 1 && valid.length === 1 ? valid[0].voucherId : null,
+      originalParentCompanyId: localValid && poCounts.get(key) === 1 && candidates.length === 1 && valid.length === 1 ? valid[0].companyId : null,
     };
   }).sort((a, b) => a.poId - b.poId);
 }
