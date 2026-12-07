@@ -169,12 +169,16 @@ export const erpColumnFilterTranslations: readonly Entry[] = [
 ];
 
 const byEnglish = new Map(erpColumnFilterTranslations.map((entry) => [entry.en, entry]));
+// Text already shown in Arabic or French must find its way back when the language changes.
+const byAnyLanguage = new Map(
+  erpColumnFilterTranslations.flatMap((entry) => [entry.en, entry.ar, entry.fr].map((text) => [text, entry] as const))
+);
 
 export function isErpColumnFilterText(value: string): boolean {
   return byEnglish.has(value);
 }
 
+/** Answers only for this catalog's own phrases, so later catalogs still see every other text. */
 export function translateErpColumnFilterText(value: string, language: ApplicationLanguage): string | null {
-  if (language === "en") return value;
-  return byEnglish.get(value)?.[language] ?? null;
+  return byAnyLanguage.get(value)?.[language] ?? null;
 }
