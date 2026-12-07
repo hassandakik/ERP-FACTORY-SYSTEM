@@ -8,6 +8,7 @@ import { containers, intercompanyTrades, intercompanyImportBatchContainers } fro
 import { upload } from "../_helpers";
 import { autoProvisionTradingRelationship } from "../../services/intercompany/tradingAccountProvisioning";
 import { previewDestinationStock } from "../../services/intercompany/destinationStockPreview";
+import { listExistingPoReview } from "../../services/intercompany/listExistingPoReview";
 import { StockMappingError } from "../../services/intercompany/destinationStockMapping";
 import {
   getTradingSetup,
@@ -249,6 +250,28 @@ export function registerIntercompanyContainerTradingRoutes(app: Express) {
             input,
           })
         );
+      } catch (error) {
+        return sendError(res, error);
+      }
+    }
+  );
+
+  // Read-only inventory of legacy POs. No conversion is performed here.
+  app.get(
+    "/api/intercompany-container-trading/existing-po-review",
+    requireAuth,
+    requireRole("Owner", "Developer"),
+    async (req, res) => {
+      try {
+        const { companyId, userId, role } = companyFromSession(req);
+        const query = z
+          .strictObject({
+            destinationCompanyId: z.string().regex(/^\d+$/).transform(Number).pipe(z.number().int().positive().max(2147483647)).optional(),
+            afterId: z.string().regex(/^\d+$/).transform(Number).pipe(z.number().int().nonnegative().max(2147483647)).optional(),
+          })
+          .parse(req.query);
+        res.set("Cache-Control", "no-store");
+        return res.json(await listExistingPoReview({ sourceCompanyId: companyId, userId, role, destinationCompanyId: query.destinationCompanyId, afterId: query.afterId ?? 0 }));
       } catch (error) {
         return sendError(res, error);
       }

@@ -6,6 +6,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { updatePropertiesContainerDestination } from "./propertiesDestinationSelections";
 import { usePropertiesIntercompanyPOImportState } from "./usePropertiesIntercompanyPOImportState";
 import { PropertiesIntercompanyPOImportCardSection } from "./PropertiesIntercompanyPOImportCardSection";
+import { ExistingPoReviewPanel } from "./ExistingPoReviewPanel";
 const currency = (amount: number | string) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(Number(amount));
 
@@ -55,6 +56,8 @@ export default function PropertiesIntercompanyPOImport() {
         </p>
       )}
       {setupLoading && <p className="text-sm text-muted-foreground">{copy.parsing}</p>}
+
+      <ExistingPoReviewPanel key={companyId} companyId={companyId} />
 
       <PropertiesIntercompanyPOImportCardSection
         changeDefault={changeDefault}
