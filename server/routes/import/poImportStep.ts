@@ -2,13 +2,14 @@
 import { storage } from "../../storage";
 import type { Container } from "@shared/schema";
 import { convertZmwContainerPreview, splitNativeCharges } from "./poImportZambia";
-import { reserveFactoryTripPoReceipt, canonicalFactoryTripPayloadFingerprint,type VerifiedFactoryExport } from "./factoryDispatchPoImportReceipt";
+import { reserveFactoryTripPoReceipt, canonicalFactoryTripPayloadFingerprint } from "./factoryDispatchPoImportReceipt";
 import type { Request, Response } from "express";
 import { allocatePoCharges } from "./poChargeAllocation";
 import { poImportStepValidation } from "./poImportStepValidation";
 import { poImportStepAccounts } from "./poImportStepAccounts";
 import { purchasingEnrollment,PropertiesPurchasingRequired } from "../../services/intercompany/propertiesPurchasingPolicy";
-import { assertVerifiedFactoryOriginForEnrollment } from "./verifiedFactoryPurchasingOrigin";
+import { importVerifiedFactoryPurchase } from "./importVerifiedFactoryPurchase";
+import { notifyErpCommitted } from "../../lib/erpLifecycleNotifications";
 
 type PoImportStepResult = Awaited<ReturnType<typeof poImportStep>>;
 
@@ -70,12 +71,16 @@ export async function poImportStep({ req, res }: { req: Request; res: Response }
   });
   if (validated.done) return validated;
   const { supplier, containerPreview, factoryTripCheck } = validated;
-  let verifiedFactoryExport:VerifiedFactoryExport|undefined;
   if(enrollment){
     if(!factoryTripCheck.identity||!supplier||!req.session.userId)throw new PropertiesPurchasingRequired();
-    verifiedFactoryExport=await assertVerifiedFactoryOriginForEnrollment({erpCompanyId:currentCompanyId,userId:req.session.userId,
+    const result=await importVerifiedFactoryPurchase({erpCompanyId:currentCompanyId,userId:req.session.userId,
       username:req.session.username??"unknown",identity:factoryTripCheck.identity,supplier,container:containerPreview,
-      freightPaidBy:resolvedFreightPaidBy,freightParentAccountId:resolvedFreightParentAccountId,resolvedItems:factoryTripCheck.resolvedItems});
+      freightPaidBy:resolvedFreightPaidBy,freightParentAccountId:resolvedFreightParentAccountId,resolvedItems:factoryTripCheck.resolvedItems,
+      supplierId:supplier.id,fileHash,fileName,importDate});
+    // The transaction has committed before either notification or success response.
+    notifyErpCommitted("ERP_PURCHASE_ORDER_IMPORTED",currentCompanyId,"container",result.containerId,req.session.userId,
+      result.containerNumber,"Verified Factory purchase order imported");
+    return {done:true as const,value:res.json(result)};
   }
 
   // Historical ZMW is converted once before container, subsidiary voucher,
@@ -130,7 +135,7 @@ export async function poImportStep({ req, res }: { req: Request; res: Response }
           amount: factoryTripCheck.supplierTotal!,
           userId: req.session.userId || String(req.session.username || "system"),
         },
-        canonicalFactoryTripPayloadFingerprint(factoryTripCheck.identity, containerPreview, supplier!.code),verifiedFactoryExport
+        canonicalFactoryTripPayloadFingerprint(factoryTripCheck.identity, containerPreview, supplier!.code)
       )
     : null;
   let container: Container;

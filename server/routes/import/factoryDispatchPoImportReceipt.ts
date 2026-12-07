@@ -9,15 +9,12 @@
  */
 import { createHash } from "node:crypto";
 import { sql } from "drizzle-orm";
-import { db } from "../../db";
+import { db, type DatabaseOrTransaction, type DbTransaction } from "../../db";
 import { resultRows } from "../../lib/queryResult";
 import { MoneyDecimal } from "../../lib/money";
-import { getAccessibleCompanyIds } from "../../security/companyAccessBoundary";
-import { withinTrustedPair } from "../../services/intercompany/getTradingSetup";
 import type { FactoryTripPoIdentity } from "./factoryDispatchPoImportGuard";
 import type { PoImportPreviewContainer } from "./po-import-preview";
 import type { VerifiedFactoryImportManifest } from "./verifiedFactoryImportManifest";
-import { hasVerifiedFactoryImportAuthorization } from "./verifiedFactoryImportAuthorization";
 
 export class FactoryTripPoReceiptError extends Error {
   constructor(readonly code: string, message: string, readonly status = 409) {
@@ -64,8 +61,8 @@ export function canonicalFactoryTripPayloadFingerprint(
     grandTotal: new MoneyDecimal(String(preview.grandTotal)).toFixed(2),
   })).digest("hex");
 }
-async function schemaReady() {
-  const [row] = resultRows(await db.execute(sql`
+async function schemaReady(executor: DatabaseOrTransaction = db) {
+  const [row] = resultRows(await executor.execute(sql`
     SELECT to_regclass('public.factory_dispatch_erp_po_receipts') IS NOT NULL AS ready,
            (
              SELECT relforcerowsecurity
@@ -97,10 +94,10 @@ async function schemaReady() {
 }
 /** For parse/validation: warn about already imported or unresolved receipts. */
 export async function inspectFactoryTripPoReceipt(
-  companyId: number, identity: FactoryTripPoIdentity
+  companyId: number, identity: FactoryTripPoIdentity, executor: DatabaseOrTransaction = db
 ): Promise<FactoryTripPoReceipt | null> {
-  await schemaReady();
-  const [row] = resultRows(await db.execute(sql`
+  await schemaReady(executor);
+  const [row] = resultRows(await executor.execute(sql`
     SELECT id,status,erp_company_id AS "erpCompanyId",container_id AS "containerId",
            import_log_id AS "importLogId",imported_at AS "importedAt"
       FROM factory_dispatch_erp_po_receipts
@@ -120,37 +117,39 @@ export async function inspectFactoryTripPoReceipt(
   };
 }
 export async function reserveFactoryTripPoReceipt(
-  scope: FactoryTripPoReceiptScope, payloadFingerprint: string,verified?:VerifiedFactoryExport
+  scope: FactoryTripPoReceiptScope, payloadFingerprint: string
 ): Promise<number> {
-  if(verified){
-    if (!await hasVerifiedFactoryImportAuthorization(scope.userId, scope.companyId, scope.identity.factoryCompanyId)) {
-      throw new FactoryTripPoReceiptError("FD_PO_SOURCE_ACCESS", "Privileged Factory and ERP authority is required", 403);
-    }
-    const access=await getAccessibleCompanyIds(scope.userId);
-    if(!access.has(scope.companyId)||!access.has(scope.identity.factoryCompanyId)||scope.identity.factoryCompanyId===scope.companyId)throw new FactoryTripPoReceiptError("FD_PO_SOURCE_ACCESS","Verified Factory and ERP membership required");
-    return withinTrustedPair(scope.companyId,[scope.identity.factoryCompanyId],()=>reserveFactoryTripPoReceiptInner(scope,payloadFingerprint,verified));
-  }
-  return reserveFactoryTripPoReceiptInner(scope,payloadFingerprint);
+  return reserveFactoryTripPoReceiptInner(db,scope,payloadFingerprint);
 }
-async function reserveFactoryTripPoReceiptInner(scope:FactoryTripPoReceiptScope,payloadFingerprint:string,verified?:VerifiedFactoryExport):Promise<number>{
-  await schemaReady();
+
+/** Verified enrolled imports reserve and complete on the SAME transaction.
+ * The deferred database constraint refuses a committed pending reservation. */
+export async function reserveVerifiedFactoryTripPoReceiptTx(
+  tx: DbTransaction, scope: FactoryTripPoReceiptScope, payloadFingerprint: string, verified: VerifiedFactoryExport
+): Promise<number> {
+  return reserveFactoryTripPoReceiptInner(tx,scope,payloadFingerprint,verified);
+}
+async function reserveFactoryTripPoReceiptInner(
+  executor:DatabaseOrTransaction,scope:FactoryTripPoReceiptScope,payloadFingerprint:string,verified?:VerifiedFactoryExport
+):Promise<number>{
+  await schemaReady(executor);
   if (verified) {
-    const [guard] = resultRows(await db.execute(sql`
-      SELECT count(*)=2 AS ready FROM pg_trigger
+    const [guard] = resultRows(await executor.execute(sql`
+      SELECT count(*)=3 AS ready FROM pg_trigger
        WHERE tgrelid=to_regclass('public.factory_dispatch_erp_po_receipts')
-         AND tgname IN ('properties_factory_manifest_guard','properties_factory_actor_guard') AND tgenabled IN ('O','A')
+         AND tgname IN ('properties_factory_manifest_guard','properties_factory_actor_guard','properties_factory_atomic_receipt_guard') AND tgenabled IN ('O','A')
     `));
     if (guard?.ready !== true) throw new FactoryTripPoReceiptError(
-      "FD_PO_VERIFIED_MANIFEST_SQL_PENDING", "Verified Factory import reconciliation and authority migrations are required before importing.", 503);
+      "FD_PO_VERIFIED_MANIFEST_SQL_PENDING", "Verified Factory import reconciliation, authority and atomic receipt migrations are required before importing.", 503);
   }
-  const already = await inspectFactoryTripPoReceipt(scope.companyId, scope.identity);
+  const already = await inspectFactoryTripPoReceipt(scope.companyId, scope.identity, executor);
   if (already) {
     throw new FactoryTripPoReceiptError("FD_PO_DUPLICATE",
       already.status === "IMPORTED"
         ? `Factory truck already imported into ERP (container #${already.containerId}). It cannot be imported again.`
         : "A previous import attempt is pending reconciliation. Review its container/vouchers before attempting again.");
   }
-  const [existingPo] = resultRows(await db.execute(sql`
+  const [existingPo] = resultRows(await executor.execute(sql`
     SELECT id FROM purchase_orders WHERE company_id=${scope.companyId}
       AND po_number=${scope.identity.poNumber} LIMIT 1
   `));
@@ -158,14 +157,14 @@ async function reserveFactoryTripPoReceiptInner(scope:FactoryTripPoReceiptScope,
     throw new FactoryTripPoReceiptError("FD_PO_ALREADY_EXISTS",
       "This Factory dispatch PO already exists in ERP. Reconcile the existing purchase order instead of importing another.");
   }
-  const [existingContainer] = resultRows(await db.execute(sql`
+  const [existingContainer] = resultRows(await executor.execute(sql`
     SELECT id,status FROM containers WHERE container_number=${scope.identity.containerNumber} LIMIT 1
   `));
   if (existingContainer) {
     throw new FactoryTripPoReceiptError("FD_PO_CONTAINER_ALREADY_EXISTS",
       "This Factory trip container already exists in ERP. Do not import it again, even if it is an empty OTW placeholder.");
   }
-  const [inserted] = resultRows(await db.execute(sql`
+  const [inserted] = resultRows(await executor.execute(sql`
     INSERT INTO factory_dispatch_erp_po_receipts
       (erp_company_id,factory_company_id,factory_order_id,factory_dispatch_id,
        po_number,container_number,supplier_id,supplier_code,file_hash,
@@ -188,9 +187,9 @@ async function reserveFactoryTripPoReceiptInner(scope:FactoryTripPoReceiptScope,
   return numberId(inserted.id);
 }
 export async function completeFactoryTripPoReceipt(
-  companyId: number, receiptId: number, containerId: number, importLogId: number
+  companyId: number, receiptId: number, containerId: number, importLogId: number, executor: DatabaseOrTransaction = db
 ): Promise<void> {
-  const [row] = resultRows(await db.execute(sql`
+  const [row] = resultRows(await executor.execute(sql`
     UPDATE factory_dispatch_erp_po_receipts
        SET status='IMPORTED',container_id=${containerId},import_log_id=${importLogId},
            imported_at=NOW()

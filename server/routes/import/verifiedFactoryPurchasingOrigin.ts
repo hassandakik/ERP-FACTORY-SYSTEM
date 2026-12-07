@@ -1,14 +1,16 @@
-import { db } from "../../db";
-import { and,eq } from "drizzle-orm";
+import { db, type DbTransaction } from "../../db";
+import { and,eq,sql } from "drizzle-orm";
 import { companies,factoryDispatchTripExports } from "@shared/schema";
 import { getAccessibleCompanyIds } from "../../security/companyAccessBoundary";
-import { runWithGroupCompanyScope } from "../../helpers/runWithGroupCompanyScope";
+import { withinTrustedPair } from "../../services/intercompany/getTradingSetup";
+import { assertTransactionCompanyScope } from "../../services/security/transactionCompanyScope";
+import type { VerifiedFactoryExport } from "./factoryDispatchPoImportReceipt";
 import { loadPostedTripPoSourceTx,findTripPoExportTx } from "../factory/customer-orders/loadingDispatchPoExportData";
 import { buildTripPoExport,TRIP_PO_CHARGE_KEYS,type TripPoExportChoice } from "../factory/customer-orders/loadingDispatchPoExportModel";
 import { toMoney } from "../../lib/money";
 import type { FactoryTripPoIdentity } from "./factoryDispatchPoImportGuard";
 import type { PoImportPreviewContainer } from "./po-import-preview";
-import { PropertiesPurchasingRequired } from "../../services/intercompany/propertiesPurchasingPolicy";
+import { purchasingEnrollment, PropertiesPurchasingRequired } from "../../services/intercompany/propertiesPurchasingPolicy";
 import { pinVerifiedFactoryImportLines, type VerifiedFactoryImportManifest } from "./verifiedFactoryImportManifest";
 import { hasVerifiedFactoryImportAuthorization } from "./verifiedFactoryImportAuthorization";
 
@@ -17,12 +19,18 @@ import { hasVerifiedFactoryImportAuthorization } from "./verifiedFactoryImportAu
  * revision, exact articles/quantity/rates/charges and explicit Factory access.
  * This does not grant a second company's membership to the caller.
  */
-export async function assertVerifiedFactoryOriginForEnrollment(input:{
+export interface VerifiedFactoryOriginInput {
   erpCompanyId:number;userId:string;username:string;identity:FactoryTripPoIdentity;
   supplier:{companyId:number;code:string};container:PoImportPreviewContainer;
   freightPaidBy:string;freightParentAccountId:number|null;
   resolvedItems:readonly {index:number;stockItemId:number}[];
-}){
+}
+
+/** Verify and write under one serializable transaction, holding Factory
+ * order/dispatch/financial locks until the exact ERP purchase commits. */
+export async function withVerifiedFactoryOriginForEnrollment<T>(input:VerifiedFactoryOriginInput,
+  write:(tx:DbTransaction,verified:VerifiedFactoryExport,names:ReadonlyMap<string,string>,effectiveDate:string)=>Promise<T>
+):Promise<T>{
   const fail=()=>{throw new PropertiesPurchasingRequired("Factory receipt exception requires the original posted Factory export, exact invoice, a local ERP supplier and privileged access to both ERP and the exporting Factory.");};
   const {identity,container,supplier}=input;
   if(supplier.companyId!==input.erpCompanyId||input.freightPaidBy!=="supplier"||input.freightParentAccountId!==null||!input.userId)
@@ -30,17 +38,21 @@ export async function assertVerifiedFactoryOriginForEnrollment(input:{
   if (!await hasVerifiedFactoryImportAuthorization(input.userId, input.erpCompanyId, identity.factoryCompanyId)) return fail();
   const allowed=await getAccessibleCompanyIds(input.userId);
   if(!allowed.has(identity.factoryCompanyId)||!allowed.has(input.erpCompanyId)||identity.factoryCompanyId===input.erpCompanyId)return fail();
-  return runWithGroupCompanyScope(identity.factoryCompanyId,allowed,()=>db.transaction(async tx=>{
+  return withinTrustedPair(input.erpCompanyId,[identity.factoryCompanyId],()=>db.transaction(async tx=>{
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext('properties-verified-factory-import'),${input.erpCompanyId})`);
+    await assertTransactionCompanyScope(tx,input.erpCompanyId);
+    const enrollment=await purchasingEnrollment(input.erpCompanyId,tx);
+    if(!enrollment)return fail();
     const [factory]=await tx.select({id:companies.id,type:companies.companyType,active:companies.active})
-      .from(companies).where(eq(companies.id,identity.factoryCompanyId));
+      .from(companies).where(eq(companies.id,identity.factoryCompanyId)).for("share");
     if(!factory?.active||!["factory","factory_v2"].includes(factory.type))return fail();
     const scope={companyId:identity.factoryCompanyId,orderId:identity.factoryOrderId,dispatchId:identity.factoryDispatchId,userId:input.userId,username:input.username};
-    const source=await loadPostedTripPoSourceTx(tx,scope);
+    const source=await loadPostedTripPoSourceTx(tx,scope,true);
     const prior=await findTripPoExportTx(tx,scope,source.financialId);
     if(!prior||prior.revision!==source.revision||prior.sourceFingerprint!==source.sourceFingerprint||
       prior.supplierCode!==supplier.code||prior.poNumber!==identity.poNumber||prior.containerNumber!==identity.containerNumber)return fail();
     const [exported]=await tx.select({target:factoryDispatchTripExports.targetErpCompanyId})
-      .from(factoryDispatchTripExports).where(and(eq(factoryDispatchTripExports.id,prior.id),eq(factoryDispatchTripExports.companyId,identity.factoryCompanyId)));
+      .from(factoryDispatchTripExports).where(and(eq(factoryDispatchTripExports.id,prior.id),eq(factoryDispatchTripExports.companyId,identity.factoryCompanyId))).for("share");
     if(!exported||(exported.target!==null&&exported.target!==input.erpCompanyId))return fail();
     const saved=prior.preview;
     if(!Array.isArray(saved.rates)||!saved.charges||typeof saved.charges!=="object"||Array.isArray(saved.charges))return fail();
@@ -68,6 +80,7 @@ export async function assertVerifiedFactoryOriginForEnrollment(input:{
       version: 1, lines, goodsTotal: exact.erpGoodsTotal, chargesTotal: exact.erpChargesTotal,
       invoiceTotal: exact.erpSupplierInvoiceTotal, charges: exact.charges,
     };
-    return {exportId:prior.id,exportFingerprint:prior.exportFingerprint,sourceFingerprint:prior.sourceFingerprint,manifest};
-  },{isolationLevel:"repeatable read",accessMode:"read only"}));
+    const names=new Map(exact.rows.map(row=>[row.Item_Barcode,row.Item_Name]));
+    return write(tx,{exportId:prior.id,exportFingerprint:prior.exportFingerprint,sourceFingerprint:prior.sourceFingerprint,manifest},names,enrollment.effectiveDate);
+  },{isolationLevel:"serializable"}));
 }
