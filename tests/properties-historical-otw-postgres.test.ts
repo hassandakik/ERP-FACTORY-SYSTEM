@@ -1,3 +1,4 @@
+import { buildPhase2ParentReview, buildPhase2SupplierReview, buildPhase2CreditReview } from "../server/services/intercompany/phase2ReviewEvidence";
 import { describe,expect,it } from "vitest";
 import { and,eq,inArray } from "drizzle-orm";
 import { companies,containers,intercompanyImportBatches,intercompanyImportBatchContainers,intercompanyPaymentAllocations,
@@ -55,8 +56,12 @@ describe("Historical OTW conversion disposable database rehearsal",()=>{
         const controls=[];
         for(const companyId of ids)controls.push(await collectCutoverCompanyControls(tx,companyId,asOf));
         const analysis=analyzeCutoverEvidence({documents,controls,propertiesCompanyId:properties,erpCompanyId:erp,asOf});
+        const parentReview=buildPhase2ParentReview(documents,erp,asOf);
+        const supplierReview=buildPhase2SupplierReview(documents,analysis.supplierRows,erp,properties,new Map(topology.map(c=>[c.id,c.companyType])),analysis.internalSupplierIds,new Map(topology.map(c=>[c.id,c.name])));
+        const creditReview=buildPhase2CreditReview(documents,erp,topology.filter(c=>c.parentCompanyId===erp).map(c=>c.id),parentReview);
+        const phase2Review={supplierReview,parentReview,creditReview,evidenceDigests:{supplierMasters:auditDigest(documents.supplierMasters),purchaseOrders:auditDigest(documents.pos),vouchers:auditDigest(documents.voucherRows),entries:auditDigest(documents.entries),companyControls:auditDigest(controls),stockMovements:auditDigest([])},postingAuthorized:false as const};
         const data:CutoverBaseline["data"]={schemaVersion:BASELINE_VERSION,propertiesCompanyId:properties,erpCompanyId:erp,asOf,topology,affectedCompanyIds:ids,
-          inventoryBasis:"current-inventory-at-snapshot",ledgerBasis:"historical-usd-debit-positive",documents,controls,stockMovements:[],analysis,
+          inventoryBasis:"current-inventory-at-snapshot",ledgerBasis:"historical-usd-debit-positive",documents,controls,stockMovements:[],analysis,phase2Review,
           parentChangeProposal:{oldGlobalParentValue:documents.globalParentValue,newGlobalParentId:properties,propertiesCurrentParentId:null,erpCurrentParentId:null,formerChildren:[],manualApprovalRequired:true},postingAuthorized:false};
         const baseline:CutoverBaseline={digest:auditDigest(data),data};
         const request:HistoricalOtwRequest={baselineDigest:baseline.digest,postingDate:asOf,reason:"Verified historical OTW pilot rehearsal",
