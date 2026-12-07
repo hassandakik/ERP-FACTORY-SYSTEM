@@ -174,6 +174,7 @@ export default function Accounts() {
           saveWaRuleMutation={model.saveWaRuleMutation}
           waChatsLoading={model.waChatsLoading}
           waChatsError={model.waChatsError}
+          refetchWaChats={model.refetchWaChats}
         />
       )}
 
