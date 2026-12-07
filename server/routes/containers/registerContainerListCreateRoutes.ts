@@ -23,6 +23,8 @@ const createContainerInput = {
   body: insertContainerSchema.extend({ companyId: z.union([z.number(), z.string()]).nullable().optional() }).strict(),
 } satisfies RequestSchemas;
 
+import { assertLegacyContainerPurchasingAllowed,PropertiesPurchasingRequired } from "../../services/intercompany/propertiesPurchasingPolicy";
+
 export function registerContainerListCreateRoutes(app: Express) {
   app.get("/api/containers", requireAuth, requireNonPOS, async (req, res) => {
     try {
@@ -90,6 +92,7 @@ export function registerContainerListCreateRoutes(app: Express) {
           });
         }
 
+        await assertLegacyContainerPurchasingAllowed(req.session.currentCompanyId);
         const data = insertContainerSchema.parse({
           ...req.body,
           companyId: req.session.currentCompanyId,
@@ -121,6 +124,7 @@ export function registerContainerListCreateRoutes(app: Express) {
         // could leave a voucher header or a one-sided debit line behind.
         const companyId = req.session.currentCompanyId;
         const container = await db.transaction(async (tx) => {
+          await assertLegacyContainerPurchasingAllowed(companyId,tx);
           const [container] = await tx.insert(containers).values(data).returning();
           // Phase 21 (B): the create audit commits with the container.
           await logAudit(
@@ -202,6 +206,7 @@ export function registerContainerListCreateRoutes(app: Express) {
           durationMs: Date.now() - _t,
           error,
         });
+        if(error instanceof PropertiesPurchasingRequired)return res.status(409).json({code:error.code,message:error.message});
         if ((error as { name?: string }).name === "ZodError") {
           return res.status(400).json({
             message: "Validation error",

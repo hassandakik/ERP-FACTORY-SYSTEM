@@ -30,6 +30,7 @@ import { registerPoImportValidateRoute } from "./po-import-validate";
 import { poImportStep, poImportChargePlan } from "./poImportStep";
 import { poImportPoStep } from "./poImportPoStep";
 import { postPoImportOtwVoucher } from "./postPoImportOtwVoucher";
+import { PropertiesPurchasingRequired } from "../../services/intercompany/propertiesPurchasingPolicy";
 
 export function registerPoImportRoutes(app: Express) {
   registerPoImportValidateRoute(app);
@@ -247,6 +248,7 @@ export function registerPoImportRoutes(app: Express) {
       });
     } catch (error: unknown) {
       logger.error("PO Import error:", { error: error });
+      if(error instanceof PropertiesPurchasingRequired){res.status(409).json({code:error.code,message:error.message});return;}
       if (error instanceof FactoryTripPoReceiptError) {
         res.status(error.status).json({ code: error.code, message: error.message });
         return;

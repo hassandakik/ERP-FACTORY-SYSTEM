@@ -195,6 +195,7 @@ CREATE FUNCTION public.properties_guard_new_po()
 RETURNS trigger LANGUAGE plpgsql AS $guard$
 DECLARE e RECORD;
 BEGIN
+  IF TG_OP='UPDATE' AND (OLD.company_id,OLD.container_id,OLD.supplier_id,OLD.po_number) IS NOT DISTINCT FROM (NEW.company_id,NEW.container_id,NEW.supplier_id,NEW.po_number) THEN RETURN NEW; END IF;
   SELECT * INTO e FROM public.properties_purchasing_enrollments WHERE erp_company_id=NEW.company_id;
   IF NOT FOUND THEN RETURN NEW; END IF;
   IF EXISTS(SELECT 1 FROM public.purchase_orders p
@@ -217,5 +218,5 @@ BEGIN
          AND (f.status='PENDING_REVIEW' OR (f.status='IMPORTED' AND f.container_id=c.id))) THEN RETURN NEW; END IF;
   RAISE EXCEPTION 'New ERP container PO requires the enrolled Properties trade or exact Factory origin';
 END $guard$;
-CREATE CONSTRAINT TRIGGER properties_new_po_guard AFTER INSERT OR UPDATE OF company_id,container_id,supplier_id,po_number
+CREATE CONSTRAINT TRIGGER properties_new_po_guard AFTER INSERT OR UPDATE
 ON public.purchase_orders DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION public.properties_guard_new_po();
