@@ -199,6 +199,8 @@ export async function completeFactoryTripPoReceipt(
   `));
   if (!row) {
     throw new FactoryTripPoReceiptError("FD_PO_RECEIPT_FINISH_FAILED",
-      "ERP import was written but its origin receipt could not be completed; stop and reconcile before any retry.");
+      executor === db
+        ? "ERP import was written but its origin receipt could not be completed; stop and reconcile before any retry."
+        : "Verified Factory receipt could not be completed; the atomic import was refused.");
   }
 }
