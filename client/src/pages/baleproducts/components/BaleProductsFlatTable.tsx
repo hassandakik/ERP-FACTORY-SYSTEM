@@ -66,36 +66,36 @@ function CompanyPriceTable({
             />
           </TableHead>
           <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-            <span className="flex items-center gap-1">Article Code {headers.render("articleCode", "desktop")}</span>
+            <span className="flex items-center gap-1">{headers.render("articleCode", "desktop")}</span>
           </TableHead>
           <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-            <span className="flex items-center gap-1">Name {headers.render("name", "desktop")}</span>
+            <span className="flex items-center gap-1">{headers.render("name", "desktop")}</span>
           </TableHead>
           <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-            <span className="flex items-center gap-1">Arabic Name {headers.render("nameAr", "desktop")}</span>
+            <span className="flex items-center gap-1">{headers.render("nameAr", "desktop")}</span>
           </TableHead>
           <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-            <span className="flex items-center gap-1">Category {headers.render("category", "desktop")}</span>
+            <span className="flex items-center gap-1">{headers.render("category", "desktop")}</span>
           </TableHead>
           <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-            <span className="flex items-center gap-1">Source {headers.render("source", "desktop")}</span>
+            <span className="flex items-center gap-1">{headers.render("source", "desktop")}</span>
           </TableHead>
           <TableHead className="text-right text-xs font-semibold text-muted-foreground uppercase tracking-wide">
             <span className="flex items-center justify-end gap-1">
-              Wt/Bale (kg) {headers.render("weight", "desktop")}
+              {headers.render("weight", "desktop")}
             </span>
           </TableHead>
           {!hideAvgRate && (
             <TableHead className="text-right text-xs font-semibold text-muted-foreground uppercase tracking-wide">
               <span className="flex items-center justify-end gap-1">
-                Prod. Price {headers.render("productionPrice", "desktop")}
+                {headers.render("productionPrice", "desktop")}
               </span>
             </TableHead>
           )}
           {!hideSellingPriceBP && (
             <TableHead className="text-right text-xs font-semibold text-muted-foreground uppercase tracking-wide">
               <span className="flex items-center justify-end gap-1">
-                Sell Price {headers.render("sellingPrice", "desktop")}
+                {headers.render("sellingPrice", "desktop")}
               </span>
             </TableHead>
           )}

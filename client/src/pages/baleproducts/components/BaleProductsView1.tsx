@@ -179,19 +179,19 @@ export function BaleProductsView1(props: { model: Model; showColors: boolean }) 
                   </TableHead>
                   <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
                     <span className="flex items-center gap-1">
-                      Article Code {hiddenHeaders.render("articleCode", "desktop")}
+                      {hiddenHeaders.render("articleCode", "desktop")}
                     </span>
                   </TableHead>
                   <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                    <span className="flex items-center gap-1">Name {hiddenHeaders.render("name", "desktop")}</span>
+                    <span className="flex items-center gap-1">{hiddenHeaders.render("name", "desktop")}</span>
                   </TableHead>
                   <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
                     <span className="flex items-center gap-1">
-                      Category {hiddenHeaders.render("category", "desktop")}
+                      {hiddenHeaders.render("category", "desktop")}
                     </span>
                   </TableHead>
                   <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                    <span className="flex items-center gap-1">Source {hiddenHeaders.render("source", "desktop")}</span>
+                    <span className="flex items-center gap-1">{hiddenHeaders.render("source", "desktop")}</span>
                   </TableHead>
                   <TableHead className="w-[100px]"></TableHead>
                 </TableRow>
