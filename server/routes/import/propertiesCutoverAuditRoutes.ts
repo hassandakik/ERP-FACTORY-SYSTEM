@@ -121,7 +121,7 @@ export function registerPropertiesCutoverAuditRoutes(app: Express) {
   });
   app.get("/api/intercompany-container-trading/supplier-history", requireAuth, requireRole("Developer"), async (req, res) => {
     try {
-      const query = z.strictObject({ targetSupplierId: z.string().regex(/^\d+$/).transform(Number).pipe(id) }).parse(req.query);
+      const query = z.strictObject({ targetSupplierId: z.string().regex(/^\d+$/).transform(Number).pipe(id),asOf:date.optional() }).parse(req.query);
       const result = await readCentralizedSupplierHistory({ ...actor(req), ...query });
       res.set("Cache-Control", "no-store");
       return res.json(result);
