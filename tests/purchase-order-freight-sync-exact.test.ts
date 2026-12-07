@@ -14,6 +14,7 @@ vi.mock("../server/services/security/parentCompanyPostingScope", () => ({
 const h = vi.hoisted(() => ({
   writes: [] as Array<[string, string, Record<string, unknown>]>,
   parentCompanyId: null as number | null,
+  enrolled: false,
 }));
 vi.mock("../server/auth", () => {
   const pass = (_q: unknown, _s: unknown, next: () => void) => next();
@@ -70,6 +71,7 @@ vi.mock("../server/db", async () => {
         const name = getTableName(table);
         // The subsidiary PO's INTERCO-PARENT voucher in the parent company.
         if (name === "vouchers") return chain(h.parentCompanyId ? [{ id: 90, totalAmount: "1.00" }] : []);
+        if (name === "properties_purchasing_enrollments") return chain(h.enrolled ? [{id:7}] : []);
         const q = chain(name === "voucher_entries" ? entries : []);
         (q as Record<string, unknown>).innerJoin = () => q;
         return q;
@@ -86,6 +88,22 @@ vi.mock("../server/db", async () => {
 import { registerContainerFreightReadRoutes } from "../server/routes/containers/containerFreightReadRoutes";
 
 describe("purchase order freight sync", () => {
+  it("holds same-company legacy repair after enrollment before touching vouchers", async () => {
+    h.enrolled = true;
+    h.parentCompanyId = 7;
+    h.writes = [];
+    try {
+      const handlers = new Map<string, (req: unknown, res: unknown) => Promise<void>>();
+      const register = (method: string) => (path: string, ...chain: Array<(req:unknown,res:unknown)=>Promise<void>>) =>
+        handlers.set(method+" "+path,chain[chain.length-1]);
+      registerContainerFreightReadRoutes({get:register("GET"),post:register("POST")} as never);
+      let code:number|undefined;
+      const res={status:(n:number)=>{code=n;return res;},json:()=>res};
+      await handlers.get("POST /api/purchase-orders/:id/sync-parent-voucher")!({session:{currentCompanyId:7},params:{id:"11"}},res);
+      expect(code).toBe(409);
+      expect(h.writes).toEqual([]);
+    } finally {h.enrolled=false;h.parentCompanyId=null;}
+  });
   it("writes the voucher from exact PO totals", async () => {
     const handlers = new Map<string, (req: unknown, res: unknown) => Promise<void>>();
     const register =

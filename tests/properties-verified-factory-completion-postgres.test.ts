@@ -13,6 +13,16 @@ describe("verified Factory receipt completion reconciliation (PostgreSQL)", () =
       const stock2 = await w.one("INSERT INTO stock_items(company_id,code,name,uom) VALUES($1,$2,'Bales B','kg') RETURNING id", [erp, w.tag+"B"]);
       const purchases = await w.one("INSERT INTO ledger_accounts(company_id,code,name,account_type,opening_balance,active) VALUES($1,'PURCHASES','Purchases','Expense',0,true) RETURNING id", [erp]);
       const factory = await w.company("F", "factory");
+      const privileged = async (target:number) => (await w.q<{allowed:boolean}>(
+        "SELECT public.properties_factory_import_privileged($1,$2) AS allowed",[w.userId,target]))[0].allowed;
+      expect(await privileged(erp)).toBe(true);
+      expect(await privileged(factory)).toBe(false);
+      await w.q("INSERT INTO user_company_roles(user_id,company_id,role) VALUES($1,$2,'Owner')",[w.userId,factory]);
+      expect(await privileged(factory)).toBe(true);
+      const developer = await w.otherUser([[erp,"Developer"]]);
+      expect((await w.q<{allowed:boolean}>("SELECT public.properties_factory_import_privileged($1,$2) AS allowed",[developer,factory]))[0].allowed).toBe(true);
+      await w.q("INSERT INTO user_company_roles(user_id,company_id,role) VALUES($1,$2,'Normal User')",[developer,factory]);
+      expect((await w.q<{allowed:boolean}>("SELECT public.properties_factory_import_privileged($1,$2) AS allowed",[developer,factory]))[0].allowed).toBe(false);
       const containerNumber = "FD-"+factory+"-1-1", poNumber = "FDPO-"+factory+"-1-1";
       const container = await w.one("INSERT INTO containers(company_id,container_number,supplier_id,import_date,status,items_total,charges_total,grand_total) VALUES($1,$2,$3,'2026-06-01','OTW',15,3,18) RETURNING id", [erp,containerNumber,supplier]);
       const voucher = await w.one("INSERT INTO vouchers(company_id,voucher_number,voucher_type,voucher_date,total_amount) VALUES($1,$2,'Purchase','2026-06-01',18) RETURNING id", [erp,w.tag+"-FD-PV"]);
@@ -70,6 +80,39 @@ describe("verified Factory receipt completion reconciliation (PostgreSQL)", () =
         [erp,factory,poNumber,containerNumber,supplier,supplierRow.code,hash,container,log,w.userId,JSON.stringify(manifest)]
       ),/must start as pending reconciliation/);
       await expect(check()).resolves.toHaveLength(1);
+      // The exact original invoice remains verifiable after local receiving,
+      // but a new import completion must still begin in OTW state.
+      await client.query("SAVEPOINT after_receipt");
+      try {
+        await w.q("UPDATE containers SET status='OFFLOADED',offload_date='2026-06-02' WHERE id=$1",[container]);
+        await expect(w.q("SELECT public.properties_assert_factory_receipt_evidence(jsonb_populate_record(NULL::public.factory_dispatch_erp_po_receipts,$1::jsonb),false)",[JSON.stringify(row)])).resolves.toHaveLength(1);
+        await expect(check()).rejects.toThrow(/exact local container, PO, purchase voucher and import log/);
+      } finally {
+        await client.query("ROLLBACK TO SAVEPOINT after_receipt");
+        await client.query("RELEASE SAVEPOINT after_receipt");
+      }
+
+      // An otherwise balanced local invoice and an old, unverified receipt
+      // must not authorize new direct receiving after enrollment.
+      const holdReason=async()=>(await w.q<{reason:string|null}>(
+        "SELECT public.properties_local_receipt_hold_reason($1,$2) AS reason",[erp,container]))[0].reason;
+      expect(await holdReason()).toBeNull();
+      await w.q("INSERT INTO factory_dispatch_erp_po_receipts(erp_company_id,factory_company_id,factory_order_id,factory_dispatch_id,po_number,container_number,supplier_id,supplier_code,file_hash,payload_fingerprint,invoice_total,file_name,created_by_user_id) VALUES($1,$2,1,1,$3,$4,$5,$6,$7,repeat('b',64),18,'factory.xlsx',$8)",
+        [erp,factory,poNumber,containerNumber,supplier,supplierRow.code,hash,w.userId]);
+      await client.query("SET CONSTRAINTS ALL IMMEDIATE");
+      await client.query("SET CONSTRAINTS ALL DEFERRED");
+      const parentCredit=await w.ledger(erp,"NEW-PARENT","Liability");
+      const parentReceivable=await w.ledger(w.sourceCompanyId,"NEW-CHILD","Asset");
+      await w.q("UPDATE companies SET parent_company_id=$1 WHERE id=$2",[w.sourceCompanyId,erp]);
+      await w.q("INSERT INTO system_settings(key,value) VALUES('parentCompanyId',$1) ON CONFLICT(key) DO UPDATE SET value=excluded.value",[String(w.sourceCompanyId)]);
+      await w.q("INSERT INTO company_settings(company_id,parent_credit_account_id) VALUES($1,$2) ON CONFLICT(company_id) DO UPDATE SET parent_credit_account_id=excluded.parent_credit_account_id",[erp,parentCredit]);
+      await w.q("INSERT INTO properties_purchasing_enrollments(erp_company_id,properties_company_id,relationship_id,new_child_credit_account_id,new_parent_receivable_account_id,cutover_digest,effective_date) VALUES($1,$2,$3,$4,$5,repeat('e',64),'2026-06-02')",
+        [erp,w.sourceCompanyId,w.relationshipId,parentCredit,parentReceivable]);
+      expect(await holdReason()).toMatch(/reconcile the original Factory import/);
+      await held(async()=>undefined,()=>w.q("UPDATE containers SET status='OFFLOADED',offload_date='2026-06-02' WHERE id=$1",[container]),/Local receipt is held/);
+      const location=await w.one("INSERT INTO locations(company_id,code,name) VALUES($1,$2,'Test receiving') RETURNING id",[erp,w.tag+"L"]);
+      await held(async()=>undefined,()=>w.q("INSERT INTO container_offloads(container_id,location_id,total_bales,additional_cost_per_bale) VALUES($1,$2,3,0)",[container,location]),/Local receipt is held/);
+      expect((await w.q<{status:string}>("SELECT status FROM containers WHERE id=$1",[container]))[0].status).toBe("OTW");
     });
   });
 });
