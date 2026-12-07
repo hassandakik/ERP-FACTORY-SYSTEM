@@ -127,15 +127,28 @@ describe("Historical group OTW rollback-only rehearsal", () => {
           const [kept]=await tx.select().from(companies).where(eq(companies.id,partner!));
           expect(kept.parentCompanyId).toBe(erp);
           // Rejected bypasses must roll back to savepoints, not abort the
-          // surrounding disposable accounting verification.
+          // surrounding disposable accounting verification. Drizzle wraps the SQL
+          // error; require the specific PostgreSQL guard cause, not any INSERT failure.
           await assertTransactionCompanyScope(tx,erp);
           await expect(tx.transaction(async nested=>{
             await nested.execute(sql`INSERT INTO containers(company_id,container_number,supplier_id,import_date,status,items_total,charges_total,grand_total) VALUES(${erp},${w.tag+"BYPASS"},${w.partnerSupplierId},${asOf},'OTW',10,0,10)`);
-          })).rejects.toThrow(/must originate in Properties/);
+          })).rejects.toMatchObject({
+            cause: {
+              code: "P0001",
+              message: "External container purchases must originate in Properties (verified Factory receipt exception only)",
+              where: expect.stringContaining("properties_guard_new_container()"),
+            },
+          });
           await expect(tx.transaction(async nested=>{
             await nested.execute(sql`INSERT INTO factory_dispatch_erp_po_receipts(erp_company_id,factory_company_id,factory_order_id,factory_dispatch_id,po_number,container_number,supplier_id,supplier_code,file_hash,payload_fingerprint,invoice_total,file_name,created_by_user_id)
               VALUES(${erp},${partner},1,99999999,${"FDPO-"+partner+"-1-99999999"},${"FD-"+partner+"-1-99999999"},${w.partnerSupplierId},'PARTNER',repeat('a',64),repeat('b',64),10,'fake.xlsx',${w.userId})`);
-          })).rejects.toThrow(/original posted export/);
+          })).rejects.toMatchObject({
+            cause: {
+              code: "P0001",
+              message: "Enrolled Factory receipt requires the original posted export and exact authorized target",
+              where: expect.stringContaining("properties_verify_factory_reservation()"),
+            },
+          });
           await assertTransactionCompanyScope(tx,properties);
           const report=await consolidatedAccountingReport({asOfDate:asOf,fromDate:"2026-01-01",selectedCompanyIds:[properties,erp,child],allowedCompanyIds:new Set(ids)});
           const exact=report.pairs.filter(p=>p.exactPairKey);
