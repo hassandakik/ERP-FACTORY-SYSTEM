@@ -1,10 +1,12 @@
-import { createHash } from "node:crypto";
+import { checkpointCutoverAudit } from "./cutoverAuditResources";
+export { auditDigest, canonicalAuditJson } from "./cutoverAuditJson";
 import { MoneyDecimal } from "../../lib/money";
 
 export const BASELINE_VERSION = "properties-cutover-audit-v6";
 export const MAX_EVIDENCE_ROWS = 50_000;
 
 export function boundedEvidence<T>(rows: T[], name: string): T[] {
+  checkpointCutoverAudit();
   if (rows.length > MAX_EVIDENCE_ROWS) throw new Error(`Evidence limit exceeded for ${name}; no partial manifest may be approved`);
   return rows;
 }
@@ -13,23 +15,6 @@ export function validCutoverDate(value: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const parsed = new Date(`${value}T00:00:00.000Z`);
   return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
-}
-
-/** Sort object keys but retain array ordering; collectors must order all row sets by stable IDs. */
-export function canonicalAuditJson(value: unknown): string {
-  if (value instanceof Date) return JSON.stringify(value.toISOString());
-  if (value === null || typeof value === "string" || typeof value === "boolean") return JSON.stringify(value);
-  if (typeof value === "number" && Number.isFinite(value)) return JSON.stringify(value);
-  if (Array.isArray(value)) return "[" + value.map(canonicalAuditJson).join(",") + "]";
-  if (typeof value === "object" && value !== null) {
-    const record = value as Record<string, unknown>;
-    return "{" + Object.keys(record).sort().map((key) => JSON.stringify(key) + ":" + canonicalAuditJson(record[key])).join(",") + "}";
-  }
-  throw new Error("Unsupported manifest value");
-}
-
-export function auditDigest(value: unknown): string {
-  return createHash("sha256").update(canonicalAuditJson(value), "utf8").digest("hex");
 }
 
 export function exactAmount(value: string) {

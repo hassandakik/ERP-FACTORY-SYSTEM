@@ -1,3 +1,5 @@
+import { checkpointCutoverAudit } from "./cutoverAuditResources";
+
 /** Keyset partitions must be read on one repeatable-read/serializable transaction.
  * No partial result is returned if the cursor, ordering or total limit is invalid.
  * Other evidence sets retain their original 50,000-row fail-closed limit.
@@ -21,7 +23,9 @@ export async function collectAuditPartitions<T>(
     // Read at most one extra row after the total cap to distinguish an exact
     // fit from an incomplete result. Never silently truncate the manifest.
     const size = Math.min(pageSize, maxRows - all.length + 1);
+    checkpointCutoverAudit();
     const page = await read(after, size);
+    checkpointCutoverAudit();
     if (page.length > size) throw new Error("Oversized audit partition: " + name);
     for (const row of page) {
       const id = rowId(row);

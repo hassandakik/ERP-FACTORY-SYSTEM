@@ -6,18 +6,22 @@ import { financialStatementCategory } from "../accounting/unifiedAccountingFound
 import { boundedEvidence, exactAmount, MAX_EVIDENCE_ROWS } from "./cutoverAuditCore";
 
 import { collectAuditPartitions } from "./collectAuditPartitions";
+import { checkpointCutoverAudit } from "./cutoverAuditResources";
 
 const limit = MAX_EVIDENCE_ROWS + 1;
 
 export async function collectCutoverCompanyControls(tx: DbTransaction, companyId: number, asOf: string) {
+  checkpointCutoverAudit();
   const ledger = (await loadBalanceRows(tx, { companyId, asOf })).map(toPartyBalance)
     .sort((a, b) => a.kind.localeCompare(b.kind) || (a.id ?? 0) - (b.id ?? 0));
+  checkpointCutoverAudit();
   const pnl = (await loadBalanceRows(tx, { companyId, asOf, excludeFiscalClose: true }))
     .filter((row) => row.kind === "ledger")
     .map((row) => ({
       id: row.id, category: financialStatementCategory({ code: row.code, accountType: row.accountType }),
       movement: row.periodDebit.minus(row.periodCredit).toFixed(2),
     })).sort((a, b) => (a.id ?? 0) - (b.id ?? 0));
+  checkpointCutoverAudit();
   const stock = boundedEvidence(await tx.select({
     id: inventory.id, companyId: inventory.companyId, locationId: inventory.locationId, stockItemId: inventory.stockItemId,
     quantity: inventory.quantity, averageRate: inventory.averageRate, totalValue: inventory.totalValue,

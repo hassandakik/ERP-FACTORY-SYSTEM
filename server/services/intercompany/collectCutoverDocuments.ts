@@ -100,8 +100,9 @@ export async function collectCutoverDocuments(
   const receipts = boundedEvidence(await tx.select().from(containerOffloads)
     .where(inArray(containerOffloads.containerId, relevantContainerIds)).orderBy(containerOffloads.id).limit(limit), "offloads");
   const receiptIds = tx.select({ id: containerOffloads.id }).from(containerOffloads).where(inArray(containerOffloads.containerId, relevantContainerIds));
-  const receiptLines = boundedEvidence(await tx.select().from(containerOffloadItems)
-    .where(inArray(containerOffloadItems.offloadId, receiptIds)).orderBy(containerOffloadItems.id).limit(limit), "offload lines");
+  const receiptLines = await collectAuditPartitions("offload lines", (after, size) => tx.select().from(containerOffloadItems)
+    .where(and(inArray(containerOffloadItems.offloadId, receiptIds), gt(containerOffloadItems.id, after)))
+    .orderBy(containerOffloadItems.id).limit(size), (row) => row.id, MAX_EVIDENCE_ROWS);
   const relatedPair = or(inArray(intercompanyTrades.sourceCompanyId, relatedCompanyIds), inArray(intercompanyTrades.destinationCompanyId, relatedCompanyIds),
     inArray(intercompanyTrades.physicalContainerId, relevantContainerIds));
   const trades = boundedEvidence(await tx.select().from(intercompanyTrades).where(relatedPair).orderBy(intercompanyTrades.id).limit(limit), "linked trades");
@@ -202,11 +203,15 @@ export async function collectCutoverDocuments(
     inArray(vouchers.id, tx.select({ id: vouchers.reversalOfVoucherId }).from(vouchers).where(selectedVoucherPredicate))
   ));
   const voucherRows = boundedEvidence(await tx.select().from(vouchers).where(voucherPredicate).orderBy(vouchers.id).limit(limit), "vouchers");
-  const allVoucherIds = tx.select({ id: vouchers.id }).from(vouchers).where(voucherPredicate);
-  const entries = boundedEvidence(await tx.select().from(voucherEntries)
-    .where(and(inArray(voucherEntries.companyId, allCompanyIds), inArray(voucherEntries.voucherId, allVoucherIds))).orderBy(voucherEntries.id).limit(limit), "voucher entries");
-  const postingMarkers = boundedEvidence(await tx.select().from(accountingPostingRequests)
-    .where(and(inArray(accountingPostingRequests.companyId, allCompanyIds), inArray(accountingPostingRequests.voucherId, allVoucherIds))).orderBy(accountingPostingRequests.id).limit(limit), "voucher identities");
+  // Materialize the already verified voucher IDs once on this same snapshot.
+  // Do not rerun the expensive correlated historical selection for each page.
+  const allVoucherIds = voucherRows.map((v) => v.id);
+  const entries = await collectAuditPartitions("voucher entries", (after, size) => tx.select().from(voucherEntries)
+    .where(and(inArray(voucherEntries.companyId, allCompanyIds), inArray(voucherEntries.voucherId, allVoucherIds), gt(voucherEntries.id, after)))
+    .orderBy(voucherEntries.id).limit(size), (row) => row.id, MAX_EVIDENCE_ROWS);
+  const postingMarkers = await collectAuditPartitions("voucher identities", (after, size) => tx.select().from(accountingPostingRequests)
+    .where(and(inArray(accountingPostingRequests.companyId, allCompanyIds), inArray(accountingPostingRequests.voucherId, allVoucherIds), gt(accountingPostingRequests.id, after)))
+    .orderBy(accountingPostingRequests.id).limit(size), (row) => row.id, MAX_EVIDENCE_ROWS);
   // Capture explicit presence/absence for every authorized company; an absent
   // per-PO GIT journal alone does not establish the accounting basis.
   const inventoryCutovers = [];

@@ -5,6 +5,7 @@ import { getAccessibleCompanyIds } from "../../security/companyAccessBoundary";
 import { eligibleDestinations, withinTrustedPair } from "./getTradingSetup";
 import { TradingImportError } from "./containerTradingWorkbook";
 import { collectCutoverDocuments } from "./collectCutoverDocuments";
+import { checkpointCutoverAudit } from "./cutoverAuditResources";
 import { collectCutoverCompanyControls, collectCutoverStockMovementEvidence } from "./collectCutoverCompanyControls";
 import { analyzeCutoverEvidence } from "./analyzeCutoverEvidence";
 import { buildSupplierBalanceProjection } from "./supplierCutoverProjection";
@@ -47,7 +48,9 @@ export async function loadPropertiesCutoverBaselineTx(tx: DbTransaction, input: 
   if (!properties || !erp) throw new TradingImportError(409, "Company changed or is no longer eligible");
   const children = topology.filter((c) => c.parentCompanyId === erpCompanyId);
   const related = [...new Set([propertiesCompanyId, erpCompanyId, ...children.map((c) => c.id)])].sort((a, b) => a - b);
+  checkpointCutoverAudit();
   const documents = await collectCutoverDocuments(tx, { propertiesCompanyId, erpCompanyId, allCompanyIds: ids, relatedCompanyIds: related });
+  checkpointCutoverAudit();
   // Include every original posting company as well as historical parent owners, not just today's parent.
   const affected = [...new Set([
     ...related,
@@ -59,15 +62,22 @@ export async function loadPropertiesCutoverBaselineTx(tx: DbTransaction, input: 
   const controls: Awaited<ReturnType<typeof collectCutoverCompanyControls>>[] = [];
   // Serialize heavy company reads and keep the same repeatable-read snapshot.
   // Include all companies to reconcile supplier-tagged balances and group report inputs.
-  for (const id of ids) {await assertTransactionCompanyScope(tx,id);controls.push(await collectCutoverCompanyControls(tx,id,asOf));}
+  for (const id of ids) {
+    checkpointCutoverAudit();
+    await assertTransactionCompanyScope(tx, id);
+    controls.push(await collectCutoverCompanyControls(tx, id, asOf));
+  }
   await assertTransactionCompanyScope(tx,propertiesCompanyId);
   const stockItemIds = [...new Set(documents.lines.map((row) => row.line.stockItemId))].sort((a, b) => a - b);
   const stockMovements = await collectCutoverStockMovementEvidence(tx, affected, stockItemIds);
+  checkpointCutoverAudit();
   const analysis = analyzeCutoverEvidence({ documents, controls, propertiesCompanyId, erpCompanyId, asOf });
+  checkpointCutoverAudit();
   const parentReview=buildPhase2ParentReview(documents,erpCompanyId,asOf);
   const supplierReview=buildPhase2SupplierReview(documents,analysis.supplierRows,erpCompanyId,propertiesCompanyId,
     new Map(topology.map(c=>[c.id,c.companyType])),analysis.internalSupplierIds,new Map(topology.map(c=>[c.id,c.name])));
   const creditReview=buildPhase2CreditReview(documents,erpCompanyId,children.map(c=>c.id),parentReview);
+  checkpointCutoverAudit();
   const phase2Review={
     supplierReview,parentReview,creditReview,
     evidenceDigests:{supplierMasters:auditDigest(documents.supplierMasters),purchaseOrders:auditDigest(documents.pos),
@@ -91,7 +101,10 @@ export async function loadPropertiesCutoverBaselineTx(tx: DbTransaction, input: 
     },
     postingAuthorized: false,
   };
-  return { digest: auditDigest(data), data };
+  checkpointCutoverAudit();
+  const digest = auditDigest(data);
+  checkpointCutoverAudit();
+  return { digest, data };
 }
 
 export async function capturePropertiesCutoverBaseline(input: AuditInput) {
