@@ -136,12 +136,12 @@ async function reserveFactoryTripPoReceiptInner(scope:FactoryTripPoReceiptScope,
   await schemaReady();
   if (verified) {
     const [guard] = resultRows(await db.execute(sql`
-      SELECT EXISTS(SELECT 1 FROM pg_trigger
+      SELECT count(*)=2 AS ready FROM pg_trigger
        WHERE tgrelid=to_regclass('public.factory_dispatch_erp_po_receipts')
-         AND tgname='properties_factory_manifest_guard' AND tgenabled IN ('O','A')) AS ready
+         AND tgname IN ('properties_factory_manifest_guard','properties_factory_actor_guard') AND tgenabled IN ('O','A')
     `));
     if (guard?.ready !== true) throw new FactoryTripPoReceiptError(
-      "FD_PO_VERIFIED_MANIFEST_SQL_PENDING", "Verified Factory import reconciliation migration is required before importing.", 503);
+      "FD_PO_VERIFIED_MANIFEST_SQL_PENDING", "Verified Factory import reconciliation and authority migrations are required before importing.", 503);
   }
   const already = await inspectFactoryTripPoReceipt(scope.companyId, scope.identity);
   if (already) {

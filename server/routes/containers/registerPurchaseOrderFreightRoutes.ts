@@ -7,13 +7,14 @@ import { storage } from "../../storage";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { validateRequest } from "../../lib/validateRequest";
 import { syncParentVoucherInput } from "./purchaseOrderRouteSchemas";
-import { containers, ledgerAccounts, purchaseOrders, voucherEntries, vouchers } from "@shared/schema";
+import { containers, ledgerAccounts, purchaseOrders, voucherEntries, vouchers, propertiesPurchasingEnrollments } from "@shared/schema";
 import { and, asc, eq, inArray, like, isNull } from "drizzle-orm";
 import { ledgerPostingLeafCondition } from "../../services/accounting/postableLedgerAccountPolicy";
 import { calcPoAmountsExact, isCreditOnlyEntry, isDebitOnlyEntry, syncIntercoParentVoucher } from "./containerHelpers";
 import { toMoney } from "../../lib/money";
 import { runWithVerifiedPoParentScope } from "../../services/security/parentCompanyPostingScope";
-import { assertLegacyPurchasingRepairAllowed } from "../../services/intercompany/propertiesPurchasingPolicy";
+import { assertLegacyPurchasingRepairAllowed, purchasingEnrollment } from "../../services/intercompany/propertiesPurchasingPolicy";
+import { getAccessibleCompanyIds } from "../../security/companyAccessBoundary";
 import { usdLineAmounts } from "../../services/factory/factoryVoucherPosting";
 import {
   editPostedFactoryVoucherTx,
@@ -57,8 +58,25 @@ export function registerPurchaseOrderFreightRoutes(app: Express) {
   // Ledger accounts from the parent company — used for "Parent pays freight" picker
   app.get("/api/purchase-orders/parent-freight-accounts", requireAuth, requireNonPOS, async (req, res) => {
     try {
-      const parentCompanyId = await storage.getParentCompanyId();
-      if (!parentCompanyId) return res.status(404).json({ message: "No parent company configured" });
+      const configuredParentId = await storage.getParentCompanyId();
+      if (!configuredParentId) return res.status(404).json({ message: "No parent company configured" });
+      let parentCompanyId = configuredParentId;
+      const [cutover] = await db.select({id:propertiesPurchasingEnrollments.erpCompanyId}).from(propertiesPurchasingEnrollments)
+        .where(eq(propertiesPurchasingEnrollments.propertiesCompanyId,configuredParentId)).limit(1);
+      if (cutover) {
+        const companyId = req.session.currentCompanyId;
+        const userId = req.session.userId;
+        if (!companyId || !userId) return res.status(400).json({message:"No active company"});
+        // Enrolled ERP purchases cannot select a new parent freight creditor.
+        if (await purchasingEnrollment(companyId)) return res.json([]);
+        // Retained supplier partners use their explicit relationship, never the
+        // global Properties default. The Properties root uses its own accounts.
+        const company = await storage.getCompanyById(companyId);
+        const explicit = companyId === configuredParentId ? companyId : company?.parentCompanyId;
+        if (!explicit) return res.json([]);
+        if (!(await getAccessibleCompanyIds(userId)).has(explicit)) return res.status(403).json({message:"No access to linked freight company"});
+        parentCompanyId = explicit;
+      }
       const accounts = await db
         .select({
           id: ledgerAccounts.id,

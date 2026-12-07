@@ -20,6 +20,7 @@ import { reverseInventoryByExactValue } from "../../../inventoryHelper";
 import { MoneyDecimal, toMoney } from "../../../lib/money";
 import { buildItemMap, ContainerOffloadLifecycleError } from "../../../services/containers/offload-lifecycle/types";
 import { assertPropertiesLocalReceivingTx } from "../../../services/containers/offload-lifecycle/assertPropertiesLocalReceivingTx";
+import { verifiedLocalOffloadChargeVoucherIdsTx } from "../../../services/containers/offload-lifecycle/verifiedLocalOffloadChargeVoucherIdsTx";
 import { createDatabaseStockMovementAdapter } from "../../../services/inventory/databaseStockMovementAdapter";
 import { postStockMovementTx } from "../../../services/inventory/stockMovementIntegrityService";
 import {
@@ -74,6 +75,8 @@ export function registerContainerOffloadRecalcRoutes(app: Express) {
           await db.transaction(async tx => {
             const [locked] = await tx.select().from(containers).where(and(eq(containers.id,containerId),eq(containers.companyId,container.companyId))).for("update");
             if (!locked || locked.status !== "OFFLOADED") throw new ContainerOffloadLifecycleError("Container changed during reverse",409,"CONTAINER_OFFLOAD_CHANGED");
+            const [freshOffload] = await tx.select({id:containerOffloads.id}).from(containerOffloads).where(eq(containerOffloads.containerId,containerId)).for("update");
+            if (freshOffload) throw new ContainerOffloadLifecycleError("Offload record changed during reverse",409,"CONTAINER_OFFLOAD_CHANGED");
             const policy = await assertPropertiesLocalReceivingTx(tx,container.companyId,containerId);
             if (policy.enrolled) throw new ContainerOffloadLifecycleError("Verified Factory offload evidence is missing; reconcile before reversal",409,"PROPERTIES_RECEIPT_HELD");
             await tx.update(containers).set({status:"OTW",offloadDate:null}).where(eq(containers.id,containerId));
@@ -89,7 +92,14 @@ export function registerContainerOffloadRecalcRoutes(app: Express) {
         await db.transaction(async (tx) => {
           const [locked] = await tx.select().from(containers).where(and(eq(containers.id,containerId),eq(containers.companyId,container.companyId))).for("update");
           if (!locked || locked.status !== "OFFLOADED") throw new ContainerOffloadLifecycleError("Container changed during reverse",409,"CONTAINER_OFFLOAD_CHANGED");
-          await assertPropertiesLocalReceivingTx(tx,container.companyId,containerId);
+          const [freshOffload] = await tx.select({id:containerOffloads.id}).from(containerOffloads).where(eq(containerOffloads.containerId,containerId)).for("update");
+          if (!freshOffload || freshOffload.id !== offloadRecord.id || locked.offloadDate !== container.offloadDate) {
+            throw new ContainerOffloadLifecycleError("Offload record changed during reverse",409,"CONTAINER_OFFLOAD_CHANGED");
+          }
+          const receiptPolicy = await assertPropertiesLocalReceivingTx(tx,container.companyId,containerId);
+          const verifiedChargeIds = receiptPolicy.enrolled
+            ? await verifiedLocalOffloadChargeVoucherIdsTx(tx,container.companyId,containerId,container.containerNumber)
+            : null;
           // Fail before any stock or voucher changes when a supplier return
           // still points to this offload. Never break its accounting audit.
           await assertNoLinkedSupplierReturnsTx(tx, container.companyId, offloadRecord.id);
@@ -205,7 +215,7 @@ export function registerContainerOffloadRecalcRoutes(app: Express) {
           // runs removed their entries and hid the voucher but left the durable
           // accounting posting identity behind. Cleaning both active and stale
           // shells here makes the next offload a genuinely new posting cycle.
-          const containerVouchers = await tx
+          const containerVouchers = verifiedChargeIds !== null ? verifiedChargeIds.map(id=>({id})) : await tx
             .select()
             .from(vouchers)
             .where(
@@ -239,7 +249,7 @@ export function registerContainerOffloadRecalcRoutes(app: Express) {
             actor: sessionRetirementActor(req),
           });
 
-          const hadiSpVouchers = await tx
+          const hadiSpVouchers = receiptPolicy.enrolled ? [] : await tx
             .select()
             .from(vouchers)
             .where(
