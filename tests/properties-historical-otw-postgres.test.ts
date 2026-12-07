@@ -1,7 +1,7 @@
 import { describe,expect,it } from "vitest";
 import { and,eq,inArray } from "drizzle-orm";
 import { companies,containers,intercompanyImportBatches,intercompanyImportBatchContainers,intercompanyPaymentAllocations,
-  intercompanyTradeLineLinks,intercompanyAuditEvents,poLineItems,purchaseOrders,vouchers } from "@shared/schema";
+  intercompanyTradeLineLinks,intercompanyAuditEvents,intercompanyDestinationReceipts,intercompanyDestinationReceiptItems,inventory,poLineItems,purchaseOrders,vouchers } from "@shared/schema";
 import { db } from "../server/db";
 import { withRolledBackPool } from "./helpers/routedPoolClient";
 import { createIntercompanyTradeWorld } from "./helpers/intercompanyTradeFixture";
@@ -14,6 +14,9 @@ import { prepareHistoricalOtwPlan,type HistoricalOtwRequest } from "../server/se
 import { applyHistoricalOtwRehearsalTx } from "../server/services/intercompany/applyHistoricalOtwRehearsalTx";
 import { loadTradeTx } from "../server/services/intercompany/tradeSyncLoadTradeTx";
 import { historicalOtwKey } from "../server/services/intercompany/historicalOtwProvenance";
+import { rehearseHistoricalLinkedReceiptTx } from "../server/services/intercompany/receipt";
+import { assertOriginalVoucherEvidence } from "../server/services/intercompany/assertOriginalVoucherEvidence";
+import { assertTransactionCompanyScope } from "../server/services/security/transactionCompanyScope";
 
 describe("Historical OTW conversion disposable database rehearsal",()=>{
   it.each(["direct-git","periodic-supplier","periodic-freight"] as const)("preserves original canonical IDs, accounting basis, freight creditor and stock (%s)",async(mode)=>{
@@ -22,6 +25,8 @@ describe("Historical OTW conversion disposable database rehearsal",()=>{
       const erp=w.destinationCompanyId,properties=w.sourceCompanyId,asOf="2026-06-02";
       const external=await w.supplier(erp,"OTW-EXT","Verified OTW creditor");
       const cash=await w.ledger(erp,"OTW-CASH","Cash");
+      const locationId=await w.one("INSERT INTO locations(company_id,code,name) VALUES($1,$2,'Historic ERP receiving yard') RETURNING id",[erp,w.tag+"Y"]);
+      const inventoryAccountId=await w.one("INSERT INTO ledger_accounts(company_id,code,name,account_type) VALUES($1,'INVENTORY','Inventory','Asset') RETURNING id",[erp]);
       const purchaseAccount=mode==="direct-git"?w.accounts.destinationGitAccountId:await w.one("INSERT INTO ledger_accounts(company_id,code,name,account_type,opening_balance,active) VALUES($1,'PURCHASES','Purchases','Expense',0,true) RETURNING id",[erp]);
       const freightAccount=mode==="periodic-freight"?await w.ledger(erp,"OTW-FREIGHT","Liability"):null;
       const goods=freightAccount===null?100:80;
@@ -108,6 +113,39 @@ describe("Historical OTW conversion disposable database rehearsal",()=>{
         expect(get("supplier",external)).toBe("0.00");
         expect(get("supplier",w.partnerSupplierId)).toBe("-100.00");
         await expect(applyHistoricalOtwRehearsalTx(tx,baseline,request,plan.digest,{userId:w.userId,username:"historical-otw-test",role:"Developer"})).rejects.toThrow();
+        // Receipt is a separate lifecycle operation on the same canonical PO.
+        // It must not recreate external liability or invent a periodic GIT journal.
+        const verifiedTrade=(await loadTradeTx(tx,trade.tradeId,false)).trade;
+        const receiptInput={tradeId:trade.tradeId,expectedVersion:verifiedTrade.version,
+          requestKey:w.tag+"-receipt",postingDate:"2026-06-20",locationId,inventoryAccountId,
+          arrivalEvidence:"Verified physical arrival for historical receipt test",reason:"Verified stock receipt",
+          confirmPhysicalArrival:true,confirmNoAdditionalUnpostedCharges:true};
+        const receiver=w.identity(erp,"Developer");
+        const posted=await rehearseHistoricalLinkedReceiptTx(tx,receiptInput,receiver,verifiedTrade);
+        expect(posted).toMatchObject({tradeId:trade.tradeId,landedCost:"100.00",replayed:false});
+        await assertTransactionCompanyScope(tx,erp);
+        const [receipt]=await tx.select().from(intercompanyDestinationReceipts).where(eq(intercompanyDestinationReceipts.id,posted.receiptId));
+        expect(receipt.accountingBasis).toBe(mode==="direct-git"?"git":"historical-periodic");
+        if(mode==="direct-git")expect(receipt.receiptVoucherId).not.toBeNull();
+        else expect(receipt.receiptVoucherId).toBeNull();
+        const items=await tx.select().from(intercompanyDestinationReceiptItems).where(eq(intercompanyDestinationReceiptItems.receiptId,receipt.id));
+        expect(items).toHaveLength(1);
+        expect(items[0]).toMatchObject({stockItemId:w.stockItemId,quantity:"1.000",landedValue:"100.00",valueMoved:"100.00"});
+        const [receivedStock]=await tx.select().from(inventory).where(and(eq(inventory.companyId,erp),eq(inventory.locationId,locationId),eq(inventory.stockItemId,w.stockItemId)));
+        expect(Number(receivedStock.quantity)).toBe(1);
+        expect(Number(receivedStock.totalValue)).toBe(100);
+        await w.q("SET CONSTRAINTS ic_destination_receipt_sum, ic_destination_receipt_item_sum IMMEDIATE");
+        const final=await collectCutoverCompanyControls(tx,erp,"2026-06-20");
+        const finalBalance=(kind:string,id:number)=>final.ledger.find(l=>l.kind===kind&&l.id===id)?.historicalBaseClosing??"0.00";
+        expect(finalBalance("ledger",purchaseAccount)).toBe(mode==="direct-git"?"0.00":"100.00");
+        expect(finalBalance("ledger",inventoryAccountId)).toBe(mode==="direct-git"?"100.00":"0.00");
+        expect(finalBalance("ledger",cash)).toBe("-70.00");
+        expect(finalBalance("supplier",external)).toBe("0.00");
+        expect(finalBalance("supplier",w.partnerSupplierId)).toBe("-100.00");
+        if(freightAccount!==null)expect(finalBalance("ledger",freightAccount)).toBe("-20.00");
+        expect(await rehearseHistoricalLinkedReceiptTx(tx,receiptInput,receiver,verifiedTrade)).toMatchObject({receiptId:posted.receiptId,replayed:true});
+        await expect(rehearseHistoricalLinkedReceiptTx(tx,{...receiptInput,reason:"Changed receipt reason"},receiver,verifiedTrade)).rejects.toThrow();
+        await assertOriginalVoucherEvidence(tx,baseline,ids);
       });
     });
   },120000);
