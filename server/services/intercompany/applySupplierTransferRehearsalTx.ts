@@ -1,4 +1,4 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, or } from "drizzle-orm";
 import { intercompanyAccountLinks, intercompanyAuditEvents, ledgerAccounts } from "@shared/schema";
 import { companyScopedSuppliers } from "@shared/schema/supplierCompanyScope";
 import type { DbTransaction } from "../../db";
@@ -24,28 +24,36 @@ async function clearingAccount(tx: DbTransaction, companyId: number, counterpart
       (existing.openingBalanceNativeAmount !== null && !exactAmount(existing.openingBalanceNativeAmount).isZero())) {
       throw new Error("Existing clearing account is not an approved zero-opening migration account");
     }
-    return existing.id;
+    return { id: existing.id, created: false };
   }
   const [created] = await tx.insert(ledgerAccounts).values({
     companyId, code, name: `Supplier migration clearing — company #${counterpartyId}`,
     accountType: "Intercompany", openingBalance: "0.00", openingBalanceSide: "Dr", active: true,
   }).returning({ id: ledgerAccounts.id });
-  return created.id;
+  return { id: created.id, created: true };
 }
 
 async function clearingPair(tx: DbTransaction, source: number, target: number) {
-  const sourceId = await clearingAccount(tx, source, target);
-  const targetId = await clearingAccount(tx, target, source);
+  const sourceAccount = await clearingAccount(tx, source, target);
+  const targetAccount = await clearingAccount(tx, target, source);
+  const sourceId = sourceAccount.id;
+  const targetId = targetAccount.id;
   await assertTransactionCompanyScope(tx, target);
-  const existing = await tx.select().from(intercompanyAccountLinks).where(and(
-    eq(intercompanyAccountLinks.sourceCompanyId, source), eq(intercompanyAccountLinks.sourceLedgerAccountId, sourceId),
-    eq(intercompanyAccountLinks.destCompanyId, target), eq(intercompanyAccountLinks.destLedgerAccountId, targetId),
+  const existing = await tx.select().from(intercompanyAccountLinks).where(or(
+    inArray(intercompanyAccountLinks.sourceLedgerAccountId, [sourceId, targetId]),
+    inArray(intercompanyAccountLinks.destLedgerAccountId, [sourceId, targetId]),
   ));
-  if (existing.length > 1 || existing.some((row) => !row.active)) throw new Error("Clearing account link is ambiguous or inactive");
-  if (!existing.length) await tx.insert(intercompanyAccountLinks).values({
-    sourceCompanyId: source, sourceLedgerAccountId: sourceId, destCompanyId: target, destLedgerAccountId: targetId,
-    label: "Supplier centralization clearing — not a cash transfer", active: true,
-  });
+  if (existing.length > 1 || existing.some((row) => !row.active || row.sourceCompanyId !== source ||
+    row.sourceLedgerAccountId !== sourceId || row.destCompanyId !== target || row.destLedgerAccountId !== targetId)) {
+    throw new Error("Clearing account link is ambiguous or belongs to another pair");
+  }
+  if (!existing.length) {
+    if (!sourceAccount.created || !targetAccount.created) throw new Error("Existing clearing account lacks verified migration pairing");
+    await tx.insert(intercompanyAccountLinks).values({
+      sourceCompanyId: source, sourceLedgerAccountId: sourceId, destCompanyId: target, destLedgerAccountId: targetId,
+      label: "Supplier centralization clearing — not a cash transfer", active: true,
+    });
+  }
   return { sourceId, targetId };
 }
 
@@ -137,6 +145,11 @@ export async function applySupplierTransferRehearsalTx(tx: DbTransaction, baseli
     const before = baseline.data.controls.find((c) => c.companyId === after.companyId);
     if (!before) throw new Error("Original company controls unavailable");
     const permitted = new Set(after.companyId === source ? results.map((row) => row.sourceSupplierId) : results.map((row) => row.targetSupplierId));
+    for (const supplierId of permitted) {
+      const old = before.ledger.find((l) => l.kind === "supplier" && l.id === supplierId);
+      const current = after.ledger.find((l) => l.kind === "supplier" && l.id === supplierId);
+      if ((old?.masterOpening ?? "0.00") !== (current?.masterOpening ?? "0.00")) throw new Error("Existing supplier opening changed");
+    }
     const clearingId = after.companyId === source ? pair?.sourceId : pair?.targetId;
     const unchanged = (c: typeof after) => c.ledger.filter((row) =>
       !(row.kind === "supplier" && row.id !== null && permitted.has(row.id)) &&
