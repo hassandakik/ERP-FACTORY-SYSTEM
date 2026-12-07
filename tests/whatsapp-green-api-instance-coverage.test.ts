@@ -228,6 +228,32 @@ describe("fetchGreenApiChats", () => {
 });
 
 describe("fetchGreenApiRecipientDirectory", () => {
+  it("keeps linked WhatsApp identifiers and never turns them into phone numbers", async () => {
+    transport.fetchGreenApiReadOnly.mockResolvedValueOnce(json([
+      { id: "123456789012345@lid", name: "Employee profile", type: "user" },
+      { id: "123-456@g.us", name: "Group", type: "group" },
+      { id: "status@broadcast", name: "Status" },
+    ])).mockResolvedValueOnce(json([
+      { id: "123456789012345@lid", contactName: "Employee saved name", type: "user" },
+      { id: "123456789012346@lid", contactName: "Contact without conversation", type: "user" },
+    ]));
+    expect(await fetchGreenApiRecipientDirectory(ID, TOKEN)).toEqual([
+      { id: "123456789012345@lid", name: "Employee profile", contactName: "Employee saved name", type: "contact" },
+      { id: "123-456@g.us", name: "Group", type: "group" },
+      { id: "123456789012346@lid", name: "123456789012346@lid", contactName: "Contact without conversation", type: "contact" },
+    ]);
+  });
+
+  it("does not hide a failed contacts request behind an empty chat list", async () => {
+    transport.fetchGreenApiReadOnly.mockResolvedValueOnce(json([])).mockResolvedValueOnce(new Response("", { status: 503 }));
+    await expect(fetchGreenApiRecipientDirectory(ID, TOKEN)).rejects.toThrow("Unable to load WhatsApp recipient directory");
+  });
+
+  it("returns a genuinely empty directory when both provider lists succeed", async () => {
+    transport.fetchGreenApiReadOnly.mockResolvedValueOnce(json([])).mockResolvedValueOnce(json([]));
+    expect(await fetchGreenApiRecipientDirectory(ID, TOKEN)).toEqual([]);
+  });
+
   it("merges saved contacts and existing chats by id and retains both searchable names", async () => {
     transport.fetchGreenApiReadOnly.mockResolvedValueOnce(json([
       { id: "120363000000@g.us", name: "Accounts group" },
