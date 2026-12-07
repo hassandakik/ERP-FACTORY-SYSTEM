@@ -1,7 +1,7 @@
 import { describe,expect,it } from "vitest";
 import { and,eq,inArray } from "drizzle-orm";
 import { companies,containers,intercompanyImportBatches,intercompanyImportBatchContainers,intercompanyPaymentAllocations,
-  intercompanyTradeLineLinks,intercompanyAuditEvents,intercompanyDestinationReceipts,intercompanyDestinationReceiptItems,inventory,poLineItems,purchaseOrders,vouchers } from "@shared/schema";
+  intercompanyTradeLineLinks,intercompanyAuditEvents,intercompanyDestinationReceipts,intercompanyDestinationReceiptItems,intercompanyTradeCancellations,inventory,poLineItems,purchaseOrders,vouchers } from "@shared/schema";
 import { db } from "../server/db";
 import { withRolledBackPool } from "./helpers/routedPoolClient";
 import { createIntercompanyTradeWorld } from "./helpers/intercompanyTradeFixture";
@@ -15,11 +15,15 @@ import { applyHistoricalOtwRehearsalTx } from "../server/services/intercompany/a
 import { loadTradeTx } from "../server/services/intercompany/tradeSyncLoadTradeTx";
 import { historicalOtwKey } from "../server/services/intercompany/historicalOtwProvenance";
 import { rehearseHistoricalLinkedReceiptTx } from "../server/services/intercompany/receipt";
+import { rehearseHistoricalCancellationTx } from "../server/services/intercompany/cancel";
 import { assertOriginalVoucherEvidence } from "../server/services/intercompany/assertOriginalVoucherEvidence";
 import { assertTransactionCompanyScope } from "../server/services/security/transactionCompanyScope";
 
 describe("Historical OTW conversion disposable database rehearsal",()=>{
-  it.each(["direct-git","periodic-supplier","periodic-freight"] as const)("preserves original canonical IDs, accounting basis, freight creditor and stock (%s)",async(mode)=>{
+  it.each([
+    ["direct-git","receive"],["periodic-supplier","receive"],["periodic-freight","receive"],
+    ["direct-git","cancel"],["periodic-supplier","cancel"],["periodic-freight","cancel"],
+  ] as const)("preserves original canonical IDs, accounting basis and freight creditor (%s / %s)",async(mode,operation)=>{
     await withRolledBackPool(async client=>{
       const w=await createIntercompanyTradeWorld(client);
       const erp=w.destinationCompanyId,properties=w.sourceCompanyId,asOf="2026-06-02";
@@ -116,6 +120,31 @@ describe("Historical OTW conversion disposable database rehearsal",()=>{
         // Receipt is a separate lifecycle operation on the same canonical PO.
         // It must not recreate external liability or invent a periodic GIT journal.
         const verifiedTrade=(await loadTradeTx(tx,trade.tradeId,false)).trade;
+        if(operation==="cancel"){
+          const cancellationInput={tradeId:trade.tradeId,expectedVersion:verifiedTrade.version,requestKey:w.tag+"-cancel",
+            postingDate:"2026-06-20",reason:"Cancel only the new internal resale",
+            cancellationEvidence:"Verified goods not received; preserve historical supplier invoice and migration balances",
+            sharedChargeDecision:"none" as const,confirmGoodsNotReceived:true,confirmNoRealCashReversal:true};
+          const actor=w.identity(erp,"Developer");
+          const canceled=await rehearseHistoricalCancellationTx(tx,cancellationInput,actor,verifiedTrade);
+          expect(canceled).toMatchObject({tradeId:trade.tradeId,canceled:true,replayed:false,releasedCredit:"0.00"});
+          await assertTransactionCompanyScope(tx,erp);
+          const [record]=await tx.select().from(intercompanyTradeCancellations).where(eq(intercompanyTradeCancellations.tradeId,trade.tradeId));
+          expect(record.landedCost).toBe("100.00");
+          const final=await collectCutoverCompanyControls(tx,erp,"2026-06-20");
+          const balance=(kind:string,id:number)=>final.ledger.find(l=>l.kind===kind&&l.id===id)?.historicalBaseClosing??"0.00";
+          expect(balance("ledger",purchaseAccount)).toBe("0.00");
+          expect(balance("supplier",w.partnerSupplierId)).toBe("0.00");
+          expect(balance("ledger",cash)).toBe("-70.00");
+          if(freightAccount!==null)expect(balance("ledger",freightAccount)).toBe("-20.00");
+          const source=await collectCutoverCompanyControls(tx,properties,"2026-06-20");
+          expect(source.ledger.find(l=>l.kind==="supplier"&&l.id===result.supplierResults.results[0].targetSupplierId)?.historicalBaseClosing).toBe(freightAccount===null?"-30.00":"-10.00");
+          expect(source.ledger.find(l=>l.kind==="ledger"&&l.id===w.accounts.sourceReceivableAccountId)?.historicalBaseClosing??"0.00").toBe("0.00");
+          expect(await rehearseHistoricalCancellationTx(tx,cancellationInput,actor,verifiedTrade)).toMatchObject({cancellationId:record.id,replayed:true});
+          await expect(rehearseHistoricalCancellationTx(tx,{...cancellationInput,reason:"Changed cancel evidence"},actor,verifiedTrade)).rejects.toThrow();
+          await assertOriginalVoucherEvidence(tx,baseline,ids);
+          return;
+        }
         const receiptInput={tradeId:trade.tradeId,expectedVersion:verifiedTrade.version,
           requestKey:w.tag+"-receipt",postingDate:"2026-06-20",locationId,inventoryAccountId,
           arrivalEvidence:"Verified physical arrival for historical receipt test",reason:"Verified stock receipt",
