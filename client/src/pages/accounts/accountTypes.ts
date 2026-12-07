@@ -78,6 +78,7 @@ export interface WaRule {
 export interface WaChat {
   id: string;
   name: string;
+  contactName?: string;
   type: string;
 }
 
@@ -123,4 +124,5 @@ export interface AccountDialogsProps {
   filteredWaChats: WaChat[];
   saveWaRuleMutation: SaveWaRuleMutation;
   waChatsLoading: boolean;
+  waChatsError: boolean;
 }
