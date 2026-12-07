@@ -12,7 +12,7 @@ import {
 import { companyScopedSuppliers } from "@shared/schema/supplierCompanyScope";
 import { db } from "../../db";
 import { TradingImportError } from "./containerTradingWorkbook";
-import { classifyExistingPo } from "./existingPoReview";
+import { classifyExistingPo, existingPoTransferScope } from "./existingPoReview";
 import { eligibleDestinations, withinTrustedPair } from "./getTradingSetup";
 
 const PAGE_SIZE = 100;
@@ -137,12 +137,14 @@ export async function listExistingPoReview(input: {
         (policy) => policy.destinationCompanyId === row.companyId && policy.destinationSupplierId === row.supplierId
       );
       const hasHistoricalFx = row.hasHistoricalFx || (company.baseCurrency ?? "USD") !== "USD";
+      const reviewCategory = classifyExistingPo({ ...row, usesPropertiesSupplier, hasHistoricalFx });
       return {
         ...row,
         companyName: company.name,
         usesPropertiesSupplier,
         hasHistoricalFx,
-        reviewCategory: classifyExistingPo({ ...row, usesPropertiesSupplier, hasHistoricalFx }),
+        reviewCategory,
+        transferScope: existingPoTransferScope(row, reviewCategory),
         paymentStatus: "not-reconciled" as const,
       };
     });

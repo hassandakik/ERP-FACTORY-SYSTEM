@@ -23,6 +23,7 @@ type ReviewPage = {
     siblingPoCount: number;
     lineCount: number;
     reviewCategory: string;
+    transferScope: "otw-review" | "history-only" | "held";
   }>;
   nextAfterId: number | null;
 };
@@ -74,7 +75,7 @@ export function ExistingPoReviewPanel({ companyId }: { companyId: number }) {
       {open && (
         <CardContent className="space-y-4">
           <p className="text-sm text-muted-foreground">
-            Payment allocations and accounting evidence have not been reconciled. No row is approved for transfer.
+            Only OTW containers may be considered for transfer. Offloaded containers remain in their original company; their supplier history can be consolidated separately. No row is approved for transfer.
           </p>
           <div className="flex flex-wrap items-center gap-3">
             <label className="text-sm">
@@ -128,7 +129,9 @@ export function ExistingPoReviewPanel({ companyId }: { companyId: number }) {
                         <TableCell>{row.currency}</TableCell>
                         <TableCell>{row.baseCost ?? "—"}</TableCell>
                         <TableCell>{row.voucherTotal ?? "—"}</TableCell>
-                        <TableCell>{labels[row.reviewCategory] ?? "Review required"}</TableCell>
+                        <TableCell>
+                          {row.transferScope === "history-only" ? "Keep in original company" : labels[row.reviewCategory] ?? "Review required"}
+                        </TableCell>
                       </TableRow>
                     ))}
                     {query.data.rows.length === 0 && (

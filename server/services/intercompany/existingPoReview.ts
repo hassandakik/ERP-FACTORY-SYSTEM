@@ -65,3 +65,15 @@ export function classifyExistingPo(e: ExistingPoEvidence): ExistingPoReviewCateg
   if (e.freightPaidBy !== "supplier" || baseCost !== voucherTotal) return "charge-review";
   return "unreceived-review";
 }
+
+/** The owner approved OTW-only operational conversion. Other PO history remains in place. */
+export function existingPoTransferScope(
+  evidence: Pick<ExistingPoEvidence, "containerStatus" | "offloadDate" | "hasOffloadEvidence" | "containerDeleted">,
+  review: ExistingPoReviewCategory
+): "otw-review" | "history-only" | "held" {
+  if (evidence.offloadDate || evidence.hasOffloadEvidence || evidence.containerStatus === "OFFLOADED") {
+    return "history-only";
+  }
+  if (evidence.containerStatus !== "OTW" || evidence.containerDeleted) return "held";
+  return review === "unreceived-review" ? "otw-review" : "held";
+}
