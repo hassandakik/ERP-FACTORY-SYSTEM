@@ -178,6 +178,22 @@ describe("PUT /api/ledger-accounts/:id", () => {
     });
   });
 
+  it("renames a grouped ledger without changing its class, parent, opening, or activity", async () => {
+    await withFactoryWorld(async (w) => {
+      const parent = await account(w, `${w.tag}P`, "Indirect Expense");
+      const child = await account(w, `${w.tag}C`, "Expense", { parentId: parent });
+      await w.q(
+        `UPDATE ledger_accounts SET sub_type = 'Indirect Expense', opening_balance = 25,
+           opening_balance_side = 'Dr', active = false WHERE id = $1`,
+        [child]
+      );
+      const before = await row(w, child);
+      const res = await w.agent.put(`/api/ledger-accounts/${child}`).send({ name: "Renamed expense" });
+      expect(res.status, res.text).toBe(200);
+      expect(await row(w, child)).toEqual({ ...before, name: "Renamed expense" });
+    });
+  });
+
   it("refuses a parent cycle with the parent-invalid code", async () => {
     await withFactoryWorld(async (w) => {
       const parent = await account(w, `${w.tag}P`);

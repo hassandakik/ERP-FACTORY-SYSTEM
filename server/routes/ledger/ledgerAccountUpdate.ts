@@ -82,6 +82,13 @@ export async function updateLedgerAccountTx(
     id: accountId,
   });
 
+  // A partial edit must only write fields explicitly supplied by the caller.
+  // Defaults from the insert-derived schema are not changes (especially for
+  // account class, group membership, active state, and opening balances).
+  for (const key of Object.keys(parsed) as Array<keyof typeof parsed>) {
+    if (key !== "id" && !Object.prototype.hasOwnProperty.call(input ?? {}, key)) delete parsed[key];
+  }
+
   const codeChanges = parsed.code !== undefined && parsed.code !== existingAccount.code;
   const activeChanges = parsed.active !== undefined && parsed.active !== existingAccount.active;
   if ((codeChanges || activeChanges) && !ACCOUNT_HISTORY_EDIT_ROLES.has(String(role ?? ""))) {

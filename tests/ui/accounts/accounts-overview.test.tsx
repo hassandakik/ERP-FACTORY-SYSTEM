@@ -158,7 +158,7 @@ describe("Find Voucher", () => {
 });
 
 describe("Edit Account dialog", () => {
-  it("saves a renamed ledger account with its current settings", async () => {
+  it("renames a ledger account without resubmitting its settings", async () => {
     const page = open((api) => {
       accountsApi(api);
       api.put("/api/ledger-accounts/:id", { ...CASH, name: "Main Cash" });
@@ -171,13 +171,7 @@ describe("Edit Account dialog", () => {
     await page.user.type(name, "Main Cash");
     await page.user.click(within(dialog).getByTestId("button-alter-save"));
     await waitFor(() => expect(page.sent("PUT", "/api/ledger-accounts/3")).toHaveLength(1));
-    expect(page.sent("PUT", "/api/ledger-accounts/3")[0]).toMatchObject({
-      name: "Main Cash",
-      accountType: "Asset",
-      openingBalance: "25",
-      openingBalanceSide: "Dr",
-      active: true,
-    });
+    expect(page.sent("PUT", "/api/ledger-accounts/3")[0]).toEqual({ name: "Main Cash" });
     expect(await screen.findByText("Account updated successfully")).toBeInTheDocument();
   });
 
