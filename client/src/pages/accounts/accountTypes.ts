@@ -125,4 +125,5 @@ export interface AccountDialogsProps {
   saveWaRuleMutation: SaveWaRuleMutation;
   waChatsLoading: boolean;
   waChatsError: boolean;
+  refetchWaChats: () => void;
 }
