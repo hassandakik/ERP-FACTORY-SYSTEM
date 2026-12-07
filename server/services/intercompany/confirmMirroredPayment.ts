@@ -2,7 +2,7 @@
 import { createHash } from "node:crypto";
 import { eq, sql } from "drizzle-orm";
 import { intercompanyAuditEvents, intercompanyContainerPayments, intercompanyPaymentAllocations } from "@shared/schema";
-import { db } from "../../db";
+import { db,type DbTransaction } from "../../db";
 import { sumMoney } from "../../lib/money";
 import { type ErpVoucherLine, postErpVoucherTx } from "../accounting/erpVoucherPosting";
 import { type EditIdentity, rejectEdit, withTradeScope } from "./tradeSync";
@@ -34,11 +34,12 @@ export function paymentLines(
   ];
 }
 
-export async function confirmMirroredPayment(input: MirroredPaymentInput, actor: EditIdentity) {
+function reviewedPayment(input: MirroredPaymentInput, historicalRehearsal=false) {
   const { native, rate, base, currency } = validatePayment(input);
   const fingerprint = createHash("sha256")
     .update(
       JSON.stringify({
+        ...(historicalRehearsal?{historicalRehearsal:true}:{}),
         pair: input.relationshipId,
         paymentDate: input.paymentDate,
         currency,
@@ -60,9 +61,30 @@ export async function confirmMirroredPayment(input: MirroredPaymentInput, actor:
       })
     )
     .digest("hex");
-  const pair = await accessiblePaymentPair(input.relationshipId, actor);
-  return withTradeScope(actor, [pair.sourceCompanyId, pair.destinationCompanyId], () =>
-    db.transaction(async (tx) => {
+  return {native,rate,base,currency,fingerprint};
+}
+
+export async function confirmMirroredPayment(input: MirroredPaymentInput, actor: EditIdentity) {
+  const reviewed=reviewedPayment(input);
+  const pair=await accessiblePaymentPair(input.relationshipId,actor);
+  return withTradeScope(actor,[pair.sourceCompanyId,pair.destinationCompanyId],()=>db.transaction(tx=>applyMirroredPaymentTx(tx,input,actor,pair,reviewed,false)));
+}
+
+/** Only new explicitly evidenced USD cash, allocated to historical resales.
+ * Never apply an old supplier payment or migration clearing as cash. Caller
+ * owns the disposable rollback-only transaction. No HTTP caller. */
+export async function rehearseHistoricalMirroredPaymentTx(tx:DbTransaction,input:MirroredPaymentInput,actor:EditIdentity){
+  if(process.env.NODE_ENV!=="test"||actor.actorRole!=="Developer")throw new Error("Historical payment is restricted to disposable Developer rehearsals");
+  const reviewed=reviewedPayment(input,true);
+  if(reviewed.currency!=="USD"||!input.allocations.length||!sumMoney(input.allocations.map(a=>cents(a.amount))).eq(reviewed.base))
+    throw new Error("Historical payment rehearsal requires fully allocated new USD cash");
+  const pair=await activePaymentPairTx(tx,input.relationshipId);
+  if(![pair.sourceCompanyId,pair.destinationCompanyId].includes(actor.initiatingCompanyId))rejectEdit("Historical payment actor does not belong to pair");
+  return applyMirroredPaymentTx(tx,input,actor,pair,reviewed,true);
+}
+
+async function applyMirroredPaymentTx(tx:DbTransaction,input:MirroredPaymentInput,actor:EditIdentity,pair:Awaited<ReturnType<typeof accessiblePaymentPair>>,reviewed:ReturnType<typeof reviewedPayment>,historicalRehearsal:boolean){
+  const {native,rate,base,currency,fingerprint}=reviewed;
       await tx.execute(
         sql`SELECT pg_advisory_xact_lock(${INTERCOMPANY_PAYMENT_LOCK_NAMESPACE}, ${pair.sourceCompanyId})`
       );
@@ -91,7 +113,7 @@ export async function confirmMirroredPayment(input: MirroredPaymentInput, actor:
       const fresh = await activePaymentPairTx(tx, pair.id);
       await checkAccount(tx, fresh.sourceCompanyId, input.sourceReceiptAccount);
       await checkAccount(tx, fresh.destinationCompanyId, input.destinationPaymentAccount);
-      await checkChosenPos(tx, fresh, input.allocations, base.toFixed(2));
+      await checkChosenPos(tx, fresh, input.allocations, base.toFixed(2),historicalRehearsal?input.paymentDate:undefined);
       const source = await postErpVoucherTx(tx, {
         companyId: fresh.sourceCompanyId,
         voucherType: "Receipt",
@@ -130,6 +152,7 @@ export async function confirmMirroredPayment(input: MirroredPaymentInput, actor:
           accountTarget(input.destinationPaymentAccount)
         ),
       });
+      if(source.replayed||destination.replayed)rejectEdit("Paired payment vouchers exist without their matching payment record");
       const [payment] = await tx
         .insert(intercompanyContainerPayments)
         .values({
@@ -186,6 +209,7 @@ export async function confirmMirroredPayment(input: MirroredPaymentInput, actor:
           destinationVoucherId: destination.voucher.id,
           allocations: input.allocations,
           unallocatedCredit: base.minus(applied).toFixed(2),
+          ...(historicalRehearsal?{historicalRehearsal:true,noMigrationCreditApplied:true}:{}),
         },
       });
       return {
@@ -196,6 +220,4 @@ export async function confirmMirroredPayment(input: MirroredPaymentInput, actor:
         unallocatedCredit: base.minus(applied).toFixed(2),
         replayed: false,
       };
-    })
-  );
 }

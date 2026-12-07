@@ -1,4 +1,6 @@
 import { isHistoricalOtwTradeTx } from "./historicalOtwProvenance";
+import { loadTradeTx } from "./tradeSyncLoadTradeTx";
+import { assertHistoricalReceiptAccountingTx } from "./historicalReceiptAccounting";
 // Extracted from ./paymentSync.ts to keep that module under the source-size cap.
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import {
@@ -223,7 +225,8 @@ export async function activePaymentPairTx(tx: DbTransaction, id: number) {
   return pair;
 }
 
-export async function checkChosenPos(tx: DbTransaction, pair: Policy, choices: ManualPoChoice[], base: string) {
+export async function checkChosenPos(tx: DbTransaction, pair: Policy, choices: ManualPoChoice[], base: string, historicalPaymentDay?:string) {
+  if(historicalPaymentDay!==undefined&&process.env.NODE_ENV!=="test")rejectEdit("Historical payment is rehearsal-only");
   const amounts = choices.map((c) => cents(c.amount)),
     available = [];
   for (const choice of choices) {
@@ -241,7 +244,13 @@ export async function checkChosenPos(tx: DbTransaction, pair: Policy, choices: M
         409
       );
     }
-    if (await isHistoricalOtwTradeTx(tx, trade.id)) rejectEdit("Historical PO payment allocation is held until migration clearing is reconciled", "IC_HISTORICAL_LIFECYCLE_HELD");
+    const historical=await isHistoricalOtwTradeTx(tx, trade.id);
+    if(historical&&historicalPaymentDay===undefined)rejectEdit("Historical PO payment allocation is held until migration clearing is reconciled", "IC_HISTORICAL_LIFECYCLE_HELD");
+    if(historicalPaymentDay!==undefined){
+      if(!historical)rejectEdit("Historical payment rehearsal cannot allocate to a regular trade");
+      const data=await loadTradeTx(tx,trade.id,true,true);
+      await assertHistoricalReceiptAccountingTx(tx,data,historicalPaymentDay);
+    }
     if (trade.version !== choice.expectedVersion)
       rejectEdit("PO changed; refresh allocation before confirmation", "IC_PAYMENT_PO_STALE");
     const [posted] = await tx
