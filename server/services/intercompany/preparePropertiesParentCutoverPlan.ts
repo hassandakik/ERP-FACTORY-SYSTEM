@@ -59,7 +59,7 @@ export function preparePropertiesParentCutoverPlan(baseline:CutoverBaseline,requ
           l.sourceLedgerAccountId===oldReceivableId||l.destLedgerAccountId===oldReceivableId));
         const exactPair=(l:typeof links[number])=>(l.sourceCompanyId===former&&l.sourceLedgerAccountId===oldReceivableId&&l.destCompanyId===companyId&&l.destLedgerAccountId===oldCredit)||
           (l.destCompanyId===former&&l.destLedgerAccountId===oldReceivableId&&l.sourceCompanyId===companyId&&l.sourceLedgerAccountId===oldCredit);
-        if(links.some(l=>!exactPair(l))||links.length>1)reasons.push("conflicting-original-credit-pair");
+        if(links.some(l=>!exactPair(l)))reasons.push("conflicting-original-credit-pair");
       }
     }else if(oldCredit!==null||review)reasons.push("unexpected-legacy-credit-account-review");
     if(oldParentId===former&&oldCredit===null&&d.pos.some(p=>p.companyId===companyId&&d.parentMarkers.some(m=>m.sourceId===companyId+":"+p.poNumber+":parent-intercompany")))

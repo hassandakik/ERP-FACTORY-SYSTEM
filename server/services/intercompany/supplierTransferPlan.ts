@@ -79,6 +79,7 @@ export function prepareSupplierTransferPlan(baseline: CutoverBaseline, request: 
     const t = m.targetSupplierId === null ? null : master.get(m.targetSupplierId)!;
     const sb = byId.get(s.id)!;
     const tb = t ? byId.get(t.id)! : null;
+    if(!sb||(t&&!tb))throw new Error("Missing supplier balance evidence");
     const supplierIds = new Set([s.id, ...(t ? [t.id] : [])]);
     const tagged = d.entries.filter((e) => e.supplierId !== null && supplierIds.has(e.supplierId));
     const relevantVouchers = tagged.map((e) => voucherById.get(e.voucherId));
@@ -95,7 +96,6 @@ export function prepareSupplierTransferPlan(baseline: CutoverBaseline, request: 
     });
     // Internal/deleted masters may only be held. Never infer an external creditor from a label.
     if (m.action === "hold") reasons.push("operator-hold");
-    if (!sb || (t && !tb)) throw new Error("Missing supplier balance evidence");
     if (m.action === "create" && target.some(candidate=>candidate.code.trim().toLowerCase()===s.code.trim().toLowerCase())) reasons.push("target-supplier-code-collision");
     if (m.action === "create" && sb.matchCandidates.length) reasons.push("existing-supplier-candidate-needs-merge-review");
     const balance = sb.balanceByPostingCompany.find((c) => c.companyId === data.erpCompanyId)?.canonical ?? "0.00";

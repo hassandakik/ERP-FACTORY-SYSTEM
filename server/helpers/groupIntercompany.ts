@@ -23,13 +23,14 @@
  * Each read runs for one company at a time, inside that company's own scope
  * (the caller wraps it), so no cross-company query is needed.
  */
-import { and, eq, isNull, or } from "drizzle-orm";
+import { and, eq, isNull, or, lte } from "drizzle-orm";
 import {
   interCompanyTransfers,
   intercompanyPosConfigs,
   intercompanyAccountLinks,
   ledgerAccounts,
   propertiesPurchasingEnrollments,
+  propertiesSupplierAliases,
 } from "@shared/schema";
 
 import { db } from "../db";
@@ -80,7 +81,7 @@ export async function loadCompanyIntercompanyAccounts(
     links.set(accountId, entry);
   };
 
-  const [transfers, posConfigs, explicitLinks, settings, accounts, enrollments] = await Promise.all([
+  const [transfers, posConfigs, explicitLinks, settings, accounts, enrollments, supplierAliases] = await Promise.all([
     db
       .selectDistinct({
         fromCompanyId: interCompanyTransfers.fromCompanyId,
@@ -120,6 +121,7 @@ export async function loadCompanyIntercompanyAccounts(
       eq(propertiesPurchasingEnrollments.propertiesCompanyId, companyId),
       eq(propertiesPurchasingEnrollments.formerParentCompanyId, companyId)
     )),
+    db.select({sourceCompanyId:propertiesSupplierAliases.sourceCompanyId,propertiesCompanyId:propertiesSupplierAliases.propertiesCompanyId,sourceClearingAccountId:propertiesSupplierAliases.sourceClearingAccountId,targetClearingAccountId:propertiesSupplierAliases.targetClearingAccountId}).from(propertiesSupplierAliases).where(and(lte(propertiesSupplierAliases.effectiveDate,asOfDate),or(eq(propertiesSupplierAliases.sourceCompanyId,companyId),eq(propertiesSupplierAliases.propertiesCompanyId,companyId)))),
   ]);
 
   for (const transfer of transfers) {
@@ -136,6 +138,12 @@ export async function loadCompanyIntercompanyAccounts(
   for (const item of explicitLinks) {
     if (item.sourceCompanyId === companyId) link(item.sourceLedgerAccountId, item.destCompanyId, "explicitLink");
     if (item.destCompanyId === companyId) link(item.destLedgerAccountId, item.sourceCompanyId, "explicitLink");
+  }
+  // A verified migration clearing account participates once, irrespective of
+  // how many source suppliers share the paired account. This is not a cash settlement.
+  for(const alias of supplierAliases){
+    if(alias.sourceCompanyId===companyId)link(alias.sourceClearingAccountId,alias.propertiesCompanyId,"explicitLink");
+    if(alias.propertiesCompanyId===companyId)link(alias.targetClearingAccountId,alias.sourceCompanyId,"explicitLink");
   }
   // Preserve both reviewed former and new parent pairs, without inferring an account from its name.
   for (const e of enrollments) {

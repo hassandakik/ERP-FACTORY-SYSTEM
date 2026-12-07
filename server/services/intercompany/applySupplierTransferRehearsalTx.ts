@@ -1,5 +1,5 @@
 import { and, eq, inArray, or } from "drizzle-orm";
-import { intercompanyAccountLinks, intercompanyAuditEvents, ledgerAccounts } from "@shared/schema";
+import { intercompanyAccountLinks, intercompanyAuditEvents, ledgerAccounts,propertiesSupplierAliases } from "@shared/schema";
 import { companyScopedSuppliers } from "@shared/schema/supplierCompanyScope";
 import type { DbTransaction } from "../../db";
 import { createSupplierTx } from "../../routes/suppliers/supplierServiceHelpers";
@@ -132,12 +132,13 @@ export async function applySupplierTransferRehearsalTx(tx: DbTransaction, baseli
     await assertTransactionCompanyScope(tx, target);
     const result = { sourceSupplierId: row.sourceSupplierId, targetSupplierId, signedBalance: row.balance,
       sourceVoucherId, targetVoucherId, historyDigest: evidence.digest };
-    await tx.insert(intercompanyAuditEvents).values({
+    const [historyEvent]=await tx.insert(intercompanyAuditEvents).values({
       eventKey: supplierHistoryKey(row.sourceSupplierId), sourceCompanyId: target, actorUserId: actor.userId,
       eventType: SUPPLIER_HISTORY_EVENT, sourceReference: String(targetSupplierId),
       payload: { ...result, history: evidence.history, planDigest: plan.digest, mappingEvidence: row.mapping.evidence,
-        clearingAccountIds: pair, rehearsalOnly: true },
-    });
+        clearingAccountIds: sourceVoucherId===null?null:pair, rehearsalOnly: true },
+    }).returning({id:intercompanyAuditEvents.id});
+    await tx.insert(propertiesSupplierAliases).values({sourceSupplierId:row.sourceSupplierId,sourceCompanyId:source,targetSupplierId,propertiesCompanyId:target,historyEventId:historyEvent.id,historyDigest:evidence.digest,sourceVoucherId,targetVoucherId,sourceClearingAccountId:sourceVoucherId===null?null:pair!.sourceId,targetClearingAccountId:targetVoucherId===null?null:pair!.targetId,effectiveDate:asOf});
     results.push(result);
   }
   await assertTransactionCompanyScope(tx,source);

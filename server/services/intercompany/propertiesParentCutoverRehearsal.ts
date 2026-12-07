@@ -20,8 +20,8 @@ async function ensureExactCreditPair(tx:DbTransaction,sourceCompanyId:number,sou
   const exact=(r:typeof rows[number])=>r.active&&(
     (r.sourceCompanyId===sourceCompanyId&&r.sourceLedgerAccountId===sourceLedgerAccountId&&r.destCompanyId===destCompanyId&&r.destLedgerAccountId===destLedgerAccountId)||
     (r.destCompanyId===sourceCompanyId&&r.destLedgerAccountId===sourceLedgerAccountId&&r.sourceCompanyId===destCompanyId&&r.sourceLedgerAccountId===destLedgerAccountId));
-  if(rows.length>1||rows.some(r=>!exact(r)))throw new Error("Credit account already linked to another pair or inactive link");
-  if(rows.length)return rows[0].id;
+  if(rows.some(r=>!exact(r)))throw new Error("Credit account already linked to another pair or inactive link");
+  if(rows.length)return rows.map(r=>r.id).sort((a,b)=>a-b)[0];
   const [link]=await tx.insert(intercompanyAccountLinks).values({sourceCompanyId,sourceLedgerAccountId,destCompanyId,destLedgerAccountId,label,active:true}).returning({id:intercompanyAccountLinks.id});
   return link.id;
 }
