@@ -39,4 +39,5 @@ Properties → Containers → Transfer Existing POs; choose source company, supp
 
 ## Status
 - Phase 1: read-only PO review, supplier/parent discovery and scope rules in development branch; application certification pending.
-- Phases 2–6: implementation and release pending. No live supplier, PO, account, voucher, opening balance or parent setting has changed.
+- Phase 2: read-only audit implementation and mapping preview committed; full application and disposable database certification pending. Real supplier identity evidence, legacy parent-journal resolution and backup/cutover approval are required against an actual baseline. See phase 2 runbook.
+- Phases 3–6: implementation and release pending. No live supplier, PO, account, voucher, opening balance or parent setting has changed.

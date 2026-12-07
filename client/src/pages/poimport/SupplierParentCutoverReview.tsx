@@ -5,6 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { API } from "./PropertiesIntercompanyPOImportTypes";
+import { PropertiesCutoverAuditPanel } from "./PropertiesCutoverAuditPanel";
 
 type CutoverReview = {
   propertiesCompanyId: number;
@@ -57,6 +58,7 @@ export function SupplierParentCutoverReview({ companyId, erpCompanyId }: { compa
     retry: false,
   });
   return (
+    <>
     <Card data-testid="supplier-parent-cutover-review">
       <CardHeader>
         <CardTitle>Supplier statements and parent-company review</CardTitle>
@@ -130,5 +132,7 @@ export function SupplierParentCutoverReview({ companyId, erpCompanyId }: { compa
         </CardContent>
       )}
     </Card>
+    <PropertiesCutoverAuditPanel key={`${companyId}:${erpCompanyId}`} companyId={companyId} erpCompanyId={erpCompanyId} />
+    </>
   );
 }
