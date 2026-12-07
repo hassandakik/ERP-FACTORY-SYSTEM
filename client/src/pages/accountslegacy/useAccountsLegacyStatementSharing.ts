@@ -50,8 +50,14 @@ export function useAccountsLegacyStatementSharing() {
   const [waDraftTarget, setWaDraftTarget] = useState<string | null>(null);
 
   const waRuleDialogOpen = dialogRequested && selectedAccountIsLedger && waDraftTarget === waTargetKey;
-  const { data: waChatsRaw = [], isLoading: waChatsLoading, isError: waChatsError } = useQuery<WaChat[]>({
-    queryKey: ["/api/whatsapp/chats/pos?includeContacts=true", d.selectedCompany?.id],
+  const waChatKey = ["/api/whatsapp/chats/pos?includeContacts=true", d.selectedCompany?.id];
+  const {
+    data: waChatsRaw = [],
+    isFetching: waChatsLoading,
+    isError: waChatsError,
+    refetch: refetchWaChats,
+  } = useQuery<WaChat[]>({
+    queryKey: waChatKey,
     staleTime: 60_000,
     enabled: waRuleDialogOpen,
   });
@@ -83,6 +89,8 @@ export function useAccountsLegacyStatementSharing() {
       });
       return;
     }
+    // Reopening must fetch again even if an empty directory was cached.
+    void queryClient.invalidateQueries({ queryKey: waChatKey, exact: true, refetchType: "none" });
     setWaDraftTarget(waTargetKey);
     setWaRuleDraft(waRule ?? DEFAULT_WA_RULE);
     setWaChatSearch("");
@@ -160,6 +168,7 @@ export function useAccountsLegacyStatementSharing() {
     selectedAccountIsLedger,
     waChatsLoading,
     waChatsError,
+    refetchWaChats,
     waRule,
     filteredWaChats,
     openWaRuleDialog,
