@@ -55,8 +55,8 @@ export async function collectCutoverDocuments(
     openingBaseAmount: sql<string | null>`to_jsonb(${companyScopedSuppliers})->>'opening_balance_base_amount'`,
     openingCurrency: sql<string | null>`to_jsonb(${companyScopedSuppliers})->>'opening_balance_currency'`,
     createdAt: companyScopedSuppliers.createdAt,
-  }).from(companyScopedSuppliers).where(inArray(companyScopedSuppliers.companyId, pair)).orderBy(companyScopedSuppliers.id).limit(limit), "supplier masters");
-  const supplierIds = supplierMasters.map((s) => s.id);
+  }).from(companyScopedSuppliers).where(inArray(companyScopedSuppliers.companyId, relatedCompanyIds)).orderBy(companyScopedSuppliers.id).limit(limit), "supplier masters");
+  const supplierIds = supplierMasters.filter(s => pair.includes(s.companyId)).map((s) => s.id);
   if (supplierIds.length > 4000) throw new Error("Supplier audit requires partitioned evidence; no partial manifest returned");
   const supplierRefs = supplierIds.length ? inArray(purchaseOrders.supplierId, supplierIds) : sql`false`;
   // Include former children and all POs referencing either supplier master, even offloaded and sold.
@@ -82,10 +82,10 @@ export async function collectCutoverDocuments(
   const stockCatalog = boundedEvidence(await tx.select({
     id: stockItems.id, companyId: stockItems.companyId, code: stockItems.code, name: stockItems.name,
     uom: stockItems.uom, active: stockItems.active, deletedAt: stockItems.deletedAt,
-  }).from(stockItems).where(inArray(stockItems.companyId, pair)).orderBy(stockItems.id).limit(limit), "stock identity catalog");
+  }).from(stockItems).where(inArray(stockItems.companyId, relatedCompanyIds)).orderBy(stockItems.id).limit(limit), "stock identity catalog");
   const stockAliases = boundedEvidence(await tx.select({
     id: stockItemCodeAliases.id, companyId: stockItemCodeAliases.companyId, stockItemId: stockItemCodeAliases.stockItemId, aliasCode: stockItemCodeAliases.aliasCode,
-  }).from(stockItemCodeAliases).where(inArray(stockItemCodeAliases.companyId, pair)).orderBy(stockItemCodeAliases.id).limit(limit), "stock identity aliases");
+  }).from(stockItemCodeAliases).where(inArray(stockItemCodeAliases.companyId, relatedCompanyIds)).orderBy(stockItemCodeAliases.id).limit(limit), "stock identity aliases");
   const charges = boundedEvidence(await tx.select().from(containerCharges)
     .where(inArray(containerCharges.containerId, relevantContainerIds)).orderBy(containerCharges.id).limit(limit), "container charges");
   const attachedDocuments = boundedEvidence(await tx.select({

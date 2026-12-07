@@ -5,6 +5,9 @@ type Stock = Documents["stockCatalog"][number];
 export type HistoricalStockAssignment = {
   originalPoLineId: number;
   erpStockItemId: number;
+  erpCompanyId: number;
+  originalItemName: string;
+  historicalNameDiffers: boolean;
   propertiesStockItemId: number | null;
   code: string;
   name: string;
@@ -24,7 +27,9 @@ export function historicalStockAssignments(d:Documents,poId:number,erpId:number,
   const createdCodes=new Map<string,number>();
   return lines.map(({line})=>{
     const old=byId.get(line.stockItemId);
-    if(!old||old.companyId!==erpId||!valid(old)||norm(old.name)!==norm(line.itemName))throw new Error("Original ERP stock item identity needs review: "+line.id);
+    if(!old||old.companyId!==erpId||!valid(old)||!line.itemName.trim())throw new Error("Original ERP stock item identity needs review: "+line.id);
+    // The original FK is authoritative, not a historical display name. Keep
+    // that original description in the linked lines and archive the drift.
     const code=norm(old.code);
     const aliasRows=d.stockAliases.filter(a=>a.companyId===propertiesId&&norm(a.aliasCode)===code);
     if(aliasRows.some(a=>byId.get(a.stockItemId)?.companyId!==propertiesId))throw new Error("Invalid Properties stock alias");
@@ -45,6 +50,55 @@ export function historicalStockAssignments(d:Documents,poId:number,erpId:number,
       if(previous!==undefined&&previous!==old.id)throw new Error("Ambiguous ERP stock code");
       createdCodes.set(code,old.id);
     }
-    return {originalPoLineId:line.id,erpStockItemId:old.id,propertiesStockItemId:target?.id??null,code:old.code,name:old.name,uom:old.uom};
+    return {originalPoLineId:line.id,erpStockItemId:old.id,erpCompanyId:erpId,
+      originalItemName:line.itemName,historicalNameDiffers:norm(old.name)!==norm(line.itemName),
+      propertiesStockItemId:target?.id??null,code:old.code,name:old.name,uom:old.uom};
   }).sort((a,b)=>a.originalPoLineId-b.originalPoLineId);
+}
+
+/** Group plans may reuse a new Properties article only for identical verified
+ * code/name/UOM across different tenants. Within one tenant, two distinct
+ * original IDs are still ambiguous. Existing Properties aliases are also
+ * checked across all selected rows. Return the affected original item IDs,
+ * never resolve conflicting codes by name or whichever row happens to be first.
+ */
+export function groupHistoricalStockConflicts(assignments: readonly HistoricalStockAssignment[]): number[] {
+  const groups = new Map<string, HistoricalStockAssignment[]>();
+  const names = new Map<string, HistoricalStockAssignment[]>();
+  const targetGroups = new Map<number, HistoricalStockAssignment[]>();
+  for (const item of assignments) {
+    const code = norm(item.code);
+    const group = groups.get(code) ?? [];
+    group.push(item);
+    groups.set(code, group);
+    const name = norm(item.name);
+    const sameName = names.get(name) ?? [];
+    sameName.push(item);
+    names.set(name, sameName);
+    if (item.propertiesStockItemId !== null) {
+      const sameTarget = targetGroups.get(item.propertiesStockItemId) ?? [];
+      sameTarget.push(item);
+      targetGroups.set(item.propertiesStockItemId, sameTarget);
+    }
+  }
+  const held = new Set<number>();
+  const hold = (items: HistoricalStockAssignment[]) => items.forEach(a => held.add(a.erpStockItemId));
+  for (const group of groups.values()) {
+    const identities = new Set(group.map(a => JSON.stringify([norm(a.name), norm(a.uom), a.propertiesStockItemId])));
+    const byCompany = new Map<number, Set<number>>();
+    for (const item of group) {
+      const ids = byCompany.get(item.erpCompanyId) ?? new Set<number>();
+      ids.add(item.erpStockItemId);
+      byCompany.set(item.erpCompanyId, ids);
+    }
+    if (identities.size !== 1 || [...byCompany.values()].some(ids => ids.size !== 1)) hold(group);
+  }
+  for (const group of names.values()) {
+    const codes = new Set(group.map(a => norm(a.code)));
+    if (codes.size > 1) hold(group);
+  }
+  for (const group of targetGroups.values()) {
+    if (new Set(group.map(a => norm(a.code))).size > 1) hold(group);
+  }
+  return [...held].sort((a,b) => a-b);
 }
