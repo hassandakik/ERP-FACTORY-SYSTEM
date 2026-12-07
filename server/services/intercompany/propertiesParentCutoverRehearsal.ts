@@ -1,6 +1,6 @@
 import { eq,inArray,or,sql } from "drizzle-orm";
 import { companies,companySettings,systemSettings,ledgerAccounts,intercompanyAccountLinks,intercompanyRelationshipPolicies,
-  intercompanyAuditEvents,propertiesPurchasingEnrollments,propertiesCutoverPoHistory,propertiesCutoverVoucherHistory } from "@shared/schema";
+  intercompanyAuditEvents,propertiesPurchasingEnrollments,propertiesCutoverPoHistory,propertiesCutoverVoucherHistory,propertiesCutoverReportingPairs } from "@shared/schema";
 import { db,type DbTransaction } from "../../db";
 import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";
 import { auditDigest } from "./cutoverAuditCore";
@@ -133,6 +133,19 @@ export async function applyPropertiesParentCutoverRehearsalTx(tx:DbTransaction,b
       newParentReceivableAccountId:pair.parentReceivableId,cutoverDigest:plan.digest,effectiveDate:data.asOf,
     });
   }
+  const exactPairs:typeof propertiesCutoverReportingPairs.$inferInsert[]=[];
+  for(const pair of pairs){
+    const base={erpCompanyId:pair.companyId,rightCompanyId:pair.companyId,cutoverDigest:plan.digest,effectiveDate:data.asOf};
+    exactPairs.push({...base,pairKind:"new-credit",leftCompanyId:properties,leftLedgerAccountId:pair.parentReceivableId,rightLedgerAccountId:pair.childCreditId});
+    if(pair.oldParentId!==null&&pair.oldCreditAccountId!==null&&pair.oldParentReceivableAccountId!==null)
+      exactPairs.push({...base,pairKind:"legacy-credit",leftCompanyId:pair.oldParentId,leftLedgerAccountId:pair.oldParentReceivableAccountId,rightLedgerAccountId:pair.oldCreditAccountId});
+    if(!pair.sourceReceivableAccountId||!pair.resaleSupplierId)throw new Error("Verified resale reporting pair missing");
+    exactPairs.push({...base,pairKind:"resale",leftCompanyId:properties,leftLedgerAccountId:pair.sourceReceivableAccountId,rightSupplierId:pair.resaleSupplierId});
+    const bridge=otw.groupBridge.find(b=>b.companyId===pair.companyId);
+    if(bridge)exactPairs.push({...base,pairKind:"migration-clearing",leftCompanyId:properties,leftLedgerAccountId:bridge.propertiesClearingAccountId,rightLedgerAccountId:bridge.erpClearingAccountId});
+  }
+  await assertTransactionCompanyScope(tx,properties);
+  const registeredReportingPairs=await tx.insert(propertiesCutoverReportingPairs).values(exactPairs).returning();
   const finalTopology=await tx.select({id:companies.id,name:companies.name,parentCompanyId:companies.parentCompanyId,companyType:companies.companyType,active:companies.active,baseCurrency:companies.baseCurrency}).from(companies).orderBy(companies.id);
   const intended=topology.topologyAfter.map(({id,name,parentCompanyId,companyType,active,baseCurrency})=>({id,name,parentCompanyId,companyType,active,baseCurrency}));
   if(auditDigest(finalTopology)!==auditDigest(intended))throw new Error("Parent topology did not reconcile");
@@ -145,10 +158,10 @@ export async function applyPropertiesParentCutoverRehearsalTx(tx:DbTransaction,b
   await tx.insert(intercompanyAuditEvents).values({
     eventKey:"properties-parent-cutover:v1:"+former,eventType:"properties-parent-cutover-rehearsal",
     sourceCompanyId:properties,actorUserId:actor.userId,sourceReference:String(former),
-    payload:{planDigest:plan.digest,baselineDigest:baseline.digest,otwPlanDigest:otw.planDigest,topology:topology.changes,
+    payload:{planDigest:plan.digest,baselineDigest:baseline.digest,otwPlanDigest:otw.planDigest,topology:topology.changes,reportingPairs:registeredReportingPairs,
       pairs,archivedPoCount:unconvertedHistory.length,archivedVoucherCount:archived.length,openingBalancesEdited:false,rehearsalOnly:true}
   });
-  return {planDigest:plan.digest,otwPlanDigest:otw.planDigest,topology:topology.changes,pairs,
+  return {planDigest:plan.digest,otwPlanDigest:otw.planDigest,topology:topology.changes,pairs,registeredReportingPairs,
     archivedPoCount:unconvertedHistory.length,archivedVoucherCount:archived.length,convertedContainers:converted.length,
     originalBalancesUnchangedByParentSwitch:true,productionActivationAuthorized:false,rehearsalOnly:true};
 }

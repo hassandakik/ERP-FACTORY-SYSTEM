@@ -1,4 +1,4 @@
-import { pgTable,integer,text,date,timestamp,varchar,index } from "drizzle-orm/pg-core";
+import { pgTable,integer,text,date,timestamp,varchar,index,serial } from "drizzle-orm/pg-core";
 import { companies } from "./common";
 import { ledgerAccounts } from "./accounting";
 import { purchaseOrders } from "./containers";
@@ -54,3 +54,18 @@ export const propertiesSupplierAliases=pgTable("properties_supplier_aliases",{
   targetClearingAccountId:integer("target_clearing_account_id").references(()=>ledgerAccounts.id,{onDelete:"restrict"}),
   effectiveDate:date("effective_date").notNull(),
 },t=>({targetIdx:index("properties_supplier_aliases_target_idx").on(t.propertiesCompanyId,t.targetSupplierId)}));
+
+/** Exact report-only counterpart identities. Never match a supplier ID as a
+ * ledger ID, or net distinct clearing/credit/resale pairs against one another. */
+export const propertiesCutoverReportingPairs=pgTable("properties_cutover_reporting_pairs",{
+  id:serial("id").primaryKey(),
+  erpCompanyId:integer("erp_company_id").notNull().references(()=>propertiesPurchasingEnrollments.erpCompanyId,{onDelete:"restrict"}),
+  pairKind:text("pair_kind").notNull(),
+  leftCompanyId:integer("left_company_id").notNull().references(()=>companies.id,{onDelete:"restrict"}),
+  leftLedgerAccountId:integer("left_ledger_account_id").notNull().unique().references(()=>ledgerAccounts.id,{onDelete:"restrict"}),
+  rightCompanyId:integer("right_company_id").notNull().references(()=>companies.id,{onDelete:"restrict"}),
+  rightLedgerAccountId:integer("right_ledger_account_id").unique().references(()=>ledgerAccounts.id,{onDelete:"restrict"}),
+  rightSupplierId:integer("right_supplier_id").unique().references(()=>companyScopedSuppliers.id,{onDelete:"restrict"}),
+  cutoverDigest:varchar("cutover_digest",{length:64}).notNull(),
+  effectiveDate:date("effective_date").notNull(),
+},t=>({leftCompanyIdx:index("properties_reporting_pair_left_company_idx").on(t.leftCompanyId),rightCompanyIdx:index("properties_reporting_pair_right_company_idx").on(t.rightCompanyId)}));
