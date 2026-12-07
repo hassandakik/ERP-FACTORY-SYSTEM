@@ -87,8 +87,23 @@ export function EditAccountDialog({ model }: { model: AccountsLegacyModel }) {
             <Form {...editForm}>
               <form
                 onSubmit={editForm.handleSubmit((data) => {
-                  updateLedgerMutation.mutate({ id: alterSelectedAccount.accountId, ...data });
-                  model.setEditDialogOpen(false);
+                  // The directory may contain normalized display metadata or a legacy
+                  // group assignment. A name edit must not resubmit any of that.
+                  const changed = Object.fromEntries(
+                    Object.entries(data).filter(([key]) => editForm.getFieldState(key as keyof typeof data).isDirty)
+                  );
+                  if ("openingBalance" in changed || "openingBalanceSide" in changed) {
+                    changed.openingBalance = data.openingBalance;
+                    changed.openingBalanceSide = data.openingBalanceSide;
+                  }
+                  if (Object.keys(changed).length === 0) {
+                    model.closeEditAccountDialog();
+                    return;
+                  }
+                  updateLedgerMutation.mutate(
+                    { id: alterSelectedAccount.accountId, ...changed },
+                    { onSuccess: () => model.closeEditAccountDialog() }
+                  );
                 })}
                 className="space-y-4 mt-1"
                 noValidate
@@ -121,7 +136,7 @@ export function EditAccountDialog({ model }: { model: AccountsLegacyModel }) {
                       <Select
                         onValueChange={(v) => {
                           field.onChange(v);
-                          editForm.setValue("subType", "");
+                          editForm.setValue("subType", "", { shouldDirty: true });
                         }}
                         value={field.value || ""}
                       >
