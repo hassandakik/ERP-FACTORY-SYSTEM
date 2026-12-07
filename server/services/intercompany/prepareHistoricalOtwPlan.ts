@@ -9,6 +9,7 @@ import { planHistoricalSourcePoNumbers } from "./historicalSourcePoNumbers";
 import { projectHistoricalGroupBridge } from "./historicalGroupBridge";
 import { reviewRetainedPartnerSuppliers,type RetainedPartnerDecision } from "./retainedPartnerSuppliers";
 import { selectHistoricalGroupScope } from "./historicalLifecyclePolicy";
+import { unresolvedRetainedPartnerPoIds } from "./receivedPartnerHistory";
 
 export type HistoricalOtwRequest=SupplierTransferRequest&{
   containerIds:number[];
@@ -205,9 +206,13 @@ export function prepareHistoricalOtwPlan(baseline:CutoverBaseline,request:Histor
       const s=d.supplierMasters.find(x=>x.id===r.sourceSupplierId),balance=data.analysis.supplierRows.find(x=>x.supplierId===r.sourceSupplierId),
         review=data.phase2Review.supplierReview.find(x=>x.sourceSupplierId===r.sourceSupplierId);
       if(!s||!balance||!review)return [];
+      const retainedDecision=request.retainedPartnerSuppliers?.find(decision=>decision.sourceSupplierId===s.id);
       return [{sourceSupplierId:s.id,companyId:s.companyId,active:s.active,deleted:s.deleted,signedBalance:balance.total,
         balances:balance.balanceByPostingCompany,verifiedPartnerCompanyIds:[...review.partnerCompanyIds,...review.partnerJournalCompanyIds],
-        outstandingPoIds:d.pos.filter(po=>po.supplierId===s.id&&(outstandingIds.has(po.containerId)||po.status==="Open")).map(po=>po.id),
+        outstandingPoIds:retainedDecision?unresolvedRetainedPartnerPoIds({
+          sourceSupplierId:s.id,partnerCompanyId:retainedDecision.partnerCompanyId,asOf:data.asOf,
+          outstandingContainerIds:outstandingIds,pos:d.pos,physical:d.physical,receipts:d.receipts,
+        }):d.pos.filter(po=>po.supplierId===s.id&&(outstandingIds.has(po.containerId)||po.status==="Open")).map(po=>po.id),
         mappingAction:r.mapping.action,heldReasons:r.heldReasons}];
     })});
   const retainedIds=new Set(retainedPartnerSuppliers.map(r=>r.sourceSupplierId));
