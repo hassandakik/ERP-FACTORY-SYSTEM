@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, inArray, or } from "drizzle-orm";
 import { propertiesPurchasingEnrollments } from "@shared/schema";
 import { db,type DatabaseOrTransaction } from "../../db";
 import { HttpError } from "../../lib/httpHandlers";
@@ -20,4 +20,14 @@ export async function purchasingEnrollment(companyId:number,executor:DatabaseOrT
 /** No user-provided source/prefix/role can bypass the default-off enrollment. */
 export async function assertLegacyContainerPurchasingAllowed(companyId:number,executor:DatabaseOrTransaction=db){
   if(await purchasingEnrollment(companyId,executor))throw new PropertiesPurchasingRequired();
+}
+
+/** Legacy repairs cannot select the new parent by mutable topology or by PO number. */
+export async function assertLegacyPurchasingRepairAllowed(companyIds: readonly number[], executor: DatabaseOrTransaction = db) {
+  const ids = [...new Set(companyIds)];
+  const table = propertiesPurchasingEnrollments;
+  const [row] = await executor.select({ id: table.erpCompanyId }).from(table)
+    .where(ids.length ? or(inArray(table.erpCompanyId, ids), inArray(table.propertiesCompanyId, ids)) : undefined)
+    .limit(1);
+  if (row) throw new PropertiesPurchasingRequired("Legacy parent voucher repair is held after the Properties cutover. Use a reviewed original voucher or linked-trade reconciliation.");
 }

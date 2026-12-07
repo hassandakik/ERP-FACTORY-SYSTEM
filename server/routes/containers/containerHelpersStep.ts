@@ -1,5 +1,6 @@
 // Extracted from ./containerHelpers.ts: a stage of containerHelpers.
 import { storage } from "../../storage";
+import { assertLegacyPurchasingRepairAllowed } from "../../services/intercompany/propertiesPurchasingPolicy";
 import { vouchers, voucherEntries, ledgerAccounts, companies, purchaseOrders } from "@shared/schema";
 import { eq, and, or, sql, like, ilike, isNull, ne } from "drizzle-orm";
 import { toMoney } from "../../lib/money";
@@ -25,6 +26,8 @@ export async function containerHelpersStep({
   legacyPoMatch: LegacyPoJournalMatch | undefined;
   tx: DbTransaction;
 }) {
+  // After enrollment no unverified global-parent lookup is safe. Explicit non-enrolled pairs remain supported.
+  await assertLegacyPurchasingRepairAllowed(verifiedParentCompanyId && verifiedSubsidiaryCompanyId ? [verifiedParentCompanyId, verifiedSubsidiaryCompanyId] : [], tx);
   const parentCompanyId = verifiedParentCompanyId ?? (await storage.getParentCompanyId());
   if (!parentCompanyId) return { done: true as const, value: { found: false, updated: false, amount: amountStr } };
 

@@ -3,6 +3,7 @@ import { companies } from "@shared/schema";
 
 import { db } from "../../db";
 import { HttpError } from "../../lib/httpHandlers";
+import { purchasingEnrollment } from "../intercompany/propertiesPurchasingPolicy";
 import { assertCompanyAccess, CompanyAccessError } from "../../security/companyAccessBoundary";
 import { getCompanyRequestRuntimeContext, runWithCompanyRequestRuntimeContext } from "./companyRequestRuntimeContext";
 import {
@@ -106,6 +107,9 @@ export async function runWithVerifiedPoParentScope<T>(
     throw new ParentCompanyPostingScopeError("Purchase order edit requires the active subsidiary tenant scope.", 403);
   }
 
+  if (await purchasingEnrollment(subsidiaryCompanyId)) {
+    throw new ParentCompanyPostingScopeError("Legacy PO financial edits require original-voucher or linked-trade reconciliation after cutover.", 409);
+  }
   const [subsidiary] = await db
     .select({ parentCompanyId: companies.parentCompanyId })
     .from(companies)

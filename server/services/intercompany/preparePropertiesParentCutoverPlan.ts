@@ -76,6 +76,10 @@ export function preparePropertiesParentCutoverPlan(baseline:CutoverBaseline,requ
       resaleSupplierId:partner?.id??null,sourceReceivableAccountId:policy?.sourceReceivableAccountId??null,
       newCreditPair:{childCode,parentCode,openingBalance:"0.00",distinctFromResale:true},heldReasons:reasons.sort()};
   });
+  for(const field of ["oldParentReceivableAccountId","sourceReceivableAccountId"] as const){
+    const ids=pairRows.map(row=>row[field]).filter((id):id is number=>id!==null);
+    if(new Set(ids).size!==ids.length)heldReasons.push("ambiguous-shared-pair-account:"+field);
+  }
   const linkedPoIds=new Set(d.trades.flatMap(t=>[t.destinationPoId,t.originalSupplierPoId]).filter((id):id is number=>id!==null));
   const parentLinks=new Map(data.analysis.parentLinks.map(p=>[p.poId,p]));
   const historicalPos=d.pos.filter(p=>topology.enrolledCompanyIds.includes(p.companyId)&&!linkedPoIds.has(p.id)).map(p=>{

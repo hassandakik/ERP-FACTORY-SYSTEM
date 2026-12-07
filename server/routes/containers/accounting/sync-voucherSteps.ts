@@ -7,6 +7,7 @@ import { storage } from "../../../storage";
 import { containers, purchaseOrders } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
 import { syncPurchaseOrderGitTx } from "../../../services/accounting/perpetualInventory/stockReceipts";
+import { assertLegacyPurchasingRepairAllowed, PropertiesPurchasingRequired } from "../../../services/intercompany/propertiesPurchasingPolicy";
 import { sendVoucherCorrectionRefusal } from "../../../services/factory/factoryVoucherCorrection";
 
 export const syncVoucherInput = { params: idParams, query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
@@ -30,6 +31,7 @@ export async function syncVoucherStep1(req: Request, res: Response) {
 
   const pos = await db.select().from(purchaseOrders).where(eq(purchaseOrders.containerId, id));
 
+  await assertLegacyPurchasingRepairAllowed([companyId, ...pos.map(p => p.companyId)]);
   const parentCompanyId = await storage.getParentCompanyId();
   const skipped: string[] = [];
   const errors: string[] = [];
@@ -72,6 +74,7 @@ export async function finishSyncVoucher(
 
 /** The failure path: a voucher-correction refusal, else 500. */
 export function failSyncVoucher(res: Response, error: unknown) {
+  if (error instanceof PropertiesPurchasingRequired) return res.status(409).json({ code: error.code, message: error.message });
   if (sendVoucherCorrectionRefusal(res, error)) return;
   res.status(500).json({ message: getErrorMessage(error) });
 }

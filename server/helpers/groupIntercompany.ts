@@ -29,6 +29,7 @@ import {
   intercompanyPosConfigs,
   intercompanyAccountLinks,
   ledgerAccounts,
+  propertiesPurchasingEnrollments,
 } from "@shared/schema";
 
 import { db } from "../db";
@@ -79,7 +80,7 @@ export async function loadCompanyIntercompanyAccounts(
     links.set(accountId, entry);
   };
 
-  const [transfers, posConfigs, explicitLinks, settings, accounts] = await Promise.all([
+  const [transfers, posConfigs, explicitLinks, settings, accounts, enrollments] = await Promise.all([
     db
       .selectDistinct({
         fromCompanyId: interCompanyTransfers.fromCompanyId,
@@ -114,6 +115,11 @@ export async function loadCompanyIntercompanyAccounts(
       .select({ id: ledgerAccounts.id, name: ledgerAccounts.name, accountType: ledgerAccounts.accountType })
       .from(ledgerAccounts)
       .where(and(eq(ledgerAccounts.companyId, companyId), isNull(ledgerAccounts.deletedAt))),
+    db.select().from(propertiesPurchasingEnrollments).where(or(
+      eq(propertiesPurchasingEnrollments.erpCompanyId, companyId),
+      eq(propertiesPurchasingEnrollments.propertiesCompanyId, companyId),
+      eq(propertiesPurchasingEnrollments.formerParentCompanyId, companyId)
+    )),
   ]);
 
   for (const transfer of transfers) {
@@ -131,13 +137,22 @@ export async function loadCompanyIntercompanyAccounts(
     if (item.sourceCompanyId === companyId) link(item.sourceLedgerAccountId, item.destCompanyId, "explicitLink");
     if (item.destCompanyId === companyId) link(item.destLedgerAccountId, item.sourceCompanyId, "explicitLink");
   }
-  if (company.parentCompanyId) {
+  // Preserve both reviewed former and new parent pairs, without inferring an account from its name.
+  for (const e of enrollments) {
+    if (e.erpCompanyId === companyId) {
+      link(e.formerChildCreditAccountId, e.formerParentCompanyId, "explicitLink");
+      link(e.newChildCreditAccountId, e.propertiesCompanyId, "explicitLink");
+    }
+    if (e.formerParentCompanyId === companyId) link(e.formerParentReceivableAccountId, e.erpCompanyId, "explicitLink");
+    if (e.propertiesCompanyId === companyId) link(e.newParentReceivableAccountId, e.erpCompanyId, "explicitLink");
+  }
+  if (company.parentCompanyId && !enrollments.some(e => e.erpCompanyId === companyId)) {
     link(Number(settings?.parentCreditAccountId) || null, company.parentCompanyId, "parentCredit");
   }
   const accountById = new Map(accounts.map((account) => [account.id, account]));
   const accountIdByName = new Map(accounts.map((account) => [account.name, account.id]));
   for (const child of allCompanies) {
-    if (Number(child.parentCompanyId) !== companyId) continue;
+    if (Number(child.parentCompanyId) !== companyId || enrollments.some(e => e.erpCompanyId === child.id)) continue;
     link(accountIdByName.get(`${child.name} Credit`), child.id, "parentCredit");
   }
   for (const account of accounts) {
