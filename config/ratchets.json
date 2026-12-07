@@ -3290,7 +3290,7 @@
           "tests/staged-voucher-operator-apply-coverage.test.ts": 3,
           "tests/startup-post-startup-jobs-coverage.test.ts": 3,
           "tests/startup-preload-manifest.test.ts": 4,
-          "tests/stats-net-position-excel-behavior.test.ts": 14,
+          "tests/stats-net-position-excel-behavior.test.ts": 13,
           "tests/sto-wa-approval-request-coverage.test.ts": 1,
           "tests/sto-wa-approval-route-boundaries.test.ts": 3,
           "tests/sto-wa-approval-webhook-ingress.test.ts": 2,

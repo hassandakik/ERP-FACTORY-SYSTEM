@@ -117,7 +117,7 @@ function writeGroup(
   amount(ws.getRow(row).getCell(valueCol), { formula: summaryFormula(table, group.id), result: total(group.rows) }, color, pale);
 }
 
-function writeTable(ws: ExcelJS.Worksheet, startRow: number, startCol: number, groups: Group[], name: string, color: string, theme: string) {
+function writeTable(ws: ExcelJS.Worksheet, startRow: number, startCol: number, groups: Group[], name: string, color: string, theme: NonNullable<ExcelJS.TableStyleProperties["theme"]>) {
   const rows = groups.flatMap((group) => group.rows.map((a) => [
     a.name, group.name, a.code || "",
     (a.breakdown || []).filter((line) => line.native).map((line) => line.label + ": " + line.native).join("; ").slice(0, 32767),
@@ -202,7 +202,8 @@ export function populateNetPositionWorkbook(wb: ExcelJS.Workbook, input: Positio
   amount(detail.getRow(6).getCell(5), { formula: "ROUND(E4-M4+E5,2)", result: net }, NAVY, "FFE2E8F0");
   for (const [sheet, address] of [[overview, "B6"], [detail, "E6"]] as const) {
     sheet.addConditionalFormatting({ ref: address, rules: [
-      { type: "cellIs", operator: "greaterThanOrEqual", formulae: [0], priority: 1, style: { font: { bold: true, color: { argb: GREEN } } } },
+      { type: "cellIs", // ExcelJS types omit this valid OOXML operator; the writer emits it as given.
+      operator: "greaterThanOrEqual" as unknown as ExcelJS.CellIsOperators, formulae: [0], priority: 1, style: { font: { bold: true, color: { argb: GREEN } } } },
       { type: "cellIs", operator: "lessThan", formulae: [0], priority: 2, style: { font: { bold: true, color: { argb: RED } } } },
     ] });
   }

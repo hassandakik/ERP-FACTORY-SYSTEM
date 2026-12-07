@@ -1,23 +1,23 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-const transport = vi.hoisted(() => ({
+import {
+  sendAccountStatementPdfExact, readAccountStatementWhatsAppReceipt, type StatementDeliveryTransport,
+} from "../server/services/accountStatementWhatsAppDelivery";
+const transport = {
   state: vi.fn(), upload: vi.fn(), host: vi.fn(() => "https://media.greenapi.com"),
   rejected: vi.fn((body: string) => body === "failed to upload file"),
   baseUrl: vi.fn(() => "https://api.greenapi.com/test"),
-}));
-vi.mock("../server/services/whatsappGreenApiInstance", () => ({
+};
+const fakeTransport = {
   getStrictGreenMainInstanceState: transport.state,
-}));
-vi.mock("../server/services/whatsappGreenApiTransport", () => ({
   requestGreenApiUpload: transport.upload,
   getGreenApiHost: transport.host,
   isExplicitGreenApiUploadRejection: transport.rejected,
   baseUrl: transport.baseUrl,
-}));
-import { sendAccountStatementPdfExact, readAccountStatementWhatsAppReceipt } from "../server/services/accountStatementWhatsAppDelivery";
+} as unknown as StatementDeliveryTransport;
 const settings = { instanceId: "1234567890", apiToken: "test-token", enabled: true, monthlyAutoSend: false, dailyAutoSend: false, dailyRecipientId: null };
 const chatId = "243810000111@c.us";
 const messageId = "3EB0C767D097B7C7C030";
-const send = () => sendAccountStatementPdfExact(settings, chatId, Buffer.from("%PDF-test"), "statement.pdf", "Statement");
+const send = () => sendAccountStatementPdfExact(settings, chatId, Buffer.from("%PDF-test"), "statement.pdf", "Statement", fakeTransport);
 beforeEach(() => {
   vi.clearAllMocks();
   transport.state.mockResolvedValue("authorized");
@@ -56,10 +56,10 @@ describe("manual statement delivery", () => {
       .mockResolvedValueOnce(new Response(JSON.stringify({ ...receipt, statusMessage: "failed" })))
       .mockResolvedValueOnce(new Response("not found", { status: 400 }));
     vi.stubGlobal("fetch", fetch);
-    expect(await readAccountStatementWhatsAppReceipt(settings, chatId, messageId)).toBe("delivered");
-    expect(await readAccountStatementWhatsAppReceipt(settings, chatId, messageId)).toBe("unknown");
-    expect(await readAccountStatementWhatsAppReceipt(settings, chatId, messageId)).toBe("failed");
-    expect(await readAccountStatementWhatsAppReceipt(settings, chatId, messageId)).toBe("accepted");
+    expect(await readAccountStatementWhatsAppReceipt(settings, chatId, messageId, fakeTransport)).toBe("delivered");
+    expect(await readAccountStatementWhatsAppReceipt(settings, chatId, messageId, fakeTransport)).toBe("unknown");
+    expect(await readAccountStatementWhatsAppReceipt(settings, chatId, messageId, fakeTransport)).toBe("failed");
+    expect(await readAccountStatementWhatsAppReceipt(settings, chatId, messageId, fakeTransport)).toBe("accepted");
     expect(transport.upload).not.toHaveBeenCalled();
   });
 });

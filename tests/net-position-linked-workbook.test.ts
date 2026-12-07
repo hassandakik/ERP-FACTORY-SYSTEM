@@ -69,7 +69,9 @@ describe("linked Net Position workbook", () => {
     });
     const detail = wb.getWorksheet("Detailed")!;
     expect(detail.getTable("NPAssets")).toBeDefined();
-    expect(detail.getCell("E4").value).toMatchObject({ result: 0 });
+    // ExcelJS does not keep a cached result of 0, so an absent result means 0.
+    expect(detail.getCell("E4").value).toMatchObject({ formula: expect.stringContaining("NPAssets[Balance USD]") });
+    expect(detail.getCell("E4").result ?? 0).toBe(0);
     expect(detail.getCell("M4").value).toMatchObject({ result: 12 });
     expect(detail.getCell("E6").value).toMatchObject({ result: -12 });
     expect(wb.getWorksheet("Overview")!.getCell("D10").value).toBe("Source reconciliation (not an account)");

@@ -20,8 +20,15 @@ const validMessageId = (value: unknown): value is string =>
   typeof value === "string" && /^[A-Za-z0-9_.:-]{6,160}$/.test(value);
 const validChatId = (value: string) => /^(?:[0-9]+(?:-[0-9]+)?@(c[.]us|g[.]us)|[0-9]+@lid)$/.test(value);
 
+/** GREEN API calls used here; tests pass fakes instead of module mocks. */
+export const statementDeliveryTransport = {
+  getStrictGreenMainInstanceState, requestGreenApiUpload, getGreenApiHost, isExplicitGreenApiUploadRejection, baseUrl,
+};
+export type StatementDeliveryTransport = typeof statementDeliveryTransport;
+
 export async function sendAccountStatementPdfExact(
   settings: WaSettings, chatId: string, bytes: Buffer, fileName: string, caption: string,
+  transport: StatementDeliveryTransport = statementDeliveryTransport,
 ): Promise<StatementUploadResult> {
   const failure = (error: string, uncertain = false): StatementUploadResult =>
     ({ success: false, mode: "upload", error, ...(uncertain ? { uncertain } : {}) });
@@ -29,7 +36,7 @@ export async function sendAccountStatementPdfExact(
     return failure("The configured WhatsApp sender is disabled or missing credentials.");
   if (!validChatId(chatId))
     return failure("The saved WhatsApp recipient is invalid. Choose the correct contact or group again.");
-  const state = await getStrictGreenMainInstanceState(settings.instanceId, settings.apiToken);
+  const state = await transport.getStrictGreenMainInstanceState(settings.instanceId, settings.apiToken);
   if (state !== "authorized") {
     return failure("The configured WhatsApp sender is not ready (" + state +
       "). Open GREEN API and check this instance before sending. No statement was submitted.");
@@ -43,13 +50,13 @@ export async function sendAccountStatementPdfExact(
     if (caption) form.append("caption", caption);
     form.append("file", bytes, { filename: fileName, contentType: "application/pdf" });
     const body = form.getBuffer(), headers = form.getHeaders();
-    let response = await requestGreenApiUpload(settings, body, headers);
+    let response = await transport.requestGreenApiUpload(settings, body, headers);
     let reply = await response.text();
     // The documented explicit rejection is safe to retry on the universal
     // media host, but never on a different sender or after an ambiguous result.
-    if (response.status === 200 && isExplicitGreenApiUploadRejection(reply) &&
-        getGreenApiHost(settings.instanceId, true) !== "https://media.greenapi.com") {
-      response = await requestGreenApiUpload(settings, body, headers, true);
+    if (response.status === 200 && transport.isExplicitGreenApiUploadRejection(reply) &&
+        transport.getGreenApiHost(settings.instanceId, true) !== "https://media.greenapi.com") {
+      response = await transport.requestGreenApiUpload(settings, body, headers, true);
       reply = await response.text();
     }
     if (!response.ok) {
@@ -59,7 +66,7 @@ export async function sendAccountStatementPdfExact(
       return failure("GREEN API returned HTTP " + response.status +
         (uncertain ? ". Outcome unknown; check the queue before retrying." : ". Check the sender and saved recipient."), uncertain);
     }
-    if (isExplicitGreenApiUploadRejection(reply))
+    if (transport.isExplicitGreenApiUploadRejection(reply))
       return failure("GREEN API rejected the PDF upload.");
     let id: unknown;
     try { id = JSON.parse(reply)?.idMessage; } catch { /* no confirmed acknowledgement */ }
@@ -77,11 +84,12 @@ export async function sendAccountStatementPdfExact(
  */
 export async function readAccountStatementWhatsAppReceipt(
   settings: WaSettings, chatId: string, messageId: string,
+  transport: Pick<StatementDeliveryTransport, "baseUrl"> = statementDeliveryTransport,
 ): Promise<StatementReceiptStatus> {
   if (!settings.instanceId || !settings.apiToken || !validChatId(chatId) || !validMessageId(messageId))
     return "unknown";
   try {
-    const response = await fetch(baseUrl(settings.instanceId, settings.apiToken, "getMessage"), {
+    const response = await fetch(transport.baseUrl(settings.instanceId, settings.apiToken, "getMessage"), {
       method: "POST", redirect: "error",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ chatId, idMessage: messageId }),
