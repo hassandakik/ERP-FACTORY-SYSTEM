@@ -1274,7 +1274,6 @@
           "client/src/pages/accounts/fxEurStatementUrl.tsx": 1,
           "client/src/pages/accounts/useDisplayAccountGroupsState.ts": 2,
           "client/src/pages/accounts/usePropertiesWhatsAppStatementState.ts": 1,
-          "client/src/pages/accountslegacy/useAccountsLegacyModel.ts": 1,
           "client/src/pages/agents/useAgentLedger.ts": 5,
           "client/src/pages/analyticslegacy/components/PosCustomerSalesDialog.tsx": 2,
           "client/src/pages/analyticslegacy/components/useFactoryAllContainersReportState.ts": 1,

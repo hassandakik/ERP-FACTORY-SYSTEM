@@ -15,7 +15,7 @@ import {
   restoreAccountMigrationControlReferences,
 } from "./accountMigrationControlReferences";
 import { buildMigrationVoucherPlan, type MigrationEntryLike } from "./accountMigrationBalancePlan";
-import { restoreMigrationCustomerLinks } from "./accountMigrationCustomerLinks";
+import { restoreMigrationCustomerLinks } from "../../services/accounting/accountMigration/customerLinks";
 import {
   AccountMigrationRoundTripConflict,
   UNDO_ACTION,

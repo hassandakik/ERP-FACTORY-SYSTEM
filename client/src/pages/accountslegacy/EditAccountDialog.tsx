@@ -90,7 +90,7 @@ export function EditAccountDialog({ model }: { model: AccountsLegacyModel }) {
                 onSubmit={editForm.handleSubmit((data) => {
                   // The directory may contain normalized display metadata or a legacy
                   // group assignment. A name edit must not resubmit any of that.
-                  const changed = Object.fromEntries(
+                  const changed: Partial<typeof data> = Object.fromEntries(
                     Object.entries(data).filter(([key]) => dirtyFields[key as keyof typeof data])
                   );
                   if ("openingBalance" in changed || "openingBalanceSide" in changed) {

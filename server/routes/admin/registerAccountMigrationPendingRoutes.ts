@@ -27,14 +27,8 @@ export { EXECUTE_ACTION, UNDO_ACTION, type SplitVoucherSnapshot, type SavedMigra
 
 const MAX_CODE_LENGTH = 50;
 
-export class AccountMigrationConflict extends Error {
-  status: number;
-
-  constructor(message: string, status = 409) {
-    super(message);
-    this.status = status;
-  }
-}
+export { AccountMigrationConflict } from "../../services/accounting/accountMigration/accountMigrationConflict";
+import { AccountMigrationConflict } from "../../services/accounting/accountMigration/accountMigrationConflict";
 
 export function positiveInt(value: unknown): number | null {
   const parsed = Number(value);
