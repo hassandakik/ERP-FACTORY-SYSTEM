@@ -1,9 +1,11 @@
 import { and, eq, inArray, like, or, sql } from "drizzle-orm";
 import {
   accountingPostingRequests,
-  companies,
   companySettings,
   containerCharges,
+  containerFreight,
+  containerFreightPayments,
+  containerSales,
   containerOffloadItems,
   containerOffloads,
   containers,
@@ -44,6 +46,9 @@ export async function collectCutoverDocuments(
     deleted: sql<boolean>`${companyScopedSuppliers.deletedAt} IS NOT NULL`,
     openingAmount: companyScopedSuppliers.openingBalance,
     openingSide: sql<string | null>`${companyScopedSuppliers}."opening_balance_side"`,
+    openingNativeAmount: sql<string | null>`to_jsonb(${companyScopedSuppliers})->>'opening_balance_native_amount'`,
+    openingHistoricalRate: sql<string | null>`to_jsonb(${companyScopedSuppliers})->>'opening_balance_historical_rate'`,
+    openingBaseAmount: sql<string | null>`to_jsonb(${companyScopedSuppliers})->>'opening_balance_base_amount'`,
     openingCurrency: sql<string | null>`to_jsonb(${companyScopedSuppliers})->>'opening_balance_currency'`,
     createdAt: companyScopedSuppliers.createdAt,
   }).from(companyScopedSuppliers).where(inArray(companyScopedSuppliers.companyId, pair)).orderBy(companyScopedSuppliers.id).limit(limit), "supplier masters");
@@ -71,6 +76,10 @@ export async function collectCutoverDocuments(
     .where(inArray(poLineItems.poId, relevantPos)).orderBy(poLineItems.id).limit(limit), "PO lines");
   const charges = boundedEvidence(await tx.select().from(containerCharges)
     .where(inArray(containerCharges.containerId, relevantContainerIds)).orderBy(containerCharges.id).limit(limit), "container charges");
+  const freight = boundedEvidence(await tx.select().from(containerFreight).where(and(inArray(containerFreight.companyId, allCompanyIds), inArray(containerFreight.containerId, relevantContainerIds))).orderBy(containerFreight.id).limit(limit), "freight invoices");
+  const freightIds = tx.select({ id: containerFreight.id }).from(containerFreight).where(and(inArray(containerFreight.companyId, allCompanyIds), inArray(containerFreight.containerId, relevantContainerIds)));
+  const freightPayments = boundedEvidence(await tx.select().from(containerFreightPayments).where(and(inArray(containerFreightPayments.companyId, allCompanyIds), or(inArray(containerFreightPayments.containerId, relevantContainerIds), inArray(containerFreightPayments.containerFreightId, freightIds)))).orderBy(containerFreightPayments.id).limit(limit), "freight payments");
+  const sales = boundedEvidence(await tx.select().from(containerSales).where(and(inArray(containerSales.companyId, allCompanyIds), inArray(containerSales.containerId, relevantContainerIds))).orderBy(containerSales.id).limit(limit), "container sales");
   const receipts = boundedEvidence(await tx.select().from(containerOffloads)
     .where(inArray(containerOffloads.containerId, relevantContainerIds)).orderBy(containerOffloads.id).limit(limit), "offloads");
   const receiptIds = tx.select({ id: containerOffloads.id }).from(containerOffloads).where(inArray(containerOffloads.containerId, relevantContainerIds));
@@ -107,6 +116,8 @@ export async function collectCutoverDocuments(
     id: ledgerAccounts.id, companyId: ledgerAccounts.companyId, code: ledgerAccounts.code, name: ledgerAccounts.name,
     accountType: ledgerAccounts.accountType, openingBalance: ledgerAccounts.openingBalance, openingBalanceSide: ledgerAccounts.openingBalanceSide,
     deletedAt: ledgerAccounts.deletedAt, active: ledgerAccounts.active,
+    openingCurrency: ledgerAccounts.openingBalanceCurrency, openingNativeAmount: ledgerAccounts.openingBalanceNativeAmount,
+    openingHistoricalRate: ledgerAccounts.openingBalanceHistoricalRate, openingBaseAmount: ledgerAccounts.openingBalanceBaseAmount,
   }).from(ledgerAccounts).where(inArray(ledgerAccounts.companyId, relatedCompanyIds)).orderBy(ledgerAccounts.id).limit(limit), "ledger accounts");
 
   // Markers are durable identities, not guesses based on document names. Capture old parent
@@ -154,7 +165,7 @@ export async function collectCutoverDocuments(
   const postingMarkers = boundedEvidence(await tx.select().from(accountingPostingRequests)
     .where(and(inArray(accountingPostingRequests.companyId, allCompanyIds), inArray(accountingPostingRequests.voucherId, allVoucherIds))).orderBy(accountingPostingRequests.id).limit(limit), "voucher identities");
   return {
-    supplierMasters, pos, physical, lines, charges, receipts, receiptLines, trades, tradeSourcePos, tradeLineLinks, tradeReceipts,
+    supplierMasters, pos, physical, lines, charges, freight, freightPayments, sales, receipts, receiptLines, trades, tradeSourcePos, tradeLineLinks, tradeReceipts,
     payments, allocations, settings, globalParentValue: globalParent?.value ?? null, links, posConfigs, transfers, policies, ledgerMasters,
     creditAccountIds: ids, parentMarkers: relevantMarkers, voucherRows, entries, postingMarkers,
   };
