@@ -36,6 +36,8 @@ export interface Account {
   isHidden?: boolean;
   subType?: string;
   parentId?: number;
+  /** Synthetic group for directory rendering only; never a persisted ledger parent. */
+  displayParentId?: number;
   accountType?: string;
 }
 
