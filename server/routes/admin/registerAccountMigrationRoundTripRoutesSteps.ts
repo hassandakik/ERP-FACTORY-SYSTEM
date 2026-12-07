@@ -15,6 +15,7 @@ import {
   restoreAccountMigrationControlReferences,
 } from "./accountMigrationControlReferences";
 import { buildMigrationVoucherPlan, type MigrationEntryLike } from "./accountMigrationBalancePlan";
+import { restoreMigrationCustomerLinks } from "./accountMigrationCustomerLinks";
 import {
   AccountMigrationRoundTripConflict,
   UNDO_ACTION,
@@ -207,6 +208,10 @@ export async function finishRoundTripReturnTx(
       );
     }
   }
+
+  // The ledger closing must be checked before restoring its customer owner;
+  // afterwards the balance engine attributes it to the customer, not the ledger.
+  await restoreMigrationCustomerLinks(tx, srcCompanyId, saved.controls.customerLedgerLinks ?? []);
 
   await tx.insert(auditLog).values({
     userId: String(req.session?.userId ?? "system"),
