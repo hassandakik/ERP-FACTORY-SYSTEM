@@ -2,6 +2,7 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { searchAny } from "@shared/searchNormalization";
+import { activationProps } from "@/lib/keyboardActivation";
 
 interface StockItem {
   id: number;
@@ -25,6 +26,34 @@ interface StockItemAutocompleteProps {
   placeholder?: string;
   testId?: string;
   hideDropdown?: boolean;
+}
+
+// Keep keyboard navigation inside this dropdown. scrollIntoView can move ancestor
+// scroll containers or the whole page, which made autocomplete fields visibly jump.
+function useKeepSelectedOptionVisible(
+  dropdownRef: React.RefObject<HTMLDivElement | null>,
+  selectedIndex: number,
+  isOpen: boolean,
+  itemCount: number
+) {
+  useEffect(() => {
+    const dropdown = dropdownRef.current;
+    if (!isOpen || !dropdown || itemCount === 0) return;
+
+    const selectedElement = dropdown.children[selectedIndex] as HTMLElement | undefined;
+    if (!selectedElement) return;
+
+    const itemTop = selectedElement.offsetTop;
+    const itemBottom = itemTop + selectedElement.offsetHeight;
+    const visibleTop = dropdown.scrollTop;
+    const visibleBottom = visibleTop + dropdown.clientHeight;
+
+    if (itemTop < visibleTop) {
+      dropdown.scrollTop = itemTop;
+    } else if (itemBottom > visibleBottom) {
+      dropdown.scrollTop = itemBottom - dropdown.clientHeight;
+    }
+  }, [dropdownRef, selectedIndex, isOpen, itemCount]);
 }
 
 export function StockItemAutocomplete({
@@ -136,26 +165,7 @@ export function StockItemAutocomplete({
     }
   };
 
-  // Keep keyboard navigation inside this dropdown. scrollIntoView can move ancestor
-  // scroll containers or the whole page, which made autocomplete fields visibly jump.
-  useEffect(() => {
-    const dropdown = dropdownRef.current;
-    if (!isOpen || !dropdown || filteredItems.length === 0) return;
-
-    const selectedElement = dropdown.children[selectedIndex] as HTMLElement | undefined;
-    if (!selectedElement) return;
-
-    const itemTop = selectedElement.offsetTop;
-    const itemBottom = itemTop + selectedElement.offsetHeight;
-    const visibleTop = dropdown.scrollTop;
-    const visibleBottom = visibleTop + dropdown.clientHeight;
-
-    if (itemTop < visibleTop) {
-      dropdown.scrollTop = itemTop;
-    } else if (itemBottom > visibleBottom) {
-      dropdown.scrollTop = itemBottom - dropdown.clientHeight;
-    }
-  }, [selectedIndex, isOpen, filteredItems.length]);
+  useKeepSelectedOptionVisible(dropdownRef, selectedIndex, isOpen, filteredItems.length);
 
   return (
     <div className="relative">
@@ -193,6 +203,7 @@ export function StockItemAutocomplete({
       {isOpen && filteredItems.length > 0 && !hideDropdown && (
         <div
           ref={dropdownRef}
+          role="listbox"
           className="absolute z-50 w-full mt-1 max-h-60 overflow-auto rounded-md border bg-popover text-popover-foreground shadow-md"
         >
           {filteredItems.map((item, index) => (
@@ -203,7 +214,8 @@ export function StockItemAutocomplete({
                 index === selectedIndex && "bg-accent text-accent-foreground"
               )}
               onMouseDown={(e) => e.preventDefault()}
-              onClick={() => handleSelect(item)}
+              {...activationProps(() => handleSelect(item), { role: "option" })}
+              aria-selected={index === selectedIndex}
             >
               {item.name}
             </div>

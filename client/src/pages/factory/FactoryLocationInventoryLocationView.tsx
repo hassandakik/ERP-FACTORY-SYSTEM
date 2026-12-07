@@ -9,6 +9,7 @@ import type { useFactoryLocationInventory } from "./FactoryLocationInventoryMode
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import { useToast } from "@/hooks/use-toast";
 import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
+import { activationProps } from "@/lib/keyboardActivation";
 
 type FactoryLocationInventoryModel = ReturnType<typeof useFactoryLocationInventory>;
 
@@ -108,7 +109,7 @@ export function FactoryLocationInventoryLocationView({ inventory }: { inventory:
                 <div
                   key={location.id}
                   className="inventory-location-card group relative flex min-h-[90px] cursor-pointer items-center gap-3 rounded-xl border bg-background px-3.5 py-3 transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md"
-                  onClick={() => handleLocationClick(location)}
+                  {...activationProps(() => handleLocationClick(location), { role: null })}
                   data-testid={`row-location-${location.id}`}
                 >
                   <div className="inventory-location-icon flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">

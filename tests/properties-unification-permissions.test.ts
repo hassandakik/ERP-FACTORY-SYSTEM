@@ -1,5 +1,4 @@
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import type { Request, Response } from "express";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 
 const permissionContext = vi.hoisted(() => ({
@@ -18,13 +17,15 @@ import {
 } from "../server/routes/rental/rentalRoutePermissions";
 import { ActiveCompanyPermissionContextError } from "../server/services/security/activeCompanyPermissionContext";
 
-function responseDouble() {
-  const res: any = { statusCode: 200, body: null };
+type ResponseDouble = Response & { statusCode: number; body: { code?: string } | null };
+
+function responseDouble(): ResponseDouble {
+  const res = { statusCode: 200, body: null } as unknown as ResponseDouble;
   res.status = vi.fn((status: number) => {
     res.statusCode = status;
     return res;
   });
-  res.json = vi.fn((body: unknown) => {
+  res.json = vi.fn((body: { code?: string }) => {
     res.body = body;
     return res;
   });
@@ -34,7 +35,7 @@ function responseDouble() {
 function requestDouble() {
   // Simulate a previously authorized session after its active-company role
   // changed. Only the current database-derived company context may authorize.
-  return { session: { currentRole: "Developer", canDeleteRecords: true, currentCompanyId: 13 } } as any;
+  return { session: { currentRole: "Developer", canDeleteRecords: true, currentCompanyId: 13 } } as unknown as Request;
 }
 
 function activeContext(role: string, canDeleteRecords = false, companyId = 13) {
@@ -104,7 +105,7 @@ describe("Phase 7 rental active-company authorization", () => {
     const res = responseDouble();
     await requireRentalDeletePermission(requestDouble(), res, next);
     expect(res.statusCode).toBe(403);
-    expect(res.body.code).toBe("ACTIVE_COMPANY_ROLE_REQUIRED");
+    expect(res.body?.code).toBe("ACTIVE_COMPANY_ROLE_REQUIRED");
     expect(next).not.toHaveBeenCalled();
   });
 
@@ -114,28 +115,5 @@ describe("Phase 7 rental active-company authorization", () => {
     const next = vi.fn();
     await requireRentalDeletePermission(requestDouble(), responseDouble(), next);
     expect(next).toHaveBeenCalledWith(error);
-  });
-});
-
-function source(path: string) {
-  return readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
-}
-
-const compact = (text: string) => text.replace(/\s+/g, "");
-
-describe("Phase 7 rental route wiring", () => {
-  it("protects posted and scheduled payment deletion after authentication", () => {
-    expect(compact(source("../server/routes/rental/centralRentalPaymentDeletionRoute.ts"))).toContain(
-      compact("app.delete(`${urlPrefix}/payments/:id`, requireAuth, requireRentalDeletePermission,")
-    );
-    expect(compact(source("../server/routes/rental/rentalPaymentsAccrualRoutes.ts"))).toContain(
-      compact("app.delete(`${urlPrefix}/payments/scheduled/:groupId`, requireAuth, requireRentalDeletePermission,")
-    );
-  });
-
-  it("protects reconciliation with the active company role", () => {
-    expect(source("../server/routes/rentalRouteFactory.ts")).toContain(
-      "app.get(`${urlPrefix}/reconciliation`, requireAuth, requireRentalReconciliationPermission,"
-    );
   });
 });

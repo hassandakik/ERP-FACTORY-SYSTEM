@@ -6,6 +6,7 @@ import { WarehouseScene } from "./WarehouseScene";
 import type { InventoryLocation as Location } from "./locationInventoryTypes";
 import type { AuthMe } from "@shared/apiTypes";
 import { SearchField } from "@/components/ui/search-field";
+import { activationProps } from "@/lib/keyboardActivation";
 
 interface LocationGridProps {
   locations: Location[];
@@ -128,7 +129,7 @@ export function LocationGrid({
           filteredLocations.map((loc) => (
             <div
               key={loc.id}
-              onClick={() => setSelectedLocationLocal(loc)}
+              {...activationProps(() => setSelectedLocationLocal(loc), { role: null })}
               className={cn(
                 "group relative isolate flex min-h-[122px] cursor-pointer flex-col justify-between overflow-hidden rounded-[18px] border border-violet-200/90 bg-gradient-to-br from-white via-violet-50/55 to-indigo-100/60 p-4 shadow-[0_7px_18px_-15px_rgba(81,45,153,.7)] transition-all duration-200 hover:-translate-y-0.5 hover:border-violet-400/65 hover:shadow-[0_14px_30px_-16px_rgba(112,66,206,.4)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500 dark:border-violet-300/20 dark:from-[#212445] dark:via-[#191d38] dark:to-[#14152b] dark:shadow-[0_10px_25px_-19px_rgba(161,103,255,.4)] dark:hover:border-violet-400/65 dark:hover:shadow-[0_14px_30px_-15px_rgba(147,51,234,.5)]",
                 layout === "list" && "sm:min-h-[98px]"

@@ -5,6 +5,7 @@ import { ChevronUp, ChevronDown, ArrowUp, Filter, Truck } from "lucide-react";
 import { fmtD } from "./helpers";
 import type { ApiPreviewRow } from "./types";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { StopRowActivation } from "@/components/StopRowActivation";
 
 interface AgentCardTransitProps {
   agentName: string;
@@ -73,7 +74,7 @@ export function AgentCardTransit(props: AgentCardTransitProps) {
           )}
         </button>
         {transitTransporters.length > 1 && (
-          <div className="flex items-center gap-1 pr-2" onClick={(e) => e.stopPropagation()}>
+          <StopRowActivation className="flex items-center gap-1 pr-2">
             <Filter className="h-3 w-3 text-slate-400 shrink-0" />
             <Select
               value={transitTransporterFilter || "__all__"}
@@ -95,7 +96,7 @@ export function AgentCardTransit(props: AgentCardTransitProps) {
                 ))}
               </SelectContent>
             </Select>
-          </div>
+          </StopRowActivation>
         )}
       </div>
 

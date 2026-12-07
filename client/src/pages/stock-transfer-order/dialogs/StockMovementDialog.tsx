@@ -13,6 +13,7 @@ import { PeriodFilter, type PeriodFilterValue } from "@/components/ui/period-fil
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Location, StockItemData, StockMovementSummaryData } from "../../stocktransferorder/types";
 import { useMobileCardTable } from "@/components/ui/mobile-card-table";
+import { activationProps } from "@/lib/keyboardActivation";
 
 type StockMovementDialogProps = {
   formatAmount: (amount: number) => string;
@@ -105,51 +106,7 @@ export function StockMovementDialog({
             <div className="text-center py-12 text-muted-foreground text-sm">No stock movement for this period</div>
           ) : (
             <table {...mobileCards.tableProps} className="w-full text-sm border-collapse" style={{ minWidth: "700px" }}>
-              <thead className="sticky top-0 z-10">
-                <tr className="bg-muted border-b">
-                  <th rowSpan={2} className="text-left align-bottom px-3 py-2 border-r font-semibold w-28">
-                    Month
-                  </th>
-                  <th colSpan={3} className="text-center px-2 py-1.5 border-r font-semibold text-muted-foreground">
-                    Opening
-                  </th>
-                  <th
-                    colSpan={3}
-                    className="text-center px-2 py-1.5 border-r font-semibold text-green-700 dark:text-green-400"
-                  >
-                    Stock In
-                  </th>
-                  <th
-                    colSpan={3}
-                    className="text-center px-2 py-1.5 border-r font-semibold text-red-700 dark:text-red-400"
-                  >
-                    Stock Out
-                  </th>
-                  <th colSpan={3} className="text-center px-2 py-1.5 font-semibold text-primary">
-                    Closing
-                  </th>
-                </tr>
-                <tr className="bg-muted/70 border-b text-xs">
-                  <th className="text-right px-3 py-1.5 font-medium text-muted-foreground border-r">Qty</th>
-                  <th className="text-right px-3 py-1.5 font-medium text-muted-foreground border-r">Rate</th>
-                  <th className="text-right px-3 py-1.5 font-medium text-muted-foreground border-r">Value</th>
-                  <th className="text-right px-3 py-1.5 font-medium border-r text-green-700 dark:text-green-400">
-                    Qty
-                  </th>
-                  <th className="text-right px-3 py-1.5 font-medium border-r text-green-700 dark:text-green-400">
-                    Rate
-                  </th>
-                  <th className="text-right px-3 py-1.5 font-medium border-r text-green-700 dark:text-green-400">
-                    Value
-                  </th>
-                  <th className="text-right px-3 py-1.5 font-medium border-r text-red-700 dark:text-red-400">Qty</th>
-                  <th className="text-right px-3 py-1.5 font-medium border-r text-red-700 dark:text-red-400">Rate</th>
-                  <th className="text-right px-3 py-1.5 font-medium border-r text-red-700 dark:text-red-400">Value</th>
-                  <th className="text-right px-3 py-1.5 font-medium text-primary">Qty</th>
-                  <th className="text-right px-3 py-1.5 font-medium text-primary">Rate</th>
-                  <th className="text-right px-3 py-1.5 font-medium text-primary">Value</th>
-                </tr>
-              </thead>
+              <StockMovementTableHead />
               <tbody>
                 {monthlyData.map((month) => {
                   const active =
@@ -171,14 +128,17 @@ export function StockMovementDialog({
                       </td>
                       <td
                         className={`text-right px-3 py-2 tabular-nums border-r text-green-700 dark:text-green-400 font-medium ${month.inwardQty > 0 ? "cursor-pointer underline underline-offset-2 decoration-dotted hover:text-green-900 dark:hover:text-green-200" : ""}`}
-                        onClick={() => {
-                          if (month.inwardQty <= 0) return;
-                          setDetailYear(parseInt(historyPeriod.fromDate.slice(0, 4)));
-                          setDetailMonth(month.month);
-                          setDetailMonthName(month.monthName);
-                          setDetailDirection("in");
-                          setDetailOpen(true);
-                        }}
+                        {...activationProps(
+                          () => {
+                            if (month.inwardQty <= 0) return;
+                            setDetailYear(parseInt(historyPeriod.fromDate.slice(0, 4)));
+                            setDetailMonth(month.month);
+                            setDetailMonthName(month.monthName);
+                            setDetailDirection("in");
+                            setDetailOpen(true);
+                          },
+                          { role: null }
+                        )}
                         title={month.inwardQty > 0 ? "Click to see individual transactions" : undefined}
                       >
                         {formatQty(month.inwardQty)}
@@ -191,14 +151,17 @@ export function StockMovementDialog({
                       </td>
                       <td
                         className={`text-right px-3 py-2 tabular-nums border-r text-red-700 dark:text-red-400 font-medium ${month.outwardQty > 0 ? "cursor-pointer underline underline-offset-2 decoration-dotted hover:text-red-900 dark:hover:text-red-200" : ""}`}
-                        onClick={() => {
-                          if (month.outwardQty <= 0) return;
-                          setDetailYear(parseInt(historyPeriod.fromDate.slice(0, 4)));
-                          setDetailMonth(month.month);
-                          setDetailMonthName(month.monthName);
-                          setDetailDirection("out");
-                          setDetailOpen(true);
-                        }}
+                        {...activationProps(
+                          () => {
+                            if (month.outwardQty <= 0) return;
+                            setDetailYear(parseInt(historyPeriod.fromDate.slice(0, 4)));
+                            setDetailMonth(month.month);
+                            setDetailMonthName(month.monthName);
+                            setDetailDirection("out");
+                            setDetailOpen(true);
+                          },
+                          { role: null }
+                        )}
                         title={month.outwardQty > 0 ? "Click to see individual transactions" : undefined}
                       >
                         {formatQty(month.outwardQty)}
@@ -286,5 +249,43 @@ export function StockMovementDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function StockMovementTableHead() {
+  return (
+    <thead className="sticky top-0 z-10">
+      <tr className="bg-muted border-b">
+        <th rowSpan={2} className="text-left align-bottom px-3 py-2 border-r font-semibold w-28">
+          Month
+        </th>
+        <th colSpan={3} className="text-center px-2 py-1.5 border-r font-semibold text-muted-foreground">
+          Opening
+        </th>
+        <th colSpan={3} className="text-center px-2 py-1.5 border-r font-semibold text-green-700 dark:text-green-400">
+          Stock In
+        </th>
+        <th colSpan={3} className="text-center px-2 py-1.5 border-r font-semibold text-red-700 dark:text-red-400">
+          Stock Out
+        </th>
+        <th colSpan={3} className="text-center px-2 py-1.5 font-semibold text-primary">
+          Closing
+        </th>
+      </tr>
+      <tr className="bg-muted/70 border-b text-xs">
+        <th className="text-right px-3 py-1.5 font-medium text-muted-foreground border-r">Qty</th>
+        <th className="text-right px-3 py-1.5 font-medium text-muted-foreground border-r">Rate</th>
+        <th className="text-right px-3 py-1.5 font-medium text-muted-foreground border-r">Value</th>
+        <th className="text-right px-3 py-1.5 font-medium border-r text-green-700 dark:text-green-400">Qty</th>
+        <th className="text-right px-3 py-1.5 font-medium border-r text-green-700 dark:text-green-400">Rate</th>
+        <th className="text-right px-3 py-1.5 font-medium border-r text-green-700 dark:text-green-400">Value</th>
+        <th className="text-right px-3 py-1.5 font-medium border-r text-red-700 dark:text-red-400">Qty</th>
+        <th className="text-right px-3 py-1.5 font-medium border-r text-red-700 dark:text-red-400">Rate</th>
+        <th className="text-right px-3 py-1.5 font-medium border-r text-red-700 dark:text-red-400">Value</th>
+        <th className="text-right px-3 py-1.5 font-medium text-primary">Qty</th>
+        <th className="text-right px-3 py-1.5 font-medium text-primary">Rate</th>
+        <th className="text-right px-3 py-1.5 font-medium text-primary">Value</th>
+      </tr>
+    </thead>
   );
 }

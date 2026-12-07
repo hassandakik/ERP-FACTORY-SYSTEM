@@ -7,6 +7,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { ALL_FACTORY_PAGES, FACTORY_PAGE_GROUPS, FACTORY_TAB_GROUPS, FACTORY_TABS } from "./UserManagementConstants";
 import { isFactoryTabVisibleInProfile } from "@shared/factoryPermissionCatalog";
 import { useAdvancedRestrictionsState } from "./useAdvancedRestrictionsState";
+import { StopRowActivation } from "@/components/StopRowActivation";
 export { useAdvancedRestrictionsState, type AdvancedRestrictionsProps } from "./useAdvancedRestrictionsState";
 
 export function AdvancedRestrictionsSection({
@@ -70,7 +71,7 @@ export function AdvancedRestrictionsSection({
                       {visibleCount}/{groupTabs.length} shown
                     </Badge>
                   </div>
-                  <div className="flex gap-1" onClick={(e) => e.stopPropagation()}>
+                  <StopRowActivation className="flex gap-1">
                     <Button
                       variant="ghost"
                       size="sm"
@@ -89,7 +90,7 @@ export function AdvancedRestrictionsSection({
                     >
                       Show all
                     </Button>
-                  </div>
+                  </StopRowActivation>
                 </div>
               </CollapsibleTrigger>
               <CollapsibleContent>

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { activationProps } from "@/lib/keyboardActivation";
 import { useMobileCardTable } from "@/components/ui/mobile-card-table";
 import { fmtUsd } from "./FactoryTransportersPaymentDialog";
 import {
@@ -53,7 +54,7 @@ export function FactoryTransportersFilterTable({
               <tr
                 key={t.id}
                 className="border-b hover-elevate cursor-pointer"
-                onClick={() => onSelect(t.id)}
+                {...activationProps(() => onSelect(t.id), { role: null })}
                 data-testid={`row-transporter-${t.id}`}
               >
                 <td className="px-4 py-3 font-medium">{t.name}</td>

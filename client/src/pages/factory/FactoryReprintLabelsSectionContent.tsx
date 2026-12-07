@@ -2,6 +2,7 @@
 import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useFactoryReprintLabelsState } from "./useFactoryReprintLabelsState";
+import { activationProps } from "@/lib/keyboardActivation";
 
 export function FactoryReprintLabelsSectionContent({
   balesData,
@@ -66,7 +67,7 @@ export function FactoryReprintLabelsSectionContent({
                 <tr
                   key={row.bale.id}
                   className={`border-t h-11 cursor-pointer transition-colors ${checked ? "bg-primary/5" : "hover:bg-muted/30"}`}
-                  onClick={() => toggleSelect(row.bale.id)}
+                  {...activationProps(() => toggleSelect(row.bale.id), { role: null })}
                   data-testid={`row-bale-${row.bale.id}`}
                 >
                   <td className="px-3 text-center">

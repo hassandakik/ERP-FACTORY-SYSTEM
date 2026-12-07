@@ -4,30 +4,15 @@ import {
   phase3SharedUiTranslations,
   translatePhase3SharedUiText,
 } from "../client/src/i18n/sharedUiPhase3Translations";
-import { phase3SharedUiTranslationsPart1 } from "../client/src/i18n/sharedUiPhase3Translations.part1";
-import { phase3SharedUiTranslationsPart2 } from "../client/src/i18n/sharedUiPhase3Translations.part2";
-import { phase3SharedUiTranslationsPart3 } from "../client/src/i18n/sharedUiPhase3Translations.part3";
-import { phase3SharedUiTranslationsPart4 } from "../client/src/i18n/sharedUiPhase3Translations.part4";
-import { phase3SharedUiTranslationsPart5 } from "../client/src/i18n/sharedUiPhase3Translations.part5";
-import { phase3SharedUiTranslationsPart6 } from "../client/src/i18n/sharedUiPhase3Translations.part6";
-import { phase3SharedUiTranslationsPart7 } from "../client/src/i18n/sharedUiPhase3Translations.part7";
-import { phase3SharedUiTranslationsPart8 } from "../client/src/i18n/sharedUiPhase3Translations.part8";
+import sharedUiPhase3TranslationData from "../client/src/i18n/data/sharedUiPhase3Translations.json";
+import type { Phase3SharedUiEntry } from "../client/src/i18n/sharedUiPhase3TranslationTypes";
 
-const reviewedPhase3SharedUiTranslations = [
-  ...phase3SharedUiTranslationsPart1,
-  ...phase3SharedUiTranslationsPart2,
-  ...phase3SharedUiTranslationsPart3,
-  ...phase3SharedUiTranslationsPart4,
-  ...phase3SharedUiTranslationsPart5,
-  ...phase3SharedUiTranslationsPart6,
-  ...phase3SharedUiTranslationsPart7,
-  ...phase3SharedUiTranslationsPart8,
-] as const;
+const reviewedPhase3SharedUiTranslations: readonly Phase3SharedUiEntry[] = sharedUiPhase3TranslationData;
 
 describe("Phase 3 shared interface translations", () => {
   it("covers every reviewed shared UI phrase exactly once", () => {
-    // The reviewed shared-UI registry is the numbered reviewed parts. Phase 3
-    // completion appends generated backlog parts to the aggregate registry,
+    // The reviewed shared-UI registry is data/sharedUiPhase3Translations.json. Phase 3
+    // completion appends the generated backlog to the aggregate registry,
     // so freeze the reviewed inventory itself rather than the completed
     // aggregate that intentionally grows during generation. 598 -> 607 when
     // the 2026-10-16 feature merges (#2298-#2326) added reviewed phrases;

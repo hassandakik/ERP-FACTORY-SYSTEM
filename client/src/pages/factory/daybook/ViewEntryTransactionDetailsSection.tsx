@@ -6,6 +6,7 @@ import type { DaybookEntry } from "./types";
 import { formatDaybookDescription, formatTxType } from "./daybookUtils";
 import { formatUsd } from "@/lib/moneyDisplay";
 import type { BaleMeta } from "@/pages/factory/daybook/types";
+import { activationProps } from "@/lib/keyboardActivation";
 
 export function ViewEntryTransactionDetailsSection({
   badgeVariant,
@@ -78,10 +79,10 @@ export function ViewEntryTransactionDetailsSection({
                 <div
                   key={bale.ref}
                   className="flex items-center justify-between rounded-md border px-3 py-2 text-sm hover-elevate cursor-pointer"
-                  onClick={() => {
+                  {...activationProps(() => {
                     onClose();
                     onNavigate(`/factory/barcode-lookup?ref=${encodeURIComponent(bale.ref)}`);
-                  }}
+                  })}
                   data-testid={`view-bale-row-${bale.ref}`}
                 >
                   <div>

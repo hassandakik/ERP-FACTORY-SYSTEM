@@ -16,18 +16,27 @@ const requireFile = (file) => {
 const translator = requireFile("client/src/components/ApplicationInterfaceTranslator.tsx");
 const audit = requireFile("scripts/audit-i18n.mjs");
 const backendAggregator = requireFile("client/src/i18n/backendMessagesPhase7Translations.ts");
-const backendPart9 = requireFile("client/src/i18n/backendMessagesPhase7Translations.part9.ts");
-const backendPart10 = requireFile("client/src/i18n/backendMessagesPhase7Translations.part10.ts");
-const backendPart11 = requireFile("client/src/i18n/backendMessagesPhase7Translations.part11.ts");
-const backendPart12 = requireFile("client/src/i18n/backendMessagesPhase7Translations.part12.ts");
-const backendPart13 = requireFile("client/src/i18n/backendMessagesPhase7Translations.part13.ts");
+// Each bundle's reviewed entries live in one JSON data file under client/src/i18n/data/.
+const dataFileOf = (aggregator) => aggregator.replace(/\/(\w+Translations)\.ts$/, "/data/$1.json");
+const readEntries = (file) => {
+  const source = requireFile(file);
+  if (!source) return [];
+  try {
+    const entries = JSON.parse(source);
+    return Array.isArray(entries) ? entries : [];
+  } catch (error) {
+    failures.push(`Unreadable translation data file: ${file} (${error.message})`);
+    return [];
+  }
+};
+const backendData = "client/src/i18n/data/backendMessagesPhase7Translations.json";
+const backendEntries = readEntries(backendData);
 
 const bundles = [
   {
     phase: 4,
     name: "Supplier Partner",
     aggregator: "client/src/i18n/supplierPartnerPhase4Translations.ts",
-    parts: 4,
     translatorImport: "translatePhase4SupplierPartnerText",
     test: "tests/phase4-supplier-partner-translations.test.ts",
     expectedCount: 251,
@@ -36,7 +45,6 @@ const bundles = [
     phase: 5,
     name: "Properties and Rentals",
     aggregator: "client/src/i18n/propertiesRentalsPhase5Translations.ts",
-    parts: 3,
     translatorImport: "translatePhase5PropertiesRentalsText",
     test: "tests/phase5-properties-rentals-translations.test.ts",
     expectedCount: 186,
@@ -45,7 +53,6 @@ const bundles = [
     phase: 6,
     name: "Reports and Exports",
     aggregator: "client/src/i18n/reportsExportsPhase6Translations.ts",
-    parts: 5,
     translatorImport: "translatePhase6ReportsExportsText",
     test: "tests/phase6-reports-exports-translations.test.ts",
     expectedCount: 262,
@@ -54,7 +61,6 @@ const bundles = [
     phase: 7,
     name: "Backend Messages",
     aggregator: "client/src/i18n/backendMessagesPhase7Translations.ts",
-    parts: 13,
     translatorImport: "translatePhase7BackendMessageText",
     test: "tests/phase7-backend-messages-translations.test.ts",
     // 697 + the two Phase 9 release-ratchet messages ("Service temporarily
@@ -66,14 +72,12 @@ const bundles = [
 for (const bundle of bundles) {
   const source = requireFile(bundle.aggregator);
   const test = requireFile(bundle.test);
-  const base = bundle.aggregator.replace(/Translations\.ts$/, "Translations");
-
-  for (let part = 1; part <= bundle.parts; part += 1) {
-    const partFile = `${base}.part${part}.ts`;
-    requireFile(partFile);
-    if (!source.includes(`.part${part}`)) {
-      failures.push(`${bundle.name} aggregator is not wired to part ${part}`);
-    }
+  const dataFile = dataFileOf(bundle.aggregator);
+  if (readEntries(dataFile).length === 0) {
+    failures.push(`${bundle.name} data file has no reviewed entries: ${dataFile}`);
+  }
+  if (!source.includes(`from "./${dataFile.slice(dataFile.indexOf("data/"))}"`)) {
+    failures.push(`${bundle.name} aggregator is not wired to ${dataFile}`);
   }
 
   if (!translator.includes(bundle.translatorImport)) {
@@ -103,10 +107,8 @@ for (const protectedToken of [
 }
 
 for (const token of [
-  'import { backendMessagesPhase7TranslationsPart9 }',
-  '...backendMessagesPhase7TranslationsPart9',
-  'import { backendMessagesPhase7TranslationsPart13 }',
-  '...backendMessagesPhase7TranslationsPart13',
+  'import backendMessagesPhase7TranslationData from "./data/backendMessagesPhase7Translations.json"',
+  "backendMessagesPhase7TranslationData as readonly Phase7BackendMessagesEntry[]",
   "MAX_NESTED_CAPTURE_DEPTH",
   "translateCapturedValue",
   "translateNormalizedValue",
@@ -117,35 +119,30 @@ for (const token of [
   }
 }
 
-for (const [part, source] of [
-  [10, backendPart10],
-  [11, backendPart11],
-  [12, backendPart12],
-  [13, backendPart13],
-]) {
-  if (!source.includes("export const backendMessagesPhase7TranslationsPart")) {
-    failures.push(`Backend Messages part ${part} does not export its reviewed translation bundle`);
-  }
+const isReviewedEntry = (entry) =>
+  entry && ["en", "ar", "fr"].every((language) => typeof entry[language] === "string" && entry[language].trim() !== "");
+if (backendEntries.length === 0 || !backendEntries.every(isReviewedEntry)) {
+  failures.push("Backend Messages data file does not hold a reviewed en/ar/fr translation bundle");
 }
 
-for (const token of [
-  'en: "start"',
-  'fr: "début"',
-  'en: "today"',
-  'fr: "aujourd’hui"',
-  'en: "(full history)"',
-  'fr: "(historique complet)"',
-  'en: "(${skipped.length} skipped)"',
-  'fr: "({0} ignorée(s))"',
+for (const [language, value] of [
+  ["en", "start"],
+  ["fr", "début"],
+  ["en", "today"],
+  ["fr", "aujourd’hui"],
+  ["en", "(full history)"],
+  ["fr", "(historique complet)"],
+  ["en", "(${skipped.length} skipped)"],
+  ["fr", "({0} ignorée(s))"],
 ]) {
-  if (!backendPart9.includes(token)) {
-    failures.push(`Backend fragment translation missing: ${token}`);
+  if (!backendEntries.some((entry) => entry?.[language] === value)) {
+    failures.push(`Backend fragment translation missing: ${language}: ${JSON.stringify(value)}`);
   }
 }
 
 for (const auditPart of [
-  '"client/src/i18n/reportsExportsPhase6Translations.part5.ts"',
-  '"client/src/i18n/backendMessagesPhase7Translations.part13.ts"',
+  '"client/src/i18n/data/reportsExportsPhase6Translations.json"',
+  '"client/src/i18n/data/backendMessagesPhase7Translations.json"',
 ]) {
   if (!audit.includes(auditPart)) {
     failures.push(`Multilingual audit coverage list is missing: ${auditPart}`);

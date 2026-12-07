@@ -5,6 +5,7 @@ import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import type { NetProfitStatementData } from "@/pages/analyticslegacy/typesTypes";
 import type { AppMode } from "@/lib/factoryApi";
+import { activationProps } from "@/lib/keyboardActivation";
 
 export function NetProfitRightPane({
   setActiveSection,
@@ -32,7 +33,7 @@ export function NetProfitRightPane({
         {/* Sales Accounts */}
         <div
           className="flex justify-between items-center p-3 cursor-pointer hover-elevate"
-          onClick={() => setActiveSection("sales")}
+          {...activationProps(() => setActiveSection("sales"))}
           data-testid="row-sales-accounts"
         >
           <span className="flex items-center gap-2">
@@ -45,7 +46,7 @@ export function NetProfitRightPane({
         {/* Closing Stock */}
         <div
           className={`flex justify-between items-center p-3 ${appMode !== "factory" ? "cursor-pointer hover-elevate" : ""}`}
-          onClick={() => appMode !== "factory" && navigate("/closing-stock-summary")}
+          {...activationProps(() => appMode !== "factory" && navigate("/closing-stock-summary"))}
           data-testid="row-closing-stock"
         >
           <span className="flex items-center gap-2">
@@ -78,7 +79,7 @@ export function NetProfitRightPane({
               <>
                 <div
                   className="flex justify-between items-center p-3 cursor-pointer hover-elevate"
-                  onClick={() => toggleNetProfitSection("indirectIncomes")}
+                  {...activationProps(() => toggleNetProfitSection("indirectIncomes"))}
                   data-testid="row-indirect-incomes"
                 >
                   <span className="flex items-center gap-2">
@@ -102,7 +103,7 @@ export function NetProfitRightPane({
                       <div
                         key={acc.id}
                         className="flex justify-between items-center px-6 py-2 text-sm text-muted-foreground cursor-pointer hover-elevate"
-                        onClick={() => window.open(`/ledger-monthly/${acc.id}`, "_blank")}
+                        {...activationProps(() => window.open(`/ledger-monthly/${acc.id}`, "_blank"))}
                         data-testid={`row-indirect-income-${acc.id}`}
                       >
                         <span className="flex items-center gap-2">

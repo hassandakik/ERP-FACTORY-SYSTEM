@@ -13,6 +13,7 @@ import { productMatchesSearch } from "@shared/factoryProductSearch";
 import { confirmAction } from "@/components/ConfirmHost";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
 import { labelled } from "./factoryA11yProps";
+import { activationProps } from "@/lib/keyboardActivation";
 
 const IMAGE_FILE_INPUT = {
   type: "file",
@@ -216,7 +217,7 @@ export default function BaleProductImages() {
               }}
               onDragLeave={() => setDragging(false)}
               onDrop={onDrop}
-              onClick={() => fileInputRef.current?.click()}
+              {...activationProps(() => fileInputRef.current?.click())}
               className={`cursor-pointer rounded-md border-2 border-dashed p-5 text-center transition-colors sm:p-8 ${
                 dragging ? "border-primary bg-primary/5" : "border-muted-foreground/30 hover:border-primary/50"
               }`}

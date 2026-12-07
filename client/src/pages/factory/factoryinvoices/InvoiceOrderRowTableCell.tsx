@@ -33,6 +33,7 @@ import {
 import { type InvoiceOrderRowProps } from "./InvoiceOrderRowParts";
 import { useInvoiceOrderRowState } from "./useInvoiceOrderRowState";
 import { labelled } from "../factoryA11yProps";
+import { StopRowActivation } from "@/components/StopRowActivation";
 
 export function InvoiceOrderRowTableCell({
   isAdmin,
@@ -61,7 +62,7 @@ export function InvoiceOrderRowTableCell({
   Pick<ReturnType<typeof useInvoiceOrderRowState>, "recordChangeReason" | "recordChanges">) {
   return (
     <TableCell>
-      <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+      <StopRowActivation className="flex items-center gap-1">
         <FactoryDocumentCompareButton kind="invoice" id={order.id} />
         <Button
           variant="ghost"
@@ -221,7 +222,7 @@ export function InvoiceOrderRowTableCell({
             </AlertDialogContent>
           </AlertDialog>
         )}
-      </div>
+      </StopRowActivation>
     </TableCell>
   );
 }

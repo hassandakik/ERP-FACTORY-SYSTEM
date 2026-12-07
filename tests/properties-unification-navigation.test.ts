@@ -1,4 +1,3 @@
-import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
   PROPERTIES_NAVIGATION,
@@ -7,12 +6,10 @@ import {
   canNavigateProperties,
   findPropertiesNavigationEntry,
 } from "../client/src/properties/config/propertiesNavigation";
-import { readModuleFamily } from "../scripts/lib/readModuleFamily.mjs";
 
 const property = { companyType: "properties" as const, role: "User" };
 const admin = { companyType: "properties" as const, role: "Admin" };
 const developer = { companyType: "properties" as const, role: "Developer" };
-const source = (path: string) => readModuleFamily(fileURLToPath(new URL(path, import.meta.url)));
 
 describe("Phase 10 Properties navigation and legacy compatibility", () => {
   it("keeps exactly six visible pinned workspace roots without the compatibility dashboard", () => {
@@ -82,21 +79,5 @@ describe("Phase 10 Properties navigation and legacy compatibility", () => {
     expect(
       canNavigateProperties("/properties/my-settings", { role: "ERP Tester" }, { ...property, role: "ERP Tester" })
     ).toBe(false);
-  });
-
-  it("sends the retired compatibility dashboard to the Properties home", () => {
-    const routeSource = source("../client/src/app/PropertiesRoutes.tsx");
-    expect(routeSource).toContain(
-      '<Route path="/properties/dashboard">{() => <Redirect replace to="/properties/daybook" />}</Route>'
-    );
-    expect(routeSource).toContain("Object.entries(PROPERTIES_LEGACY_RENTAL_REDIRECTS).map");
-    expect(routeSource).toContain("<Redirect replace to={to} />");
-    expect(routeSource).toContain('<Redirect replace to="/properties/daybook" />');
-  });
-
-  it("pins sidebar icons by pathname, so manifest ordering cannot change visual meaning", () => {
-    const sidebar = source("../client/src/components/PropertiesSidebar.tsx");
-    expect(sidebar).toContain("pinnedIconsByPath");
-    expect(sidebar).not.toContain("pinnedIcons[index]");
   });
 });

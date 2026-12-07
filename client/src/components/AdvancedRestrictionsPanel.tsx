@@ -20,6 +20,7 @@ import { Loader2, ChevronDown, ChevronRight, Shield, Info } from "lucide-react";
 import { PERMISSION_TYPE_LABELS, UNCONFIGURED_PERMISSIONS } from "@shared/permissionConfig";
 import { TYPE_ORDER, type AdvancedRestrictionsPanelProps } from "./AdvancedRestrictionsPanelHelpers";
 import { useAdvancedRestrictionsPanelState } from "./useAdvancedRestrictionsPanelState";
+import { StopRowActivation } from "@/components/StopRowActivation";
 
 export function AdvancedRestrictionsPanel({ role, companyId, companyName }: AdvancedRestrictionsPanelProps) {
   const {
@@ -128,7 +129,7 @@ export function AdvancedRestrictionsPanel({ role, companyId, companyName }: Adva
                     </Badge>
                   )}
                 </div>
-                <div className="flex gap-1" onClick={(e) => e.stopPropagation()}>
+                <StopRowActivation className="flex gap-1">
                   <Button
                     variant="ghost"
                     size="sm"
@@ -149,7 +150,7 @@ export function AdvancedRestrictionsPanel({ role, companyId, companyName }: Adva
                   >
                     {isNormal ? "Deny all" : "Allow all"}
                   </Button>
-                </div>
+                </StopRowActivation>
               </div>
             </CollapsibleTrigger>
 

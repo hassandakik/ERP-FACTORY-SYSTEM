@@ -3,6 +3,8 @@ import { Badge } from "@/components/ui/badge";
 import { formatStockGroupQuantity } from "./stockGroupOverviewHeaders";
 import { useStockGroupsViewState } from "./useStockGroupsViewState";
 import { StockGroupsViewSection, StockGroupsActionsBar } from "./StockGroupsViewHeader";
+import { activationProps } from "@/lib/keyboardActivation";
+import { StopRowActivation } from "@/components/StopRowActivation";
 
 export function StockGroupsViewContent({
   activeInventoryLoading,
@@ -150,7 +152,7 @@ export function StockGroupsViewContent({
                 <tr
                   key={g.groupId}
                   className="group cursor-pointer border-b border-border/70 transition-colors hover:bg-violet-50/70 dark:hover:bg-violet-500/10"
-                  onClick={() => openGroup(g)}
+                  {...activationProps(() => openGroup(g), { role: null })}
                   data-testid={`row-group-${g.groupId}`}
                 >
                   <td className="px-4 py-3 font-semibold">
@@ -184,9 +186,9 @@ export function StockGroupsViewContent({
                       <td className="px-4 py-3 text-right font-mono font-semibold">{formatAmount(g.totalValue)}</td>
                     </>
                   )}
-                  <td className="px-4 py-3 text-right" onClick={(e) => e.stopPropagation()}>
+                  <StopRowActivation className="px-4 py-3 text-right" as="td">
                     {groupExportMenu(g)}
-                  </td>
+                  </StopRowActivation>
                 </tr>
               ))}
             </tbody>

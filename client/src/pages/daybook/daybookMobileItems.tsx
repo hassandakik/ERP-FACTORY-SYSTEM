@@ -9,6 +9,7 @@ import { isVoucherMutationBlocked, voucherLockLabel } from "@/lib/migratedVouche
 import { Voucher } from "./types";
 import type { useBoundedTableRows } from "@/hooks/useBoundedTableRows";
 import type { DaybookTableProps } from "./daybookTableProps";
+import { activationProps } from "@/lib/keyboardActivation";
 
 function mobileVoucherDescription(voucher: Voucher, accountNameCache: DaybookTableProps["accountNameCache"]) {
   return (
@@ -185,9 +186,9 @@ export function buildDaybookMobileItems({
           {/* Left: badge + description */}
           <div
             className="flex-1 min-w-0 cursor-pointer"
-            onClick={() => {
+            {...activationProps(() => {
               if (!isDvPendingSync) handleView(voucher);
-            }}
+            })}
           >
             <div className="flex items-center gap-1.5 flex-wrap mb-0.5">
               <Badge {...getVoucherTypeBadge(voucher.voucherType)}>{voucher.voucherType}</Badge>

@@ -5,6 +5,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { cn } from "@/lib/utils";
 import { STATUS_LABELS } from "../utils";
 import type { useFactoryStockAllocationV5Model } from "../useFactoryStockAllocationV5Model";
+import { activationProps } from "@/lib/keyboardActivation";
 
 type Model = ReturnType<typeof useFactoryStockAllocationV5Model>;
 export function FactoryStockAllocationV5Dialog4({ model }: { model: Model }) {
@@ -74,7 +75,7 @@ export function FactoryStockAllocationV5Dialog4({ model }: { model: Model }) {
                         customerMismatch ? "opacity-50 cursor-not-allowed" : "cursor-pointer hover-elevate",
                         isSelected && "bg-primary/5"
                       )}
-                      onClick={() => {
+                      {...activationProps(() => {
                         if (customerMismatch) return;
                         setLinkSelected((prev) => {
                           const next = new Set(prev);
@@ -82,7 +83,7 @@ export function FactoryStockAllocationV5Dialog4({ model }: { model: Model }) {
                           else next.add(order.id);
                           return next;
                         });
-                      }}
+                      })}
                       data-testid={`row-unlinked-order-${order.id}`}
                     >
                       <div

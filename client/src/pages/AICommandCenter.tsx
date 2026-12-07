@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Bot, Loader2, Upload, Zap, Lightbulb } from "lucide-react";
 import { useAICommandCenterState } from "./useAICommandCenterState";
 import { AICommandCenterSection } from "./AICommandCenterSection";
+import { activationProps } from "@/lib/keyboardActivation";
 
 // ── Main Page ─────────────────────────────────────────────────────────────────
 export default function AICommandCenter() {
@@ -74,7 +75,7 @@ export default function AICommandCenter() {
                 {/* File upload */}
                 <div
                   className="border-2 border-dashed rounded-md px-4 py-3 text-center cursor-pointer hover-elevate transition-colors"
-                  onClick={() => fileRef.current?.click()}
+                  {...activationProps(() => fileRef.current?.click(), { role: null })}
                   data-testid="area-file-upload"
                 >
                   <Upload className="h-4 w-4 mx-auto mb-1 text-muted-foreground" />

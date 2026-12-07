@@ -4,6 +4,33 @@ import reactHooks from "eslint-plugin-react-hooks";
 import unusedImports from "eslint-plugin-unused-imports";
 import configPrettier from "eslint-config-prettier";
 
+// dangerouslySetInnerHTML parses its input as HTML, so a single hostile string
+// can break out of its element (XSS). Inline styles must go through <SafeStyle>
+// (text children = inert text node) instead.
+const noDangerouslySetInnerHTML = {
+  selector: "JSXAttribute[name.name='dangerouslySetInnerHTML']",
+  message:
+    "Do not use dangerouslySetInnerHTML. Render inline CSS with <SafeStyle css={...}/> from @/components/SafeStyle instead.",
+};
+
+// A click handler on a non-interactive element cannot be reached with the
+// keyboard. Use a <button type="button">, spread activationProps(onActivate)
+// from @/lib/keyboardActivation (Enter/Space + focus), or — for a wrapper that
+// only stops clicks reaching a clickable row — <StopRowActivation> from
+// @/components/StopRowActivation.
+const noClickOnlyStaticElement = {
+  selector:
+    "JSXOpeningElement[name.name=/^(div|span|tr|td|li|p|label|section|article|img)$/]:has(> JSXAttribute[name.name='onClick']):not(:has(> JSXAttribute[name.name='onKeyDown']))",
+  message:
+    'onClick on a non-interactive element is not keyboard accessible. Use <button type="button">, spread activationProps(onActivate) from @/lib/keyboardActivation, or wrap inner controls in <StopRowActivation> from @/components/StopRowActivation instead of a stopPropagation-only onClick.',
+};
+
+// Client .tsx files that a later block gives their own no-restricted-syntax
+// list must repeat noClickOnlyStaticElement there, since a later list replaces
+// this one for those files.
+const clientTsxFiles = ["client/src/**/*.tsx"];
+const clientTsxTestFiles = ["client/src/**/*.test.tsx"];
+
 export default tseslint.config(
   {
     // Warnings are not a separate tier here: every rule is an error. Inline
@@ -54,17 +81,8 @@ export default tseslint.config(
       "@typescript-eslint/no-empty-interface": "error",
       "@typescript-eslint/no-empty-object-type": "error",
       "@typescript-eslint/no-unsafe-function-type": "error",
-      // dangerouslySetInnerHTML parses its input as HTML, so a single hostile
-      // string can break out of its element (XSS). Inline styles must go
-      // through <SafeStyle> (text children = inert text node) instead.
-      "no-restricted-syntax": [
-        "error",
-        {
-          selector: "JSXAttribute[name.name='dangerouslySetInnerHTML']",
-          message:
-            "Do not use dangerouslySetInnerHTML. Render inline CSS with <SafeStyle css={...}/> from @/components/SafeStyle instead.",
-        },
-      ],
+      // See noDangerouslySetInnerHTML above.
+      "no-restricted-syntax": ["error", noDangerouslySetInnerHTML],
 
       // Type escapes are forbidden outright; scripts/audit-type-escapes.mjs
       // holds the same rule over files ESLint ignores.
@@ -119,6 +137,16 @@ export default tseslint.config(
     },
   },
   {
+    // Keyboard access for click handlers on non-interactive elements (see
+    // noClickOnlyStaticElement above). This list replaces the general one for
+    // client .tsx files, so it repeats the dangerouslySetInnerHTML entry.
+    files: clientTsxFiles,
+    ignores: clientTsxTestFiles,
+    rules: {
+      "no-restricted-syntax": ["error", noDangerouslySetInnerHTML, noClickOnlyStaticElement],
+    },
+  },
+  {
     // Report arithmetic in these money reports stays in decimal helpers. The
     // block replaces the general no-restricted-syntax list for these files, so
     // it repeats the dangerouslySetInnerHTML entry.
@@ -133,11 +161,7 @@ export default tseslint.config(
     rules: {
       "no-restricted-syntax": [
         "error",
-        {
-          selector: "JSXAttribute[name.name='dangerouslySetInnerHTML']",
-          message:
-            "Do not use dangerouslySetInnerHTML. Render inline CSS with <SafeStyle css={...}/> from @/components/SafeStyle instead.",
-        },
+        noDangerouslySetInnerHTML,
         {
           selector: "CallExpression[callee.name='parseFloat']",
           message: "Report arithmetic must not use binary floats; parse money with the decimal helpers.",
@@ -158,8 +182,8 @@ export default tseslint.config(
     // Live pages poll only as a visible-tab fallback (Performance Wave 1 request
     // churn): a background tab must not keep fetching. These pages already use
     // visibleTabInterval from @/lib/queryPolicies; a fixed interval would poll
-    // hidden tabs again. The block replaces the general no-restricted-syntax
-    // list for these files, so it repeats the dangerouslySetInnerHTML entry.
+    // hidden tabs again. The block replaces the general and client .tsx
+    // no-restricted-syntax lists for these files, so it repeats their entries.
     files: [
       "client/src/pages/ConflictCenter.tsx",
       "client/src/pages/dashboard/useDashboardData.ts",
@@ -182,11 +206,8 @@ export default tseslint.config(
     rules: {
       "no-restricted-syntax": [
         "error",
-        {
-          selector: "JSXAttribute[name.name='dangerouslySetInnerHTML']",
-          message:
-            "Do not use dangerouslySetInnerHTML. Render inline CSS with <SafeStyle css={...}/> from @/components/SafeStyle instead.",
-        },
+        noDangerouslySetInnerHTML,
+        noClickOnlyStaticElement,
         {
           selector:
             "Property[key.name='refetchInterval'] > :matches(Literal[raw=/^[0-9]/], BinaryExpression, ConditionalExpression > Literal[raw=/^[0-9]/])",
@@ -208,11 +229,7 @@ export default tseslint.config(
     rules: {
       "no-restricted-syntax": [
         "error",
-        {
-          selector: "JSXAttribute[name.name='dangerouslySetInnerHTML']",
-          message:
-            "Do not use dangerouslySetInnerHTML. Render inline CSS with <SafeStyle css={...}/> from @/components/SafeStyle instead.",
-        },
+        noDangerouslySetInnerHTML,
         {
           selector:
             "CallExpression[callee.object.name='app'][callee.property.name=/^(get|post|put|patch|delete|all|use)$/]",
@@ -267,15 +284,12 @@ export default tseslint.config(
       "client/src/pages/ItemMarketAnalysis.tsx",
     ],
     rules: {
-      // This list replaces the general no-restricted-syntax list for these
-      // files, so it repeats that list's dangerouslySetInnerHTML entry.
+      // This list replaces the general and client .tsx no-restricted-syntax
+      // lists for these files, so it repeats their entries.
       "no-restricted-syntax": [
         "error",
-        {
-          selector: "JSXAttribute[name.name='dangerouslySetInnerHTML']",
-          message:
-            "Do not use dangerouslySetInnerHTML. Render inline CSS with <SafeStyle css={...}/> from @/components/SafeStyle instead.",
-        },
+        noDangerouslySetInnerHTML,
+        noClickOnlyStaticElement,
         {
           selector: "ImportDeclaration[source.value='@/erp-core'] ~ ImportDeclaration[source.value='@/erp-core']",
           message: "Import the shared ERP core once per file.",

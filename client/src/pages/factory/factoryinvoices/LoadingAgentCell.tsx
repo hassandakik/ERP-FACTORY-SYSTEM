@@ -11,6 +11,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import type { CustomerOrder } from "./types";
 import type { EditableShippingField } from "./InvoiceOrderRow";
+import { StopRowActivation } from "@/components/StopRowActivation";
 
 /** Company-scoped reusable agents; never stored only in local component state. */
 export function LoadingAgentCell({
@@ -54,7 +55,7 @@ export function LoadingAgentCell({
   });
 
   return (
-    <div className="min-w-[150px]" onClick={(event) => event.stopPropagation()}>
+    <StopRowActivation className="min-w-[150px]">
       {creating ? (
         <form
           className="flex items-center gap-1"
@@ -107,6 +108,6 @@ export function LoadingAgentCell({
           </SelectContent>
         </Select>
       )}
-    </div>
+    </StopRowActivation>
   );
 }

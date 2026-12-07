@@ -15,79 +15,14 @@ const compatibilityTranslationFiles = [
   "client/src/i18n/sharedInterfaceTranslations.ts",
   "client/src/i18n/factoryDispatchTranslations.ts",
   "client/src/i18n/accountingDocumentTranslations.ts",
-  "client/src/i18n/sharedUiPhase3Translations.part1.ts",
-  "client/src/i18n/sharedUiPhase3Translations.part2.ts",
-  "client/src/i18n/sharedUiPhase3Translations.part3.ts",
-  "client/src/i18n/sharedUiPhase3Translations.part4.ts",
-  "client/src/i18n/sharedUiPhase3Translations.part5.ts",
-  "client/src/i18n/sharedUiPhase3Translations.part6.ts",
-  "client/src/i18n/sharedUiPhase3Translations.part7.ts",
-  "client/src/i18n/sharedUiPhase3Translations.part8.ts",
-  "client/src/i18n/phase3RemainingTranslations.part01.ts",
-  "client/src/i18n/phase3RemainingTranslations.part02.ts",
-  "client/src/i18n/phase3RemainingTranslations.part03.ts",
-  "client/src/i18n/phase3RemainingTranslations.part04.ts",
-  "client/src/i18n/phase3RemainingTranslations.part05.ts",
-  "client/src/i18n/phase3RemainingTranslations.part06.ts",
-  "client/src/i18n/phase3RemainingTranslations.part07.ts",
-  "client/src/i18n/phase3RemainingTranslations.part08.ts",
-  "client/src/i18n/phase3RemainingTranslations.part09.ts",
-  "client/src/i18n/phase3RemainingTranslations.part10.ts",
-  "client/src/i18n/phase3RemainingTranslations.part11.ts",
-  "client/src/i18n/phase3RemainingTranslations.part12.ts",
-  "client/src/i18n/phase3RemainingTranslations.part13.ts",
-  "client/src/i18n/phase3RemainingTranslations.part14.ts",
-  "client/src/i18n/phase3RemainingTranslations.part15.ts",
-  "client/src/i18n/phase3RemainingTranslations.part16.ts",
-  "client/src/i18n/phase3RemainingTranslations.part17.ts",
-  "client/src/i18n/phase3RemainingTranslations.part18.ts",
-  "client/src/i18n/phase3RemainingTranslations.part19.ts",
-  "client/src/i18n/phase3RemainingTranslations.part20.ts",
-  "client/src/i18n/phase3RemainingTranslations.part21.ts",
-  "client/src/i18n/phase3RemainingTranslations.part22.ts",
-  "client/src/i18n/phase3RemainingTranslations.part23.ts",
-  "client/src/i18n/phase3RemainingTranslations.part24.ts",
-  "client/src/i18n/phase3RemainingTranslations.part25.ts",
-  "client/src/i18n/phase3RemainingTranslations.part26.ts",
-  "client/src/i18n/phase3RemainingTranslations.part27.ts",
-  "client/src/i18n/phase3RemainingTranslations.part28.ts",
-  "client/src/i18n/phase3RemainingTranslations.part29.ts",
-  "client/src/i18n/phase3RemainingTranslations.part30.ts",
-  "client/src/i18n/phase3RemainingTranslations.part31.ts",
-  "client/src/i18n/phase3RemainingTranslations.part32.ts",
-  "client/src/i18n/phase3RemainingTranslations.part33.ts",
-  "client/src/i18n/phase3RemainingTranslations.part34.ts",
-  "client/src/i18n/phase3RemainingTranslations.part35.ts",
-  "client/src/i18n/phase3RemainingTranslations.part36.ts",
-  "client/src/i18n/phase3RemainingTranslations.part37.ts",
-  "client/src/i18n/phase3RemainingTranslations.part38.ts",
-  "client/src/i18n/phase3RemainingTranslations.part39.ts",
-  "client/src/i18n/supplierPartnerPhase4Translations.part1.ts",
-  "client/src/i18n/supplierPartnerPhase4Translations.part2.ts",
-  "client/src/i18n/supplierPartnerPhase4Translations.part3.ts",
-  "client/src/i18n/supplierPartnerPhase4Translations.part4.ts",
-  "client/src/i18n/propertiesRentalsPhase5Translations.part1.ts",
-  "client/src/i18n/propertiesRentalsPhase5Translations.part2.ts",
-  "client/src/i18n/propertiesRentalsPhase5Translations.part3.ts",
-  "client/src/i18n/reportsExportsPhase6Translations.part1.ts",
-  "client/src/i18n/reportsExportsPhase6Translations.part2.ts",
-  "client/src/i18n/reportsExportsPhase6Translations.part3.ts",
-  "client/src/i18n/reportsExportsPhase6Translations.part4.ts",
-  "client/src/i18n/reportsExportsPhase6Translations.part5.ts",
-  "client/src/i18n/reportsExportsPhase6Translations.part6.ts",
-  "client/src/i18n/backendMessagesPhase7Translations.part1.ts",
-  "client/src/i18n/backendMessagesPhase7Translations.part2.ts",
-  "client/src/i18n/backendMessagesPhase7Translations.part3.ts",
-  "client/src/i18n/backendMessagesPhase7Translations.part4.ts",
-  "client/src/i18n/backendMessagesPhase7Translations.part5.ts",
-  "client/src/i18n/backendMessagesPhase7Translations.part6.ts",
-  "client/src/i18n/backendMessagesPhase7Translations.part7.ts",
-  "client/src/i18n/backendMessagesPhase7Translations.part8.ts",
-  "client/src/i18n/backendMessagesPhase7Translations.part9.ts",
-  "client/src/i18n/backendMessagesPhase7Translations.part10.ts",
-  "client/src/i18n/backendMessagesPhase7Translations.part11.ts",
-  "client/src/i18n/backendMessagesPhase7Translations.part12.ts",
-  "client/src/i18n/backendMessagesPhase7Translations.part13.ts",
+  "client/src/i18n/data/sharedUiPhase3Translations.json",
+  "client/src/i18n/data/phase3RemainingTranslations.json",
+  "client/src/i18n/data/supplierPartnerPhase4Translations.json",
+  "client/src/i18n/data/propertiesRentalsPhase5Translations.json",
+  "client/src/i18n/data/reportsExportsPhase6Translations.json",
+  "client/src/i18n/data/backendMessagesPhase7Translations.json",
+  // Holds backendMessagesPhase7TypedCallbackAuditCompatibility, a source-level `en:` entry.
+  "client/src/i18n/backendMessagesPhase7Translations.ts",
   "client/src/i18n/currentMainSupplierPartnerTranslations.ts",
   "client/src/i18n/remoteSupportPhase4Translations.ts",
   "client/src/i18n/remoteSupportPhase5Translations.ts",
@@ -103,6 +38,7 @@ const compatibilityTranslationFiles = [
   "client/src/i18n/retailWave3Translations.ts",
   "client/src/i18n/retailFinancialTranslations.ts",
   "client/src/i18n/retailFashionTranslations.ts",
+  "client/src/i18n/data/wave8ReleaseTranslations.json",
   "client/src/i18n/retailSackWorkflowLabels.ts",
   "client/src/i18n/retailSackReportLabels.ts",
   "client/src/i18n/retailSackUiMessages.ts",
@@ -112,21 +48,12 @@ const compatibilityTranslationFiles = [
   "client/src/i18n/retailSackReceiptMessages.ts",
   "client/src/i18n/retailSackSalesMessages.ts",
   "client/src/i18n/retailSackSettlementMessages.ts",
-  "client/src/i18n/wave8ReleaseTranslations.part1.ts",
-  "client/src/i18n/wave8ReleaseTranslations.part2.ts",
-  "client/src/i18n/wave8ReleaseTranslations.part3.ts",
-  "client/src/i18n/wave8ReleaseTranslations.part4.ts",
   "client/src/i18n/payrollUiTranslations.ts",
   "client/src/i18n/supplierProfitReconciliationTranslations.ts",
   "client/src/i18n/reportBuilderTranslations.ts",
   "client/src/i18n/intercompanyContainerTradingTranslations.ts",
   "client/src/i18n/intercompanyContainerTradingTranslations.backend.ts",
-  "client/src/i18n/mainCatchUpTranslations.part1.ts",
-  "client/src/i18n/mainCatchUpTranslations.part2.ts",
-  "client/src/i18n/mainCatchUpTranslations.part3.ts",
-  "client/src/i18n/mainCatchUpTranslations.part4.ts",
-  "client/src/i18n/mainCatchUpTranslations.part5.ts",
-  "client/src/i18n/mainCatchUpTranslations.part6.ts",
+  "client/src/i18n/data/mainCatchUpTranslations.json",
 ];
 
 const reviewedTechnicalValues = new Set([
@@ -286,11 +213,26 @@ function decodeCompatibilityValue(quote, rawValue) {
   return rawValue.replace(/\\(["'`\\])/g, "$1");
 }
 
+function collectJsonEnglishValues(node, values) {
+  if (Array.isArray(node)) {
+    for (const item of node) collectJsonEnglishValues(item, values);
+  } else if (node && typeof node === "object") {
+    if (typeof node.en === "string") values.add(node.en.trim());
+    else for (const child of Object.values(node)) collectJsonEnglishValues(child, values);
+  }
+}
+
 function loadCompatibilityCoveredValues() {
   const values = new Set();
   for (const file of compatibilityTranslationFiles) {
     if (!fs.existsSync(file)) continue;
     const source = fs.readFileSync(file, "utf8");
+    // Translation data files hold {en, ar, fr} entries as JSON (an array, or an
+    // object of named arrays); their English values are covered as stored.
+    if (file.endsWith(".json")) {
+      collectJsonEnglishValues(JSON.parse(source), values);
+      continue;
+    }
     for (const match of source.matchAll(/\ben\s*:\s*(["'`])((?:\\.|(?!\1).)*)\1/g)) {
       values.add(decodeCompatibilityValue(match[1], match[2]).trim());
     }

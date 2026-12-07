@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ChevronDown, Search, X } from "lucide-react";
 import { useState } from "react";
+import { activationProps } from "@/lib/keyboardActivation";
 
 export interface MultiOption {
   label: string;
@@ -85,7 +86,7 @@ export function MultiFilterSelect({
                 {opt.dividerBefore && <div className="border-t my-1" />}
                 <div
                   className="flex items-center gap-2 px-2 py-1.5 rounded-xs cursor-pointer hover-elevate text-xs"
-                  onClick={() => toggle(opt.value)}
+                  {...activationProps(() => toggle(opt.value), { role: null })}
                 >
                   <Checkbox
                     checked={selected.includes(opt.value)}

@@ -3,6 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { FileText, ChevronRight } from "lucide-react";
 import { StatementResponse } from "./factorySupplierTypes";
+import { activationProps } from "@/lib/keyboardActivation";
 
 interface LinkedSupplierExposureProps {
   statementData: StatementResponse;
@@ -42,7 +43,7 @@ export function LinkedSupplierExposure({
     <div className="rounded-xl border overflow-hidden">
       <div
         className="flex items-center justify-between gap-2 px-4 py-3 border-b bg-muted/20 cursor-pointer hover-elevate"
-        onClick={() => toggleStmtSection("linkedSuppliers")}
+        {...activationProps(() => toggleStmtSection("linkedSuppliers"), { role: null })}
       >
         <span className="flex items-center gap-2 flex-1">
           <span className="text-sm font-semibold">Linked Supplier Exposure</span>

@@ -6,6 +6,7 @@ import { ChevronRight, FolderOpen, Layers } from "lucide-react";
 import { formatNumber } from "@/lib/formatNumber";
 import type { CombinedRow, StockGroupSummary } from "./CombinedInventoryTypes";
 import { EmptyState } from "@/components/ui/page-state";
+import { activationProps } from "@/lib/keyboardActivation";
 
 export function GroupsView({
   groups,
@@ -34,7 +35,7 @@ export function GroupsView({
         <div
           key={g.stockGroupId ?? "__null__"}
           className="bg-card border rounded-xl p-4 flex items-center gap-4 cursor-pointer hover-elevate"
-          onClick={() => onSelectGroup(g.stockGroupId)}
+          {...activationProps(() => onSelectGroup(g.stockGroupId))}
           data-testid={`row-group-${g.stockGroupId ?? "null"}`}
         >
           {/* Icon */}

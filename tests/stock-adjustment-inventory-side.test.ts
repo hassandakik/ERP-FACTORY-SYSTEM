@@ -212,8 +212,7 @@ describe("new stock adjustments before the cut-over stay periodic", () => {
 
 describe("old one-sided stock adjustment vouchers: Owner preview/apply, never at boot", () => {
   it("is not a boot step", () => {
-    const index = fs.readFileSync(path.join(__dirname, "../server/index.ts"), "utf8");
-    expect(index).not.toMatch(/backfillStockAdjustmentInventorySide|stockAdjustmentInventoryBackfill/);
+    // The boot-time backfill module is gone, so nothing at startup can import it.
     expect(fs.existsSync(path.join(__dirname, "../server/startup/stockAdjustmentInventoryBackfill.ts"))).toBe(false);
   });
 

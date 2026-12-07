@@ -6,6 +6,8 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { ArrowRight, ExternalLink, Pencil } from "lucide-react";
 import { ErpListTable } from "@/erp-core";
 import { useStockTransfersState } from "./useStockTransfersState";
+import { activationProps } from "@/lib/keyboardActivation";
+import { StopRowActivation } from "@/components/StopRowActivation";
 
 export function StockTransfersContent({
   filtered,
@@ -105,7 +107,7 @@ export function StockTransfersContent({
                     </TableCell>
                   )}
                   <TableCell className="text-right">
-                    <div className="flex items-center justify-end gap-1" onClick={(e) => e.stopPropagation()}>
+                    <StopRowActivation className="flex items-center justify-end gap-1">
                       {recordChanges.allowed && (
                         <Button
                           size="icon"
@@ -126,7 +128,7 @@ export function StockTransfersContent({
                       >
                         <ExternalLink className="h-3.5 w-3.5" />
                       </Button>
-                    </div>
+                    </StopRowActivation>
                   </TableCell>
                 </TableRow>
               ))}
@@ -141,7 +143,7 @@ export function StockTransfersContent({
           <div
             key={t.transferId}
             className="border rounded-xl p-3 cursor-pointer"
-            onClick={() => openVoucher(t.voucherId)}
+            {...activationProps(() => openVoucher(t.voucherId), { role: null })}
             data-testid={`card-transfer-${t.transferId}`}
           >
             <div className="flex items-start justify-between gap-2">
@@ -179,7 +181,7 @@ export function StockTransfersContent({
                   {(t.stockItemNames ?? []).join(", ")}
                   {!hideVoucherNotes && t.notes && <span className="ml-1 italic">{t.notes}</span>}
                 </div>
-                <div className="flex items-center gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
+                <StopRowActivation className="flex items-center gap-1 shrink-0">
                   {recordChanges.allowed && (
                     <Button
                       size="icon"
@@ -200,11 +202,11 @@ export function StockTransfersContent({
                   >
                     <ExternalLink className="h-3.5 w-3.5" />
                   </Button>
-                </div>
+                </StopRowActivation>
               </div>
             )}
             {(t.stockItemNames ?? []).length === 0 && (hideVoucherNotes || !t.notes) && (
-              <div className="mt-2 flex justify-end" onClick={(e) => e.stopPropagation()}>
+              <StopRowActivation className="mt-2 flex justify-end">
                 <div className="flex items-center gap-1">
                   {recordChanges.allowed && (
                     <Button
@@ -227,7 +229,7 @@ export function StockTransfersContent({
                     <ExternalLink className="h-3.5 w-3.5" />
                   </Button>
                 </div>
-              </div>
+              </StopRowActivation>
             )}
           </div>
         ))}

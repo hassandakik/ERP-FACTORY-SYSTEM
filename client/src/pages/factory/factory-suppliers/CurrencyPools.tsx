@@ -47,12 +47,13 @@ export function CurrencyPools({
   return (
     <div className="rounded-xl border overflow-hidden">
       <div className="flex items-center justify-between gap-2 flex-wrap px-4 py-3 border-b bg-muted/20">
-        <span
-          className="flex items-center gap-2 cursor-pointer hover-elevate rounded-sm px-1 py-0.5 flex-1"
+        <button
+          type="button"
+          className="flex items-center gap-2 cursor-pointer hover-elevate rounded-sm px-1 py-0.5 flex-1 text-left"
           onClick={() => toggleStmtSection("currencyPools")}
         >
           <span className="text-sm font-semibold">Currency Pools</span>
-        </span>
+        </button>
         {canRecordFxTransfer &&
           statementData.currencyGroups.some(
             (g) => g.currencyCode !== "USD" && (parseFloat(g.netPayable) > 0 || parseFloat(g.totalCommission) > 0)
@@ -88,28 +89,7 @@ export function CurrencyPools({
         <div>
           <div className="table-responsive">
             <Table mobileLayout="cards">
-              <TableHeader className="sticky top-0 z-30">
-                <TableRow className="bg-muted border-b-2 border-border/60 hover:bg-muted">
-                  <TableHead className="text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
-                    Currency
-                  </TableHead>
-                  <TableHead className="text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
-                    Containers
-                  </TableHead>
-                  <TableHead className="text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
-                    Total Weight
-                  </TableHead>
-                  <TableHead className="text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
-                    Gross Value
-                  </TableHead>
-                  <TableHead className="text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
-                    Commission
-                  </TableHead>
-                  <TableHead className="text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
-                    Net Payable
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
+              <CurrencyPoolsTableHeader />
               <TableBody>
                 {statementData.currencyGroups.map((group) => {
                   const hasFreight = parseFloat(group.totalFreight || "0") > 0.005;
@@ -273,5 +253,32 @@ export function CurrencyPools({
         </div>
       )}
     </div>
+  );
+}
+
+function CurrencyPoolsTableHeader() {
+  return (
+    <TableHeader className="sticky top-0 z-30">
+      <TableRow className="bg-muted border-b-2 border-border/60 hover:bg-muted">
+        <TableHead className="text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
+          Currency
+        </TableHead>
+        <TableHead className="text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
+          Containers
+        </TableHead>
+        <TableHead className="text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
+          Total Weight
+        </TableHead>
+        <TableHead className="text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
+          Gross Value
+        </TableHead>
+        <TableHead className="text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
+          Commission
+        </TableHead>
+        <TableHead className="text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
+          Net Payable
+        </TableHead>
+      </TableRow>
+    </TableHeader>
   );
 }

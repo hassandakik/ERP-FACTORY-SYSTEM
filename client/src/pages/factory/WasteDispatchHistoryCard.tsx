@@ -8,6 +8,7 @@ import { fmt, fmtKg } from "./wastedispatch/utils";
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import { useWasteDispatchState } from "./useWasteDispatchState";
 import { EmptyState } from "@/components/ui/page-state";
+import { activationProps } from "@/lib/keyboardActivation";
 
 export function WasteDispatchHistoryCard({
   expandedHistoryIds,
@@ -52,7 +53,7 @@ export function WasteDispatchHistoryCard({
                 <div key={d.id}>
                   <div
                     className="flex items-center justify-between px-4 py-2.5 hover-elevate cursor-pointer"
-                    onClick={() => toggleHistoryItem(d.id)}
+                    {...activationProps(() => toggleHistoryItem(d.id), { role: null })}
                     data-testid={`row-dispatch-${d.id}`}
                   >
                     <div className="flex items-center gap-2">

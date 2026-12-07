@@ -1,6 +1,7 @@
 import type { DragEvent } from "react";
 import { ArrowDown, ArrowUp, GripVertical } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { StopRowActivation } from "@/components/StopRowActivation";
 
 export interface InlineOrderActions {
   canArrange: boolean;
@@ -25,7 +26,7 @@ export function InlineOrderButtons({
   const index = siblingKeys.indexOf(nodeKey);
   if (index < 0) return null;
   return (
-    <span className="inline-flex items-center shrink-0" onClick={(event) => event.stopPropagation()}>
+    <StopRowActivation className="inline-flex items-center shrink-0" as="span">
       <GripVertical className="h-3.5 w-3.5 text-muted-foreground hidden sm:block" />
       <Button
         type="button"
@@ -49,7 +50,7 @@ export function InlineOrderButtons({
       >
         <ArrowDown className="h-3.5 w-3.5" />
       </Button>
-    </span>
+    </StopRowActivation>
   );
 }
 

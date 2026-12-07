@@ -32,7 +32,19 @@ const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "
 // only looked in tests/.
 const TEST_ROOTS = ["tests", "server", "client", "shared"];
 const TEST_EXTENSIONS = [".test.ts", ".test.tsx"];
-const SOURCE_PATH_PATTERN = /["'`]((?:server|client|shared|scripts)\/[^"'`\s]+\.(?:ts|tsx|mjs|cjs|js|jsx))["'`]/g;
+// A leading ../ is allowed: tests/ui files read "../../client/src/...".
+const SOURCE_PATH_PATTERN =
+  /["'`](?:\.\.\/)*((?:server|client|shared|scripts)\/[^"'`\s]+\.(?:ts|tsx|mjs|cjs|js|jsx))["'`]/g;
+// A test that builds the path from a directory and a name pins source just as
+// surely: `client/src/pages/factory/${name}` or join(root, "client/src", name).
+// Such a directory is recorded as `<dir>/*`.
+const SOURCE_DIRECTORY_PATTERN =
+  /["'`](?:\.\.\/)*((?:server|client|shared)\/[^"'`\s$]*?)\/?(?:\$\{|["'`]\s*,\s*(?!["'`]utf-?8["'`])[A-Za-z_`])/g;
+// ...or from path segments: join(root, "server", "services", name).
+const SOURCE_SEGMENTS_PATTERN = /["'`](server|client|shared)["'`]\s*,\s*["'`]([A-Za-z][\w.-]*)["'`]/g;
+// A directory pin is source only when the test does not name a non-source file
+// type it reads from that directory (stylesheets, SQL, JSON are structural).
+const NON_SOURCE_READ_PATTERN = /\.(?:css|sql|json|sh|ya?ml|md|html)\b/;
 const CONFIG_PATH_PATTERN = /["'`](config\/[^"'`\s]+\.json)["'`]/g;
 // Colocated tests read the file they pin with a path relative to themselves —
 // `readFileSync(new URL("./routes.ts", import.meta.url))` — which the
@@ -92,12 +104,22 @@ export function auditSourceTextAssertions() {
     const source = fs.readFileSync(path.join(projectRoot, testFile), "utf8");
     if (!READS_FILE_PATTERN.test(source)) continue;
 
+    // Module specifiers name code the test runs, not text it reads.
+    const readable = source
+      .replace(/\bimport\s[^;]*?\sfrom\s*["'`][^"'`]+["'`]/g, "")
+      .replace(/\b(?:import|require|vi\.mock|vi\.doMock|vi\.importActual)\s*(?:<[^>]*>)?\(\s*["'`][^"'`]+["'`]/g, "");
     const testDirectory = path.posix.dirname(testFile);
-    const relativePins = matchAll(source, RELATIVE_SOURCE_PATTERN).map((relative) =>
+    const relativePins = matchAll(readable, RELATIVE_SOURCE_PATTERN).map((relative) =>
       path.posix.normalize(path.posix.join(testDirectory, relative))
     );
+    const directoryPins = NON_SOURCE_READ_PATTERN.test(source)
+      ? []
+      : [
+          ...matchAll(readable, SOURCE_DIRECTORY_PATTERN),
+          ...[...readable.matchAll(SOURCE_SEGMENTS_PATTERN)].map((match) => `${match[1]}/${match[2]}`),
+        ].map((directory) => `${directory}/*`);
     const pinnedSources = [
-      ...new Set([...matchAll(source, SOURCE_PATH_PATTERN), ...relativePins]),
+      ...new Set([...matchAll(readable, SOURCE_PATH_PATTERN), ...relativePins, ...directoryPins]),
     ].sort();
     const pinnedConfigs = [...new Set(matchAll(source, CONFIG_PATH_PATTERN))].sort();
     const textAssertions = countMatches(source, TEXT_ASSERTION_PATTERN);

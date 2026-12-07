@@ -11,6 +11,7 @@ import type { FactoryLocationInventoryModel } from "./FactoryLocationInventoryPr
 import type { useFactoryMhdView } from "@/hooks/use-factory-mhd-view";
 import type { createFactoryLocationProductRenderers } from "./FactoryLocationInventoryProductRenderers";
 import type { createFactoryLocationProductMetrics } from "./factorylocationinventory/productMetrics";
+import { activationProps } from "@/lib/keyboardActivation";
 
 export function FactoryLocationInventoryProductToolbar({
   inventory,
@@ -87,7 +88,7 @@ export function FactoryLocationInventoryProductToolbar({
             <div className="max-h-64 overflow-y-auto">
               <div
                 className="flex items-center gap-2 px-2 py-1.5 rounded-xs cursor-pointer hover-elevate text-xs"
-                onClick={() => inventory.setCategoryFilter([])}
+                {...activationProps(() => inventory.setCategoryFilter([]), { role: null })}
                 data-testid="badge-category-all"
               >
                 <Checkbox
@@ -99,28 +100,12 @@ export function FactoryLocationInventoryProductToolbar({
               </div>
               <div className="border-t my-1" />
               {matchingCategoryNames.map((name) => (
-                <div
+                <CategoryFilterOption
                   key={name}
-                  className="flex items-center gap-2 px-2 py-1.5 rounded-xs cursor-pointer hover-elevate text-xs"
-                  onClick={() =>
-                    inventory.setCategoryFilter((prev) =>
-                      prev.includes(name) ? prev.filter((c) => c !== name) : [...prev, name]
-                    )
-                  }
-                  data-testid={`badge-category-${name}`}
-                >
-                  <Checkbox
-                    checked={inventory.categoryFilter.includes(name)}
-                    onClick={(event) => event.stopPropagation()}
-                    onCheckedChange={() =>
-                      inventory.setCategoryFilter((prev) =>
-                        prev.includes(name) ? prev.filter((c) => c !== name) : [...prev, name]
-                      )
-                    }
-                    className="h-3 w-3 shrink-0"
-                  />
-                  <span className="truncate">{name}</span>
-                </div>
+                  name={name}
+                  checked={inventory.categoryFilter.includes(name)}
+                  setCategoryFilter={inventory.setCategoryFilter}
+                />
               ))}
               {matchingCategoryNames.length === 0 && (
                 <p className="px-2 py-3 text-xs text-muted-foreground text-center">No matching categories</p>
@@ -222,6 +207,34 @@ export function FactoryLocationInventoryProductToolbar({
           </PopoverContent>
         </Popover>
       </div>
+    </div>
+  );
+}
+
+function CategoryFilterOption({
+  name,
+  checked,
+  setCategoryFilter,
+}: {
+  name: string;
+  checked: boolean;
+  setCategoryFilter: FactoryLocationInventoryModel["setCategoryFilter"];
+}) {
+  const toggle = () =>
+    setCategoryFilter((prev) => (prev.includes(name) ? prev.filter((c) => c !== name) : [...prev, name]));
+  return (
+    <div
+      className="flex items-center gap-2 px-2 py-1.5 rounded-xs cursor-pointer hover-elevate text-xs"
+      {...activationProps(toggle, { role: null })}
+      data-testid={`badge-category-${name}`}
+    >
+      <Checkbox
+        checked={checked}
+        onClick={(event) => event.stopPropagation()}
+        onCheckedChange={toggle}
+        className="h-3 w-3 shrink-0"
+      />
+      <span className="truncate">{name}</span>
     </div>
   );
 }

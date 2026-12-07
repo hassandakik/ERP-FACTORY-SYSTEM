@@ -9,6 +9,7 @@ import { fetchHistoryBales } from "../optimizedData";
 import { fmt, fmtKg } from "../utils";
 import type { useWasteDispatchModel } from "../useWasteDispatchModel";
 import type { HistoryBale } from "../optimizedTypes";
+import { activationProps } from "@/lib/keyboardActivation";
 
 export type WasteDispatchModel = ReturnType<typeof useWasteDispatchModel>;
 
@@ -57,9 +58,12 @@ export function DispatchHistoryItem({
     <div ref={itemRef}>
       <div
         className={`flex flex-wrap items-center justify-between gap-2 px-4 transition-colors hover:bg-orange-50/60 dark:hover:bg-slate-800/65 ${isDetailed ? "py-3" : "py-2.5 cursor-pointer"}`}
-        onClick={() => {
-          if (!isDetailed) toggleHistoryItem(dispatch.id);
-        }}
+        {...activationProps(
+          () => {
+            if (!isDetailed) toggleHistoryItem(dispatch.id);
+          },
+          { role: null }
+        )}
         data-testid={`row-dispatch-${dispatch.id}`}
       >
         {/* The row toggles on click; this button gives keyboard and screen-reader users the same toggle. */}
@@ -126,31 +130,37 @@ export function DispatchHistoryItem({
           ) : bales.length === 0 ? (
             <p className="text-xs text-muted-foreground">No bale details available.</p>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="mt-1 w-full min-w-[420px] border-collapse text-xs">
-                <thead>
-                  <tr className="border-b">
-                    <th className="py-1.5 text-left">Reference</th>
-                    <th className="py-1.5 text-left">Product</th>
-                    <th className="py-1.5 text-right">Weight (kg)</th>
-                    <th className="py-1.5 text-right">Cost W/O</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {bales.map((bale) => (
-                    <tr key={bale.id} className="border-b border-border/40 last:border-0">
-                      <td className="py-1 font-mono text-primary">{bale.referenceNumber}</td>
-                      <td className="py-1">{bale.productName}</td>
-                      <td className="py-1 text-right">{fmtKg(Number(bale.weightKg || 0))}</td>
-                      <td className="py-1 text-right">{fmt(Number(bale.totalCost || 0))}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <HistoryBaleTable bales={bales} />
           )}
         </div>
       )}
+    </div>
+  );
+}
+
+function HistoryBaleTable({ bales }: { bales: HistoryBale[] }) {
+  return (
+    <div className="overflow-x-auto">
+      <table className="mt-1 w-full min-w-[420px] border-collapse text-xs">
+        <thead>
+          <tr className="border-b">
+            <th className="py-1.5 text-left">Reference</th>
+            <th className="py-1.5 text-left">Product</th>
+            <th className="py-1.5 text-right">Weight (kg)</th>
+            <th className="py-1.5 text-right">Cost W/O</th>
+          </tr>
+        </thead>
+        <tbody>
+          {bales.map((bale) => (
+            <tr key={bale.id} className="border-b border-border/40 last:border-0">
+              <td className="py-1 font-mono text-primary">{bale.referenceNumber}</td>
+              <td className="py-1">{bale.productName}</td>
+              <td className="py-1 text-right">{fmtKg(Number(bale.weightKg || 0))}</td>
+              <td className="py-1 text-right">{fmt(Number(bale.totalCost || 0))}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }

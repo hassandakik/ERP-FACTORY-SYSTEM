@@ -15,6 +15,7 @@ import { TableCell, TableRow } from "@/components/ui/table";
 import { StatusBadge } from "@/components/StatusBadge";
 import { getAvatarColor, getInitials } from "../factoryworkers/utils";
 import type { PeopleKpiCard } from "./PeopleRosterParts";
+import { StopRowActivation } from "@/components/StopRowActivation";
 export {
   PEOPLE_TABLE_HEAD_CLASS,
   PeopleRosterToolbar,
@@ -131,10 +132,7 @@ export function PeopleRowActions({
   testIdSuffix: { edit: string; end: string; reactivate: string };
 }) {
   return (
-    <div
-      className="flex items-center justify-end gap-1 opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 touch:opacity-100"
-      onClick={(event) => event.stopPropagation()}
-    >
+    <StopRowActivation className="flex items-center justify-end gap-1 opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 touch:opacity-100">
       <Button
         size="icon"
         variant="ghost"
@@ -169,7 +167,7 @@ export function PeopleRowActions({
           <UserCheck className="h-3.5 w-3.5 text-emerald-600" />
         </Button>
       )}
-    </div>
+    </StopRowActivation>
   );
 }
 

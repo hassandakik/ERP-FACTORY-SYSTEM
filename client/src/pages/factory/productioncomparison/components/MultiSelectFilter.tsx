@@ -53,36 +53,36 @@ export function MultiSelectFilter({
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <button
-          type="button"
-          data-testid={testId}
-          className={cn(
-            "inline-flex items-center justify-between gap-2 rounded-md border bg-background px-3 py-2 text-sm shadow-xs hover:bg-accent transition-colors min-w-[140px]",
-            selected.length > 0 && "border-primary/50",
-            className
-          )}
-        >
-          <span className="truncate">{label}</span>
-          <div className="flex items-center gap-1 shrink-0">
-            {selected.length > 0 && (
-              // A pointer shortcut only: a control nested in the trigger button cannot be focused or named,
-              // so keyboard and screen-reader users clear by unticking the options in the list.
-              <span
-                aria-hidden="true"
-                className="rounded-full hover:bg-muted p-0.5"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onChange([]);
-                }}
-              >
-                <X className="h-3 w-3 text-muted-foreground" />
-              </span>
+      {/* The clear control sits over the trigger rather than inside it: a button may not contain another. */}
+      <div className={cn("relative inline-flex", className)}>
+        <PopoverTrigger asChild>
+          <button
+            type="button"
+            data-testid={testId}
+            className={cn(
+              "inline-flex w-full items-center justify-between gap-2 rounded-md border bg-background px-3 py-2 text-sm shadow-xs hover:bg-accent transition-colors min-w-[140px]",
+              selected.length > 0 && "border-primary/50"
             )}
-            <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
-          </div>
-        </button>
-      </PopoverTrigger>
+          >
+            <span className="truncate">{label}</span>
+            <div className="flex items-center gap-1 shrink-0">
+              {/* Keeps room for the clear button laid over this spot. */}
+              {selected.length > 0 && <span aria-hidden="true" className="h-4 w-4" />}
+              <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
+            </div>
+          </button>
+        </PopoverTrigger>
+        {selected.length > 0 && (
+          <button
+            type="button"
+            aria-label={`Clear ${placeholder.toLowerCase()}`}
+            className="absolute right-[30px] top-1/2 -translate-y-1/2 rounded-full hover:bg-muted p-0.5"
+            onClick={() => onChange([])}
+          >
+            <X className="h-3 w-3 text-muted-foreground" />
+          </button>
+        )}
+      </div>
       <PopoverContent className={cn("w-52 p-0", contentClassName)} align="start" aria-label={placeholder}>
         <Command>
           <CommandInput placeholder={`Search ${placeholder.toLowerCase()}…`} />

@@ -6,6 +6,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Check, X, Pencil, RefreshCw } from "lucide-react";
 import { useFactoryPriceListState } from "./useFactoryPriceListState";
 import { formatUsd } from "@/lib/moneyDisplay";
+import { activationProps } from "@/lib/keyboardActivation";
 
 export function FactoryPriceListTable({
   categoryMap,
@@ -133,7 +134,7 @@ export function FactoryPriceListTable({
                 ) : (
                   <div
                     className={`flex items-center justify-end gap-2 group rounded-md px-2 py-1 ${recordChanges.allowed ? "cursor-pointer hover-elevate" : ""}`}
-                    onClick={() => handleStartEdit(product, "sellingPrice")}
+                    {...activationProps(() => handleStartEdit(product, "sellingPrice"))}
                     data-testid={`cell-selling-price-${product.id}`}
                   >
                     <span className={`font-mono font-medium ${sellingPrice > 0 ? "" : "text-muted-foreground"}`}>
@@ -187,7 +188,7 @@ export function FactoryPriceListTable({
                 ) : (
                   <div
                     className={`flex items-center justify-end gap-2 group rounded-md px-2 py-1 ${recordChanges.allowed ? "cursor-pointer hover-elevate" : ""}`}
-                    onClick={() => handleStartEdit(product, "productionPrice")}
+                    {...activationProps(() => handleStartEdit(product, "productionPrice"))}
                     data-testid={`cell-production-price-${product.id}`}
                   >
                     <span className={`font-mono text-sm text-muted-foreground`}>

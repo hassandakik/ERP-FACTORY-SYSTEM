@@ -13,6 +13,7 @@ import { useCombinedInventoryHeaderFilters } from "./useCombinedInventoryHeaderF
 import { useCombinedStockViewState } from "./useCombinedStockViewState";
 import { CombinedStockViewContent } from "./CombinedStockViewContent";
 import { CombinedStockExcelExport } from "./CombinedStockExcelExport";
+import { activationProps } from "@/lib/keyboardActivation";
 
 export function CombinedStockView(props: CombinedStockViewProps) {
   const { selectedCompany } = useCompany();
@@ -48,28 +49,14 @@ function CombinedStockViewScoped({
 
   return (
     <div className="space-y-4">
-      {/* Stats bar */}
       {!allInventoryLoading && filteredCombinedRows.length > 0 && (
-        <div className="flex flex-wrap gap-3 mb-4">
-          <div className="flex items-center gap-2 bg-muted/60 rounded-lg px-3 py-2">
-            <Package className="h-4 w-4 text-muted-foreground" />
-            <span className="text-sm font-semibold">{filteredCombinedRows.length.toLocaleString()}</span>
-            <span className="text-xs text-muted-foreground">Items</span>
-          </div>
-          <div className="flex items-center gap-2 bg-muted/60 rounded-lg px-3 py-2">
-            <Warehouse className="h-4 w-4 text-muted-foreground" />
-            <span className="text-sm font-semibold">{uniqueLocationNames.length.toLocaleString()}</span>
-            <span className="text-xs text-muted-foreground">Locations</span>
-          </div>
-          {!posUser && (
-            <div className="flex items-center gap-2 bg-primary/10 rounded-lg px-3 py-2">
-              <span className="text-sm font-semibold font-mono text-primary">
-                {formatAmount(filteredCombinedRows.reduce((s, r) => s + r.totalValue, 0))}
-              </span>
-              <span className="text-xs text-muted-foreground">{filtersActive ? "filtered value" : "total value"}</span>
-            </div>
-          )}
-        </div>
+        <CombinedStockStatsBar
+          rows={filteredCombinedRows}
+          locationCount={uniqueLocationNames.length}
+          posUser={posUser}
+          formatAmount={formatAmount}
+          filtersActive={filtersActive}
+        />
       )}
 
       <Card className="w-full">
@@ -155,11 +142,13 @@ function CombinedStockViewScoped({
                       <div
                         key={cat.id}
                         className="flex items-center gap-2 px-2 py-1.5 rounded-md hover-elevate cursor-pointer"
-                        onClick={() =>
-                          setAllStockCategoryFilter((prev) =>
-                            checked ? prev.filter((v) => v !== val) : [...prev, val]
-                          )
-                        }
+                        {...activationProps(
+                          () =>
+                            setAllStockCategoryFilter((prev) =>
+                              checked ? prev.filter((v) => v !== val) : [...prev, val]
+                            ),
+                          { role: null }
+                        )}
                       >
                         <Checkbox checked={checked} />
                         <span className="text-sm">{cat.name}</span>
@@ -235,6 +224,43 @@ function CombinedStockViewScoped({
           </div>
         )}
       </Card>
+    </div>
+  );
+}
+
+function CombinedStockStatsBar({
+  rows,
+  locationCount,
+  posUser,
+  formatAmount,
+  filtersActive,
+}: {
+  rows: readonly { totalValue: number }[];
+  locationCount: number;
+  posUser: CombinedStockViewProps["posUser"];
+  formatAmount: CombinedStockViewProps["formatAmount"];
+  filtersActive: boolean;
+}) {
+  return (
+    <div className="flex flex-wrap gap-3 mb-4">
+      <div className="flex items-center gap-2 bg-muted/60 rounded-lg px-3 py-2">
+        <Package className="h-4 w-4 text-muted-foreground" />
+        <span className="text-sm font-semibold">{rows.length.toLocaleString()}</span>
+        <span className="text-xs text-muted-foreground">Items</span>
+      </div>
+      <div className="flex items-center gap-2 bg-muted/60 rounded-lg px-3 py-2">
+        <Warehouse className="h-4 w-4 text-muted-foreground" />
+        <span className="text-sm font-semibold">{locationCount.toLocaleString()}</span>
+        <span className="text-xs text-muted-foreground">Locations</span>
+      </div>
+      {!posUser && (
+        <div className="flex items-center gap-2 bg-primary/10 rounded-lg px-3 py-2">
+          <span className="text-sm font-semibold font-mono text-primary">
+            {formatAmount(rows.reduce((s, r) => s + r.totalValue, 0))}
+          </span>
+          <span className="text-xs text-muted-foreground">{filtersActive ? "filtered value" : "total value"}</span>
+        </div>
+      )}
     </div>
   );
 }

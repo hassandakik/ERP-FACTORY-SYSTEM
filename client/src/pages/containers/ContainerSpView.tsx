@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Plus, Package, Eye, Ban, Loader2, Truck, Check } from "lucide-react";
 import { useContainerSpViewState, type ContainerSpViewProps } from "./useContainerSpViewState";
 import { ContainerSpViewFilters } from "./ContainerSpViewFilters";
+import { activationProps } from "@/lib/keyboardActivation";
 
 export function ContainerSpView(props: ContainerSpViewProps) {
   const {
@@ -130,37 +131,15 @@ export function ContainerSpView(props: ContainerSpViewProps) {
                 className={`flex flex-col gap-3 p-4 rounded-xl border border-border bg-card sm:flex-row sm:items-center sm:gap-4 ${
                   rowIsNavigable ? "hover-elevate cursor-pointer" : "opacity-75"
                 }`}
-                onClick={() => {
-                  if (rowIsNavigable) setLocation(detailPath);
-                }}
+                {...activationProps(
+                  () => {
+                    if (rowIsNavigable) setLocation(detailPath);
+                  },
+                  { role: null }
+                )}
                 data-testid={`row-sp-container-${c.id}`}
               >
-                <div className="flex flex-1 min-w-0 items-center gap-3">
-                  <div className="shrink-0 w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
-                    <Package className="h-5 w-5 text-primary" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-semibold text-sm font-mono">{c.displayName}</span>
-                      <Badge
-                        variant="outline"
-                        className={
-                          c.statusCancelled
-                            ? "text-muted-foreground border-muted-foreground/40"
-                            : c.statusOffloaded
-                              ? "text-green-600 border-green-600/40"
-                              : "text-blue-600 border-blue-600/40"
-                        }
-                      >
-                        {c.statusLabel}
-                      </Badge>
-                    </div>
-                    <p className="text-xs text-muted-foreground mt-0.5">
-                      {c.supplierName}
-                      {c.subName ? ` · PO ${c.subName}` : ""}
-                    </p>
-                  </div>
-                </div>
+                <ContainerSpRowIdentity container={c} />
                 <div className="text-left sm:text-right">
                   <p className="text-xs text-muted-foreground">{c.dateLabel}</p>
                   <p className="text-sm font-mono">{formatDisplayDate(c.date)}</p>
@@ -258,6 +237,48 @@ export function ContainerSpView(props: ContainerSpViewProps) {
           </div>
         </DialogContent>
       </Dialog>
+    </div>
+  );
+}
+
+interface ContainerSpRowIdentityProps {
+  container: {
+    displayName: string;
+    subName: string | null;
+    supplierName: string;
+    statusLabel: string;
+    statusOffloaded: boolean;
+    statusCancelled: boolean;
+  };
+}
+
+function ContainerSpRowIdentity({ container }: ContainerSpRowIdentityProps) {
+  return (
+    <div className="flex flex-1 min-w-0 items-center gap-3">
+      <div className="shrink-0 w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
+        <Package className="h-5 w-5 text-primary" />
+      </div>
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className="font-semibold text-sm font-mono">{container.displayName}</span>
+          <Badge
+            variant="outline"
+            className={
+              container.statusCancelled
+                ? "text-muted-foreground border-muted-foreground/40"
+                : container.statusOffloaded
+                  ? "text-green-600 border-green-600/40"
+                  : "text-blue-600 border-blue-600/40"
+            }
+          >
+            {container.statusLabel}
+          </Badge>
+        </div>
+        <p className="text-xs text-muted-foreground mt-0.5">
+          {container.supplierName}
+          {container.subName ? ` · PO ${container.subName}` : ""}
+        </p>
+      </div>
     </div>
   );
 }
