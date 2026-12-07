@@ -15,6 +15,7 @@ type Plan = {
     topology:{globalParentBefore:string;globalParentAfter:string;enrolledCompanyIds:number[]};
     pairRows:Array<{companyId:number;companyName:string;oldCreditAccountId:number|null;oldParentReceivableAccountId:number|null;oldCreditBalance:string|null;oldParentReceivableBalance:string|null;relationshipId:number|null;newCreditPair:{childCode:string;parentCode:string;openingBalance:string};heldReasons:string[]}>;
     historicalPos:Array<{status:string}>;
+    tradingSetup:{digest:string;data:{counts:{ledgers:number;suppliers:number;relationships:number};heldReasons:string[];ledgers:Array<{companyId:number;code:string;name:string;accountType:string;openingBalance:string}>;pairs:Array<{companyId:number;partner:{code:string;name:string}}>}};
   };
 };
 
@@ -95,6 +96,13 @@ export function PropertiesParentCutoverPreviewPanel({baselineDigest,asOf,formerP
         <p>New {row.newCreditPair.childCode} / {row.newCreditPair.parentCode} — opening {row.newCreditPair.openingBalance}</p>
         <p>Trading relationship: {row.relationshipId??"not configured"}</p>
       </div>)}
+      <details className="rounded border p-3"><summary className="font-medium">Dedicated trading setup (read-only)</summary>
+        <p className="text-sm">{plan.data.tradingSetup.data.counts.ledgers} proposed zero-opening ledgers, {plan.data.tradingSetup.data.counts.suppliers} partner suppliers, {plan.data.tradingSetup.data.counts.relationships} relationships. Existing masters will not be repurposed.</p>
+        {plan.data.tradingSetup.data.ledgers.map(a=><p key={a.companyId+":"+a.code} className="text-xs">{name(a.companyId)} · {a.code} · {a.name} · {a.accountType} · {a.openingBalance}</p>)}
+        {plan.data.tradingSetup.data.pairs.map(p=><p key={p.companyId} className="text-xs">{name(p.companyId)} partner supplier: {p.partner.code} / {p.partner.name}</p>)}
+        {plan.data.tradingSetup.data.heldReasons.length>0&&<p className="text-sm text-destructive">Dedicated setup holds (existing configured pairs must be reviewed instead): {plan.data.tradingSetup.data.heldReasons.join("; ")}</p>}
+        <p className="break-all text-xs">Setup SHA-256: {plan.data.tradingSetup.digest}</p>
+      </details>
       {plan.data.heldReasons.length>0?<p className="text-sm text-destructive">Held: {plan.data.heldReasons.join("; ")}</p>:<p className="text-sm">No parent-plan holds. Full Phase 4 rehearsal and independent accounting certification still required.</p>}
       <p className="break-all text-xs">Plan SHA-256: {plan.digest}</p>
       <Button type="button" variant="outline" onClick={()=>{

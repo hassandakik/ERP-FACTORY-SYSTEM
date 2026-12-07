@@ -1,3 +1,4 @@
+import { preparePropertiesTradingSetup } from "./propertiesTradingSetupRehearsal";
 import { auditDigest } from "./cutoverAuditCore";
 import type { CutoverBaseline } from "./supplierTransferPlan";
 import { planPropertiesParentTopology,type ParentChildDecision } from "./parentCutoverTopology";
@@ -17,6 +18,10 @@ export function preparePropertiesParentCutoverPlan(baseline:CutoverBaseline,requ
     authorizedCompanyIds:data.topology.map(c=>c.id),childDecisions:request.childDecisions,
   });
   const heldReasons=[...topology.heldReasons];
+  const setup=preparePropertiesTradingSetup(baseline,topology.enrolledCompanyIds);
+  // All active ERP children in the purchasing group must enroll; a keep
+  // decision cannot leave an alternate ordinary external purchasing route.
+  for(const child of topology.reviewedChildren)if(child.companyType==="erp"&&child.active&&child.decision?.action==="keep")heldReasons.push("active-erp-child-excluded:"+child.companyId);
   const reviews=new Map<number,LegacyCreditReview>();
   for(const r of request.legacyCredits){
     if(!topology.enrolledCompanyIds.includes(r.companyId)||r.companyId===former||reviews.has(r.companyId)||
@@ -92,7 +97,7 @@ export function preparePropertiesParentCutoverPlan(baseline:CutoverBaseline,requ
   const requiredContainers=data.analysis.historicalOtwGroupPreflight.rows.filter(r=>!r.historyOnly&&!r.alreadyLinked);
   for(const row of requiredContainers)if(!topology.enrolledCompanyIds.includes(row.companyId))heldReasons.push("outstanding-otw-in-excluded-company:"+row.companyId);
   const result={
-    version:"properties-parent-cutover-v1",baselineDigest:baseline.digest,asOf:data.asOf,topology,pairRows,historicalPos,
+    version:"properties-parent-cutover-v2",tradingSetup:setup,baselineDigest:baseline.digest,asOf:data.asOf,topology,pairRows,historicalPos,
     outstandingOtwContainerIds:requiredContainers.map(r=>r.containerId).sort((a,b)=>a-b),
     heldReasons:[...new Set(heldReasons)].sort(),openingBalanceWrites:false,financialPostingAuthorized:false,
     // A valid preview is never a certificate that Phase 4 or Phase 6 passed.
