@@ -8,6 +8,7 @@ import { capturePropertiesCutoverBaseline, previewPropertiesSupplierMappings } f
 
 import { previewSupplierCentralization } from "../../services/intercompany/supplierCentralizationService";
 import { readCentralizedSupplierHistory } from "../../services/intercompany/readCentralizedSupplierHistory";
+import { preparePropertiesParentCutoverPlan } from "../../services/intercompany/preparePropertiesParentCutoverPlan";
 import { previewHistoricalOtwConversion } from "../../services/intercompany/historicalOtwConversionService";
 
 const id = z.number().int().positive().max(2147483647);
@@ -45,6 +46,15 @@ const otwPreviewInput = {
       parentProof:z.strictObject({voucherId:id,receivableAccountId:id,evidence:z.string().trim().min(8).max(2000),localCorrectionVoucherIds:z.array(id).length(2).optional()}).optional(),
     })).max(200),
   }).strict(),
+} satisfies RequestSchemas;
+
+const parentCutoverPreviewInput={
+  query:emptyQuery,
+  body:z.strictObject({
+    erpCompanyId:id,asOf:date,baselineDigest:z.string().regex(/^[0-9a-f]{64}$/),
+    childDecisions:z.array(z.strictObject({companyId:id,action:z.enum(["reparent","keep"]),evidence:z.string().trim().min(8).max(2000)})).max(80),
+    legacyCredits:z.array(z.strictObject({companyId:id,formerParentReceivableAccountId:id,evidence:z.string().trim().min(8).max(2000)})).max(80),
+  }),
 } satisfies RequestSchemas;
 
 function actor(req: Request) {
@@ -107,6 +117,18 @@ export function registerPropertiesCutoverAuditRoutes(app: Express) {
     } catch (error) {
       return sendError(res, error);
     }
+  });
+  app.post("/api/intercompany-container-trading/parent-cutover-preview",requireAuth,requireRole("Developer"),validateRequest(parentCutoverPreviewInput),async(req,res)=>{
+    try{
+      const input=parentCutoverPreviewInput.body.parse(req.body);
+      const baseline=await capturePropertiesCutoverBaseline({...actor(req),...input});
+      if(baseline.digest!==input.baselineDigest)throw new TradingImportError(409,"Accounting evidence changed; capture a new baseline");
+      try{
+        const result=preparePropertiesParentCutoverPlan(baseline,input);
+        res.set("Cache-Control","no-store");
+        return res.json(result);
+      }catch(error){throw new TradingImportError(400,error instanceof Error?error.message:"Invalid parent cutover plan");}
+    }catch(error){return sendError(res,error);}
   });
   app.post("/api/intercompany-container-trading/historical-otw-preview",requireAuth,requireRole("Developer"),validateRequest(otwPreviewInput),async(req,res)=>{
     try{
