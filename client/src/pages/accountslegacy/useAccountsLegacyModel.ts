@@ -114,8 +114,11 @@ export function useAccountsLegacyModel() {
   const alterAccountType = st.d.editForm.watch("accountType") as string | undefined;
 
   /** Opens the alter/edit dialog pre-filled from an account table row. */
-  const openEditAccountDialog = (account: Account) => {
+  const openEditAccountDialog = (row: Account) => {
     if (!st.d.recordChanges.allowed) return;
+    // Resolve the actual ledger from the directory, not a display-group projection.
+    const account = st.allAccounts.find((item) => item.id === row.id && item.type === "ledger");
+    if (!account) return;
     st.d.setAlterSelectedAccount(account);
     const accountType = updateLedgerAccountSchema.shape.accountType.safeParse(account.accountType || account.type);
     st.d.editForm.reset({
