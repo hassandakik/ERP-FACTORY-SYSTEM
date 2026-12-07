@@ -51,7 +51,8 @@ function CustomSide({
   total: number;
   formatAmount: (n: number) => string;
 }) {
-  const title = side === "assets" ? "What We Have" : side === "liabilities" ? "What We Owe" : "Partner Capital / Equity";
+  const title =
+    side === "assets" ? "What We Have" : side === "liabilities" ? "What We Owe" : "Partner Capital / Equity";
   const Icon = side === "assets" ? Plus : side === "liabilities" ? Minus : Scale;
   const color =
     side === "assets"
@@ -83,9 +84,13 @@ function CustomSide({
                 aria-hidden="true"
                 className={`h-3.5 w-3.5 shrink-0 ${excluded ? "text-muted-foreground" : color}`}
               />
-              <span className={excluded ? "line-through text-muted-foreground break-words" : "break-words"}>{row.name}</span>
+              <span className={excluded ? "line-through text-muted-foreground break-words" : "break-words"}>
+                {row.name}
+              </span>
             </span>
-            <span className={`shrink-0 whitespace-nowrap font-mono tabular-nums ${excluded ? "text-muted-foreground" : color}`}>
+            <span
+              className={`shrink-0 whitespace-nowrap font-mono tabular-nums ${excluded ? "text-muted-foreground" : color}`}
+            >
               {formatAmount(row.value)}
             </span>
           </button>
@@ -179,16 +184,38 @@ export function ErpCustomNetPositionView({
         </div>
         {unreconciled && (
           <p role="status" className="text-xs text-amber-700 dark:text-amber-300">
-            The listed account balances do not fully reconcile to the official totals. This custom view uses only the listed accounts.
+            The listed account balances do not fully reconcile to the official totals. This custom view uses only the listed
+            accounts.
           </p>
         )}
       </CardHeader>
       <CardContent className="pt-0">
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-          <CustomSide side="assets" rows={assets} hidden={hidden} toggle={toggle} total={assetTotal.toNumber()} formatAmount={formatAmount} />
-          <CustomSide side="liabilities" rows={liabilities} hidden={hidden} toggle={toggle} total={liabilityTotal.toNumber()} formatAmount={formatAmount} />
+          <CustomSide
+            side="assets"
+            rows={assets}
+            hidden={hidden}
+            toggle={toggle}
+            total={assetTotal.toNumber()}
+            formatAmount={formatAmount}
+          />
+          <CustomSide
+            side="liabilities"
+            rows={liabilities}
+            hidden={hidden}
+            toggle={toggle}
+            total={liabilityTotal.toNumber()}
+            formatAmount={formatAmount}
+          />
           {includesEquity && (
-            <CustomSide side="equity" rows={equity} hidden={hidden} toggle={toggle} total={equityTotal.toNumber()} formatAmount={formatAmount} />
+            <CustomSide
+              side="equity"
+              rows={equity}
+              hidden={hidden}
+              toggle={toggle}
+              total={equityTotal.toNumber()}
+              formatAmount={formatAmount}
+            />
           )}
         </div>
       </CardContent>
