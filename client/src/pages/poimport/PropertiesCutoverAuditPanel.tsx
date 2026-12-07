@@ -6,6 +6,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { useCompany } from "@/contexts/CompanyContext";
 import { apiRequest, getAppDate } from "@/lib/queryClient";
 import { API } from "./PropertiesIntercompanyPOImportTypes";
+import { SupplierTransferPreviewPanel } from "./SupplierTransferPreviewPanel";
 
 type Supplier = { id: number; companyId: number; name: string; code: string; active: boolean; deleted: boolean };
 type Mapping = { sourceSupplierId: number; action: "merge" | "create" | "hold"; targetSupplierId: number | null; evidence: string };
@@ -175,6 +176,7 @@ export function PropertiesCutoverAuditPanel({ companyId, erpCompanyId }: { compa
               <p className="break-all text-xs">Mapping SHA-256: {preview.digest}</p>
               <Button variant="outline" type="button" onClick={() => downloadJson(`properties-cutover-mapping-${erpCompanyId}.json`, preview)}>Download verified mapping preview</Button>
             </div>}
+            {preview && <SupplierTransferPreviewPanel key={preview.digest} companyId={companyId} erpCompanyId={erpCompanyId} asOf={baseline.data.asOf} baselineDigest={baseline.digest} mappings={Object.values(draft)} />}
             {baseline.data.analysis.reviewRequired.map((warning) => <p key={warning} className="text-sm text-muted-foreground">{warning}</p>)}
           </>
         )}

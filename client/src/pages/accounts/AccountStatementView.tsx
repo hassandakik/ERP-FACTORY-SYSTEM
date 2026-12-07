@@ -14,6 +14,7 @@ import { AccountStatementViewAccountStatementPhoneHeader } from "./AccountStatem
 import { AccountStatementFactorySupplierPanel } from "./AccountStatementFactorySupplierPanel";
 import { AccountStatementFxCurrencyTabs } from "./AccountStatementFxCurrencyTabs";
 import { AccountStatementDesktopKpis } from "./AccountStatementDesktopKpis";
+import { CentralizedSupplierHistoryPanel } from "../suppliers/CentralizedSupplierHistoryPanel";
 
 export function AccountStatementView(props: AccountStatementViewProps) {
   const {
@@ -230,6 +231,9 @@ export function AccountStatementView(props: AccountStatementViewProps) {
         />
       )}
 
+      {selectedAccount.type.toLowerCase() === "supplier" && (
+        <CentralizedSupplierHistoryPanel key={selectedAccount.accountId} supplierId={selectedAccount.accountId} hideBalances={hideBalances} />
+      )}
       {/* Transactions are never blended across native EUR and historical USD. */}
       {isEurTab && fxWalletId ? (
         <FxAgentEurStatement walletId={fxWalletId} periodFilter={periodFilter} hideBalances={hideBalances} />
