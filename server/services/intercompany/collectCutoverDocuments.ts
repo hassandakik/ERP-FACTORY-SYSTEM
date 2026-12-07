@@ -1,0 +1,161 @@
+import { and, eq, inArray, like, or, sql } from "drizzle-orm";
+import {
+  accountingPostingRequests,
+  companies,
+  companySettings,
+  containerCharges,
+  containerOffloadItems,
+  containerOffloads,
+  containers,
+  intercompanyAccountLinks,
+  interCompanyTransfers,
+  intercompanyPosConfigs,
+  intercompanyRelationshipPolicies,
+  intercompanyTrades,
+  intercompanyTradeSourcePos,
+  intercompanyTradeLineLinks,
+  intercompanyDestinationReceipts,
+  intercompanyContainerPayments,
+  intercompanyPaymentAllocations,
+  ledgerAccounts,
+  poLineItems,
+  purchaseOrders,
+  stockItems,
+  systemSettings,
+  vouchers,
+  voucherEntries,
+} from "@shared/schema";
+import { companyScopedSuppliers } from "@shared/schema/supplierCompanyScope";
+import type { DbTransaction } from "../../db";
+import { boundedEvidence, MAX_EVIDENCE_ROWS } from "./cutoverAuditCore";
+
+const limit = MAX_EVIDENCE_ROWS + 1;
+
+/** The transaction and all company IDs are established by the authenticated audit entry point. */
+export async function collectCutoverDocuments(
+  tx: DbTransaction,
+  input: { erpCompanyId: number; propertiesCompanyId: number; allCompanyIds: number[]; relatedCompanyIds: number[] }
+) {
+  const { erpCompanyId, propertiesCompanyId, allCompanyIds, relatedCompanyIds } = input;
+  const pair = [erpCompanyId, propertiesCompanyId];
+  const supplierMasters = boundedEvidence(await tx.select({
+    id: companyScopedSuppliers.id, companyId: companyScopedSuppliers.companyId, code: companyScopedSuppliers.code,
+    name: companyScopedSuppliers.legalName, taxId: companyScopedSuppliers.taxId, active: companyScopedSuppliers.active,
+    deleted: sql<boolean>`${companyScopedSuppliers.deletedAt} IS NOT NULL`,
+    openingAmount: companyScopedSuppliers.openingBalance,
+    openingSide: sql<string | null>`${companyScopedSuppliers}."opening_balance_side"`,
+    openingCurrency: sql<string | null>`to_jsonb(${companyScopedSuppliers})->>'opening_balance_currency'`,
+    createdAt: companyScopedSuppliers.createdAt,
+  }).from(companyScopedSuppliers).where(inArray(companyScopedSuppliers.companyId, pair)).orderBy(companyScopedSuppliers.id).limit(limit), "supplier masters");
+  const supplierIds = supplierMasters.map((s) => s.id);
+  if (supplierIds.length > 4000) throw new Error("Supplier audit requires partitioned evidence; no partial manifest returned");
+  const supplierRefs = supplierIds.length ? inArray(purchaseOrders.supplierId, supplierIds) : sql`false`;
+  // Include former children and all POs referencing either supplier master, even offloaded and sold.
+  const pos = boundedEvidence(await tx.select().from(purchaseOrders)
+    .where(and(inArray(purchaseOrders.companyId, allCompanyIds), or(inArray(purchaseOrders.companyId, relatedCompanyIds), supplierRefs)))
+    .orderBy(purchaseOrders.id).limit(limit), "purchase orders");
+  // Use subqueries to avoid expanding thousands of IDs into parameters.
+  const relevantPos = tx.select({ id: purchaseOrders.id }).from(purchaseOrders)
+    .where(and(inArray(purchaseOrders.companyId, allCompanyIds), or(inArray(purchaseOrders.companyId, relatedCompanyIds), supplierRefs)));
+  const relevantContainerIds = tx.select({ id: purchaseOrders.containerId }).from(purchaseOrders)
+    .where(inArray(purchaseOrders.id, relevantPos));
+  const physical = boundedEvidence(await tx.select({
+    id: containers.id, companyId: containers.companyId, containerNumber: containers.containerNumber, supplierId: containers.supplierId,
+    status: containers.status, importDate: containers.importDate, offloadDate: containers.offloadDate,
+    itemsTotal: containers.itemsTotal, chargesTotal: containers.chargesTotal, grandTotal: containers.grandTotal,
+    deleted: sql<boolean>`${containers}."deleted_at" IS NOT NULL`,
+  }).from(containers).where(and(inArray(containers.companyId, allCompanyIds), inArray(containers.id, relevantContainerIds))).orderBy(containers.id).limit(limit), "containers");
+  const lines = boundedEvidence(await tx.select({
+    line: poLineItems, stockCode: stockItems.code, stockCompanyId: stockItems.companyId,
+  }).from(poLineItems).leftJoin(stockItems, eq(stockItems.id, poLineItems.stockItemId))
+    .where(inArray(poLineItems.poId, relevantPos)).orderBy(poLineItems.id).limit(limit), "PO lines");
+  const charges = boundedEvidence(await tx.select().from(containerCharges)
+    .where(inArray(containerCharges.containerId, relevantContainerIds)).orderBy(containerCharges.id).limit(limit), "container charges");
+  const receipts = boundedEvidence(await tx.select().from(containerOffloads)
+    .where(inArray(containerOffloads.containerId, relevantContainerIds)).orderBy(containerOffloads.id).limit(limit), "offloads");
+  const receiptIds = tx.select({ id: containerOffloads.id }).from(containerOffloads).where(inArray(containerOffloads.containerId, relevantContainerIds));
+  const receiptLines = boundedEvidence(await tx.select().from(containerOffloadItems)
+    .where(inArray(containerOffloadItems.offloadId, receiptIds)).orderBy(containerOffloadItems.id).limit(limit), "offload lines");
+  const relatedPair = or(inArray(intercompanyTrades.sourceCompanyId, relatedCompanyIds), inArray(intercompanyTrades.destinationCompanyId, relatedCompanyIds),
+    inArray(intercompanyTrades.physicalContainerId, relevantContainerIds));
+  const trades = boundedEvidence(await tx.select().from(intercompanyTrades).where(relatedPair).orderBy(intercompanyTrades.id).limit(limit), "linked trades");
+  const relevantTradeIds = tx.select({ id: intercompanyTrades.id }).from(intercompanyTrades).where(relatedPair);
+  const tradeSourcePos = boundedEvidence(await tx.select().from(intercompanyTradeSourcePos).where(inArray(intercompanyTradeSourcePos.tradeId, relevantTradeIds)).orderBy(intercompanyTradeSourcePos.id).limit(limit), "linked source POs");
+  const tradeLineLinks = boundedEvidence(await tx.select().from(intercompanyTradeLineLinks).where(inArray(intercompanyTradeLineLinks.tradeId, relevantTradeIds)).orderBy(intercompanyTradeLineLinks.id).limit(limit), "linked PO lines");
+  const tradeReceipts = boundedEvidence(await tx.select().from(intercompanyDestinationReceipts).where(inArray(intercompanyDestinationReceipts.tradeId, relevantTradeIds)).orderBy(intercompanyDestinationReceipts.id).limit(limit), "linked receipts");
+  const paymentScope = or(inArray(intercompanyContainerPayments.sourceCompanyId, relatedCompanyIds), inArray(intercompanyContainerPayments.destinationCompanyId, relatedCompanyIds));
+  const payments = boundedEvidence(await tx.select().from(intercompanyContainerPayments).where(paymentScope).orderBy(intercompanyContainerPayments.id).limit(limit), "linked payments");
+  const relevantPaymentIds = tx.select({ id: intercompanyContainerPayments.id }).from(intercompanyContainerPayments).where(paymentScope);
+  const allocations = boundedEvidence(await tx.select().from(intercompanyPaymentAllocations).where(or(inArray(intercompanyPaymentAllocations.paymentId, relevantPaymentIds), inArray(intercompanyPaymentAllocations.tradeId, relevantTradeIds))).orderBy(intercompanyPaymentAllocations.id).limit(limit), "payment allocations");
+
+  const settings = await tx.select({
+    companyId: companySettings.companyId, parentCreditAccountId: companySettings.parentCreditAccountId,
+    netPositionAdjustment: companySettings.netPositionAdjustment,
+  }).from(companySettings).where(inArray(companySettings.companyId, allCompanyIds)).orderBy(companySettings.companyId);
+  const [globalParent] = await tx.select({ value: systemSettings.value }).from(systemSettings).where(eq(systemSettings.key, "parentCompanyId"));
+  const links = boundedEvidence(await tx.select().from(intercompanyAccountLinks)
+    .where(or(inArray(intercompanyAccountLinks.sourceCompanyId, relatedCompanyIds), inArray(intercompanyAccountLinks.destCompanyId, relatedCompanyIds)))
+    .orderBy(intercompanyAccountLinks.id).limit(limit), "intercompany links");
+  const posConfigs = await tx.select().from(intercompanyPosConfigs)
+    .where(or(inArray(intercompanyPosConfigs.sourceCompanyId, relatedCompanyIds), inArray(intercompanyPosConfigs.destCompanyId, relatedCompanyIds))).orderBy(intercompanyPosConfigs.id);
+  const transfers = boundedEvidence(await tx.select().from(interCompanyTransfers)
+    .where(or(inArray(interCompanyTransfers.fromCompanyId, relatedCompanyIds), inArray(interCompanyTransfers.toCompanyId, relatedCompanyIds)))
+    .orderBy(interCompanyTransfers.id).limit(limit), "intercompany transfers");
+  const policies = await tx.select().from(intercompanyRelationshipPolicies)
+    .where(or(inArray(intercompanyRelationshipPolicies.sourceCompanyId, relatedCompanyIds), inArray(intercompanyRelationshipPolicies.destinationCompanyId, relatedCompanyIds))).orderBy(intercompanyRelationshipPolicies.id);
+  const ledgerMasters = boundedEvidence(await tx.select({
+    id: ledgerAccounts.id, companyId: ledgerAccounts.companyId, code: ledgerAccounts.code, name: ledgerAccounts.name,
+    accountType: ledgerAccounts.accountType, openingBalance: ledgerAccounts.openingBalance, openingBalanceSide: ledgerAccounts.openingBalanceSide,
+    deletedAt: ledgerAccounts.deletedAt, active: ledgerAccounts.active,
+  }).from(ledgerAccounts).where(inArray(ledgerAccounts.companyId, relatedCompanyIds)).orderBy(ledgerAccounts.id).limit(limit), "ledger accounts");
+
+  // Markers are durable identities, not guesses based on document names. Capture old parent
+  // markers even when that parent is no longer the current hierarchy parent.
+  const parentMarkers = boundedEvidence(await tx.select().from(accountingPostingRequests)
+    .where(and(inArray(accountingPostingRequests.companyId, allCompanyIds), eq(accountingPostingRequests.sourceType, "po-import"), like(accountingPostingRequests.sourceId, "%:parent-intercompany")))
+    .orderBy(accountingPostingRequests.id).limit(limit), "parent PO markers");
+  const poKeys = new Set(pos.map((po) => `${po.companyId}:${po.poNumber}:parent-intercompany`));
+  const relevantMarkers = parentMarkers.filter((marker) => poKeys.has(marker.sourceId));
+  const parentVoucherIds = relevantMarkers.map((marker) => marker.voucherId);
+  if (parentVoucherIds.length > 20000) throw new Error("Parent voucher audit requires partitioned evidence");
+
+  const creditAccountIds = new Set<number>();
+  for (const l of links) { creditAccountIds.add(l.sourceLedgerAccountId); creditAccountIds.add(l.destLedgerAccountId); }
+  for (const l of posConfigs) { creditAccountIds.add(l.sourceIntercoAccountId); creditAccountIds.add(l.destIntercoAccountId); }
+  for (const l of transfers) { creditAccountIds.add(l.fromLedgerAccountId); creditAccountIds.add(l.toLedgerAccountId); }
+  for (const s of settings) if (s.parentCreditAccountId !== null) creditAccountIds.add(s.parentCreditAccountId);
+  for (const l of ledgerMasters) {
+    // Name is discovery evidence only; never identifies a verified account mapping.
+    if (/intercompany|credit/i.test(l.accountType + " " + l.name)) creditAccountIds.add(l.id);
+  }
+  for (const p of policies) for (const id of [p.sourceReceivableAccountId, p.destinationPayableAccountId]) if (id) creditAccountIds.add(id);
+  if (creditAccountIds.size > 10000) throw new Error("Credit account audit requires partitioned evidence");
+  const ids = [...creditAccountIds].sort((a, b) => a - b);
+  const taggedVoucherIds = tx.select({ id: voucherEntries.voucherId }).from(voucherEntries)
+    .where(and(inArray(voucherEntries.companyId, allCompanyIds), or(
+      supplierIds.length ? inArray(voucherEntries.supplierId, supplierIds) : sql`false`,
+      ids.length ? inArray(voucherEntries.ledgerAccountId, ids) : sql`false`
+    )));
+  const poVoucherIds = tx.select({ id: purchaseOrders.voucherId }).from(purchaseOrders).where(inArray(purchaseOrders.id, relevantPos));
+  const selectedVoucherPredicate = and(inArray(vouchers.companyId, allCompanyIds), or(
+    inArray(vouchers.id, taggedVoucherIds), inArray(vouchers.id, poVoucherIds),
+    parentVoucherIds.length ? inArray(vouchers.id, parentVoucherIds) : sql`false`
+  ));
+  const selectedVoucherIds = tx.select({ id: vouchers.id }).from(vouchers).where(selectedVoucherPredicate);
+  // Preserve originals, reversals and complete mixed journal/payment counterpart lines.
+  const voucherPredicate = and(inArray(vouchers.companyId, allCompanyIds), or(selectedVoucherPredicate,
+    inArray(vouchers.reversalOfVoucherId, selectedVoucherIds),
+    inArray(vouchers.id, tx.select({ id: vouchers.reversalOfVoucherId }).from(vouchers).where(selectedVoucherPredicate))
+  ));
+  const voucherRows = boundedEvidence(await tx.select().from(vouchers).where(voucherPredicate).orderBy(vouchers.id).limit(limit), "vouchers");
+  const allVoucherIds = tx.select({ id: vouchers.id }).from(vouchers).where(voucherPredicate);
+  const entries = boundedEvidence(await tx.select().from(voucherEntries)
+    .where(and(inArray(voucherEntries.companyId, allCompanyIds), inArray(voucherEntries.voucherId, allVoucherIds))).orderBy(voucherEntries.id).limit(limit), "voucher entries");
+  const postingMarkers = boundedEvidence(await tx.select().from(accountingPostingRequests)
+    .where(and(inArray(accountingPostingRequests.companyId, allCompanyIds), inArray(accountingPostingRequests.voucherId, allVoucherIds))).orderBy(accountingPostingRequests.id).limit(limit), "voucher identities");
+  return {
+    supplierMasters, pos, physical, lines, charges, receipts, receiptLines, trades, tradeSourcePos, tradeLineLinks, tradeReceipts,
+    payments, allocations, settings, globalParentValue: globalParent?.value ?? null, links, posConfigs, transfers, policies, ledgerMasters,
+    creditAccountIds: ids, parentMarkers: relevantMarkers, voucherRows, entries, postingMarkers,
+  };
+}
