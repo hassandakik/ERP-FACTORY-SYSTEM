@@ -33,7 +33,7 @@ async function clearingAccount(tx: DbTransaction, companyId: number, counterpart
   return { id: created.id, created: true };
 }
 
-async function clearingPair(tx: DbTransaction, source: number, target: number) {
+export async function clearingPair(tx: DbTransaction, source: number, target: number) {
   const sourceAccount = await clearingAccount(tx, source, target);
   const targetAccount = await clearingAccount(tx, target, source);
   const sourceId = sourceAccount.id;

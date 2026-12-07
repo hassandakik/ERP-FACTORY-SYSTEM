@@ -50,6 +50,7 @@ export function prepareHistoricalOtwPlan(baseline:CutoverBaseline,request:Histor
     if(d.receipts.some(r=>r.containerId===containerId)||d.sales.some(r=>r.containerId===containerId)||
       d.voucherRows.some(v=>v.companyId===erp&&(v.voucherNumber==="STOCK-IN-"+containerId||v.voucherNumber.startsWith("STOCK-IN-"+containerId+"-"))))reasons.push("historical-receipt-or-sale-evidence");
     if(d.trades.some(t=>t.physicalContainerId===containerId)||priorContainerIds.includes(containerId))reasons.push("already-linked-or-converted");
+    if(d.attachedDocuments.some(doc=>doc.containerId===containerId))reasons.push("attached-documents-require-ownership-mapping");
     if(d.freight.some(f=>f.containerId===containerId)||d.freightPayments.some(f=>f.containerId===containerId))reasons.push("separate-freight-requires-reconciliation");
     if(!po)reasons.push("multi-or-missing-po-group-needs-separate-mapping");
     if(!policy||!ledger(policy.sourceReceivableAccountId,properties,/asset/i)||!ledger(policy.sourcePurchaseAccountId,properties,/expense|cost/i)||
