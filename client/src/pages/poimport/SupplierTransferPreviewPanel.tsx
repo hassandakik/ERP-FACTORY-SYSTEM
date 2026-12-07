@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { apiRequest } from "@/lib/queryClient";
 import { API } from "./PropertiesIntercompanyPOImportTypes";
+import { HistoricalOtwPreviewPanel,type HistoricalOtwCandidate } from "./HistoricalOtwPreviewPanel";
 
 type Mapping = { sourceSupplierId: number; action: "merge" | "create" | "hold"; targetSupplierId: number | null; evidence: string };
 type Plan = {
@@ -26,7 +27,7 @@ function money(value: string) {
   return value.startsWith("-") ? value.slice(1) + " Cr" : value === "0.00" ? value : value + " Dr";
 }
 
-export function SupplierTransferPreviewPanel(props: { companyId: number; erpCompanyId: number; asOf: string; baselineDigest: string; mappings: Mapping[] }) {
+export function SupplierTransferPreviewPanel(props: { companyId: number; erpCompanyId: number; asOf: string; baselineDigest: string; mappings: Mapping[]; candidates: HistoricalOtwCandidate[] }) {
   const [reason, setReason] = useState("");
   const [plan, setPlan] = useState<Plan | null>(null);
   const [error, setError] = useState("");
@@ -89,6 +90,7 @@ export function SupplierTransferPreviewPanel(props: { companyId: number; erpComp
           </Table>
         </div>
         <Button variant="outline" type="button" onClick={download}>Download transfer plan</Button>
+        <HistoricalOtwPreviewPanel key={plan.digest} {...props} reason={reason} supplierPlanDigest={plan.digest} />
       </>}
     </section>
   );

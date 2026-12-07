@@ -17,10 +17,10 @@ type Baseline = {
     erpCompanyId: number;
     asOf: string;
     affectedCompanyIds: number[];
-    documents: { supplierMasters: Supplier[]; voucherRows: unknown[]; entries: unknown[]; pos: unknown[] };
+    documents: { supplierMasters: Supplier[]; voucherRows: unknown[]; entries: unknown[]; pos: unknown[]; physical: Array<{id:number;grandTotal:string|null}> };
     analysis: {
       supplierRows: Array<{ supplierId: number; ownerCompanyId: number; name: string; code: string; total: string; matchCandidates: Array<{ supplierId: number; reason: string; conflictingTaxIds: boolean }> }>;
-      containers: Array<{ scope: string }>;
+      containers: Array<{ containerId:number;containerNumber:string|null;scope:string }>;
       internalSupplierIds: number[];
       parentLinks: Array<{ status: string }>;
       duplicateIdentityCandidates: unknown[];
@@ -176,7 +176,7 @@ export function PropertiesCutoverAuditPanel({ companyId, erpCompanyId }: { compa
               <p className="break-all text-xs">Mapping SHA-256: {preview.digest}</p>
               <Button variant="outline" type="button" onClick={() => downloadJson(`properties-cutover-mapping-${erpCompanyId}.json`, preview)}>Download verified mapping preview</Button>
             </div>}
-            {preview && <SupplierTransferPreviewPanel key={preview.digest} companyId={companyId} erpCompanyId={erpCompanyId} asOf={baseline.data.asOf} baselineDigest={baseline.digest} mappings={Object.values(draft)} />}
+            {preview && <SupplierTransferPreviewPanel key={preview.digest} companyId={companyId} erpCompanyId={erpCompanyId} asOf={baseline.data.asOf} baselineDigest={baseline.digest} mappings={Object.values(draft)} candidates={baseline.data.analysis.containers.map(c=>({...c,cost:baseline.data.documents.physical.find(p=>p.id===c.containerId)?.grandTotal??null}))} />}
             {baseline.data.analysis.reviewRequired.map((warning) => <p key={warning} className="text-sm text-muted-foreground">{warning}</p>)}
           </>
         )}

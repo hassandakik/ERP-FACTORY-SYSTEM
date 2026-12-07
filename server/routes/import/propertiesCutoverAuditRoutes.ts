@@ -35,7 +35,7 @@ const otwPreviewInput = {
   body: transferPreviewInput.body.extend({
     containerIds: z.array(id).min(1).max(100),
     confirmations: z.array(z.strictObject({
-      containerId:id,cost:z.string().regex(/^\\d+(?:\\.\\d{1,2})?$/).max(24),
+      containerId:id,cost:z.string().regex(/^\d+(?:\.\d{1,2})?$/).max(24),
       evidence:z.string().trim().min(8).max(2000),
     })).max(100),
   }).strict(),
