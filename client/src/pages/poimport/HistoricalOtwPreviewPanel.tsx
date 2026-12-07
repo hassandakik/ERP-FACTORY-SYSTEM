@@ -19,6 +19,7 @@ type Preview={digest:string;data:{
 export function HistoricalOtwPreviewPanel(props:{companyId:number;erpCompanyId:number;asOf:string;baselineDigest:string;
   supplierPlanDigest:string;reason:string;mappings:Mapping[];candidates:HistoricalOtwCandidate[]}){
   const [chosen,setChosen]=useState<number[]>([]);
+  const [fullGroup,setFullGroup]=useState(false);
   const [evidence,setEvidence]=useState<Record<number,string>>({});
   const [commonEvidence,setCommonEvidence]=useState("");
   const [parentProof,setParentProof]=useState<Record<number,{voucherId:string;receivableAccountId:string;evidence:string;localCorrectionVoucherIds:string}>>({});
@@ -49,7 +50,7 @@ export function HistoricalOtwPreviewPanel(props:{companyId:number;erpCompanyId:n
       if(!Array.isArray(reviewed))throw new Error("Reviewed stock mapping must be a JSON array");
       const res=await apiRequest("POST",API+"/historical-otw-preview",{
         erpCompanyId:props.erpCompanyId,asOf:props.asOf,postingDate:props.asOf,baselineDigest:props.baselineDigest,
-        reason:props.reason,mappings:props.mappings,containerIds:chosen,confirmations,stockMappings:reviewed,
+        reason:props.reason,mappings:props.mappings,containerIds:chosen,fullGroup,confirmations,stockMappings:reviewed,
       });
       const result=await res.json() as Preview;
       if(result.data.propertiesCompanyId!==props.companyId||result.data.erpCompanyId!==props.erpCompanyId||
@@ -68,6 +69,7 @@ export function HistoricalOtwPreviewPanel(props:{companyId:number;erpCompanyId:n
     <div className="flex flex-wrap gap-2 items-end">
       <Button type="button" variant="outline" disabled={run.isPending||!rows.length} onClick={()=>{setChosen(rows.slice(0,200).map(c=>c.containerId));setPreview(null);}}>Select first 200 OTW candidates</Button>
       <Button type="button" variant="outline" disabled={run.isPending||!chosen.length} onClick={()=>{setChosen([]);setPreview(null);}}>Clear selection</Button>
+      <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={fullGroup} disabled={run.isPending} onChange={e=>{setFullGroup(e.target.checked);setPreview(null);}}/> Require full group, including suppliers without OTW POs</label>
       <span className="text-sm">{chosen.length} selected / {rows.length} candidates · {props.candidates.length-rows.length} excluded or held</span>
     </div>
     <div className="flex flex-wrap items-end gap-2">

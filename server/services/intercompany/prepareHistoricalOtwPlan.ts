@@ -4,9 +4,11 @@ import { historicalStockAssignments,groupHistoricalStockConflicts,type Historica
 import { verifyOriginalOtwCapitalization } from "./historicalOtwCapitalization";
 import { verifyLegacyPeriodicPurchase,verifyLegacySubsidiaryPurchase,type HistoricalParentProof } from "./historicalPeriodicPurchaseEvidence";
 import { lineTotal } from "./tradeRevisionMath";
+import { selectHistoricalGroupScope } from "./historicalLifecyclePolicy";
 
 export type HistoricalOtwRequest=SupplierTransferRequest&{
   containerIds:number[];
+  fullGroup?:boolean;
   stockMappings?:HistoricalStockOverride[];
   confirmations:Array<{containerId:number;cost:string;evidence:string;parentProof?:HistoricalParentProof}>;
 };
@@ -149,7 +151,11 @@ export function prepareHistoricalOtwPlan(baseline:CutoverBaseline,request:Histor
   }
   const ready=rows.filter(r=>!r.heldReasons.length&&r.cost&&(r.capitalization||r.periodicEvidence));
   const total=ready.reduce((sum,r)=>sum.plus(exactAmount(r.cost!.landed)),exactAmount("0")).toFixed(2);
-  const result={version:"historical-otw-v3",baselineDigest:baseline.digest,supplierPlanDigest:supplierPlan.digest,
+  const fullGroup=request.fullGroup===true;
+  const requiredContainers=data.analysis.historicalOtwGroupPreflight.rows.filter(r=>!r.historyOnly&&!r.alreadyLinked).map(r=>r.containerId);
+  const requiredSuppliers=d.supplierMasters.filter(s=>s.companyId===erp&&!s.deleted&&!data.analysis.internalSupplierIds.includes(s.id)).map(s=>s.id);
+  const supplierIdsToTransfer=selectHistoricalGroupScope({fullGroup,selectedContainerIds:ids,requiredContainerIds:requiredContainers,selectedPoSupplierIds:ready.map(r=>r.originalSupplierId!),requiredSupplierIds:requiredSuppliers,readySupplierIds:supplierPlan.data.readySupplierIds});
+  const result={version:"historical-otw-v4",fullGroup,supplierIdsToTransfer,baselineDigest:baseline.digest,supplierPlanDigest:supplierPlan.digest,
     erpCompanyId:erp,propertiesCompanyId:properties,postingDate:request.postingDate,reason:request.reason.trim(),
     rows,readyContainerIds:ready.map(r=>r.containerId),landedTotal:total,markup:"0.00",
     postingAuthorized:false,requiresSupplierCentralization:true,clearingRemainderRequiresReview:true};
