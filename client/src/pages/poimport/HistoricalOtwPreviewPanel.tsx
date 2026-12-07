@@ -15,6 +15,7 @@ type Preview={digest:string;data:{
     parentProofProposal?:{voucherId:number;receivableAccountId:number;localCorrectionVoucherIds?:number[]}|null;
     stock:Array<{propertiesStockItemId:number|null;historicalNameDiffers?:boolean;erpStockItemId:number;originalCode?:string;originalMasterName?:string;code:string;name:string;uom:string}>;heldReasons:string[]}>;
   groupBridgeProjection?:{pairs:Array<{companyId:number;landed:string;erpClearingDelta:string;propertiesClearingDelta:string;propertiesReceivableDelta:string;erpPayableDelta:string}>;containerCount:number;landedTotal:string;signedTransferTotal:string;erpClearingDelta:string;propertiesClearingDelta:string}|null;
+  retainedPartnerSuppliers?:Array<{sourceSupplierId:number;partnerCompanyId:number;signedBalance:string}>;
   readyContainerIds:number[];groupHeldReasons:string[];heldSupplierIds:number[];landedTotal:string;markup:string;postingAuthorized:false;
 }};
 
@@ -22,6 +23,7 @@ export function HistoricalOtwPreviewPanel(props:{companyId:number;erpCompanyId:n
   supplierPlanDigest:string;reason:string;mappings:Mapping[];candidates:HistoricalOtwCandidate[]}){
   const [chosen,setChosen]=useState<number[]>([]);
   const [fullGroup,setFullGroup]=useState(false);
+  const [retainedPartnerJson,setRetainedPartnerJson]=useState("[]");
   const [preserveStock,setPreserveStock]=useState(false);
   const [preservePo,setPreservePo]=useState(false);
   const [parentReview,setParentReview]=useState("");
@@ -53,9 +55,11 @@ export function HistoricalOtwPreviewPanel(props:{companyId:number;erpCompanyId:n
       });
       const reviewed:unknown=JSON.parse(stockMappings);
       if(!Array.isArray(reviewed))throw new Error("Reviewed stock mapping must be a JSON array");
+      const retained:unknown=JSON.parse(retainedPartnerJson);
+      if(!Array.isArray(retained))throw new Error("Retained partner supplier decisions must be a JSON array");
       const res=await apiRequest("POST",API+"/historical-otw-preview",{
         erpCompanyId:props.erpCompanyId,asOf:props.asOf,postingDate:props.asOf,baselineDigest:props.baselineDigest,
-        reason:props.reason,mappings:props.mappings,containerIds:chosen,fullGroup,confirmations,stockMappings:reviewed,
+        reason:props.reason,mappings:props.mappings,containerIds:chosen,fullGroup,confirmations,stockMappings:reviewed,retainedPartnerSuppliers:retained,
         ...(preserveStock?{stockIdentityMode:"preserve-original-identities"}:{}),...(preservePo?{sourcePoNumberMode:"preserve-original-identities"}:{}),
         ...(parentReview.trim()?{matchedParentEvidenceReview:parentReview.trim()}:{}),
       });
@@ -100,6 +104,7 @@ export function HistoricalOtwPreviewPanel(props:{companyId:number;erpCompanyId:n
         </TableRow>)}</TableBody></Table>
     </div>
     <div className="space-y-2 rounded border p-2 text-sm"><label className="flex items-start gap-2"><input type="checkbox" checked={preserveStock} disabled={run.isPending} onChange={e=>{setPreserveStock(e.target.checked);setPreview(null);}}/> Preserve each original company/stock ID separately in Properties (distinct historical codes, no inferred product merges, same name and unit).</label><label className="flex items-start gap-2"><input type="checkbox" checked={preservePo} disabled={run.isPending} onChange={e=>{setPreservePo(e.target.checked);setPreview(null);}}/> Allocate distinct Properties-only references for reused PO numbers; keep original ERP numbers and invoice references.</label></div>
+    {fullGroup&&<details className="rounded border p-2"><summary className="font-medium text-sm">Explicitly retain separate settled supplier-partner history (optional)</summary><p className="text-xs text-muted-foreground">Only use for a reviewed zero-balance supplier with no outstanding PO, whose separate partner company remains under the original parent. Keep its mapping on Hold. Default is no exclusions. JSON rows: sourceSupplierId, partnerCompanyId, evidence.</p><textarea aria-label="Retained partner supplier decisions" className="w-full rounded border bg-background p-2 font-mono text-xs" rows={3} disabled={run.isPending} value={retainedPartnerJson} onChange={e=>{setRetainedPartnerJson(e.target.value);setPreview(null);}}/></details>}
     <details className="rounded border p-2">
       <summary className="text-sm font-medium">Reviewed article mappings (optional)</summary>
       <p className="text-xs text-muted-foreground">Use the downloaded plan to identify conflicting original stock IDs. Supply documentary evidence for each reviewed mapping. Units cannot change. Leave [] to keep automatic exact-identity matching only.</p>
@@ -116,6 +121,7 @@ export function HistoricalOtwPreviewPanel(props:{companyId:number;erpCompanyId:n
     {error&&<p role="alert" className="text-destructive text-sm">{error}</p>}
     {preview&&<>
       <p className="text-sm">Eligible for rehearsal: {preview.data.readyContainerIds.length} · Held: {preview.data.rows.length-preview.data.readyContainerIds.length} · Total landed cost USD {preview.data.landedTotal} · Markup 0</p>
+      {!!preview.data.retainedPartnerSuppliers?.length&&<p className="text-sm">Reviewed separate zero-balance supplier identities retained: {preview.data.retainedPartnerSuppliers.map(r=>"#"+r.sourceSupplierId+" / partner #"+r.partnerCompanyId).join(", ")}. No journal or identity transfer.</p>}
       {preview.data.groupHeldReasons.length>0&&<p className="text-sm text-destructive">Full-group hold: {preview.data.groupHeldReasons.join("; ")}. Supplier IDs: {preview.data.heldSupplierIds.join(", ")}</p>}
       {preview.data.groupBridgeProjection&&<div className="space-y-2 rounded border p-2"><p className="text-sm font-medium">Projected signed USD movements — eligible scope only, no postings</p><p className="text-xs text-muted-foreground">Supplier transfer {preview.data.groupBridgeProjection.signedTransferTotal}; ERP clearing {preview.data.groupBridgeProjection.erpClearingDelta}; Properties clearing {preview.data.groupBridgeProjection.propertiesClearingDelta}. Nonzero balances require separate settlement review.</p><div className="overflow-x-auto"><Table><TableHeader><TableRow>{["ERP company","Landed cost","ERP clearing","Properties clearing","Properties receivable","ERP payable"].map(s=><TableHead key={s}>{s}</TableHead>)}</TableRow></TableHeader><TableBody>{preview.data.groupBridgeProjection.pairs.map(p=><TableRow key={p.companyId}><TableCell>{p.companyId}</TableCell><TableCell>{p.landed}</TableCell><TableCell>{p.erpClearingDelta}</TableCell><TableCell>{p.propertiesClearingDelta}</TableCell><TableCell>{p.propertiesReceivableDelta}</TableCell><TableCell>{p.erpPayableDelta}</TableCell></TableRow>)}</TableBody></Table></div></div>}
       <p className="break-all text-xs text-muted-foreground">Plan SHA-256: {preview.digest}</p>

@@ -44,6 +44,7 @@ const otwPreviewInput = {
   body: transferPreviewInput.body.extend({
     containerIds: z.array(id).min(1).max(200),
     fullGroup:z.boolean().optional(),
+    retainedPartnerSuppliers:z.array(z.strictObject({sourceSupplierId:id,partnerCompanyId:id,evidence:z.string().trim().min(8).max(2000)})).max(100).optional(),
     stockIdentityMode:z.literal("preserve-original-identities").optional(),
     sourcePoNumberMode:z.literal("preserve-original-identities").optional(),
     matchedParentEvidenceReview:z.string().trim().min(8).max(2000).optional(),

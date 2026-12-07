@@ -7,11 +7,13 @@ import { lineTotal } from "./tradeRevisionMath";
 import { exactContainerToken } from "./phase2ReviewEvidence";
 import { planHistoricalSourcePoNumbers } from "./historicalSourcePoNumbers";
 import { projectHistoricalGroupBridge } from "./historicalGroupBridge";
+import { reviewRetainedPartnerSuppliers,type RetainedPartnerDecision } from "./retainedPartnerSuppliers";
 import { selectHistoricalGroupScope } from "./historicalLifecyclePolicy";
 
 export type HistoricalOtwRequest=SupplierTransferRequest&{
   containerIds:number[];
   fullGroup?:boolean;
+  retainedPartnerSuppliers?:RetainedPartnerDecision[];
   stockIdentityMode?:"preserve-original-identities";
   sourcePoNumberMode?:"preserve-original-identities";
   matchedParentEvidenceReview?:string;
@@ -197,14 +199,26 @@ export function prepareHistoricalOtwPlan(baseline:CutoverBaseline,request:Histor
   const total=ready.reduce((sum,r)=>sum.plus(exactAmount(r.cost!.landed)),exactAmount("0")).toFixed(2);
   const fullGroup=request.fullGroup===true;
   const requiredContainers=data.analysis.historicalOtwGroupPreflight.rows.filter(r=>!r.historyOnly&&!r.alreadyLinked).map(r=>r.containerId);
-  const requiredSuppliers=d.supplierMasters.filter(s=>s.companyId===erp&&!s.deleted&&!data.analysis.internalSupplierIds.includes(s.id)).map(s=>s.id);
+  const outstandingIds=new Set(requiredContainers);
+  const retainedPartnerSuppliers=reviewRetainedPartnerSuppliers({ownerCompanyId:erp,fullGroup,decisions:request.retainedPartnerSuppliers??[],
+    companies:data.topology,candidates:supplierPlan.data.rows.flatMap(r=>{
+      const s=d.supplierMasters.find(x=>x.id===r.sourceSupplierId),balance=data.analysis.supplierRows.find(x=>x.supplierId===r.sourceSupplierId),
+        review=data.phase2Review.supplierReview.find(x=>x.sourceSupplierId===r.sourceSupplierId);
+      if(!s||!balance||!review)return [];
+      return [{sourceSupplierId:s.id,companyId:s.companyId,active:s.active,deleted:s.deleted,signedBalance:balance.total,
+        balances:balance.balanceByPostingCompany,verifiedPartnerCompanyIds:[...review.partnerCompanyIds,...review.partnerJournalCompanyIds],
+        outstandingPoIds:d.pos.filter(po=>po.supplierId===s.id&&(outstandingIds.has(po.containerId)||po.status==="Open")).map(po=>po.id),
+        mappingAction:r.mapping.action,heldReasons:r.heldReasons}];
+    })});
+  const retainedIds=new Set(retainedPartnerSuppliers.map(r=>r.sourceSupplierId));
+  const requiredSuppliers=d.supplierMasters.filter(s=>s.companyId===erp&&!s.deleted&&!data.analysis.internalSupplierIds.includes(s.id)&&!retainedIds.has(s.id)).map(s=>s.id);
   let supplierIdsToTransfer:number[]=[];const groupHeldReasons:string[]=[];
   try{supplierIdsToTransfer=selectHistoricalGroupScope({fullGroup,selectedContainerIds:ids,requiredContainerIds:requiredContainers,selectedPoSupplierIds:ready.map(r=>r.originalSupplierId!),requiredSupplierIds:requiredSuppliers,readySupplierIds:supplierPlan.data.readySupplierIds});}catch(error){groupHeldReasons.push(error instanceof Error?error.message:"Full group scope unresolved");}
   const heldSupplierIds=fullGroup?requiredSuppliers.filter(id=>!supplierPlan.data.readySupplierIds.includes(id)):[];
   const groupBridgeProjection=groupHeldReasons.length||!supplierIdsToTransfer.length?null:projectHistoricalGroupBridge(erp,
     supplierPlan.data.rows.filter(r=>supplierIdsToTransfer.includes(r.sourceSupplierId)).reduce((sum,r)=>sum.plus(exactAmount(r.balance)),exactAmount("0")).toFixed(2),
     ready.map(r=>({containerId:r.containerId,destinationCompanyId:r.destinationCompanyId,landed:r.cost!.landed})));
-  const result={version:"historical-otw-v7",groupBridgeProjection,fullGroup,groupHeldReasons,heldSupplierIds,stockIdentityMode:request.stockIdentityMode??"exact",sourcePoNumberMode:request.sourcePoNumberMode??"exact",supplierIdsToTransfer,baselineDigest:baseline.digest,supplierPlanDigest:supplierPlan.digest,
+  const result={version:"historical-otw-v8",retainedPartnerSuppliers,groupBridgeProjection,fullGroup,groupHeldReasons,heldSupplierIds,stockIdentityMode:request.stockIdentityMode??"exact",sourcePoNumberMode:request.sourcePoNumberMode??"exact",supplierIdsToTransfer,baselineDigest:baseline.digest,supplierPlanDigest:supplierPlan.digest,
     erpCompanyId:erp,propertiesCompanyId:properties,postingDate:request.postingDate,reason:request.reason.trim(),
     rows,readyContainerIds:ready.map(r=>r.containerId),landedTotal:total,markup:"0.00",
     postingAuthorized:false,requiresSupplierCentralization:true,clearingRemainderRequiresReview:true};

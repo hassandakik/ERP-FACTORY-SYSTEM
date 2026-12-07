@@ -45,6 +45,9 @@ export async function applyPropertiesParentCutoverRehearsalTx(tx:DbTransaction,b
   if(plan.digest!==input.expectedParentDigest||plan.data.heldReasons.length||input.otw.fullGroup!==true)
     throw new Error("Parent plan is stale, held, or lacks full Phase 4 group scope");
   const {data}=baseline,{topology,pairRows,historicalPos}=plan.data;
+  for(const retained of input.otw.retainedPartnerSuppliers??[]){
+    if(!topology.reviewedChildren.some(c=>c.companyId===retained.partnerCompanyId&&c.companyType==="supplier_partner"&&c.decision?.action==="keep"))throw new Error("Retained supplier history requires an explicit matching separate partner keep decision");
+  }
   const properties=data.propertiesCompanyId,former=data.erpCompanyId;
   const existing=await tx.select().from(propertiesPurchasingEnrollments).for("update");
   if(existing.length)throw new Error("Existing Properties cutover enrollment requires separate recovery");
