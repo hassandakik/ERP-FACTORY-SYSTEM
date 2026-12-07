@@ -1,10 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 import { recoverDeploymentRead } from "@/lib/deploymentReadRecovery";
 
-const gateway = (status = 502) => new Response("<html>Bad Gateway</html>", {
-  status,
-  headers: { "Content-Type": "text/html" },
-});
+const gateway = (status = 502) =>
+  new Response("<html>Bad Gateway</html>", {
+    status,
+    headers: { "Content-Type": "text/html" },
+  });
 const ok = () => new Response("report");
 const delay = async () => {};
 
@@ -41,26 +42,49 @@ describe("deployment read recovery", () => {
   it("stops before replaying a GET after a company change", async () => {
     const send = vi.fn(async () => gateway());
     let changed = false;
-    await expect(recoverDeploymentRead({
-      send,
-      method: "GET",
-      pathname: "/api/accounts",
-      delay: async () => { changed = true; },
-      assertCurrent: () => { if (changed) throw new DOMException("Company changed", "AbortError"); },
-    })).rejects.toMatchObject({ name: "AbortError" });
+    await expect(
+      recoverDeploymentRead({
+        send,
+        method: "GET",
+        pathname: "/api/accounts",
+        delay: async () => {
+          changed = true;
+        },
+        assertCurrent: () => {
+          if (changed) throw new DOMException("Company changed", "AbortError");
+        },
+      })
+    ).rejects.toMatchObject({ name: "AbortError" });
     expect(send).toHaveBeenCalledTimes(1);
   });
 
   it("stops when the caller cancels or the browser goes offline", async () => {
     const send = vi.fn(async () => gateway());
     const controller = new AbortController();
-    await expect(recoverDeploymentRead({
-      send, method: "GET", pathname: "/api/accounts", signal: controller.signal,
-      delay: async () => { controller.abort(); },
-    })).rejects.toMatchObject({ name: "AbortError" });
+    await expect(
+      recoverDeploymentRead({
+        send,
+        method: "GET",
+        pathname: "/api/accounts",
+        signal: controller.signal,
+        delay: async () => {
+          controller.abort();
+        },
+      })
+    ).rejects.toMatchObject({ name: "AbortError" });
     expect(send).toHaveBeenCalledTimes(1);
     const offlineSend = vi.fn(async () => gateway());
-    expect((await recoverDeploymentRead({ send: offlineSend, method: "GET", pathname: "/api/accounts", delay, online: () => false })).status).toBe(502);
+    expect(
+      (
+        await recoverDeploymentRead({
+          send: offlineSend,
+          method: "GET",
+          pathname: "/api/accounts",
+          delay,
+          online: () => false,
+        })
+      ).status
+    ).toBe(502);
     expect(offlineSend).toHaveBeenCalledTimes(1);
   });
 });
