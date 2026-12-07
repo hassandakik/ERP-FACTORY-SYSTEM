@@ -1,6 +1,12 @@
-import type { CutoverBaseline } from "./supplierTransferPlan";
-type Documents = CutoverBaseline["data"]["documents"];
-type Stock = Documents["stockCatalog"][number];
+type Stock={id:number;companyId:number;code:string;name:string;uom:string;active:boolean;deletedAt:Date|null};
+type Documents={
+  stockCatalog:readonly Stock[];
+  stockAliases:readonly {companyId:number;stockItemId:number;aliasCode:string}[];
+  lines:readonly {line:{id:number;poId:number;stockItemId:number;itemName:string}}[];
+};
+export type HistoricalStockOverride =
+  | {sourceStockItemId:number;action:"existing";targetStockItemId:number;evidence:string}
+  | {sourceStockItemId:number;action:"create";code:string;name:string;evidence:string};
 
 export type HistoricalStockAssignment = {
   originalPoLineId: number;
@@ -8,6 +14,9 @@ export type HistoricalStockAssignment = {
   erpCompanyId: number;
   originalItemName: string;
   historicalNameDiffers: boolean;
+  originalCode?: string;
+  originalMasterName?: string;
+  reviewedMappingEvidence?: string;
   propertiesStockItemId: number | null;
   code: string;
   name: string;
@@ -18,7 +27,7 @@ const valid=(s:Stock)=>s.active&&!s.deletedAt&&Boolean(s.code.trim()&&s.name.tri
 
 /** Original destination IDs are authoritative. Only an exact code/alias + name/unit
  * match may reuse a Properties item. No matching solely by product description. */
-export function historicalStockAssignments(d:Documents,poId:number,erpId:number,propertiesId:number):HistoricalStockAssignment[]{
+export function historicalStockAssignments(d:Documents,poId:number,erpId:number,propertiesId:number,overrides:ReadonlyMap<number,HistoricalStockOverride>=new Map()):HistoricalStockAssignment[]{
   const lines=d.lines.filter(row=>row.line.poId===poId);
   if(!lines.length||lines.length>3000)throw new Error("Original PO lines missing or too numerous");
   const byId=new Map(d.stockCatalog.map(s=>[s.id,s]));
@@ -30,6 +39,26 @@ export function historicalStockAssignments(d:Documents,poId:number,erpId:number,
     if(!old||old.companyId!==erpId||!valid(old)||!line.itemName.trim())throw new Error("Original ERP stock item identity needs review: "+line.id);
     // The original FK is authoritative, not a historical display name. Keep
     // that original description in the linked lines and archive the drift.
+    const override=overrides.get(old.id);
+    const base={originalPoLineId:line.id,erpStockItemId:old.id,erpCompanyId:erpId,
+      originalItemName:line.itemName,historicalNameDiffers:norm(old.name)!==norm(line.itemName),
+      originalCode:old.code,originalMasterName:old.name};
+    if(override){
+      const evidence=override.evidence.trim();
+      if(evidence.length<8||evidence.length>2000)throw new Error("Explicit article mapping requires documentary evidence");
+      if(override.action==="existing"){
+        const target=byId.get(override.targetStockItemId);
+        if(!target||target.companyId!==propertiesId||!valid(target)||norm(target.uom)!==norm(old.uom))
+          throw new Error("Reviewed Properties article has wrong owner, status or unit");
+        return {...base,propertiesStockItemId:target.id,code:target.code,name:target.name,uom:target.uom,reviewedMappingEvidence:evidence};
+      }
+      const code=override.code.trim(),name=override.name.trim();
+      if(!code||code.length>50||!name||name.length>500||/[\u0000-\u001f\u007f]/.test(code+name))
+        throw new Error("Invalid reviewed new Properties article identity");
+      if(properties.some(s=>norm(s.code)===norm(code))||d.stockAliases.some(a=>a.companyId===propertiesId&&norm(a.aliasCode)===norm(code)))
+        throw new Error("Reviewed new code or alias is already present in Properties");
+      return {...base,propertiesStockItemId:null,code,name,uom:old.uom,reviewedMappingEvidence:evidence};
+    }
     const code=norm(old.code);
     const aliasRows=d.stockAliases.filter(a=>a.companyId===propertiesId&&norm(a.aliasCode)===code);
     if(aliasRows.some(a=>byId.get(a.stockItemId)?.companyId!==propertiesId))throw new Error("Invalid Properties stock alias");
@@ -50,9 +79,7 @@ export function historicalStockAssignments(d:Documents,poId:number,erpId:number,
       if(previous!==undefined&&previous!==old.id)throw new Error("Ambiguous ERP stock code");
       createdCodes.set(code,old.id);
     }
-    return {originalPoLineId:line.id,erpStockItemId:old.id,erpCompanyId:erpId,
-      originalItemName:line.itemName,historicalNameDiffers:norm(old.name)!==norm(line.itemName),
-      propertiesStockItemId:target?.id??null,code:old.code,name:old.name,uom:old.uom};
+    return {...base,propertiesStockItemId:target?.id??null,code:target?.code??old.code,name:target?.name??old.name,uom:old.uom};
   }).sort((a,b)=>a.originalPoLineId-b.originalPoLineId);
 }
 
@@ -91,11 +118,11 @@ export function groupHistoricalStockConflicts(assignments: readonly HistoricalSt
       ids.add(item.erpStockItemId);
       byCompany.set(item.erpCompanyId, ids);
     }
-    if (identities.size !== 1 || [...byCompany.values()].some(ids => ids.size !== 1)) hold(group);
+    if (identities.size !== 1 || [...byCompany.values()].some(ids => ids.size !== 1) && group.some(a=>!a.reviewedMappingEvidence)) hold(group);
   }
   for (const group of names.values()) {
     const codes = new Set(group.map(a => norm(a.code)));
-    if (codes.size > 1) hold(group);
+    if (codes.size > 1 && group.some(a=>!a.reviewedMappingEvidence)) hold(group);
   }
   for (const group of targetGroups.values()) {
     if (new Set(group.map(a => norm(a.code))).size > 1) hold(group);

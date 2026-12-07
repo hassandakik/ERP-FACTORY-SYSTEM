@@ -34,6 +34,10 @@ const otwPreviewInput = {
   query: emptyQuery,
   body: transferPreviewInput.body.extend({
     containerIds: z.array(id).min(1).max(200),
+    stockMappings:z.array(z.discriminatedUnion("action",[
+      z.strictObject({sourceStockItemId:id,action:z.literal("existing"),targetStockItemId:id,evidence:z.string().trim().min(8).max(2000)}),
+      z.strictObject({sourceStockItemId:id,action:z.literal("create"),code:z.string().trim().min(1).max(50),name:z.string().trim().min(1).max(500),evidence:z.string().trim().min(8).max(2000)}),
+    ])).max(3000).optional(),
     confirmations: z.array(z.strictObject({
       containerId:id,cost:z.string().regex(/^\d+(?:\.\d{1,2})?$/).max(24),
       evidence:z.string().trim().min(8).max(2000),

@@ -23,6 +23,7 @@ type Baseline = {
       containers: Array<{ containerId:number;containerNumber:string|null;scope:string }>;
       internalSupplierIds: number[];
       historicalOtwGroupPreflight: {
+        rows:Array<{containerId:number;containerNumber:string;companyId:number;historyOnly:boolean;alreadyLinked:boolean;mixedOrMultiplePos:boolean}>;
         companies: Array<{
           companyId: number;
           containers: number;
@@ -216,7 +217,7 @@ export function PropertiesCutoverAuditPanel({ companyId, erpCompanyId }: { compa
               <p className="break-all text-xs">Mapping SHA-256: {preview.digest}</p>
               <Button variant="outline" type="button" onClick={() => downloadJson(`properties-cutover-mapping-${erpCompanyId}.json`, preview)}>Download verified mapping preview</Button>
             </div>}
-            {preview && <SupplierTransferPreviewPanel key={preview.digest} companyId={companyId} erpCompanyId={erpCompanyId} asOf={baseline.data.asOf} baselineDigest={baseline.digest} mappings={Object.values(draft)} candidates={baseline.data.analysis.containers.map(c=>({...c,cost:baseline.data.documents.physical.find(p=>p.id===c.containerId)?.grandTotal??null}))} />}
+            {preview && <SupplierTransferPreviewPanel key={preview.digest} companyId={companyId} erpCompanyId={erpCompanyId} asOf={baseline.data.asOf} baselineDigest={baseline.digest} mappings={Object.values(draft)} candidates={baseline.data.analysis.historicalOtwGroupPreflight.rows.map(c=>({containerId:c.containerId,containerNumber:c.containerNumber,companyId:c.companyId,scope:c.historyOnly?"history-only":c.alreadyLinked?"already-linked":c.mixedOrMultiplePos?"mixed-or-closed-po":"otw-review",cost:baseline.data.documents.physical.find(p=>p.id===c.containerId)?.grandTotal??null}))} />}
             {baseline.data.analysis.reviewRequired.map((warning) => <p key={warning} className="text-sm text-muted-foreground">{warning}</p>)}
           </>
         )}

@@ -5,14 +5,14 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { apiRequest } from "@/lib/queryClient";
 import { API } from "./PropertiesIntercompanyPOImportTypes";
 
-export type HistoricalOtwCandidate = { containerId:number;containerNumber:string|null;scope:string;cost:string|null };
+export type HistoricalOtwCandidate = { containerId:number;containerNumber:string|null;scope:string;cost:string|null;companyId?:number };
 type Mapping={sourceSupplierId:number;action:"merge"|"create"|"hold";targetSupplierId:number|null;evidence:string};
 type Preview={digest:string;data:{
   propertiesCompanyId:number;erpCompanyId:number;baselineDigest:string;supplierPlanDigest:string;
-  rows:Array<{containerId:number;containerNumber:string|null;originalPoIds:number[];originalPoNumber:string|null;cost:{landed:string}|null;
+  rows:Array<{containerId:number;destinationCompanyId:number;containerNumber:string|null;originalPoIds:number[];originalPoNumber:string|null;cost:{landed:string}|null;
     capitalization:{mode:string;purchaseVoucherId:number;gitVoucherId:number|null}|null;
-    periodicEvidence?:{purchaseVoucherId:number;supplierCredit:string;freightCredit:string}|null;
-    stock:Array<{propertiesStockItemId:number|null}>;heldReasons:string[]}>;
+    periodicEvidence?:{purchaseVoucherId:number;supplierCredit:string;freightCredit:string;parentVoucherId?:number;parentReceivableAccountId?:number;needsExplicitParentProof?:boolean}|null;
+    stock:Array<{propertiesStockItemId:number|null;historicalNameDiffers?:boolean;erpStockItemId:number;originalCode?:string;originalMasterName?:string;code:string;name:string;uom:string}>;heldReasons:string[]}>;
   readyContainerIds:number[];landedTotal:string;markup:string;postingAuthorized:false;
 }};
 
@@ -21,6 +21,12 @@ export function HistoricalOtwPreviewPanel(props:{companyId:number;erpCompanyId:n
   const [chosen,setChosen]=useState<number[]>([]);
   const [evidence,setEvidence]=useState<Record<number,string>>({});
   const [commonEvidence,setCommonEvidence]=useState("");
+  const [parentProof,setParentProof]=useState<Record<number,{voucherId:string;receivableAccountId:string;evidence:string}>>({});
+  const [stockMappings,setStockMappings]=useState("[]");
+  const updateParent=(id:number,key:"voucherId"|"receivableAccountId"|"evidence",value:string)=>{
+    setParentProof(old=>({...old,[id]:{...(old[id]??{voucherId:"",receivableAccountId:"",evidence:""}),[key]:value}}));
+    setPreview(null);
+  };
   const [page,setPage]=useState(0);
   const [preview,setPreview]=useState<Preview|null>(null);
   const [error,setError]=useState("");
@@ -28,12 +34,20 @@ export function HistoricalOtwPreviewPanel(props:{companyId:number;erpCompanyId:n
   const pageRows=rows.slice(page*50,(page+1)*50);
   const run=useMutation({
     mutationFn:async()=>{
-      const confirmations=rows.filter(c=>chosen.includes(c.containerId)&&c.cost!==null).map(c=>({
-        containerId:c.containerId,cost:c.cost!,evidence:evidence[c.containerId]??"",
-      }));
+      const confirmations=rows.filter(c=>chosen.includes(c.containerId)&&c.cost!==null).map(c=>{
+        const proof=parentProof[c.containerId];
+        const hasProof=proof&&Object.values(proof).some(v=>v.trim());
+        if(hasProof&&(!Number.isSafeInteger(Number(proof.voucherId))||Number(proof.voucherId)<=0||
+          !Number.isSafeInteger(Number(proof.receivableAccountId))||Number(proof.receivableAccountId)<=0||proof.evidence.trim().length<8))
+          throw new Error("Complete the reviewed parent journal/account evidence or leave all three fields blank");
+        return {containerId:c.containerId,cost:c.cost!,evidence:evidence[c.containerId]??"",
+          ...(hasProof?{parentProof:{voucherId:Number(proof.voucherId),receivableAccountId:Number(proof.receivableAccountId),evidence:proof.evidence.trim()}}:{})};
+      });
+      const reviewed:unknown=JSON.parse(stockMappings);
+      if(!Array.isArray(reviewed))throw new Error("Reviewed stock mapping must be a JSON array");
       const res=await apiRequest("POST",API+"/historical-otw-preview",{
         erpCompanyId:props.erpCompanyId,asOf:props.asOf,postingDate:props.asOf,baselineDigest:props.baselineDigest,
-        reason:props.reason,mappings:props.mappings,containerIds:chosen,confirmations,
+        reason:props.reason,mappings:props.mappings,containerIds:chosen,confirmations,stockMappings:reviewed,
       });
       const result=await res.json() as Preview;
       if(result.data.propertiesCompanyId!==props.companyId||result.data.erpCompanyId!==props.erpCompanyId||
@@ -44,13 +58,13 @@ export function HistoricalOtwPreviewPanel(props:{companyId:number;erpCompanyId:n
     onMutate:()=>{setError("");setPreview(null);},
     onSuccess:setPreview,onError:(e:Error)=>setError(e.message),
   });
-  const toggle=(id:number)=>{setPreview(null);setChosen(old=>old.includes(id)?old.filter(x=>x!==id):old.length<100?[...old,id]:old);};
+  const toggle=(id:number)=>{setPreview(null);setChosen(old=>old.includes(id)?old.filter(x=>x!==id):old.length<200?[...old,id]:old);};
   const invalid=chosen.some(id=>!rows.find(c=>c.containerId===id)?.cost||(evidence[id]??"").trim().length<8);
   return <section className="rounded-md border p-4 space-y-3" data-testid="properties-historical-otw-preview">
     <h3 className="font-semibold">Phase 4 — Transfer existing OTW containers at cost</h3>
-    <p className="text-sm text-muted-foreground">Select up to 100 canonical containers. Original cost is not editable. Offloaded and sold containers stay in the original company. This is a preview, not a posting action.</p>
+    <p className="text-sm text-muted-foreground">Select up to 200 canonical containers. Original cost is not editable. Offloaded and sold containers stay in the original company. This is a preview, not a posting action.</p>
     <div className="flex flex-wrap gap-2 items-end">
-      <Button type="button" variant="outline" disabled={run.isPending||!rows.length} onClick={()=>{setChosen(rows.slice(0,100).map(c=>c.containerId));setPreview(null);}}>Select first 100 OTW candidates</Button>
+      <Button type="button" variant="outline" disabled={run.isPending||!rows.length} onClick={()=>{setChosen(rows.slice(0,200).map(c=>c.containerId));setPreview(null);}}>Select first 200 OTW candidates</Button>
       <Button type="button" variant="outline" disabled={run.isPending||!chosen.length} onClick={()=>{setChosen([]);setPreview(null);}}>Clear selection</Button>
       <span className="text-sm">{chosen.length} selected / {rows.length} candidates · {props.candidates.length-rows.length} excluded or held</span>
     </div>
@@ -62,16 +76,25 @@ export function HistoricalOtwPreviewPanel(props:{companyId:number;erpCompanyId:n
         onClick={()=>{setEvidence(old=>({...old,...Object.fromEntries(chosen.map(id=>[id,commonEvidence.trim()]))}));setPreview(null);}}>Apply evidence to selected</Button>
     </div>
     <div className="overflow-x-auto">
-      <Table><TableHeader><TableRow>{["Select","Container","Scope","Original landed USD","Invoice/cost evidence"].map(label=><TableHead key={label}>{label}</TableHead>)}</TableRow></TableHeader>
+      <Table><TableHeader><TableRow>{["Select","Container","Original company","Scope","Original landed USD","Invoice/cost evidence","Reviewed parent journal (if needed)"].map(label=><TableHead key={label}>{label}</TableHead>)}</TableRow></TableHeader>
         <TableBody>{pageRows.map(c=><TableRow key={c.containerId}>
           <TableCell><input aria-label={"Select "+(c.containerNumber??c.containerId)} type="checkbox" checked={chosen.includes(c.containerId)}
-            disabled={run.isPending||(!chosen.includes(c.containerId)&&chosen.length>=100)} onChange={()=>toggle(c.containerId)}/></TableCell>
-          <TableCell>{c.containerNumber??"#"+c.containerId}</TableCell><TableCell>{c.scope}</TableCell><TableCell>{c.cost??"Unresolved"}</TableCell>
+            disabled={run.isPending||(!chosen.includes(c.containerId)&&chosen.length>=200)} onChange={()=>toggle(c.containerId)}/></TableCell>
+          <TableCell>{c.containerNumber??"#"+c.containerId}</TableCell><TableCell>{c.companyId??props.erpCompanyId}</TableCell><TableCell>{c.scope}</TableCell><TableCell>{c.cost??"Unresolved"}</TableCell>
           <TableCell><input aria-label={"Cost evidence for "+(c.containerNumber??c.containerId)} className="rounded-md border border-input bg-background p-2"
             disabled={run.isPending||!chosen.includes(c.containerId)} value={evidence[c.containerId]??""} maxLength={2000}
             onChange={e=>{setEvidence(old=>({...old,[c.containerId]:e.target.value}));setPreview(null);}}/></TableCell>
+          <TableCell>{c.companyId!==undefined&&c.companyId!==props.erpCompanyId?<div className="space-y-1 min-w-40">{(["voucherId","receivableAccountId","evidence"] as const).map(key=><input key={key} aria-label={key+" for "+(c.containerNumber??c.containerId)} placeholder={key==="voucherId"?"Parent voucher ID":key==="receivableAccountId"?"Receivable account ID":"Review evidence"} value={parentProof[c.containerId]?.[key]??""} disabled={run.isPending||!chosen.includes(c.containerId)} maxLength={key==="evidence"?2000:10} className="block w-full rounded border bg-background p-1 text-xs" onChange={e=>updateParent(c.containerId,key,e.target.value)}/>)}</div>:"—"}</TableCell>
         </TableRow>)}</TableBody></Table>
     </div>
+    <details className="rounded border p-2">
+      <summary className="text-sm font-medium">Reviewed article mappings (optional)</summary>
+      <p className="text-xs text-muted-foreground">Use the downloaded plan to identify conflicting original stock IDs. Supply documentary evidence for each reviewed mapping. Units cannot change. Leave [] to keep automatic exact-identity matching only.</p>
+      <label className="block text-sm">Reviewed mappings JSON
+        <textarea className="block w-full rounded border bg-background p-2 font-mono text-xs" rows={5} value={stockMappings} disabled={run.isPending} maxLength={5000000} onChange={e=>{setStockMappings(e.target.value);setPreview(null);}}/>
+      </label>
+      <p className="break-all text-xs">Existing: sourceStockItemId, action=existing, targetStockItemId, evidence. New: sourceStockItemId, action=create, code, name, evidence.</p>
+    </details>
     <div className="flex gap-2 flex-wrap items-center">
       <Button type="button" variant="outline" disabled={run.isPending||page===0} onClick={()=>setPage(p=>p-1)}>Previous</Button>
       <Button type="button" variant="outline" disabled={run.isPending||(page+1)*50>=rows.length} onClick={()=>setPage(p=>p+1)}>Next</Button>
@@ -81,11 +104,11 @@ export function HistoricalOtwPreviewPanel(props:{companyId:number;erpCompanyId:n
     {preview&&<>
       <p className="text-sm">Eligible for rehearsal: {preview.data.readyContainerIds.length} · Held: {preview.data.rows.length-preview.data.readyContainerIds.length} · Total landed cost USD {preview.data.landedTotal} · Markup 0</p>
       <p className="break-all text-xs text-muted-foreground">Plan SHA-256: {preview.digest}</p>
-      <div className="overflow-x-auto"><Table><TableHeader><TableRow>{["Container","Original PO IDs","Original capitalization","Landed cost","Stock mapping","Review"].map(s=><TableHead key={s}>{s}</TableHead>)}</TableRow></TableHeader>
+      <div className="overflow-x-auto"><Table><TableHeader><TableRow>{["Container","Original company","Original PO IDs","Original accounting","Landed cost","Stock mapping","Review"].map(s=><TableHead key={s}>{s}</TableHead>)}</TableRow></TableHeader>
         <TableBody>{preview.data.rows.map(row=><TableRow key={row.containerId}>
-          <TableCell>{row.containerNumber??row.containerId}</TableCell><TableCell>{row.originalPoIds.join(", ")}</TableCell>
-          <TableCell>{row.capitalization?row.capitalization.mode+" / #"+row.capitalization.purchaseVoucherId:row.periodicEvidence?`Periodic voucher #${row.periodicEvidence.purchaseVoucherId}; supplier ${row.periodicEvidence.supplierCredit}; freight ${row.periodicEvidence.freightCredit} (periodic rehearsal)`:"Unresolved"}</TableCell>
-          <TableCell>{row.cost?.landed??"—"}</TableCell><TableCell>{row.stock.filter(s=>s.propertiesStockItemId===null).length} new / {row.stock.length} original lines</TableCell>
+          <TableCell>{row.containerNumber??row.containerId}</TableCell><TableCell>{row.destinationCompanyId}</TableCell><TableCell>{row.originalPoIds.join(", ")}</TableCell>
+          <TableCell>{row.capitalization?row.capitalization.mode+" / #"+row.capitalization.purchaseVoucherId:row.periodicEvidence?`Periodic voucher #${row.periodicEvidence.purchaseVoucherId}; supplier ${row.periodicEvidence.supplierCredit}; freight ${row.periodicEvidence.freightCredit} (periodic rehearsal)`:"Unresolved"}{row.periodicEvidence?.parentVoucherId&&<p className="text-xs">Parent voucher #{row.periodicEvidence.parentVoucherId}; receivable #{row.periodicEvidence.parentReceivableAccountId}{row.periodicEvidence.needsExplicitParentProof?" — review required":""}</p>}</TableCell>
+          <TableCell>{row.cost?.landed??"—"}</TableCell><TableCell>{row.stock.filter(s=>s.propertiesStockItemId===null).length} new / {row.stock.length} original lines · {row.stock.filter(s=>s.historicalNameDiffers).length} historical descriptions preserved</TableCell>
           <TableCell>{row.heldReasons.length?row.heldReasons.join("; "):"Eligible for isolated rehearsal only"}</TableCell>
         </TableRow>)}</TableBody></Table></div>
       <Button variant="outline" type="button" onClick={()=>{

@@ -1,12 +1,13 @@
 import { auditDigest, exactAmount, validCutoverDate } from "./cutoverAuditCore";
 import { prepareSupplierTransferPlan,type CutoverBaseline,type SupplierTransferRequest } from "./supplierTransferPlan";
-import { historicalStockAssignments,groupHistoricalStockConflicts,type HistoricalStockAssignment } from "./historicalOtwStockMapping";
+import { historicalStockAssignments,groupHistoricalStockConflicts,type HistoricalStockAssignment,type HistoricalStockOverride } from "./historicalOtwStockMapping";
 import { verifyOriginalOtwCapitalization } from "./historicalOtwCapitalization";
 import { verifyLegacyPeriodicPurchase,verifyLegacySubsidiaryPurchase,type HistoricalParentProof } from "./historicalPeriodicPurchaseEvidence";
 import { lineTotal } from "./tradeRevisionMath";
 
 export type HistoricalOtwRequest=SupplierTransferRequest&{
   containerIds:number[];
+  stockMappings?:HistoricalStockOverride[];
   confirmations:Array<{containerId:number;cost:string;evidence:string;parentProof?:HistoricalParentProof}>;
 };
 const chargeKeys=["freight","surcharge","fumigation","documentCharges","discount","otherCharges"] as const;
@@ -33,6 +34,16 @@ export function prepareHistoricalOtwPlan(baseline:CutoverBaseline,request:Histor
   if(!ids.length||ids.length!==request.containerIds.length||ids.length>200||ids.some(id=>!Number.isSafeInteger(id)||id<=0))throw new Error("Choose 1–200 distinct canonical containers");
   const confirmations=new Map(request.confirmations.map(c=>[c.containerId,c]));
   if(confirmations.size!==request.confirmations.length||request.confirmations.some(c=>!ids.includes(c.containerId)))throw new Error("Cost evidence must identify a selected container once");
+  const stockOverrides=new Map<number,HistoricalStockOverride>();
+  for(const override of request.stockMappings??[]){
+    if(stockOverrides.has(override.sourceStockItemId)||!Number.isSafeInteger(override.sourceStockItemId)||override.sourceStockItemId<=0)
+      throw new Error("Unknown or repeated reviewed article mapping");
+    stockOverrides.set(override.sourceStockItemId,override);
+  }
+  if(stockOverrides.size>3000)throw new Error("Too many reviewed article mappings");
+  const selectedPoIds=new Set(d.pos.filter(po=>ids.includes(po.containerId)).map(po=>po.id));
+  const selectedStockIds=new Set(d.lines.filter(r=>selectedPoIds.has(r.line.poId)).map(r=>r.line.stockItemId));
+  if([...stockOverrides.keys()].some(id=>!selectedStockIds.has(id)))throw new Error("Reviewed article mapping is outside selected PO lines");
   const supplierPlan=prepareSupplierTransferPlan(baseline,request,priorSupplierIds);
   const supplierRows=new Map(supplierPlan.data.rows.map(r=>[r.sourceSupplierId,r]));
   const ledger=(id:number|null|undefined,companyId:number,kind:RegExp)=>id?d.ledgerMasters.find(a=>a.id===id&&a.companyId===companyId&&a.active&&!a.deletedAt&&kind.test(a.accountType)):undefined;
@@ -117,7 +128,7 @@ export function prepareHistoricalOtwPlan(baseline:CutoverBaseline,request:Histor
           else reasons.push("original-accounting-basis-unresolved");
         }
       }catch(error){reasons.push(error instanceof Error?error.message:"Cost evidence unresolved");}
-      try{stock=historicalStockAssignments(d,po.id,destination,properties);}catch(error){reasons.push(error instanceof Error?error.message:"Stock mapping unresolved");}
+      try{stock=historicalStockAssignments(d,po.id,destination,properties,stockOverrides);}catch(error){reasons.push(error instanceof Error?error.message:"Stock mapping unresolved");}
     }
     return {containerId,destinationCompanyId:destination,containerNumber:c?.containerNumber??null,originalPoIds:pos.map(p=>p.id),originalSupplierId:po?.supplierId??null,
       originalPoNumber:po?.poNumber??null,policyId:policy?.id??null,policyVersion:policy?.version??null,cost,capitalization,periodicEvidence,stock,
