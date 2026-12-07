@@ -27,21 +27,22 @@ export async function previouslyConvertedContainerIds(tx:DbTransaction,ids:numbe
 
 type ReadyRow=ReturnType<typeof prepareHistoricalOtwPlan>["data"]["rows"][number];
 
-async function sourceStockIds(tx:DbTransaction,row:ReadyRow,properties:number,created:Map<number,number>){
+async function sourceStockIds(tx:DbTransaction,row:ReadyRow,properties:number,created:Map<string,number>){
   await assertTransactionCompanyScope(tx,properties);
   const out=new Map<number,number>();
+  const norm=(v:string)=>v.normalize("NFKC").trim().replace(/\s+/g," ").toLowerCase();
   for(const a of row.stock){
-    let id=a.propertiesStockItemId??created.get(a.erpStockItemId)??null;
+    const key=JSON.stringify([norm(a.code),norm(a.name),norm(a.uom)]);
+    let id=a.propertiesStockItemId??created.get(key)??null;
     if(id===null){
       const codeClash=await tx.select({id:stockItems.id}).from(stockItems).where(and(eq(stockItems.companyId,properties),sql`lower(trim(${stockItems.code}))=lower(trim(${a.code}))`));
       const aliasClash=await tx.select({id:stockItemCodeAliases.id}).from(stockItemCodeAliases).where(and(eq(stockItemCodeAliases.companyId,properties),sql`lower(trim(${stockItemCodeAliases.aliasCode}))=lower(trim(${a.code}))`));
       if(codeClash.length||aliasClash.length)throw new Error("Properties stock identity changed");
       const [newItem]=await tx.insert(stockItems).values({companyId:properties,code:a.code,name:a.name,uom:a.uom,
         openingQty:"0",openingRate:"0",openingValue:"0",active:true}).returning({id:stockItems.id});
-      id=newItem.id;created.set(a.erpStockItemId,id);
+      id=newItem.id;created.set(key,id);
     }
     const [item]=await tx.select().from(stockItems).where(and(eq(stockItems.id,id),eq(stockItems.companyId,properties))).for("update");
-    const norm=(v:string)=>v.normalize("NFKC").trim().replace(/\s+/g," ").toLowerCase();
     if(!item||!item.active||item.deletedAt||norm(item.name)!==norm(a.name)||norm(item.uom)!==norm(a.uom))throw new Error("Properties stock identity changed or requires exact metadata mapping");
     out.set(a.originalPoLineId,id);
   }
@@ -51,7 +52,7 @@ async function sourceStockIds(tx:DbTransaction,row:ReadyRow,properties:number,cr
 async function assertStillUnreceived(tx:DbTransaction,containerId:number,erp:number,originalPoId:number){
   await assertTransactionCompanyScope(tx,erp);
   const [physical]=await tx.select().from(containers).where(and(eq(containers.id,containerId),eq(containers.companyId,erp))).for("update");
-  if(!physical||physical.status!=="OTW"||physical.offloadDate)throw new Error("Original physical container changed");
+  if(!physical||physical.deletedAt||physical.status!=="OTW"||physical.offloadDate)throw new Error("Original physical container changed");
   const allPo=await tx.select().from(purchaseOrders).where(eq(purchaseOrders.containerId,containerId)).for("update");
   if(allPo.length!==1||allPo[0].id!==originalPoId||allPo[0].companyId!==erp)throw new Error("Original PO grouping changed");
   const [offload,sale,document,trade]=await Promise.all([
@@ -80,28 +81,40 @@ export async function applyHistoricalOtwRehearsalTx(tx:DbTransaction,baseline:Cu
   // PO conversion. A failure anywhere rolls back BOTH, never half a cutover.
   const supplierResults=await applySupplierTransferRehearsalTx(tx,baseline,request,supplierPlan.digest,supplierIds,actor);
   const supplierMap=new Map(supplierResults.results.map(row=>[row.sourceSupplierId,row]));
-  const clearing=await clearingPair(tx,erp,properties);
-  const before=[await collectCutoverCompanyControls(tx,erp,asOf),await collectCutoverCompanyControls(tx,properties,asOf)];
-  const createdStock=new Map<number,number>();
+  const destinations=[...new Set(plan.data.rows.map(row=>row.destinationCompanyId))].sort((a,b)=>a-b);
+  const clearingPairs=new Map<number,Awaited<ReturnType<typeof clearingPair>>>();
+  for(const destination of destinations)clearingPairs.set(destination,await clearingPair(tx,destination,properties));
+  // Also compare the old parent even if only subsidiaries are selected.
+  const controlledCompanies=[...new Set([erp,properties,...destinations])].sort((a,b)=>a-b);
+  const captureControls=async()=>{
+    const controls=[];
+    for(const companyId of controlledCompanies)controls.push(await collectCutoverCompanyControls(tx,companyId,asOf));
+    return controls;
+  };
+  const before=await captureControls();
+  const createdStock=new Map<string,number>();
   const results:Array<{containerId:number;tradeId:number;sourcePoId:number;destinationPoId:number;cost:string;originalPurchaseVoucherId:number;originalGitVoucherId:number|null;postedVoucherIds:number[];manifestDigest:string}>=[];
   const expectedDeltas:Array<{companyId:number;kind:"ledger"|"supplier";id:number;amount:string}>=[];
   for(const row of plan.data.rows){
     if(!row.cost||(!row.capitalization&&!row.periodicEvidence)||row.originalPoIds.length!==1||!row.originalSupplierId||!row.policyId||!row.confirmation)throw new Error("Incomplete OTW plan");
+    const destination=row.destinationCompanyId;
+    const clearing=clearingPairs.get(destination);
+    if(!clearing)throw new Error("Destination clearing pair missing");
     const mapped=supplierMap.get(row.originalSupplierId);
     if(!mapped)throw new Error("Supplier history was not transferred in this transaction");
     const cost=row.cost.landed;
     if(row.capitalization&&row.periodicEvidence)throw new Error("Conflicting original accounting basis");
     const originalPurchaseVoucherId=row.capitalization?.purchaseVoucherId??row.periodicEvidence!.purchaseVoucherId;
     const originalGitVoucherId=row.capitalization?.gitVoucherId??null;
-    const old=await assertStillUnreceived(tx,row.containerId,erp,row.originalPoIds[0]);
+    const old=await assertStillUnreceived(tx,row.containerId,destination,row.originalPoIds[0]);
     const baselinePo=baseline.data.documents.pos.find(p=>p.id===old.po.id);
     const baselineLines=baseline.data.documents.lines.filter(l=>l.line.poId===old.po.id).map(l=>l.line);
     if(auditDigest(old.po)!==auditDigest(baselinePo)||auditDigest(old.originalLines)!==auditDigest(baselineLines))throw new Error("Original PO or lines changed since baseline");
     const [policy]=await tx.select().from(intercompanyRelationshipPolicies).where(eq(intercompanyRelationshipPolicies.id,row.policyId)).for("update");
-    if(!policy||policy.version!==row.policyVersion||!policy.tradeEnabled||policy.sourceCompanyId!==properties||policy.destinationCompanyId!==erp||
+    if(!policy||policy.version!==row.policyVersion||!policy.tradeEnabled||policy.sourceCompanyId!==properties||policy.destinationCompanyId!==destination||
       policy.baseCurrency!=="USD"||!policy.destinationSupplierId||!policy.destinationGitAccountId||!policy.sourceReceivableAccountId||
       !policy.sourcePurchaseAccountId||!policy.sourceSalesAccountId||!policy.sourceCostAccountId)throw new Error("Trading policy changed");
-    const [partner]=await tx.select().from(companyScopedSuppliers).where(and(eq(companyScopedSuppliers.id,policy.destinationSupplierId),eq(companyScopedSuppliers.companyId,erp)));
+    const [partner]=await tx.select().from(companyScopedSuppliers).where(and(eq(companyScopedSuppliers.id,policy.destinationSupplierId),eq(companyScopedSuppliers.companyId,destination)));
     if(!partner?.active||partner.deletedAt)throw new Error("Properties partner supplier unavailable");
     const sourceStock=await sourceStockIds(tx,row,properties,createdStock);
     const journals=historicalOtwJournalPlan({cost,erpClearingId:clearing.sourceId,propertiesClearingId:clearing.targetId,
@@ -115,8 +128,8 @@ export async function applyHistoricalOtwRehearsalTx(tx:DbTransaction,baseline:Cu
       if(result.replayed)throw new Error("Historical OTW posting identity already exists");
       return result.voucher.id;
     };
-    const release=await post(erp,"Journal",row.periodicEvidence?"release-old-purchases":"release-old-git",journals.erpRelease);
-    const destinationVoucher=await post(erp,"Purchase","destination",journals.destinationPurchase);
+    const release=await post(destination,"Journal",row.periodicEvidence?"release-old-purchases":"release-old-git",journals.erpRelease);
+    const destinationVoucher=await post(destination,"Purchase","destination",journals.destinationPurchase);
     const originalVoucher=await post(properties,"Purchase","source-po",journals.sourcePurchase);
     const sale=await post(properties,"Sales","sale",journals.sourceSale);
     const costVoucher=await post(properties,"Journal","cost",journals.sourceCost);
@@ -144,8 +157,8 @@ export async function applyHistoricalOtwRehearsalTx(tx:DbTransaction,baseline:Cu
       const [inserted]=await tx.insert(poLineItems).values({...lineFields,poId:sourcePo.id,stockItemId}).returning({id:poLineItems.id});
       links.push({sourceLineId:inserted.id,destinationLineId:id,originalPoLineId:id});
     }
-    await assertTransactionCompanyScope(tx,erp);
-    const [destinationPo]=await tx.update(purchaseOrders).set({...resaleFreight,supplierId:policy.destinationSupplierId,voucherId:destinationVoucher}).where(and(eq(purchaseOrders.id,old.po.id),eq(purchaseOrders.companyId,erp))).returning();
+    await assertTransactionCompanyScope(tx,destination);
+    const [destinationPo]=await tx.update(purchaseOrders).set({...resaleFreight,supplierId:policy.destinationSupplierId,voucherId:destinationVoucher}).where(and(eq(purchaseOrders.id,old.po.id),eq(purchaseOrders.companyId,destination))).returning();
     if(!destinationPo)throw new Error("Original ERP destination PO could not be preserved");
     await assertTransactionCompanyScope(tx,properties);
     const manifest={version:"historical-po-source-manifest-v1",baselineDigest:baseline.digest,planDigest:plan.digest,container:old.physical,
@@ -157,10 +170,10 @@ export async function applyHistoricalOtwRehearsalTx(tx:DbTransaction,baseline:Cu
       fileName:"historical-po-"+row.containerId+".json",fileSha256:manifestDigest,requestFingerprint:plan.digest,
       state:"confirmed",createdBy:actor.userId,confirmedAt:new Date()}).returning();
     const [trade]=await tx.insert(intercompanyTrades).values({relationshipId:policy.id,physicalContainerId:row.containerId,sourceCompanyId:properties,
-      destinationCompanyId:erp,originalSupplierPoId:sourcePo.id,destinationPoId:destinationPo.id,state:"pending"}).returning();
+      destinationCompanyId:destination,originalSupplierPoId:sourcePo.id,destinationPoId:destinationPo.id,state:"pending"}).returning();
     await tx.insert(intercompanyTradeSourcePos).values({tradeId:trade.id,sourcePoId:sourcePo.id,originalPoNumber:old.po.poNumber});
     await tx.insert(intercompanyTradeLineLinks).values(links.map(link=>({...link,tradeId:trade.id,originalExcelRow:null})));
-    await tx.insert(intercompanyImportBatchContainers).values({batchId:batch.id,containerNumber:old.physical.containerNumber,destinationCompanyId:erp,
+    await tx.insert(intercompanyImportBatchContainers).values({batchId:batch.id,containerNumber:old.physical.containerNumber,destinationCompanyId:destination,
       physicalContainerId:row.containerId,tradeId:trade.id,confirmedLandedCost:cost,chargesConfirmed:true,chargeEvidenceReference:row.confirmation.evidence});
     await tx.insert(intercompanyAuditEvents).values({eventKey:historicalOtwKey(row.containerId),eventType:HISTORICAL_OTW_EVENT,
       sourceCompanyId:properties,relationshipId:policy.id,actorUserId:actor.userId,sourceReference:String(trade.id),
@@ -171,14 +184,14 @@ export async function applyHistoricalOtwRehearsalTx(tx:DbTransaction,baseline:Cu
     const data=await loadTradeTx(tx,trade.id,false);
     assertPhase5MirroredLines(data.source.flatMap(g=>g.lines),data.destination.lines,data.links);
     if(data.physical.id!==row.containerId||data.destination.po.id!==old.po.id)throw new Error("Canonical identity not preserved");
-    expectedDeltas.push({companyId:erp,kind:"ledger",id:clearing.sourceId,amount:cost},
-      {companyId:erp,kind:"supplier",id:policy.destinationSupplierId,amount:exactAmount(cost).negated().toFixed(2)},
+    expectedDeltas.push({companyId:destination,kind:"ledger",id:clearing.sourceId,amount:cost},
+      {companyId:destination,kind:"supplier",id:policy.destinationSupplierId,amount:exactAmount(cost).negated().toFixed(2)},
       {companyId:properties,kind:"ledger",id:clearing.targetId,amount:exactAmount(cost).negated().toFixed(2)},
       {companyId:properties,kind:"ledger",id:policy.sourceReceivableAccountId,amount:cost});
     results.push({containerId:row.containerId,tradeId:trade.id,sourcePoId:sourcePo.id,destinationPoId:destinationPo.id,cost,
       originalPurchaseVoucherId,originalGitVoucherId,postedVoucherIds,manifestDigest});
   }
-  const after=[await collectCutoverCompanyControls(tx,erp,asOf),await collectCutoverCompanyControls(tx,properties,asOf)];
+  const after=await captureControls();
   assertHistoricalOtwControls(before,after,expectedDeltas);
   return {planDigest:plan.digest,results,supplierResults,landedTotal:plan.data.landedTotal,markup:"0.00",noInventoryOrCashMovement:true,
     noOpeningBalanceEdit:true,legacyLifecycleHeld:true,rehearsalOnly:true};

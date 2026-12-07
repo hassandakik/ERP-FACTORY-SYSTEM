@@ -33,11 +33,12 @@ const transferPreviewInput = {
 const otwPreviewInput = {
   query: emptyQuery,
   body: transferPreviewInput.body.extend({
-    containerIds: z.array(id).min(1).max(100),
+    containerIds: z.array(id).min(1).max(200),
     confirmations: z.array(z.strictObject({
       containerId:id,cost:z.string().regex(/^\d+(?:\.\d{1,2})?$/).max(24),
       evidence:z.string().trim().min(8).max(2000),
-    })).max(100),
+      parentProof:z.strictObject({voucherId:id,receivableAccountId:id,evidence:z.string().trim().min(8).max(2000)}).optional(),
+    })).max(200),
   }).strict(),
 } satisfies RequestSchemas;
 

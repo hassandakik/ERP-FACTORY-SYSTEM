@@ -1,13 +1,13 @@
 import { auditDigest, exactAmount, validCutoverDate } from "./cutoverAuditCore";
 import { prepareSupplierTransferPlan,type CutoverBaseline,type SupplierTransferRequest } from "./supplierTransferPlan";
-import { historicalStockAssignments,type HistoricalStockAssignment } from "./historicalOtwStockMapping";
+import { historicalStockAssignments,groupHistoricalStockConflicts,type HistoricalStockAssignment } from "./historicalOtwStockMapping";
 import { verifyOriginalOtwCapitalization } from "./historicalOtwCapitalization";
-import { verifyLegacyPeriodicPurchase } from "./historicalPeriodicPurchaseEvidence";
+import { verifyLegacyPeriodicPurchase,verifyLegacySubsidiaryPurchase,type HistoricalParentProof } from "./historicalPeriodicPurchaseEvidence";
 import { lineTotal } from "./tradeRevisionMath";
 
 export type HistoricalOtwRequest=SupplierTransferRequest&{
   containerIds:number[];
-  confirmations:Array<{containerId:number;cost:string;evidence:string}>;
+  confirmations:Array<{containerId:number;cost:string;evidence:string;parentProof?:HistoricalParentProof}>;
 };
 const chargeKeys=["freight","surcharge","fumigation","documentCharges","discount","otherCharges"] as const;
 type Docs=CutoverBaseline["data"]["documents"];
@@ -30,42 +30,49 @@ export function prepareHistoricalOtwPlan(baseline:CutoverBaseline,request:Histor
   if(!validCutoverDate(request.postingDate)||request.postingDate!==baseline.data.asOf)throw new Error("Posting date differs from reviewed baseline");
   const data=baseline.data,d=data.documents,erp=data.erpCompanyId,properties=data.propertiesCompanyId;
   const ids=[...new Set(request.containerIds)].sort((a,b)=>a-b);
-  if(!ids.length||ids.length!==request.containerIds.length||ids.length>100||ids.some(id=>!Number.isSafeInteger(id)||id<=0))throw new Error("Choose 1–100 distinct canonical containers");
+  if(!ids.length||ids.length!==request.containerIds.length||ids.length>200||ids.some(id=>!Number.isSafeInteger(id)||id<=0))throw new Error("Choose 1–200 distinct canonical containers");
   const confirmations=new Map(request.confirmations.map(c=>[c.containerId,c]));
   if(confirmations.size!==request.confirmations.length||request.confirmations.some(c=>!ids.includes(c.containerId)))throw new Error("Cost evidence must identify a selected container once");
   const supplierPlan=prepareSupplierTransferPlan(baseline,request,priorSupplierIds);
   const supplierRows=new Map(supplierPlan.data.rows.map(r=>[r.sourceSupplierId,r]));
-  const pair=d.policies.filter(p=>p.sourceCompanyId===properties&&p.destinationCompanyId===erp&&p.relationshipType==="container_trade"&&p.tradeEnabled&&p.baseCurrency==="USD");
-  const policy=pair.length===1?pair[0]:null;
   const ledger=(id:number|null|undefined,companyId:number,kind:RegExp)=>id?d.ledgerMasters.find(a=>a.id===id&&a.companyId===companyId&&a.active&&!a.deletedAt&&kind.test(a.accountType)):undefined;
   const rows=ids.map(containerId=>{
     const reasons:string[]=[];
     const c=d.physical.find(x=>x.id===containerId);
+    const destination=c?.companyId??erp;
+    const destinationTopology=data.topology.find(t=>t.id===destination);
+    const child=destination!==erp;
+    const authorizedDestination=!!destinationTopology&&destinationTopology.active&&destinationTopology.companyType==="erp"&&
+      destinationTopology.baseCurrency==="USD"&&(!child||destinationTopology.parentCompanyId===erp);
+    const pair=d.policies.filter(p=>p.sourceCompanyId===properties&&p.destinationCompanyId===destination&&p.relationshipType==="container_trade"&&p.tradeEnabled&&p.baseCurrency==="USD");
+    const policy=pair.length===1?pair[0]:null;
     const pos=d.pos.filter(p=>p.containerId===containerId);
     const po=pos.length===1?pos[0]:null;
     const confirmation=confirmations.get(containerId);
     let cost:ReturnType<typeof exactHistoricalPoCost>|null=null;
     let capitalization:ReturnType<typeof verifyOriginalOtwCapitalization>|null=null;
     let stock:HistoricalStockAssignment[]=[];
-    let periodicEvidence:ReturnType<typeof verifyLegacyPeriodicPurchase>|null=null;
-    if(!c||c.companyId!==erp||c.deleted||c.status!=="OTW"||c.offloadDate)reasons.push("not-owned-unreceived-otw");
+    let periodicEvidence:ReturnType<typeof verifyLegacyPeriodicPurchase>|ReturnType<typeof verifyLegacySubsidiaryPurchase>|null=null;
+    if(!c||!authorizedDestination||c.deleted||c.status!=="OTW"||c.offloadDate)reasons.push("not-owned-unreceived-otw");
     if(d.receipts.some(r=>r.containerId===containerId)||d.sales.some(r=>r.containerId===containerId)||
-      d.voucherRows.some(v=>v.companyId===erp&&(v.voucherNumber==="STOCK-IN-"+containerId||v.voucherNumber.startsWith("STOCK-IN-"+containerId+"-"))))reasons.push("historical-receipt-or-sale-evidence");
+      d.voucherRows.some(v=>v.companyId===destination&&(v.voucherNumber==="STOCK-IN-"+containerId||v.voucherNumber.startsWith("STOCK-IN-"+containerId+"-"))))reasons.push("historical-receipt-or-sale-evidence");
     if(d.trades.some(t=>t.physicalContainerId===containerId)||priorContainerIds.includes(containerId))reasons.push("already-linked-or-converted");
     if(d.attachedDocuments.some(doc=>doc.containerId===containerId))reasons.push("attached-documents-require-ownership-mapping");
     if(d.freight.some(f=>f.containerId===containerId)||d.freightPayments.some(f=>f.containerId===containerId))reasons.push("separate-freight-requires-reconciliation");
     if(!po)reasons.push("multi-or-missing-po-group-needs-separate-mapping");
     if(!policy||!ledger(policy.sourceReceivableAccountId,properties,/asset/i)||!ledger(policy.sourcePurchaseAccountId,properties,/expense|cost/i)||
       !ledger(policy.sourceSalesAccountId,properties,/income|sales|revenue/i)||!ledger(policy.sourceCostAccountId,properties,/expense|cost/i)||
-      !ledger(policy.destinationGitAccountId,erp,/asset/i)||!policy.destinationSupplierId||
-      !d.supplierMasters.some(s=>s.id===policy.destinationSupplierId&&s.companyId===erp&&s.active&&!s.deleted))reasons.push("trading-account-mapping-unavailable");
-    if(data.analysis.closedCompanyIds.includes(erp)||data.analysis.closedCompanyIds.includes(properties))reasons.push("closed-posting-period");
+      !ledger(policy.destinationGitAccountId,destination,/asset/i)||!policy.destinationSupplierId||
+      !d.supplierMasters.some(s=>s.id===policy.destinationSupplierId&&s.companyId===destination&&s.active&&!s.deleted))reasons.push("trading-account-mapping-unavailable");
+    if(data.analysis.closedCompanyIds.includes(erp)||data.analysis.closedCompanyIds.includes(destination)||data.analysis.closedCompanyIds.includes(properties))reasons.push("closed-posting-period");
     if(po){
-      if(po.companyId!==erp||po.status!=="Open"||po.currency!=="USD"||po.nativeLineCount!==null||
+      if(po.companyId!==destination||po.status!=="Open"||po.currency!=="USD"||po.nativeLineCount!==null||
         po.historicalExchangeRate!==null||
         c?.supplierId!==po.supplierId)reasons.push("unsupported-original-po-accounting");
-      if(d.parentMarkers.some(m=>m.sourceId===po.companyId+":"+po.poNumber+":parent-intercompany")||
-        data.topology.find(t=>t.id===erp)?.parentCompanyId)reasons.push("legacy-parent-posting-review");
+      if(!d.supplierMasters.some(s=>s.id===po.supplierId&&s.companyId===erp&&s.active&&!s.deleted))
+        reasons.push("original-supplier-not-owned-by-reviewed-parent");
+      if(!child&&(d.parentMarkers.some(m=>m.sourceId===po.companyId+":"+po.poNumber+":parent-intercompany")||
+        destinationTopology?.parentCompanyId))reasons.push("legacy-parent-posting-review");
       const supplier=supplierRows.get(po.supplierId);
       if(!supplier||supplier.heldReasons.length||supplier.mapping.action==="hold")reasons.push("supplier-centralization-not-ready");
       if(po.supplierId===policy?.destinationSupplierId)reasons.push("already-intercompany-supplier");
@@ -87,7 +94,7 @@ export function prepareHistoricalOtwPlan(baseline:CutoverBaseline,request:Histor
         // Prefer existing, exact GIT evidence. Absence of an inventory cutover
         // alone does not disprove a direct GIT posting.
         let gitFailure: unknown;
-        if(policy?.destinationGitAccountId){
+        if(!child&&policy?.destinationGitAccountId){
           try { capitalization=verifyOriginalOtwCapitalization(d,po,policy.destinationGitAccountId,cost.landed,request.postingDate); }
           catch(error){gitFailure=error;}
         }
@@ -99,22 +106,36 @@ export function prepareHistoricalOtwPlan(baseline:CutoverBaseline,request:Histor
             !d.voucherRows.some(v=>v.companyId===po.companyId&&v.voucherNumber==="GIT-PO-"+po.id)&&
             !d.postingMarkers.some(m=>m.companyId===po.companyId&&m.sourceType==="perpetual-po-git"&&m.sourceId===String(po.id));
           if(periodic){
-            periodicEvidence=verifyLegacyPeriodicPurchase(d,po,cost.landed,request.postingDate);
-            if(!ledger(periodicEvidence.purchaseAccountId,erp,/expense|cost/i))
+            periodicEvidence=child?
+              verifyLegacySubsidiaryPurchase(d,po,erp,cost.landed,request.postingDate,confirmation.parentProof):
+              verifyLegacyPeriodicPurchase(d,po,cost.landed,request.postingDate);
+            if(periodicEvidence.mode==="legacy-subsidiary-periodic"&&periodicEvidence.needsExplicitParentProof)
+              reasons.push("original-parent-journal-and-account-confirmation-required");
+            if(!ledger(periodicEvidence.purchaseAccountId,destination,/expense|cost/i))
               reasons.push("periodic-purchases-account-mapping-unavailable");
           }else if(gitFailure)throw gitFailure;
           else reasons.push("original-accounting-basis-unresolved");
         }
       }catch(error){reasons.push(error instanceof Error?error.message:"Cost evidence unresolved");}
-      try{stock=historicalStockAssignments(d,po.id,erp,properties);}catch(error){reasons.push(error instanceof Error?error.message:"Stock mapping unresolved");}
+      try{stock=historicalStockAssignments(d,po.id,destination,properties);}catch(error){reasons.push(error instanceof Error?error.message:"Stock mapping unresolved");}
     }
-    return {containerId,containerNumber:c?.containerNumber??null,originalPoIds:pos.map(p=>p.id),originalSupplierId:po?.supplierId??null,
+    return {containerId,destinationCompanyId:destination,containerNumber:c?.containerNumber??null,originalPoIds:pos.map(p=>p.id),originalSupplierId:po?.supplierId??null,
       originalPoNumber:po?.poNumber??null,policyId:policy?.id??null,policyVersion:policy?.version??null,cost,capitalization,periodicEvidence,stock,
       confirmation:confirmation?{...confirmation,evidence:confirmation.evidence.trim()}:null,heldReasons:[...new Set(reasons)].sort()};
   });
+  // Check the entire selected set before creating any new source article or PO.
+  const stockConflicts=new Set(groupHistoricalStockConflicts(rows.flatMap(row=>row.stock)));
+  const numberCounts=new Map<string,number>();
+  for(const row of rows)if(row.originalPoNumber!==null)
+    numberCounts.set(row.originalPoNumber,(numberCounts.get(row.originalPoNumber)??0)+1);
+  for(const row of rows){
+    if(row.stock.some(a=>stockConflicts.has(a.erpStockItemId)))row.heldReasons.push("group-stock-identity-conflict");
+    if(row.originalPoNumber!==null&&(numberCounts.get(row.originalPoNumber)??0)>1)row.heldReasons.push("group-source-po-number-collision");
+    row.heldReasons.sort();
+  }
   const ready=rows.filter(r=>!r.heldReasons.length&&r.cost&&(r.capitalization||r.periodicEvidence));
   const total=ready.reduce((sum,r)=>sum.plus(exactAmount(r.cost!.landed)),exactAmount("0")).toFixed(2);
-  const result={version:"historical-otw-v2",baselineDigest:baseline.digest,supplierPlanDigest:supplierPlan.digest,
+  const result={version:"historical-otw-v3",baselineDigest:baseline.digest,supplierPlanDigest:supplierPlan.digest,
     erpCompanyId:erp,propertiesCompanyId:properties,postingDate:request.postingDate,reason:request.reason.trim(),
     rows,readyContainerIds:ready.map(r=>r.containerId),landedTotal:total,markup:"0.00",
     postingAuthorized:false,requiresSupplierCentralization:true,clearingRemainderRequiresReview:true};

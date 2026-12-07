@@ -10,6 +10,8 @@ type Delta={companyId:number;kind:"ledger"|"supplier";id:number;amount:string};
  */
 export function assertHistoricalOtwControls(before:Control[],after:Control[],deltas:Delta[]){
   const key=(kind:string,id:number|null)=>kind+":"+(id??"-");
+  const ids=(rows:Control[])=>rows.map(r=>r.companyId).sort((a,b)=>a-b).join(",");
+  if(ids(before)!==ids(after)||new Set(after.map(r=>r.companyId)).size!==after.length||deltas.some(d=>!after.some(c=>c.companyId===d.companyId)))throw new Error("Incomplete affected-company reconciliation");
   for(const current of after){
     const original=before.find(c=>c.companyId===current.companyId);
     if(!original)throw new Error("Original company controls missing");

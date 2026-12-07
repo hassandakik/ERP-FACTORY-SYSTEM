@@ -90,7 +90,7 @@ export function verifyLegacyPeriodicPurchase(
     postingAuthorized:false as const};
 }
 
-type SubsidiaryEvidence = Evidence & {
+type SubsidiaryEvidence = Omit<Evidence,"pos"|"ledgerMasters"|"parentMarkers"> & {
   pos: readonly {id:number;companyId:number;poNumber:string;voucherId:number|null}[];
   ledgerMasters: readonly (Account & {accountType:string})[];
   settings: readonly {companyId:number;parentCreditAccountId:number|null}[];

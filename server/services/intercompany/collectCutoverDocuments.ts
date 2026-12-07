@@ -178,7 +178,16 @@ export async function collectCutoverDocuments(
     WHERE audit_container.id IN (${relevantContainerIds}) AND audit_container.company_id = ${vouchers.companyId}
       AND (${vouchers.voucherNumber} = concat('STOCK-IN-',audit_container.id)
         OR ${vouchers.voucherNumber} LIKE concat('STOCK-IN-',audit_container.id,'-%')))`;
+  // Capture exact legacy parent number candidates even if their supplier or
+  // credit-account lines no longer match. The planner will reject ambiguity.
+  const legacyParentNumberCandidate = and(eq(vouchers.companyId,erpCompanyId),sql`EXISTS (
+    SELECT 1 FROM ${purchaseOrders} AS audit_parent_po
+    WHERE audit_parent_po.id IN (${relevantPos}) AND audit_parent_po.company_id <> ${erpCompanyId}
+      AND (left(${vouchers.voucherNumber},length(concat('IC-',audit_parent_po.company_id,'-',audit_parent_po.po_number,'-')))=concat('IC-',audit_parent_po.company_id,'-',audit_parent_po.po_number,'-')
+        OR left(${vouchers.voucherNumber},length(concat('IC-',audit_parent_po.po_number,'-')))=concat('IC-',audit_parent_po.po_number,'-'))
+  )`);
   const selectedVoucherPredicate = and(inArray(vouchers.companyId, allCompanyIds), or(
+    legacyParentNumberCandidate,
     inArray(vouchers.id, taggedVoucherIds), inArray(vouchers.id, poVoucherIds), relevantGitVoucher, relevantStockIn,
     inArray(vouchers.id, gitMarkers),
     parentVoucherIds.length ? inArray(vouchers.id, parentVoucherIds) : sql`false`
