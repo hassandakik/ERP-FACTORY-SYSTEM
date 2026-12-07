@@ -36,7 +36,7 @@ function displayGroupRows(node: AccountDisplayNode, virtualId: number, members: 
     active: true,
     subType: "Group",
   };
-  return [group, ...members.map((account) => ({ ...account, parentId: virtualId }))];
+  return [group, ...members.map((account) => ({ ...account, displayParentId: virtualId }))];
 }
 
 export function orderAccountsForDisplay(filteredAccounts: Account[], displayLayout?: AccountDisplayLayout) {
@@ -82,7 +82,8 @@ export function partitionAccountRows(accounts: Account[]) {
   const parents: Account[] = [];
   const childMap = new Map<number, Account[]>();
   for (const account of accounts) {
-    if (account.parentId && ids.has(account.parentId)) addMember(childMap, account.parentId, account);
+    const parentId = account.displayParentId ?? account.parentId;
+    if (parentId && ids.has(parentId)) addMember(childMap, parentId, account);
     else parents.push(account);
   }
   return { parents, childMap };
