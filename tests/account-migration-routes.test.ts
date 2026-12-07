@@ -117,6 +117,70 @@ afterAll(async () => {
 }, 120_000);
 
 describe("Phase 33B account migration accounting routes", () => {
+  for (const postWhileAway of [false, true]) {
+    it(`temporarily migrates a linked customer ledger and restores ownership (new activity: ${postWhileAway})`, async () => {
+      const accountId = await makeAccount(ctx.companyId, "CUSTOMER");
+      const [customer] = await db.insert(schema.customers).values({
+        companyId: ctx.companyId,
+        code: `P33B-CUSTOMER-${accountId}`,
+        legalName: `${TEST_PREFIX} linked customer ${accountId}`,
+        ledgerAccountId: accountId,
+        openingBalance: "0",
+      }).returning();
+      const readCustomer = async () => (await db.select().from(schema.customers)
+        .where(eq(schema.customers.id, customer.id)))[0];
+      await makeVoucher(ctx.companyId, [
+        { accountId, debit: "100.00", credit: "0" },
+        { accountId: ctx.cashAccountId, debit: "0", credit: "100.00" },
+      ], "linked-customer-history");
+      const payload = { accountIds: [accountId], srcCompanyId: ctx.companyId, destCompanyId: destinationCompanyId };
+      const preview = await agent.post("/api/admin/account-migration/preview").send(payload);
+      expect(preview.status, preview.text).toBe(200);
+      expect(preview.body.grandClosing).toBe(100);
+
+      const execute = await agent.post("/api/admin/account-migration/execute").send(payload);
+      expect(execute.status, execute.text).toBe(200);
+      expect(execute.body.balances).toContainEqual({
+        accountId, sourceClosing: "100.00", destinationClosing: "100.00",
+      });
+      expect(await readCustomer()).toMatchObject({ companyId: ctx.companyId, ledgerAccountId: null });
+      if (postWhileAway) {
+        const peer = await makeAccount(destinationCompanyId, "CUSTOMER-PEER");
+        await makeVoucher(destinationCompanyId, [
+          { accountId, debit: "25.00", credit: "0" },
+          { accountId: peer, debit: "0", credit: "25.00" },
+        ], "linked-customer-new-activity");
+      }
+      const undo = await agent.post("/api/admin/account-migration/undo").send({
+        accounts: execute.body.accounts,
+        movedVoucherIds: execute.body.movedVoucherIds,
+        srcCompanyId: ctx.companyId,
+        destCompanyId: destinationCompanyId,
+      });
+      expect(undo.status, undo.text).toBe(200);
+      expect(await readCustomer()).toMatchObject({ companyId: ctx.companyId, ledgerAccountId: accountId });
+      const restored = await getPartyBalances(db, { companyId: ctx.companyId, kind: "customer", ids: [customer.id] });
+      expect(restored.parties[0]?.closing).toBe(postWhileAway ? "125.00" : "100.00");
+    }, 60_000);
+  }
+
+  it("refuses to detach a customer ledger with an independent customer opening balance", async () => {
+    const accountId = await makeAccount(ctx.companyId, "CUSTOMER-OPENING");
+    const [customer] = await db.insert(schema.customers).values({
+      companyId: ctx.companyId,
+      code: `P33B-CUSTOMER-${accountId}`,
+      legalName: `${TEST_PREFIX} customer opening ${accountId}`,
+      ledgerAccountId: accountId,
+      openingBalance: "20.00",
+    }).returning();
+    const payload = { accountIds: [accountId], srcCompanyId: ctx.companyId, destCompanyId: destinationCompanyId };
+    expect((await agent.post("/api/admin/account-migration/preview").send(payload)).status).toBe(409);
+    expect((await agent.post("/api/admin/account-migration/execute").send(payload)).status).toBe(409);
+    expect(await accountCompany(accountId)).toBe(ctx.companyId);
+    const [unchanged] = await db.select().from(schema.customers).where(eq(schema.customers.id, customer.id));
+    expect(unchanged?.ledgerAccountId).toBe(accountId);
+  }, 60_000);
+
   it("rejects malformed and same-company migrations before any accounting write", async () => {
     const invalid = await agent.post("/api/admin/account-migration/execute").send({
       accountIds: [],
