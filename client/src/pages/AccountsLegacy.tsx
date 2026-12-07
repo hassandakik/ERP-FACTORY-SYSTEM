@@ -173,6 +173,7 @@ export default function Accounts() {
           filteredWaChats={model.filteredWaChats}
           saveWaRuleMutation={model.saveWaRuleMutation}
           waChatsLoading={model.waChatsLoading}
+          waChatsError={model.waChatsError}
         />
       )}
 
