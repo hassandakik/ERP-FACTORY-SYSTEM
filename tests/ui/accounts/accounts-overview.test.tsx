@@ -175,6 +175,30 @@ describe("Edit Account dialog", () => {
     expect(await screen.findByText("Account updated successfully")).toBeInTheDocument();
   });
 
+  it("renames a ledger inside a display-only group without saving a synthetic parent", async () => {
+    const page = open((api) => {
+      accountsApi(api);
+      api.get("/api/accounts/display-layout", {
+        nodes: [
+          { key: "group:kaz", type: "group", name: "KAZEMBE LAND", parentKey: null, order: 0 },
+          { key: "ledger:3", type: "ledger", name: null, parentKey: "group:kaz", order: 0 },
+        ],
+      });
+      api.put("/api/ledger-accounts/:id", { ...CASH, name: "Kazembe Cash" });
+    });
+    await page.user.click(await screen.findByTestId("row-account-display:group:kaz"));
+    await page.user.click(await screen.findByTestId("button-edit-account-3"));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByTestId("select-alter-parent-group")).toHaveTextContent("No group");
+    const name = within(dialog).getByTestId("input-alter-name");
+    await page.user.clear(name);
+    await page.user.type(name, "Kazembe Cash");
+    await page.user.click(within(dialog).getByTestId("button-alter-save"));
+    await waitFor(() => expect(page.sent("PUT", "/api/ledger-accounts/3")).toHaveLength(1));
+    expect(page.sent("PUT", "/api/ledger-accounts/3")[0]).toEqual({ name: "Kazembe Cash" });
+    expect(page.sent("PUT", "/api/accounts/display-layout")).toHaveLength(0);
+  });
+
   it("refuses an empty account name without sending anything", async () => {
     const page = open();
     await page.user.click(await screen.findByTestId("button-edit-account-3"));
