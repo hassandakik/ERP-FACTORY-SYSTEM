@@ -17,7 +17,7 @@ import {
   CompanyAccessError,
   getCompanyAccessContext,
 } from "../../../security/companyAccessBoundary";
-import { loadMigrationAccountBalances } from "../accountMigrationCustomerLinks";
+import { loadMigrationAccountBalances } from "../../../services/accounting/accountMigration/customerLinks";
 import { AccountMigrationConflict } from "../registerAccountMigrationPendingRoutes";
 import { plusMoney } from "../../../lib/money";
 import { z } from "zod";

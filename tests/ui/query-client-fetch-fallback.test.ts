@@ -118,4 +118,22 @@ describe("interceptor fallback send", () => {
     expect(response.status).toBe(503);
     expect(call.applyReferenceMutation).toHaveBeenCalledWith(response);
   });
+
+  it("retries a read through a deploy gateway error while the company scope stays current", async () => {
+    vi.useFakeTimers();
+    try {
+      const gateway = () => new Response("<html>502</html>", { status: 502, headers: { "Content-Type": "text/html" } });
+      const originalFetch = vi.fn(async () => new Response("live", { status: 200 }));
+      originalFetch.mockResolvedValueOnce(gateway());
+      const call = args({ input: new Request("http://localhost/api/items"), originalFetch });
+
+      const pending = fetchWithCsrfFallback(call);
+      await vi.advanceTimersByTimeAsync(2_000);
+
+      expect(await (await pending).text()).toBe("live");
+      expect(originalFetch).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
