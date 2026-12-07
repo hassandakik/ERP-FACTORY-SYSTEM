@@ -23,6 +23,7 @@ import {
   poLineItems,
   purchaseOrders,
   stockItems,
+  stockItemCodeAliases,
   systemSettings,
   vouchers,
   voucherEntries,
@@ -72,8 +73,16 @@ export async function collectCutoverDocuments(
   }).from(containers).where(and(inArray(containers.companyId, allCompanyIds), inArray(containers.id, relevantContainerIds))).orderBy(containers.id).limit(limit), "containers");
   const lines = boundedEvidence(await tx.select({
     line: poLineItems, stockCode: stockItems.code, stockCompanyId: stockItems.companyId,
+    stockName: stockItems.name, stockUom: stockItems.uom, stockActive: stockItems.active, stockDeletedAt: stockItems.deletedAt,
   }).from(poLineItems).leftJoin(stockItems, eq(stockItems.id, poLineItems.stockItemId))
     .where(inArray(poLineItems.poId, relevantPos)).orderBy(poLineItems.id).limit(limit), "PO lines");
+  const stockCatalog = boundedEvidence(await tx.select({
+    id: stockItems.id, companyId: stockItems.companyId, code: stockItems.code, name: stockItems.name,
+    uom: stockItems.uom, active: stockItems.active, deletedAt: stockItems.deletedAt,
+  }).from(stockItems).where(inArray(stockItems.companyId, pair)).orderBy(stockItems.id).limit(limit), "stock identity catalog");
+  const stockAliases = boundedEvidence(await tx.select({
+    id: stockItemCodeAliases.id, companyId: stockItemCodeAliases.companyId, stockItemId: stockItemCodeAliases.stockItemId, aliasCode: stockItemCodeAliases.aliasCode,
+  }).from(stockItemCodeAliases).where(inArray(stockItemCodeAliases.companyId, pair)).orderBy(stockItemCodeAliases.id).limit(limit), "stock identity aliases");
   const charges = boundedEvidence(await tx.select().from(containerCharges)
     .where(inArray(containerCharges.containerId, relevantContainerIds)).orderBy(containerCharges.id).limit(limit), "container charges");
   const freight = boundedEvidence(await tx.select().from(containerFreight).where(and(inArray(containerFreight.companyId, allCompanyIds), inArray(containerFreight.containerId, relevantContainerIds))).orderBy(containerFreight.id).limit(limit), "freight invoices");
@@ -148,8 +157,20 @@ export async function collectCutoverDocuments(
       ids.length ? inArray(voucherEntries.ledgerAccountId, ids) : sql`false`
     )));
   const poVoucherIds = tx.select({ id: purchaseOrders.voucherId }).from(purchaseOrders).where(inArray(purchaseOrders.id, relevantPos));
+  // Exact PO GIT journal numbers and durable posting identities are included
+  // even when their entries do not tag a supplier or intercompany account.
+  const gitMarkers = tx.select({ id: accountingPostingRequests.voucherId }).from(accountingPostingRequests)
+    .where(and(inArray(accountingPostingRequests.companyId, allCompanyIds), eq(accountingPostingRequests.sourceType, "perpetual-po-git")));
+  const relevantGitVoucher = sql`EXISTS (SELECT 1 FROM ${purchaseOrders} AS audit_po
+    WHERE audit_po.id IN (${relevantPos}) AND audit_po.company_id = ${vouchers.companyId}
+      AND ${vouchers.voucherNumber} = concat('GIT-PO-',audit_po.id))`;
+  const relevantStockIn = sql`EXISTS (SELECT 1 FROM ${containers} AS audit_container
+    WHERE audit_container.id IN (${relevantContainerIds}) AND audit_container.company_id = ${vouchers.companyId}
+      AND (${vouchers.voucherNumber} = concat('STOCK-IN-',audit_container.id)
+        OR ${vouchers.voucherNumber} LIKE concat('STOCK-IN-',audit_container.id,'-%')))`;
   const selectedVoucherPredicate = and(inArray(vouchers.companyId, allCompanyIds), or(
-    inArray(vouchers.id, taggedVoucherIds), inArray(vouchers.id, poVoucherIds),
+    inArray(vouchers.id, taggedVoucherIds), inArray(vouchers.id, poVoucherIds), relevantGitVoucher, relevantStockIn,
+    inArray(vouchers.id, gitMarkers),
     parentVoucherIds.length ? inArray(vouchers.id, parentVoucherIds) : sql`false`
   ));
   const selectedVoucherIds = tx.select({ id: vouchers.id }).from(vouchers).where(selectedVoucherPredicate);
@@ -165,7 +186,7 @@ export async function collectCutoverDocuments(
   const postingMarkers = boundedEvidence(await tx.select().from(accountingPostingRequests)
     .where(and(inArray(accountingPostingRequests.companyId, allCompanyIds), inArray(accountingPostingRequests.voucherId, allVoucherIds))).orderBy(accountingPostingRequests.id).limit(limit), "voucher identities");
   return {
-    supplierMasters, pos, physical, lines, charges, freight, freightPayments, sales, receipts, receiptLines, trades, tradeSourcePos, tradeLineLinks, tradeReceipts,
+    supplierMasters, pos, physical, lines, stockCatalog, stockAliases, charges, freight, freightPayments, sales, receipts, receiptLines, trades, tradeSourcePos, tradeLineLinks, tradeReceipts,
     payments, allocations, settings, globalParentValue: globalParent?.value ?? null, links, posConfigs, transfers, policies, ledgerMasters,
     creditAccountIds: ids, parentMarkers: relevantMarkers, voucherRows, entries, postingMarkers,
   };
