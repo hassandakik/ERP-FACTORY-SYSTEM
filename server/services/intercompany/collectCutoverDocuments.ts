@@ -160,7 +160,10 @@ export async function collectCutoverDocuments(
   // Exact PO GIT journal numbers and durable posting identities are included
   // even when their entries do not tag a supplier or intercompany account.
   const gitMarkers = tx.select({ id: accountingPostingRequests.voucherId }).from(accountingPostingRequests)
-    .where(and(inArray(accountingPostingRequests.companyId, allCompanyIds), eq(accountingPostingRequests.sourceType, "perpetual-po-git")));
+    .where(and(inArray(accountingPostingRequests.companyId, allCompanyIds), eq(accountingPostingRequests.sourceType, "perpetual-po-git"),
+      sql`EXISTS (SELECT 1 FROM ${purchaseOrders} AS audit_git_po
+        WHERE audit_git_po.id IN (${relevantPos}) AND audit_git_po.company_id = ${accountingPostingRequests.companyId}
+          AND ${accountingPostingRequests.sourceId} = audit_git_po.id::text)`));
   const relevantGitVoucher = sql`EXISTS (SELECT 1 FROM ${purchaseOrders} AS audit_po
     WHERE audit_po.id IN (${relevantPos}) AND audit_po.company_id = ${vouchers.companyId}
       AND ${vouchers.voucherNumber} = concat('GIT-PO-',audit_po.id))`;

@@ -1,0 +1,99 @@
+import { auditDigest, exactAmount, validCutoverDate } from "./cutoverAuditCore";
+import { prepareSupplierTransferPlan,type CutoverBaseline,type SupplierTransferRequest } from "./supplierTransferPlan";
+import { historicalStockAssignments,type HistoricalStockAssignment } from "./historicalOtwStockMapping";
+import { verifyOriginalOtwCapitalization } from "./historicalOtwCapitalization";
+import { lineTotal } from "./tradeRevisionMath";
+
+export type HistoricalOtwRequest=SupplierTransferRequest&{
+  containerIds:number[];
+  confirmations:Array<{containerId:number;cost:string;evidence:string}>;
+};
+const chargeKeys=["freight","surcharge","fumigation","documentCharges","discount","otherCharges"] as const;
+type Docs=CutoverBaseline["data"]["documents"];
+
+export function exactHistoricalPoCost(po:Pick<Docs["pos"][number],"itemsTotal"|typeof chargeKeys[number]>){
+  const goods=exactAmount(po.itemsTotal??"0");
+  let charges=exactAmount("0");
+  for(const key of chargeKeys){
+    const amount=exactAmount(po[key]??"0");
+    if(amount.lt(0)||!amount.eq(amount.toDecimalPlaces(2)))throw new Error("Unsupported signed PO charge");
+    charges=key==="discount"?charges.minus(amount):charges.plus(amount);
+  }
+  const total=goods.plus(charges);
+  if(!goods.gt(0)||!total.gt(0)||!goods.eq(goods.toDecimalPlaces(2))||!total.eq(total.toDecimalPlaces(2)))throw new Error("Invalid original landed cost");
+  return {goods:goods.toFixed(2),charges:charges.toFixed(2),landed:total.toFixed(2)};
+}
+
+export function prepareHistoricalOtwPlan(baseline:CutoverBaseline,request:HistoricalOtwRequest,priorSupplierIds:readonly number[]=[],priorContainerIds:readonly number[]=[]){
+  if(baseline.digest!==request.baselineDigest)throw new Error("Stale OTW baseline");
+  if(!validCutoverDate(request.postingDate)||request.postingDate!==baseline.data.asOf)throw new Error("Posting date differs from reviewed baseline");
+  const data=baseline.data,d=data.documents,erp=data.erpCompanyId,properties=data.propertiesCompanyId;
+  const ids=[...new Set(request.containerIds)].sort((a,b)=>a-b);
+  if(!ids.length||ids.length!==request.containerIds.length||ids.length>100||ids.some(id=>!Number.isSafeInteger(id)||id<=0))throw new Error("Choose 1–100 distinct canonical containers");
+  const confirmations=new Map(request.confirmations.map(c=>[c.containerId,c]));
+  if(confirmations.size!==request.confirmations.length||request.confirmations.some(c=>!ids.includes(c.containerId)))throw new Error("Cost evidence must identify a selected container once");
+  const supplierPlan=prepareSupplierTransferPlan(baseline,request,priorSupplierIds);
+  const supplierRows=new Map(supplierPlan.data.rows.map(r=>[r.sourceSupplierId,r]));
+  const pair=d.policies.filter(p=>p.sourceCompanyId===properties&&p.destinationCompanyId===erp&&p.relationshipType==="container_trade"&&p.tradeEnabled&&p.baseCurrency==="USD");
+  const policy=pair.length===1?pair[0]:null;
+  const ledger=(id:number|null|undefined,companyId:number,kind:RegExp)=>id?d.ledgerMasters.find(a=>a.id===id&&a.companyId===companyId&&a.active&&!a.deletedAt&&kind.test(a.accountType)):undefined;
+  const rows=ids.map(containerId=>{
+    const reasons:string[]=[];
+    const c=d.physical.find(x=>x.id===containerId);
+    const pos=d.pos.filter(p=>p.containerId===containerId);
+    const po=pos.length===1?pos[0]:null;
+    const confirmation=confirmations.get(containerId);
+    let cost:ReturnType<typeof exactHistoricalPoCost>|null=null;
+    let capitalization:ReturnType<typeof verifyOriginalOtwCapitalization>|null=null;
+    let stock:HistoricalStockAssignment[]=[];
+    if(!c||c.companyId!==erp||c.deleted||c.status!=="OTW"||c.offloadDate)reasons.push("not-owned-unreceived-otw");
+    if(d.receipts.some(r=>r.containerId===containerId)||d.sales.some(r=>r.containerId===containerId)||
+      d.voucherRows.some(v=>v.companyId===erp&&(v.voucherNumber==="STOCK-IN-"+containerId||v.voucherNumber.startsWith("STOCK-IN-"+containerId+"-"))))reasons.push("historical-receipt-or-sale-evidence");
+    if(d.trades.some(t=>t.physicalContainerId===containerId)||priorContainerIds.includes(containerId))reasons.push("already-linked-or-converted");
+    if(d.freight.some(f=>f.containerId===containerId)||d.freightPayments.some(f=>f.containerId===containerId))reasons.push("separate-freight-requires-reconciliation");
+    if(!po)reasons.push("multi-or-missing-po-group-needs-separate-mapping");
+    if(!policy||!ledger(policy.sourceReceivableAccountId,properties,/asset/i)||!ledger(policy.sourcePurchaseAccountId,properties,/expense|cost/i)||
+      !ledger(policy.sourceSalesAccountId,properties,/income|sales|revenue/i)||!ledger(policy.sourceCostAccountId,properties,/expense|cost/i)||
+      !ledger(policy.destinationGitAccountId,erp,/asset/i)||!policy.destinationSupplierId||
+      !d.supplierMasters.some(s=>s.id===policy.destinationSupplierId&&s.companyId===erp&&s.active&&!s.deleted))reasons.push("trading-account-mapping-unavailable");
+    if(data.analysis.closedCompanyIds.includes(erp)||data.analysis.closedCompanyIds.includes(properties))reasons.push("closed-posting-period");
+    if(po){
+      if(po.companyId!==erp||po.status!=="Open"||po.currency!=="USD"||po.nativeLineCount!==null||
+        po.historicalExchangeRate!==null||po.freightPaidBy!=="supplier"||po.freightOwnAccountId||po.freightParentAccountId||
+        c?.supplierId!==po.supplierId)reasons.push("unsupported-original-po-accounting");
+      if(d.parentMarkers.some(m=>m.sourceId===po.companyId+":"+po.poNumber+":parent-intercompany")||
+        data.topology.find(t=>t.id===erp)?.parentCompanyId)reasons.push("legacy-parent-posting-review");
+      const supplier=supplierRows.get(po.supplierId);
+      if(!supplier||supplier.heldReasons.length||supplier.mapping.action==="hold")reasons.push("supplier-centralization-not-ready");
+      if(po.supplierId===policy?.destinationSupplierId)reasons.push("already-intercompany-supplier");
+      if(d.pos.some(p=>p.companyId===properties&&p.poNumber===po.poNumber))reasons.push("original-po-number-collision");
+      try{
+        cost=exactHistoricalPoCost(po);
+        const lines=d.lines.filter(l=>l.line.poId===po.id);
+        if(!lines.length||lines.some(({line})=>line.nativeRate!==null||line.nativeLineTotal!==null||
+          !lineTotal(line.quantity,line.rate).eq(exactAmount(line.lineTotal))))throw new Error("Original PO line totals do not reconcile");
+        const goods=lines.reduce((s,{line})=>s.plus(exactAmount(line.lineTotal)),exactAmount("0"));
+        if(!goods.eq(exactAmount(cost.goods)))throw new Error("Goods total differs from original PO");
+        if(!c||!exactAmount(c.itemsTotal??"0").eq(exactAmount(cost.goods))||!exactAmount(c.chargesTotal??"0").eq(exactAmount(cost.charges))||
+          !exactAmount(c.grandTotal??"0").eq(exactAmount(cost.landed)))throw new Error("Container and PO totals do not reconcile");
+        const charges=d.charges.filter(r=>r.containerId===containerId);
+        // Extra charge ledgers may have been paid outside the PO; no guessing.
+        if(charges.some(r=>r.ledgerAccountId!==null)||charges.reduce((s,r)=>s.plus(exactAmount(r.amount)),exactAmount("0")).eq(exactAmount(cost.charges)) === false)throw new Error("Separate container charges do not match confirmed PO cost");
+        if(!confirmation||confirmation.evidence.trim().length<8||confirmation.evidence.length>2000||
+          !exactAmount(confirmation.cost).eq(exactAmount(cost.landed)))throw new Error("Explicit landed cost and documentary evidence are required");
+        if(policy?.destinationGitAccountId)capitalization=verifyOriginalOtwCapitalization(d,po,policy.destinationGitAccountId,cost.landed,request.postingDate);
+      }catch(error){reasons.push(error instanceof Error?error.message:"Cost evidence unresolved");}
+      try{stock=historicalStockAssignments(d,po.id,erp,properties);}catch(error){reasons.push(error instanceof Error?error.message:"Stock mapping unresolved");}
+    }
+    return {containerId,containerNumber:c?.containerNumber??null,originalPoIds:pos.map(p=>p.id),originalSupplierId:po?.supplierId??null,
+      originalPoNumber:po?.poNumber??null,policyId:policy?.id??null,policyVersion:policy?.version??null,cost,capitalization,stock,
+      confirmation:confirmation?{...confirmation,evidence:confirmation.evidence.trim()}:null,heldReasons:[...new Set(reasons)].sort()};
+  });
+  const ready=rows.filter(r=>!r.heldReasons.length&&r.cost&&r.capitalization);
+  const total=ready.reduce((sum,r)=>sum.plus(exactAmount(r.cost!.landed)),exactAmount("0")).toFixed(2);
+  const result={version:"historical-otw-v1",baselineDigest:baseline.digest,supplierPlanDigest:supplierPlan.digest,
+    erpCompanyId:erp,propertiesCompanyId:properties,postingDate:request.postingDate,reason:request.reason.trim(),
+    rows,readyContainerIds:ready.map(r=>r.containerId),landedTotal:total,markup:"0.00",
+    postingAuthorized:false,requiresSupplierCentralization:true,clearingRemainderRequiresReview:true};
+  return {digest:auditDigest(result),data:result};
+}
