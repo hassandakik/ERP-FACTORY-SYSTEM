@@ -2,7 +2,7 @@
 import { storage } from "../../storage";
 import type { Container } from "@shared/schema";
 import { convertZmwContainerPreview, splitNativeCharges } from "./poImportZambia";
-import { reserveFactoryTripPoReceipt, canonicalFactoryTripPayloadFingerprint } from "./factoryDispatchPoImportReceipt";
+import { reserveFactoryTripPoReceipt, canonicalFactoryTripPayloadFingerprint,type VerifiedFactoryExport } from "./factoryDispatchPoImportReceipt";
 import type { Request, Response } from "express";
 import { allocatePoCharges } from "./poChargeAllocation";
 import { poImportStepValidation } from "./poImportStepValidation";
@@ -70,9 +70,10 @@ export async function poImportStep({ req, res }: { req: Request; res: Response }
   });
   if (validated.done) return validated;
   const { supplier, containerPreview, factoryTripCheck } = validated;
+  let verifiedFactoryExport:VerifiedFactoryExport|undefined;
   if(enrollment){
     if(!factoryTripCheck.identity||!supplier||!req.session.userId)throw new PropertiesPurchasingRequired();
-    await assertVerifiedFactoryOriginForEnrollment({erpCompanyId:currentCompanyId,userId:req.session.userId,
+    verifiedFactoryExport=await assertVerifiedFactoryOriginForEnrollment({erpCompanyId:currentCompanyId,userId:req.session.userId,
       username:req.session.username??"unknown",identity:factoryTripCheck.identity,supplier,container:containerPreview,
       freightPaidBy:resolvedFreightPaidBy,freightParentAccountId:resolvedFreightParentAccountId});
   }
@@ -129,7 +130,7 @@ export async function poImportStep({ req, res }: { req: Request; res: Response }
           amount: factoryTripCheck.supplierTotal!,
           userId: req.session.userId || String(req.session.username || "system"),
         },
-        canonicalFactoryTripPayloadFingerprint(factoryTripCheck.identity, containerPreview, supplier!.code)
+        canonicalFactoryTripPayloadFingerprint(factoryTripCheck.identity, containerPreview, supplier!.code),verifiedFactoryExport
       )
     : null;
   let container: Container;

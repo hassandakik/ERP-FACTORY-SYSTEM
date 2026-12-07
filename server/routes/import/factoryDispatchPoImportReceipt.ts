@@ -12,6 +12,8 @@ import { sql } from "drizzle-orm";
 import { db } from "../../db";
 import { resultRows } from "../../lib/queryResult";
 import { MoneyDecimal } from "../../lib/money";
+import { getAccessibleCompanyIds } from "../../security/companyAccessBoundary";
+import { withinTrustedPair } from "../../services/intercompany/getTradingSetup";
 import type { FactoryTripPoIdentity } from "./factoryDispatchPoImportGuard";
 import type { PoImportPreviewContainer } from "./po-import-preview";
 
@@ -21,6 +23,7 @@ export class FactoryTripPoReceiptError extends Error {
     this.name = "FactoryTripPoReceiptError";
   }
 }
+export type VerifiedFactoryExport={exportId:number;exportFingerprint:string;sourceFingerprint:string};
 export interface FactoryTripPoReceiptScope {
   companyId: number;
   supplierId: number;
@@ -115,8 +118,16 @@ export async function inspectFactoryTripPoReceipt(
   };
 }
 export async function reserveFactoryTripPoReceipt(
-  scope: FactoryTripPoReceiptScope, payloadFingerprint: string
+  scope: FactoryTripPoReceiptScope, payloadFingerprint: string,verified?:VerifiedFactoryExport
 ): Promise<number> {
+  if(verified){
+    const access=await getAccessibleCompanyIds(scope.userId);
+    if(!access.has(scope.companyId)||!access.has(scope.identity.factoryCompanyId)||scope.identity.factoryCompanyId===scope.companyId)throw new FactoryTripPoReceiptError("FD_PO_SOURCE_ACCESS","Verified Factory and ERP membership required");
+    return withinTrustedPair(scope.companyId,[scope.identity.factoryCompanyId],()=>reserveFactoryTripPoReceiptInner(scope,payloadFingerprint,verified));
+  }
+  return reserveFactoryTripPoReceiptInner(scope,payloadFingerprint);
+}
+async function reserveFactoryTripPoReceiptInner(scope:FactoryTripPoReceiptScope,payloadFingerprint:string,verified?:VerifiedFactoryExport):Promise<number>{
   await schemaReady();
   const already = await inspectFactoryTripPoReceipt(scope.companyId, scope.identity);
   if (already) {
@@ -144,14 +155,14 @@ export async function reserveFactoryTripPoReceipt(
     INSERT INTO factory_dispatch_erp_po_receipts
       (erp_company_id,factory_company_id,factory_order_id,factory_dispatch_id,
        po_number,container_number,supplier_id,supplier_code,file_hash,
-       payload_fingerprint,invoice_total,file_name,status,created_by_user_id)
+       payload_fingerprint,invoice_total,file_name,status,created_by_user_id${verified?sql`,verified_export_id,verified_export_fingerprint,verified_source_fingerprint`:sql``})
     VALUES (
       ${scope.companyId},${scope.identity.factoryCompanyId},
       ${scope.identity.factoryOrderId},${scope.identity.factoryDispatchId},
       ${scope.identity.poNumber},${scope.identity.containerNumber},
       ${scope.supplierId},${scope.supplierCode},${scope.fileHash},
       ${payloadFingerprint},${scope.amount},${scope.fileName},
-      'PENDING_REVIEW',${scope.userId}
+      'PENDING_REVIEW',${scope.userId}${verified?sql`,${verified.exportId},${verified.exportFingerprint},${verified.sourceFingerprint}`:sql``}
     )
     ON CONFLICT DO NOTHING
     RETURNING id

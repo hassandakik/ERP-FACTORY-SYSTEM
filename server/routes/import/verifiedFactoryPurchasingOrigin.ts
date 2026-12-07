@@ -26,7 +26,7 @@ export async function assertVerifiedFactoryOriginForEnrollment(input:{
     return fail();
   const allowed=await getAccessibleCompanyIds(input.userId);
   if(!allowed.has(identity.factoryCompanyId)||!allowed.has(input.erpCompanyId)||identity.factoryCompanyId===input.erpCompanyId)return fail();
-  await runWithGroupCompanyScope(identity.factoryCompanyId,allowed,()=>db.transaction(async tx=>{
+  return runWithGroupCompanyScope(identity.factoryCompanyId,allowed,()=>db.transaction(async tx=>{
     const [factory]=await tx.select({id:companies.id,type:companies.companyType,active:companies.active})
       .from(companies).where(eq(companies.id,identity.factoryCompanyId));
     if(!factory?.active||!["factory","factory_v2"].includes(factory.type))return fail();
@@ -37,7 +37,7 @@ export async function assertVerifiedFactoryOriginForEnrollment(input:{
       prior.supplierCode!==supplier.code||prior.poNumber!==identity.poNumber||prior.containerNumber!==identity.containerNumber)return fail();
     const [exported]=await tx.select({target:factoryDispatchTripExports.targetErpCompanyId})
       .from(factoryDispatchTripExports).where(and(eq(factoryDispatchTripExports.id,prior.id),eq(factoryDispatchTripExports.companyId,identity.factoryCompanyId)));
-    if(!exported||(exported.target!==null&&exported.target!==input.erpCompanyId))return fail();
+    if(!exported||exported.target!==input.erpCompanyId)return fail();
     const saved=prior.preview;
     if(!Array.isArray(saved.rates)||!saved.charges||typeof saved.charges!=="object"||Array.isArray(saved.charges))return fail();
     const exact=buildTripPoExport(source,{supplierCode:prior.supplierCode,rates:saved.rates,charges:saved.charges} as TripPoExportChoice);
@@ -53,6 +53,7 @@ export async function assertVerifiedFactoryOriginForEnrollment(input:{
         !toMoney(line.lineTotal).toDecimalPlaces(2).eq(toMoney(expected.Rate).times(expected.Quantity)))return fail();
       articles.delete(line.barcode);
     }
-    if(articles.size||TRIP_PO_CHARGE_KEYS.some(key=>!toMoney(container.charges[key]??0).toDecimalPlaces(2).eq(toMoney(exact.charges[key]))))return fail();
+    if(articles.size||TRIP_PO_CHARGE_KEYS.some(key=>!toMoney(container.charges[key]??0).toDecimalPlaces(2).eq(toMoney(exact.charges[key])))||!toMoney(container.charges.otherCharges??0).isZero())return fail();
+    return {exportId:prior.id,exportFingerprint:prior.exportFingerprint,sourceFingerprint:prior.sourceFingerprint};
   },{isolationLevel:"repeatable read",accessMode:"read only"}));
 }
