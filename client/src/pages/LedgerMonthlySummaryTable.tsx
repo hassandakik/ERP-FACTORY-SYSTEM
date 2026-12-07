@@ -99,7 +99,7 @@ export function LedgerMonthlySummaryTable({
                   Transactions {columnHeaders.render("debit", "desktop")}
                 </TableHead>
                 <TableHead className="hidden sm:table-cell">{columnHeaders.render("credit", "desktop")}</TableHead>
-                <TableHead className="text-right">Net Movement {columnHeaders.render("net", "desktop")}</TableHead>
+                <TableHead className="text-right">{columnHeaders.render("net", "desktop")}</TableHead>
                 <TableHead className="text-right">Closing Balance</TableHead>
                 <TableHead className="w-8"></TableHead>
               </TableRow>
