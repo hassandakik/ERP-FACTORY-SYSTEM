@@ -7,6 +7,7 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { apiRequest, getAppDate } from "@/lib/queryClient";
 import { API } from "./PropertiesIntercompanyPOImportTypes";
 import { SupplierTransferPreviewPanel } from "./SupplierTransferPreviewPanel";
+import { PropertiesParentCutoverPreviewPanel } from "./PropertiesParentCutoverPreviewPanel";
 
 type Supplier = { id: number; companyId: number; name: string; code: string; active: boolean; deleted: boolean };
 type Mapping = { sourceSupplierId: number; action: "merge" | "create" | "hold"; targetSupplierId: number | null; evidence: string };
@@ -17,7 +18,8 @@ type Baseline = {
     erpCompanyId: number;
     asOf: string;
     affectedCompanyIds: number[];
-    documents: { supplierMasters: Supplier[]; voucherRows: unknown[]; entries: unknown[]; pos: unknown[]; physical: Array<{id:number;grandTotal:string|null}> };
+    topology: Array<{id:number;name:string;companyType:string;active:boolean;baseCurrency:string|null;parentCompanyId:number|null}>;
+    documents: { settings:Array<{companyId:number;parentCreditAccountId:number|null}>; ledgerMasters:Array<{id:number;companyId:number;name:string;accountType:string;active:boolean;deletedAt:unknown;openingBalance:string|null}>; supplierMasters: Supplier[]; voucherRows: unknown[]; entries: unknown[]; pos: unknown[]; physical: Array<{id:number;grandTotal:string|null}> };
     analysis: {
       supplierRows: Array<{ supplierId: number; ownerCompanyId: number; name: string; code: string; total: string; matchCandidates: Array<{ supplierId: number; reason: string; conflictingTaxIds: boolean }> }>;
       containers: Array<{ containerId:number;containerNumber:string|null;scope:string }>;
@@ -218,6 +220,7 @@ export function PropertiesCutoverAuditPanel({ companyId, erpCompanyId }: { compa
               <Button variant="outline" type="button" onClick={() => downloadJson(`properties-cutover-mapping-${erpCompanyId}.json`, preview)}>Download verified mapping preview</Button>
             </div>}
             {preview && <SupplierTransferPreviewPanel key={preview.digest} companyId={companyId} erpCompanyId={erpCompanyId} asOf={baseline.data.asOf} baselineDigest={baseline.digest} mappings={Object.values(draft)} candidates={baseline.data.analysis.historicalOtwGroupPreflight.rows.map(c=>({containerId:c.containerId,containerNumber:c.containerNumber,companyId:c.companyId,scope:c.historyOnly?"history-only":c.alreadyLinked?"already-linked":c.mixedOrMultiplePos?"mixed-or-closed-po":"otw-review",cost:baseline.data.documents.physical.find(p=>p.id===c.containerId)?.grandTotal??null}))} />}
+            <PropertiesParentCutoverPreviewPanel key={baseline.digest} baselineDigest={baseline.digest} asOf={baseline.data.asOf} formerParentId={erpCompanyId} propertiesId={companyId} topology={baseline.data.topology} settings={baseline.data.documents.settings} ledgers={baseline.data.documents.ledgerMasters}/>
             {baseline.data.analysis.reviewRequired.map((warning) => <p key={warning} className="text-sm text-muted-foreground">{warning}</p>)}
           </>
         )}
