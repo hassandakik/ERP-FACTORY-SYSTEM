@@ -236,6 +236,7 @@ export function useAccountsLegacyModel() {
     setWaChatSearch: st.setWaChatSearch,
     filteredWaChats: st.filteredWaChats,
     waChatsLoading: st.waChatsLoading,
+    waChatsError: st.waChatsError,
     selectedAccountIsLedger: st.selectedAccountIsLedger,
     openWaRuleDialog: st.openWaRuleDialog,
     // mutations
