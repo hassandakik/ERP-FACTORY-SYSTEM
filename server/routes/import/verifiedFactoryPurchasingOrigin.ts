@@ -1,6 +1,6 @@
 import { db, type DbTransaction } from "../../db";
 import { and,eq,sql } from "drizzle-orm";
-import { companies,factoryDispatchTripExports } from "@shared/schema";
+import { companies,factoryDispatchTripExports,userCompanyRoles } from "@shared/schema";
 import { getAccessibleCompanyIds } from "../../security/companyAccessBoundary";
 import { withinTrustedPair } from "../../services/intercompany/getTradingSetup";
 import { assertTransactionCompanyScope } from "../../services/security/transactionCompanyScope";
@@ -13,6 +13,7 @@ import type { PoImportPreviewContainer } from "./po-import-preview";
 import { purchasingEnrollment, PropertiesPurchasingRequired } from "../../services/intercompany/propertiesPurchasingPolicy";
 import { pinVerifiedFactoryImportLines, type VerifiedFactoryImportManifest } from "./verifiedFactoryImportManifest";
 import { hasVerifiedFactoryImportAuthorization } from "./verifiedFactoryImportAuthorization";
+import { canAuthorizeVerifiedFactoryImport } from "./verifiedFactoryImportRolePolicy";
 
 /** The ordinary importer only proves that the FD strings are well formed.
  * Once enrolled, require the actual immutable Factory export, live posted
@@ -41,6 +42,10 @@ export async function withVerifiedFactoryOriginForEnrollment<T>(input:VerifiedFa
   return withinTrustedPair(input.erpCompanyId,[identity.factoryCompanyId],()=>db.transaction(async tx=>{
     await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext('properties-verified-factory-import'),${input.erpCompanyId})`);
     await assertTransactionCompanyScope(tx,input.erpCompanyId);
+    // Recheck and lock canonical role rows inside the purchase transaction.
+    const roles=await tx.select({companyId:userCompanyRoles.companyId,role:userCompanyRoles.role})
+      .from(userCompanyRoles).where(eq(userCompanyRoles.userId,input.userId)).orderBy(userCompanyRoles.companyId).for("share");
+    if(!canAuthorizeVerifiedFactoryImport(roles,input.erpCompanyId,identity.factoryCompanyId))return fail();
     const enrollment=await purchasingEnrollment(input.erpCompanyId,tx);
     if(!enrollment)return fail();
     const [factory]=await tx.select({id:companies.id,type:companies.companyType,active:companies.active})

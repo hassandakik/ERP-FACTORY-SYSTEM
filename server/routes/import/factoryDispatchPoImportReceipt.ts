@@ -135,9 +135,11 @@ async function reserveFactoryTripPoReceiptInner(
   await schemaReady(executor);
   if (verified) {
     const [guard] = resultRows(await executor.execute(sql`
-      SELECT count(*)=3 AS ready FROM pg_trigger
+      SELECT count(*)=4 AS ready FROM pg_trigger
        WHERE tgrelid=to_regclass('public.factory_dispatch_erp_po_receipts')
-         AND tgname IN ('properties_factory_manifest_guard','properties_factory_actor_guard','properties_factory_atomic_receipt_guard') AND tgenabled IN ('O','A')
+         AND tgname IN ('properties_verified_factory_reservation','properties_factory_manifest_guard','properties_factory_actor_guard','properties_factory_atomic_receipt_guard')
+         AND tgenabled IN ('O','A')
+         AND (tgname<>'properties_factory_atomic_receipt_guard' OR (tgdeferrable AND tginitdeferred))
     `));
     if (guard?.ready !== true) throw new FactoryTripPoReceiptError(
       "FD_PO_VERIFIED_MANIFEST_SQL_PENDING", "Verified Factory import reconciliation, authority and atomic receipt migrations are required before importing.", 503);

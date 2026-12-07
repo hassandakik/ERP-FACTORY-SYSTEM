@@ -1,4 +1,4 @@
-import { and,eq,inArray,or,like } from "drizzle-orm";
+import { and,eq,inArray,or,like,sql } from "drizzle-orm";
 import { accountingPostingRequests,companies,containers,containerCharges,importLogs,ledgerAccounts,poLineItems,purchaseOrders,stockItems,vouchers } from "@shared/schema";
 import { companyScopedSuppliers } from "@shared/schema/supplierCompanyScope";
 import type { DbTransaction } from "../../db";
@@ -27,6 +27,8 @@ async function writeVerifiedFactoryPurchaseTx(tx:DbTransaction,input:VerifiedFac
     return hold("Verified Factory import requires the original file hash and name");
   const [company]=await tx.select().from(companies).where(eq(companies.id,companyId)).for("share");
   if(!company?.active||company.companyType!=="erp"||company.baseCurrency!=="USD")return hold("Verified USD ERP company is unavailable");
+  // A concurrent inventory-basis activation cannot change the accounting basis during import.
+  await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext('gl_inventory_cutover'),${companyId})`);
   const [supplier]=await tx.select().from(companyScopedSuppliers).where(and(eq(companyScopedSuppliers.companyId,companyId),
     eq(companyScopedSuppliers.id,input.supplierId))).for("update");
   if(!supplier?.active||supplier.deletedAt||supplier.code!==input.supplier.code)return hold("Verified local Factory supplier changed");
@@ -92,6 +94,9 @@ async function writeVerifiedFactoryPurchaseTx(tx:DbTransaction,input:VerifiedFac
     containerId:physical.id,status:"Success"}).returning({id:importLogs.id});
   if(!log)return hold("Factory import log was not created");
   await completeFactoryTripPoReceipt(companyId,receiptId,physical.id,log.id,tx);
+  // Force deferred provenance guards even inside a caller-owned savepoint.
+  await tx.execute(sql.raw("SET CONSTRAINTS properties_factory_atomic_receipt_guard, properties_new_po_guard IMMEDIATE"));
+  await tx.execute(sql.raw("SET CONSTRAINTS properties_factory_atomic_receipt_guard, properties_new_po_guard DEFERRED"));
   return {success:true as const,containerId:physical.id,containerNumber:physical.containerNumber,itemsCount:m.lines.length,
     grandTotal:Number(plan.invoiceTotal),factoryDispatchReceipt:{id:receiptId,origin:identity,status:"IMPORTED" as const,
       supplierId:supplier.id,erpSupplierInvoiceTotal:plan.invoiceTotal}};
