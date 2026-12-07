@@ -20,6 +20,7 @@ import { ledgerAccounts, voucherEntries, vouchers } from "@shared/schema";
 import { detachAccountMigrationControlReferences } from "./accountMigrationControlReferences";
 import {
   buildMigrationVoucherPlan,
+  canRetainDeletedDestinationVoucher,
   migrationClearingAmounts,
   migrationDestinationTotal,
   type MigrationEntryLike,
@@ -85,13 +86,17 @@ export function registerAccountMigrationExecuteRoutes(app: Express) {
 
           if (touchedVoucherIds.length > 0) {
             const [touchedVoucherRows, touchedEntries] = await Promise.all([
-              tx.select().from(vouchers).where(inArray(vouchers.id, touchedVoucherIds)),
+              tx.select().from(vouchers).where(inArray(vouchers.id, touchedVoucherIds)).for("update"),
               tx.select().from(voucherEntries).where(inArray(voucherEntries.voucherId, touchedVoucherIds)),
             ]);
             if (touchedVoucherRows.length !== touchedVoucherIds.length) {
               throw new AccountMigrationConflict("One or more historical vouchers no longer exist. Refresh and retry.");
             }
-            const foreignVoucher = touchedVoucherRows.find((voucher) => voucher.companyId !== srcCompanyId);
+            const foreignVoucher = touchedVoucherRows.find(
+              (voucher) =>
+                voucher.companyId !== srcCompanyId &&
+                !canRetainDeletedDestinationVoucher(voucher, destCompanyId)
+            );
             if (foreignVoucher) {
               throw new AccountMigrationConflict(
                 `Voucher ${foreignVoucher.voucherNumber} belongs to another company. This account contains history from an older cross-company migration; move it back to its original company before migrating it again.`
@@ -111,7 +116,14 @@ export function registerAccountMigrationExecuteRoutes(app: Express) {
               entriesByVoucher.set(entry.voucherId, rows);
             }
             const voucherById = new Map(touchedVoucherRows.map((voucher) => [voucher.id, voucher]));
-            const voucherPlans = touchedVoucherIds.map((voucherId) => {
+            // The account now belongs to the destination. Its already-deleted
+            // destination history is correctly scoped without changing any
+            // voucher or line. A later Move Back treats that pre-existing
+            // destination history as current history and safely returns it.
+            const sourceVoucherIds = touchedVoucherIds.filter(
+              (voucherId) => voucherById.get(voucherId)!.companyId === srcCompanyId
+            );
+            const voucherPlans = sourceVoucherIds.map((voucherId) => {
               const plan = buildMigrationVoucherPlan(
                 voucherId,
                 entriesByVoucher.get(voucherId) ?? [],
