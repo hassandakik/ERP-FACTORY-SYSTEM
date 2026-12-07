@@ -1,4 +1,4 @@
-import { pgTable,integer,text,date,timestamp,varchar,index,serial } from "drizzle-orm/pg-core";
+import { pgTable,integer,text,date,timestamp,varchar,index,serial,uniqueIndex } from "drizzle-orm/pg-core";
 import { companies } from "./common";
 import { ledgerAccounts } from "./accounting";
 import { purchaseOrders } from "./containers";
@@ -68,4 +68,4 @@ export const propertiesCutoverReportingPairs=pgTable("properties_cutover_reporti
   rightSupplierId:integer("right_supplier_id").unique().references(()=>companyScopedSuppliers.id,{onDelete:"restrict"}),
   cutoverDigest:varchar("cutover_digest",{length:64}).notNull(),
   effectiveDate:date("effective_date").notNull(),
-},t=>({leftCompanyIdx:index("properties_reporting_pair_left_company_idx").on(t.leftCompanyId),rightCompanyIdx:index("properties_reporting_pair_right_company_idx").on(t.rightCompanyId)}));
+},t=>({companyKindUnique:uniqueIndex("properties_cutover_reporting_pairs_erp_company_id_pair_kind_key").on(t.erpCompanyId,t.pairKind),leftCompanyIdx:index("properties_reporting_pair_left_company_idx").on(t.leftCompanyId),rightCompanyIdx:index("properties_reporting_pair_right_company_idx").on(t.rightCompanyId)}));

@@ -3,6 +3,7 @@ import { companies,companySettings,systemSettings,ledgerAccounts,intercompanyAcc
   intercompanyAuditEvents,propertiesPurchasingEnrollments,propertiesCutoverPoHistory,propertiesCutoverVoucherHistory,propertiesCutoverReportingPairs } from "@shared/schema";
 import { db,type DbTransaction } from "../../db";
 import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";
+import { buildPropertiesCutoverWorkpaper } from "./propertiesCutoverWorkpaper";
 import { auditDigest } from "./cutoverAuditCore";
 import { collectCutoverCompanyControls } from "./collectCutoverCompanyControls";
 import { assertHistoricalOtwControls } from "./historicalOtwPostChecks";
@@ -153,15 +154,16 @@ export async function applyPropertiesParentCutoverRehearsalTx(tx:DbTransaction,b
   if(globalAfter?.value!==topology.globalParentAfter)throw new Error("Global parent did not reconcile");
   const after=await captureControls();
   assertHistoricalOtwControls(before,after,[]);
+  const reportingWorkpaper=buildPropertiesCutoverWorkpaper(registeredReportingPairs,data.controls,after);
   await assertOriginalVoucherEvidence(tx,baseline,allCompanyIds);
   await assertTransactionCompanyScope(tx,properties);
   await tx.insert(intercompanyAuditEvents).values({
     eventKey:"properties-parent-cutover:v1:"+former,eventType:"properties-parent-cutover-rehearsal",
     sourceCompanyId:properties,actorUserId:actor.userId,sourceReference:String(former),
-    payload:{planDigest:plan.digest,baselineDigest:baseline.digest,otwPlanDigest:otw.planDigest,topology:topology.changes,reportingPairs:registeredReportingPairs,
+    payload:{planDigest:plan.digest,baselineDigest:baseline.digest,otwPlanDigest:otw.planDigest,topology:topology.changes,reportingPairs:registeredReportingPairs,reportingWorkpaper,
       pairs,archivedPoCount:unconvertedHistory.length,archivedVoucherCount:archived.length,openingBalancesEdited:false,rehearsalOnly:true}
   });
-  return {planDigest:plan.digest,otwPlanDigest:otw.planDigest,topology:topology.changes,pairs,registeredReportingPairs,
+  return {planDigest:plan.digest,otwPlanDigest:otw.planDigest,topology:topology.changes,pairs,registeredReportingPairs,reportingWorkpaper,
     archivedPoCount:unconvertedHistory.length,archivedVoucherCount:archived.length,convertedContainers:converted.length,
     originalBalancesUnchangedByParentSwitch:true,productionActivationAuthorized:false,rehearsalOnly:true};
 }

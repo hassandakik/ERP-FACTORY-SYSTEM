@@ -44,6 +44,7 @@ export function registerContainerCostingRoutes(app: Express) {
 
         await assertLegacyPurchasingRepairAllowed([companyId]);
         const parentCompanyId = await storage.getParentCompanyId();
+        if(parentCompanyId)await assertLegacyPurchasingRepairAllowed([parentCompanyId]);
 
         const companyIdsToProcess = await resolveCompanyIdsToProcess(companyId, parentCompanyId);
 

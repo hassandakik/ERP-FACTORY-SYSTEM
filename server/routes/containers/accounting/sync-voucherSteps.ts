@@ -33,6 +33,7 @@ export async function syncVoucherStep1(req: Request, res: Response) {
 
   await assertLegacyPurchasingRepairAllowed([companyId, ...pos.map(p => p.companyId)]);
   const parentCompanyId = await storage.getParentCompanyId();
+  if(parentCompanyId)await assertLegacyPurchasingRepairAllowed([parentCompanyId]);
   const skipped: string[] = [];
   const errors: string[] = [];
   return { done: false as const, companyId, container, pos, parentCompanyId, skipped, errors };

@@ -49,6 +49,7 @@ export async function runWithVerifiedParentCompanyScope<T>(parentCompanyId: numb
   }
 
   const activeCompanyId = requestContext.companyId;
+  if(await purchasingEnrollment(activeCompanyId))throw new ParentCompanyPostingScopeError("Legacy parent posting requires linked-trade reconciliation after cutover.",409);
   if (!Number.isInteger(parentCompanyId) || parentCompanyId <= 0 || parentCompanyId === activeCompanyId) {
     throw new ParentCompanyPostingScopeError("Parent company posting requires a distinct parent company.");
   }
