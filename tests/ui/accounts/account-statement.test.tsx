@@ -162,6 +162,50 @@ describe("Account statement actions", () => {
     expect(await screen.findByText("WhatsApp rule saved")).toBeInTheDocument();
   });
 
+  it("selects a linked WhatsApp contact by name and saves its opaque identifier", async () => {
+    const page = open((a) => {
+      a.get("/api/whatsapp/chats/pos", [
+        { id: "123456789012345@lid", name: "Employee profile", contactName: "Employee saved name", type: "contact" },
+      ]);
+      a.put("/api/accounts/7/whatsapp-rule", { enabled: true });
+    });
+    await screen.findByTestId("row-voucher-11");
+    await page.user.click(screen.getByTestId("button-wa-rule"));
+    const dialog = await screen.findByRole("dialog", { name: /WhatsApp Auto-Statement/ });
+    await page.user.click(within(dialog).getByLabelText("Enable Rule"));
+    await page.user.type(within(dialog).getByPlaceholderText("Search name or phone number..."), "Employee saved");
+    await page.user.click(await within(dialog).findByRole("button", { name: /Employee saved name/ }));
+    await page.user.click(within(dialog).getByRole("button", { name: "Save Rule" }));
+    await waitFor(() => expect(page.sent("PUT", "/api/accounts/7/whatsapp-rule")).toEqual([
+      expect.objectContaining({ accountType: "customer", enabled: true, whatsappChatId: "123456789012345@lid" }),
+    ]));
+  });
+
+  it("allows a deliberate phone-number selection even when the directory is empty", async () => {
+    const page = open((a) => {
+      a.get("/api/whatsapp/chats/pos", []);
+      a.put("/api/accounts/7/whatsapp-rule", { enabled: true });
+    });
+    await screen.findByTestId("row-voucher-11");
+    await page.user.click(screen.getByTestId("button-wa-rule"));
+    const dialog = await screen.findByRole("dialog", { name: /WhatsApp Auto-Statement/ });
+    await page.user.click(within(dialog).getByLabelText("Enable Rule"));
+    await within(dialog).findByText(/No chats returned/);
+    await page.user.click(within(dialog).getByRole("button", { name: "Refresh contacts" }));
+    const search = within(dialog).getByPlaceholderText("Search name or phone number...");
+    const save = within(dialog).getByRole("button", { name: "Save Rule" });
+    await page.user.type(search, "+243 81");
+    expect(within(dialog).queryByRole("button", { name: /^Use / })).toBeNull();
+    await page.user.type(search, "2 345 678");
+    expect(save).toBeDisabled();
+    await page.user.click(within(dialog).getByRole("button", { name: "Use +243812345678" }));
+    expect(within(dialog).getByText(/Selected: \+243812345678/)).toBeInTheDocument();
+    await page.user.click(save);
+    await waitFor(() => expect(page.sent("PUT", "/api/accounts/7/whatsapp-rule")).toEqual([
+      expect.objectContaining({ accountType: "customer", enabled: true, whatsappChatId: "243812345678@c.us" }),
+    ]));
+  });
+
   it("sends the statement to WhatsApp when a rule is enabled", async () => {
     const page = open((a) => {
       a.get("/api/accounts/:id/whatsapp-rule", {
