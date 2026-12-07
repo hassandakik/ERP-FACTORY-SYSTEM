@@ -60,6 +60,8 @@ export function preparePropertiesParentCutoverPlan(baseline:CutoverBaseline,requ
       if(!review||!account(review.formerParentReceivableAccountId,former,/asset|intercompany/i))reasons.push("review-original-parent-receivable-account");
       else{
         oldReceivableId=review.formerParentReceivableAccountId;
+        const original=data.phase2Review.creditReview.find(r=>r.companyId===companyId);
+        if(!original||original.heldReasons.length||original.childCreditAccountId!==oldCredit||original.originalParentReceivableAccountId!==oldReceivableId)reasons.push("original-credit-pair-evidence-mismatch");
         const links=d.links.filter(l=>l.active&&(l.sourceLedgerAccountId===oldCredit||l.destLedgerAccountId===oldCredit||
           l.sourceLedgerAccountId===oldReceivableId||l.destLedgerAccountId===oldReceivableId));
         const exactPair=(l:typeof links[number])=>(l.sourceCompanyId===former&&l.sourceLedgerAccountId===oldReceivableId&&l.destCompanyId===companyId&&l.destLedgerAccountId===oldCredit)||

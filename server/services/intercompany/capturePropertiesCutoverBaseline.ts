@@ -1,3 +1,4 @@
+import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";
 import { companies } from "@shared/schema";
 import { db, type DbTransaction } from "../../db";
 import { getAccessibleCompanyIds } from "../../security/companyAccessBoundary";
@@ -58,7 +59,8 @@ export async function loadPropertiesCutoverBaselineTx(tx: DbTransaction, input: 
   const controls: Awaited<ReturnType<typeof collectCutoverCompanyControls>>[] = [];
   // Serialize heavy company reads and keep the same repeatable-read snapshot.
   // Include all companies to reconcile supplier-tagged balances and group report inputs.
-  for (const id of ids) controls.push(await collectCutoverCompanyControls(tx, id, asOf));
+  for (const id of ids) {await assertTransactionCompanyScope(tx,id);controls.push(await collectCutoverCompanyControls(tx,id,asOf));}
+  await assertTransactionCompanyScope(tx,propertiesCompanyId);
   const stockItemIds = [...new Set(documents.lines.map((row) => row.line.stockItemId))].sort((a, b) => a - b);
   const stockMovements = await collectCutoverStockMovementEvidence(tx, affected, stockItemIds);
   const analysis = analyzeCutoverEvidence({ documents, controls, propertiesCompanyId, erpCompanyId, asOf });

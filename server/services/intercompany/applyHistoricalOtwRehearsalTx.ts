@@ -218,8 +218,8 @@ export async function applyHistoricalOtwRehearsalTx(tx:DbTransaction,baseline:Cu
   };
   const groupBridge=projection.pairs.filter(p=>clearingPairs.has(p.companyId)).map(p=>{
     const ids=clearingPairs.get(p.companyId)!,resale=resaleAccounts.get(p.companyId);
-    return assertHistoricalPairBridge(p,balance(p.companyId,"ledger",ids.sourceId),balance(properties,"ledger",ids.targetId),resale?{
-      receivable:balance(properties,"ledger",resale.receivable),payable:balance(p.companyId,"supplier",resale.payable)}:undefined);
+    return {...assertHistoricalPairBridge(p,balance(p.companyId,"ledger",ids.sourceId),balance(properties,"ledger",ids.targetId),resale?{
+      receivable:balance(properties,"ledger",resale.receivable),payable:balance(p.companyId,"supplier",resale.payable)}:undefined),erpClearingAccountId:ids.sourceId,propertiesClearingAccountId:ids.targetId,propertiesReceivableAccountId:resale?.receivable??null,destinationSupplierId:resale?.payable??null};
   });
   await assertOriginalVoucherEvidence(tx,baseline,controlledCompanies);
   return {groupBridge,planDigest:plan.digest,results,supplierResults,landedTotal:plan.data.landedTotal,markup:"0.00",noInventoryOrCashMovement:true,

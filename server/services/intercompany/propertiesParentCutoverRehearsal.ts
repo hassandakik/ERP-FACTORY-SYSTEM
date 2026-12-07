@@ -8,7 +8,8 @@ import { collectCutoverCompanyControls } from "./collectCutoverCompanyControls";
 import { assertHistoricalOtwControls } from "./historicalOtwPostChecks";
 import { assertOriginalVoucherEvidence } from "./assertOriginalVoucherEvidence";
 import { applyHistoricalOtwRehearsalTx } from "./applyHistoricalOtwRehearsalTx";
-import type { HistoricalOtwRequest } from "./prepareHistoricalOtwPlan";
+import { prepareHistoricalOtwPlan,type HistoricalOtwRequest } from "./prepareHistoricalOtwPlan";
+import { applyPropertiesTradingSetupRehearsalTx } from "./propertiesTradingSetupRehearsal";
 import { loadPropertiesCutoverBaselineTx,withPropertiesCutoverAuditScope,type AuditInput } from "./capturePropertiesCutoverBaseline";
 import { preparePropertiesParentCutoverPlan,type ParentCutoverRequest } from "./preparePropertiesParentCutoverPlan";
 import type { CutoverBaseline } from "./supplierTransferPlan";
@@ -166,9 +167,70 @@ export async function rehearsePropertiesParentCutover(input:AuditInput&Rehearsal
         await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext('properties-parent-cutover'))`);
         const baseline=await loadPropertiesCutoverBaselineTx(tx,input,ids);
         const result=await applyPropertiesParentCutoverRehearsalTx(tx,baseline,input,input);
+        await tx.execute(sql.raw("SET CONSTRAINTS ALL IMMEDIATE"));
         throw new Rollback(result);
       },{isolationLevel:"serializable"});
       throw new Error("Parent cutover rehearsal did not roll back");
     }catch(error){if(error instanceof Rollback)return {...error.result,rolledBack:true};throw error;}
+  });
+}
+
+/** First-time setup and complete cutover in ONE serializable disposable
+ * transaction. The reviewed setup has no generated IDs yet; rederive the
+ * parent and OTW plans only after actual account IDs exist. This is rehearsal,
+ * not authority to use generated IDs or a new plan digest in production.
+ */
+export async function rehearsePropertiesParentCutoverWithProvisioning(input:AuditInput&{
+  parent:ParentCutoverRequest;otw:HistoricalOtwRequest;expectedOriginalParentDigest:string;
+  expectedProvisioningDigest:string;provisioningEvidence:string;username:string;
+}){
+  if(process.env.NODE_ENV!=="test"||input.role!=="Developer")throw new Error("Dedicated account setup and parent switch are disposable Developer rehearsals only");
+  type Result={setup:Awaited<ReturnType<typeof applyPropertiesTradingSetupRehearsalTx>>;cutover:Awaited<ReturnType<typeof applyPropertiesParentCutoverRehearsalTx>>;originalBaselineDigest:string;provisionedBaselineDigest:string};
+  class Rollback extends Error{constructor(readonly result:Result){super("Rollback complete Properties setup and parent rehearsal");}}
+  return withPropertiesCutoverAuditScope(input,async ids=>{
+    try{
+      await db.transaction(async tx=>{
+        await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${"properties-supplier-centralization:"+input.erpCompanyId}))`);
+        await tx.execute(sql`SELECT pg_advisory_xact_lock(741235,${input.propertiesCompanyId})`);
+        await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext('properties-parent-cutover'))`);
+        const original=await loadPropertiesCutoverBaselineTx(tx,input,ids);
+        if(original.digest!==input.parent.baselineDigest||original.digest!==input.otw.baselineDigest||input.otw.fullGroup!==true)
+          throw new Error("Review the same original full-group baseline first");
+        const parentBefore=preparePropertiesParentCutoverPlan(original,input.parent);
+        if(parentBefore.digest!==input.expectedOriginalParentDigest||parentBefore.data.tradingSetup.digest!==input.expectedProvisioningDigest||
+           parentBefore.data.heldReasons.some(reason=>!/^\d+:(verified-properties-partner-policy-required|verified-distinct-trading-ledgers-required)$/.test(reason)))
+          throw new Error("Parent review has unresolved non-provisioning holds or changed evidence");
+        const setup=await applyPropertiesTradingSetupRehearsalTx(tx,original,parentBefore.data.topology.enrolledCompanyIds,input.expectedProvisioningDigest,input.provisioningEvidence,input);
+        await assertTransactionCompanyScope(tx,input.propertiesCompanyId);
+        const provisioned=await loadPropertiesCutoverBaselineTx(tx,input,ids);
+        const addedSuppliers=new Set(setup.relationships.map(p=>p.partnerSupplierId)),addedAccounts=new Set(setup.accountIds),addedPolicies=new Set(setup.relationships.map(p=>p.relationshipId));
+        const d=provisioned.data.documents;
+        const oldDocuments={...d,supplierMasters:d.supplierMasters.filter(s=>!addedSuppliers.has(s.id)),
+          ledgerMasters:d.ledgerMasters.filter(a=>!addedAccounts.has(a.id)),policies:d.policies.filter(p=>!addedPolicies.has(p.id)),
+          creditAccountIds:d.creditAccountIds.filter(id=>!addedAccounts.has(id))};
+        if(auditDigest(original.data.documents)!==auditDigest(oldDocuments)||auditDigest(original.data.topology)!==auditDigest(provisioned.data.topology)||
+           auditDigest(original.data.stockMovements)!==auditDigest(provisioned.data.stockMovements))
+          throw new Error("Trading provisioning changed original evidence");
+        assertHistoricalOtwControls(original.data.controls,provisioned.data.controls,[]);
+        const parent={...input.parent,baselineDigest:provisioned.digest};
+        // The new Hadi Properties supplier is an internal resale partner, not
+        // another external creditor to transfer. Its zero balance is unchanged.
+        const newInternal=setup.relationships.filter(p=>p.companyId===input.erpCompanyId).map(p=>({
+          sourceSupplierId:p.partnerSupplierId,action:"hold" as const,targetSupplierId:null,evidence:"New zero-opening internal Properties resale partner from reviewed setup"
+        }));
+        const otw={...input.otw,baselineDigest:provisioned.digest,mappings:[...input.otw.mappings,...newInternal]};
+        const parentPlan=preparePropertiesParentCutoverPlan(provisioned,parent),otwPlan=prepareHistoricalOtwPlan(provisioned,otw);
+        if(parentPlan.data.heldReasons.length||otwPlan.data.groupHeldReasons.length||otwPlan.data.readyContainerIds.length!==otw.containerIds.length)
+          throw new Error("Provisioned full-group plan still has accounting, identity or supplier holds: "+JSON.stringify({
+            parent:parentPlan.data.heldReasons,group:otwPlan.data.groupHeldReasons,suppliers:otwPlan.data.heldSupplierIds,
+            containers:otwPlan.data.rows.filter(r=>r.heldReasons.length).map(r=>({id:r.containerId,reasons:r.heldReasons}))}));
+        const cutover=await applyPropertiesParentCutoverRehearsalTx(tx,provisioned,{parent,otw,expectedParentDigest:parentPlan.digest,expectedOtwDigest:otwPlan.digest},input);
+        // Run deferred constraints before reporting success; rolling back
+        // without this could hide an error that would occur at real commit.
+        await tx.execute(sql.raw("SET CONSTRAINTS ALL IMMEDIATE"));
+        throw new Rollback({setup,cutover,originalBaselineDigest:original.digest,provisionedBaselineDigest:provisioned.digest});
+      },{isolationLevel:"serializable"});
+      throw new Error("Complete setup/cutover rehearsal did not roll back");
+    }catch(error){if(error instanceof Rollback)return {...error.result,rolledBack:true as const,productionActivationAuthorized:false as const};throw error;}
   });
 }
