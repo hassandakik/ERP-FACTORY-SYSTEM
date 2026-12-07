@@ -1,7 +1,7 @@
 import { buildPhase2ParentReview, buildPhase2SupplierReview, buildPhase2CreditReview } from "../server/services/intercompany/phase2ReviewEvidence";
 import { describe, expect, it } from "vitest";
-import { eq, inArray } from "drizzle-orm";
-import { companies, poLineItems, purchaseOrders } from "@shared/schema";
+import { eq, inArray,sql } from "drizzle-orm";
+import { companies, poLineItems, purchaseOrders, propertiesPurchasingEnrollments,propertiesCutoverReportingPairs } from "@shared/schema";
 import { db } from "../server/db";
 import { withRolledBackPool } from "./helpers/routedPoolClient";
 import { createIntercompanyTradeWorld } from "./helpers/intercompanyTradeFixture";
@@ -11,16 +11,24 @@ import { analyzeCutoverEvidence } from "../server/services/intercompany/analyzeC
 import { auditDigest, BASELINE_VERSION } from "../server/services/intercompany/cutoverAuditCore";
 import type { CutoverBaseline } from "../server/services/intercompany/supplierTransferPlan";
 import { prepareHistoricalOtwPlan, type HistoricalOtwRequest } from "../server/services/intercompany/prepareHistoricalOtwPlan";
+import { preparePropertiesParentCutoverPlan } from "../server/services/intercompany/preparePropertiesParentCutoverPlan";
+import { applyPropertiesParentCutoverRehearsalTx } from "../server/services/intercompany/propertiesParentCutoverRehearsal";
+import { consolidatedAccountingReport } from "../server/services/accounting/groupConsolidationService";
 import { applyHistoricalOtwRehearsalTx } from "../server/services/intercompany/applyHistoricalOtwRehearsalTx";
 import { assertOriginalVoucherEvidence } from "../server/services/intercompany/assertOriginalVoucherEvidence";
 import { assertTransactionCompanyScope } from "../server/services/security/transactionCompanyScope";
 
 describe("Historical group OTW rollback-only rehearsal", () => {
-  it("centralizes one creditor once, preserves both old books and reuses an exact group article", async () => {
+  it.each(["conversion","parent-switch"] as const)("centralizes one creditor once and preserves original identities (%s)", async (operation) => {
     await withRolledBackPool(async client => {
       const w = await createIntercompanyTradeWorld(client);
       const properties=w.sourceCompanyId, erp=w.destinationCompanyId, asOf="2026-06-02";
       const child=await w.company("C","erp");
+      const partner=operation==="parent-switch"?await w.company("SP","supplier_partner"):null;
+      if(partner!==null){
+        await w.q("UPDATE companies SET parent_company_id=$1 WHERE id=$2",[erp,partner]);
+        await w.q("INSERT INTO system_settings(key,value) VALUES('parentCompanyId',$1) ON CONFLICT(key) DO UPDATE SET value=excluded.value",[String(erp)]);
+      }
       await w.q("UPDATE companies SET parent_company_id=$1 WHERE id=$2",[erp,child]);
       await w.q("INSERT INTO user_company_roles(user_id,company_id,role) VALUES($1,$2,'Owner')",[w.userId,child]);
       const creditor=await w.supplier(erp,"HIST-EXT","Historical group creditor");
@@ -60,18 +68,21 @@ describe("Historical group OTW rollback-only rehearsal", () => {
       const rootPo=await makePo(erp,"ROOT",w.stockItemId,100,0,rootPurchases,null);
       const childPo=await makePo(child,"CHILD",childStock,130,20,childPurchases,childCredit);
       const parentJournal=await voucher(erp,"IC-"+child+"-"+childPo.number+"-123","Journal",150);
+      await w.q("UPDATE vouchers SET description=$1 WHERE id=$2",[childPo.number+" original container",parentJournal]);
       await leg(parentJournal,rootReceivable,null,150,0);
       await leg(parentJournal,null,creditor,0,130);
       await leg(parentJournal,freight,null,0,20);
       const payment=await voucher(erp,w.tag+"PAY","Payment",70);
       await leg(payment,null,creditor,70,0);
       await leg(payment,cash,null,0,70);
-      const ids=[properties,erp,child].sort((a,b)=>a-b);
+      const ids=operation==="parent-switch"?(await w.q<{id:number}>("SELECT id FROM companies ORDER BY id")).map(r=>r.id):[properties,erp,child].sort((a,b)=>a-b);
+      const relatedIds=[properties,erp,child,...(partner===null?[]:[partner])].sort((a,b)=>a-b);
       await db.transaction(async tx=>{
         const topology=await tx.select({id:companies.id,code:companies.code,name:companies.name,parentCompanyId:companies.parentCompanyId,companyType:companies.companyType,active:companies.active,baseCurrency:companies.baseCurrency}).from(companies).where(inArray(companies.id,ids)).orderBy(companies.id);
-        const documents=await collectCutoverDocuments(tx,{erpCompanyId:erp,propertiesCompanyId:properties,allCompanyIds:ids,relatedCompanyIds:ids});
+        const documents=await collectCutoverDocuments(tx,{erpCompanyId:erp,propertiesCompanyId:properties,allCompanyIds:ids,relatedCompanyIds:relatedIds});
         const controls=[];
-        for(const companyId of ids)controls.push(await collectCutoverCompanyControls(tx,companyId,asOf));
+        for(const companyId of ids){await assertTransactionCompanyScope(tx,companyId);controls.push(await collectCutoverCompanyControls(tx,companyId,asOf));}
+        await assertTransactionCompanyScope(tx,properties);
         const analysis=analyzeCutoverEvidence({documents,controls,propertiesCompanyId:properties,erpCompanyId:erp,asOf});
         const parentReview=buildPhase2ParentReview(documents,erp,asOf);
         const supplierReview=buildPhase2SupplierReview(documents,analysis.supplierRows,erp,properties,new Map(topology.map(c=>[c.id,c.companyType])),analysis.internalSupplierIds,new Map(topology.map(c=>[c.id,c.name])));
@@ -82,7 +93,8 @@ describe("Historical group OTW rollback-only rehearsal", () => {
           parentChangeProposal:{oldGlobalParentValue:documents.globalParentValue,newGlobalParentId:properties,propertiesCurrentParentId:null,erpCurrentParentId:null,formerChildren:[{id:child,type:"erp",active:true}],manualApprovalRequired:true},postingAuthorized:false};
         const baseline:CutoverBaseline={digest:auditDigest(data),data};
         const request:HistoricalOtwRequest={baselineDigest:baseline.digest,postingDate:asOf,reason:"Verified historical group rehearsal",
-          mappings:[{sourceSupplierId:creditor,action:"create",targetSupplierId:null,evidence:"Verified original group creditor"}],
+          mappings:[{sourceSupplierId:creditor,action:"create",targetSupplierId:null,evidence:"Verified original group creditor"},...(operation==="parent-switch"?[{sourceSupplierId:w.partnerSupplierId,action:"hold" as const,targetSupplierId:null,evidence:"Existing internal Properties resale supplier"}]:[])],
+          fullGroup:operation==="parent-switch",
           containerIds:[rootPo.containerId,childPo.containerId],confirmations:[
             {containerId:rootPo.containerId,cost:"100.00",evidence:"Original invoice confirmed"},
             {containerId:childPo.containerId,cost:"150.00",evidence:"Original invoice and freight confirmed",
@@ -92,6 +104,43 @@ describe("Historical group OTW rollback-only rehearsal", () => {
         const plan=prepareHistoricalOtwPlan(baseline,request);
         expect(plan.data.rows.map(r=>r.heldReasons)).toEqual([[],[]]);
         expect(plan.data.landedTotal).toBe("250.00");
+        if(operation==="parent-switch"){
+          const parent={baselineDigest:baseline.digest,childDecisions:[{companyId:child,action:"reparent" as const,evidence:"Reviewed ERP destination"},{companyId:partner!,action:"keep" as const,evidence:"Keep unrelated supplier partner separate"}],
+            legacyCredits:[{companyId:child,formerParentReceivableAccountId:rootReceivable,evidence:"Original verified parent and child credit pair"}]};
+          const parentPlan=preparePropertiesParentCutoverPlan(baseline,parent);
+          expect(parentPlan.data.heldReasons).toEqual([]);
+          const result=await applyPropertiesParentCutoverRehearsalTx(tx,baseline,{parent,otw:request,expectedParentDigest:parentPlan.digest,expectedOtwDigest:plan.digest},{userId:w.userId,username:"group-rehearsal",role:"Developer"});
+          // Execute all deferred integrity triggers while the enrolled state
+          // exists: converted original PO UPDATEs must not become forbidden new POs.
+          await tx.execute(sql.raw("SET CONSTRAINTS ALL IMMEDIATE"));
+          expect(result.convertedContainers).toBe(2);
+          expect(result.reportingWorkpaper.allPairsMatched).toBe(true);
+          expect(result.reportingWorkpaper.rows).toHaveLength(7);
+          const enrolled=await tx.select().from(propertiesPurchasingEnrollments).where(eq(propertiesPurchasingEnrollments.propertiesCompanyId,properties));
+          expect(enrolled.map(e=>e.erpCompanyId).sort((a,b)=>a-b)).toEqual([erp,child].sort((a,b)=>a-b));
+          const registry=await tx.select().from(propertiesCutoverReportingPairs).where(inArray(propertiesCutoverReportingPairs.erpCompanyId,[erp,child]));
+          expect(registry.filter(p=>p.pairKind==="resale")).toHaveLength(2);
+          const [kept]=await tx.select().from(companies).where(eq(companies.id,partner!));
+          expect(kept.parentCompanyId).toBe(erp);
+          // Rejected bypasses must roll back to savepoints, not abort the
+          // surrounding disposable accounting verification.
+          await assertTransactionCompanyScope(tx,erp);
+          await expect(tx.transaction(async nested=>{
+            await nested.execute(sql`INSERT INTO containers(company_id,container_number,supplier_id,import_date,status,items_total,charges_total,grand_total) VALUES(${erp},${w.tag+"BYPASS"},${w.partnerSupplierId},${asOf},'OTW',10,0,10)`);
+          })).rejects.toThrow(/must originate in Properties/);
+          await expect(tx.transaction(async nested=>{
+            await nested.execute(sql`INSERT INTO factory_dispatch_erp_po_receipts(erp_company_id,factory_company_id,factory_order_id,factory_dispatch_id,po_number,container_number,supplier_id,supplier_code,file_hash,payload_fingerprint,invoice_total,file_name,created_by_user_id)
+              VALUES(${erp},${partner},1,99999999,${"FDPO-"+partner+"-1-99999999"},${"FD-"+partner+"-1-99999999"},${w.partnerSupplierId},'PARTNER',repeat('a',64),repeat('b',64),10,'fake.xlsx',${w.userId})`);
+          })).rejects.toThrow(/original posted export/);
+          await assertTransactionCompanyScope(tx,properties);
+          const report=await consolidatedAccountingReport({asOfDate:asOf,fromDate:"2026-01-01",selectedCompanyIds:[properties,erp,child],allowedCompanyIds:new Set(ids)});
+          const exact=report.pairs.filter(p=>p.exactPairKey);
+          expect(exact).toHaveLength(7);
+          expect(exact.every(p=>p.status==="matched"&&p.differenceUsd==="0.00")).toBe(true);
+          expect(report.eliminations.filter(e=>e.exactPairKind==="resale").reduce((n,e)=>n+Number(e.amountUsd),0)).toBe(250);
+          await assertOriginalVoucherEvidence(tx,baseline,ids);
+          return;
+        }
         const result=await applyHistoricalOtwRehearsalTx(tx,baseline,request,plan.digest,{userId:w.userId,username:"group-rehearsal",role:"Developer"});
         expect(result.results.map(r=>r.destinationPoId)).toEqual([rootPo.poId,childPo.poId]);
         expect(result.supplierResults.results).toHaveLength(1);
