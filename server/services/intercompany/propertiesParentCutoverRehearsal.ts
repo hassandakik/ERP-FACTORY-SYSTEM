@@ -1,0 +1,172 @@
+import { eq,inArray,or,sql } from "drizzle-orm";
+import { companies,companySettings,systemSettings,ledgerAccounts,intercompanyAccountLinks,intercompanyRelationshipPolicies,
+  intercompanyAuditEvents,propertiesPurchasingEnrollments,propertiesCutoverPoHistory,propertiesCutoverVoucherHistory } from "@shared/schema";
+import { db,type DbTransaction } from "../../db";
+import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";
+import { auditDigest } from "./cutoverAuditCore";
+import { collectCutoverCompanyControls } from "./collectCutoverCompanyControls";
+import { assertHistoricalOtwControls } from "./historicalOtwPostChecks";
+import { assertOriginalVoucherEvidence } from "./assertOriginalVoucherEvidence";
+import { applyHistoricalOtwRehearsalTx } from "./applyHistoricalOtwRehearsalTx";
+import type { HistoricalOtwRequest } from "./prepareHistoricalOtwPlan";
+import { loadPropertiesCutoverBaselineTx,withPropertiesCutoverAuditScope,type AuditInput } from "./capturePropertiesCutoverBaseline";
+import { preparePropertiesParentCutoverPlan,type ParentCutoverRequest } from "./preparePropertiesParentCutoverPlan";
+import type { CutoverBaseline } from "./supplierTransferPlan";
+import type { CutoverActor } from "./applySupplierTransferRehearsalTx";
+
+async function ensureExactCreditPair(tx:DbTransaction,sourceCompanyId:number,sourceLedgerAccountId:number,destCompanyId:number,destLedgerAccountId:number,label:string){
+  const ids=[sourceLedgerAccountId,destLedgerAccountId];
+  const rows=await tx.select().from(intercompanyAccountLinks).where(or(inArray(intercompanyAccountLinks.sourceLedgerAccountId,ids),inArray(intercompanyAccountLinks.destLedgerAccountId,ids))).for("update");
+  const exact=(r:typeof rows[number])=>r.active&&(
+    (r.sourceCompanyId===sourceCompanyId&&r.sourceLedgerAccountId===sourceLedgerAccountId&&r.destCompanyId===destCompanyId&&r.destLedgerAccountId===destLedgerAccountId)||
+    (r.destCompanyId===sourceCompanyId&&r.destLedgerAccountId===sourceLedgerAccountId&&r.sourceCompanyId===destCompanyId&&r.sourceLedgerAccountId===destLedgerAccountId));
+  if(rows.length>1||rows.some(r=>!exact(r)))throw new Error("Credit account already linked to another pair or inactive link");
+  if(rows.length)return rows[0].id;
+  const [link]=await tx.insert(intercompanyAccountLinks).values({sourceCompanyId,sourceLedgerAccountId,destCompanyId,destLedgerAccountId,label,active:true}).returning({id:intercompanyAccountLinks.id});
+  return link.id;
+}
+
+async function newZeroOpeningCredit(tx:DbTransaction,companyId:number,code:string,name:string,accountType:"Asset"|"Liability"){
+  await assertTransactionCompanyScope(tx,companyId);
+  const [row]=await tx.insert(ledgerAccounts).values({companyId,code,name,accountType,active:true,openingBalance:"0.00",openingBalanceSide:accountType==="Asset"?"Dr":"Cr"}).returning({id:ledgerAccounts.id});
+  return row.id;
+}
+
+type RehearsalRequest={parent:ParentCutoverRequest;otw:HistoricalOtwRequest;expectedParentDigest:string;expectedOtwDigest:string};
+
+/** One rollback-only transaction, with Phase 4 actually executed first.
+ * A client cannot supply a boolean or a fabricated completion certificate.
+ * Phase 6 must supply a release/backup gate before any real activation. */
+export async function applyPropertiesParentCutoverRehearsalTx(tx:DbTransaction,baseline:CutoverBaseline,input:RehearsalRequest,actor:CutoverActor){
+  if(process.env.NODE_ENV!=="test"||actor.role!=="Developer")throw new Error("Parent cutover is restricted to disposable Developer rehearsals");
+  const plan=preparePropertiesParentCutoverPlan(baseline,input.parent);
+  if(plan.digest!==input.expectedParentDigest||plan.data.heldReasons.length||input.otw.fullGroup!==true)
+    throw new Error("Parent plan is stale, held, or lacks full Phase 4 group scope");
+  const {data}=baseline,{topology,pairRows,historicalPos}=plan.data;
+  const properties=data.propertiesCompanyId,former=data.erpCompanyId;
+  const existing=await tx.select().from(propertiesPurchasingEnrollments).for("update");
+  if(existing.length)throw new Error("Existing Properties cutover enrollment requires separate recovery");
+  const current=await tx.select({id:companies.id,name:companies.name,code:companies.code,parentCompanyId:companies.parentCompanyId,
+    companyType:companies.companyType,active:companies.active,baseCurrency:companies.baseCurrency}).from(companies).orderBy(companies.id).for("update");
+  if(auditDigest(current)!==auditDigest(data.topology))throw new Error("Company topology changed since baseline");
+  const [global]=await tx.select().from(systemSettings).where(eq(systemSettings.key,"parentCompanyId")).for("update");
+  if(global?.value!==topology.globalParentBefore)throw new Error("Original global parent changed");
+  // The Phase 4 implementation itself verifies complete supplier/OTW scope.
+  // If any row is held or the accounting checks fail, nothing below runs.
+  const otw=await applyHistoricalOtwRehearsalTx(tx,baseline,input.otw,input.expectedOtwDigest,actor);
+  const required=plan.data.outstandingOtwContainerIds;
+  const converted=otw.results.map(r=>r.containerId).sort((a,b)=>a-b);
+  if(auditDigest(required)!==auditDigest(converted))throw new Error("Full group OTW conversion did not reconcile");
+  const allCompanyIds=data.topology.map(c=>c.id);
+  const captureControls=async()=>{
+    const controls=[];
+    for(const companyId of allCompanyIds){
+      await assertTransactionCompanyScope(tx,companyId);
+      controls.push(await collectCutoverCompanyControls(tx,companyId,data.asOf));
+    }
+    return controls;
+  };
+  const before=await captureControls();
+  // Account changes below are metadata/new zero-opening ledgers only.
+  const pairs=[];
+  for(const row of pairRows){
+    await assertTransactionCompanyScope(tx,row.companyId);
+    const [policy]=await tx.select().from(intercompanyRelationshipPolicies)
+      .where(eq(intercompanyRelationshipPolicies.id,row.relationshipId!)).for("update");
+    if(!policy||!policy.tradeEnabled||policy.version!==row.relationshipVersion||policy.destinationCompanyId!==row.companyId||
+       policy.sourceCompanyId!==properties||policy.destinationSupplierId!==row.resaleSupplierId||policy.sourceReceivableAccountId!==row.sourceReceivableAccountId)
+      throw new Error("Reviewed trading policy changed");
+    const [settings]=await tx.select().from(companySettings).where(eq(companySettings.companyId,row.companyId)).for("update");
+    if((settings?.parentCreditAccountId??null)!==row.oldCreditAccountId)throw new Error("Original child credit setting changed");
+    const childCreditId=await newZeroOpeningCredit(tx,row.companyId,row.newCreditPair.childCode,"Properties Credit — separate parent account","Liability");
+    const parentReceivableId=await newZeroOpeningCredit(tx,properties,row.newCreditPair.parentCode,row.companyName+" — Properties parent account","Asset");
+    let legacyLinkId:number|null=null;
+    if(row.oldCreditAccountId!==null&&row.oldParentReceivableAccountId!==null){
+      legacyLinkId=await ensureExactCreditPair(tx,former,row.oldParentReceivableAccountId,row.companyId,row.oldCreditAccountId,"Properties cutover: archived original parent credit");
+    }
+    const newLinkId=await ensureExactCreditPair(tx,properties,parentReceivableId,row.companyId,childCreditId,"Properties cutover: separate new parent credit");
+    await assertTransactionCompanyScope(tx,row.companyId);
+    await tx.insert(companySettings).values({companyId:row.companyId,parentCreditAccountId:childCreditId})
+      .onConflictDoUpdate({target:companySettings.companyId,set:{parentCreditAccountId:childCreditId,updatedAt:new Date()}});
+    pairs.push({...row,childCreditId,parentReceivableId,legacyLinkId,newLinkId});
+  }
+  // Freeze ORIGINAL PO identities and original supplier-tagged voucher history,
+  // not the newly created resale vouchers. Unknown parent provenance is held.
+  const voucherIds=new Set<number>();
+  for(const row of historicalPos){
+    if(row.originalPurchaseVoucherId!==null)voucherIds.add(row.originalPurchaseVoucherId);
+    if(row.originalParentVoucherId!==null)voucherIds.add(row.originalParentVoucherId);
+  }
+  const oldSupplierIds=new Set(otw.supplierResults.results.map(r=>r.sourceSupplierId));
+  for(const line of data.documents.entries)if(line.supplierId!==null&&oldSupplierIds.has(line.supplierId))voucherIds.add(line.voucherId);
+  // Original subsidiary corrections and legacy parent journals are still
+  // protected even when a marker is absent (their supplier/credit rows are
+  // captured in the baseline). Include journals touching a reviewed old pair.
+  const oldAccounts=new Set(pairs.flatMap(p=>[p.oldCreditAccountId,p.oldParentReceivableAccountId].filter((id):id is number=>id!==null)));
+  for(const line of data.documents.entries)if(line.ledgerAccountId!==null&&oldAccounts.has(line.ledgerAccountId))voucherIds.add(line.voucherId);
+  const archived=data.documents.voucherRows.filter(v=>voucherIds.has(v.id));
+  if(archived.length!==voucherIds.size)throw new Error("Incomplete historical voucher ownership evidence");
+  for(let start=0;start<historicalPos.length;start+=1000){
+    await tx.insert(propertiesCutoverPoHistory).values(historicalPos.slice(start,start+1000).map(row=>({
+      poId:row.poId,companyId:row.companyId,originalPoNumber:row.originalPoNumber,
+      originalPurchaseVoucherId:row.originalPurchaseVoucherId,originalParentCompanyId:row.originalParentCompanyId,
+      originalParentVoucherId:row.originalParentVoucherId,status:row.status,cutoverDigest:plan.digest,
+    })));
+  }
+  for(let start=0;start<archived.length;start+=1000){
+    await tx.insert(propertiesCutoverVoucherHistory).values(archived.slice(start,start+1000).map(v=>({voucherId:v.id,companyId:v.companyId,cutoverDigest:plan.digest})));
+  }
+  // Explicitly detach Properties FIRST if it used to be a child.
+  for(const change of topology.changes){
+    await tx.update(companies).set({parentCompanyId:change.newParentId}).where(eq(companies.id,change.companyId));
+  }
+  await tx.update(systemSettings).set({value:topology.globalParentAfter,updatedAt:new Date()}).where(eq(systemSettings.key,"parentCompanyId"));
+  for(const pair of pairs){
+    await assertTransactionCompanyScope(tx,pair.companyId);
+    await tx.insert(propertiesPurchasingEnrollments).values({
+      erpCompanyId:pair.companyId,propertiesCompanyId:properties,formerParentCompanyId:pair.oldParentId,
+      relationshipId:pair.relationshipId!,formerChildCreditAccountId:pair.oldCreditAccountId,
+      formerParentReceivableAccountId:pair.oldParentReceivableAccountId,newChildCreditAccountId:pair.childCreditId,
+      newParentReceivableAccountId:pair.parentReceivableId,cutoverDigest:plan.digest,effectiveDate:data.asOf,
+    });
+  }
+  const finalTopology=await tx.select({id:companies.id,name:companies.name,parentCompanyId:companies.parentCompanyId,companyType:companies.companyType,active:companies.active,baseCurrency:companies.baseCurrency}).from(companies).orderBy(companies.id);
+  const intended=topology.topologyAfter.map(({id,name,parentCompanyId,companyType,active,baseCurrency})=>({id,name,parentCompanyId,companyType,active,baseCurrency}));
+  if(auditDigest(finalTopology)!==auditDigest(intended))throw new Error("Parent topology did not reconcile");
+  const [globalAfter]=await tx.select().from(systemSettings).where(eq(systemSettings.key,"parentCompanyId"));
+  if(globalAfter?.value!==topology.globalParentAfter)throw new Error("Global parent did not reconcile");
+  const after=await captureControls();
+  assertHistoricalOtwControls(before,after,[]);
+  await assertOriginalVoucherEvidence(tx,baseline,allCompanyIds);
+  await assertTransactionCompanyScope(tx,properties);
+  await tx.insert(intercompanyAuditEvents).values({
+    eventKey:"properties-parent-cutover:v1:"+former,eventType:"properties-parent-cutover-rehearsal",
+    sourceCompanyId:properties,actorUserId:actor.userId,sourceReference:String(former),
+    payload:{planDigest:plan.digest,baselineDigest:baseline.digest,otwPlanDigest:otw.planDigest,topology:topology.changes,
+      pairs,archivedPoCount:historicalPos.length,archivedVoucherCount:archived.length,openingBalancesEdited:false,rehearsalOnly:true}
+  });
+  return {planDigest:plan.digest,otwPlanDigest:otw.planDigest,topology:topology.changes,pairs,
+    archivedPoCount:historicalPos.length,archivedVoucherCount:archived.length,convertedContainers:converted.length,
+    originalBalancesUnchangedByParentSwitch:true,productionActivationAuthorized:false,rehearsalOnly:true};
+}
+
+/** Never called by an HTTP mutation route. Always rolls back, even on success. */
+export async function rehearsePropertiesParentCutover(input:AuditInput&RehearsalRequest&{username:string}){
+  if(process.env.NODE_ENV!=="test"||input.role!=="Developer")throw new Error("Parent cutover rehearsal requires disposable Developer environment");
+  class Rollback extends Error{
+    constructor(readonly result:Awaited<ReturnType<typeof applyPropertiesParentCutoverRehearsalTx>>){super("Rollback Properties parent rehearsal");}
+  }
+  return withPropertiesCutoverAuditScope(input,async ids=>{
+    try{
+      await db.transaction(async tx=>{
+        await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${"properties-supplier-centralization:"+input.erpCompanyId}))`);
+        await tx.execute(sql`SELECT pg_advisory_xact_lock(741235,${input.propertiesCompanyId})`);
+        await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext('properties-parent-cutover'))`);
+        const baseline=await loadPropertiesCutoverBaselineTx(tx,input,ids);
+        const result=await applyPropertiesParentCutoverRehearsalTx(tx,baseline,input,input);
+        throw new Rollback(result);
+      },{isolationLevel:"serializable"});
+      throw new Error("Parent cutover rehearsal did not roll back");
+    }catch(error){if(error instanceof Rollback)return {...error.result,rolledBack:true};throw error;}
+  });
+}
