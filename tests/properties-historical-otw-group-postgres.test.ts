@@ -105,6 +105,10 @@ describe("Historical group OTW rollback-only rehearsal", () => {
         expect(plan.data.rows.map(r=>r.heldReasons)).toEqual([[],[]]);
         expect(plan.data.landedTotal).toBe("250.00");
         if(operation==="parent-switch"){
+          // Seed POs represent committed pre-cutover records. Drain their
+          // deferred events BEFORE creating enrollment in the rehearsal.
+          await tx.execute(sql.raw("SET CONSTRAINTS ALL IMMEDIATE"));
+          await tx.execute(sql.raw("SET CONSTRAINTS ALL DEFERRED"));
           const parent={baselineDigest:baseline.digest,childDecisions:[{companyId:child,action:"reparent" as const,evidence:"Reviewed ERP destination"},{companyId:partner!,action:"keep" as const,evidence:"Keep unrelated supplier partner separate"}],
             legacyCredits:[{companyId:child,formerParentReceivableAccountId:rootReceivable,evidence:"Original verified parent and child credit pair"}]};
           const parentPlan=preparePropertiesParentCutoverPlan(baseline,parent);

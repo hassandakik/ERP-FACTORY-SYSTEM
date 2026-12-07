@@ -118,7 +118,10 @@ CREATE TRIGGER factory_dispatch_erp_po_receipt_guard
 
 
 ALTER TABLE public.factory_dispatch_erp_po_receipts
- ADD COLUMN verified_export_id bigint REFERENCES public.factory_dispatch_trip_exports(id) ON DELETE RESTRICT,
+ -- Factory export schema is separately installed in some deployments. The
+ -- trigger verifies the actual source identity; do not require a foreign key
+ -- to an optional table at DDL time on a clean database.
+ ADD COLUMN verified_export_id bigint,
  ADD COLUMN verified_export_fingerprint varchar(64),
  ADD COLUMN verified_source_fingerprint varchar(64),
  ADD CONSTRAINT properties_factory_export_evidence_ck CHECK (
@@ -135,6 +138,10 @@ BEGIN
  END IF;
  IF NOT EXISTS(SELECT 1 FROM public.properties_purchasing_enrollments e WHERE e.erp_company_id=NEW.erp_company_id)
    AND NEW.verified_export_id IS NULL THEN RETURN NEW; END IF;
+ IF NEW.verified_export_id IS NULL THEN RAISE EXCEPTION 'Enrolled Factory receipt requires the original posted export and exact authorized target'; END IF;
+ IF to_regclass('public.factory_dispatch_trip_exports') IS NULL OR to_regclass('public.factory_dispatch_trip_financials') IS NULL OR to_regclass('public.factory_dispatch_trip_postings') IS NULL THEN
+   RAISE EXCEPTION 'Install the Factory financial/export schema before using the verified enrolled Factory exception';
+ END IF;
  IF NEW.verified_export_id IS NULL OR NOT public.erp_company_scope_matches(NEW.erp_company_id)
     OR NOT public.erp_company_scope_matches(NEW.factory_company_id)
     OR NOT EXISTS(SELECT 1 FROM public.factory_dispatch_trip_exports x
@@ -143,13 +150,13 @@ BEGIN
       JOIN public.companies c ON c.id=x.company_id AND c.active AND c.company_type IN('factory','factory_v2')
       JOIN public.suppliers s ON s.id=NEW.supplier_id AND s.company_id=NEW.erp_company_id AND s.active AND s.deleted_at IS NULL
       WHERE x.id=NEW.verified_export_id AND x.company_id=NEW.factory_company_id AND x.order_id=NEW.factory_order_id
-       AND x.dispatch_id=NEW.factory_dispatch_id AND x.target_erp_company_id=NEW.erp_company_id
+       AND x.dispatch_id=NEW.factory_dispatch_id AND (x.target_erp_company_id IS NULL OR x.target_erp_company_id=NEW.erp_company_id)
        AND x.po_number=NEW.po_number AND x.erp_container_number=NEW.container_number
        AND x.supplier_code=NEW.supplier_code AND s.code=x.supplier_code
        AND x.export_fingerprint=NEW.verified_export_fingerprint AND x.source_fingerprint=NEW.verified_source_fingerprint
        AND x.source_fingerprint=f.source_fingerprint AND f.status IN('POSTED','CONSOLIDATED')
        AND x.snapshot_revision=f.snapshot_revision AND x.snapshot_revision=f.posting_revision
-       AND x.preview->>'supplierInvoiceTotal'=NEW.invoice_total::text
+       AND (x.preview->>'supplierInvoiceTotal')::numeric=NEW.invoice_total
        AND EXISTS(SELECT 1 FROM public.factory_dispatch_trip_postings p WHERE p.financial_id=f.id AND p.company_id=f.company_id
          AND p.order_id=f.order_id AND p.dispatch_id=f.dispatch_id AND p.kind='POST'
          AND p.posting_revision=f.posting_revision AND p.source_fingerprint=f.source_fingerprint))

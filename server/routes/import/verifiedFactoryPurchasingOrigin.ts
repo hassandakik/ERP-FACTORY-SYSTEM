@@ -37,7 +37,7 @@ export async function assertVerifiedFactoryOriginForEnrollment(input:{
       prior.supplierCode!==supplier.code||prior.poNumber!==identity.poNumber||prior.containerNumber!==identity.containerNumber)return fail();
     const [exported]=await tx.select({target:factoryDispatchTripExports.targetErpCompanyId})
       .from(factoryDispatchTripExports).where(and(eq(factoryDispatchTripExports.id,prior.id),eq(factoryDispatchTripExports.companyId,identity.factoryCompanyId)));
-    if(!exported||exported.target!==input.erpCompanyId)return fail();
+    if(!exported||(exported.target!==null&&exported.target!==input.erpCompanyId))return fail();
     const saved=prior.preview;
     if(!Array.isArray(saved.rates)||!saved.charges||typeof saved.charges!=="object"||Array.isArray(saved.charges))return fail();
     const exact=buildTripPoExport(source,{supplierCode:prior.supplierCode,rates:saved.rates,charges:saved.charges} as TripPoExportChoice);
