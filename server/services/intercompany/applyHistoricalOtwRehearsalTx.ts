@@ -16,6 +16,7 @@ import { loadTradeTx } from "./tradeSyncLoadTradeTx";
 import { assertPhase5MirroredLines } from "./linkedLineGuard";
 import { collectCutoverCompanyControls } from "./collectCutoverCompanyControls";
 import { assertHistoricalOtwControls } from "./historicalOtwPostChecks";
+import { assertOriginalVoucherEvidence } from "./assertOriginalVoucherEvidence";
 
 import { HISTORICAL_OTW_EVENT,historicalOtwKey } from "./historicalOtwProvenance";
 export async function previouslyConvertedContainerIds(tx:DbTransaction,ids:number[]){
@@ -77,15 +78,17 @@ export async function applyHistoricalOtwRehearsalTx(tx:DbTransaction,baseline:Cu
   const supplierPlan=prepareSupplierTransferPlan(baseline,request,prior);
   if(supplierPlan.digest!==plan.data.supplierPlanDigest)throw new Error("Supplier plan changed");
   const supplierIds=[...new Set(plan.data.rows.map(row=>row.originalSupplierId!))].sort((a,b)=>a-b);
+  const destinations=[...new Set(plan.data.rows.map(row=>row.destinationCompanyId))].sort((a,b)=>a-b);
+  const controlledCompanies=[...new Set([erp,properties,...destinations])].sort((a,b)=>a-b);
+  await assertOriginalVoucherEvidence(tx,baseline,controlledCompanies);
+  await assertTransactionCompanyScope(tx,erp);
   // Use the SAME original baseline and transaction for supplier balances and
   // PO conversion. A failure anywhere rolls back BOTH, never half a cutover.
   const supplierResults=await applySupplierTransferRehearsalTx(tx,baseline,request,supplierPlan.digest,supplierIds,actor);
   const supplierMap=new Map(supplierResults.results.map(row=>[row.sourceSupplierId,row]));
-  const destinations=[...new Set(plan.data.rows.map(row=>row.destinationCompanyId))].sort((a,b)=>a-b);
   const clearingPairs=new Map<number,Awaited<ReturnType<typeof clearingPair>>>();
   for(const destination of destinations)clearingPairs.set(destination,await clearingPair(tx,destination,properties));
   // Also compare the old parent even if only subsidiaries are selected.
-  const controlledCompanies=[...new Set([erp,properties,...destinations])].sort((a,b)=>a-b);
   const captureControls=async()=>{
     const controls=[];
     for(const companyId of controlledCompanies)controls.push(await collectCutoverCompanyControls(tx,companyId,asOf));
@@ -193,6 +196,7 @@ export async function applyHistoricalOtwRehearsalTx(tx:DbTransaction,baseline:Cu
   }
   const after=await captureControls();
   assertHistoricalOtwControls(before,after,expectedDeltas);
+  await assertOriginalVoucherEvidence(tx,baseline,controlledCompanies);
   return {planDigest:plan.digest,results,supplierResults,landedTotal:plan.data.landedTotal,markup:"0.00",noInventoryOrCashMovement:true,
     noOpeningBalanceEdit:true,legacyLifecycleHeld:true,rehearsalOnly:true};
 }
