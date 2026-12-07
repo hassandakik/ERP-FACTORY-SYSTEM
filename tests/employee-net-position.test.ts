@@ -399,8 +399,7 @@ describe("Phase 33D employee/factory net position", () => {
       warnings: [],
     });
     harness.selectResults.push(
-      // ledger accounts, vouchers
-      [],
+      // ledger accounts
       [],
       // customers
       [
@@ -492,7 +491,8 @@ describe("Phase 33D employee/factory net position", () => {
       7,
       [5, 6],
       "2026-09-15",
-      expect.objectContaining({ asOf: "2026-09-15" })
+      expect.objectContaining({ asOf: "2026-09-15" }),
+      new Map()
     );
   });
 
@@ -510,13 +510,8 @@ describe("Phase 33D employee/factory net position", () => {
         { id: 1, name: "Customer Ledger", accountType: "Asset" },
         { id: 2, name: "Freight Payable", accountType: "Liability" },
       ],
-      [{ id: 15969 }, { id: 15970 }],
-      [
-        { voucherId: 15969, ledgerAccountId: 1, debitAmount: "2900", creditAmount: "0" },
-        { voucherId: 15969, ledgerAccountId: 2, debitAmount: "0", creditAmount: "2900" },
-        { voucherId: 15970, ledgerAccountId: 2, debitAmount: "0", creditAmount: "100" },
-      ],
       [{ id: 42, legalName: "ANGOLA", ledgerAccountId: 1 }],
+      [{ ledgerAccountId: 2, debit: "0", credit: "100", preciseNet: "-100", roundingOnly: true }],
       [],
       []
     );
@@ -529,16 +524,12 @@ describe("Phase 33D employee/factory net position", () => {
     expect(res.body.forUs.accounts.some((row: any) => row.name === "ANGOLA")).toBe(false);
   });
 
-  it("sums ledger movements exactly", async () => {
+  it("passes the exact database aggregate to the ledger classifier", async () => {
     harness.executeResults.push({ rows: [] }, { rows: [] });
     harness.selectResults.push(
       [{ id: 1, name: "Cash", code: "CASH", accountType: "Cash" }],
-      [{ id: 9 }],
-      [
-        { ledgerAccountId: 1, debitAmount: "0.1", creditAmount: "0" },
-        { ledgerAccountId: 1, debitAmount: "0.2", creditAmount: "0" },
-      ],
       [],
+      [{ ledgerAccountId: 1, debit: "0.30", credit: "0", preciseNet: "0.30", roundingOnly: true }],
       []
     );
     const res = resHarness();

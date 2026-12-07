@@ -1,12 +1,23 @@
 // Extracted from ./useAccountsLegacyModel.ts: account list, filters and the continuous statement query.
 import { useMemo, useEffect } from "react";
 import { useQuery, useInfiniteQuery } from "@tanstack/react-query";
-import { queryClient } from "@/lib/queryClient";
+import { getQueryFn, queryClient } from "@/lib/queryClient";
 import { fetchAccountStatementChunk, type AccountStatementChunk } from "@/lib/accountStatementContinuousClient";
 import { completeAccountStatement } from "@/lib/completeAccountStatement";
 import { Account, Transaction } from "../accounts/accountTypes";
 import type { GroupOption } from "./useAccountsLegacyModel";
 import { useAccountsLegacyStatementSharing } from "./useAccountsLegacyStatementSharing";
+
+type AccountList = { accounts: Account[]; asOfDate: string };
+
+type StatementModelState = ReturnType<typeof useAccountsLegacyStatementSharing>["d"];
+
+/** Parent groups are only offered while editing a ledger (not a group) account. */
+function needsParentGroups(d: StatementModelState) {
+  return (
+    !!d.selectedCompany && d.editDialogOpen && !!d.alterSelectedAccount && d.alterSelectedAccount.subType !== "Group"
+  );
+}
 
 export function useAccountsLegacyStatementModel() {
   const {
@@ -35,6 +46,8 @@ export function useAccountsLegacyStatementModel() {
     handlePrint,
   } = useAccountsLegacyStatementSharing();
 
+  const { accountTabAccess } = d;
+
   // Accounts query — includes the selected period end date so the list balance
   // is always computed through the same cut-off as the opened statement.
   const {
@@ -44,30 +57,23 @@ export function useAccountsLegacyStatementModel() {
     error: accountsQueryError,
     isFetching: accountsFetching,
     refetch: refetchAccounts,
-  } = useQuery<{
-    accounts: Account[];
-    asOfDate: string;
-  }>({
+  } = useQuery<AccountList>({
     queryKey: [d.accountsListUrl, d.selectedCompany?.id, d.periodFilter.toDate || null, "book-balance", d.appMode],
-    queryFn: async () => {
+    queryFn: (context) => {
       const params = new URLSearchParams();
       if (d.periodFilter.toDate) params.set("endDate", d.periodFilter.toDate);
       // The Accounts page and its statements must reconcile with posted voucher
       // USD amounts; current-rate FX values belong to the valuation report.
       if (d.appMode !== "factory") params.set("balanceBasis", "book");
-      const res = await fetch(`${d.accountsListUrl}?${params.toString()}`, { credentials: "include" });
-      if (!res.ok) {
-        const body = await res.json().catch(() => null);
-        throw new Error(body?.message || `Failed to load accounts (${res.status})`);
-      }
-      return res.json();
+      return getQueryFn<AccountList>({ on401: "throw" })({ ...context, queryKey: [`${d.accountsListUrl}?${params}`] });
     },
-    enabled: !!d.selectedCompany,
+    enabled: !!d.selectedCompany && accountTabAccess.showViewAccounts,
   });
   // Show customer-linked balances exactly as Factory Parties does, including
   // held pre-finalization charges and legacy operational amounts. Keep the
   // server's GL book balance unchanged for other accounting consumers.
   const allAccounts: Account[] = useMemo(() => {
+    if (!accountTabAccess.showViewAccounts) return [];
     const accounts = accountsResponse?.accounts ?? [];
     return accounts.map((account) => {
       if (account.partyBalance === undefined) return account;
@@ -77,7 +83,7 @@ export function useAccountsLegacyStatementModel() {
         balanceSide: account.partyBalanceSide ?? account.balanceSide,
       };
     });
-  }, [accountsResponse?.accounts]);
+  }, [accountsResponse?.accounts, accountTabAccess.showViewAccounts]);
 
   // Auto-select account when navigated here from ledger monthly summary (or any deep-link with ?accountId=)
   const { urlAccountId, selectedAccount, urlAccountType, fromExternalNavRef, setSelectedAccount } = d;
@@ -100,15 +106,12 @@ export function useAccountsLegacyStatementModel() {
   // (backward-compat: groups created before subType tagging still show up)
   const { data: groupOptions = [] } = useQuery<GroupOption[]>({
     queryKey: ["/api/ledger-accounts/parent-groups", d.selectedCompany?.id],
-    queryFn: async () => {
-      const url = `/api/ledger-accounts/parent-groups?companyId=${d.selectedCompany!.id}`;
-      const res = await fetch(url, { credentials: "include" });
-      if (!res.ok) throw new Error("Failed to fetch ledger accounts");
-      return res.json();
-    },
-    // The server returns tagged and legacy parent groups already filtered.
-    // Re-filtering this narrowed result would incorrectly drop legacy parents.
-    enabled: !!d.selectedCompany,
+    queryFn: (context) =>
+      getQueryFn<GroupOption[]>({ on401: "throw" })({
+        ...context,
+        queryKey: [`/api/ledger-accounts/parent-groups?companyId=${d.selectedCompany!.id}`],
+      }),
+    enabled: needsParentGroups(d),
   });
 
   // Memoized on its primitive parts so the key keeps one identity per statement
@@ -166,21 +169,17 @@ export function useAccountsLegacyStatementModel() {
   } = useInfiniteQuery({
     queryKey: [...accountStatementBaseKey, "continuous-pages"],
     initialPageParam: null as string | null,
-    queryFn: async ({ pageParam, signal }): Promise<AccountStatementChunk<Transaction>> => {
+    queryFn: async (context): Promise<AccountStatementChunk<Transaction>> => {
+      const { pageParam, signal } = context;
       if (!d.selectedAccount) throw new Error("Account selection is required");
       if (d.selectedAccount.type !== "factoryWorker") {
         return fetchAccountStatementChunk<Transaction>(accountStatementUrl, pageParam, signal);
       }
 
-      const response = await fetch(accountStatementUrl, { credentials: "include", signal });
-      const payload = await response.json().catch(() => null);
-      if (!response.ok) {
-        const message =
-          payload && typeof payload === "object" && "message" in payload && typeof payload.message === "string"
-            ? payload.message
-            : `Failed to load account statement (${response.status})`;
-        throw new Error(message);
-      }
+      const payload = await getQueryFn<unknown>({ on401: "throw" })({
+        ...context,
+        queryKey: [accountStatementUrl],
+      });
       const workerTransactions = (
         Array.isArray(payload)
           ? payload
@@ -220,7 +219,7 @@ export function useAccountsLegacyStatementModel() {
     },
     getNextPageParam: (lastPage: AccountStatementChunk<Transaction>) =>
       lastPage.hasMore && lastPage.nextCursor ? lastPage.nextCursor : undefined,
-    enabled: !!d.selectedAccount,
+    enabled: !!d.selectedAccount && accountTabAccess.showViewAccounts,
     staleTime: 30 * 1000,
     gcTime: 10 * 60 * 1000,
     refetchOnWindowFocus: false,
@@ -275,6 +274,7 @@ export function useAccountsLegacyStatementModel() {
     sendWaStatementMutation,
     printRef,
     handlePrint,
+    accountTabAccess,
     accountsLoading,
     accountsError,
     accountsQueryError,

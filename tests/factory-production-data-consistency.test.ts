@@ -32,7 +32,7 @@ describe("factory production source reconciliation", () => {
     expect(query).toContain("COALESCE(b.stock_entry_date, b.created_at::date) >= $2::date");
     expect(query).toContain("COALESCE(b.stock_entry_date, b.created_at::date) <= $3::date");
     expect(query).not.toContain("f.tx_date");
-    expect(query).toContain("GROUP BY b.company_id, b.production_date, e.event_id, e.created_by");
+    expect(query).toContain("GROUP BY b.company_id, b.production_date, b.event_id, b.created_by");
     expect(query).toContain("'productionPrice', ROUND(b.price, 2)::text");
     expect(query).toContain("ROUND(SUM(ROUND(b.price, 2)), 2)");
   });
@@ -47,7 +47,7 @@ describe("factory production source reconciliation", () => {
       currentUserId: "7",
     });
     expect(values).toEqual([12, "7"]);
-    expect(query).toContain("e.event_id IS NOT NULL AND e.created_by = $2");
-    expect(query).not.toContain("OR e.created_by IS NULL");
+    expect(query).toContain("b.event_id IS NOT NULL AND b.created_by = $2");
+    expect(query).not.toContain("OR b.created_by IS NULL");
   });
 });

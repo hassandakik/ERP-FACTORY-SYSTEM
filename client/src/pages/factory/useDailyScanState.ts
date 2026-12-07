@@ -1,13 +1,13 @@
 // Extracted from ./DailyScan.tsx to keep that module under the source-size cap.
 import { getErrorDetails } from "@shared/errorUtils";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { formatNumber } from "@/lib/formatNumber";
 import { visibleTabInterval } from "@/lib/queryPolicies";
 import { type DayBale, formatDisplay, toLocalDateStr } from "./DailyScanTypes";
-import { prioritizeDailyScanBales, type SavedScan, type ScanFeedback } from "./getDailyScanPriority";
+import { deriveDailyScanView, type SavedScan, type ScanFeedback } from "./getDailyScanPriority";
 
 export function useDailyScanState() {
   const today = toLocalDateStr(new Date());
@@ -56,19 +56,13 @@ export function useDailyScanState() {
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   });
-  const dayBales = dayBalesData ?? [];
-  const scannedRefMap = new Map<string, { id: number; scanned_at: string }>();
-  for (const bale of dayBales) {
-    if (bale.scan_id != null && bale.scanned_at) {
-      scannedRefMap.set(bale.reference_number, { id: bale.scan_id, scanned_at: bale.scanned_at });
-    }
-  }
-  const unscanned = prioritizeDailyScanBales(dayBales.filter((b) => b.scan_id == null));
-  const scanned = prioritizeDailyScanBales(dayBales.filter((b) => b.scan_id != null));
-
+  // Sorting, lookups and totals are derived once per response. The scan input
+  // re-renders this hook on every keystroke, and a day can hold thousands of bales.
+  const { dayBales, baleByReference, scannedRefMap, unscanned, scanned, totalKg, scannedKg } = useMemo(
+    () => deriveDailyScanView(dayBalesData),
+    [dayBalesData]
+  );
   const totalBales = dayBales.length;
-  const totalKg = dayBales.reduce((s, b) => s + parseFloat(b.weight_kg || "0"), 0);
-  const scannedKg = scanned.reduce((s, b) => s + parseFloat(b.weight_kg || "0"), 0);
   const allDone = totalBales > 0 && unscanned.length === 0;
 
   const handleScan = async (code = scanInput) => {
@@ -76,7 +70,7 @@ export function useDailyScanState() {
     if (!ref) return;
 
     // Client-side validation: must be from this day's production
-    const bale = dayBales.find((b) => b.reference_number === ref);
+    const bale = baleByReference.get(ref);
     if (!bale) {
       showFeedback({
         type: "error",
@@ -152,6 +146,9 @@ export function useDailyScanState() {
       ),
     onError: () => toast({ title: "Remove failed", description: "Could not remove scan.", variant: "destructive" }),
   });
+
+  const removeMutate = removeMutation.mutate;
+  const removeScan = useCallback((id: number) => removeMutate(id), [removeMutate]);
 
   const handleExport = async () => {
     if (dayBales.length === 0) {
@@ -231,6 +228,7 @@ export function useDailyScanState() {
     isToday,
     lastScan,
     removeMutation,
+    removeScan,
     scanInput,
     scanRef,
     scanned,

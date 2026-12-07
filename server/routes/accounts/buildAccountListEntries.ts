@@ -1,11 +1,11 @@
 // Extracted from ./all.ts
-import { getSupplierBalanceForContext } from "../helpers/supplierBalanceHelpers";
+import { partyOpeningSide } from "../helpers/partyOpeningSide";
 import { openingSideOf } from "../../services/accounting/balances/ledgerBalanceEngine";
 import { toMoney } from "../../lib/money";
 import { splitBalanceFields } from "../factory/customers-core/customerLedgerSplit";
 import type { loadAccountListBalances } from "./loadAccountListBalances";
 
-export async function buildAccountListEntries(
+export function buildAccountListEntries(
   {
     engineFigures,
     ledgers,
@@ -18,8 +18,6 @@ export async function buildAccountListEntries(
     employees,
     employeeOpeningSides,
     suppliers,
-    supplierOpeningSides,
-    effectiveEndDate,
   }: Pick<
     Awaited<ReturnType<typeof loadAccountListBalances>>,
     | "engineFigures"
@@ -33,8 +31,6 @@ export async function buildAccountListEntries(
     | "employees"
     | "employeeOpeningSides"
     | "suppliers"
-    | "supplierOpeningSides"
-    | "effectiveEndDate"
   >,
   companyId: number
 ) {
@@ -183,48 +179,31 @@ export async function buildAccountListEntries(
   // Wave 14: every supplier the company owns is listed, with or without
   // activity; a child company (companies.parent_company_id) used to hide its
   // own suppliers that had no lines and no opening.
-  const supplierAccountsList =
-    suppliers.length === 0
-      ? []
-      : await (async () => {
-          return (
-            await Promise.all(
-              suppliers.map(async (supplier) => {
-                // Same period as the other families: lines up to the end
-                // date count, and lines before the start date are carried
-                // into the opening.
-                const {
-                  balance: calculatedBalance,
-                  openingBalance: storedOpening,
-                  openingBalanceSide: storedOpeningSide,
-                  periodOpeningBalance,
-                } = await getSupplierBalanceForContext(
-                  { ...supplier, openingBalanceSide: supplierOpeningSides.get(supplier.id) ?? "Cr" },
-                  companyId,
-                  { allowUnconfiguredLegacyScope: true, endDate: effectiveEndDate, startDate: balStartDate }
-                );
-
-                const balanceSide = calculatedBalance >= 0 ? "Cr" : "Dr";
-                const openingBalance = balStartDate ? Math.abs(periodOpeningBalance) : storedOpening;
-                const openingBalanceSide = balStartDate ? (periodOpeningBalance >= 0 ? "Cr" : "Dr") : storedOpeningSide;
-
-                return {
-                  id: `supplier-${supplier.id}`,
-                  accountId: supplier.id,
-                  type: "supplier",
-                  code: supplier.code,
-                  name: supplier.legalName,
-                  balance: calculatedBalance.toFixed(2),
-                  balanceSide,
-                  openingBalance,
-                  openingBalanceSide,
-                  active: supplier.active,
-                  parentId: null,
-                  ...(supplier.companyId !== companyId ? { postedFromOtherCompany: true } : {}),
-                };
-              })
-            )
-          ).filter((s): s is NonNullable<typeof s> => s !== null);
-        })();
+  const supplierAccountsList = suppliers.map((supplier) => {
+    const { closing, opening } = engineFigures("supplier", supplier.id);
+    const balance = closing.negated().toNumber();
+    // A period with a zero carried opening has the credit-normal side. For
+    // an all-time zero opening preserve the side explicitly set on the master.
+    const openingBalanceSide =
+      opening.isZero() && !balStartDate
+        ? partyOpeningSide(supplier.openingBalanceSide)
+        : opening.greaterThan(0)
+          ? "Dr"
+          : "Cr";
+    return {
+      id: `supplier-${supplier.id}`,
+      accountId: supplier.id,
+      type: "supplier",
+      code: supplier.code,
+      name: supplier.legalName,
+      balance: balance.toFixed(2),
+      balanceSide: balance >= 0 ? "Cr" : "Dr",
+      openingBalance: opening.abs().toNumber(),
+      openingBalanceSide,
+      active: supplier.active,
+      parentId: null,
+      ...(supplier.companyId !== companyId ? { postedFromOtherCompany: true } : {}),
+    };
+  });
   return { accounts, supplierAccountsList };
 }

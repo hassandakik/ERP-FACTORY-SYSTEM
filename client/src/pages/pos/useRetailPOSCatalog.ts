@@ -10,6 +10,29 @@ import { lookupRetailBarcode, readJson, type RetailPosItem, scanBeep, type ScanO
 import type { useRetailPOSLocalState } from "./useRetailPOSLocalState";
 import type { useRetailPOSSetup } from "./useRetailPOSSetup";
 
+/**
+ * Keep this company and location's previous results on screen while the next
+ * search loads, instead of swapping the list (and every photo) for a loading
+ * message per query.
+ */
+function keepSameScopeResults<T>(companyId: unknown, locationId: unknown) {
+  return (previous: T | undefined, previousQuery?: { queryKey: readonly unknown[] }) =>
+    previousQuery?.queryKey[1] === companyId && previousQuery?.queryKey[2] === locationId ? previous : undefined;
+}
+
+type CartLine = Parameters<typeof useRetailPOSCatalog>[0]["cart"][number];
+
+function toCartRequestLine(line: CartLine): CartRequestLine {
+  return {
+    variantId: line.variantId,
+    quantity: line.cartQuantity,
+    priceOverride: line.priceOverride ?? null,
+    discountType: line.discountType ?? "none",
+    discountValue: line.discountValue ?? 0,
+    discountReason: line.discountReason ?? null,
+  };
+}
+
 export function useRetailPOSCatalog({
   selectedCompany,
   selectedLocation,
@@ -45,20 +68,10 @@ export function useRetailPOSCatalog({
         `/api/pos/retail/items?locationId=${selectedLocation!.id}&search=${encodeURIComponent(search)}&limit=60&inStockOnly=true`
       ),
     enabled: selectedCompany?.companyType === "retail" && Boolean(selectedLocation?.id),
+    placeholderData: keepSameScopeResults<RetailPosItem[]>(selectedCompany?.id, selectedLocation?.id),
   });
 
-  const checkoutItems: CartRequestLine[] = useMemo(
-    () =>
-      cart.map((line) => ({
-        variantId: line.variantId,
-        quantity: line.cartQuantity,
-        priceOverride: line.priceOverride ?? null,
-        discountType: line.discountType ?? "none",
-        discountValue: line.discountValue ?? 0,
-        discountReason: line.discountReason ?? null,
-      })),
-    [cart]
-  );
+  const checkoutItems: CartRequestLine[] = useMemo(() => cart.map(toCartRequestLine), [cart]);
 
   const previewSignature = JSON.stringify({
     companyId: selectedCompany?.id ?? null,

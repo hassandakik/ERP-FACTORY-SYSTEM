@@ -40,7 +40,7 @@ const previewBodyFields = {
 };
 
 export const payrollPreviewInput = {
-  query: emptyQuery,
+  query: z.strictObject({ summary: z.literal("1").optional() }),
   body: z.strictObject(previewBodyFields),
 } satisfies RequestSchemas;
 

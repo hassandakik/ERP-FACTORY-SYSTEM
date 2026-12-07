@@ -53,40 +53,13 @@ export default function FactoryWorkerBonusesTab() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap gap-3 items-end justify-between">
-        <div className="flex flex-wrap gap-3 items-end">
-          <div>
-            <Label className="text-xs text-muted-foreground mb-1 block">Worker</Label>
-            <Select value={workerFilter} onValueChange={setWorkerFilter}>
-              <SelectTrigger className="w-44" data-testid="select-worker-filter">
-                <SelectValue placeholder="All workers" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Workers</SelectItem>
-                {workers.map((w) => (
-                  <SelectItem key={w.id} value={String(w.id)}>
-                    {w.fullName}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div>
-            <Label className="text-xs text-muted-foreground mb-1 block">Status</Label>
-            <Select
-              value={statusFilter}
-              onValueChange={(v) => setStatusFilter(v as React.SetStateAction<"all" | "pending" | "paid">)}
-            >
-              <SelectTrigger className="w-32" data-testid="select-bonus-status-filter">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All</SelectItem>
-                <SelectItem value="pending">Pending</SelectItem>
-                <SelectItem value="paid">Paid</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
+        <WorkerBonusFilters
+          workerFilter={workerFilter}
+          setWorkerFilter={setWorkerFilter}
+          statusFilter={statusFilter}
+          setStatusFilter={setStatusFilter}
+          workers={workers}
+        />
         <div className="flex flex-wrap items-center gap-2">
           <RowsExportMenu
             title="Worker Bonuses"
@@ -230,6 +203,67 @@ export default function FactoryWorkerBonusesTab() {
         </DialogContent>
       </Dialog>
       {AdminDialog}
+    </div>
+  );
+}
+
+/** The worker and status filters; each select is named by its visible caption. */
+function WorkerBonusFilters({
+  workerFilter,
+  setWorkerFilter,
+  statusFilter,
+  setStatusFilter,
+  workers,
+}: Pick<
+  ReturnType<typeof useFactoryWorkerBonusesTabState>,
+  "workerFilter" | "setWorkerFilter" | "statusFilter" | "setStatusFilter" | "workers"
+>) {
+  return (
+    <div className="flex flex-wrap gap-3 items-end">
+      <div>
+        <Label id="worker-bonuses-worker-filter" className="text-xs text-muted-foreground mb-1 block">
+          Worker
+        </Label>
+        <Select value={workerFilter} onValueChange={setWorkerFilter}>
+          <SelectTrigger
+            className="w-44"
+            data-testid="select-worker-filter"
+            aria-labelledby="worker-bonuses-worker-filter"
+          >
+            <SelectValue placeholder="All workers" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Workers</SelectItem>
+            {workers.map((w) => (
+              <SelectItem key={w.id} value={String(w.id)}>
+                {w.fullName}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+      <div>
+        <Label id="worker-bonuses-status-filter" className="text-xs text-muted-foreground mb-1 block">
+          Status
+        </Label>
+        <Select
+          value={statusFilter}
+          onValueChange={(v) => setStatusFilter(v as React.SetStateAction<"all" | "pending" | "paid">)}
+        >
+          <SelectTrigger
+            className="w-32"
+            data-testid="select-bonus-status-filter"
+            aria-labelledby="worker-bonuses-status-filter"
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All</SelectItem>
+            <SelectItem value="pending">Pending</SelectItem>
+            <SelectItem value="paid">Paid</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
     </div>
   );
 }

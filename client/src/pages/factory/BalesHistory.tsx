@@ -1,3 +1,4 @@
+import { useMemo, type ReactNode } from "react";
 import { Package, ChevronLeft, ChevronRight, Lock } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -23,6 +24,45 @@ import { BalesHistorySection, BalesHistoryRemovalAuthFields } from "./BalesHisto
 import { EmptyState } from "@/components/ui/page-state";
 import { BalesHistoryBulkActions } from "./BalesHistoryBulkActions";
 import { BalesHistoryTable } from "./BalesHistoryTable";
+import type { BaleRow } from "./baleshistory/useBalesHistoryModelTypes";
+
+function useSelectedInStockIds(rows: BaleRow[] | null, selected: Set<number>) {
+  return useMemo(() => {
+    if (!rows || selected.size === 0) return [];
+    const inStock = new Set(rows.filter(({ bale }) => bale.status === "IN_STOCK").map(({ bale }) => bale.id));
+    return Array.from(selected).filter((id) => inStock.has(id));
+  }, [rows, selected]);
+}
+
+function BaleResults({
+  isLoading,
+  isEmpty,
+  searchTerm,
+  children,
+}: {
+  isLoading: boolean;
+  isEmpty: boolean;
+  searchTerm: string;
+  children: ReactNode;
+}) {
+  if (isLoading) {
+    return (
+      <div role="status" aria-label="Loading bales">
+        <Skeleton className="h-96 w-full" />
+      </div>
+    );
+  }
+  if (isEmpty) {
+    return (
+      <EmptyState
+        icon={Package}
+        title="No bales found"
+        description={searchTerm ? "Try a different search term" : undefined}
+      />
+    );
+  }
+  return children;
+}
 
 /** `embedded`: rendered as the Bales hub "History" tab, whose PageHeader already titles the page. */
 export default function BalesHistory(props: EmbeddablePageProps) {
@@ -93,18 +133,7 @@ export default function BalesHistory(props: EmbeddablePageProps) {
     wrapAdminAction,
   } = useBalesHistoryState(props);
 
-  if (isLoading) {
-    return (
-      <div className="space-y-4">
-        <Skeleton className="h-10 w-full" />
-        <Skeleton className="h-96 w-full" />
-      </div>
-    );
-  }
-
-  const inStockSelectedCount = Array.from(selectedIds).filter((id) =>
-    (balesData || []).some((r) => r.bale.id === id && r.bale.status === "IN_STOCK")
-  ).length;
+  const selectedInStockIds = useSelectedInStockIds(balesData, selectedIds);
 
   return (
     <div className="bales-history-modern">
@@ -115,7 +144,7 @@ export default function BalesHistory(props: EmbeddablePageProps) {
           icon={<Package className="h-5 w-5" />}
         />
       )}
-      <BalesHistoryOverview model={model} />
+      {isLoading ? <Skeleton className="h-24 w-full" /> : <BalesHistoryOverview model={model} />}
 
       {/* ── Main table card ── */}
       <div className="bales-modern-table-card">
@@ -140,7 +169,7 @@ export default function BalesHistory(props: EmbeddablePageProps) {
         />
 
         {/* Selection action bar */}
-        {selectedIds.size > 0 && (
+        {!isLoading && selectedIds.size > 0 && (
           <BalesHistoryBulkActions
             selectedIds={selectedIds}
             canChangeExistingRecords={canChangeExistingRecords}
@@ -148,7 +177,7 @@ export default function BalesHistory(props: EmbeddablePageProps) {
             setBulkStatus={setBulkStatus}
             bulkUpdateStatus={bulkUpdateStatus}
             wrapAdminAction={wrapAdminAction}
-            inStockSelectedCount={inStockSelectedCount}
+            inStockSelectedCount={selectedInStockIds.length}
             setRemoveDialogOpen={setRemoveDialogOpen}
             setSupervisorUsername={setSupervisorUsername}
             setSupervisorPassword={setSupervisorPassword}
@@ -158,13 +187,7 @@ export default function BalesHistory(props: EmbeddablePageProps) {
           />
         )}
 
-        {filtered.length === 0 ? (
-          <EmptyState
-            icon={Package}
-            title="No bales found"
-            description={searchTerm ? "Try a different search term" : undefined}
-          />
-        ) : (
+        <BaleResults isLoading={isLoading} isEmpty={filtered.length === 0} searchTerm={searchTerm}>
           <BalesHistoryTable
             filtered={filtered}
             selectedIds={selectedIds}
@@ -192,7 +215,7 @@ export default function BalesHistory(props: EmbeddablePageProps) {
             updateStatus={updateStatus}
             wrapAdminAction={wrapAdminAction}
           />
-        )}
+        </BaleResults>
 
         {/* ── Pagination ── */}
         {serverTotalPages > 1 && (
@@ -204,7 +227,7 @@ export default function BalesHistory(props: EmbeddablePageProps) {
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                onClick={() => setCurrentPage(currentPage - 1)}
                 disabled={currentPage === 1}
               >
                 <ChevronLeft className="h-4 w-4" />
@@ -213,7 +236,7 @@ export default function BalesHistory(props: EmbeddablePageProps) {
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => setCurrentPage((p) => Math.min(serverTotalPages, p + 1))}
+                onClick={() => setCurrentPage(currentPage + 1)}
                 disabled={currentPage >= serverTotalPages}
               >
                 Next
@@ -233,7 +256,7 @@ export default function BalesHistory(props: EmbeddablePageProps) {
               Supervisor Authorization Required
             </DialogTitle>
             <DialogDescription>
-              Removing {inStockSelectedCount} IN STOCK bale(s) requires supervisor credentials. This action will be
+              Removing {selectedInStockIds.length} IN STOCK bale(s) requires supervisor credentials. This action will be
               logged.
             </DialogDescription>
           </DialogHeader>
@@ -255,11 +278,8 @@ export default function BalesHistory(props: EmbeddablePageProps) {
               variant="destructive"
               disabled={!supervisorUsername || !supervisorPassword || removeMutation.isPending}
               onClick={() => {
-                const idsToRemove = Array.from(selectedIds).filter((id) =>
-                  (balesData || []).some((r) => r.bale.id === id && r.bale.status === "IN_STOCK")
-                );
                 removeMutation.mutate({
-                  ids: idsToRemove,
+                  ids: selectedInStockIds,
                   supervisorUsername,
                   supervisorPassword,
                   reason: removalReason,

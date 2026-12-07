@@ -1,3 +1,4 @@
+import { assertCompanyReadSnapshot, captureCompanyReadSnapshot } from "./companyCacheScope";
 import { fetchContinuousJson, withContinuousCursor } from "./continuousListClient";
 
 export interface AccountStatementChunk<T> {
@@ -21,13 +22,17 @@ export interface AccountStatementChunk<T> {
 
 const STATEMENT_CHUNK_SIZE = 250;
 
-export function fetchAccountStatementChunk<T>(
+export async function fetchAccountStatementChunk<T>(
   baseUrl: string,
   cursor: string | null,
   signal?: AbortSignal
 ): Promise<AccountStatementChunk<T>> {
-  return fetchContinuousJson<AccountStatementChunk<T>>(
+  const scope = captureCompanyReadSnapshot();
+  assertCompanyReadSnapshot(scope);
+  const chunk = await fetchContinuousJson<AccountStatementChunk<T>>(
     withContinuousCursor(baseUrl, { cursor, limit: STATEMENT_CHUNK_SIZE }),
     { signal, fallbackError: "Failed to load transactions" }
   );
+  assertCompanyReadSnapshot(scope);
+  return chunk;
 }

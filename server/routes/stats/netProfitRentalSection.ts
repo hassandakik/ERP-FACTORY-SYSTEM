@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNotNull, lte, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, lte, or, sql } from "drizzle-orm";
 
 import { propertyContracts, propertyMonthlyLedger, propertyPayments, propertyUnits } from "@shared/schema";
 import { db } from "../../db";
@@ -9,7 +9,6 @@ import {
 } from "../../services/rental/erpRentalPositionMath";
 import {
   linkedTenantContractFilter,
-  mergeTenantRentalContracts,
   ownedTenantShopContractFilter,
 } from "../../services/rental/tenantRentalContractPolicy";
 import { getErrorMessage } from "../../lib/httpHandlers";
@@ -42,6 +41,7 @@ async function loadNativeRentalRates(
   asOf: string
 ): Promise<Map<number, string>> {
   const paidByContract = new Map(paidRows.map((row) => [row.contractId, toMoney(row.paid)]));
+  const ratesByCurrency = new Map<string, Promise<string>>();
   const nativeRates = new Map<number, string>();
   await Promise.all(
     activeContracts.map(async (contract) => {
@@ -52,7 +52,12 @@ async function loadNativeRentalRates(
       // A settled native-currency contract contributes exactly zero. It does
       // not need a report-date rate and must not blank unrelated balances.
       if (paid.eq(expected)) return;
-      nativeRates.set(contract.id, await recordedRentalPaymentRate(companyId, currency, asOf));
+      let rate = ratesByCurrency.get(currency);
+      if (!rate) {
+        rate = recordedRentalPaymentRate(companyId, currency, asOf);
+        ratesByCurrency.set(currency, rate);
+      }
+      nativeRates.set(contract.id, await rate);
     })
   );
   return nativeRates;
@@ -73,19 +78,13 @@ export async function computeRentalOutstanding(
   const empty: RentalOutstanding = { prepaidRent: 0, rentPayable: 0 };
 
   try {
-    const ownedShops = await db
+    // A lease can match both policies. Selecting from contracts once counts it once.
+    // The left join also keeps linked tenant leases without a matching unit.
+    const activeContracts = await db
       .select(tenantRentContractColumns)
       .from(propertyContracts)
-      .innerJoin(propertyUnits, eq(propertyUnits.id, propertyContracts.unitId))
-      .where(ownedTenantShopContractFilter(companyId, "ERP"));
-
-    const linkedLeases = await db
-      .select(tenantRentContractColumns)
-      .from(propertyContracts)
-      .where(linkedTenantContractFilter(companyId));
-
-    // A contract may be both directly owned and linked; count it only once.
-    const activeContracts = mergeTenantRentalContracts(ownedShops, linkedLeases, "last");
+      .leftJoin(propertyUnits, eq(propertyUnits.id, propertyContracts.unitId))
+      .where(or(ownedTenantShopContractFilter(companyId, "ERP"), linkedTenantContractFilter(companyId)));
     if (activeContracts.length === 0) return empty;
 
     const asOf = toDate ?? businessToday ?? getUtcTodayString();
@@ -93,7 +92,7 @@ export async function computeRentalOutstanding(
 
     // Count only months whose contractual billing date has arrived, not all
     // months in the current calendar month. This matches the Rentals view.
-    const monthlyRows = await db
+    const monthlyQuery = db
       .select({
         contractId: propertyMonthlyLedger.contractId,
         year: propertyMonthlyLedger.year,
@@ -103,12 +102,10 @@ export async function computeRentalOutstanding(
       .from(propertyMonthlyLedger)
       .where(inArray(propertyMonthlyLedger.contractId, contractIds));
 
-    const expectedMap = expectedTenantRentByContract(activeContracts, monthlyRows, asOf);
-
     // Payments of linked Properties leases belong to the owning company in
     // property_payments. Filter by the selected contract IDs rather than by
     // payer company_id, and never treat SCHEDULED/VOID as cash already paid.
-    const paidRows = await db
+    const paymentsQuery = db
       .select({
         contractId: propertyPayments.contractId,
         paid: sql<string>`COALESCE(SUM(CAST(${propertyPayments.amount} AS numeric)), 0)`,
@@ -123,6 +120,8 @@ export async function computeRentalOutstanding(
         )
       )
       .groupBy(propertyPayments.contractId);
+    const [monthlyRows, paidRows] = await Promise.all([monthlyQuery, paymentsQuery]);
+    const expectedMap = expectedTenantRentByContract(activeContracts, monthlyRows, asOf);
     const nativeRates = await loadNativeRentalRates(companyId, activeContracts, expectedMap, paidRows, asOf);
     return calculateErpRentalPositions(activeContracts, expectedMap, paidRows, currentCfaRate, {
       nativeRatesByContract: nativeRates,

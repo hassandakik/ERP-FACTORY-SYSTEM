@@ -3,16 +3,14 @@ import type { ClientErrorLike } from "@/lib/clientError";
 import { useEffect } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
-import { fetchAllDaybookEntries } from "@/lib/daybookPaginationClient";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import { getDefaultPeriodValue } from "@/components/ui/period-filter";
-import type { DaybookEntry } from "./types";
-import { FACTORY_DAYBOOK_STATE_KEY, saveFactoryDaybookState } from "./daybookUiState";
-import { exportFactoryDaybookDetailed, exportFactoryDaybookSummary } from "./factoryDaybookExports";
+import { FACTORY_DAYBOOK_STATE_KEY, loadFactoryDaybookState, saveFactoryDaybookState } from "./daybookUiState";
+import { factoryDaybookExportActions } from "./factoryDaybookExportActions";
 import { useFactoryDaybookFiltersModel } from "./useFactoryDaybookFiltersModel";
 
-export function useFactoryDaybookActions() {
-  const fd = useFactoryDaybookFiltersModel();
+export function useFactoryDaybookActions(transactionsActive: boolean) {
+  const fd = useFactoryDaybookFiltersModel(transactionsActive);
 
   const clearFilters = () => {
     fd.setPeriodFilter(getDefaultPeriodValue("today"));
@@ -29,14 +27,14 @@ export function useFactoryDaybookActions() {
   // Filter/period state is now restored directly in the useState initializers
   // above (see initialDaybookStateRef) so the query doesn't fire twice on
   // mount — once for the "today" default, then again for the restored range.
-  const { initialDaybookStateRef } = fd;
+  const { savedScrollY } = fd;
   useEffect(() => {
-    const scrollY = initialDaybookStateRef.current?.scrollY || 0;
+    const scrollY = savedScrollY;
     if (!scrollY) return;
     requestAnimationFrame(() => {
       window.scrollTo({ top: scrollY, behavior: "instant" as ScrollBehavior });
     });
-  }, [initialDaybookStateRef]);
+  }, [savedScrollY]);
 
   // ── Session persistence: save on every state change ───────────────────────
   const {
@@ -74,91 +72,36 @@ export function useFactoryDaybookActions() {
     scrollYRef,
   ]);
 
-  // ── Session persistence: track scroll ────────────────────────────────────
   useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    function persistScroll() {
+      clearTimeout(timer);
+      timer = undefined;
+      const saved = loadFactoryDaybookState();
+      if (saved) saveFactoryDaybookState({ ...saved, scrollY: scrollYRef.current });
+    }
     const handleScroll = () => {
       scrollYRef.current = window.scrollY;
-      try {
-        const raw = sessionStorage.getItem(FACTORY_DAYBOOK_STATE_KEY);
-        if (raw) {
-          const state = JSON.parse(raw);
-          state.scrollY = window.scrollY;
-          sessionStorage.setItem(FACTORY_DAYBOOK_STATE_KEY, JSON.stringify(state));
-        }
-      } catch {
-        // Storage is unavailable in private mode and can throw on quota; the value is a convenience, not state we need.
-      }
+      if (timer === undefined) timer = setTimeout(persistScroll, 150);
     };
     window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
+    window.addEventListener("pagehide", persistScroll);
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+      window.removeEventListener("pagehide", persistScroll);
+      if (timer !== undefined) persistScroll();
+      const path = window.location.pathname;
+      if (!/^\/(?:factory|properties)\/(?:daybook|vouchers)(?:\/|$)/.test(path)) {
+        try {
+          sessionStorage.removeItem(FACTORY_DAYBOOK_STATE_KEY);
+        } catch {
+          /* Storage is optional. */
+        }
+      }
+    };
   }, [scrollYRef]);
 
-  // ── Session persistence: clear on unmount if leaving daybook flow ─────────
-  useEffect(() => {
-    return () => {
-      const path = window.location.pathname;
-      const isDaybookFlow =
-        path.includes("/factory/daybook") ||
-        path.includes("/factory/vouchers") ||
-        path.includes("/properties/daybook") ||
-        path.includes("/properties/vouchers");
-      if (!isDaybookFlow) sessionStorage.removeItem(FACTORY_DAYBOOK_STATE_KEY);
-    };
-  }, []);
-
-  const warnNothingToExport = () => {
-    fd.toast({
-      title: "No data to export",
-      description: "No entries found for the current filters.",
-      variant: "destructive",
-    });
-  };
-
-  // ── Excel export: summary ─────────────────────────────────────────────────
-  const handleExportToExcel = async () => {
-    let exportEntries: DaybookEntry[];
-    try {
-      exportEntries = (await fetchAllDaybookEntries(new URLSearchParams(fd.queryParams))).filter(
-        (entry) => entry.txType !== "WORKER_EDITED"
-      ) as DaybookEntry[];
-    } catch (error) {
-      fd.toast({
-        title: "Export failed",
-        description: error instanceof Error ? error.message : "The complete filtered daybook could not be loaded.",
-        variant: "destructive",
-      });
-      return;
-    }
-    if (exportEntries.length === 0) {
-      warnNothingToExport();
-      return;
-    }
-    const { fileName, rowCount } = await exportFactoryDaybookSummary(exportEntries, fd.formatDisplayDate);
-    fd.toast({
-      title: "Export successful",
-      description: `Downloaded ${fileName} with ${rowCount} entries.`,
-    });
-  };
-
-  // ── Excel export: detailed (with voucher debit/credit entries) ────────────
-  const handleExportDetailedToExcel = async () => {
-    fd.setIsExportingDetailed(true);
-    try {
-      const exportEntries = (await fetchAllDaybookEntries(new URLSearchParams(fd.queryParams))).filter(
-        (entry) => entry.txType !== "WORKER_EDITED"
-      ) as DaybookEntry[];
-      if (exportEntries.length === 0) {
-        warnNothingToExport();
-        return;
-      }
-      const { fileName, rowCount } = await exportFactoryDaybookDetailed(exportEntries, fd.formatDisplayDate);
-      fd.toast({ title: "Export successful", description: `Downloaded ${fileName} with ${rowCount} entries.` });
-    } catch {
-      fd.toast({ title: "Export failed", description: "An error occurred while exporting.", variant: "destructive" });
-    } finally {
-      fd.setIsExportingDetailed(false);
-    }
-  };
+  const { handleExportToExcel, handleExportDetailedToExcel } = factoryDaybookExportActions(fd);
 
   // ── Mutations ─────────────────────────────────────────────────────────────
   const editMutation = useMutation({

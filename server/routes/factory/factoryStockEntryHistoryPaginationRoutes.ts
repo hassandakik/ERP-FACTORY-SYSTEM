@@ -10,6 +10,16 @@ import { productionBaleDateSql, productionBaleEligibleSql } from "../../services
 const DEFAULT_PAGE_SIZE = 100;
 const MAX_PAGE_SIZE = 250;
 const SCREEN_FULL_LOAD_LIMIT = 9999;
+const GROUP_ORDER_SQL = `
+  "stockEntryDate" DESC,
+  "locationName" ASC NULLS LAST,
+  "workerName" ASC NULLS LAST,
+  "productName" ASC NULLS LAST,
+  "erpLocationId" ASC NULLS LAST,
+  "workerId" ASC NULLS LAST,
+  "productId" ASC NULLS LAST,
+  "articleCode" ASC NULLS LAST
+`;
 
 function wantsPagination(req: Request): boolean {
   return (
@@ -55,6 +65,35 @@ function parseCsvStrings(value: unknown): string[] {
   ];
 }
 
+function parseGroupConditions(query: Request["query"], bindValue: (value: unknown) => string): string[] | null {
+  const conditions: string[] = [];
+  if (query.workerId === "null") conditions.push("fb.finalized_by IS NULL");
+  if (query.productId === "null") conditions.push("fb.product_id IS NULL");
+  if (query.locationId === "null") conditions.push("fb.erp_location_id IS NULL");
+  if (query.groupLabels === undefined) return conditions;
+
+  let labels: unknown;
+  try {
+    labels = JSON.parse(String(query.groupLabels));
+  } catch {
+    return null;
+  }
+  if (
+    !Array.isArray(labels) ||
+    labels.length !== 3 ||
+    labels.some((value) => value !== null && typeof value !== "string")
+  )
+    return null;
+
+  const expressions = [
+    "COALESCE(fw.full_name, fb.worker_name)",
+    "COALESCE(fbp.name, fb.product_name, fb.article_code, 'Unknown')",
+    "COALESCE(fbp.article_code, fb.article_code)",
+  ];
+  labels.forEach((label, index) => conditions.push(`${expressions[index]} IS NOT DISTINCT FROM ${bindValue(label)}`));
+  return conditions;
+}
+
 export function registerFactoryStockEntryHistoryPaginationRoutes(app: Express): void {
   app.get(
     "/api/factory/bales/stock-entry-history",
@@ -91,7 +130,9 @@ export function registerFactoryStockEntryHistoryPaginationRoutes(app: Express): 
 
         const companyParam = bind(companyId);
         const productionDate = productionBaleDateSql("fb");
-        const conditions = [`fb.company_id = ${companyParam}`, `${productionDate} IS NOT NULL`];
+        const conditions = parseGroupConditions(req.query, bind);
+        if (!conditions) return res.status(400).json({ message: "Invalid history group labels" });
+        conditions.push(`fb.company_id = ${companyParam}`, `${productionDate} IS NOT NULL`);
         // Exact/reference searches are global across production dates. A selected
         // day must not make a valid bale disappear from Stock Entry History.
         if (!search || req.query.scopeDate === "1") {
@@ -102,9 +143,6 @@ export function registerFactoryStockEntryHistoryPaginationRoutes(app: Express): 
         }
 
         if (!(isPrivileged && search)) conditions.push(productionBaleEligibleSql("fb"));
-        if (req.query.workerId === "null") conditions.push("fb.finalized_by IS NULL");
-        if (req.query.productId === "null") conditions.push("fb.product_id IS NULL");
-        if (req.query.locationId === "null") conditions.push("fb.erp_location_id IS NULL");
         if (workerIds.length > 0) {
           const placeholders = workerIds.map((id) => bind(id)).join(", ");
           conditions.push(`fb.finalized_by IN (${placeholders})`);
@@ -233,11 +271,7 @@ export function registerFactoryStockEntryHistoryPaginationRoutes(app: Express): 
           page_rows AS (
             SELECT *
             FROM grouped
-            ORDER BY
-              "stockEntryDate" DESC,
-              "locationName" ASC NULLS LAST,
-              "workerName" ASC NULLS LAST,
-              "productName" ASC NULLS LAST, "erpLocationId" ASC NULLS LAST, "workerId" ASC NULLS LAST, "productId" ASC NULLS LAST
+            ORDER BY ${GROUP_ORDER_SQL}
             LIMIT ${limitParam} OFFSET ${offsetParam}
           )
           SELECT
@@ -248,11 +282,7 @@ export function registerFactoryStockEntryHistoryPaginationRoutes(app: Express): 
               (
                 SELECT JSONB_AGG(
                   (TO_JSONB(page_rows) - 'bale_ids') || TO_JSONB(details)
-                  ORDER BY
-                    "stockEntryDate" DESC,
-                    "locationName" ASC NULLS LAST,
-                    "workerName" ASC NULLS LAST,
-                    "productName" ASC NULLS LAST, "erpLocationId" ASC NULLS LAST, "workerId" ASC NULLS LAST, "productId" ASC NULLS LAST
+                  ORDER BY ${GROUP_ORDER_SQL}
                 )
                 FROM page_rows
                 CROSS JOIN LATERAL (

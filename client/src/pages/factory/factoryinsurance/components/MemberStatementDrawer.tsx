@@ -4,47 +4,46 @@
  * Extracted from FactoryInsurance.tsx during the Phase 4 god-file split.
  */
 import { useMemo } from "react";
+import { useCompany } from "@/contexts/CompanyContext";
+import { getQueryFn } from "@/lib/queryClient";
+import { DirectoryChunks } from "@/components/DirectoryChunks";
 import { useQuery } from "@tanstack/react-query";
 import { Shield, FileText } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Table, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import type { InsuranceMember, LedgerEntry } from "../types";
 import { formatUsd } from "@/lib/moneyDisplay";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 
-export // ─── Member Statement Drawer ──────────────────────────────────────────────────
-function MemberStatementDrawer({ member, onClose }: { member: InsuranceMember; onClose: () => void }) {
-  const { formatDisplayDate } = useDateFormat();
+function useMemberEntries(memberId: number) {
+  const { selectedCompany } = useCompany();
 
-  const {
-    data: entries = [],
-    isLoading,
-    isError,
-    refetch,
-  } = useQuery<LedgerEntry[]>({
-    queryKey: ["/api/insurance/members", member.id, "entries"],
-    queryFn: async () => {
-      const res = await fetch(`/api/insurance/members/${member.id}/entries`, { credentials: "include" });
-      if (!res.ok) return [];
-      return res.json();
-    },
+  return useQuery<LedgerEntry[]>({
+    queryKey: ["/api/insurance/members", selectedCompany?.id, memberId, "entries"],
+    enabled: !!selectedCompany,
+    queryFn: (context) =>
+      getQueryFn<LedgerEntry[]>({ on401: "throw" })({
+        ...context,
+        queryKey: [`/api/insurance/members/${memberId}/entries`],
+      }),
   });
+}
 
-  const runningBalance = useMemo(() => {
-    let bal = 0;
-    return entries.map((e) => {
-      const dr = parseFloat(e.debitAmount || "0");
-      const cr = parseFloat(e.creditAmount || "0");
-      bal = bal + dr - cr;
-      return { ...e, balance: bal };
-    });
+export function MemberStatementDrawer({ member, onClose }: { member: InsuranceMember; onClose: () => void }) {
+  const { formatDisplayDate } = useDateFormat();
+  const { data: entries = [], isLoading, isError, refetch } = useMemberEntries(member.id);
+  const { totalDebit, totalCredit } = useMemo(() => {
+    let totalDebit = 0;
+    let totalCredit = 0;
+    for (const entry of entries) {
+      totalDebit += parseFloat(entry.debitAmount || "0");
+      totalCredit += parseFloat(entry.creditAmount || "0");
+    }
+    return { totalCredit, totalDebit };
   }, [entries]);
-
-  const totalCredit = entries.reduce((s, e) => s + parseFloat(e.creditAmount || "0"), 0);
-  const totalDebit = entries.reduce((s, e) => s + parseFloat(e.debitAmount || "0"), 0);
 
   return (
     <Sheet open onOpenChange={(v) => !v && onClose()}>
@@ -124,23 +123,28 @@ function MemberStatementDrawer({ member, onClose }: { member: InsuranceMember; o
                     <TableHead className="text-right">Debit</TableHead>
                   </TableRow>
                 </TableHeader>
-                <TableBody>
-                  {runningBalance.map((e) => (
-                    <TableRow key={e.id} data-testid={`row-entry-${e.id}`}>
-                      <TableCell className="whitespace-nowrap">{formatDisplayDate(e.voucherDate)}</TableCell>
-                      <TableCell className="font-mono text-xs">{e.voucherNumber}</TableCell>
-                      <TableCell className="text-muted-foreground text-sm max-w-xs truncate">
-                        {e.narration || e.description || "—"}
-                      </TableCell>
-                      <TableCell className="text-right font-mono">
-                        {parseFloat(e.creditAmount || "0") > 0 ? formatUsd(parseFloat(e.creditAmount!), 2) : "—"}
-                      </TableCell>
-                      <TableCell className="text-right font-mono">
-                        {parseFloat(e.debitAmount || "0") > 0 ? formatUsd(parseFloat(e.debitAmount!), 2) : "—"}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
+                <DirectoryChunks
+                  table
+                  columns={5}
+                  count={entries.length}
+                  render={(start, end) =>
+                    entries.slice(start, end).map((e) => (
+                      <TableRow key={e.id} data-testid={`row-entry-${e.id}`}>
+                        <TableCell className="whitespace-nowrap">{formatDisplayDate(e.voucherDate)}</TableCell>
+                        <TableCell className="font-mono text-xs">{e.voucherNumber}</TableCell>
+                        <TableCell className="text-muted-foreground text-sm max-w-xs truncate">
+                          {e.narration || e.description || "—"}
+                        </TableCell>
+                        <TableCell className="text-right font-mono">
+                          {parseFloat(e.creditAmount || "0") > 0 ? formatUsd(parseFloat(e.creditAmount!), 2) : "—"}
+                        </TableCell>
+                        <TableCell className="text-right font-mono">
+                          {parseFloat(e.debitAmount || "0") > 0 ? formatUsd(parseFloat(e.debitAmount!), 2) : "—"}
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  }
+                />
               </Table>
             </div>
           )}

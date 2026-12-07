@@ -82,11 +82,9 @@ export function useFactoryPayrollDataModel() {
     cashAccounts,
     activeWorkers,
     projDates,
-    projectionRows,
+    projectionTotal,
     projectionFetching,
   } = factoryPayrollState;
-
-  const projectionTotal = useMemo(() => (projectionRows ?? []).reduce((s, r) => s + (r.net ?? 0), 0), [projectionRows]);
 
   // Group payrolls by period
   const payrollGroups = useMemo((): PayrollGroup[] => {
@@ -271,9 +269,8 @@ export function useFactoryPayrollDataModel() {
     cashAccounts,
     activeWorkers,
     projDates,
-    projectionRows,
-    projectionFetching,
     projectionTotal,
+    projectionFetching,
     payrollGroups,
     toggleGroup,
     previewMutation,

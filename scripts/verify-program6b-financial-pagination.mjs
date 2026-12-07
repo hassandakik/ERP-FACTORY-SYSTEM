@@ -41,9 +41,14 @@ assert(daybookRoute.includes("COUNT(*)::int FROM filtered"), "Factory Daybook to
 assert(daybookRoute.includes("hasNextPage"), "Factory Daybook pagination metadata is missing.");
 assert(daybookRoute.includes("ORDER BY sort_date"), "Factory Daybook must retain deterministic server ordering.");
 
-assert(accountsPage.includes('queryKey: ["/api/accounts/all"'), "Accounts screen must retain the balance-aware accounts endpoint.");
+assert(
+  accountsPage.includes('appMode === "factory" ? "/api/factory/accounts/list" : "/api/accounts/all"') &&
+    accountsPage.includes("queryKey: [d.accountsListUrl, d.selectedCompany?.id") &&
+    accountsPage.includes('params.set("balanceBasis", "book")'),
+  "Accounts screen must retain the company-scoped, balance-aware accounts endpoint."
+);
 assert(accountsPage.includes("accountsResponse?.accounts"), "Accounts screen must unwrap the balance-aware response contract.");
-assert(accountsPage.includes("rawTransactionData.preNetBalance"), "Account statements must preserve pre-period balance semantics.");
+assert(accountsPage.includes("storedOB + (statementPayload.preNetBalance ?? 0)"), "Account statements must include the pre-period balance in the opening balance.");
 assert(accountsPage.includes("broughtForwardBalance"), "Account statements must preserve brought-forward balance calculation.");
 assert(accountsWrapper.includes("/api/ledger-accounts/parent-groups"), "Accounts Parent Group selector must use the field-limited endpoint.");
 

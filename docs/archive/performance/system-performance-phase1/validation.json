@@ -1,0 +1,91 @@
+{
+  "sourceCommit": "b5cfdc17e21d63c5b4035820786e685aa19cb1f6",
+  "dateUtc": "2026-12-04",
+  "result": "PASS",
+  "phase": "System-wide performance audit Phase 1",
+  "totalTests": 129,
+  "passed": 129,
+  "failed": 0,
+  "skipped": 0,
+  "runs": [
+    {
+      "suite": "Backend with migrated disposable PostgreSQL 18.7",
+      "files": 16,
+      "tests": 51,
+      "passed": 51,
+      "durationSeconds": 94.25,
+      "command": "node node_modules/vitest/vitest.mjs run tests/factory-stock-entry-history-pagination.database.test.ts tests/factory-daybook-filter-options.database.test.ts tests/factory-daybook-pagination-route.test.ts tests/factory-production-data-consistency.test.ts tests/factory-stock-entry-history-pdf-coverage.test.ts tests/factory-list-pagination-payloads.test.ts tests/factory-net-position-ledger-totals.database.test.ts tests/factory-payroll-read-aggregation.test.ts tests/accounts-all-balances-exact.test.ts tests/accounts-all-list-coverage.test.ts tests/ledger-statement-window.database.test.ts tests/factory-customer-balance-reconciliation.test.ts tests/factory-supplier-request-index.test.ts tests/employee-net-position.test.ts tests/erp-net-position-linked-rent.test.ts tests/erp-net-position-stock-sources.test.ts",
+      "prerequisites": "DATABASE_URL points to the migrated disposable loopback database. Connection is non-SSL. The new HTTP cases use rolled-back fixture transactions."
+    },
+    {
+      "suite": "Frontend regression",
+      "files": 10,
+      "tests": 73,
+      "passed": 73,
+      "durationSeconds": 21.3,
+      "command": "node node_modules/vitest/vitest.mjs run --config vitest.config.frontend.ts tests/ui/inventory/stock-entry-history.test.tsx tests/ui/inventory/stock-entry-history-pages.test.ts tests/ui/factory/bales/bales-history-requests.test.tsx tests/ui/factory/bales/bales-history-summary.test.tsx tests/ui/accounts/accounts-directory-performance.test.tsx tests/ui/factory-net-position-performance.test.tsx tests/ui/factory-payroll-hub-reads.test.tsx tests/ui/factory-daybook-complete-reads.test.tsx tests/ui/daybook-pagination-client.test.ts tests/ui/net-profit-detail-requests.test.ts"
+    },
+    {
+      "suite": "Read-only database telemetry collector",
+      "files": 1,
+      "tests": 5,
+      "passed": 5,
+      "command": "node --test tests/database-performance-audit.node.test.mjs"
+    }
+  ],
+  "additionalChecks": [
+    {
+      "command": "npm run build",
+      "result": "PASS",
+      "evidence": "browser-baseline.json contains build identity and hashes of the server bundle and served assets"
+    },
+    {
+      "command": "node scripts/audit-ui-performance-routes.mjs --check",
+      "result": "PASS",
+      "registrations": 394
+    },
+    {
+      "command": "node scripts/audit-doc-index.mjs",
+      "result": "PASS",
+      "documents": 599
+    },
+    {
+      "command": "node scripts/verify-performance-certification.mjs",
+      "result": "PASS",
+      "scope": "Existing performance certification contract"
+    },
+    {
+      "command": "node node_modules/eslint/bin/eslint.js tests/factory-stock-entry-history-pagination.database.test.ts",
+      "result": "PASS"
+    },
+    {
+      "command": "node --check scripts/audit-ui-performance-routes.mjs && node --check scripts/measure-system-performance-browser.mjs && node --check scripts/prepare-system-performance-browser-fixture.mjs",
+      "result": "PASS"
+    },
+    {
+      "check": "Loopback fixture rejection cases",
+      "result": "PASS",
+      "cases": 5,
+      "scope": "Production NODE_ENV, remote hostname, host override, hostaddr override, unsupported IPv6 are rejected before fixture initialization"
+    },
+    {
+      "check": "Authenticated browser benchmark with build binding",
+      "result": "PASS",
+      "details": "browser-baseline.json"
+    },
+    {
+      "check": "Independent route inventory coverage and stale inventory mutation",
+      "result": "PASS"
+    },
+    {
+      "check": "Git whitespace check",
+      "result": "PASS"
+    }
+  ],
+  "notes": [
+    "Backend tests issued existing pg concurrent-client deprecation warnings. Frontend jsdom emitted unsupported canvas warnings.",
+    "Initial test fixture issues were corrected before this final run. Distinct finalization timestamps remove tied-order dependence, and timestamps compare parsed instants across PostgreSQL timezones.",
+    "Scripts are outside the repository ESLint include set. JavaScript syntax, format, actual fixture, benchmark, and rejection checks were exercised.",
+    "The application source at the measured revision was used with these Phase 1 test, script and evidence additions."
+  ]
+}

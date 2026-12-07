@@ -1,5 +1,6 @@
 // Extracted from ./useFactorySuppliersModel.tsx to keep that module under the source-size cap.
 import { useMutation } from "@tanstack/react-query";
+import { useMemo } from "react";
 import { queryClient } from "@/lib/queryClient";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import {
@@ -241,13 +242,11 @@ export function useFactorySuppliersMutations({
     totalUsdOverpaid,
     totalUsdOwed,
     unpricedSupplierCount,
-  } = deriveFactorySuppliersDirectory({
-    activeFilter,
-    directContainersData,
-    showInactive,
-    statementData,
-    suppliers,
-  });
+  } = useMemo(
+    () =>
+      deriveFactorySuppliersDirectory({ activeFilter, directContainersData, showInactive, statementData, suppliers }),
+    [activeFilter, directContainersData, showInactive, statementData, suppliers]
+  );
 
   const resetForm = (overrideParentId?: number | null) => {
     const parentId = overrideParentId !== undefined ? overrideParentId : createSubAccountParentId;

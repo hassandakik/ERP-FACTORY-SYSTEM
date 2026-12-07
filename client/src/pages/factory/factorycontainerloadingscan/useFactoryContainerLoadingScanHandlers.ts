@@ -1,5 +1,5 @@
 // Extracted from ./useFactoryContainerLoadingScanModel.ts to keep that module under the source-size cap.
-import { type ChangeEvent, type KeyboardEvent, useCallback } from "react";
+import { type ChangeEvent, type KeyboardEvent, useCallback, useMemo } from "react";
 import { getErrorDetails } from "@shared/errorUtils";
 import { summarizeLoadedBales } from "./loadedBales";
 import { useProformaComparison } from "./useProformaComparison";
@@ -211,9 +211,9 @@ export function useFactoryContainerLoadingScanHandlers({
     }
   };
 
-  const bales = orderDetail?.bales || [];
-
-  const { groupedBalesMap, orderedGroups, totalWeight, loadedByArticle } = summarizeLoadedBales(bales);
+  const { bales, groupedBalesMap, orderedGroups, totalWeight, loadedByArticle } = useLoadedBaleSummary(
+    orderDetail?.bales
+  );
 
   const {
     stockCounts,
@@ -257,4 +257,13 @@ export function useFactoryContainerLoadingScanHandlers({
     totalLines,
     totalWeight,
   };
+}
+
+/** Groups and totals of the loaded bales, derived once per order response, not on every scan-field keystroke. */
+function useLoadedBaleSummary<Bale extends Parameters<typeof summarizeLoadedBales>[0][number]>(
+  orderBales: Bale[] | undefined
+) {
+  const bales = useMemo(() => orderBales || [], [orderBales]);
+  const summary = useMemo(() => summarizeLoadedBales(bales), [bales]);
+  return { bales, ...summary };
 }

@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { companyQueryKey } from "@/lib/companyQueryScope";
+import { getQueryFn } from "@/lib/queryClient";
 import type { FactoryNetPositionData } from "../detailsTypes";
 import { type PayrollEmployee } from "./CustomNetPositionPayrollBreakdown";
 
@@ -12,20 +13,10 @@ import { type PayrollEmployee } from "./CustomNetPositionPayrollBreakdown";
  */
 const STORAGE_KEY = "netpos_details_custom_view_hidden";
 
-export function useCustomNetPositionData(
-  data: {
-    data: FactoryNetPositionData;
-    formatAmount: (n: number) => string;
-    asOf: string;
-    onFxClick?: (side: "gain" | "loss") => void;
-  }["data"],
-  asOf: {
-    data: FactoryNetPositionData;
-    formatAmount: (n: number) => string;
-    asOf: string;
-    onFxClick?: (side: "gain" | "loss") => void;
-  }["asOf"]
-) {
+const payrollEndpoint = "/api/factory/net-position/payroll-breakdown";
+const readPayroll = getQueryFn<{ employees: PayrollEmployee[]; asOf: string; companyId?: number }>({ on401: "throw" });
+
+export function useCustomNetPositionData(data: FactoryNetPositionData, asOf: string) {
   const storageKey = `${STORAGE_KEY}:${data.companyId ?? "no-company"}`;
   const [hiddenKeys, setHiddenKeys] = useState<Set<string>>(() => {
     try {
@@ -37,20 +28,15 @@ export function useCustomNetPositionData(
     }
   });
 
-  // Fetch per-employee payroll breakdown
-  const { data: payrollData, isError: isPayrollError } = useQuery<{
-    employees: PayrollEmployee[];
-    asOf: string;
-    companyId?: number;
-  }>({
-    queryKey: companyQueryKey("/api/factory/net-position/payroll-breakdown", data.companyId, asOf),
-    enabled: data.companyId != null,
-    queryFn: async () => {
-      const res = await fetch(`/api/factory/net-position/payroll-breakdown?asOf=${asOf}`, { credentials: "include" });
-      if (!res.ok) throw new Error(await res.text());
-      return res.json();
-    },
+  const showPayroll =
+    data.onUs.accounts.some((a) => a.code === "EMPLOYEE_PAYROLL_PAYABLE") && !hiddenKeys.has("onUs:Payroll Payable");
+  const { data: payrollData, isError: isPayrollError } = useQuery({
+    queryKey: companyQueryKey(payrollEndpoint, data.companyId, asOf),
+    enabled: data.companyId != null && showPayroll,
+    queryFn: (context) =>
+      readPayroll({ ...context, queryKey: [`${payrollEndpoint}?${new URLSearchParams({ asOf })}`] }),
     staleTime: 30_000,
+    refetchOnWindowFocus: false,
   });
   return { storageKey, hiddenKeys, setHiddenKeys, payrollData, isPayrollError };
 }

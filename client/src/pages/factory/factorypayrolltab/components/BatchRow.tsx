@@ -7,13 +7,15 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DirectoryChunks } from "@/components/DirectoryChunks";
+import { Table, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { queryClient } from "@/lib/queryClient";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { ProductionBonusDecisionPanel } from "../../factorypayroll/ProductionBonusDecisionPanel";
 import type { BatchRowProps, PayrollRecord } from "../types";
-import { STATUS_CONFIG, fmt, fmtDate } from "../utils";
+import { STATUS_CONFIG, fmtDate } from "../utils";
 import { formatUsd } from "@/lib/moneyDisplay";
+import { BatchPayrollAmounts } from "./BatchPayrollAmounts";
 import { BatchRowActions } from "./BatchRowActions";
 
 function pendingProductionBonus(payroll: PayrollRecord): number {
@@ -144,122 +146,87 @@ export function BatchRow({
                 <TableHead className="h-9 text-xs" />
               </TableRow>
             </TableHeader>
-            <TableBody>
-              {group.records.map((payroll) => {
-                const cfg = STATUS_CONFIG[payroll.status] || STATUS_CONFIG.DRAFT;
-                const pendingBonus = pendingProductionBonus(payroll);
-                const canPay = recordChanges.allowed && payroll.status !== "PAID" && pendingBonus <= 0;
-                const hasProductionBonusActivity =
-                  Number(payroll.suggestedProductionBonus || 0) > 0 ||
-                  Number(payroll.productionBonus || 0) > 0 ||
-                  pendingBonus > 0 ||
-                  Number(payroll.rejectedProductionBonus || 0) > 0;
-                return (
-                  <TableRow
-                    key={payroll.id}
-                    className="transition-colors hover:bg-muted/30"
-                    data-testid={`row-payroll-${payroll.id}`}
-                  >
-                    <TableCell className="pl-8">
-                      {canPay && (
-                        <Checkbox
-                          checked={selectedIds.has(payroll.id)}
-                          onCheckedChange={() =>
-                            setSelectedIds((previous) => {
-                              const next = new Set(previous);
-                              if (next.has(payroll.id)) next.delete(payroll.id);
-                              else next.add(payroll.id);
-                              return next;
-                            })
-                          }
-                          data-testid={`checkbox-payroll-${payroll.id}`}
-                        />
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      <div>
-                        <p className="text-sm font-medium">
-                          {payroll.worker?.fullName || `Worker #${payroll.workerId}`}
-                        </p>
-                        {payroll.worker?.position && (
-                          <p className="text-xs text-muted-foreground">{payroll.worker.position}</p>
+            <DirectoryChunks
+              table
+              columns={12}
+              count={group.records.length}
+              render={(start, end) =>
+                group.records.slice(start, end).map((payroll) => {
+                  const cfg = STATUS_CONFIG[payroll.status] || STATUS_CONFIG.DRAFT;
+                  const pendingBonus = pendingProductionBonus(payroll);
+                  const canPay = recordChanges.allowed && payroll.status !== "PAID" && pendingBonus <= 0;
+                  const hasProductionBonusActivity =
+                    Number(payroll.suggestedProductionBonus || 0) > 0 ||
+                    Number(payroll.productionBonus || 0) > 0 ||
+                    pendingBonus > 0 ||
+                    Number(payroll.rejectedProductionBonus || 0) > 0;
+                  return (
+                    <TableRow
+                      key={payroll.id}
+                      className="transition-colors hover:bg-muted/30"
+                      data-testid={`row-payroll-${payroll.id}`}
+                    >
+                      <TableCell className="pl-8">
+                        {canPay && (
+                          <Checkbox
+                            checked={selectedIds.has(payroll.id)}
+                            onCheckedChange={() =>
+                              setSelectedIds((previous) => {
+                                const next = new Set(previous);
+                                if (next.has(payroll.id)) next.delete(payroll.id);
+                                else next.add(payroll.id);
+                                return next;
+                              })
+                            }
+                            data-testid={`checkbox-payroll-${payroll.id}`}
+                          />
                         )}
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-center font-mono text-sm" data-testid={`text-present-${payroll.id}`}>
-                      {payroll.presentDays != null
-                        ? Number(payroll.presentDays) % 1 === 0
-                          ? Number(payroll.presentDays).toFixed(0)
-                          : payroll.presentDays
-                        : "—"}
-                    </TableCell>
-                    <TableCell className="text-center font-mono text-sm" data-testid={`text-absent-${payroll.id}`}>
-                      {payroll.absentDays != null
-                        ? Number(payroll.absentDays) % 1 === 0
-                          ? Number(payroll.absentDays).toFixed(0)
-                          : payroll.absentDays
-                        : "—"}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <div className="font-mono text-sm font-semibold">${fmt(payroll.productionBonus || "0")}</div>
-                      {pendingBonus > 0 && (
-                        <button
-                          type="button"
-                          className="mt-1 text-[11px] font-medium text-amber-600 underline-offset-2 hover:underline dark:text-amber-400"
-                          onClick={() => setBonusPayrollId(payroll.id)}
-                          data-testid={`button-pending-production-bonus-${payroll.id}`}
-                        >
-                          +${pendingBonus.toFixed(2)} pending
-                        </button>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-right font-mono text-sm">${fmt(payroll.otherBonuses || "0")}</TableCell>
-                    <TableCell className="text-right font-mono text-sm" data-testid={`text-deductions-${payroll.id}`}>
-                      {parseFloat(payroll.deductions || "0") > 0 ? (
-                        <span className="text-destructive">-${fmt(payroll.deductions)}</span>
-                      ) : (
-                        <span className="text-muted-foreground">—</span>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-right font-mono text-sm" data-testid={`text-advances-${payroll.id}`}>
-                      {parseFloat(payroll.advances || "0") > 0 ? (
-                        <span className="text-amber-600 dark:text-amber-400">-${fmt(payroll.advances)}</span>
-                      ) : (
-                        <span className="text-muted-foreground">—</span>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-right font-mono text-sm font-semibold">
-                      ${fmt(payroll.netSalary)}
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant="secondary" className={`no-default-active-elevate text-xs ${cfg.className}`}>
-                        {cfg.label}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-sm text-muted-foreground">
-                      {payroll.paidAt ? fmtDate(payroll.paidAt, formatDisplayDate) : "—"}
-                    </TableCell>
-                    <BatchRowActions
-                      hasProductionBonusActivity={hasProductionBonusActivity}
-                      payroll={payroll}
-                      setBonusPayrollId={setBonusPayrollId}
-                      pendingBonus={pendingBonus}
-                      canPay={canPay}
-                      setPayTargetId={setPayTargetId}
-                      setPayCashAccountId={setPayCashAccountId}
-                      setPayOpen={setPayOpen}
-                      isDeveloper={isDeveloper}
-                      recordChanges={recordChanges}
-                      setFixAcctTargetId={setFixAcctTargetId}
-                      setFixAcctCashId={setFixAcctCashId}
-                      setFixAcctOpen={setFixAcctOpen}
-                      setUndoTargetId={setUndoTargetId}
-                      setDeleteTargetId={setDeleteTargetId}
-                    />
-                  </TableRow>
-                );
-              })}
-            </TableBody>
+                      </TableCell>
+                      <TableCell>
+                        <div>
+                          <p className="text-sm font-medium">
+                            {payroll.worker?.fullName || `Worker #${payroll.workerId}`}
+                          </p>
+                          {payroll.worker?.position && (
+                            <p className="text-xs text-muted-foreground">{payroll.worker.position}</p>
+                          )}
+                        </div>
+                      </TableCell>
+                      <BatchPayrollAmounts
+                        payroll={payroll}
+                        pendingBonus={pendingBonus}
+                        setBonusPayrollId={setBonusPayrollId}
+                      />
+                      <TableCell>
+                        <Badge variant="secondary" className={`no-default-active-elevate text-xs ${cfg.className}`}>
+                          {cfg.label}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-sm text-muted-foreground">
+                        {payroll.paidAt ? fmtDate(payroll.paidAt, formatDisplayDate) : "—"}
+                      </TableCell>
+                      <BatchRowActions
+                        hasProductionBonusActivity={hasProductionBonusActivity}
+                        payroll={payroll}
+                        setBonusPayrollId={setBonusPayrollId}
+                        pendingBonus={pendingBonus}
+                        canPay={canPay}
+                        setPayTargetId={setPayTargetId}
+                        setPayCashAccountId={setPayCashAccountId}
+                        setPayOpen={setPayOpen}
+                        isDeveloper={isDeveloper}
+                        recordChanges={recordChanges}
+                        setFixAcctTargetId={setFixAcctTargetId}
+                        setFixAcctCashId={setFixAcctCashId}
+                        setFixAcctOpen={setFixAcctOpen}
+                        setUndoTargetId={setUndoTargetId}
+                        setDeleteTargetId={setDeleteTargetId}
+                      />
+                    </TableRow>
+                  );
+                })
+              }
+            />
           </Table>
         </div>
       )}

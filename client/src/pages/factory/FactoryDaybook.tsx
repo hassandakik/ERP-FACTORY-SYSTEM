@@ -61,48 +61,62 @@ export default function FactoryDaybook() {
 }
 
 function FactoryDaybookTabs({ visibleTabs }: { visibleTabs: readonly DaybookTab[] }) {
-  const model = useFactoryDaybookModel();
   const [activeTab, setActiveTab] = useDaybookTab(visibleTabs);
   const effectiveTab = visibleTabs.includes(activeTab) ? activeTab : visibleTabs[0];
-  const showTransactions = visibleTabs.includes("transactions");
+  if (!visibleTabs.includes("transactions")) {
+    return (
+      <DaybookPage className="pb-6">
+        <DaybookHeader {...DAYBOOK_HEADING} />
+        {effectiveTab ? (
+          <DaybookTabs
+            value={effectiveTab}
+            onValueChange={setActiveTab}
+            tabs={visibleTabs}
+            label="Factory daybook sections"
+          >
+            {null}
+          </DaybookTabs>
+        ) : (
+          <RestrictedTabsState />
+        )}
+      </DaybookPage>
+    );
+  }
+  return <AuthorizedDaybook activeTab={effectiveTab} setTab={setActiveTab} tabs={visibleTabs} />;
+}
 
+function AuthorizedDaybook({
+  activeTab,
+  setTab,
+  tabs,
+}: {
+  activeTab: DaybookTab;
+  setTab: (tab: DaybookTab) => void;
+  tabs: readonly DaybookTab[];
+}) {
+  const transactionsActive = activeTab === "transactions";
+  const model = useFactoryDaybookModel(transactionsActive);
   return (
     <DaybookPage className="pb-6">
       <DaybookHeader
         {...DAYBOOK_HEADING}
         exportBusy={model.isExportingDetailed}
-        exportDisabled={model.filteredEntries.length === 0}
+        exportDisabled={transactionsActive && model.filteredEntries.length === 0}
         exportOptions={
-          showTransactions
+          model.showAmounts
             ? [
                 { id: "daybook-summary", label: "Summary", kind: "excel", onSelect: model.handleExportToExcel },
-                {
-                  id: "daybook-detail",
-                  label: "Detailed",
-                  kind: "excel",
-                  onSelect: model.handleExportDetailedToExcel,
-                },
+                { id: "daybook-detail", label: "Detailed", kind: "excel", onSelect: model.handleExportDetailedToExcel },
               ]
             : undefined
         }
       />
-
-      {!effectiveTab ? (
-        <RestrictedTabsState />
-      ) : (
-        <DaybookTabs
-          value={effectiveTab}
-          onValueChange={setActiveTab}
-          tabs={visibleTabs}
-          label="Factory daybook sections"
-        >
-          <FactoryDaybookFilters model={model} />
-          <FactoryDaybookTable model={model} />
-          <FactoryDaybookDialogs model={model} />
-        </DaybookTabs>
-      )}
-
-      {showTransactions && model.AdminDialog}
+      <DaybookTabs value={activeTab} onValueChange={setTab} tabs={tabs} label="Factory daybook sections">
+        <FactoryDaybookFilters model={model} />
+        <FactoryDaybookTable model={model} />
+        <FactoryDaybookDialogs model={model} />
+      </DaybookTabs>
+      {model.AdminDialog}
     </DaybookPage>
   );
 }

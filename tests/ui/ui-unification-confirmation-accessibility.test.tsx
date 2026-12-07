@@ -116,6 +116,7 @@ const entry: DaybookEntry = {
 
 function factoryModel(overrides: Record<string, unknown>) {
   return {
+    showAmounts: true,
     editEntry: null,
     viewEntry: null,
     voidEntry: null,

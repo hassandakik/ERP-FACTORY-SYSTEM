@@ -1,10 +1,51 @@
 // Extracted from ./GroundScan.tsx: state, queries and handlers for GroundScan.
-import { useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { getErrorDetails } from "@shared/errorUtils";
 import { apiRequest } from "@/lib/queryClient";
 import { normalizeGroundScanReference, STORAGE_KEY } from "./groundscan/utils";
 import { useGroundScanState } from "./useGroundScanState";
 import { exportGroundScanWorkbook } from "./groundScanExport";
+
+type GroundScanItemMap = ReturnType<typeof useGroundScanState>["itemByReference"];
+
+// Stable across keystrokes so the memoized table does not re-render while typing.
+function useStableRemoveScan(itemByReference: GroundScanItemMap, removeMutate: (id: number) => void) {
+  const itemByReferenceRef = useRef(itemByReference);
+  useEffect(() => {
+    itemByReferenceRef.current = itemByReference;
+  }, [itemByReference]);
+  return useCallback(
+    (refCode: string) => {
+      const item = itemByReferenceRef.current.get(refCode);
+      if (item) removeMutate(item.id);
+    },
+    [removeMutate]
+  );
+}
+
+// The bale fields the ground-scan list stores, read from a reference lookup.
+interface ReferenceLookup {
+  baleInfo?: {
+    articleCode?: string;
+    productName?: string;
+    weightKg?: string;
+    status?: string;
+    isInLoadingOrder?: boolean;
+  } | null;
+  product?: { articleCode?: string; name?: string } | null;
+  labelPrint?: { articleCode?: string; approxWeightKg?: string } | null;
+}
+
+function baleFieldsFromLookup(data: ReferenceLookup) {
+  const { baleInfo, product, labelPrint } = data;
+  return {
+    articleCode: product?.articleCode || labelPrint?.articleCode || baleInfo?.articleCode || "",
+    productName: baleInfo?.productName || product?.name || "Unknown",
+    weightKg: parseFloat(baleInfo?.weightKg || labelPrint?.approxWeightKg || "0"),
+    status: baleInfo?.status || "",
+    isInLoadingOrder: baleInfo?.isInLoadingOrder === true,
+  };
+}
 
 export function useGroundScanModel() {
   const {
@@ -13,6 +54,7 @@ export function useGroundScanModel() {
     hasMigrationData,
     invalidate,
     isLoading,
+    itemByReference,
     localBales,
     removeMutation,
     scanError,
@@ -49,7 +91,7 @@ export function useGroundScanModel() {
     const value = normalizeGroundScanReference(code);
     if (!value || scanInFlight.current) return;
 
-    if (serverItems.some((b) => normalizeGroundScanReference(b.reference_number) === value)) {
+    if (itemByReference.has(value)) {
       showDuplicate(value);
       return;
     }
@@ -76,16 +118,7 @@ export function useGroundScanModel() {
         return;
       }
 
-      const data = await res.json();
-      const baleInfo = data.baleInfo;
-      const product = data.product;
-      const labelPrint = data.labelPrint;
-
-      const articleCode = product?.articleCode || labelPrint?.articleCode || baleInfo?.articleCode || "";
-      const productName = baleInfo?.productName || product?.name || "Unknown";
-      const weightKg = parseFloat(baleInfo?.weightKg || labelPrint?.approxWeightKg || "0");
-      const status = baleInfo?.status || "";
-      const isInLoadingOrder = baleInfo?.isInLoadingOrder === true;
+      const { articleCode, productName, weightKg, status, isInLoadingOrder } = baleFieldsFromLookup(await res.json());
 
       await apiRequest("POST", "/api/factory/ground-scan-items", {
         locationId: selectedLocationId,
@@ -123,6 +156,8 @@ export function useGroundScanModel() {
       setTimeout(() => scanRef.current?.focus(), 50);
     }
   }
+
+  const removeScan = useStableRemoveScan(itemByReference, removeMutation.mutate);
 
   async function handleMigrateUpload() {
     if (localBales.length === 0) return;
@@ -173,6 +208,7 @@ export function useGroundScanModel() {
     isLoading,
     localBales,
     removeMutation,
+    removeScan,
     scanError,
     scanInput,
     scanRef,

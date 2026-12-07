@@ -35,27 +35,19 @@ export function DailyScanSection({
         variant="outline"
         size="icon"
         onClick={() => setSelectedDate(addDays(selectedDate, -1))}
+        aria-label="Previous day"
         data-testid="button-daily-scan-prev-day"
       >
         <ChevronLeft className="h-4 w-4" />
       </Button>
 
-      <div className="daily-scan-date flex items-center gap-1.5 border rounded-md px-2 py-1">
-        <CalendarDays className="h-4 w-4 text-muted-foreground" />
-        <input
-          type="date"
-          value={selectedDate}
-          max={today}
-          onChange={(e) => e.target.value && setSelectedDate(e.target.value)}
-          className="bg-transparent text-sm font-medium outline-hidden"
-          data-testid="input-daily-scan-date"
-        />
-      </div>
+      <DailyScanDateInput selectedDate={selectedDate} setSelectedDate={setSelectedDate} today={today} />
 
       <Button
         variant="outline"
         size="icon"
         onClick={() => setSelectedDate(addDays(selectedDate, 1))}
+        aria-label="Next day"
         disabled={isToday}
         data-testid="button-daily-scan-next-day"
       >
@@ -85,6 +77,27 @@ export function DailyScanSection({
           Export
         </Button>
       </div>
+    </div>
+  );
+}
+
+function DailyScanDateInput({
+  selectedDate,
+  setSelectedDate,
+  today,
+}: Pick<ReturnType<typeof useDailyScanState>, "selectedDate" | "setSelectedDate" | "today">) {
+  return (
+    <div className="daily-scan-date flex items-center gap-1.5 border rounded-md px-2 py-1">
+      <CalendarDays className="h-4 w-4 text-muted-foreground" />
+      <input
+        type="date"
+        value={selectedDate}
+        max={today}
+        aria-label="Production date"
+        onChange={(e) => e.target.value && setSelectedDate(e.target.value)}
+        className="bg-transparent text-sm font-medium outline-hidden"
+        data-testid="input-daily-scan-date"
+      />
     </div>
   );
 }

@@ -171,7 +171,6 @@ export default function useFactoryPayroll() {
     cashAccounts: hs.cashAccounts,
     activeWorkers: hs.activeWorkers,
     projDates: hs.projDates,
-    projectionRows: hs.projectionRows,
     projectionFetching: hs.projectionFetching,
     projectionTotal: hs.projectionTotal,
     payrollGroups: hs.payrollGroups,

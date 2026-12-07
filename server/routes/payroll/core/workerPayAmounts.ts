@@ -18,7 +18,9 @@ export interface PayrollWorkerInput {
 }
 
 export interface PayrollAttendanceInput {
-  status: string | null;
+  status?: string | null;
+  /** Number of days with this status in an aggregated attendance read. */
+  count?: number;
 }
 
 export interface WorkerPayInput {
@@ -85,23 +87,18 @@ export function exactMonthlyPay(salary: Decimal, startStr: string, endStr: strin
 export function exactMonthlyPayFromAttendance(
   salary: Decimal,
   periodStart: string,
-  attendance: readonly { status?: string | null }[]
+  attendance: readonly PayrollAttendanceInput[]
 ): Decimal {
-  let attendedDays = 0;
-  for (const row of attendance) {
-    const s = row.status || "Absent";
-    if (s === "Present" || s === "Late" || s === "Leave") attendedDays += 1;
-    else if (s === "Half Day") attendedDays += 0.5;
-  }
-  return salary.times(attendedDays).div(daysInMonthOf(periodStart));
+  return salary.times(presentDaysOf(attendance)).div(daysInMonthOf(periodStart));
 }
 
 /** Present, Late and Leave count as a day; Half Day as half. */
-export function presentDaysOf(attendance: PayrollAttendanceInput[]): number {
+export function presentDaysOf(attendance: readonly PayrollAttendanceInput[]): number {
   let presentDays = 0;
   for (const att of attendance) {
-    if (att.status === "Present" || att.status === "Late" || att.status === "Leave") presentDays += 1;
-    else if (att.status === "Half Day") presentDays += 0.5;
+    const count = att.count ?? 1;
+    if (att.status === "Present" || att.status === "Late" || att.status === "Leave") presentDays += count;
+    else if (att.status === "Half Day") presentDays += count / 2;
   }
   return presentDays;
 }

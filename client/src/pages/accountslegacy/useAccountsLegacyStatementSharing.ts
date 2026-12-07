@@ -6,16 +6,14 @@ import { useState, useRef, useMemo } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { type SubmitHandler } from "react-hook-form";
 import { useReactToPrint } from "react-to-print";
-import { queryClient, apiRequest } from "@/lib/queryClient";
+import { getQueryFn, queryClient, apiRequest } from "@/lib/queryClient";
 import type { InsertBankAccount } from "@shared/schema";
 import { WaRule, WaChat } from "../accounts/accountTypes";
 import type { StatementSendInput } from "../accounts/AccountStatementViewTypes";
 import { useAccountsLegacyDialogsModel } from "./useAccountsLegacyDialogsModel";
 import { DEFAULT_WA_RULE } from "./useAccountsLegacyModelConstants";
 
-export function useAccountsLegacyStatementSharing() {
-  const d = useAccountsLegacyDialogsModel();
-
+function bankAccountActions(d: ReturnType<typeof useAccountsLegacyDialogsModel>) {
   const onBankSubmit: SubmitHandler<Omit<InsertBankAccount, "companyId">> = (data) => {
     if (d.bankToEdit) {
       d.updateBankMutation.mutate({ id: d.bankToEdit.id, ...data });
@@ -28,12 +26,20 @@ export function useAccountsLegacyStatementSharing() {
     if (d.bankToEdit) d.deleteBankMutation.mutate(d.bankToEdit.id);
   };
 
+  return { onBankSubmit, handleDeleteBankAccount };
+}
+
+export function useAccountsLegacyStatementSharing() {
+  const d = useAccountsLegacyDialogsModel();
+
+  const { onBankSubmit, handleDeleteBankAccount } = bankAccountActions(d);
+
   const [filterCurrency, setFilterCurrency] = useState<"all" | "CFA">("all");
   const { data: currentUser } = useQuery<{ role?: string }>({ queryKey: ["/api/auth/me"] });
   const [exportLang, setExportLang] = useState<"en" | "fr" | "ar">("en");
 
   // ─── WhatsApp rule state ─────────────────────────────────────────────────
-  const [waRuleDialogOpen, setWaRuleDialogOpen] = useState(false);
+  const [dialogRequested, setWaRuleDialogOpen] = useState(false);
   const [waRuleDraft, setWaRuleDraft] = useState<WaRule>(DEFAULT_WA_RULE);
   const [waChatSearch, setWaChatSearch] = useState("");
 
@@ -43,13 +49,9 @@ export function useAccountsLegacyStatementSharing() {
   const waTargetKey = `${d.selectedCompany?.id}:${selectedAccountType}:${selectedAccountId}`;
   const [waDraftTarget, setWaDraftTarget] = useState<string | null>(null);
 
+  const waRuleDialogOpen = dialogRequested && selectedAccountIsLedger && waDraftTarget === waTargetKey;
   const { data: waChatsRaw = [], isLoading: waChatsLoading } = useQuery<WaChat[]>({
-    queryKey: ["/api/whatsapp/chats/pos"],
-    queryFn: async () => {
-      const res = await fetch("/api/whatsapp/chats/pos", { credentials: "include" });
-      if (!res.ok) return [];
-      return res.json();
-    },
+    queryKey: ["/api/whatsapp/chats/pos", d.selectedCompany?.id],
     staleTime: 60_000,
     enabled: waRuleDialogOpen,
   });
@@ -58,11 +60,11 @@ export function useAccountsLegacyStatementSharing() {
   const waRuleKey = [waRuleBase, d.selectedCompany?.id, selectedAccountType, selectedAccountId, "whatsapp-rule"];
   const { data: waRule = null, isSuccess: waRuleLoaded } = useQuery<WaRule | null>({
     queryKey: waRuleKey,
-    queryFn: async () => {
-      const res = await fetch(`${waRuleBase}/${selectedAccountId}/whatsapp-rule?accountType=${selectedAccountType}`, { credentials: "include" });
-      if (!res.ok) throw new Error("Unable to load WhatsApp rule");
-      return res.json();
-    },
+    queryFn: (context) =>
+      getQueryFn<WaRule | null>({ on401: "throw" })({
+        ...context,
+        queryKey: [`${waRuleBase}/${selectedAccountId}/whatsapp-rule?accountType=${selectedAccountType}`],
+      }),
     enabled: selectedAccountIsLedger && !!d.selectedCompany?.id,
     staleTime: 30_000,
   });
@@ -74,7 +76,11 @@ export function useAccountsLegacyStatementSharing() {
 
   const openWaRuleDialog = () => {
     if (!selectedAccountType || !waRuleLoaded) {
-      d.toast({ title: "Unable to open WhatsApp rule", description: "Wait for the account rule to load or reopen the account.", variant: "destructive" });
+      d.toast({
+        title: "Unable to open WhatsApp rule",
+        description: "Wait for the account rule to load or reopen the account.",
+        variant: "destructive",
+      });
       return;
     }
     setWaDraftTarget(waTargetKey);
@@ -86,9 +92,17 @@ export function useAccountsLegacyStatementSharing() {
   const saveWaRuleMutation = useMutation({
     mutationFn: async (rule: WaRule) => {
       if (!d.recordChanges.allowed) throw new Error(d.recordChanges.reason ?? "");
-      if (!selectedAccountType || waDraftTarget !== waTargetKey) throw new Error("Account changed; reopen WhatsApp settings");
+      if (!selectedAccountType || waDraftTarget !== waTargetKey)
+        throw new Error("Account changed; reopen WhatsApp settings");
       const { enabled, whatsappChatId, sendOnPayment, sendOnReceipt, sendOnJournal } = rule;
-      const res = await apiRequest("PUT", `${waRuleBase}/${selectedAccountId}/whatsapp-rule`, { accountType: selectedAccountType, enabled, whatsappChatId, sendOnPayment, sendOnReceipt, sendOnJournal });
+      const res = await apiRequest("PUT", `${waRuleBase}/${selectedAccountId}/whatsapp-rule`, {
+        accountType: selectedAccountType,
+        enabled,
+        whatsappChatId,
+        sendOnPayment,
+        sendOnReceipt,
+        sendOnJournal,
+      });
       if (!res.ok) throw new Error(await res.text());
       return res.json();
     },
@@ -109,7 +123,8 @@ export function useAccountsLegacyStatementSharing() {
         d.appMode === "factory"
           ? `/api/factory/accounts/${accountId}/send-statement-whatsapp`
           : `/api/accounts/${accountId}/send-statement-whatsapp`;
-      if (!selectedAccountType || accountId !== selectedAccountId) throw new Error("Account changed; reopen the statement");
+      if (!selectedAccountType || accountId !== selectedAccountId)
+        throw new Error("Account changed; reopen the statement");
       const res = await apiRequest("POST", url, { accountType: selectedAccountType, startDate, endDate });
       if (!res.ok) throw new Error((await res.json()).message || "Send failed");
       return res.json();

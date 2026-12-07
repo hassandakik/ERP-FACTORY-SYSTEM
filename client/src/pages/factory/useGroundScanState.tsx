@@ -1,5 +1,5 @@
 // Extracted from ./GroundScan.tsx to keep that module under the source-size cap.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { MapPin } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -7,7 +7,40 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { visibleTabInterval } from "@/lib/queryPolicies";
 import type { GroundScanItem, ScannedBale, StockLocation } from "./groundscan/types";
-import { loadLocalBales, LOCATION_KEY, rowToScannedBale, groundScanItemsForLocation } from "./groundscan/utils";
+import { loadLocalBales, LOCATION_KEY, deriveGroundScanList } from "./groundscan/utils";
+
+/** The selected location's Ground Scan list, derived once per response. */
+function useGroundScanList(selectedLocationId: string) {
+  const { data: rawServerItems = [], isLoading } = useQuery<GroundScanItem[]>({
+    queryKey: ["/api/factory/ground-scan-items", selectedLocationId],
+    queryFn: async () => {
+      const response = await fetch(
+        `/api/factory/ground-scan-items?locationId=${encodeURIComponent(selectedLocationId)}`,
+        {
+          credentials: "include",
+          cache: "no-store",
+        }
+      );
+      if (!response.ok) throw new Error("Failed to load the selected Ground Scan list");
+      return response.json();
+    },
+    staleTime: 10_000,
+    // Realtime invalidation updates immediately after writes; polling catches
+    // cross-system mutations and reconnects without refreshing the page itself.
+    refetchInterval: visibleTabInterval(15_000),
+    refetchOnWindowFocus: "always",
+    refetchIntervalInBackground: false,
+  });
+
+  // Derive the visible list once per server response or location change. The
+  // scan input re-renders this hook on every keystroke, so filtering,
+  // de-duplication, row mapping and the weight total must not be recomputed then.
+  const list = useMemo(
+    () => deriveGroundScanList(rawServerItems, selectedLocationId),
+    [rawServerItems, selectedLocationId]
+  );
+  return { ...list, isLoading };
+}
 
 export function useGroundScanState() {
   const [scanInput, setScanInput] = useState("");
@@ -33,30 +66,7 @@ export function useGroundScanState() {
     refetchInterval: visibleTabInterval(60_000),
   });
 
-  const { data: rawServerItems = [], isLoading } = useQuery<GroundScanItem[]>({
-    queryKey: ["/api/factory/ground-scan-items", selectedLocationId],
-    queryFn: async () => {
-      const response = await fetch(
-        `/api/factory/ground-scan-items?locationId=${encodeURIComponent(selectedLocationId)}`,
-        {
-          credentials: "include",
-          cache: "no-store",
-        }
-      );
-      if (!response.ok) throw new Error("Failed to load the selected Ground Scan list");
-      return response.json();
-    },
-    staleTime: 10_000,
-    // Realtime invalidation updates immediately after writes; polling catches
-    // cross-system mutations and reconnects without refreshing the page itself.
-    refetchInterval: visibleTabInterval(15_000),
-    refetchOnWindowFocus: "always",
-    refetchIntervalInBackground: false,
-  });
-
-  const serverItems = groundScanItemsForLocation(rawServerItems, selectedLocationId);
-  const scannedBales: ScannedBale[] = serverItems.map(rowToScannedBale);
-  const totalWeight = scannedBales.reduce((s, b) => s + b.weightKg, 0);
+  const { serverItems, scannedBales, totalWeight, itemByReference, isLoading } = useGroundScanList(selectedLocationId);
 
   useEffect(() => {
     const t = setTimeout(() => scanRef.current?.focus(), 100);
@@ -102,6 +112,7 @@ export function useGroundScanState() {
     hasMigrationData,
     invalidate,
     isLoading,
+    itemByReference,
     localBales,
     removeMutation,
     scanError,

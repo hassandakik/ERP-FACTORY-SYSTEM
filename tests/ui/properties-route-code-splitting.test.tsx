@@ -59,7 +59,15 @@ vi.mock("@/pages/properties/PropertiesRentalsHub", async (importOriginal) => {
   loaded.add("PropertiesRentalsHub");
   return importOriginal();
 });
-for (const name of ["PropertiesRentalWarehouses", "PropertiesRentalShops", "PropertiesRentalPayments"]) {
+// PropertiesAccounts is only the page the Rentals test starts from; rendering the
+// real one would need its date-format and company providers, and whether its
+// lazy chunk resolved before the test navigates away depends on machine load.
+for (const name of [
+  "PropertiesAccounts",
+  "PropertiesRentalWarehouses",
+  "PropertiesRentalShops",
+  "PropertiesRentalPayments",
+]) {
   vi.doMock(`@/pages/properties/${name}`, () => {
     loaded.add(name);
     return { default: panel(name) };

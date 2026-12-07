@@ -5,6 +5,9 @@
  * Split out of AccountsLegacy.tsx unchanged — results still navigate to the
  * Vouchers page on the tab that voucherTypeToTab resolves.
  */
+import { useQuery } from "@tanstack/react-query";
+import { getQueryFn } from "@/lib/queryClient";
+import type { VoucherSearchResult } from "./useAccountsLegacyModelConstants";
 import { ChevronRight, FileText } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { SearchField } from "@/components/ui/search-field";
@@ -12,8 +15,26 @@ import { voucherTypeToTab } from "./utils";
 import type { AccountsLegacyModel } from "./useAccountsLegacyModel";
 import { EmptyState } from "@/components/ui/page-state";
 
+function useVoucherSearch(model: AccountsLegacyModel) {
+  const debouncedFindQuery = model.debouncedFindQuery.trim();
+  const { data: voucherSearchResults = [], isLoading: voucherSearchLoading } = useQuery<VoucherSearchResult[]>({
+    queryKey: ["/api/vouchers/search", model.selectedCompany?.id, model.appMode, debouncedFindQuery],
+    queryFn: (context) =>
+      getQueryFn<VoucherSearchResult[]>({ on401: "throw" })({
+        ...context,
+        queryKey: [`/api/vouchers/search?q=${encodeURIComponent(debouncedFindQuery)}`],
+      }),
+    enabled: !!model.selectedCompany && !!debouncedFindQuery,
+    staleTime: 5 * 60 * 1000,
+    refetchOnWindowFocus: false,
+    refetchOnMount: false,
+    refetchInterval: false,
+  });
+  return { debouncedFindQuery, voucherSearchLoading, voucherSearchResults };
+}
+
 export function FindVoucherTab({ model }: { model: AccountsLegacyModel }) {
-  const { debouncedFindQuery, voucherSearchLoading, voucherSearchResults } = model;
+  const { debouncedFindQuery, voucherSearchLoading, voucherSearchResults } = useVoucherSearch(model);
 
   return (
     <div className="space-y-5">
@@ -28,7 +49,7 @@ export function FindVoucherTab({ model }: { model: AccountsLegacyModel }) {
         autoFocus
       />
 
-      {!debouncedFindQuery.trim() ? (
+      {!debouncedFindQuery ? (
         <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 px-5 py-20 text-center text-muted-foreground dark:border-slate-700/70 dark:bg-[#101b2b]/70">
           <span className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-300">
             <FileText className="h-6 w-6" aria-hidden="true" />

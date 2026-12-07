@@ -1,3 +1,5 @@
+import { useMemo } from "react";
+import { captureCompanyReadSnapshot, assertCompanyReadSnapshot } from "@/lib/companyCacheScope";
 import { exportFileName } from "@/lib/exportFile";
 import { loadExcelExportModule } from "@/lib/loadExcelExportModule";
 import type { FactoryWorker } from "@shared/schema";
@@ -26,6 +28,34 @@ export type FactoryWorkerRecord = FactoryWorker & {
   pendingAdvanceBalance?: string | null;
 };
 
+function summarizeWorkers(workers: FactoryWorkerRecord[]) {
+  let activeCount = 0;
+  let totalSalary = 0;
+  let totalTransport = 0;
+  let totalAdvances = 0;
+  for (const worker of workers) {
+    totalAdvances += parseFloat(worker.pendingAdvanceBalance || "0");
+    if (!worker.active) continue;
+    activeCount++;
+    totalSalary += parseFloat(worker.baseSalary || "0");
+    totalTransport += parseFloat(worker.transportAllowance || "0");
+  }
+  return { activeCount, inactiveCount: workers.length - activeCount, totalSalary, totalTransport, totalAdvances };
+}
+
+function useRosterTotals(workers: FactoryWorkerRecord[] | undefined, amountDue: Record<number, { net: number }>) {
+  const { activeCount, inactiveCount, totalSalary, totalTransport, totalAdvances } = useMemo(
+    () => summarizeWorkers(workers ?? []),
+    [workers]
+  );
+
+  const totalDueToday = useMemo(
+    () => Object.values(amountDue).reduce((s, d) => s + (d.net > 0 ? d.net : 0), 0),
+    [amountDue]
+  );
+  return { activeCount, inactiveCount, totalSalary, totalTransport, totalAdvances, totalDueToday };
+}
+
 export function useFactoryWorkersModel() {
   const factoryWorkersHandlers = useFactoryWorkersHandlers();
   const {
@@ -44,12 +74,15 @@ export function useFactoryWorkersModel() {
     filteredWorkers,
   } = factoryWorkersHandlers;
 
-  const activeCount = r.workers?.filter((w) => w.active).length ?? 0;
-  const inactiveCount = r.workers?.filter((w) => !w.active).length ?? 0;
+  const { activeCount, inactiveCount, totalSalary, totalTransport, totalAdvances, totalDueToday } = useRosterTotals(
+    r.workers,
+    r.amountDue
+  );
 
   const handleExportSalaries = async () => {
     // Fetch the same net payable figures shown in the roster, fresh at export time.
     // Never silently write zeroes if the due-today endpoint is unavailable.
+    const scope = captureCompanyReadSnapshot();
     let exportAmountDue: typeof r.amountDue;
     try {
       const res = await fetch("/api/factory/workers/amount-due", { credentials: "include" });
@@ -58,6 +91,7 @@ export function useFactoryWorkersModel() {
       if (!data || typeof data !== "object" || Array.isArray(data)) {
         throw new Error("Invalid Due Today amounts received");
       }
+      assertCompanyReadSnapshot(scope);
       exportAmountDue = data as typeof r.amountDue;
     } catch (error: unknown) {
       r.toast({ title: "Export failed", description: getErrorMessage(error), variant: "destructive" });
@@ -84,6 +118,7 @@ export function useFactoryWorkersModel() {
     const totalDueToday = rows.reduce((amount, row) => amount + (row.dueToday ?? 0), 0);
     try {
       const { exportOperationalWorkbook } = await loadExcelExportModule(() => import("@/lib/operationalExcelExport"));
+      assertCompanyReadSnapshot(scope);
       await exportOperationalWorkbook({
         title: "Factory Workers — Salaries",
         fileName: exportFileName("workers salaries", "xlsx"),
@@ -121,22 +156,12 @@ export function useFactoryWorkersModel() {
 
   const balance = r.endResult ? parseFloat(r.endResult.balance) : 0;
 
-  const totalSalary = (r.workers ?? [])
-    .filter((w) => w.active)
-    .reduce((s, w) => s + parseFloat(w.baseSalary || "0"), 0);
-  const totalTransport = (r.workers ?? [])
-    .filter((w) => w.active)
-    .reduce((s, w) => s + parseFloat(w.transportAllowance || "0"), 0);
-  const totalAdvances = (r.workers ?? []).reduce((s, w) => s + parseFloat(w.pendingAdvanceBalance || "0"), 0);
-  const totalDueToday = Object.values(r.amountDue).reduce((s, d) => s + (d.net > 0 ? d.net : 0), 0);
-  // The amount-due API returns net payable for active workers AFTER eligible advance deductions.
-  // Do not deduct their outstanding advances a second time, or include manual-repayment advances.
-  const totalRemainingToBePaid = totalDueToday;
-
   return {
     canChangeExistingRecords: r.recordChanges.allowed,
     canCreate: r.recordChanges.canCreate,
     changeDisabledReason: r.recordChanges.reason,
+    mode: r.mode,
+    setMode: r.setMode,
     showWorkersList: r.showWorkersList,
     showCategories: r.showCategories,
     setLocation: r.setLocation,
@@ -229,6 +254,6 @@ export function useFactoryWorkersModel() {
     totalTransport,
     totalAdvances,
     totalDueToday,
-    totalRemainingToBePaid,
+    totalRemainingToBePaid: totalDueToday,
   };
 }
