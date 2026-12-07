@@ -5,6 +5,7 @@
  */
 import React from "react";
 import { screen, waitFor, within } from "@testing-library/react";
+import { vi } from "vitest";
 import { renderPage, respond, type RenderPageOptions } from "../pageHarness";
 import Accounts from "@/pages/AccountsLegacy";
 import { CUSTOMER_STATEMENT, accountsApi } from "./accountsFixtures";
@@ -82,12 +83,25 @@ describe("Account statement", () => {
     expect(window.location.search).toBe("?view=compact");
   });
 
-  it("opens a receipt on the Vouchers page and a sale in POS edit", async () => {
-    const page = open();
-    await page.user.click(await screen.findByRole("button", { name: "Open voucher RV-0012" }));
-    expect(page.path()).toBe("/vouchers?edit=12&tab=receipt");
-    await page.user.click(screen.getByRole("button", { name: "Open voucher SV-0011" }));
-    expect(page.path()).toBe("/pos/edit/11");
+  it("opens a receipt on the Vouchers page and a sale in POS edit in new tabs", async () => {
+    const openTab = vi.spyOn(window, "open").mockReturnValue(null);
+    try {
+      const page = open();
+      const statementPath = await waitFor(() => {
+        expect(screen.getByRole("button", { name: "Open voucher RV-0012" })).toBeInTheDocument();
+        return page.path();
+      });
+      await page.user.click(screen.getByRole("button", { name: "Open voucher RV-0012" }));
+      await page.user.click(screen.getByRole("button", { name: "Open voucher SV-0011" }));
+      expect(openTab.mock.calls).toEqual([
+        ["/vouchers?edit=12&tab=receipt", "_blank", "noopener,noreferrer"],
+        ["/pos/edit/11", "_blank", "noopener,noreferrer"],
+      ]);
+      // The statement stays open in the current tab.
+      expect(page.path()).toBe(statementPath);
+    } finally {
+      openTab.mockRestore();
+    }
   });
 });
 
