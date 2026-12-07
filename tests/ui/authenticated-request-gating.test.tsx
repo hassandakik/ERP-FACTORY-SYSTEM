@@ -180,6 +180,14 @@ describe("authenticated user contract", () => {
     const options = authenticatedUserQueryOptions();
     expect(options.retry).toBe(3);
     expect(options.refetchOnReconnect).toBe(true);
+    const interval = options.refetchInterval;
+    expect(typeof interval).toBe("function");
+    if (typeof interval === "function") {
+      type SessionQuery = Parameters<typeof interval>[0];
+      expect(interval({ state: { status: "error" } } as SessionQuery)).toBe(5_000);
+      expect(interval({ state: { status: "success" } } as SessionQuery)).toBe(false);
+      expect(interval({ state: { status: "pending" } } as SessionQuery)).toBe(false);
+    }
   });
 
   it("keeps the login entry path quiet without hiding real API failures", () => {

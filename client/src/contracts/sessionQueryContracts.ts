@@ -69,6 +69,10 @@ export function authenticatedUserQueryOptions() {
     gcTime: 60 * 60 * 1000,
     refetchOnWindowFocus: false,
     refetchOnReconnect: true,
+    // A rolling deployment can outlast the initial retry budget while the
+    // browser remains online. Keep probing only while session verification
+    // is failing; a successful response (including confirmed 401) stops polling.
+    refetchInterval: (query) => query.state.status === "error" ? 5_000 : false,
     // The login page is public. Avoid starting an authenticated session probe
     // while it is already being displayed; a stale render can otherwise turn
     // the expected 401 into browser error noise.
