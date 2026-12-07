@@ -1,6 +1,7 @@
 // Extracted from ./accountStatementPdfGenerator.ts
 import type Decimal from "decimal.js";
 import { toMoney } from "./money";
+import { presentAccountMigrationStatementRow } from "./accountMigrationStatementNarration";
 import { accountStatementPdfGeneratorStep } from "./accountStatementPdfGeneratorStep";
 
 export interface StatementPdfOptions {
@@ -42,7 +43,8 @@ export async function buildAccountStatementRows(opts: StatementPdfOptions) {
       totalCredit: Decimal;
     }
   >();
-  for (const e of rawEntries) {
+  for (const rawEntry of rawEntries) {
+    const e = presentAccountMigrationStatementRow(rawEntry);
     const vid = Number(e.voucherId);
     const d = toMoney(e.debitAmount);
     const c = toMoney(e.creditAmount);

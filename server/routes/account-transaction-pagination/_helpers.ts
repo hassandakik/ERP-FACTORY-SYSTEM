@@ -1,5 +1,6 @@
 import type { Request, Response } from "express";
 import { flagFutureDated, statementWindow } from "../helpers/statementWindow";
+import { presentAccountMigrationStatementRow } from "../../lib/accountMigrationStatementNarration";
 import { summarizeAccountStatementCurrency } from "../../services/accounting/accountStatementCurrency";
 import { toMoney } from "../../lib/money";
 import { parsePositiveInt } from "../../lib/listPagination";
@@ -143,7 +144,7 @@ export function buildPageResponse(
   const { total, periodDebitTotal, periodCreditTotal } = statementSummaryNumbers(summary);
   const totalPages = total === 0 ? 0 : Math.ceil(total / pagination.limit);
   return {
-    transactions: flagFutureDated(rows, dates.businessDate).rows,
+    transactions: flagFutureDated(rows, dates.businessDate).rows.map(presentAccountMigrationStatementRow),
     currencySummary: summarizeAccountStatementCurrency(rows),
     // This is the opening balance for the selected page. The frontend adds the
     // account master opening balance separately, exactly as it did before paging.
@@ -181,7 +182,7 @@ export function buildContinuousResponse(options: {
   const totalPages = total === 0 ? 0 : Math.ceil(total / limit);
   const chunkOpeningNet = prePeriodNet + previousChunkNet;
   return {
-    transactions: flagFutureDated(rows, dates.businessDate).rows,
+    transactions: flagFutureDated(rows, dates.businessDate).rows.map(presentAccountMigrationStatementRow),
     currencySummary: summarizeAccountStatementCurrency(rows),
     preNetBalance: chunkOpeningNet,
     periodPreNetBalance: prePeriodNet,
