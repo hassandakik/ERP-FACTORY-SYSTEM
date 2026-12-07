@@ -1,4 +1,5 @@
-import { and, eq, isNull, lte, or, sql } from "drizzle-orm";
+import { and, eq, isNull, lte, notInArray, or, sql } from "drizzle-orm";
+import { readPropertiesCutoverOtw } from "./readPropertiesCutoverOtw";
 import { containers } from "@shared/schema";
 import { db } from "../../db";
 import { plusMoney, toMoney } from "../../lib/money";
@@ -46,6 +47,8 @@ function legacyOffloadPredicate(companyId: number, asOf: string | null) {
 export async function readErpNetPositionOtw(context: ErpOtwContext): Promise<{ value: number; source: ErpOtwSource }> {
   const source = erpOtwSource(context);
   if (source === "ledger" || source === "supplier-partner") return { value: 0, source };
+  const cutover=await readPropertiesCutoverOtw(context.companyId,context.asOf);
+  const outsideCutover=cutover.excludedPhysicalIds.length?notInArray(containers.id,cutover.excludedPhysicalIds):undefined;
   if (source === "formal-offload-status") {
     // Match toMoney's per-row handling of non-finite legacy amounts before SUM.
     // A zero or missing grand total falls back to the item total.
@@ -56,17 +59,17 @@ export async function readErpNetPositionOtw(context: ErpOtwContext): Promise<{ v
         value: sql<string>`COALESCE(SUM(COALESCE(${grandTotal}, ${itemsTotal})), 0)`,
       })
       .from(containers)
-      .where(formalOffloadPredicate(context.companyId, context.asOf))
+      .where(and(formalOffloadPredicate(context.companyId, context.asOf),outsideCutover))
       .execute();
-    return { value: toMoney(total.value).toNumber(), source };
+    return { value: plusMoney(toMoney(total.value).toNumber(),cutover.additionalUsd), source };
   }
   const rows = await db
     .select({ grandTotal: containers.grandTotal, itemsTotal: containers.itemsTotal })
     .from(containers)
-    .where(legacyOffloadPredicate(context.companyId, context.asOf))
+    .where(and(legacyOffloadPredicate(context.companyId, context.asOf),outsideCutover))
     .execute();
   // Historical reports have always retained the stored "0.00" grand total.
-  let total = 0;
+  let total = toMoney(cutover.additionalUsd).toNumber();
   for (const row of rows) total = plusMoney(total, row.grandTotal || row.itemsTotal);
   return { value: round2(total), source };
 }
