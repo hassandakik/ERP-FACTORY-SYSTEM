@@ -6,6 +6,9 @@ import { logger } from "../../lib/logger";
 import { TradingImportError } from "../../services/intercompany/containerTradingWorkbook";
 import { capturePropertiesCutoverBaseline, previewPropertiesSupplierMappings } from "../../services/intercompany/capturePropertiesCutoverBaseline";
 
+import { previewSupplierCentralization } from "../../services/intercompany/supplierCentralizationService";
+import { readCentralizedSupplierHistory } from "../../services/intercompany/readCentralizedSupplierHistory";
+
 const id = z.number().int().positive().max(2147483647);
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const mappingInput = {
@@ -19,6 +22,11 @@ const mappingInput = {
       evidence: z.string().trim().min(1).max(1000),
     })).max(4000),
   }),
+} satisfies RequestSchemas;
+
+const transferPreviewInput = {
+  query: emptyQuery,
+  body: mappingInput.body.extend({ postingDate: date, reason: z.string().trim().min(10).max(1000) }).strict(),
 } satisfies RequestSchemas;
 
 function actor(req: Request) {
@@ -56,6 +64,26 @@ export function registerPropertiesCutoverAuditRoutes(app: Express) {
     try {
       const input = mappingInput.body.parse(req.body);
       const result = await previewPropertiesSupplierMappings({ ...actor(req), ...input });
+      res.set("Cache-Control", "no-store");
+      return res.json(result);
+    } catch (error) {
+      return sendError(res, error);
+    }
+  });
+  app.post("/api/intercompany-container-trading/supplier-transfer-preview", requireAuth, requireRole("Developer"), validateRequest(transferPreviewInput), async (req, res) => {
+    try {
+      const input = transferPreviewInput.body.parse(req.body);
+      const result = await previewSupplierCentralization({ ...actor(req), ...input });
+      res.set("Cache-Control", "no-store");
+      return res.json(result);
+    } catch (error) {
+      return sendError(res, error);
+    }
+  });
+  app.get("/api/intercompany-container-trading/supplier-history", requireAuth, requireRole("Developer"), async (req, res) => {
+    try {
+      const query = z.strictObject({ targetSupplierId: z.string().regex(/^\d+$/).transform(Number).pipe(id) }).parse(req.query);
+      const result = await readCentralizedSupplierHistory({ ...actor(req), ...query });
       res.set("Cache-Control", "no-store");
       return res.json(result);
     } catch (error) {
