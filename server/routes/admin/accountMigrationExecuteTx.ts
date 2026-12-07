@@ -13,6 +13,7 @@ import {
   type SplitVoucherSnapshot,
 } from "./registerAccountMigrationPendingRoutes";
 import type { AccountMigrationTransaction } from "./accountMigrationTypes";
+import { loadMigrationAccountBalances } from "./accountMigrationCustomerLinks";
 
 /** Loads and checks the accounts being migrated, inside the migration transaction. */
 export async function loadAccountMigrationExecutePlanTx(
@@ -45,19 +46,8 @@ export async function loadAccountMigrationExecutePlanTx(
   // Snapshot the same closing balances the statement/trial balance report.
   // Post-condition below runs before commit, so any difference rolls back
   // the entire migration rather than silently changing the user's balance.
-  const sourcePartyBalances = await getPartyBalances(tx, {
-    companyId: srcCompanyId,
-    kind: "ledger",
-    ids: accountIds,
-  });
-  const sourceClosingById = new Map(sourcePartyBalances.parties.map((party) => [party.id, party.closing]));
-  for (const accountId of accountIds) {
-    if (!sourceClosingById.has(accountId)) {
-      throw new AccountMigrationConflict(
-        `Account ${accountId} is owned by another balance dimension (such as a linked customer); migrate that owner separately.`
-      );
-    }
-  }
+  const { balances, customerLinks } = await loadMigrationAccountBalances(tx, srcCompanyId, accountIds, true);
+  const sourceClosingById = new Map([...balances].map(([id, party]) => [id, party.closing]));
 
   const destinationAccounts = await tx
     .select({ code: ledgerAccounts.code })
@@ -89,7 +79,7 @@ export async function loadAccountMigrationExecutePlanTx(
       touchedVoucherIds: [...(voucherIdsByAccount.get(accountId) ?? new Set<number>())],
     };
   });
-  return { sourceCompany, destinationCompany, sourceClosingById, accountPlans };
+  return { sourceCompany, destinationCompany, sourceClosingById, accountPlans, customerLinks };
 }
 
 type ExecutePlan = Awaited<ReturnType<typeof loadAccountMigrationExecutePlanTx>>;
