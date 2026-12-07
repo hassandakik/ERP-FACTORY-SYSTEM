@@ -81,7 +81,7 @@ export function useDaybookRows(user: { user: { user?: DaybookUser | null }["user
     loadAllVouchers,
     rows: loadedPageRows,
     queryUrl,
-    loadAllRows = async () => vouchers.map((data) => ({ _type: "voucher" as const, data })),
+    loadAllRows,
   } = usePaginatedDaybookVouchers({
     companyId: f.selectedCompany?.id,
     retail: f.selectedCompany?.companyType === "retail" && user?.role !== "POS",
