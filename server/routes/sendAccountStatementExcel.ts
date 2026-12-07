@@ -3,6 +3,7 @@ import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financialWorkbookStyle";
 import type { Response } from "express";
 import { normalizeStatementDate } from "../lib/accountStatementExportSafety";
+import { presentAccountMigrationStatementRow } from "../lib/accountMigrationStatementNarration";
 import { summarizeExportCurrencyRows } from "../services/accounting/exportCurrency";
 import type { loadAccountStatementExportData } from "./loadAccountStatementExportData";
 
@@ -57,7 +58,8 @@ export async function sendAccountStatementExcel(
   >,
   res: Response
 ) {
-  enrichedRows.forEach((row, idx: number) => {
+  enrichedRows.forEach((rawRow, idx: number) => {
+    const row = presentAccountMigrationStatementRow(rawRow);
     const dr = row.dr > 0 ? row.dr : null;
     const cr = row.cr > 0 ? row.cr : null;
     const dateVal = normalizeStatementDate(row.voucherDate) ?? "";
@@ -143,7 +145,8 @@ export async function sendAccountStatementExcel(
     cell.fill = navyFill;
     cell.border = allBorders;
   });
-  for (const row of enrichedRows) {
+  for (const rawRow of enrichedRows) {
+    const row = presentAccountMigrationStatementRow(rawRow);
     const projected = row.projected;
     const detail = currencySheet.addRow([
       normalizeStatementDate(row.voucherDate) ?? "",

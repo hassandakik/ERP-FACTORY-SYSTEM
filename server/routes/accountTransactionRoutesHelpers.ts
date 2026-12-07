@@ -1,5 +1,6 @@
 // Extracted from ./accountTransactionRoutes.ts
 import { flagFutureDated, serverBusinessDate } from "./helpers/statementWindow";
+import { presentAccountMigrationStatementRow } from "../lib/accountMigrationStatementNarration";
 import { summarizeAccountStatementCurrency } from "../services/accounting/accountStatementCurrency";
 
 /**
@@ -11,7 +12,7 @@ export function statementResponse(transactions: unknown[], fields: Record<string
   const businessDate = serverBusinessDate();
   const flagged = flagFutureDated(transactions, businessDate);
   return {
-    transactions: flagged.rows,
+    transactions: flagged.rows.map(presentAccountMigrationStatementRow),
     currencySummary: summarizeAccountStatementCurrency(flagged.rows),
     ...fields,
     endDate: fields.endDate ?? null,

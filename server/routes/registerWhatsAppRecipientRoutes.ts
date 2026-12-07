@@ -1,6 +1,7 @@
 // Extracted from ./registerWhatsAppSettingsRoutes.ts
 import type { Express } from "express";
 import { getErrorMessage } from "../lib/httpHandlers";
+import { fetchGreenApiRecipientDirectory } from "../services/whatsappGreenApiInstance";
 import { requireAuth, requireRole } from "../auth";
 import { pool } from "../db";
 import { requireExportAccess } from "../lib/permissionMiddleware";
@@ -222,13 +223,15 @@ export function registerWhatsAppRecipientRoutes(app: Express) {
     }
   );
 
-  app.get("/api/whatsapp/chats/pos", requireAuth, requireWhatsAppAccountAccess, async (_req, res) => {
+  app.get("/api/whatsapp/chats/pos", requireAuth, requireWhatsAppAccountAccess, async (req, res) => {
     try {
       const s = await getPosWaSettings();
       if (!s?.instanceId || !s?.apiToken) {
         return res.status(400).json({ message: "POS WhatsApp credentials not configured" });
       }
-      const chats = await fetchGreenApiChats(s.instanceId, s.apiToken);
+      const chats = req.query.includeContacts === "true"
+        ? await fetchGreenApiRecipientDirectory(s.instanceId, s.apiToken)
+        : await fetchGreenApiChats(s.instanceId, s.apiToken);
       res.json(chats);
     } catch (err: unknown) {
       res.status(500).json({ message: getErrorMessage(err) });

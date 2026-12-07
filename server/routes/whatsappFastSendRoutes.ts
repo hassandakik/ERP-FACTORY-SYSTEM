@@ -29,6 +29,7 @@ const sendAccountStatementInput = {
       month: z.string().nullable().optional(),
       startDate: z.string().min(1).nullable().optional(),
       endDate: z.string().min(1).nullable().optional(),
+      receipt: z.strictObject({ messageId: z.string().regex(/^[A-Za-z0-9_.:-]{6,160}$/), senderInstanceId: z.string().min(1).max(64) }).optional(),
     })
     .optional(),
 } satisfies RequestSchemas;
