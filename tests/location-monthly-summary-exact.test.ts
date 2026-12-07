@@ -8,7 +8,10 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("../server/auth", () => ({ requireAuth: () => undefined }));
 vi.mock("../server/storage", () => ({
-  storage: { getStockItemById: async () => ({ id: 2 }), getLocationById: async () => ({ id: 3 }) },
+  storage: {
+    getStockItemById: async () => ({ id: 2, companyId: 7 }),
+    getLocationById: async () => ({ id: 3, companyId: 7 }),
+  },
 }));
 vi.mock("../server/routes/_helpers", () => ({ calculateHistoricalLocationInventory: async () => [] }));
 vi.mock("../server/db", async () => {
@@ -56,5 +59,32 @@ describe("location monthly summary", () => {
     );
     const march = body!.monthlyData[2];
     expect(march).toMatchObject({ openingQty: 0, openingValue: 0, openingRate: 0 });
+  });
+
+  it("refuses a stock item from another company", async () => {
+    let handler: (req: unknown, res: unknown) => Promise<void> = async () => undefined;
+    registerLocationMonthlySummaryRoutes({
+      get: (_path: string, _auth: unknown, h: typeof handler) => {
+        handler = h;
+      },
+    } as never);
+    let status = 200;
+    let body: unknown;
+    const res = {
+      status: (code: number) => {
+        status = code;
+        return res;
+      },
+      json: (value: unknown) => {
+        body = value;
+        return res;
+      },
+    };
+    await handler(
+      { params: { locationId: "3", stockItemId: "2" }, query: { year: "2024" }, session: { currentCompanyId: 8 } },
+      res
+    );
+    expect(status).toBe(404);
+    expect(body).toEqual({ message: "Stock item not found" });
   });
 });
