@@ -1,4 +1,4 @@
-import { pgTable,integer,text,date,timestamp,varchar } from "drizzle-orm/pg-core";
+import { pgTable,integer,text,date,timestamp,varchar,index } from "drizzle-orm/pg-core";
 import { companies } from "./common";
 import { ledgerAccounts } from "./accounting";
 import { purchaseOrders } from "./containers";
@@ -53,4 +53,4 @@ export const propertiesSupplierAliases=pgTable("properties_supplier_aliases",{
   sourceClearingAccountId:integer("source_clearing_account_id").references(()=>ledgerAccounts.id,{onDelete:"restrict"}),
   targetClearingAccountId:integer("target_clearing_account_id").references(()=>ledgerAccounts.id,{onDelete:"restrict"}),
   effectiveDate:date("effective_date").notNull(),
-});
+},t=>({targetIdx:index("properties_supplier_aliases_target_idx").on(t.propertiesCompanyId,t.targetSupplierId)}));

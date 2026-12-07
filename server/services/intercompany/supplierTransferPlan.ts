@@ -68,6 +68,13 @@ export function prepareSupplierTransferPlan(baseline: CutoverBaseline, request: 
   const source = d.supplierMasters.filter((s) => s.companyId === data.erpCompanyId);
   const target = d.supplierMasters.filter((s) => s.companyId === data.propertiesCompanyId);
   const mapping = validateSupplierMappings(source, target, request.mappings, data.analysis.internalSupplierIds);
+  const realTax=(v:string|null)=>(v??"").trim().toUpperCase().replace(/[^A-Z0-9]/g,"");
+  const ambiguousMergeIds=new Set<number>();
+  for(const targetId of new Set(mapping.mappings.filter(m=>m.action==="merge").map(m=>m.targetSupplierId!))){
+    const members=mapping.mappings.filter(m=>m.action==="merge"&&m.targetSupplierId===targetId);
+    const taxIds=new Set([realTax(target.find(s=>s.id===targetId)?.taxId??null),...members.map(m=>realTax(source.find(s=>s.id===m.sourceSupplierId)?.taxId??null))].filter(Boolean));
+    if(taxIds.size>1)for(const m of members)ambiguousMergeIds.add(m.sourceSupplierId);
+  }
   const byId = new Map(data.analysis.supplierRows.map((s) => [s.supplierId, s]));
   const master = new Map(d.supplierMasters.map((s) => [s.id, s]));
   const voucherById = new Map(d.voucherRows.map((v) => [v.id, v]));
@@ -96,6 +103,8 @@ export function prepareSupplierTransferPlan(baseline: CutoverBaseline, request: 
     });
     // Internal/deleted masters may only be held. Never infer an external creditor from a label.
     if (m.action === "hold") reasons.push("operator-hold");
+    if (!s.active && m.action !== "hold") reasons.push("inactive-source-supplier-review");
+    if (ambiguousMergeIds.has(s.id)) reasons.push("conflicting-tax-identities-in-merge-group");
     if (m.action === "create" && target.some(candidate=>candidate.code.trim().toLowerCase()===s.code.trim().toLowerCase())) reasons.push("target-supplier-code-collision");
     if (m.action === "create" && sb.matchCandidates.length) reasons.push("existing-supplier-candidate-needs-merge-review");
     const balance = sb.balanceByPostingCompany.find((c) => c.companyId === data.erpCompanyId)?.canonical ?? "0.00";

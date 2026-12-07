@@ -69,6 +69,15 @@ BEGIN
        AND v.currency='USD' AND NOT v.optional AND v.deleted_at IS NULL AND v.reversal_of_voucher_id IS NULL AND v.total_amount=magnitude AND COALESCE(v.effective_date,v.voucher_date)=NEW.effective_date) THEN
    RAISE EXCEPTION 'Supplier bridge voucher owner, amount or date mismatch';
  END IF;
+ IF EXISTS(SELECT 1 FROM public.vouchers r WHERE r.reversal_of_voucher_id IN(NEW.source_voucher_id,NEW.target_voucher_id) AND NOT r.optional AND r.deleted_at IS NULL)
+ OR EXISTS(SELECT 1 FROM public.voucher_entries e WHERE e.voucher_id IN(NEW.source_voucher_id,NEW.target_voucher_id)
+      AND (e.company_id<>CASE WHEN e.voucher_id=NEW.source_voucher_id THEN NEW.source_company_id ELSE NEW.properties_company_id END
+        OR e.fixed_asset_id IS NOT NULL OR e.employee_id IS NOT NULL OR e.customer_id IS NOT NULL OR e.factory_supplier_id IS NOT NULL
+        OR (e.transaction_currency IS NOT NULL AND e.transaction_currency<>'USD')
+        OR COALESCE(e.base_debit_amount,e.debit_amount,0)<>COALESCE(e.debit_amount,0)
+        OR COALESCE(e.base_credit_amount,e.credit_amount,0)<>COALESCE(e.credit_amount,0))) THEN
+   RAISE EXCEPTION 'Supplier bridge contains reversed, foreign or unsupported accounting evidence';
+ END IF;
  IF signed_amount<0 THEN
    IF NOT public.ic_phase5_exact_cancel_journal(NEW.source_voucher_id,'supplier',NEW.source_supplier_id,'ledger',NEW.source_clearing_account_id,magnitude)
    OR NOT public.ic_phase5_exact_cancel_journal(NEW.target_voucher_id,'ledger',NEW.target_clearing_account_id,'supplier',NEW.target_supplier_id,magnitude) THEN

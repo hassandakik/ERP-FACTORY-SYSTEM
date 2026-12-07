@@ -9,7 +9,8 @@ import { prepareSupplierTransferPlan, type CutoverBaseline } from "../server/ser
 import { auditDigest, BASELINE_VERSION } from "../server/services/intercompany/cutoverAuditCore";
 import { applySupplierTransferRehearsalTx } from "../server/services/intercompany/applySupplierTransferRehearsalTx";
 import { previouslyTransferredSupplierIds, SUPPLIER_HISTORY_EVENT } from "../server/services/intercompany/supplierHistoryEvidence";
-import { companies, intercompanyAuditEvents } from "@shared/schema";
+import { buildPhase2ParentReview,buildPhase2SupplierReview,buildPhase2CreditReview } from "../server/services/intercompany/phase2ReviewEvidence";
+import { companies, intercompanyAuditEvents,propertiesSupplierAliases } from "@shared/schema";
 import { inArray, eq, and } from "drizzle-orm";
 
 describe("Properties supplier centralization disposable database rehearsal", () => {
@@ -43,9 +44,13 @@ describe("Properties supplier centralization disposable database rehearsal", () 
         const controls = [];
         for(const companyId of ids) controls.push(await collectCutoverCompanyControls(tx,companyId,date));
         const analysis = analyzeCutoverEvidence({documents,controls,propertiesCompanyId:target,erpCompanyId:source,asOf:date});
+        const parentReview=buildPhase2ParentReview(documents,source,date);
+        const supplierReview=buildPhase2SupplierReview(documents,analysis.supplierRows,source,target,new Map(topology.map(c=>[c.id,c.companyType])),analysis.internalSupplierIds,new Map(topology.map(c=>[c.id,c.name])));
+        const creditReview=buildPhase2CreditReview(documents,source,topology.filter(c=>c.parentCompanyId===source).map(c=>c.id),parentReview);
+        const phase2Review={supplierReview,parentReview,creditReview,evidenceDigests:{supplierMasters:auditDigest(documents.supplierMasters),purchaseOrders:auditDigest(documents.pos),vouchers:auditDigest(documents.voucherRows),entries:auditDigest(documents.entries),companyControls:auditDigest(controls),stockMovements:auditDigest([])},postingAuthorized:false as const};
         const data: CutoverBaseline["data"] = {
           schemaVersion:BASELINE_VERSION, propertiesCompanyId:target,erpCompanyId:source,asOf:date,topology,affectedCompanyIds:ids,
-          inventoryBasis:"current-inventory-at-snapshot",ledgerBasis:"historical-usd-debit-positive",documents,controls,stockMovements:[],analysis,
+          inventoryBasis:"current-inventory-at-snapshot",ledgerBasis:"historical-usd-debit-positive",documents,controls,stockMovements:[],analysis,phase2Review,
           parentChangeProposal:{oldGlobalParentValue:documents.globalParentValue,newGlobalParentId:target,propertiesCurrentParentId:null,erpCurrentParentId:null,formerChildren:[],manualApprovalRequired:true},
           postingAuthorized:false,
         };
@@ -59,6 +64,12 @@ describe("Properties supplier centralization disposable database rehearsal", () 
         expect(plan.data.readySupplierIds).toEqual([creditor,advance,zero].sort((a,b)=>a-b));
         const result = await applySupplierTransferRehearsalTx(tx,baseline,request,plan.digest,[creditor,advance,zero],actor);
         expect(result.signedTransferTotal).toBe("-14.50");
+        expect(result.bridge).toMatchObject({sourceClosing:"-14.50",propertiesClosing:"14.50",difference:"0.00"});
+        expect(result.projected).toMatchObject({grossPayables:"30.00",grossAdvances:"15.50",zeroCount:1});
+        const aliases=await tx.select().from(propertiesSupplierAliases).where(eq(propertiesSupplierAliases.sourceCompanyId,source));
+        expect(aliases).toHaveLength(3);
+        expect(aliases.find(a=>a.sourceSupplierId===zero)).toMatchObject({sourceVoucherId:null,targetVoucherId:null,sourceClearingAccountId:null,targetClearingAccountId:null});
+        expect(aliases.find(a=>a.sourceSupplierId===creditor)?.targetSupplierId).toBe(targetSupplier);
         expect(result.results.find((row)=>row.sourceSupplierId===zero)).toMatchObject({sourceVoucherId:null,targetVoucherId:null});
         expect(result.results.find((row)=>row.sourceSupplierId===creditor)).toMatchObject({signedBalance:"-30.00",targetSupplierId:targetSupplier});
         expect(await previouslyTransferredSupplierIds(tx,[creditor,advance,zero])).toHaveLength(3);
