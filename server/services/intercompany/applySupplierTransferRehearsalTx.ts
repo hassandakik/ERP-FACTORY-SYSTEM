@@ -6,6 +6,8 @@ import { createSupplierTx } from "../../routes/suppliers/supplierServiceHelpers"
 import { postErpVoucherTx, type ErpVoucherLine } from "../accounting/erpVoucherPosting";
 import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";
 import { collectCutoverCompanyControls } from "./collectCutoverCompanyControls";
+import { projectSupplierTransferBridge,reconcileSupplierClearing } from "./supplierTransferReconciliation";
+import { assertOriginalVoucherEvidence } from "./assertOriginalVoucherEvidence";
 import { auditDigest, exactAmount } from "./cutoverAuditCore";
 import { prepareSupplierTransferPlan, type CutoverBaseline, type SupplierTransferRequest, type TransferLine } from "./supplierTransferPlan";
 import { buildSupplierHistoryEvidence, previouslyTransferredSupplierIds, SUPPLIER_HISTORY_EVENT, supplierHistoryKey } from "./supplierHistoryEvidence";
@@ -74,6 +76,7 @@ export async function applySupplierTransferRehearsalTx(tx: DbTransaction, baseli
   if (actor.role !== "Developer") throw new Error("Developer authority required");
   const { propertiesCompanyId: target, erpCompanyId: source, asOf } = baseline.data;
   const prior = await previouslyTransferredSupplierIds(tx, baseline.data.documents.supplierMasters.filter((s) => s.companyId === source).map((s) => s.id));
+  if(auditDigest(baseline.data)!==baseline.digest)throw new Error("Original supplier baseline integrity failed");
   const plan = prepareSupplierTransferPlan(baseline, request, prior);
   if (plan.digest !== expectedPlanDigest) throw new Error("Reviewed transfer plan changed");
   const wanted = [...new Set(selectedSourceIds)].sort((a, b) => a - b);
@@ -81,6 +84,9 @@ export async function applySupplierTransferRehearsalTx(tx: DbTransaction, baseli
   const rows = plan.data.rows.filter((row) => wanted.includes(row.sourceSupplierId));
   if (rows.length !== wanted.length || rows.some((row) => row.heldReasons.length || row.mapping.action === "hold")) throw new Error("Selected suppliers include held/unverified records");
   // These records are company-owned; do not bypass central posting ownership for legacy foreign balances.
+  const controlledCompanyIds=baseline.data.controls.map(c=>c.companyId).sort((a,b)=>a-b);
+  await assertOriginalVoucherEvidence(tx,baseline,controlledCompanyIds);
+  await assertTransactionCompanyScope(tx,source);
   const locked = await tx.select().from(companyScopedSuppliers).where(and(eq(companyScopedSuppliers.companyId, source), inArray(companyScopedSuppliers.id, wanted))).orderBy(companyScopedSuppliers.id).for("update");
   if (locked.length !== wanted.length) throw new Error("Source supplier master changed");
   const pair = rows.some((row) => !exactAmount(row.balance).isZero()) ? await clearingPair(tx, source, target) : null;
@@ -93,7 +99,7 @@ export async function applySupplierTransferRehearsalTx(tx: DbTransaction, baseli
     let targetSupplierId = row.targetSupplierId;
     if (targetSupplierId === null) {
       const created = await createSupplierTx(tx, target, {
-        legalName: old.legalName, email: old.email, phone: old.phone ?? "", address: old.address ?? "",
+        code:old.code, legalName: old.legalName, email: old.email, phone: old.phone ?? "", address: old.address ?? "",
         taxId: old.taxId ?? "", paymentTerms: old.paymentTerms ?? "", active: true,
         openingBalance: "0.00", stockGroupId: null,
       }, actor);
@@ -134,7 +140,9 @@ export async function applySupplierTransferRehearsalTx(tx: DbTransaction, baseli
     });
     results.push(result);
   }
+  await assertTransactionCompanyScope(tx,source);
   const sourceAfter = await collectCutoverCompanyControls(tx, source, asOf);
+  await assertTransactionCompanyScope(tx,target);
   const targetAfter = await collectCutoverCompanyControls(tx, target, asOf);
   const zero = (company: typeof sourceAfter, supplierId: number) =>
     company.ledger.find((l) => l.kind === "supplier" && l.id === supplierId)?.historicalBaseClosing ?? "0.00";
@@ -166,7 +174,16 @@ export async function applySupplierTransferRehearsalTx(tx: DbTransaction, baseli
       if (!exactAmount(afterBalance).minus(exactAmount(beforeBalance)).eq(expected)) throw new Error("Migration clearing balance mismatch");
     }
   }
+  const projected=projectSupplierTransferBridge(results.map(r=>({sourceSupplierId:r.sourceSupplierId,balance:r.signedBalance})));
+  const ledgerClosing=(company:typeof sourceAfter,id:number|undefined)=>company.ledger.find(r=>r.kind==="ledger"&&r.id===id)?.historicalBaseClosing??"0.00";
+  const bridge=reconcileSupplierClearing({projected,sourceBefore:ledgerClosing(baseline.data.controls.find(c=>c.companyId===source)!,pair?.sourceId),sourceAfter:ledgerClosing(sourceAfter,pair?.sourceId),targetBefore:ledgerClosing(baseline.data.controls.find(c=>c.companyId===target)!,pair?.targetId),targetAfter:ledgerClosing(targetAfter,pair?.targetId)});
+  for(const original of baseline.data.controls.filter(c=>c.companyId!==source&&c.companyId!==target)){
+    await assertTransactionCompanyScope(tx,original.companyId);
+    const current=await collectCutoverCompanyControls(tx,original.companyId,asOf);
+    if(auditDigest(original)!==auditDigest(current))throw new Error("Unrelated posting company controls changed: "+original.companyId);
+  }
+  await assertOriginalVoucherEvidence(tx,baseline,controlledCompanyIds);
   await assertTransactionCompanyScope(tx, target);
-  return { planDigest: plan.digest, results, signedTransferTotal: transferred.toFixed(2), noCashOrStockChange: true,
+  return { planDigest: plan.digest, results, bridge,projected,signedTransferTotal: transferred.toFixed(2), noCashOrStockChange: true,
     noOpeningBalanceEdit: true, rehearsalOnly: true };
 }

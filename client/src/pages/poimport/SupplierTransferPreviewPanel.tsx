@@ -19,6 +19,7 @@ type Plan = {
     readySupplierIds: number[];
     unresolvedSourceSupplierIds: number[];
     signedTransferTotal: string;
+    bridgeProjection:{grossPayables:string;grossAdvances:string;zeroCount:number;sourceClearingDelta:string;propertiesClearingDelta:string;groupMatchedClearing:string;groupClearingDifference:string};
     postingAuthorized: false;
   };
 };
@@ -75,6 +76,8 @@ export function SupplierTransferPreviewPanel(props: { companyId: number; erpComp
       {plan && <>
         <p className="text-sm">Eligible for rehearsal: {plan.data.readySupplierIds.length} · Held: {plan.data.rows.filter((r) => r.heldReasons.length).length} · Unreviewed: {plan.data.unresolvedSourceSupplierIds.length}</p>
         <p className="text-sm">Signed balance to transfer: {money(plan.data.signedTransferTotal)}</p>
+        <div className="grid gap-2 rounded border p-3 text-sm sm:grid-cols-2"><p>Payables: {money("-"+plan.data.bridgeProjection.grossPayables)}</p><p>Advances: {money(plan.data.bridgeProjection.grossAdvances)}</p><p>Old-company clearing: {money(plan.data.bridgeProjection.sourceClearingDelta)}</p><p>Properties clearing: {money(plan.data.bridgeProjection.propertiesClearingDelta)}</p><p>Group clearing difference: {plan.data.bridgeProjection.groupClearingDifference}</p><p>Zero-balance history-only: {plan.data.bridgeProjection.zeroCount}</p></div>
+        <p className="text-xs text-muted-foreground">Matched clearing is not a cash payment. Any subsequent settlement or opening-balance decision is separate.</p>
         <p className="break-all text-xs text-muted-foreground">Plan SHA-256: {plan.digest}</p>
         <div className="overflow-x-auto">
           <Table>

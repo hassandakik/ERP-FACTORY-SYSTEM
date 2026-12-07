@@ -1,4 +1,5 @@
 import { auditDigest, exactAmount, validCutoverDate, validateSupplierMappings, type SupplierMapping } from "./cutoverAuditCore";
+import { projectSupplierTransferBridge } from "./supplierTransferReconciliation";
 import type { capturePropertiesCutoverBaseline } from "./capturePropertiesCutoverBaseline";
 
 export type CutoverBaseline = Awaited<ReturnType<typeof capturePropertiesCutoverBaseline>>;
@@ -94,6 +95,8 @@ export function prepareSupplierTransferPlan(baseline: CutoverBaseline, request: 
     });
     // Internal/deleted masters may only be held. Never infer an external creditor from a label.
     if (m.action === "hold") reasons.push("operator-hold");
+    if (!sb || (t && !tb)) throw new Error("Missing supplier balance evidence");
+    if (m.action === "create" && target.some(candidate=>candidate.code.trim().toLowerCase()===s.code.trim().toLowerCase())) reasons.push("target-supplier-code-collision");
     if (m.action === "create" && sb.matchCandidates.length) reasons.push("existing-supplier-candidate-needs-merge-review");
     const balance = sb.balanceByPostingCompany.find((c) => c.companyId === data.erpCompanyId)?.canonical ?? "0.00";
     const targetBefore = tb?.balanceByPostingCompany.find((c) => c.companyId === data.propertiesCompanyId)?.canonical ?? "0.00";
@@ -103,10 +106,10 @@ export function prepareSupplierTransferPlan(baseline: CutoverBaseline, request: 
   const ready = rows.filter((r) => r.heldReasons.length === 0);
   const total = ready.reduce((sum, row) => sum.plus(exactAmount(row.balance)), exactAmount("0")).toFixed(2);
   const plan = {
-    version: "supplier-centralization-v1", baselineDigest: baseline.digest,
+    version: "supplier-centralization-v2", baselineDigest: baseline.digest,
     propertiesCompanyId: data.propertiesCompanyId, erpCompanyId: data.erpCompanyId, postingDate: request.postingDate,
     reason: request.reason.trim(), rows, unresolvedSourceSupplierIds: mapping.unresolvedSourceSupplierIds,
-    readySupplierIds: ready.map((r) => r.sourceSupplierId), signedTransferTotal: total,
+    readySupplierIds: ready.map((r) => r.sourceSupplierId), signedTransferTotal: total, bridgeProjection:projectSupplierTransferBridge(ready),
     noCashOrStockChange: true, noOpeningBalanceEdit: true, postingAuthorized: false,
   };
   return { digest: auditDigest(plan), data: plan };
