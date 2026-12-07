@@ -17,7 +17,8 @@ import {
   CompanyAccessError,
   getCompanyAccessContext,
 } from "../../../security/companyAccessBoundary";
-import { getPartyBalances } from "../../../services/accounting/balances/ledgerBalanceEngine";
+import { loadMigrationAccountBalances } from "../accountMigrationCustomerLinks";
+import { AccountMigrationConflict } from "../registerAccountMigrationPendingRoutes";
 import { plusMoney } from "../../../lib/money";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
@@ -80,12 +81,7 @@ export function registerAccountMigrationRoutes(app: Express) {
           let grandClosing = 0;
           // Use the same posted-only balance engine as Accounts and the trial balance.
           // Deleted/optional vouchers and an account's opening must never distort the preview.
-          const partyBalances = await getPartyBalances(tx, {
-            companyId: srcCompanyId,
-            kind: "ledger",
-            ids: accountIds,
-          });
-          const balanceById = new Map(partyBalances.parties.map((party) => [party.id, party]));
+          const { balances: balanceById } = await loadMigrationAccountBalances(tx, srcCompanyId, accountIds);
 
           for (const accountId of accountIds) {
             // Verify account belongs to source company
@@ -200,6 +196,9 @@ export function registerAccountMigrationRoutes(app: Express) {
       } catch (error: unknown) {
         if (error instanceof CompanyAccessError) {
           return res.status(error.status).json({ message: error.message, code: error.code });
+        }
+        if (error instanceof AccountMigrationConflict) {
+          return res.status(error.status).json({ message: error.message });
         }
         if (error instanceof AccountMigrationPreviewNotFound) {
           return res.status(404).json({ message: error.message });

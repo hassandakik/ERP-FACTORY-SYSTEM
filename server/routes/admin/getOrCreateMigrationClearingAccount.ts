@@ -6,6 +6,7 @@ import { logger } from "../../lib/logger";
 import { CompanyAccessError } from "../../security/companyAccessBoundary";
 import { auditLog, ledgerAccounts } from "@shared/schema";
 import type { AccountMigrationControlSnapshot } from "./accountMigrationControlReferences";
+import { AccountMigrationConflict } from "./registerAccountMigrationPendingRoutes";
 
 const EXECUTE_ACTION = "ACCOUNT_MIGRATION_EXECUTE_SAFE";
 
@@ -176,7 +177,7 @@ export function respondWithError(res: Response, error: unknown) {
   if (error instanceof CompanyAccessError) {
     return res.status(error.status).json({ message: error.message, code: error.code });
   }
-  if (error instanceof AccountMigrationRoundTripConflict) {
+  if (error instanceof AccountMigrationRoundTripConflict || error instanceof AccountMigrationConflict) {
     return res.status(error.status).json({ message: error.message });
   }
   logger.error("[AccountMigration] Round-trip return failed", { error });

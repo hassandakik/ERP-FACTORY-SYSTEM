@@ -18,6 +18,7 @@ import {
 } from "../../services/accounting/infrastructureVoucherIdentity";
 import { ledgerAccounts, voucherEntries, vouchers } from "@shared/schema";
 import { detachAccountMigrationControlReferences } from "./accountMigrationControlReferences";
+import { detachMigrationCustomerLinks } from "./accountMigrationCustomerLinks";
 import {
   buildMigrationVoucherPlan,
   canRetainDeletedDestinationVoucher,
@@ -63,7 +64,7 @@ export function registerAccountMigrationExecuteRoutes(app: Express) {
           await applyAccountMigrationDatabaseScope(tx, databaseScope);
           await lockCompanies(tx, srcCompanyId, destCompanyId);
 
-          const { sourceCompany, destinationCompany, sourceClosingById, accountPlans } =
+          const { sourceCompany, destinationCompany, sourceClosingById, accountPlans, customerLinks } =
             await loadAccountMigrationExecutePlanTx(tx, { accountIds, srcCompanyId, destCompanyId });
 
           const touchedVoucherIds = [...new Set(accountPlans.flatMap((plan) => plan.touchedVoucherIds))];
@@ -77,6 +78,8 @@ export function registerAccountMigrationExecuteRoutes(app: Express) {
           // referenced account); accounts then move before any line references them
           // there, since the ledger integrity guard checks each line's account company.
           const controls = await detachAccountMigrationControlReferences(tx, srcCompanyId, accountIds);
+          await detachMigrationCustomerLinks(tx, srcCompanyId, customerLinks);
+          controls.customerLedgerLinks = customerLinks;
           for (const plan of accountPlans) {
             await tx
               .update(ledgerAccounts)

@@ -1,8 +1,10 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { userCompanyRoles, userLocationCashAccounts } from "@shared/schema";
 import type { DbTransaction } from "../../db";
+import type { MigrationCustomerLink } from "./accountMigrationCustomerLinks";
 
 export type AccountMigrationControlSnapshot = {
+  customerLedgerLinks?: MigrationCustomerLink[];
   roleCashAccounts: Array<{ roleId: number; accountId: number }>;
   locationCashAccounts: Array<{
     userId: string;
