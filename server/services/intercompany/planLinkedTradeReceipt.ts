@@ -12,6 +12,7 @@ import { MoneyDecimal, sumMoney, toMoney } from "../../lib/money";
 import { INTERCOMPANY_PAYMENT_LOCK_NAMESPACE } from "./paymentAllocationCore";
 import { assertPhase5MirroredLines } from "./linkedLineGuard";
 import { allocateByWeights, cents, exactPositiveQuantity, requireCostEqual } from "./tradeRevisionMath";
+import { assertHistoricalReceiptAccountingTx } from "./historicalReceiptAccounting";
 import { loadTradeTx, rejectEdit, requireUnreceived } from "./tradeSync";
 import type { DbTransaction } from "../../db";
 import type { loadReceivableLinkedTrade } from "./loadReceivableLinkedTrade";
@@ -69,7 +70,8 @@ export function exactDestinationReceiptPlan(
 export async function planLinkedTradeReceipt(
   { trade, fingerprint }: Pick<Awaited<ReturnType<typeof loadReceivableLinkedTrade>>, "trade" | "fingerprint">,
   tx: DbTransaction,
-  input: ReceiveIntercompanyTradeInput
+  input: ReceiveIntercompanyTradeInput,
+  historicalReceiptRehearsal = false
 ) {
   await tx.execute(sql`SELECT pg_advisory_xact_lock(${INTERCOMPANY_PAYMENT_LOCK_NAMESPACE}, ${trade.sourceCompanyId})`);
   const [record] = await tx
@@ -88,12 +90,14 @@ export async function planLinkedTradeReceipt(
       value: { receiptId: record.id, tradeId: input.tradeId, landedCost: record.landedCost, replayed: true },
     };
   }
-  const data = await loadTradeTx(tx, input.tradeId);
+  const data = await loadTradeTx(tx, input.tradeId, true, historicalReceiptRehearsal);
+  if(historicalReceiptRehearsal&&data.originKind!=="historical-po")rejectEdit("Historical receipt rehearsal requires a historical conversion");
   if (data.trade.version !== input.expectedVersion) {
     rejectEdit("Linked purchase order changed; reload the confirmed landed cost", "IC_RECEIPT_STALE");
   }
   requireUnreceived(data);
   if (!data.policy.tradeEnabled) rejectEdit("Trading relationship was disabled before receipt", "IC_RECEIPT_DISABLED");
+  const accountingBasis=data.originKind==="historical-po"?await assertHistoricalReceiptAccountingTx(tx,data,input.postingDate):"git" as const;
   const [existingOffload] = await tx
     .select({ id: containerOffloads.id })
     .from(containerOffloads)
@@ -184,5 +188,5 @@ export async function planLinkedTradeReceipt(
       "IC_RECEIPT_STOCK_VARIANCE"
     );
   }
-  return { done: false as const, data, account, rows };
+  return { done: false as const, data, account, rows, accountingBasis };
 }

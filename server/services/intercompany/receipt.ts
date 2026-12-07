@@ -4,14 +4,15 @@ import {
   intercompanyDestinationReceiptItems,
   intercompanyDestinationReceipts,
 } from "@shared/schema";
-import { db } from "../../db";
+import { db,type DbTransaction } from "../../db";
+import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";
 import { receiveInventoryAtValue } from "../../inventoryHelper";
 import { postErpVoucherTx } from "../accounting/erpVoucherPosting";
 import { createDatabaseStockMovementAdapter } from "../inventory/databaseStockMovementAdapter";
 import { postStockMovementTx } from "../inventory/stockMovementIntegrityService";
 import { cents } from "./tradeRevisionMath";
 import { rejectEdit, type EditIdentity, withTradeScope } from "./tradeSync";
-import { loadReceivableLinkedTrade, type ReceiveIntercompanyTradeInput } from "./loadReceivableLinkedTrade";
+import { loadReceivableLinkedTrade, validateLinkedReceiptInput, receiptFingerprint, type ReceiveIntercompanyTradeInput } from "./loadReceivableLinkedTrade";
 export { receiptFingerprint, type ReceiveIntercompanyTradeInput } from "./loadReceivableLinkedTrade";
 import { planLinkedTradeReceipt } from "./planLinkedTradeReceipt";
 export { exactDestinationReceiptPlan, type Phase5ReceivedStockLine } from "./planLinkedTradeReceipt";
@@ -20,12 +21,34 @@ export async function receiveLinkedTrade(input: ReceiveIntercompanyTradeInput, a
   const receivableLinkedTrade = await loadReceivableLinkedTrade(input, actor);
   const { fingerprint, trade } = receivableLinkedTrade;
   return withTradeScope(actor, [trade.sourceCompanyId, trade.destinationCompanyId], () =>
-    db.transaction(async (tx) => {
-      const linkedTradeReceipt = await planLinkedTradeReceipt({ trade, fingerprint }, tx, input);
+    db.transaction(tx=>applyLinkedTradeReceiptTx(tx,input,actor,{trade,fingerprint},false))
+  );
+}
+
+/** Caller owns the disposable transaction and must roll it back. No HTTP
+ * handler or ordinary receipt can enter the historical branch. */
+export async function rehearseHistoricalLinkedReceiptTx(
+  tx:DbTransaction,input:ReceiveIntercompanyTradeInput,actor:EditIdentity,
+  trade:Awaited<ReturnType<typeof loadReceivableLinkedTrade>>["trade"]
+){
+  if(process.env.NODE_ENV!=="test"||actor.actorRole!=="Developer")throw new Error("Historical receiving is restricted to disposable Developer rehearsals");
+  validateLinkedReceiptInput(input);
+  if(input.tradeId!==trade.id||![trade.sourceCompanyId,trade.destinationCompanyId].includes(actor.initiatingCompanyId))
+    throw new Error("Historical receipt trade/actor mismatch");
+  return applyLinkedTradeReceiptTx(tx,input,actor,{trade,fingerprint:receiptFingerprint(input)},true);
+}
+
+async function applyLinkedTradeReceiptTx(
+  tx:DbTransaction,input:ReceiveIntercompanyTradeInput,actor:EditIdentity,
+  {trade,fingerprint}:Pick<Awaited<ReturnType<typeof loadReceivableLinkedTrade>>,"trade"|"fingerprint">,
+  historicalReceiptRehearsal:boolean
+){
+      const linkedTradeReceipt = await planLinkedTradeReceipt({ trade, fingerprint }, tx, input, historicalReceiptRehearsal);
       if (linkedTradeReceipt.done) return linkedTradeReceipt.value;
-      const { data, account, rows } = linkedTradeReceipt;
+      const { data, account, rows, accountingBasis } = linkedTradeReceipt;
+      await assertTransactionCompanyScope(tx,data.trade.destinationCompanyId);
       const value = cents(data.imported.confirmedLandedCost ?? "0").toFixed(2);
-      const voucher = await postErpVoucherTx(tx, {
+      const voucher = accountingBasis==="git"?await postErpVoucherTx(tx, {
         companyId: data.trade.destinationCompanyId,
         voucherType: "Journal",
         voucherDate: input.postingDate,
@@ -41,7 +64,8 @@ export async function receiveLinkedTrade(input: ReceiveIntercompanyTradeInput, a
             narration: "Release same goods from GIT",
           },
         ],
-      });
+      }):null;
+      if(voucher?.replayed)rejectEdit("Receipt voucher exists without its matching receipt evidence","IC_RECEIPT_REPLAY");
       const [receipt] = await tx
         .insert(intercompanyDestinationReceipts)
         .values({
@@ -51,7 +75,8 @@ export async function receiveLinkedTrade(input: ReceiveIntercompanyTradeInput, a
           locationId: input.locationId,
           inventoryAccountId: account.id,
           gitAccountId: data.policy.destinationGitAccountId!,
-          receiptVoucherId: voucher.voucher.id,
+          receiptVoucherId: voucher?.voucher.id??null,
+          accountingBasis,
           requestKey: input.requestKey,
           requestFingerprint: fingerprint,
           postingDate: input.postingDate,
@@ -71,7 +96,7 @@ export async function receiveLinkedTrade(input: ReceiveIntercompanyTradeInput, a
           value: row.value,
           companyId: data.trade.destinationCompanyId,
           sourceVoucherType: "intercompany-destination-receipt",
-          sourceVoucherId: voucher.voucher.id,
+          ...(voucher?{sourceVoucherId:voucher.voucher.id}:{}),
         });
         if (!cents(received.valueDelta).eq(cents(row.value)) || !cents(received.shortageSettlementVariance).isZero()) {
           rejectEdit(
@@ -129,7 +154,8 @@ export async function receiveLinkedTrade(input: ReceiveIntercompanyTradeInput, a
           destinationCompanyId: data.trade.destinationCompanyId,
           canonicalContainerId: data.physical.id,
           locationId: input.locationId,
-          voucherId: voucher.voucher.id,
+          voucherId: voucher?.voucher.id??null,
+          accountingBasis,
           landedCost: value,
           receivedLines: rows,
           noPropertiesStockCreated: true,
@@ -138,6 +164,5 @@ export async function receiveLinkedTrade(input: ReceiveIntercompanyTradeInput, a
         },
       });
       return { receiptId: receipt.id, tradeId: data.trade.id, landedCost: value, replayed: false };
-    })
-  );
+
 }

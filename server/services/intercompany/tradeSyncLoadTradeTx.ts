@@ -77,6 +77,7 @@ export type TradeData = {
   imported: typeof intercompanyImportBatchContainers.$inferSelect;
   received: typeof intercompanyDestinationReceipts.$inferSelect | null;
   originKind: "excel" | "historical-po";
+  historicalReceiptBasis?: {mode:"git"|"historical-periodic";accountId:number|null};
 };
 
 export const postingDay = (value: string) => {
@@ -137,7 +138,7 @@ export async function withTradeScope<T>(identity: EditIdentity, affected: readon
     : run();
 }
 
-export async function loadTradeTx(tx: DbTransaction, tradeId: number, lock = true): Promise<TradeData> {
+export async function loadTradeTx(tx: DbTransaction, tradeId: number, lock = true, historicalReceiptRehearsal = false): Promise<TradeData> {
   const query = tx.select().from(intercompanyTrades).where(eq(intercompanyTrades.id, tradeId));
   const [trade] = lock ? await query.for("update") : await query;
   if (!trade || trade.state !== "active" || !trade.destinationPoId) rejectEdit("Trade is not active");
@@ -156,13 +157,14 @@ export async function loadTradeTx(tx: DbTransaction, tradeId: number, lock = tru
   if (!physical || !policy || !dest || !imported || !sourceLinks.length) rejectEdit("Trade documents are incomplete");
   const [batch] = await tx.select().from(intercompanyImportBatches).where(eq(intercompanyImportBatches.id, imported.batchId));
   if (!batch) rejectEdit("Trade provenance is missing");
+  let historicalReceiptBasis:TradeData["historicalReceiptBasis"];
   if (batch.originKind === "historical-po") {
     if (links.some((l) => l.originalExcelRow !== null || l.originalPoLineId !== l.destinationLineId)) rejectEdit("Historical PO line provenance is inconsistent");
     // The original supplier liability was transferred through a migration
     // clearing pair, not a fresh external invoice. Ordinary mutation/reversal
     // paths must not assume a pristine workbook import.
-    if (lock) rejectEdit("Historical PO conversion requires its dedicated lifecycle reconciliation", "IC_HISTORICAL_LIFECYCLE_HELD");
-    await verifyHistoricalOtwManifestTx(tx,{tradeId:trade.id,containerId:physical.id,sourceCompanyId:trade.sourceCompanyId,
+    if (lock&&(!historicalReceiptRehearsal||process.env.NODE_ENV!=="test")) rejectEdit("Historical PO conversion requires its dedicated lifecycle reconciliation", "IC_HISTORICAL_LIFECYCLE_HELD");
+    historicalReceiptBasis=await verifyHistoricalOtwManifestTx(tx,{tradeId:trade.id,containerId:physical.id,sourceCompanyId:trade.sourceCompanyId,
       sourcePoId:trade.originalSupplierPoId!,destinationPoId:dest.id,manifestDigest:batch.fileSha256,
       landedCost:imported.confirmedLandedCost,lineIds:links.map(l=>l.destinationLineId)});
   } else if (batch.originKind !== "excel" || links.some((l) => l.originalExcelRow === null || l.originalPoLineId !== null)) {
@@ -221,6 +223,7 @@ export async function loadTradeTx(tx: DbTransaction, tradeId: number, lock = tru
     imported,
     received: received ?? null,
     originKind: batch.originKind === "historical-po" ? "historical-po" : "excel",
+    ...(historicalReceiptBasis?{historicalReceiptBasis}:{}),
   };
 }
 

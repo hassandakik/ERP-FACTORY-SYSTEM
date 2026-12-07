@@ -126,7 +126,7 @@ export async function lifecycleList(identity: EditIdentity) {
           physicalStatus: physical.find((item) => item.id === trade.physicalContainerId)?.status ?? "Unknown",
           landedCost: costs?.confirmedLandedCost ?? "0.00",
           received: r
-            ? { id: r.id, locationId: r.locationId, date: r.postingDate, voucherId: r.receiptVoucherId }
+            ? { id: r.id, locationId: r.locationId, date: r.postingDate, voucherId: r.receiptVoucherId, accountingBasis:r.accountingBasis }
             : null,
           canceled: c ? { id: c.id, date: c.postingDate, releasedCredit: c.releasedCredit } : null,
           accountingNetted: technicalEvents.some(

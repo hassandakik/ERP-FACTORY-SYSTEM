@@ -30,8 +30,8 @@ export const intercompanyDestinationReceipts = pgTable(
     gitAccountId: integer("git_account_id")
       .notNull()
       .references(() => ledgerAccounts.id, { onDelete: "restrict" }),
+    accountingBasis: text("accounting_basis").notNull().default("git"),
     receiptVoucherId: integer("receipt_voucher_id")
-      .notNull()
       .unique("ic_receipt_posting_voucher_uq")
       .references(() => vouchers.id, { onDelete: "restrict" }),
     requestKey: varchar("request_key", { length: 128 }).notNull().unique(),

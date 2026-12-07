@@ -35,7 +35,7 @@ export function receiptFingerprint(input: ReceiveIntercompanyTradeInput) {
     .digest("hex");
 }
 
-export async function loadReceivableLinkedTrade(input: ReceiveIntercompanyTradeInput, actor: EditIdentity) {
+export function validateLinkedReceiptInput(input:ReceiveIntercompanyTradeInput){
   postingDay(input.postingDate);
   validateRequestKey(input.requestKey);
   if (
@@ -62,6 +62,10 @@ export async function loadReceivableLinkedTrade(input: ReceiveIntercompanyTradeI
       422
     );
   }
+}
+
+export async function loadReceivableLinkedTrade(input: ReceiveIntercompanyTradeInput, actor: EditIdentity) {
+  validateLinkedReceiptInput(input);
   const fingerprint = receiptFingerprint(input);
   const trade = await assertTradeAccess(input.tradeId, actor);
   // Allow the Properties Owner/Developer to receive directly from its
