@@ -1,0 +1,65 @@
+import type { Express, Request, Response } from "express";
+import { z } from "zod";
+import { requireAuth, requireRole } from "../../auth";
+import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
+import { logger } from "../../lib/logger";
+import { TradingImportError } from "../../services/intercompany/containerTradingWorkbook";
+import { capturePropertiesCutoverBaseline, previewPropertiesSupplierMappings } from "../../services/intercompany/capturePropertiesCutoverBaseline";
+
+const id = z.number().int().positive().max(2147483647);
+const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const mappingInput = {
+  query: emptyQuery,
+  body: z.strictObject({
+    erpCompanyId: id, asOf: date, baselineDigest: z.string().regex(/^[0-9a-f]{64}$/),
+    mappings: z.array(z.strictObject({
+      sourceSupplierId: id,
+      action: z.enum(["merge", "create", "hold"]),
+      targetSupplierId: id.nullable(),
+      evidence: z.string().trim().min(1).max(1000),
+    })).max(4000),
+  }),
+} satisfies RequestSchemas;
+
+function actor(req: Request) {
+  const propertiesCompanyId = Number(req.session.currentCompanyId);
+  const userId = req.session.userId;
+  const role = req.session.currentRole ?? "";
+  if (!Number.isSafeInteger(propertiesCompanyId) || propertiesCompanyId <= 0 || !userId || role !== "Developer") {
+    throw new TradingImportError(403, "Choose Properties and sign in as Developer");
+  }
+  return { propertiesCompanyId, userId, role };
+}
+function sendError(res: Response, error: unknown) {
+  if (error instanceof TradingImportError) return res.status(error.status).json({ code: error.code, message: error.message });
+  if (error instanceof z.ZodError) return res.status(400).json({ message: "Invalid audit parameters" });
+  logger.error("Properties historical cutover audit failed", { error });
+  return res.status(500).json({ message: "Audit failed. No partial baseline or posting was committed." });
+}
+
+export function registerPropertiesCutoverAuditRoutes(app: Express) {
+  app.get("/api/intercompany-container-trading/cutover-baseline", requireAuth, requireRole("Developer"), async (req, res) => {
+    try {
+      const query = z.strictObject({
+        erpCompanyId: z.string().regex(/^\d+$/).transform(Number).pipe(id),
+        asOf: date,
+      }).parse(req.query);
+      const result = await capturePropertiesCutoverBaseline({ ...actor(req), ...query });
+      res.set("Cache-Control", "no-store");
+      return res.json(result);
+    } catch (error) {
+      return sendError(res, error);
+    }
+  });
+  // POST is a read-only computation: it does not persist mappings, journals or a migration job.
+  app.post("/api/intercompany-container-trading/cutover-mapping-preview", requireAuth, requireRole("Developer"), validateRequest(mappingInput), async (req, res) => {
+    try {
+      const input = mappingInput.body.parse(req.body);
+      const result = await previewPropertiesSupplierMappings({ ...actor(req), ...input });
+      res.set("Cache-Control", "no-store");
+      return res.json(result);
+    } catch (error) {
+      return sendError(res, error);
+    }
+  });
+}

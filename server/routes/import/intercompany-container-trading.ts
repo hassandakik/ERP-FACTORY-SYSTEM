@@ -10,6 +10,7 @@ import { autoProvisionTradingRelationship } from "../../services/intercompany/tr
 import { previewDestinationStock } from "../../services/intercompany/destinationStockPreview";
 import { listExistingPoReview } from "../../services/intercompany/listExistingPoReview";
 import { reviewSupplierParentCutover } from "../../services/intercompany/reviewSupplierParentCutover";
+import { registerPropertiesCutoverAuditRoutes } from "./propertiesCutoverAuditRoutes";
 import { StockMappingError } from "../../services/intercompany/destinationStockMapping";
 import {
   getTradingSetup,
@@ -298,6 +299,8 @@ export function registerIntercompanyContainerTradingRoutes(app: Express) {
       }
     }
   );
+
+  registerPropertiesCutoverAuditRoutes(app);
 
   app.get(
     "/api/intercompany-container-trading/trades",

@@ -6,6 +6,7 @@ import { TradingImportError } from "./containerTradingWorkbook";
 import { collectCutoverDocuments } from "./collectCutoverDocuments";
 import { collectCutoverCompanyControls, collectCutoverStockMovementEvidence } from "./collectCutoverCompanyControls";
 import { analyzeCutoverEvidence } from "./analyzeCutoverEvidence";
+import { buildSupplierBalanceProjection } from "./supplierCutoverProjection";
 import {
   auditDigest, BASELINE_VERSION, validCutoverDate, validateSupplierMappings, type SupplierMapping,
 } from "./cutoverAuditCore";
@@ -94,11 +95,12 @@ export async function previewPropertiesSupplierMappings(input: AuditInput & {
       input.mappings,
       analysis.internalSupplierIds
     );
-    const proposed = analysis.supplierRows.map((supplier) => ({
-      ...supplier,
-      mapping: plan.mappings.find((m) => m.sourceSupplierId === supplier.supplierId) ?? null,
-    }));
-    const data = { baselineDigest: baseline.digest, ...plan, proposed, postingAuthorized: false };
+    const projection = buildSupplierBalanceProjection(
+      analysis.supplierRows.filter((s) => s.ownerCompanyId === input.erpCompanyId),
+      analysis.supplierRows.filter((s) => s.ownerCompanyId === input.propertiesCompanyId),
+      plan.mappings
+    );
+    const data = { baselineDigest: baseline.digest, ...plan, projection, postingAuthorized: false };
     return { digest: auditDigest(data), data };
   } catch (error) {
     throw new TradingImportError(400, error instanceof Error ? error.message : "Invalid supplier mappings");
