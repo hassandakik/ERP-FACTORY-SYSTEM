@@ -61,6 +61,7 @@ const SUB_TYPE_PARENTS = ["Income", "Expense", "Liability", "Asset"];
 
 export function EditAccountDialog({ model }: { model: AccountsLegacyModel }) {
   const { editForm, alterSelectedAccount, alterAccountType, updateLedgerMutation, deleteLedgerMutation } = model;
+  const { dirtyFields } = editForm.formState;
   const [fxAccount, setFxAccount] = useState<{ id: number; name: string } | null>(null);
 
   return (
@@ -90,7 +91,7 @@ export function EditAccountDialog({ model }: { model: AccountsLegacyModel }) {
                   // The directory may contain normalized display metadata or a legacy
                   // group assignment. A name edit must not resubmit any of that.
                   const changed = Object.fromEntries(
-                    Object.entries(data).filter(([key]) => editForm.getFieldState(key as keyof typeof data).isDirty)
+                    Object.entries(data).filter(([key]) => dirtyFields[key as keyof typeof data])
                   );
                   if ("openingBalance" in changed || "openingBalanceSide" in changed) {
                     changed.openingBalance = data.openingBalance;
