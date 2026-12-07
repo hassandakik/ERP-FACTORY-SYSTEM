@@ -9,7 +9,7 @@ export type HistoricalOtwCandidate = { containerId:number;containerNumber:string
 type Mapping={sourceSupplierId:number;action:"merge"|"create"|"hold";targetSupplierId:number|null;evidence:string};
 type Preview={digest:string;data:{
   propertiesCompanyId:number;erpCompanyId:number;baselineDigest:string;supplierPlanDigest:string;
-  rows:Array<{containerId:number;destinationCompanyId:number;containerNumber:string|null;originalPoIds:number[];originalPoNumber:string|null;cost:{landed:string}|null;
+  rows:Array<{containerId:number;destinationCompanyId:number;containerNumber:string|null;originalPoIds:number[];originalPoNumber:string|null;sourcePoNumber:string|null;cost:{landed:string}|null;
     capitalization:{mode:string;purchaseVoucherId:number;gitVoucherId:number|null}|null;
     periodicEvidence?:{purchaseVoucherId:number;supplierCredit:string;freightCredit:string;parentVoucherId?:number;parentReceivableAccountId?:number;needsExplicitParentProof?:boolean;localCorrectionVoucherIds?:number[]}|null;
     stock:Array<{propertiesStockItemId:number|null;historicalNameDiffers?:boolean;erpStockItemId:number;originalCode?:string;originalMasterName?:string;code:string;name:string;uom:string}>;heldReasons:string[]}>;
@@ -20,6 +20,8 @@ export function HistoricalOtwPreviewPanel(props:{companyId:number;erpCompanyId:n
   supplierPlanDigest:string;reason:string;mappings:Mapping[];candidates:HistoricalOtwCandidate[]}){
   const [chosen,setChosen]=useState<number[]>([]);
   const [fullGroup,setFullGroup]=useState(false);
+  const [preserveStock,setPreserveStock]=useState(false);
+  const [preservePo,setPreservePo]=useState(false);
   const [evidence,setEvidence]=useState<Record<number,string>>({});
   const [commonEvidence,setCommonEvidence]=useState("");
   const [parentProof,setParentProof]=useState<Record<number,{voucherId:string;receivableAccountId:string;evidence:string;localCorrectionVoucherIds:string}>>({});
@@ -51,6 +53,7 @@ export function HistoricalOtwPreviewPanel(props:{companyId:number;erpCompanyId:n
       const res=await apiRequest("POST",API+"/historical-otw-preview",{
         erpCompanyId:props.erpCompanyId,asOf:props.asOf,postingDate:props.asOf,baselineDigest:props.baselineDigest,
         reason:props.reason,mappings:props.mappings,containerIds:chosen,fullGroup,confirmations,stockMappings:reviewed,
+        ...(preserveStock?{stockIdentityMode:"preserve-original-identities"}:{}),...(preservePo?{sourcePoNumberMode:"preserve-original-identities"}:{}),
       });
       const result=await res.json() as Preview;
       if(result.data.propertiesCompanyId!==props.companyId||result.data.erpCompanyId!==props.erpCompanyId||
@@ -91,6 +94,7 @@ export function HistoricalOtwPreviewPanel(props:{companyId:number;erpCompanyId:n
           <TableCell>{c.companyId!==undefined&&c.companyId!==props.erpCompanyId?<div className="space-y-1 min-w-40">{(["voucherId","receivableAccountId","evidence","localCorrectionVoucherIds"] as const).map(key=><input key={key} aria-label={key+" for "+(c.containerNumber??c.containerId)} placeholder={key==="voucherId"?"Parent voucher ID":key==="receivableAccountId"?"Receivable account ID":key==="localCorrectionVoucherIds"?"Two correction IDs (optional)":"Review evidence"} value={parentProof[c.containerId]?.[key]??""} disabled={run.isPending||!chosen.includes(c.containerId)} maxLength={key==="evidence"?2000:key==="localCorrectionVoucherIds"?40:10} className="block w-full rounded border bg-background p-1 text-xs" onChange={e=>updateParent(c.containerId,key,e.target.value)}/>)}</div>:"—"}</TableCell>
         </TableRow>)}</TableBody></Table>
     </div>
+    <div className="space-y-2 rounded border p-2 text-sm"><label className="flex items-start gap-2"><input type="checkbox" checked={preserveStock} disabled={run.isPending} onChange={e=>{setPreserveStock(e.target.checked);setPreview(null);}}/> Preserve each original company/stock ID separately in Properties (distinct historical codes, no inferred product merges, same name and unit).</label><label className="flex items-start gap-2"><input type="checkbox" checked={preservePo} disabled={run.isPending} onChange={e=>{setPreservePo(e.target.checked);setPreview(null);}}/> Allocate distinct Properties-only references for reused PO numbers; keep original ERP numbers and invoice references.</label></div>
     <details className="rounded border p-2">
       <summary className="text-sm font-medium">Reviewed article mappings (optional)</summary>
       <p className="text-xs text-muted-foreground">Use the downloaded plan to identify conflicting original stock IDs. Supply documentary evidence for each reviewed mapping. Units cannot change. Leave [] to keep automatic exact-identity matching only.</p>
@@ -110,7 +114,7 @@ export function HistoricalOtwPreviewPanel(props:{companyId:number;erpCompanyId:n
       <p className="break-all text-xs text-muted-foreground">Plan SHA-256: {preview.digest}</p>
       <div className="overflow-x-auto"><Table><TableHeader><TableRow>{["Container","Original company","Original PO IDs","Original accounting","Landed cost","Stock mapping","Review"].map(s=><TableHead key={s}>{s}</TableHead>)}</TableRow></TableHeader>
         <TableBody>{preview.data.rows.map(row=><TableRow key={row.containerId}>
-          <TableCell>{row.containerNumber??row.containerId}</TableCell><TableCell>{row.destinationCompanyId}</TableCell><TableCell>{row.originalPoIds.join(", ")}</TableCell>
+          <TableCell>{row.containerNumber??row.containerId}</TableCell><TableCell>{row.destinationCompanyId}</TableCell><TableCell>{row.originalPoIds.join(", ")}<p className="text-xs">{row.originalPoNumber}{row.sourcePoNumber!==row.originalPoNumber?" → "+row.sourcePoNumber:""}</p></TableCell>
           <TableCell>{row.capitalization?row.capitalization.mode+" / #"+row.capitalization.purchaseVoucherId:row.periodicEvidence?`Periodic voucher #${row.periodicEvidence.purchaseVoucherId}; supplier ${row.periodicEvidence.supplierCredit}; freight ${row.periodicEvidence.freightCredit} (periodic rehearsal)`:"Unresolved"}{row.periodicEvidence?.parentVoucherId&&<p className="text-xs">Parent voucher #{row.periodicEvidence.parentVoucherId}; receivable #{row.periodicEvidence.parentReceivableAccountId}{row.periodicEvidence.needsExplicitParentProof?" — review required":""}{row.periodicEvidence.localCorrectionVoucherIds?.length?"; existing corrections "+row.periodicEvidence.localCorrectionVoucherIds.join(", "):""}</p>}</TableCell>
           <TableCell>{row.cost?.landed??"—"}</TableCell><TableCell>{row.stock.filter(s=>s.propertiesStockItemId===null).length} new / {row.stock.length} original lines · {row.stock.filter(s=>s.historicalNameDiffers).length} historical descriptions preserved</TableCell>
           <TableCell>{row.heldReasons.length?row.heldReasons.join("; "):"Eligible for isolated rehearsal only"}</TableCell>

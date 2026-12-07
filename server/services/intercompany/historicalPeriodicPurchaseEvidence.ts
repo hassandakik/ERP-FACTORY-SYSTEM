@@ -97,6 +97,7 @@ type SubsidiaryEvidence = Omit<Evidence,"pos"|"ledgerMasters"|"parentMarkers"> &
   links: readonly {sourceCompanyId:number;destCompanyId:number;sourceLedgerAccountId:number;destLedgerAccountId:number;active:boolean}[];
   parentMarkers: readonly {companyId:number;sourceId:string;sourceType:string;voucherId:number;idempotencyKey:string}[];
 };
+type Phase2ParentCandidate={poId:number;companyId:number;status:string;originalParentCompanyId:number|null;parentVoucherId:number|null;parentReceivableAccountId:number|null;candidates:readonly {voucherId:number;receivableAccountId:number;recorded:boolean;containerEvidence:boolean}[]};
 export type HistoricalParentProof = {voucherId:number;receivableAccountId:number;evidence:string;localCorrectionVoucherIds?:number[]};
 
 function originalVoucher(d: Evidence, id:number|null, companyId:number, kind:string, gross:bigint, asOf:string) {
@@ -180,7 +181,7 @@ function verifyCorrectedSubsidiaryLocal(
  */
 export function verifyLegacySubsidiaryPurchase(
   d: SubsidiaryEvidence, po: Po & {poNumber:string}, originalParentCompanyId:number,
-  landed:string, asOf:string, approved?:HistoricalParentProof
+  landed:string, asOf:string, approved?:HistoricalParentProof, phase2Candidate?:Phase2ParentCandidate
 ) {
   if(originalParentCompanyId===po.companyId||!d.supplierMasters.some(s=>s.id===po.supplierId&&s.companyId===originalParentCompanyId)||
       po.currency!=="USD"||po.nativeLineCount!==null||po.historicalExchangeRate!==null)
@@ -214,12 +215,17 @@ export function verifyLegacySubsidiaryPurchase(
   const key=po.companyId+":"+po.poNumber+":parent-intercompany";
   const markers=d.parentMarkers.filter(m=>m.sourceId===key);
   const samePoKey=d.pos.filter(p=>p.companyId===po.companyId&&p.poNumber===po.poNumber);
-  if(samePoKey.length!==1)throw new Error("Ambiguous original subsidiary PO identity");
+  const reviewedCandidate=phase2Candidate&&phase2Candidate.poId===po.id&&phase2Candidate.companyId===po.companyId&&phase2Candidate.originalParentCompanyId===originalParentCompanyId&&phase2Candidate.status!=="held"&&phase2Candidate.candidates.length===1&&phase2Candidate.candidates[0].voucherId===phase2Candidate.parentVoucherId&&phase2Candidate.candidates[0].receivableAccountId===phase2Candidate.parentReceivableAccountId&&phase2Candidate.candidates[0].containerEvidence?phase2Candidate.candidates[0]:null;
+  if(samePoKey.length!==1&&!reviewedCandidate)throw new Error("Ambiguous original subsidiary PO identity");
   const uniquePoNumber=d.pos.filter(p=>p.poNumber===po.poNumber).length===1;
   const numberCandidates=d.voucherRows.filter(v=>v.companyId===originalParentCompanyId&&v.voucherType==="Journal"&&
     !v.deletedAt&&!v.optional&&matchesLegacyNumber(v.voucherNumber,po.companyId,po.poNumber,uniquePoNumber,Boolean(corrected&&approved)));
   let parentVoucherId:number;
-  if(markers.length){
+  if(reviewedCandidate){
+    if(markers.length&&(!reviewedCandidate.recorded||markers.length!==1||markers[0].voucherId!==reviewedCandidate.voucherId||markers[0].companyId!==originalParentCompanyId||markers[0].sourceType!=="po-import"||markers[0].idempotencyKey!=="infra:po-import:"+key))throw new Error("Conflicting durable original parent identity");
+    if(d.parentMarkers.some(m=>m.voucherId===reviewedCandidate.voucherId&&m.sourceId!==key))throw new Error("Parent journal belongs to another recorded PO");
+    parentVoucherId=reviewedCandidate.voucherId;
+  }else if(markers.length){
     if(markers.length!==1||markers[0].companyId!==originalParentCompanyId||
        markers[0].sourceType!=="po-import"||markers[0].idempotencyKey!=="infra:po-import:"+key||
        d.parentMarkers.some(m=>m.voucherId===markers[0].voucherId&&m.sourceId!==key)||
@@ -262,9 +268,10 @@ export function verifyLegacySubsidiaryPurchase(
      !parentLines.some(e=>e.supplierId===po.supplierId&&signed(e)===-(gross-freight))||
      (freightId!==null&&!parentLines.some(e=>e.ledgerAccountId===freightId&&signed(e)===-freight)))
     throw new Error("Original parent supplier and freight credit split does not reconcile");
+  if(reviewedCandidate&&reviewedCandidate.receivableAccountId!==receivableId)throw new Error("Phase 2 original account evidence changed");
   if(approved&&(approved.voucherId!==parent.id||approved.receivableAccountId!==receivableId||
       approved.evidence.trim().length<8||approved.evidence.length>2000))throw new Error("Reviewed historical parent evidence differs from the original journals");
-  const needsExplicitParentProof=(!markers.length||!pairLinks.length)&&!approved;
+  const needsExplicitParentProof=(!markers.length||!pairLinks.length||samePoKey.length!==1)&&!approved;
   return {mode:"legacy-subsidiary-periodic" as const,purchaseVoucherId:local.id,purchaseAccountId:purchase[0].id,
     gross:money(gross),supplierCredit:money(gross-freight),freightCredit:money(freight),freightAccountId:freightId,
     originalParentCompanyId,parentVoucherId:parent.id,childCreditAccountId:childCreditId,parentReceivableAccountId:receivableId,

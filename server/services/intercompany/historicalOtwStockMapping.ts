@@ -129,3 +129,29 @@ export function groupHistoricalStockConflicts(assignments: readonly HistoricalSt
   }
   return [...held].sort((a,b) => a-b);
 }
+
+/** Explicit identity-preserving strategy, not a product-identity inference.
+ * Reserve a separate zero-opening Properties article for every selected
+ * original company/item ID. Never reuse a name or ambiguous original code.
+ * Existing reviewed overrides take precedence. Fail on pre-existing reserved
+ * codes rather than silently reusing a different article.
+ */
+export function preserveOriginalStockIdentities(d:Documents,sourceIds:readonly number[],propertiesId:number,reviewed:ReadonlyMap<number,HistoricalStockOverride>){
+  const result=new Map(reviewed);
+  const catalog=new Map(d.stockCatalog.map(s=>[s.id,s]));
+  const reserved=new Set([...d.stockCatalog.filter(s=>s.companyId===propertiesId).map(s=>norm(s.code)),...d.stockAliases.filter(s=>s.companyId===propertiesId).map(s=>norm(s.aliasCode))]);
+  for(const override of reviewed.values())if(override.action==="create")reserved.add(norm(override.code));
+  for(const id of [...new Set(sourceIds)].sort((a,b)=>a-b)){
+    if(result.has(id))continue;
+    const original=catalog.get(id);
+    if(!original||!valid(original)||original.companyId===propertiesId)continue; // existing per-line verifier holds it
+    const prefix="HST-"+original.companyId+"-"+original.id+"-";
+    const suffix=original.code.trim().replace(/[^A-Za-z0-9._-]/g,"_");
+    const code=prefix+suffix.slice(0,50-prefix.length);
+    if(code.length>50||reserved.has(norm(code)))throw new Error("Reserved historical article code already exists; review an explicit mapping for stock #"+id);
+    reserved.add(norm(code));
+    result.set(id,{sourceStockItemId:id,action:"create",code,name:original.name,
+      evidence:"Explicit preserve-original-identity strategy: company #"+original.companyId+", stock #"+id+"; original name and unit unchanged; no product merge."});
+  }
+  return result;
+}

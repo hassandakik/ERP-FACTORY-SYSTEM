@@ -152,7 +152,7 @@ export async function applyHistoricalOtwRehearsalTx(tx:DbTransaction,baseline:Cu
     // that immutable evidence in the manifest; the linked resale has no new
     // separate freight payment and must not carry another tenant's account ID.
     const resaleFreight={freightPaidBy:"supplier",freightOwnAccountId:null,freightParentAccountId:null};
-    const [sourcePo]=await tx.insert(purchaseOrders).values({...fields,...resaleFreight,companyId:properties,supplierId:mapped.targetSupplierId,voucherId:originalVoucher}).returning();
+    const [sourcePo]=await tx.insert(purchaseOrders).values({...fields,...resaleFreight,poNumber:row.sourcePoNumber!,companyId:properties,supplierId:mapped.targetSupplierId,voucherId:originalVoucher}).returning();
     const links:Array<{sourceLineId:number;destinationLineId:number;originalPoLineId:number}>=[];
     for(const line of old.originalLines){
       const {id,createdAt:_createdLine,...lineFields}=line;
@@ -168,7 +168,7 @@ export async function applyHistoricalOtwRehearsalTx(tx:DbTransaction,baseline:Cu
     const manifest={version:"historical-po-source-manifest-v2",accountingPolicy:historicalPolicySnapshot(policy),destinationPurchaseVoucherId:destinationVoucher,sourcePurchaseVoucherId:originalVoucher,sourceSaleVoucherId:sale,sourceCostVoucherId:costVoucher,originalReleaseVoucherId:release,baselineDigest:baseline.digest,planDigest:plan.digest,container:old.physical,
       originalPo:old.po,originalLines:old.originalLines,capitalization:row.capitalization,periodicEvidence:row.periodicEvidence,stockMapping:row.stock,
       confirmedLandedCost:cost,chargeEvidence:row.confirmation.evidence,parentProof:row.confirmation.parentProof??null,supplierHistoryDigest:mapped.historyDigest,
-      sourcePoId:sourcePo.id,destinationPoId:destinationPo.id,lineLinks:links,postedVoucherIds};
+      sourcePoId:sourcePo.id,sourcePoNumber:sourcePo.poNumber,destinationPoId:destinationPo.id,lineLinks:links,postedVoucherIds};
     const manifestDigest=auditDigest(manifest);
     const [batch]=await tx.insert(intercompanyImportBatches).values({sourceCompanyId:properties,originKind:"historical-po",
       fileName:"historical-po-"+row.containerId+".json",fileSha256:manifestDigest,requestFingerprint:plan.digest,
