@@ -9,6 +9,8 @@ import { validateStatementDateRange } from "../lib/accountStatementExportSafety"
 import { findAccountWhatsappRule, resolveWhatsappStatementAccount } from "../services/accountWhatsappRules";
 import { normalizeWhatsAppStatementAccountType } from "@shared/whatsappStatementAccountType";
 import { sendBufferFast } from "./whatsappFastSendRoutesSendBufferFast";
+import { getPosWaSettings } from "../services/whatsappServiceHelpers";
+import { readAccountStatementWhatsAppReceipt } from "../services/accountStatementWhatsAppDelivery";
 
 export async function sendAccountStatementFast(req: Request, res: Response): Promise<void> {
   const startedAt = Date.now();
@@ -40,6 +42,23 @@ export async function sendAccountStatementFast(req: Request, res: Response): Pro
     }
     if (!rule?.whatsappChatId) {
       res.status(400).json({ message: "No WhatsApp target configured for this account" });
+      return;
+    }
+
+    // Receipt checks are read-only and use the current company/account rule. They
+    // never generate another PDF or send another WhatsApp message.
+    if (req.body?.receipt) {
+      if (req.body.month !== undefined || req.body.startDate !== undefined || req.body.endDate !== undefined) {
+        res.status(400).json({ message: "Receipt checks cannot include statement dates" });
+        return;
+      }
+      const settings = await getPosWaSettings();
+      if (!settings || settings.instanceId !== req.body.receipt.senderInstanceId) {
+        res.status(409).json({ message: "The WhatsApp sender changed; check the original GREEN API instance." });
+        return;
+      }
+      const deliveryStatus = await readAccountStatementWhatsAppReceipt(settings, rule.whatsappChatId, req.body.receipt.messageId);
+      res.json({ success: true, deliveryStatus });
       return;
     }
 
@@ -88,9 +107,9 @@ export async function sendAccountStatementFast(req: Request, res: Response): Pro
       lang: "en",
     });
 
-    const result = await sendBufferFast(req, rule.whatsappChatId, pdfBuffer, fileName, caption);
+    const result = await sendBufferFast(req, rule.whatsappChatId, pdfBuffer, fileName, caption, "application/pdf", { exactStatementSender: true });
     if (!result.success) {
-      res.status(502).json({ message: result.error ?? "WhatsApp send failed" });
+      res.status(result.uncertain ? 409 : 502).json({ message: result.error ?? "WhatsApp send failed" });
       return;
     }
 
@@ -102,7 +121,9 @@ export async function sendAccountStatementFast(req: Request, res: Response): Pro
       mode: result.mode,
       durationMs: Date.now() - startedAt,
     });
-    res.json({ success: true, fileName, deliveryMode: result.mode, deliveryStatus: "accepted" });
+    res.json({ success: true, fileName, deliveryMode: result.mode, deliveryStatus: "accepted",
+      ...(result.messageId && result.senderInstanceId ? { messageId: result.messageId, senderInstanceId: result.senderInstanceId } : {}),
+    });
   } catch (error: unknown) {
     logger.error("[WA fast account statement] failed", { error });
     res.status(500).json({ message: getErrorMessage(error) });

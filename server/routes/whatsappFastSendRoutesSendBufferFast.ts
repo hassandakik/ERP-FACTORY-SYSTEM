@@ -5,6 +5,7 @@ import { db } from "../db";
 import { logger } from "../lib/logger";
 import { getPosWaSettings, getWaSettingsById, sendWhatsAppFileByUploadPos } from "../services/whatsappService";
 import { userCompanyRoles } from "@shared/schema";
+import { sendAccountStatementPdfExact } from "../services/accountStatementWhatsAppDelivery";
 import {
   fastAttachments,
   formatGreenApiFailure,
@@ -19,8 +20,9 @@ export async function sendBufferFast(
   buffer: Buffer,
   fileName: string,
   caption: string,
-  contentType = "application/pdf"
-): Promise<{ success: boolean; error?: string; mode: "url" | "upload"; uncertain?: boolean }> {
+  contentType = "application/pdf",
+  options?: { exactStatementSender?: boolean }
+): Promise<{ success: boolean; error?: string; mode: "url" | "upload"; uncertain?: boolean; messageId?: string; senderInstanceId?: string }> {
   const publicBaseUrl = resolvePublicBaseUrl(req);
   const settings = await getPosWaSettings();
   if (!settings?.instanceId || !settings?.apiToken) {
@@ -28,6 +30,10 @@ export async function sendBufferFast(
   }
   if (!settings.enabled) {
     return { success: false, error: "WhatsApp sending is disabled", mode: "upload" };
+  }
+
+  if (options?.exactStatementSender) {
+    return sendAccountStatementPdfExact(settings, chatId, buffer, fileName, caption);
   }
 
   // Prefer multipart upload because Green API receives the actual file bytes in

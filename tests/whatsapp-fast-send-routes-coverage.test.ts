@@ -236,6 +236,7 @@ describe("account statement fast send", () => {
         deliveryStatus: "accepted",
       });
       expect(hoisted.send.mock.calls[0][4]).toBe("Hadi & Sons — Statement 2026-04");
+      expect(hoisted.send.mock.calls[0][6]).toEqual({ exactStatementSender: true });
       expect(hoisted.statementPdf).toHaveBeenLastCalledWith(
         expect.objectContaining({ startDate: "2026-04-01", endDate: "2026-04-30" })
       );
@@ -244,6 +245,8 @@ describe("account statement fast send", () => {
       const failed = await world.agent.post(url(account)).send({});
       expect(failed.status).toBe(502);
       expect(failed.body.message).toBe("number not on WhatsApp");
+      hoisted.send.mockResolvedValueOnce({ success: false, mode: "upload", uncertain: true });
+      expect((await world.agent.post(url(account)).send({})).status).toBe(409);
       hoisted.send.mockResolvedValueOnce({ success: false, mode: "upload" });
       expect((await world.agent.post(url(account)).send({})).body.message).toBe("WhatsApp send failed");
 
