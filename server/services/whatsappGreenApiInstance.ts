@@ -230,7 +230,12 @@ export async function fetchGreenApiRecipientDirectory(instanceId: string, apiTok
       for (const raw of result.value.rows as unknown[]) {
         if (!raw || typeof raw !== "object") continue;
         const row = raw as Record<string, unknown>;
-        if (typeof row.id !== "string" || !/^[0-9]+(?:-[0-9]+)?@(c[.]us|g[.]us)$/.test(row.id)) continue;
+        // GREEN API also returns private WhatsApp linked identifiers (@lid).
+        // Keep these as opaque chat IDs; never reinterpret the digits as a phone number.
+        if (
+          typeof row.id !== "string" ||
+          !/^(?:[0-9]+(?:-[0-9]+)?@(c[.]us|g[.]us)|[0-9]+@lid)$/.test(row.id)
+        ) continue;
         const id = row.id;
         const existing = byId.get(id);
         const name = typeof row.name === "string" ? row.name.trim() : "";
@@ -247,6 +252,11 @@ export async function fetchGreenApiRecipientDirectory(instanceId: string, apiTok
     if (readable && results.some((r) => r.status === "rejected" || !r.value.rows)) {
       // Do not log contact names, provider payloads, or token-bearing URLs.
       logger.warn("[WhatsApp] Recipient directory partially unavailable");
+    }
+    // An empty successful chat list must not mask a failed contact lookup.
+    // Otherwise a provider outage looks like there are no saved contacts.
+    if (byId.size === 0 && results.some((r) => r.status === "rejected" || !r.value.rows)) {
+      readable = false;
     }
     return { readable, unauthorized, chats: [...byId.values()] };
   }
