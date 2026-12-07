@@ -3,6 +3,7 @@ import type Decimal from "decimal.js";
 import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 import type { DbTransaction } from "../../../db";
 import * as schema from "@shared/schema";
+import { assertPropertiesLocalReceivingTx } from "./assertPropertiesLocalReceivingTx";
 import { buildItemMap, ContainerOffloadLifecycleError, ContainerOffloadLifecycleInput } from "./types";
 import { MoneyDecimal, toMoney } from "../../../lib/money";
 import type { InventoryMovementLine } from "../../accounting/perpetualInventory/inventoryMovementJournal";
@@ -100,6 +101,7 @@ export async function prepareContainerOffloadLifecycle(
     );
   }
 
+  await assertPropertiesLocalReceivingTx(tx, input.companyId, input.containerId, input.agentChargeLines);
   await assertOffloadCurrencyValuedTx(tx, input.companyId, input.offloadDate, purchaseOrders);
 
   const poIds = purchaseOrders.map((po: typeof schema.purchaseOrders.$inferSelect) => po.id);

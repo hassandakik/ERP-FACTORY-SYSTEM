@@ -13,6 +13,7 @@ import { ledgerPostingLeafCondition } from "../../services/accounting/postableLe
 import { calcPoAmountsExact, isCreditOnlyEntry, isDebitOnlyEntry, syncIntercoParentVoucher } from "./containerHelpers";
 import { toMoney } from "../../lib/money";
 import { runWithVerifiedPoParentScope } from "../../services/security/parentCompanyPostingScope";
+import { assertLegacyPurchasingRepairAllowed } from "../../services/intercompany/propertiesPurchasingPolicy";
 import { usdLineAmounts } from "../../services/factory/factoryVoucherPosting";
 import {
   editPostedFactoryVoucherTx,
@@ -99,7 +100,11 @@ export function registerPurchaseOrderFreightRoutes(app: Express) {
         if (!po) return res.status(404).json({ message: "Purchase order not found" });
         if (po.companyId !== companyId) return res.status(403).json({ message: "Access denied" });
 
+        // The same-company branch is also a legacy repair. Properties is the
+        // new global parent, not a license to rewrite its original supplier or resale voucher.
+        await assertLegacyPurchasingRepairAllowed([companyId]);
         const parentCompanyId = await storage.getParentCompanyId();
+        if (parentCompanyId) await assertLegacyPurchasingRepairAllowed([parentCompanyId]);
         const isSameCompanySync = !parentCompanyId || po.companyId === parentCompanyId;
 
         const { grossTotal: poGrossTotal, intercoTotal: poSupplierTotal } = calcPoAmountsExact({

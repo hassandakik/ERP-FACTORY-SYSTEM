@@ -10,6 +10,7 @@ import type { FactoryTripPoIdentity } from "./factoryDispatchPoImportGuard";
 import type { PoImportPreviewContainer } from "./po-import-preview";
 import { PropertiesPurchasingRequired } from "../../services/intercompany/propertiesPurchasingPolicy";
 import { pinVerifiedFactoryImportLines, type VerifiedFactoryImportManifest } from "./verifiedFactoryImportManifest";
+import { hasVerifiedFactoryImportAuthorization } from "./verifiedFactoryImportAuthorization";
 
 /** The ordinary importer only proves that the FD strings are well formed.
  * Once enrolled, require the actual immutable Factory export, live posted
@@ -22,10 +23,11 @@ export async function assertVerifiedFactoryOriginForEnrollment(input:{
   freightPaidBy:string;freightParentAccountId:number|null;
   resolvedItems:readonly {index:number;stockItemId:number}[];
 }){
-  const fail=()=>{throw new PropertiesPurchasingRequired("Factory receipt exception requires the original posted Factory export, exact invoice, a local ERP supplier and verified access to the exporting Factory.");};
+  const fail=()=>{throw new PropertiesPurchasingRequired("Factory receipt exception requires the original posted Factory export, exact invoice, a local ERP supplier and privileged access to both ERP and the exporting Factory.");};
   const {identity,container,supplier}=input;
   if(supplier.companyId!==input.erpCompanyId||input.freightPaidBy!=="supplier"||input.freightParentAccountId!==null||!input.userId)
     return fail();
+  if (!await hasVerifiedFactoryImportAuthorization(input.userId, input.erpCompanyId, identity.factoryCompanyId)) return fail();
   const allowed=await getAccessibleCompanyIds(input.userId);
   if(!allowed.has(identity.factoryCompanyId)||!allowed.has(input.erpCompanyId)||identity.factoryCompanyId===input.erpCompanyId)return fail();
   return runWithGroupCompanyScope(identity.factoryCompanyId,allowed,()=>db.transaction(async tx=>{

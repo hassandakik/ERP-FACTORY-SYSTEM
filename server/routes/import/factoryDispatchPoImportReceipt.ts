@@ -17,6 +17,7 @@ import { withinTrustedPair } from "../../services/intercompany/getTradingSetup";
 import type { FactoryTripPoIdentity } from "./factoryDispatchPoImportGuard";
 import type { PoImportPreviewContainer } from "./po-import-preview";
 import type { VerifiedFactoryImportManifest } from "./verifiedFactoryImportManifest";
+import { hasVerifiedFactoryImportAuthorization } from "./verifiedFactoryImportAuthorization";
 
 export class FactoryTripPoReceiptError extends Error {
   constructor(readonly code: string, message: string, readonly status = 409) {
@@ -122,6 +123,9 @@ export async function reserveFactoryTripPoReceipt(
   scope: FactoryTripPoReceiptScope, payloadFingerprint: string,verified?:VerifiedFactoryExport
 ): Promise<number> {
   if(verified){
+    if (!await hasVerifiedFactoryImportAuthorization(scope.userId, scope.companyId, scope.identity.factoryCompanyId)) {
+      throw new FactoryTripPoReceiptError("FD_PO_SOURCE_ACCESS", "Privileged Factory and ERP authority is required", 403);
+    }
     const access=await getAccessibleCompanyIds(scope.userId);
     if(!access.has(scope.companyId)||!access.has(scope.identity.factoryCompanyId)||scope.identity.factoryCompanyId===scope.companyId)throw new FactoryTripPoReceiptError("FD_PO_SOURCE_ACCESS","Verified Factory and ERP membership required");
     return withinTrustedPair(scope.companyId,[scope.identity.factoryCompanyId],()=>reserveFactoryTripPoReceiptInner(scope,payloadFingerprint,verified));

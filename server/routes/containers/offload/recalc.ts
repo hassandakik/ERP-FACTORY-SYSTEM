@@ -18,7 +18,8 @@ import { emptyBody, emptyQuery, stringParam, validateRequest, type RequestSchema
 import Decimal from "decimal.js";
 import { reverseInventoryByExactValue } from "../../../inventoryHelper";
 import { MoneyDecimal, toMoney } from "../../../lib/money";
-import { buildItemMap } from "../../../services/containers/offload-lifecycle/types";
+import { buildItemMap, ContainerOffloadLifecycleError } from "../../../services/containers/offload-lifecycle/types";
+import { assertPropertiesLocalReceivingTx } from "../../../services/containers/offload-lifecycle/assertPropertiesLocalReceivingTx";
 import { createDatabaseStockMovementAdapter } from "../../../services/inventory/databaseStockMovementAdapter";
 import { postStockMovementTx } from "../../../services/inventory/stockMovementIntegrityService";
 import {
@@ -70,7 +71,13 @@ export function registerContainerOffloadRecalcRoutes(app: Express) {
           .limit(1);
 
         if (!offloadRecord) {
-          await db.update(containers).set({ status: "OTW", offloadDate: null }).where(eq(containers.id, containerId));
+          await db.transaction(async tx => {
+            const [locked] = await tx.select().from(containers).where(and(eq(containers.id,containerId),eq(containers.companyId,container.companyId))).for("update");
+            if (!locked || locked.status !== "OFFLOADED") throw new ContainerOffloadLifecycleError("Container changed during reverse",409,"CONTAINER_OFFLOAD_CHANGED");
+            const policy = await assertPropertiesLocalReceivingTx(tx,container.companyId,containerId);
+            if (policy.enrolled) throw new ContainerOffloadLifecycleError("Verified Factory offload evidence is missing; reconcile before reversal",409,"PROPERTIES_RECEIPT_HELD");
+            await tx.update(containers).set({status:"OTW",offloadDate:null}).where(eq(containers.id,containerId));
+          });
           return res.json({ message: "Container status reversed to OTW (no offload record to clean up)" });
         }
 
@@ -80,6 +87,9 @@ export function registerContainerOffloadRecalcRoutes(app: Express) {
           (offloadRecord.offloadedAt ? new Date(offloadRecord.offloadedAt).toISOString().slice(0, 10) : null);
 
         await db.transaction(async (tx) => {
+          const [locked] = await tx.select().from(containers).where(and(eq(containers.id,containerId),eq(containers.companyId,container.companyId))).for("update");
+          if (!locked || locked.status !== "OFFLOADED") throw new ContainerOffloadLifecycleError("Container changed during reverse",409,"CONTAINER_OFFLOAD_CHANGED");
+          await assertPropertiesLocalReceivingTx(tx,container.companyId,containerId);
           // Fail before any stock or voucher changes when a supplier return
           // still points to this offload. Never break its accounting audit.
           await assertNoLinkedSupplierReturnsTx(tx, container.companyId, offloadRecord.id);
@@ -268,6 +278,7 @@ export function registerContainerOffloadRecalcRoutes(app: Express) {
 
         res.json({ success: true, message: "Container offload reversed successfully" });
       } catch (error: unknown) {
+        if (error instanceof ContainerOffloadLifecycleError) return res.status(error.status).json({code:error.code,message:error.message});
         if (error instanceof OffloadLinkedSupplierReturnError) {
           return res.status(error.status).json({ code: error.code, message: error.message });
         }
