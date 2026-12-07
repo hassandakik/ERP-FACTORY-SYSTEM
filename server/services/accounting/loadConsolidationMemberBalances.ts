@@ -150,8 +150,8 @@ export async function loadConsolidationMemberBalances(input: {
   }
   const balanceByKey = new Map(
     rows
-      .filter((r) => r.accountKind === "ledger" && r.accountId !== null)
-      .map((r) => [`${r.companyId}:${r.accountId}`, r])
+      .filter((r) => (r.accountKind==="ledger"||r.accountKind==="supplier")&&r.accountId!==null)
+      .map(r=>[r.accountKind==="supplier"?`${r.companyId}:supplier:${r.accountId}`:`${r.companyId}:${r.accountId}`,r])
   );
   const paired = pairIntercompanyBalances(
     links.map((account) => ({ ...account, value: Number(account.balance) })),

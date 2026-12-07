@@ -66,9 +66,10 @@ export async function calculateGroupNetPosition(
       allowedCompanyIds,
       async () => {
         const accounts = await loadCompanyIntercompanyAccounts(company, allCompanies, asOfDate);
-        const ids = new Set(accounts.map((account) => account.accountId));
+        const ids = new Set(accounts.filter(a=>a.accountKind!=="supplier").map(a=>a.accountId));
+        const supplierIds=new Set(accounts.filter(a=>a.accountKind==="supplier").map(a=>a.accountId));
         return {
-          snapshot: await calculateErpNetPosition(company.id, asOfDate, useCurrentSnapshot, ids),
+          snapshot: await calculateErpNetPosition(company.id, asOfDate, useCurrentSnapshot, ids,supplierIds),
           intercompanyAccounts: accounts,
         };
       }
@@ -81,10 +82,13 @@ export async function calculateGroupNetPosition(
 
     // An account shown in the company's lines carries the value shown there;
     // one the classifier leaves out (typed Intercompany) its ledger balance.
-    const intercompany = intercompanyAccounts.map((account) => ({
-      ...account,
-      value: snapshot.removedIntercompany.get(account.accountId) ?? round2(Number(account.balance)),
-    }));
+    const intercompany=intercompanyAccounts.map(account=>{
+      const removed=account.accountKind==="supplier"?snapshot.removedSupplierIntercompany.get(account.accountId):snapshot.removedIntercompany.get(account.accountId);
+      const canonical=round2(Number(account.balance));
+      if(account.accountKind==="supplier"&&removed===undefined&&canonical!==0)throw new Error("Enrolled supplier is absent from management net position");
+      if(account.exactPairKey&&removed!==undefined&&round2(removed-canonical)!==0)throw new Error("Enrolled report balance disagrees with canonical balance");
+      return {...account,value:removed??canonical};
+    });
 
     return {
       position: {
@@ -141,7 +145,7 @@ export async function calculateGroupNetPosition(
       differences,
       note:
         "Intercompany balances are eliminated per company pair (inter-company transfers, intercompany POS " +
-        "configuration, parent credit accounts and accounts typed Intercompany): each company's net balance with " +
+        "configuration, reviewed Properties ledger/supplier pairs, parent credit accounts and accounts typed Intercompany): each company's net balance with " +
         "the other is eliminated against the other's net balance with it; any unmatched or mismatched amount is " +
         "shown as an Intercompany difference line for that pair and included in the group totals.",
     },
@@ -173,7 +177,7 @@ export function pairIntercompanyBalances(
   const inGroup = new Set(companies.map((company) => company.id));
   const nameOf = (id: number) => companies.find((company) => company.id === id)?.name ?? `Company ${id}`;
 
-  const sets = new Map<string, { companyIds: number[]; members: IntercompanyValue[] }>();
+  const sets = new Map<string, { companyIds: number[]; members: IntercompanyValue[];exactPairKey?:string;exactPairKind?:string }>();
   const unpaired: IntercompanyValue[] = [];
   for (const account of accounts) {
     const counterparts = account.counterpartyCompanyIds.filter((id) => inGroup.has(id) && id !== account.companyId);
@@ -182,8 +186,9 @@ export function pairIntercompanyBalances(
       continue;
     }
     const companyIds = [...new Set([account.companyId, ...counterparts])].sort((a, b) => a - b);
-    const key = companyIds.join(":");
-    const set = sets.get(key) ?? { companyIds, members: [] };
+    const key=account.exactPairKey??companyIds.join(":");
+    const set=sets.get(key)??{companyIds,members:[],exactPairKey:account.exactPairKey,exactPairKind:account.exactPairKind};
+    if(set.companyIds.join(":")!==companyIds.join(":")||set.exactPairKind!==account.exactPairKind)throw new Error("Conflicting exact reporting pair identity");
     set.members.push(account);
     sets.set(key, set);
   }
@@ -191,7 +196,8 @@ export function pairIntercompanyBalances(
   const pairs: GroupIntercompanyPair[] = [];
   const differences: NetPositionLineItem[] = [];
   let eliminated = 0;
-  const summarize = (companyIds: number[], members: IntercompanyValue[], unpairedAccount: boolean, label: string) => {
+  const summarize = (companyIds: number[], members: IntercompanyValue[], unpairedAccount: boolean, label: string,exactPairKey?:string,exactPairKind?:string) => {
+    if(exactPairKey&&!unpairedAccount&&(members.length!==2||new Set(members.map(m=>m.companyId)).size!==2))throw new Error("Incomplete exact two-company reporting pair");
     // Each company's net balance with the others of the pair, receivable positive.
     const byCompany = companyIds.map((companyId) => ({
       companyId,
@@ -205,12 +211,14 @@ export function pairIntercompanyBalances(
     eliminated = round2(eliminated + matched);
     pairs.push({
       companyIds,
+      ...(exactPairKey?{exactPairKey,exactPairKind}:{}),
       companyNames: companyIds.map(nameOf),
       accounts: members.map((m) => ({
         companyId: m.companyId,
         accountId: m.accountId,
         accountName: m.accountName,
         balance: m.value,
+        ...(m.accountKind?{accountKind:m.accountKind}:{}),
       })),
       byCompany,
       receivables,
@@ -229,8 +237,8 @@ export function pairIntercompanyBalances(
     }
   };
 
-  for (const { companyIds, members } of sets.values()) {
-    summarize(companyIds, members, false, `${INTERCOMPANY_DIFFERENCE_LABEL}: ${companyIds.map(nameOf).join(" ↔ ")}`);
+  for (const { companyIds,members,exactPairKey,exactPairKind } of sets.values()) {
+    summarize(companyIds,members,false,`${INTERCOMPANY_DIFFERENCE_LABEL}: ${companyIds.map(nameOf).join(" ↔ ")}${exactPairKind?" — "+exactPairKind:""}`,exactPairKey,exactPairKind);
   }
   for (const account of unpaired) {
     const outside = account.counterpartyCompanyIds.filter((id) => !inGroup.has(id));
@@ -242,7 +250,7 @@ export function pairIntercompanyBalances(
       [account.companyId],
       [account],
       true,
-      `${INTERCOMPANY_DIFFERENCE_LABEL}: ${nameOf(account.companyId)} — ${account.accountName} (${reason})`
+      `${INTERCOMPANY_DIFFERENCE_LABEL}: ${nameOf(account.companyId)} — ${account.accountName} (${reason})`,account.exactPairKey,account.exactPairKind
     );
   }
   return { pairs, differences, eliminated };

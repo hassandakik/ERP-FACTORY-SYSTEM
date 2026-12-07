@@ -26,13 +26,15 @@ function toLineItem(account: unknown, side: "forUs" | "onUs"): NetPositionLineIt
 interface ErpNetPositionWithIntercompany extends NetPositionSnapshot {
   /** Signed values (What We Have positive) of the intercompany accounts removed from the lines, by id. */
   removedIntercompany: Map<number, number>;
+  removedSupplierIntercompany: Map<number, number>;
 }
 
 export async function calculateErpNetPosition(
   companyId: number,
   asOfDate: string,
   useCurrentSnapshot: boolean,
-  intercompanyIds: ReadonlySet<number>
+  intercompanyIds: ReadonlySet<number>,
+  supplierIntercompanyIds:ReadonlySet<number>=new Set()
 ): Promise<ErpNetPositionWithIntercompany> {
   let responseBody: unknown = null;
   let statusCode = 200;
@@ -72,17 +74,15 @@ export async function calculateErpNetPosition(
   // by name or code.
   const isIntercompany = (account: unknown) => {
     const row = asRecord(account);
+    if(row.partyKind==="supplier")return Number.isSafeInteger(Number(row.partyId))&&supplierIntercompanyIds.has(Number(row.partyId));
     const id = Number(row.id);
-    return row.bankAccountId == null && Number.isInteger(id) && intercompanyIds.has(id);
+    return row.bankAccountId == null && row.partyKind!=="supplier"&&Number.isInteger(id) && intercompanyIds.has(id);
   };
-  const removedIntercompany = new Map<number, number>();
-  for (const account of rawForUsAccounts.filter(isIntercompany)) {
-    const id = Number(asRecord(account).id);
-    removedIntercompany.set(id, round2((removedIntercompany.get(id) ?? 0) + accountValue(account)));
-  }
-  for (const account of rawOnUsAccounts.filter(isIntercompany)) {
-    const id = Number(asRecord(account).id);
-    removedIntercompany.set(id, round2((removedIntercompany.get(id) ?? 0) - accountValue(account)));
+  const removedIntercompany=new Map<number,number>(),removedSupplierIntercompany=new Map<number,number>();
+  for(const [accounts,sign] of [[rawForUsAccounts,1],[rawOnUsAccounts,-1]] as const)for(const account of accounts.filter(isIntercompany)){
+    const row=asRecord(account),supplier=row.partyKind==="supplier",map=supplier?removedSupplierIntercompany:removedIntercompany;
+    const id=Number(supplier?row.partyId:row.id);
+    map.set(id,round2((map.get(id)??0)+sign*accountValue(account)));
   }
   const excludedForUsTotal = round2(
     rawForUsAccounts.filter(isIntercompany).reduce((sum, account) => sum + accountValue(account), 0)
@@ -103,7 +103,7 @@ export async function calculateErpNetPosition(
     netPositionLabel: netPosition >= 0 ? "We have more than we owe" : "We owe more than we have",
     forUsLines: forUsAccounts.map((account) => toLineItem(account, "forUs")),
     onUsLines: onUsAccounts.map((account) => toLineItem(account, "onUs")),
-    removedIntercompany,
+    removedIntercompany,removedSupplierIntercompany,
   };
 }
 
