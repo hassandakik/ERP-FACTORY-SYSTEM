@@ -11,6 +11,7 @@ import { FxHistoryDialog } from "@/components/netposition/FxHistoryDialog";
 import { useNetProfitDetailsState } from "./useNetProfitDetailsState";
 import { NetProfitDetailsPageHeaderSection, NetProfitDetailsSection } from "./NetProfitDetailsPageHeaderSection";
 import { NetProfitFormulaCard } from "./NetProfitFormulaCard";
+import { ErpCustomNetPositionView } from "./netprofitdetails/ErpCustomNetPositionView";
 
 function useNetProfitReportAccess() {
   const { selectedCompany } = useCompany();
@@ -192,6 +193,15 @@ export default function NetProfitDetails() {
           orderActions={orderActions}
         />
       </div>
+
+      {selectedCompany?.id != null && !window.location.pathname.startsWith("/properties") && (
+        <ErpCustomNetPositionView
+          key={selectedCompany.id}
+          companyId={selectedCompany.id}
+          data={data}
+          formatAmount={formatAmount}
+        />
+      )}
 
       {fxHistorySide && data && (
         <FxHistoryDialog
