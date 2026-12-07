@@ -402,3 +402,22 @@ describe("consolidatedAccountingReport eliminations", () => {
     expect(report.totals.unmatchedIntercompanyUsd).toBe("23.00");
   });
 });
+
+
+describe("enrolled Properties typed reporting pairs",()=>{
+  it("preserves distinct pair residuals and does not apply supplier eliminations to a same-number ledger",async()=>{
+    h.balances.set(1,[row({id:20,closing:100}),row({id:21,closing:-50,accountType:"Liability"})]);
+    h.balances.set(2,[row({id:30,kind:"supplier",closing:-90}),row({id:30,closing:40})]);
+    const exact=(companyId:number,id:number,balance:string,counterparty:number,kind:"ledger"|"supplier",pairKey:string,pairKind:string)=>({...link(companyId,id,balance,[counterparty]),accountKind:kind,exactPairKey:pairKey,exactPairKind:pairKind});
+    h.links.set(1,[exact(1,20,"100",2,"ledger","cutover:1","resale"),exact(1,21,"-50",2,"ledger","cutover:2","migration-clearing")]);
+    h.links.set(2,[exact(2,30,"-90",1,"supplier","cutover:1","resale"),exact(2,30,"40",1,"ledger","cutover:2","migration-clearing")]);
+    const report=await run([1,2]);
+    expect(report.pairs).toHaveLength(2);
+    expect(report.totals.unmatchedIntercompanyUsd).toBe("20.00");
+    expect(report.pairs.find(p=>p.exactPairKey==="cutover:1")).toMatchObject({differenceUsd:"10.00",appliedUsd:"90.00"});
+    expect(report.pairs.find(p=>p.exactPairKey==="cutover:2")).toMatchObject({differenceUsd:"-10.00",appliedUsd:"40.00"});
+    expect(report.rows.find(r=>r.companyId===2&&r.accountKind==="supplier"&&r.accountId===30)).toMatchObject({eliminationUsd:"90.00",adjustedUsd:"0.00"});
+    expect(report.rows.find(r=>r.companyId===2&&r.accountKind==="ledger"&&r.accountId===30)).toMatchObject({eliminationUsd:"-40.00",adjustedUsd:"0.00"});
+    expect(report.eliminations.find(e=>e.exactPairKey==="cutover:1")).toMatchObject({debitAccountKind:"supplier",posted:false});
+  });
+});

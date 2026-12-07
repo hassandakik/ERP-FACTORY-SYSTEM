@@ -60,8 +60,8 @@ export function buildConsolidationEliminations({
         return { ...a, row, signed: decimal(row?.bookedUsd ?? a.balance) };
       });
       if (entries.some((a) => !a.row || a.row.financialClass === "unknown"))
-        reason = "Paired account is not a resolvable canonical financial row";
-      else if (entries.some((a) => absolute(a.signed.minus(a.balance)).gt("0.01")))
+        reason = pair.exactPairKey?"Paired account is not a resolvable canonical financial row":"Paired account is not a resolvable ledger financial row";
+      else if (entries.some((a) => absolute(a.signed.minus(a.balance)).gt(pair.exactPairKey?"0":"0.01")))
         reason = "Group linked-account balance disagrees with the canonical trial balance";
       else if (
         pair.companyIds.some((id) => {
@@ -95,7 +95,7 @@ export function buildConsolidationEliminations({
               creditCompanyId: debit.companyId,
               creditAccountId: debit.accountId,
               amountUsd: money(amount),
-              narrative: `Consolidation-only: Dr intercompany payable ${credit.companyId}/${credit.accountKind??"ledger"}/${credit.accountId}, Cr intercompany receivable ${debit.companyId}/${debit.accountKind??"ledger"}/${debit.accountId}`,
+              narrative: `Consolidation-only: Dr intercompany payable ${credit.companyId}/${pair.exactPairKey?(credit.accountKind??"ledger")+"/":""}${credit.accountId}, Cr intercompany receivable ${debit.companyId}/${pair.exactPairKey?(debit.accountKind??"ledger")+"/":""}${debit.accountId}`,
               kind: "intercompany_balance",
               posted: false,
             });
