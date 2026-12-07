@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildMigrationVoucherPlan,
+  canRetainDeletedDestinationVoucher,
   migrationClearingAmounts,
   migrationDestinationTotal,
   type MigrationEntryLike,
@@ -68,5 +69,16 @@ describe("balanced account migration voucher planning", () => {
       expect(plan.isExclusive).toBe(false);
       expect(migrationClearingAmounts(plan)).toEqual({ debitAmount: "20.00", creditAmount: "0.00" });
     }
+  });
+});
+
+describe("legacy deleted destination voucher history", () => {
+  it("retains a deleted voucher already owned by the destination", () => {
+    expect(canRetainDeletedDestinationVoucher({ companyId: 13, deletedAt: new Date("2026-06-29") }, 13)).toBe(true);
+  });
+
+  it("does not allow live destination history or history owned by a third company", () => {
+    expect(canRetainDeletedDestinationVoucher({ companyId: 13, deletedAt: null }, 13)).toBe(false);
+    expect(canRetainDeletedDestinationVoucher({ companyId: 8, deletedAt: new Date("2026-06-29") }, 13)).toBe(false);
   });
 });
