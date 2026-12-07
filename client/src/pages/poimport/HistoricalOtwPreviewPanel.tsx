@@ -12,8 +12,9 @@ type Preview={digest:string;data:{
   rows:Array<{containerId:number;destinationCompanyId:number;containerNumber:string|null;originalPoIds:number[];originalPoNumber:string|null;sourcePoNumber:string|null;cost:{landed:string}|null;
     capitalization:{mode:string;purchaseVoucherId:number;gitVoucherId:number|null}|null;
     periodicEvidence?:{purchaseVoucherId:number;supplierCredit:string;freightCredit:string;parentVoucherId?:number;parentReceivableAccountId?:number;needsExplicitParentProof?:boolean;localCorrectionVoucherIds?:number[]}|null;
+    parentProofProposal?:{voucherId:number;receivableAccountId:number;localCorrectionVoucherIds?:number[]}|null;
     stock:Array<{propertiesStockItemId:number|null;historicalNameDiffers?:boolean;erpStockItemId:number;originalCode?:string;originalMasterName?:string;code:string;name:string;uom:string}>;heldReasons:string[]}>;
-  readyContainerIds:number[];landedTotal:string;markup:string;postingAuthorized:false;
+  readyContainerIds:number[];groupHeldReasons:string[];heldSupplierIds:number[];landedTotal:string;markup:string;postingAuthorized:false;
 }};
 
 export function HistoricalOtwPreviewPanel(props:{companyId:number;erpCompanyId:number;asOf:string;baselineDigest:string;
@@ -22,6 +23,7 @@ export function HistoricalOtwPreviewPanel(props:{companyId:number;erpCompanyId:n
   const [fullGroup,setFullGroup]=useState(false);
   const [preserveStock,setPreserveStock]=useState(false);
   const [preservePo,setPreservePo]=useState(false);
+  const [parentReview,setParentReview]=useState("");
   const [evidence,setEvidence]=useState<Record<number,string>>({});
   const [commonEvidence,setCommonEvidence]=useState("");
   const [parentProof,setParentProof]=useState<Record<number,{voucherId:string;receivableAccountId:string;evidence:string;localCorrectionVoucherIds:string}>>({});
@@ -54,6 +56,7 @@ export function HistoricalOtwPreviewPanel(props:{companyId:number;erpCompanyId:n
         erpCompanyId:props.erpCompanyId,asOf:props.asOf,postingDate:props.asOf,baselineDigest:props.baselineDigest,
         reason:props.reason,mappings:props.mappings,containerIds:chosen,fullGroup,confirmations,stockMappings:reviewed,
         ...(preserveStock?{stockIdentityMode:"preserve-original-identities"}:{}),...(preservePo?{sourcePoNumberMode:"preserve-original-identities"}:{}),
+        ...(parentReview.trim()?{matchedParentEvidenceReview:parentReview.trim()}:{}),
       });
       const result=await res.json() as Preview;
       if(result.data.propertiesCompanyId!==props.companyId||result.data.erpCompanyId!==props.erpCompanyId||
@@ -82,6 +85,7 @@ export function HistoricalOtwPreviewPanel(props:{companyId:number;erpCompanyId:n
       <Button variant="outline" type="button" disabled={run.isPending||!chosen.length||commonEvidence.trim().length<8}
         onClick={()=>{setEvidence(old=>({...old,...Object.fromEntries(chosen.map(id=>[id,commonEvidence.trim()]))}));setPreview(null);}}>Apply evidence to selected</Button>
     </div>
+    <label className="block text-sm">Explicit review of exact original parent evidence (optional; only after reviewing the Phase 2 journal download and the proposed matches below)<input className="block w-full rounded border bg-background p-2" value={parentReview} maxLength={2000} disabled={run.isPending} onChange={e=>{setParentReview(e.target.value);setPreview(null);}}/></label>
     <div className="overflow-x-auto">
       <Table><TableHeader><TableRow>{["Select","Container","Original company","Scope","Original landed USD","Invoice/cost evidence","Reviewed parent journal (if needed)"].map(label=><TableHead key={label}>{label}</TableHead>)}</TableRow></TableHeader>
         <TableBody>{pageRows.map(c=><TableRow key={c.containerId}>
@@ -106,16 +110,17 @@ export function HistoricalOtwPreviewPanel(props:{companyId:number;erpCompanyId:n
     <div className="flex gap-2 flex-wrap items-center">
       <Button type="button" variant="outline" disabled={run.isPending||page===0} onClick={()=>setPage(p=>p-1)}>Previous</Button>
       <Button type="button" variant="outline" disabled={run.isPending||(page+1)*50>=rows.length} onClick={()=>setPage(p=>p+1)}>Next</Button>
-      <Button type="button" disabled={run.isPending||!chosen.length||invalid} onClick={()=>run.mutate()}>{run.isPending?"Verifying original POs…":"Preview OTW resale"}</Button>
+      <Button type="button" disabled={run.isPending||!chosen.length||invalid||(parentReview.trim().length>0&&parentReview.trim().length<8)} onClick={()=>run.mutate()}>{run.isPending?"Verifying original POs…":"Preview OTW resale"}</Button>
     </div>
     {error&&<p role="alert" className="text-destructive text-sm">{error}</p>}
     {preview&&<>
       <p className="text-sm">Eligible for rehearsal: {preview.data.readyContainerIds.length} · Held: {preview.data.rows.length-preview.data.readyContainerIds.length} · Total landed cost USD {preview.data.landedTotal} · Markup 0</p>
+      {preview.data.groupHeldReasons.length>0&&<p className="text-sm text-destructive">Full-group hold: {preview.data.groupHeldReasons.join("; ")}. Supplier IDs: {preview.data.heldSupplierIds.join(", ")}</p>}
       <p className="break-all text-xs text-muted-foreground">Plan SHA-256: {preview.digest}</p>
       <div className="overflow-x-auto"><Table><TableHeader><TableRow>{["Container","Original company","Original PO IDs","Original accounting","Landed cost","Stock mapping","Review"].map(s=><TableHead key={s}>{s}</TableHead>)}</TableRow></TableHeader>
         <TableBody>{preview.data.rows.map(row=><TableRow key={row.containerId}>
           <TableCell>{row.containerNumber??row.containerId}</TableCell><TableCell>{row.destinationCompanyId}</TableCell><TableCell>{row.originalPoIds.join(", ")}<p className="text-xs">{row.originalPoNumber}{row.sourcePoNumber!==row.originalPoNumber?" → "+row.sourcePoNumber:""}</p></TableCell>
-          <TableCell>{row.capitalization?row.capitalization.mode+" / #"+row.capitalization.purchaseVoucherId:row.periodicEvidence?`Periodic voucher #${row.periodicEvidence.purchaseVoucherId}; supplier ${row.periodicEvidence.supplierCredit}; freight ${row.periodicEvidence.freightCredit} (periodic rehearsal)`:"Unresolved"}{row.periodicEvidence?.parentVoucherId&&<p className="text-xs">Parent voucher #{row.periodicEvidence.parentVoucherId}; receivable #{row.periodicEvidence.parentReceivableAccountId}{row.periodicEvidence.needsExplicitParentProof?" — review required":""}{row.periodicEvidence.localCorrectionVoucherIds?.length?"; existing corrections "+row.periodicEvidence.localCorrectionVoucherIds.join(", "):""}</p>}</TableCell>
+          <TableCell>{row.capitalization?row.capitalization.mode+" / #"+row.capitalization.purchaseVoucherId:row.periodicEvidence?`Periodic voucher #${row.periodicEvidence.purchaseVoucherId}; supplier ${row.periodicEvidence.supplierCredit}; freight ${row.periodicEvidence.freightCredit} (periodic rehearsal)`:"Unresolved"}{row.periodicEvidence?.parentVoucherId&&<p className="text-xs">Parent voucher #{row.periodicEvidence.parentVoucherId}; receivable #{row.periodicEvidence.parentReceivableAccountId}{row.periodicEvidence.needsExplicitParentProof?" — review required":""}{row.periodicEvidence.localCorrectionVoucherIds?.length?"; existing corrections "+row.periodicEvidence.localCorrectionVoucherIds.join(", "):""}</p>}{row.parentProofProposal&&<p className="text-xs">Evidence candidate #{row.parentProofProposal.voucherId} / account #{row.parentProofProposal.receivableAccountId}{row.parentProofProposal.localCorrectionVoucherIds?.length?"; corrections "+row.parentProofProposal.localCorrectionVoucherIds.join(", "):""}</p>}</TableCell>
           <TableCell>{row.cost?.landed??"—"}</TableCell><TableCell>{row.stock.filter(s=>s.propertiesStockItemId===null).length} new / {row.stock.length} original lines · {row.stock.filter(s=>s.historicalNameDiffers).length} historical descriptions preserved</TableCell>
           <TableCell>{row.heldReasons.length?row.heldReasons.join("; "):"Eligible for isolated rehearsal only"}</TableCell>
         </TableRow>)}</TableBody></Table></div>

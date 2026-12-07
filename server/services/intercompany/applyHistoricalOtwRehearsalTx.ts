@@ -75,7 +75,7 @@ export async function applyHistoricalOtwRehearsalTx(tx:DbTransaction,baseline:Cu
   const prior=await previouslyTransferredSupplierIds(tx,baseline.data.documents.supplierMasters.filter(s=>s.companyId===erp).map(s=>s.id));
   const previousContainers=await previouslyConvertedContainerIds(tx,request.containerIds);
   const plan=prepareHistoricalOtwPlan(baseline,request,prior,previousContainers);
-  if(plan.digest!==expectedPlanDigest||plan.data.readyContainerIds.length!==request.containerIds.length)throw new Error("Historical OTW plan is stale or contains held containers");
+  if(plan.digest!==expectedPlanDigest||plan.data.groupHeldReasons.length||plan.data.readyContainerIds.length!==request.containerIds.length)throw new Error("Historical OTW plan is stale or contains held containers");
   const supplierPlan=prepareSupplierTransferPlan(baseline,request,prior);
   if(supplierPlan.digest!==plan.data.supplierPlanDigest)throw new Error("Supplier plan changed");
   const supplierIds=plan.data.supplierIdsToTransfer;

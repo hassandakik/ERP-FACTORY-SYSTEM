@@ -46,6 +46,7 @@ const otwPreviewInput = {
     fullGroup:z.boolean().optional(),
     stockIdentityMode:z.literal("preserve-original-identities").optional(),
     sourcePoNumberMode:z.literal("preserve-original-identities").optional(),
+    matchedParentEvidenceReview:z.string().trim().min(8).max(2000).optional(),
     stockMappings:z.array(z.discriminatedUnion("action",[
       z.strictObject({sourceStockItemId:id,action:z.literal("existing"),targetStockItemId:id,evidence:z.string().trim().min(8).max(2000)}),
       z.strictObject({sourceStockItemId:id,action:z.literal("create"),code:z.string().trim().min(1).max(50),name:z.string().trim().min(1).max(500),evidence:z.string().trim().min(8).max(2000)}),

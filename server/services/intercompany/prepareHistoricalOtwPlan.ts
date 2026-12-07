@@ -4,6 +4,7 @@ import { historicalStockAssignments,groupHistoricalStockConflicts,preserveOrigin
 import { verifyOriginalOtwCapitalization } from "./historicalOtwCapitalization";
 import { verifyLegacyPeriodicPurchase,verifyLegacySubsidiaryPurchase,type HistoricalParentProof } from "./historicalPeriodicPurchaseEvidence";
 import { lineTotal } from "./tradeRevisionMath";
+import { exactContainerToken } from "./phase2ReviewEvidence";
 import { planHistoricalSourcePoNumbers } from "./historicalSourcePoNumbers";
 import { selectHistoricalGroupScope } from "./historicalLifecyclePolicy";
 
@@ -12,11 +13,13 @@ export type HistoricalOtwRequest=SupplierTransferRequest&{
   fullGroup?:boolean;
   stockIdentityMode?:"preserve-original-identities";
   sourcePoNumberMode?:"preserve-original-identities";
+  matchedParentEvidenceReview?:string;
   stockMappings?:HistoricalStockOverride[];
   confirmations:Array<{containerId:number;cost:string;evidence:string;parentProof?:HistoricalParentProof}>;
 };
 const chargeKeys=["freight","surcharge","fumigation","documentCharges","discount","otherCharges"] as const;
 type Docs=CutoverBaseline["data"]["documents"];
+type Phase2Parent=CutoverBaseline["data"]["phase2Review"]["parentReview"][number];
 
 export function exactHistoricalPoCost(po:Pick<Docs["pos"][number],"itemsTotal"|typeof chargeKeys[number]>){
   const goods=exactAmount(po.itemsTotal??"0");
@@ -31,10 +34,38 @@ export function exactHistoricalPoCost(po:Pick<Docs["pos"][number],"itemsTotal"|t
   return {goods:goods.toFixed(2),charges:charges.toFixed(2),landed:total.toFixed(2)};
 }
 
+/** Candidate selection only; the accounting verifier still independently
+ * checks the exact original purchase, parent journal and correction legs.
+ * A reused PO reference is not an identity without the actual container. */
+export function historicalParentProofProposal(d:Docs,po:Docs["pos"][number],row:Phase2Parent|undefined,former:number,landed:string,asOf:string,review:string):HistoricalParentProof|null{
+  if(!row||row.status==="held"||row.poId!==po.id||row.companyId!==po.companyId||row.originalParentCompanyId!==former||
+    row.parentVoucherId===null||row.parentReceivableAccountId===null||row.candidates.length!==1||
+    !row.candidates[0].containerEvidence||row.landed!==landed)return null;
+  const base={voucherId:row.parentVoucherId,receivableAccountId:row.parentReceivableAccountId,evidence:review};
+  if(!row.localCorrectionReviewRequired){
+    try{verifyLegacySubsidiaryPurchase(d,po,former,landed,asOf,base,row);return base;}catch{return null;}
+  }
+  if(!row.containerNumber)return null;
+  const token=row.containerNumber;
+  const journals=d.voucherRows.filter(v=>v.companyId===po.companyId&&v.voucherType==="Journal"&&v.currency==="USD"&&!v.deletedAt&&!v.optional&&
+    (v.effectiveDate??v.voucherDate)<=asOf&&(exactContainerToken(v.description,token)||
+      d.entries.some(e=>e.voucherId===v.id&&e.companyId===po.companyId&&exactContainerToken(e.narration,token))));
+  if(journals.length>40)return null;
+  const valid:HistoricalParentProof[]=[];
+  for(let i=0;i<journals.length;i++)for(let j=i+1;j<journals.length;j++){
+    const candidate={...base,localCorrectionVoucherIds:[journals[i].id,journals[j].id]};
+    try{const proof=verifyLegacySubsidiaryPurchase(d,po,former,landed,asOf,candidate,row);
+      valid.push({...candidate,localCorrectionVoucherIds:proof.localCorrectionVoucherIds});}catch{continue;}
+  }
+  return valid.length===1?valid[0]:null;
+}
+
 export function prepareHistoricalOtwPlan(baseline:CutoverBaseline,request:HistoricalOtwRequest,priorSupplierIds:readonly number[]=[],priorContainerIds:readonly number[]=[]){
   if(baseline.digest!==request.baselineDigest)throw new Error("Stale OTW baseline");
   if(!validCutoverDate(request.postingDate)||request.postingDate!==baseline.data.asOf)throw new Error("Posting date differs from reviewed baseline");
   const data=baseline.data,d=data.documents,erp=data.erpCompanyId,properties=data.propertiesCompanyId;
+  const matchedParentReview=request.matchedParentEvidenceReview?.trim();
+  if(request.matchedParentEvidenceReview!==undefined&&(!matchedParentReview||matchedParentReview.length<8||matchedParentReview.length>2000))throw new Error("Document the explicit review of original parent evidence");
   const ids=[...new Set(request.containerIds)].sort((a,b)=>a-b);
   if(!ids.length||ids.length!==request.containerIds.length||ids.length>200||ids.some(id=>!Number.isSafeInteger(id)||id<=0))throw new Error("Choose 1–200 distinct canonical containers");
   const confirmations=new Map(request.confirmations.map(c=>[c.containerId,c]));
@@ -67,7 +98,8 @@ export function prepareHistoricalOtwPlan(baseline:CutoverBaseline,request:Histor
     const policy=pair.length===1?pair[0]:null;
     const pos=d.pos.filter(p=>p.containerId===containerId);
     const po=pos.length===1?pos[0]:null;
-    const confirmation=confirmations.get(containerId);
+    let confirmation=confirmations.get(containerId);
+    let parentProofProposal:HistoricalParentProof|null=null;
     let cost:ReturnType<typeof exactHistoricalPoCost>|null=null;
     let capitalization:ReturnType<typeof verifyOriginalOtwCapitalization>|null=null;
     let stock:HistoricalStockAssignment[]=[];
@@ -98,6 +130,9 @@ export function prepareHistoricalOtwPlan(baseline:CutoverBaseline,request:Histor
       if(!sourceNumbers.has(po.id)&&d.pos.some(p=>p.companyId===properties&&p.poNumber===po.poNumber))reasons.push("original-po-number-collision");
       try{
         cost=exactHistoricalPoCost(po);
+        if(child){parentProofProposal=historicalParentProofProposal(d,po,phase2Parents.get(po.id),erp,cost.landed,request.postingDate,"Unapproved original parent and container-specific accounting evidence");
+          if(confirmation&&!confirmation.parentProof&&matchedParentReview&&parentProofProposal)confirmation={...confirmation,parentProof:{...parentProofProposal,evidence:matchedParentReview}};
+          if(confirmation?.parentProof?.localCorrectionVoucherIds?.length&&(!parentProofProposal||parentProofProposal.localCorrectionVoucherIds?.slice().sort((a,b)=>a-b).join(",")!==confirmation.parentProof.localCorrectionVoucherIds.slice().sort((a,b)=>a-b).join(",")))throw new Error("Reviewed local correction journals must match the unique original container-specific correction chain");}
         const lines=d.lines.filter(l=>l.line.poId===po.id);
         if(!lines.length||lines.some(({line})=>line.nativeRate!==null||line.nativeLineTotal!==null||
           !lineTotal(line.quantity,line.rate).eq(exactAmount(line.lineTotal))))throw new Error("Original PO line totals do not reconcile");
@@ -140,7 +175,7 @@ export function prepareHistoricalOtwPlan(baseline:CutoverBaseline,request:Histor
     }
     return {containerId,destinationCompanyId:destination,containerNumber:c?.containerNumber??null,originalPoIds:pos.map(p=>p.id),originalSupplierId:po?.supplierId??null,
       originalPoNumber:po?.poNumber??null,sourcePoNumber:po?(sourceNumbers.get(po.id)??po.poNumber):null,policyId:policy?.id??null,policyVersion:policy?.version??null,cost,capitalization,periodicEvidence,stock,
-      confirmation:confirmation?{...confirmation,evidence:confirmation.evidence.trim()}:null,heldReasons:[...new Set(reasons)].sort()};
+      parentProofProposal,confirmation:confirmation?{...confirmation,evidence:confirmation.evidence.trim()}:null,heldReasons:[...new Set(reasons)].sort()};
   });
   // Check the entire selected set before creating any new source article or PO.
   const stockConflicts=new Set(groupHistoricalStockConflicts(rows.flatMap(row=>row.stock)));
@@ -162,8 +197,10 @@ export function prepareHistoricalOtwPlan(baseline:CutoverBaseline,request:Histor
   const fullGroup=request.fullGroup===true;
   const requiredContainers=data.analysis.historicalOtwGroupPreflight.rows.filter(r=>!r.historyOnly&&!r.alreadyLinked).map(r=>r.containerId);
   const requiredSuppliers=d.supplierMasters.filter(s=>s.companyId===erp&&!s.deleted&&!data.analysis.internalSupplierIds.includes(s.id)).map(s=>s.id);
-  const supplierIdsToTransfer=selectHistoricalGroupScope({fullGroup,selectedContainerIds:ids,requiredContainerIds:requiredContainers,selectedPoSupplierIds:ready.map(r=>r.originalSupplierId!),requiredSupplierIds:requiredSuppliers,readySupplierIds:supplierPlan.data.readySupplierIds});
-  const result={version:"historical-otw-v5",fullGroup,stockIdentityMode:request.stockIdentityMode??"exact",sourcePoNumberMode:request.sourcePoNumberMode??"exact",supplierIdsToTransfer,baselineDigest:baseline.digest,supplierPlanDigest:supplierPlan.digest,
+  let supplierIdsToTransfer:number[]=[];const groupHeldReasons:string[]=[];
+  try{supplierIdsToTransfer=selectHistoricalGroupScope({fullGroup,selectedContainerIds:ids,requiredContainerIds:requiredContainers,selectedPoSupplierIds:ready.map(r=>r.originalSupplierId!),requiredSupplierIds:requiredSuppliers,readySupplierIds:supplierPlan.data.readySupplierIds});}catch(error){groupHeldReasons.push(error instanceof Error?error.message:"Full group scope unresolved");}
+  const heldSupplierIds=fullGroup?requiredSuppliers.filter(id=>!supplierPlan.data.readySupplierIds.includes(id)):[];
+  const result={version:"historical-otw-v6",fullGroup,groupHeldReasons,heldSupplierIds,stockIdentityMode:request.stockIdentityMode??"exact",sourcePoNumberMode:request.sourcePoNumberMode??"exact",supplierIdsToTransfer,baselineDigest:baseline.digest,supplierPlanDigest:supplierPlan.digest,
     erpCompanyId:erp,propertiesCompanyId:properties,postingDate:request.postingDate,reason:request.reason.trim(),
     rows,readyContainerIds:ready.map(r=>r.containerId),landedTotal:total,markup:"0.00",
     postingAuthorized:false,requiresSupplierCentralization:true,clearingRemainderRequiresReview:true};
