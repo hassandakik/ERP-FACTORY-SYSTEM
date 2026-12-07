@@ -166,7 +166,7 @@ export async function applyHistoricalOtwRehearsalTx(tx:DbTransaction,baseline:Cu
     await assertTransactionCompanyScope(tx,properties);
     const manifest={version:"historical-po-source-manifest-v1",baselineDigest:baseline.digest,planDigest:plan.digest,container:old.physical,
       originalPo:old.po,originalLines:old.originalLines,capitalization:row.capitalization,periodicEvidence:row.periodicEvidence,stockMapping:row.stock,
-      confirmedLandedCost:cost,chargeEvidence:row.confirmation.evidence,supplierHistoryDigest:mapped.historyDigest,
+      confirmedLandedCost:cost,chargeEvidence:row.confirmation.evidence,parentProof:row.confirmation.parentProof??null,supplierHistoryDigest:mapped.historyDigest,
       sourcePoId:sourcePo.id,destinationPoId:destinationPo.id,lineLinks:links,postedVoucherIds};
     const manifestDigest=auditDigest(manifest);
     const [batch]=await tx.insert(intercompanyImportBatches).values({sourceCompanyId:properties,originKind:"historical-po",

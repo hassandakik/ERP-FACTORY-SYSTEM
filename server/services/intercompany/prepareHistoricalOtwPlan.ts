@@ -136,10 +136,13 @@ export function prepareHistoricalOtwPlan(baseline:CutoverBaseline,request:Histor
   });
   // Check the entire selected set before creating any new source article or PO.
   const stockConflicts=new Set(groupHistoricalStockConflicts(rows.flatMap(row=>row.stock)));
+  const correctionCounts=new Map<number,number>();
+  for(const row of rows)if(row.periodicEvidence?.mode==="legacy-subsidiary-periodic")for(const id of row.periodicEvidence.localCorrectionVoucherIds)correctionCounts.set(id,(correctionCounts.get(id)??0)+1);
   const numberCounts=new Map<string,number>();
   for(const row of rows)if(row.originalPoNumber!==null)
     numberCounts.set(row.originalPoNumber,(numberCounts.get(row.originalPoNumber)??0)+1);
   for(const row of rows){
+    if(row.periodicEvidence?.mode==="legacy-subsidiary-periodic"&&row.periodicEvidence.localCorrectionVoucherIds.some(id=>(correctionCounts.get(id)??0)>1))row.heldReasons.push("shared-historical-correction-journal");
     if(row.stock.some(a=>stockConflicts.has(a.erpStockItemId)))row.heldReasons.push("group-stock-identity-conflict");
     if(row.originalPoNumber!==null&&(numberCounts.get(row.originalPoNumber)??0)>1)row.heldReasons.push("group-source-po-number-collision");
     row.heldReasons.sort();

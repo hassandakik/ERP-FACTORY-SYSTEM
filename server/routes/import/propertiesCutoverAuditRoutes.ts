@@ -41,7 +41,7 @@ const otwPreviewInput = {
     confirmations: z.array(z.strictObject({
       containerId:id,cost:z.string().regex(/^\d+(?:\.\d{1,2})?$/).max(24),
       evidence:z.string().trim().min(8).max(2000),
-      parentProof:z.strictObject({voucherId:id,receivableAccountId:id,evidence:z.string().trim().min(8).max(2000)}).optional(),
+      parentProof:z.strictObject({voucherId:id,receivableAccountId:id,evidence:z.string().trim().min(8).max(2000),localCorrectionVoucherIds:z.array(id).length(2).optional()}).optional(),
     })).max(200),
   }).strict(),
 } satisfies RequestSchemas;

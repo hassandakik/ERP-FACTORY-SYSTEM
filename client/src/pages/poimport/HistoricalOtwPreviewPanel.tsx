@@ -11,7 +11,7 @@ type Preview={digest:string;data:{
   propertiesCompanyId:number;erpCompanyId:number;baselineDigest:string;supplierPlanDigest:string;
   rows:Array<{containerId:number;destinationCompanyId:number;containerNumber:string|null;originalPoIds:number[];originalPoNumber:string|null;cost:{landed:string}|null;
     capitalization:{mode:string;purchaseVoucherId:number;gitVoucherId:number|null}|null;
-    periodicEvidence?:{purchaseVoucherId:number;supplierCredit:string;freightCredit:string;parentVoucherId?:number;parentReceivableAccountId?:number;needsExplicitParentProof?:boolean}|null;
+    periodicEvidence?:{purchaseVoucherId:number;supplierCredit:string;freightCredit:string;parentVoucherId?:number;parentReceivableAccountId?:number;needsExplicitParentProof?:boolean;localCorrectionVoucherIds?:number[]}|null;
     stock:Array<{propertiesStockItemId:number|null;historicalNameDiffers?:boolean;erpStockItemId:number;originalCode?:string;originalMasterName?:string;code:string;name:string;uom:string}>;heldReasons:string[]}>;
   readyContainerIds:number[];landedTotal:string;markup:string;postingAuthorized:false;
 }};
@@ -21,10 +21,10 @@ export function HistoricalOtwPreviewPanel(props:{companyId:number;erpCompanyId:n
   const [chosen,setChosen]=useState<number[]>([]);
   const [evidence,setEvidence]=useState<Record<number,string>>({});
   const [commonEvidence,setCommonEvidence]=useState("");
-  const [parentProof,setParentProof]=useState<Record<number,{voucherId:string;receivableAccountId:string;evidence:string}>>({});
+  const [parentProof,setParentProof]=useState<Record<number,{voucherId:string;receivableAccountId:string;evidence:string;localCorrectionVoucherIds:string}>>({});
   const [stockMappings,setStockMappings]=useState("[]");
-  const updateParent=(id:number,key:"voucherId"|"receivableAccountId"|"evidence",value:string)=>{
-    setParentProof(old=>({...old,[id]:{...(old[id]??{voucherId:"",receivableAccountId:"",evidence:""}),[key]:value}}));
+  const updateParent=(id:number,key:"voucherId"|"receivableAccountId"|"evidence"|"localCorrectionVoucherIds",value:string)=>{
+    setParentProof(old=>({...old,[id]:{...(old[id]??{voucherId:"",receivableAccountId:"",evidence:"",localCorrectionVoucherIds:""}),[key]:value}}));
     setPreview(null);
   };
   const [page,setPage]=useState(0);
@@ -40,8 +40,10 @@ export function HistoricalOtwPreviewPanel(props:{companyId:number;erpCompanyId:n
         if(hasProof&&(!Number.isSafeInteger(Number(proof.voucherId))||Number(proof.voucherId)<=0||
           !Number.isSafeInteger(Number(proof.receivableAccountId))||Number(proof.receivableAccountId)<=0||proof.evidence.trim().length<8))
           throw new Error("Complete the reviewed parent journal/account evidence or leave all three fields blank");
+        const correctionIds=proof?.localCorrectionVoucherIds.trim()?proof.localCorrectionVoucherIds.split(",").map(v=>Number(v.trim())):[];
+        if(correctionIds.length&&(correctionIds.length!==2||new Set(correctionIds).size!==2||correctionIds.some(id=>!Number.isSafeInteger(id)||id<=0)))throw new Error("Enter exactly two distinct original correction voucher IDs separated by a comma");
         return {containerId:c.containerId,cost:c.cost!,evidence:evidence[c.containerId]??"",
-          ...(hasProof?{parentProof:{voucherId:Number(proof.voucherId),receivableAccountId:Number(proof.receivableAccountId),evidence:proof.evidence.trim()}}:{})};
+          ...(hasProof?{parentProof:{voucherId:Number(proof.voucherId),receivableAccountId:Number(proof.receivableAccountId),evidence:proof.evidence.trim(),...(correctionIds.length?{localCorrectionVoucherIds:correctionIds}:{})}}:{})};
       });
       const reviewed:unknown=JSON.parse(stockMappings);
       if(!Array.isArray(reviewed))throw new Error("Reviewed stock mapping must be a JSON array");
@@ -84,7 +86,7 @@ export function HistoricalOtwPreviewPanel(props:{companyId:number;erpCompanyId:n
           <TableCell><input aria-label={"Cost evidence for "+(c.containerNumber??c.containerId)} className="rounded-md border border-input bg-background p-2"
             disabled={run.isPending||!chosen.includes(c.containerId)} value={evidence[c.containerId]??""} maxLength={2000}
             onChange={e=>{setEvidence(old=>({...old,[c.containerId]:e.target.value}));setPreview(null);}}/></TableCell>
-          <TableCell>{c.companyId!==undefined&&c.companyId!==props.erpCompanyId?<div className="space-y-1 min-w-40">{(["voucherId","receivableAccountId","evidence"] as const).map(key=><input key={key} aria-label={key+" for "+(c.containerNumber??c.containerId)} placeholder={key==="voucherId"?"Parent voucher ID":key==="receivableAccountId"?"Receivable account ID":"Review evidence"} value={parentProof[c.containerId]?.[key]??""} disabled={run.isPending||!chosen.includes(c.containerId)} maxLength={key==="evidence"?2000:10} className="block w-full rounded border bg-background p-1 text-xs" onChange={e=>updateParent(c.containerId,key,e.target.value)}/>)}</div>:"—"}</TableCell>
+          <TableCell>{c.companyId!==undefined&&c.companyId!==props.erpCompanyId?<div className="space-y-1 min-w-40">{(["voucherId","receivableAccountId","evidence","localCorrectionVoucherIds"] as const).map(key=><input key={key} aria-label={key+" for "+(c.containerNumber??c.containerId)} placeholder={key==="voucherId"?"Parent voucher ID":key==="receivableAccountId"?"Receivable account ID":key==="localCorrectionVoucherIds"?"Two correction IDs (optional)":"Review evidence"} value={parentProof[c.containerId]?.[key]??""} disabled={run.isPending||!chosen.includes(c.containerId)} maxLength={key==="evidence"?2000:key==="localCorrectionVoucherIds"?40:10} className="block w-full rounded border bg-background p-1 text-xs" onChange={e=>updateParent(c.containerId,key,e.target.value)}/>)}</div>:"—"}</TableCell>
         </TableRow>)}</TableBody></Table>
     </div>
     <details className="rounded border p-2">
@@ -107,7 +109,7 @@ export function HistoricalOtwPreviewPanel(props:{companyId:number;erpCompanyId:n
       <div className="overflow-x-auto"><Table><TableHeader><TableRow>{["Container","Original company","Original PO IDs","Original accounting","Landed cost","Stock mapping","Review"].map(s=><TableHead key={s}>{s}</TableHead>)}</TableRow></TableHeader>
         <TableBody>{preview.data.rows.map(row=><TableRow key={row.containerId}>
           <TableCell>{row.containerNumber??row.containerId}</TableCell><TableCell>{row.destinationCompanyId}</TableCell><TableCell>{row.originalPoIds.join(", ")}</TableCell>
-          <TableCell>{row.capitalization?row.capitalization.mode+" / #"+row.capitalization.purchaseVoucherId:row.periodicEvidence?`Periodic voucher #${row.periodicEvidence.purchaseVoucherId}; supplier ${row.periodicEvidence.supplierCredit}; freight ${row.periodicEvidence.freightCredit} (periodic rehearsal)`:"Unresolved"}{row.periodicEvidence?.parentVoucherId&&<p className="text-xs">Parent voucher #{row.periodicEvidence.parentVoucherId}; receivable #{row.periodicEvidence.parentReceivableAccountId}{row.periodicEvidence.needsExplicitParentProof?" — review required":""}</p>}</TableCell>
+          <TableCell>{row.capitalization?row.capitalization.mode+" / #"+row.capitalization.purchaseVoucherId:row.periodicEvidence?`Periodic voucher #${row.periodicEvidence.purchaseVoucherId}; supplier ${row.periodicEvidence.supplierCredit}; freight ${row.periodicEvidence.freightCredit} (periodic rehearsal)`:"Unresolved"}{row.periodicEvidence?.parentVoucherId&&<p className="text-xs">Parent voucher #{row.periodicEvidence.parentVoucherId}; receivable #{row.periodicEvidence.parentReceivableAccountId}{row.periodicEvidence.needsExplicitParentProof?" — review required":""}{row.periodicEvidence.localCorrectionVoucherIds?.length?"; existing corrections "+row.periodicEvidence.localCorrectionVoucherIds.join(", "):""}</p>}</TableCell>
           <TableCell>{row.cost?.landed??"—"}</TableCell><TableCell>{row.stock.filter(s=>s.propertiesStockItemId===null).length} new / {row.stock.length} original lines · {row.stock.filter(s=>s.historicalNameDiffers).length} historical descriptions preserved</TableCell>
           <TableCell>{row.heldReasons.length?row.heldReasons.join("; "):"Eligible for isolated rehearsal only"}</TableCell>
         </TableRow>)}</TableBody></Table></div>

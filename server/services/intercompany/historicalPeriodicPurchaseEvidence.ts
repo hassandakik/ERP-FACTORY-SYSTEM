@@ -97,7 +97,7 @@ type SubsidiaryEvidence = Omit<Evidence,"pos"|"ledgerMasters"|"parentMarkers"> &
   links: readonly {sourceCompanyId:number;destCompanyId:number;sourceLedgerAccountId:number;destLedgerAccountId:number;active:boolean}[];
   parentMarkers: readonly {companyId:number;sourceId:string;sourceType:string;voucherId:number;idempotencyKey:string}[];
 };
-export type HistoricalParentProof = {voucherId:number;receivableAccountId:number;evidence:string};
+export type HistoricalParentProof = {voucherId:number;receivableAccountId:number;evidence:string;localCorrectionVoucherIds?:number[]};
 
 function originalVoucher(d: Evidence, id:number|null, companyId:number, kind:string, gross:bigint, asOf:string) {
   const candidates=d.voucherRows.filter(v=>v.id===id);
@@ -108,9 +108,70 @@ function originalVoucher(d: Evidence, id:number|null, companyId:number, kind:str
     throw new Error("Original subsidiary or parent voucher is missing, reversed or mismatched");
   return v;
 }
-function matchesLegacyNumber(voucherNumber:string,companyId:number,poNumber:string,unqualifiedUnique:boolean) {
+function matchesLegacyNumber(voucherNumber:string,companyId:number,poNumber:string,unqualifiedUnique:boolean,reviewedCorrection=false) {
   const prefixes=["IC-"+companyId+"-"+poNumber+"-",...(unqualifiedUnique?["IC-"+poNumber+"-"]:[])];
-  return prefixes.some(prefix=>voucherNumber.startsWith(prefix)&&/^\d+$/.test(voucherNumber.slice(prefix.length)));
+  return prefixes.some(prefix=>voucherNumber.startsWith(prefix)&&(/^[0-9]+$/.test(voucherNumber.slice(prefix.length))||reviewedCorrection&&/^SQLFIX-[0-9]{8}$/.test(voucherNumber.slice(prefix.length))));
+}
+
+
+/** Exact historical correction chain for a periodic child voucher where freight
+ * was booked twice, then the supplier balance was cleared in two separate
+ * posted journals. This validates existing evidence only, never repairs it.
+ * The two explicitly reviewed journal IDs must be unique, belong to the child,
+ * refer to this PO, be live USD journals, and match the exact historic legs.
+ */
+function verifyCorrectedSubsidiaryLocal(
+  d:SubsidiaryEvidence,po:Po & {poNumber:string},gross:bigint,purchaseId:number,
+  childCreditId:number,asOf:string,proof:HistoricalParentProof
+) {
+  const freight=cents(po.freight), ids=proof.localCorrectionVoucherIds??[];
+  if(po.freightPaidBy!=="parent"||freight<=0n||freight>=gross||ids.length!==2||
+     new Set(ids).size!==2||ids.some(id=>!Number.isSafeInteger(id)||id<=0||id===po.voucherId||
+       d.pos.some(p=>p.voucherId===id)||d.parentMarkers.some(m=>m.voucherId===id))||
+     proof.evidence.trim().length<8||proof.evidence.length>2000)
+    throw new Error("Two distinct, reviewed local correction journal IDs are required");
+  const local=originalVoucher(d,po.voucherId,po.companyId,"Purchase",gross+freight,asOf);
+  const lines=d.entries.filter(e=>e.voucherId===local.id);
+  // Four original legs: purchases/gross, supplier/gross, purchases/freight,
+  // legacy parent credit/freight. Both later journals must be proven exactly.
+  const same=(row:Line,account:number|null,supplier:number|null,amount:bigint)=>
+    row.ledgerAccountId===account&&row.supplierId===supplier&&signed(row)===amount;
+  const targets=[
+    {account:purchaseId,supplier:null,amount:gross},
+    {account:null,supplier:po.supplierId,amount:-gross},
+    {account:purchaseId,supplier:null,amount:freight},
+    {account:childCreditId,supplier:null,amount:-freight},
+  ];
+  if(lines.length!==4||lines.some(e=>e.companyId!==po.companyId)||
+     targets.some(t=>lines.filter(e=>same(e,t.account,t.supplier,t.amount)).length!==1))
+    throw new Error("Original duplicate-freight voucher shape does not match the reviewed correction model");
+  const candidates=ids.map(id=>d.voucherRows.find(v=>v.id===id));
+  if(candidates.some(v=>!v))throw new Error("Reviewed correction journal not captured in baseline");
+  const proofFor=(amount:bigint,creditAccount:number)=>{
+    const matches=ids.filter(id=>{
+      const v=d.voucherRows.find(row=>row.id===id)!;
+      if(cents(v.totalAmount)!==amount)return false;
+      const e=d.entries.filter(row=>row.voucherId===id);
+      return e.length===2&&e.every(row=>row.companyId===po.companyId)&&
+        e.some(row=>same(row,null,po.supplierId,amount))&&
+        e.some(row=>same(row,creditAccount,null,-amount));
+    });
+    if(matches.length!==1)throw new Error("Correction journals do not match the exact original supplier/credit and freight reversal legs");
+    const v=originalVoucher(d,matches[0],po.companyId,"Journal",amount,asOf);
+    // The transfer was booked with the original purchase. A subsequent
+    // correction is allowed only on or after that date, and before the cutover.
+    if((v.effectiveDate??v.voucherDate)<(local.effectiveDate??local.voucherDate))
+      throw new Error("Correction predates its original PO");
+    return v;
+  };
+  const transfer=proofFor(gross-freight,childCreditId), correction=proofFor(freight,purchaseId);
+  if(transfer.id===correction.id||
+     (transfer.effectiveDate??transfer.voucherDate)!==(local.effectiveDate??local.voucherDate)||
+     (correction.effectiveDate??correction.voucherDate)<(transfer.effectiveDate??transfer.voucherDate))
+    throw new Error("Original local correction chain dates or identities do not reconcile");
+  // Net across all three live vouchers: Purchases Dr gross; old parent Cr
+  // gross; original supplier zero. No cash, stock, opening or other legs.
+  return {local,localCorrectionVoucherIds:[transfer.id,correction.id]};
 }
 
 /** A subsidiary PO is not the source supplier's payable. Verify both original
@@ -133,19 +194,21 @@ export function verifyLegacySubsidiaryPurchase(
     throw new Error("Subsidiary GIT evidence requires separate review");
   const gross=cents(landed);
   if(gross<=0n)throw new Error("Positive exact original landed amount required");
-  const local=originalVoucher(d,po.voucherId,po.companyId,"Purchase",gross,asOf);
-  if(d.pos.filter(p=>p.voucherId===local.id).length!==1)throw new Error("Shared original purchase voucher");
   const purchase=d.ledgerMasters.filter(a=>a.companyId===po.companyId&&a.code==="PURCHASES"&&a.active&&!a.deletedAt);
   const settings=d.settings.filter(s=>s.companyId===po.companyId);
   const childCreditId=settings.length===1?settings[0].parentCreditAccountId:null;
   if(purchase.length!==1||!childCreditId||childCreditId===purchase[0].id||
      !d.ledgerMasters.some(a=>a.companyId===po.companyId&&a.id===childCreditId&&a.active&&!a.deletedAt))
     throw new Error("Original child Purchases and parent-credit account mapping required");
+  const corrected=approved?.localCorrectionVoucherIds?.length?
+    verifyCorrectedSubsidiaryLocal(d,po,gross,purchase[0].id,childCreditId,asOf,approved):null;
+  const local=corrected?.local??originalVoucher(d,po.voucherId,po.companyId,"Purchase",gross,asOf);
+  if(d.pos.filter(p=>p.voucherId===local.id).length!==1)throw new Error("Shared original purchase voucher");
   const localLines=d.entries.filter(e=>e.voucherId===local.id);
-  if(localLines.length!==2||localLines.some(e=>e.companyId!==po.companyId)||
+  if(!corrected&&(localLines.length!==2||localLines.some(e=>e.companyId!==po.companyId)||
      !localLines.some(e=>e.ledgerAccountId===purchase[0].id&&signed(e)===gross)||
-     !localLines.some(e=>e.ledgerAccountId===childCreditId&&signed(e)===-gross))
-    throw new Error("Subsidiary original Purchases and parent-credit legs do not reconcile");
+     !localLines.some(e=>e.ledgerAccountId===childCreditId&&signed(e)===-gross)))
+    throw new Error("Subsidiary original Purchases and parent-credit legs do not reconcile; review any existing correction journals");
   // A marker, if present, is authoritative. Never fall back from conflicting
   // marker evidence to a narration or amount match.
   const key=po.companyId+":"+po.poNumber+":parent-intercompany";
@@ -154,7 +217,7 @@ export function verifyLegacySubsidiaryPurchase(
   if(samePoKey.length!==1)throw new Error("Ambiguous original subsidiary PO identity");
   const uniquePoNumber=d.pos.filter(p=>p.poNumber===po.poNumber).length===1;
   const numberCandidates=d.voucherRows.filter(v=>v.companyId===originalParentCompanyId&&v.voucherType==="Journal"&&
-    !v.deletedAt&&!v.optional&&matchesLegacyNumber(v.voucherNumber,po.companyId,po.poNumber,uniquePoNumber));
+    !v.deletedAt&&!v.optional&&matchesLegacyNumber(v.voucherNumber,po.companyId,po.poNumber,uniquePoNumber,Boolean(corrected&&approved)));
   let parentVoucherId:number;
   if(markers.length){
     if(markers.length!==1||markers[0].companyId!==originalParentCompanyId||
@@ -206,5 +269,6 @@ export function verifyLegacySubsidiaryPurchase(
     gross:money(gross),supplierCredit:money(gross-freight),freightCredit:money(freight),freightAccountId:freightId,
     originalParentCompanyId,parentVoucherId:parent.id,childCreditAccountId:childCreditId,parentReceivableAccountId:receivableId,
     parentProofKind:markers.length?"recorded":"legacy-number-candidate",needsExplicitParentProof,
+    localCorrectionVoucherIds:corrected?.localCorrectionVoucherIds??[],
     postingAuthorized:false as const};
 }

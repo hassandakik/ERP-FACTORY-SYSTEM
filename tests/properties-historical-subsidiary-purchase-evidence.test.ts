@@ -40,3 +40,34 @@ describe("legacy subsidiary paired voucher evidence",()=>{
     expect(()=>verifyLegacySubsidiaryPurchase({...d,entries:d.entries.map(e=>e.voucherId===4&&e.supplierId===7?{...e,supplierId:6}:e)},po,10,"100.00","2026-02-01")).toThrow();
   });
 });
+
+describe("already corrected subsidiary duplicate freight",()=>{
+  const corrected=()=>{
+    const d=evidence();
+    return {...d,parentMarkers:[],voucherRows:[
+      {...d.voucherRows[0],totalAmount:"120.00"},
+      {...d.voucherRows[1],voucherNumber:"IC-20-PO-01-SQLFIX-20260102"},
+      {...voucher(5,20,"Journal","INTERCO-PO-01"),totalAmount:"80.00"},
+      {...voucher(6,20,"Journal","RECLASS-PO-01"),totalAmount:"20.00",voucherDate:"2026-01-02"},
+    ],entries:[
+      line(20,3,8,null,"100.00","0"),line(20,3,null,7,"0","100.00"),
+      line(20,3,8,null,"20.00","0"),line(20,3,10,null,"0","20.00"),
+      ...d.entries.filter(e=>e.voucherId===4),
+      line(20,5,null,7,"80.00","0"),line(20,5,10,null,"0","80.00"),
+      line(20,6,null,7,"20.00","0"),line(20,6,8,null,"0","20.00"),
+    ]};
+  };
+  const reviewed={voucherId:4,receivableAccountId:11,evidence:"Existing owner-reviewed historical correction journals",localCorrectionVoucherIds:[5,6]};
+  it("accepts a proven existing transfer and duplicate freight reversal without posting another correction",()=>{
+    expect(verifyLegacySubsidiaryPurchase(corrected(),po,10,"100.00","2026-02-01",reviewed)).toMatchObject({
+      localCorrectionVoucherIds:[5,6],gross:"100.00",supplierCredit:"80.00",freightCredit:"20.00",postingAuthorized:false,needsExplicitParentProof:false
+    });
+  });
+  it("rejects missing, repeated, wrong or reversed correction evidence",()=>{
+    expect(()=>verifyLegacySubsidiaryPurchase(corrected(),po,10,"100.00","2026-02-01")).toThrow();
+    for(const ids of [[5],[5,5],[5,4],[5,99]])expect(()=>verifyLegacySubsidiaryPurchase(corrected(),po,10,"100.00","2026-02-01",{...reviewed,localCorrectionVoucherIds:ids})).toThrow();
+    const d=corrected();
+    expect(()=>verifyLegacySubsidiaryPurchase({...d,entries:d.entries.map(e=>e.voucherId===6&&e.ledgerAccountId===8?{...e,creditAmount:"19.99"}:e)},po,10,"100.00","2026-02-01",reviewed)).toThrow();
+    expect(()=>verifyLegacySubsidiaryPurchase({...d,voucherRows:d.voucherRows.map(v=>v.id===6?{...v,optional:true}:v)},po,10,"100.00","2026-02-01",reviewed)).toThrow();
+  });
+});
