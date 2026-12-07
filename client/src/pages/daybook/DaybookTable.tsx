@@ -183,10 +183,10 @@ export function DaybookTable({
         <ErpListTable pageKey="daybook-detailed" scrollLabel="Detailed daybook" scrollRef={daybookDesktopWindow.scrollRef} wrapperClassName="max-h-[calc(100dvh-220px)]">
           <TableHeader className="sticky top-0 z-20 bg-muted [&_th]:bg-muted [&_th]:text-foreground/90">
             <TableRow>
-              <TableHead className="sticky left-0 bg-muted z-10"><span className="flex items-center gap-1">Date &amp; Time {columnHeaders.date}</span></TableHead>
-              <TableHead><span className="flex items-center gap-1">Type {columnHeaders.type}</span></TableHead>
-              <TableHead><span className="flex items-center gap-1">Description {columnHeaders.description}</span></TableHead>
-              {!hideAmounts && <TableHead className="text-right"><span className="flex items-center justify-end gap-1">Amount {columnHeaders.amount}</span></TableHead>}
+              <TableHead className="sticky left-0 bg-muted z-10"><span className="flex items-center gap-1">{columnHeaders.date ?? "Date & Time"}</span></TableHead>
+              <TableHead><span className="flex items-center gap-1">{columnHeaders.type ?? "Type"}</span></TableHead>
+              <TableHead><span className="flex items-center gap-1">{columnHeaders.description ?? "Description"}</span></TableHead>
+              {!hideAmounts && <TableHead className="text-right"><span className="flex items-center justify-end gap-1">{columnHeaders.amount ?? "Amount"}</span></TableHead>}
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>

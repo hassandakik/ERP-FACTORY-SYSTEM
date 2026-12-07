@@ -60,10 +60,10 @@ export function renderDaybookCondensedView({
         <TableHeader className="sticky top-0 z-20 bg-muted [&_th]:bg-muted [&_th]:text-foreground/90">
           <TableRow>
             <TableHead className="sticky left-0 bg-muted z-10 pl-4">
-              <span className="flex items-center gap-1">{offloadAlphabetical ? "Offloaded containers" : "Date / Type"} {columnHeaders.date} {columnHeaders.type}</span>
+              <span className="flex items-center gap-1">{offloadAlphabetical ? "Offloaded containers" : null} {columnHeaders.date ?? "Date"} / {columnHeaders.type ?? "Type"}</span>
             </TableHead>
             <TableHead className="text-right">Count</TableHead>
-            {!hideAmounts && <TableHead className="text-right"><span className="flex items-center justify-end gap-1">Total {columnHeaders.amount}</span></TableHead>}
+            {!hideAmounts && <TableHead className="text-right"><span className="flex items-center justify-end gap-1">{columnHeaders.amount ?? "Total"}</span></TableHead>}
           </TableRow>
         </TableHeader>
         <TableBody className="text-foreground dark:[&_tr]:border-border/70 dark:[&_td]:border-border/70">
