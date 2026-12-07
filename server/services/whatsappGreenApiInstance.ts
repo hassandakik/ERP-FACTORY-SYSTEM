@@ -3,13 +3,19 @@ import { getErrorMessage } from "../lib/httpHandlers";
 import { logger } from "../lib/logger";
 import { authorizedStockTransferOrderWaWebhook } from "./security/stockTransferOrderWaWebhookAuthentication";
 import { cleanGreenApiCredential } from "./whatsappGroupSettings";
-import { fetchGreenApiReadOnly, fetchGreenApiWithAuthFallback } from "./whatsappGreenApiTransport";
+import {
+  fetchGreenApiReadOnly,
+  fetchGreenApiWithAuthFallback,
+  getGreenApiAuthFallback,
+  type GreenApiCredentials,
+} from "./whatsappGreenApiTransport";
 
 // ─── Green API: fetch chats so the user can pick a group ──────────────────────
 
 export interface GreenChat {
   id: string; // e.g. 120363198765432@g.us
   name: string;
+  contactName?: string;
   type: "group" | "contact" | string;
 }
 
@@ -194,4 +200,63 @@ export async function fetchGreenApiChats(instanceId: string, apiToken: string): 
       name: c.name || c.id,
       type: String(c.id).endsWith("@g.us") ? "group" : c.type || "contact",
     }));
+}
+
+/**
+ * Account-statement recipient directory. Contacts include saved phonebook names
+ * even when an employee has no existing conversation. Read both lists from the
+ * same WhatsApp instance: never combine names or ids across sender accounts.
+ */
+export async function fetchGreenApiRecipientDirectory(instanceId: string, apiToken: string): Promise<GreenChat[]> {
+  async function readDirectory(credentials: GreenApiCredentials) {
+    const read = async (method: "getChats" | "getContacts") => {
+      const response = await fetchGreenApiReadOnly(credentials, method, {
+        method: "GET",
+        signal: AbortSignal.timeout(12_000),
+      });
+      if (!response.ok) return { status: response.status, rows: null };
+      const raw: unknown = await response.json();
+      return { status: response.status, rows: Array.isArray(raw) ? raw : null };
+    };
+    const results = await Promise.allSettled([read("getChats"), read("getContacts")]);
+    const byId = new Map<string, GreenChat>();
+    let readable = false;
+    let unauthorized = false;
+    for (const result of results) {
+      if (result.status !== "fulfilled") continue;
+      if (result.value.status === 401) unauthorized = true;
+      if (!result.value.rows) continue;
+      readable = true;
+      for (const raw of result.value.rows as unknown[]) {
+        if (!raw || typeof raw !== "object") continue;
+        const row = raw as Record<string, unknown>;
+        if (typeof row.id !== "string" || !/^[0-9]+(?:-[0-9]+)?@(c[.]us|g[.]us)$/.test(row.id)) continue;
+        const id = row.id;
+        const existing = byId.get(id);
+        const name = typeof row.name === "string" ? row.name.trim() : "";
+        const contactName = typeof row.contactName === "string" ? row.contactName.trim() : "";
+        const savedName = contactName || existing?.contactName;
+        byId.set(id, {
+          id,
+          name: name || existing?.name || id,
+          type: id.endsWith("@g.us") ? "group" : "contact",
+          ...(savedName ? { contactName: savedName } : {}),
+        });
+      }
+    }
+    if (readable && results.some((r) => r.status === "rejected" || !r.value.rows)) {
+      // Do not log contact names, provider payloads, or token-bearing URLs.
+      logger.warn("[WhatsApp] Recipient directory partially unavailable");
+    }
+    return { readable, unauthorized, chats: [...byId.values()] };
+  }
+
+  const primary = { instanceId, apiToken };
+  let directory = await readDirectory(primary);
+  if (!directory.readable && directory.unauthorized) {
+    const alternate = await getGreenApiAuthFallback(primary);
+    if (alternate) directory = await readDirectory(alternate);
+  }
+  if (!directory.readable) throw new Error("Unable to load WhatsApp recipient directory. Check the WhatsApp connection.");
+  return directory.chats;
 }
