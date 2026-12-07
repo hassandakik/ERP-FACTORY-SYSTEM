@@ -10,6 +10,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { ErrorState } from "@/components/ui/page-state";
 import { InvoiceSummaryBar } from "@/components/InvoiceSummaryBar";
 import { useFactoryPendingInvoicesState } from "./useFactoryPendingInvoicesState";
+import { StopRowActivation } from "@/components/StopRowActivation";
 
 export default function FactoryPendingInvoices() {
   const {
@@ -168,7 +169,7 @@ export default function FactoryPendingInvoices() {
                     </TableCell>
                     <TableCell data-testid={`text-status-${order.id}`}>{getStatusBadge(order.status)}</TableCell>
                     <TableCell>
-                      <div className="flex flex-wrap items-center gap-1" onClick={(e) => e.stopPropagation()}>
+                      <StopRowActivation className="flex flex-wrap items-center gap-1">
                         {["PENDING_VERIFICATION", "VERIFIED", "FINALIZED"].includes(order.status) && (
                           <FactoryDocumentCompareButton kind="invoice" id={order.id} />
                         )}
@@ -245,7 +246,7 @@ export default function FactoryPendingInvoices() {
                             </Button>
                           }
                         />
-                      </div>
+                      </StopRowActivation>
                     </TableCell>
                   </TableRow>
                 ))

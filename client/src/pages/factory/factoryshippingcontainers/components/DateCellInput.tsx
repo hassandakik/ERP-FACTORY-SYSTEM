@@ -28,8 +28,9 @@ export function DateCellInput({
   if (!editing) {
     const display = fmtDate(value);
     return (
-      <span
-        className="shipping-editable cursor-pointer hover:text-foreground text-sm"
+      <button
+        type="button"
+        className="shipping-editable cursor-pointer hover:text-foreground text-sm text-left"
         onClick={() => {
           setDraft(value);
           setEditing(true);
@@ -37,7 +38,7 @@ export function DateCellInput({
         data-testid={testId}
       >
         {display !== "—" ? display : <span className="text-muted-foreground italic text-xs">{placeholder || "—"}</span>}
-      </span>
+      </button>
     );
   }
   return (

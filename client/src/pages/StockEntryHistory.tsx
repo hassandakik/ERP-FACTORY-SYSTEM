@@ -8,6 +8,7 @@ import { HistoryFilters } from "./stockentryhistory/HistoryFilters";
 import { formatDailyNum } from "./stockentryhistory/utils";
 import { useStockEntryHistoryModel } from "./StockEntryHistoryModel";
 import { StockEntryHistoryWorkerEntries } from "./StockEntryHistoryWorkerEntries";
+import { activationProps } from "@/lib/keyboardActivation";
 
 export default function StockEntryHistory({ onActiveDateChange }: StockEntryHistoryProps = {}) {
   const seh = useStockEntryHistoryModel({ onActiveDateChange });
@@ -156,7 +157,7 @@ export default function StockEntryHistory({ onActiveDateChange }: StockEntryHist
                   <tr
                     key={workerGroup.workerKey}
                     className="border-t hover-elevate cursor-pointer bg-muted/30"
-                    onClick={() => seh.toggleExpand(workerGroup.workerKey)}
+                    {...activationProps(() => seh.toggleExpand(workerGroup.workerKey), { role: null })}
                     data-testid={`row-worker-${workerGroup.workerKey}`}
                   >
                     <td className="px-3 py-2 text-muted-foreground">

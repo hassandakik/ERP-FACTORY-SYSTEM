@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { ArrowRightLeft, BookOpen, ChevronDown, Trash2 } from "lucide-react";
 import { SupplierStatementRows } from "./SupplierStatementRows";
 import type { SupplierStatementProps } from "./SupplierStatement";
+import { activationProps } from "@/lib/keyboardActivation";
 
 export function SupplierStatementTransfers({
   statementData,
@@ -60,7 +61,7 @@ export function SupplierStatementTransfers({
         <div className="rounded-xl border overflow-hidden">
           <div
             className="flex items-center justify-between gap-2 px-4 py-3 border-b bg-muted/20 cursor-pointer hover-elevate"
-            onClick={() => toggleStmtSection("fxTransfers")}
+            {...activationProps(() => toggleStmtSection("fxTransfers"))}
           >
             <span className="flex items-center gap-2 flex-1">
               <ArrowRightLeft className="h-4 w-4" />
@@ -129,7 +130,7 @@ export function SupplierStatementTransfers({
       <div className="rounded-xl border overflow-hidden">
         <div
           className="flex items-center justify-between gap-2 px-4 py-3 border-b bg-muted/20 cursor-pointer hover-elevate"
-          onClick={() => toggleStmtSection("allActivity")}
+          {...activationProps(() => toggleStmtSection("allActivity"))}
         >
           <span className="flex items-center gap-2 flex-1">
             <BookOpen className="h-4 w-4" />

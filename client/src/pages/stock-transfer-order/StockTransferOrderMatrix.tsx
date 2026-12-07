@@ -7,6 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { formatNumber } from "@/lib/formatNumber";
 import type { useStockTransferOrderModel } from "./useStockTransferOrderModel";
+import { activationProps } from "@/lib/keyboardActivation";
 
 type Model = ReturnType<typeof useStockTransferOrderModel>;
 
@@ -83,7 +84,7 @@ export function StockTransferOrderMatrix({ model }: { model: Model }) {
                   <Fragment key={group.id}>
                     <tr
                       className="border-b transition-colors cursor-pointer hover-elevate bg-muted/50"
-                      onClick={() => toggleGroup(group.id)}
+                      {...activationProps(() => toggleGroup(group.id), { role: null })}
                       data-testid={`group-row-${group.id}`}
                     >
                       <td className="p-4 align-middle font-medium sticky left-0 bg-muted/50 z-20 border-r shadow-[2px_0_4px_-2px_rgba(0,0,0,0.1)]">

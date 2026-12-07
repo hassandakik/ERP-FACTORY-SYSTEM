@@ -49,7 +49,8 @@ export function EtaCell({ container }: { container: EnrichedContainerRow }) {
   }
 
   return (
-    <span
+    <button
+      type="button"
       onClick={(e) => {
         e.stopPropagation();
         setValue(container.eta ?? "");
@@ -57,14 +58,14 @@ export function EtaCell({ container }: { container: EnrichedContainerRow }) {
       }}
       title="Click to set or edit ETA"
       data-testid={`text-eta-\${container.id}`}
-      className="cursor-text underline decoration-dashed underline-offset-2 decoration-muted-foreground/40"
+      className="cursor-text underline decoration-dashed underline-offset-2 decoration-muted-foreground/40 text-left"
     >
       {container.eta ? (
         fmtDate(container.eta)
       ) : (
         <span className="text-muted-foreground/50 text-xs no-underline">set ETA</span>
       )}
-    </span>
+    </button>
   );
 }
 
@@ -96,17 +97,18 @@ export function InlineDateCell({ id, field, value }: { id: number; field: string
       />
     );
   return (
-    <span
+    <button
+      type="button"
       onClick={(e) => {
         e.stopPropagation();
         setVal(value ?? "");
         setEditing(true);
       }}
       title="Click to edit"
-      className="cursor-text underline decoration-dashed underline-offset-2 decoration-muted-foreground/40"
+      className="cursor-text underline decoration-dashed underline-offset-2 decoration-muted-foreground/40 text-left"
     >
       {value ? fmtDate(value) : <span className="text-muted-foreground/50 text-xs">—</span>}
-    </span>
+    </button>
   );
 }
 
@@ -152,17 +154,18 @@ export function InlineNumberCell({
     );
   const num = parseNum(value);
   return (
-    <span
+    <button
+      type="button"
       onClick={(e) => {
         e.stopPropagation();
         setVal(value ?? "");
         setEditing(true);
       }}
       title="Click to edit"
-      className="cursor-text underline decoration-dashed underline-offset-2 decoration-muted-foreground/40"
+      className="cursor-text underline decoration-dashed underline-offset-2 decoration-muted-foreground/40 text-left"
     >
       {num > 0 ? `${prefix}${fmt(num)}` : <span className="text-muted-foreground/50 text-xs">—</span>}
-    </span>
+    </button>
   );
 }
 
@@ -192,16 +195,17 @@ export function InlineTransporterCell({ id, value }: { id: number; value: string
       </select>
     );
   return (
-    <span
+    <button
+      type="button"
       onClick={(e) => {
         e.stopPropagation();
         setEditing(true);
       }}
       title="Click to change transporter"
-      className="cursor-pointer underline decoration-dashed underline-offset-2 decoration-muted-foreground/40"
+      className="cursor-pointer underline decoration-dashed underline-offset-2 decoration-muted-foreground/40 text-left"
     >
       {value || <span className="text-muted-foreground/50 text-xs">—</span>}
-    </span>
+    </button>
   );
 }
 

@@ -59,7 +59,8 @@ export function InlineTextCell({
       />
     );
   return (
-    <span
+    <button
+      type="button"
       onClick={(e) => {
         e.stopPropagation();
         setVal(value ?? "");
@@ -67,12 +68,12 @@ export function InlineTextCell({
       }}
       title="Click to edit"
       className={cn(
-        "cursor-text underline decoration-dashed underline-offset-2 decoration-muted-foreground/40",
+        "cursor-text text-left underline decoration-dashed underline-offset-2 decoration-muted-foreground/40",
         mono && "font-mono"
       )}
     >
       {value ? uppercase ? value.toUpperCase() : value : <span className="text-muted-foreground/50 text-xs">—</span>}
-    </span>
+    </button>
   );
 }
 

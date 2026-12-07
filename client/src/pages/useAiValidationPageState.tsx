@@ -6,6 +6,7 @@ import { useToast } from "@/hooks/use-toast";
 import { downloadBlob } from "@/lib/downloadBlob";
 import { exportFileName } from "@/lib/exportFile";
 import { FileSpreadsheet, Upload, X } from "lucide-react";
+import { activationProps } from "@/lib/keyboardActivation";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -89,7 +90,7 @@ export function FileDropZone({ label, file, onFile, testId }: FileDropZoneProps)
   return (
     <div
       data-testid={testId}
-      onClick={() => inputRef.current?.click()}
+      {...activationProps(() => inputRef.current?.click())}
       onDragOver={(e) => {
         e.preventDefault();
         setDragging(true);

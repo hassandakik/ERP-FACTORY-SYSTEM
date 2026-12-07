@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { useStockOTWContentState } from "./useStockOTWContentState";
 import type { GroupedStockItem } from "@/lib/stockOtwWirePayload";
+import { activationProps } from "@/lib/keyboardActivation";
 
 export function StockOTWContentContent({
   displayTotal,
@@ -145,7 +146,7 @@ export function StockOTWContentContent({
             <div key={item.stockItemName} data-testid={`row-item-${index}`}>
               <div
                 className="bg-card border rounded-xl p-4 cursor-pointer hover-elevate"
-                onClick={() => toggleItemExpanded(item.stockItemName)}
+                {...activationProps(() => toggleItemExpanded(item.stockItemName))}
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0 flex-1">

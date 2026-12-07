@@ -10,6 +10,7 @@ import { Table, TableCell, TableHead, TableHeader, TableRow } from "@/components
 import { useFactoryInsuranceState } from "./useFactoryInsuranceState";
 import { EmptyState, LoadingState } from "@/components/ui/page-state";
 import { formatUsd } from "@/lib/moneyDisplay";
+import { StopRowActivation } from "@/components/StopRowActivation";
 
 function InsuranceMemberActions({
   member: m,
@@ -24,7 +25,7 @@ function InsuranceMemberActions({
   return (
     <TableCell className="text-right">
       {recordChanges.allowed && (
-        <div className="flex items-center justify-end gap-1" onClick={(e) => e.stopPropagation()}>
+        <StopRowActivation className="flex items-center justify-end gap-1">
           <Button
             size="icon"
             variant="ghost"
@@ -59,7 +60,7 @@ function InsuranceMemberActions({
           >
             <Trash2 className="h-4 w-4 text-destructive" />
           </Button>
-        </div>
+        </StopRowActivation>
       )}
     </TableCell>
   );

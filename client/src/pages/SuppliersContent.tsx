@@ -5,6 +5,8 @@ import { Badge } from "@/components/ui/badge";
 import { Edit, FileText } from "lucide-react";
 import { getAvatarColor, getInitials } from "./suppliers/supplierDisplay";
 import { useSuppliersState } from "./useSuppliersState";
+import { activationProps } from "@/lib/keyboardActivation";
+import { StopRowActivation } from "@/components/StopRowActivation";
 
 export function SuppliersContent({
   formatAmount,
@@ -23,7 +25,7 @@ export function SuppliersContent({
         <div
           key={supplier.id}
           className="rounded-xl border bg-card p-4 cursor-pointer hover-elevate flex items-center gap-4 group"
-          onClick={() => handleSupplierClick(supplier)}
+          {...activationProps(() => handleSupplierClick(supplier), { role: null })}
           data-testid={`row-supplier-${supplier.id}`}
         >
           {/* Avatar */}
@@ -90,10 +92,7 @@ export function SuppliersContent({
           </div>
 
           {/* Actions */}
-          <div
-            className="flex items-center gap-1 shrink-0 opacity-0 group-hover:opacity-100 touch:opacity-100 transition-opacity"
-            onClick={(e) => e.stopPropagation()}
-          >
+          <StopRowActivation className="flex items-center gap-1 shrink-0 opacity-0 group-hover:opacity-100 touch:opacity-100 transition-opacity">
             <Button
               variant="ghost"
               size="icon"
@@ -118,7 +117,7 @@ export function SuppliersContent({
             >
               <Edit className="h-4 w-4" />
             </ErpRecordAction>
-          </div>
+          </StopRowActivation>
         </div>
       ))}
     </div>

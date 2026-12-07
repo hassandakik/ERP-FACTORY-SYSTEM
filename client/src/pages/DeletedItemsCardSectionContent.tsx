@@ -8,6 +8,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Eye, Package, RotateCcw, Trash2 } from "lucide-react";
 import { typeIcons, typeLabels, useDeletedItemsState } from "./useDeletedItemsState";
 import { formatUsd } from "@/lib/moneyDisplay";
+import { StopRowActivation } from "@/components/StopRowActivation";
 
 export function DeletedItemsCardSectionContent({
   formatDisplayDate,
@@ -182,13 +183,13 @@ export function DeletedItemsCardSectionContent({
             >
               <div className="flex items-start justify-between gap-2 mb-2">
                 <div className="flex items-center gap-2">
-                  <div onClick={(e) => e.stopPropagation()}>
+                  <StopRowActivation>
                     <Checkbox
                       checked={selectedItems.has(itemKey(item))}
                       onCheckedChange={() => toggleItem(item)}
                       data-testid={`checkbox-card-${item.type}-${item.id}`}
                     />
-                  </div>
+                  </StopRowActivation>
                   <IconComponent className="h-4 w-4 text-muted-foreground" />
                   <Badge variant="outline">{typeLabels[item.type] || item.type}</Badge>
                 </div>

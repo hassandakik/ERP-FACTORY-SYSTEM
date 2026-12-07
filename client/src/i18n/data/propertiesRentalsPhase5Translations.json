@@ -1,0 +1,1112 @@
+[
+  {
+    "en": "${data.reversed} payment(s) removed. Rent months restored to unpaid.",
+    "ar": "تمت إزالة {0} دفعة وإعادة أشهر الإيجار إلى حالة غير مدفوعة.",
+    "fr": "{0} paiement(s) supprimé(s). Les mois de loyer ont été rétablis comme impayés."
+  },
+  {
+    "en": "${parseFloat(form.amount).toFixed(2)} scheduled for ${form.paymentDate}. It will be posted automatically on that date.",
+    "ar": "تمت جدولة {0} بتاريخ {1}. وسيتم ترحيلها تلقائيًا في ذلك التاريخ.",
+    "fr": "{0} programmé pour le {1}. Il sera comptabilisé automatiquement à cette date."
+  },
+  {
+    "en": "${unit.locationGroup}/${unit.unitNumber}",
+    "ar": "{0}/{1}",
+    "fr": "{0}/{1}"
+  },
+  {
+    "en": "35 X 12",
+    "ar": "35 × 12",
+    "fr": "35 × 12"
+  },
+  {
+    "en": "420 m²",
+    "ar": "420 م²",
+    "fr": "420 m²"
+  },
+  {
+    "en": "Account",
+    "ar": "الحساب",
+    "fr": "Compte"
+  },
+  {
+    "en": "Account added to dashboard",
+    "ar": "تمت إضافة الحساب إلى لوحة التحكم",
+    "fr": "Compte ajouté au tableau de bord"
+  },
+  {
+    "en": "Account removed from dashboard",
+    "ar": "تمت إزالة الحساب من لوحة التحكم",
+    "fr": "Compte retiré du tableau de bord"
+  },
+  {
+    "en": "Accrual failed",
+    "ar": "فشل الاستحقاق",
+    "fr": "Échec de la régularisation"
+  },
+  {
+    "en": "Accrual reversal is only available for ERP module",
+    "ar": "عكس الاستحقاق متاح فقط لوحدة ERP",
+    "fr": "L’annulation de régularisation est disponible uniquement dans le module ERP"
+  },
+  {
+    "en": "Accrual reversal is only available for SHOP units",
+    "ar": "عكس الاستحقاق متاح فقط لوحدات المتاجر",
+    "fr": "L’annulation de régularisation est disponible uniquement pour les unités MAGASIN"
+  },
+  {
+    "en": "Add Account to Available",
+    "ar": "إضافة حساب إلى المتاح",
+    "fr": "Ajouter un compte aux disponibilités"
+  },
+  {
+    "en": "Add Account to To Pay",
+    "ar": "إضافة حساب إلى المستحق الدفع",
+    "fr": "Ajouter un compte aux montants à payer"
+  },
+  {
+    "en": "Add a note…",
+    "ar": "أضف ملاحظة…",
+    "fr": "Ajouter une note…"
+  },
+  {
+    "en": "Add note…",
+    "ar": "إضافة ملاحظة…",
+    "fr": "Ajouter une note…"
+  },
+  {
+    "en": "Amount to Pay",
+    "ar": "المبلغ المطلوب دفعه",
+    "fr": "Montant à payer"
+  },
+  {
+    "en": "Apply Guarantee as Rent",
+    "ar": "استخدام الضمان كإيجار",
+    "fr": "Appliquer la garantie au loyer"
+  },
+  {
+    "en": "Apply from date",
+    "ar": "التطبيق من تاريخ",
+    "fr": "Appliquer à partir de la date"
+  },
+  {
+    "en": "Assets:",
+    "ar": "الأصول:",
+    "fr": "Actifs :"
+  },
+  {
+    "en": "Cannot delete",
+    "ar": "لا يمكن الحذف",
+    "fr": "Suppression impossible"
+  },
+  {
+    "en": "Cannot delete: unit has active contract. End contract first.",
+    "ar": "لا يمكن الحذف: للوحدة عقد نشط. أنهِ العقد أولًا.",
+    "fr": "Suppression impossible : l’unité a un contrat actif. Terminez d’abord le contrat."
+  },
+  {
+    "en": "Cannot reverse: ${row.paidAmount} has already been paid against this month. Void the payment first.",
+    "ar": "لا يمكن العكس: تم دفع {0} بالفعل لهذا الشهر. ألغِ الدفعة أولًا.",
+    "fr": "Impossible d’annuler : {0} a déjà été payé pour ce mois. Annulez d’abord le paiement."
+  },
+  {
+    "en": "Cash Transfer",
+    "ar": "تحويل نقدي",
+    "fr": "Transfert de trésorerie"
+  },
+  {
+    "en": "Choose account…",
+    "ar": "اختر حسابًا…",
+    "fr": "Choisir un compte…"
+  },
+  {
+    "en": "Client Name",
+    "ar": "اسم العميل",
+    "fr": "Nom du client"
+  },
+  {
+    "en": "Contract",
+    "ar": "العقد",
+    "fr": "Contrat"
+  },
+  {
+    "en": "Contract ended",
+    "ar": "تم إنهاء العقد",
+    "fr": "Contrat terminé"
+  },
+  {
+    "en": "Contract info updated",
+    "ar": "تم تحديث معلومات العقد",
+    "fr": "Informations du contrat mises à jour"
+  },
+  {
+    "en": "Contract is already ended",
+    "ar": "العقد منتهٍ بالفعل",
+    "fr": "Le contrat est déjà terminé"
+  },
+  {
+    "en": "Contract not found",
+    "ar": "لم يتم العثور على العقد",
+    "fr": "Contrat introuvable"
+  },
+  {
+    "en": "Contract started",
+    "ar": "تم بدء العقد",
+    "fr": "Contrat démarré"
+  },
+  {
+    "en": "Current Month",
+    "ar": "الشهر الحالي",
+    "fr": "Mois en cours"
+  },
+  {
+    "en": "Current Rental Amount:",
+    "ar": "مبلغ الإيجار الحالي:",
+    "fr": "Montant actuel du loyer :"
+  },
+  {
+    "en": "Custom Net",
+    "ar": "الصافي المخصص",
+    "fr": "Net personnalisé"
+  },
+  {
+    "en": "Custom Net Position",
+    "ar": "صافي المركز المخصص",
+    "fr": "Position nette personnalisée"
+  },
+  {
+    "en": "Custom Net Position View",
+    "ar": "عرض صافي المركز المخصص",
+    "fr": "Vue personnalisée de la position nette"
+  },
+  {
+    "en": "Dimensions",
+    "ar": "الأبعاد",
+    "fr": "Dimensions"
+  },
+  {
+    "en": "Effective From",
+    "ar": "ساري من",
+    "fr": "Effectif à partir de"
+  },
+  {
+    "en": "End Date *",
+    "ar": "تاريخ الانتهاء *",
+    "fr": "Date de fin *"
+  },
+  {
+    "en": "Failed to fetch accounts",
+    "ar": "فشل جلب الحسابات",
+    "fr": "Échec du chargement des comptes"
+  },
+  {
+    "en": "Failed to fetch import cycle balance",
+    "ar": "فشل جلب رصيد دورة الاستيراد",
+    "fr": "Échec du chargement du solde du cycle d’importation"
+  },
+  {
+    "en": "Failed to fetch net profit",
+    "ar": "فشل جلب صافي الربح",
+    "fr": "Échec du chargement du bénéfice net"
+  },
+  {
+    "en": "Failed to load cash accounts",
+    "ar": "فشل تحميل حسابات النقد",
+    "fr": "Échec du chargement des comptes de caisse"
+  },
+  {
+    "en": "Failed to load companies",
+    "ar": "فشل تحميل الشركات",
+    "fr": "Échec du chargement des sociétés"
+  },
+  {
+    "en": "Failed to load dashboard data. Please try again.",
+    "ar": "فشل تحميل بيانات لوحة التحكم. يرجى المحاولة مرة أخرى.",
+    "fr": "Échec du chargement des données du tableau de bord. Veuillez réessayer."
+  },
+  {
+    "en": "Failed to load payments",
+    "ar": "فشل تحميل الدفعات",
+    "fr": "Échec du chargement des paiements"
+  },
+  {
+    "en": "Failed to load unit detail",
+    "ar": "فشل تحميل تفاصيل الوحدة",
+    "fr": "Échec du chargement des détails de l’unité"
+  },
+  {
+    "en": "Failed to load units",
+    "ar": "فشل تحميل الوحدات",
+    "fr": "Échec du chargement des unités"
+  },
+  {
+    "en": "Flag drift: accrualVoucherId=${r.accrual_voucher_id} set but usedPrepaidAccount/usedAdvanceAccount both null (contract ${r.contract_id}, ${r.year}-${String(r.month).padStart(2,\"0\")})",
+    "ar": "انحراف في العلامات: تم تعيين accrualVoucherId={0} لكن usedPrepaidAccount وusedAdvanceAccount فارغان (العقد {1}، {2}-{3})",
+    "fr": "Dérive des indicateurs : accrualVoucherId={0} est défini mais usedPrepaidAccount et usedAdvanceAccount sont nuls (contrat {1}, {2}-{3})"
+  },
+  {
+    "en": "For Month",
+    "ar": "عن شهر",
+    "fr": "Pour le mois"
+  },
+  {
+    "en": "Future payment dates require Schedule future payment.",
+    "ar": "تواريخ الدفع المستقبلية تتطلب استخدام جدولة دفعة مستقبلية.",
+    "fr": "Les dates de paiement futures nécessitent l’option Programmer un paiement futur."
+  },
+  {
+    "en": "Future-dated POSTED payment: id=${r.id}, date=${r.payment_date}, amount=${Number(r.amount).toFixed(2)}",
+    "ar": "دفعة مُرحّلة بتاريخ مستقبلي: المعرّف={0}، التاريخ={1}، المبلغ={2}",
+    "fr": "Paiement COMPTABILISÉ daté dans le futur : id={0}, date={1}, montant={2}"
+  },
+  {
+    "en": "Guarantee",
+    "ar": "الضمان",
+    "fr": "Garantie"
+  },
+  {
+    "en": "Guarantee Amount",
+    "ar": "مبلغ الضمان",
+    "fr": "Montant de la garantie"
+  },
+  {
+    "en": "Guarantee Period",
+    "ar": "مدة الضمان",
+    "fr": "Période de garantie"
+  },
+  {
+    "en": "Guarantee applied to rent",
+    "ar": "تم استخدام الضمان كإيجار",
+    "fr": "Garantie appliquée au loyer"
+  },
+  {
+    "en": "Guarantee fully applied as rent — nothing left to apply.",
+    "ar": "تم استخدام الضمان بالكامل كإيجار — لا يوجد رصيد متبقٍ.",
+    "fr": "La garantie a été entièrement appliquée au loyer — aucun solde restant."
+  },
+  {
+    "en": "Guarantee moved to cash successfully",
+    "ar": "تم تحويل الضمان إلى النقد بنجاح",
+    "fr": "Garantie transférée en trésorerie avec succès"
+  },
+  {
+    "en": "Guarantee posted to statement",
+    "ar": "تم ترحيل الضمان إلى الكشف",
+    "fr": "Garantie comptabilisée sur le relevé"
+  },
+  {
+    "en": "Guarantee reversed",
+    "ar": "تم عكس الضمان",
+    "fr": "Garantie annulée"
+  },
+  {
+    "en": "Guarantee status reset",
+    "ar": "تمت إعادة تعيين حالة الضمان",
+    "fr": "État de la garantie réinitialisé"
+  },
+  {
+    "en": "Have",
+    "ar": "لدينا",
+    "fr": "À recevoir"
+  },
+  {
+    "en": "I confirm I want to end this contract",
+    "ar": "أؤكد أنني أريد إنهاء هذا العقد",
+    "fr": "Je confirme vouloir terminer ce contrat"
+  },
+  {
+    "en": "Import Cycle Balance",
+    "ar": "رصيد دورة الاستيراد",
+    "fr": "Solde du cycle d’importation"
+  },
+  {
+    "en": "Internal",
+    "ar": "داخلي",
+    "fr": "Interne"
+  },
+  {
+    "en": "Internal Lease",
+    "ar": "إيجار داخلي",
+    "fr": "Bail interne"
+  },
+  {
+    "en": "Invalid id",
+    "ar": "معرّف غير صالح",
+    "fr": "Identifiant non valide"
+  },
+  {
+    "en": "Invalid payment id",
+    "ar": "معرّف دفعة غير صالح",
+    "fr": "Identifiant de paiement non valide"
+  },
+  {
+    "en": "Invalid row id",
+    "ar": "معرّف صف غير صالح",
+    "fr": "Identifiant de ligne non valide"
+  },
+  {
+    "en": "Ledger row not found",
+    "ar": "لم يتم العثور على صف دفتر الأستاذ",
+    "fr": "Ligne de grand livre introuvable"
+  },
+  {
+    "en": "Loading payments…",
+    "ar": "جارٍ تحميل الدفعات…",
+    "fr": "Chargement des paiements…"
+  },
+  {
+    "en": "Loading units…",
+    "ar": "جارٍ تحميل الوحدات…",
+    "fr": "Chargement des unités…"
+  },
+  {
+    "en": "Location Group *",
+    "ar": "مجموعة الموقع *",
+    "fr": "Groupe d’emplacement *"
+  },
+  {
+    "en": "Mark the unit as vacant",
+    "ar": "تحديد الوحدة كشاغرة",
+    "fr": "Marquer l’unité comme vacante"
+  },
+  {
+    "en": "Monthly Rent",
+    "ar": "الإيجار الشهري",
+    "fr": "Loyer mensuel"
+  },
+  {
+    "en": "Monthly Rental Amount *",
+    "ar": "مبلغ الإيجار الشهري *",
+    "fr": "Montant du loyer mensuel *"
+  },
+  {
+    "en": "Monthly ledger updated",
+    "ar": "تم تحديث دفتر الأستاذ الشهري",
+    "fr": "Grand livre mensuel mis à jour"
+  },
+  {
+    "en": "Net",
+    "ar": "الصافي",
+    "fr": "Net"
+  },
+  {
+    "en": "Net Position Breakdown",
+    "ar": "تفصيل صافي المركز المالي",
+    "fr": "Ventilation de la position nette"
+  },
+  {
+    "en": "Next Billing",
+    "ar": "الفوترة التالية",
+    "fr": "Prochaine facturation"
+  },
+  {
+    "en": "Next Month",
+    "ar": "الشهر القادم",
+    "fr": "Mois prochain"
+  },
+  {
+    "en": "No account found.",
+    "ar": "لم يتم العثور على حساب.",
+    "fr": "Aucun compte trouvé."
+  },
+  {
+    "en": "No account selected — refund will be recorded without an accounting entry.",
+    "ar": "لم يتم اختيار حساب — سيتم تسجيل الاسترداد دون قيد محاسبي.",
+    "fr": "Aucun compte sélectionné — le remboursement sera enregistré sans écriture comptable."
+  },
+  {
+    "en": "No accounting entry — payment was recorded without a cash account",
+    "ar": "لا يوجد قيد محاسبي — تم تسجيل الدفعة دون حساب نقدي",
+    "fr": "Aucune écriture comptable — le paiement a été enregistré sans compte de caisse"
+  },
+  {
+    "en": "No accounts added yet",
+    "ar": "لم تتم إضافة حسابات بعد",
+    "fr": "Aucun compte ajouté pour le moment"
+  },
+  {
+    "en": "No accounts to display.",
+    "ar": "لا توجد حسابات للعرض.",
+    "fr": "Aucun compte à afficher."
+  },
+  {
+    "en": "No active contract",
+    "ar": "لا يوجد عقد نشط",
+    "fr": "Aucun contrat actif"
+  },
+  {
+    "en": "No guarantee-applied payments found",
+    "ar": "لم يتم العثور على دفعات مستخدم فيها الضمان",
+    "fr": "Aucun paiement utilisant la garantie trouvé"
+  },
+  {
+    "en": "No outstanding rent to apply the guarantee to for that period.",
+    "ar": "لا يوجد إيجار مستحق لاستخدام الضمان له خلال تلك الفترة.",
+    "fr": "Aucun loyer impayé auquel appliquer la garantie pour cette période."
+  },
+  {
+    "en": "No sharing",
+    "ar": "غير مشترك",
+    "fr": "Aucun partage"
+  },
+  {
+    "en": "No valid amounts entered",
+    "ar": "لم يتم إدخال مبالغ صالحة",
+    "fr": "Aucun montant valide saisi"
+  },
+  {
+    "en": "Note",
+    "ar": "ملاحظة",
+    "fr": "Note"
+  },
+  {
+    "en": "Note saved",
+    "ar": "تم حفظ الملاحظة",
+    "fr": "Note enregistrée"
+  },
+  {
+    "en": "Only updates future months that haven't been paid yet.",
+    "ar": "يحدّث فقط الأشهر المستقبلية التي لم تُدفع بعد.",
+    "fr": "Met à jour uniquement les mois futurs qui ne sont pas encore payés."
+  },
+  {
+    "en": "Orphan accrual: accrualVoucherId=${r.accrual_voucher_id} references a deleted/missing voucher (contract ${r.contract_id}, ${r.year}-${String(r.month).padStart(2,\"0\")})",
+    "ar": "استحقاق يتيم: يشير accrualVoucherId={0} إلى سند محذوف/مفقود (العقد {1}، {2}-{3})",
+    "fr": "Régularisation orpheline : accrualVoucherId={0} référence une pièce supprimée/manquante (contrat {1}, {2}-{3})"
+  },
+  {
+    "en": "Orphaned AP debit correction (${orphanRows.length} row${orphanRows.length > 1 ? \"s\" : \"\"}) — Dr Rent Expense / Cr AP",
+    "ar": "تصحيح مدين دائنون يتيم ({0} صف) — مدين مصروف الإيجار / دائن الدائنون",
+    "fr": "Correction d’un débit fournisseur orphelin ({0} ligne(s)) — Débit Charge de loyer / Crédit Fournisseurs"
+  },
+  {
+    "en": "Outstanding",
+    "ar": "المستحق",
+    "fr": "Impayé"
+  },
+  {
+    "en": "Owe",
+    "ar": "علينا",
+    "fr": "À payer"
+  },
+  {
+    "en": "Payable account added to dashboard",
+    "ar": "تمت إضافة حساب مستحق الدفع إلى لوحة التحكم",
+    "fr": "Compte à payer ajouté au tableau de bord"
+  },
+  {
+    "en": "Payable account removed from dashboard",
+    "ar": "تمت إزالة حساب مستحق الدفع من لوحة التحكم",
+    "fr": "Compte à payer retiré du tableau de bord"
+  },
+  {
+    "en": "Payment Date",
+    "ar": "تاريخ الدفع",
+    "fr": "Date de paiement"
+  },
+  {
+    "en": "Payment deleted",
+    "ar": "تم حذف الدفعة",
+    "fr": "Paiement supprimé"
+  },
+  {
+    "en": "Payment not found",
+    "ar": "لم يتم العثور على الدفعة",
+    "fr": "Paiement introuvable"
+  },
+  {
+    "en": "Payment of ${data.amount} scheduled for ${data.paymentDate} (today is ${clientDate}). It will be posted automatically on that date.",
+    "ar": "تمت جدولة دفعة بقيمة {0} بتاريخ {1} (اليوم هو {2}). وسيتم ترحيلها تلقائيًا في ذلك التاريخ.",
+    "fr": "Paiement de {0} programmé pour le {1} (nous sommes le {2}). Il sera comptabilisé automatiquement à cette date."
+  },
+  {
+    "en": "Payment recorded",
+    "ar": "تم تسجيل الدفعة",
+    "fr": "Paiement enregistré"
+  },
+  {
+    "en": "Payment scheduled",
+    "ar": "تمت جدولة الدفعة",
+    "fr": "Paiement programmé"
+  },
+  {
+    "en": "Payments Log",
+    "ar": "سجل الدفعات",
+    "fr": "Journal des paiements"
+  },
+  {
+    "en": "Phantom accrual correction — Dr AP / Cr Rent Expense (${phantomRows.length} rows)",
+    "ar": "تصحيح استحقاق وهمي — مدين الدائنون / دائن مصروف الإيجار ({0} صف)",
+    "fr": "Correction d’une régularisation fantôme — Débit Fournisseurs / Crédit Charge de loyer ({0} lignes)"
+  },
+  {
+    "en": "Premature accrual: month ${r.year}-${String(r.month).padStart(2,\"0\")} accrued before billing date ${billingDate} (contract ${r.contract_id})",
+    "ar": "استحقاق مبكر: تم استحقاق شهر {0}-{1} قبل تاريخ الفوترة {2} (العقد {3})",
+    "fr": "Régularisation prématurée : le mois {0}-{1} a été comptabilisé avant la date de facturation {2} (contrat {3})"
+  },
+  {
+    "en": "Properties (Warehouses)",
+    "ar": "العقارات (المستودعات)",
+    "fr": "Propriétés (entrepôts)"
+  },
+  {
+    "en": "Properties workspace",
+    "ar": "مساحة عمل العقارات",
+    "fr": "Espace de travail Propriétés"
+  },
+  {
+    "en": "RENT / MONTH",
+    "ar": "الإيجار / الشهر",
+    "fr": "LOYER / MOIS"
+  },
+  {
+    "en": "Re-accrual failed",
+    "ar": "فشلت إعادة الاستحقاق",
+    "fr": "Échec de la nouvelle régularisation"
+  },
+  {
+    "en": "Refund Guarantee on Departure",
+    "ar": "رد الضمان عند المغادرة",
+    "fr": "Rembourser la garantie au départ"
+  },
+  {
+    "en": "Refund amount",
+    "ar": "مبلغ الاسترداد",
+    "fr": "Montant du remboursement"
+  },
+  {
+    "en": "Remaining",
+    "ar": "المتبقي",
+    "fr": "Restant"
+  },
+  {
+    "en": "Remove future unpaid ledger rows beyond the end date",
+    "ar": "إزالة صفوف دفتر الأستاذ المستقبلية غير المدفوعة بعد تاريخ الانتهاء",
+    "fr": "Supprimer les lignes futures impayées du grand livre après la date de fin"
+  },
+  {
+    "en": "Rent ledger updated. No cash moved.",
+    "ar": "تم تحديث دفتر الإيجار. لم يتم نقل أي نقد.",
+    "fr": "Grand livre des loyers mis à jour. Aucun mouvement de trésorerie."
+  },
+  {
+    "en": "Rental amount updated",
+    "ar": "تم تحديث مبلغ الإيجار",
+    "fr": "Montant du loyer mis à jour"
+  },
+  {
+    "en": "SCHEDULED payment due: id=${r.id}, paymentDate=${r.payment_date}, amount=${Number(r.amount).toFixed(2)}, groupId=${r.payment_group_id}",
+    "ar": "دفعة مجدولة مستحقة: المعرّف={0}، تاريخ الدفع={1}، المبلغ={2}، معرّف المجموعة={3}",
+    "fr": "Paiement PROGRAMMÉ arrivé à échéance : id={0}, date={1}, montant={2}, groupId={3}"
+  },
+  {
+    "en": "Scheduled",
+    "ar": "مجدول",
+    "fr": "Programmé"
+  },
+  {
+    "en": "Scheduled payment group not found or already posted",
+    "ar": "لم يتم العثور على مجموعة الدفعات المجدولة أو تم ترحيلها بالفعل",
+    "fr": "Groupe de paiements programmés introuvable ou déjà comptabilisé"
+  },
+  {
+    "en": "Search accounts...",
+    "ar": "ابحث في الحسابات...",
+    "fr": "Rechercher des comptes..."
+  },
+  {
+    "en": "Agreed Opening Amount",
+    "ar": "مبلغ الفترة الأولى المتفق عليه",
+    "fr": "Montant d'ouverture convenu"
+  },
+  {
+    "en": "Leave blank to prorate",
+    "ar": "اتركه فارغًا للاحتساب النسبي",
+    "fr": "Laisser vide pour calculer au prorata"
+  },
+  {
+    "en": "For calendar-month leases, enter the exact agreed first-period charge; otherwise it is prorated by calendar days.",
+    "ar": "لعقود الإيجار بالشهر التقويمي، أدخل مبلغ الفترة الأولى المتفق عليه بالضبط؛ وإلا فسيُحتسب نسبيًا حسب الأيام التقويمية.",
+    "fr": "Pour les baux au mois civil, saisissez le montant exact convenu pour la première période ; sinon il est calculé au prorata des jours civils."
+  },
+  {
+    "en": "Search tenant, unit, notes…",
+    "ar": "ابحث عن مستأجر أو وحدة أو ملاحظات…",
+    "fr": "Rechercher un locataire, une unité ou des notes…"
+  },
+  {
+    "en": "Share with Company",
+    "ar": "مشاركة مع شركة",
+    "fr": "Partager avec une société"
+  },
+  {
+    "en": "Shared",
+    "ar": "مشترك",
+    "fr": "Partagé"
+  },
+  {
+    "en": "Shops Rented",
+    "ar": "المتاجر المؤجرة",
+    "fr": "Magasins loués"
+  },
+  {
+    "en": "Size",
+    "ar": "المساحة",
+    "fr": "Taille"
+  },
+  {
+    "en": "Spent",
+    "ar": "المصروف",
+    "fr": "Dépensé"
+  },
+  {
+    "en": "Start",
+    "ar": "البدء",
+    "fr": "Début"
+  },
+  {
+    "en": "Start Date *",
+    "ar": "تاريخ البدء *",
+    "fr": "Date de début *"
+  },
+  {
+    "en": "Statement",
+    "ar": "كشف الحساب",
+    "fr": "Relevé"
+  },
+  {
+    "en": "Stop monthly auto-generation",
+    "ar": "إيقاف الإنشاء الشهري التلقائي",
+    "fr": "Arrêter la génération mensuelle automatique"
+  },
+  {
+    "en": "TOTAL AMOUNT RECEIVED",
+    "ar": "إجمالي المبلغ المستلم",
+    "fr": "MONTANT TOTAL REÇU"
+  },
+  {
+    "en": "TOTAL GUARANTEE",
+    "ar": "إجمالي الضمان",
+    "fr": "GARANTIE TOTALE"
+  },
+  {
+    "en": "RENT + CASH BALANCES",
+    "ar": "الإيجار وأرصدة النقد",
+    "fr": "LOYERS ET SOLDES DE TRÉSORERIE"
+  },
+  {
+    "en": "TOTAL PAID",
+    "ar": "إجمالي المدفوع",
+    "fr": "TOTAL PAYÉ"
+  },
+  {
+    "en": "TOTAL PAYMENTS",
+    "ar": "إجمالي الدفعات",
+    "fr": "TOTAL DES PAIEMENTS"
+  },
+  {
+    "en": "TOTAL UNITS",
+    "ar": "إجمالي الوحدات",
+    "fr": "TOTAL DES UNITÉS"
+  },
+  {
+    "en": "Tenant",
+    "ar": "المستأجر",
+    "fr": "Locataire"
+  },
+  {
+    "en": "Tenant Name *",
+    "ar": "اسم المستأجر *",
+    "fr": "Nom du locataire *"
+  },
+  {
+    "en": "The payment and its accounting entry have been removed.",
+    "ar": "تمت إزالة الدفعة وقيدها المحاسبي.",
+    "fr": "Le paiement et son écriture comptable ont été supprimés."
+  },
+  {
+    "en": "The selected company will see this contract as a read-only entry in their rental view.",
+    "ar": "سترى الشركة المحددة هذا العقد كسجل للقراءة فقط في عرض الإيجارات لديها.",
+    "fr": "La société sélectionnée verra ce contrat en lecture seule dans sa vue des locations."
+  },
+  {
+    "en": "The unit is currently vacant and can be safely deleted.",
+    "ar": "الوحدة شاغرة حاليًا ويمكن حذفها بأمان.",
+    "fr": "L’unité est actuellement vacante et peut être supprimée en toute sécurité."
+  },
+  {
+    "en": "This is a read-only shared unit.",
+    "ar": "هذه وحدة مشتركة للقراءة فقط.",
+    "fr": "Cette unité partagée est en lecture seule."
+  },
+  {
+    "en": "This month has no posted accrual to reverse",
+    "ar": "لا يوجد استحقاق مرحّل لهذا الشهر لعكسه",
+    "fr": "Ce mois ne contient aucune régularisation comptabilisée à annuler"
+  },
+  {
+    "en": "This unit has an active contract — end it first before deleting.",
+    "ar": "للوحدة عقد نشط — أنهِه أولًا قبل الحذف.",
+    "fr": "Cette unité a un contrat actif — terminez-le avant de la supprimer."
+  },
+  {
+    "en": "This unit is vacant. Start a new lease:",
+    "ar": "هذه الوحدة شاغرة. ابدأ عقد إيجار جديدًا:",
+    "fr": "Cette unité est vacante. Démarrer un nouveau bail :"
+  },
+  {
+    "en": "This warehouse is occupied by your own company. It will also appear in Shops Rented for tracking.",
+    "ar": "هذا المستودع تشغله شركتك. وسيظهر أيضًا في المتاجر المؤجرة للتتبع.",
+    "fr": "Cet entrepôt est occupé par votre propre société. Il apparaîtra aussi dans Magasins loués pour le suivi."
+  },
+  {
+    "en": "To Pay",
+    "ar": "المستحق الدفع",
+    "fr": "À payer"
+  },
+  {
+    "en": "Toggle on to make this warehouse also appear in Shops Rented as a self-occupied property.",
+    "ar": "فعّل هذا الخيار ليظهر المستودع أيضًا في المتاجر المؤجرة كعقار تشغله الشركة نفسها.",
+    "fr": "Activez cette option pour que l’entrepôt apparaisse aussi dans Magasins loués comme bien occupé par votre société."
+  },
+  {
+    "en": "Total Assets:",
+    "ar": "إجمالي الأصول:",
+    "fr": "Total des actifs :"
+  },
+  {
+    "en": "Total Available",
+    "ar": "إجمالي المتاح",
+    "fr": "Total disponible"
+  },
+  {
+    "en": "Total Expenses:",
+    "ar": "إجمالي المصروفات:",
+    "fr": "Total des charges :"
+  },
+  {
+    "en": "Total Liabilities:",
+    "ar": "إجمالي الالتزامات:",
+    "fr": "Total des passifs :"
+  },
+  {
+    "en": "Total Payment",
+    "ar": "إجمالي الدفعة",
+    "fr": "Paiement total"
+  },
+  {
+    "en": "Total To Pay",
+    "ar": "إجمالي المستحق الدفع",
+    "fr": "Total à payer"
+  },
+  {
+    "en": "Total guarantee:",
+    "ar": "إجمالي الضمان:",
+    "fr": "Garantie totale :"
+  },
+  {
+    "en": "UNIQUE TENANTS",
+    "ar": "المستأجرون الفريدون",
+    "fr": "LOCATAIRES UNIQUES"
+  },
+  {
+    "en": "Undo Guarantee as Rent",
+    "ar": "التراجع عن استخدام الضمان كإيجار",
+    "fr": "Annuler l’application de la garantie au loyer"
+  },
+  {
+    "en": "Undo: Guarantee Applied as Rent",
+    "ar": "تراجع: تم استخدام الضمان كإيجار",
+    "fr": "Annuler : garantie appliquée au loyer"
+  },
+  {
+    "en": "Unit",
+    "ar": "الوحدة",
+    "fr": "Unité"
+  },
+  {
+    "en": "Unit # *",
+    "ar": "رقم الوحدة *",
+    "fr": "N° d’unité *"
+  },
+  {
+    "en": "Unit Name",
+    "ar": "اسم الوحدة",
+    "fr": "Nom de l’unité"
+  },
+  {
+    "en": "Unit already has an active contract",
+    "ar": "للوحدة عقد نشط بالفعل",
+    "fr": "L’unité a déjà un contrat actif"
+  },
+  {
+    "en": "Unit created",
+    "ar": "تم إنشاء الوحدة",
+    "fr": "Unité créée"
+  },
+  {
+    "en": "Unit deleted",
+    "ar": "تم حذف الوحدة",
+    "fr": "Unité supprimée"
+  },
+  {
+    "en": "Unit info updated",
+    "ar": "تم تحديث معلومات الوحدة",
+    "fr": "Informations de l’unité mises à jour"
+  },
+  {
+    "en": "Unit name updated",
+    "ar": "تم تحديث اسم الوحدة",
+    "fr": "Nom de l’unité mis à jour"
+  },
+  {
+    "en": "Unit not found",
+    "ar": "لم يتم العثور على الوحدة",
+    "fr": "Unité introuvable"
+  },
+  {
+    "en": "Use all remaining",
+    "ar": "استخدام كامل المتبقي",
+    "fr": "Utiliser tout le solde restant"
+  },
+  {
+    "en": "View only",
+    "ar": "للعرض فقط",
+    "fr": "Lecture seule"
+  },
+  {
+    "en": "Warning — Ending the contract will:",
+    "ar": "تحذير — إنهاء العقد سيؤدي إلى:",
+    "fr": "Avertissement — La fin du contrat va :"
+  },
+  {
+    "en": "advance / overpaid",
+    "ar": "دفعة مقدمة / زائدة",
+    "fr": "avance / trop-perçu"
+  },
+  {
+    "en": "e.g. 3 MONTHS",
+    "ar": "مثال: 3 أشهر",
+    "fr": "Ex. 3 MOIS"
+  },
+  {
+    "en": "e.g. 35 X 12",
+    "ar": "مثال: 35 × 12",
+    "fr": "Ex. 35 × 12"
+  },
+  {
+    "en": "e.g. Applied to cover arrears on departure",
+    "ar": "مثال: استُخدم لتغطية المتأخرات عند المغادرة",
+    "fr": "Ex. appliqué pour couvrir les arriérés au départ"
+  },
+  {
+    "en": "e.g. KOLWEZI / LSHI / KIWELE",
+    "ar": "مثال: KOLWEZI / LSHI / KIWELE",
+    "fr": "Ex. KOLWEZI / LSHI / KIWELE"
+  },
+  {
+    "en": "e.g. KOLWEZI A1",
+    "ar": "مثال: KOLWEZI A1",
+    "fr": "Ex. KOLWEZI A1"
+  },
+  {
+    "en": "e.g. May 2026 bulk rent collection",
+    "ar": "مثال: تحصيل إيجارات مجمّع لشهر مايو 2026",
+    "fr": "Ex. encaissement groupé des loyers de mai 2026"
+  },
+  {
+    "en": "e.g. Returned by bank transfer",
+    "ar": "مثال: تم الرد عبر تحويل بنكي",
+    "fr": "Ex. remboursé par virement bancaire"
+  },
+  {
+    "en": "expected from active leases",
+    "ar": "متوقع من عقود الإيجار النشطة",
+    "fr": "attendu des baux actifs"
+  },
+  {
+    "en": "owed by tenants",
+    "ar": "مستحق على المستأجرين",
+    "fr": "dû par les locataires"
+  },
+  {
+    "en": "paid_amount cache drift: cached=${Number(r.cached).toFixed(2)}, actual POSTED=${Number(r.actual).toFixed(2)} (contract ${r.contract_id}, ${r.year}-${String(r.month).padStart(2,\"0\")})",
+    "ar": "انحراف ذاكرة paid_amount: المخزّن={0}، المُرحّل فعليًا={1} (العقد {2}، {3}-{4})",
+    "fr": "Dérive du cache paid_amount : cache={0}, COMPTABILISÉ réel={1} (contrat {2}, {3}-{4})"
+  },
+  {
+    "en": "OUTSTANDING",
+    "ar": "المستحق",
+    "fr": "IMPAYÉ"
+  },
+  {
+    "en": "CREDIT",
+    "ar": "رصيد دائن",
+    "fr": "CRÉDIT"
+  },
+  {
+    "en": "No warehouses yet. Add your first unit above.",
+    "ar": "لا توجد مستودعات بعد. أضف أول وحدة أعلاه.",
+    "fr": "Aucun entrepôt pour l’instant. Ajoutez votre première unité ci-dessus."
+  },
+  {
+    "en": "No shops yet. Add your first unit above.",
+    "ar": "لا توجد محلات بعد. أضف أول وحدة أعلاه.",
+    "fr": "Aucune boutique pour l’instant. Ajoutez votre première unité ci-dessus."
+  },
+  {
+    "en": "TO COLLECT",
+    "ar": "لنا لدى المستأجرين",
+    "fr": "À ENCAISSER"
+  },
+  {
+    "en": "OWED TO TENANTS",
+    "ar": "مستحق للمستأجرين",
+    "fr": "DÛ AUX LOCATAIRES"
+  },
+  {
+    "en": "GUARANTEE HELD",
+    "ar": "ضمانات محتجزة",
+    "fr": "DÉPÔTS DE GARANTIE DÉTENUS"
+  },
+  {
+    "en": "Tenant Balance",
+    "ar": "رصيد المستأجر",
+    "fr": "Solde du locataire"
+  },
+  {
+    "en": "tenants owe you",
+    "ar": "مستحق لك على المستأجرين",
+    "fr": "dû par les locataires"
+  },
+  {
+    "en": "tenant prepayments / overpayments",
+    "ar": "دفعات المستأجرين المسبقة / الزائدة",
+    "fr": "avances / trop-perçus des locataires"
+  },
+  {
+    "en": "To collect",
+    "ar": "للتحصيل",
+    "fr": "À encaisser"
+  },
+  {
+    "en": "Owed to tenant",
+    "ar": "مستحق للمستأجر",
+    "fr": "Dû au locataire"
+  },
+  {
+    "en": "Guarantee held",
+    "ar": "ضمان محتجز",
+    "fr": "Dépôt de garantie détenu"
+  },
+  {
+    "en": "Create Properties Cashbox",
+    "ar": "إنشاء صندوق عقارات نقدي",
+    "fr": "Créer la caisse immobilière"
+  },
+  {
+    "en": "Properties cashbox ready",
+    "ar": "صندوق العقارات النقدي جاهز",
+    "fr": "Caisse immobilière prête"
+  },
+  {
+    "en": "The new cashbox starts at zero. Historical balances remain unchanged.",
+    "ar": "يبدأ الصندوق النقدي الجديد برصيد صفر. تبقى الأرصدة السابقة دون تغيير.",
+    "fr": "La nouvelle caisse démarre à zéro. Les soldes historiques restent inchangés."
+  },
+  {
+    "en": "Cashbox setup failed",
+    "ar": "فشل إعداد الصندوق النقدي",
+    "fr": "Échec de la création de la caisse"
+  },
+  {
+    "en": "New receipts can be posted to Properties Rent Cashbox. Historical balances and transfers stay as recorded; no automatic intercompany movement.",
+    "ar": "يمكن تسجيل المقبوضات الجديدة في صندوق إيجارات العقارات. تبقى الأرصدة والتحويلات السابقة كما سُجّلت، من دون تحويل تلقائي بين الشركات.",
+    "fr": "Les nouveaux encaissements peuvent être versés dans la caisse des loyers. Les soldes et transferts historiques restent inchangés, sans transfert intersociétés automatique."
+  },
+  {
+    "en": "Set up a zero-opening Properties cashbox for new receipts; historical balances are not changed.",
+    "ar": "أنشئ صندوقًا نقديًا للعقارات برصيد افتتاحي صفر للمقبوضات الجديدة؛ لن تتغير الأرصدة السابقة.",
+    "fr": "Créez une caisse immobilière avec solde initial nul pour les nouveaux encaissements ; les soldes historiques ne changent pas."
+  },
+  {
+    "en": "Received into (Properties cashbox)",
+    "ar": "المبلغ المستلم في (صندوق العقارات النقدي)",
+    "fr": "Encaissé dans (caisse immobilière)"
+  },
+  {
+    "en": "Choose cash/bank account…",
+    "ar": "اختر حسابًا نقديًا أو بنكيًا…",
+    "fr": "Choisir un compte de caisse ou bancaire…"
+  },
+  {
+    "en": "Select a Properties cash/bank account. This receipt stays in Properties.",
+    "ar": "اختر حسابًا نقديًا أو بنكيًا للعقارات. سيبقى هذا المقبوض ضمن العقارات.",
+    "fr": "Sélectionnez un compte de caisse ou bancaire des propriétés. Cet encaissement reste dans les propriétés."
+  },
+  {
+    "en": "Choose a Properties cashbox or cash/bank account before receiving rent.",
+    "ar": "اختر صندوق العقارات أو حسابًا نقديًا أو بنكيًا قبل استلام الإيجار.",
+    "fr": "Choisissez la caisse des propriétés ou un compte bancaire avant d'encaisser le loyer."
+  },
+  {
+    "en": "Choose an active cash/bank asset account belonging to the current Properties company.",
+    "ar": "اختر حسابًا نقديًا أو بنكيًا نشطًا تابعًا لشركة العقارات الحالية.",
+    "fr": "Choisissez un compte de caisse ou bancaire actif appartenant à la société immobilière actuelle."
+  },
+  {
+    "en": "The Properties cashbox code is already held by a deleted or incompatible account. Restore or correct it before continuing.",
+    "ar": "رمز صندوق العقارات مستخدم في حساب محذوف أو غير متوافق. استعد الحساب أو صححه قبل المتابعة.",
+    "fr": "Le code de la caisse immobilière est déjà utilisé par un compte supprimé ou incompatible. Restaurez-le ou corrigez-le avant de continuer."
+  },
+  {
+    "en": "Could not create the Properties cashbox without changing existing accounts.",
+    "ar": "تعذّر إنشاء صندوق العقارات من دون تغيير الحسابات الموجودة.",
+    "fr": "Impossible de créer la caisse immobilière sans modifier les comptes existants."
+  },
+  {
+    "en": "Properties Rent Cashbox",
+    "ar": "صندوق إيجارات العقارات",
+    "fr": "Caisse des loyers immobiliers"
+  },
+  {
+    "en": "Location group renamed",
+    "ar": "تمت إعادة تسمية مجموعة الموقع",
+    "fr": "Groupe d’emplacement renommé"
+  },
+  {
+    "en": "Could not rename location group",
+    "ar": "تعذّرت إعادة تسمية مجموعة الموقع",
+    "fr": "Impossible de renommer le groupe d’emplacement"
+  },
+  {
+    "en": "Rename location group",
+    "ar": "إعادة تسمية مجموعة الموقع",
+    "fr": "Renommer le groupe d’emplacement"
+  },
+  {
+    "en": "Group name",
+    "ar": "اسم المجموعة",
+    "fr": "Nom du groupe"
+  },
+  {
+    "en": "Renames this location for all its warehouses or shops in this company. Contracts, payments, and accounting records are unchanged.",
+    "ar": "يعيد تسمية الموقع لجميع المستودعات أو المتاجر التابعة لهذه الشركة دون تغيير العقود أو المدفوعات أو القيود المحاسبية.",
+    "fr": "Renomme cet emplacement pour tous les entrepôts ou magasins de cette société sans modifier les contrats, paiements ou écritures comptables."
+  },
+  {
+    "en": "Rename ${renameGroup.count} units",
+    "ar": "إعادة تسمية {0} وحدة",
+    "fr": "Renommer {0} unités"
+  },
+  {
+    "en": "Rename ${group}",
+    "ar": "إعادة تسمية {0}",
+    "fr": "Renommer {0}"
+  },
+  {
+    "en": "Rename location group ${group}",
+    "ar": "إعادة تسمية مجموعة الموقع {0}",
+    "fr": "Renommer le groupe d’emplacement {0}"
+  }
+]

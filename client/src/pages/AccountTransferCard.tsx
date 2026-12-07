@@ -8,6 +8,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { format } from "date-fns";
 import { fmtMoney } from "./AccountCombobox";
 import { useAccountTransferState } from "./useAccountTransferState";
+import { activationProps } from "@/lib/keyboardActivation";
+import { StopRowActivation } from "@/components/StopRowActivation";
 
 export function AccountTransferCard({
   allChecked,
@@ -121,16 +123,16 @@ export function AccountTransferCard({
                     <tr
                       key={e.id}
                       className={`border-t cursor-pointer hover-elevate ${checked ? "bg-primary/5" : ""}`}
-                      onClick={() => toggleOne(e.id)}
+                      {...activationProps(() => toggleOne(e.id), { role: null })}
                       data-testid={`row-entry-${e.id}`}
                     >
-                      <td className="px-4 py-2" onClick={(ev) => ev.stopPropagation()}>
+                      <StopRowActivation className="px-4 py-2" as="td">
                         <Checkbox
                           checked={checked}
                           onCheckedChange={() => toggleOne(e.id)}
                           data-testid={`checkbox-entry-${e.id}`}
                         />
-                      </td>
+                      </StopRowActivation>
                       <td className="px-3 py-2 font-mono text-xs">{e.voucherNumber}</td>
                       <td className="px-3 py-2 text-xs text-muted-foreground whitespace-nowrap">
                         {e.voucherDate ? format(new Date(e.voucherDate), "dd MMM yyyy") : "—"}

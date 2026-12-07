@@ -32,7 +32,7 @@ const OPENING_LOCK_DETAIL = /closed through (\d{4}-\d{2}-\d{2}), so an opening b
 /**
  * HTTP mapping for routes: 409 Conflict. The message is rebuilt from the two
  * dates in the trigger's text so the client catalogs can translate it (see
- * phase3RemainingTranslations.part27.ts).
+ * client/src/i18n/data/phase3RemainingTranslations.json).
  */
 export function closedPeriodErrorResponse(
   error: unknown

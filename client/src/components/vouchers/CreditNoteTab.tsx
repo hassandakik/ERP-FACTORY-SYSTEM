@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import type { CreditNoteTabProps } from "./CreditNoteTabTypes";
 import { useCreditNoteTabState } from "./useCreditNoteTabState";
 import { CreditNoteTabCardSection } from "./CreditNoteTabCardSection";
+import { activationProps } from "@/lib/keyboardActivation";
 
 export function CreditNoteTab(props: CreditNoteTabProps) {
   const {
@@ -154,7 +155,7 @@ export function CreditNoteTab(props: CreditNoteTabProps) {
                         "p-3 rounded-md cursor-pointer border transition-colors",
                         isHighlighted ? "bg-primary/10 border-primary" : "hover:bg-accent border-transparent"
                       )}
-                      onClick={() => addItemToCart(item)}
+                      {...activationProps(() => addItemToCart(item))}
                       data-testid={`item-${item.id}`}
                     >
                       <div className="flex justify-between items-start">

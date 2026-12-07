@@ -9,6 +9,7 @@ import type { PaymentReceiptTabProps } from "./PaymentReceiptTab";
 import type { PaymentReceiptTabModel } from "./PaymentReceiptTabModel";
 import type { FxWalletSummary } from "@/components/vouchers/FxWalletPayment";
 import type { CombinedAccount } from "@/components/AccountAutocomplete";
+import { activationProps } from "@/lib/keyboardActivation";
 
 export function PaymentReceiptSourceAccountFields({
   paymentAccountId,
@@ -151,10 +152,10 @@ export function PaymentReceiptSourceAccountFields({
                 {/* Mobile: tappable card → opens Pay From sheet */}
                 <div
                   className="sm:hidden w-full rounded-md border bg-card px-3 py-2.5 flex items-center justify-between gap-2 cursor-pointer hover-elevate active-elevate-2 min-h-9"
-                  onClick={() => {
+                  {...activationProps(() => {
                     m.setPayFromSearch("");
                     m.setPayFromSheetOpen(true);
-                  }}
+                  })}
                   data-testid={`${m.accountTestId}-mobile-card`}
                 >
                   <span

@@ -6,6 +6,7 @@ import type { Account } from "./accountTypes";
 import { indexMoveTargets, layoutKey, orderAccountsForDisplay, partitionAccountRows } from "./accountTableProjection";
 import type { AccountDisplayLayout } from "./DisplayAccountGroups";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
+import { StopRowActivation } from "@/components/StopRowActivation";
 import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
 
 const accountDirectoryColumns = defineLoadedTableColumns(
@@ -60,7 +61,7 @@ export function useAccountTableState(
     if (!target || !key) return null;
     const { previousKey, nextKey } = target;
     return (
-      <span className="inline-flex items-center shrink-0" onClick={(e) => e.stopPropagation()}>
+      <StopRowActivation className="inline-flex items-center shrink-0" as="span">
         <GripVertical className="h-3.5 w-3.5 text-muted-foreground hidden sm:block" />
         <Button
           size="icon"
@@ -82,7 +83,7 @@ export function useAccountTableState(
         >
           <ArrowDown className="h-3.5 w-3.5" />
         </Button>
-      </span>
+      </StopRowActivation>
     );
   };
 

@@ -9,6 +9,7 @@ import { ChevronDown, ChevronRight, ArrowUpRight, ArrowDownRight, Scale } from "
 import type { AccountDisplayLayout } from "../accounts/DisplayAccountGroups";
 import { type InlineOrderActions } from "@/components/accounts/InlineOrderButtons";
 import { CategoryGroup, type AccountItem } from "./CategoryGroup";
+import { activationProps } from "@/lib/keyboardActivation";
 export type { AccountItem, BreakdownItem } from "./CategoryGroup";
 
 export function SidePanel({
@@ -104,7 +105,7 @@ export function SidePanel({
     <Card data-testid={`card-${id}`} className="flex flex-col overflow-hidden">
       <div
         className={`bg-linear-to-r ${headerGradient} px-5 py-4 cursor-pointer select-none`}
-        onClick={() => setOpen((v) => !v)}
+        {...activationProps(() => setOpen((v) => !v))}
       >
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <div className="flex items-center gap-3">

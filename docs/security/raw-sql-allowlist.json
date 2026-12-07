@@ -8084,22 +8084,6 @@
       "reason": "master.link at line 41 is one of seven code-owned SQL expressions in the MASTERS table selected by a validated account kind; the search term, company id, cursor and account ids are bound parameters, so no request or stored text reaches the SQL text."
     },
     {
-      "id": "a4284c25e1280e6c3166",
-      "path": "tests/ui/factory/targets/product-comparison.test.tsx",
-      "kind": "assembled-sql-text",
-      "context": "<module>",
-      "classification": "not-sql-text",
-      "userControlled": "no",
-      "dynamicInputs": [
-        {
-          "expression": "within(periodB).getByLabelText<HTMLInputElement>(\"To\").value",
-          "source": "The product comparison component test reads the rendered second period date input from the test DOM.",
-          "validation": "This interpolation forms only an expected HTTP query string. The test compares it against fake-API call history with toContain and performs no database operation."
-        }
-      ],
-      "reason": "The product comparison UI test checks the query string on a fake HTTP call against the current date value displayed in its test DOM."
-    },
-    {
       "id": "a43d39557080502843fe",
       "path": "server/routes/account-transaction-pagination/ledgerStatementQueries.ts",
       "kind": "assembled-sql-text",

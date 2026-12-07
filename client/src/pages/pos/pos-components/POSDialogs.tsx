@@ -12,6 +12,7 @@ import { AlertCircle, Trash2, Check } from "lucide-react";
 import type { Location, PosDraftSummary, PosStockPrintRow } from "./posTypes";
 import { PrintInvoiceDialog } from "./PrintInvoiceDialog";
 import { LocationStockReportDialog } from "./LocationStockReportDialog";
+import { activationProps } from "@/lib/keyboardActivation";
 
 export interface POSDialogsProps {
   zeroStockAlert: boolean;
@@ -114,62 +115,13 @@ export function POSDialogs({
           </AlertDialogHeader>
           <div className="max-h-[300px] overflow-y-auto space-y-2 my-4">
             {drafts.map((draft) => (
-              <div
+              <DraftListItem
                 key={draft.id}
-                className="flex items-center justify-between p-3 border rounded-md hover:bg-muted/50 transition-colors"
-              >
-                <div className="flex-1 min-w-0 mr-4 cursor-pointer" onClick={() => handleLoadDraft(draft.id)}>
-                  {(() => {
-                    const count = parseInt(String(draft.item_count ?? draft.itemCount ?? 0), 10);
-                    const totalQty = parseFloat(String(draft.total_qty ?? draft.totalQty ?? 0));
-                    const totalAmount = parseFloat(String(draft.total_amount ?? draft.totalAmount ?? 0));
-                    return (
-                      <>
-                        <p className="text-sm font-medium">
-                          {count === 0
-                            ? "Empty draft"
-                            : `${count} item${count !== 1 ? "s" : ""} · ${totalQty % 1 === 0 ? totalQty : totalQty.toFixed(2)} qty`}
-                        </p>
-                        {count > 0 && (
-                          <p className="text-xs text-muted-foreground font-medium">
-                            Total: $
-                            {totalAmount.toLocaleString("en-US", {
-                              minimumFractionDigits: 2,
-                              maximumFractionDigits: 2,
-                            })}
-                          </p>
-                        )}
-                        <p className="text-xs text-muted-foreground">
-                          {new Date(
-                            String(draft.updated_at || draft.updatedAt || draft.created_at || draft.createdAt || "")
-                          ).toLocaleString()}
-                        </p>
-                      </>
-                    );
-                  })()}
-                </div>
-                <div className="flex items-center gap-1">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => handleLoadDraft(draft.id)}
-                    data-testid={`button-load-draft-${draft.id}`}
-                  >
-                    <Check className="h-4 w-4 text-green-600" />
-                  </Button>
-                  {allowDraftMutations && (
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => deleteDraftMutation.mutate(draft.id)}
-                      disabled={deleteDraftMutation.isPending}
-                      data-testid={`button-delete-draft-${draft.id}`}
-                    >
-                      <Trash2 className="h-4 w-4 text-destructive" />
-                    </Button>
-                  )}
-                </div>
-              </div>
+                draft={draft}
+                handleLoadDraft={handleLoadDraft}
+                deleteDraftMutation={deleteDraftMutation}
+                allowDraftMutations={allowDraftMutations}
+              />
             ))}
           </div>
           <AlertDialogFooter>
@@ -259,5 +211,73 @@ export function POSDialogs({
         </div>
       </div>
     </>
+  );
+}
+
+function DraftListItem({
+  draft,
+  handleLoadDraft,
+  deleteDraftMutation,
+  allowDraftMutations,
+}: {
+  draft: PosDraftSummary;
+  handleLoadDraft: POSDialogsProps["handleLoadDraft"];
+  deleteDraftMutation: POSDialogsProps["deleteDraftMutation"];
+  allowDraftMutations: boolean;
+}) {
+  return (
+    <div className="flex items-center justify-between p-3 border rounded-md hover:bg-muted/50 transition-colors">
+      <div className="flex-1 min-w-0 mr-4 cursor-pointer" {...activationProps(() => handleLoadDraft(draft.id))}>
+        {(() => {
+          const count = parseInt(String(draft.item_count ?? draft.itemCount ?? 0), 10);
+          const totalQty = parseFloat(String(draft.total_qty ?? draft.totalQty ?? 0));
+          const totalAmount = parseFloat(String(draft.total_amount ?? draft.totalAmount ?? 0));
+          return (
+            <>
+              <p className="text-sm font-medium">
+                {count === 0
+                  ? "Empty draft"
+                  : `${count} item${count !== 1 ? "s" : ""} · ${totalQty % 1 === 0 ? totalQty : totalQty.toFixed(2)} qty`}
+              </p>
+              {count > 0 && (
+                <p className="text-xs text-muted-foreground font-medium">
+                  Total: $
+                  {totalAmount.toLocaleString("en-US", {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  })}
+                </p>
+              )}
+              <p className="text-xs text-muted-foreground">
+                {new Date(
+                  String(draft.updated_at || draft.updatedAt || draft.created_at || draft.createdAt || "")
+                ).toLocaleString()}
+              </p>
+            </>
+          );
+        })()}
+      </div>
+      <div className="flex items-center gap-1">
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={() => handleLoadDraft(draft.id)}
+          data-testid={`button-load-draft-${draft.id}`}
+        >
+          <Check className="h-4 w-4 text-green-600" />
+        </Button>
+        {allowDraftMutations && (
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => deleteDraftMutation.mutate(draft.id)}
+            disabled={deleteDraftMutation.isPending}
+            data-testid={`button-delete-draft-${draft.id}`}
+          >
+            <Trash2 className="h-4 w-4 text-destructive" />
+          </Button>
+        )}
+      </div>
+    </div>
   );
 }

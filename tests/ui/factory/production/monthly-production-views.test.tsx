@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { MATRIX, matrixRows, openMatrix } from "./monthlyProductionFixtures";
 import { openOverview } from "./productionOverviewFixtures";
@@ -22,6 +22,8 @@ describe("Monthly production matrix views", () => {
   });
 
   it("shows every month from the first production month and clears category filters", async () => {
+    // "All months" runs from the first production month (Oct 2026) to the current one.
+    vi.setSystemTime(new Date(2026, 11, 6, 12));
     const page = openMatrix();
     await screen.findByTestId("move-matrix-item-3");
     await page.user.click(screen.getByRole("button", { name: "All months" }));

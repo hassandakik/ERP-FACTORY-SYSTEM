@@ -12,6 +12,7 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { ErpListFilters, ErpListTable, ErpListPagination, formatErpNumber, useErpServerPagination } from "@/erp-core";
 import { erpRequestUrl, erpCompanyDataKey } from "@/erp-core/erpData";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { activationProps } from "@/lib/keyboardActivation";
 import { StockQueryHeaderFilter } from "./StockQueryHeaderFilter";
 import { stockQueryDirectoryFields } from "@shared/stockQueryDirectoryHeaders";
 
@@ -279,7 +280,7 @@ export default function StockQuery() {
               <div
                 key={item.id}
                 className="flex items-center gap-3 border rounded-xl px-4 py-3 cursor-pointer hover:bg-muted/30 transition-colors"
-                onClick={() => handleItemClick(item)}
+                {...activationProps(() => handleItemClick(item))}
                 data-testid={`row-stock-item-${item.id}`}
               >
                 <Package className="h-4 w-4 text-muted-foreground shrink-0" />

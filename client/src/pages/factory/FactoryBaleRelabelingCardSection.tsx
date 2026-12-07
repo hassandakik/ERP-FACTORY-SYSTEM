@@ -6,6 +6,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { downloadExcelTemplate } from "./factorybalerelabeling/utils";
 import { useFactoryBaleRelabelingState2 } from "./useFactoryBaleRelabelingState2";
 import { RELABEL_FILE_INPUT } from "./factorybalerelabeling/relabelingA11y";
+import { activationProps } from "@/lib/keyboardActivation";
 
 export function FactoryBaleRelabelingCardSection({
   fileName,
@@ -56,7 +57,7 @@ export function FactoryBaleRelabelingCardSection({
 
         <div
           className="cursor-pointer rounded-md border-2 border-dashed p-5 text-center hover-elevate sm:p-8"
-          onClick={() => fileRef.current?.click()}
+          {...activationProps(() => fileRef.current?.click())}
           data-testid="drop-zone-upload"
         >
           <Upload className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
