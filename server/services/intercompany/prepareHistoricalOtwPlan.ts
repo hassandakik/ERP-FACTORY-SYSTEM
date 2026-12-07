@@ -6,6 +6,7 @@ import { verifyLegacyPeriodicPurchase,verifyLegacySubsidiaryPurchase,type Histor
 import { lineTotal } from "./tradeRevisionMath";
 import { exactContainerToken } from "./phase2ReviewEvidence";
 import { planHistoricalSourcePoNumbers } from "./historicalSourcePoNumbers";
+import { projectHistoricalGroupBridge } from "./historicalGroupBridge";
 import { selectHistoricalGroupScope } from "./historicalLifecyclePolicy";
 
 export type HistoricalOtwRequest=SupplierTransferRequest&{
@@ -200,7 +201,10 @@ export function prepareHistoricalOtwPlan(baseline:CutoverBaseline,request:Histor
   let supplierIdsToTransfer:number[]=[];const groupHeldReasons:string[]=[];
   try{supplierIdsToTransfer=selectHistoricalGroupScope({fullGroup,selectedContainerIds:ids,requiredContainerIds:requiredContainers,selectedPoSupplierIds:ready.map(r=>r.originalSupplierId!),requiredSupplierIds:requiredSuppliers,readySupplierIds:supplierPlan.data.readySupplierIds});}catch(error){groupHeldReasons.push(error instanceof Error?error.message:"Full group scope unresolved");}
   const heldSupplierIds=fullGroup?requiredSuppliers.filter(id=>!supplierPlan.data.readySupplierIds.includes(id)):[];
-  const result={version:"historical-otw-v6",fullGroup,groupHeldReasons,heldSupplierIds,stockIdentityMode:request.stockIdentityMode??"exact",sourcePoNumberMode:request.sourcePoNumberMode??"exact",supplierIdsToTransfer,baselineDigest:baseline.digest,supplierPlanDigest:supplierPlan.digest,
+  const groupBridgeProjection=groupHeldReasons.length||!supplierIdsToTransfer.length?null:projectHistoricalGroupBridge(erp,
+    supplierPlan.data.rows.filter(r=>supplierIdsToTransfer.includes(r.sourceSupplierId)).reduce((sum,r)=>sum.plus(exactAmount(r.balance)),exactAmount("0")).toFixed(2),
+    ready.map(r=>({containerId:r.containerId,destinationCompanyId:r.destinationCompanyId,landed:r.cost!.landed})));
+  const result={version:"historical-otw-v7",groupBridgeProjection,fullGroup,groupHeldReasons,heldSupplierIds,stockIdentityMode:request.stockIdentityMode??"exact",sourcePoNumberMode:request.sourcePoNumberMode??"exact",supplierIdsToTransfer,baselineDigest:baseline.digest,supplierPlanDigest:supplierPlan.digest,
     erpCompanyId:erp,propertiesCompanyId:properties,postingDate:request.postingDate,reason:request.reason.trim(),
     rows,readyContainerIds:ready.map(r=>r.containerId),landedTotal:total,markup:"0.00",
     postingAuthorized:false,requiresSupplierCentralization:true,clearingRemainderRequiresReview:true};

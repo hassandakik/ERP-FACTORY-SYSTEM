@@ -10,6 +10,7 @@ import { auditDigest,exactAmount } from "./cutoverAuditCore";
 import { clearingPair,applySupplierTransferRehearsalTx,type CutoverActor } from "./applySupplierTransferRehearsalTx";
 import { prepareSupplierTransferPlan,type CutoverBaseline } from "./supplierTransferPlan";
 import { prepareHistoricalOtwPlan,type HistoricalOtwRequest } from "./prepareHistoricalOtwPlan";
+import { projectHistoricalGroupBridge,assertHistoricalPairBridge } from "./historicalGroupBridge";
 import { historicalOtwJournalPlan } from "./historicalOtwJournalPlan";
 import { previouslyTransferredSupplierIds } from "./supplierHistoryEvidence";
 import { loadTradeTx } from "./tradeSyncLoadTradeTx";
@@ -88,11 +89,24 @@ export async function applyHistoricalOtwRehearsalTx(tx:DbTransaction,baseline:Cu
   const supplierResults=await applySupplierTransferRehearsalTx(tx,baseline,request,supplierPlan.digest,supplierIds,actor);
   const supplierMap=new Map(supplierResults.results.map(row=>[row.sourceSupplierId,row]));
   const clearingPairs=new Map<number,Awaited<ReturnType<typeof clearingPair>>>();
-  for(const destination of destinations)clearingPairs.set(destination,await clearingPair(tx,destination,properties));
+  const pairCompanies=[...new Set([...destinations,...(supplierResults.results.some(r=>!exactAmount(r.signedBalance).isZero())?[erp]:[])])];
+  for(const destination of pairCompanies)clearingPairs.set(destination,await clearingPair(tx,destination,properties));
+  const projection=projectHistoricalGroupBridge(erp,supplierResults.signedTransferTotal,plan.data.rows.map(r=>({containerId:r.containerId,destinationCompanyId:r.destinationCompanyId,landed:r.cost!.landed})));
+  if(auditDigest(projection)!==auditDigest(plan.data.groupBridgeProjection))throw new Error("Group clearing projection changed");
+  const resaleAccounts=new Map<number,{receivable:number;payable:number}>();
+  for(const row of plan.data.rows){
+    const p=baseline.data.documents.policies.find(p=>p.id===row.policyId);
+    if(!p?.sourceReceivableAccountId||!p.destinationSupplierId)throw new Error("Resale account evidence unavailable");
+    const prior=resaleAccounts.get(row.destinationCompanyId);
+    if(prior&&(prior.receivable!==p.sourceReceivableAccountId||prior.payable!==p.destinationSupplierId))throw new Error("Conflicting resale pair accounts");
+    resaleAccounts.set(row.destinationCompanyId,{receivable:p.sourceReceivableAccountId,payable:p.destinationSupplierId});
+  }
+  const propertiesAccounts=[...clearingPairs.values()].map(p=>p.targetId).concat([...resaleAccounts.values()].map(p=>p.receivable));
+  if(new Set(propertiesAccounts).size!==propertiesAccounts.length)throw new Error("Properties clearing and receivable accounts must be distinct per company pair");
   // Also compare the old parent even if only subsidiaries are selected.
   const captureControls=async()=>{
     const controls=[];
-    for(const companyId of controlledCompanies)controls.push(await collectCutoverCompanyControls(tx,companyId,asOf));
+    for(const companyId of controlledCompanies){await assertTransactionCompanyScope(tx,companyId);controls.push(await collectCutoverCompanyControls(tx,companyId,asOf));}
     return controls;
   };
   const before=await captureControls();
@@ -197,7 +211,17 @@ export async function applyHistoricalOtwRehearsalTx(tx:DbTransaction,baseline:Cu
   }
   const after=await captureControls();
   assertHistoricalOtwControls(before,after,expectedDeltas);
+  const balance=(companyId:number,kind:"ledger"|"supplier",id:number)=>{
+    const original=baseline.data.controls.find(c=>c.companyId===companyId),current=after.find(c=>c.companyId===companyId);
+    if(!original||!current)throw new Error("Missing company bridge controls");
+    return {before:original.ledger.find(l=>l.kind===kind&&l.id===id)?.historicalBaseClosing??"0.00",after:current.ledger.find(l=>l.kind===kind&&l.id===id)?.historicalBaseClosing??"0.00"};
+  };
+  const groupBridge=projection.pairs.filter(p=>clearingPairs.has(p.companyId)).map(p=>{
+    const ids=clearingPairs.get(p.companyId)!,resale=resaleAccounts.get(p.companyId);
+    return assertHistoricalPairBridge(p,balance(p.companyId,"ledger",ids.sourceId),balance(properties,"ledger",ids.targetId),resale?{
+      receivable:balance(properties,"ledger",resale.receivable),payable:balance(p.companyId,"supplier",resale.payable)}:undefined);
+  });
   await assertOriginalVoucherEvidence(tx,baseline,controlledCompanies);
-  return {planDigest:plan.digest,results,supplierResults,landedTotal:plan.data.landedTotal,markup:"0.00",noInventoryOrCashMovement:true,
+  return {groupBridge,planDigest:plan.digest,results,supplierResults,landedTotal:plan.data.landedTotal,markup:"0.00",noInventoryOrCashMovement:true,
     noOpeningBalanceEdit:true,legacyLifecycleHeld:true,rehearsalOnly:true};
 }
