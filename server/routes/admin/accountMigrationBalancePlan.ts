@@ -84,3 +84,16 @@ export function migrationClearingAmounts(plan: MigrationVoucherPlan): {
   }
   return { debitAmount: Math.abs(plan.net).toFixed(2), creditAmount: "0.00" };
 }
+
+/**
+ * Legacy migrations could leave an archived voucher in the company to
+ * which the ledger is now returning. Its entries already point at the
+ * correct ledger ID and its deletion excludes it from posted balances.
+ * Never move or copy it, and never accept live or third-company history.
+ */
+export function canRetainDeletedDestinationVoucher(
+  voucher: { companyId: number; deletedAt: unknown },
+  destinationCompanyId: number
+): boolean {
+  return voucher.companyId === destinationCompanyId && voucher.deletedAt != null;
+}
