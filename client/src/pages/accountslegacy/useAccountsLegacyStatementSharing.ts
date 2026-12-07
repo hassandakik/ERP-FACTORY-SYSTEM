@@ -50,8 +50,8 @@ export function useAccountsLegacyStatementSharing() {
   const [waDraftTarget, setWaDraftTarget] = useState<string | null>(null);
 
   const waRuleDialogOpen = dialogRequested && selectedAccountIsLedger && waDraftTarget === waTargetKey;
-  const { data: waChatsRaw = [], isLoading: waChatsLoading } = useQuery<WaChat[]>({
-    queryKey: ["/api/whatsapp/chats/pos", d.selectedCompany?.id],
+  const { data: waChatsRaw = [], isLoading: waChatsLoading, isError: waChatsError } = useQuery<WaChat[]>({
+    queryKey: ["/api/whatsapp/chats/pos?includeContacts=true", d.selectedCompany?.id],
     staleTime: 60_000,
     enabled: waRuleDialogOpen,
   });
@@ -71,7 +71,7 @@ export function useAccountsLegacyStatementSharing() {
 
   const filteredWaChats = useMemo(() => {
     if (!waChatSearch.trim()) return waChatsRaw;
-    return waChatsRaw.filter((c) => searchAny(waChatSearch, c.name));
+    return waChatsRaw.filter((c) => searchAny(waChatSearch, c.name, c.contactName, c.id));
   }, [waChatsRaw, waChatSearch]);
 
   const openWaRuleDialog = () => {
@@ -159,6 +159,7 @@ export function useAccountsLegacyStatementSharing() {
     setWaChatSearch,
     selectedAccountIsLedger,
     waChatsLoading,
+    waChatsError,
     waRule,
     filteredWaChats,
     openWaRuleDialog,
