@@ -10,6 +10,7 @@ import { SupplierTransferPreviewPanel } from "./SupplierTransferPreviewPanel";
 import { PropertiesParentCutoverPreviewPanel } from "./PropertiesParentCutoverPreviewPanel";
 
 type Supplier = { id: number; companyId: number; name: string; code: string; active: boolean; deleted: boolean };
+type Phase2Review={supplierReview:Array<{sourceSupplierId:number;proposedAction:"create"|"hold";evidence:string;identityReviewReasons:string[];financialHolds:string[]}>;parentReview:Array<{poId:number;companyId:number;poNumber:string;containerNumber:string|null;otw:boolean;status:string;parentVoucherId:number|null;parentReceivableAccountId:number|null;localCorrectionReviewRequired:boolean;heldReasons:string[]}>;creditReview:Array<{companyId:number;childCreditAccountId:number|null;originalParentReceivableAccountId:number|null;linkIds:number[];reciprocalSamePair:boolean;missingDurableLink:boolean;heldReasons:string[]}>;evidenceDigests:Record<string,string>};
 type Mapping = { sourceSupplierId: number; action: "merge" | "create" | "hold"; targetSupplierId: number | null; evidence: string };
 type Baseline = {
   digest: string;
@@ -20,6 +21,7 @@ type Baseline = {
     affectedCompanyIds: number[];
     topology: Array<{id:number;name:string;companyType:string;active:boolean;baseCurrency:string|null;parentCompanyId:number|null}>;
     documents: { settings:Array<{companyId:number;parentCreditAccountId:number|null}>; ledgerMasters:Array<{id:number;companyId:number;name:string;accountType:string;active:boolean;deletedAt:unknown;openingBalance:string|null}>; supplierMasters: Supplier[]; voucherRows: unknown[]; entries: unknown[]; pos: unknown[]; physical: Array<{id:number;grandTotal:string|null}> };
+    phase2Review:Phase2Review;
     analysis: {
       supplierRows: Array<{ supplierId: number; ownerCompanyId: number; name: string; code: string; total: string; matchCandidates: Array<{ supplierId: number; reason: string; conflictingTaxIds: boolean }> }>;
       containers: Array<{ containerId:number;containerNumber:string|null;scope:string }>;
@@ -81,6 +83,8 @@ export function PropertiesCutoverAuditPanel({ companyId, erpCompanyId }: { compa
   const [preview, setPreview] = useState<Preview | null>(null);
   const [page, setPage] = useState(0);
   const [error, setError] = useState("");
+  const [reviewAttested,setReviewAttested]=useState(false);
+  const [frozenReview,setFrozenReview]=useState<{digest:string;data:unknown}|null>(null);
   const capture = useMutation({
     mutationFn: async () => {
       const response = await apiRequest("GET", `${API}/cutover-baseline?erpCompanyId=${erpCompanyId}&asOf=${encodeURIComponent(asOf)}`);
@@ -90,7 +94,7 @@ export function PropertiesCutoverAuditPanel({ companyId, erpCompanyId }: { compa
       }
       return result;
     },
-    onMutate: () => { setError(""); setBaseline(null); setPreview(null); setDraft({}); setPage(0); },
+    onMutate: () => { setError(""); setBaseline(null); setPreview(null); setDraft({}); setPage(0);setReviewAttested(false);setFrozenReview(null); },
     onSuccess: setBaseline,
     onError: (e: Error) => setError(e.message),
   });
@@ -108,13 +112,23 @@ export function PropertiesCutoverAuditPanel({ companyId, erpCompanyId }: { compa
     onSuccess: setPreview,
     onError: (e: Error) => setError(e.message),
   });
+  const freeze=useMutation({
+    mutationFn:async()=>{
+      if(!baseline||!reviewAttested||!preview||preview.data.unresolvedSourceSupplierIds.length)throw new Error("Review every disposition before freezing");
+      const review=baseline.data.phase2Review;
+      const response=await apiRequest("POST",`${API}/phase2-review-freeze`,{erpCompanyId,asOf:baseline.data.asOf,baselineDigest:baseline.digest,mappings:Object.values(draft),
+        parentReviews:review.parentReview.map(p=>({poId:p.poId,action:p.status==="held"?"hold":"retain-proof",voucherId:p.status==="held"?null:p.parentVoucherId,receivableAccountId:p.status==="held"?null:p.parentReceivableAccountId,evidence:p.status==="held"?p.heldReasons.join("; "):"Unique original journal evidence in baseline "+baseline.digest})),
+        creditReviews:review.creditReview.map(p=>({companyId:p.companyId,action:p.heldReasons.length?"hold":"retain-pair",receivableAccountId:p.heldReasons.length?null:p.originalParentReceivableAccountId,evidence:p.heldReasons.length?p.heldReasons.join("; "):"Original account links and journal evidence in baseline "+baseline.digest}))});
+      const result=await response.json();if(result.data?.baselineDigest!==baseline.digest||result.data?.financialPostingAuthorized!==false||result.data?.productionActivationAuthorized!==false)throw new Error("Unexpected frozen review");return result as {digest:string;data:unknown};
+    },onMutate:()=>{setError("");setFrozenReview(null);},onSuccess:setFrozenReview,onError:(e:Error)=>setError(e.message),
+  });
   if (selectedCompany?.role !== "Developer" || selectedCompany.id !== companyId) return null;
-  const busy = capture.isPending || verify.isPending;
+  const busy = capture.isPending || verify.isPending || freeze.isPending;
   const rows = baseline?.data.analysis.supplierRows.filter((row) => row.ownerCompanyId === erpCompanyId) ?? [];
   const targets = baseline?.data.documents.supplierMasters.filter((s) => s.companyId === companyId && s.active && !s.deleted) ?? [];
   const allSource = new Map(baseline?.data.documents.supplierMasters.map((s) => [s.id, s]));
   const setMapping = (id: number, action: string) => {
-    setPreview(null);
+    setPreview(null);setFrozenReview(null);setReviewAttested(false);
     setDraft((old) => {
       const next = { ...old };
       if (!action) { delete next[id]; return next; }
@@ -137,7 +151,7 @@ export function PropertiesCutoverAuditPanel({ companyId, erpCompanyId }: { compa
         <div className="flex flex-wrap items-end gap-3">
           <label className="text-sm">Audit date
             <input className="block rounded-md border border-input bg-background px-3 py-2" type="date" value={asOf} disabled={busy}
-              onChange={(e) => { setAsOf(e.target.value); setBaseline(null); setDraft({}); setPreview(null); setPage(0); }} />
+              onChange={(e) => { setAsOf(e.target.value); setBaseline(null); setDraft({}); setPreview(null); setPage(0);setFrozenReview(null);setReviewAttested(false); }} />
           </label>
           <Button type="button" disabled={busy || !asOf} onClick={() => capture.mutate()}>
             {capture.isPending ? "Capturing evidence…" : "Capture accounting baseline"}
@@ -182,6 +196,14 @@ export function PropertiesCutoverAuditPanel({ companyId, erpCompanyId }: { compa
                 </div>
               </div>
             )}
+            {baseline.data.phase2Review&&<div className="space-y-2 rounded-md border p-3">
+              <p className="font-medium">Phase 2 — evidence-based review proposals</p>
+              <p className="text-sm">Separate create: {baseline.data.phase2Review.supplierReview.filter(r=>r.proposedAction==="create").length} · Hold: {baseline.data.phase2Review.supplierReview.filter(r=>r.proposedAction==="hold").length} · Original parent matches: {baseline.data.phase2Review.parentReview.filter(r=>r.status!=="held").length} / {baseline.data.phase2Review.parentReview.length}</p>
+              <Button type="button" variant="outline" disabled={busy} onClick={()=>{setDraft(Object.fromEntries(baseline.data.phase2Review.supplierReview.map(r=>[r.sourceSupplierId,{sourceSupplierId:r.sourceSupplierId,action:r.proposedAction,targetSupplierId:null,evidence:[r.evidence,...r.identityReviewReasons,...r.financialHolds].join("; ")}])));setPreview(null);setFrozenReview(null);setReviewAttested(false);}}>Load review proposals</Button>
+              <Button type="button" variant="outline" onClick={()=>downloadJson(`properties-phase2-evidence-${erpCompanyId}.json`,{baselineDigest:baseline.digest,...baseline.data.phase2Review})}>Download parent, supplier and credit evidence</Button>
+              <details><summary className="cursor-pointer text-sm">Former credit pairs</summary>{baseline.data.phase2Review.creditReview.map(r=><p key={r.companyId} className="text-sm">Company #{r.companyId}: child #{r.childCreditAccountId??"—"} ↔ Hadi #{r.originalParentReceivableAccountId??"—"} {r.reciprocalSamePair?"(reciprocal links retained)":r.missingDurableLink?"(missing durable link)":""} {r.heldReasons.join("; ")}</p>)}</details>
+              <details><summary className="cursor-pointer text-sm">OTW historical parent evidence</summary>{baseline.data.phase2Review.parentReview.filter(r=>r.otw).map(r=><p key={r.poId} className="text-sm">PO #{r.poId} · {r.containerNumber}: {r.status}, original voucher #{r.parentVoucherId??"—"}, receivable #{r.parentReceivableAccountId??"—"} {r.localCorrectionReviewRequired?"(correction chain review required)":""} {r.heldReasons.join("; ")}</p>)}</details>
+            </div>}
             <p className="text-sm text-muted-foreground">Match suggestions are not approvals. Every merge/create/hold requires documentary evidence. All proposed transfers remain unposted.</p>
             <div className="overflow-x-auto">
               <Table>
@@ -199,7 +221,7 @@ export function PropertiesCutoverAuditPanel({ companyId, erpCompanyId }: { compa
                         <option value="">Unreviewed</option><option value="hold">Hold</option>
                         {!heldOnly && <><option value="create">Create supplier</option>{targets.map((s) => <option key={s.id} value={`merge:${s.id}`}>Merge: {s.code} — {s.name}</option>)}</>}
                       </select></TableCell>
-                      <TableCell><input aria-label={`Evidence for ${row.name}`} className="rounded-md border border-input bg-background p-2" disabled={!mapping || busy} maxLength={1000} value={mapping?.evidence ?? ""} onChange={(e) => { setPreview(null); const evidence = e.target.value; setDraft((old) => ({ ...old, [row.supplierId]: { ...old[row.supplierId], evidence } })); }} /></TableCell>
+                      <TableCell><input aria-label={`Evidence for ${row.name}`} className="rounded-md border border-input bg-background p-2" disabled={!mapping || busy} maxLength={1000} value={mapping?.evidence ?? ""} onChange={(e) => { setPreview(null);setFrozenReview(null);setReviewAttested(false); const evidence = e.target.value; setDraft((old) => ({ ...old, [row.supplierId]: { ...old[row.supplierId], evidence } })); }} /></TableCell>
                     </TableRow>;
                   })}
                 </TableBody>
@@ -218,6 +240,8 @@ export function PropertiesCutoverAuditPanel({ companyId, erpCompanyId }: { compa
               <p>Difference: {preview.data.projection.difference} · Unreviewed: {preview.data.unresolvedSourceSupplierIds.length} · Held: {preview.data.heldSourceSupplierIds.length}</p>
               <p className="break-all text-xs">Mapping SHA-256: {preview.digest}</p>
               <Button variant="outline" type="button" onClick={() => downloadJson(`properties-cutover-mapping-${erpCompanyId}.json`, preview)}>Download verified mapping preview</Button>
+              {baseline.data.phase2Review&&!preview.data.unresolvedSourceSupplierIds.length&&<div className="space-y-2"><label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={reviewAttested} disabled={busy} onChange={e=>{setReviewAttested(e.target.checked);setFrozenReview(null);}}/>I reviewed all supplier decisions and the complete parent/credit evidence download; retain exact matches, hold unresolved history. This does not authorize posting or waive holds.</label><Button type="button" disabled={busy||!reviewAttested} onClick={()=>freeze.mutate()}>Freeze and recheck Phase 2 review</Button></div>}
+              {frozenReview&&<><p className="break-all text-xs">Frozen review SHA-256: {frozenReview.digest} — no posting authority.</p><Button type="button" variant="outline" onClick={()=>downloadJson(`properties-phase2-frozen-${erpCompanyId}.json`,frozenReview)}>Download frozen review manifest</Button></>}
             </div>}
             {preview && <SupplierTransferPreviewPanel key={preview.digest} companyId={companyId} erpCompanyId={erpCompanyId} asOf={baseline.data.asOf} baselineDigest={baseline.digest} mappings={Object.values(draft)} candidates={baseline.data.analysis.historicalOtwGroupPreflight.rows.map(c=>({containerId:c.containerId,containerNumber:c.containerNumber,companyId:c.companyId,scope:c.historyOnly?"history-only":c.alreadyLinked?"already-linked":c.mixedOrMultiplePos?"mixed-or-closed-po":"otw-review",cost:baseline.data.documents.physical.find(p=>p.id===c.containerId)?.grandTotal??null}))} />}
             <PropertiesParentCutoverPreviewPanel key={baseline.digest} baselineDigest={baseline.digest} asOf={baseline.data.asOf} formerParentId={erpCompanyId} propertiesId={companyId} topology={baseline.data.topology} settings={baseline.data.documents.settings} ledgers={baseline.data.documents.ledgerMasters}/>

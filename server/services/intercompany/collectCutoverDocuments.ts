@@ -55,6 +55,7 @@ export async function collectCutoverDocuments(
     openingBaseAmount: sql<string | null>`to_jsonb(${companyScopedSuppliers})->>'opening_balance_base_amount'`,
     openingCurrency: sql<string | null>`to_jsonb(${companyScopedSuppliers})->>'opening_balance_currency'`,
     createdAt: companyScopedSuppliers.createdAt,
+    masterEvidence: sql<unknown>`to_jsonb(${companyScopedSuppliers})`,
   }).from(companyScopedSuppliers).where(inArray(companyScopedSuppliers.companyId, relatedCompanyIds)).orderBy(companyScopedSuppliers.id).limit(limit), "supplier masters");
   const supplierIds = supplierMasters.filter(s => pair.includes(s.companyId)).map((s) => s.id);
   if (supplierIds.length > 4000) throw new Error("Supplier audit requires partitioned evidence; no partial manifest returned");
@@ -184,7 +185,9 @@ export async function collectCutoverDocuments(
     SELECT 1 FROM ${purchaseOrders} AS audit_parent_po
     WHERE audit_parent_po.id IN (${relevantPos}) AND audit_parent_po.company_id <> ${erpCompanyId}
       AND (left(${vouchers.voucherNumber},length(concat('IC-',audit_parent_po.company_id,'-',audit_parent_po.po_number,'-')))=concat('IC-',audit_parent_po.company_id,'-',audit_parent_po.po_number,'-')
-        OR left(${vouchers.voucherNumber},length(concat('IC-',audit_parent_po.po_number,'-')))=concat('IC-',audit_parent_po.po_number,'-'))
+        OR left(${vouchers.voucherNumber},length(concat('IC-',audit_parent_po.po_number,'-')))=concat('IC-',audit_parent_po.po_number,'-')
+        OR left(${vouchers.voucherNumber},length(concat('INTERCO-PARENT-',audit_parent_po.po_number,'-')))=concat('INTERCO-PARENT-',audit_parent_po.po_number,'-')
+        OR left(${vouchers.voucherNumber},length(concat('INTERCO-',audit_parent_po.po_number,'-')))=concat('INTERCO-',audit_parent_po.po_number,'-'))
   )`);
   const selectedVoucherPredicate = and(inArray(vouchers.companyId, allCompanyIds), or(
     legacyParentNumberCandidate,

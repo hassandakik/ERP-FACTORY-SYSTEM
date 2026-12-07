@@ -29,12 +29,13 @@ export function analyzeCutoverEvidence(input: {
   const issues: Array<{ code: string; supplierId?: number; companyId?: number; voucherId?: number; detail: string }> = [];
   const supplierRows = [...source, ...target].map((supplier) => {
     const lines = tagged.get(supplier.id) ?? [];
+    for(const line of lines){const voucher=voucherById.get(line.voucherId);if(!voucher||voucher.companyId!==line.companyId)issues.push({code:"supplier-entry-owner-mismatch",supplierId:supplier.id,companyId:line.companyId,voucherId:line.voucherId,detail:"Tagged supplier entry does not have matching original voucher ownership"}); }
     const companyRows = controls.map((control) => {
       const official = control.ledger.find((row) => row.kind === "supplier" && row.id === supplier.id);
       const opening = official?.masterOpening ?? "0.00";
       const owned = lines.filter((line) => {
         const voucher = voucherById.get(line.voucherId);
-        return voucher && voucher.companyId === control.companyId && !voucher.deletedAt && !voucher.optional &&
+        return voucher && line.companyId === voucher.companyId && voucher.companyId === control.companyId && !voucher.deletedAt && !voucher.optional &&
           (voucher.effectiveDate ?? voucher.voucherDate) <= asOf &&
           line.ledgerAccountId === null && line.bankAccountId === null && line.fixedAssetId === null;
       });
@@ -101,11 +102,11 @@ export function analyzeCutoverEvidence(input: {
     return { containerId, containerNumber: c?.containerNumber ?? null, poIds: pos.map((po) => po.id), scope: reason };
   }).sort((a, b) => a.containerId - b.containerId);
 
-  // Same recorded posting identity in multiple vouchers is a review candidate,
+  // Same company-scoped posting identity in multiple vouchers is a review candidate,
   // never a license to drop a second line based on name, date or amount.
   const markerGroups = new Map<string, typeof d.postingMarkers>();
   for (const marker of d.postingMarkers) {
-    const key = marker.sourceType + ":" + marker.sourceId;
+    const key = marker.companyId + ":" + marker.sourceType + ":" + marker.sourceId;
     const group = markerGroups.get(key) ?? [];
     group.push(marker);
     markerGroups.set(key, group);

@@ -7,6 +7,7 @@ import { collectCutoverDocuments } from "./collectCutoverDocuments";
 import { collectCutoverCompanyControls, collectCutoverStockMovementEvidence } from "./collectCutoverCompanyControls";
 import { analyzeCutoverEvidence } from "./analyzeCutoverEvidence";
 import { buildSupplierBalanceProjection } from "./supplierCutoverProjection";
+import { buildPhase2ParentReview,buildPhase2SupplierReview,buildPhase2CreditReview } from "./phase2ReviewEvidence";
 import {
   auditDigest, BASELINE_VERSION, validCutoverDate, validateSupplierMappings, type SupplierMapping,
 } from "./cutoverAuditCore";
@@ -61,13 +62,24 @@ export async function loadPropertiesCutoverBaselineTx(tx: DbTransaction, input: 
   const stockItemIds = [...new Set(documents.lines.map((row) => row.line.stockItemId))].sort((a, b) => a - b);
   const stockMovements = await collectCutoverStockMovementEvidence(tx, affected, stockItemIds);
   const analysis = analyzeCutoverEvidence({ documents, controls, propertiesCompanyId, erpCompanyId, asOf });
+  const parentReview=buildPhase2ParentReview(documents,erpCompanyId,asOf);
+  const supplierReview=buildPhase2SupplierReview(documents,analysis.supplierRows,erpCompanyId,propertiesCompanyId,
+    new Map(topology.map(c=>[c.id,c.companyType])),analysis.internalSupplierIds,new Map(topology.map(c=>[c.id,c.name])));
+  const creditReview=buildPhase2CreditReview(documents,erpCompanyId,children.map(c=>c.id),parentReview);
+  const phase2Review={
+    supplierReview,parentReview,creditReview,
+    evidenceDigests:{supplierMasters:auditDigest(documents.supplierMasters),purchaseOrders:auditDigest(documents.pos),
+      vouchers:auditDigest(documents.voucherRows),entries:auditDigest(documents.entries),
+      companyControls:auditDigest(controls),stockMovements:auditDigest(stockMovements)},
+    postingAuthorized:false as const,
+  };
   const data = {
     schemaVersion: BASELINE_VERSION,
     propertiesCompanyId, erpCompanyId, asOf, topology, affectedCompanyIds: affected,
     // Current inventory is captured at the snapshot; accounting is as of the explicit date.
     inventoryBasis: "current-inventory-at-snapshot",
     ledgerBasis: "historical-usd-debit-positive",
-    documents, controls, stockMovements, analysis,
+    documents, controls, stockMovements, analysis, phase2Review,
     parentChangeProposal: {
       oldGlobalParentValue: documents.globalParentValue, newGlobalParentId: propertiesCompanyId,
       propertiesCurrentParentId: properties.parentCompanyId, erpCurrentParentId: erp.parentCompanyId,
@@ -112,4 +124,42 @@ export async function previewPropertiesSupplierMappings(input: AuditInput & {
   } catch (error) {
     throw new TradingImportError(400, error instanceof Error ? error.message : "Invalid supplier mappings");
   }
+}
+
+/** Freeze a fully enumerated set of review dispositions. Holds are recorded,
+ * not waived. A matching manifest is not a migration authorization or a
+ * production lock; later cutover must recapture/recheck the baseline. */
+export type Phase2FreezeInput=AuditInput&{baselineDigest:string;mappings:SupplierMapping[];parentReviews:Array<{poId:number;action:"retain-proof"|"hold";voucherId:number|null;receivableAccountId:number|null;evidence:string}>;creditReviews:Array<{companyId:number;action:"retain-pair"|"hold";receivableAccountId:number|null;evidence:string}>};
+export async function freezePropertiesPhase2Review(input:Phase2FreezeInput){
+  const baseline=await capturePropertiesCutoverBaseline(input);
+  if(baseline.digest!==input.baselineDigest)throw new TradingImportError(409,"Accounting evidence changed. Capture a new baseline.");
+  const {data}=baseline,d=data.documents,review=data.phase2Review;
+  try{
+    const mappings=validateSupplierMappings(d.supplierMasters.filter(s=>s.companyId===input.erpCompanyId),d.supplierMasters.filter(s=>s.companyId===input.propertiesCompanyId),input.mappings,data.analysis.internalSupplierIds);
+    if(mappings.unresolvedSourceSupplierIds.length)throw new Error("Every source supplier needs an explicit disposition");
+    const parentReviews=input.parentReviews.slice().sort((a,b)=>a.poId-b.poId);
+    const creditReviews=input.creditReviews.slice().sort((a,b)=>a.companyId-b.companyId);
+    if(new Set(parentReviews.map(r=>r.poId)).size!==parentReviews.length||parentReviews.length!==review.parentReview.length)throw new Error("Every historical foreign-supplier PO needs one disposition");
+    if(new Set(creditReviews.map(r=>r.companyId)).size!==creditReviews.length||creditReviews.length!==review.creditReview.length)throw new Error("Every former child needs one credit disposition");
+    for(const r of parentReviews){
+      const original=review.parentReview.find(p=>p.poId===r.poId);
+      if(!original||!r.evidence.trim())throw new Error("Missing original parent review or evidence");
+      if(r.action==="retain-proof"&&(original.status==="held"||r.voucherId!==original.parentVoucherId||r.receivableAccountId!==original.parentReceivableAccountId))throw new Error("Parent proof does not match unique immutable journal evidence");
+      if(r.action==="hold"&&(r.voucherId!==null||r.receivableAccountId!==null))throw new Error("A held parent must not specify an accepted proof");
+    }
+    for(const r of creditReviews){
+      const original=review.creditReview.find(p=>p.companyId===r.companyId);
+      if(!original||!r.evidence.trim())throw new Error("Missing original credit review or evidence");
+      if(r.action==="retain-pair"&&(original.heldReasons.length||r.receivableAccountId!==original.originalParentReceivableAccountId||r.receivableAccountId===null))throw new Error("Credit disposition does not match the original account evidence");
+      if(r.action==="hold"&&r.receivableAccountId!==null)throw new Error("A held credit pair must not specify an accepted account");
+    }
+    const payload={version:"properties-phase2-review-v1",baselineDigest:baseline.digest,asOf:input.asOf,erpCompanyId:input.erpCompanyId,propertiesCompanyId:input.propertiesCompanyId,
+      reviewerUserId:input.userId,mappings:mappings.mappings,parentReviews,creditReviews,evidenceDigests:review.evidenceDigests,
+      holds:{supplierIds:mappings.heldSourceSupplierIds,parentPoIds:parentReviews.filter(r=>r.action==="hold").map(r=>r.poId),
+        creditCompanyIds:creditReviews.filter(r=>r.action==="hold").map(r=>r.companyId),financialIssues:data.analysis.issues,
+        duplicateIdentityCandidates:data.analysis.duplicateIdentityCandidates,futureVoucherIds:data.analysis.futureVoucherIds,
+        missingSupplierIds:data.analysis.missingSupplierIds,closedCompanyIds:data.analysis.closedCompanyIds},
+      financialPostingAuthorized:false as const,productionActivationAuthorized:false as const,requiresCutoverRecapture:true as const};
+    return {digest:auditDigest(payload),data:payload};
+  }catch(error){throw new TradingImportError(400,error instanceof Error?error.message:"Invalid Phase 2 review");}
 }

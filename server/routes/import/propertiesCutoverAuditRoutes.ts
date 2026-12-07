@@ -4,7 +4,7 @@ import { requireAuth, requireRole } from "../../auth";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { logger } from "../../lib/logger";
 import { TradingImportError } from "../../services/intercompany/containerTradingWorkbook";
-import { capturePropertiesCutoverBaseline, previewPropertiesSupplierMappings } from "../../services/intercompany/capturePropertiesCutoverBaseline";
+import { capturePropertiesCutoverBaseline, previewPropertiesSupplierMappings, freezePropertiesPhase2Review } from "../../services/intercompany/capturePropertiesCutoverBaseline";
 
 import { previewSupplierCentralization } from "../../services/intercompany/supplierCentralizationService";
 import { readCentralizedSupplierHistory } from "../../services/intercompany/readCentralizedSupplierHistory";
@@ -24,6 +24,14 @@ const mappingInput = {
       evidence: z.string().trim().min(1).max(1000),
     })).max(4000),
   }),
+} satisfies RequestSchemas;
+
+const phase2FreezeInput={
+  query:emptyQuery,
+  body:mappingInput.body.extend({
+    parentReviews:z.array(z.strictObject({poId:id,action:z.enum(["retain-proof","hold"]),voucherId:id.nullable(),receivableAccountId:id.nullable(),evidence:z.string().trim().min(8).max(2000)})).max(50000),
+    creditReviews:z.array(z.strictObject({companyId:id,action:z.enum(["retain-pair","hold"]),receivableAccountId:id.nullable(),evidence:z.string().trim().min(8).max(2000)})).max(80),
+  }).strict(),
 } satisfies RequestSchemas;
 
 const transferPreviewInput = {
@@ -97,6 +105,9 @@ export function registerPropertiesCutoverAuditRoutes(app: Express) {
     } catch (error) {
       return sendError(res, error);
     }
+  });
+  app.post("/api/intercompany-container-trading/phase2-review-freeze",requireAuth,requireRole("Developer"),validateRequest(phase2FreezeInput),async(req,res)=>{
+    try{const input=phase2FreezeInput.body.parse(req.body);const result=await freezePropertiesPhase2Review({...actor(req),...input});res.set("Cache-Control","no-store");return res.json(result);}catch(error){return sendError(res,error);}
   });
   app.post("/api/intercompany-container-trading/supplier-transfer-preview", requireAuth, requireRole("Developer"), validateRequest(transferPreviewInput), async (req, res) => {
     try {
