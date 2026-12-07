@@ -24,12 +24,13 @@ export interface CondensedRow {
   fxRateToUsd: string | null;
   totalAmountUsd: number;
   key: string;
+  entries: DaybookEntry[];
 }
 
 const CONTAINER_COST_TX_TYPES = new Set(["OFFLOAD_RAW_STOCK", "FREIGHT", "COMMISSION", "DUTY", "OTHER_CHARGE"]);
 
-export function useFactoryDaybookModel() {
-  const factoryDaybookActions = useFactoryDaybookActions();
+export function useFactoryDaybookModel(transactionsActive: boolean) {
+  const factoryDaybookActions = useFactoryDaybookActions(transactionsActive);
   const { fd, clearFilters, handleExportToExcel, handleExportDetailedToExcel, editMutation, voidMutation } =
     factoryDaybookActions;
 
@@ -157,6 +158,7 @@ export function useFactoryDaybookModel() {
     txTypeFilter: fd.txTypeFilter,
     setTxTypeFilter: fd.setTxTypeFilter,
     availableTxTypes: fd.availableTxTypes,
+    setTypeMenuOpen: fd.setTypeMenuOpen,
     statusFilter: fd.statusFilter,
     setStatusFilter: fd.setStatusFilter,
     searchQuery: fd.searchQuery,
@@ -171,7 +173,6 @@ export function useFactoryDaybookModel() {
     refetch: fd.refetch,
     filteredEntries: fd.filteredEntries,
     condensedRows: fd.condensedRows,
-    getEntriesForCondensedRow: fd.getEntriesForCondensedRow,
     expandedRowKey: fd.expandedRowKey,
     setExpandedRowKey: fd.setExpandedRowKey,
     // exports

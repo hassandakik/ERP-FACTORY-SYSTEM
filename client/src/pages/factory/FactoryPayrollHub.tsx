@@ -1,9 +1,10 @@
+import { LoadingSkeleton } from "@/components/LoadingSkeleton";
+import { Suspense } from "react";
+import { lazyRetry } from "@/lib/lazyRetry";
 import { useQuery } from "@tanstack/react-query";
 import { PageHeader } from "@/components/PageHeader";
 import { HardHat, Shield, Users } from "lucide-react";
 import FactoryWorkersHub from "@/pages/factory/FactoryWorkersHub";
-import FactoryEmployeesHub from "@/pages/factory/FactoryEmployeesHub";
-import FactoryInsurance from "@/pages/factory/FactoryInsurance";
 import { TabsList, PillTabButton } from "@/components/ui/tabs";
 import { RestrictedTabsState } from "@/components/RestrictedTabsState";
 import { useHubQueryState } from "@/hooks/use-hub-query-state";
@@ -13,6 +14,9 @@ import type { FactoryMyAccess } from "@shared/apiTypes";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { FactoryHubAccessState, isFactoryHubAccessReady } from "./FactoryHubAccessState";
+
+const FactoryEmployeesHub = lazyRetry(() => import("@/pages/factory/FactoryEmployeesHub"));
+const FactoryInsurance = lazyRetry(() => import("@/pages/factory/FactoryInsurance"));
 
 type Section = "workers" | "employees" | "insurance";
 const SECTIONS: Section[] = ["workers", "employees", "insurance"];
@@ -100,18 +104,20 @@ function FactoryPayrollTabs({ hidden }: { hidden: readonly string[] }) {
       </div>
 
       <div className="min-h-0 flex-1 overflow-auto bg-background">
-        {sections.length === 0 && <RestrictedTabsState />}
-        {activeSection === "workers" && sections.includes("workers") && (
-          <div className="p-4 sm:p-5">
-            <FactoryWorkersHub />
-          </div>
-        )}
-        {activeSection === "employees" && sections.includes("employees") && (
-          <div className="p-4 sm:p-6">
-            <FactoryEmployeesHub />
-          </div>
-        )}
-        {activeSection === "insurance" && sections.includes("insurance") && <FactoryInsurance />}
+        <Suspense fallback={<LoadingSkeleton variant="page" />}>
+          {sections.length === 0 && <RestrictedTabsState />}
+          {activeSection === "workers" && sections.includes("workers") && (
+            <div className="p-4 sm:p-5">
+              <FactoryWorkersHub />
+            </div>
+          )}
+          {activeSection === "employees" && sections.includes("employees") && (
+            <div className="p-4 sm:p-6">
+              <FactoryEmployeesHub />
+            </div>
+          )}
+          {activeSection === "insurance" && sections.includes("insurance") && <FactoryInsurance />}
+        </Suspense>
       </div>
     </div>
   );

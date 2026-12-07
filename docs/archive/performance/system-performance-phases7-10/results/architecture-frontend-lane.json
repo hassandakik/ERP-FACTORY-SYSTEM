@@ -1,0 +1,150 @@
+{
+  "version": 1,
+  "commit": "ab268d2bce9e2ad0d887aea316aaa948ec36ec72",
+  "baselineCommit": "2aa64867506b371f7c5171b9765049d5d03ad3e1",
+  "lane": "frontend",
+  "domain": null,
+  "suites": [
+    "tests/ui/voucher-hydration-behavior.test.ts",
+    "tests/ui/factory-voucher-detail-route.test.tsx",
+    "tests/ui/voucher-fx-wallet-payment-hook.test.tsx",
+    "tests/ui/factory-location-inventory-page-behavior.test.tsx",
+    "tests/ui/factory-loading-dispatch-simplified-ui.test.tsx",
+    "tests/ui/factory-container-loading-scan-behavior.test.tsx",
+    "tests/ui/dispatch-dashboard-panels-behavior.test.tsx",
+    "tests/ui/payroll-page-behavior.test.tsx",
+    "tests/ui/erp-run-payroll-screen.test.tsx",
+    "tests/ui/rentals-hub-navigation.test.tsx",
+    "tests/ui/pos-mutations.test.tsx",
+    "tests/ui/pos-customer-permission-switch.test.tsx",
+    "tests/ui/company-workspace-isolation-behavior.test.tsx",
+    "tests/ui/company-context-selection-behavior.test.tsx",
+    "tests/ui/factory-permission-query-gating.test.tsx",
+    "tests/ui/order-workbook-exports-behavior.test.ts",
+    "tests/ui/container-export-enhancements-behavior.test.ts",
+    "tests/ui/sto-wa-approval-request-panel.test.tsx"
+  ],
+  "missing": [],
+  "incomplete": [],
+  "skipped": [],
+  "perSuite": {
+    "tests/ui/voucher-hydration-behavior.test.ts": {
+      "passed": 10,
+      "failed": 0,
+      "skipped": 0
+    },
+    "tests/ui/factory-voucher-detail-route.test.tsx": {
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0
+    },
+    "tests/ui/voucher-fx-wallet-payment-hook.test.tsx": {
+      "passed": 7,
+      "failed": 0,
+      "skipped": 0
+    },
+    "tests/ui/factory-location-inventory-page-behavior.test.tsx": {
+      "passed": 4,
+      "failed": 0,
+      "skipped": 0
+    },
+    "tests/ui/factory-loading-dispatch-simplified-ui.test.tsx": {
+      "passed": 5,
+      "failed": 0,
+      "skipped": 0
+    },
+    "tests/ui/factory-container-loading-scan-behavior.test.tsx": {
+      "passed": 22,
+      "failed": 0,
+      "skipped": 0
+    },
+    "tests/ui/dispatch-dashboard-panels-behavior.test.tsx": {
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0
+    },
+    "tests/ui/payroll-page-behavior.test.tsx": {
+      "passed": 5,
+      "failed": 0,
+      "skipped": 0
+    },
+    "tests/ui/erp-run-payroll-screen.test.tsx": {
+      "passed": 2,
+      "failed": 0,
+      "skipped": 0
+    },
+    "tests/ui/rentals-hub-navigation.test.tsx": {
+      "passed": 10,
+      "failed": 0,
+      "skipped": 0
+    },
+    "tests/ui/pos-mutations.test.tsx": {
+      "passed": 18,
+      "failed": 0,
+      "skipped": 0
+    },
+    "tests/ui/pos-customer-permission-switch.test.tsx": {
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0
+    },
+    "tests/ui/company-workspace-isolation-behavior.test.tsx": {
+      "passed": 6,
+      "failed": 0,
+      "skipped": 0
+    },
+    "tests/ui/company-context-selection-behavior.test.tsx": {
+      "passed": 26,
+      "failed": 0,
+      "skipped": 0
+    },
+    "tests/ui/factory-permission-query-gating.test.tsx": {
+      "passed": 11,
+      "failed": 0,
+      "skipped": 0
+    },
+    "tests/ui/order-workbook-exports-behavior.test.ts": {
+      "passed": 6,
+      "failed": 0,
+      "skipped": 0
+    },
+    "tests/ui/container-export-enhancements-behavior.test.ts": {
+      "passed": 7,
+      "failed": 0,
+      "skipped": 0
+    },
+    "tests/ui/sto-wa-approval-request-panel.test.tsx": {
+      "passed": 5,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "pins": [
+    {
+      "file": "config/route-manifest.json",
+      "expected": "6553c5856f817cfe11e478037973cf37017448e7e73edd633330a5c65aad3dcc",
+      "actual": "6553c5856f817cfe11e478037973cf37017448e7e73edd633330a5c65aad3dcc",
+      "matches": true
+    },
+    {
+      "file": "tests/snapshots/report-characterization.json",
+      "expected": "45f6c9b4e1250196946e2ba9236afc86eb6b60dc6ddaa7844a281305c2b7a0b9",
+      "actual": "45f6c9b4e1250196946e2ba9236afc86eb6b60dc6ddaa7844a281305c2b7a0b9",
+      "matches": true
+    },
+    {
+      "file": "tests/__snapshots__/inventory-costing-characterization.test.ts.snap",
+      "expected": "66f7e76e34d7f4866fec80c4ac94487875b0bd07be39388ac80eefdd885d07b9",
+      "actual": "66f7e76e34d7f4866fec80c4ac94487875b0bd07be39388ac80eefdd885d07b9",
+      "matches": true
+    }
+  ],
+  "exitCode": 0,
+  "passed": true,
+  "testCounts": {
+    "total": 151,
+    "passed": 151,
+    "failed": 0,
+    "pending": 0
+  }
+}

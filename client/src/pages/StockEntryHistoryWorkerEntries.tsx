@@ -1,7 +1,8 @@
 // Extracted from ./StockEntryHistory.tsx
 import { ChevronDown, ChevronRight } from "lucide-react";
+import { isCancelledError } from "@tanstack/react-query";
 import { StatusBadge } from "@/components/StatusBadge";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { HistoryWorkerPicker } from "./stockentryhistory/HistoryWorkerPicker";
 import { StockEntryHistoryEditableDateCell } from "./stockentryhistory/EditableDateCell";
 import { groupKey } from "./stockentryhistory/groupBaleHelpers";
 import { formatDailyNum, formatHistoryTime } from "./stockentryhistory/utils";
@@ -9,8 +10,6 @@ import type { GroupRow } from "@/pages/stockentryhistory/types";
 import type { useStockEntryHistoryModel } from "./StockEntryHistoryModel";
 import { activationProps } from "@/lib/keyboardActivation";
 import { StopRowActivation } from "@/components/StopRowActivation";
-
-const REASSIGN_TRIGGER = { className: "h-6 w-36 text-xs", "aria-label": "Reassign" };
 
 export function StockEntryHistoryWorkerEntries({
   workerGroup,
@@ -26,6 +25,17 @@ export function StockEntryHistoryWorkerEntries({
   };
   seh: ReturnType<typeof useStockEntryHistoryModel>;
 }) {
+  async function applyToGroup(group: GroupRow, emptyMessage: string, apply: (ids: number[]) => void) {
+    try {
+      const ids = await seh.resolveGroupBaleIds(group);
+      if (ids.length) apply(ids);
+      else seh.toast({ title: emptyMessage, variant: "destructive" });
+    } catch (error) {
+      if (isCancelledError(error) || (error instanceof Error && error.name === "AbortError")) return;
+      seh.toast({ title: "Could not load current group bales. Try again.", variant: "destructive" });
+    }
+  }
+
   return (
     <tr className="bg-muted/10">
       <td colSpan={7} className="px-0 py-0">
@@ -63,14 +73,11 @@ export function StockEntryHistoryWorkerEntries({
                       editingDateKey={seh.editingDateKey}
                       setEditingDateKey={seh.setEditingDateKey}
                       formatDisplayDate={seh.formatDisplayDate}
-                      onSave={async (newDate) => {
-                        const baleIds = await seh.resolveGroupBaleIds(group);
-                        if (baleIds.length === 0) {
-                          seh.toast({ title: "No bales found", variant: "destructive" });
-                          return;
-                        }
-                        seh.updateDateMutation.mutate({ ids: baleIds, stockEntryDate: newDate });
-                      }}
+                      onSave={(newDate) =>
+                        applyToGroup(group, "No bales found", (ids) =>
+                          seh.updateDateMutation.mutate({ ids, stockEntryDate: newDate })
+                        )
+                      }
                     />
                   </StopRowActivation>
                   <td className="px-3 py-1.5">{group.locationName}</td>
@@ -82,35 +89,20 @@ export function StockEntryHistoryWorkerEntries({
                   <td className="px-3 py-1.5 text-right">{formatDailyNum(parseFloat(group.totalWeight || "0"))}</td>
                   <td className="px-3 py-1.5 text-right">{formatDailyNum(parseFloat(group.avgWeight || "0"))}</td>
                   <StopRowActivation className="px-3 py-1.5" as="td">
-                    <Select
-                      value={group.workerId ? String(group.workerId) : ""}
-                      onValueChange={async (value) => {
-                        const workerId = parseInt(value, 10);
-                        const baleIds = await seh.resolveGroupBaleIds(group);
-                        if (baleIds.length === 0) {
-                          seh.toast({
-                            title: "Reassign failed",
-                            description: "Could not find any bales for this group.",
-                            variant: "destructive",
-                          });
-                          return;
-                        }
-                        seh.bulkAssignMutation.mutate({ baleIds, workerId });
-                      }}
-                    >
-                      <SelectTrigger {...REASSIGN_TRIGGER} data-testid={`select-assign-worker-${key}`}>
-                        <SelectValue placeholder="Reassign…" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {seh.workers
-                          .filter((worker) => worker.active)
-                          .map((worker) => (
-                            <SelectItem key={worker.id} value={String(worker.id)}>
-                              {worker.fullName || worker.full_name || worker.name}
-                            </SelectItem>
-                          ))}
-                      </SelectContent>
-                    </Select>
+                    <HistoryWorkerPicker
+                      workers={seh.workers}
+                      workerId={group.workerId}
+                      workerName={group.workerName}
+                      placeholder="Reassign…"
+                      label="Reassign"
+                      testId={`select-assign-worker-${key}`}
+                      className="h-6 w-36 text-xs"
+                      onAssign={(workerId) =>
+                        applyToGroup(group, "Could not find any bales for this group.", (baleIds) =>
+                          seh.bulkAssignMutation.mutate({ baleIds, workerId })
+                        )
+                      }
+                    />
                   </StopRowActivation>
                 </tr>,
                 groupExpanded && (

@@ -187,6 +187,22 @@
       "reason": "Builds a fixed price expression from two code-owned table aliases; no request value is interpolated."
     },
     {
+      "id": "02d34716bbcb6f851801",
+      "path": "server/routes/factory/factoryDaybookResultSql.ts",
+      "kind": "assembled-sql-text",
+      "context": "factoryDaybookResultSql",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "indirect-validated",
+      "dynamicInputs": [
+        {
+          "expression": "outerConditions.join(\" AND \")",
+          "source": "daybookRowFilters returns the deduplication, optional flag, search and minimum or maximum amount predicates.",
+          "validation": "Status chooses between two fixed comparisons. Search text and parsed amounts travel separately through numbered placeholders."
+        }
+      ],
+      "reason": "Result mode selects fixed projections, predicates and ordered keys. The only variable SQL keywords are the two normalized sort directions. Filter, limit and offset values are bound."
+    },
+    {
       "id": "03f1154146522ce5313b",
       "path": "tests/intercompany-destination-receipt-database-guards.test.ts",
       "kind": "indirect-query-text",
@@ -834,22 +850,6 @@
       "reason": "Reviewed 2026-11-30: only code-owned SQL, literal values and `$n` placeholders from bind() reach the text; request values are bound parameters."
     },
     {
-      "id": "0f4ed6490535d2911073",
-      "path": "server/routes/factory/factoryProductionDaybookProjection.ts",
-      "kind": "assembled-sql-text",
-      "context": "buildProductionDaybookCtes",
-      "classification": "placeholder-text",
-      "userControlled": "indirect-validated",
-      "dynamicInputs": [
-        {
-          "expression": "userParam",
-          "source": "server/routes/factory/factoryProductionDaybookProjection.ts:44 userParam = bind(currentUserId) using the caller's bind() helper (server/routes/factory/factoryDaybookPaginationRoutes.ts:30-33)",
-          "validation": "text is `$` followed by the values array length; currentUserId comes from the authenticated session and is a bound parameter"
-        }
-      ],
-      "reason": "Own-only visibility for non-elevated roles interpolates only the `$n` placeholder for the session user id; the id is a bound parameter, never SQL text."
-    },
-    {
       "id": "0fa4efd745583501e846",
       "path": "tests/perpetual-inventory-factory.test.ts",
       "kind": "indirect-query-text",
@@ -1307,6 +1307,37 @@
       "reason": "Summary query wraps the code-owned CTE; all request-derived values are in the values array."
     },
     {
+      "id": "18d96a3974132bb2f00b",
+      "path": "server/routes/factory/linkedProductionBalesSql.ts",
+      "kind": "assembled-sql-text",
+      "context": "linkedProductionBalesSql",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "indirect-validated",
+      "dynamicInputs": [
+        {
+          "expression": "date",
+          "source": "buildProductionDaybookCtes supplies the return value of productionBaleDateSql with the literal b alias.",
+          "validation": "The expression is the fixed COALESCE of the bale stock entry date and created-at date. Request date filters are bound."
+        },
+        {
+          "expression": "productionBalePriceSql(\"b\", \"p\")",
+          "source": "linkedProductionBalesSql passes fixed b and p aliases to productionBalePriceSql.",
+          "validation": "The helper emits a static product price lookup scoped by the bale company and article. Both aliases are literal application identifiers."
+        },
+        {
+          "expression": "conditions.join(\" AND \")",
+          "source": "buildProductionDaybookCtes builds company, productionBaleEligibleSql and optional production-date range predicates for alias b.",
+          "validation": "Eligibility and effective-date expressions are code-owned and use the fixed b alias. Company and both date bounds are positional binds."
+        },
+        {
+          "expression": "companyParam",
+          "source": "factoryDaybookPaginationRoutes binds the Factory-pinned company or active session company once and passes its token into the production builder.",
+          "validation": "The token is produced from values.length. The session company ID itself travels in the separate values array."
+        }
+      ],
+      "reason": "The bale and product aliases, JSON audit traversal, lateral expansion and ordering are fixed. Runtime tenant and date values travel in the bound parameter list."
+    },
+    {
       "id": "190351d9e1eb4ca939a6",
       "path": "tests/soft-delete-purge-db.test.ts",
       "kind": "assembled-sql-text",
@@ -1533,6 +1564,27 @@
         }
       ],
       "reason": "sql.identifier emits a quoted identifier, so even a hostile value could not inject syntax; in practice every caller passes the literal alias \"cob\"."
+    },
+    {
+      "id": "1de50ed44f0d03203a54",
+      "path": "server/routes/factory/factoryDaybookResultSql.ts",
+      "kind": "assembled-sql-text",
+      "context": "daybookRowFilters",
+      "classification": "placeholder-text",
+      "userControlled": "indirect-validated",
+      "dynamicInputs": [
+        {
+          "expression": "param",
+          "source": "daybookRowFilters calls the route bind function with the escaped-as-data search pattern including its two wildcard markers.",
+          "validation": "The result is a numbered PostgreSQL placeholder produced from values.length. The search term travels in the separate values array."
+        },
+        {
+          "expression": "compactParam",
+          "source": "daybookRowFilters binds the compact search pattern generated with normalizeSearchText.",
+          "validation": "Pattern characters appear only in bound data. The interpolated string consists of a dollar sign and the parameter array length."
+        }
+      ],
+      "reason": "Both text patterns are sent as bound values to ILIKE or LIKE. Neither search input nor its normalized form is inserted into SQL syntax."
     },
     {
       "id": "1e1e942029e0fdf10c68",
@@ -1824,32 +1876,6 @@
         }
       ],
       "reason": "Table name is one of two code-owned literal table names enforced by the TS union type; company id is bound as $1. Test-only helper with no external input. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
-    },
-    {
-      "id": "23abc98aba9d7da363e0",
-      "path": "server/routes/account-transaction-pagination/voucherEntryStatement.ts",
-      "kind": "assembled-sql-text",
-      "context": "runVoucherEntryStatement",
-      "classification": "placeholder-text",
-      "userControlled": "indirect-validated",
-      "dynamicInputs": [
-        {
-          "expression": "dateParam",
-          "source": "`$n` placeholder returned by the local bind()/params.push() helper in runVoucherEntryStatement (server/routes/account-transaction-pagination/voucherEntryStatement.ts:220)",
-          "validation": "text is `$` followed by an array length; cursor/limit/date values are bound parameters, cursor is HMAC-scoped and decoded before binding"
-        },
-        {
-          "expression": "idParam",
-          "source": "`$n` placeholder returned by the local bind()/params.push() helper in runVoucherEntryStatement (server/routes/account-transaction-pagination/voucherEntryStatement.ts:220)",
-          "validation": "text is `$` followed by an array length; cursor/limit/date values are bound parameters, cursor is HMAC-scoped and decoded before binding"
-        },
-        {
-          "expression": "entryParam",
-          "source": "`$n` placeholder returned by the local bind()/params.push() helper in runVoucherEntryStatement (server/routes/account-transaction-pagination/voucherEntryStatement.ts:220)",
-          "validation": "text is `$` followed by an array length; cursor/limit/date values are bound parameters, cursor is HMAC-scoped and decoded before binding"
-        }
-      ],
-      "reason": "Only `$n` placeholder text and code-owned SQL fragments are generated; every request-derived value is pushed into the bound-parameter array and sent by node-postgres as a parameter."
     },
     {
       "id": "23c0cec3a88010bce24a",
@@ -2173,6 +2199,37 @@
         }
       ],
       "reason": "The FROM table is a constant tracked-table name (round-tripped through a bound unnest() parameter); table_name and baseline time are bound as $1/$2."
+    },
+    {
+      "id": "28f821f4b028cd67b3b6",
+      "path": "server/routes/factory/factoryDaybookResultSql.ts",
+      "kind": "assembled-sql-text",
+      "context": "factoryDaybookResultSql",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "indirect-validated",
+      "dynamicInputs": [
+        {
+          "expression": "filtered",
+          "source": "factoryDaybookResultSql assembles the real, synthetic and eligible production rows, then applies the daybookRowFilters predicates after ranking.",
+          "validation": "Projection mode only selects hardcoded SQL. Data-dependent filters are represented by placeholders in outerConditions."
+        },
+        {
+          "expression": "order",
+          "source": "factoryDaybookResultSql constructs the sort expression over sort_date, ABS(id) and id.",
+          "validation": "Only the route-selected ASC or DESC literal is interpolated into these three fixed sort keys."
+        },
+        {
+          "expression": "limitParam",
+          "source": "factoryDaybookPaginationRoutes binds the bounded page limit, or null for complete reads.",
+          "validation": "The row limit is supplied through a numbered positional placeholder. Metadata-only paths omit pagination entirely."
+        },
+        {
+          "expression": "offsetParam",
+          "source": "factoryDaybookPaginationRoutes binds the parsed nonnegative row offset, or zero for complete reads.",
+          "validation": "Only the numbered placeholder enters SQL. The separate values array carries the offset integer."
+        }
+      ],
+      "reason": "Result mode selects fixed projections, predicates and ordered keys. The only variable SQL keywords are the two normalized sort directions. Filter, limit and offset values are bound."
     },
     {
       "id": "2a30e99075951f866ba8",
@@ -2655,26 +2712,26 @@
       "path": "tests/ui/factory/targets/productionTargetsPage.tsx",
       "kind": "assembled-sql-text",
       "context": "dayQuery",
-      "classification": "test-fixture",
+      "classification": "not-sql-text",
       "userControlled": "no",
       "dynamicInputs": [
         {
           "expression": "type",
-          "source": "test helper parameter, default literal \"daily\", passed literal period types by the tests",
-          "validation": "Not SQL: compared against a fake API request's query string."
+          "source": "dayQuery in productionTargetsPage.tsx takes the period selector name (daily by default, or a test-provided fixed option).",
+          "validation": "The helper produces an expected URL search string for assertions on trackingQueries(page), which reads fake GET-call history. No SQL sink consumes this text."
         },
         {
           "expression": "start",
-          "source": "test helper parameter, passed literal ISO dates by the tests",
-          "validation": "Not SQL: compared against a fake API request's query string."
+          "source": "dayQuery in productionTargetsPage.tsx takes the test’s requested fixture start date.",
+          "validation": "The helper produces an expected URL search string for assertions on trackingQueries(page), which reads fake GET-call history. No SQL sink consumes this text."
         },
         {
           "expression": "end",
-          "source": "test helper parameter, defaults to start, passed literal ISO dates by the tests",
-          "validation": "Not SQL: compared against a fake API request's query string."
+          "source": "dayQuery in productionTargetsPage.tsx takes the requested fixture end date, defaulting to the supplied start date.",
+          "validation": "The helper produces an expected URL search string for assertions on trackingQueries(page), which reads fake GET-call history. No SQL sink consumes this text."
         }
       ],
-      "reason": "Test helper that builds the expected HTTP query string (page/periodType/periodStart/periodEnd) of a production targets request recorded by the fake API; it never reaches a database."
+      "reason": "The production target fixture builds an expected HTTP search string used by component-test assertions against a fake API call log."
     },
     {
       "id": "32b35848e007437937fe",
@@ -3231,7 +3288,7 @@
           "validation": "productionBaleDateSql (server/services/factory/productionBaleScope.ts) takes a literal-typed alias and returns fixed COALESCE(alias.stock_entry_date, alias.created_at::date) text"
         }
       ],
-      "reason": "Each condition is code-owned literal SQL around $n placeholders; all query-string filters (including free-text search and statuses) are bound values."
+      "reason": "The conditions wrap bound values for company, dates, IDs, statuses and search. The lite flag selects a static empty JSON array or the detailed bale JSON projection using the fixed effectiveFinalizedAtSql CASE expression; limit and offset are bound."
     },
     {
       "id": "3d6ea75aafca8130dac3",
@@ -4401,6 +4458,22 @@
       "reason": "CREATE ROLE for a random NOBYPASSRLS probe role used to check row-level security (line 110). Test-only SQL in the report-builder schema node test run against a disposable PostgreSQL database created by the test itself; no HTTP request, file import or external service data reaches this value."
     },
     {
+      "id": "5441fd47cbcd8096ce8c",
+      "path": "server/routes/factory/factoryProductionDaybookProjection.ts",
+      "kind": "assembled-sql-text",
+      "context": "buildProductionDaybookCtes",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "indirect-validated",
+      "dynamicInputs": [
+        {
+          "expression": "conditions.join(\" AND \")",
+          "source": "buildProductionDaybookCtes builds company, productionBaleEligibleSql and optional production-date range predicates for alias b.",
+          "validation": "Eligibility and effective-date expressions are code-owned and use the fixed b alias. Company and both date bounds are positional binds."
+        }
+      ],
+      "reason": "The two projections share application-built bale eligibility and date predicates. Company, reviewing user and requested date range stay bound in both the detailed and type-only paths."
+    },
+    {
       "id": "5468bb15e96d9392278c",
       "path": "tests/ledger-integrity-guard.test.ts",
       "kind": "indirect-query-text",
@@ -4438,25 +4511,30 @@
       "kind": "indirect-query-text",
       "context": "registerFactoryDaybookPaginationRoutes",
       "classification": "trusted-sql-fragment",
-      "userControlled": "no",
+      "userControlled": "indirect-validated",
       "dynamicInputs": [
         {
+          "expression": "productionCtes",
+          "source": "factoryDaybookPaginationRoutes selects buildProductionDaybookCtes with the pinned session company and parsed request scope.",
+          "validation": "The builder emits fixed source tables and expressions. Company, date bounds and owning user enter through positional binds."
+        },
+        {
           "expression": "realConditions.join(\" AND \")",
-          "source": "server/routes/factory/factoryDaybookPaginationRoutes.ts:183-252 realConditions: literals, buildPaginationIntegrityConditions(companyParam) and bind()-generated $n fragments",
-          "validation": "buildPaginationIntegrityConditions (server/services/factory/daybookSourceIntegrity.ts:227) uses code-owned SOURCE_GROUPS (:52) and companyParam=\"$1\" from bind (:182); txType/currencyCode/dates/userId bound via bind() (:177-180)"
+          "source": "factoryDaybookPaginationRoutes assembles the Factory event predicates and buildPaginationIntegrityConditions supplies the source-integrity rules.",
+          "validation": "Every table and comparison is fixed in application code. Date, type, currency and role-scoped user values enter through bind."
         },
         {
           "expression": "voucherConditions.join(\" AND \")",
-          "source": "server/routes/factory/factoryDaybookPaginationRoutes.ts:206-257 voucherConditions: literals, operationalHistoricalSupplierExclusionSql(companyId,\"v\"), bind() fragments",
-          "validation": "Exclusion helper alias typed \"v\"|\"vouchers\", companyId (session) only compared (internalHistoricalSupplierRoutineVisibility.ts:75-80); request filters bound"
+          "source": "factoryDaybookPaginationRoutes builds the live voucher filters from fixed scope, bonus exclusions and historical supplier visibility.",
+          "validation": "Voucher type choices are literal comparisons. All supplied filter values and visibility flags use positional placeholders."
         },
         {
-          "expression": "productionCtes",
-          "source": "server/routes/factory/factoryDaybookPaginationRoutes.ts:132-134 productionCtes = buildProductionDaybookCtes({ companyParam, bind, ... }) or \"\"",
-          "validation": "buildProductionDaybookCtes (server/routes/factory/factoryProductionDaybookProjection.ts) emits code-owned CTE text whose only dynamic parts are `$n` placeholders from the same bind() helper (reviewed entries 63410a8950128f87b1fe, f2915a677fba21566303, 0f4ed6490535d2911073, 8756e75a7edbffb97e36)"
+          "expression": "factoryDaybookResultSql({ typesOnly, optionsOnly, includeProduction, outerConditions, sortDirection, limitParam, offsetParam })",
+          "source": "factoryDaybookPaginationRoutes calls factoryDaybookResultSql with its output flags, daybookRowFilters result, normalized direction and bound pagination tokens.",
+          "validation": "Projection and participating source names are application literals. Direction is selected from ASC or DESC, while date, search, amounts and pagination use binds."
         }
       ],
-      "reason": "Both condition arrays contain only literals, code-owned helper output and $n placeholders; every query-string filter is pushed into values via bind()."
+      "reason": "The endpoint assembles its authorized sources and result shape from fixed SQL fragments. Its positional values array carries every company, user and request filter."
     },
     {
       "id": "54a249ee94718db52190",
@@ -4794,6 +4872,22 @@
       "reason": "DROP DATABASE targets only databases this test created itself, named from literals, the pid and a random base-36 suffix. Test-only: runs solely when MIGRATION_TEST_ADMIN_URL points at a disposable PostgreSQL server (:38-39); no HTTP request or application data reaches it."
     },
     {
+      "id": "5e8f5db7e93551f16e90",
+      "path": "server/routes/account-transaction-pagination/ledgerStatementQueries.ts",
+      "kind": "assembled-sql-text",
+      "context": "ledgerStatementChunk",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "ledgerMatch",
+          "source": "genericFilteredCte passes its columnByKind reference and literal $1 to consolidatedHadiRentLedgerPredicate.",
+          "validation": "The helper checks the qualified column and placeholder with assertSqlColumnRef and assertBindPlaceholder. The optional rent alias uses fixed ledger/company constants; the requested ID stays in values[0]."
+        }
+      ],
+      "reason": "The selected page rejoins the voucher and entry tables and reapplies the same verified ledger predicate before grouping the matching postings."
+    },
+    {
       "id": "5eb47e60d2ca3ea9d076",
       "path": "tests/sp-full-reconciliation-closeout.test.ts",
       "kind": "indirect-query-text",
@@ -5063,11 +5157,11 @@
       "dynamicInputs": [
         {
           "expression": "companyParam",
-          "source": "`$n` placeholder passed in by the only caller server/routes/factory/factoryDaybookPaginationRoutes.ts:35 (companyParam = bind(companyId), bind defined at server/routes/factory/factoryDaybookPaginationRoutes.ts:30-33)",
-          "validation": "text is `$` followed by the values array length; companyId comes from the authenticated session and travels as a bound parameter"
+          "source": "factoryDaybookPaginationRoutes binds the Factory-pinned company or active session company once and passes its token into the production builder.",
+          "validation": "The token is produced from values.length. The session company ID itself travels in the separate values array."
         }
       ],
-      "reason": "The company predicate interpolates only the `$n` placeholder produced by the caller's bind(); the company id value itself is sent to node-postgres as a bound parameter."
+      "reason": "The two projections share application-built bale eligibility and date predicates. Company, reviewing user and requested date range stay bound in both the detailed and type-only paths."
     },
     {
       "id": "63547a57fec9e1ca6c8b",
@@ -6345,6 +6439,22 @@
       "reason": "Disposable tables created and dropped by the injection regression suite on the test database; their names are a literal prefix plus numeric process/timestamp digits, and the hostile payload strings are passed only as bound values or rejected by allowlists."
     },
     {
+      "id": "7d6fd74931ab12f508a8",
+      "path": "server/routes/factory/factoryProductionDaybookProjection.ts",
+      "kind": "assembled-sql-text",
+      "context": "productionEventVisibility",
+      "classification": "placeholder-text",
+      "userControlled": "indirect-validated",
+      "dynamicInputs": [
+        {
+          "expression": "userParam",
+          "source": "productionEventVisibility calls the route bind function with the authenticated session user ID.",
+          "validation": "The interpolated token is a numbered placeholder. The actual user ID travels separately even when it is a string."
+        }
+      ],
+      "reason": "The role selects a fixed ownership rule over the latest linked event. The authenticated user ID is passed as a PostgreSQL parameter."
+    },
+    {
       "id": "7ddb3ad10a151261c3cc",
       "path": "tests/admin-history-safety.test.ts",
       "kind": "query-text",
@@ -6508,6 +6618,22 @@
         }
       ],
       "reason": "Schema identifier at :27 is a code constant concatenated with the process pid (:25), naming the throwaway probe schema. Test file run only by vitest against the disposable test database inside a transaction that is rolled back; no HTTP request, cookie, import file or external data reaches this text."
+    },
+    {
+      "id": "80abc0d6e652db19e1aa",
+      "path": "server/routes/factory/factoryProductionDaybookProjection.ts",
+      "kind": "assembled-sql-text",
+      "context": "productionEventVisibility",
+      "classification": "placeholder-text",
+      "userControlled": "indirect-validated",
+      "dynamicInputs": [
+        {
+          "expression": "userParam",
+          "source": "productionEventVisibility calls the route bind function with the authenticated session user ID.",
+          "validation": "The interpolated token is a numbered placeholder. The actual user ID travels separately even when it is a string."
+        }
+      ],
+      "reason": "The role selects a fixed ownership rule over the latest linked event. The authenticated user ID is passed as a PostgreSQL parameter."
     },
     {
       "id": "812b83dce22628f54105",
@@ -6843,22 +6969,6 @@
       "reason": "Creates, grants and assumes a throwaway NOLOGIN probe role inside a rolled-back transaction to prove RLS isolation; test-only."
     },
     {
-      "id": "88a63d6ce0069c41467e",
-      "path": "server/routes/account-transaction-pagination/voucherEntryStatement.ts",
-      "kind": "assembled-sql-text",
-      "context": "genericFilteredCte",
-      "classification": "trusted-sql-fragment",
-      "userControlled": "no",
-      "dynamicInputs": [
-        {
-          "expression": "baseFrom",
-          "source": "baseFrom = literal FROM/JOIN + conditions.join (voucherEntryStatement.ts:61)",
-          "validation": "Conditions built from literal map + placeholders (:51-60); kind literal at callers index.ts:81-221"
-        }
-      ],
-      "reason": "baseFrom contains only code-built SQL; request-derived values are in values[]."
-    },
-    {
       "id": "88a75bdbbbe1a1d986f1",
       "path": "scripts/apply-heavy-read-indexes.mjs",
       "kind": "indirect-query-text",
@@ -6910,6 +7020,22 @@
         }
       ],
       "reason": "source.id at line 23 is a server-authored SQL constant from the selected record source definition; company id, record ids, dates, keyset cursor and limit are bound parameters."
+    },
+    {
+      "id": "896e85c5860ef811f2fd",
+      "path": "server/routes/factory/factoryProductionDaybookProjection.ts",
+      "kind": "assembled-sql-text",
+      "context": "buildProductionDaybookCtes",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "indirect-validated",
+      "dynamicInputs": [
+        {
+          "expression": "visibility",
+          "source": "productionEventVisibility projects the authenticated role and own-only setting into a fixed predicate on the latest audit event.",
+          "validation": "The result is TRUE, FALSE, or an ownership predicate with a bound session user ID. No role, profile or user string becomes SQL text."
+        }
+      ],
+      "reason": "The two projections share application-built bale eligibility and date predicates. Company, reviewing user and requested date range stay bound in both the detailed and type-only paths."
     },
     {
       "id": "89c22345d90a4ae36526",
@@ -7219,37 +7345,6 @@
       "reason": "ALTER TABLE ... TRIGGER text (line 85) uses only a quoted table identifier and a quoted trigger name from the committed manifest; the enable mode is chosen by a switch over fixed literals. scripts/db/lib/schemaDdl.mjs is imported only by the operator CLI scripts/db/migrate.mjs (and isLosslessTypeChange by its test); no server route or request can supply manifest entries, and the live database's own catalog text never becomes DDL."
     },
     {
-      "id": "907f86668ae87826f9c1",
-      "path": "server/routes/account-transaction-pagination/voucherEntryStatement.ts",
-      "kind": "indirect-query-text",
-      "context": "runVoucherEntryStatement",
-      "classification": "placeholder-text",
-      "userControlled": "no",
-      "dynamicInputs": [
-        {
-          "expression": "cte",
-          "source": "cte from genericFilteredCte (voucherEntryStatement.ts:61-138) = literal CTE with baseFrom",
-          "validation": "baseFrom made of literal map column names and $n placeholders; kind literal at all callers (index.ts:81-221)"
-        },
-        {
-          "expression": "cursorCondition",
-          "source": "cursorCondition literal 'TRUE' or template of bind() placeholders (voucherEntryStatement.ts:213-222)",
-          "validation": "Cursor sortDate/sortId/sortEntryId bound in chunkValues; token scope-checked by decodeContinuousCursor + isVoucherEntryCursor (:203-205)"
-        },
-        {
-          "expression": "order",
-          "source": "order literal 'sort_date ASC, sort_id ASC' or '..., sort_entry_id ASC' returned by genericFilteredCte (voucherEntryStatement.ts:67,111)",
-          "validation": "Two fixed literals selected by kind"
-        },
-        {
-          "expression": "limitParam",
-          "source": "`$n` placeholder returned by the local bind()/params.push() helper in runVoucherEntryStatement (server/routes/account-transaction-pagination/voucherEntryStatement.ts:237)",
-          "validation": "text is `$` followed by an array length; cursor/limit/date values are bound parameters, cursor is HMAC-scoped and decoded before binding"
-        }
-      ],
-      "reason": "Same as the cursor chunk query; values bound."
-    },
-    {
       "id": "90f370b7f01b8ffff8ee",
       "path": "tests/intercompany-payment-allocation-db.test.ts",
       "kind": "indirect-query-text",
@@ -7519,27 +7614,6 @@
         }
       ],
       "reason": "DROP DATABASE requires an identifier. The concurrent test uses the same private, generated UUID name for creation and cleanup and quotes it through node-postgres."
-    },
-    {
-      "id": "9653e23720a339361724",
-      "path": "server/routes/account-transaction-pagination/voucherEntryStatement.ts",
-      "kind": "assembled-sql-text",
-      "context": "runVoucherEntryStatement",
-      "classification": "placeholder-text",
-      "userControlled": "indirect-validated",
-      "dynamicInputs": [
-        {
-          "expression": "dateParam",
-          "source": "`$n` placeholder returned by the local bind()/params.push() helper in runVoucherEntryStatement (server/routes/account-transaction-pagination/voucherEntryStatement.ts:217)",
-          "validation": "text is `$` followed by an array length; cursor/limit/date values are bound parameters, cursor is HMAC-scoped and decoded before binding"
-        },
-        {
-          "expression": "idParam",
-          "source": "`$n` placeholder returned by the local bind()/params.push() helper in runVoucherEntryStatement (server/routes/account-transaction-pagination/voucherEntryStatement.ts:217)",
-          "validation": "text is `$` followed by an array length; cursor/limit/date values are bound parameters, cursor is HMAC-scoped and decoded before binding"
-        }
-      ],
-      "reason": "Only `$n` placeholder text and code-owned SQL fragments are generated; every request-derived value is pushed into the bound-parameter array and sent by node-postgres as a parameter."
     },
     {
       "id": "9701391b299a97db1280",
@@ -7856,6 +7930,22 @@
       "reason": "INSERT DEFAULT VALUES into a table named by the test or by foreign-key catalog metadata; no values are interpolated. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
+      "id": "9f8f49cb3af8f2ca23bb",
+      "path": "server/routes/factory/factoryProductionDaybookProjection.ts",
+      "kind": "assembled-sql-text",
+      "context": "buildProductionDaybookCtes",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "indirect-validated",
+      "dynamicInputs": [
+        {
+          "expression": "visibility",
+          "source": "productionEventVisibility projects the authenticated role and own-only setting into a fixed predicate on the latest audit event.",
+          "validation": "The result is TRUE, FALSE, or an ownership predicate with a bound session user ID. No role, profile or user string becomes SQL text."
+        }
+      ],
+      "reason": "The two projections share application-built bale eligibility and date predicates. Company, reviewing user and requested date range stay bound in both the detailed and type-only paths."
+    },
+    {
       "id": "a0e0a6e6bd71491263dc",
       "path": "server/routes/ticketReportingRoutes.ts",
       "kind": "query-text",
@@ -7992,6 +8082,22 @@
         }
       ],
       "reason": "master.link at line 41 is one of seven code-owned SQL expressions in the MASTERS table selected by a validated account kind; the search term, company id, cursor and account ids are bound parameters, so no request or stored text reaches the SQL text."
+    },
+    {
+      "id": "a43d39557080502843fe",
+      "path": "server/routes/account-transaction-pagination/ledgerStatementQueries.ts",
+      "kind": "assembled-sql-text",
+      "context": "ledgerStatementCte",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "baseFrom",
+          "source": "genericFilteredCte builds the voucher_entries/vouchers join and appends predicates for the route-selected account kind, company and dates. ledgerStatementCte also receives ledgerStatementChunk’s locally constructed page join.",
+          "validation": "Both joins and the columnByKind map are literals. consolidatedHadiRentLedgerPredicate validates its column reference and placeholder. Account ID is $1; bind() appends company/date values and emits only positional placeholders."
+        }
+      ],
+      "reason": "The ledger row CTE is composed from one of the two source-owned joins and fixed voucher aggregate expressions. Its callers bind every account, date and company value."
     },
     {
       "id": "a46d9dee979c3e1881f0",
@@ -8241,42 +8347,6 @@
       "reason": "False positive: the template builds a human-readable error detail returned in the response body (offloadRoutes.ts:752, :811); no query executor consumes it."
     },
     {
-      "id": "a81cee92b4dd0a3e228b",
-      "path": "server/routes/factory/factoryProductionDaybookProjection.ts",
-      "kind": "assembled-sql-text",
-      "context": "buildProductionDaybookCtes",
-      "classification": "trusted-sql-fragment",
-      "userControlled": "indirect-validated",
-      "dynamicInputs": [
-        {
-          "expression": "date",
-          "source": "server/routes/factory/factoryProductionDaybookProjection.ts:35 productionBaleDateSql(\"b\") from server/services/factory/productionBaleScope.ts:11-13",
-          "validation": "alias parameter is typed BaleAlias = \"b\" | \"fb\" and called only with string literals; returns fixed COALESCE(alias.stock_entry_date, alias.created_at::date) text"
-        },
-        {
-          "expression": "productionBalePriceSql(\"b\", \"p\")",
-          "source": "server/services/factory/productionBaleScope.ts productionBalePriceSql(bale, product)",
-          "validation": "both aliases are literal-typed (BaleAlias \"b\" | \"fb\", ProductAlias \"p\" | \"fbp\") and called only with string literals; returns fixed COALESCE/subquery text with no request data"
-        },
-        {
-          "expression": "conditions.join(\" AND \")",
-          "source": "server/routes/factory/factoryProductionDaybookProjection.ts:36-38 conditions: company `$n` predicate, productionBaleEligibleSql(\"b\") (server/services/factory/productionBaleScope.ts:15-18) and start/end date predicates wrapping bind() placeholders",
-          "validation": "startDate/endDate are pushed through bind() so only `$n::date` text is appended; eligibility clause is built from the PRODUCTION_EXCLUDED_STATUSES const tuple"
-        },
-        {
-          "expression": "companyParam",
-          "source": "`$n` placeholder passed in by the only caller server/routes/factory/factoryDaybookPaginationRoutes.ts:35 (companyParam = bind(companyId), bind defined at server/routes/factory/factoryDaybookPaginationRoutes.ts:30-33)",
-          "validation": "text is `$` followed by the values array length; companyId comes from the authenticated session and travels as a bound parameter"
-        },
-        {
-          "expression": "visibility",
-          "source": "server/routes/factory/factoryProductionDaybookProjection.ts:40-48 visibility is the literal TRUE/FALSE or one of two literal predicates around userParam",
-          "validation": "userParam is a bind() `$n` placeholder for the session user id; no request text is interpolated"
-        }
-      ],
-      "reason": "The production CTE body is code-owned SQL composed from the fixed date expression, literal predicates and `$n` placeholders; every caller-provided value (company, user, dates) is bound through bind()."
-    },
-    {
       "id": "a865d10a1fe7167aaa91",
       "path": "scripts/edge/relay-event-outbox.mjs",
       "kind": "query-text",
@@ -8344,6 +8414,32 @@
         }
       ],
       "reason": "Opening-balance lock attacks run against each table in a constant, code-owned list; only bound parameters carry values. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
+    },
+    {
+      "id": "abfd44148763a2f2e429",
+      "path": "server/routes/account-transaction-pagination/resolveVoucherEntryStatementCursor.ts",
+      "kind": "assembled-sql-text",
+      "context": "nextVoucherCondition",
+      "classification": "placeholder-text",
+      "userControlled": "indirect-validated",
+      "dynamicInputs": [
+        {
+          "expression": "dateParam",
+          "source": "nextVoucherCondition calls bind(cursor.sortDate) after decoding a scope-matched cursor and checking its ISO day string.",
+          "validation": "bind pushes sortDate to chunkValues and returns only the positional $n marker generated from its length. pool.query receives the value separately."
+        },
+        {
+          "expression": "idParam",
+          "source": "nextVoucherCondition calls bind(cursor.sortId) after decoding a scope-matched cursor and checking its integer voucher ID.",
+          "validation": "bind pushes sortId to chunkValues and returns only the positional $n marker generated from its length. pool.query receives the value separately."
+        },
+        {
+          "expression": "entryParam",
+          "source": "nextVoucherCondition calls bind(cursor.sortEntryId) after decoding a scope-matched cursor and checking its integer voucher-entry ID.",
+          "validation": "bind pushes sortEntryId to chunkValues and returns only the positional $n marker generated from its length. pool.query receives the value separately."
+        }
+      ],
+      "reason": "The non-ledger continuation compares the date, voucher and entry keys. Each interpolated position is a bind placeholder; cursor contents are query parameters."
     },
     {
       "id": "ac265de7183e316e3aad",
@@ -8997,6 +9093,22 @@
         }
       ],
       "reason": "Only $n placeholder tuples generated from a counter are interpolated; all row data is passed in the values array."
+    },
+    {
+      "id": "b9e0206d1edbbd10ce07",
+      "path": "server/services/accounting/balances/accountListSuppliers.ts",
+      "kind": "sql.raw",
+      "context": "loadAccountListSuppliers",
+      "classification": "allowlisted-identifier",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "higherPriorityTargetsAbsent(\"ve\", \"supplier_id\")",
+          "source": "loadAccountListSuppliers calls the shared partyLineRules builder with literal alias ve and target supplier_id.",
+          "validation": "The helper validates the alias and emits IS NULL predicates for the preceding columns in its static NON_CUSTOMER_TARGET_COLUMNS list. Company IDs are ordinary Drizzle parameters elsewhere in the query."
+        }
+      ],
+      "reason": "Supplier visibility uses the canonical line ownership columns with a fixed voucher-entry alias. Only these internal identifiers enter the raw fragment."
     },
     {
       "id": "ba34a3776081a88626bb",
@@ -10152,21 +10264,21 @@
       "path": "tests/ui/factory/targets/production-comparison-filters.test.tsx",
       "kind": "assembled-sql-text",
       "context": "<module>",
-      "classification": "test-fixture",
+      "classification": "not-sql-text",
       "userControlled": "no",
       "dynamicInputs": [
         {
           "expression": "A_FROM",
-          "source": "literal date constant exported from tests/ui/factory/targets/productionComparisonFixtures.ts",
-          "validation": "Not SQL: compared against a fake API request's query string."
+          "source": "A_FROM is a literal October or November 2026 date exported by productionComparisonFixtures.ts.",
+          "validation": "The expected URL search string is compared with reportQueries(page) from the fake HTTP API in a Testing Library assertion; it never reaches a SQL executor."
         },
         {
           "expression": "A_TO",
-          "source": "literal date constant exported from tests/ui/factory/targets/productionComparisonFixtures.ts",
-          "validation": "Not SQL: compared against a fake API request's query string."
+          "source": "A_TO is a literal October or November 2026 date exported by productionComparisonFixtures.ts.",
+          "validation": "The expected URL search string is compared with reportQueries(page) from the fake HTTP API in a Testing Library assertion; it never reaches a SQL executor."
         }
       ],
-      "reason": "The expected HTTP query string (from/to/view) of a report request recorded by the fake API in a frontend test; it is only compared with request URLs and never reaches a database."
+      "reason": "The filter test checks the production-comparison GET query parameters, including a fixed encoded worker list, against recorded fake HTTP requests."
     },
     {
       "id": "cffbbe23623d11c3c74e",
@@ -10312,35 +10424,35 @@
       "userControlled": "no"
     },
     {
-      "id": "d1a9b5fab1e7ac7cbf0c",
+      "id": "d15b3cecbf88a194a773",
       "path": "server/routes/account-transaction-pagination/voucherEntryStatement.ts",
-      "kind": "indirect-query-text",
+      "kind": "assembled-sql-text",
       "context": "runVoucherEntryStatement",
-      "classification": "placeholder-text",
-      "userControlled": "no",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "indirect-validated",
       "dynamicInputs": [
         {
           "expression": "cte",
-          "source": "cte from genericFilteredCte (voucherEntryStatement.ts:61-138) = literal CTE with baseFrom",
-          "validation": "baseFrom made of literal map column names and $n placeholders; kind literal at all callers (index.ts:81-221)"
+          "source": "genericFilteredCte returns the non-ledger voucher entry projection for the continuous query in this branch.",
+          "validation": "The projection is static around baseFrom. Route kinds select from columnByKind, and account, company and period inputs reach pool.query as parameters."
         },
         {
           "expression": "cursorCondition",
-          "source": "cursorCondition literal 'TRUE' or template of bind() placeholders (voucherEntryStatement.ts:213-222)",
-          "validation": "Cursor sortDate/sortId/sortEntryId bound in chunkValues; token scope-checked by decodeContinuousCursor + isVoucherEntryCursor (:203-205)"
+          "source": "nextVoucherCondition builds the seek expression after resolveVoucherEntryStatementCursor checks the cursor scope and isVoucherEntryCursor validates its shape.",
+          "validation": "The builder returns TRUE or fixed date/ID comparisons. Its bind callback pushes cursor values to chunkValues; only $n markers appear in the predicate."
         },
         {
           "expression": "order",
-          "source": "order literal 'sort_date ASC, sort_id ASC' or '..., sort_entry_id ASC' returned by genericFilteredCte (voucherEntryStatement.ts:67,111)",
-          "validation": "Two fixed literals selected by kind"
+          "source": "genericFilteredCte returns static sort_date/sort_id/sort_entry_id ASC ordering for non-ledger statement rows.",
+          "validation": "Both order strings are literals selected by the route’s account kind. No request field is interpolated as an order key or direction."
         },
         {
           "expression": "limitParam",
-          "source": "`$n` placeholder returned by the local bind()/params.push() helper in runVoucherEntryStatement (server/routes/account-transaction-pagination/voucherEntryStatement.ts:233)",
-          "validation": "text is `$` followed by an array length; cursor/limit/date values are bound parameters, cursor is HMAC-scoped and decoded before binding"
+          "source": "resolveVoucherEntryStatementCursor obtains the page-size lookahead with bind(continuous.limit + 1).",
+          "validation": "The bind callback pushes the limit to chunkValues and returns a dollar sign plus the resulting array length; no request characters enter the SQL."
         }
       ],
-      "reason": "Chunk query is CTE + placeholder cursor condition + fixed ORDER literal; client cursor values are bound."
+      "reason": "The continuous non-ledger statement combines a built-in SELECT, a bound seek predicate, a fixed ordering and a bound lookahead limit."
     },
     {
       "id": "d209c8abc21b1e12d308",
@@ -10630,6 +10742,22 @@
       "reason": "Query text is literal at all call sites; values bound via params. Test file run only by vitest against the disposable test database (server/db.ts:31 NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
     },
     {
+      "id": "d94b5d97f61aca56889c",
+      "path": "server/routes/factory/factoryDaybookResultSql.ts",
+      "kind": "assembled-sql-text",
+      "context": "factoryDaybookResultSql",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "indirect-validated",
+      "dynamicInputs": [
+        {
+          "expression": "sortDirection",
+          "source": "factoryDaybookPaginationRoutes maps the sortOrder query value to the literal ASC or DESC.",
+          "validation": "The original direction string never enters the SQL. The helper accepts only the two sort-direction literal types."
+        }
+      ],
+      "reason": "Result mode selects fixed projections, predicates and ordered keys. The only variable SQL keywords are the two normalized sort directions. Filter, limit and offset values are bound."
+    },
+    {
       "id": "d9c9f03c39329800320f",
       "path": "tests/intercompany-paired-payment-database-guards.test.ts",
       "kind": "indirect-query-text",
@@ -10746,6 +10874,37 @@
       "reason": "Retail catalog criteria and aggregate expressions are assembled from code-owned SQL and generated placeholders; company, location, header, receipt and search values remain bound parameters."
     },
     {
+      "id": "daa5d7ad3c4a0c04f57d",
+      "path": "server/routes/account-transaction-pagination/ledgerStatementQueries.ts",
+      "kind": "assembled-sql-text",
+      "context": "ledgerStatementChunk",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "indirect-validated",
+      "dynamicInputs": [
+        {
+          "expression": "baseFrom",
+          "source": "genericFilteredCte builds the voucher_entries/vouchers join and appends predicates for the route-selected account kind, company and dates. ledgerStatementCte also receives ledgerStatementChunk’s locally constructed page join.",
+          "validation": "Both joins and the columnByKind map are literals. consolidatedHadiRentLedgerPredicate validates its column reference and placeholder. Account ID is $1; bind() appends company/date values and emits only positional placeholders."
+        },
+        {
+          "expression": "cursorCondition",
+          "source": "nextVoucherCondition builds the seek expression after resolveVoucherEntryStatementCursor checks the cursor scope and isVoucherEntryCursor validates its shape.",
+          "validation": "The builder returns TRUE or fixed date/ID comparisons. Its bind callback pushes cursor values to chunkValues; only $n markers appear in the predicate."
+        },
+        {
+          "expression": "limitParam",
+          "source": "resolveVoucherEntryStatementCursor obtains the page-size lookahead with bind(continuous.limit + 1).",
+          "validation": "The bind callback pushes the limit to chunkValues and returns a dollar sign plus the resulting array length; no request characters enter the SQL."
+        },
+        {
+          "expression": "ledgerStatementCte(fromPage)",
+          "source": "ledgerStatementChunk constructs fromPage from fixed joins of page, vouchers and voucher_entries and appends ledgerMatch. ledgerStatementCte adds its literal grouped columns.",
+          "validation": "ledgerMatch is built from a checked column and $1. The page relation uses fixed sort keys and the calls bind the original account, company, dates and pagination values."
+        }
+      ],
+      "reason": "The first CTE finds eligible vouchers, the second selects a parameterized keyset page, and the final fixed grouping projects those vouchers. All key and filter values travel in chunkValues."
+    },
+    {
       "id": "db6529433348a4a9110a",
       "path": "server/routes/buildCatalogWhere.ts",
       "kind": "assembled-sql-text",
@@ -10814,16 +10973,16 @@
       "path": "server/routes/account-transaction-pagination/voucherEntryStatement.ts",
       "kind": "indirect-query-text",
       "context": "runVoucherEntryStatement",
-      "classification": "placeholder-text",
+      "classification": "trusted-sql-fragment",
       "userControlled": "no",
       "dynamicInputs": [
         {
-          "expression": "cte",
-          "source": "cte from genericFilteredCte (voucherEntryStatement.ts:61-138) = literal CTE with baseFrom",
-          "validation": "baseFrom made of literal map column names and $n placeholders; kind literal at all callers (index.ts:81-221)"
+          "expression": "baseFrom",
+          "source": "genericFilteredCte builds the voucher_entries/vouchers join and appends predicates for the route-selected account kind, company and dates. ledgerStatementCte also receives ledgerStatementChunk’s locally constructed page join.",
+          "validation": "Both joins and the columnByKind map are literals. consolidatedHadiRentLedgerPredicate validates its column reference and placeholder. Account ID is $1; bind() appends company/date values and emits only positional placeholders."
         }
       ],
-      "reason": "Summary query over the code-owned CTE; values bound."
+      "reason": "The continuous first-page summary aggregates against the same filtered posting join. Its count expression selects COUNT(DISTINCT ve.voucher_id) for a ledger and COUNT(*) for other route kinds; values are separately bound."
     },
     {
       "id": "ddd26847994b84298aad",
@@ -10931,21 +11090,21 @@
       "path": "tests/ui/factory/targets/production-comparison.test.tsx",
       "kind": "assembled-sql-text",
       "context": "<module>",
-      "classification": "test-fixture",
+      "classification": "not-sql-text",
       "userControlled": "no",
       "dynamicInputs": [
         {
           "expression": "B_FROM",
-          "source": "literal date constant exported from tests/ui/factory/targets/productionComparisonFixtures.ts",
-          "validation": "Not SQL: compared against a fake API request's query string."
+          "source": "B_FROM is a literal October or November 2026 date exported by productionComparisonFixtures.ts.",
+          "validation": "The expected URL search string is compared with reportQueries(page) from the fake HTTP API in a Testing Library assertion; it never reaches a SQL executor."
         },
         {
           "expression": "B_TO",
-          "source": "literal date constant exported from tests/ui/factory/targets/productionComparisonFixtures.ts",
-          "validation": "Not SQL: compared against a fake API request's query string."
+          "source": "B_TO is a literal October or November 2026 date exported by productionComparisonFixtures.ts.",
+          "validation": "The expected URL search string is compared with reportQueries(page) from the fake HTTP API in a Testing Library assertion; it never reaches a SQL executor."
         }
       ],
-      "reason": "The expected HTTP query string (from/to/view) of a report request recorded by the fake API in a frontend test; it is only compared with request URLs and never reaches a database."
+      "reason": "The comparison-page test checks the second report period against recorded fake GET requests; the interpolated dates are test constants."
     },
     {
       "id": "df26618121c0a3ba9e39",
@@ -11773,16 +11932,16 @@
       "path": "server/routes/account-transaction-pagination/voucherEntryStatement.ts",
       "kind": "indirect-query-text",
       "context": "runVoucherEntryStatement",
-      "classification": "placeholder-text",
+      "classification": "trusted-sql-fragment",
       "userControlled": "no",
       "dynamicInputs": [
         {
-          "expression": "cte",
-          "source": "cte from genericFilteredCte (voucherEntryStatement.ts:61-138) = literal CTE with baseFrom",
-          "validation": "baseFrom made of literal map column names and $n placeholders; kind literal at all callers (index.ts:81-221)"
+          "expression": "baseFrom",
+          "source": "genericFilteredCte builds the voucher_entries/vouchers join and appends predicates for the route-selected account kind, company and dates. ledgerStatementCte also receives ledgerStatementChunk’s locally constructed page join.",
+          "validation": "Both joins and the columnByKind map are literals. consolidatedHadiRentLedgerPredicate validates its column reference and placeholder. Account ID is $1; bind() appends company/date values and emits only positional placeholders."
         }
       ],
-      "reason": "Summary query over the code-owned CTE; values bound."
+      "reason": "The offset-page summary runs the same filtered join and fixed kind-dependent COUNT expressions as the continuous summary. Account, company and dates are passed to pool.query in values."
     },
     {
       "id": "ee551537d5ad3c811ac6",
@@ -12018,22 +12177,6 @@
       "reason": "where[] from conditions() is literal fragments plus $n placeholders; filter values are bound."
     },
     {
-      "id": "f2915a677fba21566303",
-      "path": "server/routes/factory/factoryProductionDaybookProjection.ts",
-      "kind": "assembled-sql-text",
-      "context": "buildProductionDaybookCtes",
-      "classification": "placeholder-text",
-      "userControlled": "indirect-validated",
-      "dynamicInputs": [
-        {
-          "expression": "userParam",
-          "source": "server/routes/factory/factoryProductionDaybookProjection.ts:44 userParam = bind(currentUserId) using the caller's bind() helper (server/routes/factory/factoryDaybookPaginationRoutes.ts:30-33)",
-          "validation": "text is `$` followed by the values array length; currentUserId comes from the authenticated session and is a bound parameter"
-        }
-      ],
-      "reason": "Own-only visibility for elevated roles interpolates only the `$n` placeholder for the session user id; the id is a bound parameter, never SQL text."
-    },
-    {
       "id": "f2df2739348e4dd85f93",
       "path": "server/routes/factory/factoryDailyScanRoutes.ts",
       "kind": "query-text",
@@ -12096,6 +12239,27 @@
         }
       ],
       "reason": "Query text is literal at all call sites; values bound via params. Test file run only by vitest against the disposable test database (server/db.ts:31 NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
+    },
+    {
+      "id": "f4beec4c0131d18fd391",
+      "path": "server/routes/factory/factoryProductionDaybookProjection.ts",
+      "kind": "assembled-sql-text",
+      "context": "buildProductionDaybookCtes",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "indirect-validated",
+      "dynamicInputs": [
+        {
+          "expression": "linkedProductionBalesSql(companyParam, date, conditions)",
+          "source": "buildProductionDaybookCtes passes its bound company token, fixed bale date expression and constructed eligibility predicates to linkedProductionBalesSql.",
+          "validation": "Source tables, identifiers and JSON traversal are literal SQL. Record values remain database values, and company and request dates remain binds."
+        },
+        {
+          "expression": "visibility",
+          "source": "productionEventVisibility projects the authenticated role and own-only setting into a fixed predicate on the latest audit event.",
+          "validation": "The result is TRUE, FALSE, or an ownership predicate with a bound session user ID. No role, profile or user string becomes SQL text."
+        }
+      ],
+      "reason": "The two projections share application-built bale eligibility and date predicates. Company, reviewing user and requested date range stay bound in both the detailed and type-only paths."
     },
     {
       "id": "f541f2db49835c1f2c29",
@@ -12272,21 +12436,21 @@
       "path": "tests/ui/factory/targets/production-comparison.test.tsx",
       "kind": "assembled-sql-text",
       "context": "<module>",
-      "classification": "test-fixture",
+      "classification": "not-sql-text",
       "userControlled": "no",
       "dynamicInputs": [
         {
           "expression": "A_FROM",
-          "source": "literal date constant exported from tests/ui/factory/targets/productionComparisonFixtures.ts",
-          "validation": "Not SQL: compared against a fake API request's query string."
+          "source": "A_FROM is a literal October or November 2026 date exported by productionComparisonFixtures.ts.",
+          "validation": "The expected URL search string is compared with reportQueries(page) from the fake HTTP API in a Testing Library assertion; it never reaches a SQL executor."
         },
         {
           "expression": "A_TO",
-          "source": "literal date constant exported from tests/ui/factory/targets/productionComparisonFixtures.ts",
-          "validation": "Not SQL: compared against a fake API request's query string."
+          "source": "A_TO is a literal October or November 2026 date exported by productionComparisonFixtures.ts.",
+          "validation": "The expected URL search string is compared with reportQueries(page) from the fake HTTP API in a Testing Library assertion; it never reaches a SQL executor."
         }
       ],
-      "reason": "The expected HTTP query string (from/to/view) of a report request recorded by the fake API in a frontend test; it is only compared with request URLs and never reaches a database."
+      "reason": "The comparison-page test checks the selected report period against recorded fake GET requests; the interpolated dates are test constants."
     },
     {
       "id": "f8fd414bd2f668325766",

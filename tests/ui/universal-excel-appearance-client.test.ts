@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_EXCEL_APPEARANCE_SETTINGS } from "../../shared/universal-excel/appearanceSettings";
 import { fetchExcelAppearance } from "../../client/src/lib/excelAppearanceClient";
+import { activateCompanyCacheScope, _testOnly_resetCompanyCacheScope } from "@/lib/companyCacheScope";
 
 const mocks = vi.hoisted(() => ({ build: vi.fn(), write: vi.fn() }));
 vi.mock("@shared/universal-excel/engine", () => ({
@@ -31,9 +32,26 @@ function fileSpec(mode: "report" | "import-template" = "report") {
 }
 
 describe("Phase 9 company appearance fetch", () => {
+  it("stops before encoding when the company changes during the branding request", async () => {
+    activateCompanyCacheScope(1);
+    try {
+      vi.stubGlobal("fetch", async () => {
+        activateCompanyCacheScope(2);
+        return { ok: true, json: async () => ({ appearance: DEFAULT_EXCEL_APPEARANCE_SETTINGS }) };
+      });
+      const { downloadUniversalExcelWorkbook } = await import("../../client/src/lib/universalExcelExport");
+      await expect(downloadUniversalExcelWorkbook(fileSpec(), "factory-daybook.xlsx")).rejects.toMatchObject({
+        name: "AbortError",
+      });
+      expect(mocks.build).not.toHaveBeenCalled();
+      expect(mocks.write).not.toHaveBeenCalled();
+    } finally {
+      _testOnly_resetCompanyCacheScope();
+    }
+  });
   it("strictly reads only the active company's settings on each report export", async () => {
     let company = "Company A";
-    const request = vi.fn(async (_path: string, options: RequestInit) => ({
+    const request = vi.fn(async (_path: string, _options: RequestInit) => ({
       ok: true,
       json: async () => ({
         appearance: { ...DEFAULT_EXCEL_APPEARANCE_SETTINGS, brandName: company },

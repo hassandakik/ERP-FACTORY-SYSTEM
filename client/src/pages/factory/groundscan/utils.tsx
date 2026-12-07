@@ -49,6 +49,27 @@ export function rowToScannedBale(r: GroundScanItem): ScannedBale {
   };
 }
 
+export interface GroundScanList {
+  serverItems: GroundScanItem[];
+  scannedBales: ScannedBale[];
+  totalWeight: number;
+  /** Normalized reference → server row, for O(1) duplicate checks and removal. */
+  itemByReference: Map<string, GroundScanItem>;
+}
+
+/** Everything the page shows for one server response and selected location. */
+export function deriveGroundScanList(items: GroundScanItem[], selectedLocationId: string): GroundScanList {
+  const serverItems = groundScanItemsForLocation(items, selectedLocationId);
+  const scannedBales = serverItems.map(rowToScannedBale);
+  const itemByReference = new Map<string, GroundScanItem>();
+  let totalWeight = 0;
+  for (let i = 0; i < serverItems.length; i++) {
+    itemByReference.set(scannedBales[i].refCode, serverItems[i]);
+    totalWeight += scannedBales[i].weightKg;
+  }
+  return { serverItems, scannedBales, totalWeight, itemByReference };
+}
+
 export const STORAGE_KEY = "ground_scan_bales";
 
 export const LOCATION_KEY = "ground_scan_locationId";

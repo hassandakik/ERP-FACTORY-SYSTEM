@@ -1,19 +1,13 @@
 import { useCallback, useMemo } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Plus, Minus, Eye, EyeOff, ExternalLink } from "lucide-react";
-import type { AccountItem, FactoryNetPositionData } from "../detailsTypes";
+import { accountsWithVisibilityKeys } from "../accountVisibility";
+import type { FactoryNetPositionData } from "../detailsTypes";
 import { CustomNetPositionHeader } from "./CustomNetPositionHeader";
 import { CustomNetPositionPayrollBreakdown } from "./CustomNetPositionPayrollBreakdown";
 import { useCustomNetPositionData } from "./useCustomNetPositionData";
 import { useCustomNetPositionPayrollSplit } from "./useCustomNetPositionPayrollSplit";
 import { FactoryFxDisplayAmount } from "./FactoryFxDisplayAmount";
-
-/** Reuse name-based saved hide keys except where duplicate names need distinct controls. */
-function rowVisibilityKey(side: "forUs" | "onUs", account: AccountItem, index: number, rows: AccountItem[]) {
-  return rows.filter((row) => row.name === account.name).length > 1
-    ? `${side}:${account.id != null ? `ledger:${account.id}` : `${account.code}:${account.name}:${index}`}`
-    : `${side}:${account.name}`;
-}
 
 export function CustomNetPositionView({
   data,
@@ -26,15 +20,10 @@ export function CustomNetPositionView({
   asOf: string;
   onFxClick?: (side: "gain" | "loss") => void;
 }) {
-  const customNetPositionData = useCustomNetPositionData(data, asOf);
-  const { storageKey, hiddenKeys, setHiddenKeys, payrollData, isPayrollError } = customNetPositionData;
-
-  const customNetPositionPayrollSplit = useCustomNetPositionPayrollSplit(
-    { payrollData, hiddenKeys, setHiddenKeys, storageKey },
-    data,
-    asOf
-  );
-  const { payrollRow, payrollMatchesReport, splitPayroll, payrollEmployees, toggleKey } = customNetPositionPayrollSplit;
+  const visibility = useCustomNetPositionData(data, asOf);
+  const { storageKey, hiddenKeys, setHiddenKeys, payrollData, isPayrollError } = visibility;
+  const { payrollRow, payrollMatchesReport, splitPayroll, payrollEmployees, toggleKey } =
+    useCustomNetPositionPayrollSplit(visibility, data, asOf);
 
   const showAll = useCallback(() => {
     setHiddenKeys(new Set());
@@ -46,27 +35,22 @@ export function CustomNetPositionView({
   }, [storageKey, setHiddenKeys]);
 
   const forUsAccounts = useMemo(
-    () => (data.forUs.accounts || []).map((a) => ({ ...a, side: "forUs" as const })),
-    [data]
+    () => accountsWithVisibilityKeys("forUs", data.forUs.accounts ?? []),
+    [data.forUs.accounts]
   );
 
   // Exclude the aggregated "Payroll Payable" row — rendered as individual employee rows instead
   const onUsAccounts = useMemo(
     () =>
-      (data.onUs.accounts || [])
-        .filter((a) => !(splitPayroll && a.code === "EMPLOYEE_PAYROLL_PAYABLE"))
-        .map((a) => ({ ...a, side: "onUs" as const })),
-    [data, splitPayroll]
+      accountsWithVisibilityKeys(
+        "onUs",
+        (data.onUs.accounts ?? []).filter((a) => !(splitPayroll && a.code === "EMPLOYEE_PAYROLL_PAYABLE"))
+      ),
+    [data.onUs.accounts, splitPayroll]
   );
 
-  const visibleForUs = useMemo(
-    () => forUsAccounts.filter((a, index) => !hiddenKeys.has(rowVisibilityKey("forUs", a, index, forUsAccounts))),
-    [forUsAccounts, hiddenKeys]
-  );
-  const visibleOnUs = useMemo(
-    () => onUsAccounts.filter((a, index) => !hiddenKeys.has(rowVisibilityKey("onUs", a, index, onUsAccounts))),
-    [onUsAccounts, hiddenKeys]
-  );
+  const visibleForUs = useMemo(() => forUsAccounts.filter((a) => !hiddenKeys.has(a.key)), [forUsAccounts, hiddenKeys]);
+  const visibleOnUs = useMemo(() => onUsAccounts.filter((a) => !hiddenKeys.has(a.key)), [onUsAccounts, hiddenKeys]);
   const visiblePayrollTotal = useMemo(
     () => payrollEmployees.filter((e) => !hiddenKeys.has(`payroll:${e.id}`)).reduce((s, e) => s + e.balance, 0),
     [payrollEmployees, hiddenKeys]
@@ -75,8 +59,8 @@ export function CustomNetPositionView({
   // Count only hidden keys that match a row on screen for this date.
   const hiddenShownCount = useMemo(() => {
     const keys = new Set([
-      ...forUsAccounts.map((a, index) => rowVisibilityKey("forUs", a, index, forUsAccounts)),
-      ...onUsAccounts.map((a, index) => rowVisibilityKey("onUs", a, index, onUsAccounts)),
+      ...forUsAccounts.map((a) => a.key),
+      ...onUsAccounts.map((a) => a.key),
       ...payrollEmployees.map((e) => `payroll:${e.id}`),
     ]);
     return [...hiddenKeys].filter((key) => keys.has(key)).length;
@@ -104,8 +88,8 @@ export function CustomNetPositionView({
               <Plus className="h-3.5 w-3.5 text-green-600 shrink-0" />
               <span className="text-xs font-semibold text-green-600 uppercase tracking-wide">What We Have</span>
             </div>
-            {forUsAccounts.map((a, index) => {
-              const key = rowVisibilityKey("forUs", a, index, forUsAccounts);
+            {forUsAccounts.map((a) => {
+              const key = a.key;
               const hidden = hiddenKeys.has(key);
               return (
                 // The History and ledger links sit beside the toggle, not inside it: a button may not
@@ -182,8 +166,8 @@ export function CustomNetPositionView({
               </p>
             )}
             {/* Regular onUs account rows */}
-            {onUsAccounts.map((a, index) => {
-              const key = rowVisibilityKey("onUs", a, index, onUsAccounts);
+            {onUsAccounts.map((a) => {
+              const key = a.key;
               const hidden = hiddenKeys.has(key);
               return (
                 // The History and ledger links sit beside the toggle, not inside it: a button may not

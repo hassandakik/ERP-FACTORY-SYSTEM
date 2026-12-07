@@ -14,7 +14,8 @@ import {
   type SetStateAction,
 } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { getQueryFn, apiRequest, queryClient } from "@/lib/queryClient";
+import { useCompany } from "@/contexts/CompanyContext";
 import type { useToast } from "@/hooks/use-toast";
 
 export interface LedgerAccountOption {
@@ -95,8 +96,10 @@ function useExtraChargeForm() {
 
 /** Ledger accounts for the pickers, plus the Insurance Expense account and its balance. */
 function useInsuranceLedgerAccounts() {
+  const { selectedCompany } = useCompany();
   const { data: ledgerAccounts = [] } = useQuery<LedgerAccountOption[]>({
-    queryKey: ["/api/ledger-accounts?includeHidden=true&profile=picker"],
+    queryKey: ["/api/ledger-accounts?includeHidden=true&profile=picker", selectedCompany?.id],
+    enabled: !!selectedCompany,
     staleTime: 60_000,
     refetchOnWindowFocus: false,
   });
@@ -107,12 +110,13 @@ function useInsuranceLedgerAccounts() {
     [ledgerAccounts]
   );
   const { data: insExpenseBalance } = useQuery<{ balance: number }>({
-    queryKey: ["/api/accounts/ledger", insuranceExpenseAccount?.id, "balance"],
-    queryFn: async () => {
-      const res = await apiRequest("GET", `/api/accounts/ledger/${insuranceExpenseAccount!.id}/balance`);
-      return res.json();
-    },
-    enabled: !!insuranceExpenseAccount?.id,
+    queryKey: ["/api/accounts/ledger", selectedCompany?.id, insuranceExpenseAccount?.id, "balance"],
+    queryFn: (context) =>
+      getQueryFn<{ balance: number }>({ on401: "throw" })({
+        ...context,
+        queryKey: [`/api/accounts/ledger/${insuranceExpenseAccount!.id}/balance`],
+      }),
+    enabled: !!selectedCompany && !!insuranceExpenseAccount?.id,
     staleTime: 30_000,
   });
   return { ledgerAccounts, insuranceExpenseAccount, insExpenseBalance };

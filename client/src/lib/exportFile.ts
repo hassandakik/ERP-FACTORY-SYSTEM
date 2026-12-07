@@ -1,3 +1,4 @@
+import { pageLanguage } from "@/i18n/pageLanguage";
 import { downloadBlob } from "./downloadBlob";
 import { translateApplicationText } from "@/i18n/applicationTranslations";
 
@@ -71,12 +72,6 @@ function fileNameFromContentDisposition(header: string | null): string | null {
   const plain = /filename\s*=\s*("([^"]*)"|[^;]+)/i.exec(header);
   const value = plain ? (plain[2] ?? plain[1]).trim() : "";
   return value || null;
-}
-
-/** The page's language, for messages raised outside React. */
-function pageLanguage(): "en" | "ar" | "fr" {
-  const lang = typeof document !== "undefined" ? document.documentElement.lang.slice(0, 2) : "en";
-  return lang === "ar" || lang === "fr" ? lang : "en";
 }
 
 async function responseErrorMessage(response: Response): Promise<string> {

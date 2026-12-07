@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { useFactoryMhdView } from "@/hooks/use-factory-mhd-view";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useLocation } from "wouter";
@@ -35,7 +36,7 @@ export default function FactoryStockAllocationV5() {
   const mhd = useFactoryMhdView();
   const recordChanges = useExistingRecordChangeAccess();
   const [, setLocation] = useLocation();
-  const mhdRows = mhd.sortRows(model.rows, (row) => row.articleCode);
+  const mhdRows = useMemo(() => mhd.sortRows(model.rows, (row) => row.articleCode), [mhd, model.rows]);
   /* ── Render ───────────────────────────────────────────────────────────── */
   return (
     <div className="flex min-w-0 flex-col pb-6" data-testid="factory-stock-allocation-v5-page">

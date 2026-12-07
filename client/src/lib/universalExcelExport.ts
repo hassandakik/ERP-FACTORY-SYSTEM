@@ -6,11 +6,13 @@ import type { UniversalExcelWorkbookSpec, UniversalExcelSheetResult } from "@sha
 import { validateUniversalExcelFilename } from "@shared/universal-excel/filename";
 import { fetchExcelAppearance } from "./excelAppearanceClient";
 import { loadExcelExportModule } from "./loadExcelExportModule";
+import { assertCompanyReadSnapshot, captureCompanyReadSnapshot } from "./companyCacheScope";
 
 export async function downloadUniversalExcelWorkbook(
   spec: UniversalExcelWorkbookSpec,
   fileName: string
 ): Promise<UniversalExcelSheetResult[]> {
+  const scope = captureCompanyReadSnapshot();
   const safeName = validateUniversalExcelFilename(fileName);
   // Saved branding is applied to reports only; strict import templates retain
   // their current first-row/absolute-cell contracts and need no settings call.
@@ -26,7 +28,8 @@ export async function downloadUniversalExcelWorkbook(
   const [{ buildUniversalExcelWorkbook }, { writeFile }] = await loadExcelExportModule(() =>
     Promise.all([import("@shared/universal-excel/engine"), import("@/lib/excelHelper")])
   );
+  assertCompanyReadSnapshot(scope);
   const { workbook, results } = buildUniversalExcelWorkbook(resolvedSpec);
-  await writeFile(workbook, safeName);
+  await writeFile(workbook, safeName, scope);
   return results;
 }

@@ -15,6 +15,21 @@ export function isGarbageOrWipers(row: V5Row) {
   return n.includes("wiper") || n.includes("garbage");
 }
 
+function toggleInSet(prev: Set<string>, code: string) {
+  const next = new Set(prev);
+  if (next.has(code)) next.delete(code);
+  else next.add(code);
+  return next;
+}
+
+function categoryNames(rows: V5Row[]) {
+  const cats = new Set<string>();
+  rows.forEach((r) => {
+    if (r.categoryName) cats.add(r.categoryName);
+  });
+  return Array.from(cats).sort();
+}
+
 export function useFactoryStockAllocationV5Rows() {
   const hs = useFactoryStockAllocationV5DataModel();
 
@@ -89,13 +104,7 @@ export function useFactoryStockAllocationV5Rows() {
   }, [allRows, hs.categoryFilter, hs.searchQuery, hs.showGarbageWipers, hs.showNegativeOnly]);
 
   // Unique sorted category names from all loaded rows (unfiltered) for the dropdown
-  const allCategories = useMemo(() => {
-    const cats = new Set<string>();
-    allRows.forEach((r) => {
-      if (r.categoryName) cats.add(r.categoryName);
-    });
-    return Array.from(cats).sort();
-  }, [allRows]);
+  const allCategories = useMemo(() => categoryNames(allRows), [allRows]);
   const totals = query.data?.totals;
 
   // Auto-expand rows that contain the focused proforma, then scroll to the
@@ -148,14 +157,11 @@ export function useFactoryStockAllocationV5Rows() {
     });
   }, [query, setRefreshFlash]);
 
-  function toggleRow(code: string) {
-    hs.setExpandedRows((prev) => {
-      const next = new Set(prev);
-      if (next.has(code)) next.delete(code);
-      else next.add(code);
-      return next;
-    });
-  }
+  // Stable, so memoized article rows do not re-render when another row expands.
+  const toggleRow = useCallback(
+    (code: string) => setExpandedRows((prev) => toggleInSet(prev, code)),
+    [setExpandedRows]
+  );
   return {
     hs,
     cancelDialog,

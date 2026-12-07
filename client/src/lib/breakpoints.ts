@@ -16,3 +16,8 @@ export const SIDEBAR_PINNED_MIN_WIDTH = 1024;
 export const MOBILE_QUERY = `(max-width: ${MOBILE_BREAKPOINT - 1}px)`;
 export const ERP_PHONE_LAYOUT_QUERY = `(max-width: ${PHONE_MAX_WIDTH}px), (hover: none) and (pointer: coarse) and (max-height: 500px)`;
 export const SIDEBAR_PINNED_QUERY = `(min-width: ${SIDEBAR_PINNED_MIN_WIDTH}px)`;
+/**
+ * Pages whose phone cards use `md:hidden phone-land:block` (and desktop tables
+ * `hidden md:block phone-land:hidden`): below `md`, or any short touch screen.
+ */
+export const CARD_LAYOUT_QUERY = `${MOBILE_QUERY}, (hover: none) and (pointer: coarse) and (max-height: 500px)`;

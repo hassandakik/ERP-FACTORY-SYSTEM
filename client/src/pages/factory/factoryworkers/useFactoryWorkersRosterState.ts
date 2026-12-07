@@ -1,42 +1,22 @@
 // Extracted from ./useFactoryWorkersRosterModel.ts
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useState, useRef } from "react";
+import { getQueryFn } from "@/lib/queryClient";
+import { useWorkerRosterMode } from "./useWorkerRosterMode";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
-import type { FactoryMyAccess } from "@shared/apiTypes";
 import type { FactoryWorker, FactoryWorkerCategory } from "@shared/schema";
 import type { CashAccount } from "./types";
 import { emptyForm } from "./utils";
-import type { FactoryWorkerSettings, FactoryWorkerRecord } from "./useFactoryWorkersModel";
+import type { FactoryWorkerRecord } from "./useFactoryWorkersModel";
 
 export function useFactoryWorkersRosterState() {
   const { selectedCompany } = useCompany();
-  const { data: settings } = useQuery<FactoryWorkerSettings>({
-    queryKey: companyQueryKey("/api/factory/settings", selectedCompany?.id),
-    enabled: Boolean(selectedCompany?.id),
-    queryFn: async () => {
-      const r = await fetch("/api/factory/settings");
-      return r.ok ? r.json() : {};
-    },
-    staleTime: 60000,
-  });
-
-  const { data: myAccess } = useQuery<FactoryMyAccess>({
-    queryKey: companyQueryKey("/api/factory/my-access", selectedCompany?.id),
-    enabled: Boolean(selectedCompany?.id),
-    staleTime: 5 * 60000,
-  });
-  const hiddenTabs =
-    myAccess?.companyId === selectedCompany?.id && myAccess?.hasFactoryAccess === true
-      ? myAccess.hiddenCostFields
-      : ["hide_tab_workers_list", "hide_tab_workers_categories"];
-  const showWorkersList = !hiddenTabs.includes("hide_tab_workers_list");
-
-  const showCategories =
-    settings?.workersTabCategoriesEnabled !== false && !hiddenTabs.includes("hide_tab_workers_categories");
+  const { mode, setMode, showWorkersList, showCategories, rosterVisible, categoriesVisible } =
+    useWorkerRosterMode(selectedCompany);
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const recordChanges = useExistingRecordChangeAccess();
@@ -77,44 +57,30 @@ export function useFactoryWorkersRosterState() {
 
   const { data: cashAccounts } = useQuery<CashAccount[]>({
     queryKey: companyQueryKey("/api/factory/cash-accounts", selectedCompany?.id),
-    enabled: Boolean(selectedCompany?.id),
-    queryFn: async () => {
-      const res = await fetch("/api/factory/cash-accounts", { credentials: "include" });
-      return res.json();
-    },
+    enabled: rosterVisible && !!endContractWorker && endStep === 2,
     staleTime: 60_000,
     refetchOnWindowFocus: false,
   });
 
   const { data: workers, isLoading } = useQuery<FactoryWorkerRecord[]>({
     queryKey: companyQueryKey("/api/factory/workers", selectedCompany?.id, "full"),
-    enabled: Boolean(selectedCompany?.id),
-    queryFn: async () => {
-      const res = await fetch("/api/factory/workers?profile=full", { credentials: "include" });
-      if (!res.ok) throw new Error("Failed to fetch workers");
-      return res.json();
-    },
+    enabled: rosterVisible || categoriesVisible,
+    queryFn: (context) =>
+      getQueryFn<FactoryWorkerRecord[]>({ on401: "throw" })({
+        ...context,
+        queryKey: ["/api/factory/workers?profile=full"],
+      }),
   });
 
   const { data: docCounts = {} } = useQuery<Record<number, number>>({
     queryKey: companyQueryKey("/api/factory/workers/document-counts", selectedCompany?.id),
-    enabled: Boolean(selectedCompany?.id),
-    queryFn: async () => {
-      const res = await fetch("/api/factory/workers/document-counts", { credentials: "include" });
-      if (!res.ok) return {};
-      return res.json();
-    },
+    enabled: rosterVisible,
     staleTime: 15000,
   });
 
   const { data: savedNationalities = [] } = useQuery<string[]>({
     queryKey: companyQueryKey("/api/factory/workers/nationalities", selectedCompany?.id),
-    enabled: Boolean(selectedCompany?.id),
-    queryFn: async () => {
-      const res = await fetch("/api/factory/workers/nationalities", { credentials: "include" });
-      if (!res.ok) return [];
-      return res.json();
-    },
+    enabled: rosterVisible && (createOpen || !!editingWorker),
     staleTime: 30000,
   });
 
@@ -138,12 +104,7 @@ export function useFactoryWorkersRosterState() {
     >
   >({
     queryKey: companyQueryKey("/api/factory/workers/amount-due", selectedCompany?.id),
-    enabled: Boolean(selectedCompany?.id),
-    queryFn: async () => {
-      const res = await fetch("/api/factory/workers/amount-due", { credentials: "include" });
-      if (!res.ok) return {};
-      return res.json();
-    },
+    enabled: rosterVisible,
     staleTime: 15000,
     refetchOnWindowFocus: true,
   });
@@ -156,15 +117,12 @@ export function useFactoryWorkersRosterState() {
 
   const { data: categories = [] } = useQuery<FactoryWorkerCategory[]>({
     queryKey: companyQueryKey("/api/factory/worker-categories", selectedCompany?.id),
-    enabled: Boolean(selectedCompany?.id),
-    queryFn: async () => {
-      const res = await fetch("/api/factory/worker-categories", { credentials: "include" });
-      if (!res.ok) throw new Error("Failed to fetch worker categories");
-      const data = await res.json();
-      return Array.isArray(data) ? data : [];
-    },
+    enabled: categoriesVisible,
+    select: (rows) => (Array.isArray(rows) ? rows : []),
   });
   return {
+    mode,
+    setMode,
     showWorkersList,
     showCategories,
     setLocation,

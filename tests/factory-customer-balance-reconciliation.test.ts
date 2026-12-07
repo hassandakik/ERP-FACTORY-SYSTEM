@@ -65,6 +65,14 @@ describe("factory customer statement / Parties / Net Position reconciliation", (
     expect(harness.heldCharges).toHaveBeenCalledWith(12, [42, 43], "2026-10-16", undefined);
   });
 
+  it("reuses the report's held-charge snapshot for the same customer balances", async () => {
+    const held = new Map([[42, new MoneyDecimal("2900")]]);
+    const result = await getCustomerLedgerAndMemo(12, [42, 43], "2026-10-16", undefined, held);
+    expect(result.get(42)?.ledger.toFixed(2)).toBe("0.00");
+    expect(result.get(43)?.ledger.toFixed(2)).toBe("120.00");
+    expect(harness.heldCharges).not.toHaveBeenCalled();
+  });
+
   it("does not subtract any amount if no charge voucher is held", async () => {
     harness.heldCharges.mockResolvedValue(new Map());
     const result = await getCustomerLedgerAndMemo(12, [42, 43]);

@@ -23,6 +23,22 @@ import {
   type RetailProduct,
 } from "./retailInventoryTypes";
 
+/**
+ * While a new filter loads, keep this company's current page mounted (cards and
+ * photos stay in place; catalogPending already marks the grid as updating).
+ */
+function keepCompanyPage<T>(companyKey: unknown) {
+  return (previous: T | undefined, previousQuery?: { queryKey: readonly unknown[] }) =>
+    previousQuery?.queryKey[2] === companyKey ? previous : undefined;
+}
+
+function catalogPageParams(
+  values: Parameters<typeof catalogQueryString>[0],
+  receiptFilters: Parameters<typeof appendReceiptFilters>[1]
+) {
+  return appendReceiptFilters(new URLSearchParams(catalogQueryString(values)), receiptFilters).toString();
+}
+
 export function useRetailInventoryState() {
   const { selectedCompany } = useCompany();
   const [, navigate] = useLocation();
@@ -104,10 +120,7 @@ export function useRetailInventoryState() {
     priceStatus,
     headerFilters: view.headerFilters,
   };
-  const catalogParams = appendReceiptFilters(
-    new URLSearchParams(catalogQueryString(catalogPageValues)),
-    receiptFilters
-  ).toString();
+  const catalogParams = catalogPageParams(catalogPageValues, receiptFilters);
 
   const {
     data: catalogPage,
@@ -119,6 +132,7 @@ export function useRetailInventoryState() {
     queryKey: ["retail-products", "page", companyKey, catalogParams],
     queryFn: ({ signal }) => getJson(`/api/retail/products-page?${catalogParams}`, signal),
     enabled: retailEnabled && !detailMatch,
+    placeholderData: keepCompanyPage<RetailCatalogPage>(companyKey),
   });
   const catalogPending = isFetching || search.trim() !== debouncedSearch;
   const refreshInventory = () => {

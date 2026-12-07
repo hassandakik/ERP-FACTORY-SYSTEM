@@ -6,7 +6,7 @@ import { useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { getQueryFn, apiRequest, queryClient } from "@/lib/queryClient";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useCompany } from "@/contexts/CompanyContext";
 import type { InsuranceMember } from "./factoryinsurance/types";
@@ -34,15 +34,12 @@ export function useFactoryInsuranceState() {
     error: membersError,
   } = useQuery<InsuranceMember[]>({
     queryKey: ["/api/insurance/members", selectedCompany?.id, includeInactive],
-    queryFn: async () => {
-      const params = new URLSearchParams({ includeInactive: String(includeInactive) });
-      const res = await fetch(`/api/insurance/members?${params}`, { credentials: "include" });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body?.message || `Failed to load members (${res.status})`);
-      }
-      return res.json();
-    },
+    enabled: !!selectedCompany,
+    queryFn: (context) =>
+      getQueryFn<InsuranceMember[]>({ on401: "throw" })({
+        ...context,
+        queryKey: [`/api/insurance/members?includeInactive=${includeInactive}`],
+      }),
     staleTime: 5 * 60 * 1000,
     refetchOnWindowFocus: false,
   });

@@ -54,26 +54,16 @@ export async function loadSuppliersWithBalancesData(req: Request, res: Response)
 
   const includeOtw = req.query.includeOtw === "true";
 
-  const suppliersList = await db
-    .select()
-    .from(factorySuppliers)
-    .where(eq(factorySuppliers.companyId, companyId))
-    .orderBy(factorySuppliers.name);
-
-  const containers = await db
-    .select()
-    .from(factoryContainers)
-    .where(and(eq(factoryContainers.companyId, companyId), isNull(factoryContainers.deletedAt)));
-
-  const allPayments = await db
-    .select()
-    .from(factorySupplierPayments)
-    .where(eq(factorySupplierPayments.companyId, companyId));
-
-  const allFxTransfers = await db
-    .select()
-    .from(factorySupplierFxTransfers)
-    .where(eq(factorySupplierFxTransfers.companyId, companyId));
+  // These four company-scoped reads have no dependency on one another.
+  const [suppliersList, containers, allPayments, allFxTransfers] = await Promise.all([
+    db.select().from(factorySuppliers).where(eq(factorySuppliers.companyId, companyId)).orderBy(factorySuppliers.name),
+    db
+      .select()
+      .from(factoryContainers)
+      .where(and(eq(factoryContainers.companyId, companyId), isNull(factoryContainers.deletedAt))),
+    db.select().from(factorySupplierPayments).where(eq(factorySupplierPayments.companyId, companyId)),
+    db.select().from(factorySupplierFxTransfers).where(eq(factorySupplierFxTransfers.companyId, companyId)),
+  ]);
 
   // Voucher-based payments: debit entries on voucherEntries where factorySupplierId is set.
   // Exclude FACTORY-PAY-* vouchers — those are auto-generated from factorySupplierPayments

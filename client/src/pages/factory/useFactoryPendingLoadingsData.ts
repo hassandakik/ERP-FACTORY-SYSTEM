@@ -2,7 +2,7 @@ import { scopedHistoryViewState } from "@/hooks/use-history-view-state";
 // Extracted from ./FactoryPendingLoadings.tsx to keep that module under the source-size cap.
 import { visibleTabInterval } from "@/lib/queryPolicies";
 import type { ClientErrorLike } from "@/lib/clientError";
-import { useEffect, useRef, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useLocation } from "wouter";
@@ -11,6 +11,64 @@ import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
 import { apiRequest, keyStartsWith } from "@/lib/queryClient";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { UNDO_TIMEOUT_MS, type PendingLoad, type Proforma, type UndoItem } from "./FactoryPendingLoadingsTypes";
+
+const NO_LOADS: PendingLoad[] = [];
+
+const customerLabel = (load: PendingLoad) => load.customerName || "Customer #" + load.customerId;
+
+function summarizeLoads(loads: PendingLoad[]) {
+  return {
+    totalBales: loads.reduce((sum, load) => sum + (load.totalQtyBales || 0), 0),
+    totalKg: loads.reduce((sum, load) => sum + (Number.parseFloat(load.totalWeightKg || "0") || 0), 0),
+    customerCount: new Set(loads.map((load) => load.customerId)).size,
+    customerNames: new Map(loads.map((load) => [load.customerId, customerLabel(load)])),
+  };
+}
+
+function loadMatchesSearch(load: PendingLoad, search: string) {
+  if (!search) return true;
+  const values = [
+    load.customerName,
+    String(load.id),
+    load.proformaName,
+    String(load.proformaIdUsed || ""),
+    load.containerNotes,
+  ];
+  return values.some((value) =>
+    String(value || "")
+      .toLocaleLowerCase()
+      .includes(search)
+  );
+}
+
+const startedAt = (load: PendingLoad) => Date.parse(load.loadingStartedAt || "") || 0;
+
+function compareLoads(sortOrder: string) {
+  return (a: PendingLoad, b: PendingLoad) => {
+    if (sortOrder === "bales") return (b.totalQtyBales || 0) - (a.totalQtyBales || 0);
+    const difference = startedAt(a) - startedAt(b);
+    return sortOrder === "newest" ? -difference : difference;
+  };
+}
+
+function filterAndSortLoads(loads: PendingLoad[], customerFilter: string, searchTerm: string, sortOrder: string) {
+  const search = searchTerm.trim().toLocaleLowerCase();
+  return loads
+    .filter((load) => customerFilter === "all" || String(load.customerId) === customerFilter)
+    .filter((load) => loadMatchesSearch(load, search))
+    .sort(compareLoads(sortOrder));
+}
+
+function groupLoadsByCustomer(visibleLoads: PendingLoad[]) {
+  const groups = new Map<number, { customerId: number; customerName: string; loads: PendingLoad[] }>();
+  for (const load of visibleLoads) {
+    if (!groups.has(load.customerId)) {
+      groups.set(load.customerId, { customerId: load.customerId, customerName: customerLabel(load), loads: [] });
+    }
+    groups.get(load.customerId)!.loads.push(load);
+  }
+  return groups;
+}
 
 const useView = scopedHistoryViewState("factory-pending-loadings");
 
@@ -75,7 +133,7 @@ export function useFactoryPendingLoadingsData() {
     };
   }, []);
   const {
-    data: loads = [],
+    data: loads = NO_LOADS,
     isLoading,
     isError: loadsError,
     refetch: refetchLoads,
@@ -207,46 +265,14 @@ export function useFactoryPendingLoadingsData() {
 
   // All dashboard totals come from the existing loading summary response; no financial
   // calculations, stock operations, or server requests are changed by these controls.
-  const totalBales = loads.reduce((sum, load) => sum + (load.totalQtyBales || 0), 0);
-  const totalKg = loads.reduce((sum, load) => sum + (Number.parseFloat(load.totalWeightKg || "0") || 0), 0);
-  const customerCount = new Set(loads.map((load) => load.customerId)).size;
-  const customerNames = new Map(
-    loads.map((load) => [load.customerId, load.customerName || "Customer #" + load.customerId])
-  );
-  const search = searchTerm.trim().toLocaleLowerCase();
-  const visibleLoads = loads
-    .filter((load) => customerFilter === "all" || String(load.customerId) === customerFilter)
-    .filter(
-      (load) =>
-        !search ||
-        [
-          load.customerName,
-          String(load.id),
-          load.proformaName,
-          String(load.proformaIdUsed || ""),
-          load.containerNotes,
-        ].some((value) =>
-          String(value || "")
-            .toLocaleLowerCase()
-            .includes(search)
-        )
-    )
-    .sort((a, b) => {
-      if (sortOrder === "bales") return (b.totalQtyBales || 0) - (a.totalQtyBales || 0);
-      const difference = (Date.parse(a.loadingStartedAt || "") || 0) - (Date.parse(b.loadingStartedAt || "") || 0);
-      return sortOrder === "newest" ? -difference : difference;
-    });
-  const groups = new Map<number, { customerId: number; customerName: string; loads: PendingLoad[] }>();
-  for (const load of visibleLoads) {
-    if (!groups.has(load.customerId)) {
-      groups.set(load.customerId, {
-        customerId: load.customerId,
-        customerName: load.customerName || "Customer #" + load.customerId,
-        loads: [],
-      });
-    }
-    groups.get(load.customerId)!.loads.push(load);
-  }
+  const { totalBales, totalKg, customerCount, customerNames } = useMemo(() => summarizeLoads(loads), [loads]);
+  // The search box updates immediately; the list follows at a lower priority,
+  // so fast typing never waits on filtering and re-rendering the cards.
+  const deferredSearchTerm = useDeferredValue(searchTerm);
+  const { visibleLoads, groups } = useMemo(() => {
+    const visibleLoads = filterAndSortLoads(loads, customerFilter, deferredSearchTerm, sortOrder);
+    return { visibleLoads, groups: groupLoadsByCustomer(visibleLoads) };
+  }, [loads, customerFilter, deferredSearchTerm, sortOrder]);
   return {
     refetchLoads,
     loadsError,

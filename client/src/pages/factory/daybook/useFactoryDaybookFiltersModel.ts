@@ -1,13 +1,7 @@
 // Extracted from ./useFactoryDaybookModel.ts: Factory Daybook filters, paged query and entry state.
 import { useMemo, useEffect } from "react";
 import { useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
-import type { DisplayEntry } from "./types";
-import {
-  entriesForCondensedRow,
-  filterDaybookEntries,
-  findDeepLinkedEntry,
-  groupCondensedDaybookRows,
-} from "./factoryDaybookEntryFilters";
+import { filterDaybookEntries, findDeepLinkedEntry, groupCondensedDaybookRows } from "./factoryDaybookEntryFilters";
 import { useFactoryDaybookFilterState } from "./useFactoryDaybookFilterState";
 import { factoryDaybookColumns } from "./factoryDaybookColumnHeaders";
 
@@ -46,13 +40,13 @@ function hasActiveDaybookFilters(state: FilterState): boolean {
   );
 }
 
-export function useFactoryDaybookFiltersModel() {
-  const factoryDaybookFilterState = useFactoryDaybookFilterState();
+export function useFactoryDaybookFiltersModel(transactionsActive: boolean) {
+  const factoryDaybookFilterState = useFactoryDaybookFilterState(transactionsActive);
   const { currentUser, debouncedSearchQuery, urlEntryHandled, setUrlEntryHandled, entries, ...filterState } =
     factoryDaybookFilterState;
   const { isLoading, setViewEntry, isAdminOrOwner, statusFilter, minAmount, maxAmount, sortOrder } = filterState;
 
-  useDaybookEntryDeepLink(entries, isLoading, urlEntryHandled, setViewEntry, setUrlEntryHandled);
+  useDaybookEntryDeepLink(entries, !transactionsActive || isLoading, urlEntryHandled, setViewEntry, setUrlEntryHandled);
 
   // ── Client-side filters (search, amount range, status) ────────────────────
   const toolbarFilteredEntries = useMemo(
@@ -97,14 +91,11 @@ export function useFactoryDaybookFiltersModel() {
     [filteredEntries, columnHeaders.sorted]
   );
 
-  const getEntriesForCondensedRow = (rowKey: string): DisplayEntry[] => entriesForCondensedRow(filteredEntries, rowKey);
-
   return {
     ...filterState,
     filteredEntries,
     columnHeaders,
     condensedRows,
-    getEntriesForCondensedRow,
     hasActiveFilters: hasActiveDaybookFilters(factoryDaybookFilterState) || columnHeaders.active,
   };
 }

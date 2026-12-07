@@ -1,3 +1,4 @@
+import { useAccountTabAccess } from "./useAccountTabAccess";
 import { scopedHistoryViewState } from "@/hooks/use-history-view-state";
 // Extracted from ./useAccountsLegacyDialogsModel.ts
 import type { ClientErrorLike } from "@/lib/clientError";
@@ -19,7 +20,6 @@ import { useDebounce } from "@/hooks/use-debounce";
 import { getDefaultPeriodValue, PeriodFilterValue } from "@/components/ui/period-filter";
 import { LedgerAccount, BankAccount } from "@shared/schema";
 import { Account } from "../accounts/accountTypes";
-import { type VoucherSearchResult } from "./useAccountsLegacyModelConstants";
 
 const useView = scopedHistoryViewState("accounts-legacy");
 
@@ -41,6 +41,7 @@ export function useAccountsLegacyDialogsState() {
   });
   const hideBalances = (myErpPages?.hiddenErpCostFields ?? []).includes("accounts_balances");
   const appMode = useAppMode();
+  const accountTabAccess = useAccountTabAccess(appMode, selectedCompany?.id);
   const accountsListUrl: "/api/factory/accounts/list" | "/api/accounts/all" =
     appMode === "factory" ? "/api/factory/accounts/list" : "/api/accounts/all";
   const modePrefix = useModePrefix();
@@ -54,7 +55,16 @@ export function useAccountsLegacyDialogsState() {
   const urlStartDate = urlParams.get("startDate") || "";
   const urlEndDate = urlParams.get("endDate") || "";
 
-  const [selectedAccount, setSelectedAccount] = useState<Account | null>(null);
+  const selectionScope = `${selectedCompany?.id}:${appMode}`;
+  const [selection, setSelection] = useState<{ scope: string; account: Account } | null>(null);
+  const selectedAccount =
+    accountTabAccess.showViewAccounts && selection?.scope === selectionScope ? selection.account : null;
+  const setSelectedAccount = useCallback(
+    (account: Account | null) => {
+      setSelection(account ? { scope: selectionScope, account } : null);
+    },
+    [selectionScope]
+  );
   const fromExternalNavRef = useRef(false);
 
   useEscapeBack(
@@ -123,36 +133,15 @@ export function useAccountsLegacyDialogsState() {
       toast({ title: `Deleted ${ids.length} voucher(s)` });
       setSelectedVoucherIds(new Set());
       queryClient.invalidateQueries({ queryKey: ["/api/vouchers"] });
-      if (selectedAccount) {
-        const accountType = (selectedAccount.type || "").toLowerCase().replace(" ", "-");
-        queryClient.invalidateQueries({
-          queryKey: [`/api/accounts/${accountType}/${selectedAccount.accountId}/transactions`],
-        });
-      }
+      queryClient.invalidateQueries({ queryKey: ["/api/vouchers/search", selectedCompany?.id] });
+      queryClient.invalidateQueries({ queryKey: ["account-statement", selectedCompany?.id] });
+      queryClient.invalidateQueries({ queryKey: [accountsListUrl, selectedCompany?.id] });
     },
     onError: (err: ClientErrorLike) => {
       toast({ title: "Delete failed", description: err?.message ?? "Unknown error", variant: "destructive" });
     },
   });
 
-  const { data: voucherSearchResults = [], isLoading: voucherSearchLoading } = useQuery<VoucherSearchResult[]>({
-    queryKey: ["/api/vouchers/search", debouncedFindQuery],
-    queryFn: async () => {
-      if (!debouncedFindQuery.trim()) return [];
-      const res = await fetch(`/api/vouchers/search?q=${encodeURIComponent(debouncedFindQuery)}`, {
-        credentials: "include",
-      });
-      if (!res.ok) throw new Error("Search failed");
-      return res.json();
-    },
-    enabled: debouncedFindQuery.trim().length > 0,
-    // Only re-fetch when the search term itself changes — never on window
-    // focus or background intervals, so typing is never interrupted.
-    staleTime: 5 * 60 * 1000,
-    refetchOnWindowFocus: false,
-    refetchOnMount: false,
-    refetchInterval: false,
-  });
   return {
     selectedCompany,
     toast,
@@ -163,6 +152,7 @@ export function useAccountsLegacyDialogsState() {
     isMultiCurrency,
     formatAmountForAccount,
     hideBalances,
+    accountTabAccess,
     appMode,
     accountsListUrl,
     modePrefix,
@@ -206,10 +196,8 @@ export function useAccountsLegacyDialogsState() {
     setParentGroupOpen,
     showDeleteAccountConfirm,
     setShowDeleteAccountConfirm,
-    editDialogOpen,
+    editDialogOpen: editDialogOpen && accountTabAccess.showViewAccounts,
     setEditDialogOpen,
     bulkDeleteMutation,
-    voucherSearchResults,
-    voucherSearchLoading,
   };
 }

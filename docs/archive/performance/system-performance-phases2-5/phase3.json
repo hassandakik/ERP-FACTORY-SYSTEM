@@ -1,0 +1,171 @@
+{
+  "phase": 3,
+  "status": "verified",
+  "scope": "Factory Net Position and ERP Net Profit report reads",
+  "implementation_commit": "44d55cf9a36fced222628ea49738bff52bbb8d3b",
+  "baseline_commit": "14bab9832d345cc1715557d838e3d1f97b00128a",
+  "reviewed_branch_head": "93acd35bfa4fa15f59296f6f3ab28d04bddc6ccd",
+  "additional_application_changes": [],
+  "correctness_review": [
+    "Grouped Factory ledger movements preserve company ownership, optional and deleted vouchers, effective dates, recorded-time cutoffs and the historical reinserted-line fallback.",
+    "Held-charge exclusions and historical employee-ledger exclusions match the former per-row projection.",
+    "FX wallet totals preserve signed account openings, exact base amounts, per-line rounding evidence and the reconciliation tolerance.",
+    "Supplier sources reuse the same company/date-scoped population and held customer charges are shared within each report.",
+    "ERP rental reads include owned and linked tenant contracts once, exclude scheduled and void payments, and reuse each currency/date rate within the request.",
+    "ERP OTW SQL preserves zero-grand-total fallback, numeric NaN handling, report-source policy and the separate historical stored-zero policy.",
+    "Client reads preserve company/date/valuation-mode cache scope, cancellation, structured errors, shared endpoint-busy retries and Developer reconciliation access."
+  ],
+  "verification": {
+    "backend": {
+      "files": 14,
+      "passed": 70,
+      "failed": 0,
+      "duration_seconds": 52.78,
+      "database": "local PostgreSQL 18.7 check fixture",
+      "command": "node node_modules/vitest/vitest.mjs run tests/factory-net-position-ledger-totals.database.test.ts tests/factory-net-position-historical.database.test.ts tests/factory-net-position-fx-wallet-precision.test.ts tests/factory-net-position-fx-wallet-cutoff.test.ts tests/factory-net-position-supplier-fx-presentation.test.ts tests/factory-net-position-reconciliation.test.ts tests/erp-net-position-reconciliation.test.ts tests/erp-net-position-stock-sources.test.ts tests/erp-net-position-linked-rent.test.ts tests/stats-net-profit-branches-coverage.test.ts tests/stats-net-profit-resilience.test.ts tests/factory-customer-balance-reconciliation.test.ts tests/employee-net-position.test.ts tests/net-profit-future-pnl-policy.test.ts"
+    },
+    "frontend": {
+      "files": 3,
+      "passed": 13,
+      "failed": 0,
+      "duration_seconds": 8.26,
+      "command": "node node_modules/vitest/vitest.mjs run --config vitest.config.frontend.ts tests/ui/factory-net-position-performance.test.tsx tests/ui/net-profit-detail-requests.test.ts tests/ui/net-profit-details-visibility.test.tsx"
+    },
+    "real_postgresql_comparison": {
+      "samples": 5,
+      "warmups": 2,
+      "postgres": "18.7",
+      "fixture": {
+        "vouchers": 5000,
+        "entries": 30000,
+        "accounts": 120,
+        "containers": 4000
+      },
+      "profiles": {
+        "factory_live_ledger": {
+          "before": {
+            "p50_ms": 321.82,
+            "p95_ms": 446.72,
+            "queries": [
+              2
+            ],
+            "rows_received": [
+              29694
+            ]
+          },
+          "after": {
+            "p50_ms": 38.97,
+            "p95_ms": 46.98,
+            "queries": [
+              1
+            ],
+            "rows_received": [
+              120
+            ]
+          },
+          "exact_decimal_values_equal": true,
+          "result_sha256": "dd747b50799330fa4c832d044bc6da6ba782ccb0a505bd1b57015ef842171057"
+        },
+        "factory_historical_ledger": {
+          "before": {
+            "p50_ms": 332.63,
+            "p95_ms": 359.34,
+            "queries": [
+              2
+            ],
+            "rows_received": [
+              28532
+            ]
+          },
+          "after": {
+            "p50_ms": 42.8,
+            "p95_ms": 45.75,
+            "queries": [
+              1
+            ],
+            "rows_received": [
+              120
+            ]
+          },
+          "exact_decimal_values_equal": true,
+          "result_sha256": "41a32e2475c68c5fb697a35d9dca3850e57b2e87d64491a7d788faa79c970026"
+        },
+        "erp_dated_otw": {
+          "before": {
+            "p50_ms": 10.06,
+            "p95_ms": 60.3,
+            "queries": [
+              1
+            ],
+            "rows_received": [
+              3031
+            ]
+          },
+          "after": {
+            "p50_ms": 2.28,
+            "p95_ms": 11.14,
+            "queries": [
+              1
+            ],
+            "rows_received": [
+              1
+            ]
+          },
+          "exact_decimal_values_equal": true,
+          "result_sha256": "46d43a8b742d9645351e29197c4787a8985f7a43486e852ca17a1cf2bf16cf3b"
+        }
+      },
+      "fixture_scope": "One local transaction, temporary tables shadowing the existing schema, explicit fixture IDs, rolled back after measurement.",
+      "fixture_variants": [
+        "cross-company rows",
+        "optional vouchers",
+        "future effective dates",
+        "late voucher creation",
+        "deletion before and after cutoff",
+        "late appended lines",
+        "entirely reinserted lines",
+        "held-charge vouchers",
+        "employee-linked accounts",
+        "six-decimal FX bases",
+        "zero and NaN OTW totals",
+        "offload before and after report date"
+      ],
+      "method": "Alternate the before/after order per iteration. Compare the parent revision full-row loader plus equivalent Decimal balance/FX projection against the current grouped loader, and execute both revisions of the ERP OTW reader. Assert exact normalized balances and wallet evidence on every pair. Count actual PostgreSQL queries and returned rows.",
+      "limits": [
+        "Synthetic local datasets measure the read and aggregation stages. Production report latency also includes other report sections and network/browser work.",
+        "Five measured samples per version per profile. Nearest-rank p95 equals the largest measured sample.",
+        "The two Factory profiles include 120 wallet basis calculations to validate precise and posted amounts for every account."
+      ],
+      "source_sha256": {
+        "server/routes/factory/employee-pos/netPositionLedgerBalancesQueries.ts": "3fbdb6e714c3d34fc0c56e6c3106ce9f8b253a3ab908dc0753b37154fad33145",
+        "server/services/accounting/erpNetPositionOtw.ts": "a0cd99ce59270831df9c3b7925e3932400b7d7b1a5d7553641a10dc17869622c",
+        "server/services/factory/fxAgentNetPositionBasis.ts": "706c7c4ddf7de7ace02c4b7b60c4d7d5c3c76677d2137cd00c542fcf47505bcc"
+      },
+      "baseline_source_sha256": {
+        "server/routes/factory/employee-pos/netPositionLedgerBalancesQueries.ts": "654df2fab9b61219556b37ad76e764dbf5d3647f8c3ae46a0b67cc9f53fd3db0",
+        "server/services/accounting/erpNetPositionOtw.ts": "d8507d862769414a274008dc679783e20a0bc7e55b3cf161676167b0f6807716",
+        "server/services/factory/fxAgentNetPositionBasis.ts": "cd5f963f78888e7c964d74f6c2beaa8db3bb78e032560121d518a21991495694"
+      },
+      "harness_sha256": "7c70f94278d9ba56a8a31a8173262a9a79ebd946ef1a8aba9518d8f7e00bc1e5",
+      "baseline_git_blob_sha1": {
+        "server/routes/factory/employee-pos/netPositionLedgerBalancesQueries.ts": "64db72fb43d0eeed037bd205a76341418d2fd2b7",
+        "server/services/accounting/erpNetPositionOtw.ts": "3fd72f60b006dca506126cbe66803e2b6ae00059",
+        "server/services/factory/fxAgentNetPositionBasis.ts": "2460c78eeada1775f30f7f4556172c89e29ad659"
+      },
+      "executed_baseline_module_sha256": {
+        "server/routes/factory/employee-pos/netPositionLedgerBalancesQueries.ts": "33e27cc6e8f910a309bb25161f6f52befa91423019628901aa9743d34c55fe4a",
+        "server/services/accounting/erpNetPositionOtw.ts": "5626ac7885a1bf6adefc983300ff9d54488b61fae5a9ec0ec2317a7df76aa62a",
+        "server/services/factory/fxAgentNetPositionBasis.ts": "23131330337d788427644448100fb58d704c5a82ff5c7499122186748d86781c"
+      },
+      "baseline_source_retrieval": {
+        "repository": "Hassan-Merhi/ERP-FACTORY-SYSTEM",
+        "ref": "14bab9832d345cc1715557d838e3d1f97b00128a",
+        "method": "GitHub fetch_file at the exact parent commit; source paths and content reverified against the remote after local shallow-git lookup was unavailable.",
+        "local_copy_difference": "Each executed baseline module has exactly one additional trailing LF compared with the repository source; all preceding bytes are identical. Source hashes and executed module hashes are recorded separately."
+      }
+    }
+  },
+  "production_baseline_reference": "../system-performance-phase1/production-baseline.json",
+  "production_release_state": "Performance branch pending release",
+  "open_phase_findings": []
+}

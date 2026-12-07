@@ -1,0 +1,93 @@
+/**
+ * Phase 10 measurement harness, Container Loading scan (temporary; archived
+ * under docs/archive/performance/system-performance-phases7-10/harness/).
+ * Mounts an open loading with BALES bales across ARTICLES articles and times
+ * each keystroke in the scan field.
+ */
+import React from "react";
+import { act, fireEvent, screen } from "@testing-library/react";
+import FactoryContainerLoadingScan from "@/pages/factory/FactoryContainerLoadingScan";
+import { renderPage } from "./pageHarness";
+
+const BALES = 700;
+const ARTICLES = 35;
+const results: Record<string, unknown> = {};
+const median = (v: number[]) => [...v].sort((a, b) => a - b)[Math.floor(v.length / 2)];
+const p95 = (v: number[]) => [...v].sort((a, b) => a - b)[Math.floor(v.length * 0.95)];
+afterAll(() => {
+  require("node:fs").writeFileSync(process.env.HARNESS_OUT ?? "/dev/stdout", JSON.stringify(results, null, 1));
+});
+
+const bales = Array.from({ length: BALES }, (_, i) => ({
+  id: 1 + i,
+  baleReference: `REF-${i + 1}`,
+  baleName: `Article ${i % ARTICLES}`,
+  articleCode: `A${i % ARTICLES}`,
+  weight: i % 3 ? "50.25" : "48.5",
+  scannedBy: "loader",
+  scannedAt: "2026-11-30T08:00:00Z",
+}));
+const articles = Array.from({ length: ARTICLES }, (_, i) => ({
+  articleCode: `A${i}`,
+  normalizedArticleCode: `a${i}`,
+  isOnProforma: true,
+  requestedQty: 25,
+  currentOrderLoadedQty: 20,
+  siblingLoadedQty: 0,
+  totalConsumedQty: 20,
+  remainingQty: 5,
+  excessQty: 0,
+  isFulfilled: false,
+  isOverloaded: false,
+  productName: `Article ${i}`,
+}));
+
+describe("phase 10 loading harness", () => {
+  it("keystrokes in the scan field with a full container", async () => {
+    renderPage(<FactoryContainerLoadingScan />, {
+      appMode: "factory",
+      route: "/factory/sales/loading/new?orderId=77",
+      api: (api) => {
+        api.get("/api/factory/customer-orders/77", {
+          id: 77,
+          customerId: 1,
+          locationId: 11,
+          proformaIdUsed: 5,
+          status: "LOADING",
+          bales,
+        });
+        api.get("/api/factory/customer-proformas/5/capacity", {
+          proformaId: 5,
+          companyId: 1,
+          customerId: 1,
+          proformaName: "PF-5",
+          proformaActive: true,
+          currentOrderId: 77,
+          requestedTotalQty: 875,
+          currentOrderLoadedTotalQty: BALES,
+          siblingLoadedTotalQty: 0,
+          totalConsumedQty: BALES,
+          remainingTotalQty: 175,
+          excessTotalQty: 0,
+          articles,
+        });
+      },
+    });
+    await screen.findByTestId(`row-bale-${BALES}`, undefined, { timeout: 60000 });
+    results.mountedBaleRows = document.querySelectorAll('[data-testid^="row-bale-"]').length;
+    const input = screen.getByTestId("input-scan-code");
+    const times: number[] = [];
+    let value = "";
+    for (const ch of "REF-99999-XYZ-ABCDEFG") {
+      value += ch;
+      const t0 = performance.now();
+      act(() => {
+        fireEvent.change(input, { target: { value } });
+      });
+      times.push(performance.now() - t0);
+    }
+    results.keystrokeMs = times;
+    results.keystrokeMedian = median(times);
+    results.keystrokeP95 = p95(times);
+  }, 180000);
+});

@@ -18,6 +18,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { formatNumber } from "@/lib/formatNumber";
 import { formatDaybookDescription } from "./daybookUtils";
+import { DaybookEntryReferenceDialog } from "./DaybookEntryReferenceDialog";
 import { ViewEntryModal } from "./ViewEntryModal";
 import { FactoryDaybookCostCenters } from "./FactoryDaybookCostCenters";
 import type { FactoryDaybookModel } from "./useFactoryDaybookModel";
@@ -122,8 +123,12 @@ function CostEditDialog({ model }: { model: FactoryDaybookModel }) {
 }
 
 export function FactoryDaybookDialogs({ model }: { model: FactoryDaybookModel }) {
+  return model.showAmounts ? <FinancialDaybookDialogs model={model} /> : <DaybookEntryReferenceDialog model={model} />;
+}
+
+function FinancialDaybookDialogs({ model }: { model: FactoryDaybookModel }) {
   const { viewEntry, voidEntry, deleteEntry } = model;
-  const comparisonOrderId = model.showAmounts && viewEntry ? daybookComparisonOrderId(viewEntry) : null;
+  const comparisonOrderId = viewEntry ? daybookComparisonOrderId(viewEntry) : null;
   return (
     <>
       <EditEntryDialog model={model} />

@@ -6,7 +6,22 @@
  * round-trips through real ExcelJS.
  */
 import ExcelJS from "exceljs";
-import { read, readFile, readFromBuffer, utils } from "@/lib/excelHelper";
+import { read, readFile, readFromBuffer, utils, writeFile } from "@/lib/excelHelper";
+import { activateCompanyCacheScope, _testOnly_resetCompanyCacheScope } from "@/lib/companyCacheScope";
+
+it("cancels the download if the company changes while the workbook is encoded", async () => {
+  activateCompanyCacheScope(1);
+  try {
+    const workbook = new ExcelJS.Workbook();
+    vi.spyOn(workbook.xlsx, "writeBuffer").mockImplementation(async () => {
+      activateCompanyCacheScope(2);
+      return new ArrayBuffer(0);
+    });
+    await expect(writeFile(workbook, "factory-daybook.xlsx")).rejects.toMatchObject({ name: "AbortError" });
+  } finally {
+    _testOnly_resetCompanyCacheScope();
+  }
+});
 
 async function xlsxBytes(build: (workbook: ExcelJS.Workbook) => void): Promise<Uint8Array> {
   const workbook = utils.book_new();

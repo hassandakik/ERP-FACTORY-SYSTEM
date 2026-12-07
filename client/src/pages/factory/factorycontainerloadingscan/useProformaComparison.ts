@@ -68,20 +68,19 @@ export function useProformaComparison({
         : null)
     : proformas.find((p) => p.isActive) || null;
 
-  const proformaProgress = buildProformaProgress(proformaCapacity);
-  const fulfilledCount = proformaProgress.filter(
-    (line) => line.status === "fulfilled" || line.status === "overloaded"
-  ).length;
+  // Derived once per capacity snapshot / order response, not on every
+  // scan-field keystroke.
+  const proformaProgress = useMemo(() => buildProformaProgress(proformaCapacity), [proformaCapacity]);
+  const fulfilledCount = useMemo(
+    () => proformaProgress.filter((line) => line.status === "fulfilled" || line.status === "overloaded").length,
+    [proformaProgress]
+  );
   const totalLines = proformaProgress.length;
 
-  const proformaArticleCodes = new Set(
-    proformaCapacityArticles(proformaCapacity)
-      .filter((article) => article.isOnProforma)
-      .map((article) => article.normalizedArticleCode)
-  );
   const remainingProformaBales = proformaCapacity?.remainingTotalQty ?? 0;
-  const extraArticles = Object.keys(loadedByArticle).filter(
-    (code) => !proformaArticleCodes.has(normalizeProformaArticleCode(code))
+  const extraArticles = useMemo(
+    () => findExtraArticles(proformaCapacity, loadedByArticle),
+    [proformaCapacity, loadedByArticle]
   );
 
   return {
@@ -94,4 +93,17 @@ export function useProformaComparison({
     remainingProformaBales,
     extraArticles,
   };
+}
+
+/** Loaded article codes that are not on the proforma. */
+function findExtraArticles(
+  proformaCapacity: Parameters<typeof proformaCapacityArticles>[0],
+  loadedByArticle: Record<string, unknown>
+) {
+  const proformaArticleCodes = new Set(
+    proformaCapacityArticles(proformaCapacity)
+      .filter((article) => article.isOnProforma)
+      .map((article) => article.normalizedArticleCode)
+  );
+  return Object.keys(loadedByArticle).filter((code) => !proformaArticleCodes.has(normalizeProformaArticleCode(code)));
 }

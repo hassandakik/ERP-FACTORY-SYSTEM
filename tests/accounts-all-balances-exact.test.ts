@@ -22,11 +22,14 @@ vi.mock("../server/storage", () => ({
     getAllEmployees: async () => [
       { id: 3, code: "E3", firstName: "A", lastName: "B", active: true, openingBalance: "0", currentBalance: "2.50" },
     ],
-    getAllSuppliers: async () => [],
     getAllCustomers: async () => [],
   },
 }));
-vi.mock("../server/db", () => ({ db: {} }));
+// The supplier directory query (loadAccountListSuppliers) finds no suppliers.
+vi.mock("../server/db", () => {
+  const noRows = { from: () => noRows, where: () => noRows, orderBy: async () => [] };
+  return { db: { select: () => noRows } };
+});
 
 // Wave 18 C: the balances are the balance engine's rows (its SQL sums the
 // lines exactly); a bank line that also names the ledger is the ledger's.
@@ -50,8 +53,6 @@ vi.mock("../server/services/accounting/balances/ledgerBalanceEngine", async (imp
   });
   return {
     ...actual,
-    // Customer-owned ledgers come from the balance engine (none here).
-    getPartyBalances: async () => ({ parties: [] }),
     loadBalanceRows: async () => [
       row("ledger", 1, "0", "1.015", "0"),
       row("bank", 2, "0.1", "0.205", "0"),

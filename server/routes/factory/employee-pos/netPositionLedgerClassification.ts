@@ -12,27 +12,20 @@ import type { FactoryNetPositionAsOf } from "@shared/factoryNetPositionAsOf";
 
 type LoadNetPositionLedgerBalancesResult = Awaited<ReturnType<typeof loadNetPositionLedgerBalances>>;
 
-export async function classifyFactoryNetPositionLedger({
-  factoryAccounts,
-  companyId,
-  projectedAccountBalances,
-  ledgerStock,
-  factoryExcludedCodes,
-  allCustomersForNP,
-  round2,
-  asOf,
-  asOfContext,
-}: {
-  factoryAccounts: LoadNetPositionLedgerBalancesResult["factoryAccounts"];
-  companyId: number;
-  projectedAccountBalances: LoadNetPositionLedgerBalancesResult["projectedAccountBalances"];
-  ledgerStock: LoadNetPositionLedgerBalancesResult["ledgerStock"];
-  factoryExcludedCodes: LoadNetPositionLedgerBalancesResult["factoryExcludedCodes"];
-  allCustomersForNP: LoadNetPositionLedgerBalancesResult["allCustomersForNP"];
-  round2: (n: number) => number;
-  asOf: string;
-  asOfContext: FactoryNetPositionAsOf;
-}) {
+export async function classifyFactoryNetPositionLedger(
+  ledger: LoadNetPositionLedgerBalancesResult,
+  companyId: number,
+  asOfContext: FactoryNetPositionAsOf,
+  round2: (n: number) => number
+) {
+  const {
+    factoryAccounts,
+    projectedAccountBalances,
+    ledgerStock,
+    factoryExcludedCodes,
+    allCustomersForNP,
+    heldByCustomer,
+  } = ledger;
   const classified = classifyNetPositionAccounts(
     factoryAccounts.filter((account) => !isExcludedFromCompany12ManagementReports(companyId, account)) as AccountLike[],
     projectedAccountBalances,
@@ -90,8 +83,9 @@ export async function classifyFactoryNetPositionLedger({
     const figures = await getCustomerLedgerAndMemo(
       companyId,
       allCustomersForNP.map((c) => c.id),
-      asOf,
-      asOfContext.isHistorical ? asOfContext : undefined
+      asOfContext.asOf,
+      asOfContext.isHistorical ? asOfContext : undefined,
+      heldByCustomer
     );
     for (const c of allCustomersForNP) {
       const f = figures.get(c.id);

@@ -101,7 +101,7 @@ export default function StockEntryHistory({ onActiveDateChange }: StockEntryHist
         </p>
       )}
       {seh.viewMode === "condensed" && (
-        <div className="rounded-xl border overflow-hidden">
+        <div className="rounded-xl border overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="sticky top-0 z-30 bg-muted border-b-2 border-border/60">
               <tr className="text-left">
@@ -223,8 +223,8 @@ export default function StockEntryHistory({ onActiveDateChange }: StockEntryHist
           <Button
             variant="outline"
             size="sm"
-            onClick={() => void seh.fetchNextPage()}
-            disabled={seh.isFetchingNextPage}
+            onClick={() => void seh.fetchNextPage({ cancelRefetch: false })}
+            disabled={seh.isFetching}
           >
             {seh.isFetchingNextPage ? "Loading more entries…" : "Load more entries"}
           </Button>

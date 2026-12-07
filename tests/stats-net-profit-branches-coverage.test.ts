@@ -65,8 +65,9 @@ describe("GET /api/stats/net-profit", () => {
       );
       await w.q(
         `INSERT INTO containers (company_id, container_number, import_date, supplier_id, status, grand_total, items_total)
-         VALUES ($1, $2, '2026-01-05', $3, 'OTW', 0, 400), ($1, $4, '2026-01-06', $3, 'OTW', 250, 999)`,
-        [w.companyId, `${w.tag}C1`, supplier, `${w.tag}C2`]
+         VALUES ($1, $2, '2026-01-05', $3, 'OTW', 0, 400), ($1, $4, '2026-01-06', $3, 'OTW', 250, 999),
+                ($1, $5, '2026-01-06', $3, 'OTW', 'NaN', 30), ($1, $6, '2026-01-06', $3, 'OTW', 0, 'NaN')`,
+        [w.companyId, `${w.tag}C1`, supplier, `${w.tag}C2`, `${w.tag}C3`, `${w.tag}C4`]
       );
       const item = await w.one(
         `INSERT INTO stock_items (company_id, code, name, uom) VALUES ($1, $2, 'Bale', 'pcs') RETURNING id`,
@@ -104,7 +105,7 @@ describe("GET /api/stats/net-profit", () => {
       expect(forUs).toEqual(
         expect.arrayContaining([
           { name: "Stock In Hand / Stock on Floor", code: "COMPUTED", value: 110, category: "Inventory" },
-          expect.objectContaining({ code: "STOCK_OTW", value: 650 }),
+          expect.objectContaining({ code: "STOCK_OTW", value: 680 }),
         ])
       );
       expect(res.body).not.toHaveProperty("spPosProfitPeriodStartDate");

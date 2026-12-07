@@ -71,38 +71,42 @@ function InventoryItemLinkCell({
   );
 }
 
-function InventoryCategoryCell({ categoryName }: { categoryName?: string | null }) {
-  if (!categoryName) {
-    return (
-      <td className="px-3">
-        <span className="text-muted-foreground text-xs">—</span>
-      </td>
-    );
-  }
+const CATEGORY_BADGE_BASE = "inline-flex gap-1 rounded-lg border px-2 py-1 text-[11px] font-medium";
+const CATEGORY_TONES = {
+  winter: {
+    tone: "border-violet-200 bg-violet-100/90 text-violet-800 dark:border-violet-400/25 dark:bg-violet-500/20 dark:text-violet-200",
+    Icon: Snowflake,
+  },
+  summer: {
+    tone: "border-amber-200 bg-amber-100/90 text-amber-800 dark:border-amber-400/25 dark:bg-amber-500/20 dark:text-amber-200",
+    Icon: Sun,
+  },
+  other: {
+    tone: "border-blue-200 bg-blue-100/90 text-blue-800 dark:border-blue-400/25 dark:bg-blue-500/20 dark:text-blue-200",
+    Icon: Home,
+  },
+};
+
+function CategoryBadge({ categoryName }: { categoryName: string | null | undefined }) {
+  if (!categoryName) return <span className="text-muted-foreground text-xs">—</span>;
   const category = categoryName.toLowerCase();
-  const isWinter = category.includes("winter");
-  const isSummer = category.includes("summer");
+  const { tone, Icon } = category.includes("winter")
+    ? CATEGORY_TONES.winter
+    : category.includes("summer")
+      ? CATEGORY_TONES.summer
+      : CATEGORY_TONES.other;
+  return (
+    <Badge variant="secondary" className={`${CATEGORY_BADGE_BASE} ${tone}`}>
+      <Icon className="h-3 w-3" aria-hidden="true" />
+      {categoryName}
+    </Badge>
+  );
+}
+
+function InventoryCategoryCell({ categoryName }: { categoryName?: string | null }) {
   return (
     <td className="px-3">
-      <Badge
-        variant="secondary"
-        className={
-          isWinter
-            ? "inline-flex gap-1 rounded-lg border border-violet-200 bg-violet-100/90 px-2 py-1 text-[11px] font-medium text-violet-800 dark:border-violet-400/25 dark:bg-violet-500/20 dark:text-violet-200"
-            : isSummer
-              ? "inline-flex gap-1 rounded-lg border border-amber-200 bg-amber-100/90 px-2 py-1 text-[11px] font-medium text-amber-800 dark:border-amber-400/25 dark:bg-amber-500/20 dark:text-amber-200"
-              : "inline-flex gap-1 rounded-lg border border-blue-200 bg-blue-100/90 px-2 py-1 text-[11px] font-medium text-blue-800 dark:border-blue-400/25 dark:bg-blue-500/20 dark:text-blue-200"
-        }
-      >
-        {isWinter ? (
-          <Snowflake className="h-3 w-3" aria-hidden="true" />
-        ) : isSummer ? (
-          <Sun className="h-3 w-3" aria-hidden="true" />
-        ) : (
-          <Home className="h-3 w-3" aria-hidden="true" />
-        )}
-        {categoryName}
-      </Badge>
+      <CategoryBadge categoryName={categoryName} />
     </td>
   );
 }

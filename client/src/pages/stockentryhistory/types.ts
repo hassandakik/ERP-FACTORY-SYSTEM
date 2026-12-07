@@ -60,10 +60,6 @@ export interface StockEntryHistoryPage {
   hasPreviousPage: boolean;
 }
 
-/** Fetches all pages of a stock-entry-history query using limit=250 per page.
- *  Safety cap: 100 pages. Use only for actions requiring every matching row
- *  (exports, bulk ops, print). Never use for the normal paginated screen list. */
-
 export interface StockEntryHistoryProps {
   onActiveDateChange?: (date: string | null) => void;
 }

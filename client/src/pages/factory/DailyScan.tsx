@@ -1,4 +1,4 @@
-import { ScanLine, X, Loader2, CheckCircle2, AlertCircle } from "lucide-react";
+import { ScanLine, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { MobileBarcodeScanner } from "@/components/MobileBarcodeScanner";
 import { Input } from "@/components/ui/input";
@@ -7,6 +7,7 @@ import { useDailyScanState } from "./useDailyScanState";
 import { DailyScanSection } from "./DailyScanSection";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
 import { DailyScanContent } from "./DailyScanContent";
+import { DailyScanFeedback } from "./DailyScanFeedback";
 
 export default function DailyScan() {
   const {
@@ -20,6 +21,7 @@ export default function DailyScan() {
     isToday,
     lastScan,
     removeMutation,
+    removeScan,
     scanInput,
     scanRef,
     scanned,
@@ -94,7 +96,8 @@ export default function DailyScan() {
       ) : (
         <DailyScanContent
           allDone={allDone}
-          removeMutation={removeMutation}
+          removePending={removeMutation.isPending}
+          removeScan={removeScan}
           scanned={scanned}
           scannedKg={scannedKg}
           scannedRefMap={scannedRefMap}
@@ -107,68 +110,7 @@ export default function DailyScan() {
       )}
 
       {/* ── Scan feedback panel (bottom-right) ── */}
-      {lastScan && (
-        <div
-          className={`fixed bottom-6 right-6 z-50 flex items-start gap-3 rounded-md border px-4 py-3 shadow-lg w-72
-            ${
-              lastScan.type === "success"
-                ? "bg-green-50 border-green-200 dark:bg-green-950/60 dark:border-green-800"
-                : lastScan.type === "warn"
-                  ? "bg-amber-50 border-amber-200 dark:bg-amber-950/60 dark:border-amber-800"
-                  : "bg-red-50 border-red-200 dark:bg-red-950/60 dark:border-red-800"
-            }`}
-          data-testid="panel-scan-feedback"
-        >
-          <div className="mt-0.5 shrink-0">
-            {lastScan.type === "success" ? (
-              <CheckCircle2 className="h-5 w-5 text-green-600 dark:text-green-400" />
-            ) : lastScan.type === "warn" ? (
-              <AlertCircle className="h-5 w-5 text-amber-600 dark:text-amber-400" />
-            ) : (
-              <AlertCircle className="h-5 w-5 text-red-600 dark:text-red-400" />
-            )}
-          </div>
-          <div className="flex-1 min-w-0">
-            <p
-              className={`text-sm font-semibold font-mono truncate
-              ${
-                lastScan.type === "success"
-                  ? "text-green-900 dark:text-green-200"
-                  : lastScan.type === "warn"
-                    ? "text-amber-900 dark:text-amber-200"
-                    : "text-red-900 dark:text-red-200"
-              }`}
-            >
-              {lastScan.refCode}
-            </p>
-            {(lastScan.articleCode || lastScan.productName) && (
-              <p className="text-xs text-muted-foreground truncate mt-0.5">
-                {[lastScan.articleCode, lastScan.productName].filter(Boolean).join(" · ")}
-              </p>
-            )}
-            <p
-              className={`text-xs mt-0.5
-              ${
-                lastScan.type === "success"
-                  ? "text-green-700 dark:text-green-300"
-                  : lastScan.type === "warn"
-                    ? "text-amber-700 dark:text-amber-300"
-                    : "text-red-700 dark:text-red-300"
-              }`}
-            >
-              {lastScan.message}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => setLastScan(null)}
-            className="shrink-0 text-muted-foreground hover:text-foreground"
-            data-testid="button-scan-feedback-dismiss"
-          >
-            <X className="h-3.5 w-3.5" />
-          </button>
-        </div>
-      )}
+      {lastScan && <DailyScanFeedback lastScan={lastScan} onDismiss={() => setLastScan(null)} />}
     </div>
   );
 }

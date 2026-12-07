@@ -10,13 +10,54 @@ import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { validateRequest } from "../../../lib/validateRequest";
 import { payrollPreviewInput } from "./payrollCoreSchemas";
+import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { eq, and, gte, lte, inArray } from "drizzle-orm";
 import { factoryWorkers, factoryWorkerAdvances, factoryWorkerDeductions, factoryAttendance } from "@shared/schema";
 import type Decimal from "decimal.js";
 import { MoneyDecimal, parseMoneyInput, toMoney } from "../../../lib/money";
 import { getFactoryCompanyId } from "./_helpers";
 import { computeWorkerPayAmounts, daysInMonthOf } from "./workerPayAmounts";
+import { summarizePayrollPreview } from "./summarizePayrollPreview";
 import { registerPayrollPreviewExcelRoutes } from "./registerPayrollPreviewExcelRoutes";
+
+function transportOverrideReader(overrides?: Record<string, unknown>) {
+  return (workerId: number) => {
+    const value = overrides?.[String(workerId)];
+    if (value === undefined || value === null) return null;
+    const parsed = parseMoneyInput(value);
+    return parsed && parsed.gte(0) ? parsed : null;
+  };
+}
+
+function selectedWorkers(column: AnyPgColumn, ids?: number[]) {
+  return ids?.length ? inArray(column, ids) : undefined;
+}
+
+function loadPendingAdjustments(companyId: number, workerIds?: number[]) {
+  return Promise.all([
+    db
+      .select()
+      .from(factoryWorkerAdvances)
+      .where(
+        and(
+          eq(factoryWorkerAdvances.companyId, companyId),
+          eq(factoryWorkerAdvances.fullyPaid, false),
+          selectedWorkers(factoryWorkerAdvances.workerId, workerIds)
+        )
+      )
+      .orderBy(factoryWorkerAdvances.advanceDate),
+    db
+      .select()
+      .from(factoryWorkerDeductions)
+      .where(
+        and(
+          eq(factoryWorkerDeductions.companyId, companyId),
+          eq(factoryWorkerDeductions.applied, false),
+          selectedWorkers(factoryWorkerDeductions.workerId, workerIds)
+        )
+      ),
+  ]);
+}
 
 export function registerPayrollPreviewRoutes(app: Express) {
   // POST /api/factory/payrolls/preview - Preview payroll calculation with attendance breakdown (no DB writes)
@@ -38,25 +79,27 @@ export function registerPayrollPreviewRoutes(app: Express) {
         if (!parsedBonus) return res.status(400).json({ message: "Invalid amount" });
         // Same cents as generate-bulk, so the preview shows what will be stored.
         const bonus = parsedBonus.toDecimalPlaces(2);
-        const transportOverrideFor = (workerId: number) => {
-          const value = transportOverrides?.[String(workerId)];
-          if (value === undefined || value === null) return null;
-          const parsed = parseMoneyInput(value);
-          return parsed && parsed.gte(0) ? parsed : null;
-        };
+        const transportOverrideFor = transportOverrideReader(transportOverrides);
 
-        let targetWorkers;
-        if (workerIds && workerIds.length > 0) {
-          targetWorkers = await db
-            .select()
-            .from(factoryWorkers)
-            .where(and(eq(factoryWorkers.companyId, companyId), inArray(factoryWorkers.id, workerIds)));
-        } else {
-          targetWorkers = await db
-            .select()
-            .from(factoryWorkers)
-            .where(and(eq(factoryWorkers.companyId, companyId), eq(factoryWorkers.active, true)));
+        if (req.query?.summary === "1") {
+          return res.json(
+            await summarizePayrollPreview({
+              companyId,
+              workerIds,
+              periodStart,
+              periodEnd,
+              days,
+              bonus,
+              transportOverrideFor,
+            })
+          );
         }
+
+        const workerFilter = selectedWorkers(factoryWorkers.id, workerIds) ?? eq(factoryWorkers.active, true);
+        const targetWorkers = await db
+          .select()
+          .from(factoryWorkers)
+          .where(and(eq(factoryWorkers.companyId, companyId), workerFilter));
 
         // Fetch all attendance records for the period in one query
         const workerIdList = targetWorkers.map((w) => w.id);
@@ -81,12 +124,7 @@ export function registerPayrollPreviewRoutes(app: Express) {
           attendanceByWorker.set(att.workerId, list);
         }
 
-        // Outstanding advances — all unpaid (both salary_deduction and manual_repayment/loan)
-        const allAdvances = await db
-          .select()
-          .from(factoryWorkerAdvances)
-          .where(and(eq(factoryWorkerAdvances.companyId, companyId), eq(factoryWorkerAdvances.fullyPaid, false)))
-          .orderBy(factoryWorkerAdvances.advanceDate);
+        const [allAdvances, allPendingDeductions] = await loadPendingAdjustments(companyId, workerIds);
         // Separate salary-deduction advances (auto-deducted from pay) from loans (informational only)
         const advanceByWorker: Record<number, Decimal> = {};
         const advanceListByWorker: Record<number, typeof allAdvances> = {};
@@ -109,10 +147,6 @@ export function registerPayrollPreviewRoutes(app: Express) {
         }
 
         // Pending one-time salary deductions (factoryWorkerDeductions table)
-        const allPendingDeductions = await db
-          .select()
-          .from(factoryWorkerDeductions)
-          .where(and(eq(factoryWorkerDeductions.companyId, companyId), eq(factoryWorkerDeductions.applied, false)));
         const pendingDeductionByWorker: Record<number, Decimal> = {};
         const pendingDeductionRecordsByWorker: Record<
           number,

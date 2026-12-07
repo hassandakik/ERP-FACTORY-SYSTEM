@@ -1,15 +1,19 @@
-// Extracted from ./DailyScan.tsx
-import { X, ChevronDown, ChevronUp, CheckCircle2, AlertCircle } from "lucide-react";
-import { Button } from "@/components/ui/button";
+// Extracted from ./DailyScan.tsx. Memoized: the scan input re-renders the page on
+// every keystroke, and this content can hold thousands of bale rows.
+import { memo } from "react";
+import { ChevronDown, ChevronUp, CheckCircle2, AlertCircle } from "lucide-react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatNumber } from "@/lib/formatNumber";
 import { formatDisplay } from "./DailyScanTypes";
 import { StatusBadge } from "./getDailyScanPriority";
+import { ActionsTableHead } from "./ActionsTableHead";
 import { useDailyScanState } from "./useDailyScanState";
+import { DailyScanScannedRow } from "./DailyScanScannedRow";
 
-export function DailyScanContent({
+export const DailyScanContent = memo(function DailyScanContent({
   allDone,
-  removeMutation,
+  removePending,
+  removeScan,
   scanned,
   scannedKg,
   scannedRefMap,
@@ -18,10 +22,10 @@ export function DailyScanContent({
   showScanned,
   totalBales,
   unscanned,
-}: Pick<
+}: { removePending: boolean } & Pick<
   ReturnType<typeof useDailyScanState>,
   | "allDone"
-  | "removeMutation"
+  | "removeScan"
   | "scanned"
   | "scannedKg"
   | "scannedRefMap"
@@ -138,56 +142,20 @@ export function DailyScanContent({
                     <TableHead>Worker</TableHead>
                     <TableHead>Status</TableHead>
                     <TableHead className="text-right">Scanned At</TableHead>
-                    <TableHead className="w-10" />
+                    <ActionsTableHead className="w-10" />
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {scanned.map((b, i) => {
-                    const scanRow = scannedRefMap.get(b.reference_number)!;
-                    return (
-                      <TableRow key={b.id} data-testid={`row-scanned-bale-${b.id}`}>
-                        <TableCell className="text-muted-foreground text-sm">{i + 1}</TableCell>
-                        <TableCell className="font-mono font-medium text-muted-foreground">
-                          {b.reference_number}
-                        </TableCell>
-                        <TableCell className="text-sm text-muted-foreground">{b.article_code ?? "—"}</TableCell>
-                        <TableCell className="text-sm text-muted-foreground">{b.product_name ?? "—"}</TableCell>
-                        <TableCell className="text-right font-mono text-sm text-muted-foreground">
-                          {b.weight_kg ? formatNumber(parseFloat(b.weight_kg)) : "—"}
-                        </TableCell>
-                        <TableCell className="text-sm text-muted-foreground">
-                          {b.date_bale_produced
-                            ? (() => {
-                                const [y, m, d] = b.date_bale_produced.split("-");
-                                return `${d}/${m}/${y}`;
-                              })()
-                            : "—"}
-                        </TableCell>
-                        <TableCell className="text-sm text-muted-foreground">{b.worker_name ?? "—"}</TableCell>
-                        <TableCell>
-                          <StatusBadge
-                            status={b.status}
-                            isInLoadingOrder={b.is_in_loading_order}
-                            isDeleted={b.is_deleted}
-                          />
-                        </TableCell>
-                        <TableCell className="text-right text-sm text-muted-foreground">
-                          {new Date(scanRow.scanned_at).toLocaleTimeString("en-GB")}
-                        </TableCell>
-                        <TableCell>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => removeMutation.mutate(scanRow.id)}
-                            disabled={removeMutation.isPending}
-                            data-testid={`button-remove-scan-${scanRow.id}`}
-                          >
-                            <X className="h-4 w-4 text-muted-foreground" />
-                          </Button>
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
+                  {scanned.map((b, i) => (
+                    <DailyScanScannedRow
+                      key={b.id}
+                      bale={b}
+                      index={i}
+                      scanRow={scannedRefMap.get(b.reference_number)!}
+                      removeScan={removeScan}
+                      removePending={removePending}
+                    />
+                  ))}
                 </TableBody>
               </Table>
             </div>
@@ -196,4 +164,4 @@ export function DailyScanContent({
       )}
     </div>
   );
-}
+});

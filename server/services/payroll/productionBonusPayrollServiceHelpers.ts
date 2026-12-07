@@ -1,5 +1,6 @@
 // Extracted from ./productionBonusPayrollService.ts
 import { sql } from "drizzle-orm";
+import type { FactoryPayroll } from "@shared/schema";
 import { sqlArray } from "../../lib/sqlArray";
 import { resultRows as rows } from "../../lib/queryResult";
 import type { DatabaseOrTransaction } from "../../db";
@@ -156,6 +157,28 @@ export function activeLinkedGroupsForDate(
     .filter((workerIds) => workerIds.length >= 2);
 }
 
+const productionBonusTotalsProjection = sql`
+  COALESCE(SUM(a.amount) FILTER (WHERE a.decision_status = 'APPROVED'), 0)::text AS approved,
+  COALESCE(SUM(a.amount) FILTER (WHERE a.decision_status = 'PENDING'), 0)::text AS pending,
+  COALESCE(SUM(a.amount) FILTER (WHERE a.decision_status = 'REJECTED'), 0)::text AS rejected,
+  COALESCE(SUM(a.amount), 0)::text AS "totalSuggested",
+  COUNT(*) FILTER (WHERE a.decision_status = 'PENDING')::integer AS "pendingCount",
+  COUNT(*) FILTER (WHERE a.decision_status = 'APPROVED')::integer AS "approvedCount",
+  COUNT(*) FILTER (WHERE a.decision_status = 'REJECTED')::integer AS "rejectedCount"
+`;
+
+function productionBonusTotals(row: Record<string, unknown>): PayrollProductionBonusTotals {
+  return {
+    approved: Number(row.approved ?? 0),
+    pending: Number(row.pending ?? 0),
+    rejected: Number(row.rejected ?? 0),
+    totalSuggested: Number(row.totalSuggested ?? 0),
+    pendingCount: Number(row.pendingCount ?? 0),
+    approvedCount: Number(row.approvedCount ?? 0),
+    rejectedCount: Number(row.rejectedCount ?? 0),
+  };
+}
+
 export async function getProductionBonusTotalsForPayrollIds(
   executor: DatabaseOrTransaction,
   payrollIds: number[]
@@ -163,27 +186,49 @@ export async function getProductionBonusTotalsForPayrollIds(
   const map = new Map<number, PayrollProductionBonusTotals>();
   if (payrollIds.length === 0) return map;
   const result = await executor.execute(sql`
-    SELECT payroll_id AS "payrollId",
-      COALESCE(SUM(amount) FILTER (WHERE decision_status = 'APPROVED'), 0)::text AS approved,
-      COALESCE(SUM(amount) FILTER (WHERE decision_status = 'PENDING'), 0)::text AS pending,
-      COALESCE(SUM(amount) FILTER (WHERE decision_status = 'REJECTED'), 0)::text AS rejected,
-      COALESCE(SUM(amount), 0)::text AS "totalSuggested",
-      COUNT(*) FILTER (WHERE decision_status = 'PENDING')::integer AS "pendingCount",
-      COUNT(*) FILTER (WHERE decision_status = 'APPROVED')::integer AS "approvedCount",
-      COUNT(*) FILTER (WHERE decision_status = 'REJECTED')::integer AS "rejectedCount"
-    FROM factory_production_bonus_allocations
-    WHERE payroll_id = ANY(${sqlArray(payrollIds)})
-    GROUP BY payroll_id
+    SELECT a.payroll_id AS "payrollId", ${productionBonusTotalsProjection}
+    FROM factory_production_bonus_allocations a
+    WHERE a.payroll_id = ANY(${sqlArray(payrollIds)})
+    GROUP BY a.payroll_id
+  `);
+  for (const row of rows(result)) map.set(Number(row.payrollId), productionBonusTotals(row));
+  return map;
+}
+
+export interface PayrollBonusReadState {
+  payroll: Pick<FactoryPayroll, "bonuses" | "deductions" | "advances" | "overtimePay" | "overtimeHours" | "netSalary">;
+  production: PayrollProductionBonusTotals;
+}
+
+/** Read editable salary inputs, net and bonus totals from one statement snapshot, including no-refresh reads. */
+export async function getPayrollBonusReadState(
+  executor: DatabaseOrTransaction,
+  companyId: number,
+  payrollIds: number[]
+): Promise<Map<number, PayrollBonusReadState>> {
+  const map = new Map<number, PayrollBonusReadState>();
+  if (payrollIds.length === 0) return map;
+  const result = await executor.execute(sql`
+    SELECT p.id AS "payrollId", p.bonuses::text AS bonuses, p.net_salary::text AS "netSalary",
+      p.deductions::text AS deductions, p.advances::text AS advances,
+      p.overtime_pay::text AS "overtimePay", p.overtime_hours::text AS "overtimeHours",
+      ${productionBonusTotalsProjection}
+    FROM factory_payrolls p
+    LEFT JOIN factory_production_bonus_allocations a ON a.payroll_id = p.id AND a.company_id = p.company_id
+    WHERE p.company_id = ${companyId} AND p.id = ANY(${sqlArray(payrollIds)})
+    GROUP BY p.id
   `);
   for (const row of rows(result)) {
     map.set(Number(row.payrollId), {
-      approved: Number(row.approved ?? 0),
-      pending: Number(row.pending ?? 0),
-      rejected: Number(row.rejected ?? 0),
-      totalSuggested: Number(row.totalSuggested ?? 0),
-      pendingCount: Number(row.pendingCount ?? 0),
-      approvedCount: Number(row.approvedCount ?? 0),
-      rejectedCount: Number(row.rejectedCount ?? 0),
+      payroll: {
+        bonuses: row.bonuses == null ? null : String(row.bonuses),
+        netSalary: row.netSalary == null ? null : String(row.netSalary),
+        deductions: row.deductions == null ? null : String(row.deductions),
+        advances: row.advances == null ? null : String(row.advances),
+        overtimePay: row.overtimePay == null ? null : String(row.overtimePay),
+        overtimeHours: row.overtimeHours == null ? null : String(row.overtimeHours),
+      },
+      production: productionBonusTotals(row),
     });
   }
   return map;
