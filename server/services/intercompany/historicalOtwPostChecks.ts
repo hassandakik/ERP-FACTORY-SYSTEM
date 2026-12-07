@@ -4,7 +4,7 @@ type Control=Awaited<ReturnType<typeof collectCutoverCompanyControls>>;
 type Delta={companyId:number;kind:"ledger"|"supplier";id:number;amount:string};
 
 /** Only four signed account deltas per converted container are permitted.
- * Supplier balances, GIT, all existing openings, cash, stock and net P&L
+ * Supplier balances, GIT or Purchases, all existing openings, cash, stock and net P&L
  * are conserved. Gross technical journal turnover is intentionally not compared
  * for allowed internal clearing/P&L/GIT rows; their closing and net are checked.
  */

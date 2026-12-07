@@ -18,6 +18,15 @@ describe("historical OTW at-cost resale",()=>{
     expect(historicalOtwClearingRemainder("-100.00","100.00")).toEqual({erp:"0.00",properties:"0.00"});
     expect(historicalOtwClearingRemainder("0.00","100.00")).toEqual({erp:"100.00",properties:"-100.00"});
   });
+  it("replaces periodic Purchases on the same account with no GIT posting",()=>{
+    const plan=historicalOtwJournalPlan({...input,destinationPeriodicPurchaseId:9});
+    const lines=Object.values(plan).flat();
+    expect(lines.some(l=>l.ledgerAccountId===3)).toBe(false);
+    expect(plan.erpRelease[1]).toMatchObject({ledgerAccountId:9,credit:"100.00"});
+    expect(plan.destinationPurchase[0]).toMatchObject({ledgerAccountId:9,debit:"100.00"});
+    expect(lines.filter(l=>l.ledgerAccountId===9).reduce((n,l)=>n.plus(exactAmount(String(l.debit??"0"))).minus(exactAmount(String(l.credit??"0"))),exactAmount("0")).isZero()).toBe(true);
+    expect(()=>historicalOtwJournalPlan({...input,destinationPeriodicPurchaseId:input.gitId})).toThrow();
+  });
   it("rejects invalid or aliased posting accounts",()=>{
     expect(()=>historicalOtwJournalPlan({...input,cost:"0.001"})).toThrow();
     expect(()=>historicalOtwJournalPlan({...input,cogsId:input.salesId})).toThrow();

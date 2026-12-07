@@ -86,10 +86,13 @@ export async function applyHistoricalOtwRehearsalTx(tx:DbTransaction,baseline:Cu
   const results:Array<{containerId:number;tradeId:number;sourcePoId:number;destinationPoId:number;cost:string;originalPurchaseVoucherId:number;originalGitVoucherId:number|null;postedVoucherIds:number[];manifestDigest:string}>=[];
   const expectedDeltas:Array<{companyId:number;kind:"ledger"|"supplier";id:number;amount:string}>=[];
   for(const row of plan.data.rows){
-    if(!row.cost||!row.capitalization||row.originalPoIds.length!==1||!row.originalSupplierId||!row.policyId||!row.confirmation)throw new Error("Incomplete OTW plan");
+    if(!row.cost||(!row.capitalization&&!row.periodicEvidence)||row.originalPoIds.length!==1||!row.originalSupplierId||!row.policyId||!row.confirmation)throw new Error("Incomplete OTW plan");
     const mapped=supplierMap.get(row.originalSupplierId);
     if(!mapped)throw new Error("Supplier history was not transferred in this transaction");
     const cost=row.cost.landed;
+    if(row.capitalization&&row.periodicEvidence)throw new Error("Conflicting original accounting basis");
+    const originalPurchaseVoucherId=row.capitalization?.purchaseVoucherId??row.periodicEvidence!.purchaseVoucherId;
+    const originalGitVoucherId=row.capitalization?.gitVoucherId??null;
     const old=await assertStillUnreceived(tx,row.containerId,erp,row.originalPoIds[0]);
     const baselinePo=baseline.data.documents.pos.find(p=>p.id===old.po.id);
     const baselineLines=baseline.data.documents.lines.filter(l=>l.line.poId===old.po.id).map(l=>l.line);
@@ -104,14 +107,15 @@ export async function applyHistoricalOtwRehearsalTx(tx:DbTransaction,baseline:Cu
     const journals=historicalOtwJournalPlan({cost,erpClearingId:clearing.sourceId,propertiesClearingId:clearing.targetId,
       gitId:policy.destinationGitAccountId,propertiesSupplierId:policy.destinationSupplierId,
       purchaseId:policy.sourcePurchaseAccountId,receivableId:policy.sourceReceivableAccountId,
-      salesId:policy.sourceSalesAccountId,cogsId:policy.sourceCostAccountId});
+      salesId:policy.sourceSalesAccountId,cogsId:policy.sourceCostAccountId,
+      ...(row.periodicEvidence?{destinationPeriodicPurchaseId:row.periodicEvidence.purchaseAccountId}:{})});
     const post=async(companyId:number,type:string,key:string,lines:ErpVoucherLine[])=>{
       const result=await postErpVoucherTx(tx,{companyId,voucherType:type,voucherDate:asOf,currency:"USD",description:"Historical at-cost OTW "+old.physical.containerNumber+" — "+key,
         source:{type:"properties-historical-otw-"+key,id:row.containerId},actor:{userId:actor.userId,username:actor.username,reason:request.reason},lines});
       if(result.replayed)throw new Error("Historical OTW posting identity already exists");
       return result.voucher.id;
     };
-    const release=await post(erp,"Journal","release-old-git",journals.erpRelease);
+    const release=await post(erp,"Journal",row.periodicEvidence?"release-old-purchases":"release-old-git",journals.erpRelease);
     const destinationVoucher=await post(erp,"Purchase","destination",journals.destinationPurchase);
     const originalVoucher=await post(properties,"Purchase","source-po",journals.sourcePurchase);
     const sale=await post(properties,"Sales","sale",journals.sourceSale);
@@ -127,7 +131,11 @@ export async function applyHistoricalOtwRehearsalTx(tx:DbTransaction,baseline:Cu
     const unchangedPhysical=(p:typeof old.physical)=>{const {companyId:_company,supplierId:_supplier,...rest}=p;return rest;};
     if(!moved||moved.companyId!==properties||moved.supplierId!==mapped.targetSupplierId||auditDigest(unchangedPhysical(old.physical))!==auditDigest(unchangedPhysical(moved)))throw new Error("Container tracking or original operational evidence changed");
     const {id:_poId,createdAt:_created,...fields}=old.po;
-    const [sourcePo]=await tx.insert(purchaseOrders).values({...fields,companyId:properties,supplierId:mapped.targetSupplierId,voucherId:originalVoucher}).returning();
+    // Historical freight was credited in its original owner's voucher. Keep
+    // that immutable evidence in the manifest; the linked resale has no new
+    // separate freight payment and must not carry another tenant's account ID.
+    const resaleFreight={freightPaidBy:"supplier",freightOwnAccountId:null,freightParentAccountId:null};
+    const [sourcePo]=await tx.insert(purchaseOrders).values({...fields,...resaleFreight,companyId:properties,supplierId:mapped.targetSupplierId,voucherId:originalVoucher}).returning();
     const links:Array<{sourceLineId:number;destinationLineId:number;originalPoLineId:number}>=[];
     for(const line of old.originalLines){
       const {id,createdAt:_createdLine,...lineFields}=line;
@@ -137,11 +145,11 @@ export async function applyHistoricalOtwRehearsalTx(tx:DbTransaction,baseline:Cu
       links.push({sourceLineId:inserted.id,destinationLineId:id,originalPoLineId:id});
     }
     await assertTransactionCompanyScope(tx,erp);
-    const [destinationPo]=await tx.update(purchaseOrders).set({supplierId:policy.destinationSupplierId,voucherId:destinationVoucher}).where(and(eq(purchaseOrders.id,old.po.id),eq(purchaseOrders.companyId,erp))).returning();
+    const [destinationPo]=await tx.update(purchaseOrders).set({...resaleFreight,supplierId:policy.destinationSupplierId,voucherId:destinationVoucher}).where(and(eq(purchaseOrders.id,old.po.id),eq(purchaseOrders.companyId,erp))).returning();
     if(!destinationPo)throw new Error("Original ERP destination PO could not be preserved");
     await assertTransactionCompanyScope(tx,properties);
     const manifest={version:"historical-po-source-manifest-v1",baselineDigest:baseline.digest,planDigest:plan.digest,container:old.physical,
-      originalPo:old.po,originalLines:old.originalLines,capitalization:row.capitalization,stockMapping:row.stock,
+      originalPo:old.po,originalLines:old.originalLines,capitalization:row.capitalization,periodicEvidence:row.periodicEvidence,stockMapping:row.stock,
       confirmedLandedCost:cost,chargeEvidence:row.confirmation.evidence,supplierHistoryDigest:mapped.historyDigest,
       sourcePoId:sourcePo.id,destinationPoId:destinationPo.id,lineLinks:links,postedVoucherIds};
     const manifestDigest=auditDigest(manifest);
@@ -168,7 +176,7 @@ export async function applyHistoricalOtwRehearsalTx(tx:DbTransaction,baseline:Cu
       {companyId:properties,kind:"ledger",id:clearing.targetId,amount:exactAmount(cost).negated().toFixed(2)},
       {companyId:properties,kind:"ledger",id:policy.sourceReceivableAccountId,amount:cost});
     results.push({containerId:row.containerId,tradeId:trade.id,sourcePoId:sourcePo.id,destinationPoId:destinationPo.id,cost,
-      originalPurchaseVoucherId:row.capitalization.purchaseVoucherId,originalGitVoucherId:row.capitalization.gitVoucherId,postedVoucherIds,manifestDigest});
+      originalPurchaseVoucherId,originalGitVoucherId,postedVoucherIds,manifestDigest});
   }
   const after=[await collectCutoverCompanyControls(tx,erp,asOf),await collectCutoverCompanyControls(tx,properties,asOf)];
   assertHistoricalOtwControls(before,after,expectedDeltas);

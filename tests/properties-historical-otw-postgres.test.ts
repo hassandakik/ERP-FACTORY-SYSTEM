@@ -16,23 +16,29 @@ import { loadTradeTx } from "../server/services/intercompany/tradeSyncLoadTradeT
 import { historicalOtwKey } from "../server/services/intercompany/historicalOtwProvenance";
 
 describe("Historical OTW conversion disposable database rehearsal",()=>{
-  it("preserves the original canonical container, ERP PO and line; resells at cost without new external debt or stock receipt",async()=>{
+  it.each(["direct-git","periodic-supplier","periodic-freight"] as const)("preserves original canonical IDs, accounting basis, freight creditor and stock (%s)",async(mode)=>{
     await withRolledBackPool(async client=>{
       const w=await createIntercompanyTradeWorld(client);
       const erp=w.destinationCompanyId,properties=w.sourceCompanyId,asOf="2026-06-02";
       const external=await w.supplier(erp,"OTW-EXT","Verified OTW creditor");
       const cash=await w.ledger(erp,"OTW-CASH","Cash");
+      const purchaseAccount=mode==="direct-git"?w.accounts.destinationGitAccountId:await w.one("INSERT INTO ledger_accounts(company_id,code,name,account_type,opening_balance,active) VALUES($1,'PURCHASES','Purchases','Expense',0,true) RETURNING id",[erp]);
+      const freightAccount=mode==="periodic-freight"?await w.ledger(erp,"OTW-FREIGHT","Liability"):null;
+      const goods=freightAccount===null?100:80;
+      const freight=100-goods;
       const containerId=await w.one(
-        "INSERT INTO containers(company_id,container_number,supplier_id,import_date,status,items_total,charges_total,grand_total) VALUES($1,$2,$3,'2026-06-01','OTW',100,0,100) RETURNING id",
-        [erp,w.tag+"HIST",external]);
+        "INSERT INTO containers(company_id,container_number,supplier_id,import_date,status,items_total,charges_total,grand_total) VALUES($1,$2,$3,'2026-06-01','OTW',$4,$5,100) RETURNING id",
+        [erp,w.tag+"HIST",external,goods,freight]);
       const purchase=await w.one("INSERT INTO vouchers(company_id,voucher_number,voucher_type,voucher_date,total_amount) VALUES($1,$2,'Purchase','2026-06-01',100) RETURNING id",[erp,w.tag+"HISTPO"]);
-      await w.q("INSERT INTO voucher_entries(voucher_id,ledger_account_id,debit_amount,credit_amount) VALUES($1,$2,100,0)",[purchase,w.accounts.destinationGitAccountId]);
-      await w.q("INSERT INTO voucher_entries(voucher_id,supplier_id,debit_amount,credit_amount) VALUES($1,$2,0,100)",[purchase,external]);
+      await w.q("INSERT INTO voucher_entries(voucher_id,ledger_account_id,debit_amount,credit_amount) VALUES($1,$2,100,0)",[purchase,purchaseAccount]);
+      await w.q("INSERT INTO voucher_entries(voucher_id,supplier_id,debit_amount,credit_amount) VALUES($1,$2,0,$3)",[purchase,external,goods]);
+      if(freightAccount!==null)await w.q("INSERT INTO voucher_entries(voucher_id,ledger_account_id,debit_amount,credit_amount) VALUES($1,$2,0,20)",[purchase,freightAccount]);
       const payment=await w.one("INSERT INTO vouchers(company_id,voucher_number,voucher_type,voucher_date,total_amount) VALUES($1,$2,'Payment','2026-06-01',70) RETURNING id",[erp,w.tag+"HISTPAY"]);
       await w.q("INSERT INTO voucher_entries(voucher_id,supplier_id,debit_amount,credit_amount) VALUES($1,$2,70,0)",[payment,external]);
       await w.q("INSERT INTO voucher_entries(voucher_id,ledger_account_id,debit_amount,credit_amount) VALUES($1,$2,0,70)",[payment,cash]);
-      const poId=await w.one("INSERT INTO purchase_orders(company_id,container_id,supplier_id,voucher_id,po_number,items_total,status) VALUES($1,$2,$3,$4,$5,100,'Open') RETURNING id",[erp,containerId,external,purchase,w.tag+"HPO"]);
-      const lineId=await w.one("INSERT INTO po_line_items(po_id,stock_item_id,item_name,quantity,rate,line_total) VALUES($1,$2,'Bales',1,100,100) RETURNING id",[poId,w.stockItemId]);
+      const poId=await w.one("INSERT INTO purchase_orders(company_id,container_id,supplier_id,voucher_id,po_number,items_total,status,freight,freight_paid_by,freight_parent_account_id) VALUES($1,$2,$3,$4,$5,$6,'Open',$7,$8,$9) RETURNING id",[erp,containerId,external,purchase,w.tag+"HPO",goods,freight,freightAccount===null?"supplier":"parent",freightAccount]);
+      const lineId=await w.one("INSERT INTO po_line_items(po_id,stock_item_id,item_name,quantity,rate,line_total) VALUES($1,$2,'Bales',1,$3,$3) RETURNING id",[poId,w.stockItemId,goods]);
+      if(freightAccount!==null)await w.q("INSERT INTO container_charges(container_id,charge_type,amount) VALUES($1,'Freight',20)",[containerId]);
       const ids=[erp,properties].sort((a,b)=>a-b);
       await db.transaction(async tx=>{
         const topology=await tx.select({id:companies.id,code:companies.code,name:companies.name,parentCompanyId:companies.parentCompanyId,companyType:companies.companyType,active:companies.active,baseCurrency:companies.baseCurrency}).from(companies).where(inArray(companies.id,ids)).orderBy(companies.id);
@@ -49,6 +55,13 @@ describe("Historical OTW conversion disposable database rehearsal",()=>{
           containerIds:[containerId],confirmations:[{containerId,cost:"100.00",evidence:"Original invoice and freight confirmed"}]};
         const plan=prepareHistoricalOtwPlan(baseline,request);
         expect(plan.data.rows[0].heldReasons).toEqual([]);
+        if(mode==="direct-git"){
+          expect(plan.data.rows[0].capitalization?.mode).toBe("direct-git");
+          expect(plan.data.rows[0].periodicEvidence).toBeNull();
+        }else{
+          expect(plan.data.rows[0].periodicEvidence).toMatchObject({purchaseAccountId:purchaseAccount,gross:"100.00",freightCredit:freight.toFixed(2)});
+          expect(plan.data.rows[0].capitalization).toBeNull();
+        }
         expect(plan.data.readyContainerIds).toEqual([containerId]);
         expect(plan.data.landedTotal).toBe("100.00");
         const wrongCost=prepareHistoricalOtwPlan(baseline,{...request,confirmations:[{containerId,cost:"100.01",evidence:"Original invoice and freight confirmed"}]});
@@ -59,7 +72,7 @@ describe("Historical OTW conversion disposable database rehearsal",()=>{
         const result=await applyHistoricalOtwRehearsalTx(tx,baseline,request,plan.digest,{userId:w.userId,username:"historical-otw-test",role:"Developer"});
         const trade=result.results[0];
         expect(trade).toMatchObject({containerId,destinationPoId:poId,cost:"100.00",originalPurchaseVoucherId:purchase});
-        expect(result.supplierResults.signedTransferTotal).toBe("-30.00");
+        expect(result.supplierResults.signedTransferTotal).toBe(freightAccount===null?"-30.00":"-10.00");
         const [physical]=await tx.select().from(containers).where(eq(containers.id,containerId));
         expect(physical.companyId).toBe(properties);
         expect(physical.status).toBe("OTW");
@@ -84,7 +97,13 @@ describe("Historical OTW conversion disposable database rehearsal",()=>{
         await expect(loadTradeTx(tx,trade.tradeId)).rejects.toThrow("dedicated lifecycle");
         const after=await collectCutoverCompanyControls(tx,erp,asOf);
         const get=(kind:string,id:number)=>after.ledger.find(l=>l.kind===kind&&l.id===id)?.historicalBaseClosing;
-        expect(get("ledger",w.accounts.destinationGitAccountId)).toBe("100.00");
+        expect(get("ledger",purchaseAccount)).toBe("100.00");
+        if(mode!=="direct-git")expect(get("ledger",w.accounts.destinationGitAccountId)??"0.00").toBe("0.00");
+        if(freightAccount!==null){
+          expect(get("ledger",freightAccount)).toBe("-20.00");
+          expect(dest.freightParentAccountId).toBeNull();
+          expect(dest.freightPaidBy).toBe("supplier");
+        }
         expect(get("ledger",cash)).toBe("-70.00");
         expect(get("supplier",external)).toBe("0.00");
         expect(get("supplier",w.partnerSupplierId)).toBe("-100.00");

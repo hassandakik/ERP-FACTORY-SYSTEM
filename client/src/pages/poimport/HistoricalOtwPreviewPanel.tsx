@@ -84,7 +84,7 @@ export function HistoricalOtwPreviewPanel(props:{companyId:number;erpCompanyId:n
       <div className="overflow-x-auto"><Table><TableHeader><TableRow>{["Container","Original PO IDs","Original capitalization","Landed cost","Stock mapping","Review"].map(s=><TableHead key={s}>{s}</TableHead>)}</TableRow></TableHeader>
         <TableBody>{preview.data.rows.map(row=><TableRow key={row.containerId}>
           <TableCell>{row.containerNumber??row.containerId}</TableCell><TableCell>{row.originalPoIds.join(", ")}</TableCell>
-          <TableCell>{row.capitalization?row.capitalization.mode+" / #"+row.capitalization.purchaseVoucherId:row.periodicEvidence?`Periodic voucher #${row.periodicEvidence.purchaseVoucherId}; supplier ${row.periodicEvidence.supplierCredit}; freight ${row.periodicEvidence.freightCredit} (held)`:"Unresolved"}</TableCell>
+          <TableCell>{row.capitalization?row.capitalization.mode+" / #"+row.capitalization.purchaseVoucherId:row.periodicEvidence?`Periodic voucher #${row.periodicEvidence.purchaseVoucherId}; supplier ${row.periodicEvidence.supplierCredit}; freight ${row.periodicEvidence.freightCredit} (periodic rehearsal)`:"Unresolved"}</TableCell>
           <TableCell>{row.cost?.landed??"—"}</TableCell><TableCell>{row.stock.filter(s=>s.propertiesStockItemId===null).length} new / {row.stock.length} original lines</TableCell>
           <TableCell>{row.heldReasons.length?row.heldReasons.join("; "):"Eligible for isolated rehearsal only"}</TableCell>
         </TableRow>)}</TableBody></Table></div>

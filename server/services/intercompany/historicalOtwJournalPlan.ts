@@ -8,11 +8,15 @@ import type { ErpVoucherLine } from "../accounting/erpVoucherPosting";
 export function historicalOtwJournalPlan(input: {
   cost: string; erpClearingId: number; propertiesClearingId: number; gitId: number; propertiesSupplierId: number;
   purchaseId: number; receivableId: number; salesId: number; cogsId: number;
+  /** Omit for existing GIT-backed purchases. Periodic books retain Purchases. */
+  destinationPeriodicPurchaseId?: number;
 }) {
   const amount = exactAmount(input.cost);
   if (!amount.gt(0) || !amount.eq(amount.toDecimalPlaces(2))) throw new Error("Landed cost must be positive and cent-exact");
   const value = amount.toFixed(2);
+  const basisAccount = input.destinationPeriodicPurchaseId ?? input.gitId;
   const ids = [input.erpClearingId,input.propertiesClearingId,input.gitId,input.propertiesSupplierId,input.purchaseId,input.receivableId,input.salesId,input.cogsId];
+  if(input.destinationPeriodicPurchaseId !== undefined) ids.push(input.destinationPeriodicPurchaseId);
   if (ids.some((id)=>!Number.isSafeInteger(id)||id<=0)) throw new Error("Verified posting targets required");
   // Supplier IDs and ledger IDs occupy different namespaces.
   const ledgerIds = ids.filter((_,index)=>index!==3);
@@ -21,11 +25,13 @@ export function historicalOtwJournalPlan(input: {
     {ledgerAccountId:debit,debit:value,narration},{ledgerAccountId:credit,credit:value,narration},
   ];
   return {
-    // Keep the old purchase and its old GIT capitalization intact as evidence.
-    // A separate journal releases the old GIT once; the linked destination PO re-establishes it once.
-    erpRelease: pair(input.erpClearingId,input.gitId,"Reclassify original OTW capitalization; no stock receipt"),
+    // The original purchase voucher stays intact. Release exactly its existing
+    // basis and replace it on the same account; never manufacture GIT.
+    erpRelease: pair(input.erpClearingId,basisAccount,input.destinationPeriodicPurchaseId===undefined?
+      "Reclassify original OTW capitalization; no stock receipt":"Reclassify original periodic purchase; no stock receipt"),
     destinationPurchase: [
-      {ledgerAccountId:input.gitId,debit:value,narration:"Same goods in transit at original landed cost"},
+      {ledgerAccountId:basisAccount,debit:value,narration:input.destinationPeriodicPurchaseId===undefined?
+        "Same goods in transit at original landed cost":"Same periodic purchases at original landed cost"},
       {supplierId:input.propertiesSupplierId,credit:value,narration:"Properties at-cost resale payable"},
     ] as ErpVoucherLine[],
     // The external liability already moved in Phase 3. Use clearing, NOT supplier.
