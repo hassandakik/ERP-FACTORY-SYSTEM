@@ -8,6 +8,7 @@ import { capturePropertiesCutoverBaseline, previewPropertiesSupplierMappings } f
 
 import { previewSupplierCentralization } from "../../services/intercompany/supplierCentralizationService";
 import { readCentralizedSupplierHistory } from "../../services/intercompany/readCentralizedSupplierHistory";
+import { previewHistoricalOtwConversion } from "../../services/intercompany/historicalOtwConversionService";
 
 const id = z.number().int().positive().max(2147483647);
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -27,6 +28,17 @@ const mappingInput = {
 const transferPreviewInput = {
   query: emptyQuery,
   body: mappingInput.body.extend({ postingDate: date, reason: z.string().trim().min(10).max(1000) }).strict(),
+} satisfies RequestSchemas;
+
+const otwPreviewInput = {
+  query: emptyQuery,
+  body: transferPreviewInput.body.extend({
+    containerIds: z.array(id).min(1).max(100),
+    confirmations: z.array(z.strictObject({
+      containerId:id,cost:z.string().regex(/^\\d+(?:\\.\\d{1,2})?$/).max(24),
+      evidence:z.string().trim().min(8).max(2000),
+    })).max(100),
+  }).strict(),
 } satisfies RequestSchemas;
 
 function actor(req: Request) {
@@ -89,5 +101,13 @@ export function registerPropertiesCutoverAuditRoutes(app: Express) {
     } catch (error) {
       return sendError(res, error);
     }
+  });
+  app.post("/api/intercompany-container-trading/historical-otw-preview",requireAuth,requireRole("Developer"),validateRequest(otwPreviewInput),async(req,res)=>{
+    try{
+      const input=otwPreviewInput.body.parse(req.body);
+      const result=await previewHistoricalOtwConversion({...actor(req),...input});
+      res.set("Cache-Control","no-store");
+      return res.json(result);
+    }catch(error){return sendError(res,error);}
   });
 }

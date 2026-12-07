@@ -57,6 +57,7 @@ export async function lockAndReleaseCancelledTrade(
     rejectEdit("Trade changed or is no longer active; refresh before cancellation", "IC_CANCEL_STALE");
   }
   const data = await loadTradeTx(tx, input.tradeId, false);
+  if (data.originKind === "historical-po") rejectEdit("Historical PO cancellation requires coordinated migration reconciliation", "IC_HISTORICAL_LIFECYCLE_HELD");
   requireUnreceived(data);
   const [received] = await tx
     .select({ id: intercompanyDestinationReceipts.id })

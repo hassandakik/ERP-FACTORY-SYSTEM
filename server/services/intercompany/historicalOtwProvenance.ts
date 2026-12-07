@@ -1,0 +1,25 @@
+import { eq } from "drizzle-orm";
+import { intercompanyImportBatches,intercompanyImportBatchContainers,intercompanyAuditEvents } from "@shared/schema";
+import type { DbTransaction } from "../../db";
+import { auditDigest } from "./cutoverAuditCore";
+
+export const HISTORICAL_OTW_EVENT="properties-historical-otw-converted";
+export const historicalOtwKey=(containerId:number)=>"properties-historical-otw:v1:"+containerId;
+
+export async function isHistoricalOtwTradeTx(tx:DbTransaction,tradeId:number){
+  const [origin]=await tx.select({kind:intercompanyImportBatches.originKind}).from(intercompanyImportBatchContainers)
+    .innerJoin(intercompanyImportBatches,eq(intercompanyImportBatches.id,intercompanyImportBatchContainers.batchId))
+    .where(eq(intercompanyImportBatchContainers.tradeId,tradeId));
+  return origin?.kind==="historical-po";
+}
+export async function verifyHistoricalOtwManifestTx(tx:DbTransaction,input:{tradeId:number;containerId:number;sourceCompanyId:number;sourcePoId:number;destinationPoId:number;manifestDigest:string;landedCost:string|null;lineIds:number[]}){
+  const [event]=await tx.select().from(intercompanyAuditEvents).where(eq(intercompanyAuditEvents.eventKey,historicalOtwKey(input.containerId)));
+  if(!event||event.eventType!==HISTORICAL_OTW_EVENT||event.sourceCompanyId!==input.sourceCompanyId||event.sourceReference!==String(input.tradeId))throw new Error("Historical conversion evidence missing");
+  const payload=event.payload as {manifestDigest?:string;tradeId?:number;noNewExternalLiability?:boolean;technicalProfitNetting?:boolean;manifest?:{container?:{id?:number};sourcePoId?:number;destinationPoId?:number;confirmedLandedCost?:string;lineLinks?:Array<{originalPoLineId:number}>}};
+  const m=payload.manifest;
+  if(!m||payload.tradeId!==input.tradeId||payload.noNewExternalLiability!==true||payload.technicalProfitNetting!==true||
+      payload.manifestDigest!==input.manifestDigest||auditDigest(m)!==input.manifestDigest||m.container?.id!==input.containerId||
+      m.sourcePoId!==input.sourcePoId||m.destinationPoId!==input.destinationPoId||m.confirmedLandedCost!==input.landedCost||
+      !Array.isArray(m.lineLinks)||m.lineLinks.map(l=>l.originalPoLineId).sort((a,b)=>a-b).join(",")!==[...input.lineIds].sort((a,b)=>a-b).join(","))throw new Error("Historical conversion evidence failed integrity checks");
+  return true;
+}

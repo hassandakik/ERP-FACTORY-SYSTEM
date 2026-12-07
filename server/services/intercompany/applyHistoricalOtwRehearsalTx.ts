@@ -17,8 +17,7 @@ import { assertPhase5MirroredLines } from "./linkedLineGuard";
 import { collectCutoverCompanyControls } from "./collectCutoverCompanyControls";
 import { assertHistoricalOtwControls } from "./historicalOtwPostChecks";
 
-export const HISTORICAL_OTW_EVENT="properties-historical-otw-converted";
-export const historicalOtwKey=(containerId:number)=>"properties-historical-otw:v1:"+containerId;
+import { HISTORICAL_OTW_EVENT,historicalOtwKey } from "./historicalOtwProvenance";
 export async function previouslyConvertedContainerIds(tx:DbTransaction,ids:number[]){
   if(!ids.length)return [];
   const rows=await tx.select({eventKey:intercompanyAuditEvents.eventKey}).from(intercompanyAuditEvents)
@@ -42,7 +41,8 @@ async function sourceStockIds(tx:DbTransaction,row:ReadyRow,properties:number,cr
       id=newItem.id;created.set(a.erpStockItemId,id);
     }
     const [item]=await tx.select().from(stockItems).where(and(eq(stockItems.id,id),eq(stockItems.companyId,properties))).for("update");
-    if(!item||!item.active||item.deletedAt||item.name!==a.name||item.uom!==a.uom)throw new Error("Properties stock identity changed or requires exact metadata mapping");
+    const norm=(v:string)=>v.normalize("NFKC").trim().replace(/\s+/g," ").toLowerCase();
+    if(!item||!item.active||item.deletedAt||norm(item.name)!==norm(a.name)||norm(item.uom)!==norm(a.uom))throw new Error("Properties stock identity changed or requires exact metadata mapping");
     out.set(a.originalPoLineId,id);
   }
   return out;

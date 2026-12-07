@@ -27,6 +27,7 @@ import {
 } from "../security/companyRequestRuntimeContext";
 import { cents, fullPoCost, requireCostEqual } from "./tradeRevisionMath";
 import { isPrivilegedRole } from "../../lib/privilegedRoles";
+import { isHistoricalOtwTradeTx,verifyHistoricalOtwManifestTx } from "./historicalOtwProvenance";
 
 export class IntercompanyEditError extends Error {
   constructor(
@@ -75,6 +76,7 @@ export type TradeData = {
   links: (typeof intercompanyTradeLineLinks.$inferSelect)[];
   imported: typeof intercompanyImportBatchContainers.$inferSelect;
   received: typeof intercompanyDestinationReceipts.$inferSelect | null;
+  originKind: "excel" | "historical-po";
 };
 
 export const postingDay = (value: string) => {
@@ -160,6 +162,9 @@ export async function loadTradeTx(tx: DbTransaction, tradeId: number, lock = tru
     // clearing pair, not a fresh external invoice. Ordinary mutation/reversal
     // paths must not assume a pristine workbook import.
     if (lock) rejectEdit("Historical PO conversion requires its dedicated lifecycle reconciliation", "IC_HISTORICAL_LIFECYCLE_HELD");
+    await verifyHistoricalOtwManifestTx(tx,{tradeId:trade.id,containerId:physical.id,sourceCompanyId:trade.sourceCompanyId,
+      sourcePoId:trade.originalSupplierPoId!,destinationPoId:dest.id,manifestDigest:batch.fileSha256,
+      landedCost:imported.confirmedLandedCost,lineIds:links.map(l=>l.destinationLineId)});
   } else if (batch.originKind !== "excel" || links.some((l) => l.originalExcelRow === null || l.originalPoLineId !== null)) {
     rejectEdit("Trade line provenance is inconsistent");
   }
@@ -215,6 +220,7 @@ export async function loadTradeTx(tx: DbTransaction, tradeId: number, lock = tru
     links,
     imported,
     received: received ?? null,
+    originKind: batch.originKind === "historical-po" ? "historical-po" : "excel",
   };
 }
 
@@ -223,6 +229,7 @@ export async function loadTradeTx(tx: DbTransaction, tradeId: number, lock = tru
  * retain their historical accounting until an explicit reviewed restatement.
  */
 export async function isNettedIntercompanyTradeTx(tx: DbTransaction, tradeId: number): Promise<boolean> {
+  if (await isHistoricalOtwTradeTx(tx, tradeId)) return true;
   const [event] = await tx
     .select({ payload: intercompanyAuditEvents.payload })
     .from(intercompanyAuditEvents)

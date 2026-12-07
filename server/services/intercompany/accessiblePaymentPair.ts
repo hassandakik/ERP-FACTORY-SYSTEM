@@ -1,3 +1,4 @@
+import { isHistoricalOtwTradeTx } from "./historicalOtwProvenance";
 // Extracted from ./paymentSync.ts to keep that module under the source-size cap.
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import {
@@ -240,6 +241,7 @@ export async function checkChosenPos(tx: DbTransaction, pair: Policy, choices: M
         409
       );
     }
+    if (await isHistoricalOtwTradeTx(tx, trade.id)) rejectEdit("Historical PO payment allocation is held until migration clearing is reconciled", "IC_HISTORICAL_LIFECYCLE_HELD");
     if (trade.version !== choice.expectedVersion)
       rejectEdit("PO changed; refresh allocation before confirmation", "IC_PAYMENT_PO_STALE");
     const [posted] = await tx
