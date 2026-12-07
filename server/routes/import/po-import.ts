@@ -153,7 +153,10 @@ export function registerPoImportRoutes(app: Express) {
           if (!stockItem && item.itemName && !factoryTripCheck.identity) {
             stockItem = freshStockItems.find((si) => si.name === item.itemName);
           }
-          if (factoryTripCheck.identity && !stockItem) {
+          const pinnedFactoryItem = factoryTripCheck.identity ? factoryTripCheck.resolvedItems.find(
+            row => containerPreview.items[row.index]?.barcode === item.barcode
+          ) : undefined;
+          if (factoryTripCheck.identity && (!stockItem || stockItem.deletedAt || stockItem.id !== pinnedFactoryItem?.stockItemId)) {
             throw new FactoryTripPoReceiptError(
               "FD_PO_ARTICLE_CHANGED",
               "ERP article alias changed during import. Purchase may have partially posted; reconcile the pending receipt instead of retrying."

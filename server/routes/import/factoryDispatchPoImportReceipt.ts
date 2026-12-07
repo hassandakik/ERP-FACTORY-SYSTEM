@@ -16,6 +16,7 @@ import { getAccessibleCompanyIds } from "../../security/companyAccessBoundary";
 import { withinTrustedPair } from "../../services/intercompany/getTradingSetup";
 import type { FactoryTripPoIdentity } from "./factoryDispatchPoImportGuard";
 import type { PoImportPreviewContainer } from "./po-import-preview";
+import type { VerifiedFactoryImportManifest } from "./verifiedFactoryImportManifest";
 
 export class FactoryTripPoReceiptError extends Error {
   constructor(readonly code: string, message: string, readonly status = 409) {
@@ -23,7 +24,7 @@ export class FactoryTripPoReceiptError extends Error {
     this.name = "FactoryTripPoReceiptError";
   }
 }
-export type VerifiedFactoryExport={exportId:number;exportFingerprint:string;sourceFingerprint:string};
+export type VerifiedFactoryExport={exportId:number;exportFingerprint:string;sourceFingerprint:string;manifest:VerifiedFactoryImportManifest};
 export interface FactoryTripPoReceiptScope {
   companyId: number;
   supplierId: number;
@@ -129,6 +130,15 @@ export async function reserveFactoryTripPoReceipt(
 }
 async function reserveFactoryTripPoReceiptInner(scope:FactoryTripPoReceiptScope,payloadFingerprint:string,verified?:VerifiedFactoryExport):Promise<number>{
   await schemaReady();
+  if (verified) {
+    const [guard] = resultRows(await db.execute(sql`
+      SELECT EXISTS(SELECT 1 FROM pg_trigger
+       WHERE tgrelid=to_regclass('public.factory_dispatch_erp_po_receipts')
+         AND tgname='properties_factory_manifest_guard' AND tgenabled IN ('O','A')) AS ready
+    `));
+    if (guard?.ready !== true) throw new FactoryTripPoReceiptError(
+      "FD_PO_VERIFIED_MANIFEST_SQL_PENDING", "Verified Factory import reconciliation migration is required before importing.", 503);
+  }
   const already = await inspectFactoryTripPoReceipt(scope.companyId, scope.identity);
   if (already) {
     throw new FactoryTripPoReceiptError("FD_PO_DUPLICATE",
@@ -155,14 +165,14 @@ async function reserveFactoryTripPoReceiptInner(scope:FactoryTripPoReceiptScope,
     INSERT INTO factory_dispatch_erp_po_receipts
       (erp_company_id,factory_company_id,factory_order_id,factory_dispatch_id,
        po_number,container_number,supplier_id,supplier_code,file_hash,
-       payload_fingerprint,invoice_total,file_name,status,created_by_user_id${verified?sql`,verified_export_id,verified_export_fingerprint,verified_source_fingerprint`:sql``})
+       payload_fingerprint,invoice_total,file_name,status,created_by_user_id${verified?sql`,verified_export_id,verified_export_fingerprint,verified_source_fingerprint,verified_import_manifest`:sql``})
     VALUES (
       ${scope.companyId},${scope.identity.factoryCompanyId},
       ${scope.identity.factoryOrderId},${scope.identity.factoryDispatchId},
       ${scope.identity.poNumber},${scope.identity.containerNumber},
       ${scope.supplierId},${scope.supplierCode},${scope.fileHash},
       ${payloadFingerprint},${scope.amount},${scope.fileName},
-      'PENDING_REVIEW',${scope.userId}${verified?sql`,${verified.exportId},${verified.exportFingerprint},${verified.sourceFingerprint}`:sql``}
+      'PENDING_REVIEW',${scope.userId}${verified?sql`,${verified.exportId},${verified.exportFingerprint},${verified.sourceFingerprint},${JSON.stringify(verified.manifest)}::jsonb`:sql``}
     )
     ON CONFLICT DO NOTHING
     RETURNING id

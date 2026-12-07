@@ -9,6 +9,7 @@ import { toMoney } from "../../lib/money";
 import type { FactoryTripPoIdentity } from "./factoryDispatchPoImportGuard";
 import type { PoImportPreviewContainer } from "./po-import-preview";
 import { PropertiesPurchasingRequired } from "../../services/intercompany/propertiesPurchasingPolicy";
+import { pinVerifiedFactoryImportLines, type VerifiedFactoryImportManifest } from "./verifiedFactoryImportManifest";
 
 /** The ordinary importer only proves that the FD strings are well formed.
  * Once enrolled, require the actual immutable Factory export, live posted
@@ -19,6 +20,7 @@ export async function assertVerifiedFactoryOriginForEnrollment(input:{
   erpCompanyId:number;userId:string;username:string;identity:FactoryTripPoIdentity;
   supplier:{companyId:number;code:string};container:PoImportPreviewContainer;
   freightPaidBy:string;freightParentAccountId:number|null;
+  resolvedItems:readonly {index:number;stockItemId:number}[];
 }){
   const fail=()=>{throw new PropertiesPurchasingRequired("Factory receipt exception requires the original posted Factory export, exact invoice, a local ERP supplier and verified access to the exporting Factory.");};
   const {identity,container,supplier}=input;
@@ -54,6 +56,16 @@ export async function assertVerifiedFactoryOriginForEnrollment(input:{
       articles.delete(line.barcode);
     }
     if(articles.size||TRIP_PO_CHARGE_KEYS.some(key=>!toMoney(container.charges[key]??0).toDecimalPlaces(2).eq(toMoney(exact.charges[key])))||!toMoney(container.charges.otherCharges??0).isZero())return fail();
-    return {exportId:prior.id,exportFingerprint:prior.exportFingerprint,sourceFingerprint:prior.sourceFingerprint};
+    const lines = pinVerifiedFactoryImportLines(exact.rows.map(row => ({
+      articleCode: row.Item_Barcode, quantity: row.Quantity,
+      rate: toMoney(row.Rate).toFixed(2),
+      lineTotal: toMoney(row.Rate).times(row.Quantity).toFixed(2),
+    })), container.items, input.resolvedItems);
+    if (!lines) return fail();
+    const manifest: VerifiedFactoryImportManifest = {
+      version: 1, lines, goodsTotal: exact.erpGoodsTotal, chargesTotal: exact.erpChargesTotal,
+      invoiceTotal: exact.erpSupplierInvoiceTotal, charges: exact.charges,
+    };
+    return {exportId:prior.id,exportFingerprint:prior.exportFingerprint,sourceFingerprint:prior.sourceFingerprint,manifest};
   },{isolationLevel:"repeatable read",accessMode:"read only"}));
 }

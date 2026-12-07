@@ -75,7 +75,7 @@ export async function poImportStep({ req, res }: { req: Request; res: Response }
     if(!factoryTripCheck.identity||!supplier||!req.session.userId)throw new PropertiesPurchasingRequired();
     verifiedFactoryExport=await assertVerifiedFactoryOriginForEnrollment({erpCompanyId:currentCompanyId,userId:req.session.userId,
       username:req.session.username??"unknown",identity:factoryTripCheck.identity,supplier,container:containerPreview,
-      freightPaidBy:resolvedFreightPaidBy,freightParentAccountId:resolvedFreightParentAccountId});
+      freightPaidBy:resolvedFreightPaidBy,freightParentAccountId:resolvedFreightParentAccountId,resolvedItems:factoryTripCheck.resolvedItems});
   }
 
   // Historical ZMW is converted once before container, subsidiary voucher,
