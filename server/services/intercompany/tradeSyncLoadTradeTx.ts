@@ -5,6 +5,7 @@ import {
   intercompanyAuditEvents,
   intercompanyDestinationReceipts,
   intercompanyImportBatchContainers,
+  intercompanyImportBatches,
   intercompanyRelationshipPolicies,
   intercompanyTradeLineLinks,
   intercompanyTrades,
@@ -151,6 +152,17 @@ export async function loadTradeTx(tx: DbTransaction, tradeId: number, lock = tru
     tx.select().from(intercompanyDestinationReceipts).where(eq(intercompanyDestinationReceipts.tradeId, trade.id)),
   ]);
   if (!physical || !policy || !dest || !imported || !sourceLinks.length) rejectEdit("Trade documents are incomplete");
+  const [batch] = await tx.select().from(intercompanyImportBatches).where(eq(intercompanyImportBatches.id, imported.batchId));
+  if (!batch) rejectEdit("Trade provenance is missing");
+  if (batch.originKind === "historical-po") {
+    if (links.some((l) => l.originalExcelRow !== null || l.originalPoLineId !== l.destinationLineId)) rejectEdit("Historical PO line provenance is inconsistent");
+    // The original supplier liability was transferred through a migration
+    // clearing pair, not a fresh external invoice. Ordinary mutation/reversal
+    // paths must not assume a pristine workbook import.
+    if (lock) rejectEdit("Historical PO conversion requires its dedicated lifecycle reconciliation", "IC_HISTORICAL_LIFECYCLE_HELD");
+  } else if (batch.originKind !== "excel" || links.some((l) => l.originalExcelRow === null || l.originalPoLineId !== null)) {
+    rejectEdit("Trade line provenance is inconsistent");
+  }
   if (
     physical.companyId !== trade.sourceCompanyId ||
     dest.companyId !== trade.destinationCompanyId ||

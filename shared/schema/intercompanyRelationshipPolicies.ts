@@ -3,6 +3,7 @@ import { sql } from "drizzle-orm";
 import {
   bigserial,
   boolean,
+  check,
   date,
   decimal,
   index,
@@ -70,6 +71,7 @@ export const intercompanyImportBatches = pgTable(
       .notNull()
       .references(() => companies.id, { onDelete: "restrict" }),
     fileName: text("file_name").notNull(),
+    originKind: text("origin_kind").notNull().default("excel"),
     fileSha256: varchar("file_sha256", { length: 64 }).notNull(),
     requestFingerprint: varchar("request_fingerprint", { length: 64 }).notNull(),
     state: varchar("state", { length: 20 }).notNull().default("pending"),
@@ -79,6 +81,7 @@ export const intercompanyImportBatches = pgTable(
   },
   (t) => ({
     uniqueSourceFile: uniqueIndex("intercompany_import_source_file_unique").on(t.sourceCompanyId, t.fileSha256),
+    originCheck: check("ic_import_origin_kind_check", sql`${t.originKind} in (\'excel\', \'historical-po\')`),
   })
 );
 
@@ -216,12 +219,15 @@ export const intercompanyTradeLineLinks = pgTable(
       .notNull()
       .unique()
       .references(() => poLineItems.id, { onDelete: "restrict" }),
-    originalExcelRow: integer("original_excel_row").notNull(),
+    originalExcelRow: integer("original_excel_row"),
+    originalPoLineId: integer("original_po_line_id"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => ({
     tradeIdx: index("ic_trade_line_trade_idx").on(t.tradeId),
     uniqueRow: uniqueIndex("ic_trade_line_excel_row_unique").on(t.tradeId, t.originalExcelRow),
+    originCheck: check("ic_trade_line_origin_check", sql`(${t.originalExcelRow} is null) <> (${t.originalPoLineId} is null)`),
+    historicalLineCheck: check("ic_trade_line_original_po_check", sql`${t.originalPoLineId} is null or ${t.originalPoLineId} = ${t.destinationLineId}`),
   })
 );
 

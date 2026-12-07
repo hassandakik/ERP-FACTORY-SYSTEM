@@ -3824,6 +3824,7 @@ column	public.intercompany_import_batches.created_by	{"type":"character varying"
 column	public.intercompany_import_batches.file_name	{"type":"text","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.intercompany_import_batches.file_sha256	{"type":"character varying(64)","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.intercompany_import_batches.id	{"type":"integer","notNull":true,"default":"nextval('intercompany_import_batches_id_seq'::regclass)","identity":null,"generated":null,"collation":null,"comment":null}
+column	public.intercompany_import_batches.origin_kind	{"type":"text","notNull":true,"default":"'excel'::text","identity":null,"generated":null,"collation":null,"comment":null}
 column	public.intercompany_import_batches.request_fingerprint	{"type":"character varying(64)","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.intercompany_import_batches.source_company_id	{"type":"integer","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.intercompany_import_batches.state	{"type":"character varying(20)","notNull":true,"default":"'pending'::character varying","identity":null,"generated":null,"collation":null,"comment":null}
@@ -3978,7 +3979,8 @@ column	public.intercompany_trade_cancellations.trade_id	{"type":"integer","notNu
 column	public.intercompany_trade_line_links.created_at	{"type":"timestamp with time zone","notNull":true,"default":"now()","identity":null,"generated":null,"collation":null,"comment":null}
 column	public.intercompany_trade_line_links.destination_line_id	{"type":"integer","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.intercompany_trade_line_links.id	{"type":"bigint","notNull":true,"default":"nextval('intercompany_trade_line_links_id_seq'::regclass)","identity":null,"generated":null,"collation":null,"comment":null}
-column	public.intercompany_trade_line_links.original_excel_row	{"type":"integer","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.intercompany_trade_line_links.original_excel_row	{"type":"integer","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.intercompany_trade_line_links.original_po_line_id	{"type":"integer","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.intercompany_trade_line_links.source_line_id	{"type":"integer","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.intercompany_trade_line_links.trade_id	{"type":"integer","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.intercompany_trade_revisions.actor_user_id	{"type":"character varying","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
@@ -7269,6 +7271,7 @@ constraint	public.intercompany_import_batch_containers.intercompany_import_batch
 constraint	public.intercompany_import_batch_containers.intercompany_import_batch_containers_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
 constraint	public.intercompany_import_batch_containers.intercompany_import_batch_containers_trade_id_fkey	{"type":"f","def":"FOREIGN KEY (trade_id) REFERENCES intercompany_trades(id) ON DELETE RESTRICT","validated":true}
 constraint	public.intercompany_import_batch_containers.intercompany_import_confirmed_charge_evidence	{"type":"c","def":"CHECK (NOT charges_confirmed OR charge_evidence_reference IS NOT NULL AND length(btrim(charge_evidence_reference)) >= 3)","validated":true}
+constraint	public.intercompany_import_batches.ic_import_origin_kind_check	{"type":"c","def":"CHECK (origin_kind = ANY (ARRAY['excel'::text, 'historical-po'::text]))","validated":true}
 constraint	public.intercompany_import_batches.intercompany_import_batches_created_by_fkey	{"type":"f","def":"FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE RESTRICT","validated":true}
 constraint	public.intercompany_import_batches.intercompany_import_batches_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
 constraint	public.intercompany_import_batches.intercompany_import_batches_source_company_id_fkey	{"type":"f","def":"FOREIGN KEY (source_company_id) REFERENCES companies(id) ON DELETE RESTRICT","validated":true}
@@ -7384,6 +7387,8 @@ constraint	public.intercompany_trade_cancellations.intercompany_trade_cancellati
 constraint	public.intercompany_trade_cancellations.intercompany_trade_cancellations_trade_id_key	{"type":"u","def":"UNIQUE (trade_id)","validated":true}
 constraint	public.intercompany_trade_line_links.ic_trade_line_excel_row_unique	{"type":"u","def":"UNIQUE (trade_id, original_excel_row)","validated":true}
 constraint	public.intercompany_trade_line_links.ic_trade_line_not_same	{"type":"c","def":"CHECK (source_line_id <> destination_line_id)","validated":true}
+constraint	public.intercompany_trade_line_links.ic_trade_line_origin_check	{"type":"c","def":"CHECK ((original_excel_row IS NULL) <> (original_po_line_id IS NULL))","validated":true}
+constraint	public.intercompany_trade_line_links.ic_trade_line_original_po_check	{"type":"c","def":"CHECK (original_po_line_id IS NULL OR original_po_line_id = destination_line_id)","validated":true}
 constraint	public.intercompany_trade_line_links.intercompany_trade_line_links_destination_line_id_fkey	{"type":"f","def":"FOREIGN KEY (destination_line_id) REFERENCES po_line_items(id) ON DELETE RESTRICT","validated":true}
 constraint	public.intercompany_trade_line_links.intercompany_trade_line_links_destination_line_id_key	{"type":"u","def":"UNIQUE (destination_line_id)","validated":true}
 constraint	public.intercompany_trade_line_links.intercompany_trade_line_links_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
