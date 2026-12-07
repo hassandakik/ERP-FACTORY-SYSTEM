@@ -215,7 +215,7 @@ describe("Account statement actions", () => {
         sendOnReceipt: true,
         sendOnJournal: false,
       });
-      a.post("/api/accounts/7/send-statement-whatsapp", { sent: true });
+      a.post("/api/accounts/7/send-statement-whatsapp", { success: true, deliveryStatus: "accepted" });
     });
     await page.user.click(await screen.findByTestId("button-wa-send"));
     await waitFor(() =>
@@ -223,7 +223,7 @@ describe("Account statement actions", () => {
         { accountType: "customer", startDate: null, endDate: null },
       ])
     );
-    expect(await screen.findByText("Statement sent to WhatsApp")).toBeInTheDocument();
+    expect(await screen.findByText("Statement queued by WhatsApp")).toBeInTheDocument();
   });
 
   it("lets a view-only user read the statement but not delete vouchers", async () => {
