@@ -1,9 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  sendAccountStatementPdfExact, readAccountStatementWhatsAppReceipt, type StatementDeliveryTransport,
+  sendAccountStatementPdfExact,
+  readAccountStatementWhatsAppReceipt,
+  type StatementDeliveryTransport,
 } from "../server/services/accountStatementWhatsAppDelivery";
 const transport = {
-  state: vi.fn(), upload: vi.fn(), host: vi.fn(() => "https://media.greenapi.com"),
+  state: vi.fn(),
+  upload: vi.fn(),
+  host: vi.fn(() => "https://media.greenapi.com"),
   rejected: vi.fn((body: string) => body === "failed to upload file"),
   baseUrl: vi.fn(() => "https://api.greenapi.com/test"),
 };
@@ -14,10 +18,18 @@ const fakeTransport = {
   isExplicitGreenApiUploadRejection: transport.rejected,
   baseUrl: transport.baseUrl,
 } as unknown as StatementDeliveryTransport;
-const settings = { instanceId: "1234567890", apiToken: "test-token", enabled: true, monthlyAutoSend: false, dailyAutoSend: false, dailyRecipientId: null };
+const settings = {
+  instanceId: "1234567890",
+  apiToken: "test-token",
+  enabled: true,
+  monthlyAutoSend: false,
+  dailyAutoSend: false,
+  dailyRecipientId: null,
+};
 const chatId = "243810000111@c.us";
 const messageId = "3EB0C767D097B7C7C030";
-const send = () => sendAccountStatementPdfExact(settings, chatId, Buffer.from("%PDF-test"), "statement.pdf", "Statement", fakeTransport);
+const send = () =>
+  sendAccountStatementPdfExact(settings, chatId, Buffer.from("%PDF-test"), "statement.pdf", "Statement", fakeTransport);
 beforeEach(() => {
   vi.clearAllMocks();
   transport.state.mockResolvedValue("authorized");
@@ -49,8 +61,16 @@ describe("manual statement delivery", () => {
     expect(transport.upload).toHaveBeenCalledTimes(2);
   });
   it("checks only the exact original document and recipient", async () => {
-    const receipt = { type: "outgoing", typeMessage: "documentMessage", idMessage: messageId, chatId, sendByApi: true, statusMessage: "delivered" };
-    const fetch = vi.fn()
+    const receipt = {
+      type: "outgoing",
+      typeMessage: "documentMessage",
+      idMessage: messageId,
+      chatId,
+      sendByApi: true,
+      statusMessage: "delivered",
+    };
+    const fetch = vi
+      .fn()
       .mockResolvedValueOnce(new Response(JSON.stringify(receipt)))
       .mockResolvedValueOnce(new Response(JSON.stringify({ ...receipt, chatId: "99999999999@c.us" })))
       .mockResolvedValueOnce(new Response(JSON.stringify({ ...receipt, statusMessage: "failed" })))

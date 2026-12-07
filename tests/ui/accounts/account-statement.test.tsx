@@ -190,9 +190,11 @@ describe("Account statement actions", () => {
     await page.user.type(within(dialog).getByPlaceholderText("Search name or phone number..."), "Employee saved");
     await page.user.click(await within(dialog).findByRole("button", { name: /Employee saved name/ }));
     await page.user.click(within(dialog).getByRole("button", { name: "Save Rule" }));
-    await waitFor(() => expect(page.sent("PUT", "/api/accounts/7/whatsapp-rule")).toEqual([
-      expect.objectContaining({ accountType: "customer", enabled: true, whatsappChatId: "123456789012345@lid" }),
-    ]));
+    await waitFor(() =>
+      expect(page.sent("PUT", "/api/accounts/7/whatsapp-rule")).toEqual([
+        expect.objectContaining({ accountType: "customer", enabled: true, whatsappChatId: "123456789012345@lid" }),
+      ])
+    );
   });
 
   it("allows a deliberate phone-number selection even when the directory is empty", async () => {
@@ -215,9 +217,11 @@ describe("Account statement actions", () => {
     await page.user.click(within(dialog).getByRole("button", { name: "Use +243812345678" }));
     expect(within(dialog).getByText(/Selected: \+243812345678/)).toBeInTheDocument();
     await page.user.click(save);
-    await waitFor(() => expect(page.sent("PUT", "/api/accounts/7/whatsapp-rule")).toEqual([
-      expect.objectContaining({ accountType: "customer", enabled: true, whatsappChatId: "243812345678@c.us" }),
-    ]));
+    await waitFor(() =>
+      expect(page.sent("PUT", "/api/accounts/7/whatsapp-rule")).toEqual([
+        expect.objectContaining({ accountType: "customer", enabled: true, whatsappChatId: "243812345678@c.us" }),
+      ])
+    );
   });
 
   it("sends the statement to WhatsApp when a rule is enabled", async () => {

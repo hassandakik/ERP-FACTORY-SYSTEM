@@ -41,7 +41,11 @@ const cents = (n: number) => Math.round((n + Number.EPSILON) * 100);
 const money = (n: number) => cents(n) / 100;
 const total = (rows: PositionExportAccount[]) => rows.reduce((s, row) => s + cents(row.value), 0) / 100;
 
-function groupAccounts(accounts: PositionExportAccount[], layout: readonly PositionExportLayoutNode[], reported: number) {
+function groupAccounts(
+  accounts: PositionExportAccount[],
+  layout: readonly PositionExportLayoutNode[],
+  reported: number
+) {
   const nodes = new Map(layout.map((n) => [n.key, n]));
   const groups = new Map<string, Group>();
   for (const row of accounts) {
@@ -58,8 +62,10 @@ function groupAccounts(accounts: PositionExportAccount[], layout: readonly Posit
   }
   const ordered = [...groups.values()];
   for (const group of ordered) {
-    if (group.rank != null) group.rows.sort((a, b) =>
-      (nodes.get("ledger:" + a.id)?.order ?? 10000) - (nodes.get("ledger:" + b.id)?.order ?? 10000));
+    if (group.rank != null)
+      group.rows.sort(
+        (a, b) => (nodes.get("ledger:" + a.id)?.order ?? 10000) - (nodes.get("ledger:" + b.id)?.order ?? 10000)
+      );
   }
   ordered.sort((a, b) => {
     if (a.rank != null && b.rank != null) return a.rank - b.rank;
@@ -69,12 +75,22 @@ function groupAccounts(accounts: PositionExportAccount[], layout: readonly Posit
   });
   // Preserve the reported total without disguising any source discrepancy as a real account.
   const difference = money(reported - total(accounts));
-  if (difference !== 0) ordered.push({
-    name: "Source reconciliation (not an account)",
-    rows: [{ name: "Reported total less listed balances", code: "REPORT_DIFFERENCE", category: "Source reconciliation", value: difference }],
-    id: 0,
+  if (difference !== 0)
+    ordered.push({
+      name: "Source reconciliation (not an account)",
+      rows: [
+        {
+          name: "Reported total less listed balances",
+          code: "REPORT_DIFFERENCE",
+          category: "Source reconciliation",
+          value: difference,
+        },
+      ],
+      id: 0,
+    });
+  ordered.forEach((group, index) => {
+    group.id = index + 1;
   });
-  ordered.forEach((group, index) => { group.id = index + 1; });
   return { groups: ordered, difference };
 }
 
@@ -102,34 +118,78 @@ function amount(cell: ExcelJS.Cell, value: number | ExcelJS.CellFormulaValue, co
 }
 
 function summaryFormula(table: string, group?: number) {
-  return 'ROUND(SUMIFS(' + table + '[Balance USD],' + table + '[Include],"Yes",' + table + '[Account],"<>"' +
-    (group === undefined ? "" : "," + table + "[Group ID]," + group) + '),2)';
+  return (
+    "ROUND(SUMIFS(" +
+    table +
+    "[Balance USD]," +
+    table +
+    '[Include],"Yes",' +
+    table +
+    '[Account],"<>"' +
+    (group === undefined ? "" : "," + table + "[Group ID]," + group) +
+    "),2)"
+  );
 }
 
 function writeGroup(
-  ws: ExcelJS.Worksheet, row: number, start: number, labelEnd: number, valueCol: number,
-  group: Group, table: string, color: string, pale: string
+  ws: ExcelJS.Worksheet,
+  row: number,
+  start: number,
+  labelEnd: number,
+  valueCol: number,
+  group: Group,
+  table: string,
+  color: string,
+  pale: string
 ) {
   if (labelEnd > start) ws.mergeCells(row, start, row, labelEnd);
   const label = ws.getRow(row).getCell(start);
   label.value = group.name;
   style(label, color, pale, true);
-  amount(ws.getRow(row).getCell(valueCol), { formula: summaryFormula(table, group.id), result: total(group.rows) }, color, pale);
+  amount(
+    ws.getRow(row).getCell(valueCol),
+    { formula: summaryFormula(table, group.id), result: total(group.rows) },
+    color,
+    pale
+  );
 }
 
-function writeTable(ws: ExcelJS.Worksheet, startRow: number, startCol: number, groups: Group[], name: string, color: string, theme: NonNullable<ExcelJS.TableStyleProperties["theme"]>) {
-  const rows = groups.flatMap((group) => group.rows.map((a) => [
-    a.name, group.name, a.code || "",
-    (a.breakdown || []).filter((line) => line.native).map((line) => line.label + ": " + line.native).join("; ").slice(0, 32767),
-    money(a.value), "Yes", group.id,
-  ]));
+function writeTable(
+  ws: ExcelJS.Worksheet,
+  startRow: number,
+  startCol: number,
+  groups: Group[],
+  name: string,
+  color: string,
+  theme: NonNullable<ExcelJS.TableStyleProperties["theme"]>
+) {
+  const rows = groups.flatMap((group) =>
+    group.rows.map((a) => [
+      a.name,
+      group.name,
+      a.code || "",
+      (a.breakdown || [])
+        .filter((line) => line.native)
+        .map((line) => line.label + ": " + line.native)
+        .join("; ")
+        .slice(0, 32767),
+      money(a.value),
+      "Yes",
+      group.id,
+    ])
+  );
   // A blank table row keeps structured references valid even with no accounts.
   const tableRows = rows.length ? rows : [["", "", "", "", null, "Yes", null]];
   ws.addTable({
-    name, ref: ws.getRow(startRow).getCell(startCol).address, headerRow: true, totalsRow: false,
+    name,
+    ref: ws.getRow(startRow).getCell(startCol).address,
+    headerRow: true,
+    totalsRow: false,
     style: { theme, showRowStripes: true },
-    columns: ["Account", "Group", "Code", "Native detail", "Balance USD", "Include", "Group ID"].map((label) =>
-      ({ name: label, filterButton: label !== "Group ID" })),
+    columns: ["Account", "Group", "Code", "Native detail", "Balance USD", "Include", "Group ID"].map((label) => ({
+      name: label,
+      filterButton: label !== "Group ID",
+    })),
     rows: tableRows,
   });
   for (let i = 0; i < 7; i++) style(ws.getRow(startRow).getCell(startCol + i), "FFFFFFFF", color, true);
@@ -139,8 +199,12 @@ function writeTable(ws: ExcelJS.Worksheet, startRow: number, startCol: number, g
     row.getCell(startCol + 4).alignment = { horizontal: "right" };
     row.getCell(startCol + 3).alignment = { wrapText: true, vertical: "middle" };
     row.getCell(startCol + 5).dataValidation = {
-      type: "list", allowBlank: true, formulae: ['"Yes,No"'], showErrorMessage: true,
-      errorTitle: "Include account", error: "Choose Yes or No.",
+      type: "list",
+      allowBlank: true,
+      formulae: ['"Yes,No"'],
+      showErrorMessage: true,
+      errorTitle: "Include account",
+      error: "Choose Yes or No.",
     };
   }
 }
@@ -165,16 +229,30 @@ export function populateNetPositionWorkbook(wb: ExcelJS.Workbook, input: Positio
   const detail = wb.addWorksheet("Detailed", { views: [{ state: "frozen", ySplit: 3, showGridLines: false }] });
   overview.columns = [{ width: 48 }, { width: 22 }, { width: 4 }, { width: 48 }, { width: 22 }];
   detail.columns = [
-    { width: 34 }, { width: 26 }, { width: 17 }, { width: 25 }, { width: 20 }, { width: 12 }, { width: 10, hidden: true },
+    { width: 34 },
+    { width: 26 },
+    { width: 17 },
+    { width: 25 },
+    { width: 20 },
+    { width: 12 },
+    { width: 10, hidden: true },
     { width: 4 },
-    { width: 34 }, { width: 26 }, { width: 17 }, { width: 25 }, { width: 20 }, { width: 12 }, { width: 10, hidden: true },
+    { width: 34 },
+    { width: 26 },
+    { width: 17 },
+    { width: 25 },
+    { width: 20 },
+    { width: 12 },
+    { width: 10, hidden: true },
   ];
   banner(overview, 1, 1, 5, companyName + " — Net Position Overview", NAVY);
   banner(detail, 1, 1, 15, companyName + " — Net Position Detailed", NAVY);
   overview.mergeCells("A2:E2");
   overview.getRow(2).getCell(1).value = periodLabel;
   detail.mergeCells("A2:O2");
-  detail.getRow(2).getCell(1).value = periodLabel + " • Edit balances, clear account names, or choose No in Include. To remove one side only, delete its table rows, not whole worksheet rows.";
+  detail.getRow(2).getCell(1).value =
+    periodLabel +
+    " • Edit balances, clear account names, or choose No in Include. To remove one side only, delete its table rows, not whole worksheet rows.";
   banner(overview, 3, 1, 2, "WHAT WE HAVE", GREEN);
   banner(overview, 3, 4, 5, "WHAT WE OWE", RED);
   banner(detail, 3, 1, 6, "WHAT WE HAVE", GREEN);
@@ -188,8 +266,18 @@ export function populateNetPositionWorkbook(wb: ExcelJS.Workbook, input: Positio
   detail.mergeCells("I4:L4");
   detail.getRow(4).getCell(1).value = "Total Assets";
   detail.getRow(4).getCell(9).value = "Total Liabilities";
-  amount(detail.getRow(4).getCell(5), { formula: summaryFormula("NPAssets"), result: money(forUsTotal) }, GREEN, PALE_GREEN);
-  amount(detail.getRow(4).getCell(13), { formula: summaryFormula("NPLiabilities"), result: money(onUsTotal) }, RED, PALE_RED);
+  amount(
+    detail.getRow(4).getCell(5),
+    { formula: summaryFormula("NPAssets"), result: money(forUsTotal) },
+    GREEN,
+    PALE_GREEN
+  );
+  amount(
+    detail.getRow(4).getCell(13),
+    { formula: summaryFormula("NPLiabilities"), result: money(onUsTotal) },
+    RED,
+    PALE_RED
+  );
   overview.getRow(5).getCell(1).value = "Partner equity contribution (if applicable)";
   amount(overview.getRow(5).getCell(2), { formula: "Detailed!E5", result: equity }, NAVY, "FFF1F5F9");
   detail.mergeCells("A5:D5");
@@ -200,12 +288,29 @@ export function populateNetPositionWorkbook(wb: ExcelJS.Workbook, input: Positio
   detail.mergeCells("A6:D6");
   detail.getRow(6).getCell(1).value = "NET POSITION";
   amount(detail.getRow(6).getCell(5), { formula: "ROUND(E4-M4+E5,2)", result: net }, NAVY, "FFE2E8F0");
-  for (const [sheet, address] of [[overview, "B6"], [detail, "E6"]] as const) {
-    sheet.addConditionalFormatting({ ref: address, rules: [
-      { type: "cellIs", // ExcelJS types omit this valid OOXML operator; the writer emits it as given.
-      operator: "greaterThanOrEqual" as unknown as ExcelJS.CellIsOperators, formulae: [0], priority: 1, style: { font: { bold: true, color: { argb: GREEN } } } },
-      { type: "cellIs", operator: "lessThan", formulae: [0], priority: 2, style: { font: { bold: true, color: { argb: RED } } } },
-    ] });
+  for (const [sheet, address] of [
+    [overview, "B6"],
+    [detail, "E6"],
+  ] as const) {
+    sheet.addConditionalFormatting({
+      ref: address,
+      rules: [
+        {
+          type: "cellIs", // ExcelJS types omit this valid OOXML operator; the writer emits it as given.
+          operator: "greaterThanOrEqual" as unknown as ExcelJS.CellIsOperators,
+          formulae: [0],
+          priority: 1,
+          style: { font: { bold: true, color: { argb: GREEN } } },
+        },
+        {
+          type: "cellIs",
+          operator: "lessThan",
+          formulae: [0],
+          priority: 2,
+          style: { font: { bold: true, color: { argb: RED } } },
+        },
+      ],
+    });
   }
   banner(overview, 8, 1, 2, "Assets by group", GREEN);
   banner(overview, 8, 4, 5, "Liabilities by group", RED);
@@ -226,10 +331,13 @@ export function populateNetPositionWorkbook(wb: ExcelJS.Workbook, input: Positio
   writeTable(detail, bottom + 2, 9, owe.groups, "NPLiabilities", RED, "TableStyleMedium3");
   let noteRow = bottom + 1;
   const notes = [...(input.notes || [])];
-  if (have.difference || owe.difference) notes.push(
-    "Source reconciliation: the report total differs from the sum of the supplied account rows. The explicit reconciliation line preserves the reported opening total; it is not a posted account."
+  if (have.difference || owe.difference)
+    notes.push(
+      "Source reconciliation: the report total differs from the sum of the supplied account rows. The explicit reconciliation line preserves the reported opening total; it is not a posted account."
+    );
+  notes.push(
+    "Edit the Detailed sheet; the Overview, group subtotals and both Net Position totals recalculate automatically. No ERP balances are changed."
   );
-  notes.push("Edit the Detailed sheet; the Overview, group subtotals and both Net Position totals recalculate automatically. No ERP balances are changed.");
   for (const note of notes) {
     overview.mergeCells(noteRow, 1, noteRow, 5);
     const cell = overview.getRow(noteRow++).getCell(1);

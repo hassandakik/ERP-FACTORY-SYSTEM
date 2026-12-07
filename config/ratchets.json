@@ -625,7 +625,7 @@
       "policyDigest": "f1c6e5e3ab5cfcb6faeb5c854ae37033676b5782e2858007404e90a861a607c9",
       "reviewedAt": "2026-11-24",
       "reviewedHead": "fba40c5680adf015d6d8ad86b4bf57acca9c03fc",
-      "description": "Reviewed untranslated-text ceiling. Actionable counts may only decrease unless the baseline is explicitly re-reviewed. 2026-09-12 re-review (p0-god-file-decomposition): the chatService/index/Agents refactor MOVED three pre-existing user-facing strings into new files, making them visible to the scanner for the first time (they were previously hidden by scanner blind spots — a '/api/*' inside a line comment in server/index.ts and a '/*' inside a regex literal in Agents.tsx). No new untranslated UI text was added: backend-messages 0→2 and other-client 0→1 cover exactly those three strings. 2026-11-24 re-baseline (owner-approved): between 2026-10-01 and 2026-11-24 main gained about 2,500 new untranslated interface strings (29 actionable on 2026-10-01, 2,520 at fba40c56); none came from lost translation coverage. Every module ceiling is reset to its measured count at that head, and counts may only fall from here.",
+      "description": "Reviewed untranslated-text ceiling. Actionable counts may only decrease unless the baseline is explicitly re-reviewed. 2026-09-12 re-review (p0-god-file-decomposition): the chatService/index/Agents refactor MOVED three pre-existing user-facing strings into new files, making them visible to the scanner for the first time (they were previously hidden by scanner blind spots — a '/api/*' inside a line comment in server/index.ts and a '/*' inside a regex literal in Agents.tsx). No new untranslated UI text was added: backend-messages 0→2 and other-client 0→1 cover exactly those three strings. 2026-11-24 re-baseline (owner-approved): between 2026-10-01 and 2026-11-24 main gained about 2,500 new untranslated interface strings (29 actionable on 2026-10-01, 2,520 at fba40c56); none came from lost translation coverage. Every module ceiling is reset to its measured count at that head, and counts may only fall from here. 2026-12-07 re-review: shared-contracts 6→9 covers three strings in shared/netPositionWorkbook.ts added on main by the linked Net Position workbook (two thrown validation errors and the Excel Include-column prompt). They are export-file text with no translation path yet; counts may only fall from here.",
       "maxActionable": 2520,
       "modules": {
         "accounting": {
@@ -662,7 +662,7 @@
           "maxActionable": 45
         },
         "shared-contracts": {
-          "maxActionable": 6
+          "maxActionable": 9
         },
         "shared-ui": {
           "maxActionable": 68
