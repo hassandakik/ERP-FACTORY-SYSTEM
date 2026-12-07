@@ -1,76 +1,9 @@
+import ExcelJS from "exceljs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const harness = vi.hoisted(() => {
   const selectResults: { value: string }[][] = [];
   const poolResults: unknown[][] = [];
-  const workbooks: FakeWorkbook[] = [];
-
-  class FakeCell {
-    value: any = null;
-    font: any;
-    fill: any;
-    alignment: any;
-    numFmt: any;
-  }
-  class FakeRow {
-    number: number;
-    height: any;
-    cells = new Map<any, FakeCell>();
-    constructor(number: number, values?: any) {
-      this.number = number;
-      if (Array.isArray(values)) values.forEach((value, i) => (this.getCell(i + 1).value = value));
-      else if (values && typeof values === "object")
-        Object.entries(values).forEach(([key, value]) => (this.getCell(key).value = value));
-    }
-    getCell(key: any) {
-      if (!this.cells.has(key)) this.cells.set(key, new FakeCell());
-      return this.cells.get(key)!;
-    }
-    eachCell(callback: (cell: FakeCell) => void) {
-      if (this.cells.size === 0) this.getCell(1);
-      this.cells.forEach(callback);
-    }
-  }
-  class FakeWorksheet {
-    name: string;
-    rows: FakeRow[] = [];
-    columns: any;
-    constructor(name: string) {
-      this.name = name;
-    }
-    addRow(values: any) {
-      const row = new FakeRow(this.rows.length + 1, values);
-      this.rows.push(row);
-      return row;
-    }
-    getRow(number: number) {
-      while (this.rows.length < number) this.rows.push(new FakeRow(this.rows.length + 1));
-      return this.rows[number - 1];
-    }
-    spliceRows(start: number, deleteCount: number, ...insert: any[]) {
-      const replacementRows = insert.map((values, index) => new FakeRow(start + index, values));
-      this.rows.splice(start - 1, deleteCount, ...replacementRows);
-      this.rows.forEach((row, index) => {
-        row.number = index + 1;
-      });
-    }
-    mergeCells() {}
-  }
-  class FakeWorkbook {
-    creator: any;
-    created: any;
-    sheets: FakeWorksheet[] = [];
-    xlsx = { writeBuffer: vi.fn(async () => Buffer.from("net-position-xlsx")) };
-    constructor() {
-      workbooks.push(this);
-    }
-    addWorksheet(name: string) {
-      const sheet = new FakeWorksheet(name);
-      this.sheets.push(sheet);
-      return sheet;
-    }
-  }
-
   const makeBuilder = (result: unknown[]) => {
     const builder: any = {
       from: vi.fn(() => builder),
@@ -87,8 +20,6 @@ const harness = vi.hoisted(() => {
     pool: { query: vi.fn(async () => ({ rows: poolResults.shift() ?? [] })) },
     selectResults,
     poolResults,
-    workbooks,
-    FakeWorkbook,
     storage: {
       getAllCompanies: vi.fn(),
       getAllLedgerAccounts: vi.fn(),
@@ -134,7 +65,6 @@ vi.mock("../server/netPositionHelper", () => ({
   classifyEquityAccounts: harness.classifyEquityAccounts,
   round2: (value: number) => Math.round((value + Number.EPSILON) * 100) / 100,
 }));
-vi.mock("exceljs", () => ({ default: { Workbook: harness.FakeWorkbook } }));
 vi.mock("drizzle-orm", () => ({
   eq: (column: unknown, value: unknown) => ({ type: "eq", column, value }),
   and: (...conditions: unknown[]) => ({ type: "and", conditions }),
@@ -214,7 +144,6 @@ describe("net position Excel behavior", () => {
     vi.clearAllMocks();
     harness.selectResults.splice(0);
     harness.poolResults.splice(0);
-    harness.workbooks.splice(0);
     harness.storage.getAllCompanies.mockResolvedValue([{ id: 4, name: "GC Lshi", companyType: "erp" }]);
     harness.storage.getAllLedgerAccounts.mockResolvedValue([
       { id: 1, name: "Cash", code: "CASH", accountType: "Cash", openingBalance: "0" },
@@ -222,7 +151,7 @@ describe("net position Excel behavior", () => {
     ]);
     harness.storage.getParentCompanyId.mockResolvedValue(4);
     harness.classifyNetPositionAccounts.mockReturnValue({
-      forUsTotal: 100,
+      forUsTotal: 120,
       onUsTotal: 50,
       forUsAccounts: [
         { name: "Cash", code: "CASH", value: 100, category: "Cash" },
@@ -273,19 +202,30 @@ describe("net position Excel behavior", () => {
       expect.objectContaining({ companyId: 4, action: "export", tableName: "reports" })
     );
     expect(res.headers.get("Content-Type")).toBe("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-    expect(res.body).toEqual(Buffer.from("net-position-xlsx"));
+    expect(res.body).toBeInstanceOf(Buffer);
 
-    const summary = harness.workbooks[0].sheets.find((sheet) => sheet.name === "Net Position Summary");
-    const text = summary?.rows.flatMap((row) => [...row.cells.values()].map((cell) => cell.value)).join(" | ") ?? "";
-    expect(text).toContain("What We Have");
-    expect(text).toContain("What We Owe");
-    expect(text).toContain("Net Position");
-    // Amounts not yet in the ledger are listed apart, outside the totals.
-    expect(text).toContain("Not yet in the ledger (not included in the net position)");
-    expect(text).toContain("Salary advances: advances-table remaining balance differs from the ledger");
-    // What We Have: 100 (classifier total) + 40 stock + 25 OTW = 165; What We Owe: 50 + 30 supplier.
-    expect(text).toContain("$165.00");
-    expect(text).toContain("$80.00");
+    const workbook = new ExcelJS.Workbook();
+    await workbook.xlsx.load(res.body);
+    expect(workbook.worksheets.map((sheet) => sheet.name)).toEqual(["Overview", "Detailed"]);
+    const overview = workbook.getWorksheet("Overview")!;
+    const detail = workbook.getWorksheet("Detailed")!;
+    expect(overview.getCell("A3").value).toBe("WHAT WE HAVE");
+    expect(overview.getCell("D3").value).toBe("WHAT WE OWE");
+    expect(overview.getCell("B4").value).toEqual({ formula: "Detailed!E4", result: 185 });
+    expect(overview.getCell("E4").value).toEqual({ formula: "Detailed!M4", result: 80 });
+    expect(overview.getCell("B6").value).toEqual({ formula: "ROUND(B4-E4+B5,2)", result: 105 });
+    expect(detail.getCell("E4").value).toMatchObject({
+      formula: expect.stringContaining("NPAssets[Balance USD]"),
+      result: 185,
+    });
+    expect(detail.getCell("M4").value).toMatchObject({
+      formula: expect.stringContaining("NPLiabilities[Balance USD]"),
+      result: 80,
+    });
+    const labels: unknown[] = [];
+    overview.eachRow((row) => { labels.push(row.getCell(1).value); });
+    expect(labels).toContain("Not yet in the ledger (not included in the net position)");
+    expect(labels).toContain("Salary advances: advances-table remaining balance differs from the ledger");
     expect(harness.loadNetPositionParties).toHaveBeenCalledWith(4, expect.objectContaining({ customers: true }));
   });
 
@@ -298,7 +238,7 @@ describe("net position Excel behavior", () => {
     await route()({ session: { currentCompanyId: 4, userId: "admin-1" }, query: { toDate: "2026-07-31" } }, res);
 
     expect(harness.companyStockValue).toHaveBeenCalledWith(harness.db, 4, "2026-07-31");
-    expect(res.body).toEqual(Buffer.from("net-position-xlsx"));
+    expect(res.body).toBeInstanceOf(Buffer);
   });
 
   it("sums account balances exactly before classifying", async () => {
@@ -314,8 +254,10 @@ describe("net position Excel behavior", () => {
 
     const balances = harness.classifyNetPositionAccounts.mock.calls[0][1] as Map<number, unknown>;
     expect(balances.get(1)).toEqual({ debit: 0.3, credit: 0 });
-    const assets = harness.workbooks[0].sheets.find((sheet) => sheet.name.includes("Assets"));
-    const values = assets?.rows.map((row) => row.getCell("value").value) ?? [];
+    const workbook = new ExcelJS.Workbook();
+    await workbook.xlsx.load(res.body);
+    const values: unknown[] = [];
+    workbook.getWorksheet("Detailed")!.eachRow((row) => { values.push(row.getCell(5).value); });
     // The stock valuation's figure (supplier sums are the balance engine's now).
     expect(values).toContain(0.46);
   });
