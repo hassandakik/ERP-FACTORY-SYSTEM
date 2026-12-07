@@ -19,3 +19,11 @@
 - New regression fixture exercises paid OTW, wrong cost, offloaded exclusion, canonical ID conservation, GIT and cash conservation, zero duplicate external debt, source history, provenance, no credit allocations, and replay refusal. It is test code, not evidence of a passed database rehearsal.
 
 No production changes, deployment, merge, or migration execution in this phase.
+
+## Group-wide legacy accounting preflight (baseline v3)
+
+The read-only baseline now enumerates OTW containers owned by the selected ERP company **and** other companies' OTW POs referencing that company's supplier masters. It retains the original per-company ownership and does not widen the conversion/rehearsal writer. The group summary distinguishes foreign supplier ownership, parent-paid freight, missing recorded parent provenance, explicit inventory cutover evidence, original purchase voucher debit-account evidence, and exact linked GIT journal candidates. Receipt/sale/stock-in evidence and existing trades are excluded from active OTW counts and shown separately. Full per-PO evidence is included in the hashed baseline download.
+
+A periodic purchase with no recorded inventory cutover and no linked GIT journal is marked `legacy-periodic-review`; this is not proof that a new GIT journal should be posted. A company with a recorded opening cutover and missing PO GIT evidence is held separately. A missing cutover capture is unresolved, not treated as periodic. Existing original GIT qualification is unchanged. Legacy periodic books, parent-credit/parent-paid freight and group-wide supplier transfer settlement still need a separate reviewed journal model and combined disposable-database reconciliation; do not turn on the existing at-cost writer for these cases or synthesize historical postings.
+
+Focused unit fixtures cover parent-owned supplier child POs, unrelated/offloaded exclusions, receipt holds, absent versus recorded inventory cutover evidence, and original/reversed linked journal candidates. They do not establish a passed CI run or approval to post.

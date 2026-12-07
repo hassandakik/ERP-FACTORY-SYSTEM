@@ -32,6 +32,7 @@ import {
 import { companyScopedSuppliers } from "@shared/schema/supplierCompanyScope";
 import type { DbTransaction } from "../../db";
 import { boundedEvidence, MAX_EVIDENCE_ROWS } from "./cutoverAuditCore";
+import { getInventoryCutover } from "../accounting/perpetualInventory/cutover";
 
 const limit = MAX_EVIDENCE_ROWS + 1;
 
@@ -193,8 +194,14 @@ export async function collectCutoverDocuments(
     .where(and(inArray(voucherEntries.companyId, allCompanyIds), inArray(voucherEntries.voucherId, allVoucherIds))).orderBy(voucherEntries.id).limit(limit), "voucher entries");
   const postingMarkers = boundedEvidence(await tx.select().from(accountingPostingRequests)
     .where(and(inArray(accountingPostingRequests.companyId, allCompanyIds), inArray(accountingPostingRequests.voucherId, allVoucherIds))).orderBy(accountingPostingRequests.id).limit(limit), "voucher identities");
+  // Capture explicit presence/absence for every authorized company; an absent
+  // per-PO GIT journal alone does not establish the accounting basis.
+  const inventoryCutovers = [];
+  for (const companyId of allCompanyIds) {
+    inventoryCutovers.push({ companyId, cutover: await getInventoryCutover(tx, companyId) });
+  }
   return {
-    supplierMasters, pos, physical, lines, stockCatalog, stockAliases, charges, attachedDocuments, freight, freightPayments, sales, receipts, receiptLines, trades, tradeSourcePos, tradeLineLinks, tradeReceipts,
+    inventoryCutovers, supplierMasters, pos, physical, lines, stockCatalog, stockAliases, charges, attachedDocuments, freight, freightPayments, sales, receipts, receiptLines, trades, tradeSourcePos, tradeLineLinks, tradeReceipts,
     payments, allocations, settings, globalParentValue: globalParent?.value ?? null, links, posConfigs, transfers, policies, ledgerMasters,
     creditAccountIds: ids, parentMarkers: relevantMarkers, voucherRows, entries, postingMarkers,
   };

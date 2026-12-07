@@ -22,6 +22,20 @@ type Baseline = {
       supplierRows: Array<{ supplierId: number; ownerCompanyId: number; name: string; code: string; total: string; matchCandidates: Array<{ supplierId: number; reason: string; conflictingTaxIds: boolean }> }>;
       containers: Array<{ containerId:number;containerNumber:string|null;scope:string }>;
       internalSupplierIds: number[];
+      historicalOtwGroupPreflight: {
+        companies: Array<{
+          companyId: number;
+          containers: number;
+          purchaseOrders: number;
+          historyOnlyOrLinked: number;
+          foreignSupplierPos: number;
+          parentPaidFreightPos: number;
+          legacyPeriodicPos: number;
+          missingOrConflictingGitPos: number;
+          foreignSupplierWithoutRecordedParentPos: number;
+        }>;
+        postingAuthorized: false;
+      };
       parentLinks: Array<{ status: string }>;
       duplicateIdentityCandidates: unknown[];
       issues: Array<{ code: string; detail: string; supplierId?: number; companyId?: number }>;
@@ -139,6 +153,32 @@ export function PropertiesCutoverAuditPanel({ companyId, erpCompanyId }: { compa
               <p>Recorded old parent journals: {baseline.data.analysis.parentLinks.filter((p) => p.status === "recorded").length} · Future vouchers: {baseline.data.analysis.futureVoucherIds.length}</p>
               <p>Missing supplier masters: {baseline.data.analysis.missingSupplierIds.length} · Closed companies: {baseline.data.analysis.closedCompanyIds.length}</p>
             </div>
+            {baseline.data.analysis.historicalOtwGroupPreflight && (
+              <div className="space-y-2 rounded-md border p-3" data-testid="historical-otw-group-preflight">
+                <h3 className="font-medium">Phase 4 — group OTW accounting evidence</h3>
+                <p className="text-sm text-muted-foreground">
+                  Includes other-company POs using this source company's suppliers. Periodic and missing GIT journals are review evidence, not permission to create capitalization entries. All rows remain unposted.
+                </p>
+                <div className="overflow-x-auto">
+                  <Table>
+                    <TableHeader><TableRow>{["Company ID", "OTW containers", "POs", "Foreign supplier", "Parent freight", "Periodic review", "Missing/conflicting GIT", "Missing parent proof", "History/linked"].map((label) => <TableHead key={label}>{label}</TableHead>)}</TableRow></TableHeader>
+                    <TableBody>{baseline.data.analysis.historicalOtwGroupPreflight.companies.map((row) => (
+                      <TableRow key={row.companyId}>
+                        <TableCell>{row.companyId}</TableCell>
+                        <TableCell>{row.containers}</TableCell>
+                        <TableCell>{row.purchaseOrders}</TableCell>
+                        <TableCell>{row.foreignSupplierPos}</TableCell>
+                        <TableCell>{row.parentPaidFreightPos}</TableCell>
+                        <TableCell>{row.legacyPeriodicPos}</TableCell>
+                        <TableCell>{row.missingOrConflictingGitPos}</TableCell>
+                        <TableCell>{row.foreignSupplierWithoutRecordedParentPos}</TableCell>
+                        <TableCell>{row.historyOnlyOrLinked}</TableCell>
+                      </TableRow>
+                    ))}</TableBody>
+                  </Table>
+                </div>
+              </div>
+            )}
             <p className="text-sm text-muted-foreground">Match suggestions are not approvals. Every merge/create/hold requires documentary evidence. All proposed transfers remain unposted.</p>
             <div className="overflow-x-auto">
               <Table>

@@ -1,6 +1,7 @@
 import type { collectCutoverDocuments } from "./collectCutoverDocuments";
 import type { collectCutoverCompanyControls } from "./collectCutoverCompanyControls";
 import { exactAmount, historicalParentLinks, supplierIdentityCandidates } from "./cutoverAuditCore";
+import { buildHistoricalOtwGroupPreflight } from "./historicalOtwGroupPreflight";
 
 type Documents = Awaited<ReturnType<typeof collectCutoverDocuments>>;
 type Controls = Awaited<ReturnType<typeof collectCutoverCompanyControls>>;
@@ -117,6 +118,7 @@ export function analyzeCutoverEvidence(input: {
   const closed = controls.filter((c) => c.closedPeriods.some((p) => p.status === "CLOSED" && p.periodStartDate <= asOf && p.periodEndDate >= asOf)).map((c) => c.companyId);
   return {
     supplierRows, internalSupplierIds, parentLinks, containers, duplicateIdentityCandidates, futureVoucherIds, missingSupplierIds,
+    historicalOtwGroupPreflight: buildHistoricalOtwGroupPreflight(d, erpCompanyId, asOf, parentLinks),
     closedCompanyIds: closed,
     issues,
     reviewRequired: [
