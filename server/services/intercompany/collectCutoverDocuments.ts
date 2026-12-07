@@ -1,4 +1,4 @@
-import { and, eq, inArray, like, or, sql } from "drizzle-orm";
+import { and, eq, gt, inArray, like, or, sql } from "drizzle-orm";
 import {
   accountingPostingRequests,
   companySettings,
@@ -32,6 +32,7 @@ import {
 import { companyScopedSuppliers } from "@shared/schema/supplierCompanyScope";
 import type { DbTransaction } from "../../db";
 import { boundedEvidence, MAX_EVIDENCE_ROWS } from "./cutoverAuditCore";
+import { collectAuditPartitions } from "./collectAuditPartitions";
 import { getInventoryCutover } from "../accounting/perpetualInventory/cutover";
 
 const limit = MAX_EVIDENCE_ROWS + 1;
@@ -73,11 +74,11 @@ export async function collectCutoverDocuments(
     itemsTotal: containers.itemsTotal, chargesTotal: containers.chargesTotal, grandTotal: containers.grandTotal,
     deleted: sql<boolean>`${containers}."deleted_at" IS NOT NULL`,
   }).from(containers).where(and(inArray(containers.companyId, allCompanyIds), inArray(containers.id, relevantContainerIds))).orderBy(containers.id).limit(limit), "containers");
-  const lines = boundedEvidence(await tx.select({
+  const lines = await collectAuditPartitions("PO lines", (after, size) => tx.select({
     line: poLineItems, stockCode: stockItems.code, stockCompanyId: stockItems.companyId,
     stockName: stockItems.name, stockUom: stockItems.uom, stockActive: stockItems.active, stockDeletedAt: stockItems.deletedAt,
   }).from(poLineItems).leftJoin(stockItems, eq(stockItems.id, poLineItems.stockItemId))
-    .where(inArray(poLineItems.poId, relevantPos)).orderBy(poLineItems.id).limit(limit), "PO lines");
+    .where(and(inArray(poLineItems.poId, relevantPos), gt(poLineItems.id, after))).orderBy(poLineItems.id).limit(size), (row) => row.line.id);
   const stockCatalog = boundedEvidence(await tx.select({
     id: stockItems.id, companyId: stockItems.companyId, code: stockItems.code, name: stockItems.name,
     uom: stockItems.uom, active: stockItems.active, deletedAt: stockItems.deletedAt,

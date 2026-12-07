@@ -1,9 +1,11 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, gt, inArray } from "drizzle-orm";
 import { canonicalStockMovements, fiscalPeriodClosures, inventory, stockItems } from "@shared/schema";
 import type { DbTransaction } from "../../db";
 import { loadBalanceRows, toPartyBalance } from "../accounting/balances/ledgerBalanceEngine";
 import { financialStatementCategory } from "../accounting/unifiedAccountingFoundation";
 import { boundedEvidence, exactAmount, MAX_EVIDENCE_ROWS } from "./cutoverAuditCore";
+
+import { collectAuditPartitions } from "./collectAuditPartitions";
 
 const limit = MAX_EVIDENCE_ROWS + 1;
 
@@ -53,7 +55,8 @@ export async function collectCutoverCompanyControls(tx: DbTransaction, companyId
 export async function collectCutoverStockMovementEvidence(tx: DbTransaction, companyIds: number[], stockItemIds: number[]) {
   if (stockItemIds.length === 0) return [];
   if (stockItemIds.length > 15000) throw new Error("Stock movement evidence must be partitioned");
-  return boundedEvidence(await tx.select().from(canonicalStockMovements).where(and(
-    inArray(canonicalStockMovements.companyId, companyIds), inArray(canonicalStockMovements.stockItemId, stockItemIds)
-  )).orderBy(canonicalStockMovements.id).limit(limit), "canonical stock movements");
+  return collectAuditPartitions("canonical stock movements", (after, size) => tx.select().from(canonicalStockMovements).where(and(
+    inArray(canonicalStockMovements.companyId, companyIds), inArray(canonicalStockMovements.stockItemId, stockItemIds),
+    gt(canonicalStockMovements.id, after)
+  )).orderBy(canonicalStockMovements.id).limit(size), (row) => row.id);
 }

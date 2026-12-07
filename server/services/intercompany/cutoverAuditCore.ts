@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { MoneyDecimal } from "../../lib/money";
 
-export const BASELINE_VERSION = "properties-cutover-audit-v3";
+export const BASELINE_VERSION = "properties-cutover-audit-v4";
 export const MAX_EVIDENCE_ROWS = 50_000;
 
 export function boundedEvidence<T>(rows: T[], name: string): T[] {
