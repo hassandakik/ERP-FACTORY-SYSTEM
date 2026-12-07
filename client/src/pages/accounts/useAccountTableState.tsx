@@ -98,7 +98,7 @@ export function useAccountTableState(
     if (showZeroBalances) return orderedAccounts;
 
     const nonZeroAccounts = orderedAccounts.filter((account) => Math.abs(Number(account.balance) || 0) > 0.001);
-    const parentIdsWithVisibleChildren = new Set(nonZeroAccounts.map((account) => account.parentId).filter(Boolean));
+    const parentIdsWithVisibleChildren = new Set(nonZeroAccounts.map((account) => account.displayParentId ?? account.parentId).filter(Boolean));
 
     return orderedAccounts.filter(
       (account) => Math.abs(Number(account.balance) || 0) > 0.001 || parentIdsWithVisibleChildren.has(account.accountId)
