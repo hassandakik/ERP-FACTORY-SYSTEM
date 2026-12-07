@@ -74,3 +74,5 @@ export * from "./offlinePcRecordMap";
 export * from "./reportBuilderDefinition";
 export * from "./reportBuilderDelivery";
 export * from "./reportBuilderRuns";
+
+export * from "./propertiesPurchasingCutover";
