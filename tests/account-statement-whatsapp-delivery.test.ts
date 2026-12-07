@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   sendAccountStatementPdfExact,
   readAccountStatementWhatsAppReceipt,
-  type StatementDeliveryTransport,
+  statementDeliveryTransport,
 } from "../server/services/accountStatementWhatsAppDelivery";
 const transport = {
   state: vi.fn(),
@@ -11,13 +11,7 @@ const transport = {
   rejected: vi.fn((body: string) => body === "failed to upload file"),
   baseUrl: vi.fn(() => "https://api.greenapi.com/test"),
 };
-const fakeTransport = {
-  getStrictGreenMainInstanceState: transport.state,
-  requestGreenApiUpload: transport.upload,
-  getGreenApiHost: transport.host,
-  isExplicitGreenApiUploadRejection: transport.rejected,
-  baseUrl: transport.baseUrl,
-} as unknown as StatementDeliveryTransport;
+const realTransport = { ...statementDeliveryTransport };
 const settings = {
   instanceId: "1234567890",
   apiToken: "test-token",
@@ -29,13 +23,23 @@ const settings = {
 const chatId = "243810000111@c.us";
 const messageId = "3EB0C767D097B7C7C030";
 const send = () =>
-  sendAccountStatementPdfExact(settings, chatId, Buffer.from("%PDF-test"), "statement.pdf", "Statement", fakeTransport);
+  sendAccountStatementPdfExact(settings, chatId, Buffer.from("%PDF-test"), "statement.pdf", "Statement");
 beforeEach(() => {
   vi.clearAllMocks();
+  Object.assign(statementDeliveryTransport, {
+    getStrictGreenMainInstanceState: transport.state,
+    requestGreenApiUpload: transport.upload,
+    getGreenApiHost: transport.host,
+    isExplicitGreenApiUploadRejection: transport.rejected,
+    baseUrl: transport.baseUrl,
+  });
   transport.state.mockResolvedValue("authorized");
   transport.host.mockReturnValue("https://media.greenapi.com");
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  Object.assign(statementDeliveryTransport, realTransport);
+});
 describe("manual statement delivery", () => {
   it("does not queue when the selected WhatsApp instance is disconnected", async () => {
     transport.state.mockResolvedValue("notAuthorized");
@@ -76,10 +80,10 @@ describe("manual statement delivery", () => {
       .mockResolvedValueOnce(new Response(JSON.stringify({ ...receipt, statusMessage: "failed" })))
       .mockResolvedValueOnce(new Response("not found", { status: 400 }));
     vi.stubGlobal("fetch", fetch);
-    expect(await readAccountStatementWhatsAppReceipt(settings, chatId, messageId, fakeTransport)).toBe("delivered");
-    expect(await readAccountStatementWhatsAppReceipt(settings, chatId, messageId, fakeTransport)).toBe("unknown");
-    expect(await readAccountStatementWhatsAppReceipt(settings, chatId, messageId, fakeTransport)).toBe("failed");
-    expect(await readAccountStatementWhatsAppReceipt(settings, chatId, messageId, fakeTransport)).toBe("accepted");
+    expect(await readAccountStatementWhatsAppReceipt(settings, chatId, messageId)).toBe("delivered");
+    expect(await readAccountStatementWhatsAppReceipt(settings, chatId, messageId)).toBe("unknown");
+    expect(await readAccountStatementWhatsAppReceipt(settings, chatId, messageId)).toBe("failed");
+    expect(await readAccountStatementWhatsAppReceipt(settings, chatId, messageId)).toBe("accepted");
     expect(transport.upload).not.toHaveBeenCalled();
   });
 });

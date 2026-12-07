@@ -209,22 +209,7 @@ function writeTable(
   }
 }
 
-/** Two independent account tables are the sole editable source of both sheets' totals.
- * Keep structured references (not fixed row addresses) so Excel table-row deletion,
- * blanked account names and edits are all reflected without touching the other side.
- */
-export function populateNetPositionWorkbook(wb: ExcelJS.Workbook, input: PositionWorkbookInput) {
-  const { companyName, periodLabel, forUsTotal, onUsTotal } = input;
-  if (![forUsTotal, onUsTotal, input.equityContribution ?? 0].every(Number.isFinite)) {
-    throw new Error("Invalid Net Position total");
-  }
-  const have = groupAccounts(input.forUs, input.layout || [], forUsTotal);
-  const owe = groupAccounts(input.onUs, input.layout || [], onUsTotal);
-  const equity = money(input.equityContribution ?? 0);
-  const net = money(forUsTotal - onUsTotal + equity);
-  wb.creator = companyName;
-  wb.created = new Date();
-  wb.calcProperties.fullCalcOnLoad = true;
+function addPositionSheets(wb: ExcelJS.Workbook, companyName: string, periodLabel: string) {
   const overview = wb.addWorksheet("Overview", { views: [{ state: "frozen", ySplit: 3, showGridLines: false }] });
   const detail = wb.addWorksheet("Detailed", { views: [{ state: "frozen", ySplit: 3, showGridLines: false }] });
   overview.columns = [{ width: 48 }, { width: 22 }, { width: 4 }, { width: 48 }, { width: 22 }];
@@ -257,7 +242,15 @@ export function populateNetPositionWorkbook(wb: ExcelJS.Workbook, input: Positio
   banner(overview, 3, 4, 5, "WHAT WE OWE", RED);
   banner(detail, 3, 1, 6, "WHAT WE HAVE", GREEN);
   banner(detail, 3, 9, 14, "WHAT WE OWE", RED);
+  return { overview, detail };
+}
 
+function writePositionTotals(
+  overview: ExcelJS.Worksheet,
+  detail: ExcelJS.Worksheet,
+  totals: { forUsTotal: number; onUsTotal: number; equity: number; net: number }
+) {
+  const { forUsTotal, onUsTotal, equity, net } = totals;
   overview.getRow(4).getCell(1).value = "Total Assets";
   overview.getRow(4).getCell(4).value = "Total Liabilities";
   amount(overview.getRow(4).getCell(2), { formula: "Detailed!E4", result: money(forUsTotal) }, GREEN, PALE_GREEN);
@@ -312,26 +305,17 @@ export function populateNetPositionWorkbook(wb: ExcelJS.Workbook, input: Positio
       ],
     });
   }
-  banner(overview, 8, 1, 2, "Assets by group", GREEN);
-  banner(overview, 8, 4, 5, "Liabilities by group", RED);
-  banner(detail, 8, 1, 6, "Assets by group", GREEN);
-  banner(detail, 8, 9, 14, "Liabilities by group", RED);
-  have.groups.forEach((group, i) => {
-    writeGroup(overview, 9 + i, 1, 1, 2, group, "NPAssets", GREEN, PALE_GREEN);
-    writeGroup(detail, 9 + i, 1, 4, 5, group, "NPAssets", GREEN, PALE_GREEN);
-  });
-  owe.groups.forEach((group, i) => {
-    writeGroup(overview, 9 + i, 4, 4, 5, group, "NPLiabilities", RED, PALE_RED);
-    writeGroup(detail, 9 + i, 9, 12, 13, group, "NPLiabilities", RED, PALE_RED);
-  });
-  const bottom = 9 + Math.max(have.groups.length, owe.groups.length);
-  banner(detail, bottom + 1, 1, 6, "Individual asset accounts — editable", GREEN);
-  banner(detail, bottom + 1, 9, 14, "Individual liability accounts — editable", RED);
-  writeTable(detail, bottom + 2, 1, have.groups, "NPAssets", GREEN, "TableStyleMedium4");
-  writeTable(detail, bottom + 2, 9, owe.groups, "NPLiabilities", RED, "TableStyleMedium3");
-  let noteRow = bottom + 1;
+}
+
+function writePositionNotes(
+  overview: ExcelJS.Worksheet,
+  firstRow: number,
+  input: PositionWorkbookInput,
+  hasDifference: boolean
+) {
+  let noteRow = firstRow;
   const notes = [...(input.notes || [])];
-  if (have.difference || owe.difference)
+  if (hasDifference)
     notes.push(
       "Source reconciliation: the report total differs from the sum of the supplied account rows. The explicit reconciliation line preserves the reported opening total; it is not a posted account."
     );
@@ -356,5 +340,44 @@ export function populateNetPositionWorkbook(wb: ExcelJS.Workbook, input: Positio
       row.getCell(4).value = line.count == null ? "" : line.count + " items";
     }
   }
+}
+
+/** Two independent account tables are the sole editable source of both sheets' totals.
+ * Keep structured references (not fixed row addresses) so Excel table-row deletion,
+ * blanked account names and edits are all reflected without touching the other side.
+ */
+export function populateNetPositionWorkbook(wb: ExcelJS.Workbook, input: PositionWorkbookInput) {
+  const { companyName, periodLabel, forUsTotal, onUsTotal } = input;
+  if (![forUsTotal, onUsTotal, input.equityContribution ?? 0].every(Number.isFinite)) {
+    throw new Error("Invalid Net Position total");
+  }
+  const have = groupAccounts(input.forUs, input.layout || [], forUsTotal);
+  const owe = groupAccounts(input.onUs, input.layout || [], onUsTotal);
+  const equity = money(input.equityContribution ?? 0);
+  const net = money(forUsTotal - onUsTotal + equity);
+  wb.creator = companyName;
+  wb.created = new Date();
+  wb.calcProperties.fullCalcOnLoad = true;
+  const { overview, detail } = addPositionSheets(wb, companyName, periodLabel);
+
+  writePositionTotals(overview, detail, { forUsTotal, onUsTotal, equity, net });
+  banner(overview, 8, 1, 2, "Assets by group", GREEN);
+  banner(overview, 8, 4, 5, "Liabilities by group", RED);
+  banner(detail, 8, 1, 6, "Assets by group", GREEN);
+  banner(detail, 8, 9, 14, "Liabilities by group", RED);
+  have.groups.forEach((group, i) => {
+    writeGroup(overview, 9 + i, 1, 1, 2, group, "NPAssets", GREEN, PALE_GREEN);
+    writeGroup(detail, 9 + i, 1, 4, 5, group, "NPAssets", GREEN, PALE_GREEN);
+  });
+  owe.groups.forEach((group, i) => {
+    writeGroup(overview, 9 + i, 4, 4, 5, group, "NPLiabilities", RED, PALE_RED);
+    writeGroup(detail, 9 + i, 9, 12, 13, group, "NPLiabilities", RED, PALE_RED);
+  });
+  const bottom = 9 + Math.max(have.groups.length, owe.groups.length);
+  banner(detail, bottom + 1, 1, 6, "Individual asset accounts — editable", GREEN);
+  banner(detail, bottom + 1, 9, 14, "Individual liability accounts — editable", RED);
+  writeTable(detail, bottom + 2, 1, have.groups, "NPAssets", GREEN, "TableStyleMedium4");
+  writeTable(detail, bottom + 2, 9, owe.groups, "NPLiabilities", RED, "TableStyleMedium3");
+  writePositionNotes(overview, bottom + 1, input, !!(have.difference || owe.difference));
   return wb;
 }
