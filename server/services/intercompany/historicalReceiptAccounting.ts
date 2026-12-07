@@ -1,10 +1,9 @@
 import { and,eq,lte,gte,sql } from "drizzle-orm";
-import { fiscalPeriodClosures,ledgerAccounts,vouchers,voucherEntries } from "@shared/schema";
+import { fiscalPeriodClosures,ledgerAccounts } from "@shared/schema";
 import type { DbTransaction } from "../../db";
 import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";
 import { CLOSED_PERIOD_LOCK_NAMESPACE } from "../accounting/closedPeriodGuard";
 import { getInventoryCutover } from "../accounting/perpetualInventory/cutover";
-import { cents } from "./tradeRevisionMath";
 import type { TradeData } from "./tradeSyncLoadTradeTx";
 
 /** A periodic receipt is a stock-subledger movement only. Never post a fake
@@ -30,21 +29,7 @@ export async function assertHistoricalReceiptAccountingTx(tx:DbTransaction,data:
   if(!account||!account.active||account.deletedAt||
      (basis.mode==="historical-periodic"&&(account.code!=="PURCHASES"||!/expense|cost/i.test(account.accountType))))
     throw new Error("Original destination accounting basis account changed");
-  const [voucher]=await tx.select().from(vouchers)
-    .where(and(eq(vouchers.companyId,companyId),eq(vouchers.id,data.destination.po.voucherId))).for("update");
-  const value=cents(data.imported.confirmedLandedCost??"0");
-  if(!voucher||voucher.deletedAt||voucher.optional||voucher.reversalOfVoucherId||voucher.voucherType!=="Purchase"||
-    voucher.currency!=="USD"||(voucher.effectiveDate??voucher.voucherDate)>day||
-    !cents(voucher.totalAmount).eq(value)||!value.gt(0))
-    throw new Error("Historical linked destination purchase changed or is not yet posted");
-  const [reversal]=await tx.select({id:vouchers.id}).from(vouchers)
-    .where(and(eq(vouchers.companyId,companyId),eq(vouchers.reversalOfVoucherId,voucher.id),eq(vouchers.optional,false),sql`${vouchers.deletedAt} IS NULL`)).limit(1);
-  if(reversal)throw new Error("Historical linked destination purchase was reversed");
-  const entries=await tx.select().from(voucherEntries).where(and(eq(voucherEntries.companyId,companyId),eq(voucherEntries.voucherId,voucher.id))).for("update");
-  const onlyTarget=(e:typeof entries[number])=>[e.ledgerAccountId,e.supplierId,e.bankAccountId,e.fixedAssetId,e.employeeId,e.customerId,e.factorySupplierId].filter(id=>id!==null).length===1;
-  if(entries.length!==2||entries.some(e=>!onlyTarget(e))||
-    !entries.some(e=>e.ledgerAccountId===basisAccountId&&cents(e.debitAmount??"0").eq(value)&&cents(e.creditAmount??"0").isZero())||
-    !entries.some(e=>e.supplierId===data.policy.destinationSupplierId&&cents(e.creditAmount??"0").eq(value)&&cents(e.debitAmount??"0").isZero()))
-    throw new Error("Historical destination purchase no longer proves its recorded accounting basis");
+  const result=await tx.execute<{ok:boolean}>(sql`SELECT public.properties_historical_cost_chain_ok(${data.trade.id},${day}::date,${data.imported.confirmedLandedCost??"0"}::numeric) AS ok`);
+  if(result.rows[0]?.ok!==true)throw new Error("Historical destination purchase and adjustment chain do not reconcile as of this date");
   return basis.mode;
 }

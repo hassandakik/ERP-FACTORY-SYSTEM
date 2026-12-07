@@ -106,8 +106,10 @@ export async function applyPropertiesParentCutoverRehearsalTx(tx:DbTransaction,b
   for(const line of data.documents.entries)if(line.ledgerAccountId!==null&&oldAccounts.has(line.ledgerAccountId))voucherIds.add(line.voucherId);
   const archived=data.documents.voucherRows.filter(v=>voucherIds.has(v.id));
   if(archived.length!==voucherIds.size)throw new Error("Incomplete historical voucher ownership evidence");
-  for(let start=0;start<historicalPos.length;start+=1000){
-    await tx.insert(propertiesCutoverPoHistory).values(historicalPos.slice(start,start+1000).map(row=>({
+  const convertedPoIds=new Set(otw.results.map(r=>r.destinationPoId));
+  const unconvertedHistory=historicalPos.filter(row=>!convertedPoIds.has(row.poId));
+  for(let start=0;start<unconvertedHistory.length;start+=1000){
+    await tx.insert(propertiesCutoverPoHistory).values(unconvertedHistory.slice(start,start+1000).map(row=>({
       poId:row.poId,companyId:row.companyId,originalPoNumber:row.originalPoNumber,
       originalPurchaseVoucherId:row.originalPurchaseVoucherId,originalParentCompanyId:row.originalParentCompanyId,
       originalParentVoucherId:row.originalParentVoucherId,status:row.status,cutoverDigest:plan.digest,
@@ -143,10 +145,10 @@ export async function applyPropertiesParentCutoverRehearsalTx(tx:DbTransaction,b
     eventKey:"properties-parent-cutover:v1:"+former,eventType:"properties-parent-cutover-rehearsal",
     sourceCompanyId:properties,actorUserId:actor.userId,sourceReference:String(former),
     payload:{planDigest:plan.digest,baselineDigest:baseline.digest,otwPlanDigest:otw.planDigest,topology:topology.changes,
-      pairs,archivedPoCount:historicalPos.length,archivedVoucherCount:archived.length,openingBalancesEdited:false,rehearsalOnly:true}
+      pairs,archivedPoCount:unconvertedHistory.length,archivedVoucherCount:archived.length,openingBalancesEdited:false,rehearsalOnly:true}
   });
   return {planDigest:plan.digest,otwPlanDigest:otw.planDigest,topology:topology.changes,pairs,
-    archivedPoCount:historicalPos.length,archivedVoucherCount:archived.length,convertedContainers:converted.length,
+    archivedPoCount:unconvertedHistory.length,archivedVoucherCount:archived.length,convertedContainers:converted.length,
     originalBalancesUnchangedByParentSwitch:true,productionActivationAuthorized:false,rehearsalOnly:true};
 }
 

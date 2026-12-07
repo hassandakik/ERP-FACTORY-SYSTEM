@@ -130,7 +130,7 @@ export async function editLinkedTrade(input: LinkedTradeEditInput, identity: Edi
         .from(intercompanyTradeRevisions)
         .where(eq(intercompanyTradeRevisions.requestKey, input.requestKey));
       if (duplicate) {
-        if (duplicate.tradeId !== input.tradeId || duplicate.kind !== "line_edit" || duplicate.state !== "completed") {
+        if (duplicate.tradeId !== input.tradeId || duplicate.kind !== "line_edit" || duplicate.state !== "completed" || (duplicate.evidence as {historicalAdjustment?:boolean}).historicalAdjustment) {
           rejectEdit("Request key was used for another edit", "IC_EDIT_REPLAY");
         }
         return {

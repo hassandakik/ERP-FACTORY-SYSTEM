@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq,sql } from "drizzle-orm";
 import { intercompanyImportBatches,intercompanyImportBatchContainers,intercompanyAuditEvents } from "@shared/schema";
 import type { DbTransaction } from "../../db";
 import { auditDigest } from "./cutoverAuditCore";
@@ -20,10 +20,12 @@ export async function verifyHistoricalOtwManifestTx(tx:DbTransaction,input:{trad
   const m=payload.manifest;
   if(!m||payload.tradeId!==input.tradeId||payload.noNewExternalLiability!==true||payload.technicalProfitNetting!==true||
       payload.manifestDigest!==input.manifestDigest||auditDigest(m)!==input.manifestDigest||m.container?.id!==input.containerId||
-      m.sourcePoId!==input.sourcePoId||m.destinationPoId!==input.destinationPoId||m.confirmedLandedCost!==input.landedCost||
+      m.sourcePoId!==input.sourcePoId||m.destinationPoId!==input.destinationPoId||!m.confirmedLandedCost||!input.landedCost||
       !Array.isArray(m.lineLinks)||m.lineLinks.map(l=>l.originalPoLineId).sort((a,b)=>a-b).join(",")!==[...input.lineIds].sort((a,b)=>a-b).join(","))throw new Error("Historical conversion evidence failed integrity checks");
   if(m.version!=="historical-po-source-manifest-v2"||m.destinationPurchaseVoucherId!==input.destinationPurchaseVoucherId)throw new Error("Historical purchase posting identity changed");
   assertHistoricalPolicySnapshot(m.accountingPolicy,input.policy);
+  const chain=await tx.execute<{ok:boolean}>(sql`SELECT public.properties_historical_cost_chain_ok(${input.tradeId},NULL::date,${input.landedCost}::numeric) AS ok`);
+  if(chain.rows[0]?.ok!==true)throw new Error("Historical landed cost revision chain failed exact accounting verification");
   const periodic=m.periodicEvidence;
   if(periodic&&(periodic.mode==="legacy-periodic"||periodic.mode==="legacy-subsidiary-periodic")&&
     Number.isSafeInteger(periodic.purchaseAccountId)&&periodic.purchaseAccountId!>0&&!m.capitalization)
