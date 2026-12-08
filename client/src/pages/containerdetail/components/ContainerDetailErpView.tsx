@@ -9,7 +9,7 @@ import { OffloadDialog } from "@/components/OffloadDialog";
 import { ContainerDetailDialog1 } from "./ContainerDetailDialog1";
 import { ContainerDetailPriceImportDialog } from "./ContainerDetailPriceImportDialog";
 import type { useContainerDetailModel } from "../useContainerDetailModel";
-import PropertiesIntercompanyContainerWorkflow from "../PropertiesIntercompanyContainerWorkflow";
+import { Link } from "wouter";
 import { ContainerDetailFreightDialog } from "./ContainerDetailFreightDialog";
 import { useContainerDetailErpViewModel, deriveContainerErpView } from "./ContainerDetailErpViewModel";
 import { ContainerErpSellDialog } from "./ContainerErpSellDialog";
@@ -185,7 +185,7 @@ export function ContainerDetailErpView({ model }: { model: Model }) {
         </div>
       </div>
 
-      {m.isPropertiesContainer && <details className="rounded-lg border p-3"><summary className="cursor-pointer text-sm font-medium">Intercompany management (optional)</summary><PropertiesIntercompanyContainerWorkflow containerId={v.container.id} /></details>}
+      {m.isPropertiesContainer && m.linkedTrade&&<p className="text-sm text-muted-foreground">For shared invoices or linked receipt management, <Link href="/properties/intercompany-lifecycle" className="underline">open intercompany management</Link>.</p>}
 
       {!m.isPropertiesContainer && (
         <OffloadDialog
