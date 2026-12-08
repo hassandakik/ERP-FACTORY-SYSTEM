@@ -42,3 +42,22 @@ describe("legacy container import daybook projection", () => {
     ).toEqual(items);
   });
 });
+
+import {
+  deletionVoucherIds,
+  effectiveImportPayload,
+} from "../server/services/intercompany/linkedTradePhysicalDeleteHelpers";
+
+describe("consolidated legacy import evidence", () => {
+  it("uses the single consolidated Purchase voucher instead of the removed Sales/Journal vouchers", () => {
+    const imported = {
+      originalSupplierVoucherIds: [200, 201],
+      sourceSaleVoucherId: 202,
+      sourceCostVoucherId: 203,
+      destinationVoucherId: 210,
+    };
+    const consolidated = { sourcePurchaseVoucherId: 200, originalSupplierVoucherIds: [200] };
+    expect(deletionVoucherIds(effectiveImportPayload(imported, consolidated))).toEqual([200, 210]);
+    expect(deletionVoucherIds(effectiveImportPayload(imported, undefined))).toEqual([200, 201, 202, 203, 210]);
+  });
+});
