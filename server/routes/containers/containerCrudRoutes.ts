@@ -16,6 +16,7 @@ import {
   suppliers,
   intercompanyTrades,
   intercompanyDestinationReceipts,
+  intercompanyImportBatchContainers,intercompanyImportBatches,
 } from "@shared/schema";
 import { eq, and, or, sql } from "drizzle-orm";
 import { hasIntercompanyTradesTable } from "../../lib/intercompanyTradeAvailability";
@@ -128,8 +129,12 @@ export function registerContainerCrudRoutes(app: Express) {
       const pos=destinationView?companyPos.filter(po=>po.id===trade?.destinationPoId):companyPos;
       if(destinationView&&(!trade||trade.destinationCompanyId!==companyId||pos.length!==1))
         return res.status(404).json({message:"Container not found"});
+      const origin=trade?(await db.select({kind:intercompanyImportBatches.originKind}).from(intercompanyImportBatchContainers)
+        .innerJoin(intercompanyImportBatches,eq(intercompanyImportBatches.id,intercompanyImportBatchContainers.batchId))
+        .where(eq(intercompanyImportBatchContainers.tradeId,trade.id)).limit(1))[0]?.kind:undefined;
       const receipt=trade?(await db.select({id:intercompanyDestinationReceipts.id,postingDate:intercompanyDestinationReceipts.postingDate,
-        locationId:intercompanyDestinationReceipts.locationId}).from(intercompanyDestinationReceipts)
+        locationId:intercompanyDestinationReceipts.locationId,landedCost:intercompanyDestinationReceipts.landedCost,
+        localChargeTotal:intercompanyDestinationReceipts.localChargeTotal,localChargeVoucherId:intercompanyDestinationReceipts.localChargeVoucherId}).from(intercompanyDestinationReceipts)
         .where(and(eq(intercompanyDestinationReceipts.tradeId,trade.id),eq(intercompanyDestinationReceipts.destinationCompanyId,trade.destinationCompanyId))).limit(1))[0]:undefined;
       const visibleContainer={...container,...(destinationView?{supplierId:pos[0].supplierId}:{}),
         ...(receipt?{status:"OFFLOADED",offloadDate:receipt.postingDate}:{})};
@@ -159,7 +164,7 @@ export function registerContainerCrudRoutes(app: Express) {
         pos: posWithItems,
         charges,
         offloadId,
-        ...(trade?{linkedTrade:{...trade,received:receipt??null,destinationView}}:{}),
+        ...(trade?{linkedTrade:{...trade,originKind:origin,received:receipt?{id:receipt.id,postingDate:receipt.postingDate,locationId:receipt.locationId,landedCost:receipt.landedCost,...(destinationView?{localChargeTotal:receipt.localChargeTotal,localChargeVoucherId:receipt.localChargeVoucherId}:{})}:null,destinationView}}:{}),
       });
     } catch (error: unknown) {
       res.status(500).json({ message: getErrorMessage(error) });
