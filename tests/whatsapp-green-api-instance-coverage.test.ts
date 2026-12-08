@@ -4,11 +4,13 @@ const transport = vi.hoisted(() => ({
   fetchGreenApiReadOnly: vi.fn(),
   fetchGreenApiWithAuthFallback: vi.fn(),
   authorized: vi.fn(),
+  getGreenApiAuthFallback: vi.fn(),
 }));
 
 vi.mock("../server/services/whatsappGreenApiTransport", () => ({
   fetchGreenApiReadOnly: transport.fetchGreenApiReadOnly,
   fetchGreenApiWithAuthFallback: transport.fetchGreenApiWithAuthFallback,
+  getGreenApiAuthFallback: transport.getGreenApiAuthFallback,
 }));
 vi.mock("../server/services/security/stockTransferOrderWaWebhookAuthentication", () => ({
   authorizedStockTransferOrderWaWebhook: transport.authorized,
@@ -16,6 +18,7 @@ vi.mock("../server/services/security/stockTransferOrderWaWebhookAuthentication",
 
 import {
   fetchGreenApiChats,
+  fetchGreenApiRecipientDirectory,
   fetchStrictGreenMainChats,
   getGreenInstanceState,
   getStrictGreenMainInstanceState,
@@ -34,6 +37,7 @@ const TOKEN = "abcdef0123456789abcdef0123456789abcdef0123456789ab";
 beforeEach(() => {
   vi.clearAllMocks();
   transport.authorized.mockReturnValue(false);
+  transport.getGreenApiAuthFallback.mockReset();
 });
 
 describe("getGreenInstanceState", () => {
@@ -220,5 +224,90 @@ describe("fetchGreenApiChats", () => {
       { id: "8@c.us", name: "Ali", type: "contact" },
       { id: "7@c.us", name: "7@c.us", type: "contact" },
     ]);
+  });
+});
+
+describe("fetchGreenApiRecipientDirectory", () => {
+  it("keeps linked WhatsApp identifiers and never turns them into phone numbers", async () => {
+    transport.fetchGreenApiReadOnly.mockResolvedValueOnce(json([
+      { id: "123456789012345@lid", name: "Employee profile", type: "user" },
+      { id: "123-456@g.us", name: "Group", type: "group" },
+      { id: "status@broadcast", name: "Status" },
+    ])).mockResolvedValueOnce(json([
+      { id: "123456789012345@lid", contactName: "Employee saved name", type: "user" },
+      { id: "123456789012346@lid", contactName: "Contact without conversation", type: "user" },
+    ]));
+    expect(await fetchGreenApiRecipientDirectory(ID, TOKEN)).toEqual([
+      { id: "123456789012345@lid", name: "Employee profile", contactName: "Employee saved name", type: "contact" },
+      { id: "123-456@g.us", name: "Group", type: "group" },
+      { id: "123456789012346@lid", name: "123456789012346@lid", contactName: "Contact without conversation", type: "contact" },
+    ]);
+  });
+
+  it("does not hide a failed contacts request behind an empty chat list", async () => {
+    transport.fetchGreenApiReadOnly.mockResolvedValueOnce(json([])).mockResolvedValueOnce(new Response("", { status: 503 }));
+    await expect(fetchGreenApiRecipientDirectory(ID, TOKEN)).rejects.toThrow("Unable to load WhatsApp recipient directory");
+  });
+
+  it("returns a genuinely empty directory when both provider lists succeed", async () => {
+    transport.fetchGreenApiReadOnly.mockResolvedValueOnce(json([])).mockResolvedValueOnce(json([]));
+    expect(await fetchGreenApiRecipientDirectory(ID, TOKEN)).toEqual([]);
+  });
+
+  it("merges saved contacts and existing chats by id and retains both searchable names", async () => {
+    transport.fetchGreenApiReadOnly.mockResolvedValueOnce(json([
+      { id: "120363000000@g.us", name: "Accounts group" },
+      { id: "243812345678@c.us", name: "Mohammad" },
+    ])).mockResolvedValueOnce(json([
+      { id: "243812345678@c.us", name: "", contactName: "Mohammad El Ali", type: "user" },
+      { id: "243812345679@c.us", contactName: "Employee without a chat" },
+      { id: "status@broadcast", name: "Status" },
+      null,
+    ]));
+    expect(await fetchGreenApiRecipientDirectory(ID, TOKEN)).toEqual([
+      { id: "120363000000@g.us", name: "Accounts group", type: "group" },
+      { id: "243812345678@c.us", name: "Mohammad", contactName: "Mohammad El Ali", type: "contact" },
+      { id: "243812345679@c.us", name: "243812345679@c.us", contactName: "Employee without a chat", type: "contact" },
+    ]);
+    expect(transport.fetchGreenApiReadOnly).toHaveBeenCalledWith(
+      { instanceId: ID, apiToken: TOKEN }, "getContacts", expect.objectContaining({ method: "GET" })
+    );
+    expect(transport.getGreenApiAuthFallback).not.toHaveBeenCalled();
+  });
+
+  it("keeps the existing chat list if the contacts request fails", async () => {
+    transport.fetchGreenApiReadOnly.mockResolvedValueOnce(json([{ id: "120363000000@g.us", name: "Group" }]))
+      .mockRejectedValueOnce(new Error("timeout"));
+    expect(await fetchGreenApiRecipientDirectory(ID, TOKEN)).toEqual([
+      { id: "120363000000@g.us", name: "Group", type: "group" },
+    ]);
+  });
+
+  it("never mixes contact records from different sender accounts", async () => {
+    transport.fetchGreenApiReadOnly.mockResolvedValueOnce(json({}, 401))
+      .mockResolvedValueOnce(json([{ id: "243812345678@c.us", contactName: "Primary" }]));
+    expect(await fetchGreenApiRecipientDirectory(ID, TOKEN)).toEqual([
+      { id: "243812345678@c.us", name: "243812345678@c.us", contactName: "Primary", type: "contact" },
+    ]);
+    expect(transport.getGreenApiAuthFallback).not.toHaveBeenCalled();
+  });
+
+  it("uses the existing authorized backup only when neither primary list is available", async () => {
+    transport.getGreenApiAuthFallback.mockResolvedValue({ instanceId: "2202", apiToken: "backup" });
+    transport.fetchGreenApiReadOnly.mockResolvedValueOnce(json({}, 401))
+      .mockResolvedValueOnce(json({}, 401))
+      .mockResolvedValueOnce(json([]))
+      .mockResolvedValueOnce(json([{ id: "243812345678@c.us", contactName: "Backup" }]));
+    expect(await fetchGreenApiRecipientDirectory(ID, TOKEN)).toEqual([
+      { id: "243812345678@c.us", name: "243812345678@c.us", contactName: "Backup", type: "contact" },
+    ]);
+    expect(transport.fetchGreenApiReadOnly).toHaveBeenCalledWith(
+      { instanceId: "2202", apiToken: "backup" }, "getContacts", expect.objectContaining({ method: "GET" })
+    );
+  });
+
+  it("reports a connection failure rather than presenting an empty directory", async () => {
+    transport.fetchGreenApiReadOnly.mockResolvedValueOnce(json({}, 503)).mockResolvedValueOnce(json({}, 503));
+    await expect(fetchGreenApiRecipientDirectory(ID, TOKEN)).rejects.toThrow("Unable to load WhatsApp recipient directory");
   });
 });

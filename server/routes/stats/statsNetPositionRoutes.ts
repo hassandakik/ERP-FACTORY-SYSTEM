@@ -13,8 +13,8 @@ export function registerStatsNetPositionRoutes(app: Express) {
     try {
       const netPositionExcelResult = await buildNetPositionExcel(req, res);
       if (netPositionExcelResult.done) return netPositionExcelResult.value;
-      const { DARK_RED, LIGHT_RED, NUM_FMT, companyId, liabTotalRow, wb } = netPositionExcelResult;
-      await sendNetPositionExcel({ DARK_RED, LIGHT_RED, NUM_FMT, companyId, liabTotalRow, wb }, req, res);
+      const { companyId, wb } = netPositionExcelResult;
+      await sendNetPositionExcel({ companyId, wb }, req, res);
     } catch (error: unknown) {
       logger.error("Net position Excel error:", { error: error });
       if (!res.headersSent) res.status(500).json({ message: getErrorMessage(error) });
@@ -25,27 +25,13 @@ export function registerStatsNetPositionRoutes(app: Express) {
 }
 
 async function sendNetPositionExcel(
-  {
-    DARK_RED,
-    LIGHT_RED,
-    NUM_FMT,
-    companyId,
-    liabTotalRow,
-    wb,
-  }: Pick<
+  { companyId, wb }: Pick<
     Extract<Awaited<ReturnType<typeof buildNetPositionExcel>>, { done: false }>,
-    "DARK_RED" | "LIGHT_RED" | "NUM_FMT" | "companyId" | "liabTotalRow" | "wb"
+    "companyId" | "wb"
   >,
   req: Request,
   res: Response
 ) {
-  liabTotalRow.eachCell((c) => {
-    c.font = { bold: true, color: { argb: DARK_RED } };
-    c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: LIGHT_RED } };
-  });
-  liabTotalRow.getCell("value").numFmt = NUM_FMT;
-  liabTotalRow.getCell("value").alignment = { horizontal: "right" };
-
   // ── Send file ─────────────────────────────────────────────────────────
   const dateTag = getClientDate(req);
   styleUniversalFinancialWorkbook(wb, wb.worksheets?.map((ws) => ({ name: ws.name })) ?? []);

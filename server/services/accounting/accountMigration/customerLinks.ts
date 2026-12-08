@@ -1,9 +1,9 @@
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { customers, ledgerAccounts, voucherEntries } from "@shared/schema";
-import type { DbTransaction } from "../../db";
-import { toMoney } from "../../lib/money";
-import { getPartyBalance, getPartyBalances } from "../../services/accounting/balances/ledgerBalanceEngine";
-import { AccountMigrationConflict } from "./registerAccountMigrationPendingRoutes";
+import type { DbTransaction } from "../../../db";
+import { toMoney } from "../../../lib/money";
+import { getPartyBalance, getPartyBalances } from "../balances/ledgerBalanceEngine";
+import { AccountMigrationConflict } from "./accountMigrationConflict";
 
 export type MigrationCustomerLink = { customerId: number; accountId: number };
 
@@ -100,7 +100,9 @@ export async function snapshotMigrationCustomerLedgerClosings(
   for (const link of links) {
     const balance = await getPartyBalance(tx, { companyId, kind: "ledger", id: link.accountId });
     if (!balance || !toMoney(balance.masterOpening).isZero()) {
-      throw new AccountMigrationConflict(`Migrated customer ledger ${link.accountId} is missing or its opening balance changed.`);
+      throw new AccountMigrationConflict(
+        `Migrated customer ledger ${link.accountId} is missing or its opening balance changed.`
+      );
     }
     closings.set(link.accountId, balance.closing);
   }
@@ -126,7 +128,9 @@ export async function restoreMigrationCustomerLinks(
       .where(and(eq(customers.companyId, companyId), eq(customers.id, link.customerId)))
       .for("update");
     if (!customer || customer.deletedAt || customer.ledgerAccountId !== null) {
-      throw new AccountMigrationConflict(`Customer ${link.customerId} changed or has a replacement ledger; the return was rolled back.`);
+      throw new AccountMigrationConflict(
+        `Customer ${link.customerId} changed or has a replacement ledger; the return was rolled back.`
+      );
     }
     const [ledgerAccount] = await tx
       .select({ id: ledgerAccounts.id })
@@ -151,10 +155,17 @@ export async function restoreMigrationCustomerLinks(
     const [changed] = await tx
       .update(customers)
       .set({ ledgerAccountId: link.accountId })
-      .where(and(eq(customers.id, link.customerId), eq(customers.companyId, companyId), isNull(customers.ledgerAccountId)))
+      .where(
+        and(eq(customers.id, link.customerId), eq(customers.companyId, companyId), isNull(customers.ledgerAccountId))
+      )
       .returning({ id: customers.id });
     const actual = await getPartyBalance(tx, { companyId, kind: "customer", id: link.customerId });
-    if (!changed || !actual || actual.linkedLedgerAccountId !== link.accountId || !expected.eq(toMoney(actual.closing))) {
+    if (
+      !changed ||
+      !actual ||
+      actual.linkedLedgerAccountId !== link.accountId ||
+      !expected.eq(toMoney(actual.closing))
+    ) {
       throw new AccountMigrationConflict(`Customer ${link.customerId} balance changed when restoring its ledger link.`);
     }
   }

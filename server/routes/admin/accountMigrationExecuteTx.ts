@@ -13,7 +13,7 @@ import {
   type SplitVoucherSnapshot,
 } from "./registerAccountMigrationPendingRoutes";
 import type { AccountMigrationTransaction } from "./accountMigrationTypes";
-import { loadMigrationAccountBalances } from "./accountMigrationCustomerLinks";
+import { loadMigrationAccountBalances } from "../../services/accounting/accountMigration/customerLinks";
 
 /** Loads and checks the accounts being migrated, inside the migration transaction. */
 export async function loadAccountMigrationExecutePlanTx(

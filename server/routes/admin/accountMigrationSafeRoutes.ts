@@ -23,7 +23,10 @@ import {
   savedMigration,
 } from "./registerAccountMigrationPendingRoutes";
 import { registerAccountMigrationExecuteRoutes } from "./registerAccountMigrationExecuteRoutes";
-import { restoreMigrationCustomerLinks, snapshotMigrationCustomerLedgerClosings } from "./accountMigrationCustomerLinks";
+import {
+  restoreMigrationCustomerLinks,
+  snapshotMigrationCustomerLedgerClosings,
+} from "../../services/accounting/accountMigration/customerLinks";
 import { validateRequest } from "../../lib/validateRequest";
 import { undoAccountMigrationInput } from "./accountMigrationWriteSchemas";
 
@@ -98,7 +101,11 @@ function registerAccountMigrationUndoRoutes(app: Express) {
 
           await assertDestinationControlReferencesAreClear(tx, destCompanyId, accountIds);
           const customerLinks = saved.controls.customerLedgerLinks ?? [];
-          const customerLedgerClosings = await snapshotMigrationCustomerLedgerClosings(tx, destCompanyId, customerLinks);
+          const customerLedgerClosings = await snapshotMigrationCustomerLedgerClosings(
+            tx,
+            destCompanyId,
+            customerLinks
+          );
 
           const sourceCodes = await tx
             .select({ id: ledgerAccounts.id, code: ledgerAccounts.code })

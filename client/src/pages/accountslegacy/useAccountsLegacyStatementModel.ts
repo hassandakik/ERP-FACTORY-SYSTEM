@@ -19,6 +19,25 @@ function needsParentGroups(d: StatementModelState) {
   );
 }
 
+/**
+ * Accounts query — includes the selected period end date so the list balance
+ * is always computed through the same cut-off as the opened statement.
+ */
+function useAccountsListQuery(d: StatementModelState) {
+  return useQuery<AccountList>({
+    queryKey: [d.accountsListUrl, d.selectedCompany?.id, d.periodFilter.toDate || null, "book-balance", d.appMode],
+    queryFn: (context) => {
+      const params = new URLSearchParams();
+      if (d.periodFilter.toDate) params.set("endDate", d.periodFilter.toDate);
+      // The Accounts page and its statements must reconcile with posted voucher
+      // USD amounts; current-rate FX values belong to the valuation report.
+      if (d.appMode !== "factory") params.set("balanceBasis", "book");
+      return getQueryFn<AccountList>({ on401: "throw" })({ ...context, queryKey: [`${d.accountsListUrl}?${params}`] });
+    },
+    enabled: !!d.selectedCompany && d.accountTabAccess.showViewAccounts,
+  });
+}
+
 export function useAccountsLegacyStatementModel() {
   const {
     d,
@@ -37,6 +56,8 @@ export function useAccountsLegacyStatementModel() {
     setWaChatSearch,
     selectedAccountIsLedger,
     waChatsLoading,
+    waChatsError,
+    refetchWaChats,
     waRule,
     filteredWaChats,
     openWaRuleDialog,
@@ -48,8 +69,6 @@ export function useAccountsLegacyStatementModel() {
 
   const { accountTabAccess } = d;
 
-  // Accounts query — includes the selected period end date so the list balance
-  // is always computed through the same cut-off as the opened statement.
   const {
     data: accountsResponse,
     isLoading: accountsLoading,
@@ -57,18 +76,7 @@ export function useAccountsLegacyStatementModel() {
     error: accountsQueryError,
     isFetching: accountsFetching,
     refetch: refetchAccounts,
-  } = useQuery<AccountList>({
-    queryKey: [d.accountsListUrl, d.selectedCompany?.id, d.periodFilter.toDate || null, "book-balance", d.appMode],
-    queryFn: (context) => {
-      const params = new URLSearchParams();
-      if (d.periodFilter.toDate) params.set("endDate", d.periodFilter.toDate);
-      // The Accounts page and its statements must reconcile with posted voucher
-      // USD amounts; current-rate FX values belong to the valuation report.
-      if (d.appMode !== "factory") params.set("balanceBasis", "book");
-      return getQueryFn<AccountList>({ on401: "throw" })({ ...context, queryKey: [`${d.accountsListUrl}?${params}`] });
-    },
-    enabled: !!d.selectedCompany && accountTabAccess.showViewAccounts,
-  });
+  } = useAccountsListQuery(d);
   // Show customer-linked balances exactly as Factory Parties does, including
   // held pre-finalization charges and legacy operational amounts. Keep the
   // server's GL book balance unchanged for other accounting consumers.
@@ -267,6 +275,8 @@ export function useAccountsLegacyStatementModel() {
     setWaChatSearch,
     selectedAccountIsLedger,
     waChatsLoading,
+    waChatsError,
+    refetchWaChats,
     waRule,
     filteredWaChats,
     openWaRuleDialog,

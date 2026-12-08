@@ -83,6 +83,13 @@ describe("grade classification", () => {
     expect(classifyByGrade("Summer Crème")).toBe("Grade Crème");
   });
 
+  it("counts Big Size as Grade #1 without moving genuine Crème", () => {
+    expect(classifyByGrade("Big Size")).toBe("Grade #1");
+    expect(classifyByGrade("SUMMER BIG SIZE")).toBe("Grade #1");
+    expect(classifyByGrade("Winter Big Size")).toBe("Grade #1");
+    expect(classifyByGrade("WINTER CREME")).toBe("Grade Crème");
+  });
+
   it("keeps the non-graded families as their own buckets", () => {
     expect(classifyByGrade("BAGS 2")).toBe("Bags");
     expect(classifyByGrade("TOYS 3")).toBe("Toys");

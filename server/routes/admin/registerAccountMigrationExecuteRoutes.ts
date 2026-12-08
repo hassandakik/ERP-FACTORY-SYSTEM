@@ -18,7 +18,7 @@ import {
 } from "../../services/accounting/infrastructureVoucherIdentity";
 import { ledgerAccounts, voucherEntries, vouchers } from "@shared/schema";
 import { detachAccountMigrationControlReferences } from "./accountMigrationControlReferences";
-import { detachMigrationCustomerLinks } from "./accountMigrationCustomerLinks";
+import { detachMigrationCustomerLinks } from "../../services/accounting/accountMigration/customerLinks";
 import {
   buildMigrationVoucherPlan,
   canRetainDeletedDestinationVoucher,
@@ -117,8 +117,7 @@ export function registerAccountMigrationExecuteRoutes(app: Express) {
             }
             const foreignVoucher = touchedVoucherRows.find(
               (voucher) =>
-                voucher.companyId !== srcCompanyId &&
-                !canRetainDeletedDestinationVoucher(voucher, destCompanyId)
+                voucher.companyId !== srcCompanyId && !canRetainDeletedDestinationVoucher(voucher, destCompanyId)
             );
             if (foreignVoucher) {
               throw new AccountMigrationConflict(

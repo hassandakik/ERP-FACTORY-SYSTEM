@@ -12,6 +12,7 @@ import {
   isFactoryAccountsAllRead,
 } from "./queryClientGetAppDate";
 import { handlePossibleSessionExpiry } from "./queryClientGetQueryFn";
+import { recoverDeploymentRead } from "./deploymentReadRecovery";
 
 /** Session writes a read-only cold-start viewer may still make (sign in / out). */
 const COLD_START_ALLOWED_WRITES = new Set(["/api/auth/login", "/api/auth/logout", "/api/csrf-token"]);
@@ -121,7 +122,14 @@ export async function fetchWithCsrfFallback({
   };
   let fallbackRes: Response;
   try {
-    fallbackRes = await originalFetch(input, effectiveInit);
+    fallbackRes = await recoverDeploymentRead({
+      send: () => originalFetch(input, effectiveInit),
+      method,
+      pathname,
+      signal: effectiveInit?.signal ?? (input instanceof Request ? input.signal : undefined),
+      assertCurrent: readScope ? () => assertCompanyReadSnapshot(readScope) : undefined,
+      online: () => typeof navigator === "undefined" || navigator.onLine,
+    });
     if (readScope) assertCompanyReadSnapshot(readScope);
   } catch (error) {
     const networkFailure =
