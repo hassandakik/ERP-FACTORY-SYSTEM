@@ -12,7 +12,7 @@ import { capturePropertiesCutoverBaseline, previewPropertiesSupplierMappings, fr
 import { previewSupplierCentralization } from "../../services/intercompany/supplierCentralizationService";
 import { readCentralizedSupplierHistory } from "../../services/intercompany/readCentralizedSupplierHistory";
 import { preparePropertiesParentCutoverPlan } from "../../services/intercompany/preparePropertiesParentCutoverPlan";
-import { previewHistoricalOtwConversion } from "../../services/intercompany/historicalOtwConversionService";
+import { previewHistoricalOtwConversion,compactPropertiesCutoverBaseline,previewQuickPropertiesCutover } from "../../services/intercompany/historicalOtwConversionService";
 import { commitPropertiesTestCutover, readPropertiesTestCutoverStatus } from "../../services/intercompany/propertiesTestCutoverExecution";
 import { TEST_CUTOVER_CONFIRMATION } from "../../services/intercompany/propertiesTestCutoverAuthority";
 
@@ -73,6 +73,13 @@ const parentCutoverPreviewInput={
     legacyCredits:z.array(z.strictObject({companyId:id,formerParentReceivableAccountId:id,evidence:z.string().trim().min(8).max(2000)})).max(80),
   }),
 } satisfies RequestSchemas;
+
+const quickPreviewBody=z.strictObject({
+  erpCompanyId:id,asOf:date,reviewEvidence:z.string().trim().min(8).max(1000),
+  otw:otwPreviewInput.body.omit({erpCompanyId:true,asOf:true}).extend({fullGroup:z.literal(true)}).strict(),
+  parent:parentCutoverPreviewInput.body.omit({erpCompanyId:true,asOf:true}),
+});
+const historicalPreviewInput={query:emptyQuery,body:z.union([otwPreviewInput.body,quickPreviewBody])} satisfies RequestSchemas;
 
 const testCommitInput = {
   query: emptyQuery,
@@ -153,10 +160,14 @@ export function registerPropertiesCutoverAuditRoutes(app: Express) {
     try {
       const query = z.strictObject({
         erpCompanyId: z.string().regex(/^\d+$/).transform(Number).pipe(id),
-        asOf: date,
+        asOf: date,compact:z.literal("1").optional(),
       }).parse(req.query);
-      const input = { ...actor(req), ...query };
-      return await runAuditRequest(res, async (signal) => sendAuditResult(res, await capturePropertiesCutoverBaseline(input), signal));
+      const {compact,...params}=query;
+      const input = { ...actor(req), ...params };
+      return await runAuditRequest(res, async (signal) => {
+        const baseline=await capturePropertiesCutoverBaseline(input);
+        return sendAuditResult(res,compact==="1"?compactPropertiesCutoverBaseline(baseline):baseline,signal);
+      });
     } catch (error) {
       return sendError(res, error);
     }
@@ -211,11 +222,12 @@ export function registerPropertiesCutoverAuditRoutes(app: Express) {
       });
     }catch(error){return sendError(res,error);}
   });
-  app.post("/api/intercompany-container-trading/historical-otw-preview",requireAuth,requireRole("Developer"),validateRequest(otwPreviewInput),async(req,res)=>{
+  app.post("/api/intercompany-container-trading/historical-otw-preview",requireAuth,requireRole("Developer"),validateRequest(historicalPreviewInput),async(req,res)=>{
     try{
-      const input=otwPreviewInput.body.parse(req.body);
-      const request = { ...actor(req), ...input };
-      return await runAuditRequest(res, async (signal) => sendAuditResult(res, await previewHistoricalOtwConversion(request), signal));
+      const input=historicalPreviewInput.body.parse(req.body);
+      const verifiedActor=actor(req);
+      return await runAuditRequest(res, async (signal) => sendAuditResult(res,
+        "otw" in input?await previewQuickPropertiesCutover({...verifiedActor,...input}):await previewHistoricalOtwConversion({...verifiedActor,...input}),signal));
     }catch(error){return sendError(res,error);}
   });
   app.get("/api/intercompany-container-trading/test-cutover-status", requireAuth, requireRole("Developer"), async (req,res)=>{
@@ -239,7 +251,20 @@ export function registerPropertiesCutoverAuditRoutes(app: Express) {
     } catch(error) {
       if (error instanceof TradingImportError || error instanceof CutoverAuditResourceError || error instanceof z.ZodError)
         return sendError(res,error);
-      logger.error("Isolated Properties test cutover failed or commit outcome needs reconciliation",{error});
+      const cause=error instanceof Error?(error.cause??error):error;
+      const postgres=cause&&typeof cause==="object"?cause as {code?:unknown;message?:unknown;constraint?:unknown}:{};
+      const databaseCode=typeof postgres.code==="string"&&/^[0-9A-Z]{5}$/.test(postgres.code)?postgres.code:null;
+      const databaseConstraint=typeof postgres.constraint==="string"&&/^[a-zA-Z0-9_]+$/.test(postgres.constraint)?postgres.constraint:null;
+      const reviewedGuard=typeof postgres.message==="string"&&[
+        "Properties enrollment requires a consistent reviewed parent and account pair",
+        "Reporting pair does not match enrolled cutover",
+        "Reporting pair account is foreign, inactive or already assigned",
+        "Reporting pair differs from reviewed former credit pair",
+        "Reporting pair differs from new parent credit pair",
+        "Reporting pair differs from verified resale supplier and receivable",
+        "Migration clearing needs the explicit verified account link"
+      ].includes(postgres.message)?postgres.message:null;
+      logger.error("Isolated Properties test cutover failed or commit outcome needs reconciliation",{error,databaseCode,databaseConstraint,reviewedGuard});
       if (res.destroyed || res.headersSent) return;
       res.set("Cache-Control","no-store");
       // A lost COMMIT response can be ambiguous. The durable event status is
@@ -248,7 +273,7 @@ export function registerPropertiesCutoverAuditRoutes(app: Express) {
       // Database-driver errors can include full SQL and private bind values.
       // Keep those in restricted server logs, not in the browser response.
       const message=/^Failed query:|\b(?:SELECT|INSERT INTO|UPDATE|DELETE FROM)\s+(?:public\.)?["\w]/i.test(detail)
-        ? "Database rejected the test transfer; inspect the server logs"
+        ? (reviewedGuard??("Database rejected the test transfer"+(databaseCode?" (SQLSTATE "+databaseCode+")":"")+"; inspect the server logs"))
         : detail || "Test transfer failed";
       return res.status(409).json({message:message.slice(0,12000)+". Check test cutover status before any retry.",code:"TEST_CUTOVER_CHECK_STATUS"});
     }
