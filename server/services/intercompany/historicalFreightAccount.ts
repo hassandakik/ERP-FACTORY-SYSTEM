@@ -2,6 +2,7 @@ import {and,eq,sql} from "drizzle-orm";
 import {intercompanyAuditEvents,ledgerAccounts} from "@shared/schema";
 import type {DatabaseOrTransaction} from "../../db";
 import {auditDigest,exactAmount} from "./cutoverAuditCore";
+import {lastEffectiveFreightTx,freightCreditorChoices} from "./historicalFreightReallocation";
 
 export const FREIGHT_HANDOVER_EVENT="properties-historical-freight-account-handover";
 export const freightHandoverKey=(propertiesId:number,accountId:number)=>"properties-freight-handover:v1:"+propertiesId+":"+accountId;
@@ -24,7 +25,7 @@ export function originalFreightIdentity(payload:unknown,tradeId:number,container
   return {payer:"parent" as const,originalAccountId:accountId,originalOwnerId:owner,originalFreight:exactAmount(e!.freightCredit).toFixed(2),manifestDigest:p.manifestDigest};
 }
 
-export async function readHistoricalFreightContext(tx:DatabaseOrTransaction,input:{tradeId:number;containerId:number;propertiesId:number}){
+async function readOriginalHistoricalFreightContext(tx:DatabaseOrTransaction,input:{tradeId:number;containerId:number;propertiesId:number}){
   const [event]=await tx.select().from(intercompanyAuditEvents).where(and(eq(intercompanyAuditEvents.eventKey,"properties-historical-otw:v1:"+input.containerId),
     eq(intercompanyAuditEvents.sourceCompanyId,input.propertiesId),eq(intercompanyAuditEvents.eventType,"properties-historical-otw-converted"),eq(intercompanyAuditEvents.sourceReference,String(input.tradeId)))).limit(1);
   if(!event)throw new Error("Original converted PO evidence missing");
@@ -46,4 +47,23 @@ export async function readHistoricalFreightContext(tx:DatabaseOrTransaction,inpu
   const valid=await tx.execute<{ok:boolean}>(sql`SELECT public.properties_freight_handover_ok(${handover.id},${input.tradeId},${id}) AS ok`);
   if(valid.rows[0]?.ok!==true)throw new Error("Migrated freight account handover evidence does not reconcile");
   return {...identity,successorAccountId:id,accountName:account.name,handoverEventId:handover.id,freightEditable:true};
+}
+
+/** The original payer is preserved separately from the effective creditor. */
+export async function readHistoricalFreightContext(tx:DatabaseOrTransaction,input:{tradeId:number;containerId:number;propertiesId:number},includeChoices=false){
+  const original=await readOriginalHistoricalFreightContext(tx,input);
+  const effective=await lastEffectiveFreightTx(tx,input.tradeId);
+  const choices=includeChoices?await freightCreditorChoices(tx,input.tradeId,input.propertiesId):undefined;
+  const unchanged={...original,originalPayer:original.payer,originalSuccessorAccountId:original.successorAccountId,
+    effectiveCorrection:false,creditorChoices:choices};
+  if(!effective)return unchanged;
+  if(!original.freightEditable)throw new Error("Original freight handover must remain verified");
+  const verified=await tx.execute<{ok:boolean}>(sql`SELECT public.properties_historical_cost_chain_ok(${input.tradeId},NULL::date,
+      (SELECT confirmed_landed_cost FROM intercompany_import_batch_containers WHERE trade_id=${input.tradeId})) AS ok`);
+  if(verified.rows[0]?.ok!==true)throw new Error("Effective freight creditor revision chain failed reconciliation");
+  const account=effective.accountId===null?null:(await tx.select({name:ledgerAccounts.name}).from(ledgerAccounts)
+    .where(and(eq(ledgerAccounts.id,effective.accountId),eq(ledgerAccounts.companyId,input.propertiesId))).limit(1))[0];
+  if(effective.accountId!==null&&!account)throw new Error("Effective freight account missing");
+  return {...unchanged,payer:effective.payer,successorAccountId:effective.accountId,accountName:account?.name??null,
+    freightEditable:true,effectiveCorrection:true};
 }
