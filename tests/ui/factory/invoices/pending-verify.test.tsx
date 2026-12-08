@@ -106,7 +106,7 @@ describe("Pending invoice verification", () => {
     );
   });
 
-  it("keeps a loading order to loading actions without finalize", async () => {
+  it("allows all four pricing actions while loading without finalize", async () => {
     const loading = orderDetail({ status: "LOADING" });
     const page = openVerify({ order: loading, summary: verification({ order: { ...loading, charges: [] } }) });
     expect(await screen.findByTestId("badge-order-status")).toHaveTextContent("Loading");
@@ -114,7 +114,10 @@ describe("Pending invoice verification", () => {
     expect(screen.getByTestId("row-charge-61")).toHaveTextContent("1200");
     await page.user.click(screen.getByTestId("button-verification-actions"));
     expect(await screen.findByTestId("menu-return-to-loading")).toBeInTheDocument();
-    expect(screen.queryByTestId("menu-apply-selling-prices")).toBeNull();
+    expect(screen.getByTestId("menu-apply-selling-prices")).toBeInTheDocument();
+    expect(screen.getByTestId("menu-apply-production-prices")).toBeInTheDocument();
+    expect(screen.getByTestId("menu-apply-saved-agreed-prices")).toBeInTheDocument();
+    expect(screen.getByTestId("menu-apply-proforma-prices")).toBeInTheDocument();
   });
 
   it("tells developers when counts come from order lines and offers recovery", async () => {
