@@ -6,6 +6,7 @@ import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import type { Voucher } from "@/pages/daybook/types";
 import type { PurchaseOrderDialogData } from "@/pages/daybook/voucherdetailsdialog/types";
+import { purchaseOrderLinks } from "@/pages/daybook/voucherdetailsdialog/purchaseOrderLinks";
 
 export function VoucherDetailsDialogFooter({
   onOpenChange,
@@ -49,7 +50,7 @@ export function VoucherDetailsDialogFooter({
           onClick={() => {
             onOpenChange(false);
             if (selectedVoucher.voucherType === "Purchase" && purchaseOrderData?.id) {
-              navigate(`/purchase-orders/${purchaseOrderData.id}/edit`);
+              navigate(purchaseOrderLinks(purchaseOrderData, window.location.pathname).edit);
             } else {
               handleEdit(selectedVoucher);
             }

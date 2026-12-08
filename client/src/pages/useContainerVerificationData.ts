@@ -20,6 +20,8 @@ export function useContainerVerificationData() {
   const searchString = useSearch();
   const autoCompare = new URLSearchParams(searchString).get("autoCompare") === "true";
   const autoSupplierId = new URLSearchParams(searchString).get("supplierId") || "";
+  // Destination the Compare link was opened for (each destination has its own proforma).
+  const autoDestinationCompanyId = Number(new URLSearchParams(searchString).get("destinationCompanyId")) || null;
   const params = useParams<{ containerId: string }>();
   useEscapeToParent();
   const containerId = parseInt(params.containerId);
@@ -233,6 +235,7 @@ export function useContainerVerificationData() {
     autoCompareTriggered,
     autoPopulateMutation,
     autoSupplierId,
+    autoDestinationCompanyId,
     containerData,
     containerId,
     deleteItemMutation,

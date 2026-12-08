@@ -3,6 +3,7 @@ import { db } from "../../db";
 import { storage } from "../../storage";
 import { stockItems, stockAdjustmentVouchers, stockAdjustmentItems, purchaseOrders } from "@shared/schema";
 import { eq } from "drizzle-orm";
+import { resolvePurchaseOrderDestination } from "../../services/intercompany/purchaseOrderDestination";
 import { toMoney } from "../../lib/money";
 import type { Request, Response } from "express";
 import type { loadVoucherViewEntries } from "./loadVoucherViewEntries";
@@ -33,9 +34,10 @@ export async function loadVoucherViewLineItems(
 
       if (lineItems.length > 0) {
         // Supplier and container are independent references; resolve them together.
-        const [supplier, container] = await Promise.all([
+        const [supplier, container, destination] = await Promise.all([
           storage.getSupplierById(purchaseOrder.supplierId),
           storage.getContainerById(purchaseOrder.containerId),
+          resolvePurchaseOrderDestination(purchaseOrder.id, purchaseOrder.companyId, purchaseOrder.containerId),
         ]);
         const supplierName = supplier?.legalName || "Unknown Supplier";
         const supplierCode = supplier?.code || "";
@@ -89,6 +91,8 @@ export async function loadVoucherViewLineItems(
               supplierCode: supplierCode,
               containerId: purchaseOrder.containerId,
               containerNumber: containerNumber,
+              destinationCompanyId: destination?.companyId ?? null,
+              destinationCompanyName: destination?.companyName ?? null,
               currency: purchaseOrder.currency,
               itemsTotal: isPOSUser ? null : purchaseOrder.itemsTotal,
               status: purchaseOrder.status,
