@@ -73,6 +73,8 @@ export function prepareHistoricalOtwPlan(baseline:CutoverBaseline,request:Histor
   const ids=[...new Set(request.containerIds)].sort((a,b)=>a-b);
   if(!ids.length||ids.length!==request.containerIds.length||ids.length>200||ids.some(id=>!Number.isSafeInteger(id)||id<=0))throw new Error("Choose 1–200 distinct canonical containers");
   const confirmations=new Map(request.confirmations.map(c=>[c.containerId,c]));
+  const priorNumbers=request.confirmations.flatMap(c=>c.parentProof?.previousContainerNumber===undefined?[]:[c.parentProof.previousContainerNumber.trim().toUpperCase()]);
+  if(new Set(priorNumbers).size!==priorNumbers.length)throw new Error("A reviewed previous container number cannot be shared across selected POs");
   if(confirmations.size!==request.confirmations.length||request.confirmations.some(c=>!ids.includes(c.containerId)))throw new Error("Cost evidence must identify a selected container once");
   let stockOverrides=new Map<number,HistoricalStockOverride>();
   for(const override of request.stockMappings??[]){
@@ -136,7 +138,7 @@ export function prepareHistoricalOtwPlan(baseline:CutoverBaseline,request:Histor
         cost=exactHistoricalPoCost(po);
         if(child){parentProofProposal=historicalParentProofProposal(d,po,phase2Parents.get(po.id),erp,cost.landed,request.postingDate,"Unapproved original parent and container-specific accounting evidence");
           if(confirmation&&!confirmation.parentProof&&matchedParentReview&&parentProofProposal)confirmation={...confirmation,parentProof:{...parentProofProposal,evidence:matchedParentReview}};
-          if(confirmation?.parentProof?.localCorrectionVoucherIds?.length&&(!parentProofProposal||parentProofProposal.localCorrectionVoucherIds?.slice().sort((a,b)=>a-b).join(",")!==confirmation.parentProof.localCorrectionVoucherIds.slice().sort((a,b)=>a-b).join(",")))throw new Error("Reviewed local correction journals must match the unique original container-specific correction chain");}
+          if(confirmation?.parentProof&&((confirmation.parentProof.localCorrectionVoucherIds?.length??0)>1)&&(!parentProofProposal||parentProofProposal.localCorrectionVoucherIds?.slice().sort((a,b)=>a-b).join(",")!==confirmation.parentProof.localCorrectionVoucherIds.slice().sort((a,b)=>a-b).join(",")))throw new Error("Reviewed local correction journals must match the unique original container-specific correction chain");}
         const lines=d.lines.filter(l=>l.line.poId===po.id);
         if(!lines.length||lines.some(({line})=>line.nativeRate!==null||line.nativeLineTotal!==null||
           !lineTotal(line.quantity,line.rate).eq(exactAmount(line.lineTotal))))throw new Error("Original PO line totals do not reconcile");
