@@ -173,14 +173,25 @@ export async function readPropertiesFreightStatement(input: {
           .limit(1);
         if (!original)
           throw new Error("Original freight statement could not be verified");
-        const originals = info.originalVoucherIds.length
-          ? await accountRows(
-              tx,
-              info.originalAccountId,
-              info.formerParentId,
-              info.originalVoucherIds,
-            )
-          : [];
+        // Read the entire former ledger, not just the archived IDs. A later
+        // pair of offsetting entries would otherwise be invisible in history.
+        const formerRows = await accountRows(tx, info.originalAccountId, info.formerParentId);
+        if (formerRows.length > LIMIT) throw new Error("Original freight history exceeds the safe preview limit");
+        const originalIds = new Set(info.originalVoucherIds);
+        const originals = formerRows.filter(({ voucher }) => originalIds.has(voucher.id));
+        const formerBridge = visibleVoucherRows(
+          formerRows.filter(({ voucher }) => !originalIds.has(voucher.id)),
+          "original",
+        );
+        const hasBalance = !exactAmount(info.signedBalance).isZero();
+        const bridge = formerBridge[0];
+        if (info.postedVoucherIds.length !== (hasBalance ? 2 : 0) ||
+            formerRows.some(({ voucher }) => !originalIds.has(voucher.id) && voucher.id !== info.postedVoucherIds[0]) ||
+            (hasBalance ? formerBridge.length !== 1 || bridge.id !== info.postedVoucherIds[0] ||
+              bridge.date !== info.effectiveDate ||
+              !exactAmount(bridge.debit).minus(exactAmount(bridge.credit)).eq(exactAmount(info.signedBalance).negated())
+              : formerBridge.length !== 0))
+          throw new Error("Former freight handover or subsequent entries do not reconcile");
         if (
           originals.length !== info.historyEntryCount ||
           auditDigest(originals) !== info.historyDigest
@@ -205,14 +216,14 @@ export async function readPropertiesFreightStatement(input: {
           !oldBalance ||
           !newBalance ||
           oldBalance.openingSideAssumed ||
+          !exactAmount(oldBalance.historicalBaseClosing).isZero() ||
+          !exactAmount(oldBalance.closing).isZero() ||
           !exactAmount(newBalance.masterOpening).isZero()
         )
           throw new Error("Freight opening balances cannot be verified");
-        const hasBalance = !exactAmount(info.signedBalance).isZero();
-        if (info.postedVoucherIds.length !== (hasBalance ? 2 : 0))
-          throw new Error(
-            "Freight handover posting identities do not reconcile",
-          );
+        const newRows = visibleVoucherRows(current, "properties");
+        if (hasBalance && !newRows.some(row => row.id === info.postedVoucherIds[1] && row.date === info.effectiveDate))
+          throw new Error("Properties freight bridge posting date does not reconcile");
         return {
           accountId,
           companyId,
@@ -226,7 +237,7 @@ export async function readPropertiesFreightStatement(input: {
             current: newBalance.historicalBaseClosing,
             bridgeId: info.postedVoucherIds[1] ?? null,
             oldRows: visibleVoucherRows(originals, "original"),
-            newRows: visibleVoucherRows(current, "properties"),
+            newRows,
           }),
         };
       },
