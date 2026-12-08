@@ -38,6 +38,8 @@ export const intercompanyDestinationReceipts = pgTable(
     requestFingerprint: varchar("request_fingerprint", { length: 64 }).notNull(),
     postingDate: date("posting_date").notNull(),
     landedCost: decimal("landed_cost", { precision: 20, scale: 2 }).notNull(),
+    localChargeTotal: decimal("local_charge_total", { precision: 20, scale: 2 }).notNull().default("0"),
+    localChargeVoucherId: integer("local_charge_voucher_id").unique("ic_receipt_local_charge_voucher_uq").references(() => vouchers.id, { onDelete: "restrict" }),
     arrivalEvidence: text("arrival_evidence").notNull(),
     reason: text("reason").notNull(),
     actorUserId: varchar("actor_user_id")
