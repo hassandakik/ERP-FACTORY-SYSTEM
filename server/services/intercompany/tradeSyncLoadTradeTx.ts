@@ -1,3 +1,4 @@
+import { hasCommittedHistoricalLifecycleAuthority } from "./committedHistoricalLifecycleAuthority";
 // Extracted from ./tradeSync.ts to keep that module under the source-size cap.
 import { and, eq, inArray, sql } from "drizzle-orm";
 import {
@@ -163,7 +164,7 @@ export async function loadTradeTx(tx: DbTransaction, tradeId: number, lock = tru
     // The original supplier liability was transferred through a migration
     // clearing pair, not a fresh external invoice. Ordinary mutation/reversal
     // paths must not assume a pristine workbook import.
-    if (lock&&(!historicalReceiptRehearsal||process.env.NODE_ENV!=="test")) rejectEdit("Historical PO conversion requires its dedicated lifecycle reconciliation", "IC_HISTORICAL_LIFECYCLE_HELD");
+    if (lock&&(!historicalReceiptRehearsal||(process.env.NODE_ENV!=="test"&&!hasCommittedHistoricalLifecycleAuthority(tx,trade.id)))) rejectEdit("Historical PO conversion requires its dedicated lifecycle reconciliation", "IC_HISTORICAL_LIFECYCLE_HELD");
     historicalReceiptBasis=await verifyHistoricalOtwManifestTx(tx,{tradeId:trade.id,containerId:physical.id,sourceCompanyId:trade.sourceCompanyId,
       sourcePoId:trade.originalSupplierPoId!,destinationPoId:dest.id,manifestDigest:batch.fileSha256,
       landedCost:imported.confirmedLandedCost,lineIds:links.map(l=>l.destinationLineId),policy,destinationPurchaseVoucherId:dest.voucherId});
