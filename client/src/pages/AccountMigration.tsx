@@ -16,6 +16,8 @@ import { CompanyBadge, fmtSigned } from "./AccountMultiSelect";
 import { AccountPreviewRow } from "./AccountPreviewRow";
 import { useAccountMigrationState } from "./useAccountMigrationState";
 import { AccountMigrationCard } from "./AccountMigrationCard";
+import { StatementHandoverCard } from "./StatementHandoverCard";
+import { LegacyFreightAdjustmentCard } from "./LegacyFreightAdjustmentCard";
 
 export default function AccountMigration() {
   const {
@@ -177,6 +179,9 @@ export default function AccountMigration() {
           </CardContent>
         </Card>
       )}
+
+      <StatementHandoverCard srcCompanyId={srcCompanyId} destCompanyId={destCompanyId} accounts={srcAccounts} />
+      <LegacyFreightAdjustmentCard srcCompanyId={srcCompanyId} destCompanyId={destCompanyId} />
 
       {(loadingPending || pendingError || pendingMigrations.length > 0) && (
         <Card>

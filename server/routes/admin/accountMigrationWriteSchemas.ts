@@ -42,3 +42,45 @@ export const undoAccountMigrationInput = {
     destCompanyId: looseCompanyId,
   }),
 } satisfies RequestSchemas;
+
+const companyId = z.number().int().positive().safe();
+
+// Statement handover: one account at a time, reviewed preview digest required
+// to post (see services/accounting/accountMigration/statementHandover*.ts).
+export const previewStatementHandoverInput = {
+  query: emptyQuery,
+  body: z.strictObject({ srcCompanyId: companyId, destCompanyId: companyId, accountId: companyId }),
+} satisfies RequestSchemas;
+
+export const executeStatementHandoverInput = {
+  query: emptyQuery,
+  body: z.strictObject({
+    srcCompanyId: companyId,
+    destCompanyId: companyId,
+    accountId: companyId,
+    expectedDigest: z.string().regex(/^[a-f0-9]{64}$/),
+  }),
+} satisfies RequestSchemas;
+
+export const listStatementHandoversInput = {
+  query: z.strictObject({ srcCompanyId: z.coerce.number().int().positive(), destCompanyId: z.coerce.number().int().positive() }),
+} satisfies RequestSchemas;
+
+const freightAmount = z.string().regex(/^\d{1,13}(\.\d{1,2})?$/);
+export const previewLegacyFreightAdjustmentInput = {
+  query: emptyQuery,
+  body: z.strictObject({ poCompanyId: companyId, propertiesCompanyId: companyId, poId: companyId, freightAfter: freightAmount }),
+} satisfies RequestSchemas;
+
+export const executeLegacyFreightAdjustmentInput = {
+  query: emptyQuery,
+  body: z.strictObject({
+    poCompanyId: companyId,
+    propertiesCompanyId: companyId,
+    poId: companyId,
+    freightAfter: freightAmount,
+    expectedDigest: z.string().regex(/^[a-f0-9]{64}$/),
+    reason: z.string().trim().min(5).max(500),
+    documentEvidence: z.string().trim().min(5).max(500),
+  }),
+} satisfies RequestSchemas;

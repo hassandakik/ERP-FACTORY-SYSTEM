@@ -22,6 +22,8 @@ import { rehearseHistoricalMirroredPaymentTx } from "../server/services/intercom
 import { rehearseHistoricalPaymentReversalTx } from "../server/services/intercompany/paymentSync";
 import { assertOriginalVoucherEvidence } from "../server/services/intercompany/assertOriginalVoucherEvidence";
 import { assertTransactionCompanyScope } from "../server/services/security/transactionCompanyScope";
+import { previewStatementHandoverTx } from "../server/services/accounting/accountMigration/statementHandoverPreview";
+import { executeStatementHandoverTx } from "../server/services/accounting/accountMigration/statementHandoverExecute";
 
 describe("Historical OTW conversion disposable database rehearsal",()=>{
   it.each([
@@ -31,6 +33,7 @@ describe("Historical OTW conversion disposable database rehearsal",()=>{
     ["direct-git","charge-receive"],["periodic-supplier","charge-receive"],["periodic-freight","charge-receive"],
     ["periodic-supplier","payment-reverse"],
     ["direct-git","local-receive"],["periodic-supplier","local-receive"],["periodic-freight","local-receive"],
+    ["periodic-freight","handover-charge"],
   ] as const)("preserves original canonical IDs, accounting basis and freight creditor (%s / %s)",async(mode,operation)=>{
     await withRolledBackPool(async client=>{
       const w=await createIntercompanyTradeWorld(client);
@@ -182,6 +185,29 @@ describe("Historical OTW conversion disposable database rehearsal",()=>{
           const parent=await collectCutoverCompanyControls(tx,properties,"2026-06-20");
           expect(parent.ledger.find(l=>l.kind==="supplier"&&l.id===result.supplierResults.results[0].targetSupplierId)?.historicalBaseClosing).toBe(freightAccount===null?"-40.00":"-20.00");
           await assertOriginalVoucherEvidence(tx,baseline,ids);
+        }
+        if(operation==="handover-charge"&&freightAccount!==null){
+          // Statement handover of the original parent freight creditor, then an
+          // authorized freight edit on the converted trade posts to the successor.
+          // The fixture's single verified Intercompany link pair is the clearing pair.
+          const input={sourceCompanyId:erp,destinationCompanyId:properties,accountId:freightAccount};
+          const reviewed=await previewStatementHandoverTx(tx,input);
+          expect(reviewed.data.freight).toEqual({tradeIds:[trade.tradeId],legacyPoCount:0});
+          const receipt=await executeStatementHandoverTx(tx,{...input,expectedDigest:reviewed.digest},{userId:w.userId,username:"historical-otw-test"});
+          expect(receipt.freightEventId).not.toBeNull();
+          const charges={freight:"21.00",surcharge:"0.00",fumigation:"0.00",documentCharges:"0.00",discount:"0.00",otherCharges:"0.00"};
+          const edit={tradeId:trade.tradeId,expectedVersion:verifiedTrade.version,requestKey:w.tag+"-handover-freight",postingDate:reviewed.data.handoverDate,reason:"Verified revised freight invoice",supplierAdjustmentReference:w.tag+"-freight-note",documentEvidence:"Verified carrier invoice",confirmedNewSupplierAdjustment:true as const,lines:[{lineLinkId:link.id,quantity:"1",rate:goods.toFixed(2),itemName:"Bales"}],charges};
+          const edited=await rehearseHistoricalLinkedTradeEditTx(tx,edit,w.identity(erp,"Developer"),verifiedTrade);
+          expect(edited).toMatchObject({replayed:false});
+          expect(await rehearseHistoricalLinkedTradeEditTx(tx,edit,w.identity(erp,"Developer"),verifiedTrade)).toMatchObject({revisionId:edited.revisionId,replayed:true});
+          await assertTransactionCompanyScope(tx,properties);
+          const parentAfter=await collectCutoverCompanyControls(tx,properties,"2026-12-31");
+          expect(parentAfter.ledger.find(l=>l.kind==="ledger"&&l.id===receipt.successorAccountId)?.historicalBaseClosing).toBe("-21.00");
+          await assertTransactionCompanyScope(tx,erp);
+          const erpAfter=await collectCutoverCompanyControls(tx,erp,"2026-12-31");
+          expect(erpAfter.ledger.find(l=>l.kind==="ledger"&&l.id===freightAccount)?.historicalBaseClosing??"0.00").toBe("0.00");
+          await assertOriginalVoucherEvidence(tx,baseline,ids);
+          return;
         }
         if(operation==="charge-receive"){
           const charges={freight:freight.toFixed(2),surcharge:"10.00",fumigation:"2.00",documentCharges:"5.00",discount:"3.00",otherCharges:"6.00"};

@@ -33,7 +33,7 @@ export async function readHistoricalFreightContext(tx:DatabaseOrTransaction,inpu
   const [handover]=await tx.select().from(intercompanyAuditEvents).where(and(eq(intercompanyAuditEvents.eventKey,freightHandoverKey(input.propertiesId,identity.originalAccountId)),
     eq(intercompanyAuditEvents.eventType,FREIGHT_HANDOVER_EVENT),eq(intercompanyAuditEvents.sourceCompanyId,input.propertiesId))).limit(1);
   const evidence=handover?.payload as {version?:number;formerParentId?:number;propertiesId?:number;originalAccountId?:number;successorAccountId?:number;tradeIds?:number[];effectiveDate?:string}|undefined;
-  if(!handover||!evidence||evidence.version!==1||evidence.formerParentId!==identity.originalOwnerId||evidence.propertiesId!==input.propertiesId||
+  if(!handover||!evidence||(evidence.version!==1&&evidence.version!==2)||evidence.formerParentId!==identity.originalOwnerId||evidence.propertiesId!==input.propertiesId||
     evidence.originalAccountId!==identity.originalAccountId||!Number.isSafeInteger(evidence.successorAccountId)||!evidence.tradeIds?.includes(input.tradeId))
     return {...identity,successorAccountId:null,accountName:null,handoverEventId:null,freightEditable:false};
   const id=evidence.successorAccountId!;

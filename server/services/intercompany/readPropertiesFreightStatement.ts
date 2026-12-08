@@ -144,6 +144,10 @@ export async function readPropertiesFreightStatement(input: {
     )
     .limit(2);
   if (events.length !== 1) return null;
+  // A version 2 (statement handover) successor already holds the complete
+  // mirrored statement in Properties; there is no history to stitch in.
+  if ((events[0].payload as { version?: unknown } | null)?.version === 2)
+    return null;
   const parsed = handover.safeParse(events[0].payload);
   if (!parsed.success)
     throw new Error("Freight history evidence is incomplete");

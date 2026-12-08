@@ -93,6 +93,12 @@ export function registerAccountMigrationExecuteRoutes(app: Express) {
             await loadAccountMigrationExecutePlanTx(tx, { accountIds, srcCompanyId, destCompanyId });
 
           const touchedVoucherIds = [...new Set(accountPlans.flatMap((plan) => plan.touchedVoucherIds))];
+          // Protected cutover vouchers cannot be rewritten (the database refuses with
+          // P0001); such accounts move by the audited statement handover instead.
+          const protectedHistory = touchedVoucherIds.length ? await tx.execute<{ id: number }>(sql`
+            SELECT voucher_id AS id FROM public.properties_cutover_voucher_history
+             WHERE voucher_id IN (${sql.join(touchedVoucherIds.map((id) => sql`${id}`), sql`,`)}) ORDER BY voucher_id LIMIT 1`) : { rows: [] };
+          if (protectedHistory.rows[0]) throw new AccountMigrationConflict(`Voucher #${protectedHistory.rows[0].id} is protected cutover history. Use Statement handover for this account; it keeps the original vouchers and mirrors the statement.`);
           const selectedAccountSet = new Set(accountIds);
           const migrationIdentityAccountIds = [...accountIds].sort((left, right) => left - right).join(",");
           const migrationId = randomUUID();

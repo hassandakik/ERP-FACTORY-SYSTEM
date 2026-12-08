@@ -166,6 +166,8 @@ export type AccountMigrationFailureStage =
   | "authorize"
   | "lock-and-check-protection"
   | "pass-freight-handover"
+  | "statement-handover-preview"
+  | "statement-handover-execute"
   | "load-source-balances"
   | "move-account-ownership"
   | "inspect-voucher-history"
