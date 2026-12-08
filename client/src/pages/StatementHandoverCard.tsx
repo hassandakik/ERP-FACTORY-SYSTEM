@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 import {
   Dialog,
   DialogContent,
@@ -91,7 +91,7 @@ export function StatementHandoverCard({
       setReceipt(data);
       setConfirmOpen(false);
       setPreview(null);
-      toast({ title: `Handover receipt #${data.handoverId} recorded` });
+      toast({ title: "Handover receipt recorded", description: `#${data.handoverId}` });
     },
     onError: fail("Handover failed"),
   });
@@ -109,24 +109,17 @@ export function StatementHandoverCard({
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="flex flex-wrap items-center gap-3">
-          <Select
+          <UnifiedAccountPicker
+            className="w-96"
+            testId="select-handover-account"
+            placeholder="Choose one account"
+            options={accounts.map((account) => ({ value: String(account.id), name: account.name }))}
             value={accountId}
-            onValueChange={(value) => {
+            onChange={(value) => {
               setAccountId(value);
               setPreview(null);
             }}
-          >
-            <SelectTrigger className="w-96" data-testid="select-handover-account">
-              <SelectValue placeholder="Choose one account" />
-            </SelectTrigger>
-            <SelectContent>
-              {accounts.map((account) => (
-                <SelectItem key={account.id} value={String(account.id)}>
-                  #{account.id} {account.code} — {account.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          />
           <Button
             disabled={!ready || previewMutation.isPending}
             onClick={() => previewMutation.mutate()}

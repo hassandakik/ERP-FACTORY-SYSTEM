@@ -35,6 +35,21 @@ describe("audited statement handover", () => {
       ],
       { currency: "CDF", rate: "2800" }
     );
+    const legacy = await voucher(
+      f.ctx.companyId,
+      "2026-03-20",
+      [
+        { accountId: a, credit: "40.00" },
+        { accountId: cash, debit: "40.00" },
+      ],
+      { legacy: true }
+    );
+    const [legacyLine] = await entriesOf([legacy]);
+    expect([legacyLine.transactionCurrency, legacyLine.baseCreditAmount, legacyLine.historicalExchangeRate]).toEqual([
+      null,
+      null,
+      null,
+    ]);
     const deleted = await voucher(
       f.ctx.companyId,
       "2026-03-05",
@@ -61,7 +76,7 @@ describe("audited statement handover", () => {
       })
       .returning();
     await db.insert(schema.intercompanyLinkRecipients).values({ linkId: factoryLink.id, userId: f.ctx.userId });
-    const originalsBefore = await entriesOf([shared, cdf, deleted]);
+    const originalsBefore = await entriesOf([shared, cdf, legacy, deleted]);
     const [cashBefore, expenseBefore, aBefore] = await Promise.all([
       balance(f.ctx.companyId, "ledger", cash),
       balance(f.ctx.companyId, "ledger", f.expense),
@@ -78,8 +93,8 @@ describe("audited statement handover", () => {
     expect(reviewed.body).toMatchObject({
       protectedVoucherCount: 1,
       skippedVoucherIds: [deleted],
-      liveVoucherIds: [shared, cdf],
-      lineCount: 2,
+      liveVoucherIds: [shared, cdf, legacy],
+      lineCount: 3,
     });
     expect(reviewed.body.perCurrency).toBeDefined();
     expect((await execute(a, "b".repeat(64))).status).toBe(409);
@@ -89,7 +104,7 @@ describe("audited statement handover", () => {
     const successor = posted.body.successorAccountId as number;
 
     // Originals untouched; source account closed to zero and inactive.
-    expect(await entriesOf([shared, cdf, deleted])).toEqual(originalsBefore);
+    expect(await entriesOf([shared, cdf, legacy, deleted])).toEqual(originalsBefore);
     expect(await balance(f.ctx.companyId, "ledger", a)).toBe("0.00");
     const [original] = await db.select().from(schema.ledgerAccounts).where(eq(schema.ledgerAccounts.id, a));
     expect(original.active).toBe(false);
@@ -105,7 +120,9 @@ describe("audited statement handover", () => {
       ["2026-02-03", "100.00", "0.00"],
       ["2026-02-03", "300.00", "0.00"],
       ["2026-03-04", "0.00", "100.00"],
+      ["2026-03-20", "40.00", "0.00"],
     ]);
+    expect([mirrored[3].e.transactionCurrency, mirrored[3].e.rateConvention]).toEqual(["USD", "IDENTITY"]);
     const cdfLine = mirrored[2].e;
     expect([
       mirrored[2].v.currency,

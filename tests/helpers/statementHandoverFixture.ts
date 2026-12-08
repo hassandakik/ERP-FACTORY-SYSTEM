@@ -57,7 +57,7 @@ export function createStatementHandoverFixture(P: string, destCode: string) {
     companyId: number,
     date: string,
     lines: HandoverLine[],
-    opts: { currency?: string; rate?: string; deleted?: boolean } = {}
+    opts: { currency?: string; rate?: string; deleted?: boolean; legacy?: boolean } = {}
   ) {
     seq += 1;
     const total = lines.reduce((sum, line) => sum + Number(line.debit ?? 0), 0).toFixed(2);
@@ -88,16 +88,39 @@ export function createStatementHandoverFixture(P: string, destCode: string) {
           debitAmount: debit,
           creditAmount: credit,
           narration: `${P} line ${seq}.${index}`,
-          transactionCurrency: native ? "CDF" : "USD",
-          transactionDebitAmount: native ? native.d : debit,
-          transactionCreditAmount: native ? native.c : credit,
-          baseDebitAmount: debit,
-          baseCreditAmount: credit,
-          historicalExchangeRate: native ? opts.rate : "1",
-          rateConvention: "TRANSACTION_PER_BASE",
+          // A legacy line (as on most production history) has no currency fields.
+          ...(opts.legacy
+            ? {}
+            : {
+                transactionCurrency: native ? "CDF" : "USD",
+                transactionDebitAmount: native ? native.d : debit,
+                transactionCreditAmount: native ? native.c : credit,
+                baseDebitAmount: debit,
+                baseCreditAmount: credit,
+                historicalExchangeRate: native ? opts.rate : "1",
+                rateConvention: "TRANSACTION_PER_BASE",
+              }),
         };
       })
     );
+    if (opts.legacy) {
+      // Production legacy lines predate the currency normalization trigger;
+      // reproduce them by clearing the fields with triggers paused (fixture only).
+      const client = await pool.connect();
+      try {
+        await client.query("BEGIN");
+        await client.query("SET LOCAL session_replication_role = replica");
+        await client.query(
+          `UPDATE voucher_entries SET transaction_currency = NULL, transaction_debit_amount = NULL,
+             transaction_credit_amount = NULL, base_debit_amount = NULL, base_credit_amount = NULL,
+             historical_exchange_rate = NULL, rate_convention = NULL WHERE voucher_id = $1`,
+          [row.id]
+        );
+        await client.query("COMMIT");
+      } finally {
+        client.release();
+      }
+    }
     return row.id;
   }
 
