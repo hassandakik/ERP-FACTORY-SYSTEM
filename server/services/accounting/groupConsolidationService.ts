@@ -15,6 +15,7 @@ import {
   money,
   type ConsolidatedRow,
   type ConsolidatedCompany,
+  type ConsolidationMemberScope,
 } from "./loadConsolidationMemberBalances";
 export type { FinancialClass, ConsolidatedRow, ConsolidatedCompany } from "./loadConsolidationMemberBalances";
 import {
@@ -130,6 +131,7 @@ export async function consolidatedAccountingReport(input: {
   fromDate: string;
   selectedCompanyIds: readonly number[];
   allowedCompanyIds: ReadonlySet<number>;
+  withMemberScope?: ConsolidationMemberScope;
 }): Promise<ConsolidationReport> {
   const consolidationMemberBalances = await loadConsolidationMemberBalances(input);
   const { asOfDate, fromDate, rows, origins, balanceByKey, paired } = consolidationMemberBalances;

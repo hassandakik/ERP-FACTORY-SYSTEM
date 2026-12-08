@@ -55,11 +55,15 @@ function classify(kind: BalanceRowKind, type: string | null, code: string | null
   return category === "party" ? (signed.gte(0) ? "asset" : "liability") : category;
 }
 
+export type ConsolidationMemberScope = <T>(companyId: number, allowedCompanyIds: ReadonlySet<number>, run: () => Promise<T>) => Promise<T>;
+
 export async function loadConsolidationMemberBalances(input: {
   asOfDate: string;
   fromDate: string;
   selectedCompanyIds: readonly number[];
   allowedCompanyIds: ReadonlySet<number>;
+  /** Internal transaction-owned reporting adapter; never accepted from HTTP input. */
+  withMemberScope?: ConsolidationMemberScope;
 }) {
   const { asOfDate, fromDate } = input;
   const iso = /^\d{4}-\d{2}-\d{2}$/;
@@ -93,7 +97,7 @@ export async function loadConsolidationMemberBalances(input: {
   // and PostgreSQL RLS contexts, never SELECTs sister-company private data
   // while executing under a different member's transaction scope.
   for (const c of companies) {
-    const collected = await runWithGroupCompanyScope(c.id, input.allowedCompanyIds, async () => {
+    const collected = await (input.withMemberScope ?? runWithGroupCompanyScope)(c.id, input.allowedCompanyIds, async () => {
       // The balance sheet includes period-close transfers into retained
       // earnings. Period P&L must exclude those *same* closing journals, using
       // the canonical engine's established excludeFiscalClose switch.

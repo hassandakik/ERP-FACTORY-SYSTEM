@@ -74,6 +74,7 @@ describe("Historical group OTW rollback-only rehearsal", () => {
       const historicalLine=await w.one("INSERT INTO po_line_items(po_id,stock_item_id,item_name,quantity,rate,line_total) VALUES($1,$2,'Received original description',1,1,1) RETURNING id",[historicalPo,w.stockItemId]);
       const readProtected=()=>w.q("SELECT to_jsonb(c) AS container,to_jsonb(p) AS po,to_jsonb(l) AS line FROM containers c JOIN purchase_orders p ON p.container_id=c.id JOIN po_line_items l ON l.po_id=p.id WHERE c.id=$1 AND p.id=$2 AND l.id=$3",[historicalContainer,historicalPo,historicalLine]);
       const protectedOriginal=await readProtected();
+      expect(protectedOriginal).toHaveLength(1);
       const parentJournal=await voucher(erp,"IC-"+child+"-"+childPo.number+"-123","Journal",150);
       await w.q("UPDATE vouchers SET description=$1 WHERE id=$2",[childPo.number+" original container",parentJournal]);
       await leg(parentJournal,rootReceivable,null,150,0);
@@ -130,7 +131,9 @@ describe("Historical group OTW rollback-only rehearsal", () => {
           // exists: converted original PO UPDATEs must not become forbidden new POs.
           await tx.execute(sql.raw("SET CONSTRAINTS ALL IMMEDIATE"));
           expect(result.convertedContainers).toBe(2);
+          await assertTransactionCompanyScope(tx,erp);
           expect(await readProtected()).toEqual(protectedOriginal);
+          await assertTransactionCompanyScope(tx,properties);
           expect(result.reportingWorkpaper.allPairsMatched).toBe(true);
           expect(result.reportingWorkpaper.rows).toHaveLength(7);
           const enrolled=await tx.select().from(propertiesPurchasingEnrollments).where(eq(propertiesPurchasingEnrollments.propertiesCompanyId,properties));
@@ -174,7 +177,9 @@ describe("Historical group OTW rollback-only rehearsal", () => {
         const result=await applyHistoricalOtwRehearsalTx(tx,baseline,request,plan.digest,{userId:w.userId,username:"group-rehearsal",role:"Developer"});
         expect(result.results.map(r=>r.destinationPoId)).toEqual([rootPo.poId,childPo.poId]);
         expect(result.protectedHistory.unchanged).toBe(true);
+        await assertTransactionCompanyScope(tx,erp);
         expect(await readProtected()).toEqual(protectedOriginal);
+        await assertTransactionCompanyScope(tx,properties);
         expect(result.supplierResults.results).toHaveLength(1);
         expect(result.supplierResults.signedTransferTotal).toBe("-160.00");
         await assertOriginalVoucherEvidence(tx,baseline,ids);

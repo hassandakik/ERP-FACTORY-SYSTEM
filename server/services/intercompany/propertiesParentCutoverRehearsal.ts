@@ -4,6 +4,8 @@ import { companies,companySettings,systemSettings,ledgerAccounts,intercompanyAcc
 import { db,type DbTransaction } from "../../db";
 import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";
 import { buildPropertiesCutoverWorkpaper } from "./propertiesCutoverWorkpaper";
+import { capturePropertiesConsolidationTx, runPinnedPropertiesRehearsal } from "./propertiesCutoverPinnedReports";
+import { assertPropertiesCutoverConsolidation } from "./propertiesCutoverConsolidation";
 import { auditDigest } from "./cutoverAuditCore";
 import { collectCutoverCompanyControls } from "./collectCutoverCompanyControls";
 import { assertHistoricalOtwControls } from "./historicalOtwPostChecks";
@@ -167,6 +169,11 @@ export async function applyPropertiesParentCutoverRehearsalTx(tx:DbTransaction,b
       pairs,archivedPoCount:unconvertedHistory.length,archivedVoucherCount:archived.length,openingBalancesEdited:false,rehearsalOnly:true}
   });
   return {planDigest:plan.digest,otwPlanDigest:otw.planDigest,topology:topology.changes,pairs,registeredReportingPairs,reportingWorkpaper,
+    otwSummary:{containerIds:converted,landedTotal:otw.landedTotal,
+      supplierIds:otw.supplierResults.results.map(r=>r.sourceSupplierId).sort((a,b)=>a-b),
+      signedTransferTotal:otw.supplierResults.signedTransferTotal,
+      originalLineCount:data.documents.lines.filter(row=>convertedPoIds.has(row.line.poId)).length,
+      protectedHistory:otw.protectedHistory},
     archivedPoCount:unconvertedHistory.length,archivedVoucherCount:archived.length,convertedContainers:converted.length,
     originalBalancesUnchangedByParentSwitch:true,productionActivationAuthorized:false,rehearsalOnly:true};
 }
@@ -203,11 +210,8 @@ export async function rehearsePropertiesParentCutoverWithProvisioning(input:Audi
   expectedProvisioningDigest:string;provisioningEvidence:string;username:string;
 }){
   if(process.env.NODE_ENV!=="test"||input.role!=="Developer")throw new Error("Dedicated account setup and parent switch are disposable Developer rehearsals only");
-  type Result={setup:Awaited<ReturnType<typeof applyPropertiesTradingSetupRehearsalTx>>;cutover:Awaited<ReturnType<typeof applyPropertiesParentCutoverRehearsalTx>>;originalBaselineDigest:string;provisionedBaselineDigest:string};
-  class Rollback extends Error{constructor(readonly result:Result){super("Rollback complete Properties setup and parent rehearsal");}}
   return withPropertiesCutoverAuditScope(input,async ids=>{
-    try{
-      await db.transaction(async tx=>{
+    const result=await runPinnedPropertiesRehearsal(async tx=>{
         await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${"properties-supplier-centralization:"+input.erpCompanyId}))`);
         await tx.execute(sql`SELECT pg_advisory_xact_lock(741235,${input.propertiesCompanyId})`);
         await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext('properties-parent-cutover'))`);
@@ -218,6 +222,8 @@ export async function rehearsePropertiesParentCutoverWithProvisioning(input:Audi
         if(parentBefore.digest!==input.expectedOriginalParentDigest||parentBefore.data.tradingSetup.digest!==input.expectedProvisioningDigest||
            parentBefore.data.heldReasons.some(reason=>!/^\d+:(verified-properties-partner-policy-required|verified-distinct-trading-ledgers-required)$/.test(reason)))
           throw new Error("Parent review has unresolved non-provisioning holds or changed evidence");
+        const reportCompanyIds=[input.propertiesCompanyId,...parentBefore.data.topology.enrolledCompanyIds].sort((a,b)=>a-b);
+        const reportBefore=await capturePropertiesConsolidationTx(tx,input.propertiesCompanyId,reportCompanyIds,input.asOf);
         const setup=await applyPropertiesTradingSetupRehearsalTx(tx,original,parentBefore.data.topology.enrolledCompanyIds,input.expectedProvisioningDigest,input.provisioningEvidence,input);
         await assertTransactionCompanyScope(tx,input.propertiesCompanyId);
         const provisioned=await loadPropertiesCutoverBaselineTx(tx,input,ids);
@@ -246,9 +252,10 @@ export async function rehearsePropertiesParentCutoverWithProvisioning(input:Audi
         // Run deferred constraints before reporting success; rolling back
         // without this could hide an error that would occur at real commit.
         await tx.execute(sql.raw("SET CONSTRAINTS ALL IMMEDIATE"));
-        throw new Rollback({setup,cutover,originalBaselineDigest:original.digest,provisionedBaselineDigest:provisioned.digest});
-      },{isolationLevel:"serializable"});
-      throw new Error("Complete setup/cutover rehearsal did not roll back");
-    }catch(error){if(error instanceof Rollback)return {...error.result,rolledBack:true as const,productionActivationAuthorized:false as const};throw error;}
+        const reportAfter=await capturePropertiesConsolidationTx(tx,input.propertiesCompanyId,reportCompanyIds,input.asOf);
+        const independentConsolidation=assertPropertiesCutoverConsolidation(reportBefore,reportAfter,cutover.reportingWorkpaper,reportCompanyIds);
+        return {setup,cutover,independentConsolidation,originalBaselineDigest:original.digest,provisionedBaselineDigest:provisioned.digest};
+      });
+    return {...result,rolledBack:true as const,productionActivationAuthorized:false as const};
   });
 }
