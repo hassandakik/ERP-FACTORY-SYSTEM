@@ -144,6 +144,9 @@ export async function commitPropertiesProductionOtwCutover(input: ProductionOtwI
         "SELECT pg_try_advisory_xact_lock(hashtext('properties-parent-cutover')) AS acquired"
       );
       if (!lock.rows[0]?.acquired) throw new TradingImportError(409, "A historical cutover is already running");
+      // Full-group voucher evidence can exceed the normal interactive query budget.
+      // Keep this ceiling local to the cutover transaction and leave lock waits bounded.
+      await client.query("SET LOCAL statement_timeout = '120s'");
       const result = await runWithPinnedDbClient(client, () =>
         db.transaction(async (tx) => {
           await assertTransactionCompanyScope(tx, input.propertiesCompanyId);
