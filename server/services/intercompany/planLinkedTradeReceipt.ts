@@ -1,3 +1,4 @@
+import { activeLinkedReceipt } from "./activeLinkedReceipt";
 // Extracted from ./receipt.ts
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import {
@@ -77,7 +78,7 @@ export async function planLinkedTradeReceipt(
   const [record] = await tx
     .select()
     .from(intercompanyDestinationReceipts)
-    .where(eq(intercompanyDestinationReceipts.tradeId, input.tradeId));
+    .where(and(eq(intercompanyDestinationReceipts.tradeId, input.tradeId), activeLinkedReceipt()));
   if (record) {
     if (record.requestKey !== input.requestKey || record.requestFingerprint !== fingerprint) {
       rejectEdit(
@@ -90,6 +91,12 @@ export async function planLinkedTradeReceipt(
       value: { receiptId: record.id, tradeId: input.tradeId, landedCost: record.landedCost,localChargeTotal:record.localChargeTotal,inventoryValue:cents(record.landedCost).plus(record.localChargeTotal).toFixed(2),replayed: true },
     };
   }
+  const [prior] = await tx.select({id:intercompanyDestinationReceipts.id}).from(intercompanyDestinationReceipts)
+    .where(eq(intercompanyDestinationReceipts.tradeId,input.tradeId)).limit(1);
+  const [usedKey] = await tx.select({id:intercompanyDestinationReceipts.id}).from(intercompanyDestinationReceipts)
+    .where(eq(intercompanyDestinationReceipts.requestKey,input.requestKey)).limit(1);
+  if(usedKey) rejectEdit("This receipt key already belongs to an earlier receipt; use a new request","IC_RECEIPT_REPLAY");
+  const sourceRevision=prior?input.requestKey:undefined;
   const data = await loadTradeTx(tx, input.tradeId, true, historicalReceiptRehearsal);
   if(historicalReceiptRehearsal&&data.originKind!=="historical-po")rejectEdit("Historical receipt rehearsal requires a historical conversion");
   if (data.trade.version !== input.expectedVersion) {
@@ -188,5 +195,5 @@ export async function planLinkedTradeReceipt(
       "IC_RECEIPT_STOCK_VARIANCE"
     );
   }
-  return { done: false as const, data, account, rows, accountingBasis };
+  return { done: false as const, data, account, rows, accountingBasis, sourceRevision };
 }
