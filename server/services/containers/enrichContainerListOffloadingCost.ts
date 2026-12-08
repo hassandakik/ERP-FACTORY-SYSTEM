@@ -38,6 +38,6 @@ export async function enrichContainerListOffloadingCost<T extends Container>(
   const projected=await projectLinkedContainerList(rows,companyId);
   return projected.map((row) => ({
     ...row,
-    offloadingCost: chargesByContainer.get(row.id) ?? "0",
+    offloadingCost: row.linkedLocalChargeTotal ?? chargesByContainer.get(row.id) ?? "0",
   }));
 }
