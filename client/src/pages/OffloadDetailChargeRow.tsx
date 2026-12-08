@@ -80,6 +80,7 @@ export interface OffloadDetailData {
   offloadedAt: string;
   containerChargesTotal: string;
   optional: boolean;
+  linkedReceipt?: boolean;
   companyId: number;
   items: OffloadItem[];
   poCharges: PoCharges;

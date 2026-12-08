@@ -150,13 +150,13 @@ export function registerContainerCrudRoutes(app: Express) {
 
       // Fetch offload ID so the frontend can link to the offload detail page
       let offloadId: number | null = null;
-      if (container.status === "OFFLOADED") {
+      if (container.status === "OFFLOADED" || (receipt && destinationView)) {
         const [offloadRow] = await db
           .select({ id: containerOffloads.id })
           .from(containerOffloads)
           .where(eq(containerOffloads.containerId, containerId))
           .limit(1);
-        offloadId = offloadRow?.id ?? null;
+        offloadId = offloadRow?.id ?? (receipt && destinationView ? -receipt.id : null);
       }
 
       res.json({

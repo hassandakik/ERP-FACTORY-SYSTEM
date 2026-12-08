@@ -1,0 +1,148 @@
+import { and, eq, sql } from "drizzle-orm";
+import {
+  containers,
+  intercompanyDestinationReceiptItems,
+  intercompanyDestinationReceipts,
+  intercompanyTrades,
+  locations,
+  stockItems,
+} from "@shared/schema";
+import { sortOffloadItemsByName } from "@shared/offloadItemSort";
+import { db } from "../../db";
+import { sumMoney, toMoney } from "../../lib/money";
+
+const r = intercompanyDestinationReceipts;
+const ri = intercompanyDestinationReceiptItems;
+const t = intercompanyTrades;
+
+export async function hasLinkedOffloadReadSchema() {
+  const found = await db.execute<{ present: boolean }>(sql`SELECT
+    to_regclass('public.intercompany_trades') IS NOT NULL AND
+    to_regclass('public.intercompany_destination_receipts') IS NOT NULL AND
+    to_regclass('public.intercompany_destination_receipt_items') IS NOT NULL AS present`);
+  return found.rows[0]?.present === true;
+}
+
+export async function readLinkedOffloadDetail(
+  receiptId: number,
+  companyId: number,
+) {
+  if (!(await hasLinkedOffloadReadSchema())) return null;
+  const [receipt] = await db
+    .select({
+      containerId: containers.id,
+      containerNumber: containers.containerNumber,
+      locationId: r.locationId,
+      locationName: locations.name,
+      offloadedAt: r.postingDate,
+      charges: sql<string>`COALESCE(to_jsonb(${r})->>'local_charge_total','0')`,
+    })
+    .from(r)
+    .innerJoin(
+      t,
+      and(
+        eq(t.id, r.tradeId),
+        eq(t.state, "active"),
+        eq(t.relationshipId, r.relationshipId),
+        eq(t.destinationCompanyId, r.destinationCompanyId),
+      ),
+    )
+    .innerJoin(
+      containers,
+      and(
+        eq(containers.id, t.physicalContainerId),
+        eq(containers.companyId, t.sourceCompanyId),
+      ),
+    )
+    .innerJoin(
+      locations,
+      and(
+        eq(locations.id, r.locationId),
+        eq(locations.companyId, r.destinationCompanyId),
+      ),
+    )
+    .where(
+      and(
+        eq(r.id, receiptId),
+        eq(r.destinationCompanyId, companyId),
+        sql`NOT EXISTS (SELECT 1 FROM container_offloads existing WHERE existing.container_id = ${containers.id})`,
+      ),
+    )
+    .limit(1);
+  if (!receipt) return null;
+
+  const rows = await db
+    .select({
+      id: ri.id,
+      stockItemId: ri.stockItemId,
+      stockItemName: stockItems.name,
+      stockItemCode: stockItems.code,
+      quantity: ri.quantity,
+      totalValue: ri.valueMoved,
+    })
+    .from(ri)
+    .innerJoin(
+      r,
+      and(eq(r.id, ri.receiptId), eq(r.destinationCompanyId, companyId)),
+    )
+    .leftJoin(
+      stockItems,
+      and(
+        eq(stockItems.id, ri.stockItemId),
+        eq(stockItems.companyId, companyId),
+      ),
+    )
+    .where(eq(ri.receiptId, receiptId));
+  if (
+    rows.length === 0 ||
+    rows.some((row) => !toMoney(row.quantity).greaterThan(0))
+  )
+    return null;
+  const items = sortOffloadItemsByName(
+    rows.map((row) => ({
+      ...row,
+      rate: toMoney(row.totalValue).dividedBy(row.quantity).toFixed(6),
+    })),
+  );
+  const totalBales = sumMoney(items.map((row) => row.quantity)).toString();
+  const charges = toMoney(receipt.charges).toFixed(2);
+  return {
+    id: -receiptId,
+    containerId: receipt.containerId,
+    containerNumber: receipt.containerNumber,
+    locationId: receipt.locationId,
+    locationName: receipt.locationName,
+    offloadedAt: receipt.offloadedAt,
+    linkedReceipt: true,
+    companyId,
+    optional: false,
+    totalBales,
+    items,
+    duties: "0",
+    officeCharges: "0",
+    transferCharges: "0",
+    transportFees: "0",
+    totalCharges: charges,
+    containerChargesTotal: "0",
+    additionalCostPerBale: toMoney(charges).dividedBy(totalBales).toFixed(2),
+    additionalCharges:
+      charges === "0.00"
+        ? []
+        : [
+            {
+              id: receiptId,
+              chargeType: "Posted local offload charges",
+              amount: charges,
+            },
+          ],
+    poCharges: {
+      freight: 0,
+      surcharge: 0,
+      fumigation: 0,
+      documentCharges: 0,
+      discount: 0,
+      otherCharges: 0,
+      total: 0,
+    },
+  };
+}

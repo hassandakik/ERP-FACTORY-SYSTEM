@@ -5,7 +5,10 @@ import { and, eq, like, or, sql } from "drizzle-orm";
 import { db } from "../db";
 import { requireAuth } from "../auth";
 import { sumMoney, toMoney } from "../lib/money";
-import { assertActiveCompanyAccess, sendCompanyAccessError } from "../security/companyAccessBoundary";
+import {
+  assertActiveCompanyAccess,
+  sendCompanyAccessError,
+} from "../security/companyAccessBoundary";
 import {
   containerCharges,
   containerOffloadItems,
@@ -16,6 +19,7 @@ import {
   stockItems,
   vouchers,
 } from "@shared/schema";
+import { readLinkedOffloadDetail } from "../services/intercompany/linkedOffloadReadModel";
 import { resultRows } from "../lib/queryResult";
 
 export function registerOffloadDetailRoutes(app: Express) {
@@ -23,8 +27,22 @@ export function registerOffloadDetailRoutes(app: Express) {
   app.get("/api/offloads/:id", requireAuth, async (req, res) => {
     try {
       const access = await assertActiveCompanyAccess(req);
-      const offloadId = parseInt(req.params.id);
-      if (isNaN(offloadId)) return res.status(400).json({ message: "Invalid offload ID" });
+      const rawId = req.params.id;
+      const offloadId = Number(rawId);
+      if (!/^-?[1-9]\d*$/.test(rawId) || !Number.isSafeInteger(offloadId)) {
+        return res.status(400).json({ message: "Invalid offload ID" });
+      }
+      if (offloadId < 0) {
+        if (access.role === "POS")
+          return res.status(404).json({ message: "Offload not found" });
+        const linked = await readLinkedOffloadDetail(
+          -offloadId,
+          access.activeCompanyId,
+        );
+        return linked
+          ? res.json(linked)
+          : res.status(404).json({ message: "Offload not found" });
+      }
 
       const [offload] = await db
         .select({
@@ -51,9 +69,15 @@ export function registerOffloadDetailRoutes(app: Express) {
         .where(eq(containerOffloads.id, offloadId))
         .execute();
 
-      if (!offload) return res.status(404).json({ message: "Offload not found" });
+      if (!offload)
+        return res.status(404).json({ message: "Offload not found" });
       if (offload.companyId !== access.activeCompanyId) {
-        return res.status(403).json({ message: "No access to this company", code: "COMPANY_ACCESS_DENIED" });
+        return res
+          .status(403)
+          .json({
+            message: "No access to this company",
+            code: "COMPANY_ACCESS_DENIED",
+          });
       }
 
       const items = await db
@@ -67,7 +91,10 @@ export function registerOffloadDetailRoutes(app: Express) {
           totalValue: containerOffloadItems.totalValue,
         })
         .from(containerOffloadItems)
-        .leftJoin(stockItems, eq(containerOffloadItems.stockItemId, stockItems.id))
+        .leftJoin(
+          stockItems,
+          eq(containerOffloadItems.stockItemId, stockItems.id),
+        )
         .where(eq(containerOffloadItems.offloadId, offloadId))
         .execute();
 
@@ -76,25 +103,41 @@ export function registerOffloadDetailRoutes(app: Express) {
       // for the offload invoice display instead of rewriting a posted receipt.
       // A deployment without the controlled migration must not break existing
       // offload invoice reads. The supplier return writer still requires it.
-      let returnQuantities: Array<{ offload_item_id: number; returned_qty: string }> = [];
+      let returnQuantities: Array<{
+        offload_item_id: number;
+        returned_qty: string;
+      }> = [];
       try {
-        returnQuantities = resultRows<{ offload_item_id: number; returned_qty: string }>(
+        returnQuantities = resultRows<{
+          offload_item_id: number;
+          returned_qty: string;
+        }>(
           await db.execute(sql`
             SELECT l.offload_item_id, SUM(l.quantity)::text AS returned_qty
               FROM erp_supplier_return_lines l
              WHERE l.company_id=${access.activeCompanyId} AND l.offload_id=${offloadId}
              GROUP BY l.offload_item_id
-          `)
+          `),
         );
       } catch (error) {
         const dbError = error as { code?: string; cause?: { code?: string } };
-        if (dbError.code !== "42P01" && dbError.cause?.code !== "42P01") throw error;
+        if (dbError.code !== "42P01" && dbError.cause?.code !== "42P01")
+          throw error;
       }
-      const returnedByItem = new Map(returnQuantities.map((r) => [Number(r.offload_item_id), toMoney(r.returned_qty)]));
+      const returnedByItem = new Map(
+        returnQuantities.map((r) => [
+          Number(r.offload_item_id),
+          toMoney(r.returned_qty),
+        ]),
+      );
       const itemsWithReturns = items.map((item) => {
         const returned = returnedByItem.get(item.id) ?? toMoney(0);
         const net = toMoney(item.quantity).minus(returned);
-        return { ...item, returnedQty: returned.toFixed(3), netQty: net.toFixed(3) };
+        return {
+          ...item,
+          returnedQty: returned.toFixed(3),
+          netQty: net.toFixed(3),
+        };
       });
       const netTotalBales = itemsWithReturns
         .reduce((sum, item) => sum.plus(toMoney(item.netQty)), toMoney(0))
@@ -120,9 +163,13 @@ export function registerOffloadDetailRoutes(app: Express) {
       const poFreight = sumMoney(pos.map((p) => p.freight)).toNumber();
       const poSurcharge = sumMoney(pos.map((p) => p.surcharge)).toNumber();
       const poFumigation = sumMoney(pos.map((p) => p.fumigation)).toNumber();
-      const poDocumentCharges = sumMoney(pos.map((p) => p.documentCharges)).toNumber();
+      const poDocumentCharges = sumMoney(
+        pos.map((p) => p.documentCharges),
+      ).toNumber();
       const poDiscount = sumMoney(pos.map((p) => p.discount)).toNumber();
-      const poOtherCharges = sumMoney(pos.map((p) => p.otherCharges)).toNumber();
+      const poOtherCharges = sumMoney(
+        pos.map((p) => p.otherCharges),
+      ).toNumber();
 
       // Fetch additional charges (fumigation, misc charges attached to the container)
       const additionalCharges = await db
@@ -149,7 +196,10 @@ export function registerOffloadDetailRoutes(app: Express) {
       // Pattern: DUTY-{containerNumber}-*, OFFICE-{containerNumber}-*, TRANS-{containerNumber}-*, XFER-{containerNumber}-*, CHG-{containerNumber}-*
       const cn = offload.containerNumber;
       const liveVouchers = await db
-        .select({ voucherNumber: vouchers.voucherNumber, totalAmount: vouchers.totalAmount })
+        .select({
+          voucherNumber: vouchers.voucherNumber,
+          totalAmount: vouchers.totalAmount,
+        })
         .from(vouchers)
         .where(
           and(
@@ -159,14 +209,18 @@ export function registerOffloadDetailRoutes(app: Express) {
               like(vouchers.voucherNumber, `OFFICE-${cn}-%`),
               like(vouchers.voucherNumber, `TRANS-${cn}-%`),
               like(vouchers.voucherNumber, `XFER-${cn}-%`),
-              like(vouchers.voucherNumber, `CHG-${cn}-%`)
-            )
-          )
+              like(vouchers.voucherNumber, `CHG-${cn}-%`),
+            ),
+          ),
         )
         .execute();
 
       const sumByPrefix = (prefix: string) =>
-        sumMoney(liveVouchers.filter((v) => v.voucherNumber.startsWith(`${prefix}-${cn}-`)).map((v) => v.totalAmount));
+        sumMoney(
+          liveVouchers
+            .filter((v) => v.voucherNumber.startsWith(`${prefix}-${cn}-`))
+            .map((v) => v.totalAmount),
+        );
 
       const liveDuties = sumByPrefix("DUTY");
       const liveOfficeCharges = sumByPrefix("OFFICE");
@@ -181,12 +235,17 @@ export function registerOffloadDetailRoutes(app: Express) {
         liveTransferCharges,
         liveAddlCharges,
       ]);
-      const liveTotalAllCharges = liveTotalOffloadCharges.plus(toMoney(offload.containerChargesTotal));
+      const liveTotalAllCharges = liveTotalOffloadCharges.plus(
+        toMoney(offload.containerChargesTotal),
+      );
       const totalBales = toMoney(offload.totalBales);
       // Exact, then rounded half up to cents; the float division could land a
       // half cent below its true value and round down.
       const liveAdditionalCostPerBale = totalBales.greaterThan(0)
-        ? liveTotalAllCharges.dividedBy(totalBales).toDecimalPlaces(2).toNumber()
+        ? liveTotalAllCharges
+            .dividedBy(totalBales)
+            .toDecimalPlaces(2)
+            .toNumber()
         : 0;
 
       const liveCharges = {

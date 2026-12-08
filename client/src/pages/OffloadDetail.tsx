@@ -50,7 +50,7 @@ export default function OffloadDetail() {
         backButtonTestId="button-back-offload"
         meta={<OffloadDetailStatusBadges offload={offload} anyVoucherUpdated={anyVoucherUpdated} />}
       >
-        {offload && recordChanges.allowed && (
+        {offload && !offload.linkedReceipt && recordChanges.allowed && (
           <OffloadDetailSuspendToggle offload={offload} toggleOptionalMutation={toggleOptionalMutation} />
         )}
         <RowsExportMenu
@@ -92,25 +92,32 @@ export default function OffloadDetail() {
           <Skeleton className="h-32 w-full" />
         </div>
       ) : offload ? (
-        <OffloadDetailItemsAndCharges
-          offload={offload}
-          copy={copy}
-          sortedItems={sortedItems}
-          itemsTotal={itemsTotal}
-          hasSupplierReturns={hasSupplierReturns}
-          live={live}
-          displayDuties={displayDuties}
-          storedDuties={storedDuties}
-          displayOfficeCharges={displayOfficeCharges}
-          storedOfficeCharges={storedOfficeCharges}
-          displayTransferCharges={displayTransferCharges}
-          storedTransferCharges={storedTransferCharges}
-          displayTransportFees={displayTransportFees}
-          storedTransportFees={storedTransportFees}
-          displayAddlCharges={displayAddlCharges}
-          displayOffloadTotal={displayOffloadTotal}
-          navigate={navigate}
-        />
+        <>
+          {offload.linkedReceipt && (
+            <p className="text-sm text-muted-foreground">
+              Linked goods receipt. The standard Reverse Offload and Suspend controls do not apply.
+            </p>
+          )}
+          <OffloadDetailItemsAndCharges
+            offload={offload}
+            copy={copy}
+            sortedItems={sortedItems}
+            itemsTotal={itemsTotal}
+            hasSupplierReturns={hasSupplierReturns}
+            live={live}
+            displayDuties={displayDuties}
+            storedDuties={storedDuties}
+            displayOfficeCharges={displayOfficeCharges}
+            storedOfficeCharges={storedOfficeCharges}
+            displayTransferCharges={displayTransferCharges}
+            storedTransferCharges={storedTransferCharges}
+            displayTransportFees={displayTransportFees}
+            storedTransportFees={storedTransportFees}
+            displayAddlCharges={displayAddlCharges}
+            displayOffloadTotal={displayOffloadTotal}
+            navigate={navigate}
+          />
+        </>
       ) : isLoading ? (
         <div className="space-y-4">
           <Skeleton className="h-48 w-full" />
