@@ -175,21 +175,35 @@ export async function commitPropertiesProductionOtwCutover(input: ProductionOtwI
               );
               const { cutover, independentConsolidation } = execution;
               const summary = cutover.otwSummary;
-              if (
-                cutover.rehearsalOnly ||
-                !independentConsolidation.passed ||
-                independentConsolidation.companyIds.some(
+              const mismatches: string[] = [];
+              const compare = (label: string, required: number | string, actual: number | string) => {
+                if (actual !== required) mismatches.push(`${label} expected ${required}, actual ${actual}`);
+              };
+              compare("execution mode", "production", cutover.rehearsalOnly ? "rehearsal" : "production");
+              compare("independent consolidation", "pass", independentConsolidation.passed ? "pass" : "fail");
+              compare(
+                "companies missing from group report",
+                0,
+                independentConsolidation.companyIds.filter(
                   (id) => !before.companies.some((company) => company.companyId === id)
-                ) ||
-                !summary.protectedHistory.unchanged ||
-                cutover.convertedContainers !== expected.containers ||
-                auditDigest(ordered(summary.containerIds)) !== auditDigest(ordered(input.otw.containerIds)) ||
-                summary.supplierIds.length !== expected.suppliers ||
-                summary.originalLineCount !== expected.originalPoLines ||
-                cutover.archivedPoCount !== expected.protectedPoReferences ||
-                summary.landedTotal !== expected.landed
-              )
-                throw new Error("Production OTW accounting or history verification failed");
+                ).length
+              );
+              compare("protected history", "unchanged", summary.protectedHistory.unchanged ? "unchanged" : "changed");
+              compare("converted containers", expected.containers, cutover.convertedContainers);
+              compare(
+                "container identities",
+                "exact match",
+                auditDigest(ordered(summary.containerIds)) === auditDigest(ordered(input.otw.containerIds))
+                  ? "exact match"
+                  : "mismatch"
+              );
+              compare("supplier identities", expected.suppliers, summary.supplierIds.length);
+              compare("original PO lines", expected.originalPoLines, summary.originalLineCount);
+              compare("protected PO references", expected.protectedPoReferences, cutover.archivedPoCount);
+              compare("landed total USD", expected.landed, summary.landedTotal);
+              if (mismatches.length) {
+                throw new Error("Production OTW accounting or history verification failed: " + mismatches.join("; "));
+              }
               const after = await captureProductionGroupPositionTx(tx, input.propertiesCompanyId, ids, input.asOf);
               const scope = (report: typeof before) =>
                 auditDigest(ordered(report.companies.map((company) => company.companyId)));
