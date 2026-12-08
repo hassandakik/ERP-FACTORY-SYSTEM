@@ -61,14 +61,13 @@ describe("Properties route redirects", () => {
 });
 
 describe("Properties pinned sidebar icons", () => {
+  // Same pinned links, order and icons as the ERP sidebar.
   const expectedIcon: Record<string, string> = {
+    tracking: "lucide-ship",
     dashboard: "lucide-layout-dashboard",
-    daybook: "lucide-book-open",
     agents: "lucide-user-round",
-    rentals: "lucide-building-complex", // Building2
-    accounts: "lucide-landmark",
-    vouchers: "lucide-file-text",
-    analytics: "lucide-chart-no-axes-column", // BarChart2
+    daybook: "lucide-book",
+    vouchers: "lucide-receipt",
   };
 
   function readSidebar() {
@@ -117,7 +116,7 @@ describe("Properties pinned sidebar icons", () => {
     // The reversed order really reached the sidebar, yet every link kept its icon.
     expect(reordered.order).toEqual([...names].reverse());
     expect(reordered.icons).toEqual(expectedIcon);
-    expect(JSON.parse(window.localStorage.getItem("properties-pinned-order") ?? "[]")).toEqual(
+    expect(JSON.parse(window.localStorage.getItem("properties-pinned-order-erp") ?? "[]")).toEqual(
       PROPERTIES_PINNED_DEFAULTS.map((item) => item.url).reverse()
     );
   });
