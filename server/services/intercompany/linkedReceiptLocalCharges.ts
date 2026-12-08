@@ -46,7 +46,7 @@ export function addLinkedLocalChargesToReceipt(rows:readonly Phase5ReceivedStock
  * the same expense codes as ordinary offload; perpetual/GIT capitalizes
  * the extra value directly in inventory. No Properties or supplier leg.
  */
-export async function postLinkedLocalChargesTx(tx:DbTransaction,data:TradeData,inventoryAccountId:number,basis:"git"|"historical-periodic",day:string,actor:EditIdentity,charges:readonly LinkedLocalCharge[],disposableRehearsal=false){
+export async function postLinkedLocalChargesTx(tx:DbTransaction,data:TradeData,inventoryAccountId:number,basis:"git"|"historical-periodic",day:string,actor:EditIdentity,charges:readonly LinkedLocalCharge[],disposableRehearsal=false,sourceRevision?:string){
   if(!charges.length)return {total:"0.00",voucherId:null};
   if(data.originKind!=="historical-po"||!(hasCommittedHistoricalLifecycleAuthority(tx,data.trade.id,"receipt")||disposableRehearsal&&process.env.NODE_ENV==="test"&&actor.actorRole==="Developer"))
     throw new Error("Local linked charges are restricted to committed historical demo receipts");
@@ -83,7 +83,7 @@ export async function postLinkedLocalChargesTx(tx:DbTransaction,data:TradeData,i
   const total=sumMoney(charges.map(c=>c.amount)).toFixed(2);
   const posted=await postErpVoucherTx(tx,{companyId,voucherType:"Journal",voucherDate:day,sourceModule:"INTERCOMPANY_CONTAINER",
     description:"Local offload charges for "+data.physical.containerNumber,
-    source:{type:"ic-linked-local-offload-charges",id:data.trade.id},
+    source:{type:"ic-linked-local-offload-charges",id:data.trade.id,revision:sourceRevision},
     actor:{userId:actor.actorUserId,reason:"Confirmed local offload charges"},lines});
   if(posted.replayed)throw new Error("Local charge journal exists without matching completed receipt; reconcile before retry");
   return {total,voucherId:posted.voucher.id};
