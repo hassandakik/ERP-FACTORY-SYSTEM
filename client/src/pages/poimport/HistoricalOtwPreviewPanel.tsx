@@ -30,10 +30,10 @@ export function HistoricalOtwPreviewPanel(props:{companyId:number;erpCompanyId:n
   const [parentReview,setParentReview]=useState("");
   const [evidence,setEvidence]=useState<Record<number,string>>({});
   const [commonEvidence,setCommonEvidence]=useState("");
-  const [parentProof,setParentProof]=useState<Record<number,{voucherId:string;receivableAccountId:string;evidence:string;localCorrectionVoucherIds:string}>>({});
+  const [parentProof,setParentProof]=useState<Record<number,{voucherId:string;receivableAccountId:string;evidence:string;localCorrectionVoucherIds:string;previousContainerNumber:string}>>({});
   const [stockMappings,setStockMappings]=useState("[]");
-  const updateParent=(id:number,key:"voucherId"|"receivableAccountId"|"evidence"|"localCorrectionVoucherIds",value:string)=>{
-    setParentProof(old=>({...old,[id]:{...(old[id]??{voucherId:"",receivableAccountId:"",evidence:"",localCorrectionVoucherIds:""}),[key]:value}}));
+  const updateParent=(id:number,key:"voucherId"|"receivableAccountId"|"evidence"|"localCorrectionVoucherIds"|"previousContainerNumber",value:string)=>{
+    setParentProof(old=>({...old,[id]:{...(old[id]??{voucherId:"",receivableAccountId:"",evidence:"",localCorrectionVoucherIds:"",previousContainerNumber:""}),[key]:value}}));
     clearPreview();
   };
   const [page,setPage]=useState(0);
@@ -51,9 +51,11 @@ export function HistoricalOtwPreviewPanel(props:{companyId:number;erpCompanyId:n
           !Number.isSafeInteger(Number(proof.receivableAccountId))||Number(proof.receivableAccountId)<=0||proof.evidence.trim().length<8))
           throw new Error("Complete the reviewed parent journal/account evidence or leave all three fields blank");
         const correctionIds=proof?.localCorrectionVoucherIds.trim()?proof.localCorrectionVoucherIds.split(",").map(v=>Number(v.trim())):[];
-        if(correctionIds.length&&(correctionIds.length!==2||new Set(correctionIds).size!==2||correctionIds.some(id=>!Number.isSafeInteger(id)||id<=0)))throw new Error("Enter exactly two distinct original correction voucher IDs separated by a comma");
+        if(correctionIds.length&&(correctionIds.length>2||new Set(correctionIds).size!==correctionIds.length||correctionIds.some(id=>!Number.isSafeInteger(id)||id<=0)))throw new Error("Enter one or two distinct original correction voucher IDs separated by a comma");
+        const previousNumber=proof?.previousContainerNumber.trim().toUpperCase();
+        if(previousNumber&&(!/^[A-Z]{4}\d{7}$/.test(previousNumber)||correctionIds.length!==1))throw new Error("A reviewed previous container number requires one original correction voucher ID");
         return {containerId:c.containerId,cost:c.cost!,evidence:evidence[c.containerId]??"",
-          ...(hasProof?{parentProof:{voucherId:Number(proof.voucherId),receivableAccountId:Number(proof.receivableAccountId),evidence:proof.evidence.trim(),...(correctionIds.length?{localCorrectionVoucherIds:correctionIds}:{})}}:{})};
+          ...(hasProof?{parentProof:{voucherId:Number(proof.voucherId),receivableAccountId:Number(proof.receivableAccountId),evidence:proof.evidence.trim(),...(correctionIds.length?{localCorrectionVoucherIds:correctionIds}:{}),...(previousNumber?{previousContainerNumber:previousNumber}:{})}}:{})};
       });
       const reviewed:unknown=JSON.parse(stockMappings);
       if(!Array.isArray(reviewed))throw new Error("Reviewed stock mapping must be a JSON array");
@@ -104,7 +106,7 @@ export function HistoricalOtwPreviewPanel(props:{companyId:number;erpCompanyId:n
           <TableCell><input aria-label={"Cost evidence for "+(c.containerNumber??c.containerId)} className="rounded-md border border-input bg-background p-2"
             disabled={run.isPending||!chosen.includes(c.containerId)} value={evidence[c.containerId]??""} maxLength={2000}
             onChange={e=>{setEvidence(old=>({...old,[c.containerId]:e.target.value}));clearPreview();}}/></TableCell>
-          <TableCell>{c.companyId!==undefined&&c.companyId!==props.erpCompanyId?<div className="space-y-1 min-w-40">{(["voucherId","receivableAccountId","evidence","localCorrectionVoucherIds"] as const).map(key=><input key={key} aria-label={key+" for "+(c.containerNumber??c.containerId)} placeholder={key==="voucherId"?"Parent voucher ID":key==="receivableAccountId"?"Receivable account ID":key==="localCorrectionVoucherIds"?"Two correction IDs (optional)":"Review evidence"} value={parentProof[c.containerId]?.[key]??""} disabled={run.isPending||!chosen.includes(c.containerId)} maxLength={key==="evidence"?2000:key==="localCorrectionVoucherIds"?40:10} className="block w-full rounded border bg-background p-1 text-xs" onChange={e=>updateParent(c.containerId,key,e.target.value)}/>)}</div>:"—"}</TableCell>
+          <TableCell>{c.companyId!==undefined&&c.companyId!==props.erpCompanyId?<div className="space-y-1 min-w-40">{(["voucherId","receivableAccountId","evidence","localCorrectionVoucherIds","previousContainerNumber"] as const).map(key=><input key={key} aria-label={key+" for "+(c.containerNumber??c.containerId)} placeholder={key==="voucherId"?"Parent voucher ID":key==="receivableAccountId"?"Receivable account ID":key==="localCorrectionVoucherIds"?"One or two correction IDs (optional)":key==="previousContainerNumber"?"Previous container number (if renamed)":"Review evidence"} value={parentProof[c.containerId]?.[key]??""} disabled={run.isPending||!chosen.includes(c.containerId)} maxLength={key==="evidence"?2000:key==="localCorrectionVoucherIds"?40:key==="previousContainerNumber"?11:10} className="block w-full rounded border bg-background p-1 text-xs" onChange={e=>updateParent(c.containerId,key,e.target.value)}/>)}</div>:"—"}</TableCell>
         </TableRow>)}</TableBody></Table>
     </div>
     <div className="space-y-2 rounded border p-2 text-sm"><label className="flex items-start gap-2"><input type="checkbox" checked={preserveStock} disabled={run.isPending} onChange={e=>{setPreserveStock(e.target.checked);clearPreview();}}/> Preserve each original company/stock ID separately in Properties (distinct historical codes, no inferred product merges, same name and unit).</label><label className="flex items-start gap-2"><input type="checkbox" checked={preservePo} disabled={run.isPending} onChange={e=>{setPreservePo(e.target.checked);clearPreview();}}/> Allocate distinct Properties-only references for reused PO numbers; keep original ERP numbers and invoice references.</label></div>
