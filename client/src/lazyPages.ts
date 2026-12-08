@@ -197,6 +197,7 @@ export const FactoryRentalPayments = lazy(() => import("@/pages/factory/FactoryR
 export const FactoryContacts = lazy(() => import("@/pages/factory/FactoryContacts"));
 
 // ── Properties pages ──────────────────────────────────────────────────────────
+export const PropertiesDashboard = lazy(() => import("@/pages/properties/PropertiesDashboard"));
 export const PropertiesAccounts = lazy(() => import("@/pages/properties/PropertiesAccounts"));
 export const PropertiesVouchers = lazy(() => import("@/pages/properties/PropertiesVouchers"));
 export const PropertiesVoucherDetail = lazy(() => import("@/pages/properties/PropertiesVoucherDetail"));
