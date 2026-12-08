@@ -2,6 +2,7 @@ import {
   Landmark,
   FileText,
   BookOpen,
+  LayoutDashboard,
   Settings,
   Building2,
   ClipboardList,
@@ -93,6 +94,7 @@ export function getPropertiesVisibleNavSections(isDeveloper: boolean, canTrade =
 // Stable route-keyed icons avoid silently changing icons if the manifest order
 // changes. Labels, URLs and visibility still come from the canonical registry.
 const pinnedIconsByPath = {
+  "/properties/dashboard": LayoutDashboard,
   "/properties/daybook": BookOpen,
   "/properties/agents": UserRound,
   "/properties/rentals": Building2,
