@@ -1,8 +1,10 @@
+import { hasCommittedHistoricalLifecycleAuthority } from "./committedHistoricalLifecycleAuthority";
 // Extracted from ./tradeSync.ts to keep that module under the source-size cap.
 import type Decimal from "decimal.js";
 import { eq } from "drizzle-orm";
 import { containers, intercompanyImportBatchContainers, purchaseOrders } from "@shared/schema";
 import type { DbTransaction } from "../../db";
+import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";
 import { sumMoney } from "../../lib/money";
 import { postErpVoucherTx } from "../accounting/erpVoucherPosting";
 import { cents, fullPoCost, signedPair } from "./tradeRevisionMath";
@@ -19,6 +21,7 @@ export async function applyCostDeltasTx(
     actorUserId: string;
     /** Invoice evidence recorded on the import row when a charge change confirms its charges. */
     chargeEvidenceReference?: string | null;
+    historicalAdjustmentEvidence?:string;
     poDeltas: {
       poId: number;
       goods: Decimal;
@@ -32,6 +35,10 @@ export async function applyCostDeltasTx(
   const goodsDelta = sumMoney(input.poDeltas.map((x) => x.goods));
   const chargesDelta = sumMoney(input.poDeltas.map((x) => x.charge));
   const totalDelta = goodsDelta.plus(chargesDelta);
+  const historical=data.originKind==="historical-po";
+  if(historical&&((process.env.NODE_ENV!=="test"&&!hasCommittedHistoricalLifecycleAuthority(tx,data.trade.id,"goods-adjustment"))||!input.historicalAdjustmentEvidence||input.historicalAdjustmentEvidence.trim().length<8||!data.historicalReceiptBasis||!chargesDelta.isZero()||data.source.length!==1))rejectEdit("Historical cost change requires documented goods adjustment rehearsal; freight remains unchanged");
+  const destinationBasisId=historical&&data.historicalReceiptBasis?.mode==="historical-periodic"?data.historicalReceiptBasis.accountId:p.destinationGitAccountId;
+  if(!destinationBasisId)rejectEdit("Destination accounting basis unavailable");
   const before = fullPoCost(data.destination.po);
   const after = before.plus(totalDelta);
   if (!after.gt(0)) rejectEdit("Confirmed landed cost must stay positive");
@@ -73,6 +80,7 @@ export async function applyCostDeltasTx(
       actor: { userId: input.actorUserId, reason: input.reason },
       lines,
     });
+    if(historical&&voucher.replayed)rejectEdit("Historical adjustment already posted without revision evidence");
     vouchers.push(voucher.voucher.id);
     const update: Partial<typeof purchaseOrders.$inferInsert> = {};
     if (!change.goods.isZero()) {
@@ -88,6 +96,7 @@ export async function applyCostDeltasTx(
       update[field] = value.toFixed(2);
       update.chargesEdited = true;
     }
+    if(historical)await assertTransactionCompanyScope(tx,data.trade.sourceCompanyId);
     await tx.update(purchaseOrders).set(update).where(eq(purchaseOrders.id, po.id));
   }
   if (!totalDelta.isZero()) {
@@ -125,7 +134,7 @@ export async function applyCostDeltasTx(
         companyId: data.trade.destinationCompanyId,
         key: "destination-git",
         lines: signedPair(
-          { ledgerAccountId: p.destinationGitAccountId! },
+          { ledgerAccountId: destinationBasisId },
           { supplierId: p.destinationSupplierId! },
           totalDelta,
           "Destination GIT / Hassan Properties supplier payable"
@@ -142,6 +151,7 @@ export async function applyCostDeltasTx(
         actor: { userId: input.actorUserId, reason: input.reason },
         lines: step.lines,
       });
+      if(historical&&posted.replayed)rejectEdit("Historical linked adjustment already posted without revision evidence");
       vouchers.push(posted.voucher.id);
     }
   }
@@ -160,7 +170,9 @@ export async function applyCostDeltasTx(
       update[field] = value.toFixed(2);
       update.chargesEdited = true;
     }
+    if(historical)await assertTransactionCompanyScope(tx,data.trade.destinationCompanyId);
     await tx.update(purchaseOrders).set(update).where(eq(purchaseOrders.id, data.destination.po.id));
+    if(historical)await assertTransactionCompanyScope(tx,data.trade.sourceCompanyId);
     await tx
       .update(containers)
       .set({

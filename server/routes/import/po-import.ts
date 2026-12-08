@@ -30,6 +30,7 @@ import { registerPoImportValidateRoute } from "./po-import-validate";
 import { poImportStep, poImportChargePlan } from "./poImportStep";
 import { poImportPoStep } from "./poImportPoStep";
 import { postPoImportOtwVoucher } from "./postPoImportOtwVoucher";
+import { PropertiesPurchasingRequired } from "../../services/intercompany/propertiesPurchasingPolicy";
 
 export function registerPoImportRoutes(app: Express) {
   registerPoImportValidateRoute(app);
@@ -152,7 +153,10 @@ export function registerPoImportRoutes(app: Express) {
           if (!stockItem && item.itemName && !factoryTripCheck.identity) {
             stockItem = freshStockItems.find((si) => si.name === item.itemName);
           }
-          if (factoryTripCheck.identity && !stockItem) {
+          const pinnedFactoryItem = factoryTripCheck.identity ? factoryTripCheck.resolvedItems.find(
+            row => containerPreview.items[row.index]?.barcode === item.barcode
+          ) : undefined;
+          if (factoryTripCheck.identity && (!stockItem || stockItem.deletedAt || stockItem.id !== pinnedFactoryItem?.stockItemId)) {
             throw new FactoryTripPoReceiptError(
               "FD_PO_ARTICLE_CHANGED",
               "ERP article alias changed during import. Purchase may have partially posted; reconcile the pending receipt instead of retrying."
@@ -247,6 +251,7 @@ export function registerPoImportRoutes(app: Express) {
       });
     } catch (error: unknown) {
       logger.error("PO Import error:", { error: error });
+      if(error instanceof PropertiesPurchasingRequired){res.status(409).json({code:error.code,message:error.message});return;}
       if (error instanceof FactoryTripPoReceiptError) {
         res.status(error.status).json({ code: error.code, message: error.message });
         return;

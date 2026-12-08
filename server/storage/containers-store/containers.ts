@@ -4,6 +4,7 @@ import * as schema from "@shared/schema";
 import type { Container, InsertContainer, PurchaseOrder } from "@shared/schema";
 import { getTableColumns } from "drizzle-orm";
 import { enrichContainerListOffloadingCost } from "../../services/containers/enrichContainerListOffloadingCost";
+import { projectLinkedContainerList } from "../../services/containers/projectLinkedContainerList";
 import { hasIntercompanyTradesTable } from "../../lib/intercompanyTradeAvailability";
 
 // ---------------------------------------------------------------------------
@@ -16,7 +17,7 @@ export async function getAllContainers(
   companyId: number
 ): Promise<Array<Container & { linkedParentCompanyName: string | null }>> {
   const hasTradeTable = await hasIntercompanyTradesTable();
-  return db
+  const rows=await db
     .select({
       ...getTableColumns(schema.containers),
       linkedParentCompanyName: hasTradeTable
@@ -45,6 +46,7 @@ export async function getAllContainers(
         : eq(schema.containers.companyId, companyId)
     )
     .orderBy(asc(schema.containers.containerNumber));
+  return projectLinkedContainerList(rows,companyId);
 }
 
 export async function getActiveContainers(companyId: number): Promise<Array<Container & { offloadingCost: string }>> {

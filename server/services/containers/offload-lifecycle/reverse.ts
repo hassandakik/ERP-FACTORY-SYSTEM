@@ -11,6 +11,8 @@ import { MoneyDecimal, toMoney } from "../../../lib/money";
 
 import { buildItemMap } from "./types";
 import { assertNoLinkedSupplierReturnsTx } from "./assertNoLinkedSupplierReturnsTx";
+import { assertPropertiesLocalReceivingTx } from "./assertPropertiesLocalReceivingTx";
+import { verifiedLocalOffloadChargeVoucherIdsTx } from "./verifiedLocalOffloadChargeVoucherIdsTx";
 
 const canonicalStockMovementAdapter = createDatabaseStockMovementAdapter();
 
@@ -33,6 +35,10 @@ export async function reverseExistingOffload(
   lineItems: Array<{ stockItemId: number; quantity: string; rate: string }>
 ): Promise<Decimal> {
   // Also protect edit/re-offload flows that reverse the original receipt.
+  const receiptPolicy = await assertPropertiesLocalReceivingTx(tx,container.companyId,container.id);
+  const verifiedChargeIds = receiptPolicy.enrolled
+    ? await verifiedLocalOffloadChargeVoucherIdsTx(tx,container.companyId,container.id,container.containerNumber)
+    : null;
   await assertNoLinkedSupplierReturnsTx(tx, container.companyId, existingOffload.id);
   let subLedgerDelta: Decimal = new MoneyDecimal(0);
   const storedItems = await tx
@@ -124,7 +130,7 @@ export async function reverseExistingOffload(
   await tx.delete(schema.containerOffloadItems).where(eq(schema.containerOffloadItems.offloadId, existingOffload.id));
 
   const containerPattern = `%container ${container.containerNumber}%`;
-  const localVouchers = await tx
+  const localVouchers = verifiedChargeIds !== null ? verifiedChargeIds.map(id=>({id})) : await tx
     .select({ id: schema.vouchers.id })
     .from(schema.vouchers)
     .where(
@@ -152,7 +158,9 @@ export async function reverseExistingOffload(
     await deleteVoucherWithEntries(tx, container.companyId, voucher.id);
   }
 
-  const parentAgentVouchers = await tx
+  // Verified local Factory receipts have no parent-agent posting. Never
+  // inspect or retire the former parent's journals for this path.
+  const parentAgentVouchers = receiptPolicy.enrolled ? [] : await tx
     .select({ id: schema.vouchers.id })
     .from(schema.vouchers)
     .where(

@@ -5,8 +5,11 @@ import {
   intercompanyAuditEvents,
   intercompanyContainerPayments,
   intercompanyRelationshipPolicies,
+  intercompanyPaymentAllocations,
 } from "@shared/schema";
-import { db } from "../../db";
+import { db,type DbTransaction } from "../../db";
+import { validCutoverDate } from "./cutoverAuditCore";
+import { isHistoricalOtwTradeTx } from "./historicalOtwProvenance";
 import { postErpVoucherTx } from "../accounting/erpVoucherPosting";
 import { type EditIdentity, postingDay, rejectEdit, validateRequestKey, withTradeScope } from "./tradeSync";
 import { type PaymentCurrency } from "./paymentMoney";
@@ -24,8 +27,9 @@ export type MirroredReversalInput = {
   confirmedSourceReversal: boolean;
   confirmedDestinationReversal: boolean;
 };
-export async function reverseMirroredPayment(input: MirroredReversalInput, actor: EditIdentity) {
+function validateReversal(input:MirroredReversalInput,historical=false){
   postingDay(input.reversalDate);
+  if(!validCutoverDate(input.reversalDate))rejectEdit("Invalid reversal calendar date");
   validateRequestKey(input.requestKey);
   if (
     !Number.isSafeInteger(input.paymentId) ||
@@ -44,17 +48,38 @@ export async function reverseMirroredPayment(input: MirroredReversalInput, actor
         paymentId: input.paymentId,
         reversalDate: input.reversalDate,
         reason: input.reason.trim(),
+        ...(historical?{historicalRehearsal:true}:{}),
       })
     )
     .digest("hex");
+  return reversalFingerprint;
+}
+export async function reverseMirroredPayment(input:MirroredReversalInput,actor:EditIdentity){
+  const reversalFingerprint=validateReversal(input);
   const [original] = await db
     .select()
     .from(intercompanyContainerPayments)
     .where(eq(intercompanyContainerPayments.id, input.paymentId));
   if (!original) rejectEdit("Mirrored payment not found", "IC_PAYMENT_NOT_FOUND", 404);
   const pair = await accessiblePaymentPair(original.relationshipId, actor, false);
-  return withTradeScope(actor, [pair.sourceCompanyId, pair.destinationCompanyId], () =>
-    db.transaction(async (tx) => {
+  return withTradeScope(actor,[pair.sourceCompanyId,pair.destinationCompanyId],()=>db.transaction(tx=>reversePaymentTx(tx,input,actor,pair,reversalFingerprint,false)));
+}
+
+/** Only a newly evidenced historical paired payment can be reversed here.
+ * Original external supplier payments, migration clearing and legacy journals
+ * are never replayed as new cash. Caller must roll back the disposable test.
+ */
+export async function rehearseHistoricalPaymentReversalTx(tx:DbTransaction,input:MirroredReversalInput,actor:EditIdentity){
+  if(process.env.NODE_ENV!=="test"||actor.actorRole!=="Developer")throw new Error("Historical reversal is disposable Developer rehearsal only");
+  const fingerprint=validateReversal(input,true);
+  const [payment]=await tx.select().from(intercompanyContainerPayments).where(eq(intercompanyContainerPayments.id,input.paymentId));
+  if(!payment||![payment.sourceCompanyId,payment.destinationCompanyId].includes(actor.initiatingCompanyId))rejectEdit("Historical payment not found or outside company pair");
+  const [pair]=await tx.select().from(intercompanyRelationshipPolicies).where(eq(intercompanyRelationshipPolicies.id,payment.relationshipId));
+  if(!pair)rejectEdit("Original relationship not found");
+  return reversePaymentTx(tx,input,actor,pair,fingerprint,true);
+}
+
+async function reversePaymentTx(tx:DbTransaction,input:MirroredReversalInput,actor:EditIdentity,pair:typeof intercompanyRelationshipPolicies.$inferSelect,reversalFingerprint:string,historical:boolean){
       await tx.execute(
         sql`SELECT pg_advisory_xact_lock(${INTERCOMPANY_PAYMENT_LOCK_NAMESPACE}, ${pair.sourceCompanyId})`
       );
@@ -64,6 +89,22 @@ export async function reverseMirroredPayment(input: MirroredReversalInput, actor
         .where(eq(intercompanyContainerPayments.id, input.paymentId))
         .for("update");
       if (!payment) rejectEdit("Payment was not found");
+      if(payment.relationshipId!==pair.id||payment.sourceCompanyId!==pair.sourceCompanyId||payment.destinationCompanyId!==pair.destinationCompanyId)
+        rejectEdit("Original payment company pair changed");
+      if(input.reversalDate<payment.paymentDate)rejectEdit("Reversal cannot predate original confirmed cash");
+      const [confirmation]=await tx.select().from(intercompanyAuditEvents).where(eq(intercompanyAuditEvents.eventKey,"ic-confirmed-payment:"+payment.id));
+      const evidence=confirmation?.payload as {historicalRehearsal?:boolean;noMigrationCreditApplied?:boolean;paymentId?:number;sourceVoucherId?:number;destinationVoucherId?:number}|undefined;
+      const events=await tx.select().from(intercompanyPaymentAllocations).where(eq(intercompanyPaymentAllocations.paymentId,payment.id));
+      const tradeIds=[...new Set(events.map(e=>e.tradeId))];
+      let historicalCount=0;
+      for(const id of tradeIds)if(await isHistoricalOtwTradeTx(tx,id))historicalCount++;
+      if(historical){
+        if(!confirmation||confirmation.eventType!=="intercompany-confirmed-paired-cash"||confirmation.sourceCompanyId!==payment.sourceCompanyId||confirmation.relationshipId!==payment.relationshipId||
+          evidence?.historicalRehearsal!==true||evidence.noMigrationCreditApplied!==true||evidence.paymentId!==payment.id||
+          evidence.sourceVoucherId!==payment.sourceReceiptVoucherId||evidence.destinationVoucherId!==payment.destinationPaymentVoucherId||
+          payment.transactionCurrency!=="USD"||!tradeIds.length||historicalCount!==tradeIds.length)
+          rejectEdit("Historical reversal requires the exact new paired cash evidence");
+      }else if(evidence?.historicalRehearsal||historicalCount)rejectEdit("Historical paired payment reversal requires dedicated reconciliation","IC_HISTORICAL_LIFECYCLE_HELD");
       if (payment.status === "reversed") {
         if (payment.reversalKey === input.requestKey && payment.reversalFingerprint === reversalFingerprint)
           return { paymentId: payment.id, reversed: true, replayed: true };
@@ -123,6 +164,7 @@ export async function reverseMirroredPayment(input: MirroredReversalInput, actor
           { supplierId: payment.destinationSupplierId }
         ),
       });
+      if(src.replayed||dst.replayed)rejectEdit("Payment reversal journals exist without matching reversal record");
       await tx.execute(sql`SELECT set_config('erp.ic_payment_reversal', ${String(payment.id)}, true)`);
       await tx
         .update(intercompanyContainerPayments)
@@ -153,6 +195,7 @@ export async function reverseMirroredPayment(input: MirroredReversalInput, actor
           reversalDate: input.reversalDate,
           reversalKey: input.requestKey,
           reversedAllocations: releases,
+          ...(historical?{historicalRehearsal:true,noMigrationCreditApplied:true}:{}),
           sourceReversalVoucherId: src.voucher.id,
           destinationReversalVoucherId: dst.voucher.id,
         },
@@ -164,6 +207,4 @@ export async function reverseMirroredPayment(input: MirroredReversalInput, actor
         sourceReversalVoucherId: src.voucher.id,
         destinationReversalVoucherId: dst.voucher.id,
       };
-    })
-  );
 }

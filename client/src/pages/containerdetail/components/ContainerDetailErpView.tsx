@@ -9,8 +9,7 @@ import { OffloadDialog } from "@/components/OffloadDialog";
 import { ContainerDetailDialog1 } from "./ContainerDetailDialog1";
 import { ContainerDetailPriceImportDialog } from "./ContainerDetailPriceImportDialog";
 import type { useContainerDetailModel } from "../useContainerDetailModel";
-import PropertiesIntercompanyContainerWorkflow from "../PropertiesIntercompanyContainerWorkflow";
-import LinkedDestinationContainerEditor from "../LinkedDestinationContainerEditor";
+import { Link } from "wouter";
 import { ContainerDetailFreightDialog } from "./ContainerDetailFreightDialog";
 import { useContainerDetailErpViewModel, deriveContainerErpView } from "./ContainerDetailErpViewModel";
 import { ContainerErpSellDialog } from "./ContainerErpSellDialog";
@@ -33,8 +32,6 @@ export function ContainerDetailErpView({ model }: { model: Model }) {
       {/* ── Page header ── */}
       <ContainerErpHeader m={m} v={v} containerData={m.containerData} />
 
-      {m.isPropertiesContainer && <PropertiesIntercompanyContainerWorkflow containerId={v.container.id} />}
-      {!m.isPropertiesContainer && <LinkedDestinationContainerEditor containerId={v.container.id} />}
 
       {m.containerSale && (
         <Card className="border-green-500">
@@ -188,6 +185,14 @@ export function ContainerDetailErpView({ model }: { model: Model }) {
         </div>
       </div>
 
+      {m.linkedTrade?.destinationView&&m.linkedTrade.received&&Number(m.linkedTrade.received.localChargeTotal??0)>0&&<div className="rounded-lg border p-3 space-y-1 text-sm">
+        <div className="flex justify-between"><span>Confirmed Properties purchase</span><span>{m.formatAmount(Number(m.linkedTrade.received.landedCost??v.grandTotal))}</span></div>
+        <div className="flex justify-between"><span>Local offload charges</span><span>{m.formatAmount(Number(m.linkedTrade.received.localChargeTotal))}</span></div>
+        <div className="flex justify-between font-semibold"><span>Received inventory cost</span><span>{m.formatAmount(Number(m.linkedTrade.received.landedCost??v.grandTotal)+Number(m.linkedTrade.received.localChargeTotal))}</span></div>
+        {m.linkedTrade.received.localChargeVoucherId&&<p className="text-muted-foreground">Local charge journal #{m.linkedTrade.received.localChargeVoucherId}</p>}
+      </div>}
+      {m.isPropertiesContainer && m.linkedTrade&&<p className="text-sm text-muted-foreground">For shared invoices or linked receipt management, <Link href="/properties/intercompany-lifecycle" className="underline">open intercompany management</Link>.</p>}
+
       {!m.isPropertiesContainer && (
         <OffloadDialog
           open={m.showOffloadDialog}
@@ -195,6 +200,7 @@ export function ContainerDetailErpView({ model }: { model: Model }) {
           containerId={parseInt(m.containerId!)}
           containerNumber={v.container.containerNumber}
           totalBales={v.totalBales}
+          linkedTrade={containerData.linkedTrade?.destinationView?containerData.linkedTrade:undefined}
         />
       )}
 

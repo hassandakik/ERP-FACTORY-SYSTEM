@@ -1,11 +1,15 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const harness = vi.hoisted(() => ({
   select: vi.fn(),
   assertCompanyAccess: vi.fn(),
+  purchasingEnrollment: vi.fn(),
 }));
 
 vi.mock("../server/db", () => ({ db: { select: harness.select } }));
+vi.mock("../server/services/intercompany/propertiesPurchasingPolicy", () => ({
+  purchasingEnrollment: harness.purchasingEnrollment,
+}));
 
 vi.mock("../server/security/companyAccessBoundary", async () => {
   const actual = await vi.importActual<typeof import("../server/security/companyAccessBoundary")>(
@@ -54,6 +58,24 @@ function runInRequest<T>(run: () => Promise<T>, companyId = ACTIVE_COMPANY_ID): 
 }
 
 describe("parent company posting scope", () => {
+  beforeEach(() => {
+    harness.select.mockReset();
+    harness.assertCompanyAccess.mockReset();
+    harness.purchasingEnrollment.mockReset().mockResolvedValue(null);
+  });
+
+  it.each(["posting", "edit"] as const)("holds enrolled legacy parent %s before any parent lookup", async operation => {
+    harness.purchasingEnrollment.mockResolvedValue({erpCompanyId: ACTIVE_COMPANY_ID});
+    const work = vi.fn();
+    await expect(runInRequest(() => operation === "posting"
+      ? runWithVerifiedParentCompanyScope(PARENT_COMPANY_ID, work)
+      : runWithVerifiedPoParentScope(ACTIVE_COMPANY_ID, work)
+    )).rejects.toMatchObject({status: 409});
+    expect(harness.purchasingEnrollment).toHaveBeenCalledWith(ACTIVE_COMPANY_ID);
+    expect(harness.select).not.toHaveBeenCalled();
+    expect(harness.assertCompanyAccess).not.toHaveBeenCalled();
+    expect(work).not.toHaveBeenCalled();
+  });
   it("re-pins the database scope to the parent once the link and membership check out", async () => {
     parentLinkRows([{ id: ACTIVE_COMPANY_ID }]);
     harness.assertCompanyAccess.mockResolvedValue(undefined);

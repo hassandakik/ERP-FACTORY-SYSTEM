@@ -1,5 +1,6 @@
 // Extracted from ./receipt.ts
 import { createHash } from "node:crypto";
+import { normalizeLinkedLocalCharges,type LinkedLocalCharge } from "./linkedReceiptLocalCharges";
 import { requireReceivingPairPermission } from "./receivingAccess";
 import { assertTradeAccess, postingDay, rejectEdit, type EditIdentity, validateRequestKey } from "./tradeSync";
 
@@ -14,9 +15,11 @@ export type ReceiveIntercompanyTradeInput = {
   reason: string;
   confirmPhysicalArrival: boolean;
   confirmNoAdditionalUnpostedCharges: boolean;
+  localCharges?: LinkedLocalCharge[];
 };
 
 export function receiptFingerprint(input: ReceiveIntercompanyTradeInput) {
+  const charges=normalizeLinkedLocalCharges(input.localCharges);
   return createHash("sha256")
     .update(
       JSON.stringify({
@@ -30,14 +33,16 @@ export function receiptFingerprint(input: ReceiveIntercompanyTradeInput) {
         reason: input.reason.trim(),
         confirmPhysicalArrival: input.confirmPhysicalArrival,
         confirmNoAdditionalUnpostedCharges: input.confirmNoAdditionalUnpostedCharges,
+        ...(charges.length?{localCharges:charges}:{}),
       })
     )
     .digest("hex");
 }
 
-export async function loadReceivableLinkedTrade(input: ReceiveIntercompanyTradeInput, actor: EditIdentity) {
+export function validateLinkedReceiptInput(input:ReceiveIntercompanyTradeInput){
   postingDay(input.postingDate);
   validateRequestKey(input.requestKey);
+  normalizeLinkedLocalCharges(input.localCharges);
   if (
     !Number.isSafeInteger(input.tradeId) ||
     input.tradeId < 1 ||
@@ -62,6 +67,10 @@ export async function loadReceivableLinkedTrade(input: ReceiveIntercompanyTradeI
       422
     );
   }
+}
+
+export async function loadReceivableLinkedTrade(input: ReceiveIntercompanyTradeInput, actor: EditIdentity) {
+  validateLinkedReceiptInput(input);
   const fingerprint = receiptFingerprint(input);
   const trade = await assertTradeAccess(input.tradeId, actor);
   // Allow the Properties Owner/Developer to receive directly from its

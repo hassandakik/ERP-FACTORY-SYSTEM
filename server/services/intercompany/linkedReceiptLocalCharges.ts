@@ -1,0 +1,90 @@
+import {and,eq,inArray,isNull,sql} from "drizzle-orm";
+import {ledgerAccounts} from "@shared/schema";
+import type {DbTransaction} from "../../db";
+import {assertTransactionCompanyScope} from "../security/transactionCompanyScope";
+import {postErpVoucherTx,type ErpVoucherLine} from "../accounting/erpVoucherPosting";
+import {findOrCreateImportChargeAccounts} from "../containers/offload-lifecycle/charge-accounts";
+import {allocateByWeights,cents,exactPositiveQuantity,requireCostEqual} from "./tradeRevisionMath";
+import {sumMoney} from "../../lib/money";
+import {hasCommittedHistoricalLifecycleAuthority} from "./committedHistoricalLifecycleAuthority";
+import type {EditIdentity,TradeData} from "./tradeSyncLoadTradeTx";
+import type {Phase5ReceivedStockLine} from "./planLinkedTradeReceipt";
+
+export type LinkedLocalCharge={kind:"duties"|"transport"|"additional";description:string;amount:string;creditAccountId:number};
+const expenseCodes={duties:["DUTIES","Duties"],transport:["TRANSPORT","Transport Charges"],additional:["ADDITIONAL_CHARGES","Additional Container Charges"]} as const;
+const expenseTypes=new Set(["Expense","Direct Expense","Indirect Expense"]);
+const creditTypes=new Set(["Asset","Current Asset","Liability","Current Liability","Bank","Cash"]);
+
+/** Normalized exact cents form part of the idempotent receipt fingerprint. */
+export function normalizeLinkedLocalCharges(input:unknown):LinkedLocalCharge[]{
+  if(input===undefined)return [];
+  if(!Array.isArray(input)||input.length>100)throw new Error("Invalid local charge list");
+  let duties=0,transport=0;
+  return input.map(raw=>{
+    if(!raw||typeof raw!=="object"||!["duties","transport","additional"].includes(raw.kind)||
+       typeof raw.description!=="string"||!raw.description.trim()||raw.description.trim().length>180||
+       typeof raw.amount!=="string"||!/^\d+(?:\.\d{1,2})?$/.test(raw.amount)||raw.amount.length>20||
+       !cents(raw.amount).gt(0)||!Number.isSafeInteger(raw.creditAccountId)||raw.creditAccountId<=0)
+      throw new Error("Each local charge requires a positive exact USD amount, description and receiving-company account");
+    if(raw.kind==="duties"&&++duties>1||raw.kind==="transport"&&++transport>1)throw new Error("Duplicate duties or transport charge");
+    return {kind:raw.kind,description:raw.description.trim(),amount:cents(raw.amount).toFixed(2),creditAccountId:raw.creditAccountId};
+  });
+}
+
+/** Match the familiar offload's per-bale allocation. Keep base resale cents
+ * intact and allocate only the local charge total by received quantity. */
+export function addLinkedLocalChargesToReceipt(rows:readonly Phase5ReceivedStockLine[],total:string){
+  if(!/^\d+\.\d{2}$/.test(total))throw new Error("Invalid local charge total");
+  if(cents(total).isZero())return [...rows];
+  const allocations=allocateByWeights(cents(total),rows.map(r=>exactPositiveQuantity(r.quantity)));
+  const result=rows.map((row,i)=>({...row,value:cents(row.value).plus(allocations[i]).toFixed(2)}));
+  requireCostEqual("Full receipt with local charges",sumMoney(result.map(r=>r.value)),sumMoney(rows.map(r=>r.value)).plus(total));
+  return result;
+}
+
+/** Journal belongs only to the receiving ERP. Original periodic books use
+ * the same expense codes as ordinary offload; perpetual/GIT capitalizes
+ * the extra value directly in inventory. No Properties or supplier leg.
+ */
+export async function postLinkedLocalChargesTx(tx:DbTransaction,data:TradeData,inventoryAccountId:number,basis:"git"|"historical-periodic",day:string,actor:EditIdentity,charges:readonly LinkedLocalCharge[],disposableRehearsal=false){
+  if(!charges.length)return {total:"0.00",voucherId:null};
+  if(data.originKind!=="historical-po"||!(hasCommittedHistoricalLifecycleAuthority(tx,data.trade.id,"receipt")||disposableRehearsal&&process.env.NODE_ENV==="test"&&actor.actorRole==="Developer"))
+    throw new Error("Local linked charges are restricted to committed historical demo receipts");
+  const companyId=data.trade.destinationCompanyId;
+  if(actor.initiatingCompanyId!==companyId)throw new Error("Post local offload charges from the receiving ERP company");
+  await assertTransactionCompanyScope(tx,companyId);
+  await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext('linked-local-offload-accounts'),${companyId})`);
+  const ids=[...new Set(charges.map(c=>c.creditAccountId))];
+  const selected=await tx.select().from(ledgerAccounts).where(and(eq(ledgerAccounts.companyId,companyId),inArray(ledgerAccounts.id,ids),isNull(ledgerAccounts.deletedAt),eq(ledgerAccounts.active,true))).for("update");
+  if(selected.length!==ids.length||selected.some(a=>!creditTypes.has(a.accountType)||a.id===inventoryAccountId||a.id===data.policy.destinationGitAccountId||a.id===data.policy.destinationPayableAccountId))
+    throw new Error("Local charges require active receiving-company cash, asset or liability accounts distinct from linked inventory and payable");
+  const forbidden=await tx.execute<{id:number}>(sql`SELECT a.id FROM public.ledger_accounts a WHERE a.id IN (${sql.join(ids.map(id=>sql`${id}`),sql`,`)})
+    AND (EXISTS(SELECT 1 FROM public.intercompany_account_links l WHERE l.active AND a.id IN(l.source_ledger_account_id,l.dest_ledger_account_id))
+    OR EXISTS(SELECT 1 FROM public.company_settings s WHERE s.company_id=${companyId} AND s.parent_credit_account_id=a.id)
+    OR EXISTS(SELECT 1 FROM public.properties_cutover_reporting_pairs p WHERE a.id IN(p.left_ledger_account_id,p.right_ledger_account_id)))`);
+  if(forbidden.rows.length)throw new Error("Local offload charges cannot credit an enrolled intercompany account");
+  const lines:ErpVoucherLine[]=[];
+  for(const c of charges){
+    let debitAccountId=inventoryAccountId;
+    if(basis==="historical-periodic"){
+      const [code,name]=expenseCodes[c.kind];
+      let expense=await tx.select().from(ledgerAccounts).where(and(eq(ledgerAccounts.companyId,companyId),eq(ledgerAccounts.code,code),isNull(ledgerAccounts.deletedAt))).limit(2);
+      if(!expense.length){
+        const helper=await findOrCreateImportChargeAccounts(tx,companyId);
+        const id=await helper.expense(code,name);
+        expense=await tx.select().from(ledgerAccounts).where(and(eq(ledgerAccounts.companyId,companyId),eq(ledgerAccounts.id,id))).limit(2);
+      }
+      if(expense.length!==1||!expense[0].active||expense[0].deletedAt||!expenseTypes.has(expense[0].accountType))throw new Error("Existing local import expense account is unavailable or ambiguous: "+code);
+      debitAccountId=expense[0].id;
+    }
+    const narration=c.description+" for "+data.physical.containerNumber;
+    lines.push({ledgerAccountId:debitAccountId,debit:c.amount,narration},{ledgerAccountId:c.creditAccountId,credit:c.amount,narration});
+  }
+  const total=sumMoney(charges.map(c=>c.amount)).toFixed(2);
+  const posted=await postErpVoucherTx(tx,{companyId,voucherType:"Journal",voucherDate:day,sourceModule:"INTERCOMPANY_CONTAINER",
+    description:"Local offload charges for "+data.physical.containerNumber,
+    source:{type:"ic-linked-local-offload-charges",id:data.trade.id},
+    actor:{userId:actor.actorUserId,reason:"Confirmed local offload charges"},lines});
+  if(posted.replayed)throw new Error("Local charge journal exists without matching completed receipt; reconcile before retry");
+  return {total,voucherId:posted.voucher.id};
+}

@@ -1,10 +1,10 @@
 /** Phase 5: cancel an unreceived trade without deleting POs, vouchers or real cash. */
 import { and, eq, sql } from "drizzle-orm";
 import { intercompanyAuditEvents, intercompanyTradeCancellations, intercompanyTrades } from "@shared/schema";
-import { db } from "../../db";
+import { db,type DbTransaction } from "../../db";
 import { postErpVoucherTx } from "../accounting/erpVoucherPosting";
 import { rejectEdit, type EditIdentity, withTradeScope, isNettedIntercompanyTradeTx } from "./tradeSync";
-import { loadCancellableTrade, type CancelIntercompanyTradeInput } from "./loadCancellableTrade";
+import { loadCancellableTrade, validateHistoricalOrOrdinaryCancellation,cancellationFingerprint,type CancelIntercompanyTradeInput } from "./loadCancellableTrade";
 export { cancellationFingerprint, type CancelIntercompanyTradeInput } from "./loadCancellableTrade";
 import { lockAndReleaseCancelledTrade } from "./lockAndReleaseCancelledTrade";
 
@@ -12,15 +12,35 @@ export async function cancelUnreceivedTrade(input: CancelIntercompanyTradeInput,
   const cancellableTrade = await loadCancellableTrade(input, actor);
   const { fingerprint, trade } = cancellableTrade;
   return withTradeScope(actor, [trade.sourceCompanyId, trade.destinationCompanyId], () =>
-    db.transaction(async (tx) => {
+    db.transaction(tx=>applyLinkedCancellationTx(tx,input,actor,{trade,fingerprint},false))
+  );
+}
+
+/** Cancel only the new unreceived internal resale, NOT the historical invoice
+ * or migration clearing/supplier transfer. Caller must roll back the rehearsal. */
+export async function rehearseHistoricalCancellationTx(
+  tx:DbTransaction,input:CancelIntercompanyTradeInput,actor:EditIdentity,
+  trade:Awaited<ReturnType<typeof loadCancellableTrade>>["trade"]
+){
+  if(process.env.NODE_ENV!=="test"||actor.actorRole!=="Developer")throw new Error("Historical cancellation is restricted to disposable Developer rehearsals");
+  validateHistoricalOrOrdinaryCancellation(input,actor);
+  if(input.tradeId!==trade.id||![trade.sourceCompanyId,trade.destinationCompanyId].includes(actor.initiatingCompanyId))
+    throw new Error("Historical cancellation trade/actor mismatch");
+  return applyLinkedCancellationTx(tx,input,actor,{trade,fingerprint:cancellationFingerprint(input)},true);
+}
+async function applyLinkedCancellationTx(
+  tx:DbTransaction,input:CancelIntercompanyTradeInput,actor:EditIdentity,
+  {trade,fingerprint}:Pick<Awaited<ReturnType<typeof loadCancellableTrade>>,"trade"|"fingerprint">,
+  historicalCancellationRehearsal:boolean
+){
       const lockAndReleaseCancelledTradeResult = await lockAndReleaseCancelledTrade(
         { trade, fingerprint },
         tx,
         input,
-        actor
+        actor,historicalCancellationRehearsal
       );
       if (lockAndReleaseCancelledTradeResult.done) return lockAndReleaseCancelledTradeResult.value;
-      const { fresh, data, amount, totalReleased } = lockAndReleaseCancelledTradeResult;
+      const { fresh, data, amount, totalReleased, accountingBasis,destinationBasisAccountId } = lockAndReleaseCancelledTradeResult;
       const money = amount.toFixed(2),
         reason = input.reason.trim();
       const netted = await isNettedIntercompanyTradeTx(tx, fresh.id);
@@ -97,7 +117,7 @@ export async function cancelUnreceivedTrade(input: CancelIntercompanyTradeInput,
         voucherType: "Journal",
         voucherDate: input.postingDate,
         sourceModule: "INTERCOMPANY_CONTAINER",
-        description: "Reverse unreceived intercompany GIT/supplier liability, trade " + fresh.id,
+        description: "Reverse unreceived intercompany accounting basis/supplier liability, trade " + fresh.id,
         source: { type: "ic-phase5-cancel-destination", id: fresh.id },
         actor: { userId: actor.actorUserId, reason },
         lines: [
@@ -107,12 +127,13 @@ export async function cancelUnreceivedTrade(input: CancelIntercompanyTradeInput,
             narration: "Reverse payable to Hassan Properties",
           },
           {
-            ledgerAccountId: data.policy.destinationGitAccountId!,
+            ledgerAccountId: destinationBasisAccountId,
             credit: money,
-            narration: "Reverse unreceived goods in transit",
+            narration: accountingBasis==="git"?"Reverse unreceived goods in transit":"Reverse unreceived periodic resale purchases",
           },
         ],
       });
+      if(sourceSale.replayed||sourceCost.replayed||nettingCancellation?.replayed||destination.replayed)rejectEdit("Cancellation journals exist without matching cancellation evidence","IC_CANCEL_REPLAY");
       const [cancellation] = await tx
         .insert(intercompanyTradeCancellations)
         .values({
@@ -164,6 +185,8 @@ export async function cancelUnreceivedTrade(input: CancelIntercompanyTradeInput,
           sourceCostVoucherId: sourceCost.voucher.id,
           technicalNettingCancellationVoucherId: nettingCancellation?.voucher.id ?? null,
           destinationVoucherId: destination.voucher.id,
+          accountingBasis,destinationBasisAccountId,
+          historicalExternalLiabilityPreserved:data.originKind==="historical-po",
           evidence: input.cancellationEvidence.trim(),
         },
       });
@@ -174,6 +197,5 @@ export async function cancelUnreceivedTrade(input: CancelIntercompanyTradeInput,
         cancellationId: cancellation.id,
         releasedCredit: totalReleased.toFixed(2),
       };
-    })
-  );
+
 }

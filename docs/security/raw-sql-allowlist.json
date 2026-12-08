@@ -8586,7 +8586,7 @@
       "reason": "Disposable tables created and dropped by the injection regression suite on the test database; their names are a literal prefix plus numeric process/timestamp digits, and the hostile payload strings are passed only as bound values or rejected by allowlists."
     },
     {
-      "id": "aed664181b1739a485bb",
+      "id": "49fc4b51d075af032aeb",
       "path": "server/routes/daybookPaginationRoutesSql.ts",
       "kind": "assembled-sql-text",
       "context": "daybookBaseCtes",
@@ -8617,6 +8617,11 @@
           "expression": "retailReceiptCte",
           "source": "only caller passes retailSupplierReceiptDaybookCteForUser(voucherConditions, current, bind) (daybookPaginationRoutes.ts:155-156) or undefined",
           "validation": "code-owned CTE text reviewed in its own entries (retailSupplierReceiptDaybookSql.ts); its values are bound"
+        },
+        {
+          "expression": "linkedOffloadDaybookCte",
+          "source": "Server-owned constant in linkedOffloadDaybookSql.ts",
+          "validation": "Static SQL only; selection uses a server schema probe and values in the CTE are the existing bound company and date placeholders."
         }
       ],
       "reason": "Reviewed 2026-12-01: only code-owned SQL, literal values and `$n` placeholders from bind() reach the text, including the optional retail transfer and zero-value supplier receipt CTEs; request values are bound parameters."

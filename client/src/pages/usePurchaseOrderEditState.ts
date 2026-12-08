@@ -103,11 +103,13 @@ export function usePurchaseOrderEditState() {
   const lineTotals = useMemo(
     () =>
       items.map((item) => {
+        const original=po?.linkedEdit?po.items.find(row=>row.id===item.id):undefined;
+        if(original?.lineTotal!=null&&Number(original.quantity)===Number(item.quantity)&&Number(original.rate)===Number(item.rate))return original.lineTotal;
         const quantity = parseFloat(item.quantity) || 0;
         const rate = parseFloat(item.rate) || 0;
         return (quantity * rate).toFixed(2);
       }),
-    [items]
+    [items,po]
   );
 
   const itemsTotal = useMemo(
@@ -211,6 +213,9 @@ export function usePurchaseOrderEditState() {
     });
   };
   return {
+    adjustmentReason:purchaseOrderEditData.adjustmentReason,setAdjustmentReason:purchaseOrderEditData.setAdjustmentReason,
+    adjustmentReference:purchaseOrderEditData.adjustmentReference,setAdjustmentReference:purchaseOrderEditData.setAdjustmentReference,
+    adjustmentConfirmed:purchaseOrderEditData.adjustmentConfirmed,setAdjustmentConfirmed:purchaseOrderEditData.setAdjustmentConfirmed,
     activeRow,
     chargesTotal,
     containerRef,

@@ -3,6 +3,7 @@ import { companies } from "@shared/schema";
 
 import { db } from "../../db";
 import { HttpError } from "../../lib/httpHandlers";
+import { purchasingEnrollment } from "../intercompany/propertiesPurchasingPolicy";
 import { assertCompanyAccess, CompanyAccessError } from "../../security/companyAccessBoundary";
 import { getCompanyRequestRuntimeContext, runWithCompanyRequestRuntimeContext } from "./companyRequestRuntimeContext";
 import {
@@ -48,6 +49,7 @@ export async function runWithVerifiedParentCompanyScope<T>(parentCompanyId: numb
   }
 
   const activeCompanyId = requestContext.companyId;
+  if(await purchasingEnrollment(activeCompanyId))throw new ParentCompanyPostingScopeError("Legacy parent posting requires linked-trade reconciliation after cutover.",409);
   if (!Number.isInteger(parentCompanyId) || parentCompanyId <= 0 || parentCompanyId === activeCompanyId) {
     throw new ParentCompanyPostingScopeError("Parent company posting requires a distinct parent company.");
   }
@@ -106,6 +108,9 @@ export async function runWithVerifiedPoParentScope<T>(
     throw new ParentCompanyPostingScopeError("Purchase order edit requires the active subsidiary tenant scope.", 403);
   }
 
+  if (await purchasingEnrollment(subsidiaryCompanyId)) {
+    throw new ParentCompanyPostingScopeError("Legacy PO financial edits require original-voucher or linked-trade reconciliation after cutover.", 409);
+  }
   const [subsidiary] = await db
     .select({ parentCompanyId: companies.parentCompanyId })
     .from(companies)

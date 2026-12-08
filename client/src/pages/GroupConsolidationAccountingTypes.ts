@@ -32,6 +32,8 @@ type FinancialRow = {
 };
 
 interface Pair {
+  exactPairKey?: string;
+  exactPairKind?: string;
   companyIds: number[];
   companyNames: string[];
   status: string;
@@ -44,6 +46,10 @@ interface Pair {
 }
 
 interface Elimination {
+  debitAccountKind?: "ledger" | "supplier";
+  creditAccountKind?: "ledger" | "supplier";
+  exactPairKey?: string;
+  exactPairKind?: string;
   pairCompanyIds: number[];
   debitCompanyId: number;
   debitAccountId: number;

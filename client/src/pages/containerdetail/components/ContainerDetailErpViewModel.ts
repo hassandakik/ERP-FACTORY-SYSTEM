@@ -55,6 +55,7 @@ export function useContainerDetailErpViewModel({ model }: { model: { model: Mode
     canChangeExistingRecords,
     canCreate,
     isPropertiesContainer,
+    linkedTrade:containerData?.linkedTrade,
   };
 }
 
@@ -67,7 +68,10 @@ export function deriveContainerErpView({
   containerData: NonNullable<ContainerDetailErpViewModel["containerData"]>;
   m: ContainerDetailErpViewModel;
 }) {
-  const { container, pos, charges } = containerData;
+  const { container, pos, charges:rawCharges } = containerData;
+  const linked=!!containerData.linkedTrade;
+  const fields=[["freight","Freight"],["surcharge","Surcharge"],["fumigation","Fumigation"],["documentCharges","Document Charges"],["discount","Discount"],["otherCharges","Other Charges"]] as const;
+  const charges=linked?fields.map(([key,chargeType])=>({chargeType,amount:(pos.reduce((sum,po)=>sum+Number(po[key]??0),0)*(key==="discount"?-1:1)).toFixed(2)})).filter(c=>Number(c.amount)!==0):rawCharges;
   // Display-only ordering, shared by desktop table and mobile item cards.
   const alphabetizedPos = pos.map((po) => ({
     ...po,
@@ -78,8 +82,8 @@ export function deriveContainerErpView({
   // Compute totals live from the actual PO and charges data so they are
   // always accurate, even when the stored container totals are stale.
   const itemsTotal = pos.reduce((sum: number, po) => sum + parseFloat(po.itemsTotal || "0"), 0);
-  const chargesTotal = charges.reduce((sum: number, c) => sum + parseFloat(c.amount || "0"), 0);
-  const grandTotal = itemsTotal + chargesTotal;
+  const chargesTotal = linked?Number(container.chargesTotal??0):charges.reduce((sum: number, c) => sum + parseFloat(c.amount || "0"), 0);
+  const grandTotal = linked?Number(container.grandTotal??0):itemsTotal + chargesTotal;
 
   // Calculate total bales from all line items
   const totalBales = pos.reduce((total: number, po) => {

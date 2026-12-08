@@ -1,3 +1,5 @@
+import { editCommittedHistoricalLinkedTrade } from "../../services/intercompany/historicalLinkedTradeEdit";
+import { companyBusinessDate } from "../../services/accounting/companyBusinessDate";
 /** Phase 3 API for linked purchase-order edits and shared invoice allocations. */
 import type { Express, Request, Response } from "express";
 import { z } from "zod";
@@ -55,7 +57,9 @@ const reallocate = z
 // the session and the ids (z.coerce) themselves.
 const tradeParams = z.strictObject({ tradeId: stringParam });
 const invoiceParams = z.strictObject({ invoiceId: stringParam });
-const editTradeInput = { params: tradeParams, query: emptyQuery, body: edit } satisfies RequestSchemas;
+const historicalEdit=edit.extend({postingDate:date.optional(),charges:z.strictObject({freight:cents,surcharge:cents,fumigation:cents,documentCharges:cents,discount:cents,otherCharges:cents}).optional(),lines:z.array(z.strictObject({lineLinkId:positive,quantity:z.string().min(1).max(40),rate:z.string().min(1).max(40),itemName:z.string().min(1).max(300).refine(v=>v.trim().length>0)})).min(1).max(3000),supplierAdjustmentReference:z.string().trim().min(5).max(180),documentEvidence:z.string().trim().min(8).max(2000),confirmedNewSupplierAdjustment:z.literal(true)}).strict();
+const editBody=z.union([historicalEdit,edit.extend({postingDate:date.optional()}).strict()]);
+const editTradeInput = { params: tradeParams, query: emptyQuery, body: editBody } satisfies RequestSchemas;
 const previewChargeInput = { query: emptyQuery, body: preview } satisfies RequestSchemas;
 const confirmChargeInput = { query: emptyQuery, body: confirm } satisfies RequestSchemas;
 const reviseChargeInput = { params: invoiceParams, query: emptyQuery, body: reallocate } satisfies RequestSchemas;
@@ -178,8 +182,15 @@ export function registerIntercompanyPhase3Routes(app: Express) {
     validateRequest(editTradeInput),
     async (req, res) => {
       try {
-        const submitted = edit.parse(req.body);
-        const result = await editLinkedTrade({ ...submitted, tradeId: idParam(req.params.tradeId) }, identity(req));
+        const submitted = editBody.parse(req.body);
+        const tradeId=idParam(req.params.tradeId),actor=identity(req);
+        let result;
+        if("confirmedNewSupplierAdjustment" in submitted)result=await editCommittedHistoricalLinkedTrade({...submitted,tradeId},actor);
+        else{
+          const trade=await assertTradeAccess(tradeId,actor);
+          const postingDate=submitted.postingDate??await withTradeScope(actor,[trade.sourceCompanyId,trade.destinationCompanyId],()=>companyBusinessDate(trade.sourceCompanyId));
+          result=await editLinkedTrade({...submitted,tradeId,postingDate},actor);
+        }
         return res.json(result);
       } catch (error) {
         return failure(res, error);

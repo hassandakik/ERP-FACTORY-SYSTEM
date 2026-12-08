@@ -184,8 +184,8 @@ export default function GroupConsolidationAccounting() {
                         {report.data.pairs
                           .filter((p) => !onlyIssues || p.status !== "matched" || p.reason)
                           .map((p) => (
-                            <TableRow key={p.companyIds.join(":")} className="border-b align-top">
-                              <TableCell className="p-2">{p.companyNames.join(" ↔ ")}</TableCell>
+                            <TableRow key={p.exactPairKey??p.companyIds.join(":")} className="border-b align-top">
+                              <TableCell className="p-2">{p.companyNames.join(" ↔ ")}{p.exactPairKind&&<div className="text-xs text-muted-foreground">{p.exactPairKind.replaceAll("-"," ")}</div>}</TableCell>
                               <TableCell className="p-2 text-right tabular-nums">{p.receivables}</TableCell>
                               <TableCell className="p-2 text-right tabular-nums">{p.payables}</TableCell>
                               <TableCell className="p-2 text-right tabular-nums">
@@ -257,10 +257,10 @@ export default function GroupConsolidationAccounting() {
                         {report.data.eliminations.map((item, i) => (
                           <TableRow className="border-b" key={i}>
                             <TableCell className="p-2">
-                              {companyName(item.debitCompanyId)} · Ledger #{item.debitAccountId}
+                              {companyName(item.debitCompanyId)} · {item.debitAccountKind==="supplier"?"Supplier":"Ledger"} #{item.debitAccountId}
                             </TableCell>
                             <TableCell className="p-2">
-                              {companyName(item.creditCompanyId)} · Ledger #{item.creditAccountId}
+                              {companyName(item.creditCompanyId)} · {item.creditAccountKind==="supplier"?"Supplier":"Ledger"} #{item.creditAccountId}
                             </TableCell>
                             <TableCell className="p-2 text-right tabular-nums">{item.amountUsd}</TableCell>
                           </TableRow>

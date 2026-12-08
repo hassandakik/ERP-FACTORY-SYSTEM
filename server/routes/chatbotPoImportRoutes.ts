@@ -23,6 +23,7 @@ import { MoneyDecimal, moneyString, parseMoneyInput } from "../lib/money";
 import { amountOrZero, registerChatbotPoParseRoutes } from "./registerChatbotPoParseRoutes";
 import { validateRequest } from "../lib/validateRequest";
 import { confirmPoImportInput } from "./chatbotPoImportRoutesHelpers";
+import { assertLegacyContainerPurchasingAllowed } from "../services/intercompany/propertiesPurchasingPolicy";
 
 export function registerChatbotPoImportRoutes(app: Express) {
   registerChatbotPoParseRoutes(app);
@@ -43,6 +44,7 @@ function registerChatbotPoConfirmRoutes(app: Express) {
 
         const denied = await requireAIActionPermission(req, "write");
         if (denied) return res.status(denied.code).json({ message: denied.message });
+        await assertLegacyContainerPurchasingAllowed(companyId);
 
         const { poNumber, containerNumber, importDate, currency, supplierId, lines, charges } = req.body;
         const nativeZmw = String(currency || "USD").toUpperCase() === "ZMW";

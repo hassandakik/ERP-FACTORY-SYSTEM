@@ -60,6 +60,24 @@ describe("Factory invoice detail actions", () => {
     ]);
   });
 
+  it("opens the dispatch workflow when already-posted trips block selling-price updates", async () => {
+    const page = openDetail({
+      api: (api) =>
+        api.post(
+          `${ORDER}/reprice`,
+          respond(409, {
+            code: "POSTED_DISPATCH_LOCK",
+            message: "This loading has financially posted trips.",
+          })
+        ),
+    });
+    await chooseAction(page, "button-apply-prices");
+    expect(await screen.findByText("Trip accounting already posted")).toBeInTheDocument();
+    await page.user.click(screen.getByRole("button", { name: "Open dispatch" }));
+    expect(page.path()).toBe("/factory/sales/loading/dispatch/77");
+    expect(page.writes()).toEqual([{ method: "POST", path: `${ORDER}/reprice`, body: undefined }]);
+  });
+
   it("explains a refused reprice", async () => {
     const page = openDetail({ api: (api) => api.post(`${ORDER}/reprice`, respond(400, { message: "Period locked" })) });
     await chooseAction(page, "button-apply-prices");

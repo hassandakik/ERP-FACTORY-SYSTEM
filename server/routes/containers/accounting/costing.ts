@@ -7,6 +7,7 @@
 import type { Express } from "express";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
+import { assertLegacyPurchasingRepairAllowed, PropertiesPurchasingRequired } from "../../../services/intercompany/propertiesPurchasingPolicy";
 import { db } from "../../../db";
 import { storage } from "../../../storage";
 import { requireAuth, requireRole, requireNonPOS } from "../../../auth";
@@ -41,9 +42,13 @@ export function registerContainerCostingRoutes(app: Express) {
         const companyId = req.session.currentCompanyId;
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 
+        await assertLegacyPurchasingRepairAllowed([companyId]);
         const parentCompanyId = await storage.getParentCompanyId();
+        if(parentCompanyId)await assertLegacyPurchasingRepairAllowed([parentCompanyId]);
 
         const companyIdsToProcess = await resolveCompanyIdsToProcess(companyId, parentCompanyId);
+
+        await assertLegacyPurchasingRepairAllowed(companyIdsToProcess);
 
         // Fetch all POs for all relevant companies
         const allPos = await db
@@ -290,6 +295,7 @@ export function registerContainerCostingRoutes(app: Express) {
           })
         );
       } catch (error: unknown) {
+        if (error instanceof PropertiesPurchasingRequired) return res.status(409).json({ code: error.code, message: error.message });
         logger.error("[SyncAll] Fatal error:", { error });
         res.status(500).json({ message: getErrorMessage(error) });
       }

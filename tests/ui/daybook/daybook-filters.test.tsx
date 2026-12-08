@@ -47,6 +47,20 @@ describe("Daybook filters", () => {
     expect(view.writes()).toEqual([]);
   });
 
+  it("hides historical OTW by default and can show it without writing vouchers", async () => {
+    const view = open();
+    await screen.findAllByText("Payment desc 1");
+    expect(lastQuery(view).hideHistoricalOtw).toBe("1");
+    const toggle = screen.getByTestId("daybook-show-historical-otw");
+    expect(toggle).toHaveAttribute("aria-checked", "false");
+    await view.user.click(toggle);
+    await waitFor(() => expect(lastQuery(view).hideHistoricalOtw).toBeUndefined());
+    await view.user.click(toggle);
+    // Returning to the default can reuse the already-fetched filtered page.
+    await waitFor(() => expect(toggle).toHaveAttribute("aria-checked", "false"));
+    expect(view.writes()).toEqual([]);
+  });
+
   it("search by voucher number or description", async () => {
     const view = open();
     await screen.findAllByText("Payment desc 1");

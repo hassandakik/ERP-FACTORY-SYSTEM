@@ -7,6 +7,9 @@ import type { Request, Response } from "express";
 import { allocatePoCharges } from "./poChargeAllocation";
 import { poImportStepValidation } from "./poImportStepValidation";
 import { poImportStepAccounts } from "./poImportStepAccounts";
+import { purchasingEnrollment,PropertiesPurchasingRequired } from "../../services/intercompany/propertiesPurchasingPolicy";
+import { importVerifiedFactoryPurchase } from "./importVerifiedFactoryPurchase";
+import { notifyErpCommitted } from "../../lib/erpLifecycleNotifications";
 
 type PoImportStepResult = Awaited<ReturnType<typeof poImportStep>>;
 
@@ -35,11 +38,14 @@ export async function poImportStep({ req, res }: { req: Request; res: Response }
 
   const currentCompanyId = req.session.currentCompanyId;
   const currentCompanyLink = await storage.getCompanyById(currentCompanyId);
-  const parentCompanyId = currentCompanyLink?.parentCompanyId ?? null;
+  const enrollment=await purchasingEnrollment(currentCompanyId);
+  // An enrolled verified Factory purchase posts to its LOCAL supplier, not
+  // the new Properties parent. External containers use the linked importer.
+  const parentCompanyId = enrollment?null:currentCompanyLink?.parentCompanyId ?? null;
   const isSubsidiary = parentCompanyId !== null;
   const companyType = currentCompanyLink?.companyType ?? null;
   const isSpCompany = companyType === "supplier_partner";
-  const configuredIntercompanyCreditAccount = !isSpCompany
+  const configuredIntercompanyCreditAccount = !enrollment&&!isSpCompany
     ? await storage.getConfiguredIntercompanyCreditAccount(currentCompanyId)
     : undefined;
   const configuredIntercompanyCreditAccountId = configuredIntercompanyCreditAccount?.id ?? null;
@@ -65,6 +71,17 @@ export async function poImportStep({ req, res }: { req: Request; res: Response }
   });
   if (validated.done) return validated;
   const { supplier, containerPreview, factoryTripCheck } = validated;
+  if(enrollment){
+    if(!factoryTripCheck.identity||!supplier||!req.session.userId)throw new PropertiesPurchasingRequired();
+    const result=await importVerifiedFactoryPurchase({erpCompanyId:currentCompanyId,userId:req.session.userId,
+      username:req.session.username??"unknown",identity:factoryTripCheck.identity,supplier,container:containerPreview,
+      freightPaidBy:resolvedFreightPaidBy,freightParentAccountId:resolvedFreightParentAccountId,resolvedItems:factoryTripCheck.resolvedItems,
+      supplierId:supplier.id,fileHash,fileName,importDate});
+    // The transaction has committed before either notification or success response.
+    notifyErpCommitted("ERP_PURCHASE_ORDER_IMPORTED",currentCompanyId,"container",result.containerId,req.session.userId,
+      result.containerNumber,"Verified Factory purchase order imported");
+    return {done:true as const,value:res.json(result)};
+  }
 
   // Historical ZMW is converted once before container, subsidiary voucher,
   // parent credit or stock writes (409 for a mixed-currency container).

@@ -13,6 +13,7 @@ export const executeAccountMigrationInput = {
     accountIds: z.array(looseId.nullable()).optional(),
     srcCompanyId: looseCompanyId,
     destCompanyId: looseCompanyId,
+    expectedFreightHandoverDigest:z.string().regex(/^[a-f0-9]{64}$/).optional(),
   }),
 } satisfies RequestSchemas;
 

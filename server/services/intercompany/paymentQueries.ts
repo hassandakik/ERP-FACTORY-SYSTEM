@@ -15,6 +15,7 @@ import { accessiblePaymentPair } from "./paymentSync";
 import { canAccessPairedCash, pairedCashMemberships } from "./pairedPaymentAuthorization";
 import { type EditIdentity, rejectEdit, withTradeScope } from "./tradeSync";
 import { cents } from "./tradeRevisionMath";
+import { isHistoricalOtwTradeTx } from "./historicalOtwProvenance";
 import { pairCreditsTx, paymentAvailableTx, tradeAppliedTx } from "./paymentAllocationCore";
 
 export async function listPaymentRelationships(actor: EditIdentity) {
@@ -90,6 +91,7 @@ export async function getPairPaymentSetup(relationshipId: number, actor: EditIde
         : [];
       const pos = [];
       for (const trade of allTrades) {
+        if (await isHistoricalOtwTradeTx(tx, trade.id)) continue;
         const importRow = imports.find((row) => row.tradeId === trade.id);
         if (!importRow) continue;
         if (importRow.confirmedLandedCost == null) rejectEdit("Linked PO lacks a confirmed landed cost");

@@ -349,3 +349,12 @@ Programme folders: [`accounting/`](archive/accounting/), [`christmas-mode/`](arc
 Older records sit directly in `archive/`.
 
 [CI workflow simplification implementation plan](superpowers/plans/2026-11-24-ci-workflow-simplification.md) records the ten-phase scope and verification decisions.
+
+### Properties purchasing cutover
+
+- [Centralization design](accounting/properties-existing-po-centralization-plan.md)
+- [Phase 2 evidence runbook](accounting/properties-cutover-phase2-runbook.md)
+- [Phase 3 supplier centralization](accounting/properties-supplier-centralization-phase3.md)
+- [Phase 4 historical OTW conversion](accounting/properties-historical-otw-phase4.md)
+- [Phase 6 isolated-only transfer](accounting/properties-test-cutover-phase6.md)
+- [Production qualification and signing runbook](accounting/properties-production-otw-release.md)

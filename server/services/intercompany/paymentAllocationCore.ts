@@ -7,6 +7,7 @@ import type { DbTransaction } from "../../db";
 import { MoneyDecimal, sumMoney } from "../../lib/money";
 import { oldestAvailableCredits, pairCreditBalance } from "./paymentMoney";
 import { cents } from "./tradeRevisionMath";
+import { isHistoricalOtwTradeTx } from "./historicalOtwProvenance";
 
 export const INTERCOMPANY_PAYMENT_LOCK_NAMESPACE = 741235;
 export async function paymentAvailableTx(tx: DbTransaction, paymentId: number) {
@@ -64,6 +65,7 @@ export async function autoAllocateNewTradeCreditTx(
   if (!trade || trade.state !== "active" || trade.relationshipId !== input.relationshipId) {
     throw new Error("Automatic credit requires a verified new active trade of the same company pair");
   }
+  if (await isHistoricalOtwTradeTx(tx, input.tradeId)) throw new Error("Historical conversions must not auto-allocate prior company credit");
   const current = await tradeAppliedTx(tx, input.tradeId),
     cost = cents(input.confirmedLandedCost);
   const due = cost.minus(current);

@@ -21,7 +21,10 @@ export interface StockItem {
   code: string;
 }
 
+export interface LinkedFreightContext {payer:"supplier"|"parent";originalAccountId:number|null;originalOwnerId:number|null;originalFreight:string;successorAccountId:number|null;accountName:string|null;handoverEventId:number|null;freightEditable:boolean}
+export interface LinkedPoEditContext { tradeId:number;version:number;originKind:"historical-po"|"excel";editable:boolean;freightContext?:LinkedFreightContext|null;rows:{lineLinkId:number;localLineId:number}[] }
 export interface PurchaseOrder {
+  linkedEdit?:LinkedPoEditContext|null;
   id: number;
   poNumber: string;
   supplierId: number;

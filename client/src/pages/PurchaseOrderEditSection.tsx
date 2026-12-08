@@ -9,6 +9,7 @@ import { focusScopedTestId } from "@/lib/scopedFocus";
 import { usePurchaseOrderEditState } from "./usePurchaseOrderEditState";
 
 export function PurchaseOrderEditSection({
+  preserveLinkedIdentity=false,
   activeRow,
   containerRef,
   filteredStockItems,
@@ -53,15 +54,15 @@ export function PurchaseOrderEditSection({
   | "setSidebarTop"
   | "showItemSidebar"
   | "totalQuantity"
->) {
+>&{preserveLinkedIdentity?:boolean}) {
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between">
         <Label>Line Items</Label>
-        <Button size="sm" variant="outline" onClick={handleAddItem} data-testid="button-add-item">
+        {!preserveLinkedIdentity&&<Button size="sm" variant="outline" onClick={handleAddItem} data-testid="button-add-item">
           <Plus className="h-4 w-4 mr-1" />
           Add Item
-        </Button>
+        </Button>}
       </div>
 
       <div className="border rounded-md overflow-x-auto">
@@ -81,6 +82,7 @@ export function PurchaseOrderEditSection({
                 <TableCell>
                   <input
                     type="text"
+                    disabled={preserveLinkedIdentity}
                     value={activeRow === index ? searchTerm : item.itemName || ""}
                     onChange={(event) => {
                       setSearchTerm(event.target.value);
@@ -172,6 +174,7 @@ export function PurchaseOrderEditSection({
                   <Button
                     size="icon"
                     variant="ghost"
+                    disabled={preserveLinkedIdentity}
                     onClick={() => handleRemoveItem(index)}
                     data-testid={`button-remove-item-${index}`}
                   >

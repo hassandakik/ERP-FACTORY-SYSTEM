@@ -1,6 +1,7 @@
 // Extracted from ./OffloadDialogModel.ts
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { getAppDate } from "@/lib/queryClient";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
@@ -40,7 +41,7 @@ export function useOffloadDialogFormState(
 
   // ── Shared state ──────────────────────────────────────────────────────────
   const [locationId, setLocationId] = useState<number | null>(null);
-  const [offloadDate, setOffloadDate] = useState(new Date().toLocaleDateString("en-CA"));
+  const [offloadDate, setOffloadDate] = useState(getAppDate());
 
   // ── ERP-only state ────────────────────────────────────────────────────────
   const [duties, setDuties] = useState("0");
@@ -61,7 +62,7 @@ export function useOffloadDialogFormState(
   useEffect(() => {
     if (!open) return;
     setLocationId(null);
-    setOffloadDate(new Date().toLocaleDateString("en-CA"));
+    setOffloadDate(getAppDate());
     // ERP fields
     setDuties("0");
     setDutiesAccountId("");

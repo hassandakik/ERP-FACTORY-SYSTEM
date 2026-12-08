@@ -15,6 +15,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Download } from "lucide-react";
 import { useSupplierDetailDialogState, type SupplierDetailDialogProps } from "./useSupplierDetailDialogState";
 import { SupplierDetailDialogTabsSection } from "./SupplierDetailDialogTabsSection";
+import { CentralizedSupplierHistoryPanel } from "./CentralizedSupplierHistoryPanel";
 export type { SupplierDetailDialogProps, SupplierDetailTab } from "./useSupplierDetailDialogState";
 
 export function SupplierDetailDialog(props: SupplierDetailDialogProps) {
@@ -184,6 +185,7 @@ export function SupplierDetailDialog(props: SupplierDetailDialogProps) {
           </div>
         </DialogHeader>
 
+        {supplier && <CentralizedSupplierHistoryPanel key={supplier.id} supplierId={supplier.id} />}
         {/* ── Tabs ── */}
         <SupplierDetailDialogTabsSection
           destinationFilter={destinationFilter}

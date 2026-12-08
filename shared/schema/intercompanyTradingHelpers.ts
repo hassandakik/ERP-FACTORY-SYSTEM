@@ -30,14 +30,16 @@ export const intercompanyDestinationReceipts = pgTable(
     gitAccountId: integer("git_account_id")
       .notNull()
       .references(() => ledgerAccounts.id, { onDelete: "restrict" }),
+    accountingBasis: text("accounting_basis").notNull().default("git"),
     receiptVoucherId: integer("receipt_voucher_id")
-      .notNull()
       .unique("ic_receipt_posting_voucher_uq")
       .references(() => vouchers.id, { onDelete: "restrict" }),
     requestKey: varchar("request_key", { length: 128 }).notNull().unique(),
     requestFingerprint: varchar("request_fingerprint", { length: 64 }).notNull(),
     postingDate: date("posting_date").notNull(),
     landedCost: decimal("landed_cost", { precision: 20, scale: 2 }).notNull(),
+    localChargeTotal: decimal("local_charge_total", { precision: 20, scale: 2 }).notNull().default("0"),
+    localChargeVoucherId: integer("local_charge_voucher_id").unique("ic_receipt_local_charge_voucher_uq").references(() => vouchers.id, { onDelete: "restrict" }),
     arrivalEvidence: text("arrival_evidence").notNull(),
     reason: text("reason").notNull(),
     actorUserId: varchar("actor_user_id")

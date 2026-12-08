@@ -69,6 +69,7 @@ export function ContainerErpHeader({
           View Offload
         </Button>
       )}
+      {m.linkedTrade?.received&&<span className="text-sm text-muted-foreground">Received {m.formatDisplayDate(m.linkedTrade.received.postingDate)}</span>}
       {/* Actions dropdown */}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
@@ -78,7 +79,7 @@ export function ContainerErpHeader({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start">
-          {!m.isPropertiesContainer && m.isDeveloper && m.canChangeExistingRecords && (
+          {!m.isPropertiesContainer && !m.linkedTrade && m.isDeveloper && m.canChangeExistingRecords && (
             <>
               <DropdownMenuItem
                 onClick={() => m.syncVoucherMutation.mutate()}
@@ -102,19 +103,19 @@ export function ContainerErpHeader({
             <FileText className="w-4 h-4 mr-2" />
             Verify
           </DropdownMenuItem>
-          {!m.isPropertiesContainer && !m.containerSale && m.canCreate("POST", "/api/container-sales") && (
+          {!m.isPropertiesContainer && !m.linkedTrade && !m.containerSale && m.canCreate("POST", "/api/container-sales") && (
             <DropdownMenuItem onClick={() => m.setShowSellDialog(true)} data-testid="button-sell-container">
               <HandCoins className="w-4 h-4 mr-2" />
               Sell Container
             </DropdownMenuItem>
           )}
-          {!m.isPropertiesContainer && m.canChangeExistingRecords && v.container.status !== "OFFLOADED" && (
+          {!m.isPropertiesContainer && m.canChangeExistingRecords && (m.linkedTrade?v.container.status==="OTW":v.container.status!=="OFFLOADED") && (
             <DropdownMenuItem onClick={() => m.setShowOffloadDialog(true)} data-testid="button-offload-container">
               <Truck className="w-4 h-4 mr-2" />
               Offload Container
             </DropdownMenuItem>
           )}
-          {!m.isPropertiesContainer && m.canChangeExistingRecords && v.container.status === "OFFLOADED" && (
+          {!m.isPropertiesContainer && !m.linkedTrade && m.canChangeExistingRecords && v.container.status === "OFFLOADED" && (
             <>
               <DropdownMenuItem onClick={() => m.setShowOffloadDialog(true)} data-testid="button-edit-offload">
                 <Edit className="w-4 h-4 mr-2" />
@@ -157,8 +158,8 @@ export function ContainerErpHeader({
             <Printer className="w-4 h-4 mr-2" />
             Export PDF
           </DropdownMenuItem>
-          {!m.isPropertiesContainer && m.canChangeExistingRecords && <DropdownMenuSeparator />}
-          {!m.isPropertiesContainer && m.canChangeExistingRecords && (
+          {!m.isPropertiesContainer && !m.linkedTrade && m.canChangeExistingRecords && <DropdownMenuSeparator />}
+          {!m.isPropertiesContainer && !m.linkedTrade && m.canChangeExistingRecords && (
             <DropdownMenuItem
               onClick={() => {
                 m.setPriceImportPreview(null);
@@ -174,7 +175,7 @@ export function ContainerErpHeader({
         </DropdownMenuContent>
       </DropdownMenu>
 
-      {!m.isPropertiesContainer && m.canChangeExistingRecords && (
+      {!m.isPropertiesContainer && !m.linkedTrade && m.canChangeExistingRecords && (
         <Button
           variant="destructive"
           onClick={m.handleDeleteContainer}

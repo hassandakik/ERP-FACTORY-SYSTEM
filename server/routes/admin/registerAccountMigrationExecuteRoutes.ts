@@ -1,7 +1,7 @@
 // Extracted from ./accountMigrationSafeRoutes.ts to keep that module under the source-size cap.
 import { randomUUID } from "crypto";
 import type { Express, Request, Response } from "express";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { requireAuth, requireRole } from "../../auth";
 import { validateRequest } from "../../lib/validateRequest";
@@ -40,6 +40,8 @@ import {
   type SplitVoucherSnapshot,
 } from "./registerAccountMigrationPendingRoutes";
 import { finishAccountMigrationExecuteTx, loadAccountMigrationExecutePlanTx } from "./accountMigrationExecuteTx";
+import { executePropertiesFreightHandoverTx } from "../../services/intercompany/propertiesFreightHandover";
+import { withTradeScope } from "../../services/intercompany/tradeSync";
 
 export function registerAccountMigrationExecuteRoutes(app: Express) {
   app.post(
@@ -60,10 +62,28 @@ export function registerAccountMigrationExecuteRoutes(app: Express) {
 
       try {
         const databaseScope = await resolveAccountMigrationDatabaseScope(req, srcCompanyId, destCompanyId);
+        if(req.body.expectedFreightHandoverDigest){
+          if(req.session.currentRole!=="Developer"||!req.session.userId||![srcCompanyId,destCompanyId].includes(databaseScope.activeCompanyId))
+            return res.status(403).json({message:"Select the original parent or Properties as Developer for this isolated-test handover"});
+          const actor={initiatingCompanyId:databaseScope.activeCompanyId,actorUserId:String(req.session.userId),actorRole:"Developer"};
+          const result=await withTradeScope(actor,[srcCompanyId,destCompanyId],()=>db.transaction(async tx=>{
+            await applyAccountMigrationDatabaseScope(tx,databaseScope);
+            await lockCompanies(tx,srcCompanyId,destCompanyId);
+            return executePropertiesFreightHandoverTx(tx,{formerParentId:srcCompanyId,propertiesId:destCompanyId,accountIds,expectedDigest:req.body.expectedFreightHandoverDigest},
+              {userId:actor.actorUserId,username:String(req.session.username??""),role:actor.actorRole});
+          },{isolationLevel:"serializable"}));
+          return res.json(result);
+        }
         const result = await db.transaction(async (tx) => {
           await applyAccountMigrationDatabaseScope(tx, databaseScope);
           await lockCompanies(tx, srcCompanyId, destCompanyId);
 
+          const historicalFreight=await tx.execute<{protected:boolean}>(sql`
+            SELECT EXISTS(SELECT 1 FROM public.intercompany_audit_events e
+              WHERE e.event_type='properties-historical-otw-converted'
+                AND e.payload#>>'{manifest,originalPo,freightPaidBy}'='parent'
+                AND e.payload#>>'{manifest,periodicEvidence,freightAccountId}' IN (${sql.join(accountIds.map(id=>sql`${String(id)}`),sql`,`)})) AS protected`);
+          if(historicalFreight.rows[0]?.protected)throw new AccountMigrationConflict("Use the historical Properties freight handover mode; ordinary migration must not rewrite converted freight history");
           const { sourceCompany, destinationCompany, sourceClosingById, accountPlans, customerLinks } =
             await loadAccountMigrationExecutePlanTx(tx, { accountIds, srcCompanyId, destCompanyId });
 

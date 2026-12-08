@@ -40,6 +40,7 @@ const receive = z
     reason,
     confirmPhysicalArrival: z.literal(true),
     confirmNoAdditionalUnpostedCharges: z.literal(true),
+    localCharges:z.array(z.strictObject({kind:z.enum(["duties","transport","additional"]),description:z.string().trim().min(1).max(180),amount:z.string().regex(/^\d+(?:\.\d{1,2})?$/).max(20),creditAccountId:id})).max(100).optional(),
   })
   .strict();
 const cancel = z

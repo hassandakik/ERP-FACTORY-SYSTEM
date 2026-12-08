@@ -6,6 +6,7 @@ import { getErrorMessage } from "../../lib/httpHandlers";
 import { containerSales, containers, customers } from "@shared/schema";
 import { parsePositiveInt } from "../../lib/listPagination";
 import { enrichContainerListOffloadingCost } from "../../services/containers/enrichContainerListOffloadingCost";
+import { projectLinkedContainerList } from "../../services/containers/projectLinkedContainerList";
 import { hasIntercompanyTradesTable } from "../../lib/intercompanyTradeAvailability";
 
 const DEFAULT_PAGE_SIZE = 250;
@@ -196,7 +197,7 @@ export function registerContainerListPaginationRoutes(app: Express): void {
           .limit(limit)
           .offset(offset),
       ]);
-      return sendPage(res, items, countRows[0]?.total ?? 0, page, limit);
+      return sendPage(res, await projectLinkedContainerList(items,companyId), countRows[0]?.total ?? 0, page, limit);
     })
   );
 }

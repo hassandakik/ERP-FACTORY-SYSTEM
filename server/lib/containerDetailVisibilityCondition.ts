@@ -30,3 +30,8 @@ export function containerDetailVisibilityCondition(
 
   return and(eq(containers.id, containerId), visibleToCompany)!;
 }
+
+/** Only this exact read can use verified destination visibility. */
+export function isLinkedContainerDetailRead(method:string,path:string,resourceType:string):boolean {
+  return method.toUpperCase()==="GET" && resourceType==="container" && /^\/api\/containers\/[1-9]\d*$/.test(path);
+}

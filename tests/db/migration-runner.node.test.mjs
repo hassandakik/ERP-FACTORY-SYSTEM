@@ -133,6 +133,18 @@ describe("migration registry", () => {
     }
   });
 
+  it("preserves the already-deployed 0037 historical PO provenance checksum", () => {
+    const applied = migrations.find((m) => m.id === "0037_intercompany_historical_po_provenance");
+    assert.ok(applied);
+    assert.equal(applied.checksum, "c49170410d5633116f52d5c7a731f4ef6afcdfaa00e932319f270506fe9e99bc");
+    const pending = reconcileHistory(
+      migrations,
+      migrations.slice(0, 37).map(({ id, checksum }) => ({ id, checksum }))
+    ).pending;
+    assert.equal(pending[0].number, 38);
+    assert.ok(pending.some((m) => m.id === "0046_intercompany_historical_periodic_receipt_basis"));
+  });
+
   it("baseline is a clean schema dump: no psql meta-commands, owners, roles or data", () => {
     const sql = migrations[0].sql;
     assert.doesNotMatch(sql, /^\\/m, "psql meta-commands (\\restrict etc.) must be stripped");
@@ -452,6 +464,35 @@ describe("fresh installation from migrations alone", { skip: pgSkip }, () => {
     assert.notEqual(verify.status, 0);
     assert.match(verify.out, /public\.vouchers/);
     assert.match(verify.out, /public\.companies\.currency|companies/);
+  });
+});
+
+describe("upgrade from the deployed 0037 schema", { skip: pgSkip }, () => {
+  it("preserves migration history and converges to the same schema as a fresh installation", async () => {
+    const db = await createDatabase("upgrade0037");
+    const prefix = loadMigrations().filter((m) => m.number <= 37);
+    const oldRegistry = fixtureRegistry(Object.fromEntries(prefix.map((m) => [m.file, m.sql])));
+    const installed = runner(["apply"], { db, env: { ...APPLY, ERP_MIGRATIONS_DIR: oldRegistry } });
+    assert.equal(installed.status, 0, installed.out);
+
+    const readHistory = (c) => c.query("SELECT id, checksum, applied_at FROM schema_migrations ORDER BY id");
+    const before = (await withClient(db, readHistory)).rows;
+    assert.equal(before.length, 37);
+    assert.equal(before[36].checksum, "c49170410d5633116f52d5c7a731f4ef6afcdfaa00e932319f270506fe9e99bc");
+    const oldColumn = await withClient(db, (c) =>
+      c.query("SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='intercompany_destination_receipts' AND column_name='accounting_basis'")
+    );
+    assert.equal(oldColumn.rowCount, 0);
+
+    const upgraded = runner(["deploy"], { db });
+    assert.equal(upgraded.status, 0, upgraded.out);
+    const history = (await withClient(db, readHistory)).rows;
+    assert.deepEqual(history.slice(0, 37), before, "already applied migrations must not be rewritten");
+    assert.equal(history.length, loadMigrations().length);
+    const catalog = await withClient(db, (c) => takeCatalogSnapshot(c));
+    assert.deepEqual(catalog, readFileSync(SCHEMA_MANIFEST, "utf8").split("\n").filter(Boolean));
+    const verified = runner(["verify"], { db });
+    assert.equal(verified.status, 0, verified.out);
   });
 });
 

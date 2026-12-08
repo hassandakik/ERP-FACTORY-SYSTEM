@@ -16,7 +16,9 @@ export interface AccountPreviewItem {
   codeConflict: { id: number; name: string } | null;
 }
 
+export interface FreightHandoverPreview {digest:string;originalAccountId:number;signedBalance:string;originalFreightTotal:string;tradeIds:number[];historyEntryCount:number;asOf:string}
 export interface PreviewResult {
+  freightHandover?:FreightHandoverPreview;
   accounts: AccountPreviewItem[];
   srcCompany: Company;
   destCompany: Company;
@@ -46,6 +48,9 @@ export interface PendingMigration {
 }
 
 export interface ExecuteResult {
+  freightHandover?:boolean;
+  auditEventId?:number;
+  tradeIds?:number[];
   success: boolean;
   srcCompanyId: number;
   destCompanyId: number;

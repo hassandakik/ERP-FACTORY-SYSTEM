@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { PgDialect } from "drizzle-orm/pg-core";
-import { containerDetailVisibilityCondition } from "../server/lib/containerDetailVisibilityCondition";
+import { containerDetailVisibilityCondition,isLinkedContainerDetailRead } from "../server/lib/containerDetailVisibilityCondition";
 
 const dialect = new PgDialect();
 
@@ -28,4 +28,11 @@ describe("ERP container detail visibility without optional intercompany schema",
     expect(query.params).toEqual([671, 2]);
     expect(query.sql).not.toContain("EXISTS");
   });
+});
+
+it("limits the linked destination resource exception to the exact container GET",()=>{
+  expect(isLinkedContainerDetailRead("GET","/api/containers/687","container")).toBe(true);
+  for(const method of ["POST","PUT","PATCH","DELETE"])expect(isLinkedContainerDetailRead(method,"/api/containers/687","container")).toBe(false);
+  for(const path of ["/api/containers/687/offload","/api/factory/containers/687","/api/ledger-accounts/687","/api/containers/0"])expect(isLinkedContainerDetailRead("GET",path,"container")).toBe(false);
+  expect(isLinkedContainerDetailRead("GET","/api/containers/687","ledger-account")).toBe(false);
 });

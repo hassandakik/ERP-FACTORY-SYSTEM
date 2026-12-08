@@ -1,10 +1,12 @@
+import { hasCommittedHistoricalLifecycleAuthority } from "./committedHistoricalLifecycleAuthority";
 // Extracted from ./tradeSync.ts to keep that module under the source-size cap.
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, getTableColumns, inArray, sql } from "drizzle-orm";
 import {
   containers,
   intercompanyAuditEvents,
   intercompanyDestinationReceipts,
   intercompanyImportBatchContainers,
+  intercompanyImportBatches,
   intercompanyRelationshipPolicies,
   intercompanyTradeLineLinks,
   intercompanyTrades,
@@ -26,6 +28,7 @@ import {
 } from "../security/companyRequestRuntimeContext";
 import { cents, fullPoCost, requireCostEqual } from "./tradeRevisionMath";
 import { isPrivilegedRole } from "../../lib/privilegedRoles";
+import { isHistoricalOtwTradeTx,verifyHistoricalOtwManifestTx } from "./historicalOtwProvenance";
 
 export class IntercompanyEditError extends Error {
   constructor(
@@ -67,13 +70,15 @@ type SourcePo = { po: Po; lines: (typeof poLineItems.$inferSelect)[] };
 
 export type TradeData = {
   trade: Trade;
-  physical: typeof containers.$inferSelect;
+  physical: typeof containers.$inferSelect & { deletedAt?: string | null };
   policy: typeof intercompanyRelationshipPolicies.$inferSelect;
   source: SourcePo[];
   destination: SourcePo;
   links: (typeof intercompanyTradeLineLinks.$inferSelect)[];
   imported: typeof intercompanyImportBatchContainers.$inferSelect;
   received: typeof intercompanyDestinationReceipts.$inferSelect | null;
+  originKind: "excel" | "historical-po";
+  historicalReceiptBasis?: {mode:"git"|"historical-periodic";accountId:number|null};
 };
 
 export const postingDay = (value: string) => {
@@ -134,12 +139,12 @@ export async function withTradeScope<T>(identity: EditIdentity, affected: readon
     : run();
 }
 
-export async function loadTradeTx(tx: DbTransaction, tradeId: number, lock = true): Promise<TradeData> {
+export async function loadTradeTx(tx: DbTransaction, tradeId: number, lock = true, historicalReceiptRehearsal = false): Promise<TradeData> {
   const query = tx.select().from(intercompanyTrades).where(eq(intercompanyTrades.id, tradeId));
   const [trade] = lock ? await query.for("update") : await query;
   if (!trade || trade.state !== "active" || !trade.destinationPoId) rejectEdit("Trade is not active");
   const [[physical], [policy], sourceLinks, [dest], links, [imported], [received]] = await Promise.all([
-    tx.select().from(containers).where(eq(containers.id, trade.physicalContainerId)),
+    tx.select({ ...getTableColumns(containers), deletedAt: sql<string | null>`to_jsonb(${containers})->>'deleted_at'` }).from(containers).where(eq(containers.id, trade.physicalContainerId)),
     tx
       .select()
       .from(intercompanyRelationshipPolicies)
@@ -151,6 +156,21 @@ export async function loadTradeTx(tx: DbTransaction, tradeId: number, lock = tru
     tx.select().from(intercompanyDestinationReceipts).where(eq(intercompanyDestinationReceipts.tradeId, trade.id)),
   ]);
   if (!physical || !policy || !dest || !imported || !sourceLinks.length) rejectEdit("Trade documents are incomplete");
+  const [batch] = await tx.select().from(intercompanyImportBatches).where(eq(intercompanyImportBatches.id, imported.batchId));
+  if (!batch) rejectEdit("Trade provenance is missing");
+  let historicalReceiptBasis:TradeData["historicalReceiptBasis"];
+  if (batch.originKind === "historical-po") {
+    if (links.some((l) => l.originalExcelRow !== null || l.originalPoLineId !== l.destinationLineId)) rejectEdit("Historical PO line provenance is inconsistent");
+    // The original supplier liability was transferred through a migration
+    // clearing pair, not a fresh external invoice. Ordinary mutation/reversal
+    // paths must not assume a pristine workbook import.
+    if (lock&&(!historicalReceiptRehearsal||(process.env.NODE_ENV!=="test"&&!hasCommittedHistoricalLifecycleAuthority(tx,trade.id)))) rejectEdit("Historical PO conversion requires its dedicated lifecycle reconciliation", "IC_HISTORICAL_LIFECYCLE_HELD");
+    historicalReceiptBasis=await verifyHistoricalOtwManifestTx(tx,{tradeId:trade.id,containerId:physical.id,sourceCompanyId:trade.sourceCompanyId,
+      sourcePoId:trade.originalSupplierPoId!,destinationPoId:dest.id,manifestDigest:batch.fileSha256,
+      landedCost:imported.confirmedLandedCost,lineIds:links.map(l=>l.destinationLineId),policy,destinationPurchaseVoucherId:dest.voucherId});
+  } else if (batch.originKind !== "excel" || links.some((l) => l.originalExcelRow === null || l.originalPoLineId !== null)) {
+    rejectEdit("Trade line provenance is inconsistent");
+  }
   if (
     physical.companyId !== trade.sourceCompanyId ||
     dest.companyId !== trade.destinationCompanyId ||
@@ -203,6 +223,8 @@ export async function loadTradeTx(tx: DbTransaction, tradeId: number, lock = tru
     links,
     imported,
     received: received ?? null,
+    originKind: batch.originKind === "historical-po" ? "historical-po" : "excel",
+    ...(historicalReceiptBasis?{historicalReceiptBasis}:{}),
   };
 }
 
@@ -211,6 +233,7 @@ export async function loadTradeTx(tx: DbTransaction, tradeId: number, lock = tru
  * retain their historical accounting until an explicit reviewed restatement.
  */
 export async function isNettedIntercompanyTradeTx(tx: DbTransaction, tradeId: number): Promise<boolean> {
+  if (await isHistoricalOtwTradeTx(tx, tradeId)) return true;
   const [event] = await tx
     .select({ payload: intercompanyAuditEvents.payload })
     .from(intercompanyAuditEvents)

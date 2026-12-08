@@ -5,8 +5,10 @@ import { Label } from "@/components/ui/label";
 import { formatCurrency } from "@/lib/formatNumber";
 import { FreightAccountPicker } from "./purchaseorderedit/components/FreightAccountPicker";
 import { usePurchaseOrderEditState } from "./usePurchaseOrderEditState";
+import type {LinkedFreightContext} from "./purchaseorderedit/types";
 
 export function PurchaseOrderEditCharges({
+  linkedMode=false,linkedFreightContext,
   chargesTotal,
   discount,
   documentCharges,
@@ -59,7 +61,7 @@ export function PurchaseOrderEditCharges({
   | "setOtherCharges"
   | "setSurcharge"
   | "surcharge"
->) {
+>&{linkedMode?:boolean;linkedFreightContext?:LinkedFreightContext|null}) {
   return (
     <div className="space-y-4">
       <Label>Freight & Other Charges</Label>
@@ -68,6 +70,7 @@ export function PurchaseOrderEditCharges({
           <Label htmlFor="freight">Freight</Label>
           <Input
             id="freight"
+            disabled={linkedMode&&!linkedFreightContext?.freightEditable}
             type="number"
             step="0.01"
             value={freight}
@@ -75,7 +78,8 @@ export function PurchaseOrderEditCharges({
             className="text-right"
             data-testid="input-freight"
           />
-          {parseFloat(freight) > 0 && (
+          {linkedMode&&<p className="text-xs text-muted-foreground">{linkedFreightContext?.payer==="parent"?linkedFreightContext.freightEditable?"Parent freight — "+(linkedFreightContext.accountName??"Properties creditor")+" (#"+linkedFreightContext.successorAccountId+")":"Parent freight — original account #"+linkedFreightContext.originalAccountId+". Complete Account Migration before editing freight.":linkedFreightContext?.payer==="supplier"?"By supplier — original payer retained.":"Linked freight payer is protected."}</p>}
+          {!linkedMode&&parseFloat(freight) > 0 && (
             <div className="space-y-1.5">
               <div className="flex gap-1 flex-wrap">
                 <Button

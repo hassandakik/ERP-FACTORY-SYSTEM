@@ -21,6 +21,7 @@ import {
   sendDaybookPage,
 } from "./daybookPaginationRoutesRequest";
 import { escapeDaybookLikeLiteral } from "./daybookColumnFilterSql";
+import { daybookHistoricalOtwFilter, shouldHideDaybookHistoricalOtw } from "./daybookHistoricalOtwFilter";
 
 /** Appends a value to the query's parameter list and returns its `$n` placeholder. */
 export type DaybookBind = (value: unknown) => string;
@@ -36,6 +37,7 @@ function placeholder(position: number): string {
 type PermissionContext = Awaited<ReturnType<typeof getActiveCompanyPermissionContext>>;
 
 export interface DaybookRequestFilters {
+  hideHistoricalOtw: boolean;
   voucherType: string;
   statusFilter: string;
   search: string;
@@ -61,6 +63,7 @@ export function daybookVoucherConditions(req: Request, companyId: number): strin
     "v.voucher_number NOT LIKE 'SP-OTW-REV-%'",
     "v.voucher_number NOT LIKE 'SP-STOCK-%'",
     "v.voucher_number NOT LIKE 'SP-OPNSTK-%'",
+    ...daybookHistoricalOtwFilter(req.query.hideHistoricalOtw),
     ...(filterRoutineCorrection(companyId, req.session.currentRole)
       ? [`v.id <> ${ROUTINE_CORRECTION_VOUCHER_ID}`]
       : []),
@@ -130,7 +133,14 @@ export function applyDaybookRequestFilters(
   const minAmount = queryAmount(req.query.minAmount);
   const maxAmount = queryAmount(req.query.maxAmount);
   pushAmountConditions(voucherConditions, minAmount, maxAmount, values);
-  return { voucherType, statusFilter, search, minAmount, maxAmount };
+  return {
+    voucherType,
+    statusFilter,
+    search,
+    minAmount,
+    maxAmount,
+    hideHistoricalOtw: shouldHideDaybookHistoricalOtw(req.query.hideHistoricalOtw),
+  };
 }
 
 /**

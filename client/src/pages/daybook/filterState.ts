@@ -10,6 +10,7 @@ export type DaybookFiltersState = {
     maxAmount: string;
     statusFilter: "all" | "active" | "optional";
     costCenterId: string;
+    showHistoricalOtw?: boolean;
   };
 };
 
@@ -24,6 +25,7 @@ export function createDaybookFilters(): DaybookFiltersState {
       maxAmount: "",
       statusFilter: "all",
       costCenterId: "all",
+      showHistoricalOtw: false,
     },
   };
 }
