@@ -2,8 +2,8 @@
  * Phase 4: deterministic, read-only stock mapping plan for Properties to ERP.
  *
  * No stock item is created until EVERY physical container/row is verified.
- * Source identity comes only from a registered Properties stock item. Missing
- * destination records may be auto-created only from that verified source.
+ * Source identity normally comes from registered Properties stock. A scoped
+ * Eurogulf import can seed missing Properties identities from verified Kinshasa 3AP stock.
  * The caller inserts all creations in its existing import transaction.
  */
 import { stockMatchingMessages as messages } from "./stockMatchingMessages";
@@ -16,6 +16,7 @@ export type StockIdentity = {
   uom: string;
   active: boolean;
   deletedAt: Date | null;
+  stockGroupId?: number | null;
 };
 
 export type StockAliasIdentity = {
@@ -54,7 +55,17 @@ export type VerifiedStockAssignment = {
   uom: string;
 };
 
+export type PropertiesStockSeed = {
+  itemId: number;
+  destinationItemId: number;
+  code: string;
+  name: string;
+  uom: string;
+  aliases: string[];
+};
+
 export type DestinationStockMappingPlan = {
+  sourceCreations: PropertiesStockSeed[];
   assignments: VerifiedStockAssignment[];
   creations: DestinationStockCreation[];
   reusedCount: number;
@@ -99,6 +110,7 @@ export function planDestinationStockMapping(input: {
   items: readonly StockIdentity[];
   aliases: readonly StockAliasIdentity[];
   allowedDestinationIds: readonly number[];
+  kinshasaEurogulfStockGroupId?: number;
 }): DestinationStockMappingPlan {
   const { sourceCompanyId, lines, items, aliases, allowedDestinationIds } = input;
   const allowed = new Set(allowedDestinationIds);
@@ -139,6 +151,7 @@ export function planDestinationStockMapping(input: {
 
   const assignments: VerifiedStockAssignment[] = [];
   const creations = new Map<string, DestinationStockCreation>();
+  const sourceCreations = new Map<number, PropertiesStockSeed>();
   const pendingCodes = new Map<string, number>();
   const pendingNames = new Map<string, number>();
   const seenRows = new Set<string>();
@@ -151,11 +164,72 @@ export function planDestinationStockMapping(input: {
       throw new StockMappingError(label + ": " + messages.destinationInvalid);
     }
 
+    const scopeMatches =
+      sourceCompanyId === 13 &&
+      line.destinationCompanyId === 8 &&
+      !!input.kinshasaEurogulfStockGroupId &&
+      /^eg\d+$/i.test(line.barcode.trim());
+    const eligibleDestination = scopeMatches ? byItemCode(line.destinationCompanyId, line.barcode, label) : null;
+    const trustedDestination =
+      eligibleDestination?.stockGroupId === input.kinshasaEurogulfStockGroupId &&
+      eligibleDestination &&
+      /^eg\d+$/i.test(eligibleDestination.code.trim())
+        ? eligibleDestination
+        : null;
+    const productName = (name: string) =>
+      normName(trustedDestination ? name.replace(/^\s*(?:3AP|EG)[\s_.-]+/i, "") : name);
+
     const sourceByCode = byItemCode(sourceCompanyId, line.barcode, label);
-    const source = sourceByCode ?? byItemName(sourceCompanyId, line.itemName, label);
+    const namedSource = sourceByCode ? null : byItemName(sourceCompanyId, line.itemName, label);
+    let source = sourceByCode ?? (namedSource && namedSource.id > 0 ? namedSource : null);
+    if (!source && trustedDestination) {
+      requireUsable(trustedDestination, label);
+      source = byItemCode(sourceCompanyId, trustedDestination.code, label);
+      if (!source) {
+        if (
+          items.some(
+            (item) =>
+              item.companyId === sourceCompanyId && productName(item.name) === productName(trustedDestination.name)
+          ) ||
+          byItemName(sourceCompanyId, trustedDestination.name, label)
+        ) {
+          throw new StockMappingError(label + ": " + messages.sourceMismatch);
+        }
+        source = {
+          ...trustedDestination,
+          id: -1 - sourceCreations.size,
+          companyId: sourceCompanyId,
+          stockGroupId: null,
+        };
+        sourceCreations.set(source.id, {
+          itemId: source.id,
+          destinationItemId: trustedDestination.id,
+          code: source.code,
+          name: source.name,
+          uom: source.uom,
+          aliases: [],
+        });
+        add(byCode, sourceCompanyId + ":" + normCode(source.code), source);
+        add(byName, sourceCompanyId + ":" + normName(source.name), source);
+      }
+      if (source.id < 0 && normCode(line.barcode) !== normCode(source.code)) {
+        const seed = sourceCreations.get(source.id)!;
+        if (seed.destinationItemId !== trustedDestination.id)
+          throw new StockMappingError(label + ": " + messages.destinationMismatch);
+        const alias = line.barcode.trim();
+        seed.aliases.push(alias);
+        add(byCode, sourceCompanyId + ":" + normCode(alias), source);
+      }
+    }
     if (!source) throw new StockMappingError(label + ": " + messages.sourceNotFound);
     requireUsable(source, label);
-    if (normName(line.itemName) && normName(line.itemName) !== normName(source.name)) {
+    if (
+      source.id < 0 &&
+      (!trustedDestination || sourceCreations.get(source.id)?.destinationItemId !== trustedDestination.id)
+    ) {
+      throw new StockMappingError(label + ": " + messages.destinationMismatch);
+    }
+    if (normName(line.itemName) && productName(line.itemName) !== productName(source.name)) {
       throw new StockMappingError(label + ": " + messages.sourceMismatch);
     }
 
@@ -176,7 +250,7 @@ export function planDestinationStockMapping(input: {
     const destination = candidates[0] ?? null;
     if (destination) {
       requireUsable(destination, label);
-      if (normName(destination.name) !== normName(source.name)) {
+      if (productName(destination.name) !== productName(source.name)) {
         throw new StockMappingError(label + ": " + messages.destinationMismatch);
       }
       if (normUnit(destination.uom) !== normUnit(source.uom)) {
@@ -225,6 +299,7 @@ export function planDestinationStockMapping(input: {
   }
 
   return {
+    sourceCreations: [...sourceCreations.values()],
     assignments,
     creations: [...creations.values()],
     reusedCount: assignments.filter((row) => row.destinationItemId !== null).length,

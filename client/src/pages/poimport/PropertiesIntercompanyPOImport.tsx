@@ -164,7 +164,10 @@ export default function PropertiesIntercompanyPOImport() {
                   variant="outline"
                   disabled={!readyToPost || verifyStockMutation.isPending}
                   onClick={() =>
-                    verifyStockMutation.mutate({ requestedCompanyId: companyId, signature: stockSignature })
+                    verifyStockMutation.mutate({
+                      requestedCompanyId: companyId,
+                      signature: stockSignature,
+                    })
                   }
                   data-testid="button-verify-destination-stock"
                 >
@@ -175,6 +178,13 @@ export default function PropertiesIntercompanyPOImport() {
                   <div className="text-sm" data-testid="stock-review-counts">
                     {copy.stockCreatedCount}: <strong>{currentStockReview.createdItemCount}</strong> ·{" "}
                     {copy.stockReusedCount}: <strong>{currentStockReview.reusedLineCount}</strong>
+                    {!!currentStockReview.createdPropertiesItemCount && (
+                      <>
+                        {" "}
+                        · {copy.stockPropertiesCreatedCount}:{" "}
+                        <strong>{currentStockReview.createdPropertiesItemCount}</strong>
+                      </>
+                    )}
                   </div>
                 )}
               </div>

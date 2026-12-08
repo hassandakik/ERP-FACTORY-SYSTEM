@@ -73,6 +73,7 @@ const en = {
   verifyingStock: "Checking stock items…",
   stockReviewTitle: "Verified destination stock",
   stockCreatedCount: "New items to be created",
+  stockPropertiesCreatedCount: "New Properties items to be created",
   stockReusedCount: "Existing item lines verified",
   stockReviewDetails:
     "Missing ERP items will be created from verified Properties stock with zero opening quantity and value when you confirm the import.",
@@ -153,6 +154,7 @@ const strings: Record<ApplicationLanguage, Labels> = {
     verifyingStock: "Vérification des articles…",
     stockReviewTitle: "Articles ERP vérifiés",
     stockCreatedCount: "Nouveaux articles à créer",
+    stockPropertiesCreatedCount: "Nouveaux articles à créer dans Properties",
     stockReusedCount: "Lignes d'articles existants vérifiées",
     stockReviewDetails:
       "Les articles ERP manquants seront créés à partir des articles Propriétés vérifiés, avec quantités et valeurs initiales nulles, lors de la confirmation.",
@@ -225,6 +227,7 @@ const strings: Record<ApplicationLanguage, Labels> = {
     verifyingStock: "جارٍ التحقق من الأصناف…",
     stockReviewTitle: "الأصناف المستلمة التي تم التحقق منها",
     stockCreatedCount: "أصناف جديدة سيتم إنشاؤها",
+    stockPropertiesCreatedCount: "أصناف جديدة سيتم إنشاؤها في Properties",
     stockReusedCount: "أسطر أصناف موجودة تم التحقق منها",
     stockReviewDetails:
       "عند تأكيد الاستيراد، سينشئ النظام الأصناف الناقصة اعتماداً على أصناف العقارات الموثقة بأرصدة افتتاحية صفرية.",

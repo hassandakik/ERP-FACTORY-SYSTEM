@@ -20,7 +20,11 @@ export interface TradingSetup {
   sourceCompanyId: number;
   destinations: DestinationCompany[];
   suppliers: PropertiesSupplier[];
-  policies: Array<{ id: number; destinationCompanyId: number; tradeEnabled: boolean }>;
+  policies: Array<{
+    id: number;
+    destinationCompanyId: number;
+    tradeEnabled: boolean;
+  }>;
 }
 
 interface ImportContainer {
@@ -51,6 +55,7 @@ export interface StockVerification {
   sourceCompanyId: number;
   verifiedRows: number;
   createdItemCount: number;
+  createdPropertiesItemCount?: number;
   reusedLineCount: number;
   rows: Array<{
     containerNumber: string;
@@ -59,7 +64,7 @@ export interface StockVerification {
     code: string;
     name: string;
     uom: string;
-    sourceStockItemId: number;
+    sourceStockItemId: number | null;
     destinationStockItemId: number | null;
     action: "create" | "reuse";
   }>;
@@ -80,7 +85,11 @@ export interface ImportOutcome {
 }
 
 export async function postForm<T>(url: string, body: FormData): Promise<T> {
-  const response = await fetch(url, { method: "POST", body, credentials: "include" });
+  const response = await fetch(url, {
+    method: "POST",
+    body,
+    credentials: "include",
+  });
   if (!response.ok) {
     const error = await response.json().catch(() => ({ message: PROPERTIES_PO_IMPORT_ERRORS.fileProcessing }));
     throw new Error(error.message || PROPERTIES_PO_IMPORT_ERRORS.fileProcessing);
