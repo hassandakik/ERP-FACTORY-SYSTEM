@@ -121,11 +121,11 @@ export function PropertiesTestCutoverPanel(props: {
   };
   return <>
     <section className="space-y-3 rounded-md border p-4" data-testid="properties-test-cutover">
-    <h3 className="font-semibold">{props.compactMode?"3. Permanent isolated test transfer":"Phase 6 — Permanent isolated test transfer"}</h3>
+    <h3 className="font-semibold">{props.compactMode?"3A. Permanent isolated test transfer":"Phase 6 — Permanent isolated test transfer"}</h3>
     <p className="text-sm">Only genuinely unreceived OTW containers move. Supplier balances, dedicated trading accounts and parent settings are transferred in the same transaction. Received, sold, deleted, already-linked and separate supplier-partner history stays untouched.</p>
     {status.isPending&&<p className="text-sm">Checking test database authorization…</p>}
     {status.error&&<p role="alert" className="text-destructive text-sm">{status.error.message}</p>}
-    {status.data?.enabled===false&&<p className="text-sm text-muted-foreground">{status.data.message} Enable the isolated test transfer only on a verified copy; never on the live service.</p>}
+    {status.data?.enabled===false&&<p className="text-sm text-muted-foreground">{status.data.message} Enable the isolated test transfer only on a verified copy; never on the live service. On live, use the Production OTW transfer below.</p>}
     {status.data?.enabled&&<p className="text-sm font-medium break-all">Authorized test database: {status.data.database}</p>}
     <Button variant="outline" type="button" disabled={commit.isPending||status.isFetching} onClick={()=>void check()}>{status.isFetching?"Checking transfer status…":"Check test transfer status"}</Button>
     {status.data?.enabled&&!result&&<p role="status" className="text-sm">No permanent test transfer recorded. Status check is read-only; use the permanent transfer form after completing the reviews.</p>}
