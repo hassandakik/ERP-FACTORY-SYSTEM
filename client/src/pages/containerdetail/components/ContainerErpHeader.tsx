@@ -103,7 +103,7 @@ export function ContainerErpHeader({
             <FileText className="w-4 h-4 mr-2" />
             Verify
           </DropdownMenuItem>
-          {!m.isPropertiesContainer && !m.linkedTrade && !m.containerSale && m.canCreate("POST", "/api/container-sales") && (
+          {!m.isPropertiesContainer && (!m.linkedTrade || (m.linkedTrade.destinationView && m.linkedTrade.saleAvailable && v.container.status === "OFFLOADED")) && !m.containerSale && m.canCreate("POST", "/api/container-sales") && (
             <DropdownMenuItem onClick={() => m.setShowSellDialog(true)} data-testid="button-sell-container">
               <HandCoins className="w-4 h-4 mr-2" />
               Sell Container
