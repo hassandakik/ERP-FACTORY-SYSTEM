@@ -244,7 +244,12 @@ export function registerPropertiesCutoverAuditRoutes(app: Express) {
       res.set("Cache-Control","no-store");
       // A lost COMMIT response can be ambiguous. The durable event status is
       // authoritative; never tell the operator to retry blindly.
-      const message=error instanceof Error ? error.message : "Test transfer failed";
+      const detail=error instanceof Error ? error.message : "";
+      // Database-driver errors can include full SQL and private bind values.
+      // Keep those in restricted server logs, not in the browser response.
+      const message=/^Failed query:|\b(?:SELECT|INSERT INTO|UPDATE|DELETE FROM)\s+(?:public\.)?["\w]/i.test(detail)
+        ? "Database rejected the test transfer; inspect the server logs"
+        : detail || "Test transfer failed";
       return res.status(409).json({message:message.slice(0,12000)+". Check test cutover status before any retry.",code:"TEST_CUTOVER_CHECK_STATUS"});
     }
   });

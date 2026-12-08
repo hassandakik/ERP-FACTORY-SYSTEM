@@ -56,7 +56,7 @@ export function PropertiesTestCutoverPanel(props: {
   const [backupReference,setBackupReference] = useState("");
   const [provisioningEvidence,setProvisioningEvidence] = useState("");
   const [confirmation,setConfirmation] = useState("");
-  const [reviewed,setReviewed] = useState(false);
+  const [reviewedKey,setReviewedKey] = useState("");
   const [needsStatusCheck,setNeedsStatusCheck] = useState(false);
   const statusUrl = API+"/test-cutover-status?erpCompanyId="+props.erpCompanyId+"&asOf="+encodeURIComponent(props.asOf);
   const status = useQuery({
@@ -68,20 +68,14 @@ export function PropertiesTestCutoverPanel(props: {
   const ready = !!(props.phase2Frozen&&baselineDigest&&otw&&parent&&otw.fullGroup&&
     otw.baselineDigest===baselineDigest&&parent.baselineDigest===baselineDigest&&
     otw.containerIds.length>0&&sameIds(otw.containerIds,parent.containerIds));
+  const reviewKey = ready ? baselineDigest+":"+otw!.digest+":"+parent!.digest+":"+parent!.provisioningDigest : "";
+  const reviewed = !!reviewKey && reviewedKey === reviewKey;
+  const canCommit = !!(status.data?.enabled && !status.data.result && ready && reviewed &&
+    !needsStatusCheck && !status.isFetching && confirmation===phrase &&
+    backupReference.trim().length>=8 && provisioningEvidence.trim().length>=8);
   const commit = useMutation({
     retry:false,
-    mutationFn: async () => {
-      if (!status.data?.enabled || status.data.result || !ready || !otw || !parent || needsStatusCheck ||
-          !reviewed || confirmation!==phrase || backupReference.trim().length<8 || provisioningEvidence.trim().length<8)
-        throw new Error("Complete the reviewed test transfer controls first");
-      const body = {
-        erpCompanyId:props.erpCompanyId,asOf:props.asOf,
-        parent:parent.request,otw:otw.request,
-        expectedOriginalParentDigest:parent.digest,expectedOriginalOtwDigest:otw.digest,
-        expectedProvisioningDigest:parent.provisioningDigest,
-        provisioningEvidence:provisioningEvidence.trim(),expectedContainerCount:otw.containerIds.length,
-        expectedLandedTotal:otw.landedTotal,confirmation,backupReference:backupReference.trim(),
-      };
+    mutationFn: async (body:Record<string,unknown>) => {
       // The transaction is deliberately long-running. Never automatically
       // resubmit if the client disconnects; the durable status decides.
       const response=await apiRequest("POST",API+"/test-cutover-commit",body,false,900000);
@@ -93,6 +87,19 @@ export function PropertiesTestCutoverPanel(props: {
     onMutate:()=>setNeedsStatusCheck(true),
     onSuccess:()=>{void status.refetch();},
   });
+  const start = () => {
+    if (!canCommit || commit.isPending || !otw || !parent) return;
+    // Capture the exact approval at the click; do not read changed state from
+    // an asynchronous mutation callback or from another company.
+    commit.mutate({
+      erpCompanyId:props.erpCompanyId,asOf:props.asOf,
+      parent:parent.request,otw:otw.request,
+      expectedOriginalParentDigest:parent.digest,expectedOriginalOtwDigest:otw.digest,
+      expectedProvisioningDigest:parent.provisioningDigest,
+      provisioningEvidence:provisioningEvidence.trim(),expectedContainerCount:otw.containerIds.length,
+      expectedLandedTotal:otw.landedTotal,confirmation,backupReference:backupReference.trim(),
+    });
+  };
   const result = commit.data ?? status.data?.result;
   const download = () => {
     if (!result) return;
@@ -127,12 +134,12 @@ export function PropertiesTestCutoverPanel(props: {
         <label className="block text-sm">Dedicated account setup approval evidence
           <input className="block w-full rounded border bg-background p-2" value={provisioningEvidence} onChange={e=>setProvisioningEvidence(e.target.value)} disabled={commit.isPending} maxLength={2000}/>
         </label>
-        <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={reviewed} disabled={commit.isPending} onChange={e=>setReviewed(e.target.checked)}/>I verified this is the isolated test database, have a recoverable backup, reviewed the exact test scope and approve permanent test postings and parent changes. I will not restore or write to production.</label>
+        <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={reviewed} disabled={commit.isPending} onChange={e=>setReviewedKey(e.target.checked?reviewKey:"")}/>I verified this is the isolated test database, have a recoverable backup, reviewed the exact test scope and approve permanent test postings and parent changes. I will not restore or write to production.</label>
         <label className="block text-sm">Type {phrase}
           <input className="block w-full rounded border bg-background p-2" value={confirmation} onChange={e=>setConfirmation(e.target.value)} disabled={commit.isPending} autoComplete="off"/>
         </label>
-        <Button variant="destructive" type="button" disabled={commit.isPending||status.isFetching||needsStatusCheck||!reviewed||confirmation!==phrase||backupReference.trim().length<8||provisioningEvidence.trim().length<8}
-          onClick={()=>commit.mutate()}>{commit.isPending?"Executing and reconciling test transfer…":"Permanently transfer OTW on test database"}</Button>
+        <Button variant="destructive" type="button" disabled={commit.isPending||!canCommit}
+          onClick={start}>{commit.isPending?"Executing and reconciling test transfer…":"Permanently transfer OTW on test database"}</Button>
       </>}
       {commit.error&&<p role="alert" className="text-destructive text-sm">{commit.error.message} Check status before attempting again.</p>}
     </>}

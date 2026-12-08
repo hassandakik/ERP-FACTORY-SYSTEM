@@ -117,7 +117,8 @@ export async function commitPropertiesTestCutover(input: TestCutoverInput) {
         });
       }));
       checkpointCutoverAudit();
-      await client.query("COMMIT");
+      const completion = await client.query("COMMIT");
+      if (completion.command !== "COMMIT") throw new Error("Database did not confirm the test transfer COMMIT");
       committed = true;
       return { ...result, committed: true as const, productionActivationAuthorized: false as const };
     } finally {
