@@ -19,6 +19,7 @@ import { collectCutoverCompanyControls } from "./collectCutoverCompanyControls";
 import { assertHistoricalOtwControls } from "./historicalOtwPostChecks";
 import { historicalPolicySnapshot } from "./historicalLifecyclePolicy";
 import { assertOriginalVoucherEvidence } from "./assertOriginalVoucherEvidence";
+import { captureProtectedContainerHistory, assertProtectedContainerHistory } from "./protectedContainerHistory";
 
 import { HISTORICAL_OTW_EVENT,historicalOtwKey } from "./historicalOtwProvenance";
 export async function previouslyConvertedContainerIds(tx:DbTransaction,ids:number[]){
@@ -57,7 +58,7 @@ async function assertStillUnreceived(tx:DbTransaction,containerId:number,erp:num
   const [physical]=await tx.select().from(containers).where(and(eq(containers.id,containerId),eq(containers.companyId,erp))).for("update");
   if(!physical||physical.deletedAt||physical.status!=="OTW"||physical.offloadDate)throw new Error("Original physical container changed");
   const allPo=await tx.select().from(purchaseOrders).where(eq(purchaseOrders.containerId,containerId)).for("update");
-  if(allPo.length!==1||allPo[0].id!==originalPoId||allPo[0].companyId!==erp)throw new Error("Original PO grouping changed");
+  if(allPo.length!==1||allPo[0].id!==originalPoId||allPo[0].companyId!==erp||allPo[0].status!=="Open")throw new Error("Original PO grouping changed");
   const [offload,sale,document,trade]=await Promise.all([
     tx.select({id:containerOffloads.id}).from(containerOffloads).where(eq(containerOffloads.containerId,containerId)).limit(1),
     tx.select({id:containerSales.id}).from(containerSales).where(eq(containerSales.containerId,containerId)).limit(1),
@@ -82,6 +83,12 @@ export async function applyHistoricalOtwRehearsalTx(tx:DbTransaction,baseline:Cu
   const supplierIds=plan.data.supplierIdsToTransfer;
   const destinations=[...new Set(plan.data.rows.map(row=>row.destinationCompanyId))].sort((a,b)=>a-b);
   const controlledCompanies=[...new Set([erp,properties,...destinations])].sort((a,b)=>a-b);
+  // Include excluded supplier partners and foreign historical posting owners.
+  const protectedCompanies=[...new Set([...controlledCompanies,
+    ...baseline.data.documents.physical.map(c=>c.companyId),
+    ...baseline.data.documents.pos.map(p=>p.companyId),
+    ...baseline.data.topology.filter(c=>c.parentCompanyId===erp).map(c=>c.id)])].sort((a,b)=>a-b);
+  const protectedBefore=await captureProtectedContainerHistory(tx,protectedCompanies,request.containerIds);
   await assertOriginalVoucherEvidence(tx,baseline,controlledCompanies);
   await assertTransactionCompanyScope(tx,erp);
   // Use the SAME original baseline and transaction for supplier balances and
@@ -222,6 +229,9 @@ export async function applyHistoricalOtwRehearsalTx(tx:DbTransaction,baseline:Cu
       receivable:balance(properties,"ledger",resale.receivable),payable:balance(p.companyId,"supplier",resale.payable)}:undefined),erpClearingAccountId:ids.sourceId,propertiesClearingAccountId:ids.targetId,propertiesReceivableAccountId:resale?.receivable??null,destinationSupplierId:resale?.payable??null};
   });
   await assertOriginalVoucherEvidence(tx,baseline,controlledCompanies);
-  return {groupBridge,planDigest:plan.digest,results,supplierResults,landedTotal:plan.data.landedTotal,markup:"0.00",noInventoryOrCashMovement:true,
+  const protectedAfter=await captureProtectedContainerHistory(tx,protectedCompanies,request.containerIds);
+  const protectedHistory=assertProtectedContainerHistory(protectedBefore,protectedAfter);
+  await assertTransactionCompanyScope(tx,properties);
+  return {groupBridge,planDigest:plan.digest,results,supplierResults,protectedHistory,landedTotal:plan.data.landedTotal,markup:"0.00",noInventoryOrCashMovement:true,
     noOpeningBalanceEdit:true,legacyLifecycleHeld:true,rehearsalOnly:true};
 }

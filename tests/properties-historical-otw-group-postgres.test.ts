@@ -67,6 +67,13 @@ describe("Historical group OTW rollback-only rehearsal", () => {
       };
       const rootPo=await makePo(erp,"ROOT",w.stockItemId,100,0,rootPurchases,null);
       const childPo=await makePo(child,"CHILD",childStock,130,20,childPurchases,childCredit);
+      // Received historical POs can still be Open. Their original physical
+      // container, PO and lines must not follow the OTW transfer.
+      const historicalContainer=await w.one("INSERT INTO containers(company_id,container_number,supplier_id,import_date,status,offload_date,items_total,charges_total,grand_total) VALUES($1,$2,$3,'2026-05-01','OFFLOADED','2026-05-02',1,0,1) RETURNING id",[erp,w.tag+"RECEIVED",creditor]);
+      const historicalPo=await w.one("INSERT INTO purchase_orders(company_id,container_id,supplier_id,po_number,items_total,status) VALUES($1,$2,$3,$4,1,'Open') RETURNING id",[erp,historicalContainer,creditor,w.tag+"RECEIVED"]);
+      const historicalLine=await w.one("INSERT INTO po_line_items(po_id,stock_item_id,item_name,quantity,rate,line_total) VALUES($1,$2,'Received original description',1,1,1) RETURNING id",[historicalPo,w.stockItemId]);
+      const readProtected=()=>w.q("SELECT to_jsonb(c) AS container,to_jsonb(p) AS po,to_jsonb(l) AS line FROM containers c JOIN purchase_orders p ON p.container_id=c.id JOIN po_line_items l ON l.po_id=p.id WHERE c.id=$1 AND p.id=$2 AND l.id=$3",[historicalContainer,historicalPo,historicalLine]);
+      const protectedOriginal=await readProtected();
       const parentJournal=await voucher(erp,"IC-"+child+"-"+childPo.number+"-123","Journal",150);
       await w.q("UPDATE vouchers SET description=$1 WHERE id=$2",[childPo.number+" original container",parentJournal]);
       await leg(parentJournal,rootReceivable,null,150,0);
@@ -104,6 +111,11 @@ describe("Historical group OTW rollback-only rehearsal", () => {
         const plan=prepareHistoricalOtwPlan(baseline,request);
         expect(plan.data.rows.map(r=>r.heldReasons)).toEqual([[],[]]);
         expect(plan.data.landedTotal).toBe("250.00");
+        const receivedSelection=prepareHistoricalOtwPlan(baseline,{...request,
+          containerIds:[...request.containerIds,historicalContainer],
+          confirmations:[...request.confirmations,{containerId:historicalContainer,cost:"1.00",evidence:"Historical received record"}]});
+        expect(receivedSelection.data.rows.find(r=>r.containerId===historicalContainer)?.heldReasons).toContain("not-owned-unreceived-otw");
+        expect(receivedSelection.data.readyContainerIds).not.toContain(historicalContainer);
         if(operation==="parent-switch"){
           // Seed POs represent committed pre-cutover records. Drain their
           // deferred events BEFORE creating enrollment in the rehearsal.
@@ -118,6 +130,7 @@ describe("Historical group OTW rollback-only rehearsal", () => {
           // exists: converted original PO UPDATEs must not become forbidden new POs.
           await tx.execute(sql.raw("SET CONSTRAINTS ALL IMMEDIATE"));
           expect(result.convertedContainers).toBe(2);
+          expect(await readProtected()).toEqual(protectedOriginal);
           expect(result.reportingWorkpaper.allPairsMatched).toBe(true);
           expect(result.reportingWorkpaper.rows).toHaveLength(7);
           const enrolled=await tx.select().from(propertiesPurchasingEnrollments).where(eq(propertiesPurchasingEnrollments.propertiesCompanyId,properties));
@@ -160,6 +173,8 @@ describe("Historical group OTW rollback-only rehearsal", () => {
         }
         const result=await applyHistoricalOtwRehearsalTx(tx,baseline,request,plan.digest,{userId:w.userId,username:"group-rehearsal",role:"Developer"});
         expect(result.results.map(r=>r.destinationPoId)).toEqual([rootPo.poId,childPo.poId]);
+        expect(result.protectedHistory.unchanged).toBe(true);
+        expect(await readProtected()).toEqual(protectedOriginal);
         expect(result.supplierResults.results).toHaveLength(1);
         expect(result.supplierResults.signedTransferTotal).toBe("-160.00");
         await assertOriginalVoucherEvidence(tx,baseline,ids);
