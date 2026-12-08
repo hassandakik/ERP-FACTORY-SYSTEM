@@ -71,46 +71,46 @@ export function FactoryPendingInvoiceVerifyPageHeaderSection({
   const pricingActions = (
     <>
       {(isVerified || isLoadingStatus) && isAdminOrOwner && canChange && (
-                  <>
-                    <DropdownMenuLabel className="text-xs text-muted-foreground font-normal">Pricing</DropdownMenuLabel>
-                    <DropdownMenuItem
-                      onClick={() => applyProductionPricesMutation.mutate()}
-                      disabled={pricingBusy}
-                      data-testid="menu-apply-production-prices"
-                    >
-                      <Hammer className={`h-4 w-4 ${applyProductionPricesMutation.isPending ? "animate-spin" : ""}`} />
-                      Apply Production Prices
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      onClick={() => applySellingPricesMutation.mutate()}
-                      disabled={pricingBusy}
-                      data-testid="menu-apply-selling-prices"
-                    >
-                      <RefreshCw className={`h-4 w-4 ${applySellingPricesMutation.isPending ? "animate-spin" : ""}`} />
-                      Apply Selling Prices
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      onClick={() => applyProformaMutation.mutate("saved-agreed")}
-                      disabled={pricingBusy}
-                      data-testid="menu-apply-saved-agreed-prices"
-                    >
-                      <DollarSign className="h-4 w-4" />
-                      Apply Saved Agreed Prices
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      onClick={() => {
-                        setSelectedProformaId("");
-                        setShowProformaDialog(true);
-                      }}
-                      disabled={pricingBusy}
-                      data-testid="menu-apply-proforma-prices"
-                    >
-                      <DollarSign className="h-4 w-4" />
-                      Apply Proforma Prices
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                  </>
-                )}
+        <>
+          <DropdownMenuLabel className="text-xs text-muted-foreground font-normal">Pricing</DropdownMenuLabel>
+          <DropdownMenuItem
+            onClick={() => applyProductionPricesMutation.mutate()}
+            disabled={pricingBusy}
+            data-testid="menu-apply-production-prices"
+          >
+            <Hammer className={`h-4 w-4 ${applyProductionPricesMutation.isPending ? "animate-spin" : ""}`} />
+            Apply Production Prices
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            onClick={() => applySellingPricesMutation.mutate()}
+            disabled={pricingBusy}
+            data-testid="menu-apply-selling-prices"
+          >
+            <RefreshCw className={`h-4 w-4 ${applySellingPricesMutation.isPending ? "animate-spin" : ""}`} />
+            Apply Selling Prices
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            onClick={() => applyProformaMutation.mutate("saved-agreed")}
+            disabled={pricingBusy}
+            data-testid="menu-apply-saved-agreed-prices"
+          >
+            <DollarSign className="h-4 w-4" />
+            Apply Saved Agreed Prices
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            onClick={() => {
+              setSelectedProformaId("");
+              setShowProformaDialog(true);
+            }}
+            disabled={pricingBusy}
+            data-testid="menu-apply-proforma-prices"
+          >
+            <DollarSign className="h-4 w-4" />
+            Apply Proforma Prices
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+        </>
+      )}
     </>
   );
   return (
@@ -128,7 +128,7 @@ export function FactoryPendingInvoiceVerifyPageHeaderSection({
               <ChevronDown className="h-3.5 w-3.5" />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-56">
+          <DropdownMenuContent align="end" className="w-64">
             {isVerified ? (
               <>
                 <DropdownMenuLabel className="text-xs text-muted-foreground font-normal">View</DropdownMenuLabel>
