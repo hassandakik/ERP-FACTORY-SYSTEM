@@ -189,7 +189,7 @@ function registerPurchaseOrderDetailRoutes(app: Express) {
         supplierName: supplier?.legalName || "Unknown Supplier",
         supplierCode: supplier?.code || "",
         containerNumber: container?.containerNumber || "",
-        ...finalCharges,
+        ...(linkedEdit?{freight:po.freight??"0",surcharge:po.surcharge??"0",fumigation:po.fumigation??"0",documentCharges:po.documentCharges??"0",discount:po.discount??"0",otherCharges:po.otherCharges??"0"}:finalCharges),
         itemsTotal: po.itemsTotal?.toString() || "0",
       });
     } catch (error: unknown) {
