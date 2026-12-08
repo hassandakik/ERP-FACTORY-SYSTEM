@@ -32,11 +32,13 @@ export interface SoldContainer {
 }
 
 /** Detail response of GET /api/containers/:id. */
+export interface LinkedContainerTrade { id:number; version:number; sourceCompanyId:number; destinationCompanyId:number; destinationPoId:number|null; destinationView:boolean; received:{id:number;postingDate:string;locationId:number}|null }
 export interface ContainerDetailData {
   container: Container;
   pos: (PurchaseOrder & { items: POLineItem[] })[];
   charges: ContainerCharge[];
   offloadId?: number | null;
+  linkedTrade?: LinkedContainerTrade;
 }
 
 // ─── Supplier Partner container API shapes ────────────────────────────────────
