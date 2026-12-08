@@ -27,7 +27,7 @@ const eventKey = (erpId: number) => "properties-production-otw-cutover:v1:" + er
 const EVENT_TYPE = "properties-production-otw-cutover-committed";
 const expected = {
   containers: 122,
-  landed: "5570809.89",
+  landed: "5638609.13",
   suppliers: 21,
   excluded: 2,
   protectedPoReferences: 577,
