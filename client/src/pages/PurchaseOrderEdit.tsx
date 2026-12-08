@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Card, CardHeader, CardTitle, CardContent, CardFooter } from "@/components/ui/card";
 import { ArrowLeft, Loader2, Save, Search, RefreshCw } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -12,6 +13,7 @@ import { PurchaseOrderEditContent } from "./PurchaseOrderEditContent";
 
 export default function PurchaseOrderEdit() {
   const {
+    adjustmentDate,setAdjustmentDate,adjustmentReason,setAdjustmentReason,adjustmentReference,setAdjustmentReference,adjustmentConfirmed,setAdjustmentConfirmed,
     activeRow,
     chargesTotal,
     containerRef,
@@ -101,6 +103,8 @@ export default function PurchaseOrderEdit() {
     );
   }
 
+  const linked=po.linkedEdit;
+  const historical=linked?.originKind==="historical-po";
   return (
     <div className="space-y-6 sm:p-6">
       <PageHeader
@@ -131,6 +135,8 @@ export default function PurchaseOrderEdit() {
                 reverse and rebook.
               </p>
             )}
+            {linked&&<p className="text-sm text-muted-foreground">Saving quantities and rates updates both companies together. Existing invoice history and article identities remain protected.{!linked.editable?" This PO is closed, received or not the complete linked order.":""}</p>}
+            <fieldset disabled={!!linked}>
             <PurchaseOrderEditContent
               currency={currency}
               isFetchingNextPo={isFetchingNextPo}
@@ -143,8 +149,11 @@ export default function PurchaseOrderEdit() {
               setStatus={setStatus}
               status={status}
             />
+            </fieldset>
 
+            <fieldset disabled={!!linked&&!linked.editable}>
             <PurchaseOrderEditSection
+              preserveLinkedIdentity={!!linked}
               activeRow={activeRow}
               containerRef={containerRef}
               filteredStockItems={filteredStockItems}
@@ -167,7 +176,9 @@ export default function PurchaseOrderEdit() {
               showItemSidebar={showItemSidebar}
               totalQuantity={totalQuantity}
             />
+            </fieldset>
 
+            <fieldset disabled={!!linked}>
             <PurchaseOrderEditCharges
               chargesTotal={chargesTotal}
               discount={discount}
@@ -195,9 +206,16 @@ export default function PurchaseOrderEdit() {
               setSurcharge={setSurcharge}
               surcharge={surcharge}
             />
+            </fieldset>
+            {linked&&<div className="grid gap-2 rounded border p-3 text-sm sm:grid-cols-2">
+              <label>Adjustment posting date<Input type="date" value={adjustmentDate} onChange={e=>setAdjustmentDate(e.target.value)}/></label>
+              {historical&&<label>Supplier adjustment document reference<Input value={adjustmentReference} onChange={e=>setAdjustmentReference(e.target.value)} maxLength={180}/></label>}
+              <label className="sm:col-span-2">Reason / reviewed document evidence<Input value={adjustmentReason} onChange={e=>setAdjustmentReason(e.target.value)} maxLength={1000}/></label>
+              {historical&&<label className="flex items-start gap-2 sm:col-span-2"><input type="checkbox" checked={adjustmentConfirmed} onChange={e=>setAdjustmentConfirmed(e.target.checked)}/>I reviewed the new supplier adjustment document and approve the mirrored accounting correction.</label>}
+            </div>}
           </CardContent>
           <CardFooter className="flex flex-col-reverse sm:flex-row justify-between gap-2 flex-wrap">
-            <Button
+            {!linked&&<Button
               variant="outline"
               onClick={() => syncParentJvMutation.mutate()}
               disabled={syncParentJvMutation.isPending}
@@ -209,12 +227,12 @@ export default function PurchaseOrderEdit() {
                 <RefreshCw className="h-4 w-4 mr-2" />
               )}
               Sync PO &amp; Parent JV
-            </Button>
+            </Button>}
             <div className="flex gap-2">
               <Button variant="outline" onClick={() => navigate("/daybook")} data-testid="button-cancel">
                 Cancel
               </Button>
-              <Button onClick={handleSave} disabled={updateMutation.isPending} data-testid="button-save">
+              <Button onClick={handleSave} disabled={updateMutation.isPending||!!linked&&(!linked.editable||!adjustmentDate||adjustmentReason.trim().length<(historical?8:3)||historical&&(!adjustmentConfirmed||adjustmentReference.trim().length<5))} data-testid="button-save">
                 {updateMutation.isPending ? (
                   <Loader2 className="h-4 w-4 animate-spin mr-2" />
                 ) : (
