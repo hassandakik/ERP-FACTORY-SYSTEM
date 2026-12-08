@@ -1,3 +1,4 @@
+import { validCutoverDate } from "./cutoverAuditCore";
 import { isHistoricalOtwTradeTx } from "./historicalOtwProvenance";
 import { loadTradeTx } from "./tradeSyncLoadTradeTx";
 import { assertHistoricalReceiptAccountingTx } from "./historicalReceiptAccounting";
@@ -53,6 +54,7 @@ type Policy = typeof intercompanyRelationshipPolicies.$inferSelect;
 
 export function validatePayment(input: MirroredPaymentInput) {
   postingDay(input.paymentDate);
+  if (!validCutoverDate(input.paymentDate)) rejectEdit("Invalid payment calendar date");
   validateRequestKey(input.requestKey);
   if (
     !Number.isSafeInteger(input.relationshipId) ||
