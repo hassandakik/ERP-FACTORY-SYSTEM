@@ -1,5 +1,6 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { db } from "../../db";
+import { projectLinkedContainerList } from "./projectLinkedContainerList";
 import { containerOffloads, containers, type Container } from "@shared/schema";
 
 /**
@@ -34,7 +35,8 @@ export async function enrichContainerListOffloadingCost<T extends Container>(
     .groupBy(containerOffloads.containerId);
 
   const chargesByContainer = new Map(charges.map((row) => [row.containerId, row.offloadingCost]));
-  return rows.map((row) => ({
+  const projected=await projectLinkedContainerList(rows,companyId);
+  return projected.map((row) => ({
     ...row,
     offloadingCost: chargesByContainer.get(row.id) ?? "0",
   }));
