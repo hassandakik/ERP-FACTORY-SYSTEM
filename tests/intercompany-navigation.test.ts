@@ -37,14 +37,11 @@ describe("Phase 7 retired intercompany navigation and protected compatibility", 
       expect(canNavigateProperties(path, owner, owner)).toBe(true);
       expect(canNavigateProperties(path, erp, erp)).toBe(false);
     }
+    // ERP-style sidebar: Tracking and Vouchers are pinned, the rest sit in groups.
     expect(PROPERTIES_PINNED_DEFAULTS.map((entry) => entry.url)).toContain("/properties/vouchers");
+    expect(PROPERTIES_PINNED_DEFAULTS.map((entry) => entry.url)).toContain("/properties/tracking");
     const allItems = getPropertiesVisibleNavSections(false, true).flatMap((section) => section.items);
-    for (const path of [
-      "/properties/containers",
-      "/properties/tracking",
-      "/properties/suppliers",
-      "/properties/po-import",
-    ]) {
+    for (const path of ["/properties/containers", "/properties/suppliers", "/properties/po-import"]) {
       expect(allItems.some((entry) => entry.url === path)).toBe(true);
     }
     expect(

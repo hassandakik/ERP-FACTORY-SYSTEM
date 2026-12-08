@@ -1,4 +1,5 @@
 import { Suspense, useState, useRef } from "react";
+import { PropertiesMobileBottomNav } from "@/components/PropertiesMobileBottomNav";
 import { lazyRetry as lazy } from "@/lib/lazyRetry";
 import { useMainContentFocus } from "@/hooks/use-main-content-focus";
 import { PhoneSheetDialogs } from "@/components/ui/phone-sheet";
@@ -11,6 +12,10 @@ import { SidebarProvider } from "@/components/ui/sidebar";
 import { PropertiesSidebar } from "@/components/PropertiesSidebar";
 import { AppTopBar } from "@/components/AppTopBar";
 import { OfflineBanner } from "@/components/OfflineBanner";
+// Loaded on the first More tap, like the ERP phone page menu.
+const PropertiesMobileNavSheet = lazy(() =>
+  import("@/components/PropertiesMobileNavSheet").then((module) => ({ default: module.PropertiesMobileNavSheet }))
+);
 const CommandPalette = lazy(() =>
   import("@/components/CommandPalette").then((module) => ({ default: module.CommandPalette }))
 );
@@ -23,6 +28,10 @@ import { MODULE_ACCENT } from "@/components/sidebar/sidebarPrimitives";
 import "@/styles/properties-unified-theme.css";
 import "@/styles/palette/shell.css";
 import "@/styles/properties-unified-pages.css";
+// Properties pages are the ERP pages: use the ERP design (Daybook, cards, tables) as is.
+import "@/styles/erp-unified-theme.css";
+// Same phone rules as the ERP (touch targets, controls, sticky voucher actions...).
+import "@/styles/mobile/erp-mobile-operations.css";
 
 interface PropertiesShellProps {
   user: ShellUser;
@@ -33,6 +42,9 @@ interface PropertiesShellProps {
 
 export function PropertiesShell({ user, currentLocation, handleLogout, leaveConfirmDialog }: PropertiesShellProps) {
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [mobileNavLoaded, setMobileNavLoaded] = useState(false);
+  const routePath = currentLocation.split("?")[0] || "/";
   const { t } = useApplicationLanguage();
   const style = { "--sidebar-width": "16rem", "--sidebar-width-icon": "3rem" };
   const propertiesContainerRef = useRef<HTMLDivElement>(null);
@@ -63,6 +75,7 @@ export function PropertiesShell({ user, currentLocation, handleLogout, leaveConf
                 user={{ username: user.username, role: user.role ?? "" }}
                 onLogout={handleLogout}
                 onSearchOpen={() => setPaletteOpen(true)}
+                simplifyMobileNavigation
               />
               <main
                 id="main-content"
@@ -74,13 +87,32 @@ export function PropertiesShell({ user, currentLocation, handleLogout, leaveConf
                   resetKey={currentLocation}
                   loadingTitle="Loading properties workspace"
                   loadingDescription="Preparing the latest property and rental information."
-                  className="p-3 sm:p-6"
                 >
-                  <ReadOnlyRoleRouteGate role={user.role}>
-                    <PropertiesRoutes user={user} />
-                  </ReadOnlyRoleRouteGate>
+                  {/* data-erp-route: the shared ERP phone rules key off this wrapper. */}
+                  <div
+                    data-workspace-route={routePath}
+                    data-erp-route={routePath}
+                    className="w-full min-w-0 max-w-full p-3 sm:p-6"
+                  >
+                    <ReadOnlyRoleRouteGate role={user.role}>
+                      <PropertiesRoutes user={user} />
+                    </ReadOnlyRoleRouteGate>
+                  </div>
                 </WorkspaceRouteBoundary>
               </main>
+              <PropertiesMobileBottomNav
+                user={user}
+                onMore={() => {
+                  setMobileNavLoaded(true);
+                  setMobileNavOpen(true);
+                }}
+                moreOpen={mobileNavOpen}
+              />
+              {mobileNavLoaded && (
+                <Suspense fallback={null}>
+                  <PropertiesMobileNavSheet user={user} open={mobileNavOpen} onOpenChange={setMobileNavOpen} />
+                </Suspense>
+              )}
             </div>
           </div>
         </SidebarProvider>

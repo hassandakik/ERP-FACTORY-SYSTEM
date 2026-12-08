@@ -88,6 +88,17 @@ const normName = (value: string) =>
     .trim()
     .toLocaleLowerCase("en")
     .replace(/[^\p{L}\p{N}]/gu, "");
+/** Numbers in a description (weights, sizes, grades) must still agree on a code match. */
+const sizeTokens = (value: string) =>
+  (
+    value
+      .normalize("NFKC")
+      .replace(/^\s*(?:3AP|EG)[\s_.-]+/i, "")
+      .match(/\d+(?:[.,]\d+)?/g) ?? []
+  )
+    .map((n) => String(Number(n.replace(",", "."))))
+    .sort()
+    .join("|");
 const normUnit = (value: string) => value.normalize("NFKC").trim().toLocaleLowerCase("en");
 
 function requireUsable(item: StockIdentity, label: string): StockIdentity {
@@ -155,7 +166,6 @@ export function planDestinationStockMapping(input: {
   const creations = new Map<string, DestinationStockCreation>();
   const sourceCreations = new Map<number, PropertiesStockSeed>();
   const pendingCodes = new Map<string, number>();
-  const pendingNames = new Map<string, number>();
   const seenRows = new Set<string>();
   for (const line of lines) {
     const label = line.containerNumber + " row " + line.rowNum;
@@ -200,12 +210,12 @@ export function planDestinationStockMapping(input: {
         normCode(proof.original.code) !== normCode(trustedDestination.code) ||
         ![proof.original.code, ...proof.original.aliases].some((code) => normCode(code) === normCode(line.barcode)) ||
         proof.original.groupId !== trustedDestination.stockGroupId ||
-        normName(proof.original.name) !== normName(trustedDestination.name) ||
-        normName(proof.original.name) !== normName(candidate.name) ||
         normUnit(proof.original.uom) !== normUnit(trustedDestination.uom) ||
         normUnit(proof.original.uom) !== normUnit(candidate.uom)
       )
-        throw new StockMappingError(label + ": " + messages.destinationMismatch);
+        throw new StockMappingError(
+          label + ": " + messages.destinationMismatch + " (historical proof for " + line.barcode.trim() + ")"
+        );
       scopedSource = requireUsable(candidate, label);
     }
     const sourceByCode = scopedSource ?? byItemCode(sourceCompanyId, line.barcode, label);
@@ -244,7 +254,9 @@ export function planDestinationStockMapping(input: {
       if (source.id < 0 && normCode(line.barcode) !== normCode(source.code)) {
         const seed = sourceCreations.get(source.id)!;
         if (seed.destinationItemId !== trustedDestination.id)
-          throw new StockMappingError(label + ": " + messages.destinationMismatch);
+          throw new StockMappingError(
+            label + ": " + messages.destinationMismatch + " (barcode " + line.barcode.trim() + ")"
+          );
         const alias = line.barcode.trim();
         seed.aliases.push(alias);
         add(byCode, sourceCompanyId + ":" + normCode(alias), source);
@@ -256,7 +268,9 @@ export function planDestinationStockMapping(input: {
       source.id < 0 &&
       (!trustedDestination || sourceCreations.get(source.id)?.destinationItemId !== trustedDestination.id)
     ) {
-      throw new StockMappingError(label + ": " + messages.destinationMismatch);
+      throw new StockMappingError(
+        label + ": " + messages.destinationMismatch + " (barcode " + line.barcode.trim() + ")"
+      );
     }
     if (normName(line.itemName) && productName(line.itemName) !== productName(source.name)) {
       throw new StockMappingError(label + ": " + messages.sourceMismatch);
@@ -272,15 +286,41 @@ export function planDestinationStockMapping(input: {
       (item): item is StockIdentity => item !== null
     );
     const destinationByName = codeCandidates.length ? null : byItemName(line.destinationCompanyId, source.name, label);
-    const candidates = [...codeCandidates, ...(destinationByName ? [destinationByName] : [])];
-    if (new Set(candidates.map((candidate) => candidate.id)).size > 1) {
-      throw new StockMappingError(label + ": " + messages.destinationMismatch);
+    const describe = (item: StockIdentity) => item.code + ' "' + item.name + '"';
+    const conflict = (detail: string) =>
+      new StockMappingError(
+        label + ": " + messages.destinationMismatch + " (Properties " + describe(source) + "; " + detail + ")"
+      );
+    let candidates = [
+      ...new Map([...codeCandidates, ...(destinationByName ? [destinationByName] : [])].map((c) => [c.id, c])).values(),
+    ];
+    if (candidates.length > 1) {
+      // The Properties code and the workbook barcode point at different ERP
+      // articles. Keep the one that is actually the same product (name and
+      // unit); refuse only if that does not single one out.
+      const same = candidates.filter(
+        (c) => productName(c.name) === productName(source.name) && normUnit(c.uom) === normUnit(source.uom)
+      );
+      if (same.length !== 1) throw conflict("ERP " + candidates.map(describe).join(" vs "));
+      candidates = same;
     }
     const destination = candidates[0] ?? null;
     if (destination) {
       requireUsable(destination, label);
-      if (productName(destination.name) !== productName(source.name)) {
-        throw new StockMappingError(label + ": " + messages.destinationMismatch);
+      // An exact code/alias match on the verified Properties code (or on the
+      // barcode that identified the Properties item) is authoritative: stock
+      // descriptions legitimately drift between companies (prefixes, "Kgs" vs
+      // "KG", renamed articles). The unit check below still applies. A
+      // destination found only through some other identifier must agree on name.
+      const codeAuthoritative =
+        destination.id === destinationBySourceCode?.id ||
+        (destination.id === destinationByBarcode?.id && sourceByCode !== null);
+      if (
+        codeAuthoritative
+          ? sizeTokens(destination.name) !== sizeTokens(source.name)
+          : productName(destination.name) !== productName(source.name)
+      ) {
+        throw conflict("ERP " + describe(destination));
       }
       if (normUnit(destination.uom) !== normUnit(source.uom)) {
         throw new StockMappingError(label + ": " + messages.unitMismatch);
@@ -289,21 +329,15 @@ export function planDestinationStockMapping(input: {
 
     const creationKey = destination ? null : line.destinationCompanyId + ":" + source.id;
     if (creationKey && !creations.has(creationKey)) {
-      // Unique source identity does not imply unique destination naming:
-      // two source codes can differ only by case, and source items can share
-      // names. Refuse a batch that would create either ambiguity.
+      // Two source codes can differ only by case; refuse a batch that would
+      // create that ambiguity. Shared display names are legitimate (codes are
+      // the unique identity, e.g. SP.059 and TS.020) and are allowed.
       const codeKey = line.destinationCompanyId + ":" + normCode(source.code);
-      const nameKey = line.destinationCompanyId + ":" + normName(source.name);
       const codeOwner = pendingCodes.get(codeKey);
-      const nameOwner = pendingNames.get(nameKey);
-      if (
-        (codeOwner !== undefined && codeOwner !== source.id) ||
-        (nameOwner !== undefined && nameOwner !== source.id)
-      ) {
-        throw new StockMappingError(label + ": " + messages.destinationMismatch);
+      if (codeOwner !== undefined && codeOwner !== source.id) {
+        throw conflict("another row would create ERP code " + source.code.trim());
       }
       pendingCodes.set(codeKey, source.id);
-      pendingNames.set(nameKey, source.id);
       creations.set(creationKey, {
         key: creationKey,
         companyId: line.destinationCompanyId,

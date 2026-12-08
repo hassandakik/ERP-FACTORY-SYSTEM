@@ -53,6 +53,8 @@ export default function Dashboard() {
     importCycleIsError,
     importCycleIsLoading,
   } = dashboard;
+  const isProperties = appMode === "properties";
+  const go = (path: string) => setLocation(isProperties ? "/properties" + path : path);
 
   return (
     <div className="space-y-4 sm:space-y-6">
@@ -104,34 +106,27 @@ export default function Dashboard() {
             <DropdownMenuContent align="start">
               {!isFactoryMode ? (
                 <>
-                  <DropdownMenuItem
-                    onClick={() => setLocation("/vouchers?type=payment")}
-                    data-testid="quick-action-payment"
-                  >
+                  <DropdownMenuItem onClick={() => go("/vouchers?type=payment")} data-testid="quick-action-payment">
                     <ReceiptText className="h-4 w-4 mr-2" />
                     New Payment
                   </DropdownMenuItem>
-                  <DropdownMenuItem
-                    onClick={() => setLocation("/vouchers?type=receipt")}
-                    data-testid="quick-action-receipt"
-                  >
+                  <DropdownMenuItem onClick={() => go("/vouchers?type=receipt")} data-testid="quick-action-receipt">
                     <ArrowDownLeft className="h-4 w-4 mr-2" />
                     New Receipt
                   </DropdownMenuItem>
-                  <DropdownMenuItem
-                    onClick={() => setLocation("/vouchers?type=journal")}
-                    data-testid="quick-action-journal"
-                  >
+                  <DropdownMenuItem onClick={() => go("/vouchers?type=journal")} data-testid="quick-action-journal">
                     <BookOpen className="h-4 w-4 mr-2" />
                     New Journal
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={() => setLocation("/sales-report")} data-testid="quick-action-reports">
-                    <BarChart2 className="h-4 w-4 mr-2" />
-                    Sales Report
-                  </DropdownMenuItem>
+                  {!isProperties && (
+                    <DropdownMenuItem onClick={() => setLocation("/sales-report")} data-testid="quick-action-reports">
+                      <BarChart2 className="h-4 w-4 mr-2" />
+                      Sales Report
+                    </DropdownMenuItem>
+                  )}
                   <DropdownMenuItem
-                    onClick={() => setLocation("/location-inventory")}
+                    onClick={() => setLocation(isProperties ? "/properties/stock" : "/location-inventory")}
                     data-testid="quick-action-inventory"
                   >
                     <Boxes className="h-4 w-4 mr-2" />
@@ -185,7 +180,7 @@ export default function Dashboard() {
             stripeClass="bg-linear-to-r from-chart-2 via-chart-2/60 to-chart-2/20"
             iconBgClass="bg-chart-2/15"
             iconFgClass="text-chart-2"
-            onClick={() => setLocation("/sales-report")}
+            onClick={() => setLocation(isProperties ? "/properties/net-position-details" : "/sales-report")}
             testId="kpi-total-income"
           />
         )}
