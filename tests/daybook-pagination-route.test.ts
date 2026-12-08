@@ -116,6 +116,8 @@ describe("ERP Daybook pagination route", () => {
       if (enabled) {
         expect(sql).toContain("otw.company_id = v.company_id AND otw.voucher_id = v.id");
         expect(sql).toContain("properties-historical-otw-release-old-git");
+        expect(sql).toContain("properties-supplier-cutover-source");
+        expect(sql).toContain("properties-supplier-cutover-target");
         expect(sql.indexOf("properties-historical-otw-destination")).toBeLessThan(sql.lastIndexOf("LIMIT"));
       } else {
         expect(sql).not.toContain("properties-historical-otw-destination");
