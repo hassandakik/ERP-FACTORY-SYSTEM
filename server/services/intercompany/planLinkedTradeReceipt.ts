@@ -87,7 +87,7 @@ export async function planLinkedTradeReceipt(
     }
     return {
       done: true as const,
-      value: { receiptId: record.id, tradeId: input.tradeId, landedCost: record.landedCost, replayed: true },
+      value: { receiptId: record.id, tradeId: input.tradeId, landedCost: record.landedCost,localChargeTotal:record.localChargeTotal,inventoryValue:cents(record.landedCost).plus(record.localChargeTotal).toFixed(2),replayed: true },
     };
   }
   const data = await loadTradeTx(tx, input.tradeId, true, historicalReceiptRehearsal);
