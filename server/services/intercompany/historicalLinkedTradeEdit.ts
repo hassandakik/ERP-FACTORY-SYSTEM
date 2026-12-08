@@ -14,12 +14,14 @@ import { IMPORT_LOCK } from "./tradeSyncLoadTradeTx";
 import { cents,lineTotal,fullPoCost } from "./tradeRevisionMath";
 import { releaseEditOverallocationTx } from "./paymentAllocationCore";
 import { prepareHistoricalCostAdjustment,applyHistoricalCostAdjustmentTx,normalizeHistoricalCharges,type HistoricalChargeAmounts } from "./historicalPoCostAdjustment";
+import { lastEffectiveFreightTx,type HistoricalFreightPayerChange } from "./historicalFreightReallocation";
+import { normalizeFreightCreditor } from "@shared/historicalFreightReallocation";
 import { resolveHistoricalArticleCorrectionTx, type HistoricalArticleCorrection } from "./resolveHistoricalArticleCorrection";
 import { companyBusinessDate } from "../accounting/companyBusinessDate";
 
 export type HistoricalLineAdjustmentInput=Omit<LinkedTradeEditInput,"lines">&{
   lines:(LinkedTradeEditInput["lines"][number]&{replacementStockItemId?:number})[];
-  supplierAdjustmentReference:string;documentEvidence:string;confirmedNewSupplierAdjustment:true;charges?:HistoricalChargeAmounts;
+  supplierAdjustmentReference:string;documentEvidence:string;confirmedNewSupplierAdjustment:true;charges?:HistoricalChargeAmounts;freightPayerChange?:HistoricalFreightPayerChange;
 };
 
 /** Only a new documented supplier goods adjustment. No old invoice rewrite,
@@ -36,8 +38,9 @@ export async function rehearseHistoricalLinkedTradeEditTx(tx:DbTransaction,input
      typeof input.documentEvidence!=="string"||input.documentEvidence.trim().length<8||input.documentEvidence.length>2000)
     rejectEdit("Verified company pair and new supplier adjustment evidence required");
   const reference=input.supplierAdjustmentReference.trim(),documentEvidence=input.documentEvidence.trim();
+  if(input.freightPayerChange){normalizeFreightCreditor(input.freightPayerChange.creditor);if(input.freightPayerChange.confirmedUnpaidFreight!==true)rejectEdit("Confirm reviewed unpaid freight before changing its creditor");}
   const fingerprint=auditDigest({tradeId:input.tradeId,expectedVersion:input.expectedVersion,postingDate:input.postingDate,
-    reason:input.reason.trim(),reference,documentEvidence,lines:[...input.lines].sort((a,b)=>a.lineLinkId-b.lineLinkId),...(input.charges?{charges:normalizeHistoricalCharges(input.charges)}:{})});
+    reason:input.reason.trim(),reference,documentEvidence,lines:[...input.lines].sort((a,b)=>a.lineLinkId-b.lineLinkId),...(input.charges?{charges:normalizeHistoricalCharges(input.charges)}:{}),...(input.freightPayerChange?{freightPayerChange:input.freightPayerChange}:{})});
   await tx.execute(sql`SELECT pg_advisory_xact_lock(${IMPORT_LOCK},${trade.sourceCompanyId})`);
   const [duplicate]=await tx.select().from(intercompanyTradeRevisions).where(eq(intercompanyTradeRevisions.requestKey,input.requestKey));
   if(duplicate){
@@ -92,8 +95,8 @@ export async function rehearseHistoricalLinkedTradeEditTx(tx:DbTransaction,input
   }
   updates.sort((a,b)=>a.destId-b.destId);
   const goods=sumMoney(updates.map(l=>cents(l.lineTotal))),delta=goods.minus(cents(data.source[0].po.itemsTotal??"0"));
-  const prepared=input.charges?await prepareHistoricalCostAdjustment(tx,data,goods.toFixed(2),input.charges):null;
-  if(!changed&&!prepared?.plan.changed.length)rejectEdit("No historical quantity, rate or charge changed");
+  const prepared=input.charges||input.freightPayerChange||await lastEffectiveFreightTx(tx,trade.id)?await prepareHistoricalCostAdjustment(tx,data,goods.toFixed(2),input.charges,input.postingDate,input.freightPayerChange):null;
+  if(!changed&&!prepared?.plan.changed.length&&!prepared?.payerChanged)rejectEdit("No historical article, quantity, rate, charge or freight creditor changed");
   const next=prepared?cents(prepared.plan.landed):fullPoCost(data.destination.po).plus(delta);
   if(!goods.gt(0)||!next.gt(0))rejectEdit("Revised goods and landed cost must remain positive");
   const revision=await beginRevisionTx(tx,data,{expectedVersion:input.expectedVersion,requestKey:input.requestKey,kind:"line_edit",
