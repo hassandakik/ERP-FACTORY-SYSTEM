@@ -4,7 +4,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useLocation, useRoute } from "wouter";
 import { useBackToParent } from "@/hooks/use-back-to-parent";
 import { useEscapeToParent } from "@/hooks/use-escape-to-parent";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest, queryClient,getAppDate } from "@/lib/queryClient";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { useToast } from "@/hooks/use-toast";
 import { useEffect, useRef, useState } from "react";
@@ -12,7 +12,9 @@ import { useCompany } from "@/contexts/CompanyContext";
 import type { LineItem, PurchaseOrder, StockItem } from "./purchaseorderedit/types";
 
 export function usePurchaseOrderEditData() {
-  const [, params] = useRoute("/purchase-orders/:id/edit");
+  const [, erpParams] = useRoute("/purchase-orders/:id/edit");
+  const [, propertiesParams] = useRoute("/properties/purchase-orders/:id/edit");
+  const params=erpParams??propertiesParams;
   const [, navigate] = useLocation();
   const handleBack = useBackToParent();
   const { toast } = useToast();
@@ -21,6 +23,10 @@ export function usePurchaseOrderEditData() {
   const { selectedCompany } = useCompany();
   const isFactory = selectedCompany?.companyType === "factory" || selectedCompany?.companyType === "factory_v2";
 
+  const [adjustmentDate,setAdjustmentDate]=useState(getAppDate());
+  const [adjustmentReason,setAdjustmentReason]=useState("");
+  const [adjustmentReference,setAdjustmentReference]=useState("");
+  const [adjustmentConfirmed,setAdjustmentConfirmed]=useState(false);
   const [poNumber, setPoNumber] = useState("");
   const [currency, setCurrency] = useState("USD");
   const [status, setStatus] = useState("Open");
@@ -113,6 +119,7 @@ export function usePurchaseOrderEditData() {
     setFreightPaidBy((po.freightPaidBy as "supplier" | "own" | "parent") || "supplier");
     setFreightOwnAccountId(po.freightOwnAccountId ?? null);
     setFreightParentAccountId(po.freightParentAccountId ?? null);
+    setAdjustmentConfirmed(false);
   }, [po]);
 
   const updateMutation = useMutation({
@@ -130,14 +137,43 @@ export function usePurchaseOrderEditData() {
       freightPaidBy?: string;
       freightOwnAccountId?: number | null;
       freightParentAccountId?: number | null;
-    }) => apiRequest("PATCH", `/api/purchase-orders/${poId}`, data),
+    }) => {
+      const linked=po?.linkedEdit;
+      if(!linked)return apiRequest("PATCH", `/api/purchase-orders/${poId}`, data);
+      if(!linked.editable||!po||!adjustmentReason.trim()||!adjustmentDate)throw new Error("Verified open linked PO and adjustment evidence required");
+      const sameAmount=(a:unknown,b:unknown)=>Number(a??0)===Number(b??0);
+      if(data.poNumber!==po.poNumber||data.currency!==po.currency||data.status!==po.status||
+        ["freight","surcharge","fumigation","documentCharges","discount","otherCharges"].some(k=>!sameAmount(data[k as keyof typeof data],po[k as keyof PurchaseOrder]))||
+        (data.freightPaidBy??"supplier")!==(po.freightPaidBy??"supplier")||
+        (data.freightOwnAccountId??null)!==(po.freightOwnAccountId??null)||(data.freightParentAccountId??null)!==(po.freightParentAccountId??null))
+        throw new Error("Linked PO number, status, currency and existing freight/charges are protected.");
+      const original=new Map(po.items.map(item=>[item.id,item]));
+      const links=new Map(linked.rows.map(row=>[row.localLineId,row.lineLinkId]));
+      if(data.items.length!==linked.rows.length||new Set(data.items.map(item=>item.id)).size!==linked.rows.length)
+        throw new Error("Every original linked line must be retained exactly once");
+      const lines=data.items.map(item=>{
+        const old=original.get(item.id),link=item.id===undefined?undefined:links.get(item.id);
+        if(!old||!link||item.stockItemId!==old.stockItemId||item.itemName!==old.itemName)throw new Error("Original linked article identities must stay unchanged");
+        return {lineLinkId:link,quantity:item.quantity,rate:item.rate,itemName:old.itemName};
+      });
+      if(linked.originKind==="historical-po"&&(!adjustmentConfirmed||adjustmentReference.trim().length<5||adjustmentReason.trim().length<8))
+        throw new Error("Confirm the real supplier adjustment document and evidence before saving");
+      return apiRequest("PATCH",`/api/intercompany-container-trading/linked-trades/${linked.tradeId}`,{
+        expectedVersion:linked.version,requestKey:crypto.randomUUID(),postingDate:adjustmentDate,reason:adjustmentReason.trim(),lines,
+        ...(linked.originKind==="historical-po"?{supplierAdjustmentReference:adjustmentReference.trim(),documentEvidence:adjustmentReason.trim(),confirmedNewSupplierAdjustment:true}:{}),
+      });
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [`/api/purchase-orders/${poId}`] });
       queryClient.invalidateQueries({ queryKey: ["/api/vouchers"] });
       queryClient.invalidateQueries({ queryKey: ["/api/containers"] });
       if (po?.containerId) queryClient.invalidateQueries({ queryKey: [`/api/containers/${po.containerId}`] });
       toast({ title: "Purchase Order Updated", description: "The purchase order has been updated successfully." });
-      navigate("/daybook");
+      if(po?.linkedEdit){
+        void queryClient.invalidateQueries({queryKey:["/api/containers/active"]});
+        void queryClient.invalidateQueries({queryKey:["/api/intercompany-container-trading/linked-trades"]});
+        navigate((selectedCompany?.companyType==="properties"?"/properties":"")+"/containers/"+po.containerId);
+      }else navigate("/daybook");
     },
     onError: (mutationError: ClientErrorLike) => {
       if (mutationError?._handledGlobally) return;
@@ -180,6 +216,7 @@ export function usePurchaseOrderEditData() {
     },
   });
   return {
+    adjustmentDate,setAdjustmentDate,adjustmentReason,setAdjustmentReason,adjustmentReference,setAdjustmentReference,adjustmentConfirmed,setAdjustmentConfirmed,
     navigate,
     handleBack,
     toast,
