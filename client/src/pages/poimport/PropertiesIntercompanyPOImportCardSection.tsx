@@ -1,5 +1,5 @@
 // Extracted from ./PropertiesIntercompanyPOImport.tsx to keep that module under the source-size cap.
-import { FileSpreadsheet, Upload } from "lucide-react";
+import { FileSpreadsheet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -40,18 +40,20 @@ export function PropertiesIntercompanyPOImportCardSection({
   | "setup"
   | "supplierId"
 >) {
+  const companySuppliers = (setup?.suppliers ?? []).filter((supplier) => supplier.companyId === companyId);
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <FileSpreadsheet className="h-5 w-5" /> {copy.uploadTitle}
-        </CardTitle>
-        <CardDescription>{copy.uploadDescription}</CardDescription>
+        <CardTitle>Upload Purchase Order Excel File</CardTitle>
+        <CardDescription>
+          Three-step process: Parse → Review → Import. Need help? Download the template above to see the required
+          format.
+        </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="flex flex-wrap items-end gap-3">
-          <div className="min-w-[220px] flex-1 space-y-2">
-            <Label htmlFor="properties-po-file">{copy.chooseFile}</Label>
+        <div className="space-y-2">
+          <Label htmlFor="properties-po-file">Step 1: Select &amp; Parse Excel File (.xlsx)</Label>
+          <div className="flex flex-col gap-2 sm:flex-row">
             <Input
               id="properties-po-file"
               key={`${companyId}:${fileInputVersion}`}
@@ -61,82 +63,87 @@ export function PropertiesIntercompanyPOImportCardSection({
               disabled={importMutation.isPending}
               onChange={(event) => changeFile(event.target.files?.[0] ?? null)}
             />
-          </div>
-          <Button
-            type="button"
-            disabled={!file || previewMutation.isPending || importMutation.isPending || !setup?.destinations.length}
-            onClick={() => file && previewMutation.mutate({ selectedFile: file, requestedCompanyId: companyId })}
-            data-testid="button-parse"
-          >
-            <Upload className="mr-2 h-4 w-4" />
-            {previewMutation.isPending ? copy.parsing : copy.parse}
-          </Button>
-          <Button type="button" variant="outline" onClick={() => navigate("/properties/suppliers")}>
-            {copy.supplierLink}
-          </Button>
-        </div>
-        {file && (
-          <p className="text-xs text-muted-foreground">
-            {copy.selected} {file.name}
-          </p>
-        )}
-        {setup && setup.destinations.length === 0 && (
-          <p role="alert" className="text-sm text-destructive">
-            {copy.noDestinations}
-          </p>
-        )}
-        <div className="grid gap-4 md:grid-cols-3">
-          <div className="space-y-2">
-            <Label htmlFor="properties-po-supplier">{copy.supplier}</Label>
-            <select
-              id="properties-po-supplier"
-              className="flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
-              value={supplierId}
-              disabled={importMutation.isPending}
-              onChange={(event) => setSupplierId(event.target.value)}
-              data-testid="select-supplier"
+            <Button
+              type="button"
+              disabled={!file || previewMutation.isPending || importMutation.isPending || !setup?.destinations.length}
+              onClick={() => file && previewMutation.mutate({ selectedFile: file, requestedCompanyId: companyId })}
+              data-testid="button-parse"
             >
-              <option value="">{copy.chooseSupplier}</option>
-              {(setup?.suppliers ?? [])
-                .filter((supplier) => supplier.companyId === companyId)
-                .map((supplier) => (
+              {previewMutation.isPending ? (
+                "Parsing..."
+              ) : (
+                <>
+                  <FileSpreadsheet className="mr-2 h-4 w-4" />
+                  Parse
+                </>
+              )}
+            </Button>
+          </div>
+          {file && <p className="text-sm text-muted-foreground">Selected: {file.name}</p>}
+          {setup && setup.destinations.length === 0 && (
+            <p role="alert" className="text-sm text-destructive">
+              {copy.noDestinations}
+            </p>
+          )}
+        </div>
+
+        <div className="space-y-4">
+          <Label>Step 2: Configure Import Details</Label>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+            <div className="space-y-2">
+              <Label htmlFor="properties-po-supplier">Supplier *</Label>
+              <select
+                id="properties-po-supplier"
+                className="flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                value={supplierId}
+                disabled={importMutation.isPending}
+                onChange={(event) => setSupplierId(event.target.value)}
+                data-testid="select-supplier"
+              >
+                <option value="">Select supplier</option>
+                {companySuppliers.map((supplier) => (
                   <option value={supplier.id} key={supplier.id}>
-                    {supplier.code} — {supplier.legalName}
+                    {supplier.legalName}
                   </option>
                 ))}
-            </select>
-            {setup && !setup.suppliers.some((supplier) => supplier.companyId === companyId) && (
-              <p className="text-xs text-destructive">{copy.noSuppliers}</p>
-            )}
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="properties-po-date">{copy.importDate}</Label>
-            <Input
-              id="properties-po-date"
-              type="date"
-              value={importDate}
-              disabled={importMutation.isPending}
-              onChange={(event) => setImportDate(event.target.value)}
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="properties-po-default">{copy.defaultDestination}</Label>
-            <select
-              id="properties-po-default"
-              className="flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
-              value={defaultDestinationId}
-              disabled={importMutation.isPending}
-              onChange={(event) => changeDefault(event.target.value)}
-              data-testid="select-default-erp-destination"
-            >
-              <option value="">{copy.chooseDestination}</option>
-              {(setup?.destinations ?? []).map((company) => (
-                <option key={company.id} value={company.id}>
-                  {company.code} — {company.name}
-                </option>
-              ))}
-            </select>
-            <p className="text-xs text-muted-foreground">{copy.destinationHelp}</p>
+              </select>
+              {setup && companySuppliers.length === 0 && (
+                <p className="text-xs text-destructive">
+                  {copy.noSuppliers}{" "}
+                  <button type="button" className="underline" onClick={() => navigate("/properties/suppliers")}>
+                    {copy.supplierLink}
+                  </button>
+                </p>
+              )}
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="properties-po-default">Destination *</Label>
+              <select
+                id="properties-po-default"
+                className="flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                value={defaultDestinationId}
+                disabled={importMutation.isPending}
+                onChange={(event) => changeDefault(event.target.value)}
+                data-testid="select-default-erp-destination"
+              >
+                <option value="">Select destination</option>
+                {(setup?.destinations ?? []).map((company) => (
+                  <option key={company.id} value={company.id}>
+                    {company.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="properties-po-date">Import Date</Label>
+              <Input
+                id="properties-po-date"
+                type="date"
+                value={importDate}
+                disabled={importMutation.isPending}
+                onChange={(event) => setImportDate(event.target.value)}
+              />
+            </div>
           </div>
         </div>
       </CardContent>
