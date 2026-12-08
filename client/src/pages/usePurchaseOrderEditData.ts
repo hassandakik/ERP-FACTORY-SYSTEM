@@ -4,7 +4,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useLocation, useRoute } from "wouter";
 import { useBackToParent } from "@/hooks/use-back-to-parent";
 import { useEscapeToParent } from "@/hooks/use-escape-to-parent";
-import { apiRequest, queryClient,getAppDate } from "@/lib/queryClient";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { useToast } from "@/hooks/use-toast";
 import { useEffect, useRef, useState } from "react";
@@ -23,7 +23,7 @@ export function usePurchaseOrderEditData() {
   const { selectedCompany } = useCompany();
   const isFactory = selectedCompany?.companyType === "factory" || selectedCompany?.companyType === "factory_v2";
 
-  const [adjustmentDate,setAdjustmentDate]=useState(getAppDate());
+  const linkedSaveKey=useRef<{fingerprint:string;key:string}|null>(null);
   const [adjustmentReason,setAdjustmentReason]=useState("");
   const [adjustmentReference,setAdjustmentReference]=useState("");
   const [adjustmentConfirmed,setAdjustmentConfirmed]=useState(false);
@@ -140,13 +140,15 @@ export function usePurchaseOrderEditData() {
     }) => {
       const linked=po?.linkedEdit;
       if(!linked)return apiRequest("PATCH", `/api/purchase-orders/${poId}`, data);
-      if(!linked.editable||!po||!adjustmentReason.trim()||!adjustmentDate)throw new Error("Verified open linked PO and adjustment evidence required");
+      if(!linked.editable||!po||!adjustmentReason.trim())throw new Error("Verified open linked PO and adjustment evidence required");
+      const historical=linked.originKind==="historical-po";
       const sameAmount=(a:unknown,b:unknown)=>Number(a??0)===Number(b??0);
       if(data.poNumber!==po.poNumber||data.currency!==po.currency||data.status!==po.status||
-        ["freight","surcharge","fumigation","documentCharges","discount","otherCharges"].some(k=>!sameAmount(data[k as keyof typeof data],po[k as keyof PurchaseOrder]))||
+        (!historical&&["freight","surcharge","fumigation","documentCharges","discount","otherCharges"].some(k=>!sameAmount(data[k as keyof typeof data],po[k as keyof PurchaseOrder])))||
         (data.freightPaidBy??"supplier")!==(po.freightPaidBy??"supplier")||
         (data.freightOwnAccountId??null)!==(po.freightOwnAccountId??null)||(data.freightParentAccountId??null)!==(po.freightParentAccountId??null))
-        throw new Error("Linked PO number, status, currency and existing freight/charges are protected.");
+        throw new Error("Linked PO number, status, currency and original payer identity are protected.");
+      if(historical&&(!linked.freightContext||!linked.freightContext.freightEditable&&!sameAmount(data.freight,po.freight)))throw new Error("Migrate the original freight account to Properties before changing its freight.");
       const original=new Map(po.items.map(item=>[item.id,item]));
       const links=new Map(linked.rows.map(row=>[row.localLineId,row.lineLinkId]));
       if(data.items.length!==linked.rows.length||new Set(data.items.map(item=>item.id)).size!==linked.rows.length)
@@ -158,10 +160,16 @@ export function usePurchaseOrderEditData() {
       });
       if(linked.originKind==="historical-po"&&(!adjustmentConfirmed||adjustmentReference.trim().length<5||adjustmentReason.trim().length<8))
         throw new Error("Confirm the real supplier adjustment document and evidence before saving");
-      return apiRequest("PATCH",`/api/intercompany-container-trading/linked-trades/${linked.tradeId}`,{
-        expectedVersion:linked.version,requestKey:crypto.randomUUID(),postingDate:adjustmentDate,reason:adjustmentReason.trim(),lines,
-        ...(linked.originKind==="historical-po"?{supplierAdjustmentReference:adjustmentReference.trim(),documentEvidence:adjustmentReason.trim(),confirmedNewSupplierAdjustment:true}:{}),
-      });
+      const charges=Object.fromEntries(["freight","surcharge","fumigation","documentCharges","discount","otherCharges"].map(field=>{
+        const raw=String(data[field as keyof typeof data]??"").trim()||"0";
+        if(historical&&!/^\d+(?:\.\d{1,2})?$/.test(raw))throw new Error("Enter nonnegative USD charges with at most two decimal places");
+        return [field,raw];
+      }));
+      const payload={expectedVersion:linked.version,reason:adjustmentReason.trim(),lines,
+        ...(historical?{charges,supplierAdjustmentReference:adjustmentReference.trim(),documentEvidence:adjustmentReason.trim(),confirmedNewSupplierAdjustment:true}:{})};
+      const fingerprint=JSON.stringify([linked.tradeId,payload]);
+      if(linkedSaveKey.current?.fingerprint!==fingerprint)linkedSaveKey.current={fingerprint,key:crypto.randomUUID()};
+      return apiRequest("PATCH",`/api/intercompany-container-trading/linked-trades/${linked.tradeId}`,{...payload,requestKey:linkedSaveKey.current.key},false,180000);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [`/api/purchase-orders/${poId}`] });
@@ -170,6 +178,7 @@ export function usePurchaseOrderEditData() {
       if (po?.containerId) queryClient.invalidateQueries({ queryKey: [`/api/containers/${po.containerId}`] });
       toast({ title: "Purchase Order Updated", description: "The purchase order has been updated successfully." });
       if(po?.linkedEdit){
+        void queryClient.invalidateQueries({predicate:q=>typeof q.queryKey[0]==="string"&&(/^\/api\/(purchase-orders|containers|ledger-accounts|daybook|suppliers|intercompany-container-trading)(\/|\?|$)/.test(q.queryKey[0]))});
         void queryClient.invalidateQueries({queryKey:["/api/containers/active"]});
         void queryClient.invalidateQueries({queryKey:["/api/intercompany-container-trading/linked-trades"]});
         navigate((selectedCompany?.companyType==="properties"?"/properties":"")+"/containers/"+po.containerId);
@@ -216,7 +225,7 @@ export function usePurchaseOrderEditData() {
     },
   });
   return {
-    adjustmentDate,setAdjustmentDate,adjustmentReason,setAdjustmentReason,adjustmentReference,setAdjustmentReference,adjustmentConfirmed,setAdjustmentConfirmed,
+    adjustmentReason,setAdjustmentReason,adjustmentReference,setAdjustmentReference,adjustmentConfirmed,setAdjustmentConfirmed,
     navigate,
     handleBack,
     toast,
