@@ -161,7 +161,24 @@ export async function lockCompanies(
   }
 }
 
-export function respondWithError(res: Response, error: unknown) {
+export type AccountMigrationFailureStage =
+  | "route"
+  | "authorize"
+  | "lock-and-check-protection"
+  | "pass-freight-handover"
+  | "load-source-balances"
+  | "move-account-ownership"
+  | "inspect-voucher-history"
+  | "load-clearing-ledgers"
+  | "post-shared-vouchers"
+  | "reconcile-and-record"
+  | "commit";
+
+export function respondWithError(
+  res: Response,
+  error: unknown,
+  stage: AccountMigrationFailureStage = "route"
+) {
   if (error instanceof CompanyAccessError) {
     return res.status(error.status).json({ message: error.message, code: error.code });
   }
@@ -170,10 +187,8 @@ export function respondWithError(res: Response, error: unknown) {
   }
   const cause = deepestError(error);
   logger.error("[AccountMigration] Safe route failed", {
-    message: cause?.message,
-    code: cause?.code,
-    constraint: cause?.constraint,
-    detail: cause?.detail,
+    event: `account_migration.${stage}_failed`,
+    issueCodes: [typeof cause?.code === "string" && /^[0-9A-Z]{5}$/.test(cause.code) ? cause.code : "UNKNOWN"],
   });
   const status = cause?.code === "23505" || cause?.code === "23514" || cause?.code === "23503" ? 409 : 500;
   return res.status(status).json({
