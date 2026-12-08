@@ -14,6 +14,7 @@ import { withAuthorizedProductionCutoverWriter } from "./propertiesTestCutoverAu
 import { captureProductionGroupPositionTx } from "./propertiesCutoverPinnedReports";
 import { productionOtwDatabase, productionOtwTarget, type ProductionDatabaseIdentity } from "./propertiesProductionCutoverApproval";
 import { TradingImportError } from "./containerTradingWorkbook";
+import { compareProductionOtwPoReferenceCounts, productionOtwPoReferenceCounts } from "./verifyOtwPoReferenceScope";
 
 export type ProductionOtwInput = Omit<
   ProvisionedCutoverInput,
@@ -28,7 +29,7 @@ const expected = {
   landed: "5638609.13",
   suppliers: 21,
   excluded: 2,
-  protectedPoReferences: 577,
+  protectedPoReferences: productionOtwPoReferenceCounts.total,
   originalPoLines: 11100,
 } as const;
 const ordered = (ids: number[]) => [...ids].sort((a, b) => a - b);
@@ -171,7 +172,8 @@ export async function commitPropertiesProductionOtwCutover(input: ProductionOtwI
                   expectedContainerCount: expected.containers,
                   expectedLandedTotal: expected.landed,
                 },
-                ids
+                ids,
+                { verifyProductionPoReferences: true }
               );
               const { cutover, independentConsolidation } = execution;
               const summary = cutover.otwSummary;
@@ -199,7 +201,11 @@ export async function commitPropertiesProductionOtwCutover(input: ProductionOtwI
               );
               compare("supplier identities", expected.suppliers, summary.supplierIds.length);
               compare("original PO lines", expected.originalPoLines, summary.originalLineCount);
-              compare("protected PO references", expected.protectedPoReferences, cutover.archivedPoCount);
+              if (!cutover.poReferenceScope) {
+                mismatches.push("original PO identity coverage was not verified");
+              } else {
+                mismatches.push(...compareProductionOtwPoReferenceCounts(cutover.poReferenceScope));
+              }
               compare("landed total USD", expected.landed, summary.landedTotal);
               if (mismatches.length) {
                 throw new Error("Production OTW accounting or history verification failed: " + mismatches.join("; "));
@@ -235,6 +241,7 @@ export async function commitPropertiesProductionOtwCutover(input: ProductionOtwI
                 topology: cutover.topology,
                 groupNetPosition: { before: before.totals, after: after.totals, companyScopeDigest: scope(before) },
                 archivedPoCount: cutover.archivedPoCount,
+                poReferenceScope: cutover.poReferenceScope,
               };
               const [event] = await tx
                 .insert(intercompanyAuditEvents)

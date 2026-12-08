@@ -7,7 +7,11 @@ and Zambia. The existing transaction requires the exact full-group reviewed
 baseline, parent and OTW plan digests, and dedicated trading account setup.
 The reviewed production constants are 122 unreceived containers, USD
 5,638,609.13, 21 transferred suppliers, 2 retained supplier identities, 577
-protected historical PO references and 11,100 original PO lines.
+original PO references and 11,100 original PO lines. The PO reference coverage is
+444 archived POs, 122 existing destination POs converted, and 11 Golden Coast
+POs retained untouched. Compare the exact converted and archived PO identities
+against the transaction's original evidence; the archive count alone is not the
+protected scope. The unchanged history check remains required.
 
 ## Operator workflow
 
