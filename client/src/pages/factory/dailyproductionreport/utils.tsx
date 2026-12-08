@@ -208,7 +208,8 @@ export function classifyByGrade(name: string): string {
   if (/BAG/.test(u)) return "Bags";
   if (/TOY/.test(u)) return "Toys";
   if (/SHOE/.test(u)) return "Shoes";
-  if (/CREME|CRÈME|BIG\s*SIZE/.test(u)) return "Grade Crème";
+  if (/BIG\s*SIZE/.test(u)) return "Grade #1";
+  if (/CREME/.test(u)) return "Grade Crème";
   if (/\b4\b/.test(u)) return "Grade #4";
   if (/\b3\b/.test(u)) return "Grade #3";
   if (/\b2\b/.test(u)) return "Grade #2";
