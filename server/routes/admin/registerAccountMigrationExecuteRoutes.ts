@@ -38,6 +38,7 @@ import {
   resolveAccountMigrationDatabaseScope,
   respondWithError,
   type SplitVoucherSnapshot,
+  type AccountMigrationFailureStage,
 } from "./registerAccountMigrationPendingRoutes";
 import { finishAccountMigrationExecuteTx, loadAccountMigrationExecutePlanTx } from "./accountMigrationExecuteTx";
 import { executePropertiesFreightHandoverTx } from "../../services/intercompany/propertiesFreightHandover";
@@ -60,12 +61,14 @@ export function registerAccountMigrationExecuteRoutes(app: Express) {
         return res.status(400).json({ message: "Source and destination must be different companies." });
       }
 
+      let stage: AccountMigrationFailureStage = "authorize";
       try {
         const databaseScope = await resolveAccountMigrationDatabaseScope(req, srcCompanyId, destCompanyId);
         if(req.body.expectedFreightHandoverDigest){
           if(req.session.currentRole!=="Developer"||!req.session.userId||![srcCompanyId,destCompanyId].includes(databaseScope.activeCompanyId))
             return res.status(403).json({message:"Select the original parent or Properties as Developer for this isolated-test handover"});
           const actor={initiatingCompanyId:databaseScope.activeCompanyId,actorUserId:String(req.session.userId),actorRole:"Developer"};
+          stage = "pass-freight-handover";
           const result=await withTradeScope(actor,[srcCompanyId,destCompanyId],()=>db.transaction(async tx=>{
             await applyAccountMigrationDatabaseScope(tx,databaseScope);
             await lockCompanies(tx,srcCompanyId,destCompanyId);
@@ -74,6 +77,7 @@ export function registerAccountMigrationExecuteRoutes(app: Express) {
           },{isolationLevel:"serializable"}));
           return res.json(result);
         }
+        stage = "lock-and-check-protection";
         const result = await db.transaction(async (tx) => {
           await applyAccountMigrationDatabaseScope(tx, databaseScope);
           await lockCompanies(tx, srcCompanyId, destCompanyId);
@@ -84,6 +88,7 @@ export function registerAccountMigrationExecuteRoutes(app: Express) {
                 AND e.payload#>>'{manifest,originalPo,freightPaidBy}'='parent'
                 AND e.payload#>>'{manifest,periodicEvidence,freightAccountId}' IN (${sql.join(accountIds.map(id=>sql`${String(id)}`),sql`,`)})) AS protected`);
           if(historicalFreight.rows[0]?.protected)throw new AccountMigrationConflict("Use the historical Properties freight handover mode; ordinary migration must not rewrite converted freight history");
+          stage = "load-source-balances";
           const { sourceCompany, destinationCompany, sourceClosingById, accountPlans, customerLinks } =
             await loadAccountMigrationExecutePlanTx(tx, { accountIds, srcCompanyId, destCompanyId });
 
@@ -97,6 +102,7 @@ export function registerAccountMigrationExecuteRoutes(app: Express) {
           // POS cash-account mappings detach first (the tenant guard refuses to move a
           // referenced account); accounts then move before any line references them
           // there, since the ledger integrity guard checks each line's account company.
+          stage = "move-account-ownership";
           const controls = await detachAccountMigrationControlReferences(tx, srcCompanyId, accountIds);
           await detachMigrationCustomerLinks(tx, srcCompanyId, customerLinks);
           controls.customerLedgerLinks = customerLinks;
@@ -107,6 +113,7 @@ export function registerAccountMigrationExecuteRoutes(app: Express) {
               .where(and(eq(ledgerAccounts.id, plan.account.id), eq(ledgerAccounts.companyId, srcCompanyId)));
           }
 
+          stage = "inspect-voucher-history";
           if (touchedVoucherIds.length > 0) {
             const [touchedVoucherRows, touchedEntries] = await Promise.all([
               tx.select().from(vouchers).where(inArray(vouchers.id, touchedVoucherIds)).for("update"),
@@ -164,6 +171,7 @@ export function registerAccountMigrationExecuteRoutes(app: Express) {
 
             let sourceClearingAccountId: number | null = null;
             let destinationClearingAccountId: number | null = null;
+            stage = "load-clearing-ledgers";
             if (sharedPlans.length > 0) {
               const sourceClearing = await getOrCreateMigrationClearingAccount(tx, {
                 companyId: srcCompanyId,
@@ -183,6 +191,7 @@ export function registerAccountMigrationExecuteRoutes(app: Express) {
               destinationClearingAccountId = destinationClearing.id;
             }
 
+            stage = "post-shared-vouchers";
             for (const item of sharedPlans) {
               if (sourceClearingAccountId === null || destinationClearingAccountId === null) {
                 throw new AccountMigrationConflict("Account-migration clearing accounts were not initialized.");
@@ -285,7 +294,8 @@ export function registerAccountMigrationExecuteRoutes(app: Express) {
             }
           }
 
-          return await finishAccountMigrationExecuteTx(tx, req, {
+          stage = "reconcile-and-record";
+          const report = await finishAccountMigrationExecuteTx(tx, req, {
             srcCompanyId,
             destCompanyId,
             accountIds,
@@ -296,6 +306,8 @@ export function registerAccountMigrationExecuteRoutes(app: Express) {
             controls,
             splitSnapshots,
           });
+          stage = "commit";
+          return report;
         });
 
         logger.info("[AccountMigration] Safe migration completed", {
@@ -308,7 +320,7 @@ export function registerAccountMigrationExecuteRoutes(app: Express) {
         });
         return res.json(result);
       } catch (error: unknown) {
-        return respondWithError(res, error);
+        return respondWithError(res, error, stage);
       }
     }
   );
