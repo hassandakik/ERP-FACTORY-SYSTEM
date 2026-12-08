@@ -185,6 +185,12 @@ export function ContainerDetailErpView({ model }: { model: Model }) {
         </div>
       </div>
 
+      {m.linkedTrade?.destinationView&&m.linkedTrade.received&&Number(m.linkedTrade.received.localChargeTotal??0)>0&&<div className="rounded-lg border p-3 space-y-1 text-sm">
+        <div className="flex justify-between"><span>Confirmed Properties purchase</span><span>{m.formatAmount(Number(m.linkedTrade.received.landedCost??v.grandTotal))}</span></div>
+        <div className="flex justify-between"><span>Local offload charges</span><span>{m.formatAmount(Number(m.linkedTrade.received.localChargeTotal))}</span></div>
+        <div className="flex justify-between font-semibold"><span>Received inventory cost</span><span>{m.formatAmount(Number(m.linkedTrade.received.landedCost??v.grandTotal)+Number(m.linkedTrade.received.localChargeTotal))}</span></div>
+        {m.linkedTrade.received.localChargeVoucherId&&<p className="text-muted-foreground">Local charge journal #{m.linkedTrade.received.localChargeVoucherId}</p>}
+      </div>}
       {m.isPropertiesContainer && m.linkedTrade&&<p className="text-sm text-muted-foreground">For shared invoices or linked receipt management, <Link href="/properties/intercompany-lifecycle" className="underline">open intercompany management</Link>.</p>}
 
       {!m.isPropertiesContainer && (
