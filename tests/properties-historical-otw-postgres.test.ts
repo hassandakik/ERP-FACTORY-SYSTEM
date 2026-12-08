@@ -28,6 +28,7 @@ describe("Historical OTW conversion disposable database rehearsal",()=>{
     ["direct-git","receive"],["periodic-supplier","receive"],["periodic-freight","receive"],
     ["direct-git","cancel"],["periodic-supplier","cancel"],["periodic-freight","cancel"],
     ["direct-git","adjust-receive"],["periodic-supplier","adjust-receive"],["periodic-freight","adjust-receive"],
+    ["direct-git","charge-receive"],["periodic-supplier","charge-receive"],["periodic-freight","charge-receive"],
     ["periodic-supplier","payment-reverse"],
     ["direct-git","local-receive"],["periodic-supplier","local-receive"],["periodic-freight","local-receive"],
   ] as const)("preserves original canonical IDs, accounting basis and freight creditor (%s / %s)",async(mode,operation)=>{
@@ -180,6 +181,28 @@ describe("Historical OTW conversion disposable database rehearsal",()=>{
           await assertTransactionCompanyScope(tx,properties);
           const parent=await collectCutoverCompanyControls(tx,properties,"2026-06-20");
           expect(parent.ledger.find(l=>l.kind==="supplier"&&l.id===result.supplierResults.results[0].targetSupplierId)?.historicalBaseClosing).toBe(freightAccount===null?"-40.00":"-20.00");
+          await assertOriginalVoucherEvidence(tx,baseline,ids);
+        }
+        if(operation==="charge-receive"){
+          const charges={freight:freight.toFixed(2),surcharge:"10.00",fumigation:"2.00",documentCharges:"5.00",discount:"3.00",otherCharges:"6.00"};
+          const first={tradeId:trade.tradeId,expectedVersion:verifiedTrade.version,requestKey:w.tag+"-charges-increase",postingDate:"2026-06-10",reason:"Verified revised charges",supplierAdjustmentReference:w.tag+"-charges-debit",documentEvidence:"Verified new invoice charges",confirmedNewSupplierAdjustment:true as const,lines:[{lineLinkId:link.id,quantity:"1",rate:goods.toFixed(2),itemName:"Bales"}],charges};
+          if(freightAccount!==null)await expect(tx.transaction(nested=>rehearseHistoricalLinkedTradeEditTx(nested,{...first,charges:{...charges,freight:"21.00"}},w.identity(erp,"Developer"),verifiedTrade))).rejects.toThrow(/migrate original parent freight/i);
+          const edited=await rehearseHistoricalLinkedTradeEditTx(tx,first,w.identity(erp,"Developer"),verifiedTrade);
+          expect(edited).toMatchObject({landedCost:"120.00",replayed:false});
+          expect(await rehearseHistoricalLinkedTradeEditTx(tx,first,w.identity(erp,"Developer"),verifiedTrade)).toMatchObject({revisionId:edited.revisionId,replayed:true});
+          verifiedTrade=(await loadTradeTx(tx,trade.tradeId,false)).trade;
+          const second={...first,expectedVersion:verifiedTrade.version,requestKey:w.tag+"-charges-decrease",postingDate:"2026-06-11",supplierAdjustmentReference:w.tag+"-charges-credit",charges:{...charges,surcharge:"0.00"}};
+          expect(await rehearseHistoricalLinkedTradeEditTx(tx,second,w.identity(properties,"Developer"),verifiedTrade)).toMatchObject({landedCost:"110.00",replayed:false});
+          const latest=await loadTradeTx(tx,trade.tradeId,false);
+          verifiedTrade=latest.trade;expectedCost="110.00";expectedQty=1;
+          for(const po of [latest.source[0].po,latest.destination.po]){
+            expect(po.freight).toBe(freight.toFixed(2));
+            expect(po.surcharge).toBe("0.00");
+            expect(po.fumigation).toBe("2.00");
+            expect(po.documentCharges).toBe("5.00");
+            expect(po.discount).toBe("3.00");
+            expect(po.otherCharges).toBe("6.00");
+          }
           await assertOriginalVoucherEvidence(tx,baseline,ids);
         }
         if(operation==="cancel"){
