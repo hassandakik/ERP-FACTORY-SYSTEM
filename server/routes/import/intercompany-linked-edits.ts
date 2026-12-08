@@ -1,3 +1,4 @@
+import { editCommittedHistoricalLinkedTrade } from "../../services/intercompany/historicalLinkedTradeEdit";
 /** Phase 3 API for linked purchase-order edits and shared invoice allocations. */
 import type { Express, Request, Response } from "express";
 import { z } from "zod";
@@ -55,7 +56,9 @@ const reallocate = z
 // the session and the ids (z.coerce) themselves.
 const tradeParams = z.strictObject({ tradeId: stringParam });
 const invoiceParams = z.strictObject({ invoiceId: stringParam });
-const editTradeInput = { params: tradeParams, query: emptyQuery, body: edit } satisfies RequestSchemas;
+const historicalEdit=edit.extend({supplierAdjustmentReference:z.string().trim().min(5).max(180),documentEvidence:z.string().trim().min(8).max(2000),confirmedNewSupplierAdjustment:z.literal(true)}).strict();
+const editBody=z.union([historicalEdit,edit]);
+const editTradeInput = { params: tradeParams, query: emptyQuery, body: editBody } satisfies RequestSchemas;
 const previewChargeInput = { query: emptyQuery, body: preview } satisfies RequestSchemas;
 const confirmChargeInput = { query: emptyQuery, body: confirm } satisfies RequestSchemas;
 const reviseChargeInput = { params: invoiceParams, query: emptyQuery, body: reallocate } satisfies RequestSchemas;
@@ -178,8 +181,11 @@ export function registerIntercompanyPhase3Routes(app: Express) {
     validateRequest(editTradeInput),
     async (req, res) => {
       try {
-        const submitted = edit.parse(req.body);
-        const result = await editLinkedTrade({ ...submitted, tradeId: idParam(req.params.tradeId) }, identity(req));
+        const submitted = editBody.parse(req.body);
+        const tradeId=idParam(req.params.tradeId),actor=identity(req);
+        const result = "confirmedNewSupplierAdjustment" in submitted
+          ?await editCommittedHistoricalLinkedTrade({...submitted,tradeId},actor)
+          :await editLinkedTrade({...submitted,tradeId},actor);
         return res.json(result);
       } catch (error) {
         return failure(res, error);
