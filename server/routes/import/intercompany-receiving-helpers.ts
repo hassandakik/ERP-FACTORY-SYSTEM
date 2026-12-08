@@ -1,3 +1,4 @@
+import { activeLinkedReceipt } from "../../services/intercompany/activeLinkedReceipt";
 // Extracted from ./intercompany-receiving.ts
 import type { Request } from "express";
 import { and, eq, inArray, or } from "drizzle-orm";
@@ -63,7 +64,7 @@ export async function lifecycleList(identity: EditIdentity) {
           ? db
               .select()
               .from(intercompanyDestinationReceipts)
-              .where(inArray(intercompanyDestinationReceipts.tradeId, tradeIds))
+              .where(and(inArray(intercompanyDestinationReceipts.tradeId, tradeIds),activeLinkedReceipt()))
           : [],
         tradeIds.length
           ? db
