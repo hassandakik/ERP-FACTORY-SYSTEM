@@ -17,6 +17,8 @@ import { consolidatedAccountingReport } from "../server/services/accounting/grou
 import { applyHistoricalOtwRehearsalTx } from "../server/services/intercompany/applyHistoricalOtwRehearsalTx";
 import { assertOriginalVoucherEvidence } from "../server/services/intercompany/assertOriginalVoucherEvidence";
 import { assertTransactionCompanyScope } from "../server/services/security/transactionCompanyScope";
+import { createTenantDatabaseScope,runWithDatabaseScopeRuntimeContext } from "../server/services/security/databaseScopeRuntimeContext";
+import { compactPropertiesCutoverBaseline,prepareQuickPropertiesCutoverPlans } from "../server/services/intercompany/historicalOtwConversionService";
 
 describe("Historical group OTW rollback-only rehearsal", () => {
   it.each(["conversion","parent-switch"] as const)("centralizes one creditor once and preserves original identities (%s)", async (operation) => {
@@ -126,7 +128,27 @@ describe("Historical group OTW rollback-only rehearsal", () => {
             legacyCredits:[{companyId:child,formerParentReceivableAccountId:rootReceivable,evidence:"Original verified parent and child credit pair"}]};
           const parentPlan=preparePropertiesParentCutoverPlan(baseline,parent);
           expect(parentPlan.data.heldReasons).toEqual([]);
-          const result=await applyPropertiesParentCutoverRehearsalTx(tx,baseline,{parent,otw:request,expectedParentDigest:parentPlan.digest,expectedOtwDigest:plan.digest},{userId:w.userId,username:"group-rehearsal",role:"Developer"});
+          const compact=compactPropertiesCutoverBaseline(baseline);
+          expect(compact.digest).toBe(baseline.digest);
+          expect(compact.data.containers.map(c=>c.containerId).sort((a,b)=>a-b)).toEqual([rootPo.containerId,childPo.containerId].sort((a,b)=>a-b));
+          expect(compact.data.summary.landedTotal).toBe("250.00");
+          expect(compact.data).not.toHaveProperty("documents");
+          const quick=prepareQuickPropertiesCutoverPlans(baseline,{propertiesCompanyId:properties,erpCompanyId:erp,asOf,userId:w.userId,role:"Developer",parent,otw:request,reviewEvidence:"Reviewed exact fixture supplier and original journal evidence"},[],[]);
+          expect(quick).toMatchObject({baselineDigest:baseline.digest,otwDigest:plan.digest,parentDigest:parentPlan.digest,
+            heldContainers:[],parentHolds:parentPlan.data.tradingSetup.data.heldReasons,groupHolds:[],heldSupplierIds:[],postingAuthorized:false});
+          expect(()=>prepareQuickPropertiesCutoverPlans(baseline,{propertiesCompanyId:properties,erpCompanyId:erp,asOf,userId:w.userId,role:"Developer",
+            parent,otw:{...request,baselineDigest:"0".repeat(64)},reviewEvidence:"Reviewed original documents"},[],[])).toThrow(/evidence changed/i);
+          const trusted=createTenantDatabaseScope(properties,ids,"authorized-companies");
+          expect(trusted.authorizedCompanyIds).not.toContain(properties);
+          // Match the live request's tenant scope, including the omission of
+          // the original primary company. Do not disable RLS or its triggers.
+          await tx.execute(sql`SELECT set_config('app.company_scope_maintenance','off',true),
+            set_config('app.current_company_id',${String(properties)},true),
+            set_config('app.authorized_company_ids',${trusted.authorizedCompanyIds.join(",")},true)`);
+          const result=await runWithDatabaseScopeRuntimeContext(trusted,()=>applyPropertiesParentCutoverRehearsalTx(tx,baseline,{parent,otw:request,expectedParentDigest:parentPlan.digest,expectedOtwDigest:plan.digest},{userId:w.userId,username:"group-rehearsal",role:"Developer"}));
+          const scope=await tx.execute<{authorized:string;maintenance:string}>(sql`SELECT current_setting('app.authorized_company_ids',true) AS authorized,current_setting('app.company_scope_maintenance',true) AS maintenance`);
+          expect(scope.rows[0].authorized.split(",").map(Number).sort((a,b)=>a-b)).toEqual(ids.slice().sort((a,b)=>a-b));
+          expect(scope.rows[0].maintenance).toBe("off");
           // Execute all deferred integrity triggers while the enrolled state
           // exists: converted original PO UPDATEs must not become forbidden new POs.
           await tx.execute(sql.raw("SET CONSTRAINTS ALL IMMEDIATE"));
