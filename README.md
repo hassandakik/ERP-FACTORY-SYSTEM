@@ -199,3 +199,17 @@ outgrown.
 Finished work (phase write-ups, completion records, dated audits) lives in
 `docs/archive/` and is history, not reference; `npm run audit:doc-index`
 enforces the split.
+
+## License and copyright
+
+Copyright © 2026 HMD International Group. All rights reserved.
+
+This is **proprietary and confidential** software. No license is granted to
+use, copy, modify, merge, publish, distribute, sublicense or sell it, in whole
+or in part, without the prior written permission of HMD International Group.
+Unauthorized copying, distribution or use, via any medium, is strictly
+prohibited.
+
+The software is provided "as is", without warranty of any kind. See
+[LICENSE](LICENSE) for the full terms; the `"license": "UNLICENSED"` field in
+`package.json` reflects the same restriction.
