@@ -5,6 +5,12 @@ import { resolveActiveCompanyId } from "../routes/helpers/resolveActiveCompanyId
 import { CompanyIsolationError, authorizeCompanyScopedResourceTx } from "../services/security/companyIsolationPolicy";
 import { createDatabaseCompanyIsolationAdapter } from "../services/security/databaseCompanyIsolationAdapter";
 import { classifyCompanyOwnedRoute } from "../services/security/companyResourceRoutePolicy";
+import { containers } from "@shared/schema";
+import { and, ne } from "drizzle-orm";
+import { containerDetailVisibilityCondition, isLinkedContainerDetailRead } from "../lib/containerDetailVisibilityCondition";
+import { hasIntercompanyTradesTable } from "../lib/intercompanyTradeAvailability";
+import { getAccessibleCompanyIds } from "../security/companyAccessBoundary";
+import { assertAuthorized } from "../services/security/authorizationPolicy";
 
 const AUTHENTICATED_ROLES = [
   "Developer",
@@ -54,6 +60,25 @@ export async function enforceCompanyResourceScope(req: Request, res: Response): 
     return true;
   } catch (error) {
     if (!(error instanceof CompanyIsolationError)) throw error;
+
+    // The list and detail routes already permit the exact active linked
+    // destination. The resource middleware must use the same boundary for
+    // this read only. Never relax delete, edit, arbitrary company reads, or
+    // any other resource type.
+    if (error.code === "CROSS_COMPANY_ACCESS_DENIED" &&
+        isLinkedContainerDetailRead(req.method, req.path, match.resourceType) &&
+        await hasIntercompanyTradesTable() &&
+        (await getAccessibleCompanyIds(userId)).has(companyId)) {
+      const [linked] = await db.select({ id: containers.id }).from(containers)
+        .where(and(ne(containers.companyId, companyId),
+          containerDetailVisibilityCondition(match.resourceId, companyId, true))).limit(1);
+      if (linked) {
+        assertAuthorized({ actor: { userId, role, companyId }, domain: match.domain,
+          action: "get.container", resource: { companyId }, requireSameCompany: true,
+          allowedRoles: AUTHENTICATED_ROLES });
+        return true;
+      }
+    }
 
     logger.error(
       JSON.stringify({
