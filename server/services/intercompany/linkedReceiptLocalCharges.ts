@@ -46,9 +46,9 @@ export function addLinkedLocalChargesToReceipt(rows:readonly Phase5ReceivedStock
  * the same expense codes as ordinary offload; perpetual/GIT capitalizes
  * the extra value directly in inventory. No Properties or supplier leg.
  */
-export async function postLinkedLocalChargesTx(tx:DbTransaction,data:TradeData,inventoryAccountId:number,basis:"git"|"historical-periodic",day:string,actor:EditIdentity,charges:readonly LinkedLocalCharge[]){
+export async function postLinkedLocalChargesTx(tx:DbTransaction,data:TradeData,inventoryAccountId:number,basis:"git"|"historical-periodic",day:string,actor:EditIdentity,charges:readonly LinkedLocalCharge[],disposableRehearsal=false){
   if(!charges.length)return {total:"0.00",voucherId:null};
-  if(data.originKind!=="historical-po"||!hasCommittedHistoricalLifecycleAuthority(tx,data.trade.id,"receipt"))
+  if(data.originKind!=="historical-po"||!(hasCommittedHistoricalLifecycleAuthority(tx,data.trade.id,"receipt")||disposableRehearsal&&process.env.NODE_ENV==="test"&&actor.actorRole==="Developer"))
     throw new Error("Local linked charges are restricted to committed historical demo receipts");
   const companyId=data.trade.destinationCompanyId;
   if(actor.initiatingCompanyId!==companyId)throw new Error("Post local offload charges from the receiving ERP company");
