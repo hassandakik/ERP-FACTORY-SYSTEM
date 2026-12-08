@@ -31,6 +31,7 @@ export interface ContainerCharge {
 }
 
 export interface ContainerOffloadData {
+  container?:{chargesTotal?:string|null};
   linkedTrade?:import("@/pages/containers/types").LinkedContainerTrade;
   charges?: ContainerCharge[];
 }
