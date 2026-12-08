@@ -28,6 +28,8 @@ export function usePurchaseOrderEditData() {
   const [adjustmentReason,setAdjustmentReason]=useState("");
   const [adjustmentReference,setAdjustmentReference]=useState("");
   const [adjustmentConfirmed,setAdjustmentConfirmed]=useState(false);
+  const [freightCreditorSelection,setFreightCreditorSelection]=useState("");
+  const [freightCreditorConfirmed,setFreightCreditorConfirmed]=useState(false);
   const [poNumber, setPoNumber] = useState("");
   const [currency, setCurrency] = useState("USD");
   const [status, setStatus] = useState("Open");
@@ -121,6 +123,7 @@ export function usePurchaseOrderEditData() {
     setFreightOwnAccountId(po.freightOwnAccountId ?? null);
     setFreightParentAccountId(po.freightParentAccountId ?? null);
     setAdjustmentConfirmed(false);
+    setFreightCreditorSelection("");setFreightCreditorConfirmed(false);
   }, [po]);
 
   const updateMutation = useMutation({
@@ -169,8 +172,14 @@ export function usePurchaseOrderEditData() {
         if(historical&&!/^\d+(?:\.\d{1,2})?$/.test(raw))throw new Error("Enter nonnegative USD charges with at most two decimal places");
         return [field,raw];
       }));
+      const currentCreditor=linked.freightContext?.payer==="supplier"?"supplier":String(linked.freightContext?.successorAccountId??"");
+      const changingFreight=historical&&freightCreditorSelection!==""&&freightCreditorSelection!==currentCreditor;
+      if(changingFreight&&(!freightCreditorConfirmed||!linked.freightContext?.freightEditable||
+        (freightCreditorSelection!=="supplier"&&!linked.freightContext.creditorChoices?.some(a=>String(a.id)===freightCreditorSelection))))
+        throw new Error("Choose an eligible Properties freight creditor and confirm the reviewed full unpaid freight amount");
+      const freightPayerChange=changingFreight?{creditor:freightCreditorSelection==="supplier"?{payer:"supplier",accountId:null}:{payer:"parent",accountId:Number(freightCreditorSelection)},confirmedUnpaidFreight:true}:undefined;
       const payload={expectedVersion:linked.version,reason:adjustmentReason.trim(),lines,
-        ...(historical?{charges,supplierAdjustmentReference:adjustmentReference.trim(),documentEvidence:adjustmentReason.trim(),confirmedNewSupplierAdjustment:true}:{})};
+        ...(historical?{charges,supplierAdjustmentReference:adjustmentReference.trim(),documentEvidence:adjustmentReason.trim(),confirmedNewSupplierAdjustment:true,...(freightPayerChange?{freightPayerChange}:{})}:{})};
       const fingerprint=JSON.stringify([linked.tradeId,payload]);
       if(linkedSaveKey.current?.fingerprint!==fingerprint)linkedSaveKey.current={fingerprint,key:crypto.randomUUID()};
       return apiRequest("PATCH",`/api/intercompany-container-trading/linked-trades/${linked.tradeId}`,{...payload,requestKey:linkedSaveKey.current.key},false,180000);
@@ -230,6 +239,7 @@ export function usePurchaseOrderEditData() {
   });
   return {
     adjustmentReason,setAdjustmentReason,adjustmentReference,setAdjustmentReference,adjustmentConfirmed,setAdjustmentConfirmed,
+    freightCreditorSelection,setFreightCreditorSelection,freightCreditorConfirmed,setFreightCreditorConfirmed,
     navigate,
     handleBack,
     toast,
