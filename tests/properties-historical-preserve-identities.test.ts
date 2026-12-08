@@ -1,28 +1,165 @@
-import {describe,it,expect} from "vitest";
-import {planHistoricalSourcePoNumbers} from "../server/services/intercompany/historicalSourcePoNumbers";
-import {preserveOriginalStockIdentities,historicalStockAssignments,groupHistoricalStockConflicts} from "../server/services/intercompany/historicalOtwStockMapping";
-describe("historical identity preservation",()=>{
- it("allocates source-only unique references for repeated original numbers",()=>{
-   const selected=[{id:1,companyId:7,poNumber:"PO-290"},{id:2,companyId:8,poNumber:"PO-290"},{id:3,companyId:1,poNumber:"HPO-7-1"},{id:4,companyId:1,poNumber:"PO-400"}];
-   const map=planHistoricalSourcePoNumbers({selected,existingProperties:[{poNumber:"PO-400"}]});
-   expect([...map.values()]).toEqual(["HPO-7-1-1","HPO-8-2","HPO-7-1","HPO-1-4"]);
-   expect(selected[0].poNumber).toBe("PO-290");
- });
- it("preserves original item identity and units without a cross-company merge",()=>{
-   const d={stockCatalog:[{id:1,companyId:7,code:"A",name:"Bales",uom:"BL",active:true,deletedAt:null},{id:2,companyId:8,code:"A",name:"Bales",uom:"KG",active:true,deletedAt:null}],stockAliases:[],lines:[{line:{id:1,poId:10,stockItemId:1,itemName:"Old label"}},{line:{id:2,poId:20,stockItemId:2,itemName:"Bales"}}]};
-   const m=preserveOriginalStockIdentities(d,[1,2],13,new Map());
-   const a=[...historicalStockAssignments(d,10,7,13,m),...historicalStockAssignments(d,20,8,13,m)];
-   expect(a.map(r=>r.code)).toEqual(["HST-7-1-A","HST-8-2-A"]);
-   expect(a.map(r=>r.uom)).toEqual(["BL","KG"]);
-   expect(a[0].originalItemName).toBe("Old label");
-   expect(groupHistoricalStockConflicts(a)).toEqual([]);
-   expect(()=>preserveOriginalStockIdentities({...d,stockCatalog:[...d.stockCatalog,{id:3,companyId:13,code:"HST-7-1-A",name:"Other",uom:"BL",active:true,deletedAt:null}]},[1],13,new Map())).toThrow();
- });
+import { describe, expect, it } from "vitest";
+import {
+  groupHistoricalStockConflicts,
+  historicalStockAssignments,
+} from "../server/services/intercompany/historicalOtwStockMapping";
+
+const item = (
+  id: number,
+  companyId: number,
+  code: string,
+  name = "3AP Baby Beding 40 KGS",
+  stockGroupId: number | null = null,
+) => ({
+  id,
+  companyId,
+  code,
+  name,
+  stockGroupId,
+  uom: "BL",
+  active: true,
+  deletedAt: null,
 });
-it("normalizes only new master display whitespace and retains historical line identity and unit",()=>{
-  const original={id:1,companyId:7,code:"WH",name:"WH MEN\nWINTER SHIRT",uom:"KG",active:true,deletedAt:null};
-  const d={stockCatalog:[original],stockAliases:[],lines:[{line:{id:1,poId:10,stockItemId:1,itemName:"WH MEN\nWINTER SHIRT"}}]};
-  const mapping=preserveOriginalStockIdentities(d,[1],13,new Map());
-  expect(historicalStockAssignments(d,10,7,13,mapping)[0]).toMatchObject({erpStockItemId:1,code:"HST-7-1-WH",name:"WH MEN WINTER SHIRT",uom:"KG",originalItemName:"WH MEN\nWINTER SHIRT",originalMasterName:"WH MEN\nWINTER SHIRT"});
-  expect(original.name).toBe("WH MEN\nWINTER SHIRT");
+const group = (id: number, companyId: number, code = "3AP", name = "3AP") => ({
+  id,
+  companyId,
+  code,
+  name,
+  active: true,
+  deletedAt: null,
+});
+const alias = (companyId: number, stockItemId: number, aliasCode: string) => ({
+  companyId,
+  stockItemId,
+  aliasCode,
+});
+function fixture() {
+  return {
+    stockCatalog: [item(5367, 8, "EG11824", undefined, 3)],
+    stockGroups: [group(3, 8)],
+    stockAliases: [
+      alias(8, 5367, "3AP-A001"),
+      alias(8, 5367, "001"),
+      alias(7, 5367, "WRONG-COMPANY"),
+    ],
+    lines: [
+      {
+        line: {
+          id: 41,
+          poId: 10,
+          stockItemId: 5367,
+          itemName: "Original invoice description",
+        },
+      },
+    ],
+  };
+}
+
+describe("historical original codes, groups and aliases", () => {
+  it("preserves the EG code and destination ID independently of 3AP name and group", () => {
+    const d = fixture();
+    expect(historicalStockAssignments(d, 10, 8, 13)[0]).toMatchObject({
+      erpStockItemId: 5367,
+      originalPoLineId: 41,
+      originalItemName: "Original invoice description",
+      propertiesStockItemId: null,
+      code: "EG11824",
+      name: "3AP Baby Beding 40 KGS",
+      aliases: ["001", "3AP-A001"],
+      group: { code: "3AP", name: "3AP" },
+    });
+    expect(d.stockCatalog[0].code).toBe("EG11824");
+  });
+
+  it("reuses a verified existing Properties item and keeps the ERP original as an alias", () => {
+    const d = fixture();
+    d.stockCatalog.push(item(99, 13, "3AP11824", undefined, 31));
+    d.stockGroups.push(group(31, 13));
+    const map = new Map([
+      [
+        5367,
+        {
+          action: "existing" as const,
+          targetStockItemId: 99,
+          sourceStockItemId: 5367,
+          evidence: "Verified same article",
+        },
+      ],
+    ]);
+    expect(historicalStockAssignments(d, 10, 8, 13, map)[0]).toMatchObject({
+      propertiesStockItemId: 99,
+      code: "3AP11824",
+      aliases: ["001", "3AP-A001", "EG11824"],
+    });
+  });
+
+  it("holds an alias occupied by any other Properties item or primary code", () => {
+    const d = fixture();
+    d.stockCatalog.push(item(99, 13, "001", "Other"));
+    expect(() => historicalStockAssignments(d, 10, 8, 13)).toThrow(
+      "Properties code or alias conflicts with 001",
+    );
+    const e = fixture();
+    e.stockAliases.push(alias(13, 99, "3ap-a001"));
+    expect(() => historicalStockAssignments(e, 10, 8, 13)).toThrow(
+      "Properties code or alias conflicts",
+    );
+  });
+
+  it("holds mismatched group labels and rejects any generated HST override", () => {
+    const d = fixture();
+    d.stockGroups.push(group(31, 13, "3AP", "Different group"));
+    expect(() => historicalStockAssignments(d, 10, 8, 13)).toThrow(
+      "Properties stock group conflicts",
+    );
+    const map = new Map([
+      [
+        5367,
+        {
+          action: "create" as const,
+          sourceStockItemId: 5367,
+          code: "HST-8-5367-EG11824",
+          name: "3AP Baby Beding 40 KGS",
+          evidence: "Legacy demo selection",
+        },
+      ],
+    ]);
+    expect(() => historicalStockAssignments(fixture(), 10, 8, 13, map)).toThrow(
+      "must keep its original stock code",
+    );
+  });
+
+  it("holds cross-company alias/primary clashes in the complete plan", () => {
+    const [planned] = historicalStockAssignments(fixture(), 10, 8, 13);
+    const second = {
+      ...planned,
+      erpStockItemId: 23,
+      erpCompanyId: 19,
+      code: "3ap-a001",
+      name: "Other",
+      aliases: [],
+    };
+    expect(groupHistoricalStockConflicts([planned, second])).toEqual([
+      23, 5367,
+    ]);
+    expect(
+      groupHistoricalStockConflicts([
+        planned,
+        { ...planned, erpStockItemId: 24, erpCompanyId: 19, aliases: ["NEW"] },
+      ]),
+    ).toEqual([]);
+  });
+
+  it("does not merge the same primary code when the article names or units differ", () => {
+    const [planned] = historicalStockAssignments(fixture(), 10, 8, 13);
+    const other = {
+      ...planned,
+      erpStockItemId: 23,
+      erpCompanyId: 19,
+      name: "Other",
+      uom: "KG",
+      aliases: [],
+    };
+    expect(groupHistoricalStockConflicts([planned, other])).toEqual([23, 5367]);
+  });
 });

@@ -24,6 +24,7 @@ import {
   poLineItems,
   purchaseOrders,
   stockItems,
+  stockGroups,
   stockItemCodeAliases,
   systemSettings,
   vouchers,
@@ -82,8 +83,12 @@ export async function collectCutoverDocuments(
     .where(and(inArray(poLineItems.poId, relevantPos), gt(poLineItems.id, after))).orderBy(poLineItems.id).limit(size), (row) => row.line.id);
   const stockCatalog = boundedEvidence(await tx.select({
     id: stockItems.id, companyId: stockItems.companyId, code: stockItems.code, name: stockItems.name,
-    uom: stockItems.uom, active: stockItems.active, deletedAt: stockItems.deletedAt,
+    uom: stockItems.uom, active: stockItems.active, deletedAt: stockItems.deletedAt, stockGroupId: stockItems.stockGroupId,
   }).from(stockItems).where(inArray(stockItems.companyId, relatedCompanyIds)).orderBy(stockItems.id).limit(limit), "stock identity catalog");
+  const stockGroupCatalog = boundedEvidence(await tx.select({
+    id: stockGroups.id, companyId: stockGroups.companyId, code: stockGroups.code, name: stockGroups.name,
+    active: stockGroups.active, deletedAt: stockGroups.deletedAt,
+  }).from(stockGroups).where(inArray(stockGroups.companyId, relatedCompanyIds)).orderBy(stockGroups.id).limit(limit), "stock identity groups");
   const stockAliases = boundedEvidence(await tx.select({
     id: stockItemCodeAliases.id, companyId: stockItemCodeAliases.companyId, stockItemId: stockItemCodeAliases.stockItemId, aliasCode: stockItemCodeAliases.aliasCode,
   }).from(stockItemCodeAliases).where(inArray(stockItemCodeAliases.companyId, relatedCompanyIds)).orderBy(stockItemCodeAliases.id).limit(limit), "stock identity aliases");
@@ -219,7 +224,7 @@ export async function collectCutoverDocuments(
     inventoryCutovers.push({ companyId, cutover: await getInventoryCutover(tx, companyId) });
   }
   return {
-    inventoryCutovers, supplierMasters, pos, physical, lines, stockCatalog, stockAliases, charges, attachedDocuments, freight, freightPayments, sales, receipts, receiptLines, trades, tradeSourcePos, tradeLineLinks, tradeReceipts,
+    inventoryCutovers, supplierMasters, pos, physical, lines, stockCatalog, stockAliases, stockGroups: stockGroupCatalog, charges, attachedDocuments, freight, freightPayments, sales, receipts, receiptLines, trades, tradeSourcePos, tradeLineLinks, tradeReceipts,
     payments, allocations, settings, globalParentValue: globalParent?.value ?? null, links, posConfigs, transfers, policies, ledgerMasters,
     creditAccountIds: ids, parentMarkers: relevantMarkers, voucherRows, entries, postingMarkers,
   };

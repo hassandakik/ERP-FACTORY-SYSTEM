@@ -1,6 +1,6 @@
 import { auditDigest, exactAmount, validCutoverDate } from "./cutoverAuditCore";
 import { prepareSupplierTransferPlan,type CutoverBaseline,type SupplierTransferRequest } from "./supplierTransferPlan";
-import { historicalStockAssignments,groupHistoricalStockConflicts,preserveOriginalStockIdentities,type HistoricalStockAssignment,type HistoricalStockOverride } from "./historicalOtwStockMapping";
+import { historicalStockAssignments,groupHistoricalStockConflicts,type HistoricalStockAssignment,type HistoricalStockOverride } from "./historicalOtwStockMapping";
 import { verifyOriginalOtwCapitalization } from "./historicalOtwCapitalization";
 import { verifyLegacyPeriodicPurchase,verifyLegacySubsidiaryPurchase,type HistoricalParentProof } from "./historicalPeriodicPurchaseEvidence";
 import { lineTotal } from "./tradeRevisionMath";
@@ -86,7 +86,6 @@ export function prepareHistoricalOtwPlan(baseline:CutoverBaseline,request:Histor
   const selectedPoIds=new Set(d.pos.filter(po=>ids.includes(po.containerId)).map(po=>po.id));
   const selectedStockIds=new Set(d.lines.filter(r=>selectedPoIds.has(r.line.poId)).map(r=>r.line.stockItemId));
   if([...stockOverrides.keys()].some(id=>!selectedStockIds.has(id)))throw new Error("Reviewed article mapping is outside selected PO lines");
-  if(request.stockIdentityMode==="preserve-original-identities")stockOverrides=preserveOriginalStockIdentities(d,[...selectedStockIds],properties,stockOverrides);
   const sourceNumbers=request.sourcePoNumberMode==="preserve-original-identities"?planHistoricalSourcePoNumbers({selected:d.pos.filter(po=>selectedPoIds.has(po.id)),existingProperties:d.pos.filter(po=>po.companyId===properties)}):new Map<number,string>();
   const phase2Parents=new Map(data.phase2Review.parentReview.map(r=>[r.poId,r]));
   const supplierPlan=prepareSupplierTransferPlan(baseline,request,priorSupplierIds);
@@ -225,7 +224,7 @@ export function prepareHistoricalOtwPlan(baseline:CutoverBaseline,request:Histor
   const groupBridgeProjection=groupHeldReasons.length||!supplierIdsToTransfer.length?null:projectHistoricalGroupBridge(erp,
     supplierPlan.data.rows.filter(r=>supplierIdsToTransfer.includes(r.sourceSupplierId)).reduce((sum,r)=>sum.plus(exactAmount(r.balance)),exactAmount("0")).toFixed(2),
     ready.map(r=>({containerId:r.containerId,destinationCompanyId:r.destinationCompanyId,landed:r.cost!.landed})));
-  const result={version:"historical-otw-v8",retainedPartnerSuppliers,groupBridgeProjection,fullGroup,groupHeldReasons,heldSupplierIds,stockIdentityMode:request.stockIdentityMode??"exact",sourcePoNumberMode:request.sourcePoNumberMode??"exact",supplierIdsToTransfer,baselineDigest:baseline.digest,supplierPlanDigest:supplierPlan.digest,
+  const result={version:"historical-otw-v9",retainedPartnerSuppliers,groupBridgeProjection,fullGroup,groupHeldReasons,heldSupplierIds,stockIdentityMode:"original-codes-and-aliases",sourcePoNumberMode:request.sourcePoNumberMode??"exact",supplierIdsToTransfer,baselineDigest:baseline.digest,supplierPlanDigest:supplierPlan.digest,
     erpCompanyId:erp,propertiesCompanyId:properties,postingDate:request.postingDate,reason:request.reason.trim(),
     rows,readyContainerIds:ready.map(r=>r.containerId),landedTotal:total,markup:"0.00",
     postingAuthorized:false,requiresSupplierCentralization:true,clearingRemainderRequiresReview:true};

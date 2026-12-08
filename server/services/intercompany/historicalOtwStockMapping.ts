@@ -1,6 +1,9 @@
-type Stock={id:number;companyId:number;code:string;name:string;uom:string;active:boolean;deletedAt:Date|null};
+import { historicalStockMetadata, normalizeStockIdentity as norm, type HistoricalGroup, type HistoricalStockMetadata } from "./historicalOtwStockMetadata";
+
+type Stock={id:number;companyId:number;code:string;name:string;uom:string;active:boolean;deletedAt:Date|null;stockGroupId?:number|null};
 type Documents={
   stockCatalog:readonly Stock[];
+  stockGroups?:readonly HistoricalGroup[];
   stockAliases:readonly {companyId:number;stockItemId:number;aliasCode:string}[];
   lines:readonly {line:{id:number;poId:number;stockItemId:number;itemName:string}}[];
 };
@@ -8,7 +11,7 @@ export type HistoricalStockOverride =
   | {sourceStockItemId:number;action:"existing";targetStockItemId:number;evidence:string}
   | {sourceStockItemId:number;action:"create";code:string;name:string;evidence:string};
 
-export type HistoricalStockAssignment = {
+export type HistoricalStockAssignment = HistoricalStockMetadata & {
   originalPoLineId: number;
   erpStockItemId: number;
   erpCompanyId: number;
@@ -22,7 +25,6 @@ export type HistoricalStockAssignment = {
   name: string;
   uom: string;
 };
-const norm=(v:string)=>v.normalize("NFKC").trim().replace(/\s+/g," ").toLowerCase();
 const valid=(s:Stock)=>s.active&&!s.deletedAt&&Boolean(s.code.trim()&&s.name.trim()&&s.uom.trim());
 
 /** Original destination IDs are authoritative. Only an exact code/alias + name/unit
@@ -50,14 +52,15 @@ export function historicalStockAssignments(d:Documents,poId:number,erpId:number,
         const target=byId.get(override.targetStockItemId);
         if(!target||target.companyId!==propertiesId||!valid(target)||norm(target.uom)!==norm(old.uom))
           throw new Error("Reviewed Properties article has wrong owner, status or unit");
-        return {...base,propertiesStockItemId:target.id,code:target.code,name:target.name,uom:target.uom,reviewedMappingEvidence:evidence};
+        return {...base,...historicalStockMetadata(d,old,target,propertiesId,target.code),propertiesStockItemId:target.id,code:target.code,name:target.name,uom:target.uom,reviewedMappingEvidence:evidence};
       }
-      const code=override.code.trim(),name=override.name.trim();
+      const code=old.code,name=override.name.trim();
+      if(override.code!==code)throw new Error("New Properties article must keep its original stock code: "+code);
       if(!code||code.length>50||!name||name.length>500||/[\u0000-\u001f\u007f]/.test(code+name))
         throw new Error("Invalid reviewed new Properties article identity");
       if(properties.some(s=>norm(s.code)===norm(code))||d.stockAliases.some(a=>a.companyId===propertiesId&&norm(a.aliasCode)===norm(code)))
         throw new Error("Reviewed new code or alias is already present in Properties");
-      return {...base,propertiesStockItemId:null,code,name,uom:old.uom,reviewedMappingEvidence:evidence};
+      return {...base,...historicalStockMetadata(d,old,undefined,propertiesId,code),propertiesStockItemId:null,code,name,uom:old.uom,reviewedMappingEvidence:evidence};
     }
     const code=norm(old.code);
     const aliasRows=d.stockAliases.filter(a=>a.companyId===propertiesId&&norm(a.aliasCode)===code);
@@ -79,7 +82,7 @@ export function historicalStockAssignments(d:Documents,poId:number,erpId:number,
       if(previous!==undefined&&previous!==old.id)throw new Error("Ambiguous ERP stock code");
       createdCodes.set(code,old.id);
     }
-    return {...base,propertiesStockItemId:target?.id??null,code:target?.code??old.code,name:target?.name??old.name,uom:old.uom};
+    return {...base,...historicalStockMetadata(d,old,target,propertiesId,target?.code??old.code),propertiesStockItemId:target?.id??null,code:target?.code??old.code,name:target?.name??old.name,uom:old.uom};
   }).sort((a,b)=>a.originalPoLineId-b.originalPoLineId);
 }
 
@@ -127,32 +130,34 @@ export function groupHistoricalStockConflicts(assignments: readonly HistoricalSt
   for (const group of targetGroups.values()) {
     if (new Set(group.map(a => norm(a.code))).size > 1) hold(group);
   }
+  addHistoricalMetadataConflicts(assignments, hold);
   return [...held].sort((a,b) => a-b);
 }
 
-/** Explicit identity-preserving strategy, not a product-identity inference.
- * Reserve a separate zero-opening Properties article for every selected
- * original company/item ID. Never reuse a name or ambiguous original code.
- * Existing reviewed overrides take precedence. Fail on pre-existing reserved
- * codes rather than silently reusing a different article.
- */
-export function preserveOriginalStockIdentities(d:Documents,sourceIds:readonly number[],propertiesId:number,reviewed:ReadonlyMap<number,HistoricalStockOverride>){
-  const result=new Map(reviewed);
-  const catalog=new Map(d.stockCatalog.map(s=>[s.id,s]));
-  const reserved=new Set([...d.stockCatalog.filter(s=>s.companyId===propertiesId).map(s=>norm(s.code)),...d.stockAliases.filter(s=>s.companyId===propertiesId).map(s=>norm(s.aliasCode))]);
-  for(const override of reviewed.values())if(override.action==="create")reserved.add(norm(override.code));
-  for(const id of [...new Set(sourceIds)].sort((a,b)=>a-b)){
-    if(result.has(id))continue;
-    const original=catalog.get(id);
-    if(!original||!valid(original)||original.companyId===propertiesId)continue; // existing per-line verifier holds it
-    const prefix="HST-"+original.companyId+"-"+original.id+"-";
-    const suffix=original.code.trim().replace(/[^A-Za-z0-9._-]/g,"_");
-    const code=prefix+suffix.slice(0,50-prefix.length);
-    if(code.length>50||reserved.has(norm(code)))throw new Error("Reserved historical article code already exists; review an explicit mapping for stock #"+id);
-    reserved.add(norm(code));
-    const name=original.name.replace(/[ \t\r\n]*[\t\r\n]+[ \t\r\n]*/g," ");
-    result.set(id,{sourceStockItemId:id,action:"create",code,name,
-      evidence:"Explicit preserve-original-identity strategy: company #"+original.companyId+", stock #"+id+"; "+(name===original.name?"original name and unit unchanged; no product merge.":"unit unchanged; no product merge. New master display whitespace normalized; historical descriptions retained.")});
+/** Aliases share the destination namespace with primary codes. Compare the whole plan,
+ * including groups created by different destination companies. */
+function addHistoricalMetadataConflicts(
+  assignments: readonly HistoricalStockAssignment[],
+  hold: (items: HistoricalStockAssignment[]) => void
+) {
+  const claims = new Map<string, HistoricalStockAssignment[]>();
+  const groups = new Map<string, HistoricalStockAssignment[]>();
+  const add = (map: typeof claims, code: string, item: HistoricalStockAssignment) => {
+    const key = norm(code);
+    const rows = map.get(key) ?? [];
+    rows.push(item);
+    map.set(key, rows);
+  };
+  for (const item of assignments) {
+    for (const code of [item.code, ...item.aliases]) add(claims, code, item);
+    if (item.group) add(groups, item.group.code, item);
   }
-  return result;
+  for (const rows of claims.values()) {
+    const identities = rows.map((a) => JSON.stringify([a.propertiesStockItemId, norm(a.code), norm(a.name), norm(a.uom)]));
+    const stockGroups = rows.flatMap((a) => a.group ? [norm(a.group.code)] : []);
+    if (new Set(identities).size > 1 || new Set(stockGroups).size > 1) hold(rows);
+  }
+  for (const rows of groups.values()) {
+    if (new Set(rows.map((a) => norm(a.group!.name))).size > 1) hold(rows);
+  }
 }

@@ -1,8 +1,9 @@
+import { sourceStockIds, type HistoricalStockWriteCache } from "./applyHistoricalOtwStockMetadata";
 import { cutoverWriterIsRehearsal } from "./propertiesTestCutoverAuthority";
 import { and,eq,inArray,sql } from "drizzle-orm";
 import { containers,containerOffloads,containerSales,containerDocuments,intercompanyAuditEvents,intercompanyImportBatches,
   intercompanyImportBatchContainers,intercompanyTrades,intercompanyTradeSourcePos,intercompanyTradeLineLinks,
-  intercompanyRelationshipPolicies,poLineItems,purchaseOrders,stockItems,stockItemCodeAliases } from "@shared/schema";
+  intercompanyRelationshipPolicies,poLineItems,purchaseOrders } from "@shared/schema";
 import { companyScopedSuppliers } from "@shared/schema/supplierCompanyScope";
 import type { DbTransaction } from "../../db";
 import { postErpVoucherTx,type ErpVoucherLine } from "../accounting/erpVoucherPosting";
@@ -31,28 +32,6 @@ export async function previouslyConvertedContainerIds(tx:DbTransaction,ids:numbe
 }
 
 type ReadyRow=ReturnType<typeof prepareHistoricalOtwPlan>["data"]["rows"][number];
-
-async function sourceStockIds(tx:DbTransaction,row:ReadyRow,properties:number,created:Map<string,number>){
-  await assertTransactionCompanyScope(tx,properties);
-  const out=new Map<number,number>();
-  const norm=(v:string)=>v.normalize("NFKC").trim().replace(/\s+/g," ").toLowerCase();
-  for(const a of row.stock){
-    const key=JSON.stringify([norm(a.code),norm(a.name),norm(a.uom)]);
-    let id=a.propertiesStockItemId??created.get(key)??null;
-    if(id===null){
-      const codeClash=await tx.select({id:stockItems.id}).from(stockItems).where(and(eq(stockItems.companyId,properties),sql`lower(trim(${stockItems.code}))=lower(trim(${a.code}))`));
-      const aliasClash=await tx.select({id:stockItemCodeAliases.id}).from(stockItemCodeAliases).where(and(eq(stockItemCodeAliases.companyId,properties),sql`lower(trim(${stockItemCodeAliases.aliasCode}))=lower(trim(${a.code}))`));
-      if(codeClash.length||aliasClash.length)throw new Error("Properties stock identity changed");
-      const [newItem]=await tx.insert(stockItems).values({companyId:properties,code:a.code,name:a.name,uom:a.uom,
-        openingQty:"0",openingRate:"0",openingValue:"0",active:true}).returning({id:stockItems.id});
-      id=newItem.id;created.set(key,id);
-    }
-    const [item]=await tx.select().from(stockItems).where(and(eq(stockItems.id,id),eq(stockItems.companyId,properties))).for("update");
-    if(!item||!item.active||item.deletedAt||norm(item.name)!==norm(a.name)||norm(item.uom)!==norm(a.uom))throw new Error("Properties stock identity changed or requires exact metadata mapping");
-    out.set(a.originalPoLineId,id);
-  }
-  return out;
-}
 
 async function assertStillUnreceived(tx:DbTransaction,containerId:number,erp:number,originalPoId:number){
   await assertTransactionCompanyScope(tx,erp);
@@ -118,7 +97,7 @@ export async function applyHistoricalOtwRehearsalTx(tx:DbTransaction,baseline:Cu
     return controls;
   };
   const before=await captureControls();
-  const createdStock=new Map<string,number>();
+  const createdStock: HistoricalStockWriteCache = { created: new Map(), groups: new Map(), aliases: new Map() };
   const results:Array<{containerId:number;tradeId:number;sourcePoId:number;destinationPoId:number;cost:string;originalPurchaseVoucherId:number;originalGitVoucherId:number|null;postedVoucherIds:number[];manifestDigest:string}>=[];
   const expectedDeltas:Array<{companyId:number;kind:"ledger"|"supplier";id:number;amount:string}>=[];
   for(const row of plan.data.rows){
@@ -142,7 +121,7 @@ export async function applyHistoricalOtwRehearsalTx(tx:DbTransaction,baseline:Cu
       !policy.sourcePurchaseAccountId||!policy.sourceSalesAccountId||!policy.sourceCostAccountId)throw new Error("Trading policy changed");
     const [partner]=await tx.select().from(companyScopedSuppliers).where(and(eq(companyScopedSuppliers.id,policy.destinationSupplierId),eq(companyScopedSuppliers.companyId,destination)));
     if(!partner?.active||partner.deletedAt)throw new Error("Properties partner supplier unavailable");
-    const sourceStock=await sourceStockIds(tx,row,properties,createdStock);
+    const sourceStock=await sourceStockIds(tx,row.stock,properties,createdStock);
     const journals=historicalOtwJournalPlan({cost,erpClearingId:clearing.sourceId,propertiesClearingId:clearing.targetId,
       gitId:policy.destinationGitAccountId,propertiesSupplierId:policy.destinationSupplierId,
       purchaseId:policy.sourcePurchaseAccountId,receivableId:policy.sourceReceivableAccountId,
