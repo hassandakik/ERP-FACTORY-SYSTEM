@@ -1,3 +1,4 @@
+import { exactContainerToken } from "./phase2ReviewEvidence";
 /** Exact, read-only proof of the original periodic purchase. Not a posting plan. */
 type Money = string | null;
 type Line = {
@@ -6,9 +7,10 @@ type Line = {
   customerId: number | null; factorySupplierId: number | null;
   debitAmount: Money; creditAmount: Money; baseDebitAmount: Money; baseCreditAmount: Money;
   transactionCurrency: string | null;
+  narration?:string|null;
 };
 type Account = {id: number; companyId: number; code: string; active: boolean; deletedAt: Date | null};
-type Po = {id: number; companyId: number; supplierId: number; voucherId: number | null; currency: string;
+type Po = {id: number; companyId: number; containerId?:number; supplierId: number; voucherId: number | null; currency: string;
   freightPaidBy: string | null; freight: Money; freightOwnAccountId: number | null; freightParentAccountId: number | null;
   nativeLineCount: number | null; historicalExchangeRate: Money};
 type Evidence = {
@@ -18,7 +20,7 @@ type Evidence = {
   ledgerMasters: readonly Account[];
   voucherRows: readonly {id: number; companyId: number; voucherType: string; voucherNumber: string;
     optional: boolean; deletedAt: Date | null; reversalOfVoucherId: number | null; currency: string;
-    voucherDate: string; effectiveDate: string | null; totalAmount: Money}[];
+    voucherDate: string; effectiveDate: string | null; totalAmount: Money; description?:string|null}[];
   entries: readonly Line[];
   postingMarkers: readonly {companyId: number; sourceType: string; sourceId: string}[];
   parentMarkers: readonly {sourceId: string}[];
@@ -93,12 +95,13 @@ export function verifyLegacyPeriodicPurchase(
 type SubsidiaryEvidence = Omit<Evidence,"pos"|"ledgerMasters"|"parentMarkers"> & {
   pos: readonly {id:number;companyId:number;poNumber:string;voucherId:number|null}[];
   ledgerMasters: readonly (Account & {accountType:string})[];
+  physical?:readonly {id:number;companyId:number;containerNumber:string}[];
   settings: readonly {companyId:number;parentCreditAccountId:number|null}[];
   links: readonly {sourceCompanyId:number;destCompanyId:number;sourceLedgerAccountId:number;destLedgerAccountId:number;active:boolean}[];
   parentMarkers: readonly {companyId:number;sourceId:string;sourceType:string;voucherId:number;idempotencyKey:string}[];
 };
 type Phase2ParentCandidate={poId:number;companyId:number;status:string;originalParentCompanyId:number|null;parentVoucherId:number|null;parentReceivableAccountId:number|null;candidates:readonly {voucherId:number;receivableAccountId:number;recorded:boolean;containerEvidence:boolean}[]};
-export type HistoricalParentProof = {voucherId:number;receivableAccountId:number;evidence:string;localCorrectionVoucherIds?:number[]};
+export type HistoricalParentProof = {voucherId:number;receivableAccountId:number;evidence:string;localCorrectionVoucherIds?:number[];previousContainerNumber?:string};
 
 function originalVoucher(d: Evidence, id:number|null, companyId:number, kind:string, gross:bigint, asOf:string) {
   const candidates=d.voucherRows.filter(v=>v.id===id);
@@ -175,6 +178,44 @@ function verifyCorrectedSubsidiaryLocal(
   return {local,localCorrectionVoucherIds:[transfer.id,correction.id]};
 }
 
+function exactVoucherToken(d:SubsidiaryEvidence,v:Evidence["voucherRows"][number],token:string){
+  return exactContainerToken(v.description,token)||d.entries.some(e=>e.voucherId===v.id&&e.companyId===v.companyId&&exactContainerToken(e.narration,token));
+}
+function reviewedCurrentContainer(d:SubsidiaryEvidence,po:Po){
+  const current=d.physical?.find(c=>c.id===po.containerId&&c.companyId===po.companyId);
+  if(!current||!current.containerNumber.trim()||d.physical!.filter(c=>c.containerNumber.trim().toUpperCase()===current.containerNumber.trim().toUpperCase()).length!==1)
+    throw new Error("Unique original physical container required for reviewed correction");
+  return current;
+}
+/** Existing single reclassification: original child Dr Purchases / Cr supplier,
+ * then Dr that supplier / Cr the exact old parent account. No new correction.
+ */
+function verifySingleSubsidiaryTransfer(d:SubsidiaryEvidence,po:Po&{poNumber:string},gross:bigint,purchaseId:number,creditId:number,asOf:string,proof:HistoricalParentProof){
+  const current=reviewedCurrentContainer(d,po),ids=proof.localCorrectionVoucherIds??[];
+  if(po.freightPaidBy!=="supplier"||po.freightOwnAccountId||po.freightParentAccountId||ids.length!==1||
+    !Number.isSafeInteger(ids[0])||ids[0]<=0||ids[0]===po.voucherId||d.pos.some(p=>p.voucherId===ids[0])||
+    d.parentMarkers.some(m=>m.voucherId===ids[0])||proof.evidence.trim().length<8||proof.evidence.length>2000)
+    throw new Error("Reviewed single supplier-to-parent correction is invalid");
+  const local=originalVoucher(d,po.voucherId,po.companyId,"Purchase",gross,asOf);
+  const correction=originalVoucher(d,ids[0],po.companyId,"Journal",gross,asOf);
+  const date=(v:Evidence["voucherRows"][number])=>v.effectiveDate??v.voucherDate;
+  const identity=(v:Evidence["voucherRows"][number])=>exactVoucherToken(d,v,current.containerNumber)&&exactVoucherToken(d,v,po.poNumber);
+  if(date(correction)!==date(local)||!identity(local)||!identity(correction))throw new Error("Original PO and single correction identity or date differs");
+  const candidates=d.voucherRows.filter(v=>v.companyId===po.companyId&&v.voucherType==="Journal"&&v.currency==="USD"&&!v.optional&&!v.deletedAt&&!v.reversalOfVoucherId&&date(v)<=asOf&&identity(v)&&
+    !d.voucherRows.some(r=>r.reversalOfVoucherId===v.id&&!r.deletedAt&&!r.optional)&&
+    d.entries.some(e=>e.voucherId===v.id&&(e.supplierId===po.supplierId||e.ledgerAccountId===creditId)));
+  if(candidates.length!==1||candidates[0].id!==correction.id)throw new Error("Single local correction must be unique for original PO and container");
+  const exact=(v:number,debitAccount:number|null,debitSupplier:number|null,creditAccount:number|null,creditSupplier:number|null)=>{
+    const rows=d.entries.filter(e=>e.voucherId===v);
+    return rows.length===2&&rows.every(e=>e.companyId===po.companyId)&&
+      rows.some(e=>e.ledgerAccountId===debitAccount&&e.supplierId===debitSupplier&&signed(e)===gross)&&
+      rows.some(e=>e.ledgerAccountId===creditAccount&&e.supplierId===creditSupplier&&signed(e)===-gross);
+  };
+  if(!exact(local.id,purchaseId,null,null,po.supplierId)||!exact(correction.id,null,po.supplierId,creditId,null))
+    throw new Error("Single local correction does not exactly reclassify the original supplier liability");
+  return {local,localCorrectionVoucherIds:[correction.id]};
+}
+
 /** A subsidiary PO is not the source supplier's payable. Verify both original
  * journals separately, using recorded posting identity or an exact legacy
  * number with explicit reviewed IDs. Keep both legacy credit accounts intact.
@@ -201,8 +242,11 @@ export function verifyLegacySubsidiaryPurchase(
   if(purchase.length!==1||!childCreditId||childCreditId===purchase[0].id||
      !d.ledgerMasters.some(a=>a.companyId===po.companyId&&a.id===childCreditId&&a.active&&!a.deletedAt))
     throw new Error("Original child Purchases and parent-credit account mapping required");
-  const corrected=approved?.localCorrectionVoucherIds?.length?
-    verifyCorrectedSubsidiaryLocal(d,po,gross,purchase[0].id,childCreditId,asOf,approved):null;
+  const single=approved?.localCorrectionVoucherIds?.length===1;
+  if(approved?.previousContainerNumber!==undefined&&!single)throw new Error("Previous container number requires a reviewed single correction");
+  const corrected=single?
+    verifySingleSubsidiaryTransfer(d,po,gross,purchase[0].id,childCreditId,asOf,approved!):
+    approved?.localCorrectionVoucherIds?.length?verifyCorrectedSubsidiaryLocal(d,po,gross,purchase[0].id,childCreditId,asOf,approved):null;
   const local=corrected?.local??originalVoucher(d,po.voucherId,po.companyId,"Purchase",gross,asOf);
   if(d.pos.filter(p=>p.voucherId===local.id).length!==1)throw new Error("Shared original purchase voucher");
   const localLines=d.entries.filter(e=>e.voucherId===local.id);
@@ -237,6 +281,17 @@ export function verifyLegacySubsidiaryPurchase(
     if(d.parentMarkers.some(m=>m.voucherId===parentVoucherId))throw new Error("Parent journal belongs to another recorded PO");
   }
   const parent=originalVoucher(d,parentVoucherId,originalParentCompanyId,"Journal",gross,asOf);
+  if(single){
+    const current=reviewedCurrentContainer(d,po),previous=approved!.previousContainerNumber?.trim().toUpperCase();
+    if(approved!.previousContainerNumber!==undefined&&(!previous||!(/^[A-Z]{4}\d{7}$/.test(previous))||previous===current.containerNumber.trim().toUpperCase()||
+      d.physical!.some(c=>c.containerNumber.trim().toUpperCase()===previous)))throw new Error("Reviewed previous container number is invalid or belongs to another physical container");
+    // Do not infer renumbering, or override conflicting durable/Phase 2 evidence.
+    if(markers.length||samePoKey.length!==1||!matchesLegacyNumber(parent.voucherNumber,po.companyId,po.poNumber,false,true)||
+      numberCandidates.length!==1||numberCandidates[0].id!==parent.id||
+      (phase2Candidate?.candidates.some(c=>c.voucherId!==parent.id))||
+      !exactVoucherToken(d,parent,previous??current.containerNumber)||!exactVoucherToken(d,parent,po.poNumber))
+      throw new Error("Reviewed parent journal does not prove the original container and unique child PO");
+  }
   if((parent.effectiveDate??parent.voucherDate)!==(local.effectiveDate??local.voucherDate))
     throw new Error("Original parent and child accounting dates differ");
   const parentLines=d.entries.filter(e=>e.voucherId===parent.id);
@@ -255,6 +310,7 @@ export function verifyLegacySubsidiaryPurchase(
     (l.sourceCompanyId===po.companyId&&l.sourceLedgerAccountId===childCreditId&&l.destCompanyId===originalParentCompanyId&&l.destLedgerAccountId===receivableId)||
     (l.destCompanyId===po.companyId&&l.destLedgerAccountId===childCreditId&&l.sourceCompanyId===originalParentCompanyId&&l.sourceLedgerAccountId===receivableId);
   if(pairLinks.some(l=>!matchesPair(l)))throw new Error("Original credit account is linked to a different counterparty");
+  if(single&&!pairLinks.some(matchesPair))throw new Error("Verified linked credit pair required for reviewed single correction");
   let freight=0n,freightId:number|null=null;
   if(po.freightPaidBy==="parent"){
     freight=cents(po.freight);freightId=po.freightParentAccountId;
