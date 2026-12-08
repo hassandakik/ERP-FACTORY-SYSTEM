@@ -1,4 +1,5 @@
 // Extracted from ./usePurchaseOrderEditState.ts
+import { linkedLineAmount } from "@shared/linkedPurchaseOrderAmounts";
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useLocation, useRoute } from "wouter";
@@ -156,6 +157,7 @@ export function usePurchaseOrderEditData() {
       const lines=data.items.map(item=>{
         const old=original.get(item.id),link=item.id===undefined?undefined:links.get(item.id);
         if(!old||!link||item.stockItemId!==old.stockItemId||item.itemName!==old.itemName)throw new Error("Original linked article identities must stay unchanged");
+        if (linkedLineAmount(item.quantity, item.rate) === null) throw new Error("Enter positive quantities with at most three decimals and nonnegative USD rates with at most two decimals.");
         return {lineLinkId:link,quantity:item.quantity,rate:item.rate,itemName:old.itemName};
       });
       if(linked.originKind==="historical-po"&&(!adjustmentConfirmed||adjustmentReference.trim().length<5||adjustmentReason.trim().length<8))
