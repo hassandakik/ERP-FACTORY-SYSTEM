@@ -56,7 +56,7 @@ const reallocate = z
 // the session and the ids (z.coerce) themselves.
 const tradeParams = z.strictObject({ tradeId: stringParam });
 const invoiceParams = z.strictObject({ invoiceId: stringParam });
-const historicalEdit=edit.extend({supplierAdjustmentReference:z.string().trim().min(5).max(180),documentEvidence:z.string().trim().min(8).max(2000),confirmedNewSupplierAdjustment:z.literal(true)}).strict();
+const historicalEdit=edit.extend({lines:z.array(z.strictObject({lineLinkId:positive,quantity:z.string().min(1).max(40),rate:z.string().min(1).max(40),itemName:z.string().min(1).max(300).refine(v=>v.trim().length>0)})).min(1).max(3000),supplierAdjustmentReference:z.string().trim().min(5).max(180),documentEvidence:z.string().trim().min(8).max(2000),confirmedNewSupplierAdjustment:z.literal(true)}).strict();
 const editBody=z.union([historicalEdit,edit]);
 const editTradeInput = { params: tradeParams, query: emptyQuery, body: editBody } satisfies RequestSchemas;
 const previewChargeInput = { query: emptyQuery, body: preview } satisfies RequestSchemas;
