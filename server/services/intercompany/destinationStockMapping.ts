@@ -7,6 +7,7 @@
  * The caller inserts all creations in its existing import transaction.
  */
 import { stockMatchingMessages as messages } from "./stockMatchingMessages";
+import type { KinshasaHistoricalStockProof } from "./kinshasaHistoricalStockProof";
 
 export type StockIdentity = {
   id: number;
@@ -111,6 +112,7 @@ export function planDestinationStockMapping(input: {
   aliases: readonly StockAliasIdentity[];
   allowedDestinationIds: readonly number[];
   kinshasaEurogulfStockGroupId?: number;
+  historicalStockProofs?: ReadonlyMap<number, KinshasaHistoricalStockProof | null>;
 }): DestinationStockMappingPlan {
   const { sourceCompanyId, lines, items, aliases, allowedDestinationIds } = input;
   const allowed = new Set(allowedDestinationIds);
@@ -179,7 +181,31 @@ export function planDestinationStockMapping(input: {
     const productName = (name: string) =>
       normName(trustedDestination ? name.replace(/^\s*(?:3AP|EG)[\s_.-]+/i, "") : name);
 
-    const sourceByCode = byItemCode(sourceCompanyId, line.barcode, label);
+    const proof = trustedDestination ? input.historicalStockProofs?.get(trustedDestination.id) : undefined;
+    let scopedSource: StockIdentity | null = null;
+    if (proof !== undefined && trustedDestination) {
+      const candidate = proof ? itemsById.get(proof.propertiesStockItemId) : undefined;
+      if (
+        !proof ||
+        !candidate ||
+        proof.propertiesCompanyId !== sourceCompanyId ||
+        candidate.companyId !== sourceCompanyId ||
+        proof.erpCompanyId !== trustedDestination.companyId ||
+        proof.erpStockItemId !== trustedDestination.id ||
+        proof.storageCode !== "IC-HIST-" + trustedDestination.companyId + "-" + trustedDestination.id ||
+        candidate.code !== proof.storageCode ||
+        normCode(proof.original.code) !== normCode(trustedDestination.code) ||
+        ![proof.original.code, ...proof.original.aliases].some((code) => normCode(code) === normCode(line.barcode)) ||
+        proof.original.groupId !== trustedDestination.stockGroupId ||
+        normName(proof.original.name) !== normName(trustedDestination.name) ||
+        normName(proof.original.name) !== normName(candidate.name) ||
+        normUnit(proof.original.uom) !== normUnit(trustedDestination.uom) ||
+        normUnit(proof.original.uom) !== normUnit(candidate.uom)
+      )
+        throw new StockMappingError(label + ": " + messages.destinationMismatch);
+      scopedSource = requireUsable(candidate, label);
+    }
+    const sourceByCode = scopedSource ?? byItemCode(sourceCompanyId, line.barcode, label);
     const namedSource = sourceByCode ? null : byItemName(sourceCompanyId, line.itemName, label);
     let source = sourceByCode ?? (namedSource && namedSource.id > 0 ? namedSource : null);
     if (!source && trustedDestination) {
