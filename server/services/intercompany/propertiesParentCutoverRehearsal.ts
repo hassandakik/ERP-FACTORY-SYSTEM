@@ -8,7 +8,7 @@ import { buildPropertiesCutoverWorkpaper } from "./propertiesCutoverWorkpaper";
 import { capturePropertiesConsolidationTx, runPinnedPropertiesRehearsal } from "./propertiesCutoverPinnedReports";
 import { assertPropertiesCutoverConsolidation } from "./propertiesCutoverConsolidation";
 import { auditDigest, exactAmount } from "./cutoverAuditCore";
-import { cutoverWriterIsRehearsal } from "./propertiesTestCutoverAuthority";
+import { cutoverWriterIsRehearsal, isProductionCutoverWriter } from "./propertiesTestCutoverAuthority";
 import { collectCutoverCompanyControls } from "./collectCutoverCompanyControls";
 import { assertHistoricalOtwControls } from "./historicalOtwPostChecks";
 import { assertOriginalVoucherEvidence } from "./assertOriginalVoucherEvidence";
@@ -177,7 +177,7 @@ export async function applyPropertiesParentCutoverRehearsalTx(tx:DbTransaction,b
   await assertOriginalVoucherEvidence(tx,baseline,allCompanyIds);
   await assertTransactionCompanyScope(tx,properties);
   await tx.insert(intercompanyAuditEvents).values({
-    eventKey:"properties-parent-cutover:v1:"+former,eventType:rehearsalOnly?"properties-parent-cutover-rehearsal":"properties-parent-cutover-test-committed",
+    eventKey:"properties-parent-cutover:v1:"+former,eventType:rehearsalOnly?"properties-parent-cutover-rehearsal":isProductionCutoverWriter(tx)?"properties-parent-cutover-production-committed":"properties-parent-cutover-test-committed",
     sourceCompanyId:properties,actorUserId:actor.userId,sourceReference:String(former),
     payload:{planDigest:plan.digest,baselineDigest:baseline.digest,otwPlanDigest:otw.planDigest,topology:topology.changes,reportingPairs:registeredReportingPairs,reportingWorkpaper,
       pairs,archivedPoCount:unconvertedHistory.length,archivedVoucherCount:archived.length,openingBalancesEdited:false,rehearsalOnly}
@@ -232,6 +232,7 @@ export type ProvisionedCutoverInput = AuditInput & {
  */
 export async function applyPropertiesCutoverWithProvisioningTx(tx: DbTransaction, input: ProvisionedCutoverInput, ids: number[]) {
   cutoverWriterIsRehearsal(tx, input);
+  const strictReportScope = isProductionCutoverWriter(tx);
   await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${"properties-supplier-centralization:"+input.erpCompanyId}))`);
   await tx.execute(sql`SELECT pg_advisory_xact_lock(741235,${input.propertiesCompanyId})`);
   await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext('properties-parent-cutover'))`);
@@ -259,7 +260,7 @@ export async function applyPropertiesCutoverWithProvisioningTx(tx: DbTransaction
       throw new Error("Reviewed test container count or landed total changed");
   }
   const reportCompanyIds=[input.propertiesCompanyId,...parentBefore.data.topology.enrolledCompanyIds].sort((a,b)=>a-b);
-  const reportBefore=await capturePropertiesConsolidationTx(tx,input.propertiesCompanyId,reportCompanyIds,input.asOf);
+  const reportBefore=await capturePropertiesConsolidationTx(tx,input.propertiesCompanyId,reportCompanyIds,input.asOf,strictReportScope);
   const setup=await applyPropertiesTradingSetupRehearsalTx(tx,original,parentBefore.data.topology.enrolledCompanyIds,input.expectedProvisioningDigest,input.provisioningEvidence,input);
   await assertTransactionCompanyScope(tx,input.propertiesCompanyId);
   const provisioned=await loadPropertiesCutoverBaselineTx(tx,input,ids);
@@ -288,7 +289,7 @@ export async function applyPropertiesCutoverWithProvisioningTx(tx: DbTransaction
   // Run deferred constraints before reporting success; rolling back
   // without this could hide an error that would occur at real commit.
   await tx.execute(sql.raw("SET CONSTRAINTS ALL IMMEDIATE"));
-  const reportAfter=await capturePropertiesConsolidationTx(tx,input.propertiesCompanyId,reportCompanyIds,input.asOf);
+  const reportAfter=await capturePropertiesConsolidationTx(tx,input.propertiesCompanyId,reportCompanyIds,input.asOf,strictReportScope);
   const independentConsolidation=assertPropertiesCutoverConsolidation(reportBefore,reportAfter,cutover.reportingWorkpaper,reportCompanyIds);
   if (input.expectedOriginalOtwDigest !== undefined &&
       (cutover.convertedContainers !== input.expectedContainerCount || cutover.otwSummary.landedTotal !== input.expectedLandedTotal)) {

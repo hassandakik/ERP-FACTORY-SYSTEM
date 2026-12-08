@@ -1,3 +1,5 @@
+import { commitPropertiesProductionOtwCutover, readPropertiesProductionCutoverStatus, productionOtwRequestDigest, productionOtwScopeDigest } from "../../services/intercompany/propertiesProductionCutoverExecution";
+import { PRODUCTION_OTW_CONFIRMATION } from "../../services/intercompany/propertiesProductionCutoverApproval";
 import { once } from "node:events";
 import type { Express, Request, Response } from "express";
 import { z } from "zod";
@@ -97,6 +99,18 @@ const testCommitInput = {
     confirmation:z.literal(TEST_CUTOVER_CONFIRMATION),
     backupReference:z.string().trim().min(8).max(2000),
   })]),
+} satisfies RequestSchemas;
+
+const productionCommitInput = {
+  query: emptyQuery,
+  body: testCommitInput.body.options[1]
+    .omit({ confirmation: true, backupReference: true, expectedContainerCount: true, expectedLandedTotal: true })
+    .extend({ approvalId: z.string().uuid(), confirmation: z.literal(PRODUCTION_OTW_CONFIRMATION) }).strict(),
+} satisfies RequestSchemas;
+
+const productionDigestInput = {
+  query: emptyQuery,
+  body: productionCommitInput.body.omit({ approvalId: true, confirmation: true }).strict(),
 } satisfies RequestSchemas;
 
 function actor(req: Request) {
@@ -230,6 +244,36 @@ export function registerPropertiesCutoverAuditRoutes(app: Express) {
       return await runAuditRequest(res, async (signal) => sendAuditResult(res,
         "otw" in input?await previewQuickPropertiesCutover({...verifiedActor,...input}):await previewHistoricalOtwConversion({...verifiedActor,...input}),signal));
     }catch(error){return sendError(res,error);}
+  });
+  app.get("/api/intercompany-container-trading/production-cutover-status", requireAuth, requireRole("Developer"), async (req,res)=>{
+    try {
+      const query=z.strictObject({erpCompanyId:z.string().regex(/^\d+$/).transform(Number).pipe(id),asOf:date}).parse(req.query);
+      res.set("Cache-Control","no-store");
+      return res.json(await readPropertiesProductionCutoverStatus({...actor(req),...query}));
+    } catch(error) { return sendError(res,error); }
+  });
+  app.post("/api/intercompany-container-trading/production-cutover-review-export", requireAuth, requireRole("Developer"), validateRequest(productionDigestInput), async (req,res)=>{
+    try {
+      const body = productionDigestInput.body.parse(req.body);
+      const context = actor(req);
+      const reviewed = {...context, ...body};
+      // Read-only normalization for the offline independent signer. This is
+      // not proof of backup, approval, or freshness; the write recomputes it.
+      res.set("Cache-Control","no-store");
+      return res.json({ ...context, asOf: body.asOf, reviewedBody: body,
+        requestDigest: productionOtwRequestDigest(reviewed), scopeDigest: productionOtwScopeDigest(reviewed),
+        generatedAt: new Date().toISOString(), productionAuthorizationGranted: false });
+    } catch(error) { return sendError(res,error); }
+  });
+  app.post("/api/intercompany-container-trading/production-cutover-commit", requireAuth, requireRole("Developer"), validateRequest(productionCommitInput), async (req,res)=>{
+    try {
+      const body = productionCommitInput.body.parse(req.body);
+      return await runAuditRequest(res, async () => {
+        const result = await commitPropertiesProductionOtwCutover({...actor(req), ...body});
+        res.set("Cache-Control","no-store");
+        return res.json(result);
+      });
+    } catch(error) { return sendError(res,error); }
   });
   app.get("/api/intercompany-container-trading/test-cutover-status", requireAuth, requireRole("Developer"), async (req,res)=>{
     try {

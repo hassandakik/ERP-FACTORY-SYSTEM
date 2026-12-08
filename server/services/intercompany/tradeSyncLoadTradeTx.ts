@@ -1,6 +1,6 @@
 import { hasCommittedHistoricalLifecycleAuthority } from "./committedHistoricalLifecycleAuthority";
 // Extracted from ./tradeSync.ts to keep that module under the source-size cap.
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, getTableColumns, inArray, sql } from "drizzle-orm";
 import {
   containers,
   intercompanyAuditEvents,
@@ -70,7 +70,7 @@ type SourcePo = { po: Po; lines: (typeof poLineItems.$inferSelect)[] };
 
 export type TradeData = {
   trade: Trade;
-  physical: typeof containers.$inferSelect;
+  physical: typeof containers.$inferSelect & { deletedAt?: string | null };
   policy: typeof intercompanyRelationshipPolicies.$inferSelect;
   source: SourcePo[];
   destination: SourcePo;
@@ -144,7 +144,7 @@ export async function loadTradeTx(tx: DbTransaction, tradeId: number, lock = tru
   const [trade] = lock ? await query.for("update") : await query;
   if (!trade || trade.state !== "active" || !trade.destinationPoId) rejectEdit("Trade is not active");
   const [[physical], [policy], sourceLinks, [dest], links, [imported], [received]] = await Promise.all([
-    tx.select().from(containers).where(eq(containers.id, trade.physicalContainerId)),
+    tx.select({ ...getTableColumns(containers), deletedAt: sql<string | null>`to_jsonb(${containers})->>'deleted_at'` }).from(containers).where(eq(containers.id, trade.physicalContainerId)),
     tx
       .select()
       .from(intercompanyRelationshipPolicies)

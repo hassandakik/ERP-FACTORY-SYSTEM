@@ -28,13 +28,16 @@ export type {
   GroupNetPositionSnapshot,
 } from "./runWithGroupCompanyScope";
 
+export type GroupPositionMemberScope = typeof runWithGroupCompanyScope;
+
 async function assertHistoricalCurrencyReady(
   companies: CompanyRecord[],
   asOfDate: string,
-  allowedCompanyIds?: ReadonlySet<number>
+  allowedCompanyIds?: ReadonlySet<number>,
+  withMemberScope?: GroupPositionMemberScope
 ): Promise<void> {
-  await mapWithConcurrency(companies, 2, async (company) => {
-    const readiness = await runWithGroupCompanyScope(company.id, allowedCompanyIds, () =>
+  await mapWithConcurrency(companies, withMemberScope ? 1 : 2, async (company) => {
+    const readiness = await (withMemberScope ?? runWithGroupCompanyScope)(company.id, allowedCompanyIds, () =>
       getHistoricalCurrencyReadiness(company.id, asOfDate)
     );
     if (!readiness.ready) {
@@ -46,7 +49,8 @@ async function assertHistoricalCurrencyReady(
 export async function calculateGroupNetPosition(
   asOfDate: string,
   allowedCompanyIds?: ReadonlySet<number>,
-  useCurrentSnapshot = false
+  useCurrentSnapshot = false,
+  withMemberScope?: GroupPositionMemberScope
 ): Promise<GroupNetPositionSnapshot> {
   const allCompanies = await storage.getAllCompanies();
   const companies = allCompanies
@@ -54,14 +58,14 @@ export async function calculateGroupNetPosition(
     .filter((company) => allowedCompanyIds === undefined || allowedCompanyIds.has(company.id))
     .sort((a, b) => a.name.localeCompare(b.name));
 
-  await assertHistoricalCurrencyReady(companies, asOfDate, allowedCompanyIds);
+  await assertHistoricalCurrencyReady(companies, asOfDate, allowedCompanyIds, withMemberScope);
 
   // Each ERP net-position calculation already runs several DB reads in parallel.
   // Running multiple companies concurrently can exceed the production pool and
   // create queue pressure. Serialize company snapshots; the group-level cache
   // keeps normal navigation fast while explicit Refresh still gets fresh data.
   const companyPositions = await mapWithConcurrency(companies, 1, async (company) => {
-    const { snapshot, intercompanyAccounts } = await runWithGroupCompanyScope(
+    const { snapshot, intercompanyAccounts } = await (withMemberScope ?? runWithGroupCompanyScope)(
       company.id,
       allowedCompanyIds,
       async () => {

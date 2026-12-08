@@ -29,8 +29,15 @@ export async function captureProtectedContainerHistory(
   tx: DbTransaction, companyIds: readonly number[], selectedOtwIds: readonly number[]
 ): Promise<ProtectedHistory[]> {
   const selected = sql.join(validatedIds(selectedOtwIds).map(id => sql`${id}`), sql`, `);
-  const fingerprint = (alias: string) => {
-    const row = sql.identifier(alias);
+  const rowIdentifiers = {
+    c: sql.identifier("c"),
+    p: sql.identifier("p"),
+    l: sql.identifier("l"),
+    o: sql.identifier("o"),
+    s: sql.identifier("s"),
+  };
+  const fingerprint = (alias: keyof typeof rowIdentifiers) => {
+    const row = rowIdentifiers[alias];
     return sql`jsonb_build_object('count', count(*)::int, 'digest',
       encode(sha256(convert_to(coalesce(string_agg(
         encode(sha256(convert_to(to_jsonb(${row})::text, 'UTF8')), 'hex'),

@@ -13,11 +13,11 @@ import {
   poLineItems,
   stockGrades,
   stockCategories,
-  suppliers,
   intercompanyTrades,
   intercompanyDestinationReceipts,
   intercompanyImportBatchContainers,intercompanyImportBatches,
 } from "@shared/schema";
+import { companyScopedSuppliers } from "@shared/schema/supplierCompanyScope";
 import { eq, and, or, sql } from "drizzle-orm";
 import { hasIntercompanyTradesTable } from "../../lib/intercompanyTradeAvailability";
 import { containerDetailVisibilityCondition } from "../../lib/containerDetailVisibilityCondition";
@@ -69,7 +69,7 @@ export function registerContainerCrudRoutes(app: Express) {
           rate: poLineItems.rate,
           containerNumber: containers.containerNumber,
           supplierId: purchaseOrders.supplierId,
-          supplierName: sql<string>`COALESCE(${suppliers.legalName}, 'Unknown')`,
+          supplierName: sql<string>`COALESCE(${companyScopedSuppliers.legalName}, 'Unknown')`,
           importDate: containers.importDate,
           gradeId: stockItems.gradeId,
           gradeName: stockGrades.name,
@@ -82,7 +82,7 @@ export function registerContainerCrudRoutes(app: Express) {
         .leftJoin(stockItems, and(eq(stockItems.id, poLineItems.stockItemId),eq(stockItems.companyId,companyId)))
         .leftJoin(stockGrades, eq(stockGrades.id, stockItems.gradeId))
         .leftJoin(stockCategories, eq(stockCategories.id, stockItems.categoryId))
-        .leftJoin(suppliers, and(eq(suppliers.id,purchaseOrders.supplierId),eq(suppliers.companyId,companyId)))
+        .leftJoin(companyScopedSuppliers, and(eq(companyScopedSuppliers.id,purchaseOrders.supplierId),eq(companyScopedSuppliers.companyId,companyId)))
         .where(and(visibility,eq(purchaseOrders.companyId,companyId),eq(containers.status,"OTW"),unreceived));
 
       res.json(rows);

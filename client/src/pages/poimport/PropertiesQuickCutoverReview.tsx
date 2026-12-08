@@ -73,7 +73,8 @@ export function PropertiesQuickCutoverReview(props:Props){
   const [extra,setExtra]=useState<string[]>([]);
   const [error,setError]=useState("");
   const [saveWarning,setSaveWarning]=useState(false);
-  useEffect(()=>{try{sessionStorage.setItem(storageKey(props),JSON.stringify(draft));setSaveWarning(false);}catch{setSaveWarning(true);}},[draft,props.companyId,props.erpCompanyId]);
+  const draftStorageKey=storageKey(props);
+  useEffect(()=>{try{sessionStorage.setItem(draftStorageKey,JSON.stringify(draft));setSaveWarning(false);}catch{setSaveWarning(true);}},[draft,draftStorageKey]);
   const invalidate=()=>{setResult(null);setAttested(false);setError("");};
   const edit=(patch:Partial<Draft>)=>{invalidate();setDraft(old=>({...old,...patch}));};
   const data=baseline?.data;
@@ -153,7 +154,15 @@ export function PropertiesQuickCutoverReview(props:Props){
       return {preview:v,otw:{baselineDigest:baseline.digest,digest:v.otwDigest,request:otwRequest,fullGroup:true,containerIds,
         landedTotal:reviewedTestLandedTotal(confirmations.map(c=>c.cost))},
         parent:{baselineDigest:baseline.digest,digest:v.parentDigest,provisioningDigest:v.provisioningDigest,request:parentRequest,containerIds:v.containerIds}};
-    },onMutate:()=>{setResult(null);setError("");},onSuccess:setResult,onError:(e:Error)=>setError(e.message),
+    },onMutate:()=>{setResult(null);setError("");},onSuccess:setResult,onError:(e:Error & {status?:number;code?:string})=>{
+      if(e.status===409&&e.code==="PROPERTIES_CUTOVER_BASELINE_STALE"){
+        setBaseline(null);
+        setAttested(false);
+        setError(e.message+" Your entered notes and exceptions are still in the draft. Capture fresh evidence and re-attest before verifying again.");
+      }else{
+        setError(e.status===409?(e.code?e.code+": ":"Review conflict: ")+e.message:e.message);
+      }
+    },
   });
   const busy=capture.isPending||preview.isPending;
   const v=result?.preview;

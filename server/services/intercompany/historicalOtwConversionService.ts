@@ -80,8 +80,10 @@ const parentProvisioningOnly=/^\d+:(verified-properties-partner-policy-required|
  * Client approval is explicit; no generated journal/ledger or posting occurs. */
 type QuickReviewInput=AuditInput&{otw:HistoricalOtwRequest;parent:ParentCutoverRequest;reviewEvidence:string};
 export function prepareQuickPropertiesCutoverPlans(baseline:CutoverBaseline,input:QuickReviewInput,prior:readonly number[],converted:readonly number[]){
-    if(input.otw.baselineDigest!==baseline.digest||input.parent.baselineDigest!==baseline.digest||input.otw.fullGroup!==true)
-      throw new TradingImportError(409,"Accounting evidence changed. Capture a fresh baseline and review again.");
+    if(input.otw.fullGroup!==true)
+      throw new TradingImportError(400,"Compact cutover verification requires the complete OTW group.","PROPERTIES_CUTOVER_FULL_GROUP_REQUIRED");
+    if(input.otw.baselineDigest!==baseline.digest||input.parent.baselineDigest!==baseline.digest)
+      throw new TradingImportError(409,"Accounting evidence changed. Capture a fresh baseline and review again.","PROPERTIES_CUTOVER_BASELINE_STALE");
     const evidence=input.reviewEvidence.trim();
     if(evidence.length<8||evidence.length>1000)throw new TradingImportError(400,"Document and approve the complete review first");
     const review=baseline.data.phase2Review;

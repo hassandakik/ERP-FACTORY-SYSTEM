@@ -1,9 +1,10 @@
-import { historicalStockMetadata, normalizeStockIdentity as norm, type HistoricalGroup, type HistoricalStockMetadata } from "./historicalOtwStockMetadata";
+import { hasHistoricalControlCharacter, historicalStockMetadata, normalizeStockIdentity as norm, type HistoricalCategory, type HistoricalGroup, type HistoricalStockMetadata } from "./historicalOtwStockMetadata";
 
-type Stock={id:number;companyId:number;code:string;name:string;uom:string;active:boolean;deletedAt:Date|null;stockGroupId?:number|null};
+type Stock={id:number;companyId:number;code:string;name:string;uom:string;active:boolean;deletedAt:Date|null;stockGroupId?:number|null;categoryId?:number|null};
 type Documents={
   stockCatalog:readonly Stock[];
   stockGroups?:readonly HistoricalGroup[];
+  stockCategories?:readonly HistoricalCategory[];
   stockAliases:readonly {companyId:number;stockItemId:number;aliasCode:string}[];
   lines:readonly {line:{id:number;poId:number;stockItemId:number;itemName:string}}[];
 };
@@ -12,6 +13,15 @@ export type HistoricalStockOverride =
   | {sourceStockItemId:number;action:"create";code:string;name:string;evidence:string};
 
 export type HistoricalStockAssignment = HistoricalStockMetadata & {
+  scopedIdentity?: {
+    code: string;
+    name: string;
+    uom: string;
+    aliases: string[];
+    group: HistoricalStockMetadata["group"];
+    groupId: number | null;
+    categoryId: number | null;
+  };
   originalPoLineId: number;
   erpStockItemId: number;
   erpCompanyId: number;
@@ -29,7 +39,7 @@ const valid=(s:Stock)=>s.active&&!s.deletedAt&&Boolean(s.code.trim()&&s.name.tri
 
 /** Original destination IDs are authoritative. Only an exact code/alias + name/unit
  * match may reuse a Properties item. No matching solely by product description. */
-export function historicalStockAssignments(d:Documents,poId:number,erpId:number,propertiesId:number,overrides:ReadonlyMap<number,HistoricalStockOverride>=new Map()):HistoricalStockAssignment[]{
+export function historicalStockAssignments(d:Documents,poId:number,erpId:number,propertiesId:number,overrides:ReadonlyMap<number,HistoricalStockOverride>=new Map(),preserveDistinctCodes=false):HistoricalStockAssignment[]{
   const lines=d.lines.filter(row=>row.line.poId===poId);
   if(!lines.length||lines.length>3000)throw new Error("Original PO lines missing or too numerous");
   const byId=new Map(d.stockCatalog.map(s=>[s.id,s]));
@@ -56,7 +66,7 @@ export function historicalStockAssignments(d:Documents,poId:number,erpId:number,
       }
       const code=old.code,name=override.name.trim();
       if(override.code!==code)throw new Error("New Properties article must keep its original stock code: "+code);
-      if(!code||code.length>50||!name||name.length>500||/[\u0000-\u001f\u007f]/.test(code+name))
+      if(!code||code.length>50||!name||name.length>500||hasHistoricalControlCharacter(code+name))
         throw new Error("Invalid reviewed new Properties article identity");
       if(properties.some(s=>norm(s.code)===norm(code))||d.stockAliases.some(a=>a.companyId===propertiesId&&norm(a.aliasCode)===norm(code)))
         throw new Error("Reviewed new code or alias is already present in Properties");
@@ -77,7 +87,7 @@ export function historicalStockAssignments(d:Documents,poId:number,erpId:number,
     }else{
       // Same-name different-code products may be distinct, but do not create a
       // duplicate until the owner has reviewed the identity.
-      if(properties.some(s=>norm(s.name)===norm(old.name)))throw new Error("Existing same-name Properties stock requires explicit code mapping: "+old.code);
+      if(!preserveDistinctCodes&&properties.some(s=>norm(s.name)===norm(old.name)))throw new Error("Existing same-name Properties stock requires explicit code mapping: "+old.code);
       const previous=createdCodes.get(code);
       if(previous!==undefined&&previous!==old.id)throw new Error("Ambiguous ERP stock code");
       createdCodes.set(code,old.id);
@@ -92,7 +102,10 @@ export function historicalStockAssignments(d:Documents,poId:number,erpId:number,
  * checked across all selected rows. Return the affected original item IDs,
  * never resolve conflicting codes by name or whichever row happens to be first.
  */
-export function groupHistoricalStockConflicts(assignments: readonly HistoricalStockAssignment[]): number[] {
+export function groupHistoricalStockConflicts(
+  assignments: readonly HistoricalStockAssignment[],
+  preserveDistinctCodes = false
+): number[] {
   const groups = new Map<string, HistoricalStockAssignment[]>();
   const names = new Map<string, HistoricalStockAssignment[]>();
   const targetGroups = new Map<number, HistoricalStockAssignment[]>();
@@ -114,7 +127,7 @@ export function groupHistoricalStockConflicts(assignments: readonly HistoricalSt
   const held = new Set<number>();
   const hold = (items: HistoricalStockAssignment[]) => items.forEach(a => held.add(a.erpStockItemId));
   for (const group of groups.values()) {
-    const identities = new Set(group.map(a => JSON.stringify([norm(a.name), norm(a.uom), a.propertiesStockItemId])));
+    const identities = new Set(group.map(a => JSON.stringify([norm(a.name), norm(a.uom), a.propertiesStockItemId, a.category ? norm(a.category) : null])));
     const byCompany = new Map<number, Set<number>>();
     for (const item of group) {
       const ids = byCompany.get(item.erpCompanyId) ?? new Set<number>();
@@ -123,9 +136,11 @@ export function groupHistoricalStockConflicts(assignments: readonly HistoricalSt
     }
     if (identities.size !== 1 || [...byCompany.values()].some(ids => ids.size !== 1) && group.some(a=>!a.reviewedMappingEvidence)) hold(group);
   }
-  for (const group of names.values()) {
-    const codes = new Set(group.map(a => norm(a.code)));
-    if (codes.size > 1 && group.some(a=>!a.reviewedMappingEvidence)) hold(group);
+  if (!preserveDistinctCodes) {
+    for (const group of names.values()) {
+      const codes = new Set(group.map(a => norm(a.code)));
+      if (codes.size > 1 && group.some(a=>!a.reviewedMappingEvidence)) hold(group);
+    }
   }
   for (const group of targetGroups.values()) {
     if (new Set(group.map(a => norm(a.code))).size > 1) hold(group);
@@ -142,6 +157,7 @@ function addHistoricalMetadataConflicts(
 ) {
   const claims = new Map<string, HistoricalStockAssignment[]>();
   const groups = new Map<string, HistoricalStockAssignment[]>();
+  const categories = new Map<string, HistoricalStockAssignment[]>();
   const add = (map: typeof claims, code: string, item: HistoricalStockAssignment) => {
     const key = norm(code);
     const rows = map.get(key) ?? [];
@@ -151,13 +167,17 @@ function addHistoricalMetadataConflicts(
   for (const item of assignments) {
     for (const code of [item.code, ...item.aliases]) add(claims, code, item);
     if (item.group) add(groups, item.group.code, item);
+    if (item.category) add(categories, item.category, item);
   }
   for (const rows of claims.values()) {
-    const identities = rows.map((a) => JSON.stringify([a.propertiesStockItemId, norm(a.code), norm(a.name), norm(a.uom)]));
+    const identities = rows.map((a) => JSON.stringify([a.propertiesStockItemId, norm(a.code), norm(a.name), norm(a.uom), a.category ? norm(a.category) : null]));
     const stockGroups = rows.flatMap((a) => a.group ? [norm(a.group.code)] : []);
     if (new Set(identities).size > 1 || new Set(stockGroups).size > 1) hold(rows);
   }
   for (const rows of groups.values()) {
     if (new Set(rows.map((a) => norm(a.group!.name))).size > 1) hold(rows);
+  }
+  for (const rows of categories.values()) {
+    if (new Set(rows.map((a) => a.category)).size > 1) hold(rows);
   }
 }

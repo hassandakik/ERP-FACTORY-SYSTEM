@@ -1,6 +1,7 @@
 import { auditDigest, exactAmount, validCutoverDate } from "./cutoverAuditCore";
 import { prepareSupplierTransferPlan,type CutoverBaseline,type SupplierTransferRequest } from "./supplierTransferPlan";
 import { historicalStockAssignments,groupHistoricalStockConflicts,type HistoricalStockAssignment,type HistoricalStockOverride } from "./historicalOtwStockMapping";
+import { planScopedHistoricalStock } from "./planScopedHistoricalStock";
 import { verifyOriginalOtwCapitalization } from "./historicalOtwCapitalization";
 import { verifyLegacyPeriodicPurchase,verifyLegacySubsidiaryPurchase,type HistoricalParentProof } from "./historicalPeriodicPurchaseEvidence";
 import { lineTotal } from "./tradeRevisionMath";
@@ -76,13 +77,16 @@ export function prepareHistoricalOtwPlan(baseline:CutoverBaseline,request:Histor
   const priorNumbers=request.confirmations.flatMap(c=>c.parentProof?.previousContainerNumber===undefined?[]:[c.parentProof.previousContainerNumber.trim().toUpperCase()]);
   if(new Set(priorNumbers).size!==priorNumbers.length)throw new Error("A reviewed previous container number cannot be shared across selected POs");
   if(confirmations.size!==request.confirmations.length||request.confirmations.some(c=>!ids.includes(c.containerId)))throw new Error("Cost evidence must identify a selected container once");
-  let stockOverrides=new Map<number,HistoricalStockOverride>();
+  const stockOverrides=new Map<number,HistoricalStockOverride>();
   for(const override of request.stockMappings??[]){
     if(stockOverrides.has(override.sourceStockItemId)||!Number.isSafeInteger(override.sourceStockItemId)||override.sourceStockItemId<=0)
       throw new Error("Unknown or repeated reviewed article mapping");
     stockOverrides.set(override.sourceStockItemId,override);
   }
   if(stockOverrides.size>3000)throw new Error("Too many reviewed article mappings");
+  // Preserving distinct originals does not equate a display name with an article identity.
+  // Primary codes and aliases still share the same unambiguous Properties namespace.
+  const preserveDistinctCodes=request.stockIdentityMode==="preserve-original-identities";
   const selectedPoIds=new Set(d.pos.filter(po=>ids.includes(po.containerId)).map(po=>po.id));
   const selectedStockIds=new Set(d.lines.filter(r=>selectedPoIds.has(r.line.poId)).map(r=>r.line.stockItemId));
   if([...stockOverrides.keys()].some(id=>!selectedStockIds.has(id)))throw new Error("Reviewed article mapping is outside selected PO lines");
@@ -176,14 +180,18 @@ export function prepareHistoricalOtwPlan(baseline:CutoverBaseline,request:Histor
           else reasons.push("original-accounting-basis-unresolved");
         }
       }catch(error){reasons.push(error instanceof Error?error.message:"Cost evidence unresolved");}
-      try{stock=historicalStockAssignments(d,po.id,destination,properties,stockOverrides);}catch(error){reasons.push(error instanceof Error?error.message:"Stock mapping unresolved");}
+      try{stock=historicalStockAssignments(d,po.id,destination,properties,stockOverrides,preserveDistinctCodes);}catch(error){reasons.push(error instanceof Error?error.message:"Stock mapping unresolved");}
     }
     return {containerId,destinationCompanyId:destination,containerNumber:c?.containerNumber??null,originalPoIds:pos.map(p=>p.id),originalSupplierId:po?.supplierId??null,
       originalPoNumber:po?.poNumber??null,sourcePoNumber:po?(sourceNumbers.get(po.id)??po.poNumber):null,policyId:policy?.id??null,policyVersion:policy?.version??null,cost,capitalization,periodicEvidence,stock,
       parentProofProposal,confirmation:confirmation?{...confirmation,evidence:confirmation.evidence.trim()}:null,heldReasons:[...new Set(reasons)].sort()};
   });
   // Check the entire selected set before creating any new source article or PO.
-  const stockConflicts=new Set(groupHistoricalStockConflicts(rows.flatMap(row=>row.stock)));
+  if(preserveDistinctCodes){
+    const scoped=planScopedHistoricalStock(d,properties,rows.flatMap(row=>row.stock));
+    for(const row of rows)row.stock=row.stock.map(a=>scoped.get(a.originalPoLineId)??a);
+  }
+  const stockConflicts=new Set(groupHistoricalStockConflicts(rows.flatMap(row=>row.stock),preserveDistinctCodes));
   const correctionCounts=new Map<number,number>();
   for(const row of rows)if(row.periodicEvidence?.mode==="legacy-subsidiary-periodic")for(const id of row.periodicEvidence.localCorrectionVoucherIds)correctionCounts.set(id,(correctionCounts.get(id)??0)+1);
   const numberCounts=new Map<string,number>();
@@ -224,7 +232,7 @@ export function prepareHistoricalOtwPlan(baseline:CutoverBaseline,request:Histor
   const groupBridgeProjection=groupHeldReasons.length||!supplierIdsToTransfer.length?null:projectHistoricalGroupBridge(erp,
     supplierPlan.data.rows.filter(r=>supplierIdsToTransfer.includes(r.sourceSupplierId)).reduce((sum,r)=>sum.plus(exactAmount(r.balance)),exactAmount("0")).toFixed(2),
     ready.map(r=>({containerId:r.containerId,destinationCompanyId:r.destinationCompanyId,landed:r.cost!.landed})));
-  const result={version:"historical-otw-v9",retainedPartnerSuppliers,groupBridgeProjection,fullGroup,groupHeldReasons,heldSupplierIds,stockIdentityMode:"original-codes-and-aliases",sourcePoNumberMode:request.sourcePoNumberMode??"exact",supplierIdsToTransfer,baselineDigest:baseline.digest,supplierPlanDigest:supplierPlan.digest,
+  const result={version:preserveDistinctCodes?"historical-otw-v10":"historical-otw-v9",retainedPartnerSuppliers,groupBridgeProjection,fullGroup,groupHeldReasons,heldSupplierIds,stockIdentityMode:preserveDistinctCodes?"original-business-codes-and-scoped-storage":"original-codes-and-aliases",sourcePoNumberMode:request.sourcePoNumberMode??"exact",supplierIdsToTransfer,baselineDigest:baseline.digest,supplierPlanDigest:supplierPlan.digest,
     erpCompanyId:erp,propertiesCompanyId:properties,postingDate:request.postingDate,reason:request.reason.trim(),
     rows,readyContainerIds:ready.map(r=>r.containerId),landedTotal:total,markup:"0.00",
     postingAuthorized:false,requiresSupplierCentralization:true,clearingRemainderRequiresReview:true};

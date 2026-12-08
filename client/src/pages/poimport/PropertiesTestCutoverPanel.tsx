@@ -1,3 +1,4 @@
+import { PropertiesProductionCutoverPanel } from "./PropertiesProductionCutoverPanel";
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -118,7 +119,8 @@ export function PropertiesTestCutoverPanel(props: {
     const refreshed=await status.refetch();
     if(refreshed.isSuccess) setNeedsStatusCheck(false);
   };
-  return <section className="space-y-3 rounded-md border p-4" data-testid="properties-test-cutover">
+  return <>
+    <section className="space-y-3 rounded-md border p-4" data-testid="properties-test-cutover">
     <h3 className="font-semibold">{props.compactMode?"3. Permanent isolated test transfer":"Phase 6 — Permanent isolated test transfer"}</h3>
     <p className="text-sm">Only genuinely unreceived OTW containers move. Supplier balances, dedicated trading accounts and parent settings are transferred in the same transaction. Received, sold, deleted, already-linked and separate supplier-partner history stays untouched.</p>
     {status.isPending&&<p className="text-sm">Checking test database authorization…</p>}
@@ -157,5 +159,7 @@ export function PropertiesTestCutoverPanel(props: {
       </>}
       {commit.error&&<p role="alert" className="text-destructive text-sm">{commit.error.message} Check status before attempting again.</p>}
     </>}
-  </section>;
+  </section>
+  <PropertiesProductionCutoverPanel erpCompanyId={props.erpCompanyId} asOf={props.asOf} otw={otw} parent={parent} ready={ready} provisioningEvidence={provisioningEvidence}/>
+  </>;
 }
