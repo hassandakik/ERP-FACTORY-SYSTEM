@@ -176,11 +176,7 @@ export type AccountMigrationFailureStage =
   | "reconcile-and-record"
   | "commit";
 
-export function respondWithError(
-  res: Response,
-  error: unknown,
-  stage: AccountMigrationFailureStage = "route"
-) {
+export function respondWithError(res: Response, error: unknown, stage: AccountMigrationFailureStage = "route") {
   if (error instanceof CompanyAccessError) {
     return res.status(error.status).json({ message: error.message, code: error.code });
   }

@@ -35,7 +35,8 @@ export async function containerFreightWriteRoutesStep({ req, res }: { req: Reque
         done: true as const,
         value: res.status(409).json({
           code: "HISTORICAL_PO_FREIGHT_ADJUSTMENT_REQUIRED",
-          message: "This PO is protected cutover history. Change its freight with Account Migration → Legacy freight adjustment, which posts a reviewed adjustment instead of rewriting the original vouchers.",
+          message:
+            "This PO is protected cutover history. Change its freight with Account Migration → Legacy freight adjustment, which posts a reviewed adjustment instead of rewriting the original vouchers.",
         }),
       };
     }

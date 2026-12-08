@@ -3,7 +3,10 @@ import { and, desc, eq } from "drizzle-orm";
 import { accountStatementHandovers } from "@shared/schema";
 import { requireAuth, requireRole } from "../../auth";
 import { validateRequest } from "../../lib/validateRequest";
-import { runStatementHandoverTransaction, type HandoverTx } from "../../services/accounting/accountMigration/statementHandoverTransaction";
+import {
+  runStatementHandoverTransaction,
+  type HandoverTx,
+} from "../../services/accounting/accountMigration/statementHandoverTransaction";
 import { IntercompanyEditError } from "../../services/intercompany/tradeSyncLoadTradeTx";
 import { previewStatementHandoverTx } from "../../services/accounting/accountMigration/statementHandoverPreview";
 import { executeStatementHandoverTx } from "../../services/accounting/accountMigration/statementHandoverExecute";
@@ -27,7 +30,11 @@ type Body = { srcCompanyId: number; destCompanyId: number; accountId: number };
  * preview the operator reviewed, so a changed scope is never posted.
  */
 /** Runs work in one transaction scoped to both companies of a handover. */
-export async function runHandoverScoped<T>(req: Request, pair: { srcCompanyId: number; destCompanyId: number }, work: (tx: HandoverTx) => Promise<T>) {
+export async function runHandoverScoped<T>(
+  req: Request,
+  pair: { srcCompanyId: number; destCompanyId: number },
+  work: (tx: HandoverTx) => Promise<T>
+) {
   const scope = await resolveAccountMigrationDatabaseScope(req, pair.srcCompanyId, pair.destCompanyId);
   const identity = {
     initiatingCompanyId: scope.activeCompanyId,
@@ -56,7 +63,11 @@ export function registerStatementHandoverRoutes(app: Express) {
       const body = req.body as Body;
       try {
         const preview = await run(req, body, (tx) =>
-          previewStatementHandoverTx(tx, { sourceCompanyId: body.srcCompanyId, destinationCompanyId: body.destCompanyId, accountId: body.accountId })
+          previewStatementHandoverTx(tx, {
+            sourceCompanyId: body.srcCompanyId,
+            destinationCompanyId: body.destCompanyId,
+            accountId: body.accountId,
+          })
         );
         return res.json({ digest: preview.digest, ...preview.data, lineCount: preview.lines.length });
       } catch (error) {
@@ -76,7 +87,12 @@ export function registerStatementHandoverRoutes(app: Express) {
         const receipt = await run(req, body, (tx) =>
           executeStatementHandoverTx(
             tx,
-            { sourceCompanyId: body.srcCompanyId, destinationCompanyId: body.destCompanyId, accountId: body.accountId, expectedDigest: body.expectedDigest },
+            {
+              sourceCompanyId: body.srcCompanyId,
+              destinationCompanyId: body.destCompanyId,
+              accountId: body.accountId,
+              expectedDigest: body.expectedDigest,
+            },
             { userId: String(req.session.userId), username: String(req.session.username ?? "") }
           )
         );
@@ -95,7 +111,11 @@ export function registerStatementHandoverRoutes(app: Express) {
     validateRequest(listStatementHandoversInput),
     async (req: Request, res: Response) => {
       const query = req.query as unknown as { srcCompanyId: number; destCompanyId: number };
-      const body = { srcCompanyId: Number(query.srcCompanyId), destCompanyId: Number(query.destCompanyId), accountId: 0 };
+      const body = {
+        srcCompanyId: Number(query.srcCompanyId),
+        destCompanyId: Number(query.destCompanyId),
+        accountId: 0,
+      };
       try {
         const rows = await run(req, body, (tx) =>
           tx
@@ -110,7 +130,12 @@ export function registerStatementHandoverRoutes(app: Express) {
               createdAt: accountStatementHandovers.createdAt,
             })
             .from(accountStatementHandovers)
-            .where(and(eq(accountStatementHandovers.sourceCompanyId, body.srcCompanyId), eq(accountStatementHandovers.destinationCompanyId, body.destCompanyId)))
+            .where(
+              and(
+                eq(accountStatementHandovers.sourceCompanyId, body.srcCompanyId),
+                eq(accountStatementHandovers.destinationCompanyId, body.destCompanyId)
+              )
+            )
             .orderBy(desc(accountStatementHandovers.id))
         );
         return res.json(rows);

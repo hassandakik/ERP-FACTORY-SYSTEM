@@ -56,13 +56,18 @@ export async function recordFreightStatementHandoverTx(
     })
     .onConflictDoNothing()
     .returning({ id: intercompanyAuditEvents.id });
-  if (!event) throw new AccountMigrationConflict("This freight creditor already has a freight handover; it must not be handed over again.");
+  if (!event)
+    throw new AccountMigrationConflict(
+      "This freight creditor already has a freight handover; it must not be handed over again."
+    );
   for (const tradeId of d.freight.tradeIds) {
     const check = await tx.execute<{ ok: boolean }>(
       sql`SELECT public.properties_freight_handover_ok(${event.id},${tradeId},${input.successorAccountId}) AS ok`
     );
     if (check.rows[0]?.ok !== true) {
-      throw new AccountMigrationConflict(`Converted trade #${tradeId} does not resolve to the successor freight account.`);
+      throw new AccountMigrationConflict(
+        `Converted trade #${tradeId} does not resolve to the successor freight account.`
+      );
     }
   }
   return event.id;

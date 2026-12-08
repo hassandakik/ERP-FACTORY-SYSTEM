@@ -18,16 +18,21 @@ export async function relinkHandoverTx(
   const relinked: { originalLinkId: number; successorLinkId: number }[] = [];
   for (const link of links) {
     const onSource = link.sourceLedgerAccountId === originalAccountId;
-    const [created] = await tx.insert(intercompanyAccountLinks).values({
-      label: link.label,
-      sourceCompanyId: onSource ? destinationCompanyId : link.sourceCompanyId,
-      sourceLedgerAccountId: onSource ? successorAccountId : link.sourceLedgerAccountId,
-      destCompanyId: onSource ? link.destCompanyId : destinationCompanyId,
-      destLedgerAccountId: onSource ? link.destLedgerAccountId : successorAccountId,
-      active: true,
-    }).returning({ id: intercompanyAccountLinks.id });
+    const [created] = await tx
+      .insert(intercompanyAccountLinks)
+      .values({
+        label: link.label,
+        sourceCompanyId: onSource ? destinationCompanyId : link.sourceCompanyId,
+        sourceLedgerAccountId: onSource ? successorAccountId : link.sourceLedgerAccountId,
+        destCompanyId: onSource ? link.destCompanyId : destinationCompanyId,
+        destLedgerAccountId: onSource ? link.destLedgerAccountId : successorAccountId,
+        active: true,
+      })
+      .returning({ id: intercompanyAccountLinks.id });
     if (link.recipients.length) {
-      await tx.insert(intercompanyLinkRecipients).values(link.recipients.map((userId) => ({ linkId: created.id, userId })));
+      await tx
+        .insert(intercompanyLinkRecipients)
+        .values(link.recipients.map((userId) => ({ linkId: created.id, userId })));
     }
     await tx.update(intercompanyAccountLinks).set({ active: false }).where(eq(intercompanyAccountLinks.id, link.id));
     relinked.push({ originalLinkId: link.id, successorLinkId: created.id });

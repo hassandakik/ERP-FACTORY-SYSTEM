@@ -58,10 +58,15 @@ const text = (value: string | null | undefined) => toMoney(value ?? "0").toFixed
 export function assertHandoverLine(line: HandoverSourceLine, targets: HandoverTargets): void {
   const others = [line.bankAccountId, line.supplierId, line.employeeId, line.fixedAssetId, line.factorySupplierId];
   const onLedger = line.ledgerAccountId === targets.originalAccountId;
-  const onCustomerOnly = line.ledgerAccountId === null && targets.originalCustomerId !== null && line.customerId === targets.originalCustomerId;
+  const onCustomerOnly =
+    line.ledgerAccountId === null &&
+    targets.originalCustomerId !== null &&
+    line.customerId === targets.originalCustomerId;
   const customerOk = line.customerId === null || line.customerId === targets.originalCustomerId;
   if (!(onLedger || onCustomerOnly) || !customerOk || others.some((id) => id !== null)) {
-    throw new AccountMigrationConflict(`Entry #${line.id} carries a target this handover cannot copy exactly; review it first.`);
+    throw new AccountMigrationConflict(
+      `Entry #${line.id} carries a target this handover cannot copy exactly; review it first.`
+    );
   }
   if (zero(line.debitAmount) === zero(line.creditAmount)) {
     throw new AccountMigrationConflict(`Entry #${line.id} must carry exactly one of debit or credit.`);
@@ -73,8 +78,13 @@ function currencyOf(line: HandoverSourceLine) {
   const currency = (line.transactionCurrency || "USD").toUpperCase();
   const baseDebit = line.baseDebitAmount ?? line.debitAmount ?? "0";
   const baseCredit = line.baseCreditAmount ?? line.creditAmount ?? "0";
-  if (!toMoney(baseDebit).eq(toMoney(line.debitAmount ?? "0")) || !toMoney(baseCredit).eq(toMoney(line.creditAmount ?? "0"))) {
-    throw new AccountMigrationConflict(`Entry #${line.id} has base amounts that differ from its posted amounts; review it first.`);
+  if (
+    !toMoney(baseDebit).eq(toMoney(line.debitAmount ?? "0")) ||
+    !toMoney(baseCredit).eq(toMoney(line.creditAmount ?? "0"))
+  ) {
+    throw new AccountMigrationConflict(
+      `Entry #${line.id} has base amounts that differ from its posted amounts; review it first.`
+    );
   }
   const identity = currency === "USD" && line.transactionDebitAmount === null && line.transactionCreditAmount === null;
   return {
@@ -89,7 +99,12 @@ function currencyOf(line: HandoverSourceLine) {
 }
 
 type Side = { debit: boolean };
-function entry(line: HandoverSourceLine, side: Side, target: Partial<VoucherEntryInsertFields>, narration: string | null): VoucherEntryInsertFields {
+function entry(
+  line: HandoverSourceLine,
+  side: Side,
+  target: Partial<VoucherEntryInsertFields>,
+  narration: string | null
+): VoucherEntryInsertFields {
   const c = currencyOf(line);
   const swap = side.debit === zero(line.debitAmount);
   return {
@@ -111,7 +126,11 @@ const isDebit = (line: HandoverSourceLine): Side => ({ debit: !zero(line.debitAm
 const opposite = (line: HandoverSourceLine): Side => ({ debit: zero(line.debitAmount) });
 
 /** Destination lines for one original voucher: the copies, then their clearing legs. */
-export function mirrorEntries(lines: readonly HandoverSourceLine[], targets: HandoverTargets, clearingAccountId: number) {
+export function mirrorEntries(
+  lines: readonly HandoverSourceLine[],
+  targets: HandoverTargets,
+  clearingAccountId: number
+) {
   const copies = lines.map((line) =>
     entry(
       line,
@@ -124,13 +143,22 @@ export function mirrorEntries(lines: readonly HandoverSourceLine[], targets: Han
     )
   );
   const clearing = lines.map((line) =>
-    entry(line, opposite(line), { ledgerAccountId: clearingAccountId }, `Statement handover clearing${line.narration ? `: ${line.narration}` : ""}`)
+    entry(
+      line,
+      opposite(line),
+      { ledgerAccountId: clearingAccountId },
+      `Statement handover clearing${line.narration ? `: ${line.narration}` : ""}`
+    )
   );
   return [...copies, ...clearing];
 }
 
 /** Source lines for one original voucher: the reversals, then their clearing legs. */
-export function reversalEntries(lines: readonly HandoverSourceLine[], clearingAccountId: number, destinationName: string) {
+export function reversalEntries(
+  lines: readonly HandoverSourceLine[],
+  clearingAccountId: number,
+  destinationName: string
+) {
   const reversals = lines.map((line) =>
     entry(
       line,
@@ -140,14 +168,33 @@ export function reversalEntries(lines: readonly HandoverSourceLine[], clearingAc
     )
   );
   const clearing = lines.map((line) =>
-    entry(line, isDebit(line), { ledgerAccountId: clearingAccountId }, `Statement handover clearing${line.narration ? `: ${line.narration}` : ""}`)
+    entry(
+      line,
+      isDebit(line),
+      { ledgerAccountId: clearingAccountId },
+      `Statement handover clearing${line.narration ? `: ${line.narration}` : ""}`
+    )
   );
   return [...reversals, ...clearing];
 }
 
 /** Signed native and base totals per transaction currency (debit positive). */
-export function currencyTotals(entries: readonly Pick<HandoverSourceLine, "debitAmount" | "creditAmount" | "transactionCurrency" | "transactionDebitAmount" | "transactionCreditAmount" | "baseDebitAmount" | "baseCreditAmount">[]) {
-  const totals = new Map<string, { native: ReturnType<typeof toMoney>; base: ReturnType<typeof toMoney>; lines: number }>();
+export function currencyTotals(
+  entries: readonly Pick<
+    HandoverSourceLine,
+    | "debitAmount"
+    | "creditAmount"
+    | "transactionCurrency"
+    | "transactionDebitAmount"
+    | "transactionCreditAmount"
+    | "baseDebitAmount"
+    | "baseCreditAmount"
+  >[]
+) {
+  const totals = new Map<
+    string,
+    { native: ReturnType<typeof toMoney>; base: ReturnType<typeof toMoney>; lines: number }
+  >();
   for (const line of entries) {
     const currency = (line.transactionCurrency || "USD").toUpperCase();
     const identity = line.transactionDebitAmount == null && line.transactionCreditAmount == null;
@@ -159,25 +206,50 @@ export function currencyTotals(entries: readonly Pick<HandoverSourceLine, "debit
     totals.set(currency, { native: row.native.plus(native), base: row.base.plus(base), lines: row.lines + 1 });
   }
   return Object.fromEntries(
-    [...totals.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([currency, row]) => [
-      currency,
-      { native: row.native.toFixed(2), base: row.base.toFixed(2), lines: row.lines },
-    ])
+    [...totals.entries()]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([currency, row]) => [
+        currency,
+        { native: row.native.toFixed(2), base: row.base.toFixed(2), lines: row.lines },
+      ])
   ) as Record<string, { native: string; base: string; lines: number }>;
 }
 
 /** Entries of the master opening carry: copy onto A'/C', reverse on A/C, each against clearing. */
-export function openingEntries(signedOpening: string, targets: HandoverTargets, clearing: { source: number; destination: number }, label: string, destinationName: string) {
+export function openingEntries(
+  signedOpening: string,
+  targets: HandoverTargets,
+  clearing: { source: number; destination: number },
+  label: string,
+  destinationName: string
+) {
   const amount = toMoney(signedOpening);
   if (amount.isZero()) return null;
   const line: HandoverSourceLine = {
-    id: 0, voucherId: 0, ledgerAccountId: targets.originalAccountId, customerId: targets.originalCustomerId,
-    bankAccountId: null, supplierId: null, employeeId: null, fixedAssetId: null, factorySupplierId: null,
-    debitAmount: amount.isNegative() ? "0" : amount.toFixed(2), creditAmount: amount.isNegative() ? amount.negated().toFixed(2) : "0",
-    narration: label, transactionCurrency: "USD", transactionDebitAmount: null, transactionCreditAmount: null,
-    baseDebitAmount: null, baseCreditAmount: null, historicalExchangeRate: null, rateConvention: null,
+    id: 0,
+    voucherId: 0,
+    ledgerAccountId: targets.originalAccountId,
+    customerId: targets.originalCustomerId,
+    bankAccountId: null,
+    supplierId: null,
+    employeeId: null,
+    fixedAssetId: null,
+    factorySupplierId: null,
+    debitAmount: amount.isNegative() ? "0" : amount.toFixed(2),
+    creditAmount: amount.isNegative() ? amount.negated().toFixed(2) : "0",
+    narration: label,
+    transactionCurrency: "USD",
+    transactionDebitAmount: null,
+    transactionCreditAmount: null,
+    baseDebitAmount: null,
+    baseCreditAmount: null,
+    historicalExchangeRate: null,
+    rateConvention: null,
   };
-  return { mirror: mirrorEntries([line], targets, clearing.destination), reversal: reversalEntries([line], clearing.source, destinationName) };
+  return {
+    mirror: mirrorEntries([line], targets, clearing.destination),
+    reversal: reversalEntries([line], clearing.source, destinationName),
+  };
 }
 
 /** Stable SHA-256 of a JSON value with sorted keys. */
@@ -186,9 +258,15 @@ export function handoverDigest(value: unknown): string {
     Array.isArray(input)
       ? input.map(canonical)
       : input && typeof input === "object" && !(input instanceof Date)
-        ? Object.fromEntries(Object.keys(input as object).sort().map((key) => [key, canonical((input as Record<string, unknown>)[key])]))
+        ? Object.fromEntries(
+            Object.keys(input as object)
+              .sort()
+              .map((key) => [key, canonical((input as Record<string, unknown>)[key])])
+          )
         : input instanceof Date
           ? input.toISOString()
           : input;
-  return createHash("sha256").update(JSON.stringify(canonical(value))).digest("hex");
+  return createHash("sha256")
+    .update(JSON.stringify(canonical(value)))
+    .digest("hex");
 }

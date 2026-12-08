@@ -1,49 +1,158 @@
-import {and,eq,sql} from "drizzle-orm";
-import {intercompanyAuditEvents,ledgerAccounts} from "@shared/schema";
-import type {DatabaseOrTransaction} from "../../db";
-import {auditDigest,exactAmount} from "./cutoverAuditCore";
+import { and, eq, sql } from "drizzle-orm";
+import { intercompanyAuditEvents, ledgerAccounts } from "@shared/schema";
+import type { DatabaseOrTransaction } from "../../db";
+import { auditDigest, exactAmount } from "./cutoverAuditCore";
 
-export const FREIGHT_HANDOVER_EVENT="properties-historical-freight-account-handover";
-export const freightHandoverKey=(propertiesId:number,accountId:number)=>"properties-freight-handover:v1:"+propertiesId+":"+accountId;
-type Manifest={
-  version:string;container:{id:number};originalPo:{id:number;companyId:number;freightPaidBy:string;freight:string;freightParentAccountId:number|null};
-  periodicEvidence?:{mode:string;originalParentCompanyId?:number;freightAccountId:number|null;freightCredit:string}|null;
-  sourcePoId:number;destinationPoId:number;
+export const FREIGHT_HANDOVER_EVENT = "properties-historical-freight-account-handover";
+export const freightHandoverKey = (propertiesId: number, accountId: number) =>
+  "properties-freight-handover:v1:" + propertiesId + ":" + accountId;
+type Manifest = {
+  version: string;
+  container: { id: number };
+  originalPo: {
+    id: number;
+    companyId: number;
+    freightPaidBy: string;
+    freight: string;
+    freightParentAccountId: number | null;
+  };
+  periodicEvidence?: {
+    mode: string;
+    originalParentCompanyId?: number;
+    freightAccountId: number | null;
+    freightCredit: string;
+  } | null;
+  sourcePoId: number;
+  destinationPoId: number;
 };
-export function originalFreightIdentity(payload:unknown,tradeId:number,containerId:number){
-  const p=payload as {manifestDigest?:string;tradeId?:number;manifest?:Manifest};
-  const m=p?.manifest;
-  if(!m||m.version!=="historical-po-source-manifest-v2"||m.container.id!==containerId||p.tradeId!==tradeId||
-    p.manifestDigest!==auditDigest(m))throw new Error("Original historical freight evidence is invalid");
-  if(m.originalPo.freightPaidBy==="supplier")return {payer:"supplier" as const,originalAccountId:null,originalOwnerId:null,originalFreight:exactAmount(m.originalPo.freight??"0").toFixed(2),manifestDigest:p.manifestDigest};
-  const e=m.periodicEvidence,accountId=e?.freightAccountId;
-  const owner=e?.mode==="legacy-subsidiary-periodic"?e.originalParentCompanyId:e?.mode==="legacy-periodic"?m.originalPo.companyId:null;
-  if(m.originalPo.freightPaidBy!=="parent"||!accountId||!owner||m.originalPo.freightParentAccountId!==accountId||
-     !exactAmount(e!.freightCredit).eq(exactAmount(m.originalPo.freight))||!exactAmount(e!.freightCredit).gt(0))
+export function originalFreightIdentity(payload: unknown, tradeId: number, containerId: number) {
+  const p = payload as { manifestDigest?: string; tradeId?: number; manifest?: Manifest };
+  const m = p?.manifest;
+  if (
+    !m ||
+    m.version !== "historical-po-source-manifest-v2" ||
+    m.container.id !== containerId ||
+    p.tradeId !== tradeId ||
+    p.manifestDigest !== auditDigest(m)
+  )
+    throw new Error("Original historical freight evidence is invalid");
+  if (m.originalPo.freightPaidBy === "supplier")
+    return {
+      payer: "supplier" as const,
+      originalAccountId: null,
+      originalOwnerId: null,
+      originalFreight: exactAmount(m.originalPo.freight ?? "0").toFixed(2),
+      manifestDigest: p.manifestDigest,
+    };
+  const e = m.periodicEvidence,
+    accountId = e?.freightAccountId;
+  const owner =
+    e?.mode === "legacy-subsidiary-periodic"
+      ? e.originalParentCompanyId
+      : e?.mode === "legacy-periodic"
+        ? m.originalPo.companyId
+        : null;
+  if (
+    m.originalPo.freightPaidBy !== "parent" ||
+    !accountId ||
+    !owner ||
+    m.originalPo.freightParentAccountId !== accountId ||
+    !exactAmount(e!.freightCredit).eq(exactAmount(m.originalPo.freight)) ||
+    !exactAmount(e!.freightCredit).gt(0)
+  )
     throw new Error("Original freight creditor must be reviewed before editing");
-  return {payer:"parent" as const,originalAccountId:accountId,originalOwnerId:owner,originalFreight:exactAmount(e!.freightCredit).toFixed(2),manifestDigest:p.manifestDigest};
+  return {
+    payer: "parent" as const,
+    originalAccountId: accountId,
+    originalOwnerId: owner,
+    originalFreight: exactAmount(e!.freightCredit).toFixed(2),
+    manifestDigest: p.manifestDigest,
+  };
 }
 
-export async function readHistoricalFreightContext(tx:DatabaseOrTransaction,input:{tradeId:number;containerId:number;propertiesId:number}){
-  const [event]=await tx.select().from(intercompanyAuditEvents).where(and(eq(intercompanyAuditEvents.eventKey,"properties-historical-otw:v1:"+input.containerId),
-    eq(intercompanyAuditEvents.sourceCompanyId,input.propertiesId),eq(intercompanyAuditEvents.eventType,"properties-historical-otw-converted"),eq(intercompanyAuditEvents.sourceReference,String(input.tradeId)))).limit(1);
-  if(!event)throw new Error("Original converted PO evidence missing");
-  const identity=originalFreightIdentity(event.payload,input.tradeId,input.containerId);
-  if(identity.payer==="supplier")return {...identity,successorAccountId:null,accountName:null,handoverEventId:null,freightEditable:true};
-  const [handover]=await tx.select().from(intercompanyAuditEvents).where(and(eq(intercompanyAuditEvents.eventKey,freightHandoverKey(input.propertiesId,identity.originalAccountId)),
-    eq(intercompanyAuditEvents.eventType,FREIGHT_HANDOVER_EVENT),eq(intercompanyAuditEvents.sourceCompanyId,input.propertiesId))).limit(1);
-  const evidence=handover?.payload as {version?:number;formerParentId?:number;propertiesId?:number;originalAccountId?:number;successorAccountId?:number;tradeIds?:number[];effectiveDate?:string}|undefined;
-  if(!handover||!evidence||(evidence.version!==1&&evidence.version!==2)||evidence.formerParentId!==identity.originalOwnerId||evidence.propertiesId!==input.propertiesId||
-    evidence.originalAccountId!==identity.originalAccountId||!Number.isSafeInteger(evidence.successorAccountId)||!evidence.tradeIds?.includes(input.tradeId))
-    return {...identity,successorAccountId:null,accountName:null,handoverEventId:null,freightEditable:false};
-  const id=evidence.successorAccountId!;
-  const [account]=await tx.select({id:ledgerAccounts.id,name:ledgerAccounts.name,active:ledgerAccounts.active,deletedAt:ledgerAccounts.deletedAt,accountType:ledgerAccounts.accountType})
-    .from(ledgerAccounts).where(and(eq(ledgerAccounts.id,id),eq(ledgerAccounts.companyId,input.propertiesId))).limit(1);
-  if(!account||!account.active||account.deletedAt||!["Liability","Current Liability"].includes(account.accountType))
+export async function readHistoricalFreightContext(
+  tx: DatabaseOrTransaction,
+  input: { tradeId: number; containerId: number; propertiesId: number }
+) {
+  const [event] = await tx
+    .select()
+    .from(intercompanyAuditEvents)
+    .where(
+      and(
+        eq(intercompanyAuditEvents.eventKey, "properties-historical-otw:v1:" + input.containerId),
+        eq(intercompanyAuditEvents.sourceCompanyId, input.propertiesId),
+        eq(intercompanyAuditEvents.eventType, "properties-historical-otw-converted"),
+        eq(intercompanyAuditEvents.sourceReference, String(input.tradeId))
+      )
+    )
+    .limit(1);
+  if (!event) throw new Error("Original converted PO evidence missing");
+  const identity = originalFreightIdentity(event.payload, input.tradeId, input.containerId);
+  if (identity.payer === "supplier")
+    return { ...identity, successorAccountId: null, accountName: null, handoverEventId: null, freightEditable: true };
+  const [handover] = await tx
+    .select()
+    .from(intercompanyAuditEvents)
+    .where(
+      and(
+        eq(intercompanyAuditEvents.eventKey, freightHandoverKey(input.propertiesId, identity.originalAccountId)),
+        eq(intercompanyAuditEvents.eventType, FREIGHT_HANDOVER_EVENT),
+        eq(intercompanyAuditEvents.sourceCompanyId, input.propertiesId)
+      )
+    )
+    .limit(1);
+  const evidence = handover?.payload as
+    | {
+        version?: number;
+        formerParentId?: number;
+        propertiesId?: number;
+        originalAccountId?: number;
+        successorAccountId?: number;
+        tradeIds?: number[];
+        effectiveDate?: string;
+      }
+    | undefined;
+  if (
+    !handover ||
+    !evidence ||
+    (evidence.version !== 1 && evidence.version !== 2) ||
+    evidence.formerParentId !== identity.originalOwnerId ||
+    evidence.propertiesId !== input.propertiesId ||
+    evidence.originalAccountId !== identity.originalAccountId ||
+    !Number.isSafeInteger(evidence.successorAccountId) ||
+    !evidence.tradeIds?.includes(input.tradeId)
+  )
+    return { ...identity, successorAccountId: null, accountName: null, handoverEventId: null, freightEditable: false };
+  const id = evidence.successorAccountId!;
+  const [account] = await tx
+    .select({
+      id: ledgerAccounts.id,
+      name: ledgerAccounts.name,
+      active: ledgerAccounts.active,
+      deletedAt: ledgerAccounts.deletedAt,
+      accountType: ledgerAccounts.accountType,
+    })
+    .from(ledgerAccounts)
+    .where(and(eq(ledgerAccounts.id, id), eq(ledgerAccounts.companyId, input.propertiesId)))
+    .limit(1);
+  if (
+    !account ||
+    !account.active ||
+    account.deletedAt ||
+    !["Liability", "Current Liability"].includes(account.accountType)
+  )
     throw new Error("Migrated Properties freight creditor is unavailable");
   // A receipt/cost revision must use a verified immutable handover, not a
   // guessed account name or a client-supplied account ID.
-  const valid=await tx.execute<{ok:boolean}>(sql`SELECT public.properties_freight_handover_ok(${handover.id},${input.tradeId},${id}) AS ok`);
-  if(valid.rows[0]?.ok!==true)throw new Error("Migrated freight account handover evidence does not reconcile");
-  return {...identity,successorAccountId:id,accountName:account.name,handoverEventId:handover.id,freightEditable:true};
+  const valid = await tx.execute<{ ok: boolean }>(
+    sql`SELECT public.properties_freight_handover_ok(${handover.id},${input.tradeId},${id}) AS ok`
+  );
+  if (valid.rows[0]?.ok !== true) throw new Error("Migrated freight account handover evidence does not reconcile");
+  return {
+    ...identity,
+    successorAccountId: id,
+    accountName: account.name,
+    handoverEventId: handover.id,
+    freightEditable: true,
+  };
 }

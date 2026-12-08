@@ -35,13 +35,24 @@ export async function resolveStatementHandoverClearing(
        AND a.active AND b.active AND a.deleted_at IS NULL AND b.deleted_at IS NULL
        AND ((l.source_company_id=${sourceCompanyId} AND l.dest_company_id=${destinationCompanyId})
          OR (l.source_company_id=${destinationCompanyId} AND l.dest_company_id=${sourceCompanyId}))`);
-  if (pairs.rows.length > 1) throw new AccountMigrationConflict("More than one verified clearing pair exists; review the cutover registry.");
+  if (pairs.rows.length > 1)
+    throw new AccountMigrationConflict("More than one verified clearing pair exists; review the cutover registry.");
   const pair = pairs.rows[0];
   if (pair) {
-    if (!links.rows.some((row) => Number(row.source) === Number(pair.source) && Number(row.destination) === Number(pair.destination))) {
-      throw new AccountMigrationConflict("The verified clearing pair is not an active Intercompany link; review it before the handover.");
+    if (
+      !links.rows.some(
+        (row) => Number(row.source) === Number(pair.source) && Number(row.destination) === Number(pair.destination)
+      )
+    ) {
+      throw new AccountMigrationConflict(
+        "The verified clearing pair is not an active Intercompany link; review it before the handover."
+      );
     }
-    return { sourceAccountId: Number(pair.source), destinationAccountId: Number(pair.destination), basis: "properties-reporting-pair" };
+    return {
+      sourceAccountId: Number(pair.source),
+      destinationAccountId: Number(pair.destination),
+      basis: "properties-reporting-pair",
+    };
   }
   if (links.rows.length !== 1) {
     throw new AccountMigrationConflict(
@@ -50,5 +61,9 @@ export async function resolveStatementHandoverClearing(
         : "Several Intercompany clearing links join these companies; register the verified pair first."
     );
   }
-  return { sourceAccountId: Number(links.rows[0].source), destinationAccountId: Number(links.rows[0].destination), basis: "intercompany-link" };
+  return {
+    sourceAccountId: Number(links.rows[0].source),
+    destinationAccountId: Number(links.rows[0].destination),
+    basis: "intercompany-link",
+  };
 }

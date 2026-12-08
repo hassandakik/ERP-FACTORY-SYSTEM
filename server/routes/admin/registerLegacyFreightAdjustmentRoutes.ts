@@ -6,7 +6,10 @@ import {
   executeLegacyPoFreightAdjustmentTx,
   previewLegacyPoFreightAdjustmentTx,
 } from "../../services/accounting/accountMigration/legacyPoFreightAdjustment";
-import { executeLegacyFreightAdjustmentInput, previewLegacyFreightAdjustmentInput } from "./accountMigrationWriteSchemas";
+import {
+  executeLegacyFreightAdjustmentInput,
+  previewLegacyFreightAdjustmentInput,
+} from "./accountMigrationWriteSchemas";
 import { failHandover, runHandoverScoped } from "./registerStatementHandoverRoutes";
 
 type Body = { poCompanyId: number; propertiesCompanyId: number; poId: number; freightAfter: string };

@@ -1,24 +1,12 @@
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
-import {
-  companies,
-  intercompanyAuditEvents,
-  ledgerAccounts,
-  vouchers,
-  voucherEntries,
-} from "@shared/schema";
+import { companies, intercompanyAuditEvents, ledgerAccounts, vouchers, voucherEntries } from "@shared/schema";
 import { db, type DbTransaction } from "../../db";
 import { getAccessibleCompanyIds } from "../../security/companyAccessBoundary";
 import { getPartyBalance } from "../accounting/balances/ledgerBalanceEngine";
 import { auditDigest, exactAmount, validCutoverDate } from "./cutoverAuditCore";
-import {
-  buildFreightStatementContinuity,
-  type FreightStatementVoucher,
-} from "./freightStatementContinuity";
-import {
-  FREIGHT_HANDOVER_EVENT,
-  freightHandoverKey,
-} from "./historicalFreightAccount";
+import { buildFreightStatementContinuity, type FreightStatementVoucher } from "./freightStatementContinuity";
+import { FREIGHT_HANDOVER_EVENT, freightHandoverKey } from "./historicalFreightAccount";
 import { withinTrustedPair } from "./getTradingSetup";
 
 const LIMIT = 5000;
@@ -37,12 +25,7 @@ const handover = z.object({
   originalVoucherOwnershipPreserved: z.literal(true),
 });
 
-function accountRows(
-  tx: DbTransaction,
-  ledger: number,
-  company: number,
-  voucherIds?: number[],
-) {
+function accountRows(tx: DbTransaction, ledger: number, company: number, voucherIds?: number[]) {
   return tx
     .select({ entry: voucherEntries, voucher: vouchers })
     .from(voucherEntries)
@@ -52,27 +35,19 @@ function accountRows(
         eq(voucherEntries.ledgerAccountId, ledger),
         eq(voucherEntries.companyId, company),
         eq(vouchers.companyId, company),
-        voucherIds ? inArray(vouchers.id, voucherIds) : undefined,
-      ),
+        voucherIds ? inArray(vouchers.id, voucherIds) : undefined
+      )
     )
     .orderBy(voucherEntries.id)
     .limit(LIMIT + 1);
 }
 
-function visibleVoucherRows(
-  hits: Awaited<ReturnType<typeof accountRows>>,
-  origin: FreightStatementVoucher["origin"],
-) {
+function visibleVoucherRows(hits: Awaited<ReturnType<typeof accountRows>>, origin: FreightStatementVoucher["origin"]) {
   const rows = new Map<number, FreightStatementVoucher>();
   for (const { entry, voucher } of hits) {
     if (voucher.optional || voucher.deletedAt) continue;
-    if (
-      voucher.currency !== "USD" ||
-      (entry.transactionCurrency && entry.transactionCurrency !== "USD")
-    )
-      throw new Error(
-        "Freight history includes non-USD movements requiring review",
-      );
+    if (voucher.currency !== "USD" || (entry.transactionCurrency && entry.transactionCurrency !== "USD"))
+      throw new Error("Freight history includes non-USD movements requiring review");
     const row = rows.get(voucher.id) ?? {
       id: voucher.id,
       date: voucher.effectiveDate ?? voucher.voucherDate,
@@ -85,9 +60,7 @@ function visibleVoucherRows(
       origin,
     };
     if (entry.narration?.trim()) {
-      const narratives = new Set(
-        (row.narration ?? "").split(" | ").filter(Boolean),
-      );
+      const narratives = new Set((row.narration ?? "").split(" | ").filter(Boolean));
       narratives.add(entry.narration.trim());
       row.narration = [...narratives].join(" | ");
     }
@@ -115,17 +88,11 @@ export async function readPropertiesFreightStatement(input: {
   const [properties] = await db
     .select({ id: companies.id })
     .from(companies)
-    .where(
-      and(
-        eq(companies.id, companyId),
-        eq(companies.companyType, "properties"),
-        eq(companies.active, true),
-      ),
-    )
+    .where(and(eq(companies.id, companyId), eq(companies.companyType, "properties"), eq(companies.active, true)))
     .limit(1);
   if (!properties) return null;
   const availability = await db.execute<{ present: boolean }>(
-    sql`SELECT to_regclass('public.intercompany_audit_events') IS NOT NULL AS present`,
+    sql`SELECT to_regclass('public.intercompany_audit_events') IS NOT NULL AS present`
   );
   if (!availability.rows[0]?.present) return null;
 
@@ -139,18 +106,16 @@ export async function readPropertiesFreightStatement(input: {
       and(
         eq(intercompanyAuditEvents.sourceCompanyId, companyId),
         eq(intercompanyAuditEvents.eventType, FREIGHT_HANDOVER_EVENT),
-        sql`${intercompanyAuditEvents.payload}->>'successorAccountId' = ${String(accountId)}`,
-      ),
+        sql`${intercompanyAuditEvents.payload}->>'successorAccountId' = ${String(accountId)}`
+      )
     )
     .limit(2);
   if (events.length !== 1) return null;
   // A version 2 (statement handover) successor already holds the complete
   // mirrored statement in Properties; there is no history to stitch in.
-  if ((events[0].payload as { version?: unknown } | null)?.version === 2)
-    return null;
+  if ((events[0].payload as { version?: unknown } | null)?.version === 2) return null;
   const parsed = handover.safeParse(events[0].payload);
-  if (!parsed.success)
-    throw new Error("Freight history evidence is incomplete");
+  if (!parsed.success) throw new Error("Freight history evidence is incomplete");
   const info = parsed.data;
   if (
     info.propertiesId !== companyId ||
@@ -171,30 +136,18 @@ export async function readPropertiesFreightStatement(input: {
               eq(ledgerAccounts.id, info.originalAccountId),
               eq(ledgerAccounts.companyId, info.formerParentId),
               eq(ledgerAccounts.active, false),
-              isNull(ledgerAccounts.deletedAt),
-            ),
+              isNull(ledgerAccounts.deletedAt)
+            )
           )
           .limit(1);
-        if (!original)
-          throw new Error("Original freight statement could not be verified");
+        if (!original) throw new Error("Original freight statement could not be verified");
         const originals = info.originalVoucherIds.length
-          ? await accountRows(
-              tx,
-              info.originalAccountId,
-              info.formerParentId,
-              info.originalVoucherIds,
-            )
+          ? await accountRows(tx, info.originalAccountId, info.formerParentId, info.originalVoucherIds)
           : [];
-        if (
-          originals.length !== info.historyEntryCount ||
-          auditDigest(originals) !== info.historyDigest
-        )
-          throw new Error(
-            "Original freight entries no longer match the verified handover",
-          );
+        if (originals.length !== info.historyEntryCount || auditDigest(originals) !== info.historyDigest)
+          throw new Error("Original freight entries no longer match the verified handover");
         const current = await accountRows(tx, accountId, companyId);
-        if (current.length > LIMIT)
-          throw new Error("Freight history exceeds the safe preview limit");
+        if (current.length > LIMIT) throw new Error("Freight history exceeds the safe preview limit");
         const oldBalance = await getPartyBalance(tx, {
           companyId: info.formerParentId,
           kind: "ledger",
@@ -214,9 +167,7 @@ export async function readPropertiesFreightStatement(input: {
           throw new Error("Freight opening balances cannot be verified");
         const hasBalance = !exactAmount(info.signedBalance).isZero();
         if (info.postedVoucherIds.length !== (hasBalance ? 2 : 0))
-          throw new Error(
-            "Freight handover posting identities do not reconcile",
-          );
+          throw new Error("Freight handover posting identities do not reconcile");
         return {
           accountId,
           companyId,
@@ -234,7 +185,7 @@ export async function readPropertiesFreightStatement(input: {
           }),
         };
       },
-      { isolationLevel: "repeatable read" },
-    ),
+      { isolationLevel: "repeatable read" }
+    )
   );
 }

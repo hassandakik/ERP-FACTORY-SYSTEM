@@ -64,17 +64,40 @@ export function registerAccountMigrationExecuteRoutes(app: Express) {
       let stage: AccountMigrationFailureStage = "authorize";
       try {
         const databaseScope = await resolveAccountMigrationDatabaseScope(req, srcCompanyId, destCompanyId);
-        if(req.body.expectedFreightHandoverDigest){
-          if(req.session.currentRole!=="Developer"||!req.session.userId||![srcCompanyId,destCompanyId].includes(databaseScope.activeCompanyId))
-            return res.status(403).json({message:"Select the original parent or Properties as Developer for this isolated-test handover"});
-          const actor={initiatingCompanyId:databaseScope.activeCompanyId,actorUserId:String(req.session.userId),actorRole:"Developer"};
+        if (req.body.expectedFreightHandoverDigest) {
+          if (
+            req.session.currentRole !== "Developer" ||
+            !req.session.userId ||
+            ![srcCompanyId, destCompanyId].includes(databaseScope.activeCompanyId)
+          )
+            return res.status(403).json({
+              message: "Select the original parent or Properties as Developer for this isolated-test handover",
+            });
+          const actor = {
+            initiatingCompanyId: databaseScope.activeCompanyId,
+            actorUserId: String(req.session.userId),
+            actorRole: "Developer",
+          };
           stage = "pass-freight-handover";
-          const result=await withTradeScope(actor,[srcCompanyId,destCompanyId],()=>db.transaction(async tx=>{
-            await applyAccountMigrationDatabaseScope(tx,databaseScope);
-            await lockCompanies(tx,srcCompanyId,destCompanyId);
-            return executePropertiesFreightHandoverTx(tx,{formerParentId:srcCompanyId,propertiesId:destCompanyId,accountIds,expectedDigest:req.body.expectedFreightHandoverDigest},
-              {userId:actor.actorUserId,username:String(req.session.username??""),role:actor.actorRole});
-          },{isolationLevel:"serializable"}));
+          const result = await withTradeScope(actor, [srcCompanyId, destCompanyId], () =>
+            db.transaction(
+              async (tx) => {
+                await applyAccountMigrationDatabaseScope(tx, databaseScope);
+                await lockCompanies(tx, srcCompanyId, destCompanyId);
+                return executePropertiesFreightHandoverTx(
+                  tx,
+                  {
+                    formerParentId: srcCompanyId,
+                    propertiesId: destCompanyId,
+                    accountIds,
+                    expectedDigest: req.body.expectedFreightHandoverDigest,
+                  },
+                  { userId: actor.actorUserId, username: String(req.session.username ?? ""), role: actor.actorRole }
+                );
+              },
+              { isolationLevel: "serializable" }
+            )
+          );
           return res.json(result);
         }
         stage = "lock-and-check-protection";
@@ -82,12 +105,18 @@ export function registerAccountMigrationExecuteRoutes(app: Express) {
           await applyAccountMigrationDatabaseScope(tx, databaseScope);
           await lockCompanies(tx, srcCompanyId, destCompanyId);
 
-          const historicalFreight=await tx.execute<{protected:boolean}>(sql`
+          const historicalFreight = await tx.execute<{ protected: boolean }>(sql`
             SELECT EXISTS(SELECT 1 FROM public.intercompany_audit_events e
               WHERE e.event_type='properties-historical-otw-converted'
                 AND e.payload#>>'{manifest,originalPo,freightPaidBy}'='parent'
-                AND e.payload#>>'{manifest,periodicEvidence,freightAccountId}' IN (${sql.join(accountIds.map(id=>sql`${String(id)}`),sql`,`)})) AS protected`);
-          if(historicalFreight.rows[0]?.protected)throw new AccountMigrationConflict("Use the historical Properties freight handover mode; ordinary migration must not rewrite converted freight history");
+                AND e.payload#>>'{manifest,periodicEvidence,freightAccountId}' IN (${sql.join(
+                  accountIds.map((id) => sql`${String(id)}`),
+                  sql`,`
+                )})) AS protected`);
+          if (historicalFreight.rows[0]?.protected)
+            throw new AccountMigrationConflict(
+              "Use the historical Properties freight handover mode; ordinary migration must not rewrite converted freight history"
+            );
           stage = "load-source-balances";
           const { sourceCompany, destinationCompany, sourceClosingById, accountPlans, customerLinks } =
             await loadAccountMigrationExecutePlanTx(tx, { accountIds, srcCompanyId, destCompanyId });
@@ -95,10 +124,18 @@ export function registerAccountMigrationExecuteRoutes(app: Express) {
           const touchedVoucherIds = [...new Set(accountPlans.flatMap((plan) => plan.touchedVoucherIds))];
           // Protected cutover vouchers cannot be rewritten (the database refuses with
           // P0001); such accounts move by the audited statement handover instead.
-          const protectedHistory = touchedVoucherIds.length ? await tx.execute<{ id: number }>(sql`
+          const protectedHistory = touchedVoucherIds.length
+            ? await tx.execute<{ id: number }>(sql`
             SELECT voucher_id AS id FROM public.properties_cutover_voucher_history
-             WHERE voucher_id IN (${sql.join(touchedVoucherIds.map((id) => sql`${id}`), sql`,`)}) ORDER BY voucher_id LIMIT 1`) : { rows: [] };
-          if (protectedHistory.rows[0]) throw new AccountMigrationConflict(`Voucher #${protectedHistory.rows[0].id} is protected cutover history. Use Statement handover for this account; it keeps the original vouchers and mirrors the statement.`);
+             WHERE voucher_id IN (${sql.join(
+               touchedVoucherIds.map((id) => sql`${id}`),
+               sql`,`
+             )}) ORDER BY voucher_id LIMIT 1`)
+            : { rows: [] };
+          if (protectedHistory.rows[0])
+            throw new AccountMigrationConflict(
+              `Voucher #${protectedHistory.rows[0].id} is protected cutover history. Use Statement handover for this account; it keeps the original vouchers and mirrors the statement.`
+            );
           const selectedAccountSet = new Set(accountIds);
           const migrationIdentityAccountIds = [...accountIds].sort((left, right) => left - right).join(",");
           const migrationId = randomUUID();

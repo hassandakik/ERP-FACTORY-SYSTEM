@@ -36,7 +36,16 @@ function freeIdentity(wanted: string, occupied: ReadonlySet<string>, suffix: str
  * one with an open request, must be resolved first.
  */
 async function handoverLinks(tx: DbTransaction, accountId: number, src: number, dest: number) {
-  const rows = await tx.execute<{ id: number; label: string | null; sourceCompanyId: number; sourceLedgerAccountId: number; destCompanyId: number; destLedgerAccountId: number; open: number; recipients: string[] | null }>(sql`
+  const rows = await tx.execute<{
+    id: number;
+    label: string | null;
+    sourceCompanyId: number;
+    sourceLedgerAccountId: number;
+    destCompanyId: number;
+    destLedgerAccountId: number;
+    open: number;
+    recipients: string[] | null;
+  }>(sql`
     SELECT l.id, l.label, l.source_company_id AS "sourceCompanyId", l.source_ledger_account_id AS "sourceLedgerAccountId",
            l.dest_company_id AS "destCompanyId", l.dest_ledger_account_id AS "destLedgerAccountId",
            (SELECT count(*)::int FROM public.intercompany_payment_requests r WHERE r.link_id=l.id AND r.status='pending') AS open,
@@ -45,8 +54,14 @@ async function handoverLinks(tx: DbTransaction, accountId: number, src: number, 
      WHERE l.active AND ${accountId} IN(l.source_ledger_account_id,l.dest_ledger_account_id) ORDER BY l.id`);
   for (const link of rows.rows) {
     const other = link.sourceLedgerAccountId === accountId ? link.destCompanyId : link.sourceCompanyId;
-    if (other === src || other === dest) throw new AccountMigrationConflict(`Intercompany link #${link.id} joins the two handover companies; resolve it first.`);
-    if (Number(link.open) > 0) throw new AccountMigrationConflict(`Intercompany link #${link.id} has open requests; settle them before the handover.`);
+    if (other === src || other === dest)
+      throw new AccountMigrationConflict(
+        `Intercompany link #${link.id} joins the two handover companies; resolve it first.`
+      );
+    if (Number(link.open) > 0)
+      throw new AccountMigrationConflict(
+        `Intercompany link #${link.id} has open requests; settle them before the handover.`
+      );
   }
   return rows.rows.map(({ open: _open, ...link }) => ({ ...link, recipients: link.recipients ?? [] }));
 }
@@ -69,7 +84,12 @@ async function heldControls(tx: DbTransaction, accountId: number) {
 }
 
 async function freightBinding(tx: DbTransaction, input: StatementHandoverInput) {
-  const rows = await tx.execute<{ tradeId: number; containerId: number; sourceCompanyId: number; payload: unknown }>(sql`
+  const rows = await tx.execute<{
+    tradeId: number;
+    containerId: number;
+    sourceCompanyId: number;
+    payload: unknown;
+  }>(sql`
     SELECT t.id AS "tradeId", t.physical_container_id AS "containerId", e.source_company_id AS "sourceCompanyId", e.payload
       FROM public.intercompany_audit_events e
       JOIN public.intercompany_trades t ON t.id::text=e.source_reference AND t.source_company_id=e.source_company_id
@@ -79,8 +99,14 @@ async function freightBinding(tx: DbTransaction, input: StatementHandoverInput) 
      ORDER BY t.id`);
   const tradeIds = rows.rows.map((row) => {
     const identity = originalFreightIdentity(row.payload, row.tradeId, row.containerId);
-    if (identity.originalAccountId !== input.accountId || identity.originalOwnerId !== input.sourceCompanyId || row.sourceCompanyId !== input.destinationCompanyId) {
-      throw new AccountMigrationConflict("Converted freight history names another original owner or company; review it before the handover.");
+    if (
+      identity.originalAccountId !== input.accountId ||
+      identity.originalOwnerId !== input.sourceCompanyId ||
+      row.sourceCompanyId !== input.destinationCompanyId
+    ) {
+      throw new AccountMigrationConflict(
+        "Converted freight history names another original owner or company; review it before the handover."
+      );
     }
     return row.tradeId;
   });
@@ -93,59 +119,125 @@ async function freightBinding(tx: DbTransaction, input: StatementHandoverInput) 
 /** Read-only plan of one handover; its digest is the execute gate. */
 export async function previewStatementHandoverTx(tx: DbTransaction, input: StatementHandoverInput) {
   const { sourceCompanyId, destinationCompanyId, accountId } = input;
-  if (sourceCompanyId === destinationCompanyId) throw new AccountMigrationConflict("Choose two different companies.", 400);
-  const companyRows = await tx.select().from(companies).where(inArray(companies.id, [sourceCompanyId, destinationCompanyId]));
+  if (sourceCompanyId === destinationCompanyId)
+    throw new AccountMigrationConflict("Choose two different companies.", 400);
+  const companyRows = await tx
+    .select()
+    .from(companies)
+    .where(inArray(companies.id, [sourceCompanyId, destinationCompanyId]));
   const source = companyRows.find((row) => row.id === sourceCompanyId);
   const destination = companyRows.find((row) => row.id === destinationCompanyId);
-  if (!source || !destination || !source.active || !destination.active) throw new AccountMigrationConflict("Both companies must exist and be active.", 404);
+  if (!source || !destination || !source.active || !destination.active)
+    throw new AccountMigrationConflict("Both companies must exist and be active.", 404);
 
-  const [done] = await tx.select({ id: accountStatementHandovers.id }).from(accountStatementHandovers).where(eq(accountStatementHandovers.originalAccountId, accountId));
-  if (done) throw new AccountMigrationConflict(`Account #${accountId} was already handed over (receipt #${done.id}); it must not be moved again.`);
-  const [account] = await tx.select().from(ledgerAccounts).where(and(eq(ledgerAccounts.id, accountId), eq(ledgerAccounts.companyId, sourceCompanyId))).for("update");
+  const [done] = await tx
+    .select({ id: accountStatementHandovers.id })
+    .from(accountStatementHandovers)
+    .where(eq(accountStatementHandovers.originalAccountId, accountId));
+  if (done)
+    throw new AccountMigrationConflict(
+      `Account #${accountId} was already handed over (receipt #${done.id}); it must not be moved again.`
+    );
+  const [account] = await tx
+    .select()
+    .from(ledgerAccounts)
+    .where(and(eq(ledgerAccounts.id, accountId), eq(ledgerAccounts.companyId, sourceCompanyId)))
+    .for("update");
   if (!account) throw new AccountMigrationConflict(`Account #${accountId} is not in ${source.name}.`, 404);
-  if (!account.active || account.deletedAt) throw new AccountMigrationConflict(`Account #${accountId} is inactive or deleted.`);
-  if (account.subType === "account_migration_clearing" || account.accountType === "Intercompany") throw new AccountMigrationConflict("Clearing accounts cannot be handed over.");
+  if (!account.active || account.deletedAt)
+    throw new AccountMigrationConflict(`Account #${accountId} is inactive or deleted.`);
+  if (account.subType === "account_migration_clearing" || account.accountType === "Intercompany")
+    throw new AccountMigrationConflict("Clearing accounts cannot be handed over.");
 
-  const linked = await tx.select().from(customers).where(and(eq(customers.companyId, sourceCompanyId), eq(customers.ledgerAccountId, accountId), isNull(customers.deletedAt))).for("update");
-  if (linked.length > 1) throw new AccountMigrationConflict(`Account #${accountId} is linked to several customers; review ownership first.`);
+  const linked = await tx
+    .select()
+    .from(customers)
+    .where(
+      and(
+        eq(customers.companyId, sourceCompanyId),
+        eq(customers.ledgerAccountId, accountId),
+        isNull(customers.deletedAt)
+      )
+    )
+    .for("update");
+  if (linked.length > 1)
+    throw new AccountMigrationConflict(`Account #${accountId} is linked to several customers; review ownership first.`);
   const customer = linked[0] ?? null;
 
   const held = await heldControls(tx, accountId);
   const links = await handoverLinks(tx, accountId, sourceCompanyId, destinationCompanyId);
-  if (held.length) throw new AccountMigrationConflict(`Account #${accountId} still has live controls (${held.join(", ")}); detach them before the handover.`);
+  if (held.length)
+    throw new AccountMigrationConflict(
+      `Account #${accountId} still has live controls (${held.join(", ")}); detach them before the handover.`
+    );
   const clearing = await resolveStatementHandoverClearing(tx, sourceCompanyId, destinationCompanyId);
 
   const hits = await tx
     .select({ entry: voucherEntries, voucher: vouchers })
     .from(voucherEntries)
     .innerJoin(vouchers, eq(vouchers.id, voucherEntries.voucherId))
-    .where(customer
-      ? or(eq(voucherEntries.ledgerAccountId, accountId), and(isNull(voucherEntries.ledgerAccountId), eq(voucherEntries.customerId, customer.id)))
-      : eq(voucherEntries.ledgerAccountId, accountId))
-    .orderBy(asc(sql`COALESCE(${vouchers.effectiveDate},${vouchers.voucherDate})`), asc(vouchers.id), asc(voucherEntries.id));
+    .where(
+      customer
+        ? or(
+            eq(voucherEntries.ledgerAccountId, accountId),
+            and(isNull(voucherEntries.ledgerAccountId), eq(voucherEntries.customerId, customer.id))
+          )
+        : eq(voucherEntries.ledgerAccountId, accountId)
+    )
+    .orderBy(
+      asc(sql`COALESCE(${vouchers.effectiveDate},${vouchers.voucherDate})`),
+      asc(vouchers.id),
+      asc(voucherEntries.id)
+    );
   const foreign = hits.find((hit) => hit.voucher.companyId !== sourceCompanyId);
-  if (foreign) throw new AccountMigrationConflict(`Voucher ${foreign.voucher.voucherNumber} belongs to another company; this account carries an older cross-company move.`);
-  const targets = { originalAccountId: accountId, originalCustomerId: customer?.id ?? null, successorAccountId: -1, successorCustomerId: customer ? -1 : null };
+  if (foreign)
+    throw new AccountMigrationConflict(
+      `Voucher ${foreign.voucher.voucherNumber} belongs to another company; this account carries an older cross-company move.`
+    );
+  const targets = {
+    originalAccountId: accountId,
+    originalCustomerId: customer?.id ?? null,
+    successorAccountId: -1,
+    successorCustomerId: customer ? -1 : null,
+  };
   const live = hits.filter((hit) => !hit.voucher.optional && !hit.voucher.deletedAt);
   for (const hit of live) assertHandoverLine(hit.entry as HandoverSourceLine, targets);
-  const skippedVoucherIds = [...new Set(hits.filter((hit) => hit.voucher.optional || hit.voucher.deletedAt).map((hit) => hit.voucher.id))];
+  const skippedVoucherIds = [
+    ...new Set(hits.filter((hit) => hit.voucher.optional || hit.voucher.deletedAt).map((hit) => hit.voucher.id)),
+  ];
   const voucherIds = [...new Set(live.map((hit) => hit.voucher.id))];
   const protectedRows = voucherIds.length
-    ? await tx.execute<{ n: number }>(sql`SELECT count(*)::int AS n FROM public.properties_cutover_voucher_history WHERE voucher_id IN (${sql.join(voucherIds.map((id) => sql`${id}`), sql`,`)})`)
+    ? await tx.execute<{ n: number }>(
+        sql`SELECT count(*)::int AS n FROM public.properties_cutover_voucher_history WHERE voucher_id IN (${sql.join(
+          voucherIds.map((id) => sql`${id}`),
+          sql`,`
+        )})`
+      )
     : { rows: [{ n: 0 }] };
 
   const kind = customer ? ("customer" as const) : ("ledger" as const);
   const partyId = customer ? customer.id : accountId;
   const balance = await getPartyBalance(tx, { companyId: sourceCompanyId, kind, id: partyId });
-  if (!balance || balance.openingSideAssumed) throw new AccountMigrationConflict("The opening balance side is not recorded; set it before the handover.");
-  const lineTotal = live.reduce((sum, hit) => sum.plus(toMoney(hit.entry.debitAmount ?? "0")).minus(toMoney(hit.entry.creditAmount ?? "0")), toMoney(balance.masterOpening));
+  if (!balance || balance.openingSideAssumed)
+    throw new AccountMigrationConflict("The opening balance side is not recorded; set it before the handover.");
+  const lineTotal = live.reduce(
+    (sum, hit) => sum.plus(toMoney(hit.entry.debitAmount ?? "0")).minus(toMoney(hit.entry.creditAmount ?? "0")),
+    toMoney(balance.masterOpening)
+  );
   if (!lineTotal.eq(toMoney(balance.closing)) || !toMoney(balance.closing).eq(toMoney(balance.historicalBaseClosing))) {
-    throw new AccountMigrationConflict(`Account #${accountId} statement does not reconcile to its ledger balance; review it first.`);
+    throw new AccountMigrationConflict(
+      `Account #${accountId} statement does not reconcile to its ledger balance; review it first.`
+    );
   }
 
   const [destLedgers, destCustomers] = await Promise.all([
-    tx.select({ code: ledgerAccounts.code, name: ledgerAccounts.name }).from(ledgerAccounts).where(eq(ledgerAccounts.companyId, destinationCompanyId)),
-    customer ? tx.select({ code: customers.code }).from(customers).where(eq(customers.companyId, destinationCompanyId)) : Promise.resolve([]),
+    tx
+      .select({ code: ledgerAccounts.code, name: ledgerAccounts.name })
+      .from(ledgerAccounts)
+      .where(eq(ledgerAccounts.companyId, destinationCompanyId)),
+    customer
+      ? tx.select({ code: customers.code }).from(customers).where(eq(customers.companyId, destinationCompanyId))
+      : Promise.resolve([]),
   ]);
   const handoverDate = await companyBusinessDate(destinationCompanyId, tx);
   const firstDate = live.length ? String(live[0].voucher.effectiveDate ?? live[0].voucher.voucherDate) : handoverDate;
@@ -156,28 +248,73 @@ export async function previewStatementHandoverTx(tx: DbTransaction, input: State
   ]);
   const data = {
     version: 1 as const,
-    sourceCompanyId, sourceCompanyName: source.name, destinationCompanyId, destinationCompanyName: destination.name,
-    original: { id: account.id, code: account.code, name: account.name, accountType: account.accountType, subType: account.subType,
-      openingBalance: String(account.openingBalance ?? "0"), openingBalanceSide: account.openingBalanceSide },
-    successor: {
-      code: freeIdentity(account.code, new Set(destLedgers.map((row) => row.code)), source.code ?? `C${sourceCompanyId}`),
-      name: freeIdentity(account.name, new Set(destLedgers.map((row) => row.name)), source.code ?? `C${sourceCompanyId}`, 200),
+    sourceCompanyId,
+    sourceCompanyName: source.name,
+    destinationCompanyId,
+    destinationCompanyName: destination.name,
+    original: {
+      id: account.id,
+      code: account.code,
+      name: account.name,
+      accountType: account.accountType,
+      subType: account.subType,
+      openingBalance: String(account.openingBalance ?? "0"),
+      openingBalanceSide: account.openingBalanceSide,
     },
-    customer: customer ? {
-      id: customer.id, code: customer.code, legalName: customer.legalName,
-      successorCode: freeIdentity(customer.code, new Set(destCustomers.map((row) => row.code)), source.code ?? `C${sourceCompanyId}`),
-    } : null,
-    clearing: { ...clearing, sourceBalance: clearingSource?.closing ?? "0.00", destinationBalance: clearingDestination?.closing ?? "0.00" },
+    successor: {
+      code: freeIdentity(
+        account.code,
+        new Set(destLedgers.map((row) => row.code)),
+        source.code ?? `C${sourceCompanyId}`
+      ),
+      name: freeIdentity(
+        account.name,
+        new Set(destLedgers.map((row) => row.name)),
+        source.code ?? `C${sourceCompanyId}`,
+        200
+      ),
+    },
+    customer: customer
+      ? {
+          id: customer.id,
+          code: customer.code,
+          legalName: customer.legalName,
+          successorCode: freeIdentity(
+            customer.code,
+            new Set(destCustomers.map((row) => row.code)),
+            source.code ?? `C${sourceCompanyId}`
+          ),
+        }
+      : null,
+    clearing: {
+      ...clearing,
+      sourceBalance: clearingSource?.closing ?? "0.00",
+      destinationBalance: clearingDestination?.closing ?? "0.00",
+    },
     balance: { kind, partyId, masterOpening: balance.masterOpening, closing: balance.closing },
     perCurrency: currencyTotals(live.map((hit) => hit.entry)),
     liveEntryIds: live.map((hit) => hit.entry.id),
     liveVoucherIds: voucherIds,
     protectedVoucherCount: Number(protectedRows.rows[0]?.n ?? 0),
     skippedVoucherIds,
-    firstDate, handoverDate,
+    firstDate,
+    handoverDate,
     freight,
     links,
-    historyDigest: handoverDigest(live.map((hit) => ({ e: hit.entry, v: [hit.voucher.id, hit.voucher.voucherNumber, hit.voucher.voucherDate, hit.voucher.effectiveDate, hit.voucher.description, hit.voucher.currency, hit.voucher.exchangeRate] }))),
+    historyDigest: handoverDigest(
+      live.map((hit) => ({
+        e: hit.entry,
+        v: [
+          hit.voucher.id,
+          hit.voucher.voucherNumber,
+          hit.voucher.voucherDate,
+          hit.voucher.effectiveDate,
+          hit.voucher.description,
+          hit.voucher.currency,
+          hit.voucher.exchangeRate,
+        ],
+      }))
+    ),
   };
   return { data, digest: handoverDigest(data), lines: live };
 }

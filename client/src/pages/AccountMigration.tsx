@@ -21,7 +21,8 @@ import { LegacyFreightAdjustmentCard } from "./LegacyFreightAdjustmentCard";
 
 export default function AccountMigration() {
   const {
-    freightHandoverMode,setFreightHandoverMode,
+    freightHandoverMode,
+    setFreightHandoverMode,
     canPreview,
     companies,
     companiesError,
@@ -123,12 +124,26 @@ export default function AccountMigration() {
       </Card>
 
       <label className="flex items-start gap-2 rounded-md border p-3 text-sm">
-        <input type="checkbox" checked={freightHandoverMode} disabled={previewMutation.isPending||executeMutation.isPending} onChange={e=>{setFreightHandoverMode(e.target.checked);setPreview(null);}}/>
-        <span><strong>Historical Properties freight handover (demo Developer only)</strong><span className="block">Carry the actual closing balance to Properties, preserve original voucher ownership, and bind the verified freight creditor to all its transferred POs. Select one original freight account.</span></span>
+        <input
+          type="checkbox"
+          checked={freightHandoverMode}
+          disabled={previewMutation.isPending || executeMutation.isPending}
+          onChange={(e) => {
+            setFreightHandoverMode(e.target.checked);
+            setPreview(null);
+          }}
+        />
+        <span>
+          <strong>Historical Properties freight handover (demo Developer only)</strong>
+          <span className="block">
+            Carry the actual closing balance to Properties, preserve original voucher ownership, and bind the verified
+            freight creditor to all its transferred POs. Select one original freight account.
+          </span>
+        </span>
       </label>
       <Button
         className="w-full"
-        disabled={!canPreview || previewMutation.isPending || freightHandoverMode&&selectedAccountIds.length!==1}
+        disabled={!canPreview || previewMutation.isPending || (freightHandoverMode && selectedAccountIds.length !== 1)}
         onClick={() => previewMutation.mutate()}
       >
         {previewMutation.isPending ? "Preparing preview..." : "Preview migration"}
@@ -162,19 +177,27 @@ export default function AccountMigration() {
                 <p className="text-xl font-semibold font-mono">{fmtSigned(preview.grandClosing)}</p>
               </div>
             </div>
-            {preview.freightHandover&&<div className="rounded-md border p-3 text-sm space-y-1">
-              <p className="font-semibold">Verified freight balance handover</p>
-              <p>{preview.freightHandover.tradeIds.length} linked POs · original gross freight {fmtSigned(Number(preview.freightHandover.originalFreightTotal))}</p>
-              <p>Actual balance to transfer: {fmtSigned(Number(preview.freightHandover.signedBalance))}</p>
-              <p>{preview.freightHandover.historyEntryCount} original statement entries remain in the original company. A new Properties creditor carries the outstanding balance; no old vouchers are moved or duplicated.</p>
-            </div>}
+            {preview.freightHandover && (
+              <div className="rounded-md border p-3 text-sm space-y-1">
+                <p className="font-semibold">Verified freight balance handover</p>
+                <p>
+                  {preview.freightHandover.tradeIds.length} linked POs · original gross freight{" "}
+                  {fmtSigned(Number(preview.freightHandover.originalFreightTotal))}
+                </p>
+                <p>Actual balance to transfer: {fmtSigned(Number(preview.freightHandover.signedBalance))}</p>
+                <p>
+                  {preview.freightHandover.historyEntryCount} original statement entries remain in the original company.
+                  A new Properties creditor carries the outstanding balance; no old vouchers are moved or duplicated.
+                </p>
+              </div>
+            )}
             <div className="space-y-2">
               {preview.accounts.map((item) => (
                 <AccountPreviewRow key={item.account.id} item={item} />
               ))}
             </div>
             <Button className="w-full" variant="destructive" onClick={() => setConfirmOpen(true)}>
-              {preview.freightHandover?"Transfer verified freight balance":"Execute migration"}
+              {preview.freightHandover ? "Transfer verified freight balance" : "Execute migration"}
             </Button>
           </CardContent>
         </Card>
@@ -235,7 +258,17 @@ export default function AccountMigration() {
           <DialogHeader>
             <DialogTitle>Confirm account migration</DialogTitle>
             <DialogDescription>
-              {preview?.freightHandover?<span>Transfer the verified outstanding freight balance to the isolated Properties demo. The original ledger and all historical vouchers remain in their original company. No PO purchase amount is posted again.</span>:<>This will move {selectedAccountIds.length} account{selectedAccountIds.length === 1 ? "" : "s"} from{" "}{srcCompany?.name} to {destCompany?.name}.</>}
+              {preview?.freightHandover ? (
+                <span>
+                  Transfer the verified outstanding freight balance to the isolated Properties demo. The original ledger
+                  and all historical vouchers remain in their original company. No PO purchase amount is posted again.
+                </span>
+              ) : (
+                <>
+                  This will move {selectedAccountIds.length} account{selectedAccountIds.length === 1 ? "" : "s"} from{" "}
+                  {srcCompany?.name} to {destCompany?.name}.
+                </>
+              )}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
