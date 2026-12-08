@@ -23,7 +23,8 @@
  * Each read runs for one company at a time, inside that company's own scope
  * (the caller wraps it), so no cross-company query is needed.
  */
-import { and, eq, isNull, or, lte } from "drizzle-orm";
+import { and, eq, isNull, or, lte, sql } from "drizzle-orm";
+import {projectCreditPairs,type CreditHandoverMapping} from "../services/intercompany/projectCreditPairs";
 import {
   interCompanyTransfers,
   intercompanyPosConfigs,
@@ -32,6 +33,7 @@ import {
   propertiesPurchasingEnrollments,
   propertiesSupplierAliases,
   propertiesCutoverReportingPairs,
+  intercompanyAuditEvents,
 } from "@shared/schema";
 
 import { db } from "../db";
@@ -179,7 +181,9 @@ export async function loadCompanyIntercompanyAccounts(
   // combine their balances merely because two rows share a company pair.
   const exactLedgers=new Map<number,{counterparty:number;key:string;kind:string}>();
   const exactSuppliers=new Map<number,{counterparty:number;key:string;kind:string}>();
-  for(const pair of reportingPairs){
+  const handovers=enrollments.length?await db.select({payload:intercompanyAuditEvents.payload}).from(intercompanyAuditEvents).where(and(eq(intercompanyAuditEvents.eventType,"properties-parent-credit-handover-committed"),sql`${intercompanyAuditEvents.payload}->>\'effectiveDate\'<=${asOfDate}`)):[];
+  const mappings=handovers.flatMap(h=>(h.payload as {rows:CreditHandoverMapping[]}).rows);
+  for(const pair of projectCreditPairs(reportingPairs,mappings,asOfDate)){
     const left=pair.leftCompanyId===companyId;
     const counterparty=left?pair.rightCompanyId:pair.leftCompanyId;
     const key="properties-cutover:"+pair.id;

@@ -15,6 +15,7 @@ import { preparePropertiesParentCutoverPlan } from "../../services/intercompany/
 import { previewHistoricalOtwConversion,compactPropertiesCutoverBaseline,previewQuickPropertiesCutover } from "../../services/intercompany/historicalOtwConversionService";
 import { commitPropertiesTestCutover, readPropertiesTestCutoverStatus } from "../../services/intercompany/propertiesTestCutoverExecution";
 import { TEST_CUTOVER_CONFIRMATION } from "../../services/intercompany/propertiesTestCutoverAuthority";
+import {previewPropertiesCreditHandover,commitPropertiesCreditHandover,CREDIT_HANDOVER_CONFIRMATION} from "../../services/intercompany/propertiesCreditHandover";
 
 const id = z.number().int().positive().max(2147483647);
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -83,7 +84,7 @@ const historicalPreviewInput={query:emptyQuery,body:z.union([otwPreviewInput.bod
 
 const testCommitInput = {
   query: emptyQuery,
-  body: z.strictObject({
+  body: z.union([z.strictObject({mode:z.literal("credit-handover"),erpCompanyId:id,asOf:date,expectedDigest:z.string().regex(/^[a-f0-9]{64}$/),backupReference:z.string().trim().min(8).max(2000),confirmation:z.literal(CREDIT_HANDOVER_CONFIRMATION)}),z.strictObject({
     erpCompanyId: id, asOf: date,
     parent: parentCutoverPreviewInput.body.omit({erpCompanyId:true,asOf:true}),
     otw: otwPreviewInput.body.omit({erpCompanyId:true,asOf:true}).extend({fullGroup:z.literal(true)}).strict(),
@@ -95,7 +96,7 @@ const testCommitInput = {
     expectedLandedTotal:z.string().regex(/^\d+\.\d{2}$/).max(24),
     confirmation:z.literal(TEST_CUTOVER_CONFIRMATION),
     backupReference:z.string().trim().min(8).max(2000),
-  }),
+  })]),
 } satisfies RequestSchemas;
 
 function actor(req: Request) {
@@ -232,9 +233,9 @@ export function registerPropertiesCutoverAuditRoutes(app: Express) {
   });
   app.get("/api/intercompany-container-trading/test-cutover-status", requireAuth, requireRole("Developer"), async (req,res)=>{
     try {
-      const query=z.strictObject({erpCompanyId:z.string().regex(/^\d+$/).transform(Number).pipe(id),asOf:date}).parse(req.query);
+      const query=z.strictObject({erpCompanyId:z.string().regex(/^\d+$/).transform(Number).pipe(id),asOf:date,creditHandover:z.literal("1").optional()}).parse(req.query);
       res.set("Cache-Control","no-store");
-      return res.json(await readPropertiesTestCutoverStatus({...actor(req),...query}));
+      return res.json(query.creditHandover==="1"?await previewPropertiesCreditHandover({...actor(req),...query}):await readPropertiesTestCutoverStatus({...actor(req),...query}));
     } catch(error) { return sendError(res,error); }
   });
   app.post("/api/intercompany-container-trading/test-cutover-commit", requireAuth, requireRole("Developer"), validateRequest(testCommitInput), async (req,res)=>{
@@ -244,7 +245,7 @@ export function registerPropertiesCutoverAuditRoutes(app: Express) {
       // Keep the admission lock until the actual transaction has committed or
       // rolled back. Never stream a successful response before COMMIT returns.
       return await runAuditRequest(res,async ()=>{
-        const result=await commitPropertiesTestCutover(request);
+        const result="mode" in request?await commitPropertiesCreditHandover(request):await commitPropertiesTestCutover(request);
         res.set("Cache-Control","no-store");
         return res.json(result);
       });

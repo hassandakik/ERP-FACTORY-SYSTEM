@@ -3,6 +3,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { apiRequest } from "@/lib/queryClient";
 import { API } from "./PropertiesIntercompanyPOImportTypes";
+import {PropertiesCreditHandoverPanel} from "./PropertiesCreditHandoverPanel";
 
 export type TestOtwReview = {
   baselineDigest: string;
@@ -131,6 +132,7 @@ export function PropertiesTestCutoverPanel(props: {
       <p>{result.payload.convertedContainers} OTW containers · USD {result.payload.otwSummary.landedTotal} · {result.payload.otwSummary.originalLineCount} original PO lines · {result.payload.otwSummary.supplierIds.length} transferred supplier identities</p>
       <p className="text-sm">Protected excluded history: {result.payload.otwSummary.protectedHistory.containers} containers, {result.payload.otwSummary.protectedHistory.purchaseOrders} POs. Independent consolidation: {result.payload.independentConsolidation.checkedPairCount} exact pairs verified.</p>
       <Button type="button" variant="outline" onClick={download}>Download committed result</Button>
+      <PropertiesCreditHandoverPanel erpCompanyId={props.erpCompanyId}/>
       <p className="text-sm text-muted-foreground">This is a permanent test change, not production approval. Restore the test backup to repeat from the original state.</p>
     </div>:status.data?.enabled&&<>
       {!ready?<div className="space-y-2 rounded-md border p-3">
