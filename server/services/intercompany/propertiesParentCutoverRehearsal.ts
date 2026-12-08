@@ -7,6 +7,7 @@ import { getDatabaseScopeRuntimeContext } from "../security/databaseScopeRuntime
 import { buildPropertiesCutoverWorkpaper } from "./propertiesCutoverWorkpaper";
 import { capturePropertiesConsolidationTx, runPinnedPropertiesRehearsal } from "./propertiesCutoverPinnedReports";
 import { assertPropertiesCutoverConsolidation } from "./propertiesCutoverConsolidation";
+import { TradingImportError } from "./containerTradingWorkbook";
 import { auditDigest, exactAmount } from "./cutoverAuditCore";
 import { cutoverWriterIsRehearsal, isProductionCutoverWriter } from "./propertiesTestCutoverAuthority";
 import { collectCutoverCompanyControls } from "./collectCutoverCompanyControls";
@@ -238,7 +239,9 @@ export async function applyPropertiesCutoverWithProvisioningTx(tx: DbTransaction
   await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext('properties-parent-cutover'))`);
   const original=await loadPropertiesCutoverBaselineTx(tx,input,ids);
   if(original.digest!==input.parent.baselineDigest||original.digest!==input.otw.baselineDigest||input.otw.fullGroup!==true)
-    throw new Error("Review the same original full-group baseline first");
+    throw new TradingImportError(
+      409, "Accounting evidence changed. Capture a fresh baseline and review again.", "PROPERTIES_CUTOVER_BASELINE_STALE"
+    );
   const parentBefore=preparePropertiesParentCutoverPlan(original,input.parent);
   if(parentBefore.digest!==input.expectedOriginalParentDigest||parentBefore.data.tradingSetup.digest!==input.expectedProvisioningDigest||
      parentBefore.data.heldReasons.some(reason=>!/^\d+:(verified-properties-partner-policy-required|verified-distinct-trading-ledgers-required)$/.test(reason)))

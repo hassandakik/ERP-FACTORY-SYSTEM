@@ -32,6 +32,7 @@ export function PropertiesProductionCutoverPanel({
   provisioningEvidence: string;
 }) {
   const [attempted, setAttempted] = useState(false);
+  const [rejectedBaseline, setRejectedBaseline] = useState<string | null>(null);
   const statusUrl =
     prefix + "/production-cutover-status?erpCompanyId=" + erpCompanyId + "&asOf=" + encodeURIComponent(asOf);
   const status = useQuery({
@@ -43,7 +44,7 @@ export function PropertiesProductionCutoverPanel({
   });
   const commit = useMutation({
     retry: false,
-    mutationFn: async (body: Record<string, unknown>) => {
+    mutationFn: async ({ body }: { body: Record<string, unknown>; baselineDigest: string }) => {
       const result = (await (
         await apiRequest("POST", prefix + "/production-cutover-commit", body, false, 900000)
       ).json()) as Receipt & { committed?: boolean };
@@ -51,15 +52,37 @@ export function PropertiesProductionCutoverPanel({
         throw new Error("Commit not confirmed. Check permanent status.");
       return result;
     },
-    onMutate: () => setAttempted(true),
+    onMutate: () => {
+      setAttempted(true);
+      setRejectedBaseline(null);
+    },
+    onError: (error: Error & { status?: number; code?: string }, { baselineDigest }) => {
+      if (error.status === 409 && error.code === "PROPERTIES_CUTOVER_BASELINE_STALE") {
+        setRejectedBaseline(baselineDigest);
+      }
+      void status.refetch();
+    },
     onSuccess: () => {
       void status.refetch();
     },
   });
   const approval = status.data;
   const result = commit.data ?? approval?.result;
+  // A typed stale conflict is a known pre-write refusal, not an ambiguous commit.
+  // Never allow a repeat with the rejected review or after an unknown outcome.
+  const attemptBlocked =
+    attempted &&
+    !(
+      rejectedBaseline &&
+      status.isSuccess &&
+      otw &&
+      parent &&
+      otw.baselineDigest === parent.baselineDigest &&
+      otw.baselineDigest !== rejectedBaseline
+    );
   const scopeMatches = !!(
-    approval && otw &&
+    approval &&
+    otw &&
     otw.containerIds.length === approval.expected.containers &&
     otw.landedTotal === approval.expected.landed
   );
@@ -90,24 +113,25 @@ export function PropertiesProductionCutoverPanel({
   });
   const start = () => {
     if (
-      attempted ||
+      attemptBlocked ||
       commit.isPending ||
       status.isFetching ||
       !approval?.enabled ||
       result ||
       !reviewedBody ||
+      !otw ||
       !scopeMatches
     )
       return;
-    commit.mutate(reviewedBody);
+    commit.mutate({ body: reviewedBody, baselineDigest: otw.baselineDigest });
   };
   return (
     <section className="space-y-3 rounded-md border p-4" data-testid="properties-production-cutover">
       <h3 className="font-semibold">3B. Production OTW transfer</h3>
       <p className="text-sm">
-        Transfer the reviewed OTW containers directly on the existing production database.
-        Developer access and the complete current review are required. This is a permanent transfer;
-        accounting and historical-record checks run in one transaction.
+        Transfer the reviewed OTW containers directly on the existing production database. Developer access and the
+        complete current review are required. This is a permanent transfer; accounting and historical-record checks run
+        in one transaction.
       </p>
       <Button
         type="button"
@@ -135,10 +159,17 @@ export function PropertiesProductionCutoverPanel({
         </p>
       )}
       {reviewedBody && approval && !scopeMatches && !result && (
-        <p role="alert">This review does not match the production scope. Refresh the full-group review before proceeding.</p>
+        <p role="alert">
+          This review does not match the production scope. Refresh the full-group review before proceeding.
+        </p>
       )}
       {reviewExport.error && <p role="alert">{reviewExport.error.message}</p>}
       {status.error && <p role="alert">{status.error.message}</p>}
+      {status.isSuccess && !status.isFetching && !result && (
+        <p className="text-sm" role="status">
+          No committed production transfer receipt found.
+        </p>
+      )}
       {result ? (
         <p role="status">
           Production transfer committed, receipt #{result.id}. Group Net Position:{" "}
@@ -150,18 +181,23 @@ export function PropertiesProductionCutoverPanel({
           <Button
             type="button"
             variant="destructive"
-            disabled={!reviewedBody || !scopeMatches || attempted || status.isFetching || commit.isPending}
+            disabled={!reviewedBody || !scopeMatches || attemptBlocked || status.isFetching || commit.isPending}
             onClick={start}
           >
             Transfer all 122 OTW containers
           </Button>
         </>
       ) : (
-        <p className="text-sm">Production transfer is not available on this database. Use the configured production service, not the isolated test service.</p>
+        <p className="text-sm">
+          Production transfer is not available on this database. Use the configured production service, not the isolated
+          test service.
+        </p>
       )}
       {commit.error && (
         <p role="alert">
-          {commit.error.message} Do not resubmit from this screen. Check permanent production status first.
+          {rejectedBaseline
+            ? "Transfer refused before posting. Capture a fresh review in Step 1, then verify it in Step 2. Your draft inputs are unchanged."
+            : `${commit.error.message} Do not resubmit from this screen. Check permanent production status first.`}
         </p>
       )}
     </section>
