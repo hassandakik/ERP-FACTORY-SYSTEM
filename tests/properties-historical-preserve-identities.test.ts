@@ -19,3 +19,10 @@ describe("historical identity preservation",()=>{
    expect(()=>preserveOriginalStockIdentities({...d,stockCatalog:[...d.stockCatalog,{id:3,companyId:13,code:"HST-7-1-A",name:"Other",uom:"BL",active:true,deletedAt:null}]},[1],13,new Map())).toThrow();
  });
 });
+it("normalizes only new master display whitespace and retains historical line identity and unit",()=>{
+  const original={id:1,companyId:7,code:"WH",name:"WH MEN\nWINTER SHIRT",uom:"KG",active:true,deletedAt:null};
+  const d={stockCatalog:[original],stockAliases:[],lines:[{line:{id:1,poId:10,stockItemId:1,itemName:"WH MEN\nWINTER SHIRT"}}]};
+  const mapping=preserveOriginalStockIdentities(d,[1],13,new Map());
+  expect(historicalStockAssignments(d,10,7,13,mapping)[0]).toMatchObject({erpStockItemId:1,code:"HST-7-1-WH",name:"WH MEN WINTER SHIRT",uom:"KG",originalItemName:"WH MEN\nWINTER SHIRT",originalMasterName:"WH MEN\nWINTER SHIRT"});
+  expect(original.name).toBe("WH MEN\nWINTER SHIRT");
+});
