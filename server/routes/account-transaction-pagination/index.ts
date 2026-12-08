@@ -17,6 +17,7 @@ import {
 } from "./_helpers";
 import { runVoucherEntryStatement } from "./voucherEntryStatement";
 import { runCustomerBalanceStatement } from "./customerBalanceStatement";
+import { readPropertiesFreightStatement } from "../../services/intercompany/readPropertiesFreightStatement";
 import { ContinuousCursorError } from "../../lib/continuousCursor";
 
 export function registerAccountTransactionPaginationRoutes(app: Express): void {
@@ -55,6 +56,15 @@ export function registerAccountTransactionPaginationRoutes(app: Express): void {
       if (!account) return res.status(404).json({ message: "Ledger account not found" });
       if ((await authorizeCompanyIdParam(req, account.companyId)) === null) {
         return res.status(403).json({ message: "No access to this account's company" });
+      }
+
+      if (req.query.freightHistory === "1") {
+        const userId = String(req.session.userId ?? req.user?.id ?? "");
+        const companyId = req.session.currentCompanyId;
+        if (!userId || companyId !== account.companyId || req.session.currentRole !== "Developer") {
+          return res.status(403).json({ message: "Freight history requires active Properties Developer access" });
+        }
+        return res.json(await readPropertiesFreightStatement({ accountId, companyId, userId, role: "Developer" }));
       }
 
       const pagination = parsePagination(req);
