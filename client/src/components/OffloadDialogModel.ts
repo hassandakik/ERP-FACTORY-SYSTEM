@@ -93,6 +93,8 @@ export function useOffloadDialogModel({
     });
   }
 
+  if(linkedTrade&&containerData?.container?.chargesTotal!=null)poChargesTotal=Number(containerData.container.chargesTotal);
+
   const erpManualCharges =
     parseFloat(duties || "0") +
     parseFloat(transportFees || "0") +
