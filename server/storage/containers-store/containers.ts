@@ -5,6 +5,7 @@ import type { Container, InsertContainer, PurchaseOrder } from "@shared/schema";
 import { getTableColumns } from "drizzle-orm";
 import { enrichContainerListOffloadingCost } from "../../services/containers/enrichContainerListOffloadingCost";
 import { projectLinkedContainerList } from "../../services/containers/projectLinkedContainerList";
+import { linkedDestinationSaleExists, linkedSaleSupplier } from "../../services/containers/linkedContainerSaleRead";
 import { hasIntercompanyTradesTable } from "../../lib/intercompanyTradeAvailability";
 
 // ---------------------------------------------------------------------------
@@ -67,7 +68,8 @@ export async function getActiveContainers(companyId: number): Promise<Array<Cont
               sql`EXISTS (SELECT 1 FROM intercompany_trades trade WHERE trade.physical_container_id = "containers"."id" AND trade.destination_company_id = ${companyId} AND trade.state = 'active')`
             )
           : eq(schema.containers.companyId, companyId),
-        ne(schema.containers.status, "SOLD")
+        ne(schema.containers.status, "SOLD"),
+        hasTradeTable ? sql`NOT (${linkedDestinationSaleExists(companyId)})` : undefined
       )
     )
     .orderBy(asc(schema.containers.containerNumber));
@@ -75,12 +77,15 @@ export async function getActiveContainers(companyId: number): Promise<Array<Cont
 }
 
 export async function getSoldContainers(companyId: number) {
+  const hasTradeTable = await hasIntercompanyTradesTable();
+  const ownSold = and(eq(schema.containers.companyId, companyId), eq(schema.containers.status, "SOLD"));
+  const condition = hasTradeTable ? or(ownSold, linkedDestinationSaleExists(companyId)) : ownSold;
   return await db
     .select({
       containerId: schema.containers.id,
       containerNumber: schema.containers.containerNumber,
-      supplierId: schema.containers.supplierId,
-      status: schema.containers.status,
+      supplierId: hasTradeTable ? linkedSaleSupplier(companyId) : schema.containers.supplierId,
+      status: sql<string>`'SOLD'`,
       importDate: schema.containers.importDate,
       itemsTotal: schema.containers.itemsTotal,
       chargesTotal: schema.containers.chargesTotal,
@@ -96,9 +101,9 @@ export async function getSoldContainers(companyId: number) {
       notes: schema.containerSales.notes,
     })
     .from(schema.containers)
-    .innerJoin(schema.containerSales, eq(schema.containers.id, schema.containerSales.containerId))
+    .innerJoin(schema.containerSales, and(eq(schema.containers.id, schema.containerSales.containerId),eq(schema.containerSales.companyId,companyId)))
     .innerJoin(schema.customers, eq(schema.containerSales.customerId, schema.customers.id))
-    .where(and(eq(schema.containers.companyId, companyId), eq(schema.containers.status, "SOLD")))
+    .where(condition)
     .orderBy(sql`${schema.containerSales.saleDate} DESC`);
 }
 
