@@ -28,6 +28,7 @@ const receiptEvent = z.object({
   tradeId: id, destinationCompanyId: id, canonicalContainerId: id, locationId: id,
   voucherId: id.nullable(), accountingBasis: z.enum(["git", "historical-periodic"]),
   landedCost: z.string(), localChargeTotal: z.string(), localChargeVoucherId: id.nullable(),
+  localCharges: z.unknown().optional(),
   stockEvidenceVersion: z.literal("linked-receipt-stock-v1"),
   stockEvidence: z.array(stockImage).min(1).max(3000),
 });
@@ -139,5 +140,5 @@ export async function verifyPristineLinkedReceiptStockTx(tx: DbTransaction, data
     if (result.rows[0]?.changed !== false)
       throw new Error("Stock has subsequent use or a legacy inventory change; review before correcting the receipt");
   }
-  return { receipt, items, images };
+  return { receipt, items, images, localCharges: evidence.localCharges };
 }
