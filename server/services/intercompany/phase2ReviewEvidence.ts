@@ -86,13 +86,20 @@ export function buildPhase2ParentReview(d:Documents,formerParentId:number,asOf:s
           if(d.parentMarkers.some(m=>m.voucherId===v.id&&m.sourceId!==key))continue;
           const legs=entries.get(v.id)??[];
           const containerEvidence=exactContainerToken(v.description,container.containerNumber)||legs.some(e=>exactContainerToken(e.narration,container.containerNumber));
-          if(!recorded&&(!containerEvidence||!legacyParentNumberMatches(v.voucherNumber,po.companyId,po.poNumber)))continue;
+          const manualNumber=/^JOURNAL-\d+$/.test(v.voucherNumber)&&container.status==="OTW"&&!container.deleted&&!container.offloadDate&&
+            d.physical.filter(c=>c.containerNumber.trim().toUpperCase()===container.containerNumber.trim().toUpperCase()).length===1;
+          if(!recorded&&(!containerEvidence||(!legacyParentNumberMatches(v.voucherNumber,po.companyId,po.poNumber)&&!manualNumber)))continue;
           if(legs.length!==(freightId===null?2:3)||legs.some(e=>e.companyId!==formerParentId))continue;
           try{
             const values=legs.map(e=>({e,s:signed(e)}));
             const debit=values.filter(e=>e.s>0n);
             const ar=debit.length===1?debit[0].e.ledgerAccountId:null;
             if(ar===null||debit[0].s!==gross||!d.ledgerMasters.some(a=>a.id===ar&&a.companyId===formerParentId&&a.active&&!a.deletedAt&&/asset|intercompany/i.test(a.accountType)))continue;
+            if(manualNumber&&!recorded){
+              const childSettings=d.settings.filter(s=>s.companyId===po.companyId), credit=childSettings.length===1?childSettings[0].parentCreditAccountId:null;
+              if(!credit||!d.links.some(l=>l.active&&((l.sourceCompanyId===formerParentId&&l.sourceLedgerAccountId===ar&&l.destCompanyId===po.companyId&&l.destLedgerAccountId===credit)||
+                (l.destCompanyId===formerParentId&&l.destLedgerAccountId===ar&&l.sourceCompanyId===po.companyId&&l.sourceLedgerAccountId===credit))))continue;
+            }
             if(!values.some(({e,s})=>e.supplierId===po.supplierId&&s===-(gross-freight)))continue;
             if(freightId!==null&&(!d.ledgerMasters.some(a=>a.id===freightId&&a.companyId===formerParentId&&a.active&&!a.deletedAt)||
                !values.some(({e,s})=>e.ledgerAccountId===freightId&&s===-freight)))continue;
