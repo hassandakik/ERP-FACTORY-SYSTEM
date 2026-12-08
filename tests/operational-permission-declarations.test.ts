@@ -54,7 +54,7 @@ function required(method: string, requestPath: string) {
  */
 const REVIEWED_UNGUARDED_ROUTES: Record<string, string> = {
   "POST /api/intercompany-container-trading/production-cutover-review-export":
-    "Developer-only download of the production cutover review digest; requireRole(\"Developer\") guards it and it writes nothing.",
+    'Developer-only download of the production cutover review digest; requireRole("Developer") guards it and it writes nothing.',
   "GET /api/stats/import-cycle-balance": "Import-cycle balance is a dashboard read, not an import.",
   "GET /api/stats/import-cycle-diagnostics": "Import-cycle diagnostics is a read, not an import.",
   "GET /api/debug/import-cycle": "Import-cycle debug read with its own guard chain; not an import.",

@@ -31,6 +31,8 @@ export async function previouslyConvertedContainerIds(tx:DbTransaction,ids:numbe
   return ids.filter(id=>rows.some(row=>row.eventKey===historicalOtwKey(id)));
 }
 
+type ReadyRow=ReturnType<typeof prepareHistoricalOtwPlan>["data"]["rows"][number];
+
 async function assertStillUnreceived(tx:DbTransaction,containerId:number,erp:number,originalPoId:number){
   await assertTransactionCompanyScope(tx,erp);
   const [physical]=await tx.select().from(containers).where(and(eq(containers.id,containerId),eq(containers.companyId,erp),sql`${containers}."deleted_at" IS NULL`)).for("update");
