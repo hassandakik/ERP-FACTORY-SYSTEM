@@ -97,9 +97,9 @@ export function LoginSection({
             boxShadow: `0 0 0 2px rgba(212,175,55,0.35), 0 0 20px rgba(212,175,55,0.15), 0 4px 20px rgba(0,0,0,0.3)`,
           }}
         >
-          <img src="/hmd-logo-new.jpeg" alt="HMD International Group" className="w-full h-full object-cover" />
+          <img src="/dakzo-mark-dark-v2.svg" alt="Dakzo Systems" className="w-full h-full object-contain p-3" />
         </div>
-        <h1 className="text-base font-bold text-foreground tracking-tight">HMD International Group</h1>
+        <h1 className="text-base font-bold text-foreground tracking-tight">Dakzo Systems</h1>
         <p className="text-[0.7rem] text-muted-foreground tracking-widest uppercase mt-0.5">ERP &amp; POS Platform</p>
       </div>
 
@@ -117,7 +117,7 @@ export function LoginSection({
               className="hidden xl:block text-[0.58rem] font-bold tracking-[0.3em] uppercase"
               style={{ color: isDark ? "rgba(212,175,55,0.5)" : "rgba(139,100,20,0.55)" }}
             >
-              HMD International Group
+              Dakzo Systems
             </p>
             <h2 className="text-[1.55rem] font-bold text-foreground tracking-tight">Welcome back</h2>
             <p className="text-sm text-muted-foreground">Sign in to continue to your account</p>
@@ -278,7 +278,7 @@ export function LoginSection({
             className="text-center text-[0.64rem] pt-1"
             style={{ color: isDark ? "rgba(212,175,55,0.30)" : "rgba(139,100,20,0.45)" }}
           >
-            HMD International Group &mdash; ERP &amp; POS Platform
+            Dakzo Systems &mdash; ERP &amp; POS Platform
           </p>
         </div>
       </div>

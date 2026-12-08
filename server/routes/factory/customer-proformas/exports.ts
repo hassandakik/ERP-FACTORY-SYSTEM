@@ -126,7 +126,7 @@ export function registerFactoryCustomerProformaExportRoutes(app: Express) {
       } catch {
         // Failure here is non-fatal and the surrounding flow continues deliberately.
       }
-      const r1 = sheet.addRow(["HMD INTERNATIONAL GROUP"]);
+      const r1 = sheet.addRow(["DAKZO SYSTEMS"]);
       r1.getCell(1).font = { bold: true, size: 16, color: { argb: "FF1F3864" } };
       r1.getCell(1).alignment = { horizontal: "center" };
       sheet.mergeCells(r1.number, 1, r1.number, COL_COUNT);

@@ -13,7 +13,7 @@ function PrintReportHeader({ count }: { count: number }) {
       }}
     >
       <div style={{ fontSize: "52px", fontWeight: 900, color: "#0f172a", letterSpacing: "-0.5px", lineHeight: 1.15 }}>
-        HMD International Group
+        Dakzo Systems
       </div>
       <div
         style={{
@@ -88,9 +88,7 @@ export function TabTruckLocationPrintReport({ m }: { m: TabTruckLocationModel })
           alignItems: "center",
         }}
       >
-        <div style={{ fontSize: "16px", color: "#64748b" }}>
-          HMD International Group — ERP System — Auto-generated report
-        </div>
+        <div style={{ fontSize: "16px", color: "#64748b" }}>Dakzo Systems — ERP System — Auto-generated report</div>
         <div style={{ fontSize: "16px", color: "#64748b" }}>
           {new Date().toISOString().replace("T", " ").substring(0, 16)} UTC
         </div>

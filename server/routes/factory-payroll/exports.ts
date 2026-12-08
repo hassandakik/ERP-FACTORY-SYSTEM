@@ -83,7 +83,7 @@ export function registerFactoryPayrollExportRoutes(app: Express, requireAuth: Re
           logoRow.height = 90;
           if (logoId !== null)
             sheet.addImage(logoId, { tl: { col: logoCenterCol, row: 0 }, ext: { width: 300, height: 90 } });
-          const nameRow = sheet.addRow([company?.name || "HMD INTERNATIONAL GROUP"]);
+          const nameRow = sheet.addRow([company?.name || "DAKZO SYSTEMS"]);
           nameRow.getCell(1).font = { bold: true, size: 16, color: { argb: "FF1F3864" } };
           nameRow.getCell(1).alignment = { horizontal: "center" };
           sheet.mergeCells(nameRow.number, 1, nameRow.number, numCols);

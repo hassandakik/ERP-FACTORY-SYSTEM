@@ -62,7 +62,7 @@ export async function writeLoadingStatusWorkbook({
     // Failure here is non-fatal and the surrounding flow continues deliberately.
   }
 
-  const r1 = sheet.addRow(["HMD INTERNATIONAL GROUP"]);
+  const r1 = sheet.addRow(["DAKZO SYSTEMS"]);
   r1.height = 26;
   r1.getCell(1).font = { bold: true, size: 16, color: { argb: DARK_BLUE } };
   r1.getCell(1).alignment = { horizontal: "center", vertical: "middle" };

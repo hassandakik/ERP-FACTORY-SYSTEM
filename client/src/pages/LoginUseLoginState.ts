@@ -55,7 +55,7 @@ export function useLoginState() {
       try {
         const { BiometricAuth } = await import("@aparajita/capacitor-biometric-auth");
         await BiometricAuth.authenticate({
-          reason: "Sign in to HMD ERP",
+          reason: "Sign in to Dakzo Systems",
           cancelTitle: "Use Password",
           allowDeviceCredential: false,
         });

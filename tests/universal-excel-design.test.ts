@@ -172,14 +172,14 @@ describe("Phase 3: Dakzo appearance defaults and sanitization", () => {
       report({
         appearance: {
           preset: "slate",
-          brandName: "HMD International",
+          brandName: "Dakzo Systems",
           accentColor: "#207040",
           alternateRows: false,
           printLayout: false,
         },
       })
     ).workbook.getWorksheet("Stock")!;
-    expect(ws.getCell("A4").value).toBe("HMD International");
+    expect(ws.getCell("A4").value).toBe("Dakzo Systems");
     expect(ws.getCell("A5").fill).toMatchObject({
       type: "pattern",
       fgColor: { argb: "FF207040" },

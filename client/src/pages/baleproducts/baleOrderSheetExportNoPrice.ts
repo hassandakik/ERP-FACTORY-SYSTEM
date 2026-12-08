@@ -26,7 +26,7 @@ export async function writeNoPriceBaleOrderSheet({
   const C_TOTAL = "FFE8F0F8";
 
   const wb = new ExcelJS.Workbook();
-  wb.creator = "HMD International Group";
+  wb.creator = "Dakzo Systems";
   const ws = wb.addWorksheet("Make Your Order");
 
   // A=#, B=Article(hidden), C=Name, D=Category, E=Weight, F=Bales
@@ -63,7 +63,7 @@ export async function writeNoPriceBaleOrderSheet({
     return r;
   };
 
-  addHeaderRow("HMD International Group", 24, { bold: true, size: 16, color: { argb: C_NAVY } });
+  addHeaderRow("Dakzo Systems", 24, { bold: true, size: 16, color: { argb: C_NAVY } });
   addHeaderRow("Make Your Order", 20, { bold: true, size: 12, color: { argb: C_ACCENT } });
   addHeaderRow(`Enter quantities in the "Bales" column`, 16, { size: 10, color: { argb: C_MUTED } });
   addHeaderRow(`Generated: ${today}`, 16, { size: 10, color: { argb: C_MUTED } });
