@@ -62,6 +62,7 @@ export function useOffloadDialogModel({
   } = offloadDialogFormState;
 
   const linkedTrade=providedTrade??containerData?.linkedTrade;
+  const localChargesAllowed=linkedTrade?.originKind==="historical-po"&&linkedTrade.destinationView&&!linkedTrade.received;
   const [arrivalEvidence,setArrivalEvidence]=useState("");
   const [arrivalConfirmed,setArrivalConfirmed]=useState(false);
   const receiptKey=useRef<{fingerprint:string;key:string}|null>(null);
@@ -126,11 +127,22 @@ export function useOffloadDialogModel({
       if (!locationId) throw new Error("Please select a location");
       if(linkedTrade){
         if(!canSubmitLinkedReceipt||!receivingOptions.data?.inventoryAccountId)throw new Error("Confirm the physical arrival, cost and destination warehouse");
-        if([duties,transportFees,...additionalCharges.map(c=>c.amount)].some(value=>!Number.isFinite(Number(value))||Number(value)!==0))
-          throw new Error("Additional local charges are not supported by the linked receipt yet; nothing was posted.");
+        const localCharges: {kind:"duties"|"transport"|"additional";description:string;amount:string;creditAccountId:number}[]=[];
+        const addLocalCharge=(kind:"duties"|"transport"|"additional",description:string,raw:string,account:string)=>{
+          const amount=raw.trim()||"0";
+          if(!/^\d+(?:\.\d{1,2})?$/.test(amount)||amount.length>20)throw new Error("Enter a nonnegative local USD amount with at most two decimals");
+          if(Number(amount)===0)return;
+          if(!localChargesAllowed)throw new Error("Local charges require a supported historical destination receipt");
+          if(!description.trim()||!/^\d+$/.test(account)||!Number.isSafeInteger(Number(account))||Number(account)<=0)
+            throw new Error("Select an account and description for every nonzero charge");
+          localCharges.push({kind,description:description.trim(),amount,creditAccountId:Number(account)});
+        };
+        addLocalCharge("duties","Duties",duties,dutiesAccountId);
+        addLocalCharge("transport","Transport fees",transportFees,transportAccountId);
+        for(const c of additionalCharges)addLocalCharge("additional",c.description,c.amount,c.ledgerAccountId);
         const payload={expectedVersion:linkedTrade.version,postingDate:offloadDate,locationId,inventoryAccountId:receivingOptions.data.inventoryAccountId,
           arrivalEvidence:arrivalEvidence.trim(),reason:"Confirmed physical container arrival: "+containerNumber,
-          confirmPhysicalArrival:true,confirmNoAdditionalUnpostedCharges:true};
+          confirmPhysicalArrival:true,confirmNoAdditionalUnpostedCharges:true,...(localCharges.length?{localCharges}:{})};
         const fingerprint=JSON.stringify(payload);
         if(receiptKey.current?.fingerprint!==fingerprint)receiptKey.current={fingerprint,key:crypto.randomUUID()};
         const response=await apiRequest("POST","/api/intercompany-container-trading/lifecycle/"+linkedTrade.id+"/receive",{...payload,requestKey:receiptKey.current.key},false,180000);
@@ -261,7 +273,7 @@ export function useOffloadDialogModel({
   };
 
   return {
-    linkedTrade,arrivalEvidence,setArrivalEvidence,arrivalConfirmed,setArrivalConfirmed,receivingOptions,canSubmitLinkedReceipt,
+    linkedTrade,localChargesAllowed,arrivalEvidence,setArrivalEvidence,arrivalConfirmed,setArrivalConfirmed,receivingOptions,canSubmitLinkedReceipt,
     recordChanges,
     isSpCompany,
     locationId,
