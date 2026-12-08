@@ -14,6 +14,7 @@ import {
   stockGrades,
   stockCategories,
   suppliers,
+  intercompanyTrades,
 } from "@shared/schema";
 import { eq, and, sql } from "drizzle-orm";
 import { hasIntercompanyTradesTable } from "../../lib/intercompanyTradeAvailability";
@@ -97,7 +98,24 @@ export function registerContainerCrudRoutes(app: Express) {
         return res.status(404).json({ message: "Container not found" });
       }
 
-      const pos = await storage.getPurchaseOrdersByContainerForCompany(containerId, companyId);
+      const linked = hasTradeTable
+        ? await db.select({id:intercompanyTrades.id,version:intercompanyTrades.version,
+            sourceCompanyId:intercompanyTrades.sourceCompanyId,destinationCompanyId:intercompanyTrades.destinationCompanyId,
+            destinationPoId:intercompanyTrades.destinationPoId})
+          .from(intercompanyTrades).where(and(eq(intercompanyTrades.physicalContainerId,containerId),
+            eq(intercompanyTrades.sourceCompanyId,container.companyId),eq(intercompanyTrades.state,"active"),
+            sql`(${intercompanyTrades.sourceCompanyId}=${companyId} OR ${intercompanyTrades.destinationCompanyId}=${companyId})`)).limit(2)
+        : [];
+      if(linked.length>1)return res.status(409).json({message:"Container has ambiguous active linked purchase orders"});
+      const trade=linked[0];
+      const companyPos=await storage.getPurchaseOrdersByContainerForCompany(containerId, companyId);
+      // Destination views must show the local resale PO/supplier, not the
+      // Properties external creditor. The canonical record is not changed.
+      const destinationView=container.companyId!==companyId;
+      const pos=destinationView?companyPos.filter(po=>po.id===trade?.destinationPoId):companyPos;
+      if(destinationView&&(!trade||trade.destinationCompanyId!==companyId||pos.length!==1))
+        return res.status(404).json({message:"Container not found"});
+      const visibleContainer=destinationView?{...container,supplierId:pos[0].supplierId}:container;
       const charges = await storage.getChargesByContainer(containerId);
 
       // Get line items for all POs
@@ -120,10 +138,11 @@ export function registerContainerCrudRoutes(app: Express) {
       }
 
       res.json({
-        container,
+        container:visibleContainer,
         pos: posWithItems,
         charges,
         offloadId,
+        ...(trade?{linkedTrade:trade}:{}),
       });
     } catch (error: unknown) {
       res.status(500).json({ message: getErrorMessage(error) });
