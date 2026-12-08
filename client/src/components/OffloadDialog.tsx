@@ -34,15 +34,23 @@ export function OffloadDialog({ open, onOpenChange, containerId, containerNumber
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader className="pb-2">
-          <DialogTitle className="text-lg">Offload Container {containerNumber}</DialogTitle>
+          <DialogTitle className="text-lg">{m.correcting?"Correct linked offload":"Offload Container"} {containerNumber}</DialogTitle>
           <DialogDescription className="text-sm leading-relaxed">
-            {m.linkedTrade?"Receive the confirmed purchase into the selected ERP warehouse. The original purchase and intercompany balances stay intact.":m.isSpCompany
+            {m.correcting?"Correct the original receipt with exact compensating entries. A replacement records the revised receipt without deleting the original history.":m.linkedTrade?"Receive the confirmed purchase into the selected ERP warehouse. The original purchase and intercompany balances stay intact.":m.isSpCompany
               ? "Set the offload date, enter any landed charges, and choose a destination location."
               : "Enter charges, select accounts, and choose a destination. The total cost per bale will be recalculated automatically."}
           </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={m.handleSubmit} className="space-y-5" noValidate>
+          {m.correcting&&<div className="space-y-3 rounded border p-3 text-sm">
+            <Label>Correction action</Label>
+            <label className="flex gap-2"><input type="radio" name="linked-correction" checked={m.correctionAction==="replace"} onChange={()=>m.setCorrectionAction("replace")}/>Edit and replace offload</label>
+            <label className="flex gap-2"><input type="radio" name="linked-correction" checked={m.correctionAction==="reverse"} onChange={()=>m.setCorrectionAction("reverse")}/>Reverse offload and return to OTW</label>
+            <label>Correction reason<Input value={m.correctionReason} onChange={e=>m.setCorrectionReason(e.target.value)} maxLength={1000}/></label>
+            <label>Local charge correction evidence<Input value={m.localChargeEvidence} onChange={e=>m.setLocalChargeEvidence(e.target.value)} placeholder="Actual refund, reclassification or no local charges" maxLength={2000}/></label>
+            <label className="flex gap-2 items-start"><input type="checkbox" checked={m.confirmedLocalChargeCorrection} onChange={e=>m.setConfirmedLocalChargeCorrection(e.target.checked)}/>I confirm the actual local charge correction (or no local charges); do not reverse any supplier or linked payment.</label>
+          </div>}
           {/* Offload Date */}
           <div className="space-y-1.5">
             <Label htmlFor="offload-date" className="text-sm font-medium">
@@ -57,6 +65,7 @@ export function OffloadDialog({ open, onOpenChange, containerId, containerNumber
             />
           </div>
 
+          <fieldset disabled={m.correcting&&m.correctionAction==="reverse"} className={m.correcting&&m.correctionAction==="reverse"?"hidden":"space-y-5"}>
           {/* Charges section */}
           <fieldset disabled={!!m.linkedTrade&&!m.localChargesAllowed} className="rounded-lg border bg-muted/30 p-4 space-y-4">
             <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Landed Charges</p>
@@ -185,7 +194,7 @@ export function OffloadDialog({ open, onOpenChange, containerId, containerNumber
             {m.receivingOptions.isLoading&&<p>Checking destination inventory account…</p>}
             {m.receivingOptions.isError&&<p className="text-destructive">Could not verify receiving options.</p>}
             {m.receivingOptions.data&&m.receivingOptions.data.inventoryAccountStatus!=="ready"&&<p className="text-destructive">Destination INVENTORY account must be uniquely configured.</p>}
-            {m.linkedTrade.received&&<p>This linked container is already received. A second receipt is not allowed.</p>}
+            {m.linkedTrade.received&&!m.correcting&&<p>This linked container is already received. A second receipt is not allowed.</p>}
           </div>}
 
           {/* Destination Location */}
@@ -241,6 +250,7 @@ export function OffloadDialog({ open, onOpenChange, containerId, containerNumber
             </div>
           )}
 
+          </fieldset>
           <DialogFooter className="gap-2 pt-1">
             <Button
               type="button"
@@ -254,10 +264,10 @@ export function OffloadDialog({ open, onOpenChange, containerId, containerNumber
             {m.recordChanges.allowed && (
               <Button
                 type="submit"
-                disabled={m.offloadMutation.isPending || !m.locationId || !!m.linkedTrade&&!m.canSubmitLinkedReceipt}
+                disabled={m.offloadMutation.isPending || (!m.locationId&&!(m.correcting&&m.correctionAction==="reverse")) || !!m.linkedTrade&&!m.canSubmitLinkedReceipt}
                 data-testid="button-offload"
               >
-                {m.offloadMutation.isPending ? "Offloading..." : "Offload Container"}
+                {m.offloadMutation.isPending ? "Saving..." : m.correcting?(m.correctionAction==="reverse"?"Reverse Linked Offload":"Save Corrected Offload"):"Offload Container"}
               </Button>
             )}
           </DialogFooter>
