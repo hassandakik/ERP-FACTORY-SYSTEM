@@ -28,7 +28,14 @@ export type NegativeLayerRow = {
   provisional_rate: string | number | null;
 };
 
+export type ExactInventoryReceiptImage = {
+  existedBefore: boolean;
+  before: { quantity: string; totalValue: string; costMemory: string };
+  after: { quantity: string; totalValue: string; costMemory: string };
+};
+
 export interface AdjustInventoryResult {
+  exactReceiptImage?: ExactInventoryReceiptImage;
   previousQuantity: number;
   newQuantity: number;
   previousTotalValue: number;
@@ -77,6 +84,7 @@ export interface AdjustInventoryOptions {
    * value; incomingRate is then ignored.
    */
   incomingValue?: Decimal.Value;
+  captureExactReceiptImage?: boolean;
 }
 
 // ─────────────────────────────────────────────────────────────

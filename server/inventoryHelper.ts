@@ -14,6 +14,7 @@ import {
   toDecimal,
   type AdjustInventoryOptions,
   type AdjustInventoryResult,
+  type ExactInventoryReceiptImage,
   type Dec,
   type InventoryRow,
   type TxOrDb,
@@ -42,6 +43,23 @@ function resultOf(prevQty: Dec, prevValue: Dec, outcome: MovementOutcome, create
     receiptValue: money(outcome.receiptValue).toFixed(VALUE_DP),
     settledQuantity: outcome.settledQty.toNumber(),
     shortageSettlementVariance: money(outcome.receiptValue).minus(valueDelta).toFixed(VALUE_DP),
+  };
+}
+
+function exactReceiptImage(
+  before: { qty: Dec; value: Dec; rate: Dec },
+  after: MovementOutcome,
+  existedBefore: boolean
+): ExactInventoryReceiptImage {
+  const image = (qty: Dec, value: Dec, rate: Dec) => ({
+    quantity: qty.toFixed(QTY_DP),
+    totalValue: money(value).toFixed(VALUE_DP),
+    costMemory: rate.toFixed(RATE_DP),
+  });
+  return {
+    existedBefore,
+    before: image(before.qty, before.value, before.rate),
+    after: image(after.newQty, after.newValue, after.newRate),
   };
 }
 
@@ -175,7 +193,11 @@ export async function adjustInventory(
   // or positive stock. Never allow that metadata to settle a later receipt.
   await clearResolvedNegativeLayers(tx, companyId, locationId, stockItemId, outcome.newQty.toFixed(QTY_DP));
 
-  return resultOf(prevQty, prevValue, outcome, !existing);
+  const result = resultOf(prevQty, prevValue, outcome, !existing);
+  if (options.captureExactReceiptImage && delta.gt(ZERO)) {
+    result.exactReceiptImage = exactReceiptImage({ qty: prevQty, value: prevValue, rate: prevRate }, outcome, !!existing);
+  }
+  return result;
 }
 
 /** Receives stock at an exact value (see AdjustInventoryOptions.incomingValue). */
@@ -189,6 +211,7 @@ export async function receiveInventoryAtValue(
     companyId: number;
     sourceVoucherType?: string;
     sourceVoucherId?: number;
+    captureExactReceiptImage?: boolean;
   }
 ): Promise<AdjustInventoryResult> {
   const quantity = toDecimal(params.quantity);
@@ -203,6 +226,8 @@ export async function receiveInventoryAtValue(
     undefined,
     params.sourceVoucherType,
     params.sourceVoucherId,
-    quantity.gt(ZERO) ? { incomingValue: params.value } : {}
+    quantity.gt(ZERO)
+      ? { incomingValue: params.value, captureExactReceiptImage: params.captureExactReceiptImage }
+      : {}
   );
 }

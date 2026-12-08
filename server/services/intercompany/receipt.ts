@@ -1,3 +1,4 @@
+import { linkedReceiptStockEvidence } from "./linkedReceiptStockEvidence";
 import { isHistoricalOtwTradeTx } from "./historicalOtwProvenance";
 import { withCommittedHistoricalLifecycleTx } from "./committedHistoricalLifecycleAuthority";
 /** Phase 5: receive linked goods into the destination ERP, never into Properties stock. */
@@ -13,6 +14,7 @@ import { postErpVoucherTx } from "../accounting/erpVoucherPosting";
 import { createDatabaseStockMovementAdapter } from "../inventory/databaseStockMovementAdapter";
 import { postStockMovementTx } from "../inventory/stockMovementIntegrityService";
 import { cents } from "./tradeRevisionMath";
+import { exactAmount } from "./cutoverAuditCore";
 import { addLinkedLocalChargesToReceipt,normalizeLinkedLocalCharges,postLinkedLocalChargesTx } from "./linkedReceiptLocalCharges";
 import { rejectEdit, type EditIdentity, withTradeScope } from "./tradeSync";
 import { loadReceivableLinkedTrade, validateLinkedReceiptInput, receiptFingerprint, type ReceiveIntercompanyTradeInput } from "./loadReceivableLinkedTrade";
@@ -103,6 +105,7 @@ async function applyLinkedTradeReceiptTx(
         .returning();
       const adapter = createDatabaseStockMovementAdapter();
       const occurredAt = input.postingDate + "T12:00:00.000Z";
+      const stockEvidence: ReturnType<typeof linkedReceiptStockEvidence>[] = [];
       for (const row of rows) {
         const received = await receiveInventoryAtValue(tx, {
           locationId: input.locationId,
@@ -111,6 +114,7 @@ async function applyLinkedTradeReceiptTx(
           value: row.value,
           companyId: data.trade.destinationCompanyId,
           sourceVoucherType: "intercompany-destination-receipt",
+          captureExactReceiptImage: true,
           ...(voucher?{sourceVoucherId:voucher.voucher.id}:{}),
         });
         if (!cents(received.valueDelta).eq(cents(row.value)) || !cents(received.shortageSettlementVariance).isZero()) {
@@ -148,6 +152,12 @@ async function applyLinkedTradeReceiptTx(
         if (movement.idempotent || movement.movements.length !== 1) {
           rejectEdit("Duplicated or incomplete canonical destination stock receipt", "IC_RECEIPT_REPLAY");
         }
+        stockEvidence.push(linkedReceiptStockEvidence({
+          companyId: data.trade.destinationCompanyId, receiptId: receipt.id, locationId: input.locationId,
+          stockItemId: row.stockItemId, movementId: movement.movements[0].id,
+          receivedQuantity: exactAmount(row.quantity).toFixed(3),
+          receivedValue: cents(row.value).toFixed(2), image: received.exactReceiptImage,
+        }));
         await tx.insert(intercompanyDestinationReceiptItems).values({
           receiptId: receipt.id,
           stockItemId: row.stockItemId,
@@ -174,6 +184,8 @@ async function applyLinkedTradeReceiptTx(
           landedCost: value,
           localChargeTotal:local.total,localChargeVoucherId:local.voucherId,localCharges:charges,inventoryValue,
           receivedLines: rows,
+          stockEvidenceVersion: "linked-receipt-stock-v1",
+          stockEvidence,
           noPropertiesStockCreated: true,
           noCashOrSupplierVoucherPosted: charges.length===0,
           noAdditionalSupplierLiabilityCreated:true,
