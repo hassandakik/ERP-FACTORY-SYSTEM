@@ -94,8 +94,13 @@ export function SupplierTransferPreviewPanel(props: { companyId: number; erpComp
           </Table>
         </div>
         <Button variant="outline" type="button" onClick={download}>Download transfer plan</Button>
-        <HistoricalOtwPreviewPanel key={plan.digest} {...props} reason={reason} supplierPlanDigest={plan.digest} />
       </>}
+      <div id="properties-cutover-phase4" className="scroll-mt-24">
+        {plan ? <HistoricalOtwPreviewPanel key={plan.digest} {...props} reason={reason} supplierPlanDigest={plan.digest} /> : <section className="space-y-2 rounded-md border p-4">
+          <h3 className="font-semibold">Phase 4 — Transfer existing OTW containers at cost</h3>
+          <p className="text-sm">Enter the documented cutover reason and click Preview supplier transfer journals above to unlock Phase 4.</p>
+        </section>}
+      </div>
     </section>
   );
 }
