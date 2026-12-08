@@ -35,3 +35,13 @@ describe("Phase 2 reviewed evidence",()=>{
    expect(buildPhase2SupplierReview({...docs,supplierMasters:[...docs.supplierMasters,supplier(8,30,"Old creditor","Y")]},balances,10,30,new Map([[20,"erp"]]),[])[0].proposedAction).toBe("hold");
  });
 });
+
+it("matches a manual journal number only with exact unique OTW identity and a linked credit pair",()=>{
+  const links=[{id:1,sourceCompanyId:10,sourceLedgerAccountId:8,destCompanyId:20,destLedgerAccountId:11,active:true}];
+  const manual={...docs,links,voucherRows:docs.voucherRows.map(v=>v.id===5?{...v,voucherNumber:"JOURNAL-1780000000000"}:v)};
+  expect(buildPhase2ParentReview(manual,10,"2026-06-02")[0]).toMatchObject({status:"matched-legacy",parentVoucherId:5,parentReceivableAccountId:8});
+  expect(buildPhase2ParentReview({...manual,links:[]},10,"2026-06-02")[0].status).toBe("held");
+  expect(buildPhase2ParentReview({...manual,physical:[...manual.physical,{...manual.physical[0],id:99}]},10,"2026-06-02")[0].status).toBe("held");
+  expect(buildPhase2ParentReview({...manual,physical:manual.physical.map(c=>({...c,status:"Offloaded"}))},10,"2026-06-02")[0].status).toBe("held");
+  expect(buildPhase2ParentReview({...manual,voucherRows:manual.voucherRows.map(v=>v.id===5?{...v,description:"OTHER1234567"}:v)},10,"2026-06-02")[0].status).toBe("held");
+});
