@@ -41,6 +41,7 @@ import {
   PropertiesAccounts,
   PropertiesAnalytics,
   PropertiesCreate,
+  PropertiesDashboard,
   PropertiesDaybook,
   PropertiesLedgerMonthly,
   PropertiesLedgerVouchers,
@@ -81,8 +82,7 @@ export function PropertiesRoutes({ user }: PropertiesRoutesProps) {
   return (
     <Switch>
       <Route path="/properties/help-training">{() => <PropertiesHelpTraining user={user} />}</Route>
-      {/* Retired compatibility dashboard (owner decision 13): old bookmarks open the Properties home. */}
-      <Route path="/properties/dashboard">{() => <Redirect replace to="/properties/daybook" />}</Route>
+      <Route path="/properties/dashboard" component={PropertiesDashboard} />
       <Route path="/properties/accounts" component={PropertiesAccounts} />
       {isDeveloper && <Route path="/properties/accounting/toolbox" component={AccountingToolbox} />}
       {isDeveloper && <Route path="/properties/accounting/open-items" component={AccountingOpenItems} />}

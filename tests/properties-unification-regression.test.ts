@@ -48,8 +48,8 @@ describe("Properties unification source regression contracts", () => {
       .toBe("/properties/rentals?tab=shops");
     expect(PROPERTIES_LEGACY_RENTAL_REDIRECTS["/properties/rental/payments"])
       .toBe("/properties/rentals?tab=payments");
-    expect(PROPERTIES_NAVIGATION.filter((entry) => entry.navigation === "pinned")).toHaveLength(6);
-    expect(PROPERTIES_NAVIGATION.find((entry) => entry.path === "/properties/dashboard")?.navigation).toBe("hidden");
+    expect(PROPERTIES_NAVIGATION.filter((entry) => entry.navigation === "pinned")).toHaveLength(7);
+    expect(PROPERTIES_NAVIGATION.find((entry) => entry.path === "/properties/dashboard")?.navigation).toBe("pinned");
   });
 
   it("respects selected-company roles for routes, search, and transfer visibility", () => {

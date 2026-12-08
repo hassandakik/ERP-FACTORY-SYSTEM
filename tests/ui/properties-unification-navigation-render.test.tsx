@@ -1,13 +1,12 @@
 /**
  * Behavioural replacements for the source-text checks that used to live in
  * tests/properties-unification-navigation.test.ts:
- *  - "sends the retired compatibility dashboard to the Properties home"
- *    (PropertiesRoutes.tsx contains the /properties/dashboard Redirect, maps
+ *  - "sends unknown routes to the Properties home" (PropertiesRoutes.tsx maps
  *    PROPERTIES_LEGACY_RENTAL_REDIRECTS to <Redirect replace to={to} />, and
  *    falls back to <Redirect replace to="/properties/daybook" />)
  *    -> the real PropertiesRoutes is rendered in the page harness's memory
- *    router: /properties/dashboard and an unknown /properties path land on
- *    /properties/daybook (the Daybook renders), and every legacy rental URL
+ *    router: an unknown /properties path lands on /properties/daybook (the
+ *    Daybook renders), and every legacy rental URL
  *    lands on its replacement target with the Rentals hub on the right tab, all
  *    as replacements (no extra history entry).
  *  - "pins sidebar icons by pathname, so manifest ordering cannot change visual
@@ -37,15 +36,18 @@ function mountRoutes(route: string) {
 }
 
 describe("Properties route redirects", () => {
-  it.each(["/properties/dashboard", "/properties/not-a-page"])(
-    "replaces %s with the Properties home",
-    async (route) => {
-      const page = mountRoutes(route);
-      await waitFor(() => expect(page.path()).toBe("/properties/daybook"));
-      expect(await screen.findByTestId("button-view-detailed")).toBeInTheDocument();
-      expect(screen.queryByTestId("properties-rentals-hub")).not.toBeInTheDocument();
-    }
-  );
+  it("replaces an unknown Properties path with the Properties home", async () => {
+    const page = mountRoutes("/properties/not-a-page");
+    await waitFor(() => expect(page.path()).toBe("/properties/daybook"));
+    expect(await screen.findByTestId("button-view-detailed")).toBeInTheDocument();
+    expect(screen.queryByTestId("properties-rentals-hub")).not.toBeInTheDocument();
+  });
+
+  it("opens the Properties dashboard at its own route", async () => {
+    const page = mountRoutes("/properties/dashboard");
+    expect(await screen.findByTestId("kpi-total-income")).toBeInTheDocument();
+    expect(page.path()).toBe("/properties/dashboard");
+  });
 
   it.each(Object.entries(PROPERTIES_LEGACY_RENTAL_REDIRECTS))(
     "replaces legacy rental URL %s with %s",
@@ -60,6 +62,7 @@ describe("Properties route redirects", () => {
 
 describe("Properties pinned sidebar icons", () => {
   const expectedIcon: Record<string, string> = {
+    dashboard: "lucide-layout-dashboard",
     daybook: "lucide-book-open",
     agents: "lucide-user-round",
     rentals: "lucide-building-complex", // Building2
