@@ -61,6 +61,7 @@ interface LiveCharges {
   totalAllCharges: number;
   additionalCostPerBale: number;
   hasVouchers: boolean;
+  localRows?: AdditionalCharge[];
 }
 
 export interface OffloadDetailData {
@@ -81,6 +82,7 @@ export interface OffloadDetailData {
   containerChargesTotal: string;
   optional: boolean;
   linkedReceipt?: boolean;
+  liveLandedValue?: string | null;
   companyId: number;
   items: OffloadItem[];
   poCharges: PoCharges;

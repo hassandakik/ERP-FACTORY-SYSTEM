@@ -30,6 +30,7 @@ export function useOffloadDetailData() {
   } = useQuery<OffloadDetailData>({
     queryKey: [`/api/offloads/${id}`],
     enabled: !!id,
+    ...(id?.startsWith("-") ? { staleTime: 0, refetchOnWindowFocus: "always" as const } : {}),
   });
 
   const toggleOptionalMutation = useMutation({

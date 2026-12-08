@@ -1,3 +1,4 @@
+import { readLinkedOffloadCharges } from "./readLinkedOffloadCharges";
 import { and, eq, sql } from "drizzle-orm";
 import {
   containers,
@@ -31,6 +32,12 @@ export async function readLinkedOffloadDetail(
   const [receipt] = await db
     .select({
       containerId: containers.id,
+      sourceCompanyId: t.sourceCompanyId,
+      tradeId: t.id,
+      destinationPoId: t.destinationPoId,
+      localVoucherId: sql<
+        number | null
+      >`(to_jsonb(${r})->>'local_charge_voucher_id')::int`,
       containerNumber: containers.containerNumber,
       locationId: r.locationId,
       locationName: locations.name,
@@ -105,7 +112,13 @@ export async function readLinkedOffloadDetail(
     })),
   );
   const totalBales = sumMoney(items.map((row) => row.quantity)).toString();
-  const charges = toMoney(receipt.charges).toFixed(2);
+  const breakdown = await readLinkedOffloadCharges({
+    ...receipt,
+    receiptId,
+    companyId,
+    totalBales,
+    bookedLocalTotal: toMoney(receipt.charges).toFixed(2),
+  });
   return {
     id: -receiptId,
     containerId: receipt.containerId,
@@ -118,31 +131,8 @@ export async function readLinkedOffloadDetail(
     optional: false,
     totalBales,
     items,
-    duties: "0",
     officeCharges: "0",
     transferCharges: "0",
-    transportFees: "0",
-    totalCharges: charges,
-    containerChargesTotal: "0",
-    additionalCostPerBale: toMoney(charges).dividedBy(totalBales).toFixed(2),
-    additionalCharges:
-      charges === "0.00"
-        ? []
-        : [
-            {
-              id: receiptId,
-              chargeType: "Posted local offload charges",
-              amount: charges,
-            },
-          ],
-    poCharges: {
-      freight: 0,
-      surcharge: 0,
-      fumigation: 0,
-      documentCharges: 0,
-      discount: 0,
-      otherCharges: 0,
-      total: 0,
-    },
+    ...breakdown,
   };
 }

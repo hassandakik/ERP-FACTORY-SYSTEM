@@ -211,7 +211,10 @@ export function OffloadDetailItemsAndCharges({
                     <td className="p-3 text-right font-mono">{formatAmount(Number(c.amount))}</td>
                   </tr>
                 ))}
-              {displayAddlCharges > 0 && (
+              {live?.localRows?.map((row) => (
+                <ChargeRow key={row.id} label={row.chargeType} original={Number(row.amount)} indent />
+              ))}
+              {displayAddlCharges > 0 && !live?.localRows && (
                 <tr className="border-b">
                   <td className="p-3 pl-5 flex items-center gap-1">
                     Additional Charges
@@ -253,6 +256,10 @@ export function OffloadDetailItemsAndCharges({
         <div>
           <p className="text-sm text-muted-foreground">{copy.originalGrand}</p>
           <p className="text-2xl font-semibold font-mono mt-0.5">{formatAmount(itemsTotal)}</p>
+          {offload.linkedReceipt && offload.liveLandedValue != null &&
+            Math.abs(Number(offload.liveLandedValue) - itemsTotal) >= 0.005 && (
+              <p className="mt-2 text-sm">Current landed total: {formatAmount(Number(offload.liveLandedValue))}</p>
+            )}
         </div>
         <Button
           variant="outline"
