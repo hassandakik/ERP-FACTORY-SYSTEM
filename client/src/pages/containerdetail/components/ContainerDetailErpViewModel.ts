@@ -55,6 +55,7 @@ export function useContainerDetailErpViewModel({ model }: { model: { model: Mode
     canChangeExistingRecords,
     canCreate,
     isPropertiesContainer,
+    linkedTrade:containerData?.linkedTrade,
   };
 }
 
