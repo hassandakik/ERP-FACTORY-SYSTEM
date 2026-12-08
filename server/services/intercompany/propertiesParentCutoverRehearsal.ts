@@ -3,6 +3,7 @@ import { companies,companySettings,systemSettings,ledgerAccounts,intercompanyAcc
   intercompanyAuditEvents,propertiesPurchasingEnrollments,propertiesCutoverPoHistory,propertiesCutoverVoucherHistory,propertiesCutoverReportingPairs } from "@shared/schema";
 import { db,type DbTransaction } from "../../db";
 import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";
+import { getDatabaseScopeRuntimeContext } from "../security/databaseScopeRuntimeContext";
 import { buildPropertiesCutoverWorkpaper } from "./propertiesCutoverWorkpaper";
 import { capturePropertiesConsolidationTx, runPinnedPropertiesRehearsal } from "./propertiesCutoverPinnedReports";
 import { assertPropertiesCutoverConsolidation } from "./propertiesCutoverConsolidation";
@@ -131,6 +132,18 @@ export async function applyPropertiesParentCutoverRehearsalTx(tx:DbTransaction,b
     await tx.update(companies).set({parentCompanyId:change.newParentId}).where(eq(companies.id,change.companyId));
   }
   await tx.update(systemSettings).set({value:topology.globalParentAfter,updatedAt:new Date()}).where(eq(systemSettings.key,"parentCompanyId"));
+  // The trusted database scope omits its primary company from the secondary
+  // list. Once we switch current_company_id to an ERP child, enrollment
+  // triggers must still see both verified account owners. Include the original
+  // primary for this transaction only; never enable maintenance or add an
+  // unapproved company. FORCE RLS and the enrollment triggers stay enabled.
+  const scope=getDatabaseScopeRuntimeContext();
+  if(scope?.kind==="tenant"){
+    const allowed=[...new Set([scope.companyId,...scope.authorizedCompanyIds])].sort((a,b)=>a-b);
+    if(scope.scopeMode!=="authorized-companies"||scope.companyId!==properties||pairs.some(pair=>!allowed.includes(pair.companyId)))
+      throw new Error("Parent enrollment requires the verified Properties and ERP company scope");
+    await tx.execute(sql`SELECT set_config('app.authorized_company_ids', ${allowed.join(",")}, true)`);
+  }
   for(const pair of pairs){
     await assertTransactionCompanyScope(tx,pair.companyId);
     await tx.insert(propertiesPurchasingEnrollments).values({
