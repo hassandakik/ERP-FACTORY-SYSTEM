@@ -27,6 +27,10 @@ export async function readPropertiesCutoverOtw(companyId:number,asOf:string|null
     LEFT JOIN public.intercompany_audit_events a ON a.event_key='properties-historical-otw:v1:'||t.physical_container_id
       AND a.event_type='properties-historical-otw-converted' AND a.source_company_id=t.source_company_id AND a.source_reference=t.id::text
     LEFT JOIN public.intercompany_destination_receipts r ON r.trade_id=t.id AND r.destination_company_id=t.destination_company_id
+      AND r.posting_date<=${day}::date AND NOT EXISTS (
+        SELECT 1 FROM public.intercompany_audit_events rev
+        WHERE rev.event_type='intercompany-linked-receipt-reversed' AND rev.event_key='ic-linked-receipt-reversed:'||r.id
+          AND (rev.payload->>'postingDate')::date<=${day}::date)
     LEFT JOIN public.intercompany_trade_cancellations c ON c.trade_id=t.id AND c.source_company_id=t.source_company_id
       AND c.destination_company_id=t.destination_company_id
     WHERE (t.source_company_id=${companyId} OR t.destination_company_id=${companyId})
