@@ -21,7 +21,9 @@ export interface StockItem {
   code: string;
 }
 
+export interface LinkedPoEditContext { tradeId:number;version:number;originKind:"historical-po"|"excel";editable:boolean;rows:{lineLinkId:number;localLineId:number}[] }
 export interface PurchaseOrder {
+  linkedEdit?:LinkedPoEditContext|null;
   id: number;
   poNumber: string;
   supplierId: number;
