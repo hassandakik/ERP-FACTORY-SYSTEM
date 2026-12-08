@@ -9,6 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { compareItemNamesAZ } from "@/lib/itemNameSort";
 import type { ViewVoucherEntry } from ".././types";
 import type { PurchaseOrderDialogData } from "./types";
+import { purchaseOrderLinks } from "./purchaseOrderLinks";
 
 export function PurchaseVoucherEntries({
   viewVoucherEntries,
@@ -42,12 +43,13 @@ export function PurchaseVoucherEntries({
         { label: "Discount", value: purchaseOrderData.discount },
       ].filter((c) => c.value != null && parseFloat(String(c.value)) !== 0)
     : [];
+  const links = purchaseOrderData ? purchaseOrderLinks(purchaseOrderData, window.location.pathname) : null;
   const showCharges = !isPOSUser && purchaseOrderData && !(charges.length === 0 && totalQty === 0);
 
   return (
     <div>
       {/* Supplier card */}
-      {purchaseOrderData && (
+      {purchaseOrderData && links && (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 border-b bg-muted/20">
           <div>
             <p className="font-semibold text-sm">{purchaseOrderData.supplierName || "Unknown Supplier"}</p>
@@ -66,13 +68,18 @@ export function PurchaseVoucherEntries({
             {purchaseOrderData.containerNumber && (
               <p className="text-xs text-muted-foreground">Container: {purchaseOrderData.containerNumber}</p>
             )}
+            {purchaseOrderData.destinationCompanyName && (
+              <p className="text-xs text-muted-foreground" data-testid="text-po-destination">
+                Destination: {purchaseOrderData.destinationCompanyName}
+              </p>
+            )}
           </div>
           <div className="flex items-center gap-2 shrink-0">
             <Button
               size="sm"
               onClick={() => {
                 onOpenChange(false);
-                navigate(`/containers/${purchaseOrderData.containerId}`);
+                navigate(links.open);
               }}
               data-testid="button-open-po"
             >
@@ -82,11 +89,7 @@ export function PurchaseVoucherEntries({
               variant="outline"
               size="sm"
               onClick={() => {
-                window.open(
-                  `/containers/${purchaseOrderData.containerId}/verification?autoCompare=true&supplierId=${purchaseOrderData.supplierId}`,
-                  "_blank",
-                  "noopener,noreferrer"
-                );
+                window.open(links.compare, "_blank", "noopener,noreferrer");
               }}
               data-testid="button-compare-po"
             >
@@ -98,7 +101,7 @@ export function PurchaseVoucherEntries({
                 size="sm"
                 onClick={() => {
                   onOpenChange(false);
-                  navigate(`/purchase-orders/${purchaseOrderData.id}/edit`);
+                  navigate(links.edit);
                 }}
                 data-testid="button-edit-po"
               >
