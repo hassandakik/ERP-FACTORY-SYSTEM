@@ -146,8 +146,12 @@ export async function previewPropertiesSupplierMappings(input: AuditInput & {
  * production lock; later cutover must recapture/recheck the baseline. */
 export type Phase2FreezeInput=AuditInput&{baselineDigest:string;mappings:SupplierMapping[];parentReviews:Array<{poId:number;action:"retain-proof"|"hold";voucherId:number|null;receivableAccountId:number|null;evidence:string}>;creditReviews:Array<{companyId:number;action:"retain-pair"|"hold";receivableAccountId:number|null;evidence:string}>};
 export async function freezePropertiesPhase2Review(input:Phase2FreezeInput){
-  const baseline=await capturePropertiesCutoverBaseline(input);
-  if(baseline.digest!==input.baselineDigest)throw new TradingImportError(409,"Accounting evidence changed. Capture a new baseline.");
+  return freezePropertiesPhase2ReviewFromBaseline(await capturePropertiesCutoverBaseline(input),input);
+}
+
+/** Same validator for the individual and compact full-group review paths. */
+export function freezePropertiesPhase2ReviewFromBaseline(baseline:Awaited<ReturnType<typeof capturePropertiesCutoverBaseline>>,input:Phase2FreezeInput){
+  if(baseline.digest!==input.baselineDigest||baseline.data.erpCompanyId!==input.erpCompanyId||baseline.data.propertiesCompanyId!==input.propertiesCompanyId||baseline.data.asOf!==input.asOf)throw new TradingImportError(409,"Accounting evidence changed. Capture a new baseline.");
   const {data}=baseline,d=data.documents,review=data.phase2Review;
   try{
     const mappings=validateSupplierMappings(d.supplierMasters.filter(s=>s.companyId===input.erpCompanyId),d.supplierMasters.filter(s=>s.companyId===input.propertiesCompanyId),input.mappings,data.analysis.internalSupplierIds);
