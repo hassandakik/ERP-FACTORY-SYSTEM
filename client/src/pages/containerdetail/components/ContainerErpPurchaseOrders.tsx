@@ -25,7 +25,7 @@ export function ContainerErpPurchaseOrders({ m, v }: { m: ContainerDetailErpView
                 </div>
                 <div className="flex items-center gap-3">
                   <span className="text-sm font-semibold tabular-nums">{m.formatAmount(po.itemsTotal)}</span>
-                  {!m.isPropertiesContainer && m.canChangeExistingRecords && (
+                  {(!m.isPropertiesContainer||m.linkedTrade) && m.canChangeExistingRecords && (!m.linkedTrade||v.container.status==="OTW") && (
                     <>
                       <Button
                         variant="ghost"
@@ -39,7 +39,7 @@ export function ContainerErpPurchaseOrders({ m, v }: { m: ContainerDetailErpView
                       >
                         <Edit className="h-4 w-4" />
                       </Button>
-                      <Button
+                      {!m.linkedTrade && <Button
                         variant="ghost"
                         size="icon"
                         onClick={() => m.handleDeletePO(po.id, po.poNumber)}
@@ -47,7 +47,7 @@ export function ContainerErpPurchaseOrders({ m, v }: { m: ContainerDetailErpView
                         data-testid={`button-delete-po-${po.id}`}
                       >
                         <Trash2 className="h-4 w-4" />
-                      </Button>
+                      </Button>}
                     </>
                   )}
                 </div>
