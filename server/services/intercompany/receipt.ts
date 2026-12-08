@@ -43,13 +43,14 @@ export async function rehearseHistoricalLinkedReceiptTx(
   validateLinkedReceiptInput(input);
   if(input.tradeId!==trade.id||![trade.sourceCompanyId,trade.destinationCompanyId].includes(actor.initiatingCompanyId))
     throw new Error("Historical receipt trade/actor mismatch");
-  return applyLinkedTradeReceiptTx(tx,input,actor,{trade,fingerprint:receiptFingerprint(input)},true);
+  return applyLinkedTradeReceiptTx(tx,input,actor,{trade,fingerprint:receiptFingerprint(input)},true,true);
 }
 
 async function applyLinkedTradeReceiptTx(
   tx:DbTransaction,input:ReceiveIntercompanyTradeInput,actor:EditIdentity,
   {trade,fingerprint}:Pick<Awaited<ReturnType<typeof loadReceivableLinkedTrade>>,"trade"|"fingerprint">,
-  historicalReceiptRehearsal:boolean
+  historicalReceiptRehearsal:boolean,
+  disposableRehearsal=false
 ){
       const linkedTradeReceipt = await planLinkedTradeReceipt({ trade, fingerprint }, tx, input, historicalReceiptRehearsal);
       if (linkedTradeReceipt.done) return linkedTradeReceipt.value;
@@ -57,7 +58,7 @@ async function applyLinkedTradeReceiptTx(
       await assertTransactionCompanyScope(tx,data.trade.destinationCompanyId);
       const value = cents(data.imported.confirmedLandedCost ?? "0").toFixed(2);
       const charges=normalizeLinkedLocalCharges(input.localCharges);
-      const local=await postLinkedLocalChargesTx(tx,data,account.id,accountingBasis,input.postingDate,actor,charges);
+      const local=await postLinkedLocalChargesTx(tx,data,account.id,accountingBasis,input.postingDate,actor,charges,disposableRehearsal);
       const rows=addLinkedLocalChargesToReceipt(baseRows,local.total);
       const inventoryValue=cents(value).plus(local.total).toFixed(2);
       const voucher = accountingBasis==="git"?await postErpVoucherTx(tx, {
@@ -174,7 +175,8 @@ async function applyLinkedTradeReceiptTx(
           localChargeTotal:local.total,localChargeVoucherId:local.voucherId,localCharges:charges,inventoryValue,
           receivedLines: rows,
           noPropertiesStockCreated: true,
-          noCashOrSupplierVoucherPosted: true,
+          noCashOrSupplierVoucherPosted: charges.length===0,
+          noAdditionalSupplierLiabilityCreated:true,
           arrivalEvidence: input.arrivalEvidence.trim(),
         },
       });
