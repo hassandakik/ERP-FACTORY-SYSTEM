@@ -7,12 +7,12 @@ import { hasIntercompanyTradesTable } from "../../lib/intercompanyTradeAvailabil
  * legacy container_offloads row. Receipt identity belongs to the linked trade.
  * The destination list shows its own resale supplier, never another tenant's.
  */
-export async function projectLinkedContainerList<T extends Container>(rows:T[],companyId:number):Promise<T[]>{
+export async function projectLinkedContainerList<T extends Container>(rows:T[],companyId:number):Promise<Array<T&{linkedLocalChargeTotal?:string}>>{
   if(!rows.length||!await hasIntercompanyTradesTable())return rows;
   const exists=await db.execute<{present:boolean}>(sql`SELECT to_regclass('public.intercompany_destination_receipts') IS NOT NULL AS present`);
   if(exists.rows[0]?.present!==true)return rows;
   const linked=await db.select({containerId:intercompanyTrades.physicalContainerId,sourceCompanyId:intercompanyTrades.sourceCompanyId,
-    destinationCompanyId:intercompanyTrades.destinationCompanyId,supplierId:purchaseOrders.supplierId,receiptDate:intercompanyDestinationReceipts.postingDate})
+    destinationCompanyId:intercompanyTrades.destinationCompanyId,supplierId:purchaseOrders.supplierId,receiptDate:intercompanyDestinationReceipts.postingDate,localChargeTotal:intercompanyDestinationReceipts.localChargeTotal})
     .from(intercompanyTrades)
     .innerJoin(containers,and(eq(containers.id,intercompanyTrades.physicalContainerId),eq(containers.companyId,intercompanyTrades.sourceCompanyId)))
     .innerJoin(purchaseOrders,and(eq(purchaseOrders.id,intercompanyTrades.destinationPoId),eq(purchaseOrders.companyId,intercompanyTrades.destinationCompanyId),eq(purchaseOrders.containerId,containers.id)))
@@ -27,7 +27,7 @@ export async function projectLinkedContainerList<T extends Container>(rows:T[],c
   return rows.map(row=>{
     const link=byId.get(row.id);
     if(!link||link.sourceCompanyId!==row.companyId)return row;
-    return {...row,...(link.destinationCompanyId===companyId?{supplierId:link.supplierId}:{}),
+    return {...row,...(link.destinationCompanyId===companyId?{supplierId:link.supplierId,linkedLocalChargeTotal:link.localChargeTotal??"0.00"}:{}),
       ...(link.receiptDate&&row.status==="OTW"?{status:"OFFLOADED",offloadDate:link.receiptDate}:{})};
   });
 }
