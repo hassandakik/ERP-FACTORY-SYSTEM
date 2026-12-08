@@ -9,6 +9,7 @@ import { API } from "./PropertiesIntercompanyPOImportTypes";
 import { SupplierTransferPreviewPanel } from "./SupplierTransferPreviewPanel";
 import { PropertiesParentCutoverPreviewPanel } from "./PropertiesParentCutoverPreviewPanel";
 import { PropertiesTestCutoverPanel, type TestOtwReview, type TestParentReview } from "./PropertiesTestCutoverPanel";
+import { PropertiesQuickCutoverReview } from "./PropertiesQuickCutoverReview";
 
 type Supplier = { id: number; companyId: number; name: string; code: string; active: boolean; deleted: boolean };
 type Phase2Review={supplierReview:Array<{sourceSupplierId:number;proposedAction:"create"|"hold";evidence:string;identityReviewReasons:string[];financialHolds:string[]}>;parentReview:Array<{poId:number;companyId:number;poNumber:string;containerNumber:string|null;otw:boolean;status:string;parentVoucherId:number|null;parentReceivableAccountId:number|null;localCorrectionReviewRequired:boolean;heldReasons:string[]}>;creditReview:Array<{companyId:number;childCreditAccountId:number|null;originalParentReceivableAccountId:number|null;linkIds:number[];reciprocalSamePair:boolean;missingDurableLink:boolean;heldReasons:string[]}>;evidenceDigests:Record<string,string>};
@@ -76,7 +77,20 @@ function signed(value: string) {
   return value.startsWith("-") ? `${value.slice(1)} Cr` : value === "0.00" ? value : `${value} Dr`;
 }
 
-export function PropertiesCutoverAuditPanel({ companyId, erpCompanyId }: { companyId: number; erpCompanyId: number }) {
+export function PropertiesCutoverAuditPanel({companyId,erpCompanyId}:{companyId:number;erpCompanyId:number}){
+  const {selectedCompany}=useCompany();
+  const [detailed,setDetailed]=useState(false);
+  if(selectedCompany?.role!=="Developer"||selectedCompany.id!==companyId)return null;
+  return <div className="space-y-2">
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <span className="text-sm font-medium">{detailed?"Detailed accounting review":"Recommended compact review"}</span>
+      <Button type="button" variant="outline" size="sm" onClick={()=>setDetailed(v=>!v)}>{detailed?"Return to quick review":"Open detailed/manual review"}</Button>
+    </div>
+    {detailed?<DetailedPropertiesCutoverAuditPanel companyId={companyId} erpCompanyId={erpCompanyId}/>:<PropertiesQuickCutoverReview key={companyId+":"+erpCompanyId} companyId={companyId} erpCompanyId={erpCompanyId}/>}
+  </div>;
+}
+
+function DetailedPropertiesCutoverAuditPanel({ companyId, erpCompanyId }: { companyId: number; erpCompanyId: number }) {
   const { selectedCompany } = useCompany();
   const [asOf, setAsOf] = useState(getAppDate());
   const [baseline, setBaseline] = useState<Baseline | null>(null);
