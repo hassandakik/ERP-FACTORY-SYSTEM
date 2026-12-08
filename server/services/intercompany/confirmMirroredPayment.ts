@@ -7,6 +7,7 @@ import { sumMoney } from "../../lib/money";
 import { type ErpVoucherLine, postErpVoucherTx } from "../accounting/erpVoucherPosting";
 import { type EditIdentity, rejectEdit, withTradeScope } from "./tradeSync";
 import { cents } from "./tradeRevisionMath";
+import { assertPairedPaymentJournalsTx } from "./verifyPairedPaymentJournals";
 import type { PaymentCurrency } from "./paymentMoney";
 import { INTERCOMPANY_PAYMENT_LOCK_NAMESPACE, paymentAvailableTx } from "./paymentAllocationCore";
 import {
@@ -100,6 +101,7 @@ async function applyMirroredPaymentTx(tx:DbTransaction,input:MirroredPaymentInpu
         ) {
           rejectEdit("Payment key already belongs to a different transaction", "IC_PAYMENT_REPLAY");
         }
+        await assertPairedPaymentJournalsTx(tx, duplicate);
         const available = await paymentAvailableTx(tx, duplicate.id);
         return {
           paymentId: duplicate.id,
@@ -180,6 +182,7 @@ async function applyMirroredPaymentTx(tx:DbTransaction,input:MirroredPaymentInpu
           createdBy: actor.actorUserId,
         })
         .returning();
+      await assertPairedPaymentJournalsTx(tx, payment);
       for (const choice of input.allocations) {
         await tx.insert(intercompanyPaymentAllocations).values({
           paymentId: payment.id,
