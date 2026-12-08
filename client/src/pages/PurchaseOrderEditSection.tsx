@@ -9,7 +9,7 @@ import { focusScopedTestId } from "@/lib/scopedFocus";
 import { usePurchaseOrderEditState } from "./usePurchaseOrderEditState";
 
 export function PurchaseOrderEditSection({
-  preserveLinkedIdentity=false,
+  preserveLinkedIdentity=false,allowLinkedArticleCorrection=false,
   activeRow,
   containerRef,
   filteredStockItems,
@@ -54,7 +54,7 @@ export function PurchaseOrderEditSection({
   | "setSidebarTop"
   | "showItemSidebar"
   | "totalQuantity"
->&{preserveLinkedIdentity?:boolean}) {
+>&{preserveLinkedIdentity?:boolean;allowLinkedArticleCorrection?:boolean}) {
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between">
@@ -82,7 +82,7 @@ export function PurchaseOrderEditSection({
                 <TableCell>
                   <input
                     type="text"
-                    disabled={preserveLinkedIdentity}
+                    disabled={preserveLinkedIdentity&&!allowLinkedArticleCorrection}
                     value={activeRow === index ? searchTerm : item.itemName || ""}
                     onChange={(event) => {
                       setSearchTerm(event.target.value);
