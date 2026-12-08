@@ -16,6 +16,7 @@ import { type PaymentCurrency } from "./paymentMoney";
 import { INTERCOMPANY_PAYMENT_LOCK_NAMESPACE, releasePaymentAllocationsTx } from "./paymentAllocationCore";
 import { accessiblePaymentPair, accountTarget } from "./accessiblePaymentPair";
 import { paymentLines } from "./confirmMirroredPayment";
+import { assertPairedPaymentJournalsTx } from "./verifyPairedPaymentJournals";
 export { accessiblePaymentPair } from "./accessiblePaymentPair";
 export type { CashRef, ManualPoChoice, MirroredPaymentInput } from "./accessiblePaymentPair";
 export { confirmMirroredPayment } from "./confirmMirroredPayment";
@@ -105,6 +106,7 @@ async function reversePaymentTx(tx:DbTransaction,input:MirroredReversalInput,act
           payment.transactionCurrency!=="USD"||!tradeIds.length||historicalCount!==tradeIds.length)
           rejectEdit("Historical reversal requires the exact new paired cash evidence");
       }else if(evidence?.historicalRehearsal||historicalCount)rejectEdit("Historical paired payment reversal requires dedicated reconciliation","IC_HISTORICAL_LIFECYCLE_HELD");
+      await assertPairedPaymentJournalsTx(tx, payment);
       if (payment.status === "reversed") {
         if (payment.reversalKey === input.requestKey && payment.reversalFingerprint === reversalFingerprint)
           return { paymentId: payment.id, reversed: true, replayed: true };
@@ -166,7 +168,7 @@ async function reversePaymentTx(tx:DbTransaction,input:MirroredReversalInput,act
       });
       if(src.replayed||dst.replayed)rejectEdit("Payment reversal journals exist without matching reversal record");
       await tx.execute(sql`SELECT set_config('erp.ic_payment_reversal', ${String(payment.id)}, true)`);
-      await tx
+      const [updated] = await tx
         .update(intercompanyContainerPayments)
         .set({
           status: "reversed",
@@ -179,8 +181,11 @@ async function reversePaymentTx(tx:DbTransaction,input:MirroredReversalInput,act
           sourceReversalVoucherId: src.voucher.id,
           destinationReversalVoucherId: dst.voucher.id,
         })
-        .where(eq(intercompanyContainerPayments.id, payment.id));
+        .where(eq(intercompanyContainerPayments.id, payment.id))
+        .returning();
       await tx.execute(sql.raw("SELECT set_config('erp.ic_payment_reversal','',true)"));
+      if (!updated) rejectEdit("Paired payment disappeared during reversal");
+      await assertPairedPaymentJournalsTx(tx, updated);
       await tx.insert(intercompanyAuditEvents).values({
         eventKey: "ic-payment-reversal:" + payment.id,
         relationshipId: payment.relationshipId,
