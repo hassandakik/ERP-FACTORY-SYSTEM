@@ -1,3 +1,4 @@
+import { activeLinkedReceipt } from "../../services/intercompany/activeLinkedReceipt";
 import { parseId } from "../../lib/parseId";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
@@ -166,7 +167,7 @@ function registerPurchaseOrderDetailRoutes(app: Express) {
           .innerJoin(intercompanyImportBatchContainers,eq(intercompanyImportBatchContainers.tradeId,intercompanyTrades.id))
           .innerJoin(intercompanyImportBatches,eq(intercompanyImportBatches.id,intercompanyImportBatchContainers.batchId))
           .leftJoin(intercompanyTradeSourcePos,eq(intercompanyTradeSourcePos.tradeId,intercompanyTrades.id))
-          .leftJoin(intercompanyDestinationReceipts,eq(intercompanyDestinationReceipts.tradeId,intercompanyTrades.id))
+          .leftJoin(intercompanyDestinationReceipts,and(eq(intercompanyDestinationReceipts.tradeId,intercompanyTrades.id),activeLinkedReceipt()))
           .where(and(eq(intercompanyTrades.physicalContainerId,po.containerId),eq(intercompanyTrades.state,"active"),
             or(and(eq(intercompanyTrades.destinationCompanyId,po.companyId),eq(intercompanyTrades.destinationPoId,po.id)),
               and(eq(intercompanyTrades.sourceCompanyId,po.companyId),eq(intercompanyTradeSourcePos.sourcePoId,po.id)))));
