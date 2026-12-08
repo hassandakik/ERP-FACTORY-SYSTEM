@@ -150,8 +150,9 @@ export function preserveOriginalStockIdentities(d:Documents,sourceIds:readonly n
     const code=prefix+suffix.slice(0,50-prefix.length);
     if(code.length>50||reserved.has(norm(code)))throw new Error("Reserved historical article code already exists; review an explicit mapping for stock #"+id);
     reserved.add(norm(code));
-    result.set(id,{sourceStockItemId:id,action:"create",code,name:original.name,
-      evidence:"Explicit preserve-original-identity strategy: company #"+original.companyId+", stock #"+id+"; original name and unit unchanged; no product merge."});
+    const name=original.name.replace(/[ \t\r\n]*[\t\r\n]+[ \t\r\n]*/g," ");
+    result.set(id,{sourceStockItemId:id,action:"create",code,name,
+      evidence:"Explicit preserve-original-identity strategy: company #"+original.companyId+", stock #"+id+"; "+(name===original.name?"original name and unit unchanged; no product merge.":"unit unchanged; no product merge. New master display whitespace normalized; historical descriptions retained.")});
   }
   return result;
 }
