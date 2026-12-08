@@ -59,3 +59,43 @@ describe("Permanent Properties transfer test-only authority",()=>{
     }finally{vi.unstubAllEnvs();}
   });
 });
+
+import { withCommittedHistoricalLifecycleTx,hasCommittedHistoricalLifecycleAuthority } from "../server/services/intercompany/committedHistoricalLifecycleAuthority";
+import { createTenantDatabaseScope,runWithDatabaseScopeRuntimeContext } from "../server/services/security/databaseScopeRuntimeContext";
+import type { Trade } from "../server/services/intercompany/tradeSyncLoadTradeTx";
+
+describe("Committed demo linked lifecycle authority",()=>{
+  const trade={id:11,sourceCompanyId:13,destinationCompanyId:1,physicalContainerId:687} as Trade;
+  const identity={initiatingCompanyId:1,actorUserId:"reviewer",actorRole:"Admin"};
+  const scope=createTenantDatabaseScope(1,[13],"authorized-companies");
+  const transaction=(database:string,member:boolean,committed:boolean)=>({execute:vi.fn()
+    .mockResolvedValueOnce({rows:[{db:database}]})
+    .mockResolvedValueOnce({rows:[]}).mockResolvedValueOnce({rows:[]})
+    .mockResolvedValueOnce({rows:[{ok:member}]})
+    .mockResolvedValueOnce({rows:[{ok:committed}]})} as unknown as DbTransaction);
+  it("allows only the exact operation and trade on the verified committed demo transaction",async()=>{
+    for(const [key,value] of Object.entries(config))vi.stubEnv(key,value);
+    const tx=transaction("erp_test_copy",true,true),other={} as DbTransaction;
+    try{
+      await runWithDatabaseScopeRuntimeContext(scope,()=>withCommittedHistoricalLifecycleTx(tx,trade,identity,"receipt",async()=>{
+        expect(hasCommittedHistoricalLifecycleAuthority(tx,11,"receipt")).toBe(true);
+        expect(hasCommittedHistoricalLifecycleAuthority(tx,11,"goods-adjustment")).toBe(false);
+        expect(hasCommittedHistoricalLifecycleAuthority(tx,12)).toBe(false);
+        expect(hasCommittedHistoricalLifecycleAuthority(other,11)).toBe(false);
+      }));
+      expect(hasCommittedHistoricalLifecycleAuthority(tx,11)).toBe(false);
+    }finally{vi.unstubAllEnvs();}
+  });
+  it("fails closed for mismatched database, revoked membership, missing committed evidence and unauthorized scope",async()=>{
+    for(const [key,value] of Object.entries(config))vi.stubEnv(key,value);
+    const work=vi.fn(async()=>true);
+    try{
+      for(const tx of [transaction("erp_live",true,true),transaction("erp_test_copy",false,true),transaction("erp_test_copy",true,false)]){
+        await expect(runWithDatabaseScopeRuntimeContext(scope,()=>withCommittedHistoricalLifecycleTx(tx,trade,identity,"goods-adjustment",work))).rejects.toThrow();
+        expect(hasCommittedHistoricalLifecycleAuthority(tx,11)).toBe(false);
+      }
+      await expect(runWithDatabaseScopeRuntimeContext(createTenantDatabaseScope(1,[],"authorized-companies"),()=>withCommittedHistoricalLifecycleTx(transaction("erp_test_copy",true,true),trade,identity,"receipt",work))).rejects.toThrow();
+      expect(work).not.toHaveBeenCalled();
+    }finally{vi.unstubAllEnvs();}
+  });
+});
