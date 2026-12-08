@@ -183,7 +183,7 @@ function registerPurchaseOrderDetailRoutes(app: Express) {
           let freightContext=null;
           if(trade.originKind==="historical-po"&&po.companyId===identity.initiatingCompanyId){
             await assertTradeAccess(trade.id,identity);
-            freightContext=await withTradeScope(identity,[trade.sourceCompanyId,trade.destinationCompanyId],()=>readHistoricalFreightContext(db,{tradeId:trade.id,containerId:po.containerId,propertiesId:trade.sourceCompanyId}));
+            freightContext=await withTradeScope(identity,[trade.sourceCompanyId,trade.destinationCompanyId],()=>readHistoricalFreightContext(db,{tradeId:trade.id,containerId:po.containerId,propertiesId:trade.sourceCompanyId},true));
           }
           linkedEdit={tradeId:trade.id,version:trade.version,originKind:trade.originKind,freightContext,
             editable:po.companyId===req.session.currentCompanyId&&container?.status==="OTW"&&po.status==="Open"&&trade.receivedId===null&&
