@@ -7,6 +7,25 @@ import { rejectEdit, type EditIdentity, withTradeScope } from "./tradeSync";
 const idsOf = (value: unknown): number[] =>
   Array.isArray(value) && value.every((v) => Number.isSafeInteger(v) && v > 0) ? (value as number[]) : [];
 
+export const CONSOLIDATED_IMPORT_EVENT = "container-import-vouchers-consolidated";
+
+/**
+ * The import evidence as it stands today: migration 0052 merged legacy
+ * Purchase/Sales/Journal vouchers into one Purchase, recorded in an
+ * append-only consolidation event that supersedes the original voucher ids.
+ */
+export function effectiveImportPayload(importPayload: unknown, consolidatedPayload: unknown): unknown {
+  if (!importPayload || typeof importPayload !== "object") return importPayload;
+  if (!consolidatedPayload || typeof consolidatedPayload !== "object") return importPayload;
+  const merged = { ...(importPayload as Record<string, unknown>) };
+  const consolidated = consolidatedPayload as Record<string, unknown>;
+  delete merged.sourceSaleVoucherId;
+  delete merged.sourceCostVoucherId;
+  merged.sourcePurchaseVoucherId = consolidated.sourcePurchaseVoucherId;
+  merged.originalSupplierVoucherIds = consolidated.originalSupplierVoucherIds;
+  return merged;
+}
+
 export function deletionVoucherIds(payload: unknown): number[] {
   if (!payload || typeof payload !== "object") return [];
   const record = payload as Record<string, unknown>;
@@ -47,7 +66,7 @@ export async function daybookLinkedVoucherTrades(voucherIds: readonly number[], 
         .where(
           and(
             inArray(intercompanyAuditEvents.relationshipId, [...new Set(trades.map((t) => t.relationshipId))]),
-            eq(intercompanyAuditEvents.eventType, "container-import-confirmed")
+            inArray(intercompanyAuditEvents.eventType, ["container-import-confirmed", CONSOLIDATED_IMPORT_EVENT])
           )
         );
       const candidates = new Set(voucherIds);
@@ -56,12 +75,18 @@ export async function daybookLinkedVoucherTrades(voucherIds: readonly number[], 
         if (trade.state !== "active") continue;
         const event = events.find(
           (row) =>
+            row.eventType === "container-import-confirmed" &&
             row.eventKey.startsWith("ic-container-import:") &&
             row.eventKey.endsWith(":" + trade.id) &&
             (row.payload as Record<string, unknown> | null)?.physicalContainerId === trade.physicalContainerId
         );
         if (!event) continue;
-        for (const id of deletionVoucherIds(event.payload)) {
+        const consolidated = events.find(
+          (row) =>
+            row.eventType === CONSOLIDATED_IMPORT_EVENT &&
+            row.eventKey === "ic-container-import-consolidated:" + trade.id
+        );
+        for (const id of deletionVoucherIds(effectiveImportPayload(event.payload, consolidated?.payload))) {
           if (candidates.has(id)) output[id] = { tradeId: trade.id, version: trade.version };
         }
       }

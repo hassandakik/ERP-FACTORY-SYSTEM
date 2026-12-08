@@ -36,6 +36,8 @@ export async function withLegacyImportConsolidation(items: unknown[], companyId:
       AND t.source_company_id = ${companyId}
       AND t.state = 'active'
       AND a.payload ? 'sourceSaleVoucherId'
+        AND NOT EXISTS (SELECT 1 FROM intercompany_audit_events x
+                         WHERE x.event_key = 'ic-container-import-consolidated:' || t.id)
       AND ((a.payload->>'sourceSaleVoucherId')::integer IN (${idList})
         OR (a.payload->>'sourceCostVoucherId')::integer IN (${idList})
         OR EXISTS (SELECT 1 FROM jsonb_array_elements_text(a.payload->'originalSupplierVoucherIds') v
