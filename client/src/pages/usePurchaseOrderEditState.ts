@@ -216,6 +216,8 @@ export function usePurchaseOrderEditState() {
     });
   };
   return {
+    freightCreditorSelection:purchaseOrderEditData.freightCreditorSelection,setFreightCreditorSelection:purchaseOrderEditData.setFreightCreditorSelection,
+    freightCreditorConfirmed:purchaseOrderEditData.freightCreditorConfirmed,setFreightCreditorConfirmed:purchaseOrderEditData.setFreightCreditorConfirmed,
     adjustmentReason:purchaseOrderEditData.adjustmentReason,setAdjustmentReason:purchaseOrderEditData.setAdjustmentReason,
     adjustmentReference:purchaseOrderEditData.adjustmentReference,setAdjustmentReference:purchaseOrderEditData.setAdjustmentReference,
     adjustmentConfirmed:purchaseOrderEditData.adjustmentConfirmed,setAdjustmentConfirmed:purchaseOrderEditData.setAdjustmentConfirmed,
