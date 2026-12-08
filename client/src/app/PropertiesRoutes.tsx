@@ -101,7 +101,7 @@ export function PropertiesRoutes({ user }: PropertiesRoutesProps) {
       <Route path="/properties/create" component={PropertiesCreate} />
       <Route path="/properties/analytics" component={PropertiesAnalytics} />
       <Route path="/properties/agents" component={Agents} />
-      <Route path="/properties/daybook" component={PropertiesDaybook} />
+      <Route path="/properties/daybook">{() => <PropertiesDaybook user={user} />}</Route>
 
       {/* Phase 1: expose existing company-scoped logistics and supplier screens in Properties. */}
       {canTrade && <Route path="/properties/po-import" component={PropertiesPOImport} />}

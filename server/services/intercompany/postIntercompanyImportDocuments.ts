@@ -1,6 +1,7 @@
 // Extracted from ./containerTradingImport.ts to keep that module under the source-size cap.
 import { eq } from "drizzle-orm";
 import {
+  companies,
   containerCharges,
   containers,
   intercompanyAuditEvents,
@@ -12,16 +13,15 @@ import {
   purchaseOrders,
 } from "@shared/schema";
 import type { DbTransaction } from "../../db";
-import { type ErpVoucherLine, postErpVoucherTx } from "../accounting/erpVoucherPosting";
+import { postErpVoucherTx } from "../accounting/erpVoucherPosting";
 import { destinationContainerGitPostingLines } from "./containerDestinationPosting";
 import { destinationPurchaseNarration } from "./destinationPurchaseNarration";
 import { autoAllocateNewTradeCreditTx } from "./paymentAllocationCore";
 import { assert, generatedPoNumber, money } from "./containerTradingWorkbook";
 import {
-  externalSupplierVoucherLines,
-  sourceCostVoucherLines,
+  sourceCombinedPurchaseVoucherLines,
   sourcePoLineValues,
-  sourceSaleVoucherLines,
+  sourcePurchaseNarration,
   type PostIntercompanyImportDocumentsArgs,
 } from "./intercompanyImportVoucherLines";
 
@@ -55,8 +55,27 @@ export async function postIntercompanyImportDocuments(
       })
       .returning();
 
+    const [destinationCompany] = await tx
+      .select({ name: companies.name })
+      .from(companies)
+      .where(eq(companies.id, policy.destinationCompanyId));
+    // One source-side Purchase voucher per container: the external purchase and
+    // its at-cost resale net to Dr intercompany receivable / Cr supplier.
+    const journal = await postErpVoucherTx(tx, {
+      companyId: sourceCompanyId,
+      voucherType: "Purchase",
+      voucherDate: input.importDate,
+      description: sourcePurchaseNarration(
+        plan.containerNumber,
+        external.code || external.legalName,
+        destinationCompany?.name ?? String(policy.destinationCompanyId)
+      ),
+      lines: sourceCombinedPurchaseVoucherLines(acct, plan, external),
+      source: { type: "ic-container-source-purchase", id: batch.id + ":" + physical.id },
+      actor: { userId, reason: "Intercompany at-cost external purchase and resale" },
+    });
     const sourcePoIds: number[] = [];
-    const supplierVoucherIds: number[] = [];
+    const supplierVoucherIds: number[] = [journal.voucher.id];
     const sourceLineIdsByExcelRow = new Map<number, number>();
     for (const [index, group] of plan.sourcePos.entries()) {
       const key = preview.sha256 + ":" + plan.containerNumber + ":" + index;
@@ -66,18 +85,6 @@ export async function postIntercompanyImportDocuments(
       assert(!usedNumbers.has(sourceCompanyId + ":" + poNumber), "Source PO number collision");
       usedNumbers.add(sourceCompanyId + ":" + poNumber);
 
-      const lines: ErpVoucherLine[] = externalSupplierVoucherLines(acct, group, external);
-      // Dedicated third-party charge payees require an explicit import
-      // allocation feature; no such payee is selected in this workflow.
-      const journal = await postErpVoucherTx(tx, {
-        companyId: sourceCompanyId,
-        voucherType: "Purchase",
-        voucherDate: input.importDate,
-        description: "Original supplier PO " + (group.originalPoNumber || poNumber) + " - " + plan.containerNumber,
-        lines,
-        source: { type: "ic-container-external", id: batch.id + ":" + physical.id + ":" + index },
-        actor: { userId, reason: "Intercompany at-cost external purchase" },
-      });
       const [sourcePo] = await tx
         .insert(purchaseOrders)
         .values({
@@ -107,7 +114,6 @@ export async function postIntercompanyImportDocuments(
         sourceLineIdsByExcelRow.set(line.rowNum, insertedSourceLines[index].id);
       });
       sourcePoIds.push(sourcePo.id);
-      supplierVoucherIds.push(journal.voucher.id);
     }
 
     const targetPoNumber = generatedPoNumber(
@@ -198,26 +204,6 @@ export async function postIntercompanyImportDocuments(
         };
       })
     );
-    const saleVoucher = await postErpVoucherTx(tx, {
-      companyId: sourceCompanyId,
-      voucherType: "Sales",
-      voucherDate: input.importDate,
-      description: "At-cost container resale to " + policy.destinationCompanyId + " - " + plan.containerNumber,
-      lines: sourceSaleVoucherLines(acct, plan.landedTotal),
-      source: { type: "ic-container-source-sale", id: trade.id },
-      actor: { userId, reason: "Zero-markup intercompany resale" },
-    });
-    // Reclassify purchased cost to COGS when HP immediately resells the goods.
-    // Purchases nets to zero, and sale proceeds exactly equal COGS (no markup).
-    const costVoucher = await postErpVoucherTx(tx, {
-      companyId: sourceCompanyId,
-      voucherType: "Journal",
-      voucherDate: input.importDate,
-      description: "At-cost goods transferred out - " + plan.containerNumber,
-      lines: sourceCostVoucherLines(acct, plan.landedTotal),
-      source: { type: "ic-container-source-cost", id: trade.id },
-      actor: { userId, reason: "Cost of goods sold on at-cost intercompany resale" },
-    });
     for (const [name, value] of [
       ["Freight", plan.charges.freight],
       ["Surcharge", plan.charges.surcharge],
@@ -258,8 +244,7 @@ export async function postIntercompanyImportDocuments(
         physicalContainerId: physical.id,
         sourcePoIds,
         originalSupplierVoucherIds: supplierVoucherIds,
-        sourceSaleVoucherId: saleVoucher.voucher.id,
-        sourceCostVoucherId: costVoucher.voucher.id,
+        sourcePurchaseVoucherId: journal.voucher.id,
         technicalProfitNetting: true,
         destinationPoId: destPo.id,
         destinationVoucherId: destVoucher.voucher.id,
