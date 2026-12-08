@@ -3,7 +3,7 @@ import { db } from "../../db";
 import { storage } from "../../storage";
 import { stockItems, stockAdjustmentVouchers, stockAdjustmentItems, purchaseOrders } from "@shared/schema";
 import { eq } from "drizzle-orm";
-import { resolvePurchaseOrderDestination } from "./purchaseOrderDestination";
+import { resolvePurchaseOrderDestination } from "../../services/intercompany/purchaseOrderDestination";
 import { toMoney } from "../../lib/money";
 import type { Request, Response } from "express";
 import type { loadVoucherViewEntries } from "./loadVoucherViewEntries";
