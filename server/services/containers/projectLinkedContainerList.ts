@@ -1,0 +1,33 @@
+import { and,eq,inArray,or,sql } from "drizzle-orm";
+import { containers,intercompanyTrades,intercompanyDestinationReceipts,purchaseOrders,type Container } from "@shared/schema";
+import { db } from "../../db";
+import { hasIntercompanyTradesTable } from "../../lib/intercompanyTradeAvailability";
+
+/** Read-side projection only. Do not mutate the physical status or invent a
+ * legacy container_offloads row. Receipt identity belongs to the linked trade.
+ * The destination list shows its own resale supplier, never another tenant's.
+ */
+export async function projectLinkedContainerList<T extends Container>(rows:T[],companyId:number):Promise<T[]>{
+  if(!rows.length||!await hasIntercompanyTradesTable())return rows;
+  const exists=await db.execute<{present:boolean}>(sql`SELECT to_regclass('public.intercompany_destination_receipts') IS NOT NULL AS present`);
+  if(exists.rows[0]?.present!==true)return rows;
+  const linked=await db.select({containerId:intercompanyTrades.physicalContainerId,sourceCompanyId:intercompanyTrades.sourceCompanyId,
+    destinationCompanyId:intercompanyTrades.destinationCompanyId,supplierId:purchaseOrders.supplierId,receiptDate:intercompanyDestinationReceipts.postingDate})
+    .from(intercompanyTrades)
+    .innerJoin(containers,and(eq(containers.id,intercompanyTrades.physicalContainerId),eq(containers.companyId,intercompanyTrades.sourceCompanyId)))
+    .innerJoin(purchaseOrders,and(eq(purchaseOrders.id,intercompanyTrades.destinationPoId),eq(purchaseOrders.companyId,intercompanyTrades.destinationCompanyId),eq(purchaseOrders.containerId,containers.id)))
+    .leftJoin(intercompanyDestinationReceipts,and(eq(intercompanyDestinationReceipts.tradeId,intercompanyTrades.id),eq(intercompanyDestinationReceipts.destinationCompanyId,intercompanyTrades.destinationCompanyId)))
+    .where(and(inArray(intercompanyTrades.physicalContainerId,rows.map(r=>r.id)),eq(intercompanyTrades.state,"active"),
+      or(eq(intercompanyTrades.sourceCompanyId,companyId),eq(intercompanyTrades.destinationCompanyId,companyId))));
+  const byId=new Map<number,typeof linked[number]>();
+  for(const row of linked){
+    if(byId.has(row.containerId))throw new Error("Ambiguous active container link");
+    byId.set(row.containerId,row);
+  }
+  return rows.map(row=>{
+    const link=byId.get(row.id);
+    if(!link||link.sourceCompanyId!==row.companyId)return row;
+    return {...row,...(link.destinationCompanyId===companyId?{supplierId:link.supplierId}:{}),
+      ...(link.receiptDate&&row.status==="OTW"?{status:"OFFLOADED",offloadDate:link.receiptDate}:{})};
+  });
+}
