@@ -35,7 +35,7 @@ import {
   type EditIdentity,
   withTradeScope,
 } from "./tradeSync";
-import { deletionVoucherIds } from "./linkedTradePhysicalDeleteHelpers";
+import { deletionVoucherIds, effectiveImportPayload } from "./linkedTradePhysicalDeleteHelpers";
 export { deletionVoucherIds, daybookLinkedVoucherTrades } from "./linkedTradePhysicalDeleteHelpers";
 
 export async function findLinkedTradeForPo(poId: number): Promise<number | null> {
@@ -148,14 +148,23 @@ export async function deletePristineLinkedTrade(tradeId: number, expectedVersion
           entry.eventKey.startsWith("ic-container-import:") &&
           (entry.payload as Record<string, unknown> | null)?.physicalContainerId === data.physical.id
       );
-      const originalVoucherIds = deletionVoucherIds(sourceAudit?.payload);
-      // A historical account normalization is another original-trade-owned
-      // voucher and must be deleted in the same atomic PO cleanup.
-      const [normalization] = await tx
+      const [consolidation] = await tx
         .select({ payload: intercompanyAuditEvents.payload })
         .from(intercompanyAuditEvents)
-        .where(eq(intercompanyAuditEvents.eventKey, "ic-technical-profit-normalized:" + tradeId))
+        .where(eq(intercompanyAuditEvents.eventKey, "ic-container-import-consolidated:" + tradeId))
         .limit(1);
+      const importPayload = effectiveImportPayload(sourceAudit?.payload, consolidation?.payload);
+      const originalVoucherIds = deletionVoucherIds(importPayload);
+      // A historical account normalization is another original-trade-owned
+      // voucher and must be deleted in the same atomic PO cleanup.
+      // Consolidation (migration 0052) already removed any normalization voucher.
+      const [normalization] = consolidation
+        ? []
+        : await tx
+            .select({ payload: intercompanyAuditEvents.payload })
+            .from(intercompanyAuditEvents)
+            .where(eq(intercompanyAuditEvents.eventKey, "ic-technical-profit-normalized:" + tradeId))
+            .limit(1);
       const normalizationVoucherId = (normalization?.payload as { voucherId?: unknown } | null)?.voucherId;
       if (normalization && (!Number.isSafeInteger(normalizationVoucherId) || Number(normalizationVoucherId) <= 0)) {
         rejectEdit("Historical accounting normalization voucher evidence is invalid", "IC_DELETE_NETTING_EVIDENCE");
@@ -164,7 +173,10 @@ export async function deletePristineLinkedTrade(tradeId: number, expectedVersion
       const expectedVoucherIds = linkedPos.map((po) => po.voucherId);
       if (
         !sourceAudit ||
-        originalVoucherIds.length !== data.source.length + 3 ||
+        // Legacy imports: one Purchase per source PO + Sales + Journal + destination.
+        // Current imports: one combined source Purchase + destination.
+        originalVoucherIds.length !==
+          ((importPayload as Record<string, unknown> | null)?.sourcePurchaseVoucherId ? 2 : data.source.length + 3) ||
         expectedVoucherIds.some((id) => id == null || !voucherIds.includes(id)) ||
         new Set(voucherIds).size !== voucherIds.length
       ) {

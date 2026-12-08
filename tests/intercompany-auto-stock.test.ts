@@ -185,8 +185,41 @@ describe("Phase 4 verified destination stock mapping", () => {
     expect(() => plan({ lines: [row({ itemName: "Different Cotton" })] })).toThrow("conflicts");
   });
 
-  it("rejects destination code collisions rather than silently relinking an unrelated item", () => {
-    expect(() => plan({ items: [source(), item(22, { name: "Rubber Grade C" })] })).toThrow("conflicts");
+  it("trusts an exact destination code when only the description wording differs", () => {
+    const result = plan({ items: [source(), item(22, { name: "COTTON GR. A (ERP)" })] });
+    expect(result.assignments[0].destinationItemId).toBe(22);
+    expect(result.creations).toHaveLength(0);
+  });
+
+  it("rejects a destination code match whose sizes or weights differ", () => {
+    expect(() =>
+      plan({
+        items: [source({ name: "Cotton 40 Kgs" }), item(22, { name: "Cotton 45 Kgs" })],
+        lines: [row({ itemName: "" })],
+      })
+    ).toThrow("conflicts");
+  });
+
+  it("keeps the same-product ERP article when the Properties code and barcode point at different articles", () => {
+    const result = plan({
+      items: [
+        source(),
+        item(22, { code: "BAL-001", name: "Cotton Grade A" }),
+        item(23, { code: "ALT-1", name: "Rubber" }),
+      ],
+      aliases: [{ companyId: 1, stockItemId: 11, aliasCode: "ALT-1" }],
+      lines: [row({ barcode: "ALT-1" })],
+    });
+    expect(result.assignments[0].destinationItemId).toBe(22);
+  });
+
+  it("rejects a destination matched only through the workbook barcode when the product differs", () => {
+    expect(() =>
+      plan({
+        items: [source({ code: "SRC-1" }), item(23, { code: "XL-9", name: "Rubber" })],
+        lines: [row({ barcode: "XL-9" })],
+      })
+    ).toThrow("conflicts");
   });
 
   it("rejects conflicting destination aliases and names even if one direct code matches", () => {
@@ -279,12 +312,11 @@ describe("Phase 4 verified destination stock mapping", () => {
     ).toThrow();
   });
 
-  it("rejects batch-local duplicate names with distinct source codes", () => {
-    expect(() =>
-      plan({
-        items: [source(), source({ id: 12, code: "BAL-002" })],
-        lines: [row(), row({ rowNum: 13, barcode: "BAL-002" })],
-      })
-    ).toThrow(/conflicts/);
+  it("creates distinct destination articles that share a display name but not a code", () => {
+    const result = plan({
+      items: [source(), source({ id: 12, code: "BAL-002" })],
+      lines: [row(), row({ rowNum: 13, barcode: "BAL-002" })],
+    });
+    expect(result.creations.map((c) => c.code)).toEqual(["BAL-001", "BAL-002"]);
   });
 });

@@ -1977,7 +1977,8 @@
         "/properties/analytics"
       ],
       "pageFiles": [
-        "client/src/pages/properties/PropertiesAnalytics.tsx"
+        "client/src/pages/properties/PropertiesAnalytics.tsx",
+        "client/src/pages/properties/PropertiesDashboard.tsx"
       ],
       "resource": "properties.analytics",
       "actions": [

@@ -90,3 +90,39 @@ export function sourceCostVoucherLines(
     ...technicalProfitNettingLines(acct.sales, acct.cogs, landedTotal),
   ];
 }
+
+/** Daybook narration for the source purchase: container - supplier - destination. */
+export function sourcePurchaseNarration(containerNumber: string, supplier: string, destination: string): string {
+  return [containerNumber, supplier, destination]
+    .map((part) => (part ?? "").trim())
+    .filter(Boolean)
+    .join(" - ");
+}
+
+/**
+ * Single source-company Purchase voucher for an imported container. The
+ * external purchase (Dr purchases / Cr supplier), the at-cost resale
+ * (Dr intercompany receivable / Cr sales) and the cost release with technical
+ * netting cancel to Dr intercompany receivable / Cr external supplier.
+ */
+export function sourceCombinedPurchaseVoucherLines(
+  acct: MappedContainer["accounts"],
+  plan: MappedContainer["plan"],
+  external: PostIntercompanyImportDocumentsArgs["external"]
+): ErpVoucherLine[] {
+  const credits = plan.sourcePos.filter((group) => money(group.supplierCredit).gt(0));
+  const totalCredit = credits.reduce((sum, group) => sum.plus(money(group.supplierCredit)), money(0));
+  if (!totalCredit.eq(money(plan.landedTotal))) throw new Error("Source purchase does not reconcile to landed cost");
+  return [
+    {
+      ledgerAccountId: acct.ar,
+      debit: plan.landedTotal,
+      narration: "Intercompany receivable at full confirmed cost",
+    },
+    ...credits.map((group) => ({
+      supplierId: external.id,
+      credit: group.supplierCredit,
+      narration: "External supplier payable" + (group.originalPoNumber ? " - " + group.originalPoNumber : ""),
+    })),
+  ];
+}

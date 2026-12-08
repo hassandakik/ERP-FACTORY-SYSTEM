@@ -192,6 +192,9 @@ export interface DaybookPurchaseOrderData {
   supplierCode: string;
   containerId: number;
   containerNumber: string;
+  /** Destination company of the intercompany import this PO belongs to, if any. */
+  destinationCompanyId?: number | null;
+  destinationCompanyName?: string | null;
   currency: string;
   itemsTotal: string | null;
   status: string;

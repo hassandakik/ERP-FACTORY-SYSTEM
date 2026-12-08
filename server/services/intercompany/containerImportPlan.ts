@@ -61,6 +61,16 @@ export interface ContainerImportPlan {
 }
 
 const cents = (input: number | string) => toMoney(input).toDecimalPlaces(2);
+
+// Excel stores formula results as binary doubles. Accept conversion noise near
+// an exact cent, not genuine sub-cent prices. Line and invoice checks stay exact.
+function exactExcelRate(value: number) {
+  const raw = toMoney(value);
+  if (!Number.isFinite(value) || raw.lt(0) || raw.decimalPlaces() <= 2) return raw;
+  const rounded = raw.toDecimalPlaces(2);
+  const tolerance = Math.min(1e-9, Number.EPSILON * Math.abs(value) * 2);
+  return raw.minus(rounded).abs().lte(tolerance) ? rounded : raw;
+}
 const amount = (value: number | undefined, label: string) => {
   if (typeof value !== "number" || !Number.isFinite(value) || value < 0) {
     throw new Error(label + " must be a non-negative number");
@@ -87,7 +97,7 @@ export function createContainerImportPlan(
   const groups = new Map<string, ImportLine[]>();
   for (const item of container.items) {
     const quantity = toMoney(item.quantity);
-    const rate = toMoney(item.rate);
+    const rate = exactExcelRate(item.rate);
     const computedLine = quantity.times(rate).toDecimalPlaces(2);
     const workbookLine = cents(item.lineTotal);
     if (

@@ -35,6 +35,21 @@ interface ImportContainer {
   chargesTotal: number;
   grandTotal: number;
   supplierCode: string;
+  charges?: {
+    freight: number;
+    surcharge: number;
+    fumigation: number;
+    discount: number;
+    documentCharges: number;
+  };
+  items?: Array<{
+    poNumber: string;
+    barcode?: string | null;
+    itemName: string;
+    quantity: number | string;
+    rate: number | string;
+    lineTotal: number | string;
+  }>;
 }
 
 export interface WorkbookPreview {

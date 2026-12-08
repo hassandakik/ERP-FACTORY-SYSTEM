@@ -13,6 +13,7 @@ export type NavEntry = Readonly<{
 
 /** Canonical Properties routes and tab metadata for sidebar/search/route gates. */
 export const PROPERTIES_NAVIGATION: readonly NavEntry[] = [
+  { path: "/properties/dashboard", label: "Dashboard", parent: null, capability: "workspace", navigation: "pinned" },
   { path: "/properties/daybook", label: "Daybook", parent: null, capability: "workspace", navigation: "pinned" },
   { path: "/properties/agents", label: "Agent Ledger", parent: null, capability: "workspace", navigation: "pinned" },
   { path: "/properties/rentals", label: "Rentals", parent: null, capability: "workspace", navigation: "pinned" },
@@ -194,13 +195,6 @@ export const PROPERTIES_NAVIGATION: readonly NavEntry[] = [
     label: "Account Groups",
     parent: "/properties/accounts",
     capability: "admin",
-    navigation: "hidden",
-  },
-  {
-    path: "/properties/dashboard",
-    label: "Compatibility Dashboard",
-    parent: null,
-    capability: "workspace",
     navigation: "hidden",
   },
   {

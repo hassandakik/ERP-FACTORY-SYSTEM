@@ -78,6 +78,9 @@ export default function Containers() {
     setStatusFilter,
     supplierFilter,
     setSupplierFilter,
+    destinationFilter,
+    setDestinationFilter,
+    destinationNames,
     containers,
     clearFilters,
   } = useContainerFilters(allContainers, soldContainers);
@@ -226,6 +229,9 @@ export default function Containers() {
         suppliers={suppliers}
         getSupplierName={getSupplierName}
         onClearFilters={clearFilters}
+        destinationFilter={destinationFilter}
+        onDestinationFilterChange={setDestinationFilter}
+        destinationNames={destinationNames}
       />
 
       {columnRulesReady && (

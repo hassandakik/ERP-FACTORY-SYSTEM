@@ -3,6 +3,8 @@ import type { Request, Response } from "express";
 import { and, eq } from "drizzle-orm";
 import { db } from "../db";
 import { userLocations } from "@shared/schema";
+import { withLinkedPurchaseNarrations } from "./daybookLinkedPurchaseNarration";
+import { withLegacyImportConsolidation } from "./daybookLegacyImportConsolidation";
 import {
   ContinuousCursorError,
   continuousCursorScope,
@@ -127,14 +129,17 @@ export function decodeDaybookCursor(scope: string, req: Request): DaybookCursor 
   return decoded;
 }
 
-export function sendDaybookChunk(
+export async function sendDaybookChunk(
   req: Request,
   res: Response,
   chunk: { companyId: number; scope: string; cursor: DaybookCursor | null; limit: number; row: Record<string, unknown> }
 ) {
   const { row, cursor, scope } = chunk;
   const total = cursor?.total ?? Number(row.total || 0);
-  const items = Array.isArray(row.items) ? row.items : [];
+  const items = await withLegacyImportConsolidation(
+    await withLinkedPurchaseNarrations(Array.isArray(row.items) ? row.items : [], chunk.companyId),
+    chunk.companyId
+  );
   const hasMore = row.has_more === true;
   const lastCursor = row.last_cursor;
   const nextCursor =
@@ -156,7 +161,7 @@ export function sendDaybookChunk(
   });
 }
 
-export function sendDaybookPage(
+export async function sendDaybookPage(
   req: Request,
   res: Response,
   pageResult: { companyId: number; page: number; limit: number; row: Record<string, unknown> | undefined }
@@ -164,7 +169,10 @@ export function sendDaybookPage(
   const { page, limit, row } = pageResult;
   const total = Number(row?.total || 0);
   const totalPages = total === 0 ? 0 : Math.ceil(total / limit);
-  const items = Array.isArray(row?.items) ? row.items : [];
+  const items = await withLegacyImportConsolidation(
+    await withLinkedPurchaseNarrations(Array.isArray(row?.items) ? row.items : [], pageResult.companyId),
+    pageResult.companyId
+  );
   res.setHeader("X-Total-Count", String(total));
   res.setHeader("X-Page", String(page));
   res.setHeader("X-Page-Size", String(limit));

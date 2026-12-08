@@ -2,12 +2,14 @@
 import { useEffect } from "react";
 import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
 import { useContainerVerificationData } from "./useContainerVerificationData";
+import { workspaceRoutePrefix } from "./daybook/voucherdetailsdialog/purchaseOrderLinks";
 
 export function useContainerVerificationComparison({
   autoCompare,
   autoCompareTriggered,
   autoPopulateMutation,
   autoSupplierId,
+  autoDestinationCompanyId,
   containerData,
   containerId,
   generateComparison,
@@ -27,6 +29,7 @@ export function useContainerVerificationComparison({
   | "autoCompareTriggered"
   | "autoPopulateMutation"
   | "autoSupplierId"
+  | "autoDestinationCompanyId"
   | "containerData"
   | "containerId"
   | "generateComparison"
@@ -44,7 +47,7 @@ export function useContainerVerificationComparison({
   const openSelectedProforma = () => {
     if (!selectedSupplierId || !selectedProformaId) return;
     window.open(
-      `/suppliers/${selectedSupplierId}/proformas?proformaId=${selectedProformaId}`,
+      `${workspaceRoutePrefix(window.location.pathname)}/suppliers/${selectedSupplierId}/proformas?proformaId=${selectedProformaId}`,
       "_blank",
       "noopener,noreferrer"
     );
@@ -129,12 +132,22 @@ export function useContainerVerificationComparison({
   // Prefers the starred proforma; falls back to the most recent if none is starred.
   useEffect(() => {
     if (!autoCompare || !selectedSupplierId || proformas.length === 0 || selectedProformaId) return;
-    const destinationId = containerData?.container?.companyId;
+    // Each destination has its own proforma: use the destination the Compare link names
+    // (e.g. a Properties import for a destination company), else the container's company.
+    const destinationId = autoDestinationCompanyId ?? containerData?.container?.companyId;
     const eligible = proformas.filter((p) => (p.destinationCompanyId ?? p.companyId) === destinationId);
     const starred = eligible.find((p) => p.isStarred);
     const pick = starred ?? eligible[eligible.length - 1];
     if (pick) setSelectedProformaId(String(pick.id));
-  }, [autoCompare, selectedSupplierId, proformas, selectedProformaId, containerData, setSelectedProformaId]);
+  }, [
+    autoCompare,
+    autoDestinationCompanyId,
+    selectedSupplierId,
+    proformas,
+    selectedProformaId,
+    containerData,
+    setSelectedProformaId,
+  ]);
 
   // Auto-generate only after the current container details have been refreshed.
   useEffect(() => {

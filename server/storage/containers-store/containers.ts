@@ -58,6 +58,10 @@ export async function getActiveContainers(companyId: number): Promise<Array<Cont
       linkedParentCompanyName: hasTradeTable
         ? sql<string | null>`(SELECT parent.name FROM intercompany_trades trade JOIN companies parent ON parent.id = trade.source_company_id WHERE trade.physical_container_id = "containers"."id" AND trade.destination_company_id = ${companyId} AND trade.state = 'active' LIMIT 1)`
         : sql<string | null>`NULL::text`,
+      // Destination company (or companies) this source company's container was imported for.
+      linkedDestinationCompanyName: hasTradeTable
+        ? sql<string | null>`(SELECT string_agg(DISTINCT dest.name, ', ') FROM intercompany_trades trade JOIN companies dest ON dest.id = trade.destination_company_id WHERE trade.physical_container_id = "containers"."id" AND trade.source_company_id = ${companyId} AND trade.state = 'active')`
+        : sql<string | null>`NULL::text`,
     })
     .from(schema.containers)
     .where(

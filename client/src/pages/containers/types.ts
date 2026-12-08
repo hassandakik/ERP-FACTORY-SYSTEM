@@ -78,3 +78,12 @@ export interface ContainerSyncAllResponse {
   errors: string[];
   message: string;
 }
+
+/** Destination company names a Properties container was imported for (from its active intercompany trade). */
+export function containerDestinationNames(container: object): string[] {
+  const names = (container as { linkedDestinationCompanyName?: string | null }).linkedDestinationCompanyName;
+  return (names ?? "")
+    .split(",")
+    .map((name) => name.trim())
+    .filter(Boolean);
+}

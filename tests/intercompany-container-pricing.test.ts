@@ -144,3 +144,32 @@ describe("intercompany Phase 2 landed cost and preserved supplier PO groups", ()
     ).toThrow(/reconcile/);
   });
 });
+
+describe("Excel unit-rate precision", () => {
+  const selection = { containerNumber: "MSCU-001", relationshipId: 5, chargesConfirmed: true };
+  const priced = (rate: number) => {
+    const workbook = sample();
+    workbook.items[0] = { ...workbook.items[0], quantity: 2, rate, lineTotal: 90.4 };
+    workbook.itemsTotal = 6090.4;
+    workbook.grandTotal = 6540.4;
+    return workbook;
+  };
+  it("normalizes binary Excel noise without changing price, invoice amount or charges", () => {
+    const plan = createContainerImportPlan(priced(45.199999999999996), selection);
+    expect(plan.lines[0]).toMatchObject({ rate: "45.20", quantity: "2.000", lineTotal: "90.40" });
+    expect(plan.landedTotal).toBe("6540.40");
+  });
+  it.each([45.201, 45.199999999, -0.000000000000001, Infinity])(
+    "rejects material precision, negative or invalid rates (%s)",
+    (rate) => {
+      expect(() => createContainerImportPlan(priced(rate), selection)).toThrow(
+        /invalid quantity, rate or extended price/
+      );
+    }
+  );
+  it("still rejects a one-cent line discrepancy", () => {
+    const workbook = priced(45.199999999999996);
+    workbook.items[0].lineTotal = 90.41;
+    expect(() => createContainerImportPlan(workbook, selection)).toThrow(/extended price/);
+  });
+});

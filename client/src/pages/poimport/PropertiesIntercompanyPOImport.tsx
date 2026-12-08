@@ -1,4 +1,4 @@
-import { PackageCheck, ShieldCheck } from "lucide-react";
+import { Download, PackageCheck, ShieldCheck } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -43,12 +43,15 @@ export default function PropertiesIntercompanyPOImport() {
   } = usePropertiesIntercompanyPOImportState();
 
   return (
-    <div className="mx-auto max-w-6xl space-y-5 pb-10" data-testid="properties-po-import">
-      <PageHeader title={copy.title} subtitle={copy.subtitle} />
-      <div className="flex items-center gap-2 text-sm text-muted-foreground">
-        <ShieldCheck className="h-4 w-4 shrink-0" />
-        {copy.sourceNote}
-      </div>
+    <div className="space-y-4 pb-10" data-testid="properties-po-import">
+      <PageHeader title="PO Import (Excel)">
+        <Button variant="outline" asChild data-testid="button-download-template">
+          <a href="/api/po-import/template" download="po-import-template.xlsx">
+            <Download className="mr-2 h-4 w-4" />
+            Download Template
+          </a>
+        </Button>
+      </PageHeader>
 
       {setupError && (
         <p role="alert" className="text-destructive">
@@ -56,8 +59,6 @@ export default function PropertiesIntercompanyPOImport() {
         </p>
       )}
       {setupLoading && <p className="text-sm text-muted-foreground">{copy.parsing}</p>}
-
-      <ExistingPoReviewPanel key={companyId} companyId={companyId} />
 
       <PropertiesIntercompanyPOImportCardSection
         changeDefault={changeDefault}
@@ -80,83 +81,115 @@ export default function PropertiesIntercompanyPOImport() {
       {preview && previewCompanyId === companyId && (
         <Card data-testid="intercompany-po-preview">
           <CardHeader>
-            <CardTitle>{copy.previewTitle}</CardTitle>
+            <CardTitle>Preview &amp; Validation</CardTitle>
             <CardDescription>
-              {copy.previewDescription} {preview.containers.length} {copy.container.toLowerCase()}.
+              Review the data and destination before importing. {preview.containers.length} container(s) found
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>{copy.container}</TableHead>
-                    <TableHead>{copy.details}</TableHead>
-                    <TableHead>{copy.total}</TableHead>
-                    <TableHead>{copy.charges}</TableHead>
-                    <TableHead>{copy.landed}</TableHead>
-                    <TableHead>{copy.destination}</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {preview.containers.map((container) => {
-                    const selected = destinations[container.containerNumber];
-                    return (
-                      <TableRow
-                        key={container.containerNumber}
-                        data-testid={`po-container-${container.containerNumber}`}
+            {preview.containers.map((container) => {
+              const selected = destinations[container.containerNumber];
+              const defaultName =
+                setup?.destinations.find((company) => String(company.id) === defaultDestinationId)?.name ?? "";
+              const charges = container.charges;
+              const chargeRows: Array<[string, number, boolean?]> = charges
+                ? [
+                    ["Freight", Number(charges.freight)],
+                    ["Surcharge", Number(charges.surcharge)],
+                    ["Fumigation", Number(charges.fumigation)],
+                    ["Discount", Number(charges.discount), true],
+                    ["Document Charges", Number(charges.documentCharges)],
+                  ]
+                : [["Charges", Number(container.chargesTotal)]];
+              return (
+                <div
+                  key={container.containerNumber}
+                  className="mb-6 space-y-4"
+                  data-testid={`po-container-${container.containerNumber}`}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <h3 className="text-lg font-semibold">Container: {container.containerNumber}</h3>
+                    <div className="flex flex-wrap items-center gap-4 text-sm">
+                      <span className="text-muted-foreground">{container.itemsCount} items</span>
+                      <span className="text-muted-foreground">{container.posCount} PO(s)</span>
+                      <select
+                        aria-label={`Destination: ${container.containerNumber}`}
+                        className="flex h-9 min-w-[200px] rounded-md border border-input bg-background px-3 text-sm"
+                        value={selected?.overridden ? selected.destinationCompanyId : "__default"}
+                        disabled={importMutation.isPending}
+                        data-testid={`select-destination-${container.containerNumber}`}
+                        onChange={(event) =>
+                          setDestinations((current) =>
+                            updatePropertiesContainerDestination(
+                              current,
+                              container.containerNumber,
+                              event.target.value === "__default" ? null : event.target.value,
+                              defaultDestinationId
+                            )
+                          )
+                        }
                       >
-                        <TableCell className="font-medium">
-                          {container.containerNumber}
-                          {container.supplierCode && (
-                            <div className="text-xs text-muted-foreground">
-                              {copy.code}: {container.supplierCode}
-                            </div>
-                          )}
-                        </TableCell>
-                        <TableCell>
-                          {container.itemsCount} / {container.posCount}
-                        </TableCell>
-                        <TableCell>{currency(container.itemsTotal)}</TableCell>
-                        <TableCell>{currency(container.chargesTotal)}</TableCell>
-                        <TableCell>{currency(container.itemsTotal + container.chargesTotal)}</TableCell>
-                        <TableCell className="min-w-[220px] space-y-2">
-                          <select
-                            aria-label={`${copy.destination}: ${container.containerNumber}`}
-                            className="flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
-                            value={selected?.overridden ? selected.destinationCompanyId : "__default"}
-                            disabled={importMutation.isPending}
-                            data-testid={`select-destination-${container.containerNumber}`}
-                            onChange={(event) =>
-                              setDestinations((current) =>
-                                updatePropertiesContainerDestination(
-                                  current,
-                                  container.containerNumber,
-                                  event.target.value === "__default" ? null : event.target.value,
-                                  defaultDestinationId
-                                )
-                              )
-                            }
-                          >
-                            <option value="__default">
-                              {copy.followDefault}{" "}
-                              {defaultDestinationId
-                                ? `(${setup?.destinations.find((company) => String(company.id) === defaultDestinationId)?.name ?? ""})`
-                                : ""}
-                            </option>
-                            {(setup?.destinations ?? []).map((company) => (
-                              <option key={company.id} value={company.id}>
-                                {company.name}
-                              </option>
-                            ))}
-                          </select>
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            </div>
+                        <option value="__default">{defaultName || "Select destination"}</option>
+                        {(setup?.destinations ?? []).map((company) => (
+                          <option key={company.id} value={company.id}>
+                            {company.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                  {container.items && container.items.length > 0 && (
+                    <div className="max-h-[480px] overflow-auto rounded-md border">
+                      <Table>
+                        <TableHeader className="sticky top-0 z-10 bg-background">
+                          <TableRow>
+                            <TableHead>PO Number</TableHead>
+                            <TableHead>Item Name</TableHead>
+                            <TableHead className="text-right">Quantity</TableHead>
+                            <TableHead className="text-right">Rate</TableHead>
+                            <TableHead className="text-right">Line Total</TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {container.items.map((item, itemIdx) => (
+                            <TableRow key={itemIdx}>
+                              <TableCell>{item.poNumber}</TableCell>
+                              <TableCell>{item.itemName || item.barcode || "Unmatched item"}</TableCell>
+                              <TableCell className="text-right">
+                                {Number(item.quantity).toLocaleString("en-US")}
+                              </TableCell>
+                              <TableCell className="text-right">{currency(item.rate)}</TableCell>
+                              <TableCell className="text-right font-medium">{currency(item.lineTotal)}</TableCell>
+                            </TableRow>
+                          ))}
+                        </TableBody>
+                      </Table>
+                    </div>
+                  )}
+                  <div className="grid grid-cols-2 gap-4 rounded-md bg-muted p-4 md:grid-cols-3">
+                    <div>
+                      <p className="text-sm text-muted-foreground">Items Total</p>
+                      <p className="text-lg font-semibold">{currency(container.itemsTotal)}</p>
+                    </div>
+                    {chargeRows
+                      .filter(([, amount]) => amount > 0)
+                      .map(([label, amount, negative]) => (
+                        <div key={label}>
+                          <p className="text-sm text-muted-foreground">{label}</p>
+                          <p className={`text-lg font-semibold ${negative ? "text-red-500" : ""}`}>
+                            {negative ? "-" : ""}
+                            {currency(amount)}
+                          </p>
+                        </div>
+                      ))}
+                    <div className="col-span-full border-t pt-2">
+                      <p className="text-sm text-muted-foreground">Grand Total</p>
+                      <p className="text-xl font-bold">{currency(container.grandTotal)}</p>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
             <div className="space-y-3 rounded-md border p-3" data-testid="properties-po-stock-review">
               <div className="flex flex-wrap items-center gap-3">
                 <Button
@@ -304,6 +337,8 @@ export default function PropertiesIntercompanyPOImport() {
           </CardContent>
         </Card>
       )}
+
+      <ExistingPoReviewPanel key={companyId} companyId={companyId} />
     </div>
   );
 }

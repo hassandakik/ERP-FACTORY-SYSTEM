@@ -23,6 +23,8 @@ import { MODULE_ACCENT } from "@/components/sidebar/sidebarPrimitives";
 import "@/styles/properties-unified-theme.css";
 import "@/styles/palette/shell.css";
 import "@/styles/properties-unified-pages.css";
+// Properties pages are the ERP pages: use the ERP design (Daybook, cards, tables) as is.
+import "@/styles/erp-unified-theme.css";
 
 interface PropertiesShellProps {
   user: ShellUser;

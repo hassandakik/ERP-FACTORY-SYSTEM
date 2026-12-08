@@ -8,8 +8,9 @@
  * (which refuses a selected or deleted clearing account and writes nothing
  * then), saved-snapshot parsing and the error-to-status mapping.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
+import { logger } from "../server/lib/logger";
 import { db } from "../server/db";
 import {
   AccountMigrationConflict,
@@ -148,6 +149,22 @@ describe("account migration helpers", () => {
     }
     expect(reply(new Error("boom")).status).toBe(500);
     expect(reply({}).body.message).toBe("Account migration failed");
+  });
+
+  it("logs a safe transfer stage and SQLSTATE without including financial or SQL parameters", () => {
+    const log = vi.spyOn(logger, "error").mockImplementation(() => undefined);
+    const res = { status: () => ({ json: (payload: unknown) => payload }) };
+    try {
+      respondWithError(res as never, new Error("query wrapper", {
+        cause: { code: "P0001", message: "private journal narration", detail: "private amount" },
+      }), "post-shared-vouchers");
+      expect(log).toHaveBeenCalledWith("[AccountMigration] Safe route failed", {
+        event: "account_migration.post-shared-vouchers_failed",
+        issueCodes: ["P0001"],
+      });
+    } finally {
+      log.mockRestore();
+    }
   });
 
   it("reuses, refuses or creates the clearing account", () =>
