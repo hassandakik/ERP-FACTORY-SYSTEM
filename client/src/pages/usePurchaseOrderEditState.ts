@@ -211,6 +211,10 @@ export function usePurchaseOrderEditState() {
     });
   };
   return {
+    adjustmentDate:purchaseOrderEditData.adjustmentDate,setAdjustmentDate:purchaseOrderEditData.setAdjustmentDate,
+    adjustmentReason:purchaseOrderEditData.adjustmentReason,setAdjustmentReason:purchaseOrderEditData.setAdjustmentReason,
+    adjustmentReference:purchaseOrderEditData.adjustmentReference,setAdjustmentReference:purchaseOrderEditData.setAdjustmentReference,
+    adjustmentConfirmed:purchaseOrderEditData.adjustmentConfirmed,setAdjustmentConfirmed:purchaseOrderEditData.setAdjustmentConfirmed,
     activeRow,
     chargesTotal,
     containerRef,
