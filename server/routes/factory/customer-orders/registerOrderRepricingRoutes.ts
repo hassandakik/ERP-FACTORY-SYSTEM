@@ -45,23 +45,35 @@ export function registerOrderRepricingRoutes(app: Express) {
           let retainedPerKg = 0;
           let unmatched = 0;
           const repriced = await db.transaction((tx) =>
-            repriceOrderTx(tx, companyId, orderId,
-              (order) => ["LOADING", "PENDING_VERIFICATION", "VERIFIED"].includes(order.status)
-                ? null : "Saved agreed prices can only be applied before finalization",
+            repriceOrderTx(
+              tx,
+              companyId,
+              orderId,
+              (order) =>
+                ["LOADING", "PENDING_VERIFICATION", "VERIFIED"].includes(order.status)
+                  ? null
+                  : "Saved agreed prices can only be applied before finalization",
               async (order, orderBales) => {
                 // Resolve the destination from the stored order (or its own linked proforma).
                 let destination = order.destination?.trim();
                 const perKg = new Set<string>();
                 if (order.proformaIdUsed) {
-                  const [linked] = await tx.select().from(customerProformas).where(and(
-                    eq(customerProformas.id, order.proformaIdUsed),
-                    eq(customerProformas.companyId, companyId),
-                    eq(customerProformas.customerId, order.customerId),
-                    isNull(customerProformas.deletedAt)
-                  ));
+                  const [linked] = await tx
+                    .select()
+                    .from(customerProformas)
+                    .where(
+                      and(
+                        eq(customerProformas.id, order.proformaIdUsed),
+                        eq(customerProformas.companyId, companyId),
+                        eq(customerProformas.customerId, order.customerId),
+                        isNull(customerProformas.deletedAt)
+                      )
+                    );
                   if (linked) {
                     destination ||= linked.destination?.trim();
-                    const lines = await tx.select().from(customerProformaLines)
+                    const lines = await tx
+                      .select()
+                      .from(customerProformaLines)
                       .where(eq(customerProformaLines.proformaId, linked.id));
                     for (const line of lines) {
                       if (line.pricingMode === "per_kg" && toMoney(line.pricePerKg).greaterThan(0)) {
@@ -69,22 +81,36 @@ export function registerOrderRepricingRoutes(app: Express) {
                       }
                     }
                     // Container-only additions use per-bale pricing, not master per-kg rates.
-                    const extras = resultRows<{ article_code: string }>(await tx.execute(sql`
+                    const extras = resultRows<{ article_code: string }>(
+                      await tx.execute(sql`
                       SELECT article_code FROM customer_order_extra_expected_lines WHERE order_id = ${orderId}
-                    `));
+                    `)
+                    );
                     for (const extra of extras) perKg.delete(normalizeFactoryPriceCode(extra.article_code));
                   }
                 }
-                if (!destination) throw new PricingHttpError(400, "Save a destination for this loading before applying agreed prices");
-                const defaults = await loadProformaPriceDefaults(tx, { companyId, customerId: order.customerId, destination });
+                if (!destination)
+                  throw new PricingHttpError(400, "Save a destination for this loading before applying agreed prices");
+                const defaults = await loadProformaPriceDefaults(tx, {
+                  companyId,
+                  customerId: order.customerId,
+                  destination,
+                });
                 const updates: PriceUpdate[] = [];
                 for (const bale of orderBales) {
                   const code = normalizeFactoryPriceCode(bale.articleCode);
-                  const raw = defaults.get(code)?.agreedPrice;
-                  if (!raw) { unmatched++; continue; }
+                  const agreed = defaults.get(code)?.agreedPrice;
+                  const raw = agreed == null || agreed === "" ? null : String(agreed);
+                  if (!raw) {
+                    unmatched++;
+                    continue;
+                  }
                   // Recalculation treats linked per-kg proforma rates as authoritative.
                   // Never store a conflicting per-bale price or modify the shared proforma.
-                  if (perKg.has(code)) { retainedPerKg++; continue; }
+                  if (perKg.has(code)) {
+                    retainedPerKg++;
+                    continue;
+                  }
                   const price = changedPrice(raw, bale.priceUsed);
                   if (price) updates.push({ baleRowId: bale.id, price });
                 }
@@ -92,7 +118,7 @@ export function registerOrderRepricingRoutes(app: Express) {
               }
             )
           );
-          return res.json({ ...await orderWithDetails(orderId, repriced), retainedPerKg, unmatched });
+          return res.json({ ...(await orderWithDetails(orderId, repriced)), retainedPerKg, unmatched });
         }
         if (!proformaId) return res.status(400).json({ message: "proformaId is required" });
 
@@ -176,10 +202,14 @@ export function registerOrderRepricingRoutes(app: Express) {
 
         const result = await db.transaction((tx) =>
           repriceOrderTx(
-            tx, companyId, orderId, notCancelled,
-            async (_order, bales) => bales
-              .filter((bale) => moneyString(price) !== moneyString(bale.priceUsed))
-              .map((bale) => ({ baleRowId: bale.id, price })),
+            tx,
+            companyId,
+            orderId,
+            notCancelled,
+            async (_order, bales) =>
+              bales
+                .filter((bale) => moneyString(price) !== moneyString(bale.priceUsed))
+                .map((bale) => ({ baleRowId: bale.id, price })),
             "Order has no bales to reprice",
             articleCode
           )

@@ -1,6 +1,6 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
-import { intercompanyAuditEvents } from "@shared/schema";
+import { intercompanyAuditEvents, stockItemMergeLogs } from "@shared/schema";
 import type { db, DbTransaction } from "../../db";
 import type { IncomingStockLine, StockAliasIdentity, StockIdentity } from "./destinationStockMapping";
 
@@ -21,7 +21,12 @@ const schema = z.object({
     groupId: positiveId,
   }),
 });
-export type KinshasaHistoricalStockProof = z.infer<typeof schema>;
+export type KinshasaHistoricalStockProof = z.infer<typeof schema> & {
+  /** The Properties item that now holds the proven identity: the proof's own
+   * item, or the item it was later merged into (migration 0053 replaced the
+   * IC-HIST placeholders with one item under the destination code). */
+  resolvedPropertiesStockItemId?: number;
+};
 const key = (itemId: number) => "properties-historical-stock:v1:13:8:" + itemId;
 const normalize = (value: string) => value.trim().toLocaleLowerCase("en");
 
@@ -85,5 +90,35 @@ export async function loadKinshasaHistoricalStockProofs(
         : null
     );
   }
+  await resolveMergedProofItems(reader, proofs);
   return proofs;
+}
+
+/** Follow stock merges from the proven Properties item to the live kept item. */
+async function resolveMergedProofItems(
+  reader: typeof db | DbTransaction,
+  proofs: Map<number, KinshasaHistoricalStockProof | null>
+) {
+  const live = [...proofs.values()].filter((proof): proof is KinshasaHistoricalStockProof => !!proof);
+  if (!live.length) return;
+  const keptBy = new Map<number, number>();
+  let pending = [...new Set(live.map((proof) => proof.propertiesStockItemId))];
+  for (let depth = 0; pending.length && depth < 5; depth++) {
+    const rows = await reader
+      .select({ merged: stockItemMergeLogs.mergedItemId, kept: stockItemMergeLogs.keptItemId })
+      .from(stockItemMergeLogs)
+      .where(and(eq(stockItemMergeLogs.companyId, 13), inArray(stockItemMergeLogs.mergedItemId, pending)));
+    const next: number[] = [];
+    for (const row of rows) {
+      if (keptBy.has(row.merged)) continue;
+      keptBy.set(row.merged, row.kept);
+      next.push(row.kept);
+    }
+    pending = next;
+  }
+  for (const proof of live) {
+    let id = proof.propertiesStockItemId;
+    for (let depth = 0; keptBy.has(id) && depth < 5; depth++) id = keptBy.get(id)!;
+    proof.resolvedPropertiesStockItemId = id;
+  }
 }
