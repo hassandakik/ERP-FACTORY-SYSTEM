@@ -60,6 +60,7 @@ export async function getTradeDetail(tradeId: number, identity: EditIdentity) {
       const dest = new Map(data.destination.lines.map((l) => [l.id, l] as const));
       return {
         tradeId,
+        originKind:data.originKind,
         version: data.trade.version,
         containerNumber: data.physical.containerNumber,
         sourceCompanyId: data.trade.sourceCompanyId,
