@@ -26,6 +26,7 @@ function useDaybookPageReset(f: FiltersModel) {
     filters.maxAmount,
     filters.statusFilter,
     filters.costCenterId,
+    filters.showHistoricalOtw,
     f.headerFilterQuery,
     setVoucherPage,
     setDaybookRowLimit,
@@ -88,6 +89,9 @@ export function useDaybookRows(user: { user: { user?: DaybookUser | null }["user
     fromDate: f.periodFilter.fromDate,
     toDate: f.periodFilter.toDate,
     filters: f.filters,
+    hideHistoricalOtw:
+      (f.selectedCompany?.companyType === "erp" || f.selectedCompany?.companyType === "properties") &&
+      !f.filters.showHistoricalOtw,
     page: f.voucherPage,
     pageSize: f.VOUCHER_PAGE_SIZE,
     headerFilters: f.headerFilterQuery,

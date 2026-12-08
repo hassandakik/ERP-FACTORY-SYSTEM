@@ -101,6 +101,28 @@ describe("ERP Daybook pagination route", () => {
     );
   });
 
+  it("excludes historical transfer postings only when requested and before paging", async () => {
+    const handler = harness.handlers.get("/api/daybook")!;
+    for (const enabled of [false, true]) {
+      const res = { status: vi.fn(), json: vi.fn(), setHeader: vi.fn() };
+      res.status.mockReturnValue(res);
+      const req = {
+        session: { currentCompanyId: 13, currentRole: "Admin" },
+        user: { id: "user-7" },
+        query: { startDate: "2026-12-08", endDate: "2026-12-08", hideHistoricalOtw: enabled ? "1" : undefined },
+      };
+      await handler(req, res);
+      const [sql] = harness.poolQuery.mock.calls.at(-1)!;
+      if (enabled) {
+        expect(sql).toContain("otw.company_id = v.company_id AND otw.voucher_id = v.id");
+        expect(sql).toContain("properties-historical-otw-release-old-git");
+        expect(sql.indexOf("properties-historical-otw-destination")).toBeLessThan(sql.lastIndexOf("LIMIT"));
+      } else {
+        expect(sql).not.toContain("properties-historical-otw-destination");
+      }
+    }
+  });
+
   it("returns deterministic keyset chunks and reuses the first-chunk total", async () => {
     process.env.CONTINUOUS_CURSOR_SECRET = "daybook-wave-two-secret-1234";
     harness.poolQuery.mockResolvedValueOnce({

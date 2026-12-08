@@ -93,6 +93,7 @@ export interface DaybookChunkIdentity {
   locationIds: number[];
   direction: string;
   headerFilters: string | null;
+  hideHistoricalOtw?: boolean;
 }
 
 /** Cursor scope binding a continuous chunk to every filter that shaped it. */
@@ -115,6 +116,7 @@ export function daybookChunkScope(identity: DaybookChunkIdentity): string {
     locationIds: [...identity.locationIds].sort((a, b) => a - b),
     direction: identity.direction,
     headerFilters: identity.headerFilters,
+    ...(identity.hideHistoricalOtw ? { hideHistoricalOtw: true } : {}),
   });
 }
 

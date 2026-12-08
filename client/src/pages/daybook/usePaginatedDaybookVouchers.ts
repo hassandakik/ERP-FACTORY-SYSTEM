@@ -31,6 +31,7 @@ interface UsePaginatedDaybookVouchersOptions {
   page: number;
   pageSize: number;
   headerFilters?: string;
+  hideHistoricalOtw?: boolean;
 }
 
 export interface PaginatedVoucherResponse {
@@ -70,6 +71,7 @@ export function usePaginatedDaybookVouchers(options: UsePaginatedDaybookVouchers
       maxAmount: options.filters.maxAmount || undefined,
       costCenterId: options.filters.costCenterId !== "all" ? options.filters.costCenterId : undefined,
       headerFilters: options.headerFilters || undefined,
+      hideHistoricalOtw: options.hideHistoricalOtw ? "1" : undefined,
     }),
     [
       options.retail,
@@ -83,6 +85,7 @@ export function usePaginatedDaybookVouchers(options: UsePaginatedDaybookVouchers
       options.filters.minAmount,
       options.filters.maxAmount,
       options.filters.costCenterId,
+      options.hideHistoricalOtw,
       debouncedSearch,
       options.headerFilters,
     ]
@@ -140,12 +143,14 @@ export function usePaginatedDaybookVouchers(options: UsePaginatedDaybookVouchers
   const loadAllVouchers = async (): Promise<Voucher[]> => {
     // A filtered export must be drawn from the same SQL predicate as Daybook's
     // paged list. The legacy unpaged endpoint does not implement cost-center filtering.
+    // Exports retain the complete accounting batch regardless of the Daybook display switch.
     if (options.retail || (options.filters.costCenterId && options.filters.costCenterId !== "all")) {
       const items: Voucher[] = [];
       for (let pageNumber = 1; pageNumber <= 1000; pageNumber++) {
         const url = canonicalApiUrl(endpoint, {
           ...queryParams,
           headerFilters: undefined,
+          hideHistoricalOtw: undefined,
           profile: "page",
           page: pageNumber,
           pageSize: 250,
@@ -161,6 +166,7 @@ export function usePaginatedDaybookVouchers(options: UsePaginatedDaybookVouchers
     const exportUrl = canonicalApiUrl("/api/vouchers", {
       ...queryParams,
       headerFilters: undefined,
+      hideHistoricalOtw: undefined,
       profile: undefined,
       page: undefined,
       pageSize: undefined,
