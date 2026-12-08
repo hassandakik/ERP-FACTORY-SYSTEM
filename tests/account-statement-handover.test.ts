@@ -92,11 +92,13 @@ afterAll(async () => {
   try {
     await client.query("BEGIN");
     await client.query("SET LOCAL session_replication_role = replica");
-    const ids = [ctx.companyId, dest];
+    const third = await client.query("SELECT id FROM companies WHERE code = 'SHFACT'");
+    const ids = [ctx.companyId, dest, ...third.rows.map((row: { id: number }) => row.id)];
     for (const table of ["historical_po_freight_adjustments", "account_statement_handover_vouchers", "account_statement_handovers"]) {
       await client.query(`DELETE FROM ${table} WHERE ${table === "historical_po_freight_adjustments" ? "po_company_id" : "source_company_id"} = ANY($1)`, [ids]);
     }
     await client.query("DELETE FROM intercompany_audit_events WHERE source_company_id = ANY($1)", [ids]);
+    await client.query("DELETE FROM intercompany_link_recipients WHERE link_id IN (SELECT id FROM intercompany_account_links WHERE source_company_id = ANY($1))", [ids]);
     await client.query("DELETE FROM intercompany_account_links WHERE source_company_id = ANY($1)", [ids]);
     await client.query("DELETE FROM properties_cutover_po_history WHERE company_id = ANY($1)", [ids]);
     await client.query("DELETE FROM properties_cutover_voucher_history WHERE company_id = ANY($1)", [ids]);
@@ -124,6 +126,10 @@ describe("audited statement handover", () => {
     await protect(ctx.companyId, shared);
     const cdf = await voucher(ctx.companyId, "2026-03-04", [{ accountId: a, debit: "100.00", cdf: "280000" }, { accountId: cash, credit: "100.00", cdf: "280000" }], { currency: "CDF", rate: "2800" });
     const deleted = await voucher(ctx.companyId, "2026-03-05", [{ accountId: a, debit: "9.00" }, { accountId: cash, credit: "9.00" }], { deleted: true });
+    const [third] = await db.insert(schema.companies).values({ code: "SHFACT", name: `${P}_Factory`, companyType: "erp", active: true, baseCurrency: "USD" }).returning();
+    const factoryCredit = await account(third.id, "FCREDIT", "Liability", "0", "Cr");
+    const [factoryLink] = await db.insert(schema.intercompanyAccountLinks).values({ label: `${P} factory`, sourceCompanyId: ctx.companyId, sourceLedgerAccountId: a, destCompanyId: third.id, destLedgerAccountId: factoryCredit, active: true }).returning();
+    await db.insert(schema.intercompanyLinkRecipients).values({ linkId: factoryLink.id, userId: ctx.userId });
     const originalsBefore = await entriesOf([shared, cdf, deleted]);
     const [cashBefore, expenseBefore, aBefore] = await Promise.all([balance(ctx.companyId, "ledger", cash), balance(ctx.companyId, "ledger", expense), balance(ctx.companyId, "ledger", a)]);
 
@@ -162,6 +168,14 @@ describe("audited statement handover", () => {
     expect([await balance(ctx.companyId, "ledger", cash), await balance(ctx.companyId, "ledger", expense)]).toEqual([cashBefore, expenseBefore]);
     const clearingNet = Number(await balance(ctx.companyId, "ledger", srcClearing)) + Number(await balance(dest, "ledger", destClearing));
     expect(clearingNet).toBe(0);
+
+    // Future linked activity from the third company reaches the successor.
+    expect(posted.body.relinked).toHaveLength(1);
+    const [oldLink] = await db.select().from(schema.intercompanyAccountLinks).where(eq(schema.intercompanyAccountLinks.id, factoryLink.id));
+    const [newLink] = await db.select().from(schema.intercompanyAccountLinks).where(eq(schema.intercompanyAccountLinks.id, posted.body.relinked[0].successorLinkId));
+    expect(oldLink.active).toBe(false);
+    expect(newLink).toMatchObject({ active: true, sourceCompanyId: dest, sourceLedgerAccountId: successor, destCompanyId: third.id, destLedgerAccountId: factoryCredit });
+    expect(await db.select().from(schema.intercompanyLinkRecipients).where(eq(schema.intercompanyLinkRecipients.linkId, newLink.id))).toHaveLength(1);
 
     // Replay and post-handover writes are refused.
     expect((await preview(a)).status).toBe(409);

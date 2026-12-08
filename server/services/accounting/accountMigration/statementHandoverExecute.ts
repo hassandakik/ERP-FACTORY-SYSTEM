@@ -16,6 +16,7 @@ import { AccountMigrationConflict } from "./accountMigrationConflict";
 import { currencyTotals, mirrorEntries, openingEntries, reversalEntries, type HandoverSourceLine } from "./statementHandoverPlan";
 import { previewStatementHandoverTx, type StatementHandoverInput } from "./statementHandoverPreview";
 import { recordFreightStatementHandoverTx } from "./statementHandoverFreight";
+import { relinkHandoverTx } from "./statementHandoverLinks";
 
 export const STATEMENT_HANDOVER_ACTION = "ACCOUNT_STATEMENT_HANDOVER";
 export type StatementHandoverActor = { userId: string; username: string };
@@ -148,8 +149,9 @@ export async function executeStatementHandoverTx(
     throw new AccountMigrationConflict("The original account does not net to zero in every currency.");
   }
 
+  const relinked = await relinkHandoverTx(tx, d.links, accountId, dest, successor.id);
   const receipt = { ...d, reviewDigest: preview.digest, successorAccountId: successor.id, successorCustomerId,
-    pairs, originalCurrenciesAfter: originalCurrencies, successorCurrencies,
+    pairs, relinked, originalCurrenciesAfter: originalCurrencies, successorCurrencies,
     balancesAfter: { original: after.closing, successor: moved.closing, sourceClearing: clearingSource?.closing, destinationClearing: clearingDestination?.closing } };
   await assertTransactionCompanyScope(tx, dest);
   const [handover] = await tx.insert(accountStatementHandovers).values({

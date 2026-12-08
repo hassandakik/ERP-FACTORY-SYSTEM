@@ -29,11 +29,32 @@ function freeIdentity(wanted: string, occupied: ReadonlySet<string>, suffix: str
   throw new AccountMigrationConflict(`No free identity for ${wanted} in the destination company.`);
 }
 
+/**
+ * Active intercompany links on the account (to a third company) move with it:
+ * the handover re-creates each on the successor so future linked activity
+ * reaches the destination. A link into the source or destination itself, or
+ * one with an open request, must be resolved first.
+ */
+async function handoverLinks(tx: DbTransaction, accountId: number, src: number, dest: number) {
+  const rows = await tx.execute<{ id: number; label: string | null; sourceCompanyId: number; sourceLedgerAccountId: number; destCompanyId: number; destLedgerAccountId: number; open: number; recipients: string[] | null }>(sql`
+    SELECT l.id, l.label, l.source_company_id AS "sourceCompanyId", l.source_ledger_account_id AS "sourceLedgerAccountId",
+           l.dest_company_id AS "destCompanyId", l.dest_ledger_account_id AS "destLedgerAccountId",
+           (SELECT count(*)::int FROM public.intercompany_payment_requests r WHERE r.link_id=l.id AND r.status='pending') AS open,
+           (SELECT array_agg(u.user_id ORDER BY u.id) FROM public.intercompany_link_recipients u WHERE u.link_id=l.id) AS recipients
+      FROM public.intercompany_account_links l
+     WHERE l.active AND ${accountId} IN(l.source_ledger_account_id,l.dest_ledger_account_id) ORDER BY l.id`);
+  for (const link of rows.rows) {
+    const other = link.sourceLedgerAccountId === accountId ? link.destCompanyId : link.sourceCompanyId;
+    if (other === src || other === dest) throw new AccountMigrationConflict(`Intercompany link #${link.id} joins the two handover companies; resolve it first.`);
+    if (Number(link.open) > 0) throw new AccountMigrationConflict(`Intercompany link #${link.id} has open requests; settle them before the handover.`);
+  }
+  return rows.rows.map(({ open: _open, ...link }) => ({ ...link, recipients: link.recipients ?? [] }));
+}
+
 /** Controls that would keep routing new activity to the original account. */
 async function heldControls(tx: DbTransaction, accountId: number) {
   const rows = await tx.execute<{ control: string }>(sql`
-    SELECT 'intercompany link' AS control FROM public.intercompany_account_links l WHERE l.active AND ${accountId} IN(l.source_ledger_account_id,l.dest_ledger_account_id)
-    UNION ALL SELECT 'reporting pair' FROM public.properties_cutover_reporting_pairs p WHERE ${accountId} IN(p.left_ledger_account_id,p.right_ledger_account_id)
+    SELECT 'reporting pair' FROM public.properties_cutover_reporting_pairs p WHERE ${accountId} IN(p.left_ledger_account_id,p.right_ledger_account_id)
     UNION ALL SELECT 'parent credit setting' FROM public.company_settings s WHERE s.parent_credit_account_id=${accountId}
     UNION ALL SELECT 'child ledger' FROM public.ledger_accounts a WHERE a.parent_id=${accountId} AND a.deleted_at IS NULL
     UNION ALL SELECT 'bank account' FROM public.bank_accounts b WHERE b.linked_ledger_id=${accountId}
@@ -90,6 +111,7 @@ export async function previewStatementHandoverTx(tx: DbTransaction, input: State
   const customer = linked[0] ?? null;
 
   const held = await heldControls(tx, accountId);
+  const links = await handoverLinks(tx, accountId, sourceCompanyId, destinationCompanyId);
   if (held.length) throw new AccountMigrationConflict(`Account #${accountId} still has live controls (${held.join(", ")}); detach them before the handover.`);
   const clearing = await resolveStatementHandoverClearing(tx, sourceCompanyId, destinationCompanyId);
 
@@ -154,6 +176,7 @@ export async function previewStatementHandoverTx(tx: DbTransaction, input: State
     skippedVoucherIds,
     firstDate, handoverDate,
     freight,
+    links,
     historyDigest: handoverDigest(live.map((hit) => ({ e: hit.entry, v: [hit.voucher.id, hit.voucher.voucherNumber, hit.voucher.voucherDate, hit.voucher.effectiveDate, hit.voucher.description, hit.voucher.currency, hit.voucher.exchangeRate] }))),
   };
   return { data, digest: handoverDigest(data), lines: live };

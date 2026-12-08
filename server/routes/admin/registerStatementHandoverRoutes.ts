@@ -1,10 +1,9 @@
 import type { Express, Request, Response } from "express";
 import { and, desc, eq } from "drizzle-orm";
 import { accountStatementHandovers } from "@shared/schema";
-import { db } from "../../db";
 import { requireAuth, requireRole } from "../../auth";
 import { validateRequest } from "../../lib/validateRequest";
-import { withTradeScope } from "../../services/intercompany/tradeSync";
+import { runStatementHandoverTransaction, type HandoverTx } from "../../services/accounting/accountMigration/statementHandoverTransaction";
 import { IntercompanyEditError } from "../../services/intercompany/tradeSyncLoadTradeTx";
 import { previewStatementHandoverTx } from "../../services/accounting/accountMigration/statementHandoverPreview";
 import { executeStatementHandoverTx } from "../../services/accounting/accountMigration/statementHandoverExecute";
@@ -14,8 +13,6 @@ import {
   previewStatementHandoverInput,
 } from "./accountMigrationWriteSchemas";
 import {
-  applyAccountMigrationDatabaseScope,
-  lockCompanies,
   resolveAccountMigrationDatabaseScope,
   respondWithError,
   type AccountMigrationFailureStage,
@@ -30,20 +27,14 @@ type Body = { srcCompanyId: number; destCompanyId: number; accountId: number };
  * preview the operator reviewed, so a changed scope is never posted.
  */
 /** Runs work in one transaction scoped to both companies of a handover. */
-export async function runHandoverScoped<T>(req: Request, pair: { srcCompanyId: number; destCompanyId: number }, work: Parameters<typeof db.transaction<T>>[0]) {
+export async function runHandoverScoped<T>(req: Request, pair: { srcCompanyId: number; destCompanyId: number }, work: (tx: HandoverTx) => Promise<T>) {
   const scope = await resolveAccountMigrationDatabaseScope(req, pair.srcCompanyId, pair.destCompanyId);
   const identity = {
     initiatingCompanyId: scope.activeCompanyId,
     actorUserId: String(req.session.userId),
     actorRole: String(req.session.currentRole ?? ""),
   };
-  return withTradeScope(identity, [pair.srcCompanyId, pair.destCompanyId], () =>
-    db.transaction(async (tx) => {
-      await applyAccountMigrationDatabaseScope(tx, scope);
-      await lockCompanies(tx, pair.srcCompanyId, pair.destCompanyId);
-      return work(tx);
-    })
-  );
+  return runStatementHandoverTransaction(scope, identity, pair, work);
 }
 
 export function failHandover(res: Response, error: unknown, stage: AccountMigrationFailureStage) {
