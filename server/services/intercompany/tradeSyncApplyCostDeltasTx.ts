@@ -1,3 +1,4 @@
+import { hasCommittedHistoricalLifecycleAuthority } from "./committedHistoricalLifecycleAuthority";
 // Extracted from ./tradeSync.ts to keep that module under the source-size cap.
 import type Decimal from "decimal.js";
 import { eq } from "drizzle-orm";
@@ -35,7 +36,7 @@ export async function applyCostDeltasTx(
   const chargesDelta = sumMoney(input.poDeltas.map((x) => x.charge));
   const totalDelta = goodsDelta.plus(chargesDelta);
   const historical=data.originKind==="historical-po";
-  if(historical&&(process.env.NODE_ENV!=="test"||!input.historicalAdjustmentEvidence||input.historicalAdjustmentEvidence.trim().length<8||!data.historicalReceiptBasis||!chargesDelta.isZero()||data.source.length!==1))rejectEdit("Historical cost change requires documented goods adjustment rehearsal; freight remains unchanged");
+  if(historical&&((process.env.NODE_ENV!=="test"&&!hasCommittedHistoricalLifecycleAuthority(tx,data.trade.id,"goods-adjustment"))||!input.historicalAdjustmentEvidence||input.historicalAdjustmentEvidence.trim().length<8||!data.historicalReceiptBasis||!chargesDelta.isZero()||data.source.length!==1))rejectEdit("Historical cost change requires documented goods adjustment rehearsal; freight remains unchanged");
   const destinationBasisId=historical&&data.historicalReceiptBasis?.mode==="historical-periodic"?data.historicalReceiptBasis.accountId:p.destinationGitAccountId;
   if(!destinationBasisId)rejectEdit("Destination accounting basis unavailable");
   const before = fullPoCost(data.destination.po);
