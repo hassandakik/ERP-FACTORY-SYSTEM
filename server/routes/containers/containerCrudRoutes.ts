@@ -15,10 +15,11 @@ import {
   stockCategories,
   intercompanyTrades,
   intercompanyDestinationReceipts,
-  intercompanyImportBatchContainers,intercompanyImportBatches,
+  intercompanyImportBatchContainers,intercompanyImportBatches, intercompanyAuditEvents,
 } from "@shared/schema";
 import { companyScopedSuppliers } from "@shared/schema/supplierCompanyScope";
 import { eq, and, or, sql } from "drizzle-orm";
+import { testCutoverTarget } from "../../services/intercompany/propertiesTestCutoverAuthority";
 import { hasIntercompanyTradesTable } from "../../lib/intercompanyTradeAvailability";
 import { containerDetailVisibilityCondition } from "../../lib/containerDetailVisibilityCondition";
 import { registerContainerListCreateRoutes } from "./registerContainerListCreateRoutes";
@@ -113,7 +114,7 @@ export function registerContainerCrudRoutes(app: Express) {
       }
 
       const linked = hasTradeTable
-        ? await db.select({id:intercompanyTrades.id,version:intercompanyTrades.version,
+        ? await db.select({id:intercompanyTrades.id,version:intercompanyTrades.version,relationshipId:intercompanyTrades.relationshipId,
             sourceCompanyId:intercompanyTrades.sourceCompanyId,destinationCompanyId:intercompanyTrades.destinationCompanyId,
             destinationPoId:intercompanyTrades.destinationPoId})
           .from(intercompanyTrades).where(and(eq(intercompanyTrades.physicalContainerId,containerId),
@@ -136,8 +137,12 @@ export function registerContainerCrudRoutes(app: Express) {
         locationId:intercompanyDestinationReceipts.locationId,landedCost:intercompanyDestinationReceipts.landedCost,
         localChargeTotal:intercompanyDestinationReceipts.localChargeTotal,localChargeVoucherId:intercompanyDestinationReceipts.localChargeVoucherId}).from(intercompanyDestinationReceipts)
         .where(and(eq(intercompanyDestinationReceipts.tradeId,trade.id),eq(intercompanyDestinationReceipts.destinationCompanyId,trade.destinationCompanyId))).limit(1))[0]:undefined;
+      const sold=trade&&receipt?(await db.select({id:intercompanyAuditEvents.id}).from(intercompanyAuditEvents).where(and(
+        eq(intercompanyAuditEvents.eventKey,"ic-linked-container-sold:"+trade.id),eq(intercompanyAuditEvents.eventType,"intercompany-linked-container-sold"),
+        eq(intercompanyAuditEvents.relationshipId,trade.relationshipId),eq(intercompanyAuditEvents.sourceCompanyId,trade.sourceCompanyId),
+        sql`${intercompanyAuditEvents.payload}->>'receiptId'=${String(receipt.id)}`)).limit(1)).length===1:false;
       const visibleContainer={...container,...(destinationView?{supplierId:pos[0].supplierId}:{}),
-        ...(receipt?{status:"OFFLOADED",offloadDate:receipt.postingDate}:{})};
+        ...(receipt?{status:sold?"SOLD":"OFFLOADED",offloadDate:receipt.postingDate}:{})};
       const charges = await storage.getChargesByContainer(containerId);
 
       // Get line items for all POs
@@ -164,7 +169,7 @@ export function registerContainerCrudRoutes(app: Express) {
         pos: posWithItems,
         charges,
         offloadId,
-        ...(trade?{linkedTrade:{...trade,originKind:origin,received:receipt?{id:receipt.id,postingDate:receipt.postingDate,locationId:receipt.locationId,landedCost:receipt.landedCost,...(destinationView?{localChargeTotal:receipt.localChargeTotal,localChargeVoucherId:receipt.localChargeVoucherId}:{})}:null,destinationView}}:{}),
+        ...(trade?{linkedTrade:{...trade,originKind:origin,...(destinationView&&receipt&&!sold&&origin==="historical-po"&&testCutoverTarget()?{saleAvailable:true}:{}),received:receipt?{id:receipt.id,postingDate:receipt.postingDate,locationId:receipt.locationId,landedCost:receipt.landedCost,...(destinationView?{localChargeTotal:receipt.localChargeTotal,localChargeVoucherId:receipt.localChargeVoucherId}:{})}:null,destinationView}}:{}),
       });
     } catch (error: unknown) {
       res.status(500).json({ message: getErrorMessage(error) });
