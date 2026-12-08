@@ -13,6 +13,7 @@ import { PurchaseOrderEditContent } from "./PurchaseOrderEditContent";
 
 export default function PurchaseOrderEdit() {
   const {
+    freightCreditorSelection,setFreightCreditorSelection,freightCreditorConfirmed,setFreightCreditorConfirmed,
     adjustmentReason,setAdjustmentReason,adjustmentReference,setAdjustmentReference,adjustmentConfirmed,setAdjustmentConfirmed,
     activeRow,
     chargesTotal,
@@ -210,6 +211,20 @@ export default function PurchaseOrderEdit() {
               surcharge={surcharge}
             />
             </fieldset>
+            {historical&&linked?.editable&&linked.freightContext?.freightEditable&&<div className="space-y-2 rounded border p-3 text-sm">
+              <label className="block font-medium" htmlFor="linked-freight-creditor">Effective freight creditor</label>
+              <select id="linked-freight-creditor" className="w-full rounded border bg-background p-2"
+                value={freightCreditorSelection} onChange={e=>{setFreightCreditorSelection(e.target.value);setFreightCreditorConfirmed(false);}}>
+                <option value="">Keep current — {linked.freightContext.payer==="supplier"?"Supplier":linked.freightContext.accountName}</option>
+                <option value="supplier">External supplier</option>
+                {(linked.freightContext.creditorChoices??[]).map(a=><option key={a.id} value={String(a.id)}>{a.code} — {a.name}</option>)}
+              </select>
+              <p className="text-muted-foreground">A change reallocates only the reviewed unpaid freight liability in Properties. It does not reverse cash or change the destination supplier.</p>
+              {freightCreditorSelection!==""&&<label className="flex gap-2 items-start">
+                <input type="checkbox" checked={freightCreditorConfirmed} onChange={e=>setFreightCreditorConfirmed(e.target.checked)}/>
+                I confirm the original freight amount is still fully unpaid and the document supports this creditor correction.
+              </label>}
+            </div>}
             {linked&&<div className="grid gap-2 rounded border p-3 text-sm sm:grid-cols-2">
               {historical&&<label>Adjustment document reference<Input value={adjustmentReference} onChange={e=>setAdjustmentReference(e.target.value)} maxLength={180}/></label>}
               <label className="sm:col-span-2">Reason / reviewed document evidence<Input value={adjustmentReason} onChange={e=>setAdjustmentReason(e.target.value)} maxLength={1000}/></label>
