@@ -138,6 +138,11 @@ export function registerContainerCrudRoutes(app: Express) {
         locationId:intercompanyDestinationReceipts.locationId,landedCost:intercompanyDestinationReceipts.landedCost,
         localChargeTotal:intercompanyDestinationReceipts.localChargeTotal,localChargeVoucherId:intercompanyDestinationReceipts.localChargeVoucherId}).from(intercompanyDestinationReceipts)
         .where(and(eq(intercompanyDestinationReceipts.tradeId,trade.id),eq(intercompanyDestinationReceipts.destinationCompanyId,trade.destinationCompanyId),activeLinkedReceipt())).limit(1))[0]:undefined;
+      const receiptAudit=trade&&receipt&&destinationView?(await db.select({payload:intercompanyAuditEvents.payload}).from(intercompanyAuditEvents)
+        .where(and(eq(intercompanyAuditEvents.eventKey,"ic-destination-stock-received:"+receipt.id),
+          eq(intercompanyAuditEvents.eventType,"intercompany-destination-stock-received"),
+          eq(intercompanyAuditEvents.relationshipId,trade.relationshipId),eq(intercompanyAuditEvents.sourceCompanyId,trade.sourceCompanyId))).limit(1))[0]:undefined;
+      const localCharges=(receiptAudit?.payload as {localCharges?:unknown}|undefined)?.localCharges;
       const sold=trade&&receipt?(await db.select({id:intercompanyAuditEvents.id}).from(intercompanyAuditEvents).where(and(
         eq(intercompanyAuditEvents.eventKey,"ic-linked-container-sold:"+trade.id),eq(intercompanyAuditEvents.eventType,"intercompany-linked-container-sold"),
         eq(intercompanyAuditEvents.relationshipId,trade.relationshipId),eq(intercompanyAuditEvents.sourceCompanyId,trade.sourceCompanyId),
@@ -170,7 +175,7 @@ export function registerContainerCrudRoutes(app: Express) {
         pos: posWithItems,
         charges,
         offloadId,
-        ...(trade?{linkedTrade:{...trade,originKind:origin,...(destinationView&&receipt&&!sold&&origin==="historical-po"&&testCutoverTarget()?{saleAvailable:true,correctionAvailable:true}:{}),received:receipt?{id:receipt.id,postingDate:receipt.postingDate,locationId:receipt.locationId,landedCost:receipt.landedCost,...(destinationView?{localChargeTotal:receipt.localChargeTotal,localChargeVoucherId:receipt.localChargeVoucherId}:{})}:null,destinationView}}:{}),
+        ...(trade?{linkedTrade:{...trade,originKind:origin,...(destinationView&&receipt&&!sold&&origin==="historical-po"&&testCutoverTarget()?{saleAvailable:true,correctionAvailable:true}:{}),received:receipt?{id:receipt.id,postingDate:receipt.postingDate,locationId:receipt.locationId,landedCost:receipt.landedCost,...(destinationView?{localChargeTotal:receipt.localChargeTotal,localChargeVoucherId:receipt.localChargeVoucherId,localCharges:Array.isArray(localCharges)?localCharges:undefined}:{})}:null,destinationView}}:{}),
       });
     } catch (error: unknown) {
       res.status(500).json({ message: getErrorMessage(error) });
