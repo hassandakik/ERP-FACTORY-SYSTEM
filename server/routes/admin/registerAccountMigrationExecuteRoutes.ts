@@ -1,7 +1,7 @@
 // Extracted from ./accountMigrationSafeRoutes.ts to keep that module under the source-size cap.
 import { randomUUID } from "crypto";
 import type { Express, Request, Response } from "express";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { requireAuth, requireRole } from "../../auth";
 import { validateRequest } from "../../lib/validateRequest";
@@ -78,6 +78,12 @@ export function registerAccountMigrationExecuteRoutes(app: Express) {
           await applyAccountMigrationDatabaseScope(tx, databaseScope);
           await lockCompanies(tx, srcCompanyId, destCompanyId);
 
+          const historicalFreight=await tx.execute<{protected:boolean}>(sql`
+            SELECT EXISTS(SELECT 1 FROM public.intercompany_audit_events e
+              WHERE e.event_type='properties-historical-otw-converted'
+                AND e.payload#>>'{manifest,originalPo,freightPaidBy}'='parent'
+                AND e.payload#>>'{manifest,periodicEvidence,freightAccountId}' IN (${sql.join(accountIds.map(id=>sql`${String(id)}`),sql`,`)})) AS protected`);
+          if(historicalFreight.rows[0]?.protected)throw new AccountMigrationConflict("Use the historical Properties freight handover mode; ordinary migration must not rewrite converted freight history");
           const { sourceCompany, destinationCompany, sourceClosingById, accountPlans, customerLinks } =
             await loadAccountMigrationExecutePlanTx(tx, { accountIds, srcCompanyId, destCompanyId });
 
