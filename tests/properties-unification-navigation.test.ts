@@ -12,9 +12,10 @@ const admin = { companyType: "properties" as const, role: "Admin" };
 const developer = { companyType: "properties" as const, role: "Developer" };
 
 describe("Phase 10 Properties navigation and legacy compatibility", () => {
-  it("keeps exactly six visible pinned workspace roots without the compatibility dashboard", () => {
+  it("keeps exactly seven visible pinned workspace roots, starting with the dashboard", () => {
     const pinned = PROPERTIES_NAVIGATION.filter((entry) => entry.navigation === "pinned");
     expect(pinned.map((entry) => entry.path)).toEqual([
+      "/properties/dashboard",
       "/properties/daybook",
       "/properties/agents",
       "/properties/rentals",
@@ -22,9 +23,8 @@ describe("Phase 10 Properties navigation and legacy compatibility", () => {
       "/properties/vouchers",
       "/properties/analytics",
     ]);
-    expect(findPropertiesNavigationEntry("/properties/dashboard")?.navigation).toBe("hidden");
+    expect(findPropertiesNavigationEntry("/properties/dashboard")?.navigation).toBe("pinned");
     expect(canNavigateProperties("/properties/dashboard", { role: "User" }, property)).toBe(true);
-    expect(pinned.some((entry) => entry.path === "/properties/dashboard")).toBe(false);
   });
 
   it("preserves all three rental tabs and every legacy replacement target", () => {

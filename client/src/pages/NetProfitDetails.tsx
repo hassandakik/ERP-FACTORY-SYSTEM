@@ -194,7 +194,7 @@ export default function NetProfitDetails() {
         />
       </div>
 
-      {selectedCompany?.id != null && !window.location.pathname.startsWith("/properties") && (
+      {selectedCompany?.id != null && (
         <ErpCustomNetPositionView
           key={selectedCompany.id}
           companyId={selectedCompany.id}

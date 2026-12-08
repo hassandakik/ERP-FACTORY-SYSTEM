@@ -113,7 +113,7 @@ export function ErpCustomNetPositionView({
   formatAmount,
 }: {
   companyId: number;
-  data: NetProfitData;
+  data: Pick<NetProfitData, "forUs" | "onUs" | "equity" | "netPosition" | "forUsTotal" | "onUsTotal">;
   formatAmount: (n: number) => string;
 }) {
   // The parent keys this component by company so selections cannot leak across companies.
@@ -184,8 +184,8 @@ export function ErpCustomNetPositionView({
         </div>
         {unreconciled && (
           <p role="status" className="text-xs text-amber-700 dark:text-amber-300">
-            The listed account balances do not fully reconcile to the official totals. This custom view uses only the listed
-            accounts.
+            The listed account balances do not fully reconcile to the official totals. This custom view uses only the
+            listed accounts.
           </p>
         )}
       </CardHeader>
