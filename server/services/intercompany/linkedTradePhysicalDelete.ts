@@ -164,7 +164,12 @@ export async function deletePristineLinkedTrade(tradeId: number, expectedVersion
       const expectedVoucherIds = linkedPos.map((po) => po.voucherId);
       if (
         !sourceAudit ||
-        originalVoucherIds.length !== data.source.length + 3 ||
+        // Legacy imports: one Purchase per source PO + Sales + Journal + destination.
+        // Current imports: one combined source Purchase + destination.
+        originalVoucherIds.length !==
+          ((sourceAudit.payload as Record<string, unknown> | null)?.sourcePurchaseVoucherId
+            ? 2
+            : data.source.length + 3) ||
         expectedVoucherIds.some((id) => id == null || !voucherIds.includes(id)) ||
         new Set(voucherIds).size !== voucherIds.length
       ) {

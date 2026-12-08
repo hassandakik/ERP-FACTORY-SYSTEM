@@ -4,6 +4,7 @@ import { and, eq } from "drizzle-orm";
 import { db } from "../db";
 import { userLocations } from "@shared/schema";
 import { withLinkedPurchaseNarrations } from "./daybookLinkedPurchaseNarration";
+import { withLegacyImportConsolidation } from "./daybookLegacyImportConsolidation";
 import {
   ContinuousCursorError,
   continuousCursorScope,
@@ -135,7 +136,10 @@ export async function sendDaybookChunk(
 ) {
   const { row, cursor, scope } = chunk;
   const total = cursor?.total ?? Number(row.total || 0);
-  const items = await withLinkedPurchaseNarrations(Array.isArray(row.items) ? row.items : [], chunk.companyId);
+  const items = await withLegacyImportConsolidation(
+    await withLinkedPurchaseNarrations(Array.isArray(row.items) ? row.items : [], chunk.companyId),
+    chunk.companyId
+  );
   const hasMore = row.has_more === true;
   const lastCursor = row.last_cursor;
   const nextCursor =
@@ -165,7 +169,10 @@ export async function sendDaybookPage(
   const { page, limit, row } = pageResult;
   const total = Number(row?.total || 0);
   const totalPages = total === 0 ? 0 : Math.ceil(total / limit);
-  const items = await withLinkedPurchaseNarrations(Array.isArray(row?.items) ? row.items : [], pageResult.companyId);
+  const items = await withLegacyImportConsolidation(
+    await withLinkedPurchaseNarrations(Array.isArray(row?.items) ? row.items : [], pageResult.companyId),
+    pageResult.companyId
+  );
   res.setHeader("X-Total-Count", String(total));
   res.setHeader("X-Page", String(page));
   res.setHeader("X-Page-Size", String(limit));
