@@ -145,15 +145,20 @@ export function useFactoryPendingInvoiceVerifyMutations({
   });
 
   const applyProformaMutation = useMutation({
-    mutationFn: async (proformaId: number) => {
-      const res = await modeApiRequest("POST", `/api/factory/customer-orders/${orderId}/apply-proforma-prices`, {
-        proformaId,
-      });
+    mutationFn: async (source: number | "saved-agreed") => {
+      const body = source === "saved-agreed" ? { source } : { proformaId: source };
+      const res = await modeApiRequest("POST", `/api/factory/customer-orders/${orderId}/apply-proforma-prices`, body);
       return res.json();
     },
-    onSuccess: (data) => {
+    onSuccess: (data, source) => {
       const repriced = data?.repriced ?? 0;
-      toast({ title: "Proforma prices applied", description: `${repriced} bale${repriced !== 1 ? "s" : ""} updated` });
+      const saved = source === "saved-agreed";
+      toast({
+        title: saved ? "Saved agreed prices applied" : "Proforma prices applied",
+        description: `${repriced} bale${repriced !== 1 ? "s" : ""} updated` +
+          (saved && data?.retainedPerKg ? `; ${data.retainedPerKg} per-kg bale(s) retained their proforma rate` : "") +
+          (saved && data?.unmatched ? `; ${data.unmatched} bale(s) without a saved price left unchanged` : ""),
+      });
       queryClient.invalidateQueries({ predicate: keyStartsWith("/api/factory/customer-orders") });
       setShowProformaDialog(false);
       setSelectedProformaId("");

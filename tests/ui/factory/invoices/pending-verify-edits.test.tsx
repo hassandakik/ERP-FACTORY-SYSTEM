@@ -7,7 +7,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import { vi } from "vitest";
 import { respond } from "../../pageHarness";
 import { serveFile } from "./factoryTestKit";
-import { ORDER, openVerify, verification, verifyAction } from "./pendingVerifyPage";
+import { ORDER, openVerify, orderDetail, verification, verifyAction } from "./pendingVerifyPage";
 
 const downloads = vi.hoisted(() => ({ downloadBlob: vi.fn() }));
 vi.mock("@/lib/downloadBlob", () => downloads);
@@ -95,6 +95,21 @@ describe("Pending invoice verification edits", () => {
       { method: "POST", path: `${ORDER}/reprice-production`, body: {} },
       { method: "POST", path: `${ORDER}/reprice`, body: {} },
     ]);
+  });
+
+  it("applies saved agreed prices to an active loading using the server's stored destination", async () => {
+    const loading = orderDetail({ status: "LOADING" });
+    const page = openVerify({
+      order: loading,
+      summary: verification({ order: { ...loading, charges: [] } }),
+      api: (api) => api.post(`${ORDER}/apply-proforma-prices`, { repriced: 12, retainedPerKg: 5, unmatched: 3 }),
+    });
+    await verifyAction(page, "menu-apply-saved-agreed-prices");
+    expect(await screen.findByText("Saved agreed prices applied")).toBeInTheDocument();
+    expect(page.writes()).toEqual([
+      { method: "POST", path: `${ORDER}/apply-proforma-prices`, body: { source: "saved-agreed" } },
+    ]);
+    expect(screen.getByText(/12 bales updated; 5 per-kg bale\(s\) retained/)).toBeInTheDocument();
   });
 
   it("applies a proforma's prices, showing per-kg lines at their bale estimate", async () => {

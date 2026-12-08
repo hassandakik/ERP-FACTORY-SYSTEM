@@ -16,7 +16,10 @@ export const repriceOrderInput = { params: idParams, query: emptyQuery, body: em
 export const applyProformaPricesInput = {
   params: idParams,
   query: emptyQuery,
-  body: z.strictObject({ proformaId: z.union([z.number(), z.string()]).nullable().optional() }),
+  body: z.strictObject({
+    proformaId: z.union([z.number(), z.string()]).nullable().optional(),
+    source: z.literal("saved-agreed").optional(),
+  }),
 } satisfies RequestSchemas;
 
 /** PATCH /api/factory/customer-orders/:id/bales/reprice-article */
