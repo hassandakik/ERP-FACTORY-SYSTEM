@@ -1,3 +1,5 @@
+import { isHistoricalOtwTradeTx } from "./historicalOtwProvenance";
+import { withCommittedHistoricalLifecycleTx } from "./committedHistoricalLifecycleAuthority";
 /** Phase 5: receive linked goods into the destination ERP, never into Properties stock. */
 import {
   intercompanyAuditEvents,
@@ -21,7 +23,12 @@ export async function receiveLinkedTrade(input: ReceiveIntercompanyTradeInput, a
   const receivableLinkedTrade = await loadReceivableLinkedTrade(input, actor);
   const { fingerprint, trade } = receivableLinkedTrade;
   return withTradeScope(actor, [trade.sourceCompanyId, trade.destinationCompanyId], () =>
-    db.transaction(tx=>applyLinkedTradeReceiptTx(tx,input,actor,{trade,fingerprint},false))
+    db.transaction(async tx=>{
+      if(await isHistoricalOtwTradeTx(tx,trade.id))
+        return withCommittedHistoricalLifecycleTx(tx,trade,actor,"receipt",()=>
+          applyLinkedTradeReceiptTx(tx,input,actor,{trade,fingerprint},true));
+      return applyLinkedTradeReceiptTx(tx,input,actor,{trade,fingerprint},false);
+    })
   );
 }
 
