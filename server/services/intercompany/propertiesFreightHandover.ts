@@ -20,6 +20,7 @@ const creditTypes=new Set(["Liability","Current Liability"]);
  * The actual old account remains a historical statement, never a moved master.
  */
 export async function previewPropertiesFreightHandoverTx(tx:DbTransaction,input:Pair){
+  if(!input.accountIds.length)return null;
   const rows=await tx.execute<{eventId:number;tradeId:number;containerId:number;sourceCompanyId:number;payload:unknown}>(sql`
     SELECT e.id AS "eventId", t.id AS "tradeId",t.physical_container_id AS "containerId",
       e.source_company_id AS "sourceCompanyId",e.payload
@@ -136,7 +137,7 @@ export async function executePropertiesFreightHandoverTx(tx:DbTransaction,input:
       const result=await tx.execute<{ok:boolean}>(sql`SELECT public.properties_freight_handover_ok(${event.id},${tradeId},${successor.id}) AS ok`);
       if(result.rows[0]?.ok!==true)throw new Error("Freight handover did not bind to every original trade");
     }
-    return {success:true,freightHandover:true,auditEventId:event.id,sourceCompanyId:d.formerParentId,destCompanyId:d.propertiesId,
+    return {success:true,freightHandover:true,auditEventId:event.id,sourceCompanyId:d.formerParentId,srcCompanyId:d.formerParentId,destCompanyId:d.propertiesId,
       originalAccountId:d.originalAccountId,successorAccountId:successor.id,signedBalance:d.signedBalance,tradeIds:d.tradeIds,
       totalEntries:0,movedVoucherIds:[],movedVoucherCount:0,sharedVoucherCount:0,
       accounts:[{accountId:successor.id,accountName:d.originalName,originalCode:d.originalCode,finalCode:d.originalCode,entryCount:0,wasRenamed:false}]};
