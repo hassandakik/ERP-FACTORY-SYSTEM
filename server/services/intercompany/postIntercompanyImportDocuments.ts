@@ -14,6 +14,7 @@ import {
 import type { DbTransaction } from "../../db";
 import { type ErpVoucherLine, postErpVoucherTx } from "../accounting/erpVoucherPosting";
 import { destinationContainerGitPostingLines } from "./containerDestinationPosting";
+import { destinationPurchaseNarration } from "./destinationPurchaseNarration";
 import { autoAllocateNewTradeCreditTx } from "./paymentAllocationCore";
 import { assert, generatedPoNumber, money } from "./containerTradingWorkbook";
 import {
@@ -123,7 +124,7 @@ export async function postIntercompanyImportDocuments(
       companyId: policy.destinationCompanyId,
       voucherType: "Purchase",
       voucherDate: input.importDate,
-      description: source.name + " linked container purchase - " + plan.containerNumber,
+      description: destinationPurchaseNarration(plan.containerNumber, external.code),
       lines: destinationContainerGitPostingLines({
         goodsInTransitLedgerAccountId: acct.git,
         propertiesSupplierId: policy.destinationSupplierId!,
