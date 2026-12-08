@@ -18,6 +18,7 @@ import {
   getCompanyAccessContext,
 } from "../../../security/companyAccessBoundary";
 import { loadMigrationAccountBalances } from "../accountMigrationCustomerLinks";
+import { previewPropertiesFreightHandoverTx } from "../../../services/intercompany/propertiesFreightHandover";
 import { AccountMigrationConflict } from "../registerAccountMigrationPendingRoutes";
 import { plusMoney } from "../../../lib/money";
 import { z } from "zod";
@@ -35,6 +36,7 @@ const previewMigrationInput = {
     accountIds: z.array(z.number()),
     srcCompanyId: z.number().nullable(),
     destCompanyId: z.number().nullable(),
+    mode:z.literal("properties-freight-handover").optional(),
   }),
 } satisfies RequestSchemas;
 
@@ -49,12 +51,13 @@ export function registerAccountMigrationRoutes(app: Express) {
     validateRequest(previewMigrationInput),
     async (req: Request, res: Response) => {
       try {
-        const { accountIds, srcCompanyId, destCompanyId } = req.body;
+        const { accountIds, srcCompanyId, destCompanyId,mode } = req.body;
         if (!Array.isArray(accountIds) || accountIds.length === 0 || !srcCompanyId || !destCompanyId)
           return res.status(400).json({ message: "accountIds (array), srcCompanyId and destCompanyId are required" });
         if (srcCompanyId === destCompanyId)
           return res.status(400).json({ message: "Source and destination must be different companies" });
 
+        if(mode==="properties-freight-handover"&&req.session.currentRole!=="Developer")return res.status(403).json({message:"Developer permission is required for historical freight handover"});
         const context = getCompanyAccessContext(req);
         await assertCompaniesAccess(context.userId, [srcCompanyId, destCompanyId]);
         const authorizedCompanyIds = [...new Set([srcCompanyId, destCompanyId])]
@@ -72,6 +75,8 @@ export function registerAccountMigrationRoutes(app: Express) {
             set_config('app.current_company_id', ${String(context.activeCompanyId)}, true),
             set_config('app.authorized_company_ids', ${authorizedCompanyIds}, true)`);
 
+          const freightHandover=mode==="properties-freight-handover"?await previewPropertiesFreightHandoverTx(tx,{formerParentId:srcCompanyId,propertiesId:destCompanyId,accountIds}):null;
+          if(mode==="properties-freight-handover"&&!freightHandover)throw new AccountMigrationConflict("No verified historical freight creditor matches this selection");
           const batchSet = new Set<number>(accountIds);
           const accountPreviews = [];
           let grandTotalDebit = 0;
@@ -177,6 +182,7 @@ export function registerAccountMigrationRoutes(app: Express) {
             grandTotalEntries,
             grandHistoryEntries,
             grandClosing,
+            freightHandover:freightHandover?{digest:freightHandover.digest,originalAccountId:freightHandover.data.originalAccountId,signedBalance:freightHandover.data.signedBalance,originalFreightTotal:freightHandover.data.originalFreightTotal,tradeIds:freightHandover.data.tradeIds,historyEntryCount:freightHandover.data.historyEntryCount,asOf:freightHandover.data.asOf}:undefined,
           };
         });
 
@@ -192,6 +198,7 @@ export function registerAccountMigrationRoutes(app: Express) {
           grandClosing: preview.grandClosing,
           grandTotalDebit: preview.grandTotalDebit,
           grandTotalCredit: preview.grandTotalCredit,
+          freightHandover:preview.freightHandover,
         });
       } catch (error: unknown) {
         if (error instanceof CompanyAccessError) {
