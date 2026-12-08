@@ -107,8 +107,9 @@ export function ExistingPoReviewPanel({ companyId }: { companyId: number }) {
           {query.isPending && <p className="text-sm text-muted-foreground">Loading purchase orders…</p>}
           {query.isError && <p role="alert" className="text-destructive">{query.error.message}</p>}
           {query.data && (
-            <>
-              <div className="overflow-x-auto">
+            <details className="rounded-md border p-3 space-y-3">
+              <summary className="cursor-pointer font-medium text-sm">Detailed historical PO list (optional)</summary>
+              <div className="overflow-x-auto max-h-96">
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -168,7 +169,7 @@ export function ExistingPoReviewPanel({ companyId }: { companyId: number }) {
                   </Button>
                 </div>
               </div>
-            </>
+            </details>
           )}
         </CardContent>
       )}
