@@ -1,4 +1,5 @@
 // Extracted from ./PurchaseOrderEdit.tsx to keep that module under the source-size cap.
+import { linkedLineAmount, sumLinkedAmounts } from "@shared/linkedPurchaseOrderAmounts";
 import { searchAny } from "@shared/searchNormalization";
 import { useCallback, useMemo } from "react";
 import { focusScopedTestId } from "@/lib/scopedFocus";
@@ -105,6 +106,7 @@ export function usePurchaseOrderEditState() {
       items.map((item) => {
         const original=po?.linkedEdit?po.items.find(row=>row.id===item.id):undefined;
         if(original?.lineTotal!=null&&Number(original.quantity)===Number(item.quantity)&&Number(original.rate)===Number(item.rate))return original.lineTotal;
+        if (po?.linkedEdit) return linkedLineAmount(item.quantity, item.rate) ?? "0.00";
         const quantity = parseFloat(item.quantity) || 0;
         const rate = parseFloat(item.rate) || 0;
         return (quantity * rate).toFixed(2);
@@ -113,11 +115,12 @@ export function usePurchaseOrderEditState() {
   );
 
   const itemsTotal = useMemo(
-    () => lineTotals.reduce((sum, total) => sum + parseFloat(total), 0).toFixed(2),
-    [lineTotals]
+    () => po?.linkedEdit ? sumLinkedAmounts(lineTotals) ?? "0.00" : lineTotals.reduce((sum, total) => sum + parseFloat(total), 0).toFixed(2),
+    [lineTotals, po?.linkedEdit]
   );
 
   const chargesTotal = useMemo(() => {
+    if (po?.linkedEdit) return sumLinkedAmounts([freight || "0", surcharge || "0", fumigation || "0", documentCharges || "0", "-" + (discount || "0"), otherCharges || "0"]) ?? "0.00";
     const freightAmount = parseFloat(freight) || 0;
     const surchargeAmount = parseFloat(surcharge) || 0;
     const fumigationAmount = parseFloat(fumigation) || 0;
@@ -132,11 +135,11 @@ export function usePurchaseOrderEditState() {
       discountAmount +
       otherChargesAmount
     ).toFixed(2);
-  }, [freight, surcharge, fumigation, documentCharges, discount, otherCharges]);
+  }, [freight, surcharge, fumigation, documentCharges, discount, otherCharges, po?.linkedEdit]);
 
   const grandTotal = useMemo(
-    () => (parseFloat(itemsTotal) + parseFloat(chargesTotal)).toFixed(2),
-    [itemsTotal, chargesTotal]
+    () => po?.linkedEdit ? sumLinkedAmounts([itemsTotal, chargesTotal]) ?? "0.00" : (parseFloat(itemsTotal) + parseFloat(chargesTotal)).toFixed(2),
+    [itemsTotal, chargesTotal, po?.linkedEdit]
   );
   const priceSymbol = currency === "ZMW" ? "K" : "$";
   const totalQuantity = useMemo(() => items.reduce((sum, item) => sum + (parseFloat(item.quantity) || 0), 0), [items]);
