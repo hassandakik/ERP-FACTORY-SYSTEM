@@ -1,3 +1,4 @@
+import { activeLinkedReceipt } from "../intercompany/activeLinkedReceipt";
 import { and,eq,inArray,or,sql } from "drizzle-orm";
 import { containers,intercompanyTrades,intercompanyDestinationReceipts,purchaseOrders,type Container } from "@shared/schema";
 import { db } from "../../db";
@@ -17,7 +18,7 @@ export async function projectLinkedContainerList<T extends Container>(rows:T[],c
     .from(intercompanyTrades)
     .innerJoin(containers,and(eq(containers.id,intercompanyTrades.physicalContainerId),eq(containers.companyId,intercompanyTrades.sourceCompanyId)))
     .innerJoin(purchaseOrders,and(eq(purchaseOrders.id,intercompanyTrades.destinationPoId),eq(purchaseOrders.companyId,intercompanyTrades.destinationCompanyId),eq(purchaseOrders.containerId,containers.id)))
-    .leftJoin(intercompanyDestinationReceipts,and(eq(intercompanyDestinationReceipts.tradeId,intercompanyTrades.id),eq(intercompanyDestinationReceipts.destinationCompanyId,intercompanyTrades.destinationCompanyId)))
+    .leftJoin(intercompanyDestinationReceipts,and(eq(intercompanyDestinationReceipts.tradeId,intercompanyTrades.id),eq(intercompanyDestinationReceipts.destinationCompanyId,intercompanyTrades.destinationCompanyId),activeLinkedReceipt()))
     .where(and(inArray(intercompanyTrades.physicalContainerId,rows.map(r=>r.id)),eq(intercompanyTrades.state,"active"),
       or(eq(intercompanyTrades.sourceCompanyId,companyId),eq(intercompanyTrades.destinationCompanyId,companyId))));
   const byId=new Map<number,typeof linked[number]>();
