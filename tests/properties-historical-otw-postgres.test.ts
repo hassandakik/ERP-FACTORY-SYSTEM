@@ -29,6 +29,7 @@ describe("Historical OTW conversion disposable database rehearsal",()=>{
     ["direct-git","cancel"],["periodic-supplier","cancel"],["periodic-freight","cancel"],
     ["direct-git","adjust-receive"],["periodic-supplier","adjust-receive"],["periodic-freight","adjust-receive"],
     ["periodic-supplier","payment-reverse"],
+    ["direct-git","local-receive"],["periodic-supplier","local-receive"],["periodic-freight","local-receive"],
   ] as const)("preserves original canonical IDs, accounting basis and freight creditor (%s / %s)",async(mode,operation)=>{
     await withRolledBackPool(async client=>{
       const w=await createIntercompanyTradeWorld(client);
@@ -206,35 +207,44 @@ describe("Historical OTW conversion disposable database rehearsal",()=>{
           await assertOriginalVoucherEvidence(tx,baseline,ids);
           return;
         }
+        const localCharge=operation==="local-receive"?"20.00":"0.00";
+        const finalInventory=(Number(expectedCost)+Number(localCharge)).toFixed(2);
+        const localAccount=operation==="local-receive"?await w.ledger(erp,"OTW-LOCAL-AGENT","Liability"):null;
         const receiptInput={tradeId:trade.tradeId,expectedVersion:verifiedTrade.version,
           requestKey:w.tag+"-receipt",postingDate:"2026-06-20",locationId,inventoryAccountId,
           arrivalEvidence:"Verified physical arrival for historical receipt test",reason:"Verified stock receipt",
-          confirmPhysicalArrival:true,confirmNoAdditionalUnpostedCharges:true};
+          confirmPhysicalArrival:true,confirmNoAdditionalUnpostedCharges:true,
+          ...(localAccount===null?{}:{localCharges:[{kind:"duties" as const,description:"Duties",amount:"8.50",creditAccountId:localAccount},{kind:"transport" as const,description:"Transport",amount:"11.50",creditAccountId:localAccount}]})};
         const receiver=w.identity(erp,"Developer");
         const posted=await rehearseHistoricalLinkedReceiptTx(tx,receiptInput,receiver,verifiedTrade);
-        expect(posted).toMatchObject({tradeId:trade.tradeId,landedCost:expectedCost,replayed:false});
+        expect(posted).toMatchObject({tradeId:trade.tradeId,landedCost:expectedCost,localChargeTotal:localCharge,inventoryValue:finalInventory,replayed:false});
         await assertTransactionCompanyScope(tx,erp);
         const [receipt]=await tx.select().from(intercompanyDestinationReceipts).where(eq(intercompanyDestinationReceipts.id,posted.receiptId));
         expect(receipt.accountingBasis).toBe(mode==="direct-git"?"git":"historical-periodic");
+        expect(receipt.localChargeTotal).toBe(localCharge);
+        if(localAccount!==null)expect(receipt.localChargeVoucherId).not.toBeNull();
+        else expect(receipt.localChargeVoucherId).toBeNull();
         if(mode==="direct-git")expect(receipt.receiptVoucherId).not.toBeNull();
         else expect(receipt.receiptVoucherId).toBeNull();
         const items=await tx.select().from(intercompanyDestinationReceiptItems).where(eq(intercompanyDestinationReceiptItems.receiptId,receipt.id));
         expect(items).toHaveLength(1);
-        expect(items[0]).toMatchObject({stockItemId:w.stockItemId,quantity:expectedQty.toFixed(3),landedValue:expectedCost,valueMoved:expectedCost});
+        expect(items[0]).toMatchObject({stockItemId:w.stockItemId,quantity:expectedQty.toFixed(3),landedValue:finalInventory,valueMoved:finalInventory});
         const [receivedStock]=await tx.select().from(inventory).where(and(eq(inventory.companyId,erp),eq(inventory.locationId,locationId),eq(inventory.stockItemId,w.stockItemId)));
         expect(Number(receivedStock.quantity)).toBe(expectedQty);
-        expect(Number(receivedStock.totalValue)).toBe(Number(expectedCost));
+        expect(Number(receivedStock.totalValue)).toBe(Number(finalInventory));
         await w.q("SET CONSTRAINTS ic_destination_receipt_sum, ic_destination_receipt_item_sum IMMEDIATE");
         const final=await collectCutoverCompanyControls(tx,erp,"2026-06-20");
         const finalBalance=(kind:string,id:number)=>final.ledger.find(l=>l.kind===kind&&l.id===id)?.historicalBaseClosing??"0.00";
         expect(finalBalance("ledger",purchaseAccount)).toBe(mode==="direct-git"?"0.00":expectedCost);
-        expect(finalBalance("ledger",inventoryAccountId)).toBe(mode==="direct-git"?expectedCost:"0.00");
+        expect(finalBalance("ledger",inventoryAccountId)).toBe(mode==="direct-git"?finalInventory:"0.00");
+        if(localAccount!==null)expect(finalBalance("ledger",localAccount)).toBe("-20.00");
         expect(finalBalance("ledger",cash)).toBe("-70.00");
         expect(finalBalance("supplier",external)).toBe("0.00");
         expect(finalBalance("supplier",w.partnerSupplierId)).toBe("-"+expectedCost);
         if(freightAccount!==null)expect(finalBalance("ledger",freightAccount)).toBe("-20.00");
         expect(await rehearseHistoricalLinkedReceiptTx(tx,receiptInput,receiver,verifiedTrade)).toMatchObject({receiptId:posted.receiptId,replayed:true});
         await expect(rehearseHistoricalLinkedReceiptTx(tx,{...receiptInput,reason:"Changed receipt reason"},receiver,verifiedTrade)).rejects.toThrow();
+        if(localAccount!==null)await expect(rehearseHistoricalLinkedReceiptTx(tx,{...receiptInput,localCharges:[{kind:"duties",description:"Changed",amount:"21.00",creditAccountId:localAccount}]},receiver,verifiedTrade)).rejects.toThrow();
         await assertOriginalVoucherEvidence(tx,baseline,ids);
       });
     });
