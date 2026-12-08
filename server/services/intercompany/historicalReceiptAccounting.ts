@@ -1,3 +1,4 @@
+import { hasCommittedHistoricalLifecycleAuthority } from "./committedHistoricalLifecycleAuthority";
 import { and,eq,lte,gte,sql } from "drizzle-orm";
 import { fiscalPeriodClosures,ledgerAccounts } from "@shared/schema";
 import type { DbTransaction } from "../../db";
@@ -9,7 +10,7 @@ import type { TradeData } from "./tradeSyncLoadTradeTx";
 /** A periodic receipt is a stock-subledger movement only. Never post a fake
  * inventory/GIT journal to satisfy an older table's required voucher field. */
 export async function assertHistoricalReceiptAccountingTx(tx:DbTransaction,data:TradeData,day:string){
-  if(process.env.NODE_ENV!=="test"||data.originKind!=="historical-po"||!data.historicalReceiptBasis)
+  if((process.env.NODE_ENV!=="test"&&!hasCommittedHistoricalLifecycleAuthority(tx,data.trade.id))||data.originKind!=="historical-po"||!data.historicalReceiptBasis)
     throw new Error("Historical receipt accounting is rehearsal-only");
   const companyId=data.trade.destinationCompanyId;
   const basis=data.historicalReceiptBasis;
