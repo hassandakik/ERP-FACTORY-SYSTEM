@@ -13,6 +13,7 @@ export function useAccountMigrationState() {
   const [destCompanyId, setDestCompanyId] = useState<string>("");
   const [selectedAccountIds, setSelectedAccountIds] = useState<number[]>([]);
   const [preview, setPreview] = useState<PreviewResult | null>(null);
+  const [freightHandoverMode,setFreightHandoverMode]=useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [undoTarget, setUndoTarget] = useState<PendingMigration | null>(null);
 
@@ -98,6 +99,7 @@ export function useAccountMigrationState() {
         accountIds: selectedAccountIds,
         srcCompanyId: parseInt(srcCompanyId),
         destCompanyId: parseInt(destCompanyId),
+        ...(freightHandoverMode?{mode:"properties-freight-handover"}:{}),
       });
       return res.json() as Promise<PreviewResult>;
     },
@@ -114,6 +116,7 @@ export function useAccountMigrationState() {
         accountIds: selectedAccountIds,
         srcCompanyId: parseInt(srcCompanyId),
         destCompanyId: parseInt(destCompanyId),
+        ...(preview?.freightHandover?{expectedFreightHandoverDigest:preview.freightHandover.digest}:{}),
       });
       return res.json() as Promise<ExecuteResult>;
     },
@@ -124,10 +127,11 @@ export function useAccountMigrationState() {
       setSelectedAccountIds([]);
       setSrcCompanyId("");
       setDestCompanyId("");
+      setFreightHandoverMode(false);
       const count = data.accounts.length;
       toast({
         title: "Migration complete",
-        description: `${count} account${count === 1 ? "" : "s"} moved with ${data.totalEntries} entries.`,
+        description: data.freightHandover?`Freight account carried to Properties. Audit #${data.auditEventId}, ${data.tradeIds?.length??0} linked POs; original statements retained.`:`${count} account${count === 1 ? "" : "s"} moved with ${data.totalEntries} entries.`,
       });
     },
     onError: (err: Error) => {
@@ -171,6 +175,7 @@ export function useAccountMigrationState() {
   const canPreview =
     !!srcCompanyId && !!destCompanyId && selectedAccountIds.length > 0 && srcCompanyId !== destCompanyId;
   return {
+    freightHandoverMode,setFreightHandoverMode,
     canPreview,
     companies,
     companiesError,
