@@ -168,9 +168,10 @@ describe("Properties container panel", () => {
 });
 
 describe("container header actions", () => {
-  const header = (isPropertiesContainer: boolean) => {
+  const header = (isPropertiesContainer: boolean,linked=false,received=false) => {
     const m = {
       isPropertiesContainer,
+      linkedTrade:linked?{id:11,version:2,sourceCompanyId:9,destinationCompanyId:24,destinationView:!isPropertiesContainer,destinationPoId:5,received:received?{id:8,postingDate:"2026-06-20",locationId:3}:null}:undefined,
       canChangeExistingRecords: true,
       isDeveloper: true,
       containerSale: null,
@@ -193,7 +194,7 @@ describe("container header actions", () => {
       setPriceImportError: vi.fn(),
       setShowPriceImportDialog: vi.fn(),
     };
-    const v = { container: { id: 5, containerNumber: "MSCU1", status: "OTW", importDate: "2026-06-01" } };
+    const v = { container: { id: 5, containerNumber: "MSCU1", status: received?"OFFLOADED":"OTW", importDate: "2026-06-01" } };
     render(
       <Router hook={memoryLocation({ path: "/containers/5" }).hook}>
         <ContainerErpHeader m={m as never} v={v as never} containerData={{} as never} />
@@ -211,6 +212,19 @@ describe("container header actions", () => {
   it("keeps the record-changing actions for an ERP container", () => {
     header(false);
     for (const id of editActions) expect(screen.getByTestId(id), id).toBeInTheDocument();
+  });
+
+  it("retains the normal initial offload action for a linked ERP container but not destructive legacy actions",()=>{
+    header(false,true);
+    expect(screen.getByTestId("button-offload-container")).toBeInTheDocument();
+    for(const id of editActions.filter(id=>id!=="button-offload-container"))expect(screen.queryByTestId(id)).not.toBeInTheDocument();
+  });
+  it("does not offer duplicate receipt or legacy offload edits after a linked receipt",()=>{
+    header(false,true,true);
+    expect(screen.queryByTestId("button-offload-container")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("button-edit-offload")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("button-reverse-offload")).not.toBeInTheDocument();
+    expect(screen.getByText("Received 2026-06-20")).toBeInTheDocument();
   });
 
   it("hides them for a Properties container, whose changes go through the linked workflow", () => {
