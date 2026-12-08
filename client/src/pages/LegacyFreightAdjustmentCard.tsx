@@ -69,7 +69,7 @@ export function LegacyFreightAdjustmentCard({
       ).json() as Promise<{ adjustmentId: number }>,
     onSuccess: (data) => {
       setPreview(null);
-      toast({ title: "Freight adjustment posted", description: `#${data.adjustmentId}` });
+      toast({ title: "Freight adjustment posted", description: String(data.adjustmentId) });
     },
     onError: fail("Freight adjustment failed"),
   });

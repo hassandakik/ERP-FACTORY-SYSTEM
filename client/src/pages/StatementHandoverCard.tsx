@@ -91,7 +91,7 @@ export function StatementHandoverCard({
       setReceipt(data);
       setConfirmOpen(false);
       setPreview(null);
-      toast({ title: "Handover receipt recorded", description: `#${data.handoverId}` });
+      toast({ title: "Handover receipt recorded", description: String(data.handoverId) });
     },
     onError: fail("Handover failed"),
   });
