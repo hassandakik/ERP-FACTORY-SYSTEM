@@ -101,7 +101,7 @@
  * Below `sm` those rows span the one explicit column instead.
  */
   @media (max-width: 639px) {
-    html[data-app-shell="erp"] .grid-cols-1 > .col-span-2 {
+    html:is([data-app-shell="erp"], [data-app-shell="properties"]) .grid-cols-1 > .col-span-2 {
       grid-column: 1 / -1;
     }
   }
