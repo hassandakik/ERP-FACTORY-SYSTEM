@@ -13,7 +13,7 @@ import { PurchaseOrderEditContent } from "./PurchaseOrderEditContent";
 
 export default function PurchaseOrderEdit() {
   const {
-    adjustmentDate,setAdjustmentDate,adjustmentReason,setAdjustmentReason,adjustmentReference,setAdjustmentReference,adjustmentConfirmed,setAdjustmentConfirmed,
+    adjustmentReason,setAdjustmentReason,adjustmentReference,setAdjustmentReference,adjustmentConfirmed,setAdjustmentConfirmed,
     activeRow,
     chargesTotal,
     containerRef,
@@ -135,7 +135,7 @@ export default function PurchaseOrderEdit() {
                 reverse and rebook.
               </p>
             )}
-            {linked&&<p className="text-sm text-muted-foreground">Saving quantities and rates updates both companies together. Existing invoice history and article identities remain protected.{!linked.editable?" This PO is closed, received or not the complete linked order.":""}</p>}
+            {linked&&<p className="text-sm text-muted-foreground">Saving quantities, rates and supported charges updates both companies together. Existing invoice history and article identities remain protected.{!linked.editable?" This PO is closed, received or not the complete linked order.":""}</p>}
             <fieldset disabled={!!linked}>
             <PurchaseOrderEditContent
               currency={currency}
@@ -178,8 +178,10 @@ export default function PurchaseOrderEdit() {
             />
             </fieldset>
 
-            <fieldset disabled={!!linked}>
+            <fieldset disabled={!!linked&&(!linked.editable||!historical)}>
             <PurchaseOrderEditCharges
+              linkedMode={!!linked}
+              linkedFreightContext={linked?.freightContext}
               chargesTotal={chargesTotal}
               discount={discount}
               documentCharges={documentCharges}
@@ -208,10 +210,9 @@ export default function PurchaseOrderEdit() {
             />
             </fieldset>
             {linked&&<div className="grid gap-2 rounded border p-3 text-sm sm:grid-cols-2">
-              <label>Adjustment posting date<Input type="date" value={adjustmentDate} onChange={e=>setAdjustmentDate(e.target.value)}/></label>
-              {historical&&<label>Supplier adjustment document reference<Input value={adjustmentReference} onChange={e=>setAdjustmentReference(e.target.value)} maxLength={180}/></label>}
+              {historical&&<label>Adjustment document reference<Input value={adjustmentReference} onChange={e=>setAdjustmentReference(e.target.value)} maxLength={180}/></label>}
               <label className="sm:col-span-2">Reason / reviewed document evidence<Input value={adjustmentReason} onChange={e=>setAdjustmentReason(e.target.value)} maxLength={1000}/></label>
-              {historical&&<label className="flex items-start gap-2 sm:col-span-2"><input type="checkbox" checked={adjustmentConfirmed} onChange={e=>setAdjustmentConfirmed(e.target.checked)}/>I reviewed the new supplier adjustment document and approve the mirrored accounting correction.</label>}
+              {historical&&<label className="flex items-start gap-2 sm:col-span-2"><input type="checkbox" checked={adjustmentConfirmed} onChange={e=>setAdjustmentConfirmed(e.target.checked)}/>I reviewed the actual adjustment document and approve the mirrored accounting correction.</label>}
             </div>}
           </CardContent>
           <CardFooter className="flex flex-col-reverse sm:flex-row justify-between gap-2 flex-wrap">
@@ -232,7 +233,7 @@ export default function PurchaseOrderEdit() {
               <Button variant="outline" onClick={() => navigate("/daybook")} data-testid="button-cancel">
                 Cancel
               </Button>
-              <Button onClick={handleSave} disabled={updateMutation.isPending||!!linked&&(!linked.editable||!adjustmentDate||adjustmentReason.trim().length<(historical?8:3)||historical&&(!adjustmentConfirmed||adjustmentReference.trim().length<5))} data-testid="button-save">
+              <Button onClick={handleSave} disabled={updateMutation.isPending||!!linked&&(!linked.editable||adjustmentReason.trim().length<(historical?8:3)||historical&&(!adjustmentConfirmed||adjustmentReference.trim().length<5))} data-testid="button-save">
                 {updateMutation.isPending ? (
                   <Loader2 className="h-4 w-4 animate-spin mr-2" />
                 ) : (
