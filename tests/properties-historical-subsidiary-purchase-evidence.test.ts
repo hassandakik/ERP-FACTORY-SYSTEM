@@ -71,3 +71,31 @@ describe("already corrected subsidiary duplicate freight",()=>{
     expect(()=>verifyLegacySubsidiaryPurchase({...d,voucherRows:d.voucherRows.map(v=>v.id===6?{...v,optional:true}:v)},po,10,"100.00","2026-02-01",reviewed)).toThrow();
   });
 });
+
+describe("reviewed renumbered single historical liability transfer",()=>{
+  const current="ABCD1234567",previous="WXYZ7654321";
+  const original={...po,containerId:55,freightPaidBy:"supplier",freightParentAccountId:null};
+  const corrected=()=>{
+    const d=evidence();
+    return {...d,parentMarkers:[],physical:[{id:55,companyId:20,containerNumber:current}],
+      voucherRows:[{...d.voucherRows[0],description:"PO PO-01 "+current},
+        {...d.voucherRows[1],voucherNumber:"IC-20-PO-01-SQLFIX-20260102",description:"PO PO-01 "+previous},
+        {...voucher(5,20,"Journal","INTERCO-PO-01"),description:"PO PO-01 "+current}],
+      entries:[line(20,3,8,null,"100","0"),line(20,3,null,7,"0","100"),
+        line(10,4,11,null,"100","0"),line(10,4,null,7,"0","100"),
+        line(20,5,null,7,"100","0"),line(20,5,10,null,"0","100")]};
+  };
+  const reviewed={voucherId:4,receivableAccountId:11,evidence:"Owner confirmed previous container number; exact journals reviewed",localCorrectionVoucherIds:[5],previousContainerNumber:previous};
+  it("accepts the existing single reclassification and explicit previous number",()=>{
+    expect(verifyLegacySubsidiaryPurchase(corrected(),original,10,"100.00","2026-02-01",reviewed)).toMatchObject({parentVoucherId:4,localCorrectionVoucherIds:[5],supplierCredit:"100.00",needsExplicitParentProof:false});
+  });
+  it("rejects an unconfirmed or conflicting prior identity, wrong correction legs, duplicated correction, or unlinked pair",()=>{
+    const d=corrected();
+    for(const proof of [{...reviewed,previousContainerNumber:undefined},{...reviewed,previousContainerNumber:"ZZZZ0000001"},{...reviewed,localCorrectionVoucherIds:[99]}])
+      expect(()=>verifyLegacySubsidiaryPurchase(d,original,10,"100.00","2026-02-01",proof)).toThrow();
+    expect(()=>verifyLegacySubsidiaryPurchase({...d,physical:[...d.physical,{id:56,companyId:20,containerNumber:previous}]},original,10,"100.00","2026-02-01",reviewed)).toThrow();
+    expect(()=>verifyLegacySubsidiaryPurchase({...d,links:[]},original,10,"100.00","2026-02-01",reviewed)).toThrow();
+    expect(()=>verifyLegacySubsidiaryPurchase({...d,entries:d.entries.map(e=>e.voucherId===5&&e.ledgerAccountId===10?{...e,creditAmount:"99.99"}:e)},original,10,"100.00","2026-02-01",reviewed)).toThrow();
+    expect(()=>verifyLegacySubsidiaryPurchase({...d,voucherRows:[...d.voucherRows,{...d.voucherRows[2],id:6}],entries:[...d.entries,...d.entries.filter(e=>e.voucherId===5).map(e=>({...e,voucherId:6}))]},original,10,"100.00","2026-02-01",reviewed)).toThrow();
+  });
+});
