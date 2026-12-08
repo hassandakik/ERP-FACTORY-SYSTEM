@@ -10,7 +10,6 @@ import { ContainerDetailDialog1 } from "./ContainerDetailDialog1";
 import { ContainerDetailPriceImportDialog } from "./ContainerDetailPriceImportDialog";
 import type { useContainerDetailModel } from "../useContainerDetailModel";
 import PropertiesIntercompanyContainerWorkflow from "../PropertiesIntercompanyContainerWorkflow";
-import LinkedDestinationContainerEditor from "../LinkedDestinationContainerEditor";
 import { ContainerDetailFreightDialog } from "./ContainerDetailFreightDialog";
 import { useContainerDetailErpViewModel, deriveContainerErpView } from "./ContainerDetailErpViewModel";
 import { ContainerErpSellDialog } from "./ContainerErpSellDialog";
@@ -33,8 +32,6 @@ export function ContainerDetailErpView({ model }: { model: Model }) {
       {/* ── Page header ── */}
       <ContainerErpHeader m={m} v={v} containerData={m.containerData} />
 
-      {m.isPropertiesContainer && <PropertiesIntercompanyContainerWorkflow containerId={v.container.id} />}
-      {!m.isPropertiesContainer && <LinkedDestinationContainerEditor containerId={v.container.id} />}
 
       {m.containerSale && (
         <Card className="border-green-500">
@@ -188,6 +185,8 @@ export function ContainerDetailErpView({ model }: { model: Model }) {
         </div>
       </div>
 
+      {m.isPropertiesContainer && <details className="rounded-lg border p-3"><summary className="cursor-pointer text-sm font-medium">Intercompany management (optional)</summary><PropertiesIntercompanyContainerWorkflow containerId={v.container.id} /></details>}
+
       {!m.isPropertiesContainer && (
         <OffloadDialog
           open={m.showOffloadDialog}
@@ -195,6 +194,7 @@ export function ContainerDetailErpView({ model }: { model: Model }) {
           containerId={parseInt(m.containerId!)}
           containerNumber={v.container.containerNumber}
           totalBales={v.totalBales}
+          linkedTrade={containerData.linkedTrade?.destinationView?containerData.linkedTrade:undefined}
         />
       )}
 
