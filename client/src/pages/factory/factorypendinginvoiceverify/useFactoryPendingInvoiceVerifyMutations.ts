@@ -157,7 +157,8 @@ export function useFactoryPendingInvoiceVerifyMutations({
         title: saved ? "Saved agreed prices applied" : "Proforma prices applied",
         description: `${repriced} bale${repriced !== 1 ? "s" : ""} updated` +
           (saved && data?.retainedPerKg ? `; ${data.retainedPerKg} per-kg bale(s) retained their proforma rate` : "") +
-          (saved && data?.unmatched ? `; ${data.unmatched} bale(s) without a saved price left unchanged` : ""),
+          (saved && data?.unmatched ? `; ${data.unmatched} bale(s) without a saved price left unchanged` : "") +
+          (data?.skippedPosted ? `; ${data.skippedPosted} protected dispatch bale(s) skipped` : ""),
       });
       queryClient.invalidateQueries({ predicate: keyStartsWith("/api/factory/customer-orders") });
       setShowProformaDialog(false);
@@ -176,7 +177,11 @@ export function useFactoryPendingInvoiceVerifyMutations({
     },
     onSuccess: (data) => {
       const updated = data?.updated ?? data?.repriced ?? 0;
-      toast({ title: "Production Prices Applied", description: `${updated} bale(s) updated` });
+      toast({
+        title: "Production Prices Applied",
+        description: `${updated} bale(s) updated` +
+          (data?.skippedPosted ? `; ${data.skippedPosted} protected dispatch bale(s) skipped` : ""),
+      });
       queryClient.invalidateQueries({ predicate: keyStartsWith("/api/factory/customer-orders") });
     },
     onError: (error: Error) => {
@@ -192,7 +197,11 @@ export function useFactoryPendingInvoiceVerifyMutations({
     },
     onSuccess: (data) => {
       const updated = data?.updated ?? data?.repriced ?? 0;
-      toast({ title: "Selling Prices Applied", description: `${updated} bale(s) updated` });
+      toast({
+        title: "Selling Prices Applied",
+        description: `${updated} bale(s) updated` +
+          (data?.skippedPosted ? `; ${data.skippedPosted} protected dispatch bale(s) skipped` : ""),
+      });
       queryClient.invalidateQueries({ predicate: keyStartsWith("/api/factory/customer-orders") });
     },
     onError: (error: Error) => {

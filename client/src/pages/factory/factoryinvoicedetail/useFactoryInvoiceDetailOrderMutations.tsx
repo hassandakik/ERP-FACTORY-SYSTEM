@@ -110,7 +110,12 @@ export function useFactoryInvoiceDetailOrderMutations({
       return res.json();
     },
     onSuccess: (data) => {
-      if (data.repriced === 0) {
+      if (data?.skippedPosted) {
+        toast({
+          title: "Prices updated",
+          description: `${data.repriced} bale(s) updated; ${data.skippedPosted} protected dispatch bale(s) skipped.`,
+        });
+      } else if (data.repriced === 0) {
         toast({
           title: "Prices already current",
           description: "All bale prices already match the current catalogue — no changes needed.",
@@ -142,10 +147,12 @@ export function useFactoryInvoiceDetailOrderMutations({
       }
       return res.json();
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
       toast({
         title: "Price updated",
-        description: "All bales for this article have been repriced and totals recalculated.",
+        description: data?.skippedPosted
+          ? `${data.repriced} bale(s) updated; ${data.skippedPosted} protected dispatch bale(s) skipped.`
+          : "All bales for this article have been repriced and totals recalculated.",
       });
       queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-orders"] });
       setEditingArticleCode(null);
@@ -189,7 +196,12 @@ export function useFactoryInvoiceDetailOrderMutations({
       return res.json();
     },
     onSuccess: (data) => {
-      if (data.repriced === 0) {
+      if (data?.skippedPosted) {
+        toast({
+          title: "Prices updated",
+          description: `${data.repriced} bale(s) updated; ${data.skippedPosted} protected dispatch bale(s) skipped.`,
+        });
+      } else if (data.repriced === 0) {
         toast({
           title: "Already at production prices",
           description: "All bale prices already match the current production prices — no changes needed.",
@@ -222,7 +234,12 @@ export function useFactoryInvoiceDetailOrderMutations({
     },
     onSuccess: (data) => {
       const repriced = data?.repriced ?? 0;
-      if (repriced === 0) {
+      if (data?.skippedPosted) {
+        toast({
+          title: "Proforma prices applied",
+          description: `${repriced} bale(s) updated; ${data.skippedPosted} protected dispatch bale(s) skipped.`,
+        });
+      } else if (repriced === 0) {
         toast({
           title: "No changes",
           description: "All bale prices already match the selected proforma — no updates needed.",

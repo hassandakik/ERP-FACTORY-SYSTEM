@@ -91,7 +91,9 @@ export async function verifySupervisorPassword(password: string, hash: string): 
   return verifyPasswordBcryptOnly(password, hash);
 }
 
-export async function recalculateOrderTotals(dbConn: DatabaseOrTransaction, orderId: number) {
+export async function recalculateOrderTotals(
+  dbConn: DatabaseOrTransaction, orderId: number, postedPrices?: ReadonlyMap<number, string>
+) {
   const bales = await dbConn.select().from(customerOrderBales).where(eq(customerOrderBales.orderId, orderId));
 
   // Fetch proforma pricing mode and per-kg rate for this order (if proforma-linked)
@@ -136,7 +138,10 @@ export async function recalculateOrderTotals(dbConn: DatabaseOrTransaction, orde
 
   const grouped: Record<
     string,
-    { articleCode: string; baleName: string; qty: number; totalWeight: Decimal; totalPrice: Decimal }
+    {
+      articleCode: string; baleName: string; qty: number; totalWeight: Decimal; totalPrice: Decimal;
+      postedWeight: Decimal; postedPrice: Decimal;
+    }
   > = {};
   for (const b of bales) {
     const key = b.articleCode || "UNKNOWN";
@@ -147,11 +152,18 @@ export async function recalculateOrderTotals(dbConn: DatabaseOrTransaction, orde
         qty: 0,
         totalWeight: new MoneyDecimal(0),
         totalPrice: new MoneyDecimal(0),
+        postedWeight: new MoneyDecimal(0),
+        postedPrice: new MoneyDecimal(0),
       };
     }
     grouped[key].qty += 1;
     grouped[key].totalWeight = grouped[key].totalWeight.plus(toMoney(b.weight));
-    grouped[key].totalPrice = grouped[key].totalPrice.plus(toMoney(b.priceUsed));
+    const postedPrice = postedPrices?.get(b.baleId);
+    if (postedPrice !== undefined) {
+      grouped[key].postedWeight = grouped[key].postedWeight.plus(toMoney(b.weight));
+      grouped[key].postedPrice = grouped[key].postedPrice.plus(toMoney(postedPrice));
+    }
+    grouped[key].totalPrice = grouped[key].totalPrice.plus(toMoney(postedPrice ?? b.priceUsed));
   }
 
   // For per_kg lines: totalPrice = totalWeight × pricePerKg (authoritative).
@@ -162,7 +174,7 @@ export async function recalculateOrderTotals(dbConn: DatabaseOrTransaction, orde
     return (pricing?.pricingMode ?? "per_bale") === "per_kg" &&
       pkgRate.greaterThan(0) &&
       line.totalWeight.greaterThan(0)
-      ? line.totalWeight.times(pkgRate)
+      ? line.totalWeight.minus(line.postedWeight).times(pkgRate).plus(line.postedPrice)
       : line.totalPrice;
   };
 

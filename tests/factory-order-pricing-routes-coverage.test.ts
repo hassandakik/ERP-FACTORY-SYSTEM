@@ -9,7 +9,7 @@
 import { describe, expect, it } from "vitest";
 
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
-import { loadingWithBales } from "./helpers/dispatchFlowFixture";
+import { loadingWithBales, postedTrip } from "./helpers/dispatchFlowFixture";
 
 const order = (id: number | string) => `/api/factory/customer-orders/${id}`;
 
@@ -155,5 +155,46 @@ describe("order pricing", () => {
 
       const again = await w.agent.post("/api/factory/repair-perkg-prices").send({});
       expect(again.body).toMatchObject({ balesRepaired: 0, changedOrderIds: [] });
+    }));
+});
+
+describe("pricing a partly dispatched loading", () => {
+  it("skips posted bales in every pricing action and preserves the trip posting", () =>
+    withFactoryWorld(async (w) => {
+      const { orderId, customerId, bales } = await loadingWithBales(w, ["10.00", "12.00"]);
+      await catalogue(w, "ART-A", "50.00", "30.00");
+      const pf = await proforma(w, customerId, [["ART-A", "70.00"]]);
+      const first = await postedTrip(w, orderId, [bales[0].reference]);
+      const ledger = () => w.q(
+        `SELECT id, status, goods_subtotal::text, customer_total::text, posting_revision
+         FROM factory_dispatch_trip_financials WHERE order_id = $1 AND dispatch_id = $2`,
+        [orderId, first.dispatchId]
+      );
+      const before = await ledger();
+      for (const [path, body, price] of [
+        ["reprice", {}, "50.00"],
+        ["reprice-production", {}, "30.00"],
+        ["apply-proforma-prices", { proformaId: pf }, "70.00"],
+      ] as const) {
+        const res = await w.agent.post(`${order(orderId)}/${path}`).send(body);
+        expect(res.status, res.text).toBe(200);
+        expect(res.body).toMatchObject({ repriced: 1, skippedPosted: 1 });
+        expect(await prices(w, orderId)).toEqual(["10.00", price]);
+        expect(await ledger()).toEqual(before);
+      }
+      const edit = await w.agent.patch(`${order(orderId)}/bales/reprice-article`)
+        .send({ articleCode: "ART-A", pricePerBale: 25 });
+      expect(edit.status, edit.text).toBe(200);
+      expect(edit.body).toMatchObject({ repriced: 1, skippedPosted: 1 });
+      expect(await prices(w, orderId)).toEqual(["10.00", "25.00"]);
+      expect(await ledger()).toEqual(before);
+      const [totals] = await w.q(`SELECT subtotal_bales::text AS total FROM customer_orders WHERE id = $1`, [orderId]);
+      expect(totals.total).toBe("35.00");
+      await postedTrip(w, orderId, [bales[1].reference]);
+      const allPosted = await w.agent.post(`${order(orderId)}/reprice`).send({});
+      expect(allPosted.status, allPosted.text).toBe(200);
+      expect(allPosted.body).toMatchObject({ repriced: 0, skippedPosted: 2 });
+      expect(await prices(w, orderId)).toEqual(["10.00", "25.00"]);
+      expect(await ledger()).toEqual(before);
     }));
 });

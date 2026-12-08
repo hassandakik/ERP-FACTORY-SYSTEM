@@ -96,8 +96,10 @@ export function registerFactoryRoutes(app: Express, requireAuth: RequestHandler,
         // dispatch scans under the customer-order lock. Do not treat removing
         // an unshipped item as a rewrite of a financially posted trip.
         const continuingUnshippedRemoval = req.method === "DELETE" && /^bales\/\d+$/.test(suffix);
-        const reconcileMissingBale =
-          req.method === "DELETE" && /^bales\/\d+$/.test(suffix) && req.query.source === "dispatch-reconciliation";
+        // Pricing has its own order-locked transaction: only unposted bales can change.
+        const scopedPricing =
+          (req.method === "POST" && ["reprice", "reprice-production", "apply-proforma-prices"].includes(suffix)) ||
+          (req.method === "PATCH" && suffix === "bales/reprice-article");
         if (
           !dispatchOperation &&
           !priorityQueueOnly &&
@@ -105,7 +107,7 @@ export function registerFactoryRoutes(app: Express, requireAuth: RequestHandler,
           !statusTransition &&
           !continuingLoadingScan &&
           !continuingUnshippedRemoval &&
-          !reconcileMissingBale
+          !scopedPricing
         ) {
           const companyId = Number(req.session.factoryCompanyId);
           const orderId = Number(match[1]);

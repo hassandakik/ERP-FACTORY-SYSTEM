@@ -16,7 +16,7 @@ import { loadProformaPriceDefaults } from "../customer-proformas/proformaPriceDe
 import { normalizeFactoryPriceCode } from "@shared/factoryPriceFallback";
 import { resultRows } from "../../../lib/queryResult";
 import { moneyString, parseMoneyInput, toMoney } from "../../../lib/money";
-import { lockCustomerOrderTx, syncOrderTotalsTx } from "./orderChargeLedger";
+import { lockCustomerOrderTx } from "./orderChargeLedger";
 import {
   PricingHttpError,
   changedPrice,
@@ -174,19 +174,18 @@ export function registerOrderRepricingRoutes(app: Express) {
           return res.status(400).json({ message: "Invalid price value" });
         }
 
-        await db.transaction(async (tx) => {
-          const order = await lockCustomerOrderTx(tx, companyId, orderId);
-          if (!order) throw new PricingHttpError(404, "Order not found");
-          await tx
-            .update(customerOrderBales)
-            .set({ priceUsed: moneyString(price) })
-            .where(and(eq(customerOrderBales.orderId, orderId), eq(customerOrderBales.articleCode, articleCode)));
-          await recalculateOrderTotals(tx, orderId);
-          await syncOrderTotalsTx(tx, companyId, orderId, { daybook: false });
-        });
-
+        const result = await db.transaction((tx) =>
+          repriceOrderTx(
+            tx, companyId, orderId, notCancelled,
+            async (_order, bales) => bales
+              .filter((bale) => moneyString(price) !== moneyString(bale.priceUsed))
+              .map((bale) => ({ baleRowId: bale.id, price })),
+            "Order has no bales to reprice",
+            articleCode
+          )
+        );
         const [updatedOrder] = await db.select().from(customerOrders).where(eq(customerOrders.id, orderId));
-        res.json(updatedOrder);
+        res.json({ ...updatedOrder, ...result });
       } catch (error: unknown) {
         pricingErrorResponse(res, error, "Error repricing article:");
       }

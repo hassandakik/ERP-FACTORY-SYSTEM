@@ -13,6 +13,7 @@ import { FactoryInvoiceRateRefusalError } from "../../../services/accounting/per
 import { PostingValidationError } from "../../../services/accounting/centralPostingEngine";
 import { closedPeriodErrorResponse } from "../../../lib/closedPeriodError";
 import { lockCustomerOrderTx, syncOrderTotalsTx } from "./orderChargeLedger";
+import { dispatchPricingScopeTx } from "./dispatchPricingScope";
 
 /**
  * Phase 22 (C), F13/PE10 and DI7: every re-pricing runs in one transaction —
@@ -37,6 +38,7 @@ type OrderRow = typeof customerOrders.$inferSelect;
 type OrderBaleRow = typeof customerOrderBales.$inferSelect;
 
 export type PriceUpdate = { baleRowId: number; price: Decimal };
+type RepriceResult = { repriced: number; skippedPosted: number };
 
 export function pricingErrorResponse(res: Response, error: unknown, label: string) {
   if (error instanceof PricingHttpError) return res.status(error.status).json({ message: error.message });
@@ -60,8 +62,8 @@ export function changedPrice(raw: string | null | undefined, current: string | n
 
 /**
  * Lock the order, compute the bale price changes from its current bales, write
- * them, recalculate and sync the invoice side — one transaction. Returns the
- * number of bales re-priced.
+ * them, recalculate and sync the invoice side — one transaction. A live
+ * dispatch's immutable snapshots are excluded from pricing and legacy posting.
  */
 export async function repriceOrderTx(
   tx: DbTransaction,
@@ -69,32 +71,43 @@ export async function repriceOrderTx(
   orderId: number,
   check: (order: OrderRow) => string | null,
   plan: (order: OrderRow, bales: OrderBaleRow[]) => Promise<PriceUpdate[]>,
-  emptyMessage = "Order has no bales to reprice"
-): Promise<number> {
+  emptyMessage = "Order has no bales to reprice",
+  articleCode?: string
+): Promise<RepriceResult> {
   const order = await lockCustomerOrderTx(tx, companyId, orderId);
   if (!order) throw new PricingHttpError(404, "Order not found");
   const refusal = check(order);
   if (refusal) throw new PricingHttpError(400, refusal);
   const orderBales = await tx.select().from(customerOrderBales).where(eq(customerOrderBales.orderId, orderId));
-  if (orderBales.length === 0) throw new PricingHttpError(400, emptyMessage);
-  const updates = await plan(order, orderBales);
+  if (orderBales.length === 0 && articleCode === undefined) throw new PricingHttpError(400, emptyMessage);
+  const selected = articleCode === undefined ? orderBales : orderBales.filter((b) => b.articleCode === articleCode);
+  const dispatch = await dispatchPricingScopeTx(tx, companyId, orderId);
+  const locked = dispatch && (dispatch.locked || order.invoiceNumber ||
+    !["DRAFT", "LOADING", "PENDING_VERIFICATION", "VERIFIED"].includes(order.status));
+  const editable = locked ? [] : selected.filter((b) => !dispatch?.postedPrices.has(b.baleId));
+  const skippedPosted = selected.length - editable.length;
+  if (dispatch && editable.length === 0) return { repriced: 0, skippedPosted };
+  const updates = await plan(order, editable);
+  if (dispatch && updates.length === 0) return { repriced: 0, skippedPosted };
   for (const update of updates) {
     await tx
       .update(customerOrderBales)
       .set({ priceUsed: moneyString(update.price) })
       .where(eq(customerOrderBales.id, update.baleRowId));
   }
-  await recalculateOrderTotals(tx, orderId);
-  await syncOrderTotalsTx(tx, companyId, orderId, { daybook: false });
-  return updates.length;
+  await recalculateOrderTotals(tx, orderId, dispatch?.postedPrices);
+  // A partially shipped loading is operational only. Its trip receivables
+  // already exist; the legacy invoice sync would refuse or double-post them.
+  if (!dispatch) await syncOrderTotalsTx(tx, companyId, orderId, { daybook: false });
+  return { repriced: updates.length, skippedPosted };
 }
 
-export async function orderWithDetails(orderId: number, repriced: number) {
+export async function orderWithDetails(orderId: number, result: RepriceResult) {
   const [updatedOrder] = await db.select().from(customerOrders).where(eq(customerOrders.id, orderId));
   const updatedBales = await db.select().from(customerOrderBales).where(eq(customerOrderBales.orderId, orderId));
   const updatedLines = await db.select().from(customerOrderLines).where(eq(customerOrderLines.orderId, orderId));
   const updatedCharges = await db.select().from(customerOrderCharges).where(eq(customerOrderCharges.orderId, orderId));
-  return { ...updatedOrder, bales: updatedBales, lines: updatedLines, charges: updatedCharges, repriced };
+  return { ...updatedOrder, bales: updatedBales, lines: updatedLines, charges: updatedCharges, ...result };
 }
 
 export function orderIdOf(req: Request, res: Response): { companyId: number; orderId: number } | null {
