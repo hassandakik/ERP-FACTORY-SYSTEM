@@ -1,4 +1,4 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, or } from "drizzle-orm";
 import { accountingPostingRequests, intercompanyDestinationReceipts, ledgerAccounts, voucherEntries } from "@shared/schema";
 import type { DbTransaction } from "../../db";
 import { MoneyDecimal, sumMoney } from "../../lib/money";
@@ -32,8 +32,9 @@ async function verifiedJournalTx(tx: DbTransaction, r: Receipt, voucherId: numbe
   const voucher = await lockVoucherTx(tx, voucherId, companyId);
   const [marker] = await tx.select().from(accountingPostingRequests).where(and(
     eq(accountingPostingRequests.companyId, companyId), eq(accountingPostingRequests.voucherId, voucherId),
-    eq(accountingPostingRequests.sourceType, sourceType), eq(accountingPostingRequests.sourceId, String(r.tradeId)),
-    eq(accountingPostingRequests.idempotencyKey, sourceType + ":" + r.tradeId),
+    eq(accountingPostingRequests.sourceType, sourceType),
+    or(and(eq(accountingPostingRequests.sourceId,String(r.tradeId)),eq(accountingPostingRequests.idempotencyKey,sourceType+":"+r.tradeId)),
+       and(eq(accountingPostingRequests.sourceId,r.tradeId+":"+r.requestKey),eq(accountingPostingRequests.idempotencyKey,sourceType+":"+r.tradeId+":"+r.requestKey))),
   )).limit(1);
   if (!marker || voucher.deletedAt || voucher.optional || !voucher.postedByEngine ||
       voucher.sourceModule !== "INTERCOMPANY_CONTAINER" || voucher.voucherType !== "Journal" ||
