@@ -1,4 +1,4 @@
-import { Filter, X, ChevronDown } from "lucide-react";
+import { Filter, X, ChevronDown, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SearchField } from "@/components/ui/search-field";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -21,6 +21,9 @@ interface ContainerFiltersProps {
   suppliers: Supplier[];
   getSupplierName: (id: number) => string;
   onClearFilters: () => void;
+  destinationFilter?: string[];
+  onDestinationFilterChange?: (v: string[]) => void;
+  destinationNames?: string[];
 }
 
 export function ContainerFilters({
@@ -33,6 +36,9 @@ export function ContainerFilters({
   suppliers,
   getSupplierName,
   onClearFilters,
+  destinationFilter = [],
+  onDestinationFilterChange,
+  destinationNames = [],
 }: ContainerFiltersProps) {
   return (
     /* Inline filter row */
@@ -115,7 +121,64 @@ export function ContainerFilters({
           </DropdownMenuContent>
         </DropdownMenu>
       )}
-      {(statusFilter !== "OTW" || supplierFilter.length > 0 || searchTerm) && (
+      {onDestinationFilterChange && destinationNames.length > 0 && (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="outline"
+              size="sm"
+              className="gap-1 max-w-full sm:max-w-xs"
+              data-testid="select-destination-filter"
+            >
+              <MapPin className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">
+                {destinationFilter.length === 0
+                  ? "All Destinations"
+                  : destinationFilter.length === 1
+                    ? destinationFilter[0]
+                    : `${destinationFilter.length} Destinations`}
+              </span>
+              <ChevronDown className="h-3.5 w-3.5 shrink-0" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="w-[min(20rem,calc(100vw-1rem))]">
+            {destinationNames.map((name) => {
+              const checked = destinationFilter.includes(name);
+              return (
+                <DropdownMenuItem
+                  key={name}
+                  className="flex items-center gap-2 cursor-pointer"
+                  onSelect={(e) => {
+                    e.preventDefault();
+                    onDestinationFilterChange(
+                      checked ? destinationFilter.filter((v) => v !== name) : [...destinationFilter, name]
+                    );
+                  }}
+                  data-testid={`option-destination-${name}`}
+                >
+                  <Checkbox checked={checked} className="pointer-events-none" />
+                  <span className="truncate">{name}</span>
+                </DropdownMenuItem>
+              );
+            })}
+            {destinationFilter.length > 0 && (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  className="text-muted-foreground text-xs cursor-pointer justify-center"
+                  onSelect={(e) => {
+                    e.preventDefault();
+                    onDestinationFilterChange([]);
+                  }}
+                >
+                  Clear selection
+                </DropdownMenuItem>
+              </>
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
+      {(statusFilter !== "OTW" || supplierFilter.length > 0 || destinationFilter.length > 0 || searchTerm) && (
         <Button
           variant="ghost"
           size="sm"
@@ -123,6 +186,7 @@ export function ContainerFilters({
             onClearFilters();
             onSearchChange("");
             onSupplierFilterChange([]);
+            onDestinationFilterChange?.([]);
           }}
           data-testid="button-clear-filters"
         >

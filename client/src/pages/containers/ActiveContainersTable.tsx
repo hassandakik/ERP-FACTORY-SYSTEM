@@ -1,4 +1,4 @@
-import { Eye, Package, Plus, Check, X, Pencil } from "lucide-react";
+import { Eye, Package, Plus, Check, X, Pencil, MapPin } from "lucide-react";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,8 +8,12 @@ import { getContainerOffloadingCost, getContainerTotalCost } from "./containerTo
 import { EmptyState } from "@/components/ui/page-state";
 
 interface ActiveContainersTableProps {
-  containers: Array<Container & { linkedParentCompanyName?: string | null }>;
-  allContainers: Array<Container & { linkedParentCompanyName?: string | null }>;
+  containers: Array<
+    Container & { linkedParentCompanyName?: string | null; linkedDestinationCompanyName?: string | null }
+  >;
+  allContainers: Array<
+    Container & { linkedParentCompanyName?: string | null; linkedDestinationCompanyName?: string | null }
+  >;
   propertiesMode?: boolean;
   hideContainerCosts: boolean;
   formatDisplayDate: (d: string) => string;
@@ -138,6 +142,16 @@ export function ActiveContainersTable({
                     showIcon={false}
                     data-testid={`badge-status-${container.id}`}
                   />
+                  {container.linkedDestinationCompanyName && (
+                    <span
+                      className="inline-flex max-w-full items-center gap-1 rounded-md bg-violet-500/10 px-2 py-0.5 text-xs font-medium text-violet-700 dark:text-violet-300"
+                      title="Destination"
+                      data-testid={`text-container-destination-${container.id}`}
+                    >
+                      <MapPin className="h-3 w-3 shrink-0" />
+                      <span className="truncate">{container.linkedDestinationCompanyName}</span>
+                    </span>
+                  )}
                 </div>
                 {container.linkedParentCompanyName ? (
                   <p className="text-xs font-medium text-blue-600 dark:text-blue-400 mt-0.5">
