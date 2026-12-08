@@ -46,6 +46,7 @@ export function planHistoricalCostSplit(input:{before:HistoricalChargeAmounts;af
 export async function prepareHistoricalCostAdjustment(tx:DbTransaction,data:TradeData,goodsAfter:string,requested:HistoricalChargeAmounts){
   if(data.originKind!=="historical-po"||data.source.length!==1||!data.historicalReceiptBasis)throw new Error("Historical single-PO cost evidence required");
   const source=data.source[0].po,destination=data.destination.po;
+  if(source.freightPaidBy!=="supplier"||destination.freightPaidBy!=="supplier"||source.freightOwnAccountId||source.freightParentAccountId||destination.freightOwnAccountId||destination.freightParentAccountId)throw new Error("Linked resale payer fields do not match immutable conversion");
   const before=storedCharges(source),other=storedCharges(destination);
   if(historicalChargeFields.some(field=>before[field]!==other[field]))throw new Error("Linked source and destination charge fields disagree");
   const freight=await readHistoricalFreightContext(tx,{tradeId:data.trade.id,containerId:data.physical.id,propertiesId:data.trade.sourceCompanyId});
