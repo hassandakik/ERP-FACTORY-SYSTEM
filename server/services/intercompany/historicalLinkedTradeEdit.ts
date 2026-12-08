@@ -13,9 +13,11 @@ import { beginRevisionTx,completeRevisionTx,applyCostDeltasTx,requireUnreceived,
 import { IMPORT_LOCK } from "./tradeSyncLoadTradeTx";
 import { cents,lineTotal,fullPoCost } from "./tradeRevisionMath";
 import { releaseEditOverallocationTx } from "./paymentAllocationCore";
+import { prepareHistoricalCostAdjustment,applyHistoricalCostAdjustmentTx,normalizeHistoricalCharges,type HistoricalChargeAmounts } from "./historicalPoCostAdjustment";
+import { companyBusinessDate } from "../accounting/companyBusinessDate";
 
 export type HistoricalLineAdjustmentInput=LinkedTradeEditInput&{
-  supplierAdjustmentReference:string;documentEvidence:string;confirmedNewSupplierAdjustment:true;
+  supplierAdjustmentReference:string;documentEvidence:string;confirmedNewSupplierAdjustment:true;charges?:HistoricalChargeAmounts;
 };
 
 /** Only a new documented supplier goods adjustment. No old invoice rewrite,
@@ -33,7 +35,7 @@ export async function rehearseHistoricalLinkedTradeEditTx(tx:DbTransaction,input
     rejectEdit("Verified company pair and new supplier adjustment evidence required");
   const reference=input.supplierAdjustmentReference.trim(),documentEvidence=input.documentEvidence.trim();
   const fingerprint=auditDigest({tradeId:input.tradeId,expectedVersion:input.expectedVersion,postingDate:input.postingDate,
-    reason:input.reason.trim(),reference,documentEvidence,lines:[...input.lines].sort((a,b)=>a.lineLinkId-b.lineLinkId)});
+    reason:input.reason.trim(),reference,documentEvidence,lines:[...input.lines].sort((a,b)=>a.lineLinkId-b.lineLinkId),...(input.charges?{charges:normalizeHistoricalCharges(input.charges)}:{})});
   await tx.execute(sql`SELECT pg_advisory_xact_lock(${IMPORT_LOCK},${trade.sourceCompanyId})`);
   const [duplicate]=await tx.select().from(intercompanyTradeRevisions).where(eq(intercompanyTradeRevisions.requestKey,input.requestKey));
   if(duplicate){
@@ -74,13 +76,14 @@ export async function rehearseHistoricalLinkedTradeEditTx(tx:DbTransaction,input
     if(changedLine)changed=true;
     return {sourceId:a.id,destId:b.id,quantity:edit.quantity,rate:cents(edit.rate).toFixed(2),lineTotal:total.toFixed(2),itemName:a.itemName};
   }).sort((a,b)=>a.destId-b.destId);
-  if(!changed)rejectEdit("No historical quantity or price changed");
   const goods=sumMoney(updates.map(l=>cents(l.lineTotal))),delta=goods.minus(cents(data.source[0].po.itemsTotal??"0"));
-  const next=fullPoCost(data.destination.po).plus(delta);
+  const prepared=input.charges?await prepareHistoricalCostAdjustment(tx,data,goods.toFixed(2),input.charges):null;
+  if(!changed&&!prepared?.plan.changed.length)rejectEdit("No historical quantity, rate or charge changed");
+  const next=prepared?cents(prepared.plan.landed):fullPoCost(data.destination.po).plus(delta);
   if(!goods.gt(0)||!next.gt(0))rejectEdit("Revised goods and landed cost must remain positive");
   const revision=await beginRevisionTx(tx,data,{expectedVersion:input.expectedVersion,requestKey:input.requestKey,kind:"line_edit",
     actorUserId:identity.actorUserId,initiatingCompanyId:identity.initiatingCompanyId,postingDate:input.postingDate,amountAfter:next.toFixed(2),reason:input.reason.trim(),
-    evidence:{historicalAdjustment:true,requestFingerprint:fingerprint,supplierAdjustmentReference:reference,documentEvidence,lines:updates}});
+    evidence:{historicalAdjustment:true,requestFingerprint:fingerprint,supplierAdjustmentReference:reference,documentEvidence,lines:updates,...(prepared?{costAdjustment:prepared.evidence}:{})}});
   for(const line of updates){
     const patch={quantity:line.quantity,rate:line.rate,lineTotal:line.lineTotal};
     await assertTransactionCompanyScope(tx,data.trade.sourceCompanyId);
@@ -88,11 +91,11 @@ export async function rehearseHistoricalLinkedTradeEditTx(tx:DbTransaction,input
     await assertTransactionCompanyScope(tx,data.trade.destinationCompanyId);
     await tx.update(poLineItems).set(patch).where(eq(poLineItems.id,line.destId));
   }
-  const result=await applyCostDeltasTx(tx,data,{revisionId:revision.id,postingDate:input.postingDate,reason:input.reason.trim(),
+  const result=prepared?await applyHistoricalCostAdjustmentTx(tx,data,prepared,{revisionId:revision.id,postingDate:input.postingDate,reason:input.reason.trim(),actor:identity}):await applyCostDeltasTx(tx,data,{revisionId:revision.id,postingDate:input.postingDate,reason:input.reason.trim(),
     actorUserId:identity.actorUserId,poDeltas:[{poId:data.source[0].po.id,goods:delta,charge:new MoneyDecimal(0)}],historicalAdjustmentEvidence:documentEvidence});
   const releasedCredit=await releaseEditOverallocationTx(tx,{tradeId:data.trade.id,newLandedCost:result.amountAfter,actorUserId:identity.actorUserId,revisionId:revision.id});
   const version=await completeRevisionTx(tx,data,revision.id,result.amountAfter,result.vouchers,identity,"line_edit",
-    {historicalAdjustment:true,requestFingerprint:fingerprint,supplierAdjustmentReference:reference,changedLines:updates.length,releasedCredit});
+    {historicalAdjustment:true,requestFingerprint:fingerprint,supplierAdjustmentReference:reference,changedLines:updates.length,releasedCredit,...(prepared?{costAdjustment:prepared.evidence}:{})});
   const fresh=await loadTradeTx(tx,data.trade.id,false);
   await assertHistoricalReceiptAccountingTx(tx,fresh,input.postingDate);
   return {tradeId:input.tradeId,revisionId:revision.id,version,landedCost:result.amountAfter,replayed:false};
@@ -100,9 +103,13 @@ export async function rehearseHistoricalLinkedTradeEditTx(tx:DbTransaction,input
 
 /** HTTP entry: exact trade authorization and a transaction-bound demo grant.
  * The original purchase and adjustment chain is checked again inside the lock. */
-export async function editCommittedHistoricalLinkedTrade(input:HistoricalLineAdjustmentInput,identity:EditIdentity){
+export async function editCommittedHistoricalLinkedTrade(input:Omit<HistoricalLineAdjustmentInput,"postingDate">&{postingDate?:string},identity:EditIdentity){
   const trade=await assertTradeAccess(input.tradeId,identity);
   return withTradeScope(identity,[trade.sourceCompanyId,trade.destinationCompanyId],()=>
-    db.transaction(tx=>withCommittedHistoricalLifecycleTx(tx,trade,identity,"goods-adjustment",()=>
-      rehearseHistoricalLinkedTradeEditTx(tx,input,identity,trade))));
+    db.transaction(tx=>withCommittedHistoricalLifecycleTx(tx,trade,identity,"goods-adjustment",async()=>{
+      const [previous]=await tx.select({postingDate:intercompanyTradeRevisions.postingDate}).from(intercompanyTradeRevisions)
+        .where(and(eq(intercompanyTradeRevisions.tradeId,trade.id),eq(intercompanyTradeRevisions.requestKey,input.requestKey))).limit(1);
+      const postingDate=input.postingDate??previous?.postingDate??await companyBusinessDate(trade.sourceCompanyId,tx);
+      return rehearseHistoricalLinkedTradeEditTx(tx,{...input,postingDate},identity,trade);
+    })));
 }
