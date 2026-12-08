@@ -1,6 +1,8 @@
 // Extracted from ./useFactoryInvoiceDetailModel.tsx to keep that module under the source-size cap.
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useMutation } from "@tanstack/react-query";
+import { ToastAction } from "@/components/ui/toast";
+import { tripPath } from "../FactoryLoadingDispatchTripEditor";
 import { Badge } from "@/components/ui/badge";
 import { invalidateCustomerBalances, keyStartsWith, queryClient } from "@/lib/queryClient";
 import { useFactoryInvoiceDetailState } from "./useFactoryInvoiceDetailState";
@@ -99,13 +101,32 @@ export function useFactoryInvoiceDetailOrderMutations({
     },
   });
 
+  const showPriceUpdateError = (error: ClientErrorLike) => {
+    if (error?._handledGlobally) return;
+    if (error.code === "POSTED_DISPATCH_LOCK" && order) {
+      toast({
+        title: "Trip accounting already posted",
+        description:
+          "If prices are correct, finalize the combined invoice in Dispatch. If prices need changing, reverse any eligible trip postings before applying the new prices.",
+        variant: "destructive",
+        action: (
+          <ToastAction altText="Open the loading dispatch page" onClick={() => navigate(tripPath(order.id))}>
+            Open dispatch
+          </ToastAction>
+        ),
+      });
+      return;
+    }
+    toast({ title: "Update failed", description: error.message, variant: "destructive" });
+  };
+
   const repriceMutation = useMutation({
     mutationFn: async () => {
       assertCanChange();
       const res = await modeApiRequest("POST", `/api/factory/customer-orders/${orderId}/reprice`);
       if (!res.ok) {
         const data = await res.json();
-        throw new Error(data.message || "Failed to reprice");
+        throw Object.assign(new Error(data.message || "Failed to reprice"), { code: data.code });
       }
       return res.json();
     },
@@ -124,8 +145,7 @@ export function useFactoryInvoiceDetailOrderMutations({
       queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-orders"] });
     },
     onError: (error: ClientErrorLike) => {
-      if (error?._handledGlobally) return;
-      toast({ title: "Update failed", description: error.message, variant: "destructive" });
+      showPriceUpdateError(error);
     },
   });
 
@@ -138,7 +158,7 @@ export function useFactoryInvoiceDetailOrderMutations({
       });
       if (!res.ok) {
         const data = await res.json();
-        throw new Error(data.message || "Failed to update price");
+        throw Object.assign(new Error(data.message || "Failed to update price"), { code: data.code });
       }
       return res.json();
     },
@@ -152,7 +172,7 @@ export function useFactoryInvoiceDetailOrderMutations({
     },
     onError: (error: ClientErrorLike) => {
       if (error?._handledGlobally) return;
-      toast({ title: "Update failed", description: error.message, variant: "destructive" });
+      showPriceUpdateError(error);
       setEditingArticleCode(null);
     },
   });
@@ -184,7 +204,7 @@ export function useFactoryInvoiceDetailOrderMutations({
       const res = await modeApiRequest("POST", `/api/factory/customer-orders/${orderId}/reprice-production`);
       if (!res.ok) {
         const data = await res.json();
-        throw new Error(data.message || "Failed to apply production prices");
+        throw Object.assign(new Error(data.message || "Failed to apply production prices"), { code: data.code });
       }
       return res.json();
     },
@@ -203,8 +223,7 @@ export function useFactoryInvoiceDetailOrderMutations({
       queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-orders"] });
     },
     onError: (error: ClientErrorLike) => {
-      if (error?._handledGlobally) return;
-      toast({ title: "Update failed", description: error.message, variant: "destructive" });
+      showPriceUpdateError(error);
     },
   });
 
@@ -216,7 +235,7 @@ export function useFactoryInvoiceDetailOrderMutations({
       });
       if (!res.ok) {
         const data = await res.json();
-        throw new Error(data.message || "Failed to apply proforma prices");
+        throw Object.assign(new Error(data.message || "Failed to apply proforma prices"), { code: data.code });
       }
       return res.json();
     },
@@ -235,8 +254,7 @@ export function useFactoryInvoiceDetailOrderMutations({
       setSelectedProformaId("");
     },
     onError: (error: ClientErrorLike) => {
-      if (error?._handledGlobally) return;
-      toast({ title: "Update failed", description: error.message, variant: "destructive" });
+      showPriceUpdateError(error);
     },
   });
   return {
