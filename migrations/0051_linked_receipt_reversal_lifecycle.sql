@@ -161,3 +161,80 @@ BEGIN
 END $fn$;
 CREATE TRIGGER ic_linked_receipt_reversal_event BEFORE INSERT ON public.intercompany_audit_events
 FOR EACH ROW EXECUTE FUNCTION public.ic_linked_receipt_reversal_event_guard();
+
+-- Protect original and new vouchers for both receipt correction and linked sale.
+CREATE OR REPLACE FUNCTION public.properties_historical_posted_voucher(vid integer)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE
+AS $function$
+ SELECT vid IS NOT NULL AND (EXISTS(SELECT 1 FROM public.intercompany_audit_events e WHERE e.event_type='properties-historical-otw-converted'
+    AND e.payload#>'{manifest,postedVoucherIds}' @> jsonb_build_array(vid))
+ OR EXISTS(SELECT 1 FROM public.intercompany_trade_revisions r WHERE r.state='completed' AND vid=ANY(r.posted_voucher_ids) AND public.properties_historical_trade_origin(r.trade_id))
+ OR EXISTS(SELECT 1 FROM public.intercompany_destination_receipts d WHERE d.local_charge_voucher_id=vid OR d.receipt_voucher_id=vid)
+ OR EXISTS(SELECT 1 FROM public.intercompany_audit_events e WHERE e.event_type='intercompany-linked-receipt-reversed'
+   AND (e.payload->>'receiptReversalVoucherId'=vid::text OR e.payload->>'localReversalVoucherId'=vid::text))
+ OR EXISTS(SELECT 1 FROM public.intercompany_audit_events e WHERE e.event_type='intercompany-linked-container-sold'
+   AND (e.payload->>'salesVoucherId'=vid::text OR e.payload->>'cogsVoucherId'=vid::text))
+ OR EXISTS(SELECT 1 FROM public.intercompany_audit_events e WHERE e.event_type='properties-parent-credit-handover-committed' AND e.payload->'postedVoucherIds' @> jsonb_build_array(vid))
+ OR EXISTS(SELECT 1 FROM public.intercompany_audit_events e WHERE e.event_type='properties-historical-freight-account-handover'
+   AND (e.payload->'postedVoucherIds' @> jsonb_build_array(vid) OR e.payload->'originalVoucherIds' @> jsonb_build_array(vid))))
+$function$;
+
+CREATE OR REPLACE FUNCTION public.ic_phase5_preserve_closed_trade_history()
+ RETURNS trigger
+ LANGUAGE plpgsql
+AS $function$
+DECLARE pid INTEGER; cid INTEGER; vid INTEGER;
+BEGIN
+  IF TG_TABLE_NAME='purchase_orders' THEN
+    pid:=CASE WHEN TG_OP='INSERT' THEN NEW.id ELSE OLD.id END;
+  ELSIF TG_TABLE_NAME='po_line_items' THEN
+    pid:=CASE WHEN TG_OP='INSERT' THEN NEW.po_id ELSE OLD.po_id END;
+  ELSIF TG_TABLE_NAME='container_charges' THEN
+    cid:=CASE WHEN TG_OP='INSERT' THEN NEW.container_id ELSE OLD.container_id END;
+  ELSIF TG_TABLE_NAME='containers' THEN
+    cid:=OLD.id;
+  ELSIF TG_TABLE_NAME='voucher_entries' THEN
+    vid:=CASE WHEN TG_OP='INSERT' THEN NEW.voucher_id ELSE OLD.voucher_id END;
+  ELSE
+    vid:=CASE WHEN TG_OP='INSERT' THEN NEW.id ELSE OLD.id END;
+  END IF;
+  IF pid IS NOT NULL AND EXISTS (
+    SELECT 1 FROM intercompany_trades t
+    WHERE (t.state='canceled' OR EXISTS(
+      SELECT 1 FROM intercompany_destination_receipts r WHERE r.trade_id=t.id AND public.ic_linked_receipt_is_active(r.id)
+    )) AND (
+      t.destination_po_id=pid OR t.original_supplier_po_id=pid
+      OR EXISTS(SELECT 1 FROM intercompany_trade_source_pos sp WHERE sp.trade_id=t.id AND sp.source_po_id=pid)
+    )
+  ) THEN RAISE EXCEPTION 'Received or canceled intercompany purchase orders and lines are immutable'; END IF;
+  IF cid IS NOT NULL AND EXISTS (
+    SELECT 1 FROM intercompany_trades t WHERE (t.state='canceled' OR EXISTS(
+      SELECT 1 FROM intercompany_destination_receipts r WHERE r.trade_id=t.id AND public.ic_linked_receipt_is_active(r.id)
+    )) AND t.physical_container_id=cid
+  ) THEN RAISE EXCEPTION 'Received or canceled intercompany physical container and charge evidence cannot be altered'; END IF;
+  IF vid IS NOT NULL AND EXISTS (
+    SELECT 1 FROM intercompany_trade_cancellations c
+    WHERE vid IN (c.source_sale_reversal_voucher_id,c.source_cost_reversal_voucher_id,c.destination_git_reversal_voucher_id)
+    UNION ALL
+    SELECT 1 FROM intercompany_destination_receipts r WHERE vid=r.receipt_voucher_id
+  ) THEN RAISE EXCEPTION 'Phase 5 posted vouchers and their entries are immutable'; END IF;
+  -- Updates may not move an unrelated journal entry INTO an existing
+  -- protected Phase 5 voucher, even if the old voucher was unprotected.
+  IF TG_TABLE_NAME='voucher_entries' THEN
+    IF TG_OP='UPDATE' THEN
+      IF NEW.voucher_id IS DISTINCT FROM OLD.voucher_id
+        AND (
+          EXISTS (SELECT 1 FROM intercompany_trade_cancellations c
+            WHERE NEW.voucher_id IN (c.source_sale_reversal_voucher_id,
+              c.source_cost_reversal_voucher_id,c.destination_git_reversal_voucher_id))
+          OR EXISTS (SELECT 1 FROM intercompany_destination_receipts r
+            WHERE r.receipt_voucher_id=NEW.voucher_id)
+        ) THEN
+        RAISE EXCEPTION 'Cannot move a journal entry into a protected Phase 5 voucher';
+      END IF;
+    END IF;
+  END IF;
+  RETURN CASE WHEN TG_OP='DELETE' THEN OLD ELSE NEW END;
+END $function$;
