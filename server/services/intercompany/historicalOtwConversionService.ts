@@ -78,9 +78,8 @@ const parentProvisioningOnly=/^\d+:(verified-properties-partner-policy-required|
 /** The compact workflow performs the same individual review, supplier, OTW
  * and parent validators against ONE read-only repeatable-read baseline.
  * Client approval is explicit; no generated journal/ledger or posting occurs. */
-export async function previewQuickPropertiesCutover(input:AuditInput&{otw:HistoricalOtwRequest;parent:ParentCutoverRequest;reviewEvidence:string}){
-  return withPropertiesCutoverAuditScope(input,ids=>db.transaction(async tx=>{
-    const baseline=await loadPropertiesCutoverBaselineTx(tx,input,ids);
+type QuickReviewInput=AuditInput&{otw:HistoricalOtwRequest;parent:ParentCutoverRequest;reviewEvidence:string};
+export function prepareQuickPropertiesCutoverPlans(baseline:CutoverBaseline,input:QuickReviewInput,prior:readonly number[],converted:readonly number[]){
     if(input.otw.baselineDigest!==baseline.digest||input.parent.baselineDigest!==baseline.digest||input.otw.fullGroup!==true)
       throw new TradingImportError(409,"Accounting evidence changed. Capture a fresh baseline and review again.");
     const evidence=input.reviewEvidence.trim();
@@ -93,8 +92,6 @@ export async function previewQuickPropertiesCutover(input:AuditInput&{otw:Histor
       creditReviews:review.creditReview.map(p=>({companyId:p.companyId,action:p.heldReasons.length?"hold":"retain-pair",
         receivableAccountId:p.heldReasons.length?null:p.originalParentReceivableAccountId,
         evidence:p.heldReasons.length?p.heldReasons.join("; "):evidence+" | Baseline "+baseline.digest}))});
-    const prior=await previouslyTransferredSupplierIds(tx,baseline.data.documents.supplierMasters.filter(s=>s.companyId===input.erpCompanyId).map(s=>s.id));
-    const converted=await previouslyConvertedContainerIds(tx,input.otw.containerIds);
     try{
       const supplier=prepareSupplierTransferPlan(baseline,input.otw,prior);
       const otw=prepareHistoricalOtwPlan(baseline,input.otw,prior,converted);
@@ -119,5 +116,13 @@ export async function previewQuickPropertiesCutover(input:AuditInput&{otw:Histor
           oldCreditBalance:r.oldCreditBalance,oldParentReceivableBalance:r.oldParentReceivableBalance})),
         postingAuthorized:false as const,productionActivationAuthorized:false as const};
     }catch(error){throw new TradingImportError(400,error instanceof Error?error.message:"Invalid compact cutover review");}
+}
+
+export async function previewQuickPropertiesCutover(input:QuickReviewInput){
+  return withPropertiesCutoverAuditScope(input,ids=>db.transaction(async tx=>{
+    const baseline=await loadPropertiesCutoverBaselineTx(tx,input,ids);
+    const prior=await previouslyTransferredSupplierIds(tx,baseline.data.documents.supplierMasters.filter(s=>s.companyId===input.erpCompanyId).map(s=>s.id));
+    const converted=await previouslyConvertedContainerIds(tx,input.otw.containerIds);
+    return prepareQuickPropertiesCutoverPlans(baseline,input,prior,converted);
   },{isolationLevel:"repeatable read",accessMode:"read only"}));
 }
