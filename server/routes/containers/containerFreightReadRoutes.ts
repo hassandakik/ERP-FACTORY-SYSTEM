@@ -10,6 +10,8 @@ import { containers, containerCharges, purchaseOrders, poLineItems, suppliers } 
 import { eq,and,or } from "drizzle-orm";
 import { intercompanyTrades,intercompanyTradeSourcePos,intercompanyTradeLineLinks,intercompanyImportBatchContainers,intercompanyImportBatches,intercompanyDestinationReceipts } from "@shared/schema";
 import { hasIntercompanyTradesTable } from "../../lib/intercompanyTradeAvailability";
+import { readHistoricalFreightContext } from "../../services/intercompany/historicalFreightAccount";
+import { withTradeScope,assertTradeAccess } from "../../services/intercompany/tradeSync";
 import { toMoney } from "../../lib/money";
 import { registerPurchaseOrderFreightRoutes } from "./registerPurchaseOrderFreightRoutes";
 import { registerContainerPurchaseOrderRoutes } from "./registerContainerPurchaseOrderRoutes";
@@ -176,7 +178,13 @@ function registerPurchaseOrderDetailRoutes(app: Express) {
           const source=po.companyId===trade.sourceCompanyId;
           const localIds=new Set(lineItems.map(item=>item.id));
           const rows=links.map(l=>({lineLinkId:l.id,localLineId:source?l.sourceLineId:l.destinationLineId})).filter(l=>localIds.has(l.localLineId));
-          linkedEdit={tradeId:trade.id,version:trade.version,originKind:trade.originKind,
+          const identity={initiatingCompanyId:Number(req.session.currentCompanyId),actorUserId:String(req.session.userId),actorRole:String(req.session.currentRole)};
+          let freightContext=null;
+          if(trade.originKind==="historical-po"&&po.companyId===identity.initiatingCompanyId){
+            await assertTradeAccess(trade.id,identity);
+            freightContext=await withTradeScope(identity,[trade.sourceCompanyId,trade.destinationCompanyId],()=>readHistoricalFreightContext(db,{tradeId:trade.id,containerId:po.containerId,propertiesId:trade.sourceCompanyId}));
+          }
+          linkedEdit={tradeId:trade.id,version:trade.version,originKind:trade.originKind,freightContext,
             editable:po.companyId===req.session.currentCompanyId&&container?.status==="OTW"&&po.status==="Open"&&trade.receivedId===null&&
               rows.length>0&&rows.length===links.length&&rows.length===localIds.size&&new Set(rows.map(r=>r.localLineId)).size===rows.length,
             rows};
