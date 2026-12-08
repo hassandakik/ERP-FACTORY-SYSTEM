@@ -61,6 +61,11 @@ export function PropertiesProductionCutoverPanel({
   });
   const approval = status.data;
   const result = commit.data ?? approval?.result;
+  const scopeMatches = !!(
+    approval && otw &&
+    otw.containerIds.length === approval.expected.containers &&
+    otw.landedTotal === approval.expected.landed
+  );
   const reviewedBody =
     ready && otw && parent
       ? {
@@ -94,17 +99,15 @@ export function PropertiesProductionCutoverPanel({
       !approval?.enabled ||
       result ||
       !reviewedBody ||
-      !otw ||
-      confirmation !== phrase ||
-      otw.containerIds.length !== approval.expected.containers ||
-      otw.landedTotal !== approval.expected.landed
+      !scopeMatches ||
+      confirmation !== phrase
     )
       return;
     commit.mutate({ ...reviewedBody, confirmation, approvalId: approval.approvalId });
   };
   return (
     <section className="space-y-3 rounded-md border p-4" data-testid="properties-production-cutover">
-      <h3 className="font-semibold">Production OTW transfer</h3>
+      <h3 className="font-semibold">3B. Production OTW transfer</h3>
       <p className="text-sm">
         Separate from the isolated test transfer. Production stays locked until an independently verified backup and
         fresh accounting approval for the exact reviewed scope are on file.
@@ -127,6 +130,16 @@ export function PropertiesProductionCutoverPanel({
       >
         Download exact production review request
       </Button>
+      {approval && (
+        <p className="text-sm">
+          Expected production scope: {approval.expected.containers} containers · USD {approval.expected.landed} ·{" "}
+          {approval.expected.suppliers} suppliers · {approval.expected.excluded} exclusions ·{" "}
+          {approval.expected.protectedPoReferences} protected historical PO references.
+        </p>
+      )}
+      {reviewedBody && approval && !scopeMatches && !result && (
+        <p role="alert">This review does not match the production scope. Refresh the full-group review before proceeding.</p>
+      )}
       {reviewExport.error && <p role="alert">{reviewExport.error.message}</p>}
       {status.error && <p role="alert">{status.error.message}</p>}
       {result ? (
@@ -136,11 +149,6 @@ export function PropertiesProductionCutoverPanel({
         </p>
       ) : approval?.enabled ? (
         <>
-          <p className="text-sm">
-            {approval.expected.containers} approved containers · USD {approval.expected.landed} ·{" "}
-            {approval.expected.suppliers} suppliers · {approval.expected.excluded} exclusions ·{" "}
-            {approval.expected.protectedPoReferences} protected historical PO references.
-          </p>
           {!ready && <p className="text-sm">Complete the current full-group review before proceeding.</p>}
           <label className="block text-sm">
             Type {phrase}
@@ -155,14 +163,14 @@ export function PropertiesProductionCutoverPanel({
           <Button
             type="button"
             variant="destructive"
-            disabled={!ready || confirmation !== phrase || attempted || status.isFetching}
+            disabled={!reviewedBody || !scopeMatches || confirmation !== phrase || attempted || status.isFetching || commit.isPending}
             onClick={start}
           >
             Commit approved production OTW transfer
           </Button>
         </>
       ) : (
-        <p className="text-sm">No production approval is active.</p>
+        <p className="text-sm">No production approval is active. This is the live transfer option; the test transfer cannot unlock it.</p>
       )}
       {commit.error && (
         <p role="alert">
