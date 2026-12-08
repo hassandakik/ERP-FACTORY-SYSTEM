@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import {
   companies,
@@ -41,7 +41,6 @@ function accountRows(
   tx: DbTransaction,
   ledger: number,
   company: number,
-  voucherIds?: number[],
 ) {
   return tx
     .select({ entry: voucherEntries, voucher: vouchers })
@@ -52,7 +51,6 @@ function accountRows(
         eq(voucherEntries.ledgerAccountId, ledger),
         eq(voucherEntries.companyId, company),
         eq(vouchers.companyId, company),
-        voucherIds ? inArray(vouchers.id, voucherIds) : undefined,
       ),
     )
     .orderBy(voucherEntries.id)
@@ -187,7 +185,7 @@ export async function readPropertiesFreightStatement(input: {
         const bridge = formerBridge[0];
         if (info.postedVoucherIds.length !== (hasBalance ? 2 : 0) ||
             formerRows.some(({ voucher }) => !originalIds.has(voucher.id) && voucher.id !== info.postedVoucherIds[0]) ||
-            (hasBalance ? formerBridge.length !== 1 || bridge.id !== info.postedVoucherIds[0] ||
+            (hasBalance ? formerBridge.length !== 1 || !bridge || bridge.id !== info.postedVoucherIds[0] ||
               bridge.date !== info.effectiveDate ||
               !exactAmount(bridge.debit).minus(exactAmount(bridge.credit)).eq(exactAmount(info.signedBalance).negated())
               : formerBridge.length !== 0))
