@@ -35,11 +35,19 @@ const autoRelationshipInput = {
 
 // Multipart routes: the workbook is the file; these are the text form fields
 // (strings after multer). The handlers parse and check them.
-const workbookPreviewInput = { query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
+const workbookPreviewInput = {
+  query: emptyQuery,
+  body: emptyBody,
+} satisfies RequestSchemas;
 
 const stockPreviewInput = {
   query: emptyQuery,
-  body: z.strictObject({ selections: z.string().optional() }).optional(),
+  body: z
+    .strictObject({
+      selections: z.string().optional(),
+      externalSupplierId: z.string().regex(/^\d+$/).optional(),
+    })
+    .optional(),
 } satisfies RequestSchemas;
 
 const importInput = {
@@ -61,9 +69,10 @@ function sendError(res: import("express").Response, error: unknown) {
     return res.status(error.status).json({ code: error.code, message: error.message });
   }
   if (error instanceof z.ZodError) {
-    return res
-      .status(400)
-      .json({ code: "INTERCOMPANY_INVALID_INPUT", message: error.issues.map((i) => i.message).join("; ") });
+    return res.status(400).json({
+      code: "INTERCOMPANY_INVALID_INPUT",
+      message: error.issues.map((i) => i.message).join("; "),
+    });
   }
   logger.error("Intercompany container trading error", { error });
   return res.status(500).json({
@@ -209,6 +218,10 @@ export function registerIntercompanyContainerTradingRoutes(app: Express) {
             sourceCompanyId: companyId,
             userId,
             role,
+            externalSupplierId:
+              req.body?.externalSupplierId === undefined
+                ? undefined
+                : z.coerce.number().int().positive().max(Number.MAX_SAFE_INTEGER).parse(req.body.externalSupplierId),
             preview,
             selections,
           })
@@ -268,12 +281,30 @@ export function registerIntercompanyContainerTradingRoutes(app: Express) {
         const { companyId, userId, role } = companyFromSession(req);
         const query = z
           .strictObject({
-            destinationCompanyId: z.string().regex(/^\d+$/).transform(Number).pipe(z.number().int().positive().max(2147483647)).optional(),
-            afterId: z.string().regex(/^\d+$/).transform(Number).pipe(z.number().int().nonnegative().max(2147483647)).optional(),
+            destinationCompanyId: z
+              .string()
+              .regex(/^\d+$/)
+              .transform(Number)
+              .pipe(z.number().int().positive().max(2147483647))
+              .optional(),
+            afterId: z
+              .string()
+              .regex(/^\d+$/)
+              .transform(Number)
+              .pipe(z.number().int().nonnegative().max(2147483647))
+              .optional(),
           })
           .parse(req.query);
         res.set("Cache-Control", "no-store");
-        return res.json(await listExistingPoReview({ sourceCompanyId: companyId, userId, role, destinationCompanyId: query.destinationCompanyId, afterId: query.afterId ?? 0 }));
+        return res.json(
+          await listExistingPoReview({
+            sourceCompanyId: companyId,
+            userId,
+            role,
+            destinationCompanyId: query.destinationCompanyId,
+            afterId: query.afterId ?? 0,
+          })
+        );
       } catch (error) {
         return sendError(res, error);
       }
@@ -293,7 +324,14 @@ export function registerIntercompanyContainerTradingRoutes(app: Express) {
           })
           .parse(req.query);
         res.set("Cache-Control", "no-store");
-        return res.json(await reviewSupplierParentCutover({ propertiesCompanyId: companyId, erpCompanyId: query.erpCompanyId, userId, role }));
+        return res.json(
+          await reviewSupplierParentCutover({
+            propertiesCompanyId: companyId,
+            erpCompanyId: query.erpCompanyId,
+            userId,
+            role,
+          })
+        );
       } catch (error) {
         return sendError(res, error);
       }

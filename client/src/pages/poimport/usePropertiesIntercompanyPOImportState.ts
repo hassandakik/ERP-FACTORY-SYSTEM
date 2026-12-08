@@ -42,9 +42,13 @@ export function usePropertiesIntercompanyPOImportState() {
   const [destinations, setDestinations] = useState<PropertiesContainerDestinations>({});
   const [outcome, setOutcome] = useState<ImportOutcome | null>(null);
   const [fileInputVersion, setFileInputVersion] = useState(0);
-  const [stockReview, setStockReview] = useState<{ signature: string; data: StockVerification } | null>(null);
+  const [stockReview, setStockReview] = useState<{
+    signature: string;
+    data: StockVerification;
+  } | null>(null);
   const stockSignature = JSON.stringify({
     companyId,
+    supplierId,
     fileSha256: preview?.sha256 ?? "",
     destinations: Object.entries(destinations)
       .map(([containerNumber, selection]) => [containerNumber, selection.destinationCompanyId])
@@ -64,7 +68,9 @@ export function usePropertiesIntercompanyPOImportState() {
     queryFn: async () => {
       const response = await fetch(`${API}/setup`, { credentials: "include" });
       if (!response.ok) {
-        const error = await response.json().catch(() => ({ message: PROPERTIES_PO_IMPORT_ERRORS.setupUnavailable }));
+        const error = await response.json().catch(() => ({
+          message: PROPERTIES_PO_IMPORT_ERRORS.setupUnavailable,
+        }));
         throw new Error(error.message || PROPERTIES_PO_IMPORT_ERRORS.setupUnavailable);
       }
       return (await response.json()) as TradingSetup;
@@ -102,9 +108,17 @@ export function usePropertiesIntercompanyPOImportState() {
         )
       );
       setOutcome(null);
-      toast({ title: copy.parsed, description: [parsed.containers.length, copy.container.toLowerCase()].join(" ") });
+      toast({
+        title: copy.parsed,
+        description: [parsed.containers.length, copy.container.toLowerCase()].join(" "),
+      });
     },
-    onError: (error: Error) => toast({ title: copy.failure, description: error.message, variant: "destructive" }),
+    onError: (error: Error) =>
+      toast({
+        title: copy.failure,
+        description: error.message,
+        variant: "destructive",
+      }),
   });
 
   const verifyStockMutation = useMutation({
@@ -134,6 +148,7 @@ export function usePropertiesIntercompanyPOImportState() {
           }))
         )
       );
+      if (supplierId) body.append("externalSupplierId", supplierId);
       return {
         signature,
         requestedCompanyId,
@@ -151,7 +166,11 @@ export function usePropertiesIntercompanyPOImportState() {
     },
     onError: (error: Error) => {
       setStockReview(null);
-      toast({ title: copy.stockReviewFailed, description: error.message, variant: "destructive" });
+      toast({
+        title: copy.stockReviewFailed,
+        description: error.message,
+        variant: "destructive",
+      });
     },
   });
 
@@ -180,7 +199,9 @@ export function usePropertiesIntercompanyPOImportState() {
       // below remains one all-or-nothing multi-company PostgreSQL transaction.
       for (const destinationCompanyId of usedDestinations) {
         if (activeCompanyId.current !== requestedCompanyId) throw new Error(copy.stale);
-        const response = await apiRequest("POST", `${API}/relationships/auto`, { destinationCompanyId });
+        const response = await apiRequest("POST", `${API}/relationships/auto`, {
+          destinationCompanyId,
+        });
         const result = (await response.json()) as AutoRelationship;
         if (!result.tradeEnabled || result.destinationCompanyId !== destinationCompanyId) {
           throw new Error(copy.setupFailed);
@@ -203,11 +224,16 @@ export function usePropertiesIntercompanyPOImportState() {
           }))
         )
       );
-      return { result: await postForm<ImportOutcome>(`${API}/import`, body), requestedCompanyId };
+      return {
+        result: await postForm<ImportOutcome>(`${API}/import`, body),
+        requestedCompanyId,
+      };
     },
     onSuccess: async ({ result, requestedCompanyId }) => {
       if (activeCompanyId.current !== requestedCompanyId) {
-        await queryClient.invalidateQueries({ queryKey: companyQueryKey(`${API}/trades`, requestedCompanyId) });
+        await queryClient.invalidateQueries({
+          queryKey: companyQueryKey(`${API}/trades`, requestedCompanyId),
+        });
         return;
       }
       setOutcome(result);
@@ -217,13 +243,22 @@ export function usePropertiesIntercompanyPOImportState() {
       setDestinations({});
       setStockReview(null);
       await Promise.all([
-        queryClient.invalidateQueries({ queryKey: companyQueryKey(`${API}/setup`, companyId) }),
+        queryClient.invalidateQueries({
+          queryKey: companyQueryKey(`${API}/setup`, companyId),
+        }),
         queryClient.invalidateQueries({ queryKey: ["/api/containers"] }),
-        queryClient.invalidateQueries({ queryKey: companyQueryKey(`${API}/trades`, companyId) }),
+        queryClient.invalidateQueries({
+          queryKey: companyQueryKey(`${API}/trades`, companyId),
+        }),
       ]);
       toast({ title: copy.imported, description: copy.completeMessage });
     },
-    onError: (error: Error) => toast({ title: copy.failure, description: error.message, variant: "destructive" }),
+    onError: (error: Error) =>
+      toast({
+        title: copy.failure,
+        description: error.message,
+        variant: "destructive",
+      }),
   });
 
   const changeFile = (next: File | null) => {

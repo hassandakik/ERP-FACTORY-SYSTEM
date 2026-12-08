@@ -14,6 +14,7 @@ import {
 import { companyScopedSuppliers } from "@shared/schema/supplierCompanyScope";
 import { type DbTransaction } from "../../db";
 import { planDestinationStockMapping } from "./destinationStockMapping";
+import { kinshasaEurogulfStockGroupId } from "./kinshasaEurogulfCatalog";
 import { logAudit } from "../../routes/_helpers";
 import {
   assert,
@@ -188,7 +189,10 @@ export async function resolveIntercompanyImportLines(tx: DbTransaction, ctx: Int
     tx.select().from(stockItems).where(inArray(stockItems.companyId, scopeIds)),
     tx.select().from(stockItemCodeAliases).where(inArray(stockItemCodeAliases.companyId, scopeIds)),
     tx
-      .select({ companyId: purchaseOrders.companyId, poNumber: purchaseOrders.poNumber })
+      .select({
+        companyId: purchaseOrders.companyId,
+        poNumber: purchaseOrders.poNumber,
+      })
       .from(purchaseOrders)
       .where(inArray(purchaseOrders.companyId, scopeIds)),
   ]);
@@ -196,11 +200,13 @@ export async function resolveIntercompanyImportLines(tx: DbTransaction, ctx: Int
   // then check destination code/aliases/name and UOM. A missing destination
   // item is safe to create only when every batch row has passed this
   // read-only plan. Conflicting or ambiguous identities reject the batch.
-  const plannedStock = planDestinationStockMapping({
+  const verifiedGroupId = await kinshasaEurogulfStockGroupId(tx, sourceCompanyId, destinations, external);
+  const stockInput = {
     sourceCompanyId,
     items: stock,
     aliases,
     allowedDestinationIds: destinations,
+    kinshasaEurogulfStockGroupId: verifiedGroupId,
     lines: plans.flatMap((plan) => {
       const policy = policies.find((p) => p.id === plan.relationshipId)!;
       return plan.lines.map((line) => ({
@@ -211,7 +217,58 @@ export async function resolveIntercompanyImportLines(tx: DbTransaction, ctx: Int
         itemName: line.itemName,
       }));
     }),
-  });
+  };
+  const previewStock = planDestinationStockMapping(stockInput);
+  for (const seed of previewStock.sourceCreations) {
+    const [item] = await tx
+      .insert(stockItems)
+      .values({
+        companyId: sourceCompanyId,
+        code: seed.code,
+        name: seed.name,
+        uom: seed.uom,
+        active: true,
+        openingQty: "0",
+        openingRate: "0",
+        openingValue: "0",
+        sellingPrice: "0",
+      })
+      .returning();
+    assert(item && item.companyId === sourceCompanyId, "Properties stock item creation failed");
+    stock.push(item);
+    for (const aliasCode of seed.aliases) {
+      const [alias] = await tx
+        .insert(stockItemCodeAliases)
+        .values({
+          companyId: sourceCompanyId,
+          stockItemId: item.id,
+          aliasCode,
+        })
+        .returning();
+      assert(alias, "Properties stock alias creation failed");
+      aliases.push(alias);
+    }
+    await logAudit(
+      {
+        userId,
+        username,
+        companyId: sourceCompanyId,
+        action: "create",
+        tableName: "stock_items",
+        recordId: item.id,
+        recordIdentifier: item.code,
+        changes: {
+          code: { old: null, new: item.code },
+          openingQty: { old: null, new: "0" },
+          openingValue: { old: null, new: "0" },
+          verifiedKinshasaItemId: { old: null, new: seed.destinationItemId },
+        },
+      },
+      tx
+    );
+  }
+  const plannedStock = previewStock.sourceCreations.length ? planDestinationStockMapping(stockInput) : previewStock;
+  assert(!plannedStock.sourceCreations.length, "Properties stock identity was not materialized");
 
   // The source-level advisory lock already serializes intercompany imports.
   // All newly-created items, the paired POs, GIT journals and audit records

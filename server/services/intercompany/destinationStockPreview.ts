@@ -1,6 +1,8 @@
 /** Read-only Phase 4 stock verification before committing a linked PO. */
-import { inArray } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import { stockItemCodeAliases, stockItems } from "@shared/schema";
+import { companyScopedSuppliers } from "@shared/schema/supplierCompanyScope";
+import { kinshasaEurogulfStockGroupId } from "./kinshasaEurogulfCatalog";
 import { db } from "../../db";
 import { eligibleDestinations, withinTrustedPair } from "./containerTradingImport";
 import { type WorkbookPreview, TradingImportError } from "./containerTradingWorkbook";
@@ -15,10 +17,11 @@ export async function previewDestinationStock(args: {
   sourceCompanyId: number;
   userId: string;
   role: string;
+  externalSupplierId?: number;
   preview: WorkbookPreview;
   selections: StockPreviewSelection[];
 }) {
-  const { sourceCompanyId, userId, role, preview, selections } = args;
+  const { sourceCompanyId, userId, role, preview, selections, externalSupplierId } = args;
   const allowed = await eligibleDestinations(sourceCompanyId, userId, role);
   const allowedIds = new Set(allowed.map((destination) => destination.id));
   if (selections.length !== preview.containers.length) {
@@ -60,11 +63,30 @@ export async function previewDestinationStock(args: {
       db.select().from(stockItems).where(inArray(stockItems.companyId, companyIds)),
       db.select().from(stockItemCodeAliases).where(inArray(stockItemCodeAliases.companyId, companyIds)),
     ]);
+    const [supplier] =
+      externalSupplierId === undefined
+        ? []
+        : await db
+            .select()
+            .from(companyScopedSuppliers)
+            .where(
+              and(
+                eq(companyScopedSuppliers.id, externalSupplierId),
+                eq(companyScopedSuppliers.companyId, sourceCompanyId),
+                eq(companyScopedSuppliers.active, true),
+                isNull(companyScopedSuppliers.deletedAt)
+              )
+            );
+    if (externalSupplierId !== undefined && !supplier) {
+      throw new TradingImportError(400, "Select an active supplier in Properties");
+    }
+    const verifiedGroupId = await kinshasaEurogulfStockGroupId(db, sourceCompanyId, destinations, supplier);
     const plan = planDestinationStockMapping({
       sourceCompanyId,
       items,
       aliases,
       allowedDestinationIds: destinations,
+      kinshasaEurogulfStockGroupId: verifiedGroupId,
       lines,
     });
     return {
@@ -72,6 +94,7 @@ export async function previewDestinationStock(args: {
       sourceCompanyId,
       verifiedRows: plan.assignments.length,
       createdItemCount: plan.creations.length,
+      createdPropertiesItemCount: plan.sourceCreations.length,
       reusedLineCount: plan.reusedCount,
       rows: plan.assignments.map((assignment) => ({
         containerNumber: assignment.containerNumber,
@@ -80,7 +103,7 @@ export async function previewDestinationStock(args: {
         code: assignment.code,
         name: assignment.name,
         uom: assignment.uom,
-        sourceStockItemId: assignment.sourceItemId,
+        sourceStockItemId: assignment.sourceItemId > 0 ? assignment.sourceItemId : null,
         destinationStockItemId: assignment.destinationItemId,
         action: assignment.creationKey ? ("create" as const) : ("reuse" as const),
       })),
