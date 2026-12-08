@@ -5,6 +5,8 @@ import {assertTransactionCompanyScope} from "../security/transactionCompanyScope
 import {postErpVoucherTx,type ErpVoucherLine} from "../accounting/erpVoucherPosting";
 import {MoneyDecimal,sumMoney} from "../../lib/money";
 import {cents,fullPoCost,signedPair,requireCostEqual} from "./tradeRevisionMath";
+import {prepareFreightReallocationTx,type HistoricalFreightPayerChange} from "./historicalFreightReallocation";
+import {normalizeFreightCreditor} from "@shared/historicalFreightReallocation";
 import {readHistoricalFreightContext} from "./historicalFreightAccount";
 import type {TradeData,EditIdentity} from "./tradeSyncLoadTradeTx";
 
@@ -43,22 +45,33 @@ export function planHistoricalCostSplit(input:{before:HistoricalChargeAmounts;af
     changed:historicalChargeFields.filter(field=>before[field]!==after[field])};
 }
 
-export async function prepareHistoricalCostAdjustment(tx:DbTransaction,data:TradeData,goodsAfter:string,requested:HistoricalChargeAmounts){
+export async function prepareHistoricalCostAdjustment(tx:DbTransaction,data:TradeData,goodsAfter:string,requested:HistoricalChargeAmounts|undefined,postingDate:string,payerChange?:HistoricalFreightPayerChange){
   if(data.originKind!=="historical-po"||data.source.length!==1||!data.historicalReceiptBasis)throw new Error("Historical single-PO cost evidence required");
   const source=data.source[0].po,destination=data.destination.po;
   if(source.freightPaidBy!=="supplier"||destination.freightPaidBy!=="supplier"||source.freightOwnAccountId||source.freightParentAccountId||destination.freightOwnAccountId||destination.freightParentAccountId)throw new Error("Linked resale payer fields do not match immutable conversion");
   const before=storedCharges(source),other=storedCharges(destination);
   if(historicalChargeFields.some(field=>before[field]!==other[field]))throw new Error("Linked source and destination charge fields disagree");
   const freight=await readHistoricalFreightContext(tx,{tradeId:data.trade.id,containerId:data.physical.id,propertiesId:data.trade.sourceCompanyId});
-  const plan=planHistoricalCostSplit({before,after:requested,goodsBefore:source.itemsTotal??"0",goodsAfter,parentFreight:freight.payer==="parent"});
+  const plan=planHistoricalCostSplit({before,after:requested??before,goodsBefore:source.itemsTotal??"0",goodsAfter,parentFreight:freight.payer==="parent"});
   requireCostEqual("Revised full PO cost",cents(plan.landed),fullPoCost(source).plus(plan.totalDelta));
+  if(payerChange||freight.effectiveCorrection){
+    if(!freight.freightEditable)throw new Error("Complete original freight account migration before reclassifying its creditor");
+    const prior=normalizeFreightCreditor({payer:freight.payer,accountId:freight.successorAccountId});
+    const split=await prepareFreightReallocationTx(tx,data,prior,payerChange,before.freight,plan.after.freight,plan.totalDelta,postingDate);
+    const revised={...plan,supplierDelta:split.supplierDelta,freightDelta:split.freightDelta};
+    const evidence={version:3 as const,before:revised.before,after:revised.after,goodsDelta:revised.goodsDelta,chargeDelta:revised.chargeDelta,
+      totalDelta:revised.totalDelta,supplierDelta:revised.supplierDelta,freightDelta:revised.freightDelta,
+      originalFreightAccountId:freight.originalAccountId,originalSuccessorAccountId:freight.originalSuccessorAccountId,freightHandoverEventId:freight.handoverEventId,
+      payerBefore:split.before,payerAfter:split.after,freightLegs:split.freightLegs,confirmedUnpaidFreight:split.changed&&payerChange?.confirmedUnpaidFreight===true};
+    return {plan:revised,freight,evidence,payerChanged:split.changed};
+  }
   if(!cents(plan.freightDelta).isZero()&&(!freight.freightEditable||!freight.successorAccountId||!freight.handoverEventId))
     throw new Error("Migrate original parent freight account #"+freight.originalAccountId+" to Properties using the historical freight handover in Account Migration before changing freight.");
   const evidence={version:2 as const,before:plan.before,after:plan.after,goodsDelta:plan.goodsDelta,chargeDelta:plan.chargeDelta,
     totalDelta:plan.totalDelta,supplierDelta:plan.supplierDelta,freightDelta:plan.freightDelta,
     originalFreightAccountId:freight.originalAccountId,freightAccountId:cents(plan.freightDelta).isZero()?null:freight.successorAccountId,
     freightHandoverEventId:cents(plan.freightDelta).isZero()?null:freight.handoverEventId};
-  return {plan,freight,evidence};
+  return {plan,freight,evidence,payerChanged:false};
 }
 
 type Prepared=Awaited<ReturnType<typeof prepareHistoricalCostAdjustment>>;
@@ -79,13 +92,16 @@ export async function applyHistoricalCostAdjustmentTx(tx:DbTransaction,data:Trad
   const post=async(companyId:number,key:string,lines:ErpVoucherLine[])=>{
     if(!lines.length)return;
     const v=await postErpVoucherTx(tx,{companyId,voucherType:"Journal",voucherDate:input.postingDate,currency:"USD",sourceModule:"INTERCOMPANY_CONTAINER",
-      description:"Linked PO adjustment "+data.physical.containerNumber+" — "+key,source:{type:"ic-historical-cost-v2-"+key,id:input.revisionId},
+      description:"Linked PO adjustment "+data.physical.containerNumber+" — "+key,source:{type:"ic-historical-cost-v"+prepared.evidence.version+"-"+key,id:input.revisionId},
       actor:{userId:input.actor.actorUserId,reason:input.reason},lines});
     if(v.replayed)throw new Error("Historical revision posting already exists without its completed revision");
     vouchers.push(v.voucher.id);
   };
   if(!supplierDelta.isZero())await post(sourceId,"supplier",signedPair({ledgerAccountId:purchase},{supplierId:source.supplierId},supplierDelta,"External supplier cost adjustment"));
-  if(!freightDelta.isZero()){
+  if(prepared.evidence.version===3){
+    for(const leg of prepared.evidence.freightLegs)
+      await post(sourceId,"freight-"+leg.accountId,signedPair({ledgerAccountId:purchase},{ledgerAccountId:leg.accountId},cents(leg.amount),"Reviewed Properties freight creditor adjustment"));
+  }else if(!freightDelta.isZero()){
     if(!freight.successorAccountId||!freight.handoverEventId)throw new Error("Verified migrated freight creditor required");
     const verified=await tx.execute<{ok:boolean}>(sql`SELECT public.properties_freight_handover_ok(${freight.handoverEventId},${data.trade.id},${freight.successorAccountId}) AS ok`);
     if(verified.rows[0]?.ok!==true)throw new Error("Freight creditor mapping changed");
