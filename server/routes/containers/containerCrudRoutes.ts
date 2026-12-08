@@ -17,7 +17,7 @@ import {
   intercompanyTrades,
   intercompanyDestinationReceipts,
 } from "@shared/schema";
-import { eq, and, sql } from "drizzle-orm";
+import { eq, and, or, sql } from "drizzle-orm";
 import { hasIntercompanyTradesTable } from "../../lib/intercompanyTradeAvailability";
 import { containerDetailVisibilityCondition } from "../../lib/containerDetailVisibilityCondition";
 import { registerContainerListCreateRoutes } from "./registerContainerListCreateRoutes";
@@ -43,6 +43,18 @@ export function registerContainerCrudRoutes(app: Express) {
         return res.status(400).json({ message: "No company selected" });
       }
       const companyId = req.session.currentCompanyId;
+      const hasTradeTable=await hasIntercompanyTradesTable();
+      const receiptSchema=hasTradeTable?await db.execute<{present:boolean}>(sql`SELECT to_regclass('public.intercompany_destination_receipts') IS NOT NULL AS present`):null;
+      const hasReceipts=receiptSchema?.rows[0]?.present===true;
+      const visibility=hasTradeTable?or(eq(containers.companyId,companyId),sql`EXISTS (
+        SELECT 1 FROM intercompany_trades t WHERE t.physical_container_id=${containers.id}
+          AND t.source_company_id=${containers.companyId} AND t.destination_company_id=${companyId}
+          AND t.destination_po_id=${purchaseOrders.id} AND t.state='active')`):eq(containers.companyId,companyId);
+      const unreceived=hasReceipts?sql`NOT EXISTS (
+        SELECT 1 FROM intercompany_trades t JOIN intercompany_destination_receipts r
+          ON r.trade_id=t.id AND r.destination_company_id=t.destination_company_id
+        WHERE t.physical_container_id=${containers.id} AND t.source_company_id=${containers.companyId}
+          AND (t.source_company_id=${companyId} OR t.destination_company_id=${companyId}) AND t.state='active')`:undefined;
 
       const rows = await db
         .select({
@@ -55,7 +67,7 @@ export function registerContainerCrudRoutes(app: Express) {
           totalCost: poLineItems.lineTotal,
           rate: poLineItems.rate,
           containerNumber: containers.containerNumber,
-          supplierId: containers.supplierId,
+          supplierId: purchaseOrders.supplierId,
           supplierName: sql<string>`COALESCE(${suppliers.legalName}, 'Unknown')`,
           importDate: containers.importDate,
           gradeId: stockItems.gradeId,
@@ -66,11 +78,11 @@ export function registerContainerCrudRoutes(app: Express) {
         .from(containers)
         .innerJoin(purchaseOrders, eq(purchaseOrders.containerId, containers.id))
         .innerJoin(poLineItems, eq(poLineItems.poId, purchaseOrders.id))
-        .leftJoin(stockItems, eq(stockItems.id, poLineItems.stockItemId))
+        .leftJoin(stockItems, and(eq(stockItems.id, poLineItems.stockItemId),eq(stockItems.companyId,companyId)))
         .leftJoin(stockGrades, eq(stockGrades.id, stockItems.gradeId))
         .leftJoin(stockCategories, eq(stockCategories.id, stockItems.categoryId))
-        .leftJoin(suppliers, eq(suppliers.id, containers.supplierId))
-        .where(and(eq(containers.companyId, companyId), eq(containers.status, "OTW")));
+        .leftJoin(suppliers, and(eq(suppliers.id,purchaseOrders.supplierId),eq(suppliers.companyId,companyId)))
+        .where(and(visibility,eq(purchaseOrders.companyId,companyId),eq(containers.status,"OTW"),unreceived));
 
       res.json(rows);
     } catch (error: unknown) {
