@@ -5,7 +5,6 @@ import { apiRequest } from "@/lib/queryClient";
 import type { TestOtwReview, TestParentReview } from "./PropertiesTestCutoverPanel";
 
 const prefix = "/api/intercompany-container-trading";
-const phrase = "TRANSFER APPROVED OTW IN PRODUCTION";
 
 type Receipt = {
   id: number;
@@ -13,7 +12,6 @@ type Receipt = {
 };
 type Status = {
   enabled: boolean;
-  approvalId: string | null;
   result: Receipt | null;
   expected: { containers: number; landed: string; suppliers: number; excluded: number; protectedPoReferences: number };
 };
@@ -33,7 +31,6 @@ export function PropertiesProductionCutoverPanel({
   ready: boolean;
   provisioningEvidence: string;
 }) {
-  const [confirmation, setConfirmation] = useState("");
   const [attempted, setAttempted] = useState(false);
   const statusUrl =
     prefix + "/production-cutover-status?erpCompanyId=" + erpCompanyId + "&asOf=" + encodeURIComponent(asOf);
@@ -99,18 +96,18 @@ export function PropertiesProductionCutoverPanel({
       !approval?.enabled ||
       result ||
       !reviewedBody ||
-      !scopeMatches ||
-      confirmation !== phrase
+      !scopeMatches
     )
       return;
-    commit.mutate({ ...reviewedBody, confirmation, approvalId: approval.approvalId });
+    commit.mutate(reviewedBody);
   };
   return (
     <section className="space-y-3 rounded-md border p-4" data-testid="properties-production-cutover">
       <h3 className="font-semibold">3B. Production OTW transfer</h3>
       <p className="text-sm">
-        Separate from the isolated test transfer. Production stays locked until an independently verified backup and
-        fresh accounting approval for the exact reviewed scope are on file.
+        Transfer the reviewed OTW containers directly on the existing production database.
+        Developer access and the complete current review are required. This is a permanent transfer;
+        accounting and historical-record checks run in one transaction.
       </p>
       <Button
         type="button"
@@ -150,27 +147,17 @@ export function PropertiesProductionCutoverPanel({
       ) : approval?.enabled ? (
         <>
           {!ready && <p className="text-sm">Complete the current full-group review before proceeding.</p>}
-          <label className="block text-sm">
-            Type {phrase}
-            <input
-              className="block w-full rounded border bg-background p-2"
-              value={confirmation}
-              onChange={(event) => setConfirmation(event.target.value)}
-              disabled={attempted}
-              autoComplete="off"
-            />
-          </label>
           <Button
             type="button"
             variant="destructive"
-            disabled={!reviewedBody || !scopeMatches || confirmation !== phrase || attempted || status.isFetching || commit.isPending}
+            disabled={!reviewedBody || !scopeMatches || attempted || status.isFetching || commit.isPending}
             onClick={start}
           >
-            Commit approved production OTW transfer
+            Transfer all 122 OTW containers
           </Button>
         </>
       ) : (
-        <p className="text-sm">No production approval is active. This is the live transfer option; the test transfer cannot unlock it.</p>
+        <p className="text-sm">Production transfer is not available on this database. Use the configured production service, not the isolated test service.</p>
       )}
       {commit.error && (
         <p role="alert">

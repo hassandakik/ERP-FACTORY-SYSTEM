@@ -2,7 +2,7 @@ import { sql } from "drizzle-orm";
 import type { DbTransaction } from "../../db";
 import type { CutoverActor } from "./applySupplierTransferRehearsalTx";
 import { TradingImportError } from "./containerTradingWorkbook";
-import { productionOtwApproval } from "./propertiesProductionCutoverApproval";
+import { productionOtwDatabase, type ProductionDatabaseIdentity } from "./propertiesProductionCutoverApproval";
 
 export const TEST_CUTOVER_CONFIRMATION = "TRANSFER OTW ON TEST DATABASE";
 export const TEST_CUTOVER_ENABLE = "COMMIT_ISOLATED_TEST_ONLY";
@@ -59,23 +59,18 @@ export async function withAuthorizedTestCutoverWriter<T>(
 }
 
 export async function withAuthorizedProductionCutoverWriter<T>(
-  tx: DbTransaction, actor: CutoverActor, approvalId: string, work: (username: string) => Promise<T>
+  tx: DbTransaction, actor: CutoverActor,
+  work: (username: string, database: NonNullable<ReturnType<typeof productionOtwDatabase>>) => Promise<T>
 ): Promise<T> {
-  const approval = productionOtwApproval();
-  if (!approval || approval.approvalId !== approvalId || approval.operatorUserId !== actor.userId ||
-      actor.role !== "Developer" || productionWriters.has(tx) || testWriters.has(tx)) {
-    throw new TradingImportError(403, "Fresh server-verified production authority is required");
-  }
-  const identity = await tx.execute<{ db: string; cluster: string; primary: boolean; rlsRole: boolean }>(sql`
+  if (actor.role !== "Developer" || productionWriters.has(tx) || testWriters.has(tx))
+    throw new TradingImportError(403, "Developer production authority is required");
+  const identity = await tx.execute<ProductionDatabaseIdentity>(sql`
     SELECT current_database() AS db, system_identifier::text AS cluster,
       NOT pg_is_in_recovery() AS "primary", NOT (rolsuper OR rolbypassrls) AS "rlsRole"
     FROM pg_control_system(), pg_roles WHERE rolname=current_user`);
-  const actual = identity.rows[0];
-  if (!actual || actual.db !== approval.database || actual.cluster !== approval.systemIdentifier ||
-      !actual.primary || !actual.rlsRole) {
-    throw new TradingImportError(403, "Production transfer database did not match verified approval");
-  }
-  return withVerifiedCutoverActor(tx, actor, productionWriters, work);
+  const database = productionOtwDatabase(identity.rows[0]);
+  if (!database) throw new TradingImportError(403, "Production transfer requires the configured primary production database");
+  return withVerifiedCutoverActor(tx, actor, productionWriters, (username) => work(username, database));
 }
 
 async function withVerifiedCutoverActor<T>(

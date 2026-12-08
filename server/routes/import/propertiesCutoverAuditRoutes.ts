@@ -1,5 +1,4 @@
 import { commitPropertiesProductionOtwCutover, readPropertiesProductionCutoverStatus, productionOtwRequestDigest, productionOtwScopeDigest } from "../../services/intercompany/propertiesProductionCutoverExecution";
-import { PRODUCTION_OTW_CONFIRMATION } from "../../services/intercompany/propertiesProductionCutoverApproval";
 import { once } from "node:events";
 import type { Express, Request, Response } from "express";
 import { z } from "zod";
@@ -104,14 +103,10 @@ const testCommitInput = {
 const productionCommitInput = {
   query: emptyQuery,
   body: testCommitInput.body.options[1]
-    .omit({ confirmation: true, backupReference: true, expectedContainerCount: true, expectedLandedTotal: true })
-    .extend({ approvalId: z.string().uuid(), confirmation: z.literal(PRODUCTION_OTW_CONFIRMATION) }).strict(),
+    .omit({ confirmation: true, backupReference: true, expectedContainerCount: true, expectedLandedTotal: true }).strict(),
 } satisfies RequestSchemas;
 
-const productionDigestInput = {
-  query: emptyQuery,
-  body: productionCommitInput.body.omit({ approvalId: true, confirmation: true }).strict(),
-} satisfies RequestSchemas;
+const productionDigestInput = productionCommitInput;
 
 function actor(req: Request) {
   const propertiesCompanyId = Number(req.session.currentCompanyId);
@@ -257,8 +252,8 @@ export function registerPropertiesCutoverAuditRoutes(app: Express) {
       const body = productionDigestInput.body.parse(req.body);
       const context = actor(req);
       const reviewed = {...context, ...body};
-      // Read-only normalization for the offline independent signer. This is
-      // not proof of backup, approval, or freshness; the write recomputes it.
+      // Optional read-only export of the review. The commit independently
+      // rebuilds and validates the reviewed plans in its own transaction.
       res.set("Cache-Control","no-store");
       return res.json({ ...context, asOf: body.asOf, reviewedBody: body,
         requestDigest: productionOtwRequestDigest(reviewed), scopeDigest: productionOtwScopeDigest(reviewed),

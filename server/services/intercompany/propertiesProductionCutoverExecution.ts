@@ -12,15 +12,13 @@ import {
 } from "./propertiesParentCutoverRehearsal";
 import { withAuthorizedProductionCutoverWriter } from "./propertiesTestCutoverAuthority";
 import { captureProductionGroupPositionTx } from "./propertiesCutoverPinnedReports";
-import { PRODUCTION_OTW_CONFIRMATION, productionOtwApproval } from "./propertiesProductionCutoverApproval";
+import { productionOtwDatabase, productionOtwTarget, type ProductionDatabaseIdentity } from "./propertiesProductionCutoverApproval";
 import { TradingImportError } from "./containerTradingWorkbook";
 
 export type ProductionOtwInput = Omit<
   ProvisionedCutoverInput,
   "username" | "expectedContainerCount" | "expectedLandedTotal"
 > & {
-  confirmation: typeof PRODUCTION_OTW_CONFIRMATION;
-  approvalId: string;
   expectedOriginalOtwDigest: string;
 };
 const eventKey = (erpId: number) => "properties-production-otw-cutover:v1:" + erpId;
@@ -53,7 +51,7 @@ async function recorded(executor: typeof db | DbTransaction, input: AuditInput) 
   return event ?? null;
 }
 
-export function productionOtwRequestDigest(input: Omit<ProductionOtwInput, "confirmation" | "approvalId">) {
+export function productionOtwRequestDigest(input: ProductionOtwInput) {
   return auditDigest({
     version: "properties-production-otw-v1",
     operatorUserId: input.userId,
@@ -100,58 +98,41 @@ function publicReceipt(event: NonNullable<Awaited<ReturnType<typeof recorded>>>)
 export async function readPropertiesProductionCutoverStatus(input: AuditInput) {
   return withPropertiesCutoverAuditScope(input, async () => {
     const candidate = await recorded(db, input);
+    const target = productionOtwTarget();
     let result = null;
-    if (candidate) {
-      const origin = candidate.payload as { systemIdentifier?: unknown; database?: unknown };
-      const actual = await db.execute<{ cluster: string; db: string }>(sql`
-        SELECT system_identifier::text AS cluster, current_database() AS db FROM pg_control_system()`);
+    let enabled = false;
+    if (candidate || target) {
+      const actual = await db.execute<ProductionDatabaseIdentity>(sql`
+        SELECT current_database() AS db, system_identifier::text AS cluster,
+          NOT pg_is_in_recovery() AS "primary", NOT (rolsuper OR rolbypassrls) AS "rlsRole"
+        FROM pg_control_system(), pg_roles WHERE rolname=current_user`);
       const identity = actual.rows[0];
-      if (identity?.cluster === origin.systemIdentifier && identity?.db === origin.database) result = candidate;
+      if (candidate) {
+        const origin = candidate.payload as { systemIdentifier?: unknown; database?: unknown };
+        if (identity?.cluster === origin.systemIdentifier && identity?.db === origin.database) result = candidate;
+      } else enabled = !!productionOtwDatabase(identity);
     }
-    const approval = productionOtwApproval();
-    const enabled =
-      !result &&
-      !!approval &&
-      approval.operatorUserId === input.userId &&
-      approval.erpCompanyId === input.erpCompanyId &&
-      approval.propertiesCompanyId === input.propertiesCompanyId;
     return {
       enabled,
       result: result ? publicReceipt(result) : null,
-      approvalId: enabled ? approval.approvalId : null,
       expected,
     };
   });
 }
 
 export async function commitPropertiesProductionOtwCutover(input: ProductionOtwInput) {
-  const approval = productionOtwApproval();
-  if (
-    !approval ||
-    input.role !== "Developer" ||
-    pinnedDbClient() ||
-    approval.approvalId !== input.approvalId ||
-    approval.operatorUserId !== input.userId ||
-    approval.erpCompanyId !== input.erpCompanyId ||
-    approval.propertiesCompanyId !== input.propertiesCompanyId ||
-    input.confirmation !== PRODUCTION_OTW_CONFIRMATION
-  ) {
-    throw new TradingImportError(
-      403,
-      "Production transfer is locked pending verified backup, fresh accounting approval and release authorization"
-    );
+  if (!productionOtwTarget() || input.role !== "Developer" || pinnedDbClient()) {
+    throw new TradingImportError(403, "Production transfer requires Developer access on the production service");
   }
   const requestDigest = productionOtwRequestDigest(input);
   const scopeDigest = productionOtwScopeDigest(input);
   if (
-    requestDigest !== approval.requestDigest ||
-    scopeDigest !== approval.scopeDigest ||
     input.otw.fullGroup !== true ||
     input.otw.containerIds.length !== expected.containers ||
     new Set(input.otw.containerIds).size !== expected.containers ||
     input.otw.retainedPartnerSuppliers?.length !== expected.excluded
   ) {
-    throw new TradingImportError(409, "The reviewed production approval or exact OTW scope changed");
+    throw new TradingImportError(409, "The exact reviewed OTW scope changed");
   }
   return withPropertiesCutoverAuditScope(input, async (ids) => {
     const client = await pool.connect();
@@ -175,8 +156,7 @@ export async function commitPropertiesProductionOtwCutover(input: ProductionOtwI
           return withAuthorizedProductionCutoverWriter(
             tx,
             { ...input, username: "" },
-            approval.approvalId,
-            async (username) => {
+            async (username, database) => {
               const before = await captureProductionGroupPositionTx(tx, input.propertiesCompanyId, ids, input.asOf);
               if (!before.companyCount || !Number.isFinite(before.totals.netPosition))
                 throw new Error("Missing canonical group position");
@@ -218,17 +198,17 @@ export async function commitPropertiesProductionOtwCutover(input: ProductionOtwI
                 throw new Error("Canonical group net position changed; production OTW cutover rolled back");
               await assertTransactionCompanyScope(tx, input.propertiesCompanyId);
               const payload = {
-                version: approval.version,
-                approvalId: approval.approvalId,
+                version: "properties-production-otw-v1",
+                authorizationMode: "authenticated-developer-direct",
                 requestDigest,
                 scopeDigest,
                 committed: true,
-                releaseCommit: approval.releaseCommit,
-                database: approval.database,
-                systemIdentifier: approval.systemIdentifier,
+                releaseCommit: database.releaseCommit,
+                database: database.database,
+                systemIdentifier: database.systemIdentifier,
                 asOf: input.asOf,
-                backup: approval.backup,
-                accounting: approval.accounting,
+                backup: null,
+                accounting: { method: "transaction-revalidation", actorUserId: input.userId },
                 actorUserId: input.userId,
                 baselineDigest: execution.originalBaselineDigest,
                 parentPlanDigest: cutover.planDigest,
@@ -265,8 +245,6 @@ export async function commitPropertiesProductionOtwCutover(input: ProductionOtwI
       checkpointCutoverAudit();
       // Never retry automatically. On a lost COMMIT response only the durable
       // status endpoint can establish whether the commit succeeded.
-      if (productionOtwApproval()?.approvalId !== approval.approvalId)
-        throw new TradingImportError(409, "Production approval expired before commit");
       const completion = await client.query("COMMIT");
       if (completion.command !== "COMMIT")
         throw new Error("Production commit could not be confirmed; check permanent status");
