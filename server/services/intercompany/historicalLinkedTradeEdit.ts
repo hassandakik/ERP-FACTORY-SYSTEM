@@ -1,3 +1,6 @@
+import { db } from "../../db";
+import { withCommittedHistoricalLifecycleTx,hasCommittedHistoricalLifecycleAuthority } from "./committedHistoricalLifecycleAuthority";
+import { assertTradeAccess,withTradeScope } from "./tradeSync";
 import { and,eq,gte,lte,sql } from "drizzle-orm";
 import { fiscalPeriodClosures,intercompanyTradeRevisions,poLineItems,propertiesSupplierAliases } from "@shared/schema";
 import type { DbTransaction } from "../../db";
@@ -18,7 +21,8 @@ export type HistoricalLineAdjustmentInput=LinkedTradeEditInput&{
 /** Only a new documented supplier goods adjustment. No old invoice rewrite,
  * cash transfer, freight correction or inventory/COGS modification. */
 export async function rehearseHistoricalLinkedTradeEditTx(tx:DbTransaction,input:HistoricalLineAdjustmentInput,identity:EditIdentity,trade:TradeData["trade"]){
-  if(process.env.NODE_ENV!=="test"||identity.actorRole!=="Developer")throw new Error("Historical PO editing is disposable Developer rehearsal only");
+  if(!((process.env.NODE_ENV==="test"&&identity.actorRole==="Developer")||hasCommittedHistoricalLifecycleAuthority(tx,trade.id,"goods-adjustment")))
+    throw new Error("Historical PO editing requires disposable rehearsal or a committed demo trade");
   validateRequestKey(input.requestKey);
   if(input.tradeId!==trade.id||![trade.sourceCompanyId,trade.destinationCompanyId].includes(identity.initiatingCompanyId)||
      !validCutoverDate(input.postingDate)||!Number.isSafeInteger(input.expectedVersion)||input.expectedVersion<1||
@@ -90,4 +94,13 @@ export async function rehearseHistoricalLinkedTradeEditTx(tx:DbTransaction,input
   const fresh=await loadTradeTx(tx,data.trade.id,false);
   await assertHistoricalReceiptAccountingTx(tx,fresh,input.postingDate);
   return {tradeId:input.tradeId,revisionId:revision.id,version,landedCost:result.amountAfter,replayed:false};
+}
+
+/** HTTP entry: exact trade authorization and a transaction-bound demo grant.
+ * The original purchase and adjustment chain is checked again inside the lock. */
+export async function editCommittedHistoricalLinkedTrade(input:HistoricalLineAdjustmentInput,identity:EditIdentity){
+  const trade=await assertTradeAccess(input.tradeId,identity);
+  return withTradeScope(identity,[trade.sourceCompanyId,trade.destinationCompanyId],()=>
+    db.transaction(tx=>withCommittedHistoricalLifecycleTx(tx,trade,identity,"goods-adjustment",()=>
+      rehearseHistoricalLinkedTradeEditTx(tx,input,identity,trade))));
 }
