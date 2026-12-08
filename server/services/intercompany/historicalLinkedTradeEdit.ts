@@ -68,8 +68,10 @@ export async function rehearseHistoricalLinkedTradeEditTx(tx:DbTransaction,input
     if(!a||!b||!new MoneyDecimal(a.quantity).eq(b.quantity)||!cents(a.rate).eq(cents(b.rate))||
        !cents(a.lineTotal).eq(cents(b.lineTotal))||a.itemName!==b.itemName||edit.itemName!==a.itemName)
       rejectEdit("Historical source/destination identities or descriptions do not match");
-    const total=lineTotal(edit.quantity,edit.rate);
-    if(!new MoneyDecimal(a.quantity).eq(edit.quantity)||!cents(a.rate).eq(cents(edit.rate)))changed=true;
+    const changedLine=!new MoneyDecimal(a.quantity).eq(edit.quantity)||!cents(a.rate).eq(cents(edit.rate));
+    const calculated=lineTotal(edit.quantity,edit.rate);
+    const total=changedLine?calculated:cents(a.lineTotal);
+    if(changedLine)changed=true;
     return {sourceId:a.id,destId:b.id,quantity:edit.quantity,rate:cents(edit.rate).toFixed(2),lineTotal:total.toFixed(2),itemName:a.itemName};
   }).sort((a,b)=>a.destId-b.destId);
   if(!changed)rejectEdit("No historical quantity or price changed");
