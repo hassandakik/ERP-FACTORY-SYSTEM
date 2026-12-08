@@ -51,10 +51,10 @@ export function reviewedTestLandedTotal(costs: readonly string[]): string {
 
 export function PropertiesTestCutoverPanel(props: {
   erpCompanyId: number; asOf: string; baselineDigest?: string;
-  otw: TestOtwReview | null; parent: TestParentReview | null; phase2Frozen: boolean; mappingVerified: boolean;
+  otw: TestOtwReview | null; parent: TestParentReview | null; phase2Frozen: boolean; mappingVerified: boolean; compactMode?:boolean;
 }) {
   const [backupReference,setBackupReference] = useState("");
-  const [provisioningEvidence,setProvisioningEvidence] = useState("");
+  const [provisioningEvidence,setProvisioningEvidence] = useState(props.compactMode?"Approve the displayed dedicated zero-opening Properties trading and parent-credit account setup. Existing account balances and history remain unchanged.":"");
   const [confirmation,setConfirmation] = useState("");
   const [reviewedKey,setReviewedKey] = useState("");
   const [needsStatusCheck,setNeedsStatusCheck] = useState(false);
@@ -118,7 +118,7 @@ export function PropertiesTestCutoverPanel(props: {
     if(refreshed.isSuccess) setNeedsStatusCheck(false);
   };
   return <section className="space-y-3 rounded-md border p-4" data-testid="properties-test-cutover">
-    <h3 className="font-semibold">Phase 6 — Permanent isolated test transfer</h3>
+    <h3 className="font-semibold">{props.compactMode?"3. Permanent isolated test transfer":"Phase 6 — Permanent isolated test transfer"}</h3>
     <p className="text-sm">Only genuinely unreceived OTW containers move. Supplier balances, dedicated trading accounts and parent settings are transferred in the same transaction. Received, sold, deleted, already-linked and separate supplier-partner history stays untouched.</p>
     {status.isPending&&<p className="text-sm">Checking test database authorization…</p>}
     {status.error&&<p role="alert" className="text-destructive text-sm">{status.error.message}</p>}
@@ -135,13 +135,14 @@ export function PropertiesTestCutoverPanel(props: {
     </div>:status.data?.enabled&&<>
       {!ready?<div className="space-y-2 rounded-md border p-3">
         <p className="font-medium">Remaining steps before permanent transfer</p>
-        {blockers.map((blocker,index)=><div className="flex flex-wrap items-center justify-between gap-2 text-sm" key={index}><span>{blocker.message}</span><a href={"#"+blocker.target} className="font-medium underline">{blocker.label}</a></div>)}
+        {props.compactMode?<p className="text-sm">Capture and verify the complete review above, and resolve any accounting or identity holds. The transfer stays locked until both full-group previews are valid.</p>:blockers.map((blocker,index)=><div className="flex flex-wrap items-center justify-between gap-2 text-sm" key={index}><span>{blocker.message}</span><a href={"#"+blocker.target} className="font-medium underline">{blocker.label}</a></div>)}
         </div>:<>
         <p className="font-medium">Reviewed test scope: {otw!.containerIds.length} OTW containers at USD {otw!.landedTotal}. Zero markup.</p>
         <p className="text-sm text-muted-foreground">This uses the current test snapshot, not a different production baseline. Dedicated accounts are created only after approval. Any unresolved hold or reconciliation mismatch rolls the entire transaction back.</p>
         <label className="block text-sm">Verified test backup / snapshot reference (operator must verify separately)
-          <input className="block w-full rounded border bg-background p-2" value={backupReference} onChange={e=>setBackupReference(e.target.value)} disabled={commit.isPending} maxLength={2000}/>
+          <input className="block w-full rounded border bg-background p-2" value={backupReference} onChange={e=>setBackupReference(e.target.value)} disabled={commit.isPending} maxLength={2000} placeholder="Verified recovery point ID/date or recoverable test dump reference"/>
         </label>
+        <p className="text-xs text-muted-foreground">Enter a real recovery reference; a credit-pair note or accounting baseline JSON is not a database backup.</p>
         <label className="block text-sm">Dedicated account setup approval evidence
           <input className="block w-full rounded border bg-background p-2" value={provisioningEvidence} onChange={e=>setProvisioningEvidence(e.target.value)} disabled={commit.isPending} maxLength={2000}/>
         </label>
