@@ -28,6 +28,9 @@ export type PurchaseOrderDialogData = {
   supplierId?: number;
   containerNumber?: string | null;
   containerId?: number;
+  /** Company the container was imported for (Properties intercompany imports). */
+  destinationCompanyId?: number | null;
+  destinationCompanyName?: string | null;
   itemsTotal?: string | number | null;
   freight?: string | number | null;
   fumigation?: string | number | null;
