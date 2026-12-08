@@ -13,6 +13,7 @@ import { postErpVoucherTx } from "../accounting/erpVoucherPosting";
 import { createDatabaseStockMovementAdapter } from "../inventory/databaseStockMovementAdapter";
 import { postStockMovementTx } from "../inventory/stockMovementIntegrityService";
 import { cents } from "./tradeRevisionMath";
+import { addLinkedLocalChargesToReceipt,normalizeLinkedLocalCharges,postLinkedLocalChargesTx } from "./linkedReceiptLocalCharges";
 import { rejectEdit, type EditIdentity, withTradeScope } from "./tradeSync";
 import { loadReceivableLinkedTrade, validateLinkedReceiptInput, receiptFingerprint, type ReceiveIntercompanyTradeInput } from "./loadReceivableLinkedTrade";
 export { receiptFingerprint, type ReceiveIntercompanyTradeInput } from "./loadReceivableLinkedTrade";
@@ -52,9 +53,13 @@ async function applyLinkedTradeReceiptTx(
 ){
       const linkedTradeReceipt = await planLinkedTradeReceipt({ trade, fingerprint }, tx, input, historicalReceiptRehearsal);
       if (linkedTradeReceipt.done) return linkedTradeReceipt.value;
-      const { data, account, rows, accountingBasis } = linkedTradeReceipt;
+      const { data, account, rows:baseRows, accountingBasis } = linkedTradeReceipt;
       await assertTransactionCompanyScope(tx,data.trade.destinationCompanyId);
       const value = cents(data.imported.confirmedLandedCost ?? "0").toFixed(2);
+      const charges=normalizeLinkedLocalCharges(input.localCharges);
+      const local=await postLinkedLocalChargesTx(tx,data,account.id,accountingBasis,input.postingDate,actor,charges);
+      const rows=addLinkedLocalChargesToReceipt(baseRows,local.total);
+      const inventoryValue=cents(value).plus(local.total).toFixed(2);
       const voucher = accountingBasis==="git"?await postErpVoucherTx(tx, {
         companyId: data.trade.destinationCompanyId,
         voucherType: "Journal",
@@ -88,6 +93,8 @@ async function applyLinkedTradeReceiptTx(
           requestFingerprint: fingerprint,
           postingDate: input.postingDate,
           landedCost: value,
+          localChargeTotal:local.total,
+          localChargeVoucherId:local.voucherId,
           arrivalEvidence: input.arrivalEvidence.trim(),
           reason: input.reason.trim(),
           actorUserId: actor.actorUserId,
@@ -164,12 +171,13 @@ async function applyLinkedTradeReceiptTx(
           voucherId: voucher?.voucher.id??null,
           accountingBasis,
           landedCost: value,
+          localChargeTotal:local.total,localChargeVoucherId:local.voucherId,localCharges:charges,inventoryValue,
           receivedLines: rows,
           noPropertiesStockCreated: true,
           noCashOrSupplierVoucherPosted: true,
           arrivalEvidence: input.arrivalEvidence.trim(),
         },
       });
-      return { receiptId: receipt.id, tradeId: data.trade.id, landedCost: value, replayed: false };
+      return { receiptId: receipt.id, tradeId: data.trade.id, landedCost: value,localChargeTotal:local.total,inventoryValue,replayed: false };
 
 }
