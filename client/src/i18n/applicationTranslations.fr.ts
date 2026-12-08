@@ -643,4 +643,18 @@ export const applicationFrenchTranslations = {
   "excelPhase10.107": "Position d’en-tête du rapport spécialisé non valide",
   "excelPhase10.108": "La mise en forme du modèle d’importation ne doit pas être modifiée",
   "excelPhase10.109": "Les feuilles de calcul des formules masquées ne peuvent pas être reformatées",
+  "accountHandover.legacyFreightTitle": "Ajustement de fret historique",
+  "accountHandover.poId": "N° de bon de commande",
+  "accountHandover.newFreight": "Nouveau fret (USD)",
+  "accountHandover.documentEvidence": "Justificatif (référence de facture)",
+  "accountHandover.postAdjustment": "Comptabiliser l’ajustement",
+  "accountHandover.freightPosted": "Ajustement de fret comptabilisé",
+  "accountHandover.chooseAccount": "Choisissez un compte",
+  "accountHandover.title": "Transfert de relevé (historique protégé)",
+  "accountHandover.confirmTitle": "Comptabiliser le transfert vérifié ?",
+  "accountHandover.preview": "Aperçu du transfert",
+  "accountHandover.post": "Comptabiliser le transfert",
+  "accountHandover.receiptRecorded": "Reçu de transfert enregistré",
+  "accountHandover.historicalPoFreight":
+    "Ce bon de commande fait partie de l’historique protégé de la bascule. Modifiez son fret via Migration de comptes → Ajustement de fret historique, qui comptabilise un ajustement vérifié au lieu de réécrire les pièces d’origine.",
 } as const satisfies ApplicationTranslationCatalog;

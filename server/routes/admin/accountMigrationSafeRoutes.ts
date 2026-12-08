@@ -23,6 +23,8 @@ import {
   savedMigration,
 } from "./registerAccountMigrationPendingRoutes";
 import { registerAccountMigrationExecuteRoutes } from "./registerAccountMigrationExecuteRoutes";
+import { registerStatementHandoverRoutes } from "./registerStatementHandoverRoutes";
+import { registerLegacyFreightAdjustmentRoutes } from "./registerLegacyFreightAdjustmentRoutes";
 import {
   restoreMigrationCustomerLinks,
   snapshotMigrationCustomerLedgerClosings,
@@ -33,6 +35,8 @@ import { undoAccountMigrationInput } from "./accountMigrationWriteSchemas";
 export function registerAccountMigrationSafeRoutes(app: Express) {
   registerAccountMigrationPendingRoutes(app);
   registerAccountMigrationExecuteRoutes(app);
+  registerStatementHandoverRoutes(app);
+  registerLegacyFreightAdjustmentRoutes(app);
   registerAccountMigrationUndoRoutes(app);
 }
 
