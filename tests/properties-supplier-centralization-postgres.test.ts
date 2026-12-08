@@ -75,7 +75,7 @@ describe("Properties supplier centralization disposable database rehearsal", () 
         expect(await previouslyTransferredSupplierIds(tx,[creditor,advance,zero])).toHaveLength(3);
         const archives = await tx.select().from(intercompanyAuditEvents).where(and(eq(intercompanyAuditEvents.sourceCompanyId,target),eq(intercompanyAuditEvents.eventType,SUPPLIER_HISTORY_EVENT)));
         const archived = archives.find((event)=>(event.payload as {sourceSupplierId:number}).sourceSupplierId===creditor);
-        const evidence = archived?.payload as {history:{originalClosing:string;rows:Array<{voucherId:number}>;countsInCurrentLedger:boolean>};
+        const evidence = archived?.payload as {history:{originalClosing:string;rows:Array<{voucherId:number}>;countsInCurrentLedger:boolean}};
         expect(evidence.history.originalClosing).toBe("-30.00");
         expect(evidence.history.rows.map((row)=>row.voucherId)).toEqual([purchase,payment]);
         expect(evidence.history.countsInCurrentLedger).toBe(false);
