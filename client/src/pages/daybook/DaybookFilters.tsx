@@ -77,7 +77,7 @@ export function DaybookFilters({
       ? [
           {
             id: "historical-otw",
-            label: "Historical OTW shown",
+            label: "Historical transfers shown",
             onRemove: () => setFilters({ ...filters, showHistoricalOtw: false }),
           },
         ]
@@ -207,7 +207,7 @@ export function DaybookFilters({
             onCheckedChange={(checked) => setFilters({ ...filters, showHistoricalOtw: checked })}
             data-testid="daybook-show-historical-otw"
           />
-          Show historical OTW transfers
+          Show historical transfers
         </label>
       )}
 
