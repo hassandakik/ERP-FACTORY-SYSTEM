@@ -3,6 +3,7 @@ import { and, eq, inArray, isNull } from "drizzle-orm";
 import { stockItemCodeAliases, stockItems } from "@shared/schema";
 import { companyScopedSuppliers } from "@shared/schema/supplierCompanyScope";
 import { kinshasaEurogulfStockGroupId } from "./kinshasaEurogulfCatalog";
+import { loadKinshasaHistoricalStockProofs } from "./kinshasaHistoricalStockProof";
 import { db } from "../../db";
 import { eligibleDestinations, withinTrustedPair } from "./containerTradingImport";
 import { type WorkbookPreview, TradingImportError } from "./containerTradingWorkbook";
@@ -81,7 +82,13 @@ export async function previewDestinationStock(args: {
       throw new TradingImportError(400, "Select an active supplier in Properties");
     }
     const verifiedGroupId = await kinshasaEurogulfStockGroupId(db, sourceCompanyId, destinations, supplier);
+    const historicalStockProofs = await loadKinshasaHistoricalStockProofs(db, verifiedGroupId, {
+      items,
+      aliases,
+      lines,
+    });
     const plan = planDestinationStockMapping({
+      historicalStockProofs,
       sourceCompanyId,
       items,
       aliases,

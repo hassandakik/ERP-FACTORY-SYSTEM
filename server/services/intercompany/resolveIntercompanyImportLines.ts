@@ -15,6 +15,7 @@ import { companyScopedSuppliers } from "@shared/schema/supplierCompanyScope";
 import { type DbTransaction } from "../../db";
 import { planDestinationStockMapping } from "./destinationStockMapping";
 import { kinshasaEurogulfStockGroupId } from "./kinshasaEurogulfCatalog";
+import { loadKinshasaHistoricalStockProofs } from "./kinshasaHistoricalStockProof";
 import { logAudit } from "../../routes/_helpers";
 import {
   assert,
@@ -201,7 +202,7 @@ export async function resolveIntercompanyImportLines(tx: DbTransaction, ctx: Int
   // item is safe to create only when every batch row has passed this
   // read-only plan. Conflicting or ambiguous identities reject the batch.
   const verifiedGroupId = await kinshasaEurogulfStockGroupId(tx, sourceCompanyId, destinations, external);
-  const stockInput = {
+  const catalogInput = {
     sourceCompanyId,
     items: stock,
     aliases,
@@ -218,6 +219,8 @@ export async function resolveIntercompanyImportLines(tx: DbTransaction, ctx: Int
       }));
     }),
   };
+  const historicalStockProofs = await loadKinshasaHistoricalStockProofs(tx, verifiedGroupId, catalogInput);
+  const stockInput = { ...catalogInput, historicalStockProofs };
   const previewStock = planDestinationStockMapping(stockInput);
   for (const seed of previewStock.sourceCreations) {
     const [item] = await tx
