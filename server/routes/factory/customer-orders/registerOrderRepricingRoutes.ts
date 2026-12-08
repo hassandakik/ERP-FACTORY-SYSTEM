@@ -80,7 +80,8 @@ export function registerOrderRepricingRoutes(app: Express) {
                 const updates: PriceUpdate[] = [];
                 for (const bale of orderBales) {
                   const code = normalizeFactoryPriceCode(bale.articleCode);
-                  const raw = defaults.get(code)?.agreedPrice;
+                  const agreed = defaults.get(code)?.agreedPrice;
+                  const raw = agreed == null || agreed === "" ? null : String(agreed);
                   if (!raw) { unmatched++; continue; }
                   // Recalculation treats linked per-kg proforma rates as authoritative.
                   // Never store a conflicting per-bale price or modify the shared proforma.
