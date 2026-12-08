@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import { db } from "../../db";
 import { TradingImportError } from "./containerTradingWorkbook";
+import { buildPropertiesOtwScopedReview } from "./buildPropertiesOtwScopedReview";
 import { loadPropertiesCutoverBaselineTx,withPropertiesCutoverAuditScope,freezePropertiesPhase2ReviewFromBaseline,type AuditInput } from "./capturePropertiesCutoverBaseline";
 import { preparePropertiesParentCutoverPlan,type ParentCutoverRequest } from "./preparePropertiesParentCutoverPlan";
 import { prepareSupplierTransferPlan,type CutoverBaseline } from "./supplierTransferPlan";
@@ -58,7 +59,7 @@ export function compactPropertiesCutoverBaseline(baseline:CutoverBaseline){
     poIds:r.pos.map(p=>p.poId)}));
   const completeCost=containers.every(c=>c.cost!==null);
   const source=data.topology.find(c=>c.id===data.erpCompanyId);
-  return {digest:baseline.digest,data:{
+  return {digest:baseline.digest,scopedReview:buildPropertiesOtwScopedReview(data),data:{
     propertiesCompanyId:data.propertiesCompanyId,erpCompanyId:data.erpCompanyId,asOf:data.asOf,
     globalParentValue:d.globalParentValue,topology:data.topology,phase2Review:data.phase2Review,containers,
     internalSupplierIds:data.analysis.internalSupplierIds,
