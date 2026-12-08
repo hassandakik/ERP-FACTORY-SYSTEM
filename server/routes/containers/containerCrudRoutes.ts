@@ -15,6 +15,7 @@ import {
   stockCategories,
   suppliers,
   intercompanyTrades,
+  intercompanyDestinationReceipts,
 } from "@shared/schema";
 import { eq, and, sql } from "drizzle-orm";
 import { hasIntercompanyTradesTable } from "../../lib/intercompanyTradeAvailability";
@@ -115,7 +116,11 @@ export function registerContainerCrudRoutes(app: Express) {
       const pos=destinationView?companyPos.filter(po=>po.id===trade?.destinationPoId):companyPos;
       if(destinationView&&(!trade||trade.destinationCompanyId!==companyId||pos.length!==1))
         return res.status(404).json({message:"Container not found"});
-      const visibleContainer=destinationView?{...container,supplierId:pos[0].supplierId}:container;
+      const receipt=trade?(await db.select({id:intercompanyDestinationReceipts.id,postingDate:intercompanyDestinationReceipts.postingDate,
+        locationId:intercompanyDestinationReceipts.locationId}).from(intercompanyDestinationReceipts)
+        .where(and(eq(intercompanyDestinationReceipts.tradeId,trade.id),eq(intercompanyDestinationReceipts.destinationCompanyId,trade.destinationCompanyId))).limit(1))[0]:undefined;
+      const visibleContainer={...container,...(destinationView?{supplierId:pos[0].supplierId}:{}),
+        ...(receipt?{status:"OFFLOADED",offloadDate:receipt.postingDate}:{})};
       const charges = await storage.getChargesByContainer(containerId);
 
       // Get line items for all POs
@@ -142,7 +147,7 @@ export function registerContainerCrudRoutes(app: Express) {
         pos: posWithItems,
         charges,
         offloadId,
-        ...(trade?{linkedTrade:trade}:{}),
+        ...(trade?{linkedTrade:{...trade,received:receipt??null,destinationView}}:{}),
       });
     } catch (error: unknown) {
       res.status(500).json({ message: getErrorMessage(error) });
