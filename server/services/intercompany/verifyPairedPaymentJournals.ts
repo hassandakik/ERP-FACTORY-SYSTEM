@@ -5,7 +5,6 @@ import { MoneyDecimal } from "../../lib/money";
 import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";
 import { buildErpVoucherEntries, type ErpVoucherLine } from "../accounting/erpVoucherPosting";
 import { TARGET_FIELDS } from "../accounting/erpVoucherPostingHelpers";
-import type { VoucherEntryInsertFields } from "../accounting/accountingTypes";
 import { lockVoucherTx, liveReversalOfTx } from "../accounting/voucherCorrectionHelpers";
 
 type Payment = typeof intercompanyContainerPayments.$inferSelect;
@@ -32,6 +31,8 @@ const AMOUNTS = [
   "historicalExchangeRate",
 ] as const;
 
+type EvidenceEntry = Partial<Record<(typeof TARGET_FIELDS)[number] | (typeof AMOUNTS)[number] | "transactionCurrency" | "rateConvention", unknown>>;
+
 function equalNumber(a: unknown, b: unknown) {
   if (a == null || b == null) return false;
   const left = new MoneyDecimal(String(a));
@@ -40,10 +41,10 @@ function equalNumber(a: unknown, b: unknown) {
 }
 
 export function matchesPairedPaymentEntries(
-  actual: readonly VoucherEntryInsertFields[],
-  expected: readonly VoucherEntryInsertFields[],
+  actual: readonly EvidenceEntry[],
+  expected: readonly EvidenceEntry[],
 ): boolean {
-  const same = (a: VoucherEntryInsertFields, e: VoucherEntryInsertFields) =>
+  const same = (a: EvidenceEntry, e: EvidenceEntry) =>
     TARGET_FIELDS.every((field) => (a[field] ?? null) === (e[field] ?? null)) &&
     AMOUNTS.every((field) => equalNumber(a[field], e[field])) &&
     a.transactionCurrency === e.transactionCurrency &&
