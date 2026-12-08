@@ -9,6 +9,8 @@ import {
   intercompanyTrades,
 } from "@shared/schema";
 import { db,type DbTransaction } from "../../db";
+import { sumMoney } from "../../lib/money";
+import { cents } from "./tradeRevisionMath";
 import { validCutoverDate } from "./cutoverAuditCore";
 import { isHistoricalOtwTradeTx } from "./historicalOtwProvenance";
 import { postErpVoucherTx } from "../accounting/erpVoucherPosting";
@@ -116,7 +118,9 @@ async function reversePaymentTx(tx:DbTransaction,input:MirroredReversalInput,act
           rejectEdit("Historical reversal requires the exact new paired cash evidence");
         if (committed) {
           const manual = events.filter(event => event.allocationKind === "manual");
-          if (!manual.length || manual.some(event => !historicalIds.includes(event.tradeId)))
+          if (!manual.length || new Set(manual.map(event => event.tradeId)).size !== manual.length ||
+              manual.some(event => !historicalIds.includes(event.tradeId) || !cents(event.amount).gt(0)) ||
+              !sumMoney(manual.map(event => cents(event.amount))).eq(payment.baseAmount))
             rejectEdit("Original historical cash allocations do not reconcile");
           for (const id of historicalIds) {
             const [trade] = await tx.select().from(intercompanyTrades).where(eq(intercompanyTrades.id,id)).for("update");
@@ -124,8 +128,10 @@ async function reversePaymentTx(tx:DbTransaction,input:MirroredReversalInput,act
                 trade.destinationCompanyId !== pair.destinationCompanyId)
               rejectEdit("Historical payment trade no longer belongs to the original pair");
             await withCommittedHistoricalLifecycleTx(tx,trade,actor,"payment",async()=>{
-              const data = await loadTradeTx(tx,id,true,true);
-              await assertHistoricalReceiptAccountingTx(tx,data,input.reversalDate);
+              if (payment.status !== "reversed") {
+                const data = await loadTradeTx(tx,id,true,true);
+                await assertHistoricalReceiptAccountingTx(tx,data,input.reversalDate);
+              }
             });
           }
         }
