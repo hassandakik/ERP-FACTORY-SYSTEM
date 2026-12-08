@@ -58,9 +58,9 @@ export function OffloadDialog({ open, onOpenChange, containerId, containerNumber
           </div>
 
           {/* Charges section */}
-          <fieldset disabled={!!m.linkedTrade} className="rounded-lg border bg-muted/30 p-4 space-y-4">
+          <fieldset disabled={!!m.linkedTrade&&!m.localChargesAllowed} className="rounded-lg border bg-muted/30 p-4 space-y-4">
             <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Landed Charges</p>
-            {m.linkedTrade&&<p className="text-sm text-muted-foreground">The confirmed PO charges are already included. New local duties, transport and other charges need a separate reconciled workflow; this demo receipt supports no additional unposted charges.</p>}
+            {m.linkedTrade&&<p className="text-sm text-muted-foreground">{m.localChargesAllowed?"Local duties, transport and other charges are posted only in this ERP company and added to received stock value. The Properties purchase remains unchanged.":"The confirmed PO charges are already included. Local charges are not supported for this receipt."}</p>}
 
             {m.isSpCompany ? (
               <OffloadDialogSpChargeFields m={m} />
@@ -181,7 +181,7 @@ export function OffloadDialog({ open, onOpenChange, containerId, containerNumber
 
           {m.linkedTrade&&<div className="space-y-2 rounded border p-3 text-sm">
             <label>Arrival evidence / delivery reference<Input value={m.arrivalEvidence} onChange={e=>m.setArrivalEvidence(e.target.value)} maxLength={2000}/></label>
-            <label className="flex gap-2 items-start"><input type="checkbox" checked={m.arrivalConfirmed} onChange={e=>m.setArrivalConfirmed(e.target.checked)}/>I confirm physical arrival and that no additional unposted charges remain.</label>
+            <label className="flex gap-2 items-start"><input type="checkbox" checked={m.arrivalConfirmed} onChange={e=>m.setArrivalConfirmed(e.target.checked)}/>I confirm physical arrival and that all new local charges are entered above.</label>
             {m.receivingOptions.isLoading&&<p>Checking destination inventory account…</p>}
             {m.receivingOptions.isError&&<p className="text-destructive">Could not verify receiving options.</p>}
             {m.receivingOptions.data&&m.receivingOptions.data.inventoryAccountStatus!=="ready"&&<p className="text-destructive">Destination INVENTORY account must be uniquely configured.</p>}
