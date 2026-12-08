@@ -1,3 +1,4 @@
+import { cutoverWriterIsRehearsal } from "./propertiesTestCutoverAuthority";
 import { and,eq,inArray,sql } from "drizzle-orm";
 import { containers,containerOffloads,containerSales,containerDocuments,intercompanyAuditEvents,intercompanyImportBatches,
   intercompanyImportBatchContainers,intercompanyTrades,intercompanyTradeSourcePos,intercompanyTradeLineLinks,
@@ -72,7 +73,7 @@ async function assertStillUnreceived(tx:DbTransaction,containerId:number,erp:num
 
 export async function applyHistoricalOtwRehearsalTx(tx:DbTransaction,baseline:CutoverBaseline,request:HistoricalOtwRequest,
   expectedPlanDigest:string,actor:CutoverActor){
-  if(process.env.NODE_ENV!=="test"||actor.role!=="Developer")throw new Error("Historical OTW conversion is restricted to disposable Developer rehearsals");
+  const rehearsalOnly = cutoverWriterIsRehearsal(tx, actor);
   const {erpCompanyId:erp,propertiesCompanyId:properties,asOf}=baseline.data;
   const prior=await previouslyTransferredSupplierIds(tx,baseline.data.documents.supplierMasters.filter(s=>s.companyId===erp).map(s=>s.id));
   const previousContainers=await previouslyConvertedContainerIds(tx,request.containerIds);
@@ -204,7 +205,7 @@ export async function applyHistoricalOtwRehearsalTx(tx:DbTransaction,baseline:Cu
       sourceCompanyId:properties,relationshipId:policy.id,actorUserId:actor.userId,sourceReference:String(trade.id),
       payload:{manifestDigest,manifest,tradeId:trade.id,technicalProfitNetting:true,sourcePurchaseVoucherId:originalVoucher,
         sourceSaleVoucherId:sale,sourceCostVoucherId:costVoucher,destinationVoucherId:destinationVoucher,originalReleaseVoucherId:release,
-        noNewExternalLiability:true,rehearsalOnly:true}});
+        noNewExternalLiability:true,rehearsalOnly}});
     await tx.update(intercompanyTrades).set({state:"active"}).where(eq(intercompanyTrades.id,trade.id));
     const data=await loadTradeTx(tx,trade.id,false);
     assertPhase5MirroredLines(data.source.flatMap(g=>g.lines),data.destination.lines,data.links);
@@ -233,5 +234,5 @@ export async function applyHistoricalOtwRehearsalTx(tx:DbTransaction,baseline:Cu
   const protectedHistory=assertProtectedContainerHistory(protectedBefore,protectedAfter);
   await assertTransactionCompanyScope(tx,properties);
   return {groupBridge,planDigest:plan.digest,results,supplierResults,protectedHistory,landedTotal:plan.data.landedTotal,markup:"0.00",noInventoryOrCashMovement:true,
-    noOpeningBalanceEdit:true,legacyLifecycleHeld:true,rehearsalOnly:true};
+    noOpeningBalanceEdit:true,legacyLifecycleHeld:true,rehearsalOnly};
 }

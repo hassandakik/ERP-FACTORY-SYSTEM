@@ -1,3 +1,4 @@
+import { cutoverWriterIsRehearsal } from "./propertiesTestCutoverAuthority";
 import { and,eq,inArray,sql } from "drizzle-orm";
 import { ledgerAccounts,intercompanyRelationshipPolicies,intercompanyAuditEvents } from "@shared/schema";
 import { companyScopedSuppliers } from "@shared/schema/supplierCompanyScope";
@@ -23,7 +24,7 @@ export function preparePropertiesTradingSetup(baseline:CutoverBaseline,destinati
  * permission grant. The combined outer rehearsal always rolls this back. */
 export async function applyPropertiesTradingSetupRehearsalTx(tx:DbTransaction,baseline:CutoverBaseline,destinationIds:readonly number[],
   expectedDigest:string,evidence:string,actor:CutoverActor){
-  if(process.env.NODE_ENV!=="test"||actor.role!=="Developer")throw new Error("Trading setup is restricted to disposable Developer rehearsal");
+  const rehearsalOnly = cutoverWriterIsRehearsal(tx, actor);
   if(typeof evidence!=="string"||evidence.trim().length<8||evidence.length>2000)throw new Error("Explicit dedicated-account setup review required");
   const plan=preparePropertiesTradingSetup(baseline,destinationIds);
   if(plan.digest!==expectedDigest||plan.data.heldReasons.length)throw new Error("Dedicated trading setup is stale or held");
@@ -56,7 +57,7 @@ export async function applyPropertiesTradingSetupRehearsalTx(tx:DbTransaction,ba
     }).returning();
     created.push({companyId:p.companyId,relationshipId:relationship.id,partnerSupplierId:supplier.id});
   }
-  await tx.insert(intercompanyAuditEvents).values({eventKey:"properties-dedicated-trading-setup:v1:"+propertiesId,eventType:"properties-dedicated-trading-setup-rehearsal",sourceCompanyId:propertiesId,actorUserId:actor.userId,
-    sourceReference:plan.digest,payload:{planDigest:plan.digest,baselineDigest:baseline.digest,review:evidence.trim(),accounts:[...accountIds].map(([key,id])=>({key,id})),relationships:created,rehearsalOnly:true}});
-  return {planDigest:plan.digest,accountIds:[...accountIds.values()],relationships:created,rehearsalOnly:true as const};
+  await tx.insert(intercompanyAuditEvents).values({eventKey:"properties-dedicated-trading-setup:v1:"+propertiesId,eventType:rehearsalOnly?"properties-dedicated-trading-setup-rehearsal":"properties-dedicated-trading-setup-test-committed",sourceCompanyId:propertiesId,actorUserId:actor.userId,
+    sourceReference:plan.digest,payload:{planDigest:plan.digest,baselineDigest:baseline.digest,review:evidence.trim(),accounts:[...accountIds].map(([key,id])=>({key,id})),relationships:created,rehearsalOnly}});
+  return {planDigest:plan.digest,accountIds:[...accountIds.values()],relationships:created,rehearsalOnly};
 }

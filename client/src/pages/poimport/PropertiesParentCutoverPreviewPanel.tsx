@@ -3,6 +3,7 @@ import { useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { apiRequest } from "@/lib/queryClient";
 import { API } from "./PropertiesIntercompanyPOImportTypes";
+import type { TestParentReview } from "./PropertiesTestCutoverPanel";
 
 type Company = {id:number;name:string;companyType:string;active:boolean;baseCurrency:string|null;parentCompanyId:number|null};
 type Ledger = {id:number;companyId:number;name:string;accountType:string;active:boolean;deletedAt:unknown;openingBalance:string|null};
@@ -19,16 +20,16 @@ type Plan = {
   };
 };
 
-export function PropertiesParentCutoverPreviewPanel({baselineDigest,asOf,formerParentId,propertiesId,topology,settings,ledgers}:{
+export function PropertiesParentCutoverPreviewPanel({baselineDigest,asOf,formerParentId,propertiesId,topology,settings,ledgers,onTestReview}:{
   baselineDigest:string;asOf:string;formerParentId:number;propertiesId:number;topology:Company[];
-  settings:Array<{companyId:number;parentCreditAccountId:number|null}>;ledgers:Ledger[];
+  settings:Array<{companyId:number;parentCreditAccountId:number|null}>;ledgers:Ledger[];onTestReview?:(value:TestParentReview|null)=>void;
 }){
   const children=topology.filter(c=>c.parentCompanyId===formerParentId&&c.id!==propertiesId);
   const [decisions,setDecisions]=useState<Record<number,Decision>>({});
   const [plan,setPlan]=useState<Plan|null>(null);
   const empty:Decision={action:"",evidence:"",receivableId:"",creditEvidence:""};
   const change=(id:number,patch:Partial<Decision>)=>{
-    setPlan(null);
+    setPlan(null);onTestReview?.(null);
     setDecisions(old=>({...old,[id]:{...(old[id]??empty),...patch}}));
   };
   const oldCredit=(id:number)=>settings.find(s=>s.companyId===id)?.parentCreditAccountId??null;
@@ -39,19 +40,22 @@ export function PropertiesParentCutoverPreviewPanel({baselineDigest,asOf,formerP
   });
   const preview=useMutation({
     mutationFn:async()=>{
-      const response=await apiRequest("POST",API+"/parent-cutover-preview",{
-        erpCompanyId:formerParentId,asOf,baselineDigest,
+      const request={
+        baselineDigest,
         childDecisions:children.map(c=>({companyId:c.id,action:decisions[c.id].action,evidence:decisions[c.id].evidence})),
         legacyCredits:children.filter(c=>decisions[c.id].action==="reparent"&&oldCredit(c.id)!==null).map(c=>({
           companyId:c.id,formerParentReceivableAccountId:Number(decisions[c.id].receivableId),evidence:decisions[c.id].creditEvidence,
         })),
-      });
+      };
+      const response=await apiRequest("POST",API+"/parent-cutover-preview",{erpCompanyId:formerParentId,asOf,...request});
       const result=await response.json() as Plan;
       if(result.data.baselineDigest!==baselineDigest||result.data.productionActivationAuthorized!==false||result.data.financialPostingAuthorized!==false)
         throw new Error("Unexpected or stale cutover preview");
-      return result;
+      return {result,review:{baselineDigest,digest:result.digest,provisioningDigest:result.data.tradingSetup.digest,request,
+        containerIds:result.data.outstandingOtwContainerIds}};
     },
-    onMutate:()=>setPlan(null),onSuccess:setPlan,
+    onMutate:()=>{setPlan(null);onTestReview?.(null);},
+    onSuccess:({result,review})=>{setPlan(result);onTestReview?.(review);},
   });
   const name=(id:number)=>topology.find(c=>c.id===id)?.name??String(id);
   return <section className="space-y-3 rounded-md border p-4" data-testid="properties-parent-cutover-preview">

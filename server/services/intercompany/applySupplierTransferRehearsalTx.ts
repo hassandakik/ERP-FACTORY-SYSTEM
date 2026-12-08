@@ -1,3 +1,4 @@
+import { cutoverWriterIsRehearsal } from "./propertiesTestCutoverAuthority";
 import { and, eq, inArray, or } from "drizzle-orm";
 import { intercompanyAccountLinks, intercompanyAuditEvents, ledgerAccounts,propertiesSupplierAliases } from "@shared/schema";
 import { companyScopedSuppliers } from "@shared/schema/supplierCompanyScope";
@@ -72,8 +73,7 @@ function postingLines(lines: TransferLine[], supplierId: number, clearingId: num
  */
 export async function applySupplierTransferRehearsalTx(tx: DbTransaction, baseline: CutoverBaseline, request: SupplierTransferRequest,
   expectedPlanDigest: string, selectedSourceIds: number[], actor: CutoverActor) {
-  if (process.env.NODE_ENV !== "test") throw new Error("Supplier transfer writer is disabled outside disposable test rehearsals");
-  if (actor.role !== "Developer") throw new Error("Developer authority required");
+  const rehearsalOnly = cutoverWriterIsRehearsal(tx, actor);
   const { propertiesCompanyId: target, erpCompanyId: source, asOf } = baseline.data;
   const prior = await previouslyTransferredSupplierIds(tx, baseline.data.documents.supplierMasters.filter((s) => s.companyId === source).map((s) => s.id));
   if(auditDigest(baseline.data)!==baseline.digest)throw new Error("Original supplier baseline integrity failed");
@@ -136,7 +136,7 @@ export async function applySupplierTransferRehearsalTx(tx: DbTransaction, baseli
       eventKey: supplierHistoryKey(row.sourceSupplierId), sourceCompanyId: target, actorUserId: actor.userId,
       eventType: SUPPLIER_HISTORY_EVENT, sourceReference: String(targetSupplierId),
       payload: { ...result, history: evidence.history, planDigest: plan.digest, mappingEvidence: row.mapping.evidence,
-        clearingAccountIds: sourceVoucherId===null?null:pair, rehearsalOnly: true },
+        clearingAccountIds: sourceVoucherId===null?null:pair, rehearsalOnly },
     }).returning({id:intercompanyAuditEvents.id});
     await tx.insert(propertiesSupplierAliases).values({sourceSupplierId:row.sourceSupplierId,sourceCompanyId:source,targetSupplierId,propertiesCompanyId:target,historyEventId:historyEvent.id,historyDigest:evidence.digest,sourceVoucherId,targetVoucherId,sourceClearingAccountId:sourceVoucherId===null?null:pair!.sourceId,targetClearingAccountId:targetVoucherId===null?null:pair!.targetId,effectiveDate:asOf});
     results.push(result);
@@ -186,5 +186,5 @@ export async function applySupplierTransferRehearsalTx(tx: DbTransaction, baseli
   await assertOriginalVoucherEvidence(tx,baseline,controlledCompanyIds);
   await assertTransactionCompanyScope(tx, target);
   return { planDigest: plan.digest, results, bridge,projected,signedTransferTotal: transferred.toFixed(2), noCashOrStockChange: true,
-    noOpeningBalanceEdit: true, rehearsalOnly: true };
+    noOpeningBalanceEdit: true, rehearsalOnly };
 }

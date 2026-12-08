@@ -5,6 +5,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { apiRequest } from "@/lib/queryClient";
 import { API } from "./PropertiesIntercompanyPOImportTypes";
 import { HistoricalOtwPreviewPanel,type HistoricalOtwCandidate } from "./HistoricalOtwPreviewPanel";
+import type { TestOtwReview } from "./PropertiesTestCutoverPanel";
 
 type Mapping = { sourceSupplierId: number; action: "merge" | "create" | "hold"; targetSupplierId: number | null; evidence: string };
 type Plan = {
@@ -28,7 +29,7 @@ function money(value: string) {
   return value.startsWith("-") ? value.slice(1) + " Cr" : value === "0.00" ? value : value + " Dr";
 }
 
-export function SupplierTransferPreviewPanel(props: { companyId: number; erpCompanyId: number; asOf: string; baselineDigest: string; mappings: Mapping[]; candidates: HistoricalOtwCandidate[] }) {
+export function SupplierTransferPreviewPanel(props: { companyId: number; erpCompanyId: number; asOf: string; baselineDigest: string; mappings: Mapping[]; candidates: HistoricalOtwCandidate[]; onTestReview?:(value:TestOtwReview|null)=>void }) {
   const [reason, setReason] = useState("");
   const [plan, setPlan] = useState<Plan | null>(null);
   const [error, setError] = useState("");
@@ -45,7 +46,7 @@ export function SupplierTransferPreviewPanel(props: { companyId: number; erpComp
       }
       return result;
     },
-    onMutate: () => { setPlan(null); setError(""); },
+    onMutate: () => { setPlan(null); props.onTestReview?.(null); setError(""); },
     onSuccess: setPlan,
     onError: (err: Error) => setError(err.message),
   });
@@ -67,7 +68,7 @@ export function SupplierTransferPreviewPanel(props: { companyId: number; erpComp
       </p>
       <label className="block text-sm">Documented cutover reason
         <input className="block w-full rounded-md border border-input bg-background p-2" value={reason} maxLength={1000} disabled={run.isPending}
-          onChange={(e) => { setReason(e.target.value); setPlan(null); }} />
+          onChange={(e) => { setReason(e.target.value); setPlan(null); props.onTestReview?.(null); }} />
       </label>
       <Button type="button" disabled={run.isPending || reason.trim().length < 10} onClick={() => run.mutate()}>
         {run.isPending ? "Revalidating evidence…" : "Preview supplier transfer journals"}

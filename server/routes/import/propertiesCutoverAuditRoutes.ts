@@ -13,6 +13,8 @@ import { previewSupplierCentralization } from "../../services/intercompany/suppl
 import { readCentralizedSupplierHistory } from "../../services/intercompany/readCentralizedSupplierHistory";
 import { preparePropertiesParentCutoverPlan } from "../../services/intercompany/preparePropertiesParentCutoverPlan";
 import { previewHistoricalOtwConversion } from "../../services/intercompany/historicalOtwConversionService";
+import { commitPropertiesTestCutover, readPropertiesTestCutoverStatus } from "../../services/intercompany/propertiesTestCutoverExecution";
+import { TEST_CUTOVER_CONFIRMATION } from "../../services/intercompany/propertiesTestCutoverAuthority";
 
 const id = z.number().int().positive().max(2147483647);
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -69,6 +71,23 @@ const parentCutoverPreviewInput={
     erpCompanyId:id,asOf:date,baselineDigest:z.string().regex(/^[0-9a-f]{64}$/),
     childDecisions:z.array(z.strictObject({companyId:id,action:z.enum(["reparent","keep"]),evidence:z.string().trim().min(8).max(2000)})).max(80),
     legacyCredits:z.array(z.strictObject({companyId:id,formerParentReceivableAccountId:id,evidence:z.string().trim().min(8).max(2000)})).max(80),
+  }),
+} satisfies RequestSchemas;
+
+const testCommitInput = {
+  query: emptyQuery,
+  body: z.strictObject({
+    erpCompanyId: id, asOf: date,
+    parent: parentCutoverPreviewInput.body.omit({erpCompanyId:true,asOf:true}),
+    otw: otwPreviewInput.body.omit({erpCompanyId:true,asOf:true}).extend({fullGroup:z.literal(true)}).strict(),
+    expectedOriginalParentDigest:z.string().regex(/^[0-9a-f]{64}$/),
+    expectedOriginalOtwDigest:z.string().regex(/^[0-9a-f]{64}$/),
+    expectedProvisioningDigest:z.string().regex(/^[0-9a-f]{64}$/),
+    provisioningEvidence:z.string().trim().min(8).max(2000),
+    expectedContainerCount:z.number().int().min(1).max(200),
+    expectedLandedTotal:z.string().regex(/^\d+\.\d{2}$/).max(24),
+    confirmation:z.literal(TEST_CUTOVER_CONFIRMATION),
+    backupReference:z.string().trim().min(8).max(2000),
   }),
 } satisfies RequestSchemas;
 
@@ -198,5 +217,35 @@ export function registerPropertiesCutoverAuditRoutes(app: Express) {
       const request = { ...actor(req), ...input };
       return await runAuditRequest(res, async (signal) => sendAuditResult(res, await previewHistoricalOtwConversion(request), signal));
     }catch(error){return sendError(res,error);}
+  });
+  app.get("/api/intercompany-container-trading/test-cutover-status", requireAuth, requireRole("Developer"), async (req,res)=>{
+    try {
+      const query=z.strictObject({erpCompanyId:z.string().regex(/^\d+$/).transform(Number).pipe(id),asOf:date}).parse(req.query);
+      res.set("Cache-Control","no-store");
+      return res.json(await readPropertiesTestCutoverStatus({...actor(req),...query}));
+    } catch(error) { return sendError(res,error); }
+  });
+  app.post("/api/intercompany-container-trading/test-cutover-commit", requireAuth, requireRole("Developer"), validateRequest(testCommitInput), async (req,res)=>{
+    try {
+      const input=testCommitInput.body.parse(req.body);
+      const request={...actor(req),...input};
+      // Keep the admission lock until the actual transaction has committed or
+      // rolled back. Never stream a successful response before COMMIT returns.
+      return await runAuditRequest(res,async ()=>{
+        const result=await commitPropertiesTestCutover(request);
+        res.set("Cache-Control","no-store");
+        return res.json(result);
+      });
+    } catch(error) {
+      if (error instanceof TradingImportError || error instanceof CutoverAuditResourceError || error instanceof z.ZodError)
+        return sendError(res,error);
+      logger.error("Isolated Properties test cutover failed or commit outcome needs reconciliation",{error});
+      if (res.destroyed || res.headersSent) return;
+      res.set("Cache-Control","no-store");
+      // A lost COMMIT response can be ambiguous. The durable event status is
+      // authoritative; never tell the operator to retry blindly.
+      const message=error instanceof Error ? error.message : "Test transfer failed";
+      return res.status(409).json({message:message.slice(0,12000)+". Check test cutover status before any retry.",code:"TEST_CUTOVER_CHECK_STATUS"});
+    }
   });
 }

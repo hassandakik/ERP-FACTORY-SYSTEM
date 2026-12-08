@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { apiRequest } from "@/lib/queryClient";
 import { API } from "./PropertiesIntercompanyPOImportTypes";
+import { reviewedTestLandedTotal, type TestOtwReview } from "./PropertiesTestCutoverPanel";
 
 export type HistoricalOtwCandidate = { containerId:number;containerNumber:string|null;scope:string;cost:string|null;companyId?:number };
 type Mapping={sourceSupplierId:number;action:"merge"|"create"|"hold";targetSupplierId:number|null;evidence:string};
@@ -20,7 +21,7 @@ type Preview={digest:string;data:{
 }};
 
 export function HistoricalOtwPreviewPanel(props:{companyId:number;erpCompanyId:number;asOf:string;baselineDigest:string;
-  supplierPlanDigest:string;reason:string;mappings:Mapping[];candidates:HistoricalOtwCandidate[]}){
+  supplierPlanDigest:string;reason:string;mappings:Mapping[];candidates:HistoricalOtwCandidate[];onTestReview?:(value:TestOtwReview|null)=>void}){
   const [chosen,setChosen]=useState<number[]>([]);
   const [fullGroup,setFullGroup]=useState(false);
   const [retainedPartnerJson,setRetainedPartnerJson]=useState("[]");
@@ -33,10 +34,11 @@ export function HistoricalOtwPreviewPanel(props:{companyId:number;erpCompanyId:n
   const [stockMappings,setStockMappings]=useState("[]");
   const updateParent=(id:number,key:"voucherId"|"receivableAccountId"|"evidence"|"localCorrectionVoucherIds",value:string)=>{
     setParentProof(old=>({...old,[id]:{...(old[id]??{voucherId:"",receivableAccountId:"",evidence:"",localCorrectionVoucherIds:""}),[key]:value}}));
-    setPreview(null);
+    clearPreview();
   };
   const [page,setPage]=useState(0);
   const [preview,setPreview]=useState<Preview|null>(null);
+  const clearPreview=()=>{setPreview(null);props.onTestReview?.(null);};
   const [error,setError]=useState("");
   const rows=props.candidates.filter(c=>c.scope==="otw-review"||c.scope==="mixed-or-closed-po");
   const pageRows=rows.slice(page*50,(page+1)*50);
@@ -57,30 +59,32 @@ export function HistoricalOtwPreviewPanel(props:{companyId:number;erpCompanyId:n
       if(!Array.isArray(reviewed))throw new Error("Reviewed stock mapping must be a JSON array");
       const retained:unknown=JSON.parse(retainedPartnerJson);
       if(!Array.isArray(retained))throw new Error("Retained partner supplier decisions must be a JSON array");
-      const res=await apiRequest("POST",API+"/historical-otw-preview",{
-        erpCompanyId:props.erpCompanyId,asOf:props.asOf,postingDate:props.asOf,baselineDigest:props.baselineDigest,
+      const request={
+        postingDate:props.asOf,baselineDigest:props.baselineDigest,
         reason:props.reason,mappings:props.mappings,containerIds:chosen,fullGroup,confirmations,stockMappings:reviewed,retainedPartnerSuppliers:retained,
         ...(preserveStock?{stockIdentityMode:"preserve-original-identities"}:{}),...(preservePo?{sourcePoNumberMode:"preserve-original-identities"}:{}),
         ...(parentReview.trim()?{matchedParentEvidenceReview:parentReview.trim()}:{}),
-      });
+      };
+      const res=await apiRequest("POST",API+"/historical-otw-preview",{erpCompanyId:props.erpCompanyId,asOf:props.asOf,...request});
       const result=await res.json() as Preview;
       if(result.data.propertiesCompanyId!==props.companyId||result.data.erpCompanyId!==props.erpCompanyId||
         result.data.baselineDigest!==props.baselineDigest||result.data.supplierPlanDigest!==props.supplierPlanDigest||
         result.data.postingAuthorized!==false)throw new Error("Supplier or container plan changed; review again");
-      return result;
+      return { result, review:{baselineDigest:props.baselineDigest,digest:result.digest,request,
+        fullGroup,containerIds:[...chosen],landedTotal:reviewedTestLandedTotal(confirmations.map(c=>c.cost))} };
     },
-    onMutate:()=>{setError("");setPreview(null);},
-    onSuccess:setPreview,onError:(e:Error)=>setError(e.message),
+    onMutate:()=>{setError("");clearPreview();},
+    onSuccess:({result,review})=>{setPreview(result);props.onTestReview?.(review);},onError:(e:Error)=>setError(e.message),
   });
-  const toggle=(id:number)=>{setPreview(null);setChosen(old=>old.includes(id)?old.filter(x=>x!==id):old.length<200?[...old,id]:old);};
+  const toggle=(id:number)=>{clearPreview();setChosen(old=>old.includes(id)?old.filter(x=>x!==id):old.length<200?[...old,id]:old);};
   const invalid=chosen.some(id=>!rows.find(c=>c.containerId===id)?.cost||(evidence[id]??"").trim().length<8);
   return <section className="rounded-md border p-4 space-y-3" data-testid="properties-historical-otw-preview">
     <h3 className="font-semibold">Phase 4 — Transfer existing OTW containers at cost</h3>
     <p className="text-sm text-muted-foreground">Select up to 200 canonical containers. Original cost is not editable. Offloaded and sold containers stay in the original company. This is a preview, not a posting action.</p>
     <div className="flex flex-wrap gap-2 items-end">
-      <Button type="button" variant="outline" disabled={run.isPending||!rows.length} onClick={()=>{setChosen(rows.slice(0,200).map(c=>c.containerId));setPreview(null);}}>Select first 200 OTW candidates</Button>
-      <Button type="button" variant="outline" disabled={run.isPending||!chosen.length} onClick={()=>{setChosen([]);setPreview(null);}}>Clear selection</Button>
-      <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={fullGroup} disabled={run.isPending} onChange={e=>{setFullGroup(e.target.checked);setPreview(null);}}/> Require full group, including suppliers without OTW POs</label>
+      <Button type="button" variant="outline" disabled={run.isPending||!rows.length} onClick={()=>{setChosen(rows.slice(0,200).map(c=>c.containerId));clearPreview();}}>Select first 200 OTW candidates</Button>
+      <Button type="button" variant="outline" disabled={run.isPending||!chosen.length} onClick={()=>{setChosen([]);clearPreview();}}>Clear selection</Button>
+      <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={fullGroup} disabled={run.isPending} onChange={e=>{setFullGroup(e.target.checked);clearPreview();}}/> Require full group, including suppliers without OTW POs</label>
       <span className="text-sm">{chosen.length} selected / {rows.length} candidates · {props.candidates.length-rows.length} excluded or held</span>
     </div>
     <div className="flex flex-wrap items-end gap-2">
@@ -88,9 +92,9 @@ export function HistoricalOtwPreviewPanel(props:{companyId:number;erpCompanyId:n
         <input className="block w-full rounded-md border border-input bg-background p-2" value={commonEvidence} maxLength={2000} onChange={e=>setCommonEvidence(e.target.value)} disabled={run.isPending}/>
       </label>
       <Button variant="outline" type="button" disabled={run.isPending||!chosen.length||commonEvidence.trim().length<8}
-        onClick={()=>{setEvidence(old=>({...old,...Object.fromEntries(chosen.map(id=>[id,commonEvidence.trim()]))}));setPreview(null);}}>Apply evidence to selected</Button>
+        onClick={()=>{setEvidence(old=>({...old,...Object.fromEntries(chosen.map(id=>[id,commonEvidence.trim()]))}));clearPreview();}}>Apply evidence to selected</Button>
     </div>
-    <label className="block text-sm">Explicit review of exact original parent evidence (optional; only after reviewing the Phase 2 journal download and the proposed matches below)<input className="block w-full rounded border bg-background p-2" value={parentReview} maxLength={2000} disabled={run.isPending} onChange={e=>{setParentReview(e.target.value);setPreview(null);}}/></label>
+    <label className="block text-sm">Explicit review of exact original parent evidence (optional; only after reviewing the Phase 2 journal download and the proposed matches below)<input className="block w-full rounded border bg-background p-2" value={parentReview} maxLength={2000} disabled={run.isPending} onChange={e=>{setParentReview(e.target.value);clearPreview();}}/></label>
     <div className="overflow-x-auto">
       <Table><TableHeader><TableRow>{["Select","Container","Original company","Scope","Original landed USD","Invoice/cost evidence","Reviewed parent journal (if needed)"].map(label=><TableHead key={label}>{label}</TableHead>)}</TableRow></TableHeader>
         <TableBody>{pageRows.map(c=><TableRow key={c.containerId}>
@@ -99,17 +103,17 @@ export function HistoricalOtwPreviewPanel(props:{companyId:number;erpCompanyId:n
           <TableCell>{c.containerNumber??"#"+c.containerId}</TableCell><TableCell>{c.companyId??props.erpCompanyId}</TableCell><TableCell>{c.scope}</TableCell><TableCell>{c.cost??"Unresolved"}</TableCell>
           <TableCell><input aria-label={"Cost evidence for "+(c.containerNumber??c.containerId)} className="rounded-md border border-input bg-background p-2"
             disabled={run.isPending||!chosen.includes(c.containerId)} value={evidence[c.containerId]??""} maxLength={2000}
-            onChange={e=>{setEvidence(old=>({...old,[c.containerId]:e.target.value}));setPreview(null);}}/></TableCell>
+            onChange={e=>{setEvidence(old=>({...old,[c.containerId]:e.target.value}));clearPreview();}}/></TableCell>
           <TableCell>{c.companyId!==undefined&&c.companyId!==props.erpCompanyId?<div className="space-y-1 min-w-40">{(["voucherId","receivableAccountId","evidence","localCorrectionVoucherIds"] as const).map(key=><input key={key} aria-label={key+" for "+(c.containerNumber??c.containerId)} placeholder={key==="voucherId"?"Parent voucher ID":key==="receivableAccountId"?"Receivable account ID":key==="localCorrectionVoucherIds"?"Two correction IDs (optional)":"Review evidence"} value={parentProof[c.containerId]?.[key]??""} disabled={run.isPending||!chosen.includes(c.containerId)} maxLength={key==="evidence"?2000:key==="localCorrectionVoucherIds"?40:10} className="block w-full rounded border bg-background p-1 text-xs" onChange={e=>updateParent(c.containerId,key,e.target.value)}/>)}</div>:"—"}</TableCell>
         </TableRow>)}</TableBody></Table>
     </div>
-    <div className="space-y-2 rounded border p-2 text-sm"><label className="flex items-start gap-2"><input type="checkbox" checked={preserveStock} disabled={run.isPending} onChange={e=>{setPreserveStock(e.target.checked);setPreview(null);}}/> Preserve each original company/stock ID separately in Properties (distinct historical codes, no inferred product merges, same name and unit).</label><label className="flex items-start gap-2"><input type="checkbox" checked={preservePo} disabled={run.isPending} onChange={e=>{setPreservePo(e.target.checked);setPreview(null);}}/> Allocate distinct Properties-only references for reused PO numbers; keep original ERP numbers and invoice references.</label></div>
-    {fullGroup&&<details className="rounded border p-2"><summary className="font-medium text-sm">Explicitly retain separate settled supplier-partner history (optional)</summary><p className="text-xs text-muted-foreground">Only use for a reviewed zero-balance supplier with no outstanding PO, whose separate partner company remains under the original parent. Keep its mapping on Hold. Default is no exclusions. JSON rows: sourceSupplierId, partnerCompanyId, evidence.</p><textarea aria-label="Retained partner supplier decisions" className="w-full rounded border bg-background p-2 font-mono text-xs" rows={3} disabled={run.isPending} value={retainedPartnerJson} onChange={e=>{setRetainedPartnerJson(e.target.value);setPreview(null);}}/></details>}
+    <div className="space-y-2 rounded border p-2 text-sm"><label className="flex items-start gap-2"><input type="checkbox" checked={preserveStock} disabled={run.isPending} onChange={e=>{setPreserveStock(e.target.checked);clearPreview();}}/> Preserve each original company/stock ID separately in Properties (distinct historical codes, no inferred product merges, same name and unit).</label><label className="flex items-start gap-2"><input type="checkbox" checked={preservePo} disabled={run.isPending} onChange={e=>{setPreservePo(e.target.checked);clearPreview();}}/> Allocate distinct Properties-only references for reused PO numbers; keep original ERP numbers and invoice references.</label></div>
+    {fullGroup&&<details className="rounded border p-2"><summary className="font-medium text-sm">Explicitly retain separate settled supplier-partner history (optional)</summary><p className="text-xs text-muted-foreground">Only use for a reviewed zero-balance supplier with no outstanding PO, whose separate partner company remains under the original parent. Keep its mapping on Hold. Default is no exclusions. JSON rows: sourceSupplierId, partnerCompanyId, evidence.</p><textarea aria-label="Retained partner supplier decisions" className="w-full rounded border bg-background p-2 font-mono text-xs" rows={3} disabled={run.isPending} value={retainedPartnerJson} onChange={e=>{setRetainedPartnerJson(e.target.value);clearPreview();}}/></details>}
     <details className="rounded border p-2">
       <summary className="text-sm font-medium">Reviewed article mappings (optional)</summary>
       <p className="text-xs text-muted-foreground">Use the downloaded plan to identify conflicting original stock IDs. Supply documentary evidence for each reviewed mapping. Units cannot change. Leave [] to keep automatic exact-identity matching only.</p>
       <label className="block text-sm">Reviewed mappings JSON
-        <textarea className="block w-full rounded border bg-background p-2 font-mono text-xs" rows={5} value={stockMappings} disabled={run.isPending} maxLength={5000000} onChange={e=>{setStockMappings(e.target.value);setPreview(null);}}/>
+        <textarea className="block w-full rounded border bg-background p-2 font-mono text-xs" rows={5} value={stockMappings} disabled={run.isPending} maxLength={5000000} onChange={e=>{setStockMappings(e.target.value);clearPreview();}}/>
       </label>
       <p className="break-all text-xs">Existing: sourceStockItemId, action=existing, targetStockItemId, evidence. New: sourceStockItemId, action=create, code, name, evidence.</p>
     </details>
