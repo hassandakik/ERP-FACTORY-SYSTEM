@@ -13,7 +13,6 @@ export const intercompanyDestinationReceipts = pgTable(
     id: bigserial("id", { mode: "number" }).primaryKey(),
     tradeId: integer("trade_id")
       .notNull()
-      .unique()
       .references(() => intercompanyTrades.id, { onDelete: "restrict" }),
     relationshipId: integer("relationship_id")
       .notNull()
@@ -49,6 +48,7 @@ export const intercompanyDestinationReceipts = pgTable(
   },
   (t) => ({
     companyIdx: index("ic_destination_receipts_company_idx").on(t.destinationCompanyId, t.postingDate),
+    tradeIdx: index("ic_destination_receipts_trade_idx").on(t.tradeId, t.id),
   })
 );
 
