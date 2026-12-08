@@ -51,7 +51,7 @@ export function reviewedTestLandedTotal(costs: readonly string[]): string {
 
 export function PropertiesTestCutoverPanel(props: {
   erpCompanyId: number; asOf: string; baselineDigest?: string;
-  otw: TestOtwReview | null; parent: TestParentReview | null; phase2Frozen: boolean;
+  otw: TestOtwReview | null; parent: TestParentReview | null; phase2Frozen: boolean; mappingVerified: boolean;
 }) {
   const [backupReference,setBackupReference] = useState("");
   const [provisioningEvidence,setProvisioningEvidence] = useState("");
@@ -65,9 +65,16 @@ export function PropertiesTestCutoverPanel(props: {
     retry:false,refetchOnWindowFocus:false,refetchOnReconnect:false,
   });
   const {otw,parent,baselineDigest} = props;
-  const ready = !!(props.phase2Frozen&&baselineDigest&&otw&&parent&&otw.fullGroup&&
+  const ready = !!(props.mappingVerified&&props.phase2Frozen&&baselineDigest&&otw&&parent&&otw.fullGroup&&
     otw.baselineDigest===baselineDigest&&parent.baselineDigest===baselineDigest&&
     otw.containerIds.length>0&&sameIds(otw.containerIds,parent.containerIds));
+  const blockers: Array<{message:string;target:string;label:string}> = [];
+  if (!props.mappingVerified) blockers.push({message:"Verify supplier mapping and balances.",target:"properties-cutover-phase2",label:"Go to Phase 2"});
+  if (!props.phase2Frozen) blockers.push({message:"Freeze the reviewed supplier and parent evidence.",target:"properties-cutover-phase2",label:"Go to Phase 2"});
+  if (!otw) blockers.push({message:"Preview supplier journals (Phase 3), then preview the complete OTW resale (Phase 4).",target:"properties-cutover-phase3",label:"Go to Phase 3"});
+  else if (!otw.fullGroup || !otw.containerIds.length) blockers.push({message:"Select the complete OTW group and run the resale preview.",target:"properties-cutover-phase4",label:"Go to Phase 4"});
+  if (!parent) blockers.push({message:"Complete the parent and dedicated account preview.",target:"properties-cutover-phase5",label:"Go to Phase 5"});
+  if (otw && parent && (!baselineDigest || otw.baselineDigest !== baselineDigest || parent.baselineDigest !== baselineDigest || !sameIds(otw.containerIds,parent.containerIds))) blockers.push({message:"The two previews do not match the same baseline and full OTW scope.",target:"properties-cutover-phase4",label:"Review Phase 4"});
   const reviewKey = ready ? baselineDigest+":"+otw!.digest+":"+parent!.digest+":"+parent!.provisioningDigest : "";
   const reviewed = !!reviewKey && reviewedKey === reviewKey;
   const canCommit = !!(status.data?.enabled && !status.data.result && ready && reviewed &&
@@ -117,7 +124,8 @@ export function PropertiesTestCutoverPanel(props: {
     {status.error&&<p role="alert" className="text-destructive text-sm">{status.error.message}</p>}
     {status.data?.enabled===false&&<p className="text-sm text-muted-foreground">{status.data.message} Enable the isolated test transfer only on a verified copy; never on the live service.</p>}
     {status.data?.enabled&&<p className="text-sm font-medium break-all">Authorized test database: {status.data.database}</p>}
-    <Button variant="outline" type="button" disabled={commit.isPending||status.isFetching} onClick={()=>void check()}>Check test transfer status</Button>
+    <Button variant="outline" type="button" disabled={commit.isPending||status.isFetching} onClick={()=>void check()}>{status.isFetching?"Checking transfer status…":"Check test transfer status"}</Button>
+    {status.data?.enabled&&!result&&<p role="status" className="text-sm">No permanent test transfer recorded. Status check is read-only; use the permanent transfer form after completing the reviews.</p>}
     {result?<div className="space-y-2 rounded border p-3">
       <p className="font-semibold">Committed to the test database — event #{result.id}</p>
       <p>{result.payload.convertedContainers} OTW containers · USD {result.payload.otwSummary.landedTotal} · {result.payload.otwSummary.originalLineCount} original PO lines · {result.payload.otwSummary.supplierIds.length} transferred supplier identities</p>
@@ -125,7 +133,10 @@ export function PropertiesTestCutoverPanel(props: {
       <Button type="button" variant="outline" onClick={download}>Download committed result</Button>
       <p className="text-sm text-muted-foreground">This is a permanent test change, not production approval. Restore the test backup to repeat from the original state.</p>
     </div>:status.data?.enabled&&<>
-      {!ready?<p className="text-sm">Freeze the Phase 2 review, preview the complete Phase 4 OTW group, then preview the Phase 5 parent and dedicated-account plan. Both previews must use the same fresh baseline.</p>:<>
+      {!ready?<div className="space-y-2 rounded-md border p-3">
+        <p className="font-medium">Remaining steps before permanent transfer</p>
+        {blockers.map((blocker,index)=><div className="flex flex-wrap items-center justify-between gap-2 text-sm" key={index}><span>{blocker.message}</span><a href={"#"+blocker.target} className="font-medium underline">{blocker.label}</a></div>)}
+        </div>:<>
         <p className="font-medium">Reviewed test scope: {otw!.containerIds.length} OTW containers at USD {otw!.landedTotal}. Zero markup.</p>
         <p className="text-sm text-muted-foreground">This uses the current test snapshot, not a different production baseline. Dedicated accounts are created only after approval. Any unresolved hold or reconciliation mismatch rolls the entire transaction back.</p>
         <label className="block text-sm">Verified test backup / snapshot reference (operator must verify separately)
