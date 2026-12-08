@@ -254,7 +254,7 @@ export function OffloadDialog({ open, onOpenChange, containerId, containerNumber
             {m.recordChanges.allowed && (
               <Button
                 type="submit"
-                disabled={m.offloadMutation.isPending || !m.locationId || !m.canSubmitLinkedReceipt}
+                disabled={m.offloadMutation.isPending || !m.locationId || !!m.linkedTrade&&!m.canSubmitLinkedReceipt}
                 data-testid="button-offload"
               >
                 {m.offloadMutation.isPending ? "Offloading..." : "Offload Container"}
