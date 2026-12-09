@@ -8,6 +8,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useCompany } from "@/contexts/CompanyContext";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
 
 type PendingVoucher = {
   transferId: number;
@@ -31,10 +33,14 @@ type ApprovalResult = {
 };
 
 export function PosTransferApprovalQueue() {
+  const { t, tNode } = useModuleTranslation(posCatalog);
+
   const { toast } = useToast();
   const { selectedCompany } = useCompany();
   const [excludedIds, setExcludedIds] = useState<Set<number>>(() => new Set());
-  useEffect(() => { setExcludedIds(new Set()); }, [selectedCompany?.id]);
+  useEffect(() => {
+    setExcludedIds(new Set());
+  }, [selectedCompany?.id]);
   const url = "/api/pos-transfer-approval/queue";
   const key = [url, selectedCompany?.id];
   const queue = useQuery<Queue>({
@@ -70,7 +76,11 @@ export function PosTransferApprovalQueue() {
     },
     onError: (error: Error) => {
       if ((error as Error & { _handledGlobally?: boolean })._handledGlobally) return;
-      toast({ title: "Could not approve", description: error.message, variant: "destructive" });
+      toast({
+        title: t("pos.posTransferApprovalQueue.couldNotApprove"),
+        description: error.message,
+        variant: "destructive",
+      });
       queryClient.invalidateQueries({ queryKey: key });
     },
   });
@@ -84,69 +94,79 @@ export function PosTransferApprovalQueue() {
         <div className="flex items-center gap-2">
           <ShieldCheck className="h-5 w-5 text-blue-500" />
           <div>
-            <h3 className="font-semibold">Approve Stock Transfer Orders</h3>
+            <h3 className="font-semibold">{t("pos.posTransferApprovalQueue.approveStockTransferOrders")}</h3>
             <p className="text-xs text-muted-foreground">
-              One approval for all pending transfer vouchers to each destination.
-              Send one combined WhatsApp Excel without costs.
+              {t("pos.posTransferApprovalQueue.oneApprovalForAllPendingTransfer")}
             </p>
           </div>
         </div>
-        <Badge variant="secondary">{destinations.length} destinations · {pending} transfers</Badge>
+        <Badge variant="secondary">
+          {tNode("pos.posTransferApprovalQueue.destinationsTransfers", { count: destinations.length, pending })}
+        </Badge>
       </div>
       {destinations.length === 0 ? (
-        <p className="p-4 text-sm text-muted-foreground">No pending transfer orders to approve.</p>
+        <p className="p-4 text-sm text-muted-foreground">
+          {t("pos.posTransferApprovalQueue.noPendingTransferOrdersToApprove")}
+        </p>
       ) : (
         <div className="divide-y">
           {destinations.map((destination) => {
             const included = destination.transfers.filter((transfer) => !excludedIds.has(transfer.transferId));
             return (
-            <div key={destination.destinationId} className="flex flex-wrap items-center gap-3 p-3 sm:p-4">
-              <Clock className="h-4 w-4 shrink-0 text-amber-500" />
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold">{destination.destinationName}</p>
-                <p className="text-xs text-muted-foreground">
-                  {destination.transferCount} {destination.transferCount === 1 ? "transfer" : "transfers"}
-                  {" · "}{destination.pendingRevisionCount} pending{" "}
-                  {destination.pendingRevisionCount === 1 ? "revision" : "revisions"}
-                </p>
-                <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
-                  {destination.transfers.map((transfer) => (
-                    <label key={transfer.transferId} className="flex cursor-pointer items-center gap-1.5 text-xs text-muted-foreground">
-                      <Checkbox
-                        checked={!excludedIds.has(transfer.transferId)}
-                        disabled={approve.isPending}
-                        onCheckedChange={(checked) => {
-                          setExcludedIds((previous) => {
-                            const next = new Set(previous);
-                            if (checked === true) next.delete(transfer.transferId);
-                            else next.add(transfer.transferId);
-                            return next;
-                          });
-                        }}
-                        aria-label={"Include " + transfer.voucherNumber}
-                      />
-                      {transfer.voucherNumber}
-                    </label>
-                  ))}
+              <div key={destination.destinationId} className="flex flex-wrap items-center gap-3 p-3 sm:p-4">
+                <Clock className="h-4 w-4 shrink-0 text-amber-500" />
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-semibold">{destination.destinationName}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {destination.transferCount} {destination.transferCount === 1 ? "transfer" : "transfers"}{" "}
+                    {tNode("pos.posTransferApprovalQueue.pending", {
+                      pendingRevisionCount: destination.pendingRevisionCount,
+                    })}{" "}
+                    {destination.pendingRevisionCount === 1 ? "revision" : "revisions"}
+                  </p>
+                  <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
+                    {destination.transfers.map((transfer) => (
+                      <label
+                        key={transfer.transferId}
+                        className="flex cursor-pointer items-center gap-1.5 text-xs text-muted-foreground"
+                      >
+                        <Checkbox
+                          checked={!excludedIds.has(transfer.transferId)}
+                          disabled={approve.isPending}
+                          onCheckedChange={(checked) => {
+                            setExcludedIds((previous) => {
+                              const next = new Set(previous);
+                              if (checked === true) next.delete(transfer.transferId);
+                              else next.add(transfer.transferId);
+                              return next;
+                            });
+                          }}
+                          aria-label={"Include " + transfer.voucherNumber}
+                        />
+                        {transfer.voucherNumber}
+                      </label>
+                    ))}
+                  </div>
                 </div>
+                <Button
+                  size="sm"
+                  className="min-h-10 gap-1.5"
+                  onClick={() =>
+                    approve.mutate({
+                      destinationId: destination.destinationId,
+                      transferIds: included.map((transfer) => transfer.transferId),
+                    })
+                  }
+                  disabled={approve.isPending || included.length === 0}
+                  data-testid={"approve-send-destination-" + destination.destinationId}
+                >
+                  <CheckCheck className="h-4 w-4" />
+                  {approve.isPending && approve.variables?.destinationId === destination.destinationId
+                    ? "Approving & Sending…"
+                    : "Approve All & Send"}
+                  <MessageCircle className="h-4 w-4" />
+                </Button>
               </div>
-              <Button
-                size="sm"
-                className="min-h-10 gap-1.5"
-                onClick={() => approve.mutate({
-                  destinationId: destination.destinationId,
-                  transferIds: included.map((transfer) => transfer.transferId),
-                })}
-                disabled={approve.isPending || included.length === 0}
-                data-testid={"approve-send-destination-" + destination.destinationId}
-              >
-                <CheckCheck className="h-4 w-4" />
-                {approve.isPending && approve.variables?.destinationId === destination.destinationId
-                  ? "Approving & Sending…"
-                  : "Approve All & Send"}
-                <MessageCircle className="h-4 w-4" />
-              </Button>
-            </div>
             );
           })}
         </div>

@@ -12,6 +12,8 @@ import { useReactToPrint } from "react-to-print";
 import { z } from "zod";
 import { usePaginatedFilterState } from "@/hooks/use-paginated-filter-state";
 import { canCreatePosCustomers } from "@shared/posCustomerAccess";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
 
 export interface POSCustomer {
   id: number;
@@ -42,6 +44,8 @@ const formSchema = z.object({
 type FormData = z.infer<typeof formSchema>;
 
 export function usePOSCustomersState() {
+  const { t: mt } = useModuleTranslation(posCatalog);
+
   const { toast } = useToast();
   const { formatCashAmount, formatAmount } = useCurrencyContext();
   const { selectedCompany } = useCompany();
@@ -108,14 +112,17 @@ export function usePOSCustomersState() {
       return await apiRequest("POST", "/api/pos/customers", data);
     },
     onSuccess: () => {
-      toast({ title: "Created", description: "Customer created successfully" });
+      toast({
+        title: mt("pos.usePOSCustomersState.created"),
+        description: mt("pos.usePOSCustomersState.customerCreatedSuccessfully"),
+      });
       queryClient.invalidateQueries({ queryKey: ["/api/pos/customers"] });
       setIsCreateOpen(false);
       form.reset({ legalName: "", phone: "", openingBalance: "0", openingBalanceSide: "Dr" });
     },
     onError: (error: Error) => {
       if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({ title: "Save failed", description: error.message, variant: "destructive" });
+      toast({ title: mt("pos.usePOSCustomersState.saveFailed"), description: error.message, variant: "destructive" });
     },
   });
 

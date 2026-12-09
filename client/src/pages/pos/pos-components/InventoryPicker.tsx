@@ -3,7 +3,13 @@ import { Search, Package } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { MobileBarcodeScanner } from "@/components/MobileBarcodeScanner";
 import { InventoryItem } from "./posTypes";
-import { getPosPickerInventory, getPosKeyboardHighlightedIndex, stepPosKeyboardHighlight } from "../utils/posCalculations";
+import {
+  getPosPickerInventory,
+  getPosKeyboardHighlightedIndex,
+  stepPosKeyboardHighlight,
+} from "../utils/posCalculations";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
 
 export interface InventoryPickerProps {
   inventory: InventoryItem[];
@@ -32,6 +38,8 @@ export function InventoryPicker({
   mobile = false,
   canSellNegativeStock = false,
 }: InventoryPickerProps) {
+  const { t } = useModuleTranslation(posCatalog);
+
   const [localSearch, setLocalSearch] = useState("");
   const pickerId = useId();
   // A stationary pointer must not steal the highlight when keyboard navigation
@@ -91,7 +99,9 @@ export function InventoryPicker({
       <div className={`shrink-0 ${mobile ? "px-4 pt-4 pb-3" : "px-3 pt-3 pb-2"}`}>
         <div data-pos-inventory-heading="true" className="flex items-center gap-1.5 mb-2">
           <Package className={`text-primary shrink-0 ${mobile ? "h-5 w-5" : "h-4 w-4"}`} />
-          <p className={`font-bold text-foreground tracking-wide ${mobile ? "text-base" : "text-sm"}`}>Items</p>
+          <p className={`font-bold text-foreground tracking-wide ${mobile ? "text-base" : "text-sm"}`}>
+            {t("pos.inventoryPicker.items")}
+          </p>
         </div>
         <div
           data-pos-product-search="true"
@@ -101,7 +111,7 @@ export function InventoryPicker({
           <input
             ref={searchInputRef}
             className={`flex-1 bg-transparent outline-hidden placeholder:text-muted-foreground ${mobile ? "text-base" : "text-sm"}`}
-            placeholder="Scan barcode or search..."
+            placeholder={t("pos.inventoryPicker.scanBarcodeOrSearch")}
             role="combobox"
             aria-autocomplete="list"
             aria-expanded={filteredInventory.length > 0}
@@ -113,10 +123,14 @@ export function InventoryPicker({
             onKeyDown={(event) => {
               if (event.key === "ArrowDown" && filteredInventory.length > 0) {
                 event.preventDefault();
-                setHighlightedIndex((index) => stepPosKeyboardHighlight(filteredInventory, index, 1, canSellNegativeStock));
+                setHighlightedIndex((index) =>
+                  stepPosKeyboardHighlight(filteredInventory, index, 1, canSellNegativeStock)
+                );
               } else if (event.key === "ArrowUp" && filteredInventory.length > 0) {
                 event.preventDefault();
-                setHighlightedIndex((index) => stepPosKeyboardHighlight(filteredInventory, index, -1, canSellNegativeStock));
+                setHighlightedIndex((index) =>
+                  stepPosKeyboardHighlight(filteredInventory, index, -1, canSellNegativeStock)
+                );
               } else if (event.key === "Enter" && filteredInventory.length > 0) {
                 event.preventDefault();
                 selectHighlighted();
@@ -134,7 +148,12 @@ export function InventoryPicker({
             }}
           />
           {effectiveSearch && (
-            <button type="button" className="text-muted-foreground" onClick={clearSearch} aria-label="Clear search">
+            <button
+              type="button"
+              className="text-muted-foreground"
+              onClick={clearSearch}
+              aria-label={t("pos.inventoryPicker.clearSearch")}
+            >
               ×
             </button>
           )}
@@ -146,7 +165,7 @@ export function InventoryPicker({
         data-pos-product-list="true"
         id={listboxId}
         role="listbox"
-        aria-label="Matching inventory items"
+        aria-label={t("pos.inventoryPicker.matchingInventoryItems")}
         className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
         ref={itemListRef as React.RefObject<HTMLDivElement>}
       >

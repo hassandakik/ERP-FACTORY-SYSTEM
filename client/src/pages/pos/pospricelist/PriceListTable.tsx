@@ -23,8 +23,12 @@ import type {
 } from "@/pages/location-inventory/locationInventoryTypes";
 import type { PosPriceListModel } from "./usePosPriceListModel";
 import { MasterPriceCells, SingleLocationPriceCell, StatsBar, EmptyState } from "./PriceListTableParts";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
 
 function ItemsTable({ model }: { model: PosPriceListModel }) {
+  const { t, tNode } = useModuleTranslation(posCatalog);
+
   const {
     isAllMode,
     showCostPrice,
@@ -63,29 +67,38 @@ function ItemsTable({ model }: { model: PosPriceListModel }) {
         {columnHeaders.active && (
           <div className="flex flex-wrap items-center gap-2 border-b px-3 py-2 text-xs text-muted-foreground">
             <span>
-              Showing {filteredItems.length} of {columnSourceItems.length} toolbar-matched items. Price and stock
-              summaries keep their original scope.
+              {tNode("pos.priceListTable.showingOfToolbarMatchedItemsPrice", {
+                count: filteredItems.length,
+                count2: columnSourceItems.length,
+              })}
             </span>
             <button type="button" className="underline" onClick={columnHeaders.clear}>
-              Clear column filters
+              {t("pos.priceListTable.clearColumnFilters")}
             </button>
           </div>
         )}
-        <div className="flex flex-wrap gap-1 border-b px-3 py-2 sm:hidden" aria-label="POS price list column filters">
+        <div
+          className="flex flex-wrap gap-1 border-b px-3 py-2 sm:hidden"
+          aria-label={t("pos.priceListTable.posPriceListColumnFilters")}
+        >
           {(["item", "quantity"] as const).map((field) => columnHeaders.render(field, "mobile"))}
         </div>
         <Table mobileLayout="cards">
           <TableHeader>
             <TableRow className="bg-muted/40 hover:bg-muted/40">
               <TableHead className="text-xs">
-                <span className="sm:hidden">Item Name</span>
+                <span className="sm:hidden">{t("pos.priceListTable.itemName")}</span>
                 <span className="hidden sm:inline">{columnHeaders.render("item", "desktop")}</span>
               </TableHead>
               {showCostPrice && (
-                <TableHead className="text-xs text-right hidden sm:table-cell w-32">Cost Price</TableHead>
+                <TableHead className="text-xs text-right hidden sm:table-cell w-32">
+                  {t("pos.priceListTable.costPrice")}
+                </TableHead>
               )}
               {showCostPrice && (
-                <TableHead className="text-xs text-right hidden sm:table-cell w-32">Offloading Cost</TableHead>
+                <TableHead className="text-xs text-right hidden sm:table-cell w-32">
+                  {t("pos.priceListTable.offloadingCost")}
+                </TableHead>
               )}
 
               {/* All-mode: one column per visible master */}
@@ -98,18 +111,26 @@ function ItemsTable({ model }: { model: PosPriceListModel }) {
 
               {isAllMode && (
                 <TableHead className="text-xs text-right w-32">
-                  <span className="sm:hidden">Total Qty</span>
+                  <span className="sm:hidden">{t("pos.priceListTable.totalQty")}</span>
                   <span className="hidden sm:inline">{columnHeaders.render("quantity", "desktop")}</span>
                 </TableHead>
               )}
 
               {/* Actual sales history for the selected location and date range. */}
-              {!isAllMode && <TableHead className="text-xs text-right w-32">Highest Price Sold</TableHead>}
-              {!isAllMode && <TableHead className="text-xs text-right w-32">Lowest Price Sold</TableHead>}
-              {!isAllMode && <TableHead className="text-xs text-right w-28">Qty Sold</TableHead>}
+              {!isAllMode && (
+                <TableHead className="text-xs text-right w-32">{t("pos.priceListTable.highestPriceSold")}</TableHead>
+              )}
+              {!isAllMode && (
+                <TableHead className="text-xs text-right w-32">{t("pos.priceListTable.lowestPriceSold")}</TableHead>
+              )}
+              {!isAllMode && (
+                <TableHead className="text-xs text-right w-28">{t("pos.priceListTable.qtySold")}</TableHead>
+              )}
 
               {/* Single-location mode: one editable Selling Price column */}
-              {!isAllMode && <TableHead className="text-xs text-right w-48">Selling Price</TableHead>}
+              {!isAllMode && (
+                <TableHead className="text-xs text-right w-48">{t("pos.priceListTable.sellingPrice")}</TableHead>
+              )}
 
               {!isAllMode && (
                 <TableHead className="text-xs text-right hidden sm:table-cell w-28">
@@ -134,7 +155,7 @@ function ItemsTable({ model }: { model: PosPriceListModel }) {
                     onClick={() => openItemHistory(item.stockItemId, item.name)}
                     className="font-medium text-left text-primary hover:underline cursor-pointer"
                     data-testid={`link-price-history-${item.stockItemId}`}
-                    title="View stock movement history"
+                    title={t("pos.priceListTable.viewStockMovementHistory")}
                   >
                     {item.name}
                   </button>
@@ -214,7 +235,7 @@ function ItemsTable({ model }: { model: PosPriceListModel }) {
             {filteredItems.length === 0 && (
               <TableRow>
                 <TableCell colSpan={12} className="py-8 text-center text-sm text-muted-foreground">
-                  No price-list items match these column rules.
+                  {t("pos.priceListTable.noPriceListItemsMatchThese")}
                 </TableCell>
               </TableRow>
             )}
@@ -223,10 +244,11 @@ function ItemsTable({ model }: { model: PosPriceListModel }) {
       </div>
 
       <p className="text-xs text-muted-foreground text-right mt-2" data-testid="text-item-count">
-        Showing {filteredItems.length} of {locationPricedList.length} items
+        {tNode("pos.priceListTable.showingOfItems", { count: filteredItems.length, count2: locationPricedList.length })}
         {canEdit && (
           <span className="ml-1">
-            · Click any price to edit it{isAllMode && masters.length > 0 ? " (cascades to followers)" : ""}
+            {t("pos.priceListTable.clickAnyPriceToEditIt")}
+            {isAllMode && masters.length > 0 ? " (cascades to followers)" : ""}
           </span>
         )}
       </p>
@@ -248,6 +270,8 @@ function ItemsTable({ model }: { model: PosPriceListModel }) {
 }
 
 export function PriceListBody({ model }: { model: PosPriceListModel }) {
+  const { t } = useModuleTranslation(posCatalog);
+
   const { selectedLocationId, locationsLoading, isError, error, isLoading, isAllMode, masters, columnSourceItems } =
     model;
   const noMasters = isAllMode && masters.length === 0;
@@ -257,9 +281,11 @@ export function PriceListBody({ model }: { model: PosPriceListModel }) {
         <div className="flex flex-col items-center justify-center h-full text-center gap-3 text-muted-foreground">
           <MapPin className="w-12 h-12 opacity-25" />
           <div>
-            <p className="text-base font-medium">Select a location</p>
-            <p className="text-sm mt-1 opacity-70 hidden sm:block">Choose a location from the panel on the left.</p>
-            <p className="text-sm mt-1 opacity-70 sm:hidden">Tap a location above to view prices.</p>
+            <p className="text-base font-medium">{t("pos.priceListTable.selectALocation")}</p>
+            <p className="text-sm mt-1 opacity-70 hidden sm:block">
+              {t("pos.priceListTable.chooseALocationFromThePanel")}
+            </p>
+            <p className="text-sm mt-1 opacity-70 sm:hidden">{t("pos.priceListTable.tapALocationAboveToView")}</p>
           </div>
         </div>
       )}
@@ -285,9 +311,7 @@ export function PriceListBody({ model }: { model: PosPriceListModel }) {
           {noMasters && (
             <Alert>
               <Layers className="w-4 h-4" />
-              <AlertDescription>
-                No price groups configured. Go to Settings → Price Groups to set up master locations.
-              </AlertDescription>
+              <AlertDescription>{t("pos.priceListTable.noPriceGroupsConfiguredGoTo")}</AlertDescription>
             </Alert>
           )}
 

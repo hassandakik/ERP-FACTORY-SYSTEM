@@ -7,6 +7,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { daysSincePortDeparture } from "./portDeparture";
 import { PortDepartureDateCell, supplierLabel } from "./usePOSContainerTrackingState";
 import { usePOSContainerTrackingState2 } from "./usePOSContainerTrackingState2";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
 
 export function POSContainerTrackingSection({
   departureEditorProps,
@@ -35,6 +37,8 @@ export function POSContainerTrackingSection({
   | "visibleColumns"
   | "visibleContainers"
 > & { renderColumnFilter: (field: ColumnKey) => ReactNode }) {
+  const { t } = useModuleTranslation(posCatalog);
+
   return (
     <div
       className="pos-container-table hidden min-h-[320px] flex-1 overflow-auto md:block phone-land:hidden"
@@ -49,7 +53,7 @@ export function POSContainerTrackingSection({
       ) : isError ? (
         <div className="flex min-h-52 items-center justify-center p-6 text-center">
           <div>
-            <p className="font-medium">Could not load containers</p>
+            <p className="font-medium">{t("pos.pOSContainerTrackingSection.couldNotLoadContainers")}</p>
             <p className="mt-1 text-sm text-muted-foreground">
               {error instanceof Error ? error.message : "Unknown error"}
             </p>
@@ -142,10 +146,10 @@ export function POSContainerTrackingSection({
                     <TableCell className="whitespace-nowrap">
                       {container.docReceived ? (
                         <Badge className="border-emerald-500/20 bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/10 dark:text-emerald-400">
-                          Received
+                          {t("pos.pOSContainerTrackingSection.received")}
                         </Badge>
                       ) : (
-                        <Badge variant="secondary">Pending</Badge>
+                        <Badge variant="secondary">{t("pos.pOSContainerTrackingSection.pending")}</Badge>
                       )}
                     </TableCell>
                   ) : null}
@@ -155,7 +159,7 @@ export function POSContainerTrackingSection({
                         formatDisplayDate(container.docsSentDate)
                       ) : container.docReceived ? (
                         <Badge className="border-amber-500/20 bg-amber-500/10 text-amber-600 hover:bg-amber-500/10 dark:text-amber-400">
-                          Not sent
+                          {t("pos.pOSContainerTrackingSection.notSent")}
                         </Badge>
                       ) : (
                         "—"

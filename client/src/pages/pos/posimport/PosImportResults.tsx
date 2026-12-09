@@ -11,8 +11,12 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { formatNumber } from "@/lib/formatNumber";
 import type { PosImportItem } from "./types";
 import type { PosImportModel } from "./usePosImportModel";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
 
 export function PosImportValidationErrors({ model }: { model: PosImportModel }) {
+  const { t, tNode } = useModuleTranslation(posCatalog);
+
   const { validationResult } = model;
   if (!validationResult?.errors || validationResult.errors.length === 0) return null;
   return (
@@ -20,14 +24,13 @@ export function PosImportValidationErrors({ model }: { model: PosImportModel }) 
       <CardHeader className="pb-3">
         <CardTitle className="text-destructive flex items-center gap-2">
           <XCircle className="h-5 w-5" />
-          Validation Errors
+          {t("pos.posImportResults.validationErrors")}
           <span className="ml-auto text-sm font-normal bg-destructive text-destructive-foreground rounded-full px-2 py-0.5">
-            {validationResult.errors.length} error{validationResult.errors.length !== 1 ? "s" : ""}
+            {tNode("pos.posImportResults.error", { count: validationResult.errors.length })}
+            {validationResult.errors.length !== 1 ? "s" : ""}
           </span>
         </CardTitle>
-        <p className="text-sm text-muted-foreground">
-          Fix these barcodes or remove the rows from your Excel file before importing.
-        </p>
+        <p className="text-sm text-muted-foreground">{t("pos.posImportResults.fixTheseBarcodesOrRemoveThe")}</p>
       </CardHeader>
       <CardContent>
         <ul className="max-h-72 overflow-y-auto space-y-1.5 pr-1">
@@ -49,7 +52,10 @@ export function PosImportValidationErrors({ model }: { model: PosImportModel }) 
 }
 
 function RowStatus({ validation }: { validation: PosImportItem | undefined }) {
-  if (!validation) return <span className="text-sm text-muted-foreground">Not validated</span>;
+  const { t } = useModuleTranslation(posCatalog);
+
+  if (!validation)
+    return <span className="text-sm text-muted-foreground">{t("pos.posImportResults.notValidated")}</span>;
   if (validation.error) {
     return (
       <div className="flex items-center gap-1 text-destructive">
@@ -79,7 +85,8 @@ function RowStatus({ validation }: { validation: PosImportItem | undefined }) {
       </span>
       {hasRemainingStock && (
         <span className="text-sm text-muted-foreground" data-testid="pos-import-remaining-stock">
-          — {formatNumber(remaining, 6)}{validation.stockItemUom ? ` ${validation.stockItemUom}` : ""} remaining
+          — {formatNumber(remaining, 6)}
+          {validation.stockItemUom ? ` ${validation.stockItemUom}` : ""} {t("pos.posImportResults.remaining")}
         </span>
       )}
     </div>
@@ -87,19 +94,22 @@ function RowStatus({ validation }: { validation: PosImportItem | undefined }) {
 }
 
 export function PosImportPreview({ model }: { model: PosImportModel }) {
+  const { t, tNode } = useModuleTranslation(posCatalog);
+
   const { preview, validationResult, saleCurrency, exchangeRate } = model;
   if (!preview) return null;
   const prefix = saleCurrency === "CFA" ? "CFA " : "$";
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Preview ({preview.items.length} items)</CardTitle>
+        <CardTitle>{tNode("pos.posImportResults.previewItems", { count: preview.items.length })}</CardTitle>
         <CardDescription>
-          Total Sales Value: {prefix}
-          {formatNumber(preview.totalValue)}
+          {tNode("pos.posImportResults.totalSalesValue", { prefix, totalValue: formatNumber(preview.totalValue) })}
           {saleCurrency === "CFA" && exchangeRate && (
             <span className="ml-2 text-muted-foreground">
-              (≈ ${formatNumber(preview.totalValue / exchangeRate)} USD after conversion)
+              {tNode("pos.posImportResults.usdAfterConversion", {
+                value: formatNumber(preview.totalValue / exchangeRate),
+              })}
             </span>
           )}
         </CardDescription>
@@ -109,12 +119,12 @@ export function PosImportPreview({ model }: { model: PosImportModel }) {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Barcode</TableHead>
-                <TableHead>Item Name</TableHead>
-                <TableHead className="text-right">Quantity</TableHead>
-                <TableHead className="text-right">Rate ({saleCurrency})</TableHead>
-                <TableHead className="text-right">Total ({saleCurrency})</TableHead>
-                <TableHead>Status</TableHead>
+                <TableHead>{t("pos.posImportResults.barcode")}</TableHead>
+                <TableHead>{t("pos.posImportResults.itemName")}</TableHead>
+                <TableHead className="text-right">{t("pos.posImportResults.quantity")}</TableHead>
+                <TableHead className="text-right">{tNode("pos.posImportResults.rate", { saleCurrency })}</TableHead>
+                <TableHead className="text-right">{tNode("pos.posImportResults.total", { saleCurrency })}</TableHead>
+                <TableHead>{t("pos.posImportResults.status")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -126,7 +136,9 @@ export function PosImportPreview({ model }: { model: PosImportModel }) {
                   <TableRow key={index} className={hasError ? "bg-destructive/10" : ""}>
                     <TableCell className="font-mono">{item.barcode}</TableCell>
                     <TableCell>
-                      {validation?.stockItemName || <span className="text-muted-foreground italic">Unknown</span>}
+                      {validation?.stockItemName || (
+                        <span className="text-muted-foreground italic">{t("pos.posImportResults.unknown")}</span>
+                      )}
                     </TableCell>
                     <TableCell className="text-right">{item.quantity}</TableCell>
                     <TableCell className="text-right">

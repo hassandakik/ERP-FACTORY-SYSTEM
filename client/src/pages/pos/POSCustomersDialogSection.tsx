@@ -10,6 +10,8 @@ import { usePOSCustomersState } from "./usePOSCustomersState";
 import { EmptyState } from "@/components/ui/page-state";
 import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
 import type { POSCustomerLedgerRow } from "./usePOSCustomersState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
 
 type StatementDisplayRow = POSCustomerLedgerRow & { runningBalance: number; description: string };
 
@@ -49,6 +51,8 @@ export function POSCustomersDialogSection({
   | "totalDr"
   | "txnsLoading"
 >) {
+  const { t: mt, tNode: mtNode } = useModuleTranslation(posCatalog);
+
   let running = openingBalance;
   const statementRows: StatementDisplayRow[] = sorted.map((transaction) => {
     const debit = parseFloat(String(transaction.debitAmount || "0"));
@@ -75,7 +79,7 @@ export function POSCustomersDialogSection({
               <DialogTitle className="text-lg">{statementCustomer?.legalName}</DialogTitle>
               <div className="flex items-center gap-3 pt-1 text-sm text-muted-foreground">
                 <span>
-                  Balance:{" "}
+                  {mt("pos.pOSCustomersDialogSection.balance")}{" "}
                   <span className="font-mono font-semibold text-foreground">
                     {formatCashAmount(statementCustomer?.balance || 0)}
                   </span>
@@ -105,44 +109,49 @@ export function POSCustomersDialogSection({
               ))}
             </div>
           ) : sorted.length === 0 ? (
-            <EmptyState title="No transactions found" className="py-8" />
+            <EmptyState title={mt("pos.pOSCustomersDialogSection.noTransactionsFound")} className="py-8" />
           ) : (
             <>
               {statementHeaders.active && (
                 <div className="mb-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                   <span>
-                    Showing {statementHeaders.filteredRows.length} of {statementRows.length} transactions. Running
-                    balances and totals remain the full statement.
+                    {mtNode("pos.pOSCustomersDialogSection.showingOfTransactionsRunningBalancesAnd", {
+                      count: statementHeaders.filteredRows.length,
+                      count2: statementRows.length,
+                    })}
                   </span>
                   <button type="button" className="underline" onClick={statementHeaders.clear}>
-                    Clear column filters
+                    {mt("pos.pOSCustomersDialogSection.clearColumnFilters")}
                   </button>
                 </div>
               )}
-              <div className="mb-2 flex flex-wrap gap-1 sm:hidden" aria-label="POS customer statement filters">
+              <div
+                className="mb-2 flex flex-wrap gap-1 sm:hidden"
+                aria-label={mt("pos.pOSCustomersDialogSection.posCustomerStatementFilters")}
+              >
                 {statementColumns.fields.map((field) => statementHeaders.render(field, "mobile"))}
               </div>
               <Table>
                 <TableHeader>
                   <TableRow>
                     <TableHead>
-                      <span className="sm:hidden">Date</span>
+                      <span className="sm:hidden">{mt("pos.pOSCustomersDialogSection.date")}</span>
                       <span className="hidden sm:inline">{statementHeaders.render("date", "desktop")}</span>
                     </TableHead>
                     <TableHead>
-                      <span className="sm:hidden">Description</span>
+                      <span className="sm:hidden">{mt("pos.pOSCustomersDialogSection.description")}</span>
                       <span className="hidden sm:inline">{statementHeaders.render("description", "desktop")}</span>
                     </TableHead>
-                    <TableHead className="text-right">Debit</TableHead>
-                    <TableHead className="text-right">Credit</TableHead>
-                    <TableHead className="text-right">Balance</TableHead>
+                    <TableHead className="text-right">{mt("pos.pOSCustomersDialogSection.debit")}</TableHead>
+                    <TableHead className="text-right">{mt("pos.pOSCustomersDialogSection.credit")}</TableHead>
+                    <TableHead className="text-right">{mt("pos.pOSCustomersDialogSection.balance2")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {openingBalance !== 0 && (
                     <TableRow className="text-muted-foreground text-sm">
                       <TableCell>—</TableCell>
-                      <TableCell className="italic">Opening Balance</TableCell>
+                      <TableCell className="italic">{mt("pos.pOSCustomersDialogSection.openingBalance")}</TableCell>
                       <TableCell />
                       <TableCell />
                       <TableCell className="text-right font-mono">{formatAmount(Math.abs(openingBalance))}</TableCell>
@@ -175,14 +184,14 @@ export function POSCustomersDialogSection({
                   {statementHeaders.filteredRows.length === 0 && (
                     <TableRow>
                       <TableCell colSpan={5} className="py-6 text-center text-sm text-muted-foreground">
-                        No transactions match these column rules.
+                        {mt("pos.pOSCustomersDialogSection.noTransactionsMatchTheseColumnRules")}
                       </TableCell>
                     </TableRow>
                   )}
                 </TableBody>
                 <TableHeader className="border-t-2">
                   <TableRow className="font-semibold">
-                    <TableHead colSpan={2}>Total</TableHead>
+                    <TableHead colSpan={2}>{mt("pos.pOSCustomersDialogSection.total")}</TableHead>
                     <TableHead className="text-right font-mono text-foreground">{formatAmount(totalDr)}</TableHead>
                     <TableHead className="text-right font-mono text-foreground">{formatAmount(totalCr)}</TableHead>
                     <TableHead className="text-right font-mono text-foreground">

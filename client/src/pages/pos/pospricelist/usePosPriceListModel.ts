@@ -11,9 +11,13 @@ import type { POSPriceListProps } from "./types";
 import { buildPosPriceListExportRow, posPriceListExportColumns } from "./posPriceListExportRow";
 import { usePosPriceListEditing } from "./usePosPriceListEditing";
 import { toIsoLocalDate } from "@/lib/format/dates";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
 export type { ImportPreviewRow } from "./usePosPriceListEditing";
 
 export function usePosPriceListModel({ posUser }: POSPriceListProps) {
+  const { t } = useModuleTranslation(posCatalog);
+
   const {
     pd,
     commitEdit,
@@ -92,7 +96,7 @@ export function usePosPriceListModel({ posUser }: POSPriceListProps) {
       });
     } catch (error) {
       pd.toast({
-        title: "Export failed",
+        title: t("pos.usePosPriceListModel.exportFailed"),
         description: error instanceof Error ? error.message : "Unable to export",
         variant: "destructive",
       });

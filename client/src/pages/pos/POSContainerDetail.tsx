@@ -10,6 +10,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useToast } from "@/hooks/use-toast";
 import { POSContainerDetailView, type PosContainerDetailResponse } from "./POSContainerDetailView";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
 
 async function loadContainerDetail(id: string): Promise<PosContainerDetailResponse> {
   const response = await fetch(`/api/pos/containers-otw/${encodeURIComponent(id)}`, {
@@ -21,6 +23,8 @@ async function loadContainerDetail(id: string): Promise<PosContainerDetailRespon
 }
 
 export default function POSContainerDetail() {
+  const { t } = useModuleTranslation(posCatalog);
+
   const params = useParams<{ id: string }>();
   const [, setLocation] = useLocation();
   const { formatDisplayDate } = useDateFormat();
@@ -149,12 +153,12 @@ export default function POSContainerDetail() {
       downloadBlob(blob, exportFileName(`container ${containerNumber} no cost`, "xlsx"));
 
       toast({
-        title: "No-cost export downloaded",
-        description: "The file uses the same layout as the ERP No Cost / Freight export.",
+        title: t("pos.pOSContainerDetail.noCostExportDownloaded"),
+        description: t("pos.pOSContainerDetail.theFileUsesTheSameLayout"),
       });
     } catch (exportError) {
       toast({
-        title: "Export failed",
+        title: t("pos.pOSContainerDetail.exportFailed"),
         description: exportError instanceof Error ? exportError.message : "Unable to create Excel export",
         variant: "destructive",
       });
@@ -180,13 +184,13 @@ export default function POSContainerDetail() {
       <div className="flex min-h-72 items-center justify-center p-4 text-center">
         <div>
           <Package className="mx-auto h-10 w-10 text-muted-foreground" aria-hidden="true" />
-          <p className="mt-3 font-medium">Container unavailable</p>
+          <p className="mt-3 font-medium">{t("pos.pOSContainerDetail.containerUnavailable")}</p>
           <p className="mt-1 text-sm text-muted-foreground">
             {error instanceof Error ? error.message : "Container not found"}
           </p>
           <Button variant="outline" className="mt-4" onClick={() => setLocation("/pos-containers")}>
             <ArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" />
-            Back to containers
+            {t("pos.pOSContainerDetail.backToContainers")}
           </Button>
         </div>
       </div>

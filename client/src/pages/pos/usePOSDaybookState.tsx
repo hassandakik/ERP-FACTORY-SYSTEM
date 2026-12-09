@@ -7,6 +7,8 @@ import { useDaybookDayKeys } from "@/components/daybook/useDaybookDayKeys";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Voucher } from "./posdaybook/types";
 import { usePOSDaybookViewState } from "./usePOSDaybookViewState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
 
 export function usePOSDaybookState() {
   const {
@@ -173,6 +175,8 @@ function usePOSDaybookOptionalSale({
   | "toast"
   | "transactionSearch"
 >) {
+  const { t } = useModuleTranslation(posCatalog);
+
   const optionalMutation = useMutation({
     mutationFn: async (voucher: Voucher) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
@@ -193,12 +197,18 @@ function usePOSDaybookOptionalSale({
       setOptionalVoucher(null);
       setSelectedVoucher(null);
       toast({
-        title: "POS sale made optional",
-        description: `Sale ${voucher.voucherNumber} is now optional. Its inventory has been restored; restore the sale from Optional Vouchers when needed.`,
+        title: t("pos.usePOSDaybookState.posSaleMadeOptional"),
+        description: t("pos.usePOSDaybookState.saleIsNowOptionalItsInventory", {
+          voucherNumber: String(voucher.voucherNumber),
+        }),
       });
     },
     onError: (error: Error) => {
-      toast({ title: "POS optional change failed", description: error.message, variant: "destructive" });
+      toast({
+        title: t("pos.usePOSDaybookState.posOptionalChangeFailed"),
+        description: error.message,
+        variant: "destructive",
+      });
     },
   });
 

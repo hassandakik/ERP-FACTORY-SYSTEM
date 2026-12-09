@@ -9,6 +9,8 @@ import { ItemSearchPanel } from "./ItemSearchPanel";
 import { useEditableTransferDetailState } from "./useEditableTransferDetailState";
 import { EditableTransferDetailSection } from "./EditableTransferDetailSection";
 import { TransferRevisionHistory } from "./TransferRevisionHistory";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
 
 export // ─── Editable detail view ─────────────────────────────────────────────────────
 function EditableTransferDetail(props: {
@@ -17,6 +19,8 @@ function EditableTransferDetail(props: {
   voucherId: number;
   onBack: () => void;
 }) {
+  const { t } = useModuleTranslation(posCatalog);
+
   const {
     addExtraItem,
     deltaRefs,
@@ -86,8 +90,8 @@ function EditableTransferDetail(props: {
           {/* Notes + Save */}
           <div className="flex flex-col sm:flex-row gap-3 items-start">
             <Textarea
-              placeholder="Notes (optional)..."
-              aria-label="Revision notes"
+              placeholder={t("pos.editableTransferDetail.notesOptional")}
+              aria-label={t("pos.editableTransferDetail.revisionNotes")}
               value={note}
               onChange={(e) => setNote(e.target.value)}
               rows={2}
@@ -104,12 +108,12 @@ function EditableTransferDetail(props: {
               {revisionMutation.isPending ? (
                 <>
                   <Loader2 className="h-4 w-4 mr-1.5 animate-spin" />
-                  Saving...
+                  {t("pos.editableTransferDetail.saving")}
                 </>
               ) : (
                 <>
                   <Save className="h-4 w-4 mr-1.5" />
-                  Save Revision
+                  {t("pos.editableTransferDetail.saveRevision")}
                 </>
               )}
             </Button>
@@ -161,7 +165,7 @@ function EditableTransferDetail(props: {
           <button
             type="button"
             tabIndex={-1}
-            aria-label="Close item panel"
+            aria-label={t("pos.editableTransferDetail.closeItemPanel")}
             className="sm:hidden fixed inset-0 z-30 bg-black/30"
             onClick={() => {
               setPanelOpen(false);
@@ -175,13 +179,15 @@ function EditableTransferDetail(props: {
 }
 
 function EditableTransferHeader({ detail, onBack }: { detail: TransferDetail; onBack: () => void }) {
+  const { t } = useModuleTranslation(posCatalog);
+
   return (
     <div className="flex items-center gap-2 px-4 py-3 border-b bg-muted/20">
       <Button
         variant="ghost"
         size="icon"
         onClick={onBack}
-        aria-label="Back to orders"
+        aria-label={t("pos.editableTransferDetail.backToOrders")}
         data-testid="button-back-to-list"
       >
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
@@ -195,7 +201,7 @@ function EditableTransferHeader({ detail, onBack }: { detail: TransferDetail; on
               className="text-xs gap-1 text-green-700 dark:text-green-400 bg-green-100 dark:bg-green-900/30"
             >
               <Lock className="h-3 w-3" />
-              Applied
+              {t("pos.editableTransferDetail.applied")}
             </Badge>
           )}
         </div>

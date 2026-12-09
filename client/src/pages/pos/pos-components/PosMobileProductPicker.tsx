@@ -4,6 +4,8 @@ import { MobileBarcodeScanner } from "@/components/MobileBarcodeScanner";
 import type { InventoryItem } from "./posTypes";
 import type { RefObject } from "react";
 import type { usePosMobileLayoutModel } from "./PosMobileLayoutModel";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
 
 export function PosMobileProductPicker({
   mobileSearchInputRef,
@@ -18,13 +20,15 @@ export function PosMobileProductPicker({
   setSearchTerm: (v: string) => void;
   inventory: InventoryItem[];
 }) {
+  const { t } = useModuleTranslation(posCatalog);
+
   return (
     <section
       className="sticky top-0 z-30 border-b bg-background/95 px-3 pb-3 pt-3 shadow-xs backdrop-blur-sm sm:px-4"
-      aria-label="Product search"
+      aria-label={t("pos.posMobileProductPicker.productSearch")}
     >
       <label htmlFor="pos-mobile-product-search" className="mb-2 block text-sm font-semibold">
-        Add an item
+        {t("pos.posMobileProductPicker.addAnItem")}
       </label>
       <div className="relative">
         <div className="flex min-h-12 items-center gap-2 rounded-xl border-2 border-input bg-background px-3 transition-all focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/15">
@@ -40,7 +44,7 @@ export function PosMobileProductPicker({
             autoCapitalize="none"
             enterKeyHint="search"
             className="min-h-11 min-w-0 flex-1 bg-transparent text-base outline-hidden placeholder:text-muted-foreground"
-            placeholder="Scan code or type product name…"
+            placeholder={t("pos.posMobileProductPicker.scanCodeOrTypeProductName")}
             value={searchTerm}
             onChange={(event) => setSearchTerm(event.target.value)}
             data-testid="input-mobile-product-search"
@@ -57,7 +61,7 @@ export function PosMobileProductPicker({
               type="button"
               className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-xl leading-none text-muted-foreground hover:bg-muted"
               onClick={() => setSearchTerm("")}
-              aria-label="Clear product search"
+              aria-label={t("pos.posMobileProductPicker.clearProductSearch")}
             >
               ×
             </button>
@@ -68,7 +72,7 @@ export function PosMobileProductPicker({
           <div
             id={m.resultsId}
             role="listbox"
-            aria-label="Matching stock items"
+            aria-label={t("pos.posMobileProductPicker.matchingStockItems")}
             className="absolute inset-x-0 top-full z-40 mt-2 max-h-[min(22rem,48dvh)] overflow-y-auto overscroll-contain rounded-xl border bg-background shadow-xl"
           >
             {m.filteredInventory.map((item) => {

@@ -16,6 +16,8 @@ import {
   type RetailSale,
 } from "./retailPosTypes";
 import { RetailExchangeDialogContent } from "./RetailExchangeDialogContent";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
 
 interface ExchangeResult {
   replayed: boolean;
@@ -48,6 +50,8 @@ export function RetailExchangeDialog({
   onOpenChange: (open: boolean) => void;
   onCompleted: (sale: RetailSale) => void | Promise<void>;
 }) {
+  const { t } = useModuleTranslation(posCatalog);
+
   const { toast } = useToast();
   const { selectedCompany } = useCompany();
   const [returnQty, setReturnQty] = useState<Record<number, number>>({});
@@ -143,7 +147,7 @@ export function RetailExchangeDialog({
       setScanText("");
     } catch (error) {
       toast({
-        title: "Barcode not found",
+        title: t("pos.retailExchangeDialog.barcodeNotFound"),
         description: error instanceof Error ? error.message : String(error),
         variant: "destructive",
       });
@@ -161,30 +165,30 @@ export function RetailExchangeDialog({
       }));
     const items = newItems.map((item) => ({ variantId: item.variantId, quantity: item.exchangeQuantity }));
     if (!returnItems.length || !items.length) {
-      toast({ title: "Choose what is returned and what the customer takes", variant: "destructive" });
+      toast({ title: t("pos.retailExchangeDialog.chooseWhatIsReturnedAndWhat"), variant: "destructive" });
       return;
     }
     if (!previewQuery.data || previewQuery.isFetching) {
-      toast({ title: "Replacement price is still loading", variant: "destructive" });
+      toast({ title: t("pos.retailExchangeDialog.replacementPriceIsStillLoading"), variant: "destructive" });
       return;
     }
     if (
       !accounts ||
       payments.some((payment) => payment.method !== "credit" && !payment.ledgerAccountId && !payment.bankAccountId)
     ) {
-      toast({ title: "Select an account for each replacement payment", variant: "destructive" });
+      toast({ title: t("pos.retailExchangeDialog.selectAnAccountForEachReplacement"), variant: "destructive" });
       return;
     }
     if (Math.abs(payments.reduce((sum, payment) => sum + Number(payment.amount || 0), 0) - newTotal) > 0.005) {
-      toast({ title: "Replacement payments must equal the server-priced replacement total", variant: "destructive" });
+      toast({ title: t("pos.retailExchangeDialog.replacementPaymentsMustEqualTheServer"), variant: "destructive" });
       return;
     }
     if (returnItems.some((line) => !line.restock) && !reason.trim()) {
-      toast({ title: "Explain why a returned exchange item is not restocked", variant: "destructive" });
+      toast({ title: t("pos.retailExchangeDialog.explainWhyAReturnedExchangeItem"), variant: "destructive" });
       return;
     }
     if (refundAccount && (!canOverride || !accounts)) {
-      toast({ title: "A manager must select a valid refund account", variant: "destructive" });
+      toast({ title: t("pos.retailExchangeDialog.aManagerMustSelectAValid"), variant: "destructive" });
       return;
     }
     const fingerprint = JSON.stringify({ sale: sale.id, shiftId, returnItems, items, payments, refundAccount, reason });
@@ -221,7 +225,7 @@ export function RetailExchangeDialog({
       await onCompleted(result.sale);
     } catch (error) {
       toast({
-        title: "Exchange failed",
+        title: t("pos.retailExchangeDialog.exchangeFailed"),
         description: error instanceof Error ? error.message : String(error),
         variant: "destructive",
       });

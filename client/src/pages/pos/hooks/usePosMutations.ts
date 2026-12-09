@@ -6,6 +6,8 @@ import { removePosDraftSummary, upsertPosDraftSummary } from "@/api/posApi";
 import type { InvoiceSale } from "../pos-components/InvoiceTemplate";
 import type { Location, PosSalePayload } from "../pos-components/posTypes";
 import { submitPosSale, type UsePosMutationsParams } from "./submitPosSale";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
 
 const GOLDEN_COAST_PHASE7_READINESS = "/api/sp/golden-coast/phase7/sales-cash-transfer/readiness";
 
@@ -37,6 +39,8 @@ export function usePosMutations({
   setStockWaStatus,
   toast,
 }: UsePosMutationsParams) {
+  const { t } = useModuleTranslation(posCatalog);
+
   const saveMutation = useMutation({
     mutationFn: async (saleData: PosSalePayload) => {
       return await submitPosSale(
@@ -91,14 +95,14 @@ export function usePosMutations({
       if (isGoldenCoastPhase6 && error.code === "POSTING_IDEMPOTENCY_CONFLICT") {
         clientSaleIdRef.current = crypto.randomUUID();
         toast({
-          title: "Sale request refreshed",
-          description: "The previous sale request no longer matches these items. Please click Save again.",
+          title: t("pos.usePosMutations.saleRequestRefreshed"),
+          description: t("pos.usePosMutations.thePreviousSaleRequestNoLonger"),
           variant: "destructive",
         });
         return;
       }
       toast({
-        title: "Save failed",
+        title: t("pos.usePosMutations.saveFailed"),
         description: error.message || `Failed to ${editVoucherId ? "update" : "save"} sale`,
         variant: "destructive",
       });
@@ -112,7 +116,10 @@ export function usePosMutations({
     },
     onSuccess: (_data, draftId) => {
       removePosDraftSummary(activeLocation?.id, draftId);
-      toast({ title: "Draft Deleted", description: "Draft has been deleted successfully" });
+      toast({
+        title: t("pos.usePosMutations.draftDeleted"),
+        description: t("pos.usePosMutations.draftHasBeenDeletedSuccessfully"),
+      });
     },
   });
 
@@ -161,11 +168,18 @@ export function usePosMutations({
         paymentAccountId,
         selectedCustomerId,
       });
-      toast({ title: "Draft Saved", description: "Your transaction has been saved as a draft" });
+      toast({
+        title: t("pos.usePosMutations.draftSaved"),
+        description: t("pos.usePosMutations.yourTransactionHasBeenSavedAs"),
+      });
     },
     onError: (error: ClientErrorLike) => {
       if (error?._handledGlobally) return;
-      toast({ title: "Save failed", description: error.message || "Failed to save draft", variant: "destructive" });
+      toast({
+        title: t("pos.usePosMutations.saveFailed"),
+        description: error.message || "Failed to save draft",
+        variant: "destructive",
+      });
     },
   });
 

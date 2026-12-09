@@ -3,6 +3,8 @@ import { useEffect, useMemo } from "react";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import type { Location } from "../pos-components/posTypes";
 import { sendInvoicePdfWithRetry, sendStockPdfWithRetry } from "../utils/posPrintHelpers";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog, posText } from "@/i18n/catalog/pos";
 
 interface PosWhatsAppParams {
   pendingAutoSend: { voucherId: number; locationId: number } | null;
@@ -31,6 +33,8 @@ export function usePosWhatsApp({
   setSendingWhatsApp,
   toast,
 }: PosWhatsAppParams) {
+  const { t } = useModuleTranslation(posCatalog);
+
   // Sending invoice/stock PDFs is a business action; read-only roles never send.
   const recordChanges = useExistingRecordChangeAccess();
   const access = useMemo(
@@ -49,19 +53,23 @@ export function usePosWhatsApp({
         const result = await sendInvoicePdfWithRetry(data.voucherId, data.locationId, {
           access,
           onAttempt: (n) => {
-            if (n > 1) toast({ title: "Retrying…", description: `WhatsApp invoice send attempt ${n}/3.` });
+            if (n > 1)
+              toast({
+                title: posText("pos.usePosWhatsApp.retrying"),
+                description: posText("pos.usePosWhatsApp.whatsappInvoiceSendAttempt3", { n: String(n) }),
+              });
           },
         });
         if (!result.ok) {
           setInvoiceWaStatus("failed");
-          toast({ title: "WhatsApp", description: result.message, variant: "destructive" });
+          toast({ title: posText("pos.usePosWhatsApp.whatsapp"), description: result.message, variant: "destructive" });
         } else {
           setInvoiceWaStatus("sent");
         }
       } catch (e) {
         setInvoiceWaStatus("failed");
         toast({
-          title: "WhatsApp",
+          title: posText("pos.usePosWhatsApp.whatsapp"),
           description: getErrorDetails(e).message || "Could not send invoice.",
           variant: "destructive",
         });
@@ -82,16 +90,23 @@ export function usePosWhatsApp({
         const result = await sendStockPdfWithRetry(activeLocation.id, {
           access,
           onAttempt: (n) => {
-            if (n > 1) toast({ title: "Retrying…", description: `WhatsApp stock send attempt ${n}/3.` });
+            if (n > 1)
+              toast({
+                title: posText("pos.usePosWhatsApp.retrying"),
+                description: posText("pos.usePosWhatsApp.whatsappStockSendAttempt3", { n: String(n) }),
+              });
           },
         });
         if (!result.ok) throw new Error(result.message);
         setStockWaStatus("sent");
-        toast({ title: "Stock sent", description: "Stock report sent to WhatsApp group." });
+        toast({
+          title: posText("pos.usePosWhatsApp.stockSent"),
+          description: posText("pos.usePosWhatsApp.stockReportSentToWhatsappGroup"),
+        });
       } catch (e) {
         setStockWaStatus("failed");
         toast({
-          title: "Stock send failed",
+          title: posText("pos.usePosWhatsApp.stockSendFailed"),
           description: getErrorDetails(e).message || "Could not send stock report.",
           variant: "destructive",
         });
@@ -105,7 +120,11 @@ export function usePosWhatsApp({
     const vId = savedSale?.voucher?.id;
     const locId = activeLocation?.id;
     if (!vId || !locId) {
-      toast({ title: "Not ready", description: "No saved invoice to send.", variant: "destructive" });
+      toast({
+        title: t("pos.usePosWhatsApp.notReady"),
+        description: t("pos.usePosWhatsApp.noSavedInvoiceToSend"),
+        variant: "destructive",
+      });
       return;
     }
     setSendingInvoiceWhatsApp(true);
@@ -114,20 +133,24 @@ export function usePosWhatsApp({
       const result = await sendInvoicePdfWithRetry(vId, locId, {
         access,
         onAttempt: (n) => {
-          if (n > 1) toast({ title: "Retrying…", description: `WhatsApp invoice send attempt ${n}/3.` });
+          if (n > 1)
+            toast({
+              title: t("pos.usePosWhatsApp.retrying"),
+              description: t("pos.usePosWhatsApp.whatsappInvoiceSendAttempt3", { n: String(n) }),
+            });
         },
       });
       if (!result.ok) {
         setInvoiceWaStatus("failed");
-        toast({ title: "Failed to send", description: result.message, variant: "destructive" });
+        toast({ title: t("pos.usePosWhatsApp.failedToSend"), description: result.message, variant: "destructive" });
       } else {
         setInvoiceWaStatus("sent");
-        toast({ title: "Sent", description: "Invoice sent to WhatsApp group." });
+        toast({ title: t("pos.usePosWhatsApp.sent"), description: t("pos.usePosWhatsApp.invoiceSentToWhatsappGroup") });
       }
     } catch (e) {
       setInvoiceWaStatus("failed");
       toast({
-        title: "Send failed",
+        title: t("pos.usePosWhatsApp.sendFailed"),
         description: getErrorDetails(e).message || "Could not reach the server.",
         variant: "destructive",
       });
@@ -139,7 +162,11 @@ export function usePosWhatsApp({
   // ISSUE 5: Real stock WhatsApp send
   const handleSendWhatsAppReport = async () => {
     if (!activeLocation?.id) {
-      toast({ title: "No location", description: "No active location selected.", variant: "destructive" });
+      toast({
+        title: t("pos.usePosWhatsApp.noLocation"),
+        description: t("pos.usePosWhatsApp.noActiveLocationSelected"),
+        variant: "destructive",
+      });
       return;
     }
     setSendingWhatsApp(true);
@@ -148,16 +175,23 @@ export function usePosWhatsApp({
       const result = await sendStockPdfWithRetry(activeLocation.id, {
         access,
         onAttempt: (n) => {
-          if (n > 1) toast({ title: "Retrying…", description: `WhatsApp stock send attempt ${n}/3.` });
+          if (n > 1)
+            toast({
+              title: t("pos.usePosWhatsApp.retrying"),
+              description: t("pos.usePosWhatsApp.whatsappStockSendAttempt3", { n: String(n) }),
+            });
         },
       });
       if (!result.ok) throw new Error(result.message);
       setStockWaStatus("sent");
-      toast({ title: "Sent", description: "Stock report sent to WhatsApp group." });
+      toast({
+        title: t("pos.usePosWhatsApp.sent"),
+        description: t("pos.usePosWhatsApp.stockReportSentToWhatsappGroup"),
+      });
     } catch (e) {
       setStockWaStatus("failed");
       toast({
-        title: "Failed to send",
+        title: t("pos.usePosWhatsApp.failedToSend"),
         description: getErrorDetails(e).message || "WhatsApp send failed.",
         variant: "destructive",
       });

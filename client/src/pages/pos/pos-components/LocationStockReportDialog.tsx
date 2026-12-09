@@ -11,6 +11,8 @@ import { Button } from "@/components/ui/button";
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import { Send } from "lucide-react";
 import type { Location, PosStockPrintRow } from "./posTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
 
 export function LocationStockReportDialog({
   showStockPrompt,
@@ -33,25 +35,29 @@ export function LocationStockReportDialog({
   sendingWhatsApp: boolean;
   handleStockPrint: () => void;
 }) {
+  const { t, tNode } = useModuleTranslation(posCatalog);
+
   return (
     <AlertDialog open={showStockPrompt} onOpenChange={setShowStockPrompt}>
       <AlertDialogContent className="max-w-xl">
         <AlertDialogHeader>
-          <AlertDialogTitle>Location Stock Report</AlertDialogTitle>
+          <AlertDialogTitle>{t("pos.locationStockReportDialog.locationStockReport")}</AlertDialogTitle>
           <AlertDialogDescription>
-            View and share current stock levels for {activeLocation?.name}.
+            {tNode("pos.locationStockReportDialog.viewAndShareCurrentStockLevels", { name: activeLocation?.name })}
           </AlertDialogDescription>
         </AlertDialogHeader>
 
         <div className="max-h-[300px] overflow-y-auto my-4 border rounded-md">
           {stockInventoryLoading ? (
-            <div className="p-8 text-center text-muted-foreground">Loading inventory...</div>
+            <div className="p-8 text-center text-muted-foreground">
+              {t("pos.locationStockReportDialog.loadingInventory")}
+            </div>
           ) : (
             <table className="w-full text-sm border-collapse">
               <thead className="sticky top-0 bg-muted">
                 <tr className="border-b">
-                  <th className="text-left p-2 font-medium">Item</th>
-                  <th className="text-right p-2 font-medium">Stock</th>
+                  <th className="text-left p-2 font-medium">{t("pos.locationStockReportDialog.item")}</th>
+                  <th className="text-right p-2 font-medium">{t("pos.locationStockReportDialog.stock")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -69,7 +75,7 @@ export function LocationStockReportDialog({
                 {stockInventory.length === 0 && (
                   <tr>
                     <td colSpan={2} className="p-8 text-center text-muted-foreground">
-                      No inventory items found.
+                      {t("pos.locationStockReportDialog.noInventoryItemsFound")}
                     </td>
                   </tr>
                 )}
@@ -80,7 +86,7 @@ export function LocationStockReportDialog({
 
         <AlertDialogFooter>
           <Button variant="outline" onClick={() => setShowStockPrompt(false)} data-testid="button-close-stock-report">
-            Close
+            {t("pos.locationStockReportDialog.close")}
           </Button>
           {canSendWhatsApp && (
             <Button
@@ -91,7 +97,7 @@ export function LocationStockReportDialog({
               data-testid="button-share-stock-wa"
             >
               <Send className="h-4 w-4" />
-              Share on WhatsApp
+              {t("pos.locationStockReportDialog.shareOnWhatsapp")}
             </Button>
           )}
           <ExportButton

@@ -16,6 +16,8 @@ import type { TransferDetail } from "../types";
 import { fmtQty, formatDate, formatDateTime } from "../utils";
 import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
 import type { TransferDetailItem } from "../types";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
 
 const detailItemColumns = defineLoadedTableColumns(
   ["item", "quantity"] as const,
@@ -34,17 +36,19 @@ function revisionStatus(revision: { status?: RevisionStatus; optional: boolean }
 }
 
 function RevisionStatusBadge({ status }: { status: RevisionStatus }) {
+  const { t } = useModuleTranslation(posCatalog);
+
   if (status === "approved") {
     return (
       <Badge variant="default" className="text-xs">
-        <CheckCircle2 className="h-3 w-3 mr-1" /> Approved
+        <CheckCircle2 className="h-3 w-3 mr-1" /> {t("pos.viewTransferDialog.approved")}
       </Badge>
     );
   }
   if (status === "pending")
     return (
       <Badge variant="outline" className="text-xs">
-        Pending Admin Review
+        {t("pos.viewTransferDialog.pendingAdminReview")}
       </Badge>
     );
   if (status === "rejected" || status === "cancelled") {
@@ -56,7 +60,7 @@ function RevisionStatusBadge({ status }: { status: RevisionStatus }) {
   }
   return (
     <Badge variant="secondary" className="text-xs">
-      <AlertTriangle className="h-3 w-3 mr-1" /> Superseded
+      <AlertTriangle className="h-3 w-3 mr-1" /> {t("pos.viewTransferDialog.superseded")}
     </Badge>
   );
 }
@@ -71,6 +75,8 @@ function ViewTransferDialog({
   open: boolean;
   onClose: () => void;
 }) {
+  const { t, tNode } = useModuleTranslation(posCatalog);
+
   const { data: detail, isLoading } = useQuery<TransferDetail>({
     queryKey: ["/api/pos-transfer-detail", voucherId],
     queryFn: async () => {
@@ -101,7 +107,7 @@ function ViewTransferDialog({
             {detail?.inventoryApplied && (
               <Badge variant="secondary" className="gap-1 text-xs font-normal">
                 <Lock className="h-3 w-3" />
-                Applied
+                {t("pos.viewTransferDialog.applied")}
               </Badge>
             )}
           </DialogTitle>
@@ -124,15 +130,20 @@ function ViewTransferDialog({
               {detailHeaders.active && (
                 <div className="flex flex-wrap items-center gap-2 border-b px-3 py-2 text-xs text-muted-foreground">
                   <span>
-                    Showing {detailHeaders.filteredRows.length} of {detail.items.length} items. Transfer total remains
-                    the full posted order.
+                    {tNode("pos.viewTransferDialog.showingOfItemsTransferTotalRemains", {
+                      count: detailHeaders.filteredRows.length,
+                      count2: detail.items.length,
+                    })}
                   </span>
                   <button type="button" className="underline" onClick={detailHeaders.clear}>
-                    Clear column filters
+                    {t("pos.viewTransferDialog.clearColumnFilters")}
                   </button>
                 </div>
               )}
-              <div className="flex flex-wrap gap-1 border-b px-3 py-2 sm:hidden" aria-label="Transfer item filters">
+              <div
+                className="flex flex-wrap gap-1 border-b px-3 py-2 sm:hidden"
+                aria-label={t("pos.viewTransferDialog.transferItemFilters")}
+              >
                 {detailItemColumns.fields.map((field) => detailHeaders.render(field, "mobile"))}
               </div>
               <Table>
@@ -140,11 +151,11 @@ function ViewTransferDialog({
                   <TableRow>
                     <TableHead className="w-8 text-xs py-2">#</TableHead>
                     <TableHead className="text-xs py-2">
-                      <span className="sm:hidden">Item</span>
+                      <span className="sm:hidden">{t("pos.viewTransferDialog.item")}</span>
                       <span className="hidden sm:inline">{detailHeaders.render("item", "desktop")}</span>
                     </TableHead>
                     <TableHead className="text-right text-xs py-2">
-                      <span className="sm:hidden">Qty</span>
+                      <span className="sm:hidden">{t("pos.viewTransferDialog.qty")}</span>
                       <span className="hidden sm:inline">{detailHeaders.render("quantity", "desktop")}</span>
                     </TableHead>
                   </TableRow>
@@ -160,13 +171,13 @@ function ViewTransferDialog({
                   {detailHeaders.filteredRows.length === 0 && (
                     <TableRow>
                       <TableCell colSpan={3} className="py-6 text-center text-sm text-muted-foreground">
-                        No transfer items match these column rules.
+                        {t("pos.viewTransferDialog.noTransferItemsMatchTheseColumn")}
                       </TableCell>
                     </TableRow>
                   )}
                   <TableRow className="bg-muted/20 font-semibold">
                     <TableCell />
-                    <TableCell className="text-xs py-2">Total</TableCell>
+                    <TableCell className="text-xs py-2">{t("pos.viewTransferDialog.total")}</TableCell>
                     <TableCell className="text-right font-mono text-sm py-2">
                       {fmtQty(detail.items.reduce((s, i) => s + parseFloat(i.quantity), 0))}
                     </TableCell>
@@ -180,7 +191,7 @@ function ViewTransferDialog({
                 <div className="flex items-center gap-2">
                   <Clock className="h-3.5 w-3.5 text-muted-foreground" />
                   <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                    Revision History
+                    {t("pos.viewTransferDialog.revisionHistory")}
                   </span>
                 </div>
                 {detail.revisions.map((rev) => {
@@ -191,7 +202,9 @@ function ViewTransferDialog({
                       <CardContent className="pt-3 pb-3 space-y-2">
                         <div className="flex items-center justify-between gap-2 flex-wrap">
                           <div className="flex items-center gap-2 flex-wrap">
-                            <span className="text-sm font-semibold">Revision #{rev.revisionNumber}</span>
+                            <span className="text-sm font-semibold">
+                              {tNode("pos.viewTransferDialog.revision", { revisionNumber: rev.revisionNumber })}
+                            </span>
                             <span className="text-xs text-muted-foreground">
                               · <span className="font-medium text-foreground">{revLocName || "Unknown"}</span>
                               {" → "}
@@ -205,14 +218,16 @@ function ViewTransferDialog({
                         </div>
                         {rev.note && <p className="text-xs text-muted-foreground italic">{rev.note}</p>}
                         {rev.rejectionReason && (
-                          <p className="text-xs text-destructive">Reason: {rev.rejectionReason}</p>
+                          <p className="text-xs text-destructive">
+                            {tNode("pos.viewTransferDialog.reason", { rejectionReason: rev.rejectionReason })}
+                          </p>
                         )}
                         <div className="rounded-md border overflow-hidden">
                           <div className="grid grid-cols-[1fr_auto_auto_auto] bg-muted/30 border-b px-3 py-1.5 text-xs font-semibold text-muted-foreground uppercase tracking-wide gap-x-4">
-                            <span>Item</span>
-                            <span className="text-right">Was</span>
-                            <span className="text-right">Now</span>
-                            <span className="text-right">Change</span>
+                            <span>{t("pos.viewTransferDialog.item")}</span>
+                            <span className="text-right">{t("pos.viewTransferDialog.was")}</span>
+                            <span className="text-right">{t("pos.viewTransferDialog.now")}</span>
+                            <span className="text-right">{t("pos.viewTransferDialog.change")}</span>
                           </div>
                           {rev.items
                             .filter((ri) => parseFloat(ri.delta) !== 0)
@@ -249,7 +264,7 @@ function ViewTransferDialog({
             )}
           </div>
         ) : (
-          <p className="text-sm text-destructive py-4">Failed to load order.</p>
+          <p className="text-sm text-destructive py-4">{t("pos.viewTransferDialog.failedToLoadOrder")}</p>
         )}
       </DialogContent>
     </Dialog>

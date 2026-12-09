@@ -1,6 +1,7 @@
 import { getErrorDetails } from "@shared/errorUtils";
 import type { PosDraftItem, PosDraftSummary, PosSalePayload, SaleRow } from "../pos-components/posTypes";
 import type { PosCheckoutParams } from "./usePosCheckoutTypes";
+import { posText } from "@/i18n/catalog/pos";
 
 /**
  * Sale lifecycle actions: validating + saving a sale, starting a new sale,
@@ -57,27 +58,31 @@ export function usePosCheckout({
     const editingAsPos = Boolean(posUser && editVoucherId);
     if (editingAsPos && (!editVoucher || !activeLocation || activeLocation.id !== editVoucher.locationId)) {
       toast({
-        title: "Sale not ready",
-        description: "The original receipt and its assigned location must finish loading before editing.",
+        title: posText("pos.usePosCheckout.saleNotReady"),
+        description: posText("pos.usePosCheckout.theOriginalReceiptAndItsAssigned"),
         variant: "destructive",
       });
       return;
     }
     if (!activeLocation && !editVoucherId) {
-      toast({ title: "Missing information", description: "Please select a location", variant: "destructive" });
+      toast({
+        title: posText("pos.usePosCheckout.missingInformation"),
+        description: posText("pos.usePosCheckout.pleaseSelectALocation"),
+        variant: "destructive",
+      });
       return;
     }
     if (isSpCompany && goldenCoastReadinessLoading) {
       toast({
-        title: "POS is still loading",
-        description: "Please wait while the active Supplier Partner POS configuration is verified.",
+        title: posText("pos.usePosCheckout.posIsStillLoading"),
+        description: posText("pos.usePosCheckout.pleaseWaitWhileTheActiveSupplier"),
         variant: "destructive",
       });
       return;
     }
     if (isSpCompany && isGoldenCoastPhase6 && goldenCoastReadinessBlocked) {
       toast({
-        title: "Golden Coast POS unavailable",
+        title: posText("pos.usePosCheckout.goldenCoastPosUnavailable"),
         description:
           goldenCoastReadinessBlockers?.[0] ||
           "Resolve the Golden Coast accounting setup issue before sales can be posted.",
@@ -86,13 +91,17 @@ export function usePosCheckout({
       return;
     }
     if (!editingAsPos && !isCreditSale && !paymentAccountId) {
-      toast({ title: "Missing information", description: "Please select a payment account", variant: "destructive" });
+      toast({
+        title: posText("pos.usePosCheckout.missingInformation"),
+        description: posText("pos.usePosCheckout.pleaseSelectAPaymentAccount"),
+        variant: "destructive",
+      });
       return;
     }
     if (!editingAsPos && isCreditSale && !selectedCustomerId) {
       toast({
-        title: "Missing information",
-        description: "Please select a customer for credit sale",
+        title: posText("pos.usePosCheckout.missingInformation"),
+        description: posText("pos.usePosCheckout.pleaseSelectACustomerForCredit"),
         variant: "destructive",
       });
       return;
@@ -105,8 +114,8 @@ export function usePosCheckout({
       saleCurrency === activeCurrency ? row.rate : Number((row.rateUSD * (exchangeRate ?? NaN)).toFixed(2));
     if (saleCurrency !== "USD" && (!exchangeRate || !Number.isFinite(exchangeRate) || exchangeRate <= 0)) {
       toast({
-        title: "Missing information",
-        description: "Please enter an exchange rate for this transaction.",
+        title: posText("pos.usePosCheckout.missingInformation"),
+        description: posText("pos.usePosCheckout.pleaseEnterAnExchangeRateFor"),
         variant: "destructive",
       });
       return;
@@ -115,8 +124,8 @@ export function usePosCheckout({
     if (invalidRow) {
       const invalidIdx = rows.indexOf(invalidRow);
       toast({
-        title: "Invalid item",
-        description: `"${invalidRow.itemName}" is not valid. Please select an item from the list.`,
+        title: posText("pos.usePosCheckout.invalidItem"),
+        description: posText("pos.usePosCheckout.isNotValidPleaseSelectAn", { itemName: String(invalidRow.itemName) }),
         variant: "destructive",
       });
       setSelectedCell({ row: invalidIdx, col: 0 });
@@ -126,8 +135,8 @@ export function usePosCheckout({
     const validItems = rows.filter((r) => r.stockItemId && r.quantity > 0 && r.rate > 0);
     if (validItems.length === 0) {
       toast({
-        title: "Missing information",
-        description: "Please add at least one item to the sale",
+        title: posText("pos.usePosCheckout.missingInformation"),
+        description: posText("pos.usePosCheckout.pleaseAddAtLeastOneItem"),
         variant: "destructive",
       });
       return;
@@ -143,8 +152,8 @@ export function usePosCheckout({
       )
     ) {
       toast({
-        title: "Invalid Kwacha price",
-        description: "Enter a positive unit price to two decimal places (ngwee).",
+        title: posText("pos.usePosCheckout.invalidKwachaPrice"),
+        description: posText("pos.usePosCheckout.enterAPositiveUnitPriceTo"),
         variant: "destructive",
       });
       return;
@@ -186,8 +195,8 @@ export function usePosCheckout({
 
     if (saleData.items.some((item) => !Number.isFinite(Number(item.rate)) || Number(item.rate) <= 0)) {
       toast({
-        title: "Invalid foreign-currency price",
-        description: "Check the exchange rate and item prices before saving.",
+        title: posText("pos.usePosCheckout.invalidForeignCurrencyPrice"),
+        description: posText("pos.usePosCheckout.checkTheExchangeRateAndItem"),
         variant: "destructive",
       });
       return;
@@ -257,10 +266,13 @@ export function usePosCheckout({
       setRows(draftRows);
       setCurrentDraftId(draftId);
       setShowDraftDialog(false);
-      toast({ title: "Draft Loaded", description: "Transaction has been loaded from draft" });
+      toast({
+        title: posText("pos.usePosCheckout.draftLoaded"),
+        description: posText("pos.usePosCheckout.transactionHasBeenLoadedFromDraft"),
+      });
     } catch (error) {
       toast({
-        title: "Load failed",
+        title: posText("pos.usePosCheckout.loadFailed"),
         description: getErrorDetails(error).message || "Failed to load draft",
         variant: "destructive",
       });

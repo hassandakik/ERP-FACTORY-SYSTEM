@@ -13,6 +13,8 @@ import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import type { UseQueryResult } from "@tanstack/react-query";
 import type { RetailCartPreview } from "@/pages/pos/retailTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
 
 export function RetailExchangeDialogContent({
   sale,
@@ -75,15 +77,17 @@ export function RetailExchangeDialogContent({
   submit: () => Promise<void>;
   busy: boolean;
 }) {
+  const { t, tNode } = useModuleTranslation(posCatalog);
+
   return (
     <Dialog open={Boolean(sale)} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[92vh] max-w-2xl overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Exchange · Sale #{sale.id}</DialogTitle>
+          <DialogTitle>{tNode("pos.retailExchangeDialogContent.exchangeSale", { id: sale.id })}</DialogTitle>
         </DialogHeader>
         <div className="space-y-4">
           <section className="space-y-2">
-            <h3 className="text-sm font-semibold">Customer returns</h3>
+            <h3 className="text-sm font-semibold">{t("pos.retailExchangeDialogContent.customerReturns")}</h3>
             {sale.items.map((item) => {
               const remaining = Math.max(0, item.quantity - item.returnedQuantity);
               const value = returnQty[item.id] ?? 0;
@@ -101,7 +105,9 @@ export function RetailExchangeDialogContent({
                     size="icon"
                     variant="outline"
                     className="h-8 w-8"
-                    aria-label={`Decrease exchange return quantity for ${item.name}`}
+                    aria-label={t("pos.retailExchangeDialogContent.decreaseExchangeReturnQuantityFor", {
+                      name: String(item.name),
+                    })}
                     disabled={value <= 0}
                     onClick={() => setReturnQty((current) => ({ ...current, [item.id]: Math.max(0, value - 1) }))}
                   >
@@ -112,7 +118,9 @@ export function RetailExchangeDialogContent({
                     size="icon"
                     variant="outline"
                     className="h-8 w-8"
-                    aria-label={`Increase exchange return quantity for ${item.name}`}
+                    aria-label={t("pos.retailExchangeDialogContent.increaseExchangeReturnQuantityFor", {
+                      name: String(item.name),
+                    })}
                     disabled={value >= remaining}
                     onClick={() =>
                       setReturnQty((current) => ({ ...current, [item.id]: Math.min(remaining, value + 1) }))
@@ -129,7 +137,7 @@ export function RetailExchangeDialogContent({
                           setNoRestock((current) => ({ ...current, [item.id]: !event.target.checked }))
                         }
                       />
-                      Restock
+                      {t("pos.retailExchangeDialogContent.restock")}
                     </label>
                   )}
                 </div>
@@ -138,7 +146,7 @@ export function RetailExchangeDialogContent({
           </section>
 
           <section className="space-y-2">
-            <h3 className="text-sm font-semibold">Customer takes</h3>
+            <h3 className="text-sm font-semibold">{t("pos.retailExchangeDialogContent.customerTakes")}</h3>
             <div className="flex items-center gap-2">
               <form
                 className="relative min-w-0 flex-1"
@@ -151,7 +159,7 @@ export function RetailExchangeDialogContent({
                 <Input
                   autoFocus
                   className="pl-9"
-                  placeholder="Scan the replacement item"
+                  placeholder={t("pos.retailExchangeDialogContent.scanTheReplacementItem")}
                   value={scanText}
                   onChange={(event) => setScanText(event.target.value)}
                 />
@@ -172,7 +180,7 @@ export function RetailExchangeDialogContent({
                   size="icon"
                   variant="ghost"
                   className="h-8 w-8"
-                  aria-label={`Remove ${item.name} from the exchange`}
+                  aria-label={t("pos.retailExchangeDialogContent.removeFromTheExchange", { name: String(item.name) })}
                   onClick={() =>
                     setNewItems((current) => current.filter((entry) => entry.variantId !== item.variantId))
                   }
@@ -196,7 +204,7 @@ export function RetailExchangeDialogContent({
 
           {canOverride && tenderRefund > 0.005 && (
             <label className="block space-y-1 text-sm">
-              <span>Refund from account</span>
+              <span>{t("pos.retailExchangeDialogContent.refundFromAccount")}</span>
               <UnifiedAccountPicker
                 options={[
                   { value: "__original__", name: "Original payment accounts" },
@@ -205,20 +213,20 @@ export function RetailExchangeDialogContent({
                 ]}
                 value={refundAccount || "__original__"}
                 onChange={(v) => setRefundAccount(v === "__original__" ? "" : v)}
-                placeholder="Original payment accounts"
+                placeholder={t("pos.retailExchangeDialogContent.originalPaymentAccounts")}
                 ariaLabel="Exchange refund account"
               />
             </label>
           )}
           <Input
-            placeholder="Exchange / damaged item reason (optional except for no-restock)"
+            placeholder={t("pos.retailExchangeDialogContent.exchangeDamagedItemReasonOptionalExcept")}
             value={reason}
             onChange={(event) => setReason(event.target.value)}
             maxLength={2000}
           />
           <div className="space-y-1 rounded-md bg-muted/40 p-3 text-sm">
             <div className="flex justify-between">
-              <span>Returned value</span>
+              <span>{t("pos.retailExchangeDialogContent.returnedValue")}</span>
               <span>-{money(refundValue)}</span>
             </div>
             {receivableReversed > 0.005 && (
@@ -226,37 +234,40 @@ export function RetailExchangeDialogContent({
                 className="flex justify-between text-xs text-muted-foreground"
                 data-testid="exchange-receivable-reversed"
               >
-                <span>Reduces unpaid account balance</span>
+                <span>{t("pos.retailExchangeDialogContent.reducesUnpaidAccountBalance")}</span>
                 <span>-{money(receivableReversed)}</span>
               </div>
             )}
             {receivableReversed > 0.005 && (
               <div className="flex justify-between text-xs text-muted-foreground">
-                <span>Paid back to original payments</span>
+                <span>{t("pos.retailExchangeDialogContent.paidBackToOriginalPayments")}</span>
                 <span>-{money(tenderRefund)}</span>
               </div>
             )}
             <div className="flex justify-between">
-              <span>New items (including promotions / tax)</span>
+              <span>{t("pos.retailExchangeDialogContent.newItemsIncludingPromotionsTax")}</span>
               <span>{money(newTotal)}</span>
             </div>
             {newItems.length > 0 && onAccount > 0.005 && (
               <div className="flex justify-between text-xs text-muted-foreground">
-                <span>Charged to customer account</span>
+                <span>{t("pos.retailExchangeDialogContent.chargedToCustomerAccount")}</span>
                 <span>{money(onAccount)}</span>
               </div>
             )}
             {receivableReversed > 0.005 && newItems.length > 0 && onAccount <= 0.005 && sale.customerId && (
               <div className="text-xs text-amber-700 dark:text-amber-300">
-                The return reduced the customer's unpaid balance. Use Customer credit below if the customer is not
-                paying for the replacement now.
+                {t("pos.retailExchangeDialogContent.theReturnReducedTheCustomerS")}
               </div>
             )}
             {previewQuery.isError && (
-              <div className="text-xs text-destructive">Could not load replacement pricing.</div>
+              <div className="text-xs text-destructive">
+                {t("pos.retailExchangeDialogContent.couldNotLoadReplacementPricing")}
+              </div>
             )}
             {previewQuery.isFetching && (
-              <div className="text-xs text-muted-foreground">Updating replacement pricing…</div>
+              <div className="text-xs text-muted-foreground">
+                {t("pos.retailExchangeDialogContent.updatingReplacementPricing")}
+              </div>
             )}
             <div className="flex justify-between border-t pt-1 font-semibold">
               <span>{balance >= 0 ? "Customer pays" : "Refund to customer"}</span>
@@ -265,7 +276,7 @@ export function RetailExchangeDialogContent({
           </div>
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={() => onOpenChange(false)}>
-              Cancel
+              {t("pos.retailExchangeDialogContent.cancel")}
             </Button>
             <Button onClick={() => void submit()} disabled={busy || previewQuery.isFetching || !previewQuery.data}>
               {busy ? "Saving…" : "Complete exchange"}

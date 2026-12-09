@@ -5,8 +5,12 @@ import { ErrorState } from "@/components/ui/page-state";
 import { usePOSState } from "./POSUsePOSState";
 import { exportPosTransaction } from "./posTransactionExport";
 import { POSSaleView } from "./POSSaleView";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
 
 export default function POS(props: { posUser?: AuthMe; editVoucherId?: string }) {
+  const { t } = useModuleTranslation(posCatalog);
+
   const state = usePOSState(props);
   const {
     activeLocation,
@@ -37,7 +41,7 @@ export default function POS(props: { posUser?: AuthMe; editVoucherId?: string })
     return (
       <div className="flex flex-col items-center justify-center h-full p-8 gap-4">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
-        <p className="text-muted-foreground text-sm">Loading location...</p>
+        <p className="text-muted-foreground text-sm">{t("pos.pOS.loadingLocation")}</p>
       </div>
     );
   }
@@ -46,8 +50,8 @@ export default function POS(props: { posUser?: AuthMe; editVoucherId?: string })
     return (
       <div className="p-4 md:p-6">
         <ErrorState
-          title="Inventory unavailable"
-          description="POS inventory could not be loaded for this location. Your sale draft is preserved; retry to continue."
+          title={t("pos.pOS.inventoryUnavailable")}
+          description={t("pos.pOS.posInventoryCouldNotBeLoaded")}
           actionLabel="Retry inventory"
           onAction={refetchInventory}
         />
@@ -58,8 +62,8 @@ export default function POS(props: { posUser?: AuthMe; editVoucherId?: string })
   if (posUser && !posLocationsLoading && assignedPosLocations.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center h-full p-8 gap-2">
-        <p className="font-semibold">No location assigned</p>
-        <p className="text-muted-foreground text-sm">Contact your administrator to be assigned to a location.</p>
+        <p className="font-semibold">{t("pos.pOS.noLocationAssigned")}</p>
+        <p className="text-muted-foreground text-sm">{t("pos.pOS.contactYourAdministratorToBeAssigned")}</p>
       </div>
     );
   }
@@ -67,7 +71,11 @@ export default function POS(props: { posUser?: AuthMe; editVoucherId?: string })
   if (!activeLocation && !posUser && !editVoucherId) {
     return (
       <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 p-4 sm:p-8">
-        <PageHeader title="Point of Sale" subtitle="Choose the location to sell from." showBackButton={false} />
+        <PageHeader
+          title={t("pos.pOS.pointOfSale")}
+          subtitle="Choose the location to sell from."
+          showBackButton={false}
+        />
         <div className="grid grid-cols-1 gap-3 sm:gap-4 md:grid-cols-3">
           {allLocations.map((loc) => (
             <Card

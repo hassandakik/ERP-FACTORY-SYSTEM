@@ -10,6 +10,8 @@ import { RetailScanFeedback } from "./RetailScanFeedback";
 import { money, retailItemBrandCategory, type CartLine, type RetailPosItem, type ScanOutcome } from "./retailPosTypes";
 import { retailUnitsRemaining } from "./useRetailCartState";
 import type { RetailPricedLinePreview } from "./retailTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
 
 interface RetailErpPosSaleGridProps {
   cart: CartLine[];
@@ -43,6 +45,8 @@ export function RetailErpPosSaleGrid({
   onRateAdjust,
   onRemove,
 }: RetailErpPosSaleGridProps) {
+  const { t } = useModuleTranslation(posCatalog);
+
   return (
     <PosCartGrid
       id="retail-pos-cart"
@@ -87,7 +91,7 @@ export function RetailErpPosSaleGrid({
                 variant="ghost"
                 className="h-7 w-7"
                 onClick={() => onDecrease(line.variantId)}
-                aria-label={`Decrease ${line.name} quantity`}
+                aria-label={t("pos.retailErpPosWorkspace.decreaseQuantity", { name: String(line.name) })}
               >
                 <Minus className="h-3.5 w-3.5" />
               </Button>
@@ -101,7 +105,7 @@ export function RetailErpPosSaleGrid({
                 className="h-7 w-7"
                 disabled={retailUnitsRemaining(line, line.cartQuantity) === 0}
                 onClick={() => onIncrease(line)}
-                aria-label={`Increase ${line.name} quantity`}
+                aria-label={t("pos.retailErpPosWorkspace.increaseQuantity", { name: String(line.name) })}
               >
                 <Plus className="h-3.5 w-3.5" />
               </Button>
@@ -136,8 +140,8 @@ export function RetailErpPosSaleGrid({
                 variant={adjusted ? "secondary" : "ghost"}
                 className="h-8 w-8"
                 onClick={() => onAdjust(line)}
-                title="Discount or price override"
-                aria-label="Line discount or price override"
+                title={t("pos.retailErpPosWorkspace.discountOrPriceOverride")}
+                aria-label={t("pos.retailErpPosWorkspace.lineDiscountOrPriceOverride")}
                 data-testid="retail-line-discount"
               >
                 <Percent className="h-4 w-4" />
@@ -148,8 +152,8 @@ export function RetailErpPosSaleGrid({
                 variant="ghost"
                 className="h-8 w-8"
                 onClick={() => onRemove(line.variantId)}
-                title="Remove item"
-                aria-label={`Remove ${line.name} from sale`}
+                title={t("pos.retailErpPosWorkspace.removeItem")}
+                aria-label={t("pos.retailErpPosWorkspace.removeFromSale", { name: String(line.name) })}
               >
                 <Trash2 className="h-4 w-4" />
               </Button>
@@ -189,6 +193,8 @@ export function RetailErpPosItemPicker({
   hasLocation,
   lastScan,
 }: RetailErpPosItemPickerProps) {
+  const { t } = useModuleTranslation(posCatalog);
+
   const availableCount = useMemo(() => items.filter((item) => item.quantity > 0).length, [items]);
   // Typing in the search box re-renders the picker per keystroke; the rows only
   // change with the result list or the cart, so they receive a stable pick callback.
@@ -200,12 +206,14 @@ export function RetailErpPosItemPicker({
   return (
     <Card
       className="flex min-h-[340px] flex-col overflow-hidden xl:sticky xl:top-3 xl:max-h-[min(76vh,760px)]"
-      aria-label="Retail POS item selection"
+      aria-label={t("pos.retailErpPosWorkspace.retailPosItemSelection")}
     >
       <div className="border-b p-3">
         <div className="mb-2 flex items-center gap-2 text-sm font-semibold">
-          <ScanLine className="h-4 w-4" /> Items
-          <span className="ml-auto text-xs font-normal text-muted-foreground">Exact color / size</span>
+          <ScanLine className="h-4 w-4" /> {t("pos.retailErpPosWorkspace.items")}
+          <span className="ml-auto text-xs font-normal text-muted-foreground">
+            {t("pos.retailErpPosWorkspace.exactColorSize")}
+          </span>
         </div>
         <form
           className="flex gap-2"
@@ -224,9 +232,9 @@ export function RetailErpPosItemPicker({
               enterKeyHint="go"
               value={searchText}
               onChange={(event) => onSearchChange(event.target.value)}
-              placeholder="Scan barcode or search..."
+              placeholder={t("pos.retailErpPosWorkspace.scanBarcodeOrSearch")}
               className="pl-9"
-              aria-label="Scan barcode or search retail items"
+              aria-label={t("pos.retailErpPosWorkspace.scanBarcodeOrSearchRetailItems")}
               data-testid="retail-pos-scan"
             />
           </div>
@@ -235,13 +243,19 @@ export function RetailErpPosItemPicker({
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain" aria-live="polite">
         {!hasLocation ? (
-          <div className="p-5 text-sm text-muted-foreground">Select a selling location to load retail items.</div>
+          <div className="p-5 text-sm text-muted-foreground">
+            {t("pos.retailErpPosWorkspace.selectASellingLocationToLoad")}
+          </div>
         ) : loading ? (
-          <div className="p-5 text-sm text-muted-foreground">Loading variants…</div>
+          <div className="p-5 text-sm text-muted-foreground">{t("pos.retailErpPosWorkspace.loadingVariants")}</div>
         ) : (
           <>
             <RetailPosItemRows items={items} cart={cart} onPick={pick} />
-            {!availableCount && <div className="p-5 text-sm text-muted-foreground">No matching retail variants.</div>}
+            {!availableCount && (
+              <div className="p-5 text-sm text-muted-foreground">
+                {t("pos.retailErpPosWorkspace.noMatchingRetailVariants")}
+              </div>
+            )}
           </>
         )}
       </div>
@@ -251,7 +265,7 @@ export function RetailErpPosItemPicker({
         </div>
       )}
       <div className="flex items-center justify-between border-t px-3 py-2 text-xs text-muted-foreground">
-        <span>Scan or select a variant to add it</span>
+        <span>{t("pos.retailErpPosWorkspace.scanOrSelectAVariantTo")}</span>
         <ShoppingCart className="h-4 w-4" />
       </div>
     </Card>
@@ -267,6 +281,8 @@ const RetailPosItemRows = memo(function RetailPosItemRows({
   cart: CartLine[];
   onPick: (item: RetailPosItem) => void;
 }) {
+  const { t } = useModuleTranslation(posCatalog);
+
   const availableItems = useMemo(() => items.filter((item) => item.quantity > 0), [items]);
   const cartById = useMemo(() => new Map(cart.map((line) => [line.variantId, line])), [cart]);
   return (
@@ -292,7 +308,11 @@ const RetailPosItemRows = memo(function RetailPosItemRows({
               onClick={() => onPick(item)}
               disabled={remaining === 0}
               className="min-w-0 flex-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60"
-              aria-label={`Add ${item.name}, ${item.color}, size ${item.size} to sale`}
+              aria-label={t("pos.retailErpPosWorkspace.addSizeToSale", {
+                name: String(item.name),
+                color: String(item.color),
+                size: String(item.size),
+              })}
             >
               <div className="truncate text-sm font-semibold" data-no-translate>
                 {retailItemBrandCategory(item)}

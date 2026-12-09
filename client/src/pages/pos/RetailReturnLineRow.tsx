@@ -4,6 +4,8 @@ import { Button } from "@/components/ui/button";
 import { RetailPhotoGallery } from "@/pages/retail/RetailProductImage";
 import { money, type RetailSale } from "./retailPosTypes";
 import type { ReturnLine } from "./RetailReturnDialogContent";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
 
 export function RetailReturnLineRow({
   line,
@@ -16,6 +18,8 @@ export function RetailReturnLineRow({
   canOverride: boolean;
   updateLine: (id: number, patch: Partial<ReturnLine>) => void;
 }) {
+  const { t, tNode } = useModuleTranslation(posCatalog);
+
   const available = Math.max(0, line.quantity - line.returnedQuantity);
   return (
     <div className="flex flex-wrap items-center gap-3 rounded-md border p-2">
@@ -30,11 +34,15 @@ export function RetailReturnLineRow({
           {line.color} / {line.size} · {line.barcode}
         </div>
         <div className="text-xs text-muted-foreground">
-          Remaining {available} · Refund / unit {money(line.grossUnitPrice ?? line.unitPrice)}
+          {tNode("pos.retailReturnLineRow.remainingRefundUnit", {
+            available,
+            money: money(line.grossUnitPrice ?? line.unitPrice),
+          })}
         </div>
         {line.sackOrigin && (
           <div className="text-xs text-muted-foreground">
-            Original sale: {line.sackOrigin.sacks.map((s) => `${s.sackReference}: ${s.quantity}`).join(" · ")}
+            {t("pos.retailReturnLineRow.originalSale")}{" "}
+            {line.sackOrigin.sacks.map((s) => `${s.sackReference}: ${s.quantity}`).join(" · ")}
             {line.sackOrigin.legacyQuantity ? ` · Untracked: ${line.sackOrigin.legacyQuantity}` : ""}
           </div>
         )}
@@ -47,7 +55,7 @@ export function RetailReturnLineRow({
           className="h-8 w-8"
           disabled={chosen.quantity <= 0}
           onClick={() => updateLine(line.id, { quantity: chosen.quantity - 1 })}
-          aria-label={`Decrease return quantity for ${line.name}`}
+          aria-label={t("pos.retailReturnLineRow.decreaseReturnQuantityFor", { name: String(line.name) })}
         >
           <Minus className="h-3.5 w-3.5" aria-hidden="true" />
         </Button>
@@ -59,7 +67,7 @@ export function RetailReturnLineRow({
           className="h-8 w-8"
           disabled={chosen.quantity >= available}
           onClick={() => updateLine(line.id, { quantity: chosen.quantity + 1 })}
-          aria-label={`Increase return quantity for ${line.name}`}
+          aria-label={t("pos.retailReturnLineRow.increaseReturnQuantityFor", { name: String(line.name) })}
         >
           <Plus className="h-3.5 w-3.5" aria-hidden="true" />
         </Button>
@@ -71,10 +79,12 @@ export function RetailReturnLineRow({
           disabled={!canOverride}
           onChange={(event) => updateLine(line.id, { restock: event.target.checked })}
         />
-        Restock
+        {t("pos.retailReturnLineRow.restock")}
       </label>
       {chosen.quantity > 0 && !chosen.restock && (
-        <span className="text-xs text-amber-700 dark:text-amber-300">Damaged / not sellable</span>
+        <span className="text-xs text-amber-700 dark:text-amber-300">
+          {t("pos.retailReturnLineRow.damagedNotSellable")}
+        </span>
       )}
     </div>
   );

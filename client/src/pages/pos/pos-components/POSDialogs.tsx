@@ -15,6 +15,8 @@ import { LocationStockReportDialog } from "./LocationStockReportDialog";
 import { activationProps } from "@/lib/keyboardActivation";
 import { confirmDestructive } from "@/components/ConfirmHost";
 import { formatNumber } from "@/lib/format/numbers";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
 
 export interface POSDialogsProps {
   zeroStockAlert: boolean;
@@ -83,6 +85,8 @@ export function POSDialogs({
   stockInventory,
   stockPrintRef,
 }: POSDialogsProps) {
+  const { t, tNode } = useModuleTranslation(posCatalog);
+
   return (
     <>
       {/* Zero Stock Alert Dialog */}
@@ -91,11 +95,10 @@ export function POSDialogs({
           <AlertDialogHeader>
             <AlertDialogTitle className="flex items-center gap-2">
               <AlertCircle className="h-5 w-5 text-destructive" />
-              Out of Stock
+              {t("pos.pOSDialogs.outOfStock")}
             </AlertDialogTitle>
             <AlertDialogDescription>
-              <span className="font-medium">{zeroStockItem}</span> cannot be added because it has 0 stock available.
-              Please check inventory or select a different item.
+              <span className="font-medium">{zeroStockItem}</span> {t("pos.pOSDialogs.cannotBeAddedBecauseItHas")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -110,9 +113,9 @@ export function POSDialogs({
       <AlertDialog open={showDraftDialog} onOpenChange={setShowDraftDialog}>
         <AlertDialogContent className="max-w-md">
           <AlertDialogHeader>
-            <AlertDialogTitle>Drafts</AlertDialogTitle>
+            <AlertDialogTitle>{t("pos.pOSDialogs.drafts")}</AlertDialogTitle>
             <AlertDialogDescription>
-              You have {drafts.length} unsaved transaction drafts for this location.
+              {tNode("pos.pOSDialogs.youHaveUnsavedTransactionDraftsFor", { count: drafts.length })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <div className="max-h-[300px] overflow-y-auto space-y-2 my-4">
@@ -128,7 +131,7 @@ export function POSDialogs({
           </div>
           <AlertDialogFooter>
             <Button variant="outline" onClick={() => setShowDraftDialog(false)} data-testid="button-close-drafts">
-              Close
+              {t("pos.pOSDialogs.close")}
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -173,16 +176,18 @@ export function POSDialogs({
           style={{ width: "800px", fontFamily: "monospace" }}
         >
           <div className="text-center border-b-2 border-black pb-4 mb-4">
-            <h1 className="text-2xl font-bold uppercase">Stock Level Report</h1>
+            <h1 className="text-2xl font-bold uppercase">{t("pos.pOSDialogs.stockLevelReport")}</h1>
             <p className="text-lg">
-              Location: {activeLocation?.name} ({activeLocation?.code})
+              {tNode("pos.pOSDialogs.location", { name: activeLocation?.name, code: activeLocation?.code })}
             </p>
-            <p className="text-sm">Printed: {new Date().toLocaleString()}</p>
+            <p className="text-sm">
+              {t("pos.pOSDialogs.printed")} {new Date().toLocaleString()}
+            </p>
           </div>
           <table className="w-full border-collapse">
             <thead>
               <tr className="border-b-2 border-black">
-                <th className="text-left py-2">ITEM DESCRIPTION</th>
+                <th className="text-left py-2">{t("pos.pOSDialogs.itemDescription")}</th>
                 <th className="text-left py-2">CODE</th>
                 <th className="text-right py-2">QTY</th>
               </tr>
@@ -199,7 +204,7 @@ export function POSDialogs({
             <tfoot>
               <tr className="border-t-2 border-black">
                 <td colSpan={2} className="py-2 font-bold text-right">
-                  TOTAL UNITS:
+                  {t("pos.pOSDialogs.totalUnits")}
                 </td>
                 <td className="py-2 text-right font-bold">
                   {stockInventory.reduce((sum, item) => sum + (Number(item.stock) || 0), 0)}
@@ -208,7 +213,7 @@ export function POSDialogs({
             </tfoot>
           </table>
           <div className="mt-8 text-center text-sm border-t pt-4">
-            <p>*** END OF REPORT ***</p>
+            <p>{t("pos.pOSDialogs.endOfReport")}</p>
           </div>
         </div>
       </div>
@@ -227,6 +232,8 @@ function DraftListItem({
   deleteDraftMutation: POSDialogsProps["deleteDraftMutation"];
   allowDraftMutations: boolean;
 }) {
+  const { t, tNode } = useModuleTranslation(posCatalog);
+
   return (
     <div className="flex items-center justify-between p-3 border rounded-md hover:bg-muted/50 transition-colors">
       <div className="flex-1 min-w-0 mr-4 cursor-pointer" {...activationProps(() => handleLoadDraft(draft.id))}>
@@ -243,8 +250,9 @@ function DraftListItem({
               </p>
               {count > 0 && (
                 <p className="text-xs text-muted-foreground font-medium">
-                  Total: $
-                  {formatNumber(totalAmount, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  {tNode("pos.pOSDialogs.total", {
+                    totalAmount: formatNumber(totalAmount, { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+                  })}
                 </p>
               )}
               <p className="text-xs text-muted-foreground">
@@ -258,7 +266,7 @@ function DraftListItem({
       </div>
       <div className="flex items-center gap-1">
         <Button
-          aria-label="Open"
+          aria-label={t("pos.pOSDialogs.open")}
           variant="ghost"
           size="icon"
           onClick={() => handleLoadDraft(draft.id)}
@@ -268,7 +276,7 @@ function DraftListItem({
         </Button>
         {allowDraftMutations && (
           <Button
-            aria-label="Delete"
+            aria-label={t("pos.pOSDialogs.delete")}
             variant="ghost"
             size="icon"
             onClick={async () => {

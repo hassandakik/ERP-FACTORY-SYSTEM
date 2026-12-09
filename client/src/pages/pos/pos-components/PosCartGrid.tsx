@@ -1,6 +1,8 @@
 import type { HTMLAttributes, ReactNode } from "react";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
 
 export interface PosCartColumn {
   key: string;
@@ -121,6 +123,8 @@ interface PosCartSummaryProps {
 
 /** Totals bar under the cart: line count, quantity and the grand total. */
 export function PosCartSummary({ itemCount, quantity, total }: PosCartSummaryProps) {
+  const { t } = useModuleTranslation(posCatalog);
+
   return (
     <div
       data-pos-sale-summary="true"
@@ -130,13 +134,13 @@ export function PosCartSummary({ itemCount, quantity, total }: PosCartSummaryPro
         <span className="font-semibold text-foreground" data-testid="pos-cart-item-count">
           {itemCount}
         </span>{" "}
-        items&nbsp;&nbsp;Qty{" "}
+        {t("pos.posCartGrid.itemsQty")}{" "}
         <span className="font-semibold text-foreground font-mono" data-testid="pos-cart-quantity">
           {quantity.toFixed(2)}
         </span>
       </span>
       <span className="text-sm ml-auto flex items-baseline gap-1">
-        <span className="text-muted-foreground">Total</span>
+        <span className="text-muted-foreground">{t("pos.posCartGrid.total")}</span>
         <span data-pos-grand-total="true" className="font-mono font-bold text-2xl" data-no-translate>
           {total}
         </span>

@@ -25,12 +25,16 @@ import {
   posDaybookValues,
   readCompletePosDaybook,
 } from "./posdaybook/daybookHeaders";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
 
 const POS_DAYBOOK_PAGE_SIZE = 100;
 const headerColumns = defineLoadedTableColumns(posDaybookFields, posDaybookLabels, posDaybookKinds, posDaybookValues);
 const emptyVouchers: Voucher[] = [];
 
 export function usePOSDaybookViewState() {
+  const { t } = useModuleTranslation(posCatalog);
+
   const { formatDisplayDate } = useDateFormat();
   const { formatCashAmount } = useCurrencyContext();
   const { selectedCompany } = useCompany();
@@ -215,13 +219,15 @@ export function usePOSDaybookViewState() {
     },
     onSuccess: (voucher) => {
       toast({
-        title: "Sent on WhatsApp",
-        description: `Receipt ${voucher.voucherNumber} was resent successfully.`,
+        title: t("pos.usePOSDaybookViewState.sentOnWhatsapp"),
+        description: t("pos.usePOSDaybookViewState.receiptWasResentSuccessfully", {
+          voucherNumber: String(voucher.voucherNumber),
+        }),
       });
     },
     onError: (error: Error) => {
       toast({
-        title: "WhatsApp send failed",
+        title: t("pos.usePOSDaybookViewState.whatsappSendFailed"),
         description: error.message,
         variant: "destructive",
       });

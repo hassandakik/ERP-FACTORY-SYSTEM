@@ -7,6 +7,8 @@ import { RetailItemImage } from "./RetailScanFeedback";
 import { money, type CartLine, type RetailSale } from "./retailPosTypes";
 import type { RetailReceiptPaperWidth } from "./retailReceipt";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
 
 /** One cart line: exact variant, availability, line adjustment and quantity controls. */
 export function RetailCartLineRow({
@@ -25,6 +27,8 @@ export function RetailCartLineRow({
   onAdjust: () => void;
   onRemove: () => void;
 }) {
+  const { t } = useModuleTranslation(posCatalog);
+
   const adjusted = line.priceOverride != null || (line.discountType ?? "none") !== "none";
   const listTotal = line.price * line.cartQuantity;
   return (
@@ -39,7 +43,7 @@ export function RetailCartLineRow({
           <strong className="text-foreground">{line.size}</strong> · {line.barcode}
         </div>
         <div className={`text-xs ${line.cartQuantity > line.quantity ? "text-destructive" : "text-muted-foreground"}`}>
-          <span data-i18n-ui>Available here</span>: {line.quantity}
+          <span data-i18n-ui>{t("pos.retailPOSPanels.availableHere")}</span>: {line.quantity}
         </div>
         {adjusted && (
           <div className="text-xs font-medium text-emerald-700 dark:text-emerald-400" data-no-translate>
@@ -52,11 +56,23 @@ export function RetailCartLineRow({
           </div>
         )}
         <div className="mt-2 flex items-center gap-2">
-          <Button size="icon" variant="outline" className="h-8 w-8" aria-label="Decrease quantity" onClick={onDecrease}>
+          <Button
+            size="icon"
+            variant="outline"
+            className="h-8 w-8"
+            aria-label={t("pos.retailPOSPanels.decreaseQuantity")}
+            onClick={onDecrease}
+          >
             <Minus className="h-3.5 w-3.5" />
           </Button>
           <span className="w-8 text-center text-sm font-medium">{line.cartQuantity}</span>
-          <Button size="icon" variant="outline" className="h-8 w-8" aria-label="Increase quantity" onClick={onIncrease}>
+          <Button
+            size="icon"
+            variant="outline"
+            className="h-8 w-8"
+            aria-label={t("pos.retailPOSPanels.increaseQuantity")}
+            onClick={onIncrease}
+          >
             <Plus className="h-3.5 w-3.5" />
           </Button>
           <span className="ml-auto text-sm font-semibold" data-no-translate>
@@ -69,13 +85,19 @@ export function RetailCartLineRow({
             size="icon"
             variant={adjusted ? "default" : "outline"}
             className="h-8 w-8"
-            aria-label="Line discount or price override"
+            aria-label={t("pos.retailPOSPanels.lineDiscountOrPriceOverride")}
             onClick={onAdjust}
             data-testid="retail-line-discount"
           >
             <Percent className="h-3.5 w-3.5" />
           </Button>
-          <Button size="icon" variant="ghost" className="h-8 w-8" aria-label="Remove from cart" onClick={onRemove}>
+          <Button
+            size="icon"
+            variant="ghost"
+            className="h-8 w-8"
+            aria-label={t("pos.retailPOSPanels.removeFromCart")}
+            onClick={onRemove}
+          >
             <Trash2 className="h-3.5 w-3.5" />
           </Button>
         </div>
@@ -96,10 +118,12 @@ export function RetailLastSaleSummary({
   paperWidth: RetailReceiptPaperWidth;
   onPaperWidthChange: (width: RetailReceiptPaperWidth) => void;
 }) {
+  const { t, tNode } = useModuleTranslation(posCatalog);
+
   return (
     <div className="rounded-lg border bg-muted/30 p-3 text-sm" data-testid="last-sale">
       <div className="flex items-center justify-between gap-2">
-        <strong>Sale #{sale.id}</strong>
+        <strong>{tNode("pos.retailPOSPanels.sale", { id: sale.id })}</strong>
         <span>{money(sale.totalAmount)}</span>
       </div>
       <LastSaleItemList sale={sale} />
@@ -125,25 +149,25 @@ export function RetailLastSaleSummary({
       ) : null}
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <label htmlFor="retail-receipt-width" className="sr-only">
-          Thermal receipt paper width
+          {t("pos.retailPOSPanels.thermalReceiptPaperWidth")}
         </label>
         <Select value={String(paperWidth)} onValueChange={(v) => onPaperWidthChange(v === "58" ? 58 : 80)}>
           <SelectTrigger
             id="retail-receipt-width"
-            aria-label="Thermal receipt paper width"
+            aria-label={t("pos.retailPOSPanels.thermalReceiptPaperWidth")}
             data-testid="retail-receipt-paper-width"
             className="h-9 w-auto text-sm"
           >
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="80">80 mm</SelectItem>
-            <SelectItem value="58">58 mm</SelectItem>
+            <SelectItem value="80">{t("pos.retailPOSPanels.t80Mm")}</SelectItem>
+            <SelectItem value="58">{t("pos.retailPOSPanels.t58Mm")}</SelectItem>
           </SelectContent>
         </Select>
         <ExportButton
           kind="print"
-          label="Print receipt"
+          label={t("pos.retailPOSPanels.printReceipt")}
           size="sm"
           variant="outline"
           className="min-w-[130px] flex-1"
@@ -174,17 +198,19 @@ export function RetailRecentSalesCard({
   onExchange: (sale: RetailSale) => void;
   onCancel: (sale: RetailSale) => void;
 }) {
+  const { t, tNode } = useModuleTranslation(posCatalog);
+
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-lg">Recent retail sales & returns</CardTitle>
+        <CardTitle className="text-lg">{t("pos.retailPOSPanels.recentRetailSalesReturns")}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
         {sales.map((sale) => (
           <div key={sale.id} className="rounded-lg border p-3">
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
               <div>
-                <strong>Sale #{sale.id}</strong>
+                <strong>{tNode("pos.retailPOSPanels.sale", { id: sale.id })}</strong>
                 <span className="ml-2 text-xs text-muted-foreground">{new Date(sale.createdAt).toLocaleString()}</span>
               </div>
               <div className="flex items-center gap-2">
@@ -194,7 +220,7 @@ export function RetailRecentSalesCard({
                   size="icon"
                   variant="ghost"
                   className="h-7 w-7"
-                  aria-label="Print receipt"
+                  aria-label={t("pos.retailPOSPanels.printReceipt")}
                   onClick={() => onPrint(sale)}
                 >
                   <Printer className="h-3.5 w-3.5" />
@@ -205,16 +231,16 @@ export function RetailRecentSalesCard({
             {sale.status === "completed" && (
               <div className="mt-3 flex flex-wrap justify-end gap-2">
                 <Button size="sm" variant="outline" onClick={() => onExchange(sale)}>
-                  <Repeat className="mr-1 h-3.5 w-3.5" /> Exchange
+                  <Repeat className="mr-1 h-3.5 w-3.5" /> {t("pos.retailPOSPanels.exchange")}
                 </Button>
                 <Button size="sm" variant="ghost" disabled={cancelPending} onClick={() => onCancel(sale)}>
-                  Cancel / reverse sale
+                  {t("pos.retailPOSPanels.cancelReverseSale")}
                 </Button>
               </div>
             )}
           </div>
         ))}
-        {!isLoading && !sales.length && <EmptyState title="No retail sales at this location yet." />}
+        {!isLoading && !sales.length && <EmptyState title={t("pos.retailPOSPanels.noRetailSalesAtThisLocation")} />}
       </CardContent>
     </Card>
   );
@@ -253,6 +279,8 @@ function SoldItems({
   returnPending: boolean;
   onReturnOne: (sale: RetailSale, item: RetailSale["items"][number]) => void;
 }) {
+  const { t, tNode } = useModuleTranslation(posCatalog);
+
   return (
     <div className="space-y-1.5">
       {sale.items.map((item) => {
@@ -265,7 +293,9 @@ function SoldItems({
               <SaleItemOrigin item={item} />
             </span>
             {item.returnedQuantity > 0 && (
-              <span className="text-xs text-muted-foreground">Returned {item.returnedQuantity}</span>
+              <span className="text-xs text-muted-foreground">
+                {tNode("pos.retailPOSPanels.returned", { returnedQuantity: item.returnedQuantity })}
+              </span>
             )}
             <Button
               size="sm"
@@ -274,7 +304,7 @@ function SoldItems({
               onClick={() => onReturnOne(sale, item)}
             >
               <RotateCcw className="mr-1 h-3.5 w-3.5" />
-              Return 1
+              {t("pos.retailPOSPanels.return1")}
             </Button>
           </div>
         );
