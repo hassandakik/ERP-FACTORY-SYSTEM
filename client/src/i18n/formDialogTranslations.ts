@@ -31,4 +31,30 @@ export const formDialogTranslations: Array<Record<ApplicationLanguage, string>> 
   { en: "Discard", ar: "تجاهل", fr: "Abandonner" },
   { en: "Keep editing", ar: "متابعة التعديل", fr: "Continuer la modification" },
   { en: "Could not save.", ar: "تعذر الحفظ.", fr: "Enregistrement impossible." },
+  // Messages from dialogs migrated onto FormDialog.
+  {
+    en: "Give a reason of at least 5 characters.",
+    ar: "اكتب سببًا من 5 أحرف على الأقل.",
+    fr: "Indiquez un motif d'au moins 5 caractères.",
+  },
+  {
+    en: "Enter a price with at most 6 decimals.",
+    ar: "أدخل سعرًا بستة أرقام عشرية على الأكثر.",
+    fr: "Saisissez un prix avec 6 décimales au maximum.",
+  },
+  {
+    en: "Confirm the physical REF first.",
+    ar: "أكّد المرجع الفعلي أولًا.",
+    fr: "Confirmez d'abord la REF physique.",
+  },
+  {
+    en: "Deduction amount is required",
+    ar: "مبلغ الخصم مطلوب",
+    fr: "Le montant de la déduction est obligatoire",
+  },
+  {
+    en: "Deduction amount must be positive",
+    ar: "يجب أن يكون مبلغ الخصم موجبًا",
+    fr: "Le montant de la déduction doit être positif",
+  },
 ];
