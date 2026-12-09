@@ -508,3 +508,41 @@ Certification result on the `PHASE7-ERP` fixture (EN, FR, AR):
   (Process disabled with "Add an item" until the order has a line and a destination) and now
   pins to the screen (its wrapper clips with `overflow-x-clip` instead of creating a scroll
   container with `overflow-x-hidden`).
+
+## Whole-system mobile audit (2026-12)
+
+A follow-up audit of every shell (ERP, Factory, Properties, POS, Retail, Supplier Partner)
+found screens the earlier certification never visited: about 60 ERP routes and 85 Factory
+routes. It also found record tables that still scrolled sideways on phones, because the harness
+only flags a wide table when the fixture has rows for it. Each phase landed as its own PR.
+
+| Phase | Scope | PR |
+| --- | --- | --- |
+| A | Opening/Closing Stock group detail (fixed 7/5-column grids) as phone cards; ticket admin reports; combined inventory phone rows; `MobileCardsTable` | #3756 |
+| B | Accounting module (`/accounting/*`, also used by `/factory/accounting/*` and `/properties/accounting/*`) as cards; card tables no longer trapped in page-owned `max-h` scroll boxes | #3757 |
+| C | 134 remaining ERP pages/components as cards; 35 routes added to the ERP harness | #3758 |
+| D | 101 Factory pages/dialogs as cards; hover-only controls visible on Factory touch screens; 40 routes added to the Factory harness | #3759 |
+| E | Retail, POS, Supplier Partner and Properties rental tables as cards; POS/SP routes added to the harness | #3760 |
+| F | Mobile layout contract test and this section | Phase F PR |
+
+### `MobileCardsTable`
+
+`client/src/components/ui/mobile-cards-table.tsx` is a drop-in `<table>` for raw table markup.
+On ERP, Factory and Properties phone layouts it applies the same card presentation as
+`<Table mobileLayout="cards">` (`useMobileCardTable`). Pass `mobileLayout="scroll"` to keep a
+matrix side by side.
+
+### Mobile layout contract
+
+`tests/ui/mobile-layout-contract.test.ts` scans `client/src/pages` and `client/src/components`:
+
+- every `<table>` / `<Table>` declares its phone layout: cards (`mobileLayout="cards"`,
+  `MobileCardsTable`, `useMobileCardTable`) or deliberate scroll (`mobileLayout="scroll"`,
+  `data-mobile-matrix`);
+- fixed `grid-cols-4`…`grid-cols-12` grids carry a responsive prefix.
+
+Print, PDF, image and WhatsApp templates are exempt. `tests/ui/mobile-layout-baseline.json` lists
+the files that intentionally keep side-by-side layouts: matrices such as role permissions, the
+attendance grid, the production matrix, comparisons, the journal entries editor and the report
+builder; desktop-only branches; and calendars. The baseline may only shrink, and a stale entry
+fails the test.

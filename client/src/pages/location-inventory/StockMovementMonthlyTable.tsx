@@ -4,6 +4,7 @@ import { ChevronRight, Package } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useStockMovementDialogState } from "./useStockMovementDialogState";
 import { activationProps } from "@/lib/keyboardActivation";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export function StockMovementMonthlyTable({
   closingNumberCell,
@@ -34,7 +35,7 @@ export function StockMovementMonthlyTable({
   | "stockMovementData"
 >) {
   return (
-    <table
+    <MobileCardsTable
       {...mobileCardsSecondary.tableProps}
       className="w-full border-separate border-spacing-0 text-sm"
       style={{ minWidth: 1180 }}
@@ -133,7 +134,7 @@ export function StockMovementMonthlyTable({
             );
           })()}
       </tbody>
-    </table>
+    </MobileCardsTable>
   );
 }
 
