@@ -12,6 +12,7 @@ import type {
   WasteDispatchPrintData,
 } from "./wastedispatch/types";
 import { fmt, fmtKg, today } from "./wastedispatch/utils";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export function useWasteDispatchData() {
   const { selectedCompany } = useCompany();
@@ -207,7 +208,7 @@ export function useWasteDispatchData() {
       </head><body>
       <h1>Waste Disposal Record</h1>
       <p class="sub">Dispatch No: ${d.dispatchNumber}&nbsp;|&nbsp;Date: ${d.dispatchDate}${d.notes ? `&nbsp;|&nbsp;Note: ${d.notes}` : ""}</p>
-      <table><thead><tr>
+      <MobileCardsTable>><thead><tr>
         <th>Reference</th><th>Product</th>
         <th style="text-align:right">Weight (kg)</th>
         <th style="text-align:right">Cost Written Off</th>
@@ -217,7 +218,7 @@ export function useWasteDispatchData() {
         <td style="border:1px solid #ccc;padding:6px 8px;font-weight:bold" colspan="2">TOTAL — ${dispatchBales.length} bale(s)</td>
         <td style="border:1px solid #ccc;padding:6px 8px;text-align:right;font-weight:bold">${fmtKg(totalW)}</td>
         <td style="border:1px solid #ccc;padding:6px 8px;text-align:right;font-weight:bold;color:#dc2626">${fmt(totalC)}</td>
-      </tr></tfoot></table>
+      </tr></tfoot></MobileCardsTable>
       <p class="footer">This document confirms the waste disposal of factory bales. A daybook expense entry has been created automatically.</p>
       </body></html>`);
     win.document.close();

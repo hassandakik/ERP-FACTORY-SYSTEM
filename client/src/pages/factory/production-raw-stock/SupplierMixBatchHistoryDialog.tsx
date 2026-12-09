@@ -138,7 +138,7 @@ export function SupplierMixBatchHistoryDialog({
               className="min-h-32 rounded-none border-0"
             />
           ) : (
-            <Table>
+            <Table mobileLayout="cards">
               <TableHeader className="bg-muted sticky top-0">
                 <TableRow className="hover:bg-transparent">
                   <TableHead className="py-3">Entry</TableHead>

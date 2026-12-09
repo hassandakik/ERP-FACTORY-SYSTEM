@@ -14,6 +14,7 @@ import { PrintAllRowsProvider } from "@/components/PrintAllRows";
 import { useCardLayout } from "@/hooks/use-card-layout";
 import { V5ArticleSummaryRow } from "./factorystockallocationv5/components/V5ArticleSummaryRow";
 import { V5TotalsRow } from "./factorystockallocationv5/components/V5TotalsRow";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export function FactoryStockAllocationV5Table({
   model,
@@ -55,7 +56,7 @@ export function FactoryStockAllocationV5Table({
               data-horizontal-scroll="true"
               className="hidden overflow-x-auto md:block phone-land:hidden mx-3 rounded-b-xl border border-t-0 bg-card shadow-sm sm:mx-5"
             >
-              <table className="w-full min-w-[1080px] table-fixed border-collapse text-sm">
+              <MobileCardsTable className="w-full min-w-[1080px] table-fixed border-collapse text-sm">
                 <colgroup>
                   <col style={{ width: "29%" }} />
                   <col style={{ width: "10%" }} />
@@ -133,7 +134,7 @@ export function FactoryStockAllocationV5Table({
                   />
                 </PrintAllRowsProvider>
                 <tbody>{model.totals && <V5TotalsRow totals={model.totals} productCount={model.rows.length} />}</tbody>
-              </table>
+              </MobileCardsTable>
             </div>
           )}
         </>

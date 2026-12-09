@@ -12,6 +12,7 @@ import type {
   FactoryDispatchBatchDetailModel,
   FactoryDispatchBatchDetailView,
 } from "./FactoryDispatchBatchDetailModel";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export function FactoryDispatchBatchDetailBody({
   bd,
@@ -92,7 +93,7 @@ export function FactoryDispatchBatchDetailBody({
               </CardHeader>
               <CardContent className="p-0">
                 <div className="overflow-x-auto">
-                  <table className="w-full text-xs">
+                  <MobileCardsTable className="w-full text-xs">
                     <thead>
                       <tr className="border-b">
                         <th className="text-left px-3 py-2 font-medium text-muted-foreground">Article</th>
@@ -125,7 +126,7 @@ export function FactoryDispatchBatchDetailBody({
                         </tr>
                       ))}
                     </tbody>
-                  </table>
+                  </MobileCardsTable>
                 </div>
               </CardContent>
             </Card>

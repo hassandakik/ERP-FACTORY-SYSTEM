@@ -171,7 +171,7 @@ export default function FactoryBaleRelabeling() {
                 <EmptyState title="No sessions yet" className="min-h-0 py-6" />
               ) : (
                 <div className="max-w-full overflow-x-auto">
-                  <Table>
+                  <Table mobileLayout="cards">
                     <TableHeader className="sticky top-0 z-30 bg-background">
                       <TableRow>
                         <TableHead>Date</TableHead>

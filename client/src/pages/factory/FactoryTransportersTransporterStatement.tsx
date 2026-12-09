@@ -17,6 +17,7 @@ import { useReactToPrint } from "react-to-print";
 import { DeleteConfirmDialog } from "@/components/ConfirmationDialog";
 import { API, ChargeDialog, PaymentDialog, fmtUsd, type TransporterDetail } from "./FactoryTransportersPaymentDialog";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 // ─────────────────────────────────────────────────────────────
 // STATEMENT VIEW (detail page)
@@ -140,7 +141,7 @@ export function TransporterStatement({ transporterId, onBack }: { transporterId:
             {data.transactions.length === 0 ? (
               <EmptyState title="No transactions yet. Record a charge to get started." className="border-0" />
             ) : (
-              <table className="w-full text-sm">
+              <MobileCardsTable className="w-full text-sm">
                 <thead className="sticky top-0 z-30 bg-muted">
                   <tr className="border-b text-left text-muted-foreground">
                     <th className="px-3 py-2 font-medium">Date</th>
@@ -214,7 +215,7 @@ export function TransporterStatement({ transporterId, onBack }: { transporterId:
                     <td className="print:hidden" />
                   </tr>
                 </tfoot>
-              </table>
+              </MobileCardsTable>
             )}
           </div>
         </div>

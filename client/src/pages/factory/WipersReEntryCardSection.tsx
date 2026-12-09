@@ -127,7 +127,7 @@ export function WipersReEntryCardSection({
         {/* Cart table */}
         {cart.length > 0 ? (
           <div className="table-responsive">
-            <Table>
+            <Table mobileLayout="cards">
               <TableHeader className="sticky top-0 z-30 bg-background">
                 <TableRow>
                   <TableHead>Product</TableHead>

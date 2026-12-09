@@ -10,6 +10,7 @@ import { fmt, fmtKg } from "../utils";
 import type { useWasteDispatchModel } from "../useWasteDispatchModel";
 import type { HistoryBale } from "../optimizedTypes";
 import { activationProps } from "@/lib/keyboardActivation";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export type WasteDispatchModel = ReturnType<typeof useWasteDispatchModel>;
 
@@ -141,7 +142,7 @@ export function DispatchHistoryItem({
 function HistoryBaleTable({ bales }: { bales: HistoryBale[] }) {
   return (
     <div className="overflow-x-auto">
-      <table className="mt-1 w-full min-w-[420px] border-collapse text-xs">
+      <MobileCardsTable className="mt-1 w-full min-w-[420px] border-collapse text-xs">
         <thead>
           <tr className="border-b">
             <th className="py-1.5 text-left">Reference</th>
@@ -160,7 +161,7 @@ function HistoryBaleTable({ bales }: { bales: HistoryBale[] }) {
             </tr>
           ))}
         </tbody>
-      </table>
+      </MobileCardsTable>
     </div>
   );
 }

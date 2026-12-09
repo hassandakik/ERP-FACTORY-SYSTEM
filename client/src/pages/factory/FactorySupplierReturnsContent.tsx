@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { money } from "./useFactorySupplierReturns";
 import { useFactorySupplierReturnsState } from "./useFactorySupplierReturnsState";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export function FactorySupplierReturnsContent({
   addAllocation,
@@ -19,7 +20,7 @@ export function FactorySupplierReturnsContent({
   "addAllocation" | "busy" | "changeAllocation" | "combined" | "copy" | "preview" | "receipt" | "removeAllocation"
 >) {
   return (
-    <table className="w-full text-sm">
+    <MobileCardsTable className="w-full text-sm">
       <thead className="bg-muted">
         <tr>
           {[
@@ -183,6 +184,6 @@ export function FactorySupplierReturnsContent({
           );
         })}
       </tbody>
-    </table>
+    </MobileCardsTable>
   );
 }

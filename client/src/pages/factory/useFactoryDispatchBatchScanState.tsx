@@ -232,7 +232,7 @@ export function FactoryDispatchBatchScannedBales({
               className="border-0"
             />
           ) : (
-            <Table>
+            <Table mobileLayout="cards">
               <TableHeader>
                 <TableRow>
                   <TableHead>Reference</TableHead>

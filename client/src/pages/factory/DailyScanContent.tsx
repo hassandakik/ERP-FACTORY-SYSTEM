@@ -55,7 +55,7 @@ export const DailyScanContent = memo(function DailyScanContent({
             </span>
           </div>
           <div className="daily-scan-table rounded-md border overflow-x-auto">
-            <Table>
+            <Table mobileLayout="cards">
               <TableHeader>
                 <TableRow>
                   <TableHead className="w-10">#</TableHead>
@@ -130,7 +130,7 @@ export const DailyScanContent = memo(function DailyScanContent({
 
           {showScanned && (
             <div className="daily-scan-table daily-scan-table-completed rounded-md border opacity-80 overflow-x-auto">
-              <Table>
+              <Table mobileLayout="cards">
                 <TableHeader>
                   <TableRow>
                     <TableHead className="w-10">#</TableHead>

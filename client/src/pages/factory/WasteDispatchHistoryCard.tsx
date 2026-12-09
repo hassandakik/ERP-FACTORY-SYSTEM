@@ -9,6 +9,7 @@ import { ExportButton } from "@/components/export/ReportExportMenu";
 import { useWasteDispatchState } from "./useWasteDispatchState";
 import { EmptyState } from "@/components/ui/page-state";
 import { activationProps } from "@/lib/keyboardActivation";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export function WasteDispatchHistoryCard({
   expandedHistoryIds,
@@ -110,7 +111,7 @@ export function WasteDispatchHistoryCard({
                         </p>
                       )}
                       {dispatchBales.length > 0 ? (
-                        <table className="w-full text-xs mt-1 border-collapse">
+                        <MobileCardsTable className="w-full text-xs mt-1 border-collapse">
                           <thead>
                             <tr className="border-b">
                               <th className="text-left py-1.5 font-semibold text-muted-foreground">Reference</th>
@@ -153,7 +154,7 @@ export function WasteDispatchHistoryCard({
                               </td>
                             </tr>
                           </tfoot>
-                        </table>
+                        </MobileCardsTable>
                       ) : (
                         <p className="text-xs text-muted-foreground">No bale details available.</p>
                       )}

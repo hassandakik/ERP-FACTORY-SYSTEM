@@ -18,6 +18,7 @@ import type { ExistingRecordChangeAccess } from "@/hooks/useExistingRecordChange
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import type { UseMutationResult } from "@tanstack/react-query";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 type ReviewableWorker = WeeklyFlatWorkerProposal & { reviewToken: string | null };
 
@@ -100,7 +101,7 @@ export function ProductionBonusWeeklyPreviewTable({
         </p>
       )}
       <div className="overflow-x-auto rounded-md border">
-        <table className="w-full text-sm">
+        <MobileCardsTable className="w-full text-sm">
           <thead className="bg-muted/40 text-left">
             <tr>
               <th className="px-3 py-2">Worker</th>
@@ -205,7 +206,7 @@ export function ProductionBonusWeeklyPreviewTable({
               </tr>
             )}
           </tbody>
-        </table>
+        </MobileCardsTable>
       </div>
       {reviewed && reviewed.reviews.length > 0 && (
         <p className="text-xs text-muted-foreground">

@@ -16,6 +16,7 @@ import {
 } from "./dispatchReportTableColumns";
 import { kg, qty, tripNumber } from "./useFactoryLoadingDispatchReportState";
 import type { Report } from "./useFactoryLoadingDispatchReportStateTypes";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 function FactoryDispatchReportSummaryTable<Row, Field extends string>({
   title,
@@ -57,7 +58,7 @@ function FactoryDispatchReportSummaryTable<Row, Field extends string>({
         />
       )}
       <div className="dispatch-print-table overflow-x-auto rounded-lg border dark:border-slate-700">
-        <table className="w-full min-w-[650px] text-left text-xs">
+        <MobileCardsTable className="w-full min-w-[650px] text-left text-xs">
           <thead className="bg-slate-100 dark:bg-slate-800">
             <tr>
               {columns.fields.map((field) => (
@@ -85,7 +86,7 @@ function FactoryDispatchReportSummaryTable<Row, Field extends string>({
             )}
           </tbody>
           {headers.active && <FactoryDispatchReportPrintRows rows={render(rows)} />}
-        </table>
+        </MobileCardsTable>
       </div>
     </section>
   );
