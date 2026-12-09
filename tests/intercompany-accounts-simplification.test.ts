@@ -28,6 +28,17 @@ describe("simple intercompany account presentation", () => {
     expect(showInIntercompanyAccountsOverview(supplier, "properties")).toBe(true);
   });
 
+  it.each(["erp", "properties"])("hides system transit ledgers in the %s directory by code, not label", (mode) => {
+    const linked = ledger("PCT-GIT-13", "Goods in transit — Hassan Trading", 50625.25);
+    expect(showInIntercompanyAccountsOverview(linked, mode)).toBe(false);
+    expect(showInIntercompanyAccountsOverview(ledger("  pct-git-13  ", "Renamed transit ledger"), mode)).toBe(false);
+    expect(showInIntercompanyAccountsOverview(ledger("GOODS_IN_TRANSIT", "Goods in Transit", 42), mode)).toBe(false);
+    expect(showInIntercompanyAccountsOverview(ledger("USER-GIT", "Goods in transit reserve", 42), mode)).toBe(true);
+    expect(showInIntercompanyAccountsOverview({ ...linked, type: "supplier" }, mode)).toBe(true);
+    expect(showInIntercompanyAccountsOverview(linked, "factory")).toBe(true);
+    expect(linked.balance).toBe(50625.25);
+  });
+
   it("does not show technical source sale, COGS or in-transit helper accounts", () => {
     for (const item of [
       ledger("IC-SALES-24", "Intercompany Sales - TEST HADI", -50928.75),
