@@ -13,9 +13,10 @@ describe("linked receipt read projection contract", () => {
     ]) expect(linkedReceiptEffectiveSql).toContain(proof);
   });
   it("uses the effective date for both displayed value and date filter and keeps suspended stock out of active Daybook", () => {
-    expect(linkedOffloadDaybookCte).toContain("effective.posting_date AS sort_date");
-    expect(linkedOffloadDaybookCte).toContain("'offloadedAt', effective.posting_date");
-    expect(linkedOffloadDaybookCte).toContain("effective.state='active' AND effective.posting_date BETWEEN");
+    expect(linkedOffloadDaybookCte).toContain("COALESCE(effective.posting_date, effective.held_posting_date) AS sort_date");
+    expect(linkedOffloadDaybookCte).toContain("'offloadedAt', COALESCE(effective.posting_date, effective.held_posting_date)");
+    expect(linkedOffloadDaybookCte).toContain("(effective.state='active' OR effective.hold)");
+    expect(linkedOffloadDaybookCte).toContain("'suspended', effective.state='suspended'");
     expect(linkedOffloadDaybookCte).toContain("r.destination_company_id = $1");
   });
 });

@@ -76,7 +76,13 @@ describe("linked receipt correction through the signed-in ERP",()=>{
       expect(response.status,response.text).toBe(200);
       return response.body.items.filter((row:{_type:string;data:{id:number}})=>row._type==="offload"&&row.data.id===-receipt.receiptId).length;
     };
-    expect(await countDaybookOffloads(original)).toBe(0);
+    const daybookOffload=async(day:string)=>{
+      const response=await agent.get("/api/daybook").query({startDate:day,endDate:day,page:1,limit:100});
+      return response.body.items.find((row:{_type:string;data:{id:number}})=>row._type==="offload"&&row.data.id===-receipt.receiptId)?.data;
+    };
+    // A held offload stays on its day in the Daybook, marked suspended.
+    expect(await countDaybookOffloads(original)).toBe(hold?1:0);
+    if(hold) expect(await daybookOffload(original)).toMatchObject({suspended:true,offloadedAt:expect.stringMatching(/^2026-06-20/)});
     expect(await countDaybookOffloads("2026-06-21")).toBe(action==="correct-date"?1:0);
     const replay=await agent.post(path+"/toggle-optional").send(body);
     expect(replay.status,replay.text).toBe(200);
@@ -110,6 +116,7 @@ describe("linked receipt correction through the signed-in ERP",()=>{
       const restored=await agent.get(path);
       expect(restored.body).toMatchObject({offloadedAt:restore.body.postingDate,optional:false});
       expect(await countDaybookOffloads(restore.body.postingDate)).toBe(1);
+      expect(await daybookOffload(restore.body.postingDate)).toMatchObject({suspended:false});
       // Holds can be repeated; each cycle still leaves stock untouched and toggles local charges.
       const again=await agent.post(path+"/toggle-optional").send({clientRequestId:key+"-again",
         linkedReceipt:{action:"suspend",expectedVersion:3,expectedPostingDate:original,reason:"Hold again"}});

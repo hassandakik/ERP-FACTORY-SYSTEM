@@ -7,7 +7,7 @@ import { linkedReceiptEffectiveSql } from "../services/intercompany/linkedReceip
  */
 export const linkedOffloadDaybookCte = `
     linked_offload_rows AS (
-      SELECT 'offload'::text AS row_type, effective.posting_date AS sort_date,
+      SELECT 'offload'::text AS row_type, COALESCE(effective.posting_date, effective.held_posting_date) AS sort_date,
         99 AS type_rank, -r.id AS sort_id,
         jsonb_build_object(
           'id', -r.id, 'containerId', c.id, 'containerNumber', c.container_number,
@@ -15,7 +15,8 @@ export const linkedOffloadDaybookCte = `
           'duties', 0, 'officeCharges', 0, 'transferCharges', 0, 'transportFees', 0,
           'totalCharges', COALESCE((to_jsonb(r)->>'local_charge_total')::numeric, 0),
           'additionalCostPerBale', 0, 'totalBales', totals.bales,
-          'offloadedAt', effective.posting_date, 'itemsTotal', totals.value
+          'offloadedAt', COALESCE(effective.posting_date, effective.held_posting_date), 'itemsTotal', totals.value,
+          'suspended', effective.state='suspended'
         ) AS payload
       FROM intercompany_destination_receipts r
       JOIN intercompany_trades t ON t.id = r.trade_id AND t.state = 'active'
@@ -27,6 +28,9 @@ export const linkedOffloadDaybookCte = `
         SELECT SUM(ri.quantity) AS bales, SUM(ri.value_moved) AS value
         FROM intercompany_destination_receipt_items ri WHERE ri.receipt_id = r.id
       ) totals ON totals.bales > 0
-      WHERE r.destination_company_id = $1 AND effective.state='active' AND effective.posting_date BETWEEN $2::date AND $3::date
+      WHERE r.destination_company_id = $1
+        -- A held (status-only) suspension stays on its offload day, marked suspended.
+        AND (effective.state='active' OR effective.hold)
+        AND COALESCE(effective.posting_date, effective.held_posting_date) BETWEEN $2::date AND $3::date
         AND NOT EXISTS (SELECT 1 FROM container_offloads existing WHERE existing.container_id = c.id)
     )`;
