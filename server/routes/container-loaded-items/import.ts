@@ -130,6 +130,7 @@ export function registerContainerLoadedItemImportRoutes(app: Express, requireAut
         const lineItems = await db
           .select({
             stockItemCode: stockItems.code,
+            stockItemName: stockItems.name,
             itemName: poLineItems.itemName,
             quantity: poLineItems.quantity,
             rate: poLineItems.rate,
@@ -155,7 +156,9 @@ export function registerContainerLoadedItemImportRoutes(app: Express, requireAut
         const values = itemsWithBarcode.map((item) => ({
           containerId,
           barcode: item.stockItemCode!.trim(),
-          itemName: item.itemName || null,
+          // A PO line often carries only its stock item; keep the item's name so
+          // the container and its verification show names, not bare codes.
+          itemName: item.itemName?.trim() || item.stockItemName?.trim() || null,
           qty: Math.round(toMoney(item.quantity).toNumber()),
           weightPerBale: null as string | null,
           pricePerBale: item.rate || null,
