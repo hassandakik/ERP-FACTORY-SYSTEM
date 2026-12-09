@@ -51,14 +51,15 @@ export function useFactoryProformasFormHandlers({
     });
   };
 
-  const handleEditLine = () => {
-    if (!editingLine || !editLineValues.pricePerBale || !editLineValues.quantity) return;
-    editLineMutation.mutate({
+  /** Called by EditPriceLineDialog with its validated values; resolves when saved. */
+  const handleEditLine = async (values: typeof editLineValues = editLineValues) => {
+    if (!editingLine || !values.pricePerBale || !values.quantity) return;
+    await editLineMutation.mutateAsync({
       id: editingLine.id,
-      pricePerBale: editLineValues.pricePerBale,
-      productName: editLineValues.productName,
-      quantity: editLineValues.quantity,
-      weightPerBaleKg: editLineValues.weightPerBaleKg,
+      pricePerBale: values.pricePerBale,
+      productName: values.productName,
+      quantity: values.quantity,
+      weightPerBaleKg: values.weightPerBaleKg,
     });
   };
   return { handleAddLine, handleCreateProforma, handleEditLine };

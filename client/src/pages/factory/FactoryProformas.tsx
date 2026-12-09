@@ -93,7 +93,6 @@ export default function FactoryProformas() {
         destinationProforma={model.destinationProforma}
         setDestinationProforma={model.setDestinationProforma}
         destinationValue={model.destinationValue}
-        setDestinationValue={model.setDestinationValue}
         assignDestinationMutation={model.assignDestinationMutation}
       />
 
@@ -110,7 +109,6 @@ export default function FactoryProformas() {
         setTransferTargetCustomerId={model.setTransferTargetCustomerId}
         transferProforma={model.transferProforma}
         transferProformaMutation={model.transferProformaMutation}
-        transferTargetCustomerId={model.transferTargetCustomerId}
       />
 
       <AddPriceLineDialog
@@ -135,7 +133,6 @@ export default function FactoryProformas() {
         editLineValues={model.editLineValues}
         editingLine={model.editingLine}
         handleEditLine={model.handleEditLine}
-        setEditLineValues={model.setEditLineValues}
         setEditingLine={model.setEditingLine}
       />
       <CreatePendingLoadingDialog

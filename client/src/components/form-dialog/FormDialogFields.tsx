@@ -27,16 +27,9 @@ interface BaseFieldProps<T extends FieldValues> {
 }
 
 function FieldLabel({ label, required }: { label: React.ReactNode; required?: boolean }) {
+  // The required mark is drawn by CSS so the label's accessible name stays the plain label text.
   return (
-    <FormLabel>
-      {label}
-      {required ? (
-        <span className="text-destructive" aria-hidden="true">
-          {" "}
-          *
-        </span>
-      ) : null}
-    </FormLabel>
+    <FormLabel className={cn(required && "after:ms-0.5 after:text-destructive after:content-['*']")}>{label}</FormLabel>
   );
 }
 
