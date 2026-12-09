@@ -281,7 +281,7 @@ export default function GITContainers(props: { embedded?: boolean }) {
             containers={filteredContainers}
             colVis={colVis}
             sessionCompanyId={sessionCompanyId}
-            readOnly={isViewOnly}
+            readOnly={isViewOnly || (isProperties && allCompanies)}
             propertiesMode={isProperties}
             onOpenDrawer={openDrawer}
             renderColumnHeader={(field) => headerMenu(field, "desktop")}
@@ -295,7 +295,7 @@ export default function GITContainers(props: { embedded?: boolean }) {
         onClose={() => setDrawerOpen(false)}
         container={drawerContainer}
         sessionCompanyId={sessionCompanyId}
-        readOnly={isViewOnly}
+        readOnly={isViewOnly || (isProperties && allCompanies)}
       />
     </div>
   );
