@@ -74,7 +74,7 @@ const TOPIC_QUERY_PREFIXES: Record<RealtimeInvalidationTopic, readonly string[]>
     "/api/bank-accounts",
     "/api/fixed-assets",
     "/api/company-settings",
-    "/api/user/preferences",
+    "/api/user-preferences",
     "/api/factory/bale-products",
     "/api/factory/categories",
     "/api/factory/settings",

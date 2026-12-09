@@ -3,6 +3,8 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 
 const CHRISTMAS_MODE_API = "/api/seasonal/christmas-mode";
 export const christmasModeQueryKey = [CHRISTMAS_MODE_API] as const;
+const CHRISTMAS_ACTIVE_POLL_MS = 30_000;
+const CHRISTMAS_IDLE_POLL_MS = 15 * 60_000;
 
 export type ChristmasEffectKey = "snowfall" | "santa" | "garlands" | "countdown" | "gifts" | "ambient";
 export type ChristmasVisualSettings = {
@@ -36,7 +38,14 @@ export function useChristmasMode() {
     staleTime: 15_000,
     refetchOnMount: "always",
     refetchOnWindowFocus: true,
-    refetchInterval: () => (typeof document === "undefined" || document.visibilityState === "visible" ? 30_000 : false),
+    // Only users the Developer has granted the experience need a quick poll;
+    // everyone else checks rarely (and on focus) instead of twice a minute all
+    // year.
+    refetchInterval: (query) => {
+      if (typeof document !== "undefined" && document.visibilityState !== "visible") return false;
+      const setting = query.state.data;
+      return setting?.available || setting?.enabled ? CHRISTMAS_ACTIVE_POLL_MS : CHRISTMAS_IDLE_POLL_MS;
+    },
   });
 
   const updateSetting = useMutation<ChristmasModeSetting, Error, boolean>({

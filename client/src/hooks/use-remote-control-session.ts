@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import { markRemoteSupportAuthLost } from "@/components/remote-support-auth-lifecycle";
 import { apiRequest } from "@/lib/queryClient";
@@ -88,6 +88,8 @@ export function useRemoteControlSession() {
   const [session, setSession] = useState<RemoteControlSessionView | null>(null);
   const [stopping, setStopping] = useState(false);
   const [authAvailable, setAuthAvailable] = useState(Boolean(tabId));
+  const sessionActive = useRef(false);
+  sessionActive.current = session !== null;
 
   const handleUnauthorized = useCallback(() => {
     setSession(null);
@@ -117,7 +119,12 @@ export function useRemoteControlSession() {
   useEffect(() => {
     if (!authAvailable) return;
     void heartbeat();
-    const heartbeatId = window.setInterval(() => void heartbeat(), HEARTBEAT_MS);
+    // A hidden tab cannot be the one a supporter is watching, so it stops
+    // announcing itself (and refreshes on return) unless a session is live.
+    const heartbeatId = window.setInterval(() => {
+      if (document.visibilityState === "hidden" && !sessionActive.current) return;
+      void heartbeat();
+    }, HEARTBEAT_MS);
     const onVisibilityChange = () => {
       if (document.visibilityState === "visible") void heartbeat();
     };

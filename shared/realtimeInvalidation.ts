@@ -164,7 +164,7 @@ export function classifyRealtimeWrite(url: string, body: unknown): RealtimeWrite
       "/api/bank-accounts",
       "/api/fixed-assets",
       "/api/company-settings",
-      "/api/user/preferences",
+      "/api/user-preferences",
     ])
   ) {
     topics = ["reference"];
@@ -195,13 +195,7 @@ export function classifyRealtimeWrite(url: string, body: unknown): RealtimeWrite
   } else if (startsWithAny(path, ["/api/factory/bale-products", "/api/factory/categories"])) {
     // The three live production projections include current catalogue names and prices.
     topics = ["factory", "reference"];
-  } else if (
-    startsWithAny(path, [
-      "/api/factory/settings",
-      "/api/factory/my-access",
-      "/api/factory/users",
-    ])
-  ) {
+  } else if (startsWithAny(path, ["/api/factory/settings", "/api/factory/my-access", "/api/factory/users"])) {
     topics = ["reference"];
   } else if (startsWithAny(path, ["/api/factory/customers", "/api/factory/suppliers"])) {
     topics = ["factory", "accounting", "reference"];
