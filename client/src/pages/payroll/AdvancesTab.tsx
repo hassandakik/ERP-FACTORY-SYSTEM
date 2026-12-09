@@ -250,7 +250,7 @@ export function AdvancesTab(props: AdvancesTabProps) {
         form={addWorkerDeductionForm}
         workerStaff={workerStaff}
         isPending={addWorkerDeductionMutation.isPending}
-        onSubmit={(data) => addWorkerDeductionMutation.mutate(data)}
+        onSubmit={(data) => addWorkerDeductionMutation.mutateAsync(data)}
       />
 
       {/* ── Record Repayment Dialog ── */}

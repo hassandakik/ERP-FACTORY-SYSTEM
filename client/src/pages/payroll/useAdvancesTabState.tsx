@@ -9,6 +9,7 @@ import type { AccountOption } from "./payrollTypes";
 import { type DeductionFormData } from "./payrollSchemas";
 import { calculateAdvanceStats } from "./advanceStats";
 import { useAdvancesTabData } from "./useAdvancesTabData";
+import { emptyWorkerDeduction } from "./AddWorkerDeductionDialog";
 
 export interface AdvancesTabProps {
   cashAccounts?: AccountOption[];
@@ -105,12 +106,7 @@ export function useAdvancesTabState({ cashAccounts = [] }: AdvancesTabProps) {
       queryClient.invalidateQueries({ queryKey: [workerDeductionsBase, selectedCompany?.id] });
       queryClient.invalidateQueries({ queryKey: ["/api/payroll/employees-with-balances", selectedCompany?.id] });
       setAddWorkerDeductionDialogOpen(false);
-      addWorkerDeductionForm.reset({
-        workerId: "",
-        amount: "",
-        reason: "",
-        deductionDate: new Date().toLocaleDateString("en-CA"),
-      });
+      addWorkerDeductionForm.reset(emptyWorkerDeduction());
     },
     onError: (error: Error) => {
       toast({ title: "Save failed", description: error.message, variant: "destructive" });
