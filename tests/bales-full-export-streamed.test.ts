@@ -162,3 +162,62 @@ describe("GET /api/factory/bales/stock-register.xlsx", () => {
       expect(baleReads.every((sql) => / limit \$\d+$/i.test(sql))).toBe(true);
     }));
 });
+
+describe("GET /api/factory/bales/export-names.xlsx", () => {
+  it("streams only this company's bales in id order with the protected ID column", () =>
+    withFactoryWorld(async (w) => {
+      const total = 1003;
+      await w.q(
+        `INSERT INTO factory_bales (company_id, bale_code, reference_number, status, category, product_name)
+         SELECT $1, $2 || '-' || lpad(n::text, 4, '0'), $2 || 'R' || lpad(n::text, 4, '0'), 'IN_STOCK',
+                CASE WHEN n % 2 = 0 THEN 'Shirts' END, 'Name ' || n
+           FROM generate_series(1, $3::int) n`,
+        [w.companyId, w.tag, total]
+      );
+      const otherCompanyId = await w.one(
+        `INSERT INTO companies (code, name, company_type, base_currency)
+         VALUES ($1::varchar, $1::text, 'factory', 'USD') RETURNING id`,
+        [`${w.tag}-other`]
+      );
+      await w.q(
+        `INSERT INTO factory_bales (company_id, bale_code, reference_number, status)
+         VALUES ($1, $2 || '-foreign', $2 || 'R-foreign', 'IN_STOCK')`,
+        [otherCompanyId, w.tag]
+      );
+
+      let res: request.Response | undefined;
+      const issued = await recordWorldQueries(w.client, async () => {
+        res = await binary(w.agent.get("/api/factory/bales/export-names.xlsx")).expect(200);
+      });
+      expect(res!.headers["content-disposition"]).toBe(`attachment; filename="bale_names_${w.companyId}.xlsx"`);
+
+      const workbook = new ExcelJS.Workbook();
+      await workbook.xlsx.load(res!.body as Buffer);
+      const sheet = workbook.getWorksheet("Bales")!;
+      expect((sheet.getRow(1).values as unknown[]).slice(1)).toEqual([
+        "ID (do not edit)",
+        "Bale Code",
+        "Reference Number",
+        "Category",
+        "Grade",
+        "Product Name",
+      ]);
+      const codes: string[] = [];
+      const ids: number[] = [];
+      sheet.eachRow((row, n) => {
+        if (n === 1) return;
+        ids.push(Number(row.getCell(1).value));
+        codes.push(String(row.getCell(2).value));
+      });
+      expect(codes).toEqual(Array.from({ length: total }, (_, i) => `${w.tag}-${String(i + 1).padStart(4, "0")}`));
+      expect(ids).toEqual([...ids].sort((a, b) => a - b));
+      const second = sheet.getRow(3);
+      expect([second.getCell(4).value, second.getCell(6).value]).toEqual(["Shirts", "Name 2"]);
+      expect((second.getCell(1).fill as ExcelJS.FillPattern).fgColor?.argb).toBe("FFF3F4F6");
+      expect(sheet.sheetProtection).toMatchObject({ sheet: true });
+
+      const baleReads = issued.filter((sql) => /^select .* from "factory_bales"/i.test(sql));
+      expect(baleReads.length).toBe(2);
+      expect(baleReads.every((sql) => / limit \$\d+$/i.test(sql))).toBe(true);
+    }));
+});
