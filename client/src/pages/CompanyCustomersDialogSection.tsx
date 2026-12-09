@@ -7,9 +7,17 @@ import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/page-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
 import { useCompanyCustomersState } from "./useCompanyCustomersState";
 import { voucherTypePillClass } from "@/lib/statusColors";
+
+type LedgerLine = {
+  key: string;
+  txn?: ReturnType<typeof useCompanyCustomersState>["ledgerTxns"][number];
+  dr: number;
+  cr: number;
+  balance: number;
+};
 
 export function CompanyCustomersDialogSection({
   formatHistoricalBaseAmount,
@@ -77,6 +85,16 @@ export function CompanyCustomersDialogSection({
               const closingBalance = statementCustomer?.balance || 0;
               const openingBalance = closingBalance - totalDr + totalCr;
               let running = openingBalance;
+              const lines: LedgerLine[] = [
+                ...(openingBalance !== 0 ? [{ key: "opening", balance: openingBalance, dr: 0, cr: 0 }] : []),
+                ...sorted.map((t, i) => {
+                  const dr = parseFloat(t.debitAmount || "0");
+                  const cr = parseFloat(t.creditAmount || "0");
+                  running = running + dr - cr;
+                  return { key: String(t.entryId ?? i), txn: t, dr, cr, balance: running };
+                }),
+              ];
+              const closingSide = statementCustomer?.balanceSide || "Dr";
 
               return sorted.length === 0 ? (
                 <EmptyState
@@ -86,107 +104,113 @@ export function CompanyCustomersDialogSection({
                   className="py-10"
                 />
               ) : (
-                <div className="border rounded-xl overflow-hidden">
-                  <Table>
-                    <TableHeader>
-                      <TableRow className="bg-muted/40 hover:bg-muted/40">
-                        <TableHead className="text-xs h-9 font-semibold">Date</TableHead>
-                        <TableHead className="text-xs h-9 font-semibold">Type</TableHead>
-                        <TableHead className="text-xs h-9 font-semibold">Description</TableHead>
-                        <TableHead className="text-xs h-9 font-semibold text-right">Debit</TableHead>
-                        <TableHead className="text-xs h-9 font-semibold text-right">Credit</TableHead>
-                        <TableHead className="text-xs h-9 font-semibold text-right">Balance</TableHead>
-                        <TableHead className="text-xs h-9 w-8"></TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {openingBalance !== 0 && (
-                        <TableRow className="text-muted-foreground text-xs italic">
-                          <TableCell className="py-2">—</TableCell>
-                          <TableCell className="py-2"></TableCell>
-                          <TableCell className="py-2">Opening Balance</TableCell>
-                          <TableCell className="py-2"></TableCell>
-                          <TableCell className="py-2"></TableCell>
-                          <TableCell className="py-2 text-right font-mono font-medium">
-                            {formatHistoricalBaseAmount(Math.abs(openingBalance))}
-                          </TableCell>
-                          <TableCell className="py-2"></TableCell>
-                        </TableRow>
-                      )}
-                      {sorted.map((t, i) => {
-                        const dr = parseFloat(t.debitAmount || "0");
-                        const cr = parseFloat(t.creditAmount || "0");
-                        running = running + dr - cr;
-                        const isSale = t.voucherType === "Sales" && t.voucherId;
-                        return (
-                          <TableRow key={t.entryId ?? i} className="text-xs hover:bg-muted/40">
-                            <TableCell className="py-2 font-mono whitespace-nowrap">
-                              {t.voucherDate ? format(new Date(t.voucherDate), "yyyy-MM-dd") : "—"}
-                            </TableCell>
-                            <TableCell className="py-2">
-                              {t.voucherType ? (
-                                <Badge
-                                  variant="secondary"
-                                  className={`text-xs ${voucherTypePillClass(t.voucherType, "")}`}
-                                >
-                                  {t.voucherType}
-                                </Badge>
-                              ) : (
-                                <span className="text-muted-foreground">—</span>
-                              )}
-                            </TableCell>
-                            <TableCell className="py-2 text-muted-foreground max-w-[160px] truncate">
-                              {t.narration || t.voucherDescription || "—"}
-                            </TableCell>
-                            <TableCell className="py-2 text-right font-mono">
-                              {dr > 0 ? formatHistoricalBaseAmount(dr) : ""}
-                            </TableCell>
-                            <TableCell className="py-2 text-right font-mono">
-                              {cr > 0 ? formatHistoricalBaseAmount(cr) : ""}
-                            </TableCell>
-                            <TableCell className="py-2 text-right font-mono font-medium">
-                              {formatHistoricalBaseAmount(Math.abs(running))}
-                              <span className={`text-xs font-semibold ml-1 ${drCrClass(running >= 0 ? "Dr" : "Cr")}`}>
-                                {running >= 0 ? "Dr" : "Cr"}
-                              </span>
-                            </TableCell>
-                            <TableCell className="py-2">
-                              {isSale ? (
-                                <Button
-                                  size="icon"
-                                  variant="ghost"
-                                  className="h-6 w-6"
-                                  title="Print Invoice"
-                                  aria-label="Print"
-                                  data-testid={`btn-print-invoice-${t.voucherId}`}
-                                  onClick={() => window.open(`/api/pos/invoice/${t.voucherId}/pdf`, "_blank")}
-                                >
-                                  <Printer className="h-3 w-3" />
-                                </Button>
-                              ) : null}
-                            </TableCell>
-                          </TableRow>
-                        );
-                      })}
-                    </TableBody>
-                    <TableFooter className="bg-muted/40">
-                      <TableRow className="font-semibold text-xs">
-                        <TableCell colSpan={3}>Total</TableCell>
-                        <TableCell className="text-right font-mono">{formatHistoricalBaseAmount(totalDr)}</TableCell>
-                        <TableCell className="text-right font-mono">{formatHistoricalBaseAmount(totalCr)}</TableCell>
-                        <TableCell className="text-right font-mono">
-                          {formatHistoricalBaseAmount(Math.abs(closingBalance))}
-                          <span
-                            className={`text-xs font-semibold ml-1 ${drCrClass(statementCustomer?.balanceSide || "Dr")}`}
+                <DataTable
+                  className="text-xs"
+                  wrapperClassName="rounded-xl"
+                  rows={lines}
+                  rowKey={(line) => line.key}
+                  rowProps={(line) => ({
+                    className: line.txn ? "hover:bg-muted/40" : "text-muted-foreground italic",
+                  })}
+                  columns={[
+                    {
+                      id: "date",
+                      header: "Date",
+                      className: "py-2 font-mono whitespace-nowrap",
+                      footer: "Total",
+                      cell: (line) =>
+                        line.txn?.voucherDate ? format(new Date(line.txn.voucherDate), "yyyy-MM-dd") : "—",
+                    },
+                    {
+                      id: "type",
+                      header: "Type",
+                      className: "py-2",
+                      cell: (line) =>
+                        !line.txn ? null : line.txn.voucherType ? (
+                          <Badge
+                            variant="secondary"
+                            className={`text-xs ${voucherTypePillClass(line.txn.voucherType, "")}`}
                           >
-                            {statementCustomer?.balanceSide || "Dr"}
-                          </span>
-                        </TableCell>
-                        <TableCell></TableCell>
-                      </TableRow>
-                    </TableFooter>
-                  </Table>
-                </div>
+                            {line.txn.voucherType}
+                          </Badge>
+                        ) : (
+                          <span className="text-muted-foreground">—</span>
+                        ),
+                    },
+                    {
+                      id: "description",
+                      header: "Description",
+                      phone: "title",
+                      className: (line) => (line.txn ? "py-2 text-muted-foreground max-w-[160px] truncate" : "py-2"),
+                      cell: (line) =>
+                        line.txn ? line.txn.narration || line.txn.voucherDescription || "—" : "Opening Balance",
+                    },
+                    {
+                      id: "debit",
+                      header: "Debit",
+                      numeric: true,
+                      className: "py-2 font-mono",
+                      footerClassName: "font-mono",
+                      footer: formatHistoricalBaseAmount(totalDr),
+                      cell: (line) => (line.dr > 0 ? formatHistoricalBaseAmount(line.dr) : ""),
+                    },
+                    {
+                      id: "credit",
+                      header: "Credit",
+                      numeric: true,
+                      className: "py-2 font-mono",
+                      footerClassName: "font-mono",
+                      footer: formatHistoricalBaseAmount(totalCr),
+                      cell: (line) => (line.cr > 0 ? formatHistoricalBaseAmount(line.cr) : ""),
+                    },
+                    {
+                      id: "balance",
+                      header: "Balance",
+                      numeric: true,
+                      className: "py-2 font-mono font-medium",
+                      footerClassName: "font-mono",
+                      footer: (
+                        <>
+                          {formatHistoricalBaseAmount(Math.abs(closingBalance))}
+                          <span className={`text-xs font-semibold ml-1 ${drCrClass(closingSide)}`}>{closingSide}</span>
+                        </>
+                      ),
+                      cell: (line) => (
+                        <>
+                          {formatHistoricalBaseAmount(Math.abs(line.balance))}
+                          {line.txn && (
+                            <span
+                              className={`text-xs font-semibold ml-1 ${drCrClass(line.balance >= 0 ? "Dr" : "Cr")}`}
+                            >
+                              {line.balance >= 0 ? "Dr" : "Cr"}
+                            </span>
+                          )}
+                        </>
+                      ),
+                    },
+                    {
+                      id: "print",
+                      header: "",
+                      label: "Print",
+                      phone: "actions",
+                      className: "py-2 w-8",
+                      cell: (line) =>
+                        line.txn?.voucherType === "Sales" && line.txn.voucherId ? (
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            className="h-6 w-6"
+                            title="Print Invoice"
+                            aria-label="Print"
+                            data-testid={`btn-print-invoice-${line.txn.voucherId}`}
+                            onClick={() => window.open(`/api/pos/invoice/${line.txn?.voucherId}/pdf`, "_blank")}
+                          >
+                            <Printer className="h-3 w-3" />
+                          </Button>
+                        ) : null,
+                    },
+                  ]}
+                />
               );
             })()
           )}
@@ -206,46 +230,45 @@ export function CompanyCustomersDialogSection({
               ) : !retailHistory?.sales.length && !retailHistory?.returns.length ? (
                 <p className="text-xs text-muted-foreground">No Retail POS purchases or returns yet.</p>
               ) : (
-                <div className="overflow-x-auto rounded-lg border">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead className="text-xs">Date</TableHead>
-                        <TableHead className="text-xs">Transaction</TableHead>
-                        <TableHead className="text-xs">Status</TableHead>
-                        <TableHead className="text-xs text-right">Amount</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {retailHistory?.sales.map((sale) => (
-                        <TableRow key={`sale-${sale.id}`} data-testid={`retail-customer-sale-${sale.id}`}>
-                          <TableCell className="text-xs whitespace-nowrap">
-                            {format(new Date(sale.createdAt), "dd/MM/yyyy")}
-                          </TableCell>
-                          <TableCell className="text-xs">Sale #{sale.id}</TableCell>
-                          <TableCell className="text-xs">{sale.status}</TableCell>
-                          <TableCell className="text-xs text-right font-mono">
-                            {formatHistoricalBaseAmount(sale.totalAmount)}
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                      {retailHistory?.returns.map((entry) => (
-                        <TableRow key={`return-${entry.id}`} data-testid={`retail-customer-return-${entry.id}`}>
-                          <TableCell className="text-xs whitespace-nowrap">
-                            {format(new Date(entry.createdAt), "dd/MM/yyyy")}
-                          </TableCell>
-                          <TableCell className="text-xs">
-                            Return #{entry.id} (sale #{entry.saleId ?? "—"})
-                          </TableCell>
-                          <TableCell className="text-xs">Refund</TableCell>
-                          <TableCell className="text-xs text-right font-mono">
-                            {formatHistoricalBaseAmount(entry.refundAmount)}
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
+                <DataTable
+                  className="text-xs"
+                  wrapperClassName="rounded-lg"
+                  rows={[
+                    ...(retailHistory?.sales ?? []).map((sale) => ({
+                      key: `sale-${sale.id}`,
+                      createdAt: sale.createdAt,
+                      label: `Sale #${sale.id}`,
+                      status: sale.status,
+                      amount: sale.totalAmount,
+                    })),
+                    ...(retailHistory?.returns ?? []).map((entry) => ({
+                      key: `return-${entry.id}`,
+                      createdAt: entry.createdAt,
+                      label: `Return #${entry.id} (sale #${entry.saleId ?? "—"})`,
+                      status: "Refund",
+                      amount: entry.refundAmount,
+                    })),
+                  ]}
+                  rowKey={(row) => row.key}
+                  rowProps={(row) => ({ "data-testid": `retail-customer-${row.key}` })}
+                  columns={[
+                    {
+                      id: "date",
+                      header: "Date",
+                      className: "whitespace-nowrap",
+                      cell: (row) => format(new Date(row.createdAt), "dd/MM/yyyy"),
+                    },
+                    { id: "transaction", header: "Transaction", phone: "title", cell: (row) => row.label },
+                    { id: "status", header: "Status", cell: (row) => row.status },
+                    {
+                      id: "amount",
+                      header: "Amount",
+                      numeric: true,
+                      className: "font-mono",
+                      cell: (row) => formatHistoricalBaseAmount(row.amount),
+                    },
+                  ]}
+                />
               )}
             </section>
           )}

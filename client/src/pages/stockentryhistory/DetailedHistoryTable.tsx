@@ -1,4 +1,5 @@
 import { StatusBadge } from "@/components/StatusBadge";
+import { DataTable } from "@/components/ui/data-table";
 import { HistoryWorkerPicker } from "./HistoryWorkerPicker";
 import type { StockEntryWorker } from "./derived";
 import type { BaleDetail } from "./types";
@@ -27,84 +28,91 @@ export function DetailedHistoryTable({
   onAssignWorker,
 }: DetailedHistoryTableProps) {
   return (
-    <div className="rounded-xl border overflow-x-auto">
-      <table className="w-full text-sm">
-        <thead className="sticky top-0 z-30 bg-muted border-b-2 border-border/60">
-          <tr className="text-left">
-            <th className="px-3 py-2.5 text-xs font-semibold text-muted-foreground tracking-wide">Reference</th>
-            <th className="px-3 py-2.5 text-xs font-semibold text-muted-foreground tracking-wide">Date</th>
-            <th className="px-3 py-2.5 text-xs font-semibold text-muted-foreground tracking-wide">Location</th>
-            <th className="px-3 py-2.5 text-xs font-semibold text-muted-foreground tracking-wide">Worker</th>
-            <th className="px-3 py-2.5 text-xs font-semibold text-muted-foreground tracking-wide">Product</th>
-            <th className="px-3 py-2.5 text-xs font-semibold text-muted-foreground tracking-wide">Article</th>
-            <th className="px-3 py-2.5 text-right text-xs font-semibold text-muted-foreground tracking-wide">
-              Weight (kg)
-            </th>
-            <th className="px-3 py-2.5 text-xs font-semibold text-muted-foreground tracking-wide">Status</th>
-            <th className="px-3 py-2.5 text-xs font-semibold text-muted-foreground tracking-wide">Finalized At</th>
-          </tr>
-        </thead>
-        <tbody>
-          {isLoading && (
-            <tr>
-              <td colSpan={9} className="px-3 py-8 text-center text-muted-foreground">
-                Loading…
-              </td>
-            </tr>
-          )}
-          {!isLoading && allBales.length === 0 && (
-            <tr>
-              <td colSpan={9} className="px-3 py-8 text-center text-muted-foreground">
-                No bales found for the selected filters.
-              </td>
-            </tr>
-          )}
-          {allBales.map((bale, index) => (
-            <tr
-              key={bale.id}
-              className={`border-t ${index % 2 === 1 ? "bg-muted/20" : ""}`}
-              data-testid={`row-bale-${bale.id}`}
-            >
-              <td className="px-3 py-1.5 font-mono text-xs">{bale.referenceNumber}</td>
-              <td className="px-3 py-1.5">
-                <StockEntryHistoryEditableDateCell
-                  dateStr={bale.stockEntryDate || ""}
-                  editKey={`bale-${bale.id}`}
-                  onSave={(newDate) => onUpdateDate(bale.id, newDate)}
-                  editingDateKey={editingDateKey}
-                  setEditingDateKey={setEditingDateKey}
-                  formatDisplayDate={formatDisplayDate}
-                />
-              </td>
-              <td className="px-3 py-1.5">{bale.locationName}</td>
-              <td className="px-3 py-1.5">
-                <HistoryWorkerPicker
-                  workers={workers}
-                  workerId={bale.workerId}
-                  workerName={bale.workerName}
-                  placeholder="Unassigned"
-                  label={`Change assigned name for ${bale.referenceNumber}`}
-                  testId={`select-assign-worker-bale-${bale.id}`}
-                  className="h-7 w-full min-w-32 text-xs"
-                  onAssign={(workerId) => onAssignWorker(bale.id, workerId)}
-                />
-              </td>
-              <td className="px-3 py-1.5">{bale.productName || "—"}</td>
-              <td className="px-3 py-1.5 text-muted-foreground text-xs">{bale.articleCode || "—"}</td>
-              <td className="px-3 py-1.5 text-right">{formatDailyNum(parseFloat(bale.weightKg || "0"))}</td>
-              <td className="px-3 py-1.5">
-                <StatusBadge
-                  status={bale.status}
-                  label={bale.status}
-                  showIcon={false}
-                  className="px-1.5 py-0.5 text-[11px]"
-                />
-              </td>
-              <td className="px-3 py-1.5 text-muted-foreground text-xs">{formatHistoryDateTime(bale.finalizedAt)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <DataTable
+      wrapperClassName="rounded-xl"
+      loading={isLoading}
+      emptyMessage="No bales found for the selected filters."
+      rows={allBales}
+      rowKey={(bale) => bale.id}
+      rowProps={(bale, index) => ({
+        className: index % 2 === 1 ? "bg-muted/20" : "",
+        "data-testid": `row-bale-${bale.id}`,
+      })}
+      columns={[
+        {
+          id: "reference",
+          header: "Reference",
+          phone: "title",
+          className: "py-1.5 font-mono text-xs",
+          cell: (bale) => bale.referenceNumber,
+        },
+        {
+          id: "date",
+          header: "Date",
+          className: "py-1.5",
+          cell: (bale) => (
+            <StockEntryHistoryEditableDateCell
+              dateStr={bale.stockEntryDate || ""}
+              editKey={`bale-${bale.id}`}
+              onSave={(newDate) => onUpdateDate(bale.id, newDate)}
+              editingDateKey={editingDateKey}
+              setEditingDateKey={setEditingDateKey}
+              formatDisplayDate={formatDisplayDate}
+            />
+          ),
+        },
+        { id: "location", header: "Location", className: "py-1.5", value: (bale) => bale.locationName },
+        {
+          id: "worker",
+          header: "Worker",
+          className: "py-1.5",
+          cell: (bale) => (
+            <HistoryWorkerPicker
+              workers={workers}
+              workerId={bale.workerId}
+              workerName={bale.workerName}
+              placeholder="Unassigned"
+              label={`Change assigned name for ${bale.referenceNumber}`}
+              testId={`select-assign-worker-bale-${bale.id}`}
+              className="h-7 w-full min-w-32 text-xs"
+              onAssign={(workerId) => onAssignWorker(bale.id, workerId)}
+            />
+          ),
+        },
+        { id: "product", header: "Product", className: "py-1.5", value: (bale) => bale.productName },
+        {
+          id: "article",
+          header: "Article",
+          className: "py-1.5 text-muted-foreground text-xs",
+          value: (bale) => bale.articleCode,
+        },
+        {
+          id: "weight",
+          header: "Weight (kg)",
+          numeric: true,
+          className: "py-1.5",
+          cell: (bale) => formatDailyNum(parseFloat(bale.weightKg || "0")),
+        },
+        {
+          id: "status",
+          header: "Status",
+          className: "py-1.5",
+          cell: (bale) => (
+            <StatusBadge
+              status={bale.status}
+              label={bale.status}
+              showIcon={false}
+              className="px-1.5 py-0.5 text-[11px]"
+            />
+          ),
+        },
+        {
+          id: "finalized",
+          header: "Finalized At",
+          className: "py-1.5 text-muted-foreground text-xs",
+          cell: (bale) => formatHistoryDateTime(bale.finalizedAt),
+        },
+      ]}
+    />
   );
 }

@@ -107,7 +107,7 @@ export function SmartTransferGeneratorDialogSection({
           </div>
 
           <div className="min-h-0 flex-1 overflow-auto">
-            <Table>
+            <Table mobileLayout="cards">
               <TableHeader className="sticky top-0 z-20 bg-background">
                 <TableRow>
                   <TableHead className="w-9"></TableHead>

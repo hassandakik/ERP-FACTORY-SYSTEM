@@ -1,7 +1,7 @@
 // Extracted from ./SilentTransferDialog.tsx
 import { Button } from "@/components/ui/button";
 import { DialogFooter } from "@/components/ui/dialog";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
 import { formatNumber } from "@/lib/formatNumber";
 import { getErrorDetails } from "@shared/errorUtils";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -67,24 +67,37 @@ export function SilentTransferValidationIssues({
           <div>
             <p className="text-xs font-semibold text-destructive mb-1">Errors — excluded from transfer</p>
             <div className="rounded-md border border-destructive/30 overflow-hidden">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="text-xs py-2 w-14">Row</TableHead>
-                    <TableHead className="text-xs py-2">Barcode</TableHead>
-                    <TableHead className="text-xs py-2">Reason</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {silentErrorLines.map((errorLine, index: number) => (
-                    <TableRow key={index} className="bg-red-50/60 dark:bg-red-950/20">
-                      <TableCell className="text-xs py-1.5 text-muted-foreground">{errorLine.rowNum}</TableCell>
-                      <TableCell className="text-xs py-1.5 font-mono">{errorLine.barcode || "—"}</TableCell>
-                      <TableCell className="text-xs py-1.5 text-destructive">{errorLine.reason}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+              <DataTable
+                wrapperClassName="rounded-none border-0"
+                emptyMessage=""
+                rows={silentErrorLines}
+                rowKey={(_line, index) => index}
+                rowProps={() => ({ className: "bg-red-50/60 dark:bg-red-950/20" })}
+                columns={[
+                  {
+                    id: "row",
+                    header: "Row",
+                    headerClassName: "text-xs py-2 w-14",
+                    className: "text-xs py-1.5 text-muted-foreground",
+                    cell: (errorLine) => errorLine.rowNum,
+                  },
+                  {
+                    id: "barcode",
+                    header: "Barcode",
+                    phone: "title",
+                    headerClassName: "text-xs py-2",
+                    className: "text-xs py-1.5 font-mono",
+                    cell: (errorLine) => errorLine.barcode || "—",
+                  },
+                  {
+                    id: "reason",
+                    header: "Reason",
+                    headerClassName: "text-xs py-2",
+                    className: "text-xs py-1.5 text-destructive",
+                    cell: (errorLine) => errorLine.reason,
+                  },
+                ]}
+              />
             </div>
           </div>
         )}
@@ -113,36 +126,51 @@ export function SilentTransferValidationIssues({
                   : "border-muted opacity-60"
               }`}
             >
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="text-xs py-2">Item</TableHead>
-                    <TableHead className="text-right text-xs py-2">Qty</TableHead>
-                    <TableHead className="text-right text-xs py-2">Available</TableHead>
-                    <TableHead className="text-xs py-2">Issue</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {silentWarnItems.map((item, index: number) => (
-                    <TableRow
-                      key={index}
-                      className={silentIncludeWarnings ? "bg-yellow-50/60 dark:bg-yellow-950/20" : ""}
-                    >
-                      <TableCell className="py-1.5">
+              <DataTable
+                wrapperClassName="rounded-none border-0"
+                emptyMessage=""
+                rows={silentWarnItems}
+                rowKey={(_item, index) => index}
+                rowProps={() => ({ className: silentIncludeWarnings ? "bg-yellow-50/60 dark:bg-yellow-950/20" : "" })}
+                columns={[
+                  {
+                    id: "item",
+                    header: "Item",
+                    phone: "title",
+                    headerClassName: "text-xs py-2",
+                    className: "py-1.5",
+                    cell: (item) => (
+                      <>
                         <div className="text-xs font-medium">{item.stockItemName}</div>
                         <div className="text-xs text-muted-foreground font-mono">{item.barcode}</div>
-                      </TableCell>
-                      <TableCell className="text-right text-xs py-1.5">{formatNumber(item.quantity)}</TableCell>
-                      <TableCell className="text-right text-xs py-1.5 text-destructive font-medium">
-                        {formatNumber(item.currentStock)}
-                      </TableCell>
-                      <TableCell className="text-xs py-1.5 text-yellow-700 dark:text-yellow-400">
-                        {item.warnReason}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                      </>
+                    ),
+                  },
+                  {
+                    id: "qty",
+                    header: "Qty",
+                    numeric: true,
+                    headerClassName: "text-xs py-2",
+                    className: "text-xs py-1.5",
+                    cell: (item) => formatNumber(item.quantity),
+                  },
+                  {
+                    id: "available",
+                    header: "Available",
+                    numeric: true,
+                    headerClassName: "text-xs py-2",
+                    className: "text-xs py-1.5 text-destructive font-medium",
+                    cell: (item) => formatNumber(item.currentStock),
+                  },
+                  {
+                    id: "issue",
+                    header: "Issue",
+                    headerClassName: "text-xs py-2",
+                    className: "text-xs py-1.5 text-yellow-700 dark:text-yellow-400",
+                    cell: (item) => item.warnReason,
+                  },
+                ]}
+              />
             </div>
           </div>
         )}
@@ -151,35 +179,60 @@ export function SilentTransferValidationIssues({
           <div>
             <p className="text-xs font-semibold text-green-700 dark:text-green-400 mb-1">Valid — ready to transfer</p>
             <div className="rounded-md border border-green-200 dark:border-green-800/40 overflow-hidden">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="text-xs py-2">Item</TableHead>
-                    <TableHead className="text-right text-xs py-2">Qty</TableHead>
-                    <TableHead className="text-right text-xs py-2">Stock</TableHead>
-                    <TableHead className="text-right text-xs py-2">After</TableHead>
-                    <TableHead className="text-right text-xs py-2">Rate</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {silentValidItems.map((item, index: number) => (
-                    <TableRow key={index} className="bg-green-50/40 dark:bg-green-950/10">
-                      <TableCell className="py-1.5">
+              <DataTable
+                wrapperClassName="rounded-none border-0"
+                emptyMessage=""
+                rows={silentValidItems}
+                rowKey={(_item, index) => index}
+                rowProps={() => ({ className: "bg-green-50/40 dark:bg-green-950/10" })}
+                columns={[
+                  {
+                    id: "item",
+                    header: "Item",
+                    phone: "title",
+                    headerClassName: "text-xs py-2",
+                    className: "py-1.5",
+                    cell: (item) => (
+                      <>
                         <div className="text-xs font-medium">{item.stockItemName}</div>
                         <div className="text-xs text-muted-foreground font-mono">{item.barcode}</div>
-                      </TableCell>
-                      <TableCell className="text-right text-xs py-1.5">{formatNumber(item.quantity)}</TableCell>
-                      <TableCell className="text-right text-xs py-1.5">{formatNumber(item.currentStock)}</TableCell>
-                      <TableCell className="text-right text-xs py-1.5 text-green-700 dark:text-green-400 font-medium">
-                        {formatNumber(item.afterTransfer)}
-                      </TableCell>
-                      <TableCell className="text-right text-xs py-1.5 text-muted-foreground">
-                        {formatNumber(item.averageRate, 2)}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                      </>
+                    ),
+                  },
+                  {
+                    id: "qty",
+                    header: "Qty",
+                    numeric: true,
+                    headerClassName: "text-xs py-2",
+                    className: "text-xs py-1.5",
+                    cell: (item) => formatNumber(item.quantity),
+                  },
+                  {
+                    id: "stock",
+                    header: "Stock",
+                    numeric: true,
+                    headerClassName: "text-xs py-2",
+                    className: "text-xs py-1.5",
+                    cell: (item) => formatNumber(item.currentStock),
+                  },
+                  {
+                    id: "after",
+                    header: "After",
+                    numeric: true,
+                    headerClassName: "text-xs py-2",
+                    className: "text-xs py-1.5 text-green-700 dark:text-green-400 font-medium",
+                    cell: (item) => formatNumber(item.afterTransfer),
+                  },
+                  {
+                    id: "rate",
+                    header: "Rate",
+                    numeric: true,
+                    headerClassName: "text-xs py-2",
+                    className: "text-xs py-1.5 text-muted-foreground",
+                    cell: (item) => formatNumber(item.averageRate, 2),
+                  },
+                ]}
+              />
             </div>
           </div>
         )}

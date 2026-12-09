@@ -8,7 +8,8 @@ import { CashBankReconciliationHeader } from "./CashBankReconciliationHeader";
 import { CashBankReconciliationAccountCard } from "./CashBankReconciliationAccountCard";
 import { CashBankReconciliationImportCard } from "./CashBankReconciliationImportCard";
 import { CashBankReconciliationStatementsCard } from "./CashBankReconciliationStatementsCard";
-import { CashBankBookEntryStatusCell } from "./CashBankBookEntryStatusCell";
+import { bookEntryStatus } from "./CashBankBookEntryStatusCell";
+import { DataTable } from "@/components/ui/data-table";
 
 export default function CashBankReconciliation() {
   const {
@@ -138,67 +139,75 @@ export default function CashBankReconciliation() {
                 <CardTitle>5. Statement movements</CardTitle>
               </CardHeader>
               <CardContent className="space-y-2">
-                <div className="max-h-[450px] overflow-auto">
-                  <table className="w-full text-xs">
-                    <thead>
-                      <tr className="border-b text-left">
-                        <th className="p-2">Date / reference</th>
-                        <th className="p-2 text-right">Amount</th>
-                        <th className="p-2">Status</th>
-                        <th className="p-2">Action</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {detail.data.lines.map((line) => (
-                        <tr key={line.id} className="border-b">
-                          <td className="p-2">
-                            {line.date}
-                            <div className="text-muted-foreground">{line.reference || line.description}</div>
-                          </td>
-                          <td className="p-2 text-right tabular-nums">{line.amount}</td>
-                          <td className="p-2">
-                            {line.status}
-                            {line.reviewCategory && (
-                              <div className="text-muted-foreground">{line.reviewCategory.replaceAll("_", " ")}</div>
-                            )}
-                            {line.matchedVoucherId && (
-                              <div>
-                                <a className="underline" href={voucherPath(line.matchedVoucherId)}>
-                                  {line.matchedVoucherNumber}
-                                </a>
-                              </div>
-                            )}
-                          </td>
-                          <td className="p-2">
-                            {line.matchId !== null ? (
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                disabled={!voidReason.trim() || unmatchMutation.isPending}
-                                onClick={() => unmatchMutation.mutate(line.matchId!)}
-                              >
-                                Unmatch
-                              </Button>
-                            ) : (
-                              <Button
-                                variant={selectedLine === line.id ? "default" : "outline"}
-                                size="sm"
-                                onClick={() => {
-                                  setSelectedLine(line.id);
-                                  setSelectedEntry(null);
-                                  setReviewCategory(line.reviewCategory ?? "");
-                                  setReviewNote(line.reviewNote ?? "");
-                                }}
-                              >
-                                Select
-                              </Button>
-                            )}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                <DataTable
+                  className="text-xs"
+                  maxHeight="450px"
+                  emptyMessage=""
+                  rows={detail.data.lines}
+                  rowKey={(line) => line.id}
+                  columns={[
+                    {
+                      id: "date",
+                      header: "Date / reference",
+                      phone: "title",
+                      cell: (line) => (
+                        <>
+                          {line.date}
+                          <div className="text-muted-foreground">{line.reference || line.description}</div>
+                        </>
+                      ),
+                    },
+                    { id: "amount", header: "Amount", numeric: true, cell: (line) => line.amount },
+                    {
+                      id: "status",
+                      header: "Status",
+                      cell: (line) => (
+                        <>
+                          {line.status}
+                          {line.reviewCategory && (
+                            <div className="text-muted-foreground">{line.reviewCategory.replaceAll("_", " ")}</div>
+                          )}
+                          {line.matchedVoucherId && (
+                            <div>
+                              <a className="underline" href={voucherPath(line.matchedVoucherId)}>
+                                {line.matchedVoucherNumber}
+                              </a>
+                            </div>
+                          )}
+                        </>
+                      ),
+                    },
+                    {
+                      id: "action",
+                      header: "Action",
+                      phone: "actions",
+                      cell: (line) =>
+                        line.matchId !== null ? (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            disabled={!voidReason.trim() || unmatchMutation.isPending}
+                            onClick={() => unmatchMutation.mutate(line.matchId!)}
+                          >
+                            Unmatch
+                          </Button>
+                        ) : (
+                          <Button
+                            variant={selectedLine === line.id ? "default" : "outline"}
+                            size="sm"
+                            onClick={() => {
+                              setSelectedLine(line.id);
+                              setSelectedEntry(null);
+                              setReviewCategory(line.reviewCategory ?? "");
+                              setReviewNote(line.reviewNote ?? "");
+                            }}
+                          >
+                            Select
+                          </Button>
+                        ),
+                    },
+                  ]}
+                />
                 <CashBankReconciliationSection
                   reviewCategory={reviewCategory}
                   reviewMutation={reviewMutation}
@@ -226,51 +235,61 @@ export default function CashBankReconciliation() {
                     unmatched voucher candidates appear first.
                   </p>
                 )}
-                <div className="max-h-[450px] overflow-auto">
-                  <table className="w-full text-xs">
-                    <thead>
-                      <tr className="border-b text-left">
-                        <th className="p-2">Voucher / date</th>
-                        <th className="p-2 text-right">Amount</th>
-                        <th className="p-2">Status</th>
-                        <th className="p-2">Action</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {bookEntriesShown.map((item) => (
-                        <tr key={item.entryId} className="border-b">
-                          <td className="p-2">
-                            <a className="underline" href={voucherPath(item.voucherId)}>
-                              {item.voucherNumber}
-                            </a>
-                            <div className="text-muted-foreground">
-                              {item.date} · entry #{item.entryId}
-                            </div>
-                          </td>
-                          <td className="p-2 text-right tabular-nums">
-                            {item.amount} {item.currency}
-                          </td>
-                          <CashBankBookEntryStatusCell item={item} />
-                          <td className="p-2">
-                            <Button
-                              size="sm"
-                              variant={selectedEntry === item.entryId ? "default" : "outline"}
-                              disabled={
-                                !item.eligible ||
-                                !selected ||
-                                !exact(item.amount, selected.amount) ||
-                                item.currency !== detail.data.statement.currency
-                              }
-                              onClick={() => setSelectedEntry(item.entryId)}
-                            >
-                              Select
-                            </Button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                <DataTable
+                  className="text-xs"
+                  maxHeight="450px"
+                  emptyMessage=""
+                  rows={bookEntriesShown}
+                  rowKey={(item) => item.entryId}
+                  columns={[
+                    {
+                      id: "voucher",
+                      header: "Voucher / date",
+                      phone: "title",
+                      cell: (item) => (
+                        <>
+                          <a className="underline" href={voucherPath(item.voucherId)}>
+                            {item.voucherNumber}
+                          </a>
+                          <div className="text-muted-foreground">
+                            {item.date} · entry #{item.entryId}
+                          </div>
+                        </>
+                      ),
+                    },
+                    {
+                      id: "amount",
+                      header: "Amount",
+                      numeric: true,
+                      cell: (item) => (
+                        <>
+                          {item.amount} {item.currency}
+                        </>
+                      ),
+                    },
+                    { id: "status", header: "Status", cell: (item) => bookEntryStatus(item) },
+                    {
+                      id: "action",
+                      header: "Action",
+                      phone: "actions",
+                      cell: (item) => (
+                        <Button
+                          size="sm"
+                          variant={selectedEntry === item.entryId ? "default" : "outline"}
+                          disabled={
+                            !item.eligible ||
+                            !selected ||
+                            !exact(item.amount, selected.amount) ||
+                            item.currency !== detail.data.statement.currency
+                          }
+                          onClick={() => setSelectedEntry(item.entryId)}
+                        >
+                          Select
+                        </Button>
+                      ),
+                    },
+                  ]}
+                />
                 <Label>Matching note (optional)</Label>
                 <Input value={reason} onChange={(e) => setReason(e.target.value)} />
                 <Button

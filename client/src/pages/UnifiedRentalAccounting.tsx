@@ -5,7 +5,8 @@ import { Label } from "@/components/ui/label";
 import { UnifiedRentalAccountingCardSection, UnifiedRentalAccountingSection } from "./useUnifiedRentalAccountingState";
 import { UnifiedRentalAccountingHeader } from "./UnifiedRentalAccountingHeader";
 import { useUnifiedRentalAccountingData } from "./useUnifiedRentalAccountingData";
-import { UnifiedRentalPaymentRow } from "./UnifiedRentalPaymentRow";
+import { unifiedRentalPaymentColumns } from "./UnifiedRentalPaymentRow";
+import { DataTable } from "@/components/ui/data-table";
 import { UnifiedRentalExpenseRow } from "./UnifiedRentalExpenseRow";
 
 export default function UnifiedRentalAccounting() {
@@ -98,53 +99,51 @@ export default function UnifiedRentalAccounting() {
               <CardTitle>Monthly rent / accrual / arrears</CardTitle>
             </CardHeader>
             <CardContent className="space-y-2">
-              <div className="max-h-[490px] overflow-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="text-left border-b">
-                      <th className="p-2">Due</th>
-                      <th className="p-2 text-right">Expected</th>
-                      <th className="p-2 text-right">Paid</th>
-                      <th className="p-2 text-right">Outstanding</th>
-                      <th className="p-2">Accrual evidence</th>
-                      <th className="p-2">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {detail.data.periods.map((p) => (
-                      <tr key={p.year + "-" + p.month} className="border-b align-top">
-                        <td className="p-2">{p.dueDate}</td>
-                        <td className="p-2 text-right tabular-nums">{p.expected}</td>
-                        <td className="p-2 text-right tabular-nums">{p.paid}</td>
-                        <td className="p-2 text-right tabular-nums">{p.outstanding}</td>
-                        <td className="p-2">
-                          {p.accrualVoucherId ? (
-                            <a className="underline" href={voucherLink(p.accrualVoucherId)}>
-                              Voucher #{p.accrualVoucherId}
-                            </a>
-                          ) : p.accrualStale ? (
-                            "Stale accrual link"
-                          ) : (
-                            "Not accrued"
-                          )}
-                          {(p.usedPrepaidAccount || p.usedAdvanceAccount) && (
-                            <div className="text-xs text-muted-foreground">Advance/prepaid recognition</div>
-                          )}
-                        </td>
-                        <td className="p-2">
-                          {p.status}
-                          {p.cacheDifference !== null && p.cacheDifference !== "0.00" && (
-                            <div className="text-xs text-destructive">Cached paid differs by {p.cacheDifference}</div>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-                {!detail.data.periods.length && (
-                  <p className="p-3 text-sm text-muted-foreground">No contractual month is due yet.</p>
-                )}
-              </div>
+              <DataTable
+                maxHeight="490px"
+                emptyMessage="No contractual month is due yet."
+                rows={detail.data.periods}
+                rowKey={(p) => p.year + "-" + p.month}
+                rowProps={() => ({ className: "align-top" })}
+                columns={[
+                  { id: "due", header: "Due", phone: "title", cell: (p) => p.dueDate },
+                  { id: "expected", header: "Expected", numeric: true, cell: (p) => p.expected },
+                  { id: "paid", header: "Paid", numeric: true, cell: (p) => p.paid },
+                  { id: "outstanding", header: "Outstanding", numeric: true, cell: (p) => p.outstanding },
+                  {
+                    id: "accrual",
+                    header: "Accrual evidence",
+                    cell: (p) => (
+                      <>
+                        {p.accrualVoucherId ? (
+                          <a className="underline" href={voucherLink(p.accrualVoucherId)}>
+                            Voucher #{p.accrualVoucherId}
+                          </a>
+                        ) : p.accrualStale ? (
+                          "Stale accrual link"
+                        ) : (
+                          "Not accrued"
+                        )}
+                        {(p.usedPrepaidAccount || p.usedAdvanceAccount) && (
+                          <div className="text-xs text-muted-foreground">Advance/prepaid recognition</div>
+                        )}
+                      </>
+                    ),
+                  },
+                  {
+                    id: "status",
+                    header: "Status",
+                    cell: (p) => (
+                      <>
+                        {p.status}
+                        {p.cacheDifference !== null && p.cacheDifference !== "0.00" && (
+                          <div className="text-xs text-destructive">Cached paid differs by {p.cacheDifference}</div>
+                        )}
+                      </>
+                    ),
+                  },
+                ]}
+              />
             </CardContent>
           </Card>
           <Card>
@@ -156,24 +155,13 @@ export default function UnifiedRentalAccounting() {
                 {showPayments ? "Hide payment details" : "View payments and historical rates"}
               </Button>
               {showPayments && (
-                <div className="max-h-[430px] overflow-auto">
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr className="border-b text-left">
-                        <th className="p-2">Paid / planned date</th>
-                        <th className="p-2">Period</th>
-                        <th className="p-2">Amount</th>
-                        <th className="p-2">Recorded FX</th>
-                        <th className="p-2">Posting</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {detail.data.payments.map((p) => (
-                        <UnifiedRentalPaymentRow key={p.id} p={p} voucherLink={voucherLink} />
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                <DataTable
+                  maxHeight="430px"
+                  emptyMessage=""
+                  rows={detail.data.payments}
+                  rowKey={(p) => p.id}
+                  columns={unifiedRentalPaymentColumns(voucherLink)}
+                />
               )}
             </CardContent>
           </Card>

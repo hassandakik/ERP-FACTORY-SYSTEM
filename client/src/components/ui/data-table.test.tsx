@@ -142,6 +142,58 @@ describe("DataTable on desktop", () => {
     fireEvent.click(screen.getByTestId("row-1"));
     expect(onRowClick).toHaveBeenLastCalledWith(items[0], 0);
   });
+
+  it("renders row headers, merged cells and a full-width detail row", () => {
+    interface Line {
+      group: string;
+      first: boolean;
+      metric: string;
+      value: number;
+    }
+    const lines: Line[] = [
+      { group: "March", first: true, metric: "Sales", value: 10 },
+      { group: "March", first: false, metric: "Returns", value: 2 },
+    ];
+    render(
+      <DataTable<Line>
+        columns={[
+          {
+            id: "group",
+            header: "Month",
+            rowHeader: true,
+            rowSpan: (line) => (line.first ? 2 : 0),
+            cell: (l) => l.group,
+          },
+          { id: "metric", header: "Metric", cell: (line) => line.metric },
+          { id: "value", header: "Value", numeric: true, value: (line) => line.value },
+        ]}
+        rows={lines}
+        rowKey={(line) => line.metric}
+        renderRowDetail={(line) => (line.metric === "Returns" ? <p>Two coats came back</p> : null)}
+      />
+    );
+    const header = screen.getByRole("rowheader", { name: "March" });
+    expect(header).toHaveAttribute("scope", "row");
+    expect(header).toHaveAttribute("rowspan", "2");
+    const body = screen.getAllByRole("rowgroup")[1];
+    const rows = within(body).getAllByRole("row");
+    // The merged month cell is left out of the second line, and the detail row spans every column.
+    expect(rows).toHaveLength(3);
+    expect(
+      within(rows[1])
+        .getAllByRole("cell")
+        .map((cell) => cell.textContent)
+    ).toEqual(["Returns", "2"]);
+    const detail = within(rows[2]).getByRole("cell");
+    expect(detail).toHaveTextContent("Two coats came back");
+    expect(detail).toHaveAttribute("colspan", "3");
+  });
+
+  it("renders chunked rows inside the same table", () => {
+    render(<DataTable columns={columns} rows={items} rowKey={(row) => row.id} chunked data-testid="items" />);
+    expect(screen.getByTestId("items").tagName).toBe("TABLE");
+    expect(bodyNames()).toEqual(["Shirts", "Bags", "Coats"]);
+  });
 });
 
 describe("DataTable on a phone", () => {

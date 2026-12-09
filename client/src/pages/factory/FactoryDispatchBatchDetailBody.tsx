@@ -1,8 +1,7 @@
 // Extracted from ./FactoryDispatchBatchDetail.tsx
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ActionsTableHead } from "./ActionsTableHead";
+import { DataTable } from "@/components/ui/data-table";
 import { Plus, Truck, Package, Scale, DollarSign, Eye, ScanLine, RotateCcw } from "lucide-react";
 import { fmt } from "./factorydispatchbatchdetail/utils";
 import { RideStatusBadge } from "./factorydispatchbatchdetail/components/RideStatusBadge";
@@ -91,42 +90,46 @@ export function FactoryDispatchBatchDetailBody({
                 </CardTitle>
               </CardHeader>
               <CardContent className="p-0">
-                <div className="overflow-x-auto">
-                  <table className="w-full text-xs">
-                    <thead>
-                      <tr className="border-b">
-                        <th className="text-left px-3 py-2 font-medium text-muted-foreground">Article</th>
-                        <th className="text-right px-3 py-2 font-medium text-muted-foreground">Target</th>
-                        <th className="text-right px-3 py-2 font-medium text-muted-foreground">Scanned</th>
-                        <th className="text-right px-3 py-2 font-medium text-muted-foreground">Rem.</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {view.progress.map((p) => (
-                        <tr
-                          key={p.articleCode}
-                          className="border-b last:border-0"
-                          data-testid={`row-progress-${p.articleCode}`}
+                <DataTable
+                  className="text-xs"
+                  wrapperClassName="rounded-none border-0"
+                  rows={view.progress}
+                  rowKey={(p) => p.articleCode}
+                  rowProps={(p) => ({ "data-testid": `row-progress-${p.articleCode}` })}
+                  emptyMessage=""
+                  columns={[
+                    {
+                      id: "article",
+                      header: "Article",
+                      phone: "title",
+                      className: "font-mono",
+                      cell: (p) => p.articleCode,
+                    },
+                    { id: "target", header: "Target", numeric: true, cell: (p) => p.proformaQty },
+                    {
+                      id: "scanned",
+                      header: "Scanned",
+                      numeric: true,
+                      cell: (p) => (
+                        <span className={p.scannedQty > p.proformaQty ? "text-amber-600 font-medium" : ""}>
+                          {p.scannedQty}
+                        </span>
+                      ),
+                    },
+                    {
+                      id: "remaining",
+                      header: "Rem.",
+                      numeric: true,
+                      cell: (p) => (
+                        <span
+                          className={p.remaining < 0 ? "text-amber-600" : p.remaining === 0 ? "text-green-600" : ""}
                         >
-                          <td className="px-3 py-2 font-mono">{p.articleCode}</td>
-                          <td className="px-3 py-2 text-right">{p.proformaQty}</td>
-                          <td className="px-3 py-2 text-right">
-                            <span className={p.scannedQty > p.proformaQty ? "text-amber-600 font-medium" : ""}>
-                              {p.scannedQty}
-                            </span>
-                          </td>
-                          <td className="px-3 py-2 text-right">
-                            <span
-                              className={p.remaining < 0 ? "text-amber-600" : p.remaining === 0 ? "text-green-600" : ""}
-                            >
-                              {p.remaining}
-                            </span>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                          {p.remaining}
+                        </span>
+                      ),
+                    },
+                  ]}
+                />
               </CardContent>
             </Card>
           )}
@@ -159,76 +162,79 @@ export function FactoryDispatchBatchDetailBody({
                   }
                 />
               ) : (
-                <Table mobileLayout="cards">
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="w-12">#</TableHead>
-                      <TableHead>Truck</TableHead>
-                      <TableHead>Driver</TableHead>
-                      <TableHead className="text-right">Bales</TableHead>
-                      <TableHead className="text-right">Weight</TableHead>
-                      <TableHead className="text-right">Amount</TableHead>
-                      <TableHead>Status</TableHead>
-                      <ActionsTableHead />
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {view.rides.map((ride) => (
-                      <TableRow key={ride.id} data-testid={`row-ride-${ride.id}`}>
-                        <TableCell className="font-mono text-muted-foreground">{ride.rideNumber}</TableCell>
-                        <TableCell>{ride.truckPlate || <span className="text-muted-foreground">—</span>}</TableCell>
-                        <TableCell>{ride.driverName || <span className="text-muted-foreground">—</span>}</TableCell>
-                        <TableCell className="text-right">{fmt(ride.baleCount, 0)}</TableCell>
-                        <TableCell className="text-right">{fmt(ride.totalWeightKg)}</TableCell>
-                        <TableCell className="text-right">{fmt(ride.totalAmount)}</TableCell>
-                        <TableCell>
-                          <RideStatusBadge status={ride.status} />
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex gap-1.5 justify-end">
-                            {(ride.status === "LOADING" || ride.status === "DRAFT") && view.canChangeBatch && (
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() =>
-                                  bd.navigate(`/factory/dispatch-batches/${batchId}/rides/${ride.id}/scan`)
-                                }
-                                data-testid={`button-open-scanner-${ride.id}`}
-                              >
-                                <ScanLine className="w-3.5 h-3.5 mr-1" /> Scan
-                              </Button>
-                            )}
-                            {ride.status === "DISPATCHED" && view.canChangeBatch && (
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                onClick={() => {
-                                  bd.setReopenRideId(ride.id);
-                                  bd.setReopenReason("");
-                                }}
-                                data-testid={`button-reopen-ride-${ride.id}`}
-                              >
-                                <RotateCcw className="w-3.5 h-3.5 mr-1" /> Reopen
-                              </Button>
-                            )}
-                            {ride.status === "DISPATCHED" && (
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                onClick={() =>
-                                  bd.navigate(`/factory/dispatch-batches/${batchId}/rides/${ride.id}/scan`)
-                                }
-                                data-testid={`button-view-scan-${ride.id}`}
-                              >
-                                <Eye className="w-3.5 h-3.5 mr-1" /> View
-                              </Button>
-                            )}
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+                <DataTable
+                  wrapperClassName="rounded-none border-0"
+                  rows={view.rides}
+                  rowKey={(ride) => ride.id}
+                  rowProps={(ride) => ({ "data-testid": `row-ride-${ride.id}` })}
+                  columns={[
+                    {
+                      id: "number",
+                      header: "#",
+                      width: "3rem",
+                      className: "font-mono text-muted-foreground",
+                      cell: (ride) => ride.rideNumber,
+                    },
+                    {
+                      id: "truck",
+                      header: "Truck",
+                      phone: "title",
+                      cell: (ride) => ride.truckPlate || <span className="text-muted-foreground">—</span>,
+                    },
+                    {
+                      id: "driver",
+                      header: "Driver",
+                      cell: (ride) => ride.driverName || <span className="text-muted-foreground">—</span>,
+                    },
+                    { id: "bales", header: "Bales", numeric: true, cell: (ride) => fmt(ride.baleCount, 0) },
+                    { id: "weight", header: "Weight", numeric: true, cell: (ride) => fmt(ride.totalWeightKg) },
+                    { id: "amount", header: "Amount", numeric: true, cell: (ride) => fmt(ride.totalAmount) },
+                    { id: "status", header: "Status", cell: (ride) => <RideStatusBadge status={ride.status} /> },
+                    {
+                      id: "actions",
+                      header: "",
+                      label: "Actions",
+                      phone: "actions",
+                      cell: (ride) => (
+                        <div className="flex gap-1.5 justify-end">
+                          {(ride.status === "LOADING" || ride.status === "DRAFT") && view.canChangeBatch && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => bd.navigate(`/factory/dispatch-batches/${batchId}/rides/${ride.id}/scan`)}
+                              data-testid={`button-open-scanner-${ride.id}`}
+                            >
+                              <ScanLine className="w-3.5 h-3.5 mr-1" /> Scan
+                            </Button>
+                          )}
+                          {ride.status === "DISPATCHED" && view.canChangeBatch && (
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => {
+                                bd.setReopenRideId(ride.id);
+                                bd.setReopenReason("");
+                              }}
+                              data-testid={`button-reopen-ride-${ride.id}`}
+                            >
+                              <RotateCcw className="w-3.5 h-3.5 mr-1" /> Reopen
+                            </Button>
+                          )}
+                          {ride.status === "DISPATCHED" && (
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => bd.navigate(`/factory/dispatch-batches/${batchId}/rides/${ride.id}/scan`)}
+                              data-testid={`button-view-scan-${ride.id}`}
+                            >
+                              <Eye className="w-3.5 h-3.5 mr-1" /> View
+                            </Button>
+                          )}
+                        </div>
+                      ),
+                    },
+                  ]}
+                />
               )}
             </CardContent>
           </Card>

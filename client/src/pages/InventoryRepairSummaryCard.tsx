@@ -1,7 +1,7 @@
 // Extracted from ./InventoryRepair.tsx
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
 import { Badge } from "@/components/ui/badge";
 import { CheckCircle } from "lucide-react";
 
@@ -102,53 +102,77 @@ export function InventoryRepairSummaryCard({
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="overflow-auto">
-              <Table>
-                <TableHeader className="sticky top-0 z-30 bg-background">
-                  <TableRow>
-                    <TableHead>Location</TableHead>
-                    <TableHead>Stock Item</TableHead>
-                    <TableHead>Code</TableHead>
-                    <TableHead className="text-right">Current Qty</TableHead>
-                    <TableHead className="text-right">Expected Qty</TableHead>
-                    <TableHead className="text-right">Qty Diff</TableHead>
-                    <TableHead className="text-right">Current Value</TableHead>
-                    <TableHead className="text-right">Expected Value</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {result.discrepancies.map((d, i) => (
-                    <TableRow key={`${d.locationId}-${d.stockItemId}`} data-testid={`row-discrepancy-${i}`}>
-                      <TableCell data-testid={`text-location-${i}`}>{d.locationName}</TableCell>
-                      <TableCell data-testid={`text-item-${i}`}>{d.stockItemName}</TableCell>
-                      <TableCell data-testid={`text-code-${i}`}>{d.stockItemCode}</TableCell>
-                      <TableCell className="text-right" data-testid={`text-current-qty-${i}`}>
-                        {d.currentQty.toFixed(3)}
-                      </TableCell>
-                      <TableCell className="text-right" data-testid={`text-expected-qty-${i}`}>
-                        {d.expectedQty.toFixed(3)}
-                      </TableCell>
-                      <TableCell className="text-right" data-testid={`text-difference-${i}`}>
-                        <span
-                          className={
-                            d.difference > 0 ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400"
-                          }
-                        >
-                          {d.difference > 0 ? "+" : ""}
-                          {d.difference.toFixed(3)}
-                        </span>
-                      </TableCell>
-                      <TableCell className="text-right" data-testid={`text-current-value-${i}`}>
-                        {d.currentValue.toFixed(2)}
-                      </TableCell>
-                      <TableCell className="text-right" data-testid={`text-expected-value-${i}`}>
-                        {d.expectedValue.toFixed(2)}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
+            <DataTable
+              emptyMessage=""
+              rows={result.discrepancies}
+              rowKey={(d) => `${d.locationId}-${d.stockItemId}`}
+              rowProps={(_d, i) => ({ "data-testid": `row-discrepancy-${i}` })}
+              columns={[
+                {
+                  id: "location",
+                  header: "Location",
+                  phone: "title",
+                  cellProps: (_d, i) => ({ "data-testid": `text-location-${i}` }),
+                  cell: (d) => d.locationName,
+                },
+                {
+                  id: "item",
+                  header: "Stock Item",
+                  cellProps: (_d, i) => ({ "data-testid": `text-item-${i}` }),
+                  cell: (d) => d.stockItemName,
+                },
+                {
+                  id: "code",
+                  header: "Code",
+                  cellProps: (_d, i) => ({ "data-testid": `text-code-${i}` }),
+                  cell: (d) => d.stockItemCode,
+                },
+                {
+                  id: "currentQty",
+                  header: "Current Qty",
+                  numeric: true,
+                  cellProps: (_d, i) => ({ "data-testid": `text-current-qty-${i}` }),
+                  cell: (d) => d.currentQty.toFixed(3),
+                },
+                {
+                  id: "expectedQty",
+                  header: "Expected Qty",
+                  numeric: true,
+                  cellProps: (_d, i) => ({ "data-testid": `text-expected-qty-${i}` }),
+                  cell: (d) => d.expectedQty.toFixed(3),
+                },
+                {
+                  id: "difference",
+                  header: "Qty Diff",
+                  numeric: true,
+                  cellProps: (_d, i) => ({ "data-testid": `text-difference-${i}` }),
+                  cell: (d) => (
+                    <span
+                      className={
+                        d.difference > 0 ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400"
+                      }
+                    >
+                      {d.difference > 0 ? "+" : ""}
+                      {d.difference.toFixed(3)}
+                    </span>
+                  ),
+                },
+                {
+                  id: "currentValue",
+                  header: "Current Value",
+                  numeric: true,
+                  cellProps: (_d, i) => ({ "data-testid": `text-current-value-${i}` }),
+                  cell: (d) => d.currentValue.toFixed(2),
+                },
+                {
+                  id: "expectedValue",
+                  header: "Expected Value",
+                  numeric: true,
+                  cellProps: (_d, i) => ({ "data-testid": `text-expected-value-${i}` }),
+                  cell: (d) => d.expectedValue.toFixed(2),
+                },
+              ]}
+            />
           </CardContent>
         </Card>
       )}

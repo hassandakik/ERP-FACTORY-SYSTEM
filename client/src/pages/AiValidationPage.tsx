@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import { AlertTriangle, CheckCircle2, XCircle, Lightbulb, BarChart3 } from "lucide-react";
 import { FileDropZone, VALIDATION_TYPES, useAiValidationPageState } from "./useAiValidationPageState";
@@ -167,26 +167,14 @@ export default function AiValidationPage() {
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="p-0">
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead className="w-16">Row</TableHead>
-                          <TableHead className="w-36">Value</TableHead>
-                          <TableHead>Message</TableHead>
-                          <TableHead>Detail</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {result.errors.map((e, i) => (
-                          <TableRow key={i} data-testid={`row-error-${i}`}>
-                            <TableCell className="text-muted-foreground">{e.row ?? "—"}</TableCell>
-                            <TableCell className="font-mono text-xs">{e.value ?? "—"}</TableCell>
-                            <TableCell className="text-sm">{e.message}</TableCell>
-                            <TableCell className="text-xs text-muted-foreground">{e.detail ?? "—"}</TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
+                    <DataTable
+                      wrapperClassName="rounded-none border-0"
+                      emptyMessage=""
+                      rows={result.errors}
+                      rowKey={(_issue, i) => i}
+                      rowProps={(_issue, i) => ({ "data-testid": `row-error-${i}` })}
+                      columns={ISSUE_COLUMNS}
+                    />
                   </CardContent>
                 </Card>
               )}
@@ -207,26 +195,14 @@ export default function AiValidationPage() {
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="p-0">
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead className="w-16">Row</TableHead>
-                          <TableHead className="w-36">Value</TableHead>
-                          <TableHead>Message</TableHead>
-                          <TableHead>Detail</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {result.warnings.map((w, i) => (
-                          <TableRow key={i} data-testid={`row-warning-${i}`}>
-                            <TableCell className="text-muted-foreground">{w.row ?? "—"}</TableCell>
-                            <TableCell className="font-mono text-xs">{w.value ?? "—"}</TableCell>
-                            <TableCell className="text-sm">{w.message}</TableCell>
-                            <TableCell className="text-xs text-muted-foreground">{w.detail ?? "—"}</TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
+                    <DataTable
+                      wrapperClassName="rounded-none border-0"
+                      emptyMessage=""
+                      rows={result.warnings}
+                      rowKey={(_issue, i) => i}
+                      rowProps={(_issue, i) => ({ "data-testid": `row-warning-${i}` })}
+                      columns={ISSUE_COLUMNS}
+                    />
                   </CardContent>
                 </Card>
               )}
@@ -244,24 +220,34 @@ export default function AiValidationPage() {
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="p-0">
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>Original</TableHead>
-                          <TableHead>Suggested</TableHead>
-                          <TableHead>Reason</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {result.suggestedFixes.map((f, i) => (
-                          <TableRow key={i} data-testid={`row-fix-${i}`}>
-                            <TableCell className="font-mono text-xs">{f.original}</TableCell>
-                            <TableCell className="font-mono text-xs text-primary">{f.suggested}</TableCell>
-                            <TableCell className="text-xs text-muted-foreground">{f.reason}</TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
+                    <DataTable
+                      wrapperClassName="rounded-none border-0"
+                      emptyMessage=""
+                      rows={result.suggestedFixes}
+                      rowKey={(_fix, i) => i}
+                      rowProps={(_fix, i) => ({ "data-testid": `row-fix-${i}` })}
+                      columns={[
+                        {
+                          id: "original",
+                          header: "Original",
+                          phone: "title",
+                          className: "font-mono text-xs",
+                          cell: (f) => f.original,
+                        },
+                        {
+                          id: "suggested",
+                          header: "Suggested",
+                          className: "font-mono text-xs text-primary",
+                          cell: (f) => f.suggested,
+                        },
+                        {
+                          id: "reason",
+                          header: "Reason",
+                          className: "text-xs text-muted-foreground",
+                          cell: (f) => f.reason,
+                        },
+                      ]}
+                    />
                   </CardContent>
                 </Card>
               )}
@@ -281,3 +267,12 @@ export default function AiValidationPage() {
     </div>
   );
 }
+
+type ValidationIssue = { row?: number | null; value?: string | null; message: string; detail?: string | null };
+
+const ISSUE_COLUMNS: DataTableColumn<ValidationIssue>[] = [
+  { id: "row", header: "Row", headerClassName: "w-16", className: "text-muted-foreground", value: (e) => e.row },
+  { id: "value", header: "Value", headerClassName: "w-36", className: "font-mono text-xs", value: (e) => e.value },
+  { id: "message", header: "Message", phone: "title", className: "text-sm", cell: (e) => e.message },
+  { id: "detail", header: "Detail", className: "text-xs text-muted-foreground", value: (e) => e.detail },
+];

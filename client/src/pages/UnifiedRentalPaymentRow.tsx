@@ -1,28 +1,47 @@
 // Extracted from ./UnifiedRentalAccounting.tsx
+import type { DataTableColumn } from "@/components/ui/data-table";
 import type { Payment } from "@/pages/useUnifiedRentalAccountingStateTypes";
 
-export function UnifiedRentalPaymentRow({ p, voucherLink }: { p: Payment; voucherLink: (n: number) => string }) {
-  return (
-    <tr className="border-b">
-      <td className="p-2">{p.date}</td>
-      <td className="p-2">
-        {p.period}
-        {p.isGuaranteeActivity && <div className="text-xs">Deposit activity, not rent</div>}
-      </td>
-      <td className="p-2">
-        {p.amount} {p.currency}
-      </td>
-      <td className="p-2">{p.historicalRate}</td>
-      <td className="p-2">
-        {p.status}
-        {p.voucherId && (
-          <div>
-            <a className="underline" href={voucherLink(p.voucherId)}>
-              {p.voucherNumber || "#" + p.voucherId}
-            </a>
-          </div>
-        )}
-      </td>
-    </tr>
-  );
+/** Columns of the posted / scheduled payment allocations table. */
+export function unifiedRentalPaymentColumns(voucherLink: (n: number) => string): DataTableColumn<Payment>[] {
+  return [
+    { id: "date", header: "Paid / planned date", cell: (p) => p.date },
+    {
+      id: "period",
+      header: "Period",
+      phone: "title",
+      cell: (p) => (
+        <>
+          {p.period}
+          {p.isGuaranteeActivity && <div className="text-xs">Deposit activity, not rent</div>}
+        </>
+      ),
+    },
+    {
+      id: "amount",
+      header: "Amount",
+      cell: (p) => (
+        <>
+          {p.amount} {p.currency}
+        </>
+      ),
+    },
+    { id: "rate", header: "Recorded FX", cell: (p) => p.historicalRate },
+    {
+      id: "posting",
+      header: "Posting",
+      cell: (p) => (
+        <>
+          {p.status}
+          {p.voucherId && (
+            <div>
+              <a className="underline" href={voucherLink(p.voucherId)}>
+                {p.voucherNumber || "#" + p.voucherId}
+              </a>
+            </div>
+          )}
+        </>
+      ),
+    },
+  ];
 }

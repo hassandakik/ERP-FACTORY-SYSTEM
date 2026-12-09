@@ -9,7 +9,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { Badge } from "@/components/ui/badge";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { TableCell } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 import type { BaleRow } from "../types";
@@ -90,57 +91,55 @@ export function BaleImport() {
           </div>
         </CardHeader>
         <CardContent>
-          <div className="border rounded-md overflow-auto max-h-96">
-            <Table>
-              <TableHeader className="sticky top-0 z-30 bg-background">
-                <TableRow>
-                  <TableHead>Bale Code</TableHead>
-                  <TableHead>Article Code</TableHead>
-                  <TableHead>Product</TableHead>
-                  <TableHead>Category</TableHead>
-                  <TableHead>Grade</TableHead>
-                  <TableHead>Weight (kg)</TableHead>
-                  <TableHead>Cost/Kg</TableHead>
-                  <TableHead className="text-right">Prod. Price</TableHead>
-                  <TableHead className="text-right">Sell Price</TableHead>
-                  <TableHead>Status</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {csvData.map((row, i) => {
-                  const matched = row.articleCode ? productByArticleCode.get(row.articleCode.toLowerCase()) : undefined;
-                  return (
-                    <TableRow key={i}>
-                      <TableCell className="font-medium">{row.baleCode}</TableCell>
-                      <TableCell>{row.articleCode}</TableCell>
-                      <TableCell>{row.productName || matched?.name || "-"}</TableCell>
-                      <TableCell>{row.category}</TableCell>
-                      <TableCell>{row.grade}</TableCell>
-                      <TableCell>{row.weightKg}</TableCell>
-                      <TableCell>{row.costPerKg}</TableCell>
-                      <TableCell className="text-right font-mono">
-                        {matched?.productionPrice && parseFloat(matched.productionPrice) > 0 ? (
-                          parseFloat(matched.productionPrice).toLocaleString()
-                        ) : (
-                          <span className="text-muted-foreground">—</span>
-                        )}
-                      </TableCell>
-                      <TableCell className="text-right font-mono">
-                        {matched?.sellingPrice && parseFloat(matched.sellingPrice) > 0 ? (
-                          parseFloat(matched.sellingPrice).toLocaleString()
-                        ) : (
-                          <span className="text-muted-foreground">—</span>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant="secondary">{row.status}</Badge>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </div>
+          <DataTable
+            maxHeight="24rem"
+            emptyMessage=""
+            rows={csvData.map((row) => ({
+              row,
+              matched: row.articleCode ? productByArticleCode.get(row.articleCode.toLowerCase()) : undefined,
+            }))}
+            rowKey={(_line, i) => i}
+            columns={[
+              {
+                id: "bale",
+                header: "Bale Code",
+                phone: "title",
+                className: "font-medium",
+                cell: ({ row }) => row.baleCode,
+              },
+              { id: "article", header: "Article Code", cell: ({ row }) => row.articleCode },
+              { id: "product", header: "Product", cell: ({ row, matched }) => row.productName || matched?.name || "-" },
+              { id: "category", header: "Category", cell: ({ row }) => row.category },
+              { id: "grade", header: "Grade", cell: ({ row }) => row.grade },
+              { id: "weight", header: "Weight (kg)", cell: ({ row }) => row.weightKg },
+              { id: "cost", header: "Cost/Kg", cell: ({ row }) => row.costPerKg },
+              {
+                id: "production",
+                header: "Prod. Price",
+                align: "end",
+                className: "font-mono",
+                cell: ({ matched }) =>
+                  matched?.productionPrice && parseFloat(matched.productionPrice) > 0 ? (
+                    parseFloat(matched.productionPrice).toLocaleString()
+                  ) : (
+                    <span className="text-muted-foreground">—</span>
+                  ),
+              },
+              {
+                id: "selling",
+                header: "Sell Price",
+                align: "end",
+                className: "font-mono",
+                cell: ({ matched }) =>
+                  matched?.sellingPrice && parseFloat(matched.sellingPrice) > 0 ? (
+                    parseFloat(matched.sellingPrice).toLocaleString()
+                  ) : (
+                    <span className="text-muted-foreground">—</span>
+                  ),
+              },
+              { id: "status", header: "Status", cell: ({ row }) => <Badge variant="secondary">{row.status}</Badge> },
+            ]}
+          />
         </CardContent>
       </Card>
     );

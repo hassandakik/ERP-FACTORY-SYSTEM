@@ -1,7 +1,7 @@
 // Extracted from ./BalanceRepair.tsx
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
 import { FileX } from "lucide-react";
 import { IssueBadge, ModuleBadge, fmt } from "./useBalanceRepairState";
 import type { useBalanceRepairState } from "./useBalanceRepairState";
@@ -27,40 +27,31 @@ export function BalanceRepairMissingEntriesCard({
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Module</TableHead>
-              <TableHead>Tenant</TableHead>
-              <TableHead>Unit</TableHead>
-              <TableHead>Type</TableHead>
-              <TableHead>Date</TableHead>
-              <TableHead>Cash Account</TableHead>
-              <TableHead className="text-right">Amount</TableHead>
-              <TableHead>Issue</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {scan.voucherEntryMissing.map((d) => (
-              <TableRow key={d.voucherId} data-testid={`row-voucher-missing-${d.voucherId}`}>
-                <TableCell>
-                  <ModuleBadge module={d.module} />
-                </TableCell>
-                <TableCell className="font-medium">{d.tenantName}</TableCell>
-                <TableCell className="text-muted-foreground">{d.unitLabel}</TableCell>
-                <TableCell className="text-muted-foreground text-xs">
-                  {d.unitType === "SHOP" ? "Shop (Expense)" : "Warehouse (Income)"}
-                </TableCell>
-                <TableCell className="text-muted-foreground">{d.paymentDate}</TableCell>
-                <TableCell className="text-muted-foreground">{d.cashAccountName}</TableCell>
-                <TableCell className="text-right font-mono">{fmt(d.amount)}</TableCell>
-                <TableCell>
-                  <IssueBadge issue={d.issue} />
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+        <DataTable
+          rows={scan.voucherEntryMissing}
+          rowKey={(d) => d.voucherId}
+          rowProps={(d) => ({ "data-testid": `row-voucher-missing-${d.voucherId}` })}
+          columns={[
+            { id: "module", header: "Module", cell: (d) => <ModuleBadge module={d.module} /> },
+            { id: "tenant", header: "Tenant", phone: "title", className: "font-medium", cell: (d) => d.tenantName },
+            { id: "unit", header: "Unit", className: "text-muted-foreground", cell: (d) => d.unitLabel },
+            {
+              id: "type",
+              header: "Type",
+              className: "text-muted-foreground text-xs",
+              cell: (d) => (d.unitType === "SHOP" ? "Shop (Expense)" : "Warehouse (Income)"),
+            },
+            { id: "date", header: "Date", className: "text-muted-foreground", cell: (d) => d.paymentDate },
+            {
+              id: "cash",
+              header: "Cash Account",
+              className: "text-muted-foreground",
+              cell: (d) => d.cashAccountName,
+            },
+            { id: "amount", header: "Amount", numeric: true, className: "font-mono", cell: (d) => fmt(d.amount) },
+            { id: "issue", header: "Issue", cell: (d) => <IssueBadge issue={d.issue} /> },
+          ]}
+        />
       </CardContent>
     </Card>
   );
