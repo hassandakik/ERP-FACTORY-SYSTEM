@@ -70,9 +70,12 @@ export function SpOffloadLandedCharges({
       )}
 
       {sp.chargeLines.map((charge, idx) => (
-        <div key={idx} className="grid grid-cols-12 gap-2 items-start p-3 border border-border rounded-md bg-muted/20">
+        <div
+          key={idx}
+          className="grid grid-cols-2 sm:grid-cols-12 gap-2 items-start p-3 border border-border rounded-md bg-muted/20"
+        >
           {/* Charge type */}
-          <div className="col-span-4">
+          <div className="col-span-2 sm:col-span-4">
             <Label className="text-xs">Type</Label>
             <Select value={charge.chargeType} onValueChange={(v) => costs.updateCharge(idx, "chargeType", v)}>
               <SelectTrigger className="h-8 text-xs mt-1" data-testid={`select-sp-charge-type-${idx}`}>
@@ -89,7 +92,7 @@ export function SpOffloadLandedCharges({
           </div>
 
           {/* Description */}
-          <div className="col-span-3">
+          <div className="col-span-1 sm:col-span-3">
             <Label className="text-xs">Description</Label>
             <Input
               value={charge.description}
@@ -101,7 +104,7 @@ export function SpOffloadLandedCharges({
           </div>
 
           {/* Amount */}
-          <div className="col-span-2">
+          <div className="col-span-1 sm:col-span-2">
             <Label className="text-xs">Amount (USD)</Label>
             <Input
               type="number"
@@ -115,7 +118,7 @@ export function SpOffloadLandedCharges({
           </div>
 
           {/* Credit account picker — varies by type */}
-          <div className="col-span-2">
+          <div className="col-span-1 sm:col-span-2">
             <Label className="text-xs">{charge.chargeType === "parent_agent" ? "Agent" : "Credit Account"}</Label>
             <div className="mt-1">
               {charge.chargeType === "prepaid_used" ? (
@@ -178,7 +181,7 @@ export function SpOffloadLandedCharges({
           </div>
 
           {/* Remove */}
-          <div className="col-span-1 flex items-end justify-end pb-0.5">
+          <div className="col-span-1 justify-self-end sm:col-span-1 flex items-end justify-end pb-0.5">
             <Button
               type="button"
               variant="ghost"

@@ -23,11 +23,18 @@ export interface OffloadDialogProps {
   containerId: number;
   containerNumber: string;
   totalBales: number;
-  linkedTrade?:LinkedContainerTrade;
+  linkedTrade?: LinkedContainerTrade;
 }
 
-export function OffloadDialog({ open, onOpenChange, containerId, containerNumber, totalBales,linkedTrade }: OffloadDialogProps) {
-  const m = useOffloadDialogModel({ open, onOpenChange, containerId, containerNumber, totalBales,linkedTrade });
+export function OffloadDialog({
+  open,
+  onOpenChange,
+  containerId,
+  containerNumber,
+  totalBales,
+  linkedTrade,
+}: OffloadDialogProps) {
+  const m = useOffloadDialogModel({ open, onOpenChange, containerId, containerNumber, totalBales, linkedTrade });
 
   // ── Render ────────────────────────────────────────────────────────────────
   return (
@@ -36,9 +43,11 @@ export function OffloadDialog({ open, onOpenChange, containerId, containerNumber
         <DialogHeader className="pb-2">
           <DialogTitle className="text-lg">Offload Container {containerNumber}</DialogTitle>
           <DialogDescription className="text-sm leading-relaxed">
-            {m.linkedTrade?"Receive the confirmed purchase into the selected ERP warehouse. Offloading confirms receipt and automatically records any stock shortage settlement. The original purchase and intercompany balances stay intact.":m.isSpCompany
-              ? "Set the offload date, enter any landed charges, and choose a destination location."
-              : "Enter charges, select accounts, and choose a destination. The total cost per bale will be recalculated automatically."}
+            {m.linkedTrade
+              ? "Receive the confirmed purchase into the selected ERP warehouse. Offloading confirms receipt and automatically records any stock shortage settlement. The original purchase and intercompany balances stay intact."
+              : m.isSpCompany
+                ? "Set the offload date, enter any landed charges, and choose a destination location."
+                : "Enter charges, select accounts, and choose a destination. The total cost per bale will be recalculated automatically."}
           </DialogDescription>
         </DialogHeader>
 
@@ -58,9 +67,18 @@ export function OffloadDialog({ open, onOpenChange, containerId, containerNumber
           </div>
 
           {/* Charges section */}
-          <fieldset disabled={!!m.linkedTrade&&!m.localChargesAllowed} className="rounded-lg border bg-muted/30 p-4 space-y-4">
+          <fieldset
+            disabled={!!m.linkedTrade && !m.localChargesAllowed}
+            className="rounded-lg border bg-muted/30 p-4 space-y-4"
+          >
             <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Landed Charges</p>
-            {m.linkedTrade&&<p className="text-sm text-muted-foreground">{m.localChargesAllowed?"Local duties, transport and other charges are posted only in this ERP company and added to received stock value. The Properties purchase remains unchanged.":"The confirmed PO charges are already included. Local charges are not supported for this receipt."}</p>}
+            {m.linkedTrade && (
+              <p className="text-sm text-muted-foreground">
+                {m.localChargesAllowed
+                  ? "Local duties, transport and other charges are posted only in this ERP company and added to received stock value. The Properties purchase remains unchanged."
+                  : "The confirmed PO charges are already included. Local charges are not supported for this receipt."}
+              </p>
+            )}
 
             {m.isSpCompany ? (
               <OffloadDialogSpChargeFields m={m} />
@@ -133,12 +151,12 @@ export function OffloadDialog({ open, onOpenChange, containerId, containerNumber
                   {m.additionalCharges.length > 0 && (
                     <div className="space-y-2">
                       {m.additionalCharges.map((charge) => (
-                        <div key={charge.id} className="grid grid-cols-12 gap-2 items-start">
+                        <div key={charge.id} className="grid grid-cols-2 sm:grid-cols-12 gap-2 items-start">
                           <Input
                             placeholder="Description"
                             value={charge.description}
                             onChange={(e) => m.handleUpdateCharge(charge.id, "description", e.target.value)}
-                            className="col-span-4"
+                            className="col-span-2 sm:col-span-4"
                             data-testid={`input-charge-description-${charge.id}`}
                           />
                           <Input
@@ -148,10 +166,10 @@ export function OffloadDialog({ open, onOpenChange, containerId, containerNumber
                             placeholder="Amount"
                             value={charge.amount}
                             onChange={(e) => m.handleUpdateCharge(charge.id, "amount", e.target.value)}
-                            className="col-span-3"
+                            className="col-span-1 sm:col-span-3"
                             data-testid={`input-charge-amount-${charge.id}`}
                           />
-                          <div className="col-span-4">
+                          <div className="col-span-2 sm:col-span-4">
                             <AccountCombobox
                               value={charge.ledgerAccountId}
                               onValueChange={(value) => m.handleUpdateCharge(charge.id, "ledgerAccountId", value)}
@@ -165,7 +183,7 @@ export function OffloadDialog({ open, onOpenChange, containerId, containerNumber
                             variant="ghost"
                             size="icon"
                             onClick={() => m.handleRemoveCharge(charge.id)}
-                            className="col-span-1"
+                            className="col-span-1 justify-self-end sm:col-span-1"
                             data-testid={`button-remove-charge-${charge.id}`}
                           >
                             <X className="h-4 w-4" />
@@ -179,17 +197,22 @@ export function OffloadDialog({ open, onOpenChange, containerId, containerNumber
             )}
           </fieldset>
 
-          {m.linkedTrade && (
-            m.linkedTrade.received ||
-            m.receivingOptions.isLoading ||
-            m.receivingOptions.isError ||
-            (m.receivingOptions.data && m.receivingOptions.data.inventoryAccountStatus !== "ready")
-          ) && <div className="space-y-2 rounded border p-3 text-sm">
-            {m.receivingOptions.isLoading&&<p>Checking destination inventory account…</p>}
-            {m.receivingOptions.isError&&<p className="text-destructive">Could not verify receiving options.</p>}
-            {m.receivingOptions.data&&m.receivingOptions.data.inventoryAccountStatus!=="ready"&&<p className="text-destructive">Destination INVENTORY account must be uniquely configured.</p>}
-            {m.linkedTrade.received&&<p>This linked container is already received. A second receipt is not allowed.</p>}
-          </div>}
+          {m.linkedTrade &&
+            (m.linkedTrade.received ||
+              m.receivingOptions.isLoading ||
+              m.receivingOptions.isError ||
+              (m.receivingOptions.data && m.receivingOptions.data.inventoryAccountStatus !== "ready")) && (
+              <div className="space-y-2 rounded border p-3 text-sm">
+                {m.receivingOptions.isLoading && <p>Checking destination inventory account…</p>}
+                {m.receivingOptions.isError && <p className="text-destructive">Could not verify receiving options.</p>}
+                {m.receivingOptions.data && m.receivingOptions.data.inventoryAccountStatus !== "ready" && (
+                  <p className="text-destructive">Destination INVENTORY account must be uniquely configured.</p>
+                )}
+                {m.linkedTrade.received && (
+                  <p>This linked container is already received. A second receipt is not allowed.</p>
+                )}
+              </div>
+            )}
 
           {/* Destination Location */}
           <div className="space-y-1.5">
@@ -257,7 +280,9 @@ export function OffloadDialog({ open, onOpenChange, containerId, containerNumber
             {m.recordChanges.allowed && (
               <Button
                 type="submit"
-                disabled={m.offloadMutation.isPending || !m.locationId || !!m.linkedTrade&&!m.canSubmitLinkedReceipt}
+                disabled={
+                  m.offloadMutation.isPending || !m.locationId || (!!m.linkedTrade && !m.canSubmitLinkedReceipt)
+                }
                 data-testid="button-offload"
               >
                 {m.offloadMutation.isPending ? "Offloading..." : "Offload Container"}

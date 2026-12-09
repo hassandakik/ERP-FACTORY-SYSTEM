@@ -131,8 +131,8 @@ export function SilentProductionDialogSectionContent({
           const delta = silentProdType === "Production" ? quantity : -quantity;
           const newQty = (item.currentQty || 0) + delta;
           return (
-            <div key={index} className="grid grid-cols-12 gap-2 items-center">
-              <div className="col-span-5">
+            <div key={index} className="grid grid-cols-2 sm:grid-cols-12 gap-2 items-center">
+              <div className="col-span-2 sm:col-span-5">
                 <Input
                   readOnly
                   value={item.stockItemName || "Search above and click an item"}
@@ -141,7 +141,7 @@ export function SilentProductionDialogSectionContent({
                   data-testid={`input-silent-prod-item-${index}`}
                 />
               </div>
-              <div className="col-span-2">
+              <div className="col-span-1 sm:col-span-2">
                 <div
                   className="text-right text-sm text-muted-foreground font-mono"
                   data-testid={`text-current-qty-${index}`}
@@ -150,7 +150,7 @@ export function SilentProductionDialogSectionContent({
                 </div>
                 <div className="text-right text-xs text-muted-foreground">Current</div>
               </div>
-              <div className="col-span-2">
+              <div className="col-span-1 sm:col-span-2">
                 <Input
                   type="number"
                   min="0.001"
@@ -168,7 +168,7 @@ export function SilentProductionDialogSectionContent({
                   className="text-right"
                 />
               </div>
-              <div className="col-span-2">
+              <div className="col-span-1 sm:col-span-2">
                 <div
                   className={`text-right text-sm font-mono font-semibold ${
                     newQty < 0 ? "text-destructive" : "text-foreground"
@@ -179,7 +179,7 @@ export function SilentProductionDialogSectionContent({
                 </div>
                 <div className="text-right text-xs text-muted-foreground">New</div>
               </div>
-              <div className="col-span-1 flex justify-center">
+              <div className="col-span-1 justify-self-end sm:col-span-1 flex justify-center">
                 <Button
                   size="icon"
                   variant="ghost"
@@ -200,14 +200,14 @@ export function SilentProductionDialogSectionContent({
           {silentProdItems.map(
             (item, index) =>
               item.stockItemId && (
-                <div key={index} className="grid grid-cols-12 gap-2 items-center">
+                <div key={index} className="grid grid-cols-2 sm:grid-cols-12 gap-2 items-center">
                   <div
-                    className="col-span-5 text-sm text-muted-foreground truncate"
+                    className="col-span-2 sm:col-span-5 text-sm text-muted-foreground truncate"
                     data-testid={`text-rate-item-${index}`}
                   >
                     {item.stockItemName}
                   </div>
-                  <div className="col-span-3 col-start-6">
+                  <div className="col-span-1 sm:col-span-3 sm:col-start-6">
                     <Input
                       type="number"
                       placeholder="Rate"
