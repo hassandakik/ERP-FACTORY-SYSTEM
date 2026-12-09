@@ -1,7 +1,7 @@
 // Extracted from ./normalIntercompanyVoucherRoutes.ts
 import type { Request } from "express";
 import { and, eq, or, inArray, isNull } from "drizzle-orm";
-import { companies, intercompanyRelationshipPolicies } from "@shared/schema";
+import { bankAccounts, companies, intercompanyRelationshipPolicies, ledgerAccounts } from "@shared/schema";
 import { companyScopedSuppliers } from "@shared/schema/supplierCompanyScope";
 import { db } from "../../db";
 import { hasIntercompanyVoucherPoliciesTable } from "../../lib/intercompanyTradeAvailability";
@@ -38,21 +38,42 @@ async function verifyLocalSupplierVoucher(req: Request, identity: EditIdentity) 
     !["bank", "ledger"].includes(body?.paymentAccountType) ||
     !validId(body?.paymentAccountId) ||
     !entries.length ||
-    entries.some((row: NormalVoucherAccount) => !row || row.accountType !== "supplier" || !validId(row.accountId))
+    entries.some((row: NormalVoucherAccount) => !row || !["supplier", "ledger"].includes(row.accountType) || !validId(row.accountId)) ||
+    !entries.some((row: NormalVoucherAccount) => row.accountType === "supplier")
   ) {
-    throw new NormalVoucherMirrorError("IC_LOCAL_SUPPLIER_INPUT", "A local supplier voucher must contain only ERP supplier entries and a local bank or ledger account");
+    throw new NormalVoucherMirrorError("IC_LOCAL_SUPPLIER_INPUT", "A local supplier voucher requires an ERP supplier, optional ordinary ledger entries, and a local bank or ledger funding account");
   }
   const [company] = await db.select({ type: companies.companyType, active: companies.active })
     .from(companies).where(eq(companies.id, identity.initiatingCompanyId)).limit(1);
   if (!company?.active || (company.type && company.type !== "erp")) {
     throw new NormalVoucherMirrorError("IC_LOCAL_SUPPLIER_COMPANY", "Local supplier settlement is available only in the active ERP company", 403);
   }
-  const ids = [...new Set<number>(entries.map((row: NormalVoucherAccount) => row.accountId))];
+  const ids = [...new Set<number>(entries.filter((row: NormalVoucherAccount) => row.accountType === "supplier").map((row: NormalVoucherAccount) => row.accountId))];
   const owned = await db.select({ id: companyScopedSuppliers.id }).from(companyScopedSuppliers)
     .where(and(eq(companyScopedSuppliers.companyId, identity.initiatingCompanyId), inArray(companyScopedSuppliers.id, ids),
       eq(companyScopedSuppliers.active, true), isNull(companyScopedSuppliers.deletedAt)));
   if (owned.length !== ids.length) {
     throw new NormalVoucherMirrorError("IC_LOCAL_SUPPLIER_SCOPE", "Every supplier must be active and owned by the selected ERP company", 403);
+  }
+  // The ordinary edit writer must never receive unchecked foreign ledger or
+  // bank IDs, including when the additional entries are transport expenses.
+  const ledgerIds = [...new Set<number>([
+    ...entries.filter((row: NormalVoucherAccount) => row.accountType === "ledger").map((row: NormalVoucherAccount) => row.accountId),
+    ...(body.paymentAccountType === "ledger" ? [body.paymentAccountId] : []),
+  ])];
+  if (ledgerIds.length) {
+    const ownedLedgers = await db.select({ id: ledgerAccounts.id }).from(ledgerAccounts)
+      .where(and(eq(ledgerAccounts.companyId, identity.initiatingCompanyId), inArray(ledgerAccounts.id, ledgerIds),
+        eq(ledgerAccounts.active, true), isNull(ledgerAccounts.deletedAt)));
+    if (ownedLedgers.length !== ledgerIds.length) {
+      throw new NormalVoucherMirrorError("IC_LOCAL_SUPPLIER_SCOPE", "Every ledger must be active and owned by the selected ERP company", 403);
+    }
+  }
+  if (body.paymentAccountType === "bank") {
+    const [bank] = await db.select({ id: bankAccounts.id }).from(bankAccounts)
+      .where(and(eq(bankAccounts.id, body.paymentAccountId), eq(bankAccounts.companyId, identity.initiatingCompanyId),
+        eq(bankAccounts.active, true), isNull(bankAccounts.deletedAt))).limit(1);
+    if (!bank) throw new NormalVoucherMirrorError("IC_LOCAL_SUPPLIER_SCOPE", "The bank account must be active and owned by the selected ERP company", 403);
   }
 }
 
@@ -97,15 +118,18 @@ export async function inspect(req: Request) {
     companyId: identity.initiatingCompanyId,
     voucherType: body.voucherType,
     paymentAccount: { accountType: body.paymentAccountType, accountId: Number(body.paymentAccountId) },
-    // The local supplier path is explicitly authorized above. Still check the
-    // funding account against linked ledger aliases before passing to ordinary posting.
-    entries: localSupplierVoucher ? [] : Array.isArray(body.entries)
-      ? body.entries.map((row) => ({
+    // Only supplier rows are classified as local by the explicit intent.
+    // Never drop the remaining ledgers from the mapped-account checks.
+    entries: Array.isArray(body.entries)
+      ? body.entries.filter((row) => !localSupplierVoucher || row.accountType !== "supplier").map((row) => ({
           accountType: String(row.accountType),
           accountId: Number(row.accountId),
         }))
       : [],
     policies,
   });
+  if (localSupplierVoucher && match) {
+    throw new NormalVoucherMirrorError("IC_LOCAL_SUPPLIER_LINKED_LEDGER", "A mapped intercompany ledger requires the paired transfer workflow; use an ordinary local expense ledger instead");
+  }
   return { identity, match, policyTableAvailable: true };
 }

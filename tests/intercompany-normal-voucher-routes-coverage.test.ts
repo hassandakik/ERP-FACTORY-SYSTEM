@@ -92,6 +92,44 @@ const mirror = (ctx: Ctx) => ({
 });
 
 describe("local ERP supplier vouchers", () => {
+  it("creates and edits a mixed supplier and transport expense voucher without posting a Properties counterpart", () =>
+    inWorld(async (ctx) => {
+      const agent = await signIn(ctx, ctx.userId, ctx.destinationCompanyId);
+      await ctx.q("DELETE FROM user_company_roles WHERE user_id=$1 AND company_id=$2", [ctx.userId, ctx.sourceCompanyId]);
+      const transport = await ctx.ledger(ctx.destinationCompanyId, "TRANSPORT", "Expense");
+      const url = "/api/vouchers/payment-receipt";
+      const localBody = {
+        voucherType: "Payment", voucherDate: "2026-06-15",
+        paymentAccountType: "ledger", paymentAccountId: ctx.counterpartCashId,
+        currency: "USD", localSupplierVoucher: true,
+        entries: [
+          { accountType: "ledger", accountId: transport, amount: "6.00" },
+          { accountType: "ledger", accountId: transport, amount: "4.00" },
+          { accountType: "supplier", accountId: ctx.partnerSupplierId, amount: "15000.00" },
+        ],
+      };
+      const sourceCount = async () => Number((await ctx.q("SELECT count(*)::int AS n FROM vouchers WHERE company_id=$1 AND deleted_at IS NULL", [ctx.sourceCompanyId]))[0].n);
+      const before = await sourceCount();
+      const posted = await agent.post(url).send({ ...localBody, entries: localBody.entries.slice(0,2), localSupplierVoucher: undefined, clientRequestId: "mixed-create-"+ctx.tag });
+      expect(posted.status).toBe(200);
+      const id = posted.body.voucher.id;
+      const edited = await agent.patch("/api/vouchers/"+id+"/payment-receipt").send(localBody);
+      expect(edited.status).toBe(200);
+      expect(edited.body.voucher.id).toBe(id);
+      expect(Number(edited.body.voucher.totalAmount)).toBe(15010);
+      const [totals] = await ctx.q("SELECT sum(debit_amount)::text AS debit, sum(credit_amount)::text AS credit, sum(CASE WHEN supplier_id=$2 THEN debit_amount ELSE 0 END)::text AS supplier FROM voucher_entries WHERE voucher_id=$1", [id, ctx.partnerSupplierId]);
+      expect(Number(totals.debit)).toBe(15010);
+      expect(Number(totals.credit)).toBe(15010);
+      expect(Number(totals.supplier)).toBe(15000);
+      const receipt = await agent.post(url).send({ ...localBody, voucherType: "Receipt", clientRequestId: "mixed-receipt-"+ctx.tag });
+      expect(receipt.status).toBe(200);
+      const blocked = await agent.patch("/api/vouchers/"+id+"/payment-receipt").send({
+        ...localBody, entries: [...localBody.entries, { accountType: "ledger", accountId: ctx.accounts.destinationPayableAccountId, amount: "1.00" }],
+      });
+      expect(blocked.status).toBe(422);
+      expect(await sourceCount()).toBe(before);
+    }));
+
   it("posts supplier payments and receipts in ERP without finance membership in Properties", () =>
     inWorld(async (ctx) => {
       const agent = await signIn(ctx, ctx.userId, ctx.destinationCompanyId);

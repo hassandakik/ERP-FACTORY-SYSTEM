@@ -84,6 +84,25 @@ function mountHarness() {
 }
 
 describe("local ERP supplier settlement", () => {
+  it("classifies a mixed supplier and expense voucher as local even when paired preview is disabled for editing", () => {
+    const wrapper = ({children}: {children: React.ReactNode}) => <QueryClientProvider client={client()}>{children}</QueryClientProvider>;
+    const { result, rerender } = renderHook(({ enabled }: { enabled: boolean }) =>
+      useNormalIntercompanyVoucher({
+        companyId: 20, enabled, allowLocalSupplierVouchers: true, voucherType: "Payment",
+        paymentAccountType: "ledger", paymentAccountId: 8,
+        entries: [
+          { accountType: "ledger", accountId: 111, amount: "6" },
+          { accountType: "ledger", accountId: 111, amount: "4" },
+          { accountType: "supplier", accountId: 303, amount: "15000" },
+        ] as never,
+      }), { wrapper, initialProps: { enabled: false } });
+    expect(result.current.localSupplierVoucher).toBe(true);
+    expect(result.current.buildMirror()).toBeUndefined();
+    rerender({ enabled: true });
+    expect(result.current.localSupplierVoucher).toBe(true);
+    expect(result.current.buildMirror()).toBeUndefined();
+    expect(mocks.privileged).not.toHaveBeenCalled();
+  });
   it("does not require a paired preview for the default supplier payment or receipt", () => {
     const wrapper = ({children}: {children: React.ReactNode}) => <QueryClientProvider client={client()}>{children}</QueryClientProvider>;
     const { result, rerender } = renderHook(({ voucherType }: { voucherType: "Payment" | "Receipt" }) =>
