@@ -149,7 +149,7 @@ async function applyOne(client, migration) {
     // must be idempotent: a failure part-way is re-run after the fix.
     await client.query("SET lock_timeout = '15s'");
     await client.query("SET statement_timeout = 0");
-    await client.query(migration.sql);
+    for (const statement of migration.statements) await client.query(statement);
     await recordHistory(client, migration, "applied", Date.now() - started, { transactional: false });
     return Date.now() - started;
   }
