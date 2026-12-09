@@ -8,8 +8,9 @@
  */
 import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, count } from "drizzle-orm";
 import { db } from "../../db";
+import { sendBoundedList } from "../../lib/sqlListPage";
 import { requireAuth, requireRole } from "../../auth";
 import { getClientDate } from "../../lib/dateUtils";
 import { z } from "zod";
@@ -71,12 +72,23 @@ export function registerFactoryFxRatesRoutes(app: Express) {
       // Only return manually-set rates in the UI list (auto rows are internal cache only)
       const conditions = [eq(factoryFxRates.companyId, companyId), eq(factoryFxRates.source, "manual")];
       if (currencyCode) conditions.push(eq(factoryFxRates.currencyCode, currencyCode as string));
-      const results = await db
-        .select()
-        .from(factoryFxRates)
-        .where(and(...conditions))
-        .orderBy(desc(factoryFxRates.effectiveDate));
-      res.json(results);
+      return await sendBoundedList(req, res, {
+        rows: (limit, offset) =>
+          db
+            .select()
+            .from(factoryFxRates)
+            .where(and(...conditions))
+            .orderBy(desc(factoryFxRates.effectiveDate), desc(factoryFxRates.id))
+            .limit(limit)
+            .offset(offset),
+        count: async () =>
+          (
+            await db
+              .select({ n: count() })
+              .from(factoryFxRates)
+              .where(and(...conditions))
+          )[0]?.n ?? 0,
+      });
     } catch (error: unknown) {
       res.status(500).json({ message: getErrorMessage(error) });
     }

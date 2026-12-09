@@ -251,13 +251,18 @@ export function registerFactoryCustomerCrudRoutes(app: Express) {
       const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
       if (!companyId) return res.status(400).json({ message: "No company selected" });
 
-      const deletedCustomers = await db
-        .select()
-        .from(customers)
-        .where(and(eq(customers.companyId, companyId), sql`${customers.deletedAt} IS NOT NULL`))
-        .orderBy(desc(customers.deletedAt));
-
-      res.json(deletedCustomers);
+      const deletedScope = and(eq(customers.companyId, companyId), sql`${customers.deletedAt} IS NOT NULL`);
+      return await sendBoundedList(req, res, {
+        rows: (limit, offset) =>
+          db
+            .select()
+            .from(customers)
+            .where(deletedScope)
+            .orderBy(desc(customers.deletedAt), desc(customers.id))
+            .limit(limit)
+            .offset(offset),
+        count: async () => (await db.select({ n: count() }).from(customers).where(deletedScope))[0]?.n ?? 0,
+      });
     } catch (error: unknown) {
       logger.error("Error fetching deleted factory customers:", { error: error });
       res.status(400).json({ message: getErrorMessage(error) });

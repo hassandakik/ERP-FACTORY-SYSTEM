@@ -92,4 +92,43 @@ describe("formerly unbounded lists, batch 2", () => {
       );
       await expectPaged(w, "/api/files", 3);
     }));
+
+  it("GET /api/factory/bale-import-batches and the bales of one batch", () =>
+    withFactoryWorld(async (w) => {
+      const batchId = await w.one(
+        `INSERT INTO factory_bale_import_batches (company_id, file_name) VALUES ($1, 'b.xlsx') RETURNING id`,
+        [w.companyId]
+      );
+      await w.q(
+        `INSERT INTO factory_bales (company_id, bale_code, reference_number, status, import_batch_id)
+         SELECT $1, $2 || '-' || n, $2 || 'R' || n, 'IN_STOCK', $3 FROM generate_series(1, 3) n`,
+        [w.companyId, w.tag, batchId]
+      );
+      await expectPaged(w, `/api/factory/bale-import-batches/${batchId}/bales`, 3);
+      await w.q(
+        `INSERT INTO factory_bale_import_batches (company_id, file_name) VALUES ($1, 'c.xlsx'), ($1, 'd.xlsx')`,
+        [w.companyId]
+      );
+      await expectPaged(w, "/api/factory/bale-import-batches", 3);
+    }));
+
+  it("GET /api/factory/employees, /api/factory/contacts and /api/factory/fx-rates", () =>
+    withFactoryWorld(async (w) => {
+      await w.q(
+        `INSERT INTO employees (company_id, code, first_name, last_name, join_date, employee_type)
+         SELECT $1, $2 || n, 'E' || n, 'X', '2026-01-01', 'Employee' FROM generate_series(1, 3) n`,
+        [w.companyId, w.tag]
+      );
+      await expectPaged(w, "/api/factory/employees", 3);
+      await w.q(`INSERT INTO factory_contacts (company_id, name) SELECT $1, 'C' || n FROM generate_series(1, 3) n`, [
+        w.companyId,
+      ]);
+      await expectPaged(w, "/api/factory/contacts", 3);
+      await w.q(
+        `INSERT INTO factory_fx_rates (company_id, currency_code, effective_date, rate_to_usd, source)
+         SELECT $1, 'EUR', date '2026-01-01' + n, 1.1, 'manual' FROM generate_series(1, 3) n`,
+        [w.companyId]
+      );
+      await expectPaged(w, "/api/factory/fx-rates", 3);
+    }));
 });
