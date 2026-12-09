@@ -161,7 +161,10 @@ export function assertCreateOnlyRequestAllowed(method: string, url: string): voi
 
 export const getQueryFn: <T>(options: { on401: UnauthorizedBehavior }) => QueryFunction<T> =
   ({ on401: unauthorizedBehavior }) =>
-  async ({ queryKey, signal: querySignal }) =>
+  // Not `async`: returning readApiJson's own promise keeps the settle timing of
+  // the former inline body (an async wrapper adds microtask turns, which
+  // reorders queries that resolve together).
+  ({ queryKey, signal: querySignal }) =>
     // The queryKey is expected to be a single URL string as the first element
     readApiJson(queryKey[0] as string, { signal: querySignal, on401: unauthorizedBehavior });
 
