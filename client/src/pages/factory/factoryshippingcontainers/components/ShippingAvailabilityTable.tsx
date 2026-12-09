@@ -9,6 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { ChevronDown, ChevronRight, Loader2, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { useShippingAvailabilityTableState } from "./useShippingAvailabilityTableState";
 import { ShippingAvailabilityTableContent } from "./ShippingAvailabilityTableContent";
+import { confirmDestructive } from "@/components/ConfirmHost";
 
 const deleteArchivedButton = (id: number) => ({
   "aria-label": "Delete",
@@ -185,7 +186,9 @@ export function ShippingAvailabilityTable() {
                             <Button
                               size="icon"
                               variant="ghost"
-                              onClick={() => deleteMutation.mutate(row.id)}
+                              onClick={async () => {
+                                if (await confirmDestructive("Delete")) deleteMutation.mutate(row.id);
+                              }}
                               disabled={deleteMutation.isPending}
                               {...deleteArchivedButton(row.id)}
                             >

@@ -52,7 +52,13 @@ export function FactorySuppliersDirectoryActions({
       {(model.canChangeExistingRecords || model.canCreateSupplier || model.canRecordFxTransfer) && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" className="rounded-lg" data-testid={`btn-menu-supplier-${supplier.id}`}>
+            <Button
+              aria-label="Actions"
+              variant="ghost"
+              size="icon"
+              className="rounded-lg"
+              data-testid={`btn-menu-supplier-${supplier.id}`}
+            >
               <MoreVertical className="h-4 w-4" />
             </Button>
           </DropdownMenuTrigger>

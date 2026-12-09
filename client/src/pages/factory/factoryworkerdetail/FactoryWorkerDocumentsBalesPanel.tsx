@@ -125,6 +125,7 @@ export function FactoryWorkerDocumentsBalesPanel({ model }: FactoryWorkerDetailM
                             View
                           </Button>
                           <Button
+                            aria-label="Download"
                             size="icon"
                             variant="ghost"
                             onClick={() => {
@@ -139,6 +140,7 @@ export function FactoryWorkerDocumentsBalesPanel({ model }: FactoryWorkerDetailM
                           </Button>
                           {canChangeExistingRecords && (
                             <Button
+                              aria-label="Delete"
                               size="icon"
                               variant="ghost"
                               onClick={() => setPendingDeleteDocId(doc.id)}

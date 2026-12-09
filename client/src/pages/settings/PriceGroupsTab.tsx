@@ -148,6 +148,7 @@ export function PriceGroupsTab() {
                   </Select>
                 </div>
                 <Button
+                  aria-label="Remove"
                   size="icon"
                   variant="ghost"
                   data-testid={`button-remove-group-${idx}`}

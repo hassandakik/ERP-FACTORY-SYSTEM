@@ -41,6 +41,7 @@ function InsuranceMemberActions({
             variant="ghost"
             className="h-8 w-8 rounded-lg border border-slate-200 bg-slate-50/70 hover:bg-blue-100 dark:border-slate-600/70 dark:bg-slate-800/60 dark:hover:bg-slate-700"
             onClick={() => toggleMutation.mutate(m)}
+            disabled={toggleMutation.isPending}
             title={m.active ? "Deactivate" : "Activate"}
             data-testid={`button-toggle-${m.id}`}
           >

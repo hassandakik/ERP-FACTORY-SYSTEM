@@ -60,6 +60,7 @@ export function ChatWidgetInput({
           data-testid="input-chat-message"
         />
         <Button
+          aria-label="Send"
           size="icon"
           className="h-9 w-9 rounded-xl shrink-0 bg-gray-900 dark:bg-gray-100 text-white dark:text-gray-900 hover:bg-black dark:hover:bg-white"
           onClick={() => handleSend()}

@@ -25,6 +25,7 @@ import { queryClient, keyStartsWith } from "@/lib/queryClient";
 import { ContainerExtraExcelPanel } from "./ContainerExtraExcelPanel";
 import { formatUsd } from "@/lib/moneyDisplay";
 import { ContainerExtraItemsArticleSearch, type Product, type ExtraItem } from "./ContainerExtraItemsArticleSearch";
+import { confirmDestructive } from "@/components/ConfirmHost";
 
 type AgreedPrice = { article_code: string; price_per_bale: string };
 
@@ -260,7 +261,9 @@ export function ContainerExtraItemsDialog({
                 size="icon"
                 aria-label={`Remove ${item.articleCode}`}
                 disabled={remove.isPending}
-                onClick={() => remove.mutate(item.articleCode)}
+                onClick={async () => {
+                  if (await confirmDestructive("Remove")) remove.mutate(item.articleCode);
+                }}
               >
                 <Trash2 className="h-4 w-4" />
               </Button>

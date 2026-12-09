@@ -111,6 +111,7 @@ export function UserManagementForm({
                   data-testid="input-drawer-new-password"
                 />
                 <Button
+                  aria-label="Cancel"
                   variant="outline"
                   size="icon"
                   onClick={() => {

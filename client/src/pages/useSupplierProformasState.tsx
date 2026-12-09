@@ -174,14 +174,22 @@ export function SupplierProformasTableRowSection({
       <TableCell className="text-right">
         <div className="flex items-center justify-end gap-1">
           <Button
+            aria-label="Save"
             size="icon"
             variant="ghost"
             onClick={() => addLineMutation.mutate(newLine)}
+            disabled={addLineMutation.isPending}
             data-testid="button-save-new-line"
           >
             <Save className="h-3 w-3" />
           </Button>
-          <Button size="icon" variant="ghost" onClick={() => setAddingLine(false)} data-testid="button-cancel-new-line">
+          <Button
+            aria-label="Cancel"
+            size="icon"
+            variant="ghost"
+            onClick={() => setAddingLine(false)}
+            data-testid="button-cancel-new-line"
+          >
             <X className="h-3 w-3" />
           </Button>
         </div>

@@ -75,7 +75,13 @@ export default function SpreadsheetEditor() {
         style={{ height: "calc(var(--app-viewport-height) - 56px)" }}
       >
         <div className="h-12 min-w-0 flex items-center gap-2 px-2 sm:px-3 border-b bg-background shrink-0">
-          <Button variant="ghost" size="icon" onClick={handleBack} data-testid="button-spreadsheet-back">
+          <Button
+            aria-label="Back"
+            variant="ghost"
+            size="icon"
+            onClick={handleBack}
+            data-testid="button-spreadsheet-back"
+          >
             <ArrowLeft className="h-4 w-4" />
           </Button>
           {editingName ? (
@@ -226,6 +232,7 @@ export default function SpreadsheetEditor() {
                     </div>
                   </div>
                   <Button
+                    aria-label="Delete"
                     variant="ghost"
                     size="icon"
                     className="shrink-0 opacity-100 md:opacity-0 md:group-hover:opacity-100 touch:opacity-100 transition-opacity h-7 w-7"

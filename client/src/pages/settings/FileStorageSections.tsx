@@ -92,7 +92,7 @@ export function PreviewModal({
               <Download className="h-4 w-4 mr-1" />
               Download
             </Button>
-            <Button size="icon" variant="ghost" onClick={onClose} data-testid="button-preview-close">
+            <Button aria-label="Close" size="icon" variant="ghost" onClick={onClose} data-testid="button-preview-close">
               <X className="h-4 w-4" />
             </Button>
           </div>

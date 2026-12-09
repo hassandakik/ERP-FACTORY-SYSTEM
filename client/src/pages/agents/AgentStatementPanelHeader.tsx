@@ -128,6 +128,7 @@ export function AgentStatementPanelHeader({
             data-testid="button-print"
           />
           <Button
+            aria-label="Clear"
             variant="ghost"
             size="icon"
             className="h-8 w-8"

@@ -6,6 +6,7 @@ import { EmptyState } from "@/components/ui/page-state";
 import { TabsContent } from "@/components/ui/tabs";
 
 import type { useFactoryWorkersModel } from "./useFactoryWorkersModel";
+import { confirmDestructive } from "@/components/ConfirmHost";
 
 interface FactoryWorkersModelProps {
   model: ReturnType<typeof useFactoryWorkersModel>;
@@ -71,6 +72,7 @@ export function FactoryWorkerCategoriesPanel({ model }: FactoryWorkersModelProps
                         {canChangeExistingRecords && (
                           <div className="flex gap-1 shrink-0">
                             <Button
+                              aria-label="Edit"
                               size="icon"
                               variant="ghost"
                               onClick={() => openEditCategory(cat)}
@@ -79,9 +81,12 @@ export function FactoryWorkerCategoriesPanel({ model }: FactoryWorkersModelProps
                               <Pencil className="h-3.5 w-3.5" />
                             </Button>
                             <Button
+                              aria-label="Delete"
                               size="icon"
                               variant="ghost"
-                              onClick={() => deleteCatMutation.mutate(cat.id)}
+                              onClick={async () => {
+                                if (await confirmDestructive("Delete")) deleteCatMutation.mutate(cat.id);
+                              }}
                               disabled={deleteCatMutation.isPending}
                               data-testid={`button-delete-cat-${cat.id}`}
                             >

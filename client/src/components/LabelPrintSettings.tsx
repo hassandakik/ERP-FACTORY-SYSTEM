@@ -160,6 +160,7 @@ export function LabelPrintSettings() {
                     </SelectContent>
                   </Select>
                   <Button
+                    aria-label="Refresh"
                     variant="outline"
                     size="icon"
                     onClick={handleRefreshPrinters}

@@ -8,6 +8,7 @@ import { Package, Plus, Trash2, Truck } from "lucide-react";
 import { fmtNum } from "./factorypendinginvoiceverify/utils";
 import { useFactoryPendingInvoiceVerifyState } from "./FactoryPendingInvoiceVerifyPageHeaderSection";
 import { labelled } from "./factoryA11yProps";
+import { confirmDestructive } from "@/components/ConfirmHost";
 export { FactoryPendingInvoiceContainerForm } from "./FactoryPendingInvoiceContainerForm";
 
 export function FactoryPendingInvoiceVerifyCardSection({
@@ -76,7 +77,9 @@ export function FactoryPendingInvoiceVerifyCardSection({
                     <Button
                       variant="ghost"
                       size="icon"
-                      onClick={() => removeChargeMutation.mutate(charge.id)}
+                      onClick={async () => {
+                        if (await confirmDestructive("Delete")) removeChargeMutation.mutate(charge.id);
+                      }}
                       disabled={removeChargeMutation.isPending || !canChange}
                       title={recordChanges.reason ?? undefined}
                       {...labelled("Delete", `button-remove-charge-${charge.id}`)}

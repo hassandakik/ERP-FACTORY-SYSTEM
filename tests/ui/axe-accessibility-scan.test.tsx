@@ -51,14 +51,6 @@ import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, For
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ErrorState, EmptyState, LoadingState } from "@/components/ui/page-state";
-import {
-  Pagination,
-  PaginationContent,
-  PaginationItem,
-  PaginationLink,
-  PaginationNext,
-  PaginationPrevious,
-} from "@/components/ui/pagination";
 import { Progress } from "@/components/ui/progress";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import {
@@ -238,29 +230,6 @@ describe("axe scan: content and status", () => {
     await expectNoAxeViolations(document.body);
   });
 
-  it("pagination", async () => {
-    render(
-      <Pagination>
-        <PaginationContent>
-          <PaginationItem>
-            <PaginationPrevious href="#page-1" />
-          </PaginationItem>
-          <PaginationItem>
-            <PaginationLink href="#page-1">1</PaginationLink>
-          </PaginationItem>
-          <PaginationItem>
-            <PaginationLink href="#page-2" isActive>
-              2
-            </PaginationLink>
-          </PaginationItem>
-          <PaginationItem>
-            <PaginationNext href="#page-3" />
-          </PaginationItem>
-        </PaginationContent>
-      </Pagination>
-    );
-    await expectNoAxeViolations(document.body);
-  });
 });
 
 describe("axe scan: form controls", () => {

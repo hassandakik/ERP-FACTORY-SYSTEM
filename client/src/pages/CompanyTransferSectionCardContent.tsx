@@ -139,6 +139,7 @@ export function CompanyTransferSectionCardContent({
                       </p>
                     </div>
                     <Button
+                      aria-label="Delete"
                       size="icon"
                       variant="ghost"
                       onClick={() => setDeleteConfirmRuleId({ id: rule.id, module })}

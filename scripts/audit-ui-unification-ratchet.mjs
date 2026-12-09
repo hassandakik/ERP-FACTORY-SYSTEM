@@ -5,7 +5,7 @@
  * Guard rails for the UI unification program (docs/ui-unification/plan.md,
  * phase 10). Phases 1–9 moved the client onto shared pieces; this ratchet keeps
  * new code from reintroducing the patterns they replaced. It scans client/src
- * (tests excluded) and counts, per file, five patterns:
+ * (tests excluded) and counts, per file, six patterns:
  *
  *   native-confirm         window.confirm( / bare confirm( calls.
  *                          Fix: `await confirmAction(...)` from @/lib/confirmAction.
@@ -30,6 +30,11 @@
  *                          `$${n.toFixed(2)}`, "$" + n.toFixed(2), or JSX text `$`
  *                          followed by {n.toFixed(2)}. Found through the TypeScript AST.
  *                          Fix: formatUsd / formatMoneyDisplay from @/lib/moneyDisplay.
+ *   icon-button-name       An icon-only <Button>/<button> (size="icon…", or only an
+ *                          icon inside) with no aria-label / aria-labelledby / title
+ *                          and no sr-only text (scripts/lib/iconButtonNames.mjs).
+ *                          Fix: aria-label="Delete" (plain English: the interface
+ *                          translator translates aria-label at runtime).
  *
  * The ui-unification-ratchet section of config/ratchets.json holds the exact per-file count of each
  * check. The gate fails when a file's count rises above its baseline or a file
@@ -50,6 +55,7 @@ import { fileURLToPath } from "node:url";
 
 import ts from "typescript";
 
+import { findUnnamedIconButtons } from "./lib/iconButtonNames.mjs";
 import { readRatchet, writeRatchet } from "./lib/ratchets.mjs";
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -80,6 +86,12 @@ export const CHECKS = {
   "hand-built-usd": {
     title: 'Hand-built "$" money string',
     fix: "Use formatUsd(amount, decimals) or formatMoneyDisplay(amount, { currency: \"USD\" }) from @/lib/moneyDisplay.",
+  },
+  "icon-button-name": {
+    title: "Icon-only button without an accessible name",
+    fix:
+      'Add aria-label="<what it does>" (for example aria-label="Delete") to the button. Use plain English: ' +
+      "the interface translator translates aria-label at runtime; add the phrase to a translation file if it is new.",
   },
 };
 
@@ -315,6 +327,7 @@ export function measureUiUnification({ root = projectRoot, config }) {
       "bare-page-title": relativePath.startsWith(scan.pagesRoot) ? countBarePageTitles(source) : 0,
       "component-state-tabs": countComponentStateTabs(source, relativePath, scan),
       "hand-built-usd": usdAllowlist.has(relativePath) ? 0 : countHandBuiltUsd(source, relativePath),
+      "icon-button-name": /\.[jt]sx$/.test(relativePath) ? findUnnamedIconButtons(source).length : 0,
     };
     for (const id of CHECK_IDS) {
       if (counts[id] > 0) measured[id][relativePath] = counts[id];

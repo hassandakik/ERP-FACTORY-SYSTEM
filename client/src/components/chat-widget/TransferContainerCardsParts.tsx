@@ -49,6 +49,7 @@ export function VerifyContainerCard({ draft, onDismiss }: { draft: VerifyContain
           </span>
         </div>
         <Button
+          aria-label="Dismiss"
           variant="ghost"
           size="icon"
           className="h-5 w-5"
@@ -121,6 +122,7 @@ export function DataQueryResultCard({ result, onDismiss }: { result: DataQueryRe
           {result.subtitle && <p className="text-xs text-muted-foreground mt-0.5">{result.subtitle}</p>}
         </div>
         <Button
+          aria-label="Dismiss"
           variant="ghost"
           size="icon"
           className="h-5 w-5 shrink-0"

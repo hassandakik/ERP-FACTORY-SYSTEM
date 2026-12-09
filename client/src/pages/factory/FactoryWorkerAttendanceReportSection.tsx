@@ -220,6 +220,7 @@ export function FactoryWorkerAttendancePeriodNav({
       {mode === "thisMonth" && (
         <div className="flex flex-wrap items-center gap-1 rounded-xl border border-slate-200 bg-white/80 p-1 shadow-sm dark:border-blue-900/60 dark:bg-[hsl(var(--factory-hue)_51%_14%)]">
           <Button
+            aria-label="Previous"
             variant="ghost"
             size="icon"
             onClick={() => navigateMonth(-1)}
@@ -232,6 +233,7 @@ export function FactoryWorkerAttendancePeriodNav({
             {rangeLabel}
           </span>
           <Button
+            aria-label="Next"
             variant="ghost"
             size="icon"
             onClick={() => navigateMonth(1)}

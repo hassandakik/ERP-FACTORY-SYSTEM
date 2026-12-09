@@ -1,6 +1,7 @@
 // Extracted from ./RetailStockCount.tsx
 import { Lock, Play, RotateCcw, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { confirmDestructive } from "@/components/ConfirmHost";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -121,6 +122,7 @@ export function RetailStockCountSessionCard({
                 size="sm"
                 variant="outline"
                 onClick={() => transitionMutation.mutate({ action: "start" })}
+                disabled={transitionMutation.isPending}
                 data-testid="stock-count-start"
               >
                 <Play className="mr-1 h-3.5 w-3.5" /> Start counting
@@ -131,6 +133,7 @@ export function RetailStockCountSessionCard({
                 size="sm"
                 variant="outline"
                 onClick={() => transitionMutation.mutate({ action: "review" })}
+                disabled={transitionMutation.isPending}
                 data-testid="stock-count-review"
               >
                 Send to review
@@ -141,6 +144,7 @@ export function RetailStockCountSessionCard({
                 size="sm"
                 variant="outline"
                 onClick={() => transitionMutation.mutate({ action: "recount" })}
+                disabled={transitionMutation.isPending}
                 data-testid="stock-count-recount"
               >
                 <RotateCcw className="mr-1 h-3.5 w-3.5" /> Recount flagged
@@ -151,7 +155,15 @@ export function RetailStockCountSessionCard({
                 <Button size="sm" onClick={() => setFinalizeOpen(true)} data-testid="stock-count-finalize-open">
                   <Lock className="mr-1 h-3.5 w-3.5" /> Finalize
                 </Button>
-                <Button size="sm" variant="ghost" onClick={() => transitionMutation.mutate({ action: "cancel" })}>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={async () => {
+                    if (await confirmDestructive("Confirm")) transitionMutation.mutate({ action: "cancel" });
+                  }}
+                  disabled={transitionMutation.isPending}
+                  data-testid="stock-count-cancel"
+                >
                   <Undo2 className="mr-1 h-3.5 w-3.5" /> Cancel
                 </Button>
               </>

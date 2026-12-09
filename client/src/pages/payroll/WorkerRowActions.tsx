@@ -81,7 +81,13 @@ export function WorkerRowActions({
 
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button size="icon" variant="ghost" className="h-8 w-8" data-testid={`button-actions-worker-${worker.id}`}>
+          <Button
+            aria-label="Actions"
+            size="icon"
+            variant="ghost"
+            className="h-8 w-8"
+            data-testid={`button-actions-worker-${worker.id}`}
+          >
             <MoreHorizontal className="h-4 w-4" />
           </Button>
         </DropdownMenuTrigger>
@@ -116,6 +122,7 @@ export function WorkerRowActions({
       <ConfirmationDialog
         trigger={
           <Button
+            aria-label="Delete"
             size="icon"
             variant="ghost"
             className="h-8 w-8 text-destructive hover:text-destructive"

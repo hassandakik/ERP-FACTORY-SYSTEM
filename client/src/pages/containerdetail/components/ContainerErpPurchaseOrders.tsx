@@ -28,6 +28,7 @@ export function ContainerErpPurchaseOrders({ m, v }: { m: ContainerDetailErpView
                   {(!m.isPropertiesContainer||m.linkedTrade) && m.canChangeExistingRecords && (!m.linkedTrade||v.container.status==="OTW") && (
                     <>
                       <Button
+                        aria-label="Edit"
                         variant="ghost"
                         size="icon"
                         onClick={() =>
@@ -40,6 +41,7 @@ export function ContainerErpPurchaseOrders({ m, v }: { m: ContainerDetailErpView
                         <Edit className="h-4 w-4" />
                       </Button>
                       {!m.linkedTrade && <Button
+                        aria-label="Delete"
                         variant="ghost"
                         size="icon"
                         onClick={() => m.handleDeletePO(po.id, po.poNumber)}

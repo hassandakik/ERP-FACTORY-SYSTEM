@@ -161,6 +161,7 @@ export function OffloadDialog({ open, onOpenChange, containerId, containerNumber
                             />
                           </div>
                           <Button
+                            aria-label="Remove"
                             type="button"
                             variant="ghost"
                             size="icon"

@@ -138,7 +138,7 @@ export function FactoryEmployeeBonusesTabSectionContent({
                     </span>
                   )}
                   {recordChanges.allowed && (
-                    <Button size="icon" variant="ghost" onClick={() => setDeleteConfirm(b)}>
+                    <Button aria-label="Delete" size="icon" variant="ghost" onClick={() => setDeleteConfirm(b)}>
                       <Trash2 className="h-4 w-4 text-destructive" />
                     </Button>
                   )}

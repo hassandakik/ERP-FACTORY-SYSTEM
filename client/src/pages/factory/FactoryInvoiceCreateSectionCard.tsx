@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Plus, Trash2 } from "lucide-react";
 import { useFactoryInvoiceCreateState } from "./useFactoryInvoiceCreateState";
 import { labelled } from "./factoryA11yProps";
+import { confirmDestructive } from "@/components/ConfirmHost";
 
 export function FactoryInvoiceCreateSectionCard({
   addChargeMutation,
@@ -123,7 +124,9 @@ export function FactoryInvoiceCreateSectionCard({
                 <Button
                   variant="ghost"
                   size="icon"
-                  onClick={() => removeChargeMutation.mutate(charge.id)}
+                  onClick={async () => {
+                    if (await confirmDestructive("Delete")) removeChargeMutation.mutate(charge.id);
+                  }}
                   disabled={removeChargeMutation.isPending}
                   {...labelled("Delete", `button-remove-charge-${charge.id}`)}
                 >

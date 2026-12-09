@@ -103,6 +103,7 @@ export function InlineBoolCell({ id, field, value }: { id: number; field: string
 
         mutation.mutate(patch);
       }}
+      disabled={mutation.isPending}
       title={field === "docReceived" ? "Toggle docs and set Docs Sent date automatically" : "Click to toggle"}
       className="flex items-center justify-center"
     >

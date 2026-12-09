@@ -6,6 +6,7 @@ import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { MessageSquare, Plus, Trash2, Users, CheckCircle, XCircle } from "lucide-react";
 import { useWhatsAppExportSectionState } from "./useWhatsAppExportSectionState";
+import { confirmDestructive } from "@/components/ConfirmHost";
 
 export function WhatsAppExportSectionContent({
   addFromChat,
@@ -179,9 +180,12 @@ export function WhatsAppExportSectionContent({
                   data-testid={`switch-wa-recipient-${r.id}`}
                 />
                 <Button
+                  aria-label="Delete"
                   size="icon"
                   variant="ghost"
-                  onClick={() => deleteRecipient.mutate(r.id)}
+                  onClick={async () => {
+                    if (await confirmDestructive("Delete")) deleteRecipient.mutate(r.id);
+                  }}
                   disabled={deleteRecipient.isPending}
                   data-testid={`button-delete-wa-recipient-${r.id}`}
                 >

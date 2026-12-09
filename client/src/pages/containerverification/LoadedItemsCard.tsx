@@ -176,10 +176,10 @@ export function LoadedItemsCard({
                   </TableCell>
                   <TableCell>
                     <div className="flex items-center gap-1">
-                      <Button size="icon" variant="ghost" onClick={submitNew}>
+                      <Button aria-label="Save" size="icon" variant="ghost" onClick={submitNew}>
                         <Save className="h-3 w-3" />
                       </Button>
-                      <Button size="icon" variant="ghost" onClick={() => setAddingItem(false)}>
+                      <Button aria-label="Cancel" size="icon" variant="ghost" onClick={() => setAddingItem(false)}>
                         <X className="h-3 w-3" />
                       </Button>
                     </div>
@@ -232,10 +232,15 @@ export function LoadedItemsCard({
                       </TableCell>
                       <TableCell>
                         <div className="flex items-center gap-1">
-                          <Button size="icon" variant="ghost" onClick={() => submitEdit(item.id)}>
+                          <Button aria-label="Save" size="icon" variant="ghost" onClick={() => submitEdit(item.id)}>
                             <Save className="h-3 w-3" />
                           </Button>
-                          <Button size="icon" variant="ghost" onClick={() => setEditingItemId(null)}>
+                          <Button
+                            aria-label="Cancel"
+                            size="icon"
+                            variant="ghost"
+                            onClick={() => setEditingItemId(null)}
+                          >
                             <X className="h-3 w-3" />
                           </Button>
                         </div>
@@ -254,10 +259,10 @@ export function LoadedItemsCard({
                       </TableCell>
                       <TableCell>
                         <div className="flex items-center gap-1">
-                          <Button size="icon" variant="ghost" onClick={() => startEdit(item)}>
+                          <Button aria-label="Edit" size="icon" variant="ghost" onClick={() => startEdit(item)}>
                             <Pencil className="h-3 w-3" />
                           </Button>
-                          <Button size="icon" variant="ghost" onClick={() => onDelete(item.id)}>
+                          <Button aria-label="Delete" size="icon" variant="ghost" onClick={() => onDelete(item.id)}>
                             <Trash2 className="h-3 w-3" />
                           </Button>
                         </div>

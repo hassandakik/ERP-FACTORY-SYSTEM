@@ -155,6 +155,7 @@ export default function MixBatches() {
                           {recordChanges.allowed && (
                             <div className="flex items-center gap-1">
                               <Button
+                                aria-label="Edit"
                                 size="icon"
                                 variant="ghost"
                                 onClick={() => setEditBatch(batch)}
@@ -163,6 +164,7 @@ export default function MixBatches() {
                                 <Pencil className="h-4 w-4" />
                               </Button>
                               <Button
+                                aria-label="Delete"
                                 size="icon"
                                 variant="ghost"
                                 onClick={() => setDeleteId(batch.id)}

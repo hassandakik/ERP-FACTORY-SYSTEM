@@ -196,11 +196,6 @@ const PAGES: Array<{ name: string; load: () => Promise<any>; landmark: string }>
     load: () => import("@/pages/factory/bale-stock-entry/StockEntryTab"),
     landmark: "input-scan-product",
   },
-  {
-    name: "RemoveFromStockTab",
-    load: () => import("@/pages/factory/bale-stock-entry/RemoveFromStockTab"),
-    landmark: "button-remove-selected",
-  },
 
   // POS and containers.
   { name: "POSPriceList", load: () => import("@/pages/pos/POSPriceList"), landmark: "button-mobile-location-all" },

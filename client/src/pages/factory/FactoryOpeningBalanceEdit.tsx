@@ -65,6 +65,7 @@ export default function FactoryOpeningBalanceEdit() {
     <div className="space-y-6 max-w-2xl mx-auto">
       <div className="flex items-center gap-3">
         <Button
+          aria-label="Back"
           variant="ghost"
           size="icon"
           onClick={() => navigate("/factory/raw-materials")}

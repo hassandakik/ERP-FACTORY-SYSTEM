@@ -98,6 +98,7 @@ export function ActiveContainersTable({
                         data-testid={`input-container-number-${container.id}`}
                       />
                       <Button
+                        aria-label="Save"
                         size="icon"
                         variant="ghost"
                         onClick={() => onEditNumberSave(container.id, editingNumberValue)}
@@ -108,6 +109,7 @@ export function ActiveContainersTable({
                         <Check className="h-3 w-3" />
                       </Button>
                       <Button
+                        aria-label="Cancel"
                         size="icon"
                         variant="ghost"
                         onClick={onEditNumberCancel}
@@ -122,6 +124,7 @@ export function ActiveContainersTable({
                       <span className="truncate font-mono font-semibold text-sm">{container.containerNumber}</span>
                       {onEditNumberStart && (
                         <Button
+                          aria-label="Edit"
                           size="icon"
                           variant="ghost"
                           className="erp-mobile-touch-target opacity-0 group-hover:opacity-100 touch:opacity-100 transition-opacity"

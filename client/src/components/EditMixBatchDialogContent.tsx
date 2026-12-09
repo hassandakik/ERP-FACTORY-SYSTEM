@@ -91,6 +91,7 @@ export function EditMixBatchDialogContent({
               <TableCell className="text-right font-mono text-sm">{formatUsd(sel.totalCost, 0, 4)}</TableCell>
               <TableCell>
                 <Button
+                  aria-label="Remove"
                   type="button"
                   variant="ghost"
                   size="icon"

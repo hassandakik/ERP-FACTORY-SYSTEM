@@ -14,6 +14,7 @@ import {
   timeAgo,
   useAICommandCenterState,
 } from "./useAICommandCenterState";
+import { confirmDestructive } from "@/components/ConfirmHost";
 
 export function AICommandCenterSection({
   activeTask,
@@ -131,9 +132,12 @@ export function AICommandCenterSection({
                   )}
                   {!["completed", "failed", "cancelled"].includes(activeTask.status) && (
                     <Button
+                      aria-label="Cancel"
                       size="sm"
                       variant="outline"
-                      onClick={() => cancelTask.mutate(activeTask.id)}
+                      onClick={async () => {
+                        if (await confirmDestructive("Confirm")) cancelTask.mutate(activeTask.id);
+                      }}
                       disabled={cancelTask.isPending}
                       data-testid="button-cancel-task"
                     >

@@ -87,6 +87,7 @@ export function BackupStatusCard({
               </Button>
             )}
             <Button
+              aria-label="Refresh"
               size="icon"
               variant="ghost"
               onClick={onRefresh}

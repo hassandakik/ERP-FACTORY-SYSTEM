@@ -90,6 +90,7 @@ function ExpenseDeductions({ model }: { model: FactoryPosModel }) {
             data-testid={`input-expense-amount-${idx}`}
           />
           <Button
+            aria-label="Remove"
             variant="ghost"
             size="icon"
             onClick={() => model.removeExpenseRow(idx)}
@@ -149,6 +150,7 @@ function CartRows({ model }: { model: FactoryPosModel }) {
                 row.productId ? (
                   <div className="flex items-center justify-center h-full">
                     <Button
+                      aria-label="Delete"
                       variant="ghost"
                       size="icon"
                       onClick={() => model.deleteRow(idx)}

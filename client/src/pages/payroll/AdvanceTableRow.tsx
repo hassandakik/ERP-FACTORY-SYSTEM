@@ -94,6 +94,7 @@ export function AdvanceTableRow({
           )}
           {recordChanges.allowed && (
             <Button
+              aria-label="Delete"
               size="icon"
               variant="ghost"
               className="text-destructive"
@@ -104,6 +105,7 @@ export function AdvanceTableRow({
                   deleteAdvanceMutation.mutate(advance.id);
                 }
               }}
+              disabled={deleteAdvanceMutation.isPending}
               data-testid={`button-delete-advance-${advance.id}`}
             >
               <Trash2 className="h-4 w-4" />

@@ -64,6 +64,7 @@ export function FactoryProductionPanel({ dashboard }: FactoryProductionPanelProp
               Bales Pressed Today
             </h4>
             <Button
+              aria-label="Close"
               size="icon"
               variant="ghost"
               onClick={() => setBalesExpanded(false)}
@@ -97,6 +98,7 @@ export function FactoryProductionPanel({ dashboard }: FactoryProductionPanelProp
               Categories Today
             </h4>
             <Button
+              aria-label="Close"
               size="icon"
               variant="ghost"
               onClick={() => setCategoriesExpanded(false)}

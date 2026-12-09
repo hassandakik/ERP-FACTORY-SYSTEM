@@ -88,6 +88,7 @@ export function ChatMessageBubble({
         {msg.role === "assistant" && (
           <div className="flex items-center gap-1 mt-1 ml-1 flex-wrap">
             <Button
+              aria-label="Helpful"
               variant="ghost"
               size="icon"
               className={cn("h-6 w-6", feedbackGiven[msg.id] === "positive" && "text-green-500")}
@@ -98,6 +99,7 @@ export function ChatMessageBubble({
               <ThumbsUp className="h-3 w-3" />
             </Button>
             <Button
+              aria-label="Not helpful"
               variant="ghost"
               size="icon"
               className={cn("h-6 w-6", feedbackGiven[msg.id] === "negative" && "text-red-500")}

@@ -163,6 +163,7 @@ export function LinkedSupplierExposure({
                     </TableCell>
                     <TableCell className="py-2 text-right">
                       <Button
+                        aria-label="Statement"
                         variant="ghost"
                         size="icon"
                         onClick={() => {

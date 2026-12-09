@@ -178,6 +178,7 @@ export function EndContractDialog({
             )}
             <div className="flex gap-2 flex-wrap">
               <Button
+                aria-label="Back"
                 variant="outline"
                 size="icon"
                 onClick={() => {

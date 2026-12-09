@@ -49,6 +49,7 @@ import { DateFormatProvider } from "@/contexts/DateFormatContext";
 import { CurrencyProvider } from "@/contexts/CurrencyContext";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/toaster";
+import { ConfirmHost } from "@/components/ConfirmHost";
 import { installFakeApi, type FakeApi, type HttpMethod } from "./fakeApi";
 import { expectNoAxeViolations } from "./axe";
 import {
@@ -74,6 +75,8 @@ export interface RenderPageOptions extends HarnessSessionOptions {
   api?: (api: FakeApi) => void;
   /** Accessibility scan settings; the scan always runs. */
   axe?: { disableRules: string[]; reason: string };
+  /** Mount the app's confirmation dialog host (App.tsx does), so confirmAction() can be answered. */
+  confirmHost?: boolean;
 }
 
 export interface RenderedPage extends RenderResult {
@@ -168,6 +171,7 @@ export function renderPage(ui: React.ReactElement, options: RenderPageOptions = 
             </CompanyContext.Provider>
           </ApplicationLanguageProvider>
           <Toaster />
+          {options.confirmHost ? <ConfirmHost /> : null}
         </TooltipProvider>
       </QueryClientProvider>
     );

@@ -17,6 +17,7 @@ import type { UseMutationResult } from "@tanstack/react-query";
 import type { RefObject } from "react";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
+import { confirmDestructive } from "@/components/ConfirmHost";
 
 const FILE_INPUT = { "aria-label": "Choose File", "data-testid": "input-file-upload" } as const;
 const removeDocButton = (id: number) => ({ "aria-label": "Remove", "data-testid": `button-remove-doc-${id}` });
@@ -120,7 +121,9 @@ export function DocumentsModalDialog({
                               size="icon"
                               variant="ghost"
                               disabled={deleteMutation.isPending}
-                              onClick={() => deleteMutation.mutate(doc.id)}
+                              onClick={async () => {
+                                if (await confirmDestructive("Delete")) deleteMutation.mutate(doc.id);
+                              }}
                               {...removeDocButton(doc.id)}
                             >
                               <Trash2 className="h-3.5 w-3.5 text-destructive" />
@@ -172,7 +175,9 @@ export function DocumentsModalDialog({
                                 size="icon"
                                 variant="ghost"
                                 disabled={deleteMutation.isPending}
-                                onClick={() => deleteMutation.mutate(doc.id)}
+                                onClick={async () => {
+                                  if (await confirmDestructive("Delete")) deleteMutation.mutate(doc.id);
+                                }}
                                 {...removeDocButton(doc.id)}
                               >
                                 <Trash2 className="h-3.5 w-3.5 text-red-500" />

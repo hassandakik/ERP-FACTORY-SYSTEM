@@ -115,6 +115,7 @@ export function FileDropZone({ label, file, onFile, testId }: FileDropZoneProps)
           <FileSpreadsheet className="w-5 h-5 text-primary shrink-0" />
           <span className="text-sm font-medium truncate flex-1">{file.name}</span>
           <Button
+            aria-label="Clear"
             size="icon"
             variant="ghost"
             onClick={(e) => {

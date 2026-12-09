@@ -201,6 +201,7 @@ export function StockItemDetailsDialogView(props: { dialog: StockItemDetailsDial
                           {alias.description && <p className="text-sm text-muted-foreground">{alias.description}</p>}
                         </div>
                         <Button
+                          aria-label="Delete"
                           size="sm"
                           variant="ghost"
                           onClick={() => handleDeleteAlias(alias.id)}

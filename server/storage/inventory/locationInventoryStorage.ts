@@ -52,11 +52,6 @@ export async function updateLocation(id: number, updates: Partial<schema.InsertL
   return updated;
 }
 
-export async function deleteLocation(id: number): Promise<void> {
-  if (await locationHoldsStock(id)) throw new LocationHoldsStockError();
-  await db.update(schema.locations).set({ deletedAt: new Date() }).where(eq(schema.locations.id, id));
-}
-
 // ---------------------------------------------------------------------------
 // Location Inventory
 // ---------------------------------------------------------------------------

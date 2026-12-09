@@ -181,6 +181,7 @@ export function SilentProductionDialogSectionContent({
               </div>
               <div className="col-span-1 flex justify-center">
                 <Button
+                  aria-label="Remove"
                   size="icon"
                   variant="ghost"
                   onClick={() => setSilentProdItems((previous) => previous.filter((_, i) => i !== index))}

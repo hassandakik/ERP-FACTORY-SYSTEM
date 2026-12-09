@@ -148,6 +148,7 @@ export function CompanyTransferSection({
                     <TableCell className="text-sm text-muted-foreground">{transfer.description ?? "—"}</TableCell>
                     <TableCell className="text-right">
                       <Button
+                        aria-label="Undo"
                         size="icon"
                         variant="ghost"
                         onClick={() => setUndoTarget(transfer)}

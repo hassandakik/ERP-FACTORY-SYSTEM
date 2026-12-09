@@ -119,6 +119,7 @@ export function POImportDraftCard({
           )}
         </div>
         <Button
+          aria-label="Dismiss"
           variant="ghost"
           size="icon"
           className="h-5 w-5"

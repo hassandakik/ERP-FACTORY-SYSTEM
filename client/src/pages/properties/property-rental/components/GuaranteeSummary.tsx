@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import type { Contract } from "../types";
 import { fmtMoneyCurrency } from "../utils";
 import type { UseMutationResult } from "@tanstack/react-query";
+import { confirmDestructive } from "@/components/ConfirmHost";
 
 export function GuaranteeSummary({
   contract,
@@ -37,7 +38,9 @@ export function GuaranteeSummary({
             variant="outline"
             className="ml-auto text-xs"
             disabled={resetGuarantee.isPending}
-            onClick={() => resetGuarantee.mutate()}
+            onClick={async () => {
+              if (await confirmDestructive("Reset")) resetGuarantee.mutate();
+            }}
             data-testid={`button-${testIdPrefix}-guarantee-reset`}
           >
             {resetGuarantee.isPending ? "Resetting…" : "Reset Status"}

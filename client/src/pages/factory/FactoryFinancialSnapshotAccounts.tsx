@@ -64,6 +64,7 @@ export function FactoryFinancialSnapshotAccounts({ m }: { m: FactoryFinancialSna
                 </button>
                 {m.canChangeExistingRecords && (
                   <Button
+                    aria-label="Add"
                     size="icon"
                     variant="ghost"
                     className="shrink-0 mt-0.5"
@@ -105,12 +106,14 @@ export function FactoryFinancialSnapshotAccounts({ m }: { m: FactoryFinancialSna
                         </span>
                         {m.canChangeExistingRecords && (
                           <Button
+                            aria-label="Remove"
                             size="icon"
                             variant="ghost"
                             className="h-6 w-6 opacity-0 group-hover:opacity-100 touch:opacity-100 focus-visible:opacity-100 transition-opacity"
                             onClick={() =>
                               m.removeAccountMutation.mutate({ type: "agent", accountId: acct.compositeId })
                             }
+                            disabled={m.removeAccountMutation.isPending}
                             data-testid={`button-remove-agent-${acct.id}`}
                           >
                             <X className="h-3 w-3" />
@@ -171,6 +174,7 @@ export function FactoryFinancialSnapshotAccounts({ m }: { m: FactoryFinancialSna
                 </button>
                 {m.canChangeExistingRecords && (
                   <Button
+                    aria-label="Add"
                     size="icon"
                     variant="ghost"
                     className="shrink-0 mt-0.5"
@@ -212,12 +216,14 @@ export function FactoryFinancialSnapshotAccounts({ m }: { m: FactoryFinancialSna
                         </span>
                         {m.canChangeExistingRecords && (
                           <Button
+                            aria-label="Remove"
                             size="icon"
                             variant="ghost"
                             className="h-6 w-6 opacity-0 group-hover:opacity-100 touch:opacity-100 focus-visible:opacity-100 transition-opacity"
                             onClick={() =>
                               m.removeAccountMutation.mutate({ type: "freight", accountId: acct.compositeId })
                             }
+                            disabled={m.removeAccountMutation.isPending}
                             data-testid={`button-remove-freight-${acct.id}`}
                           >
                             <X className="h-3 w-3" />

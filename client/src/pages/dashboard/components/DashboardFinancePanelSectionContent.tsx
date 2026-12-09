@@ -197,6 +197,7 @@ export function DashboardFinancePanelSectionContent({
                   {formatCashAmount(balance)}
                 </span>
                 <Button
+                  aria-label="Remove"
                   size="icon"
                   variant="ghost"
                   className="ml-1 opacity-100 md:opacity-0 group-hover:opacity-100 touch:opacity-100 transition-opacity shrink-0"

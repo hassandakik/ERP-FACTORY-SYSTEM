@@ -9,7 +9,14 @@ import { auditUiUnificationRatchet } from "../scripts/audit-ui-unification-ratch
 const projectRoot = path.resolve(__dirname, "..");
 const script = path.join(projectRoot, "scripts", "audit-ui-unification-ratchet.mjs");
 
-const CHECK_IDS = ["native-confirm", "raw-export", "bare-page-title", "component-state-tabs", "hand-built-usd"];
+const CHECK_IDS = [
+  "native-confirm",
+  "raw-export",
+  "bare-page-title",
+  "component-state-tabs",
+  "hand-built-usd",
+  "icon-button-name",
+];
 
 // One violation per check, each in its own page file.
 const VIOLATIONS: Record<string, string> = {
@@ -44,6 +51,15 @@ export function HubPage() {
 `,
   "MoneyPage.tsx": `export function MoneyPage({ amount }: { amount: number }) {
   return <span>{\`$\${amount.toFixed(2)}\`}</span>;
+}
+`,
+  "IconPage.tsx": `import { Trash2 } from "lucide-react";
+export function IconPage({ onDelete }: { onDelete: () => void }) {
+  return (
+    <Button variant="ghost" size="icon" onClick={() => onDelete()}>
+      <Trash2 className="h-4 w-4" />
+    </Button>
+  );
 }
 `,
 };
@@ -124,6 +140,7 @@ describe("UI unification ratchet", () => {
         ["hand-built-usd", "fixture-src/pages/MoneyPage.tsx"],
         ["native-confirm", "fixture-src/pages/ConfirmPage.tsx"],
         ["raw-export", "fixture-src/pages/ExportPage.tsx"],
+        ["icon-button-name", "fixture-src/pages/IconPage.tsx"],
       ].sort()
     );
   });
@@ -135,6 +152,7 @@ describe("UI unification ratchet", () => {
       "bare-page-title": { "fixture-src/pages/TitlePage.tsx": 2 },
       "component-state-tabs": { "fixture-src/pages/HubPage.tsx": 1 },
       "hand-built-usd": { "fixture-src/pages/MoneyPage.tsx": 1 },
+      "icon-button-name": { "fixture-src/pages/IconPage.tsx": 1 },
     };
     const { root, configPath } = makeFixture(baseline);
     const result = run(root, configPath);
@@ -152,6 +170,7 @@ describe("UI unification ratchet", () => {
       "bare-page-title": { [title]: 2 },
       "component-state-tabs": { "fixture-src/pages/HubPage.tsx": 1 },
       "hand-built-usd": { "fixture-src/pages/MoneyPage.tsx": 1 },
+      "icon-button-name": { "fixture-src/pages/IconPage.tsx": 1 },
     });
     fs.rmSync(path.join(root, confirm));
     expect(run(root, configPath, true).status).toBe(0);
@@ -180,6 +199,31 @@ describe("UI unification ratchet", () => {
     );
     const report = auditUiUnificationRatchet({ root, configPath });
     expect(report.measured["component-state-tabs"]).toEqual({});
+  });
+
+  it("counts only icon-only buttons that have no accessible name", () => {
+    const { root, configPath } = makeFixture({});
+    fs.writeFileSync(
+      path.join(root, "fixture-src", "pages", "IconPage.tsx"),
+      `export function IconPage({ a11y }: { a11y: object }) {
+  return (
+    <>
+      <Button size="icon" aria-label="Delete"><Trash2 /></Button>
+      <Button size="icon" title="Edit"><Pencil /></Button>
+      <Button size="icon"><X /><span className="sr-only">Close</span></Button>
+      <Button size="icon" {...a11y}><Plus /></Button>
+      <Button size="sm"><Save /> Save</Button>
+      <button type="button" onClick={() => {}}>
+        <Pencil />
+      </button>
+      <Button size="icon-sm" onClick={() => {}}><X /></Button>
+    </>
+  );
+}
+`
+    );
+    const report = auditUiUnificationRatchet({ root, configPath });
+    expect(report.measured["icon-button-name"]).toEqual({ "fixture-src/pages/IconPage.tsx": 2 });
   });
 
   it("passes on the repository at its committed baseline", () => {

@@ -24,6 +24,7 @@ import {
 import { Recipient, ExportSettings, WaRecipient } from "./ExportCenterTypes";
 import { apiRequest } from "@/lib/queryClient";
 import { WhatsAppExportSection } from "./WhatsAppExportSection";
+import { confirmDestructive } from "@/components/ConfirmHost";
 
 interface RecipientsTabProps {
   emailRecipients: Recipient[];
@@ -122,9 +123,13 @@ export function RecipientsTab({
                     {new Date(r.created_at).toLocaleDateString()}
                   </span>
                   <Button
+                    aria-label="Remove"
                     size="icon"
                     variant="ghost"
-                    onClick={() => removeEmailRecipient.mutate(r.id)}
+                    onClick={async () => {
+                      if (await confirmDestructive("Remove")) removeEmailRecipient.mutate(r.id);
+                    }}
+                    disabled={removeEmailRecipient.isPending}
                     data-testid={`button-remove-recipient-${r.id}`}
                   >
                     <Trash2 className="h-4 w-4 text-destructive" />
@@ -255,6 +260,7 @@ export function RecipientsTab({
                       data-testid="input-gmail-password"
                     />
                     <Button
+                      aria-label={showPassword ? "Hide password" : "Show password"}
                       size="icon"
                       variant="ghost"
                       className="absolute right-0 top-0 h-full"
