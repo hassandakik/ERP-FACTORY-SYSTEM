@@ -138,7 +138,7 @@ export function POSDaybookDialogSection({
                 )}
               </div>
               <div className="table-responsive">
-                <Table>
+                <Table mobileLayout="cards">
                   <TableHeader>
                     <TableRow>
                       <TableHead>Item</TableHead>

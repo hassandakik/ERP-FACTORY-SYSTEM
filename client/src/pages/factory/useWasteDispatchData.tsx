@@ -208,7 +208,7 @@ export function useWasteDispatchData() {
       </head><body>
       <h1>Waste Disposal Record</h1>
       <p class="sub">Dispatch No: ${d.dispatchNumber}&nbsp;|&nbsp;Date: ${d.dispatchDate}${d.notes ? `&nbsp;|&nbsp;Note: ${d.notes}` : ""}</p>
-      <MobileCardsTable>><thead><tr>
+      <MobileCardsTable><thead><tr>
         <th>Reference</th><th>Product</th>
         <th style="text-align:right">Weight (kg)</th>
         <th style="text-align:right">Cost Written Off</th>

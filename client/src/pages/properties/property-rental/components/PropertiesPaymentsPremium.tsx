@@ -25,6 +25,7 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cashCents } from "../paymentsReceiptMath";
 import { MONTH_NAMES, type PaymentsPeriod, type Props } from "./PropertiesPaymentsPremiumModel";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 export type { PaymentsPeriod } from "./PropertiesPaymentsPremiumModel";
 
 type PaymentRow = Props["payments"][number];
@@ -257,7 +258,7 @@ export function PropertiesPaymentsPremium({
               title={totalRecords === 0 ? "No payments recorded yet." : "No payments match the current filters."}
             />
           ) : (
-            <table className="properties-payments-table" data-testid="table-prop-rental-payments">
+            <MobileCardsTable className="properties-payments-table" data-testid="table-prop-rental-payments">
               <thead>
                 <tr>
                   <th scope="col">Date</th>
@@ -282,7 +283,7 @@ export function PropertiesPaymentsPremium({
                   payments.slice(start, end).map((p) => <PropertiesPaymentRow key={p.id} p={p} onDelete={onDelete} />)
                 }
               />
-            </table>
+            </MobileCardsTable>
           )}
         </div>
         <div className="properties-payments-footer" role="status" aria-live="polite">

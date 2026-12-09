@@ -16,6 +16,7 @@ import {
   reportHistoryFields,
   sessionHistoryFields,
 } from "./RetailStockCountHistoryFilters";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export function RetailStockCountSection({
   scanMutation,
@@ -105,7 +106,7 @@ export function RetailStockCountCardSection({
           </div>
         )}
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <MobileCardsTable className="w-full text-sm">
             <thead>
               <tr className="border-b text-left text-xs uppercase text-muted-foreground">
                 <th className="p-2">Session</th>
@@ -143,7 +144,7 @@ export function RetailStockCountCardSection({
                 </tr>
               ))}
             </tbody>
-          </table>
+          </MobileCardsTable>
         </div>
         {state.reportQuery.data && state.reportQuery.data.totalPages > 1 && (
           <PaginationBar

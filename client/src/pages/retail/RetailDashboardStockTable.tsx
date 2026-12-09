@@ -1,6 +1,7 @@
 // Extracted from ./RetailDashboard.tsx
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { quantity, type DashboardRow } from "./RetailDashboardRankingTable";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export interface Location {
   id: number;
@@ -23,7 +24,7 @@ export function StockTable({
         <CardTitle className="text-base">{title}</CardTitle>
       </CardHeader>
       <CardContent className="p-0 overflow-x-auto">
-        <table className="w-full min-w-[620px] text-sm">
+        <MobileCardsTable className="w-full min-w-[620px] text-sm">
           <thead>
             <tr className="border-y bg-muted/30 text-left text-xs text-muted-foreground">
               <th className="px-4 py-2">Product</th>
@@ -68,7 +69,7 @@ export function StockTable({
               </tr>
             )}
           </tbody>
-        </table>
+        </MobileCardsTable>
       </CardContent>
     </Card>
   );

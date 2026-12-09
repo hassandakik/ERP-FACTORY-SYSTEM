@@ -4,6 +4,7 @@ import type { SackContentsView } from "./useSackContents";
 import { downloadSupplierTemplate } from "./retailSupplierImportSpreadsheet";
 import { confirmAction } from "@/components/ConfirmHost";
 import { excelLine, type SackItem } from "./retailSackContentsForm";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 export function SpreadsheetContents({ view }: { view: SackContentsView }) {
   const { file, setFile, reading, invalid, busy, editLocked, update, readFile, setError } = view;
   return (
@@ -77,7 +78,7 @@ export function SpreadsheetContents({ view }: { view: SackContentsView }) {
 function PreviewRows({ file }: { file: NonNullable<SackContentsView["file"]> }) {
   return (
     <div className="max-h-48 overflow-auto">
-      <table className="w-full text-sm text-left">
+      <MobileCardsTable className="w-full text-sm text-left">
         <thead>
           <tr>
             <th>Excel row</th>
@@ -96,7 +97,7 @@ function PreviewRows({ file }: { file: NonNullable<SackContentsView["file"]> }) 
             </tr>
           ))}
         </tbody>
-      </table>
+      </MobileCardsTable>
     </div>
   );
 }
@@ -114,7 +115,7 @@ export function SavedContents({ view }: { view: SackContentsView }) {
         }}
       />
       <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm">
+        <MobileCardsTable className="w-full text-left text-sm">
           <thead>
             <tr className="border-b">
               <th className="p-2">Item</th>
@@ -130,7 +131,7 @@ export function SavedContents({ view }: { view: SackContentsView }) {
               <SavedRow key={r.rowNumber} view={view} r={r} />
             ))}
           </tbody>
-        </table>
+        </MobileCardsTable>
       </div>
       {!filtered.length && <p className="text-sm text-muted-foreground">No matching items.</p>}
       <div className="flex items-center gap-2 text-sm">

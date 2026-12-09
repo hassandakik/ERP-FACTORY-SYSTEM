@@ -14,7 +14,9 @@ export function POSDaybookTransferDetails({ transfer }: { transfer: VoucherWithI
       <div className="grid gap-3 rounded-lg border p-3 text-sm sm:grid-cols-2">
         <div>
           <span className="text-muted-foreground">{posDaybookTransferText.from}</span>{" "}
-          <span data-testid="pos-transfer-source">{transfer.sourceLocationName || posDaybookTransferText.multiSource}</span>
+          <span data-testid="pos-transfer-source">
+            {transfer.sourceLocationName || posDaybookTransferText.multiSource}
+          </span>
         </div>
         <div>
           <span className="text-muted-foreground">{posDaybookTransferText.to}</span>{" "}
@@ -22,7 +24,9 @@ export function POSDaybookTransferDetails({ transfer }: { transfer: VoucherWithI
         </div>
         <div>
           <span className="text-muted-foreground">{posDaybookTransferText.status}</span>{" "}
-          <Badge variant="secondary">{transfer.inventoryApplied ? posDaybookTransferText.stockApplied : posDaybookTransferText.stockPending}</Badge>
+          <Badge variant="secondary">
+            {transfer.inventoryApplied ? posDaybookTransferText.stockApplied : posDaybookTransferText.stockPending}
+          </Badge>
         </div>
         {transfer.notes && (
           <div className="sm:col-span-2">
@@ -31,7 +35,7 @@ export function POSDaybookTransferDetails({ transfer }: { transfer: VoucherWithI
         )}
       </div>
       <div className="overflow-x-auto rounded-md border">
-        <Table>
+        <Table mobileLayout="cards">
           <TableHeader>
             <TableRow>
               <TableHead>{posDaybookTransferText.item}</TableHead>
@@ -46,7 +50,9 @@ export function POSDaybookTransferDetails({ transfer }: { transfer: VoucherWithI
                   <div className="font-medium">{item.stockItemName || item.stockItemCode}</div>
                   <div className="text-xs text-muted-foreground">{item.stockItemCode}</div>
                 </TableCell>
-                <TableCell className="hidden sm:table-cell">{item.sourceLocationName || transfer.sourceLocationName}</TableCell>
+                <TableCell className="hidden sm:table-cell">
+                  {item.sourceLocationName || transfer.sourceLocationName}
+                </TableCell>
                 <TableCell className="text-right tabular-nums">
                   {item.quantity} {item.stockItemUom || ""}
                 </TableCell>

@@ -8,6 +8,7 @@ import { confirmAction } from "@/components/ConfirmHost";
 import { useCompany } from "@/contexts/CompanyContext";
 import { getJson } from "./retailInventoryTypes";
 import type { SackContentsRecord } from "./RetailSackContents";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 type AllocationLine = {
   rowNumber: number;
@@ -166,7 +167,7 @@ function AllocationBreakdown({
         </div>
       </div>
       <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm">
+        <MobileCardsTable className="w-full text-left text-sm">
           <thead>
             <tr className="border-b">
               <th>Item</th>
@@ -187,7 +188,7 @@ function AllocationBreakdown({
               </tr>
             ))}
           </tbody>
-        </table>
+        </MobileCardsTable>
       </div>
       <p className="text-xs text-muted-foreground">
         Each extra micro-unit adds USD 0.000001 to one piece, so the exact allocated costs sum to the original sack

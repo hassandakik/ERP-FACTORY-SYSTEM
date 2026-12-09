@@ -180,6 +180,10 @@ export const ERP_ROUTES = [
   "/sp",
   "/sp/setup",
   "/sp/reports",
+  "/pos-daybook",
+  "/pos-price-list",
+  "/sp/aliases",
+  "/sp/opening-stock",
 ];
 
 const viewportFilter = args.viewports ? new Set(args.viewports.split(",")) : null;

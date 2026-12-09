@@ -11,6 +11,7 @@ import {
   varianceValues,
   type RetailVarianceDisplayRow,
 } from "./retailVarianceColumnModel";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 const columns = defineLoadedTableColumns(varianceFields, varianceLabels, varianceKinds, varianceValues);
 const noRows: RetailVarianceDisplayRow[] = [];
@@ -61,7 +62,7 @@ export function RetailStockCountVarianceTable({
             Could not verify the complete variance report for this count.
           </p>
         ) : (
-          <table className="w-full text-sm">
+          <MobileCardsTable className="w-full text-sm">
             <thead>
               <tr className="border-b text-left text-xs uppercase text-muted-foreground">
                 {varianceFields.map((field) => (
@@ -106,7 +107,7 @@ export function RetailStockCountVarianceTable({
                 ))
               )}
             </tbody>
-          </table>
+          </MobileCardsTable>
         )}
       </CardContent>
     </Card>
