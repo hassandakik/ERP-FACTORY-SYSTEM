@@ -3,6 +3,8 @@ import "./lib/requestStormGuard";
 import "./lib/forcedApiRefresh";
 import "./lib/accountingRequestFetchGuard";
 import "./lib/v5AllocationPaginationClient";
+import "./lib/accountStatementPaginationClient";
+import "./lib/containerPaginationClient";
 import "./lib/operationalBandwidthFetch";
 import "./lib/bandwidthFetch";
 import { createRoot } from "react-dom/client";

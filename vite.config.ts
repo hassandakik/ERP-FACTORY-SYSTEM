@@ -6,7 +6,6 @@ import runtimeErrorOverlay from "@replit/vite-plugin-runtime-error-modal";
 import { heavyListPaginationPlugin } from "./build/viteHeavyListPaginationPlugin.ts";
 import { salesReportBandwidthPlugin } from "./build/viteSalesReportBandwidthPlugin.ts";
 import { salesReportInvalidationPlugin } from "./build/viteSalesReportInvalidationPlugin.ts";
-import { phase1PaginationPlugin } from "./build/vitePaginationGuardPlugin.ts";
 import { lazyHeavyImportsPlugin } from "./build/viteLazyHeavyImportsPlugin.ts";
 import { labelAssetExtractionPlugin } from "./build/viteLabelAssetExtractionPlugin.ts";
 import { cssColorMixPlugin } from "./build/viteCssColorMixPlugin.ts";
@@ -51,7 +50,6 @@ export default defineConfig({
     // preserving the bandwidth implementation and its verification markers.
     ...(process.env.ENABLE_SALES_REPORT_BANDWIDTH === "true" ? [salesReportBandwidthPlugin()] : []),
     salesReportInvalidationPlugin(),
-    phase1PaginationPlugin(),
     lazyHeavyImportsPlugin(),
     labelAssetExtractionPlugin(),
     cssColorMixPlugin(),
