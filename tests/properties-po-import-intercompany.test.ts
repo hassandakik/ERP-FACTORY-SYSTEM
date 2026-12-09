@@ -88,12 +88,14 @@ describe("Properties normal PO Import intercompany destinations", () => {
     });
   });
 
-  it("keeps the import reachable only in Properties trading with Owner/Developer access", () => {
+  it("keeps the import reachable for authorized Properties Admin/Owner/Developer roles", () => {
     const route = "/properties/po-import";
-    expect(findPropertiesNavigationEntry(route)?.capability).toBe("trading");
+    expect(findPropertiesNavigationEntry(route)?.capability).toBe("inventory");
     expect(getPropertiesParentRoute(route)).toBe("/properties/containers");
     expect(getPropertiesParentRoute("/properties/container-trading")).toBe("/properties/po-import");
     expect(canNavigateProperties(route, null, { companyType: "properties", role: "Owner" })).toBe(true);
+    expect(canNavigateProperties(route, null, { companyType: "properties", role: "Admin" })).toBe(true);
+    expect(canNavigateProperties("/properties/container-trading", null, { companyType: "properties", role: "Admin" })).toBe(false);
     expect(canNavigateProperties(route, null, { companyType: "properties", role: "Developer" })).toBe(true);
     expect(canNavigateProperties(route, null, { companyType: "properties", role: "View Only" })).toBe(false);
     expect(canNavigateProperties(route, null, { companyType: "erp", role: "Owner" })).toBe(false);
