@@ -1,0 +1,190 @@
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { emulateViewport } from "../../../../tests/ui/viewport";
+import { DataTable, type DataTableColumn } from "./data-table";
+
+interface Item {
+  id: number;
+  name: string;
+  qty: number;
+  price: string | null;
+}
+
+const items: Item[] = [
+  { id: 1, name: "Shirts", qty: 12, price: "4.50" },
+  { id: 2, name: "Bags", qty: 3, price: null },
+  { id: 3, name: "Coats", qty: 40, price: "19.00" },
+];
+
+const columns: DataTableColumn<Item>[] = [
+  { id: "name", header: "Item", value: (row) => row.name, sortable: true },
+  { id: "qty", header: "Qty", value: (row) => row.qty, numeric: true, sortable: true, footer: "55" },
+  {
+    id: "price",
+    header: "Price",
+    value: (row) => row.price,
+    numeric: true,
+    format: (value) => (value == null ? "—" : `USD ${value}`),
+    cellProps: (row) => ({ "data-testid": `price-${row.id}` }),
+  },
+  {
+    id: "actions",
+    header: "",
+    phone: "actions",
+    cell: (row) => <button type="button">Open {row.name}</button>,
+  },
+];
+
+function bodyNames() {
+  const body = screen.getAllByRole("rowgroup")[1];
+  return within(body)
+    .getAllByRole("row")
+    .map((row) => within(row).getAllByRole("cell")[0].textContent);
+}
+
+afterEach(cleanup);
+
+describe("DataTable on desktop", () => {
+  it("renders configured columns with logical alignment and test ids", () => {
+    render(
+      <DataTable
+        columns={columns}
+        rows={items}
+        rowKey={(row) => row.id}
+        rowProps={(row) => ({ "data-testid": `row-${row.id}` })}
+        data-testid="items"
+      />
+    );
+    expect(screen.getByTestId("items").tagName).toBe("TABLE");
+    expect(screen.getByTestId("row-2")).toBeInTheDocument();
+    expect(screen.getByTestId("price-1")).toHaveTextContent("USD 4.50");
+    // Numeric columns use logical end alignment so RTL pages mirror them.
+    expect(screen.getByTestId("price-1")).toHaveClass("text-end");
+    expect(screen.getByTestId("price-1")).not.toHaveClass("text-right");
+    expect(screen.getByRole("columnheader", { name: /Qty/ })).toHaveClass("text-end");
+    expect(screen.getByRole("columnheader", { name: /Item/ })).toHaveClass("text-start");
+    // Column footers render a totals row.
+    expect(screen.getByText("55").closest("tfoot")).not.toBeNull();
+  });
+
+  it("sorts by a header and toggles direction", () => {
+    render(<DataTable columns={columns} rows={items} rowKey={(row) => row.id} />);
+    expect(bodyNames()).toEqual(["Shirts", "Bags", "Coats"]);
+
+    fireEvent.click(screen.getByRole("button", { name: /Qty/ }));
+    expect(bodyNames()).toEqual(["Bags", "Shirts", "Coats"]);
+    expect(screen.getByRole("columnheader", { name: /Qty/ })).toHaveAttribute("aria-sort", "ascending");
+
+    fireEvent.click(screen.getByRole("button", { name: /Qty/ }));
+    expect(bodyNames()).toEqual(["Coats", "Shirts", "Bags"]);
+    expect(screen.getByRole("columnheader", { name: /Qty/ })).toHaveAttribute("aria-sort", "descending");
+  });
+
+  it("leaves row order to the page when sorting is controlled", () => {
+    const onSortChange = vi.fn();
+    render(
+      <DataTable
+        columns={columns}
+        rows={items}
+        rowKey={(row) => row.id}
+        sort={{ columnId: "name", direction: "asc" }}
+        onSortChange={onSortChange}
+      />
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Item/ }));
+    expect(onSortChange).toHaveBeenCalledWith({ columnId: "name", direction: "desc" });
+    expect(bodyNames()).toEqual(["Shirts", "Bags", "Coats"]);
+  });
+
+  it("shows empty, loading and error states", () => {
+    const { rerender } = render(
+      <DataTable columns={columns} rows={[]} rowKey={(row) => row.id} emptyMessage="Nothing to review." />
+    );
+    expect(screen.getByText("Nothing to review.")).toBeInTheDocument();
+    expect(screen.queryByText("55")).toBeNull();
+
+    rerender(<DataTable columns={columns} rows={[]} rowKey={(row) => row.id} loading />);
+    expect(screen.getByRole("status")).toHaveTextContent("Loading");
+
+    rerender(<DataTable columns={columns} rows={items} rowKey={(row) => row.id} error={new Error("boom")} />);
+    expect(screen.getByRole("alert")).toHaveTextContent("Could not load the data.");
+    expect(screen.queryByText("Shirts")).toBeNull();
+  });
+
+  it("selects rows with the keyboard and moves focus with the arrow keys", () => {
+    const onRowClick = vi.fn();
+    render(
+      <DataTable
+        columns={columns}
+        rows={items}
+        rowKey={(row) => row.id}
+        onRowClick={onRowClick}
+        isRowSelected={(row) => row.id === 2}
+        rowProps={(row) => ({ "data-testid": `row-${row.id}` })}
+      />
+    );
+    const first = screen.getByTestId("row-1");
+    expect(first).toHaveAttribute("tabindex", "0");
+    expect(screen.getByTestId("row-2")).toHaveAttribute("aria-selected", "true");
+    expect(first).toHaveAttribute("aria-selected", "false");
+
+    first.focus();
+    fireEvent.keyDown(first, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(screen.getByTestId("row-2"));
+    fireEvent.keyDown(screen.getByTestId("row-2"), { key: "Enter" });
+    expect(onRowClick).toHaveBeenCalledWith(items[1], 1);
+    fireEvent.keyDown(screen.getByTestId("row-2"), { key: "End" });
+    expect(document.activeElement).toBe(screen.getByTestId("row-3"));
+    fireEvent.click(screen.getByTestId("row-1"));
+    expect(onRowClick).toHaveBeenLastCalledWith(items[0], 0);
+  });
+});
+
+describe("DataTable on a phone", () => {
+  it("renders each row as a card with a title, labelled fields and an action footer", () => {
+    emulateViewport(390);
+    const onRowClick = vi.fn();
+    render(
+      <DataTable
+        columns={columns}
+        rows={items}
+        rowKey={(row) => row.id}
+        rowProps={(row) => ({ "data-testid": `row-${row.id}` })}
+        onRowClick={onRowClick}
+        data-testid="items"
+      />
+    );
+    expect(screen.queryByRole("table")).toBeNull();
+    const list = screen.getByTestId("items");
+    expect(list.tagName).toBe("UL");
+    const card = screen.getByTestId("row-1");
+    expect(card.tagName).toBe("LI");
+    expect(card.querySelector("[data-card-title]")).toHaveTextContent("Shirts");
+    const terms = Array.from(card.querySelectorAll("dt")).map((term) => term.textContent);
+    expect(terms).toEqual(["Qty", "Price"]);
+    expect(screen.getByTestId("price-1")).toHaveTextContent("USD 4.50");
+    const footer = card.querySelector("[data-card-actions]") as HTMLElement;
+    fireEvent.click(within(footer).getByRole("button", { name: "Open Shirts" }));
+    expect(onRowClick).not.toHaveBeenCalled();
+    fireEvent.keyDown(card, { key: "Enter" });
+    expect(onRowClick).toHaveBeenCalledWith(items[0], 0);
+    // Column footers become a totals card.
+    expect(list.querySelector("[data-data-table-totals]")).toHaveTextContent("55");
+  });
+
+  it("keeps the table when the page opts into sideways scrolling", () => {
+    emulateViewport(390);
+    render(<DataTable columns={columns} rows={items} rowKey={(row) => row.id} mobileLayout="scroll" />);
+    expect(screen.getByRole("table")).toBeInTheDocument();
+  });
+
+  it("switches between table and cards as the viewport changes", () => {
+    const viewport = emulateViewport(1280, 900);
+    render(<DataTable columns={columns} rows={items} rowKey={(row) => row.id} />);
+    expect(screen.getByRole("table")).toBeInTheDocument();
+    act(() => viewport.resize(390, 844));
+    expect(screen.queryByRole("table")).toBeNull();
+    expect(screen.getAllByRole("listitem")).toHaveLength(4);
+  });
+});
