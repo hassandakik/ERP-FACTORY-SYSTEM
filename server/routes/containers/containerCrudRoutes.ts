@@ -1,3 +1,5 @@
+import { linkedReceiptEffectiveSql } from "../../services/intercompany/linkedReceiptEffectiveSql";
+import { linkedReceiptEffectiveDate, linkedReceiptEffectiveSuspended, linkedReceiptEffectiveVersion } from "../../services/intercompany/linkedReceiptEffectiveFields";
 import { parseId } from "../../lib/parseId";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import type { Express } from "express";
@@ -54,7 +56,8 @@ export function registerContainerCrudRoutes(app: Express) {
       const unreceived=hasReceipts?sql`NOT EXISTS (
         SELECT 1 FROM intercompany_trades t JOIN intercompany_destination_receipts r
           ON r.trade_id=t.id AND r.destination_company_id=t.destination_company_id
-        WHERE t.physical_container_id=${containers.id} AND t.source_company_id=${containers.companyId}
+        CROSS JOIN LATERAL (${sql.raw(linkedReceiptEffectiveSql)}) effective
+        WHERE effective.state='active' AND t.physical_container_id=${containers.id} AND t.source_company_id=${containers.companyId}
           AND (t.source_company_id=${companyId} OR t.destination_company_id=${companyId}) AND t.state='active')`:undefined;
 
       const rows = await db
@@ -132,12 +135,15 @@ export function registerContainerCrudRoutes(app: Express) {
       const origin=trade?(await db.select({kind:intercompanyImportBatches.originKind}).from(intercompanyImportBatchContainers)
         .innerJoin(intercompanyImportBatches,eq(intercompanyImportBatches.id,intercompanyImportBatchContainers.batchId))
         .where(eq(intercompanyImportBatchContainers.tradeId,trade.id)).limit(1))[0]?.kind:undefined;
-      const receipt=trade?(await db.select({id:intercompanyDestinationReceipts.id,postingDate:intercompanyDestinationReceipts.postingDate,
+      const receipt=trade?(await db.select({id:intercompanyDestinationReceipts.id,postingDate:linkedReceiptEffectiveDate,suspended:linkedReceiptEffectiveSuspended,lifecycleVersion:linkedReceiptEffectiveVersion,
         locationId:intercompanyDestinationReceipts.locationId,landedCost:intercompanyDestinationReceipts.landedCost,
         localChargeTotal:intercompanyDestinationReceipts.localChargeTotal,localChargeVoucherId:intercompanyDestinationReceipts.localChargeVoucherId}).from(intercompanyDestinationReceipts)
+        .innerJoin(intercompanyTrades, and(eq(intercompanyTrades.id,intercompanyDestinationReceipts.tradeId),
+          eq(intercompanyTrades.destinationCompanyId,intercompanyDestinationReceipts.destinationCompanyId),
+          eq(intercompanyTrades.relationshipId,intercompanyDestinationReceipts.relationshipId)))
         .where(and(eq(intercompanyDestinationReceipts.tradeId,trade.id),eq(intercompanyDestinationReceipts.destinationCompanyId,trade.destinationCompanyId))).limit(1))[0]:undefined;
       const visibleContainer={...container,...(destinationView?{supplierId:pos[0].supplierId}:{}),
-        ...(receipt?{status:"OFFLOADED",offloadDate:receipt.postingDate}:{})};
+        ...(receipt && !receipt.suspended?{status:"OFFLOADED",offloadDate:receipt.postingDate}:{})};
       const charges = await storage.getChargesByContainer(containerId);
 
       // Get line items for all POs
@@ -164,7 +170,7 @@ export function registerContainerCrudRoutes(app: Express) {
         pos: posWithItems,
         charges,
         offloadId,
-        ...(trade?{linkedTrade:{...trade,originKind:origin,received:receipt?{id:receipt.id,postingDate:receipt.postingDate,locationId:receipt.locationId,landedCost:receipt.landedCost,...(destinationView?{localChargeTotal:receipt.localChargeTotal,localChargeVoucherId:receipt.localChargeVoucherId}:{})}:null,destinationView}}:{}),
+        ...(trade?{linkedTrade:{...trade,originKind:origin,received:receipt?{id:receipt.id,postingDate:receipt.postingDate,suspended:receipt.suspended,lifecycleVersion:receipt.lifecycleVersion,locationId:receipt.locationId,landedCost:receipt.landedCost,...(destinationView?{localChargeTotal:receipt.localChargeTotal,localChargeVoucherId:receipt.localChargeVoucherId}:{})}:null,destinationView}}:{}),
       });
     } catch (error: unknown) {
       res.status(500).json({ message: getErrorMessage(error) });

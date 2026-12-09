@@ -28,6 +28,9 @@ export async function readInventoryReconciliationSales(tx: DatabaseOrTransaction
       UNION ALL SELECT r.location_id, i.stock_item_id FROM intercompany_destination_receipts r
         JOIN intercompany_destination_receipt_items i ON i.receipt_id = r.id
         WHERE r.destination_company_id = ${company} AND r.posting_date = ${day}::date
+      UNION ALL SELECT m.location_id, m.stock_item_id FROM canonical_stock_movements m
+        WHERE m.company_id = ${company} AND (m.occurred_at AT TIME ZONE 'UTC')::date = ${day}::date
+          AND m.source_type IN ('intercompany-linked-receipt-compensation','intercompany-linked-receipt-repost','intercompany-linked-receipt-restore')
       UNION ALL SELECT m.location_id, m.stock_item_id FROM inventory_value_movements m
         WHERE m.company_id = ${company} AND m.movement_date = ${day}::date
     )

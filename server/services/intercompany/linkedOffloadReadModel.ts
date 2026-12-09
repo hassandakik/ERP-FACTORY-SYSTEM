@@ -1,3 +1,4 @@
+import { linkedReceiptEffectiveDate, linkedReceiptEffectiveSuspended, linkedReceiptEffectiveVersion } from "./linkedReceiptEffectiveFields";
 import { readLinkedOffloadCharges } from "./readLinkedOffloadCharges";
 import { and, eq, sql } from "drizzle-orm";
 import {
@@ -41,7 +42,18 @@ export async function readLinkedOffloadDetail(
       containerNumber: containers.containerNumber,
       locationId: r.locationId,
       locationName: locations.name,
-      offloadedAt: r.postingDate,
+      offloadedAt: linkedReceiptEffectiveDate,
+      originalOffloadedAt: r.postingDate,
+      suspended: linkedReceiptEffectiveSuspended,
+      lifecycleVersion: linkedReceiptEffectiveVersion,
+      hasExactCorrectionEvidence: sql<boolean>`EXISTS (
+        SELECT 1 FROM public.intercompany_audit_events a
+        WHERE a.event_key='ic-destination-stock-received:' || ${r.id}::text
+          AND a.event_type='intercompany-destination-stock-received'
+          AND a.relationship_id=${r.relationshipId} AND a.source_company_id=${t.sourceCompanyId}
+          AND a.payload->>'tradeId'=${t.id}::text AND a.payload->>'destinationCompanyId'=${r.destinationCompanyId}::text
+          AND a.payload->>'stockEvidenceVersion'='linked-receipt-stock-v1'
+      )`,
       charges: sql<string>`COALESCE(to_jsonb(${r})->>'local_charge_total','0')`,
     })
     .from(r)
@@ -125,10 +137,12 @@ export async function readLinkedOffloadDetail(
     containerNumber: receipt.containerNumber,
     locationId: receipt.locationId,
     locationName: receipt.locationName,
-    offloadedAt: receipt.offloadedAt,
+    offloadedAt: receipt.offloadedAt ?? receipt.originalOffloadedAt,
     linkedReceipt: true,
     companyId,
-    optional: false,
+    optional: receipt.suspended,
+    linkedReceiptLifecycleVersion: receipt.lifecycleVersion,
+    linkedReceiptCorrectionAvailable: process.env.LINKED_RECEIPT_CORRECTION_ENABLED !== "0" && receipt.hasExactCorrectionEvidence,
     totalBales,
     items,
     officeCharges: "0",

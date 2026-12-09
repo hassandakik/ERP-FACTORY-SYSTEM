@@ -1,3 +1,6 @@
+import { applyInitialLinkedReceiptCorrectionTx } from "../server/services/intercompany/applyInitialLinkedReceiptCorrectionTx";
+import { bindLinkedReceiptCorrectionAdapters } from "../server/services/intercompany/linkedReceiptCorrectionAdapters";
+import { restoreLinkedReceiptTx } from "../server/services/intercompany/restoreLinkedReceiptTx";
 import { buildPhase2ParentReview, buildPhase2SupplierReview, buildPhase2CreditReview } from "../server/services/intercompany/phase2ReviewEvidence";
 import { describe,expect,it } from "vitest";
 import { and,eq,inArray } from "drizzle-orm";
@@ -269,6 +272,25 @@ describe("Historical OTW conversion disposable database rehearsal",()=>{
         expect(await rehearseHistoricalLinkedReceiptTx(tx,receiptInput,receiver,verifiedTrade)).toMatchObject({receiptId:posted.receiptId,replayed:true});
         await expect(rehearseHistoricalLinkedReceiptTx(tx,{...receiptInput,reason:"Changed receipt reason"},receiver,verifiedTrade)).rejects.toThrow();
         if(localAccount!==null)await expect(rehearseHistoricalLinkedReceiptTx(tx,{...receiptInput,localCharges:[{kind:"duties",description:"Changed",amount:"21.00",creditAccountId:localAccount}]},receiver,verifiedTrade)).rejects.toThrow();
+        const dependencies=bindLinkedReceiptCorrectionAdapters(tx);
+        const correctionActor={userId:w.userId,reason:"Disposable verified linked receipt correction"};
+        const suspended=await applyInitialLinkedReceiptCorrectionTx(tx,{
+          companyId:erp,receiptId:receipt.id,expectedVersion:1,expectedPostingDate:"2026-06-20",
+          action:"suspend",correctionDate:"2026-06-21",actor:correctionActor,
+        },dependencies);
+        expect(suspended).toMatchObject({state:"suspended",version:2});
+        expect(suspended.journals).toHaveLength(Number(mode==="direct-git")+Number(localAccount!==null));
+        const afterSuspend=await tx.select().from(inventory).where(and(eq(inventory.companyId,erp),
+          eq(inventory.locationId,locationId),eq(inventory.stockItemId,w.stockItemId)));
+        expect(afterSuspend).toHaveLength(0);
+        const restored=await restoreLinkedReceiptTx(tx,{
+          companyId:erp,receiptId:receipt.id,expectedVersion:2,postingDate:"2026-06-22",actor:correctionActor,
+        },dependencies);
+        expect(restored).toMatchObject({state:"active",postingDate:"2026-06-22"});
+        expect(restored.journals).toHaveLength(suspended.journals.length);
+        const afterRestore=await tx.select().from(inventory).where(and(eq(inventory.companyId,erp),
+          eq(inventory.locationId,locationId),eq(inventory.stockItemId,w.stockItemId)));
+        expect(afterRestore[0]).toMatchObject({quantity:receivedStock.quantity,totalValue:receivedStock.totalValue,averageRate:receivedStock.averageRate});
         await assertOriginalVoucherEvidence(tx,baseline,ids);
       });
     });

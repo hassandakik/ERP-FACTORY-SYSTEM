@@ -1,3 +1,4 @@
+import { linkedReceiptEffectiveDate, linkedReceiptEffectiveSuspended } from "../intercompany/linkedReceiptEffectiveFields";
 import { and,eq,inArray,or,sql } from "drizzle-orm";
 import { containers,intercompanyTrades,intercompanyDestinationReceipts,purchaseOrders,type Container } from "@shared/schema";
 import { db } from "../../db";
@@ -12,7 +13,7 @@ export async function projectLinkedContainerList<T extends Container>(rows:T[],c
   const exists=await db.execute<{present:boolean}>(sql`SELECT to_regclass('public.intercompany_destination_receipts') IS NOT NULL AS present`);
   if(exists.rows[0]?.present!==true)return rows;
   const linked=await db.select({containerId:intercompanyTrades.physicalContainerId,sourceCompanyId:intercompanyTrades.sourceCompanyId,
-    destinationCompanyId:intercompanyTrades.destinationCompanyId,supplierId:purchaseOrders.supplierId,receiptDate:intercompanyDestinationReceipts.postingDate,localChargeTotal:intercompanyDestinationReceipts.localChargeTotal})
+    destinationCompanyId:intercompanyTrades.destinationCompanyId,supplierId:purchaseOrders.supplierId,receiptDate:linkedReceiptEffectiveDate,receiptSuspended:linkedReceiptEffectiveSuspended,localChargeTotal:intercompanyDestinationReceipts.localChargeTotal})
     .from(intercompanyTrades)
     .innerJoin(containers,and(eq(containers.id,intercompanyTrades.physicalContainerId),eq(containers.companyId,intercompanyTrades.sourceCompanyId)))
     .innerJoin(purchaseOrders,and(eq(purchaseOrders.id,intercompanyTrades.destinationPoId),eq(purchaseOrders.companyId,intercompanyTrades.destinationCompanyId),eq(purchaseOrders.containerId,containers.id)))
@@ -28,6 +29,7 @@ export async function projectLinkedContainerList<T extends Container>(rows:T[],c
     const link=byId.get(row.id);
     if(!link||link.sourceCompanyId!==row.companyId)return row;
     return {...row,...(link.destinationCompanyId===companyId?{supplierId:link.supplierId,linkedLocalChargeTotal:link.localChargeTotal??"0.00"}:{}),
-      ...(link.receiptDate&&row.status==="OTW"?{status:"OFFLOADED",offloadDate:link.receiptDate}:{})};
+      ...(link.receiptDate&&row.status==="OTW"?{status:"OFFLOADED",offloadDate:link.receiptDate}:{}),
+      ...(link.receiptSuspended&&row.status==="OTW"?{linkedReceiptSuspended:true}:{})};
   });
 }
