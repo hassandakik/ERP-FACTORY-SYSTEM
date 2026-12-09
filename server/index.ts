@@ -28,6 +28,7 @@ import { registerDbHealthRoute } from "./health/dbHealthRoute";
 import { blockErpTesterSettings, blockViewOnlyWrites, blockUnverifiedCreateOnlyWrites } from "./auth";
 import { permissionResponseObserver } from "./middleware/permissionResponseObserver";
 import { registerWebSocketHttpFallback, setupWS } from "./wsServer";
+import { pool } from "./db";
 import { readGlobalForceRefreshToken } from "./services/globalForceRefresh";
 import { requestLogger } from "./middleware/requestLogger";
 import { serverErrorRedaction } from "./middleware/serverErrorRedaction";
@@ -227,7 +228,8 @@ let startupDataReady = false;
   // proxy to send a request on a dead connection → socket hang-up retries.
   server.keepAliveTimeout = 65_000;
   server.headersTimeout = 66_000;
-  setupWS(server, sessionMiddleware);
+  // Broadcasts reach the sockets of every instance through LISTEN/NOTIFY.
+  setupWS(server, sessionMiddleware, { relayPool: pool });
   // Valid websocket upgrades are handled by the upgrade path. Plain HTTP GET
   // requests to /ws should fail explicitly instead of falling through to the SPA.
   registerWebSocketHttpFallback(app);
