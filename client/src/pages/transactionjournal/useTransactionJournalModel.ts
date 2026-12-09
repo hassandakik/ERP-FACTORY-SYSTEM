@@ -6,12 +6,13 @@
  * voucher detail queries, the per-entry balance fetch and the company switch
  * used by "open in Daybook". Views read this model and render only.
  */
-import { useEffect, useCallback } from "react";
+import { useEffect, useCallback, useState } from "react";
 import { format, addDays } from "date-fns";
 import { hasAnyOpenDialog } from "@/hooks/use-escape-back";
 import { ensureCompanyForNavigation } from "@/lib/ensureCompanyForNavigation";
 import { PeriodFilterValue } from "@/components/ui/period-filter";
-import type { CompanyOption } from "./types";
+import type { CompanyOption, JournalVoucher } from "./types";
+import { daybookVoucherPreviewPath, type DaybookVoucherTarget } from "../daybook/DaybookVoucherPreview";
 import { useTransactionJournalFilterState } from "./useTransactionJournalFilterState";
 import { useTransactionJournalEntries } from "./useTransactionJournalEntries";
 export { JOURNAL_PAGE_LIMIT } from "./useTransactionJournalEntries";
@@ -78,23 +79,30 @@ export function useTransactionJournalModel() {
     setShowHidden,
     toggleHideRow,
     clearHiddenRows,
-    drawerOpen,
-    setDrawerOpen,
-    entryBalances,
     data,
     error,
     isLoading,
     isFetching,
     refetch,
     voucherTypes,
-    detailData,
-    detailLoading,
-    viewEntriesLoading,
-    viewEntries,
-    viewPurchaseOrder,
-    viewPurchaseItems,
-    openDetail,
   } = journalData;
+
+  const [previewTarget, setPreviewTarget] = useState<DaybookVoucherTarget | null>(null);
+  const closePreview = () => setPreviewTarget(null);
+  const openVoucherInDaybook = (voucher: JournalVoucher) => {
+    if (voucher.id <= 0 || voucher.entryType === "offload") return;
+    const target = { id: voucher.id, companyId: voucher.companyId };
+    const owner = contextCompanies.find((company) => company.id === target.companyId);
+    void openInCompany(target.companyId, daybookVoucherPreviewPath(target, owner?.companyType));
+  };
+  const openDetail = (voucher: JournalVoucher) => {
+    if (voucher.id <= 0 || voucher.entryType === "offload") return;
+    if (selectedCompany?.id === voucher.companyId) {
+      setPreviewTarget({ id: voucher.id, companyId: voucher.companyId });
+    } else {
+      openVoucherInDaybook(voucher);
+    }
+  };
 
   const handleSearch = useCallback(() => {
     setSearch(searchInput);
@@ -114,7 +122,7 @@ export function useTransactionJournalModel() {
       toast({ title: "Could not switch company", variant: "destructive" });
       return;
     }
-    setDrawerOpen(false);
+    closePreview();
     setLocation(path);
   };
 
@@ -264,16 +272,10 @@ export function useTransactionJournalModel() {
     showHidden,
     setShowHidden,
     // detail dialog
-    drawerOpen,
-    setDrawerOpen,
+    previewTarget,
+    closePreview,
     openDetail,
-    detailData,
-    detailLoading,
-    viewEntries,
-    viewEntriesLoading,
-    viewPurchaseOrder,
-    viewPurchaseItems,
-    entryBalances,
+    openVoucherInDaybook,
     openInCompany,
     openComparisonInCompany,
   };

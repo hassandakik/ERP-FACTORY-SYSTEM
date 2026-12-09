@@ -1,3 +1,4 @@
+import { DaybookLinkedVoucherPreview } from "@/pages/daybook/DaybookVoucherPreview";
 import {
   DaybookHeader,
   DaybookPage,
@@ -69,6 +70,7 @@ export default function Daybook({ user }: { user?: DaybookUser | null } = {}) {
         )}
       </DaybookHeader>
 
+      <DaybookLinkedVoucherPreview />
       <DaybookOverview stats={m.overviewStats} hideAmounts={m.hideAmounts} formatAmount={m.formatAmount} />
 
       <DaybookTabs value={m.activeDaybookTab} onValueChange={m.setActiveDaybookTab} tabs={DAYBOOK_TABS}>
